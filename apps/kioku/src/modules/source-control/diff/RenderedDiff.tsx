@@ -294,8 +294,9 @@ const ChangeContent: React.FC<{ part: TChangePart; isNew: boolean }> = (props) =
 };
 
 /**
- * "Status: Reading → Done" for each property the change sets, adds or removes. A new page's properties are its
- * values, unmarked, without its title, which its header shows.
+ * Each property the change sets, adds or removes as a row of the page's properties, its name in their name column and
+ * "Reading → Done" beside it, so a change reads as the property it is rather than as text. A new page's properties
+ * are its values, unmarked, without its title, which its header shows.
  */
 const PropertyChanges: React.FC<{ before: string; after: string; isNew: boolean }> = (props) => {
 	const { before, after, isNew } = props;
@@ -314,31 +315,35 @@ const PropertyChanges: React.FC<{ before: string; after: string; isNew: boolean 
 						{change.summary}
 					</p>
 				) : (
-					<div key={change.name} className="flex flex-wrap items-baseline gap-1.5">
-						<span className="text-muted">{change.name}:</span>
-						{change.before != null ? (
-							<del
-								className={cn(
-									'line-through',
-									change.after == null ? 'text-error-ink decoration-error-ink/70' : 'text-muted'
-								)}
-							>
-								{change.before}
-							</del>
-						) : null}
-						{change.before != null && change.after != null ? (
-							<ArrowRightIcon className="text-subtle size-(--icon-xs) self-center" />
-						) : null}
-						{change.after != null ? (
-							<span
-								className={cn(
-									'rounded-(--radius-inline)',
-									!isNew && 'bg-success/20 dark:bg-success/32'
-								)}
-							>
-								{change.after}
-							</span>
-						) : null}
+					<div key={change.name} className="flex items-baseline">
+						<span className="mr-2 w-(--content-property-name) shrink-0 truncate text-(--content-property-label)">
+							{change.name}
+						</span>
+						<span className="flex min-w-0 flex-wrap items-baseline gap-1.5">
+							{change.before != null ? (
+								<del
+									className={cn(
+										'line-through',
+										change.after == null ? 'text-error-ink decoration-error-ink/70' : 'text-muted'
+									)}
+								>
+									{change.before}
+								</del>
+							) : null}
+							{change.before != null && change.after != null ? (
+								<ArrowRightIcon className="text-subtle size-(--icon-xs) self-center" />
+							) : null}
+							{change.after != null ? (
+								<span
+									className={cn(
+										'rounded-(--radius-inline)',
+										!isNew && 'bg-success/20 dark:bg-success/32'
+									)}
+								>
+									{change.after}
+								</span>
+							) : null}
+						</span>
 					</div>
 				)
 			)}
