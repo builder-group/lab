@@ -26,7 +26,7 @@ async function closeWorkspace(page: Page): Promise<void> {
 	await palette
 		.getByRole('textbox', { name: 'Search pages or type a command' })
 		.fill('Close workspace');
-	await palette.getByRole('button', { name: /^Close workspace/ }).click();
+	await palette.getByRole('option', { name: /^Close workspace/ }).click();
 }
 
 test.describe('home', () => {

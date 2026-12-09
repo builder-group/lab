@@ -196,7 +196,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				<NoMatches search={search} onClearSearch={onClearSearch} />
 			) : null}
 			{page.matching > count ? (
-				<div className="flex h-(--h-row-lg) items-center gap-0.5 px-1">
+				<div className="flex h-(--row-h) items-center gap-0.5 px-1">
 					<Button variant="ghost" onClick={loadMore} className="text-muted">
 						<ArrowDownIcon />
 						Load more
@@ -290,7 +290,7 @@ interface TDatabaseContentProps {
 const NoMatches: React.FC<{ search: string; onClearSearch?: () => void }> = (props) => {
 	const { search, onClearSearch } = props;
 	return (
-		<div className="flex min-h-(--h-row-lg) flex-wrap items-center gap-x-1 py-1 pr-2 pl-2">
+		<div className="flex min-h-(--row-h) flex-wrap items-center gap-x-1 py-1 pr-2 pl-2">
 			<span className="text-subtle text-sm">No pages match “{search.trim()}”</span>
 			{onClearSearch != null ? (
 				<Button variant="ghost" onClick={onClearSearch} className="text-muted">

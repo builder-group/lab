@@ -95,20 +95,20 @@ export const ShapeFoundations: React.FC = () => {
 			>
 				<Row
 					label="Durations"
-					rule="150ms for hovers, popups in by 150ms and out by 100ms, 200ms for panels, slower only for what crosses the window"
+					rule="Three tiers: what the pointer or keys move is instant, popups fade in by 100ms and out by 80ms, and moves that show where something went take 150 to 220ms and close faster"
 				>
 					{durations.map((token) => (
 						<Replay key={token.name} label={`${shortName(token, '--duration-')} · ${token.value}`}>
 							<span
 								className="bg-primary block size-3 rounded-full"
-								style={{ animation: `bar-in var(${token.name}) var(--ease-out-quint) both` }}
+								style={{ animation: `fade-in var(${token.name}) var(--ease-out) both` }}
 							/>
 						</Replay>
 					))}
 				</Row>
 				<Row
 					label="Animations"
-					rule="Popups and tooltips scale in from their anchor and fade out, bars rise, slow work fades in"
+					rule="Popups, tooltips and floating bars only fade, slow work fades in after a moment"
 					isWide
 				>
 					<div className="flex flex-wrap gap-3">

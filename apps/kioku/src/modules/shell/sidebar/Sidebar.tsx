@@ -178,7 +178,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			// Clipped rather than hidden, so scrolling a row into view never shifts the whole sidebar
 			className={cn(
 				'density-sidebar relative shrink-0 overflow-clip',
-				!isResizing && 'ease-out-quint transition-[width]',
+				!isResizing && 'ease-out-quint transition-[width] motion-reduce:transition-none',
 				isOpen ? 'duration-base' : 'duration-fast'
 			)}
 		>
@@ -186,7 +186,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			<div
 				style={{ width }}
 				className={cn(
-					'ease-out-quint flex h-full flex-col transition-[opacity,translate]',
+					'ease-out-quint flex h-full flex-col transition-[opacity,translate] motion-reduce:translate-x-0 motion-reduce:transition-opacity',
 					isOpen
 						? 'duration-base translate-x-0 opacity-100 delay-[40ms]'
 						: '-translate-x-4 opacity-0 delay-0 duration-[120ms]'
@@ -423,7 +423,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 							</span>
 							<span
 								className={cn(
-									'ease-out-quint duration-base grid transition-[grid-template-columns]',
+									'ease-out-quint duration-base grid transition-[grid-template-columns] motion-reduce:transition-none',
 									isSelected ? 'grid-cols-[1fr]' : 'grid-cols-[0fr]'
 								)}
 							>

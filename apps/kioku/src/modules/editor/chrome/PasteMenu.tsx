@@ -49,7 +49,7 @@ export const PasteMenu: React.FC<TPasteMenuProps> = (props) => {
 			className="flex flex-col p-(--menu-inset)"
 			style={{ ...position, width: WIDTH }}
 		>
-			<PopoverLabel className="h-(--h-row-sm)">Paste as</PopoverLabel>
+			<PopoverLabel>Paste as</PopoverLabel>
 			<div role="listbox" aria-label="Paste as">
 				{menu.rows.map((row, index) => (
 					<ListRow

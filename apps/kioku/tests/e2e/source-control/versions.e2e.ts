@@ -286,7 +286,7 @@ test.describe('versions', () => {
 		await palette
 			.getByRole('textbox', { name: 'Search pages or type a command' })
 			.fill('Close workspace');
-		await palette.getByRole('button', { name: /^Close workspace/ }).click();
+		await palette.getByRole('option', { name: /^Close workspace/ }).click();
 
 		await expect
 			.poll(() => workspace.versions())

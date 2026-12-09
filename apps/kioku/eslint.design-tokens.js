@@ -26,16 +26,19 @@ import path from 'node:path';
  *   `ListRow`, `PopoverItem` or `Chip`, see docs/components.md.
  *
  * - `design/library-rows`: a row of a menu, a list or a popover built in a module: a plain element with a row's role,
- *   `option` or `menuitem`, or a class string at a menu row's height, `h-(--h-menu-row)`. Rows are the library's
- *   `MenuItem`, `PopoverItem`, `ListRow`, `PopoverControlRow` or `EmojiCell`, which take a role, so every popup's rows
- *   size, highlight and line up alike, see docs/components.md.
+ *   `option` or `menuitem`; a class string at a menu row's height, `h-(--h-menu-row)`; or one at its place's row,
+ *   `h-(--row-h)`, that highlights as a row does, with `list-row` or a hover fill, such as a hand-made result of ⌘K or a
+ *   reorderable option. Rows are the library's `Row`, `MenuItem`, `PopoverItem`, `ListRow`, `PopoverControlRow` or
+ *   `EmojiCell`, which take a role, so every popup's rows size, highlight and line up alike, see docs/components.md.
  *
  * - `design/region-size`: a `size` on a control in a module, which takes its place's size instead, see "Sizes by
  *   place" in docs/components.md. `auto` and `xl` are roles of their own; any other size says why in a `// size:`
  *   comment right above it. The same for a height chosen by hand in a module's classes: a control's size token,
  *   `h-(--h-control-large)`, where the place's `--control-h` belongs, and a fixed Tailwind height, `h-9`, `min-h-11`
- *   or `size-7`, which follows neither Interface size nor the place. A box that is no control or row, such as a
- *   cover's tile, says why in a `// size:` comment above its string or attribute.
+ *   or `size-7`, which follows neither Interface size nor the place; a row's size token, `h-(--h-row-lg)`, where the
+ *   place's `--row-h` belongs; and a length in brackets, `h-[190px]` or `min-h-[50vh]`. A box that is no control or
+ *   row of its place, such as a cover or Notion's 28px property line, says why in a `// size:` comment above its string
+ *   or attribute.
  *
  * A value that belongs to one place, such as a popover arrow's offset or YouTube's play button, disables the rule on
  * its line with the reason.
@@ -292,6 +295,10 @@ const noPointerCursor = {
 // A row's roles, which only the library's row parts take, and a menu row's height in a class string
 const ROW_ROLES = new Set(['option', 'menuitem', 'menuitemcheckbox', 'menuitemradio']);
 const MENU_ROW_HEIGHT = /(?:^|[\s:'"`!])h-\(--h-menu-row\)/;
+// A class string at the place's row that also highlights the way a row does: the library's row, drawn by hand
+const PLACE_ROW_HEIGHT = /(?:^|[\s:'"`!])h-\(--row-h\)/;
+const ROW_HIGHLIGHT =
+	/(?:^|[\s:'"`!])(?:list-row|hover:bg-fill-hover|hover:bg-fill-current-hover)(?=[\s'"`]|$)/;
 
 // The controls that take their place's size, and the sizes that are a role of their own
 const PLACED_CONTROLS = new Set([
@@ -307,6 +314,13 @@ const ROLE_SIZES = new Set(['auto', 'xl']);
 // A control's size token used directly, and a fixed Tailwind height from 20 to 50px, in a module's classes
 const CONTROL_TOKEN_HEIGHT = /(?:^|[\s:'"`!(])(?:min-h|max-h|h|size)-\(--h-control-[a-z]+\)/;
 const FIXED_HEIGHT = /(?:^|[\s:'"`!(])(?:min-h|h|size)-(?:5|6|7|8|9|10|11|12|12\.5)(?=[\s'"`]|$)/;
+/*
+ * A row's size token used directly, where the place's `--row-h` belongs, and a length in brackets, `h-[190px]` or
+ * `max-h-[min(420px,60vh)]`; a line's height, `1lh`, and what inherits are no length chosen by hand
+ */
+const ROW_TOKEN_HEIGHT = /(?:^|[\s:'"`!(])(?:min-h|max-h|h|size)-\(--h-(?:row|menu-row)[a-z-]*\)/;
+const BRACKET_HEIGHT =
+	/(?:^|[\s:'"`!(])(?:min-h|max-h|h)-\[[^\]\s]*\d(?:px|rem|em|vh|dvh|svh|%)[^\]\s]*\]/;
 
 // Whether a `// size:` comment sits right above `node` or the attribute, property or statement that holds it
 function hasSizeReason(sourceCode, node) {
@@ -349,7 +363,11 @@ const regionSize = {
 			return {};
 		}
 		const checkHeight = (node, text) => {
-			const match = CONTROL_TOKEN_HEIGHT.exec(text) ?? FIXED_HEIGHT.exec(text);
+			const match =
+				CONTROL_TOKEN_HEIGHT.exec(text) ??
+				ROW_TOKEN_HEIGHT.exec(text) ??
+				FIXED_HEIGHT.exec(text) ??
+				BRACKET_HEIGHT.exec(text);
 			if (match != null && !hasSizeReason(context.sourceCode, node)) {
 				context.report({ node, messageId: 'handHeight', data: { match: match[0].trim() } });
 			}
@@ -394,7 +412,9 @@ const libraryRows = {
 			rowRole:
 				'A row with the role `{{ role }}` is the library’s `MenuItem`, `PopoverItem`, `ListRow` or `EmojiCell`, which take a role, see docs/components.md.',
 			rowHeight:
-				'A row at a menu row’s height is the library’s `PopoverItem`, `ListRow` or, for a setting with its control, `PopoverControlRow`, see docs/components.md.'
+				'A row at a menu row’s height is the library’s `PopoverItem`, `ListRow` or, for a setting with its control, `PopoverControlRow`, see docs/components.md.',
+			handRow:
+				'A highlighted row at its place’s row is the library’s `Row`, `ListRow` or `PopoverItem`, not a class string of its own, see docs/components.md.'
 		},
 		schema: []
 	},
@@ -406,6 +426,8 @@ const libraryRows = {
 		const checkClasses = (node, text) => {
 			if (MENU_ROW_HEIGHT.test(text)) {
 				context.report({ node, messageId: 'rowHeight' });
+			} else if (PLACE_ROW_HEIGHT.test(text) && ROW_HIGHLIGHT.test(text)) {
+				context.report({ node, messageId: 'handRow' });
 			}
 		};
 		return {

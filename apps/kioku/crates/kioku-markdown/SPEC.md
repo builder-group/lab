@@ -219,7 +219,7 @@ info-rest = attributes | ? any other text up to the anchor, kept as written ? ;
 - The language is a [GitHub Linguist](https://github.com/github-linguist/linguist/blob/main/lib/linguist/languages.yml) name or alias, so `js` and `javascript` both work. A writer writes the language the person chose. Without a language, the code is plain text.
 - The rest of the info string is kept as written. When it reads as attributes, they are the block's, written after the language and before an anchor. A code block with attributes MUST have a language, `text` if nothing else, since braces in first place break the language on GitHub.
 - A writer makes the fence longer than any run of backticks starting a line inside, and uses `~~~` when the info string holds a backtick.
-- A ` ```mermaid ` block is a Mermaid diagram. It shows the diagram, as GitHub and Obsidian do. Whether a reader also shows its code, as Notion's Code, Preview and Split, is the reader's own choice, not the file's.
+- A ` ```mermaid ` block is a Mermaid diagram. It shows its code with the diagram below, as Notion's Split, `{show=preview}` only the diagram, as GitHub and Obsidian draw it, and `{show=code}` only its code. Which it shows is how the page is arranged for every reader, so it is the block's.
 - A fence whose first word is a block's identity, such as `kioku-view@1`, is a block, not code (section 9.7).
 
 <a id="ex-code"></a>
@@ -230,12 +230,12 @@ rsync -a ~/Notes /Volumes/Backup/Notes
 ```
 ````
 
-A diagram showing its code with the diagram below:
+A diagram showing only the diagram, as GitHub draws it:
 
 <a id="ex-mermaid-show"></a>
 
 ````md
-```mermaid {show=split}
+```mermaid {show=preview}
 graph TD
   Seed --> Sprout
 ```
@@ -447,6 +447,7 @@ These keys are the whole vocabulary. A writer writes them in this order, then ot
 - `align`: `left` or `right`, centered by default. On an image, video or embed.
 - `width`: pixels, the page's width by default. On an image, video or embed.
 - `height`: pixels, the block's own by default. On a PDF or embed.
+- `show`: `code`, `preview` or `split`, `split` by default. On a Mermaid diagram (5.3).
 
 - A writer leaves out a key at its default, such as `ratio=1`.
 - A value a key doesn't take, such as `align=center`, reads as the default and is kept.

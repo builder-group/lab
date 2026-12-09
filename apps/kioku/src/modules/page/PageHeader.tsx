@@ -110,7 +110,10 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 
 	const actions =
 		readOnly || (hasIcon && hasCover) ? null : (
-			<div className="flex h-(--h-row) items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover/header:opacity-100 focus-within:opacity-100">
+			<div
+				// size: Notion's 28px line of Add icon and Add cover above the title
+				className="flex h-(--h-row) items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover/header:opacity-100 focus-within:opacity-100"
+			>
 				{!hasIcon ? (
 					<Button variant="ghost" onClick={addIcon}>
 						<SmileIcon />
@@ -152,7 +155,12 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 					{/* Add icon and Add cover take a line above the title, under the icon, as tall whether shown or not,
 					    on a page and in the peek alike, as Notion's */}
 					<div className={cn('-ml-2', hasIcon ? 'pt-2' : hasCover ? 'pt-3' : top)}>
-						{actions ?? <div className="h-(--h-row)" />}
+						{actions ?? (
+							<div
+								// size: Notion's 28px line of Add icon and Add cover, kept while they hide
+								className="h-(--h-row)"
+							/>
+						)}
 					</div>
 					{children}
 				</>
@@ -226,6 +234,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 			data-page-cover=""
 			className={cn(
 				'group/cover relative w-full',
+				// size: Notion's cover heights, in the peek and on a page
 				// eslint-disable-next-line design/no-raw-px -- Notion's sizes, above
 				isInPeek ? 'h-[190px]' : 'h-[30vh] max-h-[280px] min-h-[160px]'
 			)}
@@ -302,7 +311,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 					aria-label="Cover"
 					className={cn(
 						COVER_TOOLS,
-						'opacity-0 transition-opacity duration-150 group-hover/cover:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100'
+						'opacity-0 transition-opacity duration-100 group-hover/cover:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100'
 					)}
 				>
 					<Popover open={isOpen} onOpenChange={setIsOpen}>

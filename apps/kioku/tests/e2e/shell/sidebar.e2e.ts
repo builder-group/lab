@@ -204,7 +204,7 @@ test.describe('sidebar', () => {
 		await page.getByRole('textbox', { name: 'Search pages or type a command' }).fill('Deep page');
 		// The results follow the field, so Enter waits for the page among them
 		await expect(
-			page.getByRole('dialog', { name: 'Search' }).getByRole('button', { name: /^Deep page/ })
+			page.getByRole('dialog', { name: 'Search' }).getByRole('option', { name: /^Deep page/ })
 		).toBeVisible();
 		await page.keyboard.press('Enter');
 		const crumbs = page.getByRole('main').getByRole('navigation', { name: 'Breadcrumb' });

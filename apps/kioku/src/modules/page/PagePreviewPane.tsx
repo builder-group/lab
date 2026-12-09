@@ -157,7 +157,7 @@ const DatabaseRows: React.FC<{ folder: string }> = (props) => {
 			{rows.slice(0, DATABASE_ROWS).map((row) => (
 				<p
 					key={row}
-					className="border-separator text-base-content flex h-(--h-row-lg) shrink-0 items-center gap-2 border-t-[0.5px] text-sm"
+					className="border-separator text-base-content flex h-(--row-h) shrink-0 items-center gap-2 border-t-[0.5px] text-sm"
 				>
 					<PageIcon path={row} kind="page" />
 					<span className="min-w-0 truncate">{workspace.tree.pageTitle(row)}</span>

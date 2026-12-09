@@ -53,7 +53,7 @@ test.describe('relations', () => {
 			.fill('Everything filled');
 		await palette
 			.getByRole('group', { name: 'Pages' })
-			.getByRole('button', { name: /^Everything filled/ })
+			.getByRole('option', { name: /^Everything filled/ })
 			.click();
 		const properties = page.locator('.kioku-properties');
 		await expect(properties.locator('[data-property="Related"]')).toContainText('Long text');

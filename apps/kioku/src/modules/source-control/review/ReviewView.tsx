@@ -1,13 +1,5 @@
 import React from 'react';
-import {
-	Button,
-	EmptyState,
-	IconButton,
-	MenuItem,
-	RotateCcwIcon,
-	tellError,
-	Undo2Icon
-} from '@/components';
+import { Button, EmptyState, IconButton, MenuItem, tellError, Undo2Icon } from '@/components';
 import type { Version, VersionFile } from '@/environment';
 import { fullTime, recentTime, relativeTime } from '@/lib';
 import { isSameReview, useWorkspace, type TReviewTarget } from '../../workspace';
@@ -314,14 +306,13 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 				)
 			}
 			tools={
-				// On the header's plate, as a change's Discard is: one header for a change and a version
-				<IconButton
-					label="Restore version"
-					disabled={!canRestore}
-					onClick={() => void restoreAndShow()}
-				>
-					<RotateCcwIcon />
-				</IconButton>
+				/*
+				 * On the header's plate, where a change's Discard is, so a change and a version share one header; labeled, since
+				 * restoring is what a version is opened for and a glyph alone isn't found, as Notion labels its own
+				 */
+				<Button variant="ghost" disabled={!canRestore} onClick={() => void restoreAndShow()}>
+					Restore
+				</Button>
 			}
 			menu={
 				version.fileCount > 1 ? (

@@ -173,7 +173,7 @@ export const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx; isHome?: bool
 			data-tauri-drag-region
 			style={{ width: isSidebarOpen ? sidebarWidth : undefined }}
 			className={cn(
-				'ease-out-quint flex h-full shrink-0 items-center overflow-hidden transition-[width,padding]',
+				'ease-out-quint flex h-full shrink-0 items-center overflow-hidden transition-[width,padding] motion-reduce:transition-none',
 				isSidebarOpen
 					? cn('duration-base pr-2', hasTrafficLights ? 'pl-19' : 'pl-4')
 					: cn('duration-fast pr-3', hasTrafficLights ? 'w-45.5 pl-19' : 'w-26 pl-2'),
@@ -269,7 +269,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	const chip = cn(
 		WINDOW_TAB,
 		'group/tab flex h-full w-45 max-w-45 min-w-25 shrink items-center justify-start overflow-hidden data-dragging:z-10',
-		'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] starting:max-w-0 starting:min-w-0 starting:opacity-0'
+		'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] motion-reduce:[transition-duration:100ms,100ms,100ms,100ms,0s,0s,var(--duration-fast)] starting:max-w-0 starting:min-w-0 starting:opacity-0'
 	);
 
 	if (isLeaving) {

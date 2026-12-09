@@ -49,7 +49,7 @@ const Rows: React.FC<{ rows: TDiffRow[] }> = (props) => {
 			<UnchangedLines key={i} lines={row.lines} />
 		) : (
 			// eslint-disable-next-line @eslint-react/no-array-index-key
-			<div key={i} className="min-h-[1.55em]">
+			<div key={i} className={DIFF_LINE}>
 				<RowContent row={row} />
 			</div>
 		)
@@ -96,6 +96,9 @@ const ADDED_WORDS =
 	'bg-success/20 dark:bg-success/32 rounded-(--radius-inline) no-underline box-decoration-clone';
 const REMOVED = 'text-error-ink decoration-error-ink/70 line-through';
 
+// size: one line of the diff's text at the content's line height, so an empty line keeps its place
+const DIFF_LINE = 'min-h-[1.55em]';
+
 /**
  * "N unchanged lines" on a hairline, like the line diff's: one button the width of the row, which
  * highlights whole on hover and shows the lines when clicked
@@ -107,7 +110,7 @@ const UnchangedLines: React.FC<{ lines: string[] }> = (props) => {
 		return lines.map((text, i) => (
 			// Lines have no identity beyond their order
 			// eslint-disable-next-line @eslint-react/no-array-index-key
-			<div key={i} className="min-h-[1.55em]">
+			<div key={i} className={DIFF_LINE}>
 				{text}
 			</div>
 		));
@@ -118,6 +121,7 @@ const UnchangedLines: React.FC<{ lines: string[] }> = (props) => {
 			variant="bare"
 			size="auto"
 			onClick={() => setIsOpen(true)}
+			// size: the fold over unchanged lines, a low bar as GitHub's, so it doesn't push the diff apart
 			className="group/fold text-subtle hover:bg-fill-hover focus-visible:outline-ring-inset my-1 flex h-(--h-row-sm) w-full gap-2 px-2 font-sans text-xs"
 		>
 			<ChevronsUpDownIcon className="text-faint group-hover/fold:text-base-content size-(--icon-xs) shrink-0" />

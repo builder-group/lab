@@ -66,8 +66,7 @@ export const ChangesView: React.FC<{ items: TReviewItem[] }> = (props) => {
  * Save version under the changes, where VS Code has its button, drawn as a row of the sidebar's list rather than a
  * button across it: its glyph in the accent, as the row that adds to a native sidebar's list draws its +, its name in
  * the text's color, ⌘S quiet at its end as a menu shows a key, and a ▾ beside it that offers "Save with a name…", as
- * New's ▾ offers templates. So it weighs what the rows above it weigh, takes their height at every sidebar size, and
- * an old version's Restore version stays the one filled blue action in Versions.
+ * New's ▾ offers templates. So it weighs what the rows above it weigh and takes their height at every sidebar size.
  */
 const SaveVersion: React.FC = () => {
 	const { versions } = useWorkspace();
@@ -162,7 +161,7 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 				<span className="flex size-(--icon-sidebar) shrink-0 items-center justify-center">
 					<ChevronRightIcon
 						className={cn(
-							'text-faint ease-out-quint size-(--icon-sm) transition-transform duration-150',
+							'text-faint ease-out-quint size-(--icon-sm) transition-transform duration-150 motion-reduce:transition-none',
 							isOpen && 'rotate-90'
 						)}
 					/>

@@ -33,10 +33,10 @@ test.describe('settings', () => {
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('settings');
 		// Its shortcut as macOS menus write it
-		await expect(palette.getByRole('button', { name: /^Settings/ }).locator('kbd')).toHaveText(
+		await expect(palette.getByRole('option', { name: /^Settings/ }).locator('kbd')).toHaveText(
 			'⌘,'
 		);
-		await palette.getByRole('button', { name: /^Settings/ }).click();
+		await palette.getByRole('option', { name: /^Settings/ }).click();
 		await expect(settings).toBeVisible();
 
 		await settings.getByRole('button', { name: 'Dark' }).click();
@@ -67,7 +67,7 @@ test.describe('settings', () => {
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('Today');
 		await palette
 			.getByRole('group', { name: 'Pages' })
-			.getByRole('button', { name: /^Today Daily/ })
+			.getByRole('option', { name: /^Today Daily/ })
 			.click();
 		await page.locator('[data-property="Date"]').click();
 
@@ -111,7 +111,7 @@ test.describe('settings', () => {
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('keyboard');
 		await palette
 			.getByRole('group', { name: 'Settings' })
-			.getByRole('button', { name: /^Shortcuts/ })
+			.getByRole('option', { name: /^Shortcuts/ })
 			.click();
 		const main = page.getByRole('main', { name: 'Settings: Shortcuts' });
 		await expect(main.getByRole('region')).toHaveCount(5);
@@ -187,7 +187,7 @@ test.describe('settings', () => {
 		const inSettings = await search('dark');
 		expect(inSettings[0]).toBe('Settings');
 		await expect(
-			palette.getByRole('group', { name: 'Settings' }).getByRole('button').first()
+			palette.getByRole('group', { name: 'Settings' }).getByRole('option').first()
 		).toContainText('Theme');
 		// The highlighted setting says beside the list what it is, as a page shows its glimpse there
 		await expect(palette.getByLabel('About Theme')).toContainText(
@@ -222,7 +222,7 @@ test.describe('settings', () => {
 		await palette
 			.getByRole('textbox', { name: 'Search pages or type a command' })
 			.fill('Components: Inputs');
-		await palette.getByRole('button', { name: /^Components: Inputs/ }).click();
+		await palette.getByRole('option', { name: /^Components: Inputs/ }).click();
 		const main = page.getByRole('main', { name: 'Settings: Components' });
 		await expect(main.getByRole('heading', { name: 'Inputs', exact: true })).toBeVisible();
 		// Light and dark side by side, whatever the window's theme
@@ -250,7 +250,7 @@ test.describe('settings', () => {
 		await palette
 			.getByRole('textbox', { name: 'Search pages or type a command' })
 			.fill('Components: Inputs');
-		await expect(palette.getByRole('button', { name: /^Components: Inputs/ })).toBeHidden();
+		await expect(palette.getByRole('option', { name: /^Components: Inputs/ })).toBeHidden();
 	});
 
 	test('should open each section from the sidebar, its groups in their order, and keep each row’s choice on this device', async ({

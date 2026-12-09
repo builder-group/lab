@@ -51,7 +51,10 @@ export const MermaidToolbar: React.FC<TMermaidToolbarProps> = (props) => {
 				</ToolbarButton>
 			</BlockToolbar>
 			<Dialog open={isExpanded} onOpenChange={setIsExpanded}>
-				<DialogContent className="h-[calc(100dvh-3rem)] w-[calc(100dvw-3rem)] max-w-none">
+				<DialogContent
+					// size: the expanded view fills the window less a margin
+					className="h-[calc(100dvh-3rem)] w-[calc(100dvw-3rem)] max-w-none"
+				>
 					<DialogHeader>
 						<DialogTitle>Diagram</DialogTitle>
 					</DialogHeader>
@@ -68,7 +71,7 @@ export const MermaidToolbar: React.FC<TMermaidToolbarProps> = (props) => {
 
 interface TMermaidToolbarProps {
 	source: string;
-	/** What the diagram shows, its option with the value this device keeps for the page */
+	/** What the diagram shows, its option with the block's attributes; none while read only */
 	show: {
 		option: TChoiceOption;
 		attrs: TBlockAttrs;

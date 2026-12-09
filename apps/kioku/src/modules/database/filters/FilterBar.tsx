@@ -497,7 +497,10 @@ const FilterPill: React.FC<TFilterPillProps> = (props) => {
 			onOpenChange={onOpenChange}
 			className="flex w-(--w-menu-lg) flex-col p-(--menu-inset)"
 		>
-			<div className="flex h-(--h-row) items-center gap-1 pl-2">
+			<div
+				// size: a filter's line on Notion's 28px, taller than a menu row since it holds controls
+				className="flex h-(--h-row) items-center gap-1 pl-2"
+			>
 				<span className="text-subtle truncate text-xs">{filter.property}</span>
 				{type === 'checkbox' ? (
 					<span className="text-subtle text-xs">is</span>

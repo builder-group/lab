@@ -16,13 +16,14 @@ export const GroupHeader: React.FC<TGroupHeaderProps> = (props) => {
 			aria-expanded={!isCollapsed}
 			onClick={onToggle}
 			className={cn(
+				// size: a group's heading, a button at the page's row, 32, `--row-h`, that fits its label rather than a row's width
 				'hover:bg-fill-hover flex h-(--h-row-lg) w-auto max-w-full shrink justify-start gap-1.5 rounded pr-2 pl-1 text-sm',
 				className
 			)}
 		>
 			<ChevronRightIcon
 				className={cn(
-					'text-faint ease-out-quint size-(--icon-sm) shrink-0 transition-transform duration-150',
+					'text-faint ease-out-quint size-(--icon-sm) shrink-0 transition-transform duration-150 motion-reduce:transition-none',
 					!isCollapsed && 'rotate-90'
 				)}
 			/>

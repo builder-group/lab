@@ -328,7 +328,7 @@ test.describe('visual components', { tag: '@visual' }, () => {
 			await palette
 				.getByRole('textbox', { name: 'Search pages or type a command' })
 				.fill(`Components: ${category}`);
-			await palette.getByRole('button', { name: new RegExp(`^Components: ${category}`) }).click();
+			await palette.getByRole('option', { name: new RegExp(`^Components: ${category}`) }).click();
 			const main = page.getByRole('main', { name: 'Settings: Components' });
 			await expect(main.getByRole('heading', { name: category, exact: true })).toBeVisible();
 			await expect(main.getByRole('region', { name: 'Dark' })).toBeVisible();

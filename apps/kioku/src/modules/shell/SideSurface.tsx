@@ -142,7 +142,7 @@ export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
 				<div
 					style={{ width }}
 					className={cn(
-						'density-panel ease-out-quint @container flex min-h-0 flex-1 shrink-0 flex-col transition-[opacity,translate] motion-reduce:transition-none',
+						'density-panel ease-out-quint @container flex min-h-0 flex-1 shrink-0 flex-col transition-[opacity,translate] motion-reduce:translate-x-0 motion-reduce:transition-opacity',
 						isShown
 							? 'duration-base translate-x-0 opacity-100 delay-[40ms]'
 							: 'translate-x-4 opacity-0 duration-[120ms]'

@@ -208,7 +208,10 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 			</div>
 			{!isVideo ? (
 				<Dialog open={isExpanded} onOpenChange={setIsExpanded}>
-					<DialogContent className="h-[calc(100dvh-3rem)] w-[calc(100dvw-3rem)] max-w-none">
+					<DialogContent
+						// size: the expanded view fills the window less a margin
+						className="h-[calc(100dvh-3rem)] w-[calc(100dvw-3rem)] max-w-none"
+					>
 						<DialogHeader>
 							<DialogTitle>{title !== '' ? title : alt !== '' ? alt : 'Image'}</DialogTitle>
 						</DialogHeader>

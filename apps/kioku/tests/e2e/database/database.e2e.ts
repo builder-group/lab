@@ -239,9 +239,10 @@ test.describe('databases', () => {
 			await page.mouse.move(to.x, to.y, { steps: 8 });
 		};
 
-		// Escape puts it back, writing nothing
+		// The drop line every drag lands on shows where it goes; Escape puts it back, writing nothing
 		const status = await centerOf('Status');
 		await carry('Rating', { x: status.x - 20, y: status.y });
+		await expect(page.locator('th[aria-label="Status"] [data-drop-line]')).toBeVisible();
 		await page.keyboard.press('Escape');
 		await page.mouse.up();
 		await expect(headers).toHaveText([/Name/, /Status/, /Author/, /Rating/, /.*/]);

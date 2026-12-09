@@ -8,6 +8,7 @@ import {
 	Button,
 	ChevronRightIcon,
 	CopyIcon,
+	DROP_LINE_DOWN,
 	EyeOffIcon,
 	GripVerticalIcon,
 	IconButton,
@@ -24,6 +25,7 @@ import {
 	PopoverSubTrigger,
 	PopoverTrigger,
 	RefreshCwIcon,
+	Row,
 	Rows3Icon,
 	Select,
 	Settings2Icon,
@@ -229,11 +231,13 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 			)}
 			{edge}
 			{drag?.line != null ? (
-				// Where the dragged column goes, Notion's blue line on this column's edge
+				// Where the dragged column goes, the drop line every drag lands on, down this column's edge
 				<span
 					aria-hidden
+					data-drop-line=""
 					className={cn(
-						'bg-primary pointer-events-none absolute inset-y-0 z-[4] w-(--w-indicator)',
+						DROP_LINE_DOWN,
+						'absolute inset-y-0 z-[4]',
 						drag.line === 'left' ? '-left-px' : '-right-px'
 					)}
 				/>
@@ -936,13 +940,12 @@ const OptionRows: React.FC<{
 					return null;
 				}
 				return (
-					<div
+					// The library's row, highlighted under the pointer, while its menu is open and where a dragged option lands
+					<Row
 						key={option.name}
 						data-reorder-row=""
-						className={cn(
-							'hover:bg-fill-hover has-data-popup-open:bg-fill-pressed flex h-(--row-h) items-center gap-1 rounded px-1',
-							reorder.target === at && 'bg-fill-hover'
-						)}
+						data-highlighted={reorder.target === at ? '' : undefined}
+						className="list-row-hover"
 					>
 						<span
 							aria-label={`Move ${option.name}`}
@@ -964,7 +967,7 @@ const OptionRows: React.FC<{
 								<ChevronRightIcon className="text-faint ml-auto size-(--icon-sm) shrink-0 transition-transform duration-100 group-data-popup-open/option:rotate-90" />
 							</Button>
 						)}
-					</div>
+					</Row>
 				);
 			})}
 		</div>

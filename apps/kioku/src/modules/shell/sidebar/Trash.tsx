@@ -40,6 +40,7 @@ export const Trash: React.FC<{ shell: ShellCx; anchor: React.RefObject<HTMLEleme
 				align="end"
 				sideOffset={8}
 				aria-label="Trash"
+				// size: the trash's popover at most Notion's height, its list scrolling inside
 				className="flex max-h-[min(480px,70dvh)] w-(--w-popover) flex-col gap-0 overflow-hidden p-0"
 			>
 				{isOpen ? (

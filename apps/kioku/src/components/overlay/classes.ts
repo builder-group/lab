@@ -10,11 +10,11 @@ export const OVERLAY_SURFACE =
 	'density-popup bg-overlay text-base-content rounded-(--radius-overlay) shadow-overlay outline-none';
 
 /**
- * The overlays' one motion, `overlay-motion` in `tokens.css`, from the anchor: every open and close alike, also one
+ * The overlays' one motion, `overlay-motion` in `tokens.css`, a fade: every open and close alike, also one
  * Base UI marks instant, such as a menu opened from the keys or closed with Escape, so a menu never animates one time
  * and not the next
  */
-export const OVERLAY_MOTION = 'overlay-motion origin-(--transform-origin)';
+export const OVERLAY_MOTION = 'overlay-motion';
 
 /** A popup at most 60% of the window high, which scrolls inside its list */
 export const OVERLAY_FRAME =
