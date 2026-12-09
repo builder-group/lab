@@ -214,10 +214,9 @@ function isTextEntry(element: HTMLElement): boolean {
 }
 
 /**
- * Where a dialog or a popover puts focus as it opens, the default of `DialogContent` and `PopoverContent`: its first
- * field, else its first control, as a macOS sheet does, and never a close button, `data-close`, such as a header's ×,
- * which would open with its ring and its tooltip showing. A popup with neither takes focus itself, so Escape and the
- * arrow keys still reach it.
+ * Where a popover puts focus as it opens, the default of `PopoverContent`: its first field, else its first control,
+ * and never a close button, `data-close`, such as a header's ×, which would open with its ring and its tooltip
+ * showing. A popup with neither takes focus itself, so Escape and the arrow keys still reach it.
  */
 export function initialFocusIn(popup: HTMLElement | null): HTMLElement | true {
 	if (popup == null) {
@@ -228,6 +227,21 @@ export function initialFocusIn(popup: HTMLElement | null): HTMLElement | true {
 		popup.querySelector<HTMLElement>(FIRST_CONTROL) ??
 		popup
 	);
+}
+
+/**
+ * Where a dialog puts focus as it opens, the default of `DialogContent`: its first field, else a control that took
+ * focus as it mounted, such as a confirm's default button, else the dialog itself. A macOS sheet draws no ring until Tab
+ * moves into it, so a dialog opened from the keys, such as from ⌘K, opens with no button or switch ringed, and Escape
+ * and Tab still reach it.
+ */
+export function dialogFocusIn(popup: HTMLElement | null): HTMLElement | true {
+	if (popup == null) {
+		return true;
+	}
+	const active = document.activeElement;
+	const isMounted = active instanceof HTMLElement && active !== popup && popup.contains(active);
+	return popup.querySelector<HTMLElement>(FIRST_FIELD) ?? (isMounted ? active : popup);
 }
 
 const FIRST_FIELD =

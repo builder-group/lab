@@ -197,6 +197,25 @@ test.describe('popups', () => {
 		expect(closes[0]?.ms).toBeLessThanOrEqual(100);
 	});
 
+	test('should open a dialog from ⌘K with focus on itself, ringing nothing until Tab moves into it', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await page.keyboard.press('Meta+k');
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await palette
+			.getByRole('textbox', { name: 'Search pages or type a command' })
+			.fill('Connect an agent');
+		await page.keyboard.press('Enter');
+		const dialog = page.getByRole('dialog', { name: 'Connect an agent' });
+		await expect(dialog).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(dialog.getByRole('switch', { name: /Read only/ })).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeHidden();
+	});
+
 	test('should leave no keyboard ring where the pointer acted, and give a menu opened from the keys its ring back', async ({
 		page,
 		workspace
