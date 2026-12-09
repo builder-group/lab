@@ -72,10 +72,10 @@ test.describe('sizes by place', () => {
 			await workspace.write('Compost.md', 'Turn it weekly.\n');
 			await setInterfaceSize(page, scale);
 			const [bar, sidebarRow, menuRow, regular] = await Promise.all([
-				token(page, '--h-control-large'),
+				token(page, '--step-control-large'),
 				token(page, '--h-sidebar-row'),
-				token(page, '--h-menu-row'),
-				token(page, '--h-control-regular')
+				token(page, '--step-24'),
+				token(page, '--step-control-regular')
 			]);
 
 			// A bar's plates and tabs, the band's and a page's header alike
@@ -291,5 +291,132 @@ test.describe('sizes by place', () => {
 		await expect(markdown).toBeVisible();
 		await expectStill(page, { modes, markdown, pageTab }, () => markdown.click());
 		await expectStill(page, { modes, markdown, pageTab }, () => pageTab.click());
+	});
+});
+
+// An icon button's glyph as drawn: its box, its stroke and its color at rest
+interface TGlyph {
+	label: string;
+	size: number;
+	stroke: number;
+	color: string;
+	isAtRest: boolean;
+}
+
+// The glyph of every icon button inside `scope`
+function glyphsIn(scope: Locator): Promise<TGlyph[]> {
+	return scope.locator('[data-slot="icon-button"]').evaluateAll((buttons) =>
+		buttons.flatMap((button) => {
+			const svg = button.querySelector('svg');
+			if (svg == null || button.getBoundingClientRect().width === 0) {
+				return [];
+			}
+			const style = getComputedStyle(svg);
+			// At rest: not hovered, pressed, open, selected or disabled by a pin or a state, and in no intent's color
+			const isAtRest =
+				button.closest('[data-pin]') == null &&
+				!button.matches(
+					':disabled, [data-disabled], [data-selected], [data-popup-open], [class*="--intent-"]'
+				);
+			return [
+				{
+					label: button.getAttribute('aria-label') ?? '',
+					size: svg.getBoundingClientRect().height,
+					stroke: Number.parseFloat(style.strokeWidth),
+					color: getComputedStyle(button).color,
+					isAtRest
+				}
+			];
+		})
+	);
+}
+
+// A color role as drawn inside `scope`, such as `--muted`
+function roleColor(scope: Locator, role: string): Promise<string> {
+	return scope.evaluate((element, name) => {
+		const probe = document.createElement('span');
+		probe.style.color = `var(${name})`;
+		element.append(probe);
+		const color = getComputedStyle(probe).color;
+		probe.remove();
+		return color;
+	}, role);
+}
+
+test.describe('glyph recipes', () => {
+	test('should draw every icon button in Settings › Components by one of the four glyph recipes', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const main = page.getByRole('main', { name: 'Settings: Components' });
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		const [bar, base, mark] = await Promise.all([
+			token(page, '--icon-lg'),
+			token(page, '--icon-base'),
+			token(page, '--icon-sm')
+		]);
+		let seen = 0;
+		for (const category of ['Inputs', 'Overlays and menus', 'Layout and shell', 'Composites']) {
+			await page.keyboard.press('Meta+k');
+			await palette
+				.getByRole('textbox', { name: 'Search pages or type a command' })
+				.fill(`Components: ${category}`);
+			await palette.getByRole('option', { name: new RegExp(`^Components: ${category}`) }).click();
+			await expect(main.getByRole('heading', { name: category, exact: true })).toBeVisible();
+			// Each theme's half, so a recipe's color is the theme's own
+			for (const theme of ['Light', 'Dark']) {
+				const half = main.getByRole('region', { name: theme });
+				const [muted, ink, faint] = await Promise.all(
+					['--muted', '--base-content', '--faint'].map((role) => roleColor(half, role))
+				);
+				// Bar glyph 18 muted, content tool 16 ink, row action 16 muted, all at 1.75; disclosure 14 faint at 2
+				const recipes = [
+					{ size: bar, stroke: 1.75, colors: [muted] },
+					{ size: base, stroke: 1.75, colors: [ink, muted] },
+					{ size: mark, stroke: 2, colors: [faint] }
+				];
+				const glyphs = await glyphsIn(half);
+				seen += glyphs.length;
+				for (const glyph of glyphs) {
+					const where = `${category}, ${theme}: ${glyph.label}`;
+					const recipe = recipes.find(
+						(candidate) => candidate.size === glyph.size && candidate.stroke === glyph.stroke
+					);
+					expect(recipe, where).toBeDefined();
+					if (glyph.isAtRest) {
+						expect(recipe?.colors, where).toContain(glyph.color);
+					}
+				}
+			}
+		}
+		expect(seen).toBeGreaterThan(0);
+	});
+
+	test('should draw a sidebar row’s ⋯ no larger and no heavier than the row’s icon', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await workspace.write('Compost.md', 'Turn it weekly.\n');
+		const row = sidebar(page).getByRole('treeitem', { name: 'Compost' });
+		await pointAt(row);
+		const more = row.getByRole('button', { name: 'More' });
+		await expect(more).toBeVisible();
+		const [icon, action] = await Promise.all([
+			row
+				.locator('svg')
+				.first()
+				.evaluate((svg) => ({
+					size: svg.getBoundingClientRect().height,
+					stroke: Number.parseFloat(getComputedStyle(svg).strokeWidth)
+				})),
+			more.locator('svg').evaluate((svg) => ({
+				size: svg.getBoundingClientRect().height,
+				stroke: Number.parseFloat(getComputedStyle(svg).strokeWidth)
+			}))
+		]);
+		expect(action.size).toBeLessThanOrEqual(icon.size);
+		expect(action.stroke).toBeLessThanOrEqual(icon.stroke);
 	});
 });
