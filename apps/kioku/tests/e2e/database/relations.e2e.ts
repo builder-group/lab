@@ -191,6 +191,8 @@ test.describe('relations', () => {
 		await (await rowHandle(page, 'Beans')).click();
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect.poll(() => playground.exists('ingredients/beans.md')).toBe(false);
+		// The handle selected the row, which leaves the selection with its delete, and the bar with it
+		await expect(page.getByRole('toolbar', { name: 'Selected pages' })).toBeHidden();
 		await openDatabase(page, 'Recipes');
 		await expect(await chips('Ingredients')).toHaveText(['Tortillas', 'Onions']);
 		await openRow(page, 'Bean tacos');
