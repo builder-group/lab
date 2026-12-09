@@ -12,7 +12,7 @@ import {
 	type RowQuery
 } from '@/environment';
 import { usePaneShown } from '@/hooks';
-import { errorMessage, isoDay, MATCH_KINDS, rankMatch } from '@/lib';
+import { errorMessage, isoDay, MATCH_KINDS, rankMatch, watchBusy } from '@/lib';
 import { baseName, joinPath, useWorkspace, type WorkspaceCx } from '../workspace';
 import type { TDatabaseSchema, TProperty } from './database';
 
@@ -229,7 +229,10 @@ function useChangesTo(
 				waiting = { change };
 				return;
 			}
-			timerRef.current = window.setTimeout(() => setToken(change), SETTLE_MS);
+			timerRef.current = window.setTimeout(() => {
+				timerRef.current = undefined;
+				setToken(change);
+			}, SETTLE_MS);
 		};
 		const stopFiles = workspace.onFilesChanged((change) => {
 			if (change.paths.some((path) => touchedRef.current(path))) {
@@ -254,7 +257,12 @@ function useChangesTo(
 			stopShown();
 		};
 	}, [workspace, shown]);
-	const settle = React.useCallback(() => window.clearTimeout(timerRef.current), []);
+	// A change waiting to be read counts as on its way, for the e2e tests' `whenIdle`
+	React.useEffect(() => watchBusy('a change for a database', () => timerRef.current != null), []);
+	const settle = React.useCallback(() => {
+		window.clearTimeout(timerRef.current);
+		timerRef.current = undefined;
+	}, []);
 	return { token, settle };
 }
 
