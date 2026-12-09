@@ -70,9 +70,10 @@ export const buttonVariants = cva(
 				],
 				// A filled button without a plate, such as a chip that adds
 				soft: 'bg-[var(--intent-soft,var(--fill-hover))] text-[var(--intent-text,var(--base-content))] hover:bg-[var(--intent-soft-hover,var(--fill-pressed))] active:bg-[var(--intent-soft-hover,var(--fill-selected))] data-popup-open:bg-[var(--intent-soft-hover,var(--fill-selected))]',
-				// macOS's toolbar item: no bezel, a fill only under the pointer, while pressed and when selected
+				// macOS's toolbar item: no bezel, a fill only under the pointer, while pressed and when selected; at rest in its
+				// place's glyph color, see the glyph recipes in tokens.css
 				ghost:
-					'hover:bg-fill-hover active:bg-fill-pressed data-popup-open:bg-fill-pressed data-selected:bg-fill-selected bg-transparent text-[var(--intent-text,var(--muted))] hover:text-[var(--intent-text,var(--base-content))] data-popup-open:text-[var(--intent-text,var(--base-content))] data-selected:text-[var(--intent-text,var(--base-content))]',
+					'hover:bg-fill-hover active:bg-fill-pressed data-popup-open:bg-fill-pressed data-selected:bg-fill-selected bg-transparent text-[var(--intent-text,var(--control-glyph-color))] hover:text-[var(--intent-text,var(--base-content))] data-popup-open:text-[var(--intent-text,var(--base-content))] data-selected:text-[var(--intent-text,var(--base-content))]',
 				outline:
 					'hover:bg-fill-hover active:bg-fill-pressed data-popup-open:bg-fill-pressed border-separator-strong bg-transparent text-[var(--intent-text,var(--base-content))]',
 				link: 'bg-transparent text-[var(--intent-text,var(--link))] underline-offset-2 hover:underline',
@@ -106,9 +107,11 @@ export const buttonVariants = cva(
 
 /**
  * A button with only an icon, ghost by default. Its label shows as the tooltip, with the shortcut if it has one, and
- * names it for screen readers. It is a square of its place's control height with the place's glyph: 20 with 14 inside
- * a row, 24 with 14 in a popup, a pane or content, 28 with 18 in every top bar of the window. `size` sets another for
- * a different role. `shape="round"` is a lone top-bar button on its own plate, macOS 27's toolbar item with glass off;
+ * names it for screen readers. It is a square of its place's control height with its place's glyph recipe, the glyph's
+ * size, stroke and color as one, see the glyph recipes in tokens.css: a row action's in a row, a popup, a pane or
+ * content, a bar glyph in every top bar of the window, a content tool's in a `Toolbar`. `size` sets another for a
+ * different role. A solid one without an intent keeps its recipe's color on its plate, so a ⋯ over a card's preview
+ * reads as quiet as one beside a row. `shape="round"` is a lone top-bar button on its own plate, macOS 27's toolbar item with glass off;
  * buttons that belong together share a `ToolbarCapsule` instead.
  */
 export const IconButton: React.FC<TIconButtonProps> = (props) => {
@@ -131,6 +134,9 @@ export const IconButton: React.FC<TIconButtonProps> = (props) => {
 				className={cn(
 					buttonVariants({ variant, intent, size: 'auto' }),
 					iconButtonVariants({ size, shape }),
+					variant === 'solid' &&
+						(intent == null || intent === 'neutral') &&
+						'[--intent-text-on-bg:var(--control-glyph-color)]',
 					className
 				)}
 				{...rest}
@@ -158,11 +164,11 @@ export type TIconButtonShape = (typeof ICON_BUTTON_SHAPES)[number];
 const BAR_PLATE = 'bg-base-100 shadow-bar-plate dark:bg-fill-pressed';
 
 /*
- * A square of the place's control height with the place's glyph, 14 in a row's 20 and beside a field's 24, 18 in a top
- * bar's 28 as macOS's toolbar glyphs; the stroke follows the glyph, see `--icon-stroke`
+ * A square of the place's control height with the place's glyph recipe; its glyph rule outranks a row's rule for its
+ * own icon, so a button inside a row draws its recipe's glyph rather than the row's icon
  */
 export const iconButtonVariants = cva(
-	"size-(--control-h) [--icon-stroke:var(--control-glyph-stroke)] [&_svg:not([class*='size-'])]:size-(--control-glyph)",
+	"size-(--control-h) [--icon-stroke:var(--control-glyph-stroke)] [&&_svg:not([class*='size-'])]:size-(--control-glyph)",
 	{
 		variants: {
 			size: {

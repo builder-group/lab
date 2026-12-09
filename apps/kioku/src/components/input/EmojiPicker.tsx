@@ -87,13 +87,13 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 				<Tooltip content={labels.emoji.skinTone}>
 					<Picker.SkinToneSelector
 						aria-label={labels.emoji.skinTone}
-						className="hover:bg-fill-hover flex size-7 shrink-0 items-center justify-center rounded text-base leading-none"
+						className="hover:bg-fill-hover flex size-(--field-h) shrink-0 items-center justify-center rounded text-base leading-none"
 					/>
 				</Tooltip>
 				<Tooltip content={labels.emoji.random}>
 					<Button
 						variant="ghost"
-						className="size-7 shrink-0 px-0"
+						className="size-(--field-h) shrink-0 px-0"
 						aria-label={labels.emoji.randomLabel}
 						onClick={() => void randomEmoji().then(onPick)}
 					>
@@ -103,7 +103,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 			</div>
 			{query === '' && recent.length > 0 ? (
 				<div role="group" aria-label={labels.emoji.recent} className="shrink-0">
-					<div className="text-subtle flex h-(--h-row) items-center px-2.5 text-xs font-semibold">
+					<div className="text-subtle flex h-(--section-label-h) items-center px-2.5 text-xs font-semibold">
 						{labels.emoji.recent}
 					</div>
 					<div className="flex px-1.5">
@@ -401,7 +401,7 @@ const LIST_COMPONENTS: EmojiPickerListComponents = {
 	CategoryHeader: ({ category, ...rest }) => (
 		<div
 			data-emoji-category={category.label}
-			className="bg-overlay text-subtle flex h-(--h-row) items-center px-2.5 text-xs font-semibold"
+			className="bg-overlay text-subtle flex h-(--section-label-h) items-center px-2.5 text-xs font-semibold"
 			{...rest}
 		>
 			<CategoryName id={category.label} />

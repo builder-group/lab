@@ -30,7 +30,7 @@ export const ActionRow: React.FC<TActionRowProps> = (props) => {
 		>
 			<span
 				aria-hidden
-				className="bg-fill-subtle text-muted flex size-8 shrink-0 items-center justify-center rounded"
+				className="bg-fill-subtle text-muted flex size-(--icon-tile) shrink-0 items-center justify-center rounded"
 			>
 				<Icon className="size-(--icon-base)" />
 			</span>

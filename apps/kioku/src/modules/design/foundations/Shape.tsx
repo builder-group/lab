@@ -153,7 +153,7 @@ export const ShapeFoundations: React.FC = () => {
 						<span
 							key={ring.label}
 							className={cn(
-								'bg-base-100 border-separator flex h-(--h-control-large) items-center rounded border-[0.5px] px-2.5 text-xs',
+								'bg-base-100 border-separator flex h-(--field-h) items-center rounded border-[0.5px] px-2.5 text-xs',
 								ring.className
 							)}
 						>

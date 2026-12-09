@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, ChevronRightIcon } from '@/components';
+import { Button, ChevronRightIcon, ContentRow } from '@/components';
 import type { RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import type { TProperty } from '../database';
@@ -10,14 +10,11 @@ import { OptionBadge } from '../properties/PropertyValue';
 export const GroupHeader: React.FC<TGroupHeaderProps> = (props) => {
 	const { group, property, name, isCollapsed, onToggle, className } = props;
 	return (
-		<Button
-			variant="bare"
-			size="auto"
-			aria-expanded={!isCollapsed}
-			onClick={onToggle}
+		<ContentRow
+			render={<Button variant="bare" size="auto" aria-expanded={!isCollapsed} onClick={onToggle} />}
 			className={cn(
-				// size: a group's heading, a button at the page's row, 32, `--row-h`, that fits its label rather than a row's width
-				'hover:bg-fill-hover flex h-(--h-row-lg) w-auto max-w-full shrink justify-start gap-1.5 rounded pr-2 pl-1 text-sm',
+				// Fits its label rather than a row's width
+				'w-auto max-w-full shrink justify-start gap-1.5 pr-2 pl-1 text-sm',
 				className
 			)}
 		>
@@ -29,7 +26,7 @@ export const GroupHeader: React.FC<TGroupHeaderProps> = (props) => {
 			/>
 			<GroupLabel group={group} property={property} name={name} />
 			<span className="text-subtle text-xs tabular-nums">{group.count}</span>
-		</Button>
+		</ContentRow>
 	);
 };
 

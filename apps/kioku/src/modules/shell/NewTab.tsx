@@ -56,10 +56,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 					/>
 				</div>
 				<section aria-label="Recently visited" className="mt-10">
-					<h2
-						// size: a section's heading on Notion's 28px line above its list
-						className="text-subtle flex h-(--h-row) items-center text-xs font-semibold"
-					>
+					<h2 className="text-subtle flex h-(--section-label-h) items-center text-xs font-semibold">
 						Recently visited
 					</h2>
 					{!pages.length ? (

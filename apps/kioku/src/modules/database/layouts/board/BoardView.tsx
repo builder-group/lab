@@ -3,6 +3,7 @@ import React from 'react';
 import {
 	Button,
 	CARRIED,
+	ContentRow,
 	DROP_LINE,
 	EllipsisIcon,
 	EyeIcon,
@@ -400,10 +401,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		// With sub-groups, + adds in the first sub-group's row
 		const first = cellKey(lanes?.[0] ?? null, group);
 		return (
-			<header
-				// size: a board column's heading on Notion's 28px line, lower than its cards
-				className="flex h-(--h-row) items-center gap-1.5 pr-0.5 pl-1"
-			>
+			<header className="flex h-(--property-row-h) items-center gap-1.5 pr-0.5 pl-1">
 				{page.groups == null ? (
 					<span className="text-muted text-sm">All</span>
 				) : (
@@ -529,18 +527,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const hiddenDrawer =
 		hiddenGroups.length > 0 ? (
 			<section aria-label="Hidden groups" className="flex w-56 shrink-0 flex-col gap-0.5 p-1.5">
-				<h3
-					// size: the hidden groups' heading on Notion's 28px line, as a column's
-					className="text-subtle flex h-(--h-row) items-center px-1 text-sm"
-				>
+				<h3 className="text-subtle flex h-(--property-row-h) items-center px-1 text-sm">
 					Hidden groups
 				</h3>
 				{hiddenGroups.map((group) => (
-					<div
-						key={group.key}
-						// size: a hidden group's row at the page's 32, `--row-h`, drawn by hand rather than as the library's `Row`, whose inset and radius are a menu's
-						className="group/hidden hover:bg-fill-hover flex h-(--h-row-lg) items-center gap-1.5 rounded px-1"
-					>
+					<ContentRow key={group.key} className="group/hidden gap-1.5 px-1">
 						<GroupLabel group={group} property={groupProperty} name={groupName} />
 						<span className="text-subtle text-xs tabular-nums">{group.count}</span>
 						<span className="flex-1" />
@@ -553,7 +544,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 						>
 							<EyeIcon />
 						</IconButton>
-					</div>
+					</ContentRow>
 				))}
 			</section>
 		) : null;

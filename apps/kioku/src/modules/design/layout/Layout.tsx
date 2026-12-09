@@ -10,6 +10,7 @@ import {
 	ChevronsRightIcon,
 	CloudCheckIcon,
 	CompassIcon,
+	ContentRow,
 	CopyIcon,
 	DENSITIES,
 	EllipsisIcon,
@@ -181,6 +182,31 @@ const Layout: React.FC = () => (
 						meta={['Notes / Garden']}
 					/>
 				</div>
+			</Row>
+		</Section>
+		<Section
+			title="ContentRow"
+			doc="A row of a page's or a pane's content that is one target: a list layout's page, a group's heading, a template, + New"
+			props="render, className"
+		>
+			<Row
+				label="Rows"
+				rule="The place's row, 32 in a page or a pane, flush with the column, the hover fill at a control's corner"
+			>
+				<Region density="page" className="flex w-64 flex-col">
+					<ContentRow>
+						<FileTextIcon className="text-faint size-(--icon-row)" />
+						<span className="text-base-content flex-1 text-sm font-medium">Field notes</span>
+					</ContentRow>
+					<ContentRow data-pin="hover">
+						<FileTextIcon className="text-faint size-(--icon-row)" />
+						<span className="text-base-content flex-1 text-sm font-medium">Garden</span>
+					</ContentRow>
+					<ContentRow className="text-faint gap-1.5 text-sm">
+						<PlusIcon className="size-(--icon-sm)" />
+						New page
+					</ContentRow>
+				</Region>
 			</Row>
 		</Section>
 		<Section
@@ -461,7 +487,7 @@ const Layout: React.FC = () => (
 		>
 			<Row
 				label="Over selected text"
-				rule="28px, the regular buttons a block's toolbar has, as every control in a page: a menu button for Turn into, then ghost buttons with page content's 16px icons, an applied mark selected, groups split by hairlines; a rounded rectangle concentric with its buttons' plates, Notion's shape"
+				rule="A toolbar's height around a large control's plates: a menu button for Turn into, then ghost buttons with the content tool's glyph in the text's color, an applied mark selected, groups split by hairlines; a rounded rectangle concentric with its buttons' plates, Notion's shape"
 			>
 				<Toolbar aria-label="Format text">
 					<ToolbarMenuButton>Text</ToolbarMenuButton>
@@ -645,7 +671,7 @@ const Layout: React.FC = () => (
 				description="isStacked puts a control below its text, for a field that needs the width"
 				isStacked
 			>
-				<div className="bg-primary/20 h-(--h-control-large) max-w-80 rounded" />
+				<div className="bg-primary/20 h-(--field-h) max-w-80 rounded" />
 			</SettingRow>
 			<Row
 				label="Narrow"
@@ -781,8 +807,7 @@ const DENSITY_RULES: Record<(typeof DENSITIES)[number], string> = {
 	sidebar:
 		"Controls, fields and rows at the Mac's sidebar size, 32 at Medium, so search and Save version read as rows; emoji at an icon's ink",
 	panel: "The page panel's body: a pane's controls with the sidebar's rows",
-	popup: 'Menus, popovers, selects and pickers: regular controls, 24 rows with 16px icons',
-	dialog: 'A sheet: as a popup',
+	popup: 'Menus, popovers, selects, pickers and sheets: regular controls, 24 rows with 16px icons',
 	palette:
 		"⌘K and Move to: as a popup, with the query band's 48 field and the sidebar's Medium 32 rows"
 };
@@ -793,6 +818,7 @@ export const LAYOUT: TCategoryContent = {
 		Card,
 		ActionRow,
 		Tile,
+		ContentRow,
 		PageFrame,
 		Region,
 		WindowHeader,

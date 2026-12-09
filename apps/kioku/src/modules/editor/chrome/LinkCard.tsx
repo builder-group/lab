@@ -59,8 +59,8 @@ const CardPopup: React.FC<{
 			onPointerLeave={() => card.release()}
 			// The editor keeps its focus and selection
 			onMouseDown={(event) => event.preventDefault()}
-			// size: a link's card is a bar of its address and small buttons, 32 as Notion's, not a row of a menu
-			className="flex h-(--h-row-lg) max-w-(--w-popover) items-center gap-0.5 px-1"
+			// A bar of its address and small buttons, a toolbar's height as Notion's, not a row of a menu
+			className="flex h-(--h-toolbar) max-w-(--w-popover) items-center gap-0.5 px-1"
 		>
 			<Button
 				variant="ghost"

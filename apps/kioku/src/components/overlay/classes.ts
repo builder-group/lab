@@ -28,9 +28,9 @@ export const OVERLAY_LIST =
 export const OVERLAY_ICON_SLOT =
 	'text-faint flex size-(--icon-sm) shrink-0 items-center justify-center';
 
-/** A small heading above a group of rows, AppKit's section header: a row's height, 11/14 semibold, secondary */
+/** A small heading above a group of rows, AppKit's section header: `--section-label-h`, 11/14 semibold, secondary */
 export const OVERLAY_LABEL =
-	'text-subtle flex min-h-(--row-h) items-center px-2 text-xs font-semibold select-none';
+	'text-subtle flex min-h-(--section-label-h) items-center px-2 text-xs font-semibold select-none';
 
 /** A menu's last line, `MenuFoot`: a row's height, 11/14 and secondary, its parts apart by a middle dot */
 export const OVERLAY_FOOT =

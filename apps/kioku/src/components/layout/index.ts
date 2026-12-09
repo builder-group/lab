@@ -1,5 +1,6 @@
 export * from './ActionRow';
 export * from './Card';
+export * from './ContentRow';
 export * from './FloatingBar';
 export * from './PageFrame';
 export * from './SettingRow';

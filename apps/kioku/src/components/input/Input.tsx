@@ -137,7 +137,7 @@ export const Textarea: React.FC<TTextareaProps> = (props) => {
 				variant === 'default'
 					? cn(
 							FIELD_FRAME,
-							'[field-sizing:content] min-h-(--h-control-regular) rounded px-2 py-1 text-sm font-normal'
+							'[field-sizing:content] min-h-(--field-h) rounded px-2 py-1 text-sm font-normal'
 						)
 					: '[field-sizing:content] border-0 bg-transparent p-0 text-sm font-normal',
 				className

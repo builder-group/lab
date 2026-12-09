@@ -55,7 +55,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 							variant="bare"
 							size="auto"
 							aria-label="Add a block below"
-							className={cn(GUTTER_BUTTON, 'w-(--h-row-sm)')}
+							className={cn(GUTTER_BUTTON, 'w-(--h-handle)')}
 							onMouseDown={(e) => e.preventDefault()}
 							onClick={(e) => chrome.addBlock(e.altKey)}
 						>

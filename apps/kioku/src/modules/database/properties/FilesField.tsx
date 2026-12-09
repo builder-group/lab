@@ -114,11 +114,7 @@ export const FilesEditor: React.FC<TFilesEditorProps> = (props) => {
 	return (
 		<div className="flex flex-col gap-1 p-1">
 			{files.map((file) => (
-				<div
-					key={file}
-					// size: a file's line in its popover on Notion's 28px, as a property's
-					className="flex h-(--h-row) items-center gap-1.5 px-1.5 text-sm"
-				>
+				<div key={file} className="flex h-(--property-row-h) items-center gap-1.5 px-1.5 text-sm">
 					<FileIcon className="text-faint size-(--icon-sm) shrink-0" />
 					<span className="flex-1 truncate" title={file}>
 						{fileName(file)}

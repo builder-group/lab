@@ -41,7 +41,7 @@ export type TDragHandleProps = React.ComponentProps<'button'> & {
 
 // Notion's gutter buttons: faint until hovered, darker while pressed, a row's height, on its 4px corners
 export const GUTTER_BUTTON =
-	'text-faint hover:bg-fill-hover hover:text-muted active:bg-fill-pressed flex h-(--h-row-sm) items-center justify-center rounded-(--radius-handle) outline-none';
+	'text-faint hover:bg-fill-hover hover:text-muted active:bg-fill-pressed flex h-(--h-handle) items-center justify-center rounded-(--radius-handle) outline-none';
 // Where a dragged block, row, card or page lands, Notion's blue line between them, in the drop role
 const DROP_LINE_BASE = 'bg-drop-indicator pointer-events-none rounded-full';
 export const DROP_LINE = `${DROP_LINE_BASE} h-(--w-indicator)`;
@@ -50,7 +50,7 @@ export const DROP_LINE_DOWN = `${DROP_LINE_BASE} w-(--w-indicator)`;
 // What the pointer carries, a table's rows or a board's card: see-through, so the drop line under it shows where it lands
 export const CARRIED = 'opacity-40';
 // Notion's 18px drag handle, three quarters of its 24px height at every interface size
-const HANDLE_WIDTH = 'w-[calc(var(--h-row-sm)*0.75)]';
+const HANDLE_WIDTH = 'w-[calc(var(--h-handle)*0.75)]';
 
 /** Notion's two-line tooltip of a gutter button, each line a bold verb and what it does */
 export const GutterHint: React.FC<{ lines: [string, string][] }> = (props) => {

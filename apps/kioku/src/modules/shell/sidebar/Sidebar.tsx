@@ -1190,8 +1190,8 @@ const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) =>
 					e.currentTarget.blur();
 				}
 			}}
-			// size: a name field inside the row, a regular field's height in the row's 32
-			className="text-base-content bg-base-100 shadow-card -ml-1 h-(--h-control-regular) min-w-0 flex-1 rounded px-1 text-sm outline-none"
+			// size: a name field inside the row, a regular control's height in the row's 32
+			className="control-regular text-base-content bg-base-100 shadow-card -ml-1 h-(--control-h) min-w-0 flex-1 rounded px-1 text-sm outline-none"
 		/>
 	);
 };

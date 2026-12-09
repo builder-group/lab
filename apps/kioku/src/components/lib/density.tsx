@@ -7,16 +7,7 @@ import { cn } from './cn';
  * The places that set how big what they hold is, see "Sizes by place" in tokens.css: each is a `density-*` utility,
  * set by the part that frames it. `pane` is `:root`'s.
  */
-export const DENSITIES = [
-	'pane',
-	'page',
-	'bar',
-	'sidebar',
-	'panel',
-	'popup',
-	'dialog',
-	'palette'
-] as const;
+export const DENSITIES = ['pane', 'page', 'bar', 'sidebar', 'panel', 'popup', 'palette'] as const;
 export type TDensity = (typeof DENSITIES)[number];
 
 // Written out whole, so Tailwind finds every class in the source
@@ -27,7 +18,6 @@ const DENSITY_CLASS = {
 	sidebar: 'density-sidebar',
 	panel: 'density-panel',
 	popup: 'density-popup',
-	dialog: 'density-dialog',
 	palette: 'density-palette'
 } as const satisfies Record<TDensity, string>;
 

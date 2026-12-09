@@ -93,11 +93,12 @@ export const TreeRow: React.FC<TTreeRowProps> = (props) => {
 							event.stopPropagation();
 							onExpandedChange(isExpanded !== true);
 						}}
-						className="hover:bg-fill-hover absolute inset-0 hidden items-center justify-center rounded-(--radius-handle) group-hover/row:flex"
+						// The disclosure's glyph recipe, on a row's small control's plate and corner, as the row's ⋯ and +
+						className="glyph-disclosure hover:bg-fill-hover absolute inset-0 hidden items-center justify-center rounded [--icon-stroke:var(--control-glyph-stroke)] group-hover/row:flex"
 					>
 						<ChevronRightIcon
 							className={cn(
-								'text-faint ease-out-quint size-(--icon-sm) transition-transform duration-150 [--icon-stroke:var(--icon-stroke-control)] motion-reduce:transition-none',
+								'ease-out-quint size-(--control-glyph) text-(--control-glyph-color) transition-transform duration-150 motion-reduce:transition-none',
 								isExpanded === true && 'rotate-90'
 							)}
 						/>
@@ -184,7 +185,7 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 				</div>
 			) : null}
 			{count != null && count > 0 ? (
-				<span className="text-faint flex h-(--h-row-sm) items-center px-1 text-xs tabular-nums select-none">
+				<span className="text-faint flex h-(--control-h) items-center px-1 text-xs tabular-nums select-none">
 					{count}
 				</span>
 			) : null}

@@ -87,7 +87,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 
 	return (
 		<div className={cn('select-none', className)}>
-			<div className="flex h-(--h-row-lg) items-center gap-0.5 pl-2">
+			<div className="flex h-(--h-calendar-header) items-center gap-0.5 pl-2">
 				<span className="text-base-content flex-1 text-sm font-medium">{dates.month(first)}</span>
 				{/* Plain buttons: the picker focuses the first one on open, which would show a tooltip */}
 				<button
@@ -127,7 +127,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 						<span
 							key={day}
 							role="columnheader"
-							className="text-faint flex h-(--h-row) items-center justify-center text-xs"
+							className="text-faint flex h-(--h-calendar-day) items-center justify-center text-xs"
 						>
 							{day}
 						</span>
@@ -156,7 +156,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 								onPick(day);
 							}}
 							className={cn(
-								'group/day flex h-(--h-row) items-center justify-center text-sm tabular-nums outline-none',
+								'group/day flex h-(--h-calendar-day) items-center justify-center text-sm tabular-nums outline-none',
 								// The band runs from the start's middle to the end's, under their circles
 								isInBand &&
 									(day === band.low
@@ -168,7 +168,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 						>
 							<span
 								className={cn(
-									'group-focus-visible/day:outline-ring flex size-(--h-row) items-center justify-center rounded-full transition-colors duration-100',
+									'group-focus-visible/day:outline-ring flex size-(--h-calendar-day) items-center justify-center rounded-full transition-colors duration-100',
 									isEdge
 										? 'bg-primary text-primary-content'
 										: isInBand
@@ -202,7 +202,7 @@ export interface TCalendarProps {
 }
 
 const NAV =
-	'text-faint hover:bg-fill-hover active:bg-fill-pressed hover:text-base-content flex h-(--h-control-regular) min-w-6 items-center justify-center rounded transition-colors duration-100';
+	'text-faint hover:bg-fill-hover active:bg-fill-pressed hover:text-base-content flex h-(--control-h) min-w-(--control-h) items-center justify-center rounded transition-colors duration-100';
 
 // Days for arrows, months for Page Up and Down, the week's ends for Home and End
 const KEY_STEPS: Record<string, number> = {

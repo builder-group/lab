@@ -76,8 +76,7 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 						key={name}
 						role="listitem"
 						aria-label={name}
-						// size: Notion's 28px property line, the panel's names and values alike at every sidebar size
-						className="flex min-h-(--h-row) items-start gap-1"
+						className="flex min-h-(--property-row-h) items-start gap-1"
 					>
 						<PlainPropertyMenu
 							name={name}
@@ -114,8 +113,7 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 						<Button
 							variant="ghost"
 							size="auto"
-							// size: Notion's 28px property line, the panel's names and values alike at every sidebar size
-							className="text-subtle flex h-(--h-row) gap-1.5 px-2 text-(length:--row-text) leading-(--row-leading)"
+							className="text-subtle flex h-(--property-row-h) gap-1.5 px-2 text-(length:--row-text) leading-(--row-leading)"
 						>
 							<PlusIcon className="size-(--icon-sm)" />
 							Add a property
@@ -175,8 +173,7 @@ const PlainPropertyMenu: React.FC<{
 		</>
 	);
 	// The page panel's one text size, its rows', names in the secondary color and values in the label color
-	// size: Notion's 28px property line, the panel's names and values alike at every sidebar size
-	const box = `text-subtle flex h-(--h-row) w-(--w-panel-name) shrink-0 items-center gap-1.5 rounded px-2 ${ROW_TEXT}`;
+	const box = `text-subtle flex h-(--property-row-h) w-(--w-panel-name) shrink-0 items-center gap-1.5 rounded px-2 ${ROW_TEXT}`;
 	if (readOnly) {
 		return (
 			<span title={name} className={box}>
@@ -395,8 +392,8 @@ const TextInput: React.FC<{
 					done(draft === initial ? null : draft);
 				}
 			}}
-			// size: a name edited in place, as tall as the property row's large controls
-			className="text-base-content placeholder:text-faint h-(--h-control-large) min-w-0 flex-1 bg-transparent text-sm outline-none"
+			// A name edited in place, its property line high
+			className="text-base-content placeholder:text-faint h-(--property-row-h) min-w-0 flex-1 bg-transparent text-sm outline-none"
 		/>
 	);
 };
@@ -404,5 +401,4 @@ const TextInput: React.FC<{
 // The text of the panel's rows, which follows the Mac's sidebar size as the panel's lists do
 const ROW_TEXT = 'text-(length:--row-text) leading-(--row-leading)';
 
-// size: Notion's 28px property line, the panel's names and values alike at every sidebar size
-const VALUE = `hover:bg-fill-hover flex min-h-(--h-row) min-w-0 flex-1 items-center rounded px-1.5 py-0.5 ${ROW_TEXT}`;
+const VALUE = `hover:bg-fill-hover flex min-h-(--property-row-h) min-w-0 flex-1 items-center rounded px-1.5 py-0.5 ${ROW_TEXT}`;
