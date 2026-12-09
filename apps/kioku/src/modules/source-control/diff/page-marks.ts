@@ -1,6 +1,7 @@
 import { diffArrays, diffWordsWithSpace } from 'diff';
 import { DOMSerializer, Fragment, type Node as ProseNode, type Schema } from 'prosemirror-model';
 import { Decoration } from 'prosemirror-view';
+import { isMostlyKept } from './words';
 
 /**
  * Marks a page part's changes against `before`, in the editor's own read-only rendering so the page keeps its exact
@@ -153,18 +154,10 @@ function isSameBlock(a: ProseNode, b: ProseNode): boolean {
 	}
 	const before = textOf(a, 0).text;
 	const after = textOf(b, 0).text;
-	return before === after || (a.type === b.type && isMostlyKept(before, after));
-}
-
-/**
- * Whether at least `share` of the longer text stays, about half by default, so the two are one block edited and
- * marking words inside it helps
- */
-function isMostlyKept(before: string, after: string, share = 0.45): boolean {
-	const kept = diffWordsWithSpace(before, after)
-		.filter((w) => !w.added && !w.removed)
-		.reduce((sum, w) => sum + w.value.trim().length, 0);
-	return kept > 0 && kept >= Math.max(before.trim().length, after.trim().length) * share;
+	return (
+		before === after ||
+		(a.type === b.type && isMostlyKept(diffWordsWithSpace(before, after), before, after))
+	);
 }
 
 // A line keeping less than this share of its words reads as rewritten, its old words as one run
@@ -256,7 +249,7 @@ function wordMarks(before: string, after: TText): TPageMark[] {
 	const marks: TPageMark[] = [];
 	const end = (after.pos.at(-1) ?? 0) + 1;
 	const at = (index: number): number => after.pos[index] ?? end;
-	if (!isMostlyKept(before, after.text, REWRITTEN_BELOW)) {
+	if (!isMostlyKept(diffWordsWithSpace(before, after.text), before, after.text, REWRITTEN_BELOW)) {
 		const old = before.replace(/\uFFFC\{[^\n]*?\}/g, '').replace(/\s*\n\s*/g, ' ');
 		if (old.trim() !== '') {
 			marks.push({ kind: 'removed', at: at(0), text: old });

@@ -1,6 +1,7 @@
 import { diffLines, diffWordsWithSpace, type Change } from 'diff';
 import type { TChangeKind } from '../change-colors';
 import type { TPart } from './parts';
+import { isMostlyKept } from './words';
 
 /**
  * A page's change as the rendered diff shows it: its lines, grouped into the page's top-level blocks as the crate
@@ -185,14 +186,6 @@ function changeRows(before: string, after: string, change: number, at: LineCount
 		}
 	}
 	return rows;
-}
-
-/** Whether at least about half of the longer line stays, so marking words inside it helps */
-function isMostlyKept(words: Change[], before: string, after: string): boolean {
-	const kept = words
-		.filter((w) => !w.added && !w.removed)
-		.reduce((sum, w) => sum + w.value.trim().length, 0);
-	return kept >= Math.max(before.trim().length, after.trim().length) * 0.45;
 }
 
 /** A text's lines, without the empty one after its last line break */

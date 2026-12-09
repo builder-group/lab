@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronsRightIcon, IconButton, ResizeRail, WindowHeader } from '@/components';
-import { cn } from '@/lib';
+import { cn, isTypingTarget } from '@/lib';
 
 /**
  * A side surface, the page panel or the side peek: its frame, a rail on its left edge that resizes it, and its keys. It
@@ -237,7 +237,7 @@ function isSurfaceEscape(surface: Element | null, target: EventTarget | null): b
 	if (!(target instanceof Element) || surface == null) {
 		return false;
 	}
-	return target.closest('[data-side-surface]') === surface && !isTyping(target);
+	return target.closest('[data-side-surface]') === surface && !isTypingTarget(target);
 }
 
 /**
@@ -250,16 +250,7 @@ function isOutsideEscape(target: EventTarget | null): boolean {
 	}
 	return (
 		target.closest('[data-side-surface]') == null &&
-		!isTyping(target) &&
+		!isTypingTarget(target) &&
 		target.closest('[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]') == null
-	);
-}
-
-/** Keys typed into text, which a surface and the peek's arrows leave alone */
-export function isTyping(target: EventTarget | null): boolean {
-	return (
-		target instanceof HTMLElement &&
-		(target.isContentEditable ||
-			target.closest('input, textarea, select, [contenteditable="true"]') != null)
 	);
 }

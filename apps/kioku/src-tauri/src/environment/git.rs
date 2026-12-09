@@ -591,7 +591,7 @@ pub fn read_blob_bytes(root: &Path, spec: &str) -> Result<Option<Vec<u8>>, Strin
 /// nothing when git failed.
 ///
 /// The blobs go through files in a temporary folder rather than `--object-id`, which needs git 2.43 while the git of
-/// macOS's Command Line Tools stayed on 2.39. Each side is labelled with its id, as `--object-id` labels it.
+/// macOS's Command Line Tools stayed on 2.39. Each side is labeled with its id, as `--object-id` labels it.
 pub fn merge_blobs(root: &Path, sides: [&str; 3], flags: &[&str]) -> Result<GitBytes, String> {
     let dir = tempfile::Builder::new()
         .prefix("kioku-merge-")

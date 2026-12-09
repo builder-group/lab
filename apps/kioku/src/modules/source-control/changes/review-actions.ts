@@ -1,6 +1,7 @@
 import React from 'react';
 import { tellError, toasts } from '@/components';
 import type { Discarded, DiscardedFile } from '@/environment';
+import { isTypingTarget } from '@/lib';
 import type { WorkspaceCx } from '../../workspace';
 import type { TReviewItem } from '../review-items';
 
@@ -211,7 +212,7 @@ export function useReviewKeys(onDiscard: (changes: number[] | null) => void): vo
 	});
 	React.useEffect(() => {
 		const onKeyDown = (e: KeyboardEvent): void => {
-			if (!isDiscardKey(e) || e.defaultPrevented || isTyping(e.target)) {
+			if (!isDiscardKey(e) || e.defaultPrevented || isTypingTarget(e.target)) {
 				return;
 			}
 			e.preventDefault();
@@ -225,13 +226,6 @@ export function useReviewKeys(onDiscard: (changes: number[] | null) => void): vo
 /** ⌘⌫, see `useReviewKeys` */
 function isDiscardKey(e: KeyboardEvent): boolean {
 	return e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey && e.key === 'Backspace';
-}
-
-function isTyping(target: EventTarget | null): boolean {
-	return (
-		target instanceof HTMLElement &&
-		(target.isContentEditable || target.closest('input, textarea, select') != null)
-	);
 }
 
 /** The changes of the focused section in a rendered diff, see `RenderedDiff` */
