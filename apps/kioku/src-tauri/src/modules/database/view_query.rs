@@ -291,6 +291,7 @@ fn row_query(
         .filter(|words| !words.is_empty());
     return RowQuery {
         folder: folder.to_string(),
+        path: None,
         filters,
         sorts,
         group_by,

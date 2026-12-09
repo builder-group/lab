@@ -297,6 +297,7 @@ mod tests {
     fn rows(root: &str) -> Vec<String> {
         let query = RowQuery {
             folder: "Books".into(),
+            path: None,
             filters: vec![],
             sorts: vec![],
             group_by: None,

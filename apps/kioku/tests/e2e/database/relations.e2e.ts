@@ -41,6 +41,31 @@ test.describe('relations', () => {
 		await expect(week).toContainText(String(Math.round(steps * 100) / 100));
 	});
 
+	test('should show a row page’s created and edited times and rollups when it opens first, its file named apart from its title', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await page.keyboard.press('Meta+k');
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await palette
+			.getByRole('textbox', { name: 'Search pages or type a command' })
+			.fill('Everything filled');
+		await palette
+			.getByRole('group', { name: 'Pages' })
+			.getByRole('button', { name: /^Everything filled/ })
+			.click();
+		const properties = page.locator('.kioku-properties');
+		await expect(properties.locator('[data-property="Related"]')).toContainText('Long text');
+		// A page that exists was made and edited at some time, and its rollups read its two related rows
+		await expect(properties.locator('[data-property="Created"]')).toHaveText(/\d/);
+		await expect(properties.locator('[data-property="Edited"]')).toHaveText(/\d/);
+		await expect(properties.locator('[data-property="Related count"]')).toHaveText('2');
+		await expect(properties.locator('[data-property="Related names"]')).toContainText(
+			'Date and time'
+		);
+	});
+
 	test('should show the rows related to a page in its linked view, and link a row added there back to it in one ⌘Z step', async ({
 		page,
 		playground

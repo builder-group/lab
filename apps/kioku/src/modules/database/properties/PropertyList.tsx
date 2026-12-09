@@ -2,7 +2,7 @@ import React from 'react';
 import { Button, PlusIcon, TriangleAlertIcon } from '@/components';
 import type { PropertyLink } from '@/environment';
 import { isoDay } from '@/lib';
-import { baseName, parentPath, useWorkspace } from '../../workspace';
+import { parentPath, useWorkspace } from '../../workspace';
 import { allProperties, isComputedType, type TDatabaseSchema } from '../database';
 import { lastRowValues, useDatabaseRows, useDatabaseSchemas } from '../use-database';
 import { PropertyField } from './PropertyField';
@@ -48,7 +48,9 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 				? null
 				: {
 						folder,
-						filters: [{ property: null, op: 'is' as const, value: baseName(path) }],
+						// By its file, since a slugged file's name isn't its title and titles can repeat
+						path,
+						filters: [],
 						sorts: [],
 						groupBy: null,
 						limit: 1,

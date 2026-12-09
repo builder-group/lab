@@ -22,6 +22,11 @@ use std::path::Path;
 pub struct RowQuery {
     /// The database folder; its rows are the pages directly inside it
     pub folder: String,
+    /// Only the row in this file, such as a row page's own: by its path, since titles can repeat and a slugged
+    /// file's name isn't its title
+    #[serde(default)]
+    #[specta(optional)]
+    pub path: Option<String>,
     /// Rows must match every item
     #[serde(default)]
     pub filters: Vec<FilterNode>,
@@ -350,6 +355,10 @@ fn query_windows(
     };
 
     let mut conditions = vec!["pages.folder = ?1".to_string()];
+    if let Some(path) = &query.path {
+        let path = plan.bind(path.clone());
+        conditions.push(format!("pages.path = {path}"));
+    }
     for node in &query.filters {
         conditions.extend(plan.node_sql(node));
     }
@@ -1385,6 +1394,7 @@ mod tests {
     fn query(folder: &str, filters: Value) -> RowQuery {
         return RowQuery {
             folder: folder.into(),
+            path: None,
             filters: serde_json::from_value(filters).unwrap(),
             sorts: vec![],
             group_by: None,
@@ -1453,6 +1463,26 @@ mod tests {
             json!([{ "path": "annual-reviews/2026.md", "title": "2026" }])
         );
         assert_eq!(squat["Project hours"], json!(18));
+    }
+
+    #[test]
+    fn finds_one_row_by_its_file_whose_name_isnt_its_title_with_its_computed_values() {
+        let (dir, mut conn) = read_only_playground();
+        let page = run(
+            &mut conn,
+            dir.path(),
+            &RowQuery {
+                path: Some("property-types/everything-filled.md".into()),
+                limit: 1,
+                ..query("property-types", json!([]))
+            },
+        );
+        assert_eq!(titles(&page), vec!["Everything filled"]);
+        let values = &page.rows[0].properties;
+        assert_eq!(values["Related count"], json!(2));
+        for name in ["Created", "Edited"] {
+            assert!(values[name].is_string(), "{name} is {}", values[name]);
+        }
     }
 
     #[test]
