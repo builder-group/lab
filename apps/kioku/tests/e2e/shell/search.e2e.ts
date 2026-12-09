@@ -361,6 +361,8 @@ test.describe('command palette', () => {
 	}) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		// The toolbar ⌘K asks shows first, as it does for a person picking from ⌘K on this page
+		await expect(page.getByRole('button', { name: 'Filter', exact: true })).toBeVisible();
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		const run = async (action: RegExp): Promise<void> => {
 			await page.keyboard.press('Meta+k');
