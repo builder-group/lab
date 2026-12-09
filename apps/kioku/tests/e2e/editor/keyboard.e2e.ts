@@ -139,7 +139,8 @@ test.use({ trace: { mode: 'retain-on-failure', screenshots: false } });
 
 /**
  * One workspace and window per worker, for the cases that leave the title alone, guarded as every test's window is
- * and checked after each case
+ * and checked after each case. Every case's page is written before the window opens: a file written while it
+ * watches is told by FSEvents, which a busy Mac delivers seconds late, into a later case.
  */
 const shared = test.extend<
 	{ guarded: undefined },
@@ -156,6 +157,11 @@ const shared = test.extend<
 		async ({ browser }, provide, workerInfo) => {
 			const workspace = await createWorkspace('basic');
 			await workspace.write('pic.png', '');
+			for (const [index, item] of CASES.entries()) {
+				if (isShared(item)) {
+					await workspace.write(`${caseFile(index)}.md`, item.md);
+				}
+			}
 			workspace.commit();
 			const context = await browser.newContext({
 				...devices['Desktop Safari'],
@@ -177,7 +183,7 @@ const shared = test.extend<
 test.describe('keyboard', () => {
 	CASES.forEach((item, index) => {
 		const name = `${caseName(item)} [${item.id}]`;
-		if (item.title != null || item.renamed != null || item.dialog != null) {
+		if (!isShared(item)) {
 			test(name, async ({ page, workspace }) => {
 				await workspace.write('Blocks.md', item.md);
 				await workspace.write('pic.png', '');
@@ -189,14 +195,22 @@ test.describe('keyboard', () => {
 			return;
 		}
 		shared(name, async ({ blocks: { page, workspace } }) => {
-			const file = `Case ${index + 1}`;
-			await workspace.write(`${file}.md`, item.md);
-			workspace.commit();
+			const file = caseFile(index);
 			await openCase(page, file);
 			await runCase(page, workspace, file, item);
 		});
 	});
 });
+
+/** Whether a case shares its worker's window: one that renames its page or opens a dialog has its own */
+function isShared(item: TCase): boolean {
+	return item.title == null && item.renamed == null && item.dialog == null;
+}
+
+/** The page of the shared case at `index` */
+function caseFile(index: number): string {
+	return `Case ${index + 1}`;
+}
 
 /** What a case's test is named: whether it holds Notion's behavior, Notion's as inferred, or Kioku's own */
 function caseName(item: TCase): string {
