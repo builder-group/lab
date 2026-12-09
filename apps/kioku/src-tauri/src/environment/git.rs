@@ -52,7 +52,7 @@ pub fn run_with_input(
 }
 
 pub fn run_bytes(root: &Path, args: &[&str], input: Option<&[u8]>) -> Result<GitBytes, String> {
-    return run_bytes_within(root, args, input, None, &[]);
+    return run_bytes_within(root, args, input, CALL_TIMEOUT, &[]);
 }
 
 /// Like `run_with_input`, with `env` set for git, such as `GIT_INDEX_FILE` for a tree built beside the real index
@@ -62,7 +62,7 @@ pub fn run_with_env(
     input: Option<&[u8]>,
     env: &[(&str, &str)],
 ) -> Result<GitOutput, String> {
-    let output = run_bytes_within(root, args, input, None, env)?;
+    let output = run_bytes_within(root, args, input, CALL_TIMEOUT, env)?;
     return Ok(GitOutput {
         ok: output.ok,
         stdout: String::from_utf8_lossy(&output.stdout).to_string(),
@@ -74,9 +74,14 @@ pub fn run_with_env(
 /// allow reading the folder, fails after this instead of keeping the window waiting.
 pub const STARTUP_TIMEOUT: Duration = Duration::from_secs(15);
 
+/// Every other git call but a transfer, which `run_streamed` runs. Many run under the workspace's lock, so a git that
+/// hangs, such as one reading a file that isn't on the Mac yet, is ended after this and its call fails, instead of
+/// holding every save of every process. Long enough for the slowest local call, storing many large files at once.
+pub const CALL_TIMEOUT: Duration = Duration::from_secs(120);
+
 /// Like `run`, failing when git hasn't finished within `timeout`
 fn run_within(root: &Path, args: &[&str], timeout: Duration) -> Result<GitOutput, String> {
-    let output = run_bytes_within(root, args, None, Some(timeout), &[])?;
+    let output = run_bytes_within(root, args, None, timeout, &[])?;
     return Ok(GitOutput {
         ok: output.ok,
         stdout: String::from_utf8_lossy(&output.stdout).to_string(),
@@ -88,11 +93,13 @@ fn run_bytes_within(
     root: &Path,
     args: &[&str],
     input: Option<&[u8]>,
-    timeout: Option<Duration>,
+    timeout: Duration,
     env: &[(&str, &str)],
 ) -> Result<GitBytes, String> {
     #[cfg(test)]
     faults::check(args)?;
+    #[cfg(test)]
+    let timeout = faults::shortened(timeout);
     let mut command = git_command(root, args, env)?;
     command
         .stdin(if input.is_some() {
@@ -111,17 +118,16 @@ fn run_bytes_within(
         (Some(bytes), Some(stdin)) => Some(write_all(stdin, bytes.to_vec())),
         _ => None,
     };
-    let output = match timeout {
-        Some(timeout) => wait_within(child, timeout).map_err(|e| match e {
-            WaitError::TimedOut => format!(
-                "Git didn't answer within {} seconds. It may be waiting for permission to read this folder, \
-                 which System Settings → Privacy & Security can give.",
-                timeout.as_secs()
-            ),
-            WaitError::Io(message) => message,
-        })?,
-        None => child.wait_with_output().map_err(|e| e.to_string())?,
-    };
+    // A git past its deadline is ended, so its call fails rather than hold up the workspace's lock
+    let output = wait_within(child, timeout).map_err(|e| match e {
+        WaitError::TimedOut => format!(
+            "Git didn't answer `git {}` within {} seconds. It may be waiting for permission to read this folder, \
+             which System Settings → Privacy & Security can give, or for a file that isn't on this Mac yet.",
+            command_name(args),
+            timeout.as_secs()
+        ),
+        WaitError::Io(message) => message,
+    })?;
     // A git that stops reading early, such as one that failed or was stopped, closes the pipe. Its exit status and
     // message tell what happened, so a failed write only counts when git says it succeeded.
     if let Some(writer) = writer {
@@ -135,6 +141,21 @@ fn run_bytes_within(
         stdout: output.stdout,
         stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
     });
+}
+
+/// The git command `args` run, such as `hash-object`, past the options before it
+fn command_name<'a>(args: &[&'a str]) -> &'a str {
+    let mut args = args.iter();
+    while let Some(arg) = args.next() {
+        match *arg {
+            "-c" => {
+                args.next();
+            }
+            arg if arg.starts_with('-') => {}
+            arg => return arg,
+        }
+    }
+    return "";
 }
 
 /// `git` with `args` in `root`, set up as every call runs it: the settings and environment that keep the
@@ -435,7 +456,7 @@ fn is_ignored(root: &Path, prefix: &str) -> Result<bool, String> {
         Path::new(top.trim()),
         &["check-ignore", "-q", "--", prefix],
         None,
-        Some(STARTUP_TIMEOUT),
+        STARTUP_TIMEOUT,
         &[("GIT_LITERAL_PATHSPECS", "0")],
     )?;
     // 0 when ignored, 1 without a word when not, anything else an error
@@ -799,6 +820,7 @@ fn status_record(record: &str) -> Option<StatusRecord<'_>> {
 #[cfg(test)]
 pub mod faults {
     use std::cell::RefCell;
+    use std::time::Duration;
 
     /// An action and the arguments of the call it runs before
     type Before = (Vec<String>, Box<dyn FnOnce()>);
@@ -812,6 +834,28 @@ pub mod faults {
         static BEFORE: RefCell<Vec<Before>> = RefCell::new(Vec::new());
         // Variables git calls on this thread get as if Kioku had been started with them
         static INHERITED: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
+        // The longest a git call on this thread may take while a `Hurrying` lives
+        static DEADLINE: RefCell<Option<Duration>> = const { RefCell::new(None) };
+    }
+
+    /// Gives every git call on this thread at most `deadline`, so a test of a git that hangs ends soon, while the
+    /// guard lives
+    #[must_use]
+    pub fn hurry(deadline: Duration) -> Hurrying {
+        DEADLINE.with_borrow_mut(|d| *d = Some(deadline));
+        return Hurrying;
+    }
+
+    pub struct Hurrying;
+
+    impl Drop for Hurrying {
+        fn drop(&mut self) {
+            DEADLINE.with_borrow_mut(|d| *d = None);
+        }
+    }
+
+    pub(super) fn shortened(timeout: Duration) -> Duration {
+        return DEADLINE.with_borrow(|d| d.map_or(timeout, |d| d.min(timeout)));
     }
 
     /// Gives git calls on this thread `vars` as if Kioku had been started with them, such as from a shell in
@@ -941,6 +985,32 @@ mod tests {
             "{}",
             output.stderr
         );
+    }
+
+    #[test]
+    fn a_git_that_hangs_is_ended_and_its_call_fails() {
+        use std::os::unix::fs::OpenOptionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        init_if_needed(dir.path()).unwrap();
+        // A file whose reading never ends, as one that isn't on the Mac yet can be
+        let stuck = dir.path().join("Stuck.md");
+        let name = std::ffi::CString::new(stuck.to_string_lossy().as_bytes()).unwrap();
+        // SAFETY: a path as a C string, and the mode of the pipe made there
+        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+        let _hurry = faults::hurry(Duration::from_millis(300));
+        let started = std::time::Instant::now();
+
+        let stored = store_file(dir.path(), "Stuck.md");
+
+        let message = stored.unwrap_err();
+        assert!(message.contains("`git hash-object`"), "{message}");
+        assert!(started.elapsed() < Duration::from_secs(5));
+        // No git reads the pipe any more: opening it to write without waiting finds no reader
+        let opened = fs::OpenOptions::new()
+            .write(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(&stuck);
+        assert_eq!(opened.unwrap_err().raw_os_error(), Some(libc::ENXIO));
     }
 
     #[test]

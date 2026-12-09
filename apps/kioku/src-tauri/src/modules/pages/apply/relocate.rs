@@ -258,8 +258,6 @@ fn put_back(
     if others.is_empty() {
         return Ok(());
     }
-    // The index reads what this op wrote so far, which the watcher learns of only after it
-    files::fresh::changed(root, touched.iter().map(|t| &t.path));
     for file in same_links(root, &others)? {
         put_last_version(root, &file, touched)?;
     }
@@ -289,8 +287,7 @@ fn put_last_version(root: &Path, path: &str, touched: &mut Vec<Touched>) -> Resu
 /// Of `paths`, pages whose links, read as what they name, are all that differs from their last version
 fn same_links(root: &Path, paths: &[&str]) -> Result<Vec<String>, String> {
     let schemas = Schemas::load(root)?;
-    return index::with_index(root, |conn| {
-        index::refresh(conn, root, None)?;
+    return index::with_rescanned_index(root, |conn| {
         let pages = IndexPages::new(conn, &schemas);
         let mut same = Vec::new();
         for path in paths {

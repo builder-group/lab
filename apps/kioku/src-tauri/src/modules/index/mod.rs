@@ -171,6 +171,21 @@ pub fn with_index<T>(
     return work(conn);
 }
 
+/// `with_index` once every page is current by its stamps, not only those the watcher named so far, for an op that
+/// plans changing files other than its own by what the index says links to, shows or views them, such as a rename.
+/// The watcher can name a file seconds after it changed, and a link an agent wrote just before must not be missed.
+/// These ops are rare, so the walk of every file's stamps costs little.
+pub fn with_rescanned_index<T>(
+    root: &Path,
+    work: impl FnOnce(&mut Connection) -> Result<T, String>,
+) -> Result<T, String> {
+    fresh::rescan(root);
+    return with_index(root, |conn| {
+        refresh(conn, root, None)?;
+        return work(conn);
+    });
+}
+
 pub fn open(root: &Path) -> Result<Connection, String> {
     let dir = workspace::local_dir(root)?;
     fs::create_dir_all(&dir).map_err(|e| format!("Can't create the index folder: {e}"))?;

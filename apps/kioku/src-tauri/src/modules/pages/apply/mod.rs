@@ -461,31 +461,12 @@ pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, Kiok
     let waiting = lap("apply: waiting for the lock");
     let result = workspace::locked(root, || {
         drop(waiting);
-        for op in ops {
-            check_workspace_format(root)?;
-            let running = lap("apply: op");
-            let ran = run(root, author, op);
-            drop(running);
-            let step = match ran {
-                Ok(step) => step,
-                Err(Failed { error, touched }) => {
-                    return match took(root, author, &touched, &mut applied.paths) {
-                        Ok(()) => Err(error),
-                        Err(unrecorded) => Err(KiokuError::new(
-                            error.kind,
-                            format!(
-                                "{} Recording what it changed failed too: {}",
-                                error.message, unrecorded.message
-                            ),
-                        )),
-                    };
-                }
-            };
-            let _recording = lap("apply: record");
-            took(root, author, &step.touched, &mut applied.paths)?;
-            applied.done.push(step.done);
-        }
-        return Ok::<(), KiokuError>(());
+        // A panic, such as a bug in the Markdown engine while a rename plans, answers an error, so the caller's call
+        // settles; the ops before it stay applied and recorded
+        return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            return run_all(root, author, ops, &mut applied);
+        }))
+        .unwrap_or_else(|_| Err(panicked()));
     });
     if !applied.paths.is_empty() {
         events::emit(&FilesChanged {
@@ -500,6 +481,47 @@ pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, Kiok
     }
     result?;
     return Ok(applied);
+}
+
+/// The ops of one `apply` in order, under its lock, adding what each did to `applied`
+fn run_all(
+    root: &Path,
+    author: &Author,
+    ops: Vec<Op>,
+    applied: &mut Applied,
+) -> Result<(), KiokuError> {
+    for op in ops {
+        check_workspace_format(root)?;
+        let running = lap("apply: op");
+        let ran = run(root, author, op);
+        drop(running);
+        let step = match ran {
+            Ok(step) => step,
+            Err(Failed { error, touched }) => {
+                return match took(root, author, &touched, &mut applied.paths) {
+                    Ok(()) => Err(error),
+                    Err(unrecorded) => Err(KiokuError::new(
+                        error.kind,
+                        format!(
+                            "{} Recording what it changed failed too: {}",
+                            error.message, unrecorded.message
+                        ),
+                    )),
+                };
+            }
+        };
+        let _recording = lap("apply: record");
+        took(root, author, &step.touched, &mut applied.paths)?;
+        applied.done.push(step.done);
+    }
+    return Ok(());
+}
+
+/// The error a panicking op answers. The panic's own message goes to the log.
+fn panicked() -> KiokuError {
+    return KiokuError::invalid(
+        "Kioku ran into a bug in this change and stopped. Changes shows what it changed.",
+    );
 }
 
 /// `apply` of one op, answering with what it did
@@ -1020,6 +1042,25 @@ mod tests {
         agent, agent_writes, origin_of, read, saved_plan, seen, workspace, PLAN,
     };
     use std::path::PathBuf;
+
+    #[test]
+    fn a_panic_in_an_op_answers_an_error_and_lets_go_of_the_lock() {
+        let (dir, root) = workspace();
+        let journal = read(&dir, "Journal.md");
+        // A bug, in the first git call the write makes
+        crate::environment::git::faults::before(&[], || panic!("A bug"));
+
+        let failed = write_text(
+            root.clone(),
+            "Journal.md".into(),
+            "Rested\n".into(),
+            Some(journal.clone()),
+        );
+
+        assert_eq!(failed.unwrap_err().kind, ErrorKind::Invalid);
+        write_text(root, "Journal.md".into(), "Rested\n".into(), Some(journal)).unwrap();
+        assert_eq!(read(&dir, "Journal.md"), "Rested\n");
+    }
 
     #[test]
     fn a_create_whose_link_fails_writes_nothing_and_takes_back_the_links_before_it() {

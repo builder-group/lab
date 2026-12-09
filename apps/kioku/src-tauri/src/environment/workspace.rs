@@ -12,8 +12,10 @@ use crate::environment::git;
 use std::any::{Any, TypeId};
 use std::collections::HashMap;
 use std::fs;
+use std::os::unix::fs::FileExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
+use std::time::{Duration, Instant};
 
 pub struct Workspace {
     /// Canonical, the registry's key
@@ -146,12 +148,27 @@ pub fn all() -> Vec<Arc<Workspace>> {
 }
 
 /// Runs `work` holding `records.lock` in the workspace's local folder, the one lock for changing a workspace's files
-/// and the records of who changed them. The app's commands and `kioku mcp` are separate processes and take it alike, so a write never
-/// lands between another's check of a file and its write. It is a file lock, so it also orders threads of one
-/// process. Not reentrant: `work` must not call a function that takes it, and one that does fails at once rather than
-/// wait for itself forever.
+/// and the records of who changed them. The app's commands and `kioku mcp` are separate processes and take it alike,
+/// so a write never lands between another's check of a file and its write. It is a file lock, so it also orders
+/// threads of one process. Not reentrant: `work` must not call a function that takes it, and one that does fails at
+/// once rather than wait for itself forever.
+///
+/// The holder writes its process id and command into the file while it holds it. A caller waits `LOCK_DEADLINE` for
+/// the lock and then fails naming the holder, so a stuck process, such as a git waiting on macOS's folder-access
+/// prompt, never leaves every other save waiting with no answer.
 pub fn locked<T, E: From<String>>(
     root: &Path,
+    work: impl FnOnce() -> Result<T, E>,
+) -> Result<T, E> {
+    return locked_within(root, LOCK_DEADLINE, work);
+}
+
+/// How long `locked` waits for another holder of the lock
+pub const LOCK_DEADLINE: Duration = Duration::from_secs(10);
+
+fn locked_within<T, E: From<String>>(
+    root: &Path,
+    deadline: Duration,
     work: impl FnOnce() -> Result<T, E>,
 ) -> Result<T, E> {
     let dir = local_dir(root).map_err(E::from)?;
@@ -161,18 +178,75 @@ pub fn locked<T, E: From<String>>(
         ));
     }
     fs::create_dir_all(&dir).map_err(|e| E::from(e.to_string()))?;
+    let path = dir.join("records.lock");
     let file = fs::OpenOptions::new()
         .create(true)
         .truncate(false)
         .write(true)
-        .open(dir.join("records.lock"))
+        .open(&path)
         .map_err(|e| E::from(e.to_string()))?;
-    file.lock().map_err(|e| E::from(e.to_string()))?;
+    take(&file, &path, deadline).map_err(E::from)?;
+    // Who holds it, for a caller that gives up waiting; a holder that can't say still holds the lock
+    let _ = file.set_len(0);
+    let _ = file.write_all_at(holder().as_bytes(), 0);
     let held = Held::new(dir);
     let result = work();
     drop(held);
+    let _ = file.set_len(0);
     let _ = file.unlock();
     return result;
+}
+
+/// Takes the lock on `file`, trying again with a growing pause until `deadline` has passed
+fn take(file: &fs::File, path: &Path, deadline: Duration) -> Result<(), String> {
+    let started = Instant::now();
+    let mut pause = Duration::from_millis(2);
+    loop {
+        match file.try_lock() {
+            Ok(()) => return Ok(()),
+            Err(fs::TryLockError::WouldBlock) => {}
+            Err(fs::TryLockError::Error(e)) => return Err(e.to_string()),
+        }
+        if started.elapsed() >= deadline {
+            let holder = fs::read_to_string(path).unwrap_or_default();
+            return Err(busy(&holder, deadline));
+        }
+        std::thread::sleep(pause);
+        // Short, so a save waits little past the moment the lock is let go
+        pause = (pause * 2).min(Duration::from_millis(20));
+    }
+}
+
+/// What the holder writes into `records.lock`: its process id, then its command
+fn holder() -> String {
+    let mut args = std::env::args();
+    let program = args
+        .next()
+        .map(|program| {
+            return Path::new(&program)
+                .file_name()
+                .map(|name| name.to_string_lossy().to_string())
+                .unwrap_or(program);
+        })
+        .unwrap_or_else(|| "kioku".to_string());
+    let command: Vec<String> = std::iter::once(program).chain(args).collect();
+    return format!("{}\n{}\n", std::process::id(), command.join(" "));
+}
+
+/// The refusal of a caller that waited `deadline` for the lock, naming the holder by what it wrote, `holder`
+fn busy(holder: &str, deadline: Duration) -> String {
+    let mut lines = holder.lines();
+    let named = match (lines.next(), lines.next()) {
+        (Some(pid), Some(command)) if !pid.is_empty() => {
+            format!("process {pid}, `{command}`")
+        }
+        _ => "a process that doesn't say which".to_string(),
+    };
+    return format!(
+        "The workspace is busy: another change has held it for more than {} seconds ({named}). Nothing was \
+         changed. Try again once it ends, or quit that process if it hangs.",
+        deadline.as_secs()
+    );
 }
 
 thread_local! {
@@ -309,6 +383,42 @@ mod tests {
 
         assert!(inner.unwrap().is_err());
         assert!(locked(root, || Ok::<_, String>(())).is_ok());
+    }
+
+    #[test]
+    fn a_held_lock_fails_a_waiting_caller_in_time_naming_its_holder() {
+        let (_dir, root) = workspace();
+        let root = PathBuf::from(root);
+        let (taken, is_taken) = std::sync::mpsc::channel();
+        let (release, released) = std::sync::mpsc::channel::<()>();
+        let holding = {
+            let root = root.clone();
+            std::thread::spawn(move || {
+                return locked(&root, || {
+                    taken.send(()).unwrap();
+                    released.recv().unwrap();
+                    return Ok::<_, String>(());
+                });
+            })
+        };
+        is_taken.recv().unwrap();
+        let started = Instant::now();
+
+        let refused = locked_within(&root, Duration::from_millis(200), || Ok::<_, String>(()));
+
+        let message = refused.unwrap_err();
+        assert!(started.elapsed() < Duration::from_secs(5));
+        assert!(message.starts_with("The workspace is busy"), "{message}");
+        assert!(
+            message.contains(&format!("process {}, `", std::process::id())),
+            "{message}"
+        );
+        release.send(()).unwrap();
+        holding.join().unwrap().unwrap();
+        // Once let go, it is taken at once, and names no holder meanwhile
+        let lock = local_dir(&root).unwrap().join("records.lock");
+        assert_eq!(fs::read_to_string(&lock).unwrap(), "");
+        assert!(locked_within(&root, Duration::ZERO, || Ok::<_, String>(())).is_ok());
     }
 
     #[test]

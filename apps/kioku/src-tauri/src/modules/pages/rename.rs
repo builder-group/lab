@@ -496,9 +496,8 @@ pub fn links_to_keep(
     if is_unchanged && moved_databases.is_empty() {
         return Ok(BTreeMap::new());
     }
-    return index::with_index(root, |conn| {
-        let refreshing = lap("plan: links: index refresh");
-        index::refresh(conn, root, None)?;
+    let refreshing = lap("plan: links: index refresh");
+    return index::with_rescanned_index(root, |conn| {
         drop(refreshing);
         let base = IndexPages::new(conn, schemas);
         let mut entries: Vec<(String, String)> = change.pages.to_vec();
@@ -705,8 +704,7 @@ fn rewrite_database_names(
     }
     // Only the pages whose views the index finds naming a moved database are read, not every page of the workspace
     let folders: Vec<String> = moved.keys().cloned().collect();
-    let pages = index::with_index(root, |conn| {
-        index::refresh(conn, root, None)?;
+    let pages = index::with_rescanned_index(root, |conn| {
         return index::pages_viewing(conn, &folders);
     })?;
     for page in pages {
@@ -848,6 +846,30 @@ mod tests {
                 ),
             ],
         );
+    }
+
+    #[test]
+    fn a_rename_rewrites_a_link_written_just_before_the_watcher_names_it() {
+        let (dir, root) = workspace();
+        let path = std::path::Path::new(&root);
+        // A watcher follows the workspace, and the index has what it named so far
+        crate::modules::files::fresh::watch_started(path);
+        crate::modules::index::with_index(path, |conn| {
+            return crate::modules::index::refresh(conn, path, None);
+        })
+        .unwrap();
+        // An agent links the page, and the watcher names the file only later
+        std::fs::write(dir.path().join("Notes.md"), "See [[Health]].\n").unwrap();
+
+        let relocated = rename_path(
+            root.clone(),
+            "Pillars/Health.md".into(),
+            "Pillars/Wellbeing.md".into(),
+        )
+        .unwrap();
+
+        assert_eq!(read(&dir, "Notes.md"), "See [[Pillars/Wellbeing]].\n");
+        assert!(relocated.rewritten.contains(&"Notes.md".to_string()));
     }
 
     #[test]
