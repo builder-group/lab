@@ -4,6 +4,7 @@
 //! store a secret and ask whether there is one, never read it back.
 
 use kioku_interop::notion::api::{Secret, API_URL};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 /// The login Keychain's entry. Note: named after the app, `APP_NAME`; renaming it loses a secret saved under the old name
@@ -15,9 +16,18 @@ pub const ENV: &str = "NOTION_INTEGRATION_TOKEN";
 /// in an app started from a terminal with the variable set
 static GIVEN: Mutex<Option<String>> = Mutex::new(None);
 
-/// Tests, and a debug build talking to a local Notion, keep the secret in memory only, away from the Keychain
+/// Set by the developers' bridge, which serves the window to a browser and never touches the person's Keychain
+static IN_MEMORY: AtomicBool = AtomicBool::new(false);
+
+/// Keeps the secret in memory only for the rest of the process, as the developers' bridge does
+pub fn keep_in_memory() {
+    IN_MEMORY.store(true, Ordering::SeqCst);
+}
+
+/// Tests, the developers' bridge and a debug build talking to a local Notion keep the secret in memory only, away
+/// from the Keychain
 fn uses_memory() -> bool {
-    return cfg!(test) || super::api_url() != API_URL;
+    return cfg!(test) || IN_MEMORY.load(Ordering::SeqCst) || super::api_url() != API_URL;
 }
 
 pub fn save(secret: &str) -> Result<(), String> {
