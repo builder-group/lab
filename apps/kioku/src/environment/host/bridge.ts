@@ -16,7 +16,7 @@ import { deviceRecord, isString } from '../device-storage';
  * - The person's settings are the browser profile's own: the bridge keeps a settings file for each profile, named by
  *   an id kept in this browser's storage, and sends a change only to that profile's pages. So each e2e test, a
  *   browser context of its own, starts from the defaults, keeps its settings across a reload and shares them with
- *   the other pages it opens, and the bridge never touches the app's settings.
+ *   the other pages it opens, and the bridge never touches the app's settings. Home's tour is the profile's own too.
  */
 export function connectBridge(bridgeUrl: string): void {
 	const profile = settingsProfile();
@@ -37,7 +37,7 @@ export function connectBridge(bridgeUrl: string): void {
 					return folder;
 				}
 			}
-			const sent = SETTINGS_COMMANDS.has(command) ? { ...(args as object), profile } : args;
+			const sent = PROFILE_COMMANDS.has(command) ? { ...(args as object), profile } : args;
 			calls += 1;
 			try {
 				const response = await fetch(`${bridgeUrl}/invoke/${command}`, {
@@ -77,7 +77,8 @@ export function connectBridge(bridgeUrl: string): void {
 	}
 }
 
-const SETTINGS_COMMANDS = new Set(['device_settings', 'set_device_setting']);
+// The commands the bridge answers per browser profile: the settings, and the tour kept beside them
+const PROFILE_COMMANDS = new Set(['device_settings', 'set_device_setting', 'tour_folder']);
 
 const SETTINGS_PROFILE = deviceRecord({
 	name: 'settings-profile',

@@ -245,6 +245,19 @@ fn routes(config: &Config) -> HashMap<String, Route> {
             return answer(Ok::<_, KiokuError>(()));
         }),
     );
+    // A tour of the browser's own, beside its settings, so tests taking it side by side never share one
+    replace(
+        "tour_folder",
+        Box::new(|_, mut args| {
+            let (_, dir) = settings_dir(&mut args)?;
+            // Opening makes the tour's folder, in a parent that must be there
+            if let Err(error) = std::fs::create_dir_all(&dir) {
+                return answer(Err::<String, _>(KiokuError::from(error.to_string())));
+            }
+            let folder = dir.join(workspace::commands::TOUR_FOLDER);
+            return answer(Ok::<_, KiokuError>(folder.to_string_lossy().to_string()));
+        }),
+    );
     // Leaves Claude Code's settings alone and answers with the setup to copy
     replace(
         "connect_agent",
