@@ -101,7 +101,10 @@ test.describe('command palette', () => {
 		await expect(palette.getByRole('option', { name: /^Health/ })).toBeHidden();
 	});
 
-	test('should list commands above pages when the query names one', async ({ page, workspace }) => {
+	test('should list commands above pages when the query names one, and an exact name first in any mode', async ({
+		page,
+		workspace
+	}) => {
 		await workspace.write('Darkroom notes.md', 'Film and paper.\n');
 		await workspace.write('Markdown tips.md', 'Headings and lists.\n');
 		await workspace.write('Changelog.md', 'What changed.\n');
@@ -122,6 +125,16 @@ test.describe('command palette', () => {
 		await search.fill('hange');
 		await expect(groups.first()).toHaveAccessibleName('Pages');
 		await expect(groups.nth(1)).toHaveAccessibleName('Commands');
+		await page.keyboard.press('Escape');
+
+		// A command's whole name runs it with ↵, even in Settings, where settings come first and one has the name among
+		// its words, as Spotlight's top hit is an exact title
+		await sidebarTab(page, 'Settings').click();
+		await page.keyboard.press('Meta+k');
+		await search.fill('connect an agent');
+		await expect(groups.first()).toHaveAccessibleName('Commands');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('dialog', { name: 'Connect an agent' })).toBeVisible();
 	});
 
 	test('should tell pages of the same title apart by their parents', async ({
