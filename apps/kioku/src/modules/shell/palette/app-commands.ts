@@ -14,7 +14,6 @@ import {
 	MonitorIcon,
 	MoonIcon,
 	PanelLeftIcon,
-	PLACE_ICONS,
 	PlusIcon,
 	SaveIcon,
 	SettingsIcon,
@@ -29,6 +28,7 @@ import {
 } from '@/components';
 import { commands as host, isNative, MENU_SHORTCUTS, type AppMenu } from '@/environment';
 import { keysLabel, modKeys } from '@/lib';
+import { PLACE_ICONS } from '@/ui';
 import { askToolbar, LAYOUTS, newRowInTab } from '../../database';
 import type { WorkspaceCx } from '../../workspace';
 import type { ShellCx } from '../ShellCx';

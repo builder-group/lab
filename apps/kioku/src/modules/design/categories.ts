@@ -13,11 +13,13 @@ import {
 
 /**
  * The categories of Settings › Components, each a part of the Settings tab, listed under Components in its sidebar
- * and found by ⌘K. A category's examples load when it first shows.
+ * and found by ⌘K. A category's examples load when it first shows. The library's categories show `@/components` alone,
+ * as another app would take it; Kioku's show the app's own parts built on it.
  */
 export const DESIGN_CATEGORIES = [
 	{
 		id: 'foundations',
+		group: 'library',
 		label: 'Foundations',
 		icon: SwatchBookIcon,
 		description: 'The tokens everything is drawn from, read from the stylesheets as they are',
@@ -25,6 +27,7 @@ export const DESIGN_CATEGORIES = [
 	},
 	{
 		id: 'inputs',
+		group: 'library',
 		label: 'Inputs',
 		icon: TextCursorInputIcon,
 		description: 'Buttons, fields and the controls that pick a value',
@@ -32,6 +35,7 @@ export const DESIGN_CATEGORIES = [
 	},
 	{
 		id: 'overlays',
+		group: 'library',
 		label: 'Overlays and menus',
 		icon: LayersIcon,
 		description: 'Everything that floats: menus, popovers, lists, dialogs, tooltips and toasts',
@@ -39,6 +43,7 @@ export const DESIGN_CATEGORIES = [
 	},
 	{
 		id: 'display',
+		group: 'library',
 		label: 'Display',
 		icon: ShapesIcon,
 		description: 'Small parts that show a value or a state: badges, keys, avatars, chips',
@@ -46,6 +51,7 @@ export const DESIGN_CATEGORIES = [
 	},
 	{
 		id: 'layout',
+		group: 'library',
 		label: 'Layout and shell',
 		icon: PanelsTopLeftIcon,
 		description:
@@ -54,6 +60,7 @@ export const DESIGN_CATEGORIES = [
 	},
 	{
 		id: 'editor',
+		group: 'kioku',
 		label: 'Editor surfaces',
 		icon: PenLineIcon,
 		description:
@@ -62,6 +69,7 @@ export const DESIGN_CATEGORIES = [
 	},
 	{
 		id: 'database',
+		group: 'kioku',
 		label: 'Database surfaces',
 		icon: DatabaseIcon,
 		description:
@@ -70,18 +78,24 @@ export const DESIGN_CATEGORIES = [
 	},
 	{
 		id: 'composites',
+		group: 'kioku',
 		label: 'Composites',
 		icon: AppWindowIcon,
 		description:
-			'The parts together as the window ships them: a menu with its submenu, a picker, a bar, a sidebar, a pane and a page',
+			"The parts together as the window ships them, and Kioku's own: the page's frame, its icons and colors, authors' marks",
 		load: () => import('./composites/Composites').then((m) => m.COMPOSITES)
 	}
 ] as const satisfies readonly TDesignCategory[];
 
 export type TDesignCategoryId = (typeof DESIGN_CATEGORIES)[number]['id'];
 
+/** Whose parts a category shows: the UI library's, or Kioku's own on it */
+export const DESIGN_GROUPS = { library: 'UI library', kioku: 'Kioku' } as const;
+export type TDesignGroup = keyof typeof DESIGN_GROUPS;
+
 export interface TDesignCategory {
 	id: string;
+	group: TDesignGroup;
 	label: string;
 	icon: TIcon;
 	/** What it holds, in one line, under its title */

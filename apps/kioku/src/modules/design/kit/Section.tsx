@@ -1,6 +1,5 @@
 import React from 'react';
-import { PortalContainerContext, SettingRow, SettingsGroup } from '@/components';
-import { cn } from '@/lib';
+import { cn, PortalContainerContext, SettingRow, SettingsGroup } from '@/components';
 
 /**
  * One component on Settings › Components: its name, the one line it is for, then a card of rows. The page is built
@@ -59,14 +58,14 @@ export const States: React.FC<TStatesProps> = (props) => {
 	);
 };
 
-export type TState = 'rest' | 'hover' | 'pressed' | 'focus' | 'selected' | 'menu open' | 'disabled';
+export type TState = 'rest' | 'hover' | 'pressed' | 'focus' | 'current' | 'menu open' | 'disabled';
 
 export interface TStateProps {
 	'data-pin'?: 'hover' | 'active' | 'focus';
-	'data-selected'?: '';
+	'data-current'?: '';
 	/** The item a context menu belongs to, while the menu is open */
 	'data-context-open'?: '';
-	'disabled'?: boolean;
+	'isDisabled'?: boolean;
 }
 
 interface TStatesProps {
@@ -80,16 +79,16 @@ export function pinned(state: TState): TStateProps {
 	return STATE_PROPS[state];
 }
 
-const STATES = ['rest', 'hover', 'pressed', 'focus', 'selected', 'disabled'] as const;
+const STATES = ['rest', 'hover', 'pressed', 'focus', 'current', 'disabled'] as const;
 
 const STATE_PROPS: Record<TState, TStateProps> = {
 	'rest': {},
 	'hover': { 'data-pin': 'hover' },
 	'pressed': { 'data-pin': 'active' },
 	'focus': { 'data-pin': 'focus' },
-	'selected': { 'data-selected': '' },
+	'current': { 'data-current': '' },
 	'menu open': { 'data-context-open': '' },
-	'disabled': { disabled: true }
+	'disabled': { isDisabled: true }
 };
 
 /**

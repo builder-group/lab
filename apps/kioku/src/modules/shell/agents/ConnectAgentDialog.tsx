@@ -105,7 +105,7 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 					</span>
 					<Switch
 						checked={isReadOnly}
-						disabled={state.kind === 'connecting'}
+						isDisabled={state.kind === 'connecting'}
 						onCheckedChange={changeReadOnly}
 					/>
 				</label>
@@ -120,20 +120,20 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 			</DialogBody>
 			<DialogFooter>
 				<Button
-					variant="solid"
-					disabled={setup == null}
+					variant="default"
+					isDisabled={setup == null}
 					onClick={() => void copy()}
 					className="mr-auto"
 				>
 					{hasCopied ? 'Copied' : 'Copy setup for other apps'}
 				</Button>
-				<Button variant="solid" onClick={() => shell.$isConnectOpen.set(false)}>
+				<Button variant="default" onClick={() => shell.$isConnectOpen.set(false)}>
 					{state.kind === 'connected' ? 'Done' : 'Cancel'}
 				</Button>
 				<Button
-					variant="solid"
+					variant="default"
 					intent="primary"
-					disabled={state.kind === 'connecting'}
+					isDisabled={state.kind === 'connecting'}
 					onClick={() => void connect()}
 				>
 					{state.kind === 'connecting' ? <Spinner /> : null}

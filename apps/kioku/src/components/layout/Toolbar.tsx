@@ -20,7 +20,7 @@ import { PopupSurface, type TPopupSurfaceProps } from '../overlay/PopupSurface';
  * noise.
  */
 export const Toolbar: React.FC<TToolbarProps> = (props) => {
-	const { variant = 'plate', className, ...rest } = props;
+	const { variant = 'default', className, ...rest } = props;
 	if (variant === 'bare') {
 		const {
 			placement: _placement,
@@ -50,12 +50,12 @@ export const Toolbar: React.FC<TToolbarProps> = (props) => {
 };
 
 export type TToolbarProps = TPopupSurfaceProps & {
-	/** `plate` over something busy, the default; `bare` in a block's own empty padding or the page's margin */
+	/** `default` on a plate, over something busy; `bare` in a block's own empty padding or the page's margin */
 	variant?: TToolbarVariant;
 };
 
 // The axis, which Settings › Components shows each of
-export const TOOLBAR_VARIANTS = ['plate', 'bare'] as const;
+export const TOOLBAR_VARIANTS = ['default', 'bare'] as const;
 export type TToolbarVariant = (typeof TOOLBAR_VARIANTS)[number];
 
 /**

@@ -23,7 +23,7 @@ export const MoveDialog: React.FC = () => {
 	return (
 		<Dialog open={path != null} onOpenChange={(open) => !open && workspace.$movingPath.set(null)}>
 			<DialogContent
-				size="palette"
+				variant="palette"
 				aria-label="Move to"
 				// size: as tall as ⌘K at most, the palette it reads as
 				className="max-h-[min(420px,60vh)]"
@@ -65,7 +65,7 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 		{
 			value: '',
 			label: 'Top level',
-			isSelected: current === '',
+			isChecked: current === '',
 			content: (
 				<>
 					<HouseIcon className="text-faint" />
@@ -78,7 +78,7 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 			.map((d) => ({
 				value: d.folder,
 				label: d.node.title,
-				isSelected: d.folder === current,
+				isChecked: d.folder === current,
 				content: (
 					<>
 						<PageIcon path={d.node.path} companion={d.node.companion} kind={d.node.kind} />
@@ -94,7 +94,7 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 			.map((d) => ({
 				value: d.folder,
 				label: d.title,
-				isSelected: d.folder === current,
+				isChecked: d.folder === current,
 				content: (
 					<>
 						<PageIcon path={d.path} kind="page" />

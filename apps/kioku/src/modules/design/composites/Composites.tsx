@@ -19,7 +19,6 @@ import {
 	MenuSubTrigger,
 	MenuTrigger,
 	NavButton,
-	PageFrame,
 	PanelLeftIcon,
 	PlusIcon,
 	Region,
@@ -40,8 +39,11 @@ import {
 	WindowHeader,
 	type TSearchListItem
 } from '@/components';
+import { PAGE_FRAME_WIDTHS, PageFrame } from '@/ui';
+import { IconGlyph, PageIcon } from '../../workspace';
 import type { TCategoryContent } from '../categories';
 import { Pinned, pinned, Row, Section } from '../kit/Section';
+import { KiokuColors } from './KiokuColors';
 
 /**
  * The library's parts together as the window ships them, so a change to one part is judged in its company rather than
@@ -133,7 +135,12 @@ const Composites: React.FC = () => (
 									<PanelLeftIcon />
 								</IconButton>
 								<NavButton label="Back" className="control-large" {...pinned('hover')} />
-								<NavButton direction="forward" label="Forward" className="control-large" disabled />
+								<NavButton
+									direction="forward"
+									label="Forward"
+									className="control-large"
+									isDisabled
+								/>
 							</ToolbarCapsule>
 						}
 						trailing={
@@ -196,7 +203,7 @@ const Composites: React.FC = () => (
 								<span className="label-fade flex-1">Reading list</span>
 							</TreeRow>
 							<TreeRow
-								isActive
+								isCurrent
 								icon={
 									<span className="icon-glyph size-(--icon-sidebar)">
 										<span>🌱</span>
@@ -275,6 +282,44 @@ const Composites: React.FC = () => (
 				</Card>
 			</Row>
 		</Section>
+		<Section
+			title="PageFrame"
+			doc="The centered column a page or database sits in, with 48px of padding"
+		>
+			{PAGE_FRAME_WIDTHS.map((width) => (
+				<Row key={width} label={width} rule={FRAME_RULES[width]} isWide>
+					<div className="bg-base-300 @container w-full overflow-hidden rounded">
+						<PageFrame width={width} className="py-2!">
+							<div className="bg-primary/20 h-4 rounded-(--radius-inner)" />
+						</PageFrame>
+					</div>
+				</Row>
+			))}
+		</Section>
+		<Section
+			title="Page icons"
+			doc="A page's emoji or image, or its kind's glyph, sized by where it sits so it matches the icons beside it"
+		>
+			<Row
+				label="Emoji"
+				rule="inline, row, crumb, link, title and header; an emoji reads as big as a Lucide icon of its box"
+			>
+				{GLYPH_SIZES.map((size) => (
+					<IconGlyph
+						key={size}
+						icon={{ value: '🌱', isFile: false }}
+						owner="Garden.md"
+						size={size}
+					/>
+				))}
+			</Row>
+			<Row label="Without an icon" rule="The kind's faint glyph: a page, a database, a folder">
+				<PageIcon path="design-preview/Page.md" kind="page" />
+				<PageIcon path="design-preview/Tasks" kind="database" />
+				<PageIcon path="design-preview/Notes" kind="folder" />
+			</Row>
+		</Section>
+		<KiokuColors />
 	</>
 );
 
@@ -294,11 +339,19 @@ const PickerList: React.FC = () => {
 
 const STATUSES: TSearchListItem<string>[] = [
 	{ value: 'todo', label: 'Not started', group: 'To-do' },
-	{ value: 'doing', label: 'In progress', group: 'In progress', isSelected: true },
+	{ value: 'doing', label: 'In progress', group: 'In progress', isChecked: true },
 	{ value: 'done', label: 'Done', group: 'Complete' }
 ];
 
 const SIDEBAR_SIZES = ['small', 'medium', 'large'] as const;
+
+const GLYPH_SIZES = ['inline', 'row', 'crumb', 'link', 'title', 'header'] as const;
+
+const FRAME_RULES: Record<(typeof PAGE_FRAME_WIDTHS)[number], string> = {
+	page: "Notion's column at the body's ratio, 754px at a 15px body, about 70 characters a line",
+	wide: 'A page that holds tables, and this page',
+	full: 'The whole panel with even padding, for a full-width database'
+};
 
 const THEMES = [
 	{ value: 'light', label: 'Light' },

@@ -148,7 +148,7 @@ const MenuRows: React.FC = () => {
 					Copy link
 					<MenuShortcut>⌘L</MenuShortcut>
 				</MenuItem>
-				<MenuItem disabled>
+				<MenuItem isDisabled>
 					<PencilIcon />
 					Rename
 				</MenuItem>

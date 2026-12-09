@@ -3,22 +3,23 @@ import React from 'react';
 import { ChevronDownIcon } from '../display/icons';
 import { cn } from '../lib';
 import { Menu, MenuContent, MenuTrigger } from '../overlay/Menu';
-import { Button, type TButtonProps } from './Button';
+import { Button, type TButtonIntent, type TButtonProps } from './Button';
 
 /**
  * An action with a ▾ beside it that opens its other ways, such as a database's New and its templates, or Save version
  * and Save with a name…: two targets on one plate, each a `Button` with its own accessible name, the action's and
  * `menuLabel`, split by a divider, their outer corners the plate's. It takes its place's size, as every control does.
- * `filled` is the accent, for the one action of its view; `quiet` is the push button's control fill. `isFullWidth`
+ * `intent="primary"`, the default, is the accent, for the one action of its view; `neutral` is the push button's
+ * control fill. `isFullWidth`
  * stretches it across its column with the action's label centered, as VS Code's Commit. Modules build a split from
  * this part only, never from two buttons of their own.
  */
 export const SplitButton: React.FC<TSplitButtonProps> = (props) => {
 	const {
-		variant = 'filled',
+		intent = 'primary',
 		isFullWidth = false,
 		size,
-		disabled,
+		isDisabled,
 		menuLabel,
 		menu,
 		menuClassName,
@@ -29,7 +30,6 @@ export const SplitButton: React.FC<TSplitButtonProps> = (props) => {
 		children,
 		...rest
 	} = props;
-	const look = LOOKS[variant];
 	return (
 		<div
 			ref={ref}
@@ -38,9 +38,9 @@ export const SplitButton: React.FC<TSplitButtonProps> = (props) => {
 			className={splitButtonVariants({ isFullWidth, className })}
 		>
 			<Button
-				{...look}
+				intent={intent}
 				size={size}
-				disabled={disabled}
+				isDisabled={isDisabled}
 				className={cn(SPLIT_ACTION, isFullWidth && 'flex-1')}
 				{...rest}
 			>
@@ -48,8 +48,10 @@ export const SplitButton: React.FC<TSplitButtonProps> = (props) => {
 			</Button>
 			<Menu open={isMenuOpen} onOpenChange={onMenuOpenChange}>
 				<MenuTrigger
-					disabled={disabled}
-					render={<Button {...look} size={size} aria-label={menuLabel} className={SPLIT_TOGGLE} />}
+					isDisabled={isDisabled}
+					render={
+						<Button intent={intent} size={size} aria-label={menuLabel} className={SPLIT_TOGGLE} />
+					}
 				>
 					<ChevronDownIcon />
 				</MenuTrigger>
@@ -62,7 +64,8 @@ export const SplitButton: React.FC<TSplitButtonProps> = (props) => {
 };
 
 export type TSplitButtonProps = Omit<TButtonProps, 'variant' | 'intent' | 'className' | 'ref'> & {
-	variant?: TSplitButtonVariant;
+	/** `primary` for the one action of its view, the default, or `neutral` */
+	intent?: TSplitButtonIntent;
 	/** Across its column, the action taking the room the ▾ leaves */
 	isFullWidth?: boolean;
 	/** The ▾'s accessible name and tooltip-less label, such as "Choose a template" */
@@ -77,15 +80,12 @@ export type TSplitButtonProps = Omit<TButtonProps, 'variant' | 'intent' | 'class
 	className?: string;
 };
 
-// The axis, which Settings › Components shows each of
-export const SPLIT_BUTTON_VARIANTS = ['filled', 'quiet'] as const;
-export type TSplitButtonVariant = (typeof SPLIT_BUTTON_VARIANTS)[number];
-
-// Each look is a `Button`'s: the accent's solid fill, or the push button's
-const LOOKS = {
-	filled: { variant: 'solid', intent: 'primary' },
-	quiet: { variant: 'solid', intent: 'neutral' }
-} as const satisfies Record<TSplitButtonVariant, Pick<TButtonProps, 'variant' | 'intent'>>;
+// The axis, which Settings › Components shows each of: a `Button`'s intents that a split takes
+export const SPLIT_BUTTON_INTENTS = [
+	'primary',
+	'neutral'
+] as const satisfies readonly TButtonIntent[];
+export type TSplitButtonIntent = (typeof SPLIT_BUTTON_INTENTS)[number];
 
 const splitButtonVariants = cva('inline-flex shrink-0 items-stretch', {
 	variants: {

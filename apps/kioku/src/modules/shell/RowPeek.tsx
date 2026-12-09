@@ -12,12 +12,12 @@ import {
 	MenuRadioGroup,
 	MenuRadioItem,
 	MenuTrigger,
-	PLACE_ICONS,
 	ToolbarCapsule,
 	WindowHeader
 } from '@/components';
 import { deviceRecord, isFiniteNumber } from '@/environment';
 import { cn, isTypingTarget } from '@/lib';
+import { PLACE_ICONS } from '@/ui';
 import { DatabasePage, PageView } from '../page';
 import {
 	OPEN_MODES,
@@ -314,12 +314,12 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 				<ToolbarCapsule aria-label="Pages in the view" className="ml-1.5">
 					<IconButton
 						label="Previous page"
-						disabled={previous == null}
+						isDisabled={previous == null}
 						onClick={() => go(previous)}
 					>
 						<ChevronUpIcon />
 					</IconButton>
-					<IconButton label="Next page" disabled={next == null} onClick={() => go(next)}>
+					<IconButton label="Next page" isDisabled={next == null} onClick={() => go(next)}>
 						<ChevronDownIcon />
 					</IconButton>
 				</ToolbarCapsule>

@@ -321,7 +321,7 @@ function glyphsIn(scope: Locator): Promise<TGlyph[]> {
 			const isAtRest =
 				button.closest('[data-pin]') == null &&
 				!button.matches(
-					':disabled, [data-disabled], [data-selected], [data-popup-open], [class*="--intent-"]'
+					':disabled, [data-disabled], [data-current], [data-popup-open], [class*="--intent-"]'
 				);
 			return [
 				{

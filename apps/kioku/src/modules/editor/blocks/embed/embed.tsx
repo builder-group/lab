@@ -10,15 +10,14 @@ import {
 	GlobeIcon,
 	MapIcon,
 	PlayIcon,
-	SpotifyIcon,
 	SquarePlayIcon,
 	toasts,
 	ToolbarButton,
 	WifiOffIcon,
-	YouTubeIcon,
 	type TIcon
 } from '@/components';
 import { keysLabel } from '@/lib';
+import { SpotifyIcon, YouTubeIcon } from '@/ui';
 import {
 	CAPTION_ACTION,
 	defineBlock,

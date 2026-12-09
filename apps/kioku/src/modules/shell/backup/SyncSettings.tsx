@@ -69,7 +69,7 @@ const ConnectForm: React.FC = () => {
 			<div className="flex items-center gap-2">
 				<Input
 					value={url}
-					disabled={isBusy}
+					isDisabled={isBusy}
 					onChange={(e) => setUrl(e.target.value)}
 					onKeyDown={(e) => e.key === 'Enter' && void connect()}
 					placeholder="https://github.com/you/notes.git"
@@ -79,9 +79,9 @@ const ConnectForm: React.FC = () => {
 					className="min-w-0 flex-1"
 				/>
 				<Button
-					variant="solid"
+					variant="default"
 					intent="primary"
-					disabled={url.trim() === '' || isBusy}
+					isDisabled={url.trim() === '' || isBusy}
 					onClick={() => void connect()}
 				>
 					{isBusy ? 'Connecting…' : 'Connect'}
@@ -102,7 +102,7 @@ const ConnectForm: React.FC = () => {
 					<p role="status" className="text-muted flex-1 text-sm tabular-nums">
 						{isStopping ? 'Stopping…' : uploadWords(upload)}
 					</p>
-					<Button variant="solid" disabled={isStopping} onClick={stop}>
+					<Button variant="default" isDisabled={isStopping} onClick={stop}>
 						Stop
 					</Button>
 				</div>
@@ -167,7 +167,7 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 					) : null}
 				</div>
 				<div className="flex shrink-0 gap-2">
-					<Button variant="solid" onClick={stop}>
+					<Button variant="default" onClick={stop}>
 						Stop backing up
 					</Button>
 					{/* What the person has to do, such as Choose for a conflict, else syncing again */}
@@ -175,13 +175,13 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 					view.need !== 'signIn' &&
 					view.need !== 'failed' &&
 					view.action != null ? (
-						<Button variant="solid" onClick={() => actOnSyncNeed(workspace, view)}>
+						<Button variant="default" onClick={() => actOnSyncNeed(workspace, view)}>
 							{view.action}
 						</Button>
 					) : (
 						<Button
-							variant="solid"
-							disabled={view?.tone === 'syncing'}
+							variant="default"
+							isDisabled={view?.tone === 'syncing'}
 							onClick={() => void workspace.sync.sync()}
 						>
 							{isNeeded ? 'Try again' : 'Sync now'}

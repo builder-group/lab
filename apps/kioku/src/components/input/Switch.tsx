@@ -1,5 +1,6 @@
 import { Switch as SwitchPrimitive } from '@base-ui/react/switch';
 import React from 'react';
+import type { TWithIsDisabled } from '../internal';
 import { cn } from '../lib';
 
 /**
@@ -7,10 +8,11 @@ import { cn } from '../lib';
  * accent when on and the off fill when off, with a white 22 × 14 pill 1px in that travels 12px. A single emphasized
  * setting is a switch; a setting with settings under it is a `Checkbox`, as the HIG says.
  */
-export const Switch: React.FC<SwitchPrimitive.Root.Props> = (props) => {
-	const { className, ...rest } = props;
+export const Switch: React.FC<TSwitchProps> = (props) => {
+	const { isDisabled, className, ...rest } = props;
 	return (
 		<SwitchPrimitive.Root
+			disabled={isDisabled}
 			data-slot="switch"
 			className={cn(
 				SWITCH_TRACK,
@@ -23,6 +25,8 @@ export const Switch: React.FC<SwitchPrimitive.Root.Props> = (props) => {
 		</SwitchPrimitive.Root>
 	);
 };
+
+export type TSwitchProps = TWithIsDisabled<SwitchPrimitive.Root.Props>;
 
 /**
  * The switch drawn at the end of a menu row, such as Full width in a page's menu, where the row is the control. It

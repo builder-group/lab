@@ -21,7 +21,7 @@ import type { TReviewSettings } from './use-review-settings';
 export const FileChange: React.FC<TFileChangeProps> = (props) => {
 	const { path, before, after, settings } = props;
 	if (!isText(path)) {
-		return <EmptyState variant="panel" title="Not text" />;
+		return <EmptyState variant="default" title="Not text" />;
 	}
 	// As the page, a deleted page is its title and "N blocks removed", folded already
 	if (after == null && before != null && settings.mode === 'markdown') {
@@ -72,7 +72,7 @@ const Change: React.FC<TFileChangeProps> = (props) => {
 	}
 	if (render == null || !path.endsWith('.md')) {
 		return before === after ? (
-			<EmptyState variant="panel" title="Only renamed" />
+			<EmptyState variant="default" title="Only renamed" />
 		) : (
 			<TextDiff parts={parts} />
 		);

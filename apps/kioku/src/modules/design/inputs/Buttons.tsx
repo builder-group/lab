@@ -20,7 +20,7 @@ import {
 	SearchIcon,
 	SettingsIcon,
 	Spinner,
-	SPLIT_BUTTON_VARIANTS,
+	SPLIT_BUTTON_INTENTS,
 	SplitButton,
 	ToolbarCapsule,
 	Trash2Icon,
@@ -52,7 +52,7 @@ export const Buttons: React.FC = () => (
 				axis('variant', BUTTON_VARIANTS),
 				axis('intent', BUTTON_INTENTS),
 				axis('size', BUTTON_SIZES),
-				'disabled, render'
+				'isDisabled, render'
 			].join(' · ')}
 		>
 			{BUTTON_VARIANTS.map((variant) => (
@@ -120,11 +120,11 @@ export const Buttons: React.FC = () => (
 				label="Working"
 				rule="A spinner replaces the first icon and the button is disabled until the work ends"
 			>
-				<Button intent="primary" disabled>
+				<Button intent="primary" isDisabled>
 					<Spinner className="text-current" />
 					Connecting…
 				</Button>
-				<Button disabled>
+				<Button isDisabled>
 					<Spinner className="text-current" />
 					Syncing
 				</Button>
@@ -139,7 +139,7 @@ export const Buttons: React.FC = () => (
 					<Button variant="soft">Soft</Button>
 					<Button variant="outline">Outline</Button>
 					<Button>Solid</Button>
-					<Button variant="ghost" data-selected="">
+					<Button variant="ghost" isCurrent>
 						Selected
 					</Button>
 					<Button intent="primary">Primary</Button>
@@ -150,12 +150,12 @@ export const Buttons: React.FC = () => (
 			title="SplitButton"
 			doc="An action with a ▾ that opens its other ways: two targets on one plate, each with its own name, split by a divider; a module never builds its own from two buttons"
 			props={[
-				axis('variant', SPLIT_BUTTON_VARIANTS),
-				'menuLabel, menu, isFullWidth, disabled, onClick'
+				axis('intent', SPLIT_BUTTON_INTENTS),
+				'menuLabel, menu, isFullWidth, isDisabled, onClick'
 			].join(' · ')}
 		>
 			<Row
-				label="filled"
+				label="primary"
 				rule="The accent, for the one action of its view, such as a database's New and Save version"
 			>
 				<SplitButton
@@ -167,11 +167,11 @@ export const Buttons: React.FC = () => (
 				</SplitButton>
 			</Row>
 			<Row
-				label="quiet"
+				label="neutral"
 				rule="The push button's control fill, for a split beside a stronger action"
 			>
 				<SplitButton
-					variant="quiet"
+					intent="neutral"
 					menuLabel="More ways to save"
 					menu={<MenuItem>Save with a name…</MenuItem>}
 				>
@@ -195,7 +195,7 @@ export const Buttons: React.FC = () => (
 					</SplitButton>
 					<SplitButton
 						isFullWidth
-						disabled
+						isDisabled
 						menuLabel="More ways to save"
 						menu={<MenuItem>Save with a name…</MenuItem>}
 					>
@@ -227,7 +227,7 @@ export const Buttons: React.FC = () => (
 		<Section
 			title="NavButton"
 			doc="The one way back or forward: an arrow, never a chevron, alone in a capsule or with the place it leads to"
-			props={[axis('direction', NAV_DIRECTIONS), 'label, title, shortcut, disabled'].join(' · ')}
+			props={[axis('direction', NAV_DIRECTIONS), 'label, title, shortcut, isDisabled'].join(' · ')}
 		>
 			<Row
 				label="Alone"
@@ -261,7 +261,7 @@ export const Buttons: React.FC = () => (
 				'label, shortcut',
 				axis('size', ICON_BUTTON_SIZES),
 				axis('shape', ICON_BUTTON_SHAPES),
-				'variant, intent, disabled'
+				'variant, intent, isCurrent, isDisabled'
 			].join(' · ')}
 		>
 			<Row
@@ -299,9 +299,9 @@ export const Buttons: React.FC = () => (
 			</Row>
 			<Row
 				label="Variants and intents"
-				rule="Ghost in the chrome; solid on a card; error for what deletes"
+				rule="Ghost in the chrome; default on a card; error for what deletes"
 			>
-				<IconButton label="Copy" variant="solid">
+				<IconButton label="Copy" variant="default">
 					<CopyIcon />
 				</IconButton>
 				<IconButton label="Delete" intent="error">
@@ -366,9 +366,9 @@ const STATE_VARIANTS: readonly {
 	intent: TButtonIntent;
 	text: string;
 }[] = [
-	{ label: 'solid', variant: 'solid', intent: 'neutral', text: 'Copy' },
-	{ label: 'solid primary', variant: 'solid', intent: 'primary', text: 'Save' },
-	{ label: 'solid error', variant: 'solid', intent: 'error', text: 'Delete' },
+	{ label: 'default', variant: 'default', intent: 'neutral', text: 'Copy' },
+	{ label: 'default primary', variant: 'default', intent: 'primary', text: 'Save' },
+	{ label: 'default error', variant: 'default', intent: 'error', text: 'Delete' },
 	{ label: 'soft', variant: 'soft', intent: 'neutral', text: 'Done' },
 	{ label: 'ghost', variant: 'ghost', intent: 'neutral', text: 'Sort' },
 	{ label: 'outline', variant: 'outline', intent: 'neutral', text: 'Reveal' },
@@ -379,7 +379,7 @@ const STATE_VARIANTS: readonly {
 // The states in two matrices, so each fits beside the other theme's
 const STATE_GROUPS = [
 	['rest', 'hover', 'pressed'],
-	['focus', 'selected', 'disabled']
+	['focus', 'current', 'disabled']
 ] as const satisfies readonly (readonly TState[])[];
 
 /**
@@ -389,8 +389,8 @@ const VARIANTS: Record<
 	TButtonVariant,
 	{ rule: string; intents: readonly TButtonIntent[]; label: (intent: TButtonIntent) => string }
 > = {
-	solid: {
-		rule: "macOS's push button and the default, glass off: a flat plate of the control fill; primary for the one action that finishes, error for one that can't be undone",
+	default: {
+		rule: "macOS's push button, glass off: a flat plate of the control fill; primary for the one action that finishes, error for one that can't be undone",
 		intents: BUTTON_INTENTS,
 		label: (intent) =>
 			({ neutral: 'Copy', primary: 'Save version', error: 'Delete forever' })[intent]

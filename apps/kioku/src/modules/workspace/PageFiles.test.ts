@@ -10,7 +10,10 @@ vi.mock('@/environment', async (importOriginal) => {
 	return { ...original, commands: { retitlePage: vi.fn() } };
 });
 
-vi.mock('@/components', () => ({ tellError: vi.fn() }));
+vi.mock('@/components', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@/components')>()),
+	tellError: vi.fn()
+}));
 
 /** A stand-in for the workspace, with the real `PathFollower`, which follows the renames */
 // A write's answer without titles or icons

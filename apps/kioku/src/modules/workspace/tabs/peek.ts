@@ -1,6 +1,6 @@
 import type React from 'react';
-import { PLACE_ICONS } from '@/components';
 import type { OpenPagesIn } from '@/environment';
+import { PLACE_ICONS } from '@/ui';
 
 /** Where a view opens its rows; a side peek when the view doesn't say, like Notion's tables */
 export type TOpenPagesIn = OpenPagesIn;

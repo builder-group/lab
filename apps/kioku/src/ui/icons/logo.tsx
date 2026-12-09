@@ -1,5 +1,5 @@
 import React from 'react';
-import type { TIconProps } from './types';
+import type { TIconProps } from '@/components';
 
 /**
  * Kioku's mark, a K of an open book's two pages and a foot, in the text color. The app's icon is the same mark on

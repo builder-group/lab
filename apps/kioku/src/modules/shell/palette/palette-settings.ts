@@ -1,5 +1,5 @@
 import React from 'react';
-import { DESIGN_CATEGORIES } from '../../design';
+import { DESIGN_CATEGORIES, DESIGN_GROUPS } from '../../design';
 import { useDeveloperTools } from '../settings/developer-tools';
 import { useKiokuSettingValues } from '../settings/setting-values';
 import { SETTINGS_ENTRIES } from '../settings/settings-entries';
@@ -67,7 +67,7 @@ export function useSettingItems(input: TSettingItemsInput): {
 						kind: 'setting',
 						icon: category.icon,
 						label: `Components: ${category.label}`,
-						trail: 'Kioku settings › Components',
+						trail: `Kioku settings › Components › ${DESIGN_GROUPS[category.group]}`,
 						description: 'The UI library in its states, with the rule each part follows',
 						keywords: ['design system', 'components', 'library'],
 						run: () => onOpenComponents(category.id)

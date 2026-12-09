@@ -1,5 +1,5 @@
 import React from 'react';
-import type { TIconProps } from './types';
+import type { TIconProps } from '@/components';
 
 /*
  * Marks of the products an author can be, agents connected through `kioku mcp` and Notion for an import, and of the

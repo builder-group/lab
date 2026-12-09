@@ -26,7 +26,7 @@ export const PageConflictBar: React.FC<{ path: string }> = (props) => {
 				<span className="truncate">Changed on both devices</span>
 			</FloatingBarLead>
 			<Button
-				variant="solid"
+				variant="default"
 				intent="primary"
 				className="shrink-0"
 				onClick={() => workspace.tabs.openReview({ kind: 'conflict', path })}

@@ -1,7 +1,7 @@
 import React from 'react';
 import * as library from '@/components';
 import { InputGroup, SearchIcon, SegmentedControl, Tooltip, type TIcon } from '@/components';
-import { foldText } from '@/lib';
+import { foldText } from '@/components';
 import { Row, Section } from '../kit/Section';
 import { shortName, useTokens } from '../kit/tokens';
 

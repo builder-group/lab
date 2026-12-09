@@ -79,7 +79,7 @@ const GeneralSection: React.FC = () => {
 				</Setting>
 				<Setting id="folder" label="Folder" description={workspace.root} isPath>
 					<Button
-						variant="solid"
+						variant="default"
 						onClick={() =>
 							void tryOrTell("Couldn't show the folder", () =>
 								commands.revealInFinder(workspace.root, '')
@@ -101,7 +101,7 @@ const ConnectionsSection: React.FC<{ shell: ShellCx }> = (props) => {
 		<>
 			<SettingsGroup title="Agents and apps">
 				<Setting id="agents" label="Agents">
-					<Button variant="solid" onClick={() => shell.$isConnectOpen.set(true)}>
+					<Button variant="default" onClick={() => shell.$isConnectOpen.set(true)}>
 						Connect an agent…
 					</Button>
 				</Setting>
@@ -110,7 +110,7 @@ const ConnectionsSection: React.FC<{ shell: ShellCx }> = (props) => {
 					label="Import from Notion"
 					description="Bring pages and databases over from Notion, from its export or its API"
 				>
-					<Button variant="solid" onClick={() => shell.$isImportOpen.set(true)}>
+					<Button variant="default" onClick={() => shell.$isImportOpen.set(true)}>
 						Import…
 					</Button>
 				</Setting>
@@ -146,7 +146,7 @@ const VersionsSection: React.FC = () => {
 					<Switch
 						aria-label="Back up after each version"
 						checked={hasBackup && settings.isBackupAfterVersion}
-						disabled={!hasBackup}
+						isDisabled={!hasBackup}
 						onCheckedChange={(checked) => versions.setSettings({ isBackupAfterVersion: checked })}
 					/>
 				</Setting>

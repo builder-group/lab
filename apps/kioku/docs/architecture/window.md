@@ -8,10 +8,11 @@ The window follows the [React app structure](https://github.com/builder-group/co
 
 - `src/environment/`: the app's identity in `configs/`, the generated bindings to Rust and the host they run through, the person's settings and the device's storage
 - `src/modules/`: the app's areas, each a folder of concepts, such as the database's `properties/` or the shell's `sidebar/`
-- `src/components/`: the UI library
+- `src/components/`: the UI library, imported only as `@/components`, see [the library](../library.md)
+- `src/ui/`: Kioku's own parts on the library, its marks, glyphs for its concepts and the page's frame
 - `src/lib/` and `src/hooks/`: helpers without UI and React hooks modules share
 
-A module is used from outside only through its `index.ts`; inside it, files import each other directly. What another module needs goes into the index, and what only one module uses moves into it. Modules don't import each other in a cycle, counting type-only imports and tests, and what they build on, `components`, `lib`, `hooks` and `environment`, imports no module; only the entry, `main.tsx`, does. `kioku/module-boundaries` in `eslint.module-boundaries.js` enforces all three in `pnpm lint`, naming the cycle it finds. Inside the editor, `kioku/block-imports` keeps the block folders on the block core, see [blocks](../blocks.md#what-a-block-may-import).
+A module is used from outside only through its `index.ts`; inside it, files import each other directly. What another module needs goes into the index, and what only one module uses moves into it. Modules don't import each other in a cycle, counting type-only imports and tests, and what they build on, `components`, `ui`, `lib`, `hooks` and `environment`, imports no module; only the entry, `main.tsx`, does. `kioku/module-boundaries` in `eslint.module-boundaries.js` enforces all three in `pnpm lint`, naming the cycle it finds. Inside the editor, `kioku/block-imports` keeps the block folders on the block core, see [blocks](../blocks.md#what-a-block-may-import).
 
 The modules depend on each other in one direction:
 
@@ -67,7 +68,7 @@ What the window keeps on this device is of two kinds, each defined once next to 
 
 ## Components
 
-`src/components/` is the UI library on Base UI, its classes drawn from the color roles and scales in its own `tokens/tokens.css`, see [writing the UI](../writing-ui.md#color); what it holds and the rule that modules build from it are [components](../components.md). `overlay/` holds every floating surface, popovers, menus, pickers, tooltips and dialogs, with how they give focus back. Icons come from `components/display/icons/`, Lucide's and Kioku's own drawn on Lucide's grid, and lint keeps `lucide-react` out of the rest, see [one icon module](../decisions/icons.md). They take their size from where they sit, shared by Lucide icons, emoji and image icons, so an emoji looks as big as a Lucide icon beside it.
+`src/components/` is the UI library on Base UI, its classes drawn from the color roles and scales in its own `tokens/tokens.css`, see [writing the UI](../writing-ui.md#color); what it holds is [the library](../library.md), and the rule that modules build from it [components](../components.md). `overlay/` holds every floating surface, popovers, menus, pickers, tooltips and dialogs, with how they give focus back. Icons come from `components/display/icons/`, Lucide's and the library's own drawn on Lucide's grid, and Kioku's marks from `src/ui/icons/`, and lint keeps `lucide-react` out of the rest, see [one icon module](../decisions/icons.md). They take their size from where they sit, shared by Lucide icons, emoji and image icons, so an emoji looks as big as a Lucide icon beside it.
 
 Errors the person should see are told with `tellError` and `tryOrTell`, an action that can be taken back shows its Undo through `toastWithUndo`, and text goes to the clipboard through `copyText`, so every surface behaves alike. A page's text is split into its properties, frontmatter and body by Rust (`read_page_file`), which also writes frontmatter. The window reads and writes no YAML: a fenced block's settings, such as a bookmark's or a view block's, are read and changed by Rust, which answers the block's new text for the editor to write as typing.
 

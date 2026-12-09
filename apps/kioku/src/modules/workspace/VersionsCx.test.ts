@@ -28,7 +28,10 @@ vi.mock('@/environment', async (importOriginal) => {
 	};
 });
 
-vi.mock('@/components', () => ({ tellError: vi.fn() }));
+vi.mock('@/components', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@/components')>()),
+	tellError: vi.fn()
+}));
 
 describe('VersionsCx', () => {
 	beforeEach(() => {

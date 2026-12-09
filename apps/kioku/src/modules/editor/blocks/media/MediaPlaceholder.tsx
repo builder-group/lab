@@ -77,7 +77,7 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 					size="auto"
 					// media.css draws the bar
 					className="kioku-media-bar justify-start border-0"
-					disabled={readOnly}
+					isDisabled={readOnly}
 					data-popup-open={isOpen ? '' : undefined}
 					onClick={() => (onOpen != null ? onOpen() : setIsOpen(true))}
 					onDragOver={(event) => {
@@ -130,9 +130,9 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 					<div role="tabpanel" className="flex flex-col items-center gap-3 p-4">
 						{tab === 'upload' && kind.upload != null ? (
 							<Button
-								variant="solid"
+								variant="default"
 								className="w-full"
-								disabled={isBusy}
+								isDisabled={isBusy}
 								onClick={() => inputRef.current?.click()}
 							>
 								{kind.upload.button}
@@ -153,10 +153,10 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 									}}
 								/>
 								<Button
-									variant="solid"
+									variant="default"
 									intent="primary"
 									className={cn(kind.width > 400 ? 'w-(--w-menu-xl)' : 'w-full')}
-									disabled={link.trim() === ''}
+									isDisabled={link.trim() === ''}
 									onClick={embed}
 								>
 									{kind.link.button}

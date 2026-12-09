@@ -1,7 +1,7 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { PAGE_TITLE, PageFrame, tellError, tryOrTell } from '@/components';
+import { tellError, tryOrTell } from '@/components';
 import {
 	commands,
 	isNative,
@@ -12,6 +12,7 @@ import {
 } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn, errorMessage, isoDay } from '@/lib';
+import { PAGE_TITLE, PageFrame } from '@/ui';
 import {
 	PropertyList,
 	TemplateBanner,

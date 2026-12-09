@@ -8,13 +8,12 @@ import {
 	MenuItem,
 	MenuSwitchItem,
 	MenuTrigger,
-	PAGE_TITLE,
-	PageFrame,
 	ToolbarCapsule,
 	Tooltip,
 	WindowHeader
 } from '@/components';
 import { cn } from '@/lib';
+import { PAGE_TITLE, PageFrame } from '@/ui';
 import {
 	ownerPath,
 	pageSettings,
@@ -93,7 +92,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 											{menu}
 											{hasModes ? (
 												<MenuSwitchItem
-													disabled={!isSource}
+													isDisabled={!isSource}
 													checked={isSplit}
 													onCheckedChange={(isOn) =>
 														settings.setDiffStyle(isOn ? 'split' : 'unified')

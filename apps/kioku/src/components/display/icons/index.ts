@@ -1,10 +1,7 @@
 export * from './types';
 
-// Kioku's own: its logo, other products' marks and glyphs Lucide doesn't have
-export * from './logo';
-export * from './brands';
+// The library's own, glyphs Lucide doesn't have
 export * from './glyphs';
-export * from './places';
 
 // Lucide's, under their `…Icon` names so none clashes with a component such as `Calendar`
 export {

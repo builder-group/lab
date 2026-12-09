@@ -54,7 +54,7 @@ export const SearchList = <GValue extends string>(
 	// The highlight goes back to `initialHighlight` as the query changes, which callers give for the query
 	const initialHighlight =
 		initialHighlightProp ??
-		(needle === '' && items.some((item) => item.isSelected === true) ? -1 : 0);
+		(needle === '' && items.some((item) => item.isChecked === true) ? -1 : 0);
 	const navigation = useListNavigation({
 		count,
 		resetKey: query,
@@ -135,7 +135,7 @@ export const SearchList = <GValue extends string>(
 						<React.Fragment key={item.value}>
 							{groupLabel != null ? <PopoverLabel>{groupLabel}</PopoverLabel> : null}
 							<ListRow
-								aria-selected={item.isSelected === true}
+								aria-selected={item.isChecked === true}
 								aria-label={item.label}
 								{...navigation.row(index)}
 								onClick={() => pick(index)}
@@ -144,7 +144,7 @@ export const SearchList = <GValue extends string>(
 								<span className="flex min-w-0 flex-1 items-center gap-2 truncate">
 									{item.content ?? item.label}
 								</span>
-								{item.isSelected === true ? (
+								{item.isChecked === true ? (
 									<CheckIcon
 										className={cn('text-base-content', item.trailing == null && 'absolute right-2')}
 									/>
@@ -221,7 +221,7 @@ export interface TSearchListItem<GValue extends string> {
 	content?: React.ReactNode;
 	/** Items with the same group follow each other under its label */
 	group?: string;
-	isSelected?: boolean;
+	isChecked?: boolean;
 	/** A control at the row's end shown on hover, such as an option's ⋯ */
 	trailing?: React.ReactNode;
 }

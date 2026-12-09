@@ -1,6 +1,7 @@
 import { Slider as SliderPrimitive } from '@base-ui/react/slider';
 import { cva } from 'class-variance-authority';
 import React from 'react';
+import type { TWithIsDisabled } from '../internal';
 import { cn } from '../lib';
 
 /**
@@ -17,8 +18,9 @@ export const Slider: React.FC<TSliderProps> = (props) => {
 		min = 0,
 		max = 100,
 		step = 1,
-		variant = 'regular',
+		variant = 'default',
 		hasTicks = false,
+		isDisabled,
 		'aria-label': ariaLabel,
 		className,
 		...rest
@@ -27,6 +29,7 @@ export const Slider: React.FC<TSliderProps> = (props) => {
 	return (
 		<SliderPrimitive.Root
 			data-slot="slider"
+			disabled={isDisabled}
 			min={min}
 			max={max}
 			step={step}
@@ -35,7 +38,7 @@ export const Slider: React.FC<TSliderProps> = (props) => {
 			{...rest}
 		>
 			<SliderPrimitive.Control className="group/slider relative flex h-(--control-h) w-full touch-none items-center select-none data-disabled:opacity-50">
-				{hasTicks && variant === 'regular' && stepCount > 0 && stepCount <= 40 ? (
+				{hasTicks && variant === 'default' && stepCount > 0 && stepCount <= 40 ? (
 					<span
 						aria-hidden
 						// The dots sit under the track, at each step's place, the knob's half-width in from the ends, and
@@ -65,8 +68,10 @@ export const Slider: React.FC<TSliderProps> = (props) => {
 	);
 };
 
-export type TSliderProps = Omit<SliderPrimitive.Root.Props<number>, 'thumbAlignment'> & {
-	/** `regular` for a setting, `scrubber` for a playback position */
+export type TSliderProps = TWithIsDisabled<
+	Omit<SliderPrimitive.Root.Props<number>, 'thumbAlignment'>
+> & {
+	/** `default` for a setting, `scrubber` for a playback position */
 	'variant'?: (typeof SLIDER_VARIANTS)[number];
 	/** The slider's name, which its knob's input carries, as the one control people reach by keys */
 	'aria-label'?: string;
@@ -75,11 +80,11 @@ export type TSliderProps = Omit<SliderPrimitive.Root.Props<number>, 'thumbAlignm
 };
 
 // The looks, which Settings › Components shows each of
-export const SLIDER_VARIANTS = ['regular', 'scrubber'] as const;
+export const SLIDER_VARIANTS = ['default', 'scrubber'] as const;
 
 const trackVariants = cva('bg-fill-off relative w-full rounded-full', {
 	variants: {
-		variant: { regular: 'h-1.5', scrubber: 'h-1' } satisfies Record<
+		variant: { default: 'h-1.5', scrubber: 'h-1' } satisfies Record<
 			(typeof SLIDER_VARIANTS)[number],
 			string
 		>
@@ -88,7 +93,7 @@ const trackVariants = cva('bg-fill-off relative w-full rounded-full', {
 
 const indicatorVariants = cva('rounded-full', {
 	variants: {
-		variant: { regular: 'bg-primary', scrubber: 'bg-muted' } satisfies Record<
+		variant: { default: 'bg-primary', scrubber: 'bg-muted' } satisfies Record<
 			(typeof SLIDER_VARIANTS)[number],
 			string
 		>
@@ -100,7 +105,7 @@ const thumbVariants = cva(
 	{
 		variants: {
 			variant: {
-				regular:
+				default:
 					'h-[round(calc(16px*var(--ui-scale)),1px)] w-[round(calc(20px*var(--ui-scale)),1px)]',
 				scrubber:
 					'size-[round(calc(12px*var(--ui-scale)),1px)] opacity-0 transition-opacity duration-100 group-hover/slider:opacity-100 focus-visible:opacity-100 data-dragging:opacity-100'

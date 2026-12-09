@@ -22,7 +22,7 @@ export const WindowFailed: React.FC<{ message: string }> = (props) => {
 					<p className="text-muted text-sm">{message}</p>
 					<div className="mt-3 flex gap-1">
 						<Button
-							variant="solid"
+							variant="default"
 							intent="primary"
 							size="xl"
 							onClick={() => window.location.reload()}

@@ -1,10 +1,9 @@
 import type { useRender } from '@base-ui/react/use-render';
 import React from 'react';
+import { OVERLAY_SURFACE, placeSubmenu, SUBMENU_EDGE } from '../internal';
 import { cn, scrollIntoList, wholeRowsHeight } from '../lib';
-import { OVERLAY_SURFACE } from './classes';
 import { Row, SUBMENU_GAP, type TRowIntent } from './Row';
 import type { TSubmenuAim } from './submenu-aim';
-import { placeSubmenu, SUBMENU_EDGE } from './submenu-place';
 
 /**
  * The highlight of a list whose keys come from somewhere that keeps focus: a search field above it, or the editor,

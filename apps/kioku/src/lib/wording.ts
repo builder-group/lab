@@ -1,6 +1,6 @@
-import { addDays, isoDay, twoDigits, type TDateRange } from '../components/lib/dates';
+import { addDays, isoDay, twoDigits, type TDateRange } from '@/components';
 
-export { capitalize } from '../components/lib/text';
+export { capitalize } from '@/components';
 
 /*
  * How the window writes dates, times and numbers, one style on every device whatever its region: American English,

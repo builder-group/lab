@@ -8,7 +8,6 @@ import {
 	MenuContent,
 	MenuItem,
 	MenuTrigger,
-	PLACE_ICONS,
 	StarIcon,
 	ToolbarCapsule,
 	Tooltip,
@@ -16,6 +15,7 @@ import {
 } from '@/components';
 import { useNow } from '@/hooks';
 import { cn, fullTime, relativeTime } from '@/lib';
+import { PLACE_ICONS } from '@/ui';
 import { editAuthor, useLastEdit } from '../page';
 import {
 	findNode,
@@ -123,7 +123,7 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 						{fold}
 						<Button
 							variant="ghost"
-							disabled={target == null}
+							isDisabled={target == null}
 							aria-current={isLast ? 'page' : undefined}
 							onClick={(e) => target != null && workspace.tabs.open(target, openTargetOf(e))}
 							className={cn(
@@ -205,7 +205,7 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 				{crumbs.map((crumb) => (
 					<MenuItem
 						key={crumb.folder}
-						disabled={crumb.target == null}
+						isDisabled={crumb.target == null}
 						onClick={(e) =>
 							crumb.target != null && workspace.tabs.open(crumb.target, openTargetOf(e))
 						}
@@ -246,7 +246,7 @@ export const PageActions: React.FC<{
 					<IconButton
 						label="Page info"
 						shortcut="⇧⌘I"
-						data-selected={panel.isShown ? '' : undefined}
+						isCurrent={panel.isShown}
 						aria-pressed={panel.isShown}
 						onClick={() => shell.togglePagePanel(panel.pane)}
 					>

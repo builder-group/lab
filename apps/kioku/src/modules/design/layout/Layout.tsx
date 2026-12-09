@@ -9,6 +9,7 @@ import {
 	Checkbox,
 	ChevronsRightIcon,
 	CloudCheckIcon,
+	cn,
 	CompassIcon,
 	ContentRow,
 	CopyIcon,
@@ -26,8 +27,6 @@ import {
 	Input,
 	ItalicIcon,
 	ListIcon,
-	PAGE_FRAME_WIDTHS,
-	PageFrame,
 	PanelRightIcon,
 	PlusIcon,
 	Region,
@@ -49,7 +48,6 @@ import {
 	TableOfContentsIcon,
 	TabTrack,
 	Tile,
-	TILE_PREVIEW_SIZES,
 	Toolbar,
 	TOOLBAR_MENU_BUTTON_SIZES,
 	ToolbarButton,
@@ -61,7 +59,6 @@ import {
 	WINDOW_TAB,
 	WindowHeader
 } from '@/components';
-import { BAR_PRIORITY, cn } from '@/lib';
 import type { TCategoryContent } from '../categories';
 import { pinned, Row, Section, States } from '../kit/Section';
 
@@ -151,19 +148,23 @@ const Layout: React.FC = () => (
 		<Section
 			title="Tile"
 			doc="A thing to open in a grid, as Home's workspaces and recent pages: a preview drawn from it, its name, then where and when"
-			props="previewSize: base | none · preview, leading, title, badge, meta, actions"
+			props="hasPreview · preview, leading, title, badge, meta, actions"
 		>
-			{TILE_PREVIEW_SIZES.map((previewSize) => (
-				<Row key={previewSize} label={previewSize} rule={TILE_PREVIEW_RULES[previewSize]}>
+			{([true, false] as const).map((hasPreview) => (
+				<Row
+					key={String(hasPreview)}
+					label={hasPreview ? 'With preview' : 'Without'}
+					rule={TILE_PREVIEW_RULES[hasPreview ? 'true' : 'false']}
+				>
 					<Tile
-						previewSize={previewSize}
+						hasPreview={hasPreview}
 						className="w-(--w-card-sm)"
 						preview={<span className="bg-base-200 m-3 mb-0 flex-1 rounded-t-(--radius-inner)" />}
 						leading={<FileTextIcon className="text-faint size-(--icon-sm) shrink-0" />}
 						title="Field notes"
 						meta={['Notes / Garden', 'Edited 5 min ago']}
 						actions={
-							<IconButton label="More actions" size="regular" variant="solid">
+							<IconButton label="More actions" size="regular" variant="default">
 								<EllipsisIcon />
 							</IconButton>
 						}
@@ -176,7 +177,7 @@ const Layout: React.FC = () => (
 			>
 				<div {...pinned('menu open')} className="rounded-(--radius-card)">
 					<Tile
-						previewSize="none"
+						hasPreview={false}
 						className="w-(--w-card-sm)"
 						title="Field notes"
 						meta={['Notes / Garden']}
@@ -208,20 +209,6 @@ const Layout: React.FC = () => (
 					</ContentRow>
 				</Region>
 			</Row>
-		</Section>
-		<Section
-			title="PageFrame"
-			doc="The centered column a page or database sits in, with 48px of padding"
-		>
-			{PAGE_FRAME_WIDTHS.map((width) => (
-				<Row key={width} label={width} rule={FRAME_RULES[width]} isWide>
-					<div className="bg-base-300 @container w-full overflow-hidden rounded">
-						<PageFrame width={width} className="py-2!">
-							<div className="bg-primary/20 h-4 rounded-(--radius-inner)" />
-						</PageFrame>
-					</div>
-				</Row>
-			))}
 		</Section>
 		<Section
 			title="Region"
@@ -329,7 +316,7 @@ const Layout: React.FC = () => (
 		<Section
 			title="Sidebar"
 			doc="The window's left column, macOS's source list: sections of rows at the Mac's sidebar size, 32px at Medium, on the window background, 10px in from its edges; Composites shows all three sizes"
-			props="SidebarRow isActive, isCurrentWithin, render · TreeRow depth, icon, isExpanded, onExpandedChange, expandLabel, status, actions · SidebarSection label, count, action, badge, isOpen, onToggle"
+			props="SidebarRow isCurrent, isCurrentWithin, render · TreeRow depth, icon, isExpanded, onExpandedChange, expandLabel, status, actions · SidebarSection label, count, action, badge, isOpen, onToggle"
 		>
 			<Row
 				label="Rows"
@@ -353,9 +340,9 @@ const Layout: React.FC = () => (
 					</States>
 				</div>
 				<div className="bg-base-300 rounded p-2.5">
-					<States states={['selected']}>
+					<States states={['current']}>
 						{() => (
-							<SidebarRow isActive className="w-44">
+							<SidebarRow isCurrent className="w-44">
 								<FileTextIcon />
 								Reading list
 							</SidebarRow>
@@ -372,7 +359,7 @@ const Layout: React.FC = () => (
 						<FileTextIcon />
 						Components
 					</SidebarRow>
-					<SidebarRow isActive className="pl-7">
+					<SidebarRow isCurrent className="pl-7">
 						<FileTextIcon />
 						Foundations
 					</SidebarRow>
@@ -383,7 +370,7 @@ const Layout: React.FC = () => (
 				rule="A hovered row next to the open page's stays a clear step lighter, with 1px clear between their fills"
 			>
 				<div className="bg-base-300 flex w-64 flex-col rounded p-2.5">
-					<SidebarRow isActive>
+					<SidebarRow isCurrent>
 						<FileTextIcon />
 						Garden plan
 					</SidebarRow>
@@ -398,7 +385,7 @@ const Layout: React.FC = () => (
 				rule="A label that runs out of room fades over its last 24px, label-fade, as a window tab's does, rather than ending in … or a cut letter"
 			>
 				<div className="bg-base-300 flex w-52 flex-col rounded p-2.5">
-					<SidebarRow isActive>
+					<SidebarRow isCurrent>
 						<FileTextIcon />
 						<span className="label-fade flex-1">Reading list for the long winter evenings</span>
 					</SidebarRow>
@@ -418,7 +405,7 @@ const Layout: React.FC = () => (
 		<Section
 			title="Tab"
 			doc="One look for choosing among a few, a track with the current option raised: every row of tabs that switches what a pane shows, the page panel's Info and Contents, the sidebar's modes, Page and Markdown, a picker's Emoji and Upload, and the window's own tabs. A database's views keep Notion's text tabs. A choice of value is a SegmentedControl, on the same track."
-			props="isCurrent · variant: track | text · size: regular | large · and a button's; TabTrack holds them, tabVariants for a view's tab with its own element, WINDOW_TAB for the window's tabs"
+			props="isCurrent · variant: default | text · size: regular | large · and a button's; TabTrack holds them, tabVariants for a view's tab with its own element, WINDOW_TAB for the window's tabs"
 		>
 			{TAB_SIZES.map((size) => (
 				<Row key={size} label={size} rule={TAB_SIZE_RULES[size]}>
@@ -443,7 +430,7 @@ const Layout: React.FC = () => (
 				rule="The current tab raised on its own fill with a plate's shadow and the label color; the others the secondary label, under the pointer a plate half the current one's fill, pressed the hover fill, the inner ring on keyboard focus"
 			>
 				<TabTrack>
-					<States states={['rest', 'hover', 'pressed', 'focus', 'selected']}>
+					<States states={['rest', 'hover', 'pressed', 'focus', 'current']}>
 						{(pin) => <Tab {...pin}>Board</Tab>}
 					</States>
 				</TabTrack>
@@ -469,7 +456,7 @@ const Layout: React.FC = () => (
 			>
 				<div className="bg-base-300 density-bar rounded p-1.5">
 					<TabTrack>
-						<States states={['rest', 'hover', 'selected', 'menu open']}>
+						<States states={['rest', 'hover', 'current', 'menu open']}>
 							{(pin) => (
 								<div {...pin} className={cn(WINDOW_TAB, 'h-full w-32 justify-start')}>
 									<FileTextIcon className="size-(--icon-row)" />
@@ -484,7 +471,7 @@ const Layout: React.FC = () => (
 		<Section
 			title="Toolbar"
 			doc="The one bar of tools: over selected text, in a block's corner, beside a change or floating at a page's foot, its place the only difference; on a plate over content, bare in a block's own padding"
-			props="variant: plate, bare"
+			props="variant: default, bare"
 		>
 			<Row
 				label="Over selected text"
@@ -493,7 +480,7 @@ const Layout: React.FC = () => (
 				<Toolbar aria-label="Format text">
 					<ToolbarMenuButton>Text</ToolbarMenuButton>
 					<ToolbarSeparator />
-					<ToolbarButton label="Bold" shortcut="⌘B" data-selected="">
+					<ToolbarButton label="Bold" shortcut="⌘B" isCurrent>
 						<BoldIcon />
 					</ToolbarButton>
 					<ToolbarButton label="Italic" shortcut="⌘I">
@@ -561,7 +548,7 @@ const Layout: React.FC = () => (
 				<FloatingBarHost className="bg-base-100 border-separator h-24 w-full rounded-(--radius-card) border-[0.5px]">
 					<FloatingBar
 						label="Selected pages"
-						priority={BAR_PRIORITY.selection}
+						priority={2}
 						onClose={() => undefined}
 						closeLabel="Clear selection"
 					>
@@ -579,7 +566,7 @@ const Layout: React.FC = () => (
 			</Row>
 			<Row label="Waiting for a choice" rule="No ×: it stays until the choice is made" isWide>
 				<FloatingBarHost className="bg-base-100 border-separator h-24 w-full rounded-(--radius-card) border-[0.5px]">
-					<FloatingBar label="Version" priority={BAR_PRIORITY.version}>
+					<FloatingBar label="Version" priority={3}>
 						<FloatingBarLead>
 							<HistoryIcon className="text-faint size-(--icon-base)" />
 							Version of Dec 2
@@ -673,7 +660,7 @@ const Layout: React.FC = () => (
 				description="isDisabled: a setting that waits for another dims its name and line, its control off and disabled"
 				isDisabled
 			>
-				<Switch disabled aria-label="Back up after each version" />
+				<Switch isDisabled aria-label="Back up after each version" />
 			</SettingRow>
 			<SettingRow label="Folder" description="/Users/ada/Notes" isPath>
 				<Button variant="outline" size="regular">
@@ -753,7 +740,7 @@ const SidebarExample: React.FC = () => {
 						</TreeRow>
 					) : null}
 					<TreeRow
-						isActive
+						isCurrent
 						icon={
 							<span className="icon-glyph size-(--icon-sidebar)">
 								<span>🌱</span>
@@ -790,9 +777,10 @@ const CARD_RULES: Record<(typeof CARD_VARIANTS)[number], string> = {
 	rows: 'Rows divided by hairlines, as every group of settings'
 };
 
-const TILE_PREVIEW_RULES: Record<(typeof TILE_PREVIEW_SIZES)[number], string> = {
-	base: "A workspace's or a page's page in small, on one band at a small gallery card's height for every tile",
-	none: 'Only the name and its lines, where nothing of the thing would show; the actions keep clear of the title'
+const TILE_PREVIEW_RULES: Record<'true' | 'false', string> = {
+	true: "A workspace's or a page's page in small, on one band at a small gallery card's height for every tile",
+	false:
+		'Only the name and its lines, where nothing of the thing would show; the actions keep clear of the title'
 };
 
 const TOOLBAR_MENU_BUTTON_RULES: Record<(typeof TOOLBAR_MENU_BUTTON_SIZES)[number], string> = {
@@ -806,12 +794,6 @@ const TAB_SIZE_RULES: Record<(typeof TAB_SIZES)[number], string> = {
 	regular: "Its place's in content, popovers and panes, a picker's Emoji and Upload: 24",
 	large:
 		"Its place's in a top bar, a capsule beside its 28px plates: Info and Contents, the sidebar's modes, Page and Markdown"
-};
-
-const FRAME_RULES: Record<(typeof PAGE_FRAME_WIDTHS)[number], string> = {
-	page: "Notion's column at the body's ratio, 754px at a 15px body, about 70 characters a line",
-	wide: 'A page that holds tables, and this page',
-	full: 'The whole panel with even padding, for a full-width database'
 };
 
 const DENSITY_RULES: Record<(typeof DENSITIES)[number], string> = {
@@ -833,7 +815,6 @@ export const LAYOUT: TCategoryContent = {
 		ActionRow,
 		Tile,
 		ContentRow,
-		PageFrame,
 		Region,
 		WindowHeader,
 		SidebarRow,

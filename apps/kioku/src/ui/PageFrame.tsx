@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { cn } from '../lib';
+import { cn } from '@/components';
 
 /** The centered column a page or database sits in, with 48px of page padding */
 export const PageFrame: React.FC<TPageFrameProps> = (props) => {

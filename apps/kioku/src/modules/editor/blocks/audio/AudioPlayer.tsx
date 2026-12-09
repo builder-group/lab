@@ -55,7 +55,7 @@ export const AudioPlayer: React.FC<TAudioPlayerProps> = (props) => {
 				max={Math.max(length, 0.01)}
 				step={1}
 				value={Math.min(time, length)}
-				disabled={length === 0}
+				isDisabled={length === 0}
 				onValueChange={(value) => {
 					const audio = audioRef.current;
 					if (audio != null && typeof value === 'number') {

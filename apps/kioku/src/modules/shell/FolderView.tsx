@@ -1,6 +1,7 @@
 import { useCompute } from 'feature-react/state';
 import React from 'react';
-import { Button, ContentRow, EmptyState, FolderIcon, PAGE_TITLE, PageFrame } from '@/components';
+import { Button, ContentRow, EmptyState, FolderIcon } from '@/components';
+import { PAGE_TITLE, PageFrame } from '@/ui';
 import { findNode, openTargetOf, PageIcon, useWorkspace } from '../workspace';
 
 /** A plain folder, which has no page of its own: its title and a list of the pages, databases and folders in it */

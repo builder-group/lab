@@ -2,6 +2,7 @@ import { Input as InputPrimitive } from '@base-ui/react/input';
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
 import { SearchIcon } from '../display/icons';
+import type { TWithIsDisabled } from '../internal';
 import { cn } from '../lib';
 
 /**
@@ -14,9 +15,10 @@ import { cn } from '../lib';
  * hover fill of a value edited in a list.
  */
 export const Input: React.FC<TInputProps> = (props) => {
-	const { variant, font, className, ...rest } = props;
+	const { variant, font, isDisabled, className, ...rest } = props;
 	return (
 		<InputPrimitive
+			disabled={isDisabled}
 			data-slot="input"
 			className={cn(inputVariants({ variant, font }), className)}
 			{...rest}
@@ -24,7 +26,8 @@ export const Input: React.FC<TInputProps> = (props) => {
 	);
 };
 
-export type TInputProps = Omit<InputPrimitive.Props, 'size'> & VariantProps<typeof inputVariants>;
+export type TInputProps = TWithIsDisabled<Omit<InputPrimitive.Props, 'size'>> &
+	VariantProps<typeof inputVariants>;
 
 // The axes, which Settings › Components shows each of
 export const INPUT_VARIANTS = ['default', 'filter', 'blank', 'ghost', 'cell'] as const;
@@ -103,10 +106,11 @@ export type TSearchFieldProps = Omit<TInputProps, 'variant'>;
  * shortcut
  */
 export const SearchFieldButton: React.FC<TSearchFieldButtonProps> = (props) => {
-	const { trailing, className, children, ...rest } = props;
+	const { trailing, isDisabled, className, children, ...rest } = props;
 	return (
 		<button
 			type="button"
+			disabled={isDisabled}
 			data-slot="search-field-button"
 			className={cn(
 				FIELD_FRAME,
@@ -122,15 +126,16 @@ export const SearchFieldButton: React.FC<TSearchFieldButtonProps> = (props) => {
 	);
 };
 
-export type TSearchFieldButtonProps = React.ComponentProps<'button'> & {
+export type TSearchFieldButtonProps = TWithIsDisabled<React.ComponentProps<'button'>> & {
 	trailing?: React.ReactNode;
 };
 
 /** A multi-line field, growing with its text from one control height */
 export const Textarea: React.FC<TTextareaProps> = (props) => {
-	const { variant = 'default', className, ...rest } = props;
+	const { variant = 'default', isDisabled, className, ...rest } = props;
 	return (
 		<textarea
+			disabled={isDisabled}
 			data-slot="textarea"
 			className={cn(
 				'text-base-content placeholder:text-faint aria-invalid:border-error disabled:text-disabled w-full min-w-0 resize-none outline-none',
@@ -147,4 +152,6 @@ export const Textarea: React.FC<TTextareaProps> = (props) => {
 	);
 };
 
-export type TTextareaProps = React.ComponentProps<'textarea'> & { variant?: 'default' | 'blank' };
+export type TTextareaProps = TWithIsDisabled<React.ComponentProps<'textarea'>> & {
+	variant?: 'default' | 'blank';
+};

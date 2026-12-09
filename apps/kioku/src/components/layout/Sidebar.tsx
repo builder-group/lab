@@ -2,6 +2,7 @@ import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import React from 'react';
 import { ChevronRightIcon } from '../display/icons';
+import type { TWithIsDisabled } from '../internal';
 import { cn } from '../lib';
 
 /**
@@ -17,15 +18,23 @@ import { cn } from '../lib';
  * as a tree's item for rows that hold buttons of their own.
  */
 export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
-	const { isActive = false, isCurrentWithin = false, render, className, ...rest } = props;
+	const {
+		isCurrent = false,
+		isCurrentWithin = false,
+		isDisabled,
+		render,
+		className,
+		...rest
+	} = props;
 	return useRender({
 		defaultTagName: 'button',
 		render,
 		props: mergeProps<'button'>(
 			{
 				'data-slot': 'sidebar-row',
-				'data-active': isActive ? '' : undefined,
-				'data-current-within': isCurrentWithin && !isActive ? '' : undefined,
+				'data-current': isCurrent ? '' : undefined,
+				'data-current-within': isCurrentWithin && !isCurrent ? '' : undefined,
+				'disabled': isDisabled,
 				'className': cn(SIDEBAR_ROW, className)
 			} as React.ComponentProps<'button'>,
 			rest
@@ -33,15 +42,16 @@ export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 	});
 };
 
-export type TSidebarRowProps = useRender.ComponentProps<'button'> & {
-	isActive?: boolean;
+export type TSidebarRowProps = TWithIsDisabled<useRender.ComponentProps<'button'>> & {
+	/** The open one, such as the open page's row */
+	isCurrent?: boolean;
 	/** A row it holds is the open one, such as a database's view or a section's part */
 	isCurrentWithin?: boolean;
 };
 
 const SIDEBAR_ROW = cn(
 	'group/row text-base-content focus-visible:outline-ring-inset control-small flex h-(--row-h) w-full min-w-0 shrink-0 items-center gap-(--row-gap) rounded-(--radius-sidebar-row) border-y border-transparent bg-clip-padding px-2 text-left text-(length:--row-text) leading-(--row-leading) font-normal transition-colors duration-100 outline-none select-none',
-	'not-data-active:not-data-current-within:hover:bg-fill-sidebar-hover not-data-active:active:bg-fill-sidebar-selected data-active:bg-fill-sidebar-selected data-active:font-semibold',
+	'not-data-current:not-data-current-within:hover:bg-fill-sidebar-hover not-data-current:active:bg-fill-sidebar-selected data-current:bg-fill-sidebar-selected data-current:font-semibold',
 	"[--icon-stroke:var(--icon-stroke-row)] [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--row-icon)"
 );
 

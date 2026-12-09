@@ -1,5 +1,5 @@
+import type { TIcon } from '@/components';
 import { CenterPeekIcon, FullPageIcon, PagePanelIcon, SidePeekIcon } from './glyphs';
-import type { TIcon } from './types';
 
 /** A place a page opens in: beside the tab's page, over it, in the tab itself, or the page panel beside a page */
 export type TPagePlace = 'side_peek' | 'center_peek' | 'full_page' | 'page_panel';

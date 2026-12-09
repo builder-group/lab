@@ -73,7 +73,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 	const iconPicker = hasIcon ? (
 		<Popover open={isPickingIcon} onOpenChange={showPicker}>
 			<PopoverTrigger
-				disabled={readOnly}
+				isDisabled={readOnly}
 				aria-label="Change icon"
 				className={cn(
 					'hover:bg-fill-hover -ml-1 flex shrink-0 items-center justify-center rounded p-1 transition-colors duration-100 disabled:hover:bg-transparent'
@@ -94,7 +94,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 					}}
 					upload={
 						<div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-center">
-							<Button variant="solid" onClick={upload.pick}>
+							<Button variant="default" onClick={upload.pick}>
 								<UploadIcon />
 								Upload an image
 							</Button>
@@ -409,7 +409,7 @@ const CoverLink: React.FC<{ onPick: (url: string) => void }> = (props) => {
 						setIsRefused(false);
 					}}
 				/>
-				<Button type="submit" disabled={text.trim() === ''}>
+				<Button type="submit" isDisabled={text.trim() === ''}>
 					Add
 				</Button>
 			</div>

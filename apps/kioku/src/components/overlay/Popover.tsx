@@ -5,15 +5,25 @@ import React from 'react';
 import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
 import { NavButton } from '../input/NavButton';
+import {
+	OVERLAY_LABEL,
+	OVERLAY_MOTION,
+	OVERLAY_SEPARATOR,
+	OVERLAY_SURFACE,
+	PopupCloseContext,
+	SUBMENU_COLLISIONS,
+	SUBMENU_EDGE,
+	useAnchorPressCloses,
+	usePopupActions,
+	useSubmenuHeight,
+	type TWithIsDisabled
+} from '../internal';
 import { cn, isTypingTarget, useWholeRowLists } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
-import { PopupCloseContext, useAnchorPressCloses, usePopupActions } from './anchor-press';
-import { OVERLAY_LABEL, OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
 import { initialFocusIn, RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
 import { Row, SUBMENU_DELAY, SUBMENU_OFFSET, SubmenuTrailing, type TRowIntent } from './Row';
 import { useSubmenuAim, type TSubmenuAim } from './submenu-aim';
-import { SUBMENU_COLLISIONS, SUBMENU_EDGE, useSubmenuHeight } from './submenu-place';
 
 /** A floating panel opened by its trigger. Closes on a click outside or Escape. */
 export const Popover: React.FC<TPopoverProps> = (props) => {
@@ -28,10 +38,11 @@ export const Popover: React.FC<TPopoverProps> = (props) => {
 export type TPopoverProps = PopoverPrimitive.Root.Props;
 
 export const PopoverTrigger: React.FC<TPopoverTriggerProps> = (props) => {
-	return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />;
+	const { isDisabled, ...rest } = props;
+	return <PopoverPrimitive.Trigger data-slot="popover-trigger" disabled={isDisabled} {...rest} />;
 };
 
-export type TPopoverTriggerProps = PopoverPrimitive.Trigger.Props;
+export type TPopoverTriggerProps = TWithIsDisabled<PopoverPrimitive.Trigger.Props>;
 
 /**
  * A popover: the menu surface with a panel's 10px inset, at most 60% of the window high. A popover of rows, like a
@@ -209,6 +220,7 @@ export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 	const {
 		intent,
 		isChecked = false,
+		isDisabled,
 		className,
 		children,
 		onPointerEnter,
@@ -225,6 +237,7 @@ export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 			render={
 				<button
 					type="button"
+					disabled={isDisabled}
 					// Resting on another row closes a submenu open beside the popover, as a menu's does
 					onPointerEnter={(event) => {
 						submenus?.leave();
@@ -243,7 +256,7 @@ export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 	);
 };
 
-export interface TPopoverItemProps extends React.ComponentProps<'button'> {
+export interface TPopoverItemProps extends TWithIsDisabled<React.ComponentProps<'button'>> {
 	intent?: TRowIntent;
 	/** The current choice, such as a filter's chosen value */
 	isChecked?: boolean;
@@ -429,7 +442,7 @@ export const PopoverSubmenu: React.FC<{ children: React.ReactNode }> = (props) =
 
 /** The row that opens a `PopoverSubmenu`: a popover row with the current choice and `›` at its end */
 export const PopoverSubTrigger: React.FC<TPopoverSubTriggerProps> = (props) => {
-	const { value, className, children, ...rest } = props;
+	const { value, isDisabled, className, children, ...rest } = props;
 	const { group, id, triggerRef } = useSubmenu();
 	return (
 		<Row
@@ -438,6 +451,7 @@ export const PopoverSubTrigger: React.FC<TPopoverSubTriggerProps> = (props) => {
 			render={
 				<PopoverPrimitive.Trigger
 					ref={triggerRef}
+					disabled={isDisabled}
 					onPointerEnter={() => group.enter(id)}
 					onPointerMove={(event) => takeHighlight(event.currentTarget)}
 					onKeyDown={(event) => {
@@ -456,9 +470,8 @@ export const PopoverSubTrigger: React.FC<TPopoverSubTriggerProps> = (props) => {
 	);
 };
 
-export type TPopoverSubTriggerProps = Omit<
-	PopoverPrimitive.Trigger.Props,
-	'value' | 'className'
+export type TPopoverSubTriggerProps = TWithIsDisabled<
+	Omit<PopoverPrimitive.Trigger.Props, 'value' | 'className'>
 > & {
 	className?: string;
 	/** The current choice, shown before the `›`, such as "Table" */

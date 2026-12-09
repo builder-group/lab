@@ -467,7 +467,7 @@ interface TTitleSwitch {
 
 /*
  * A view's tab: the window's one look for the current one of a set, as the page panel's Info and Contents and the
- * sidebar's tabs, a ghost button with the shown one on the selected fill, marked `data-selected`. At the regular
+ * sidebar's tabs, a ghost button with the shown one on the selected fill, marked `data-current`. At the regular
  * size, as every control of the bar beside it, since a database's bar is a toolbar in content, not a top bar.
  */
 // A view's tab, the library's, for the measuring copy, the rename field and the shown view's menu trigger too
@@ -644,7 +644,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 					return (
 						<span
 							key={view.name}
-							data-selected={i === views.activeIndex ? '' : undefined}
+							data-current={i === views.activeIndex ? '' : undefined}
 							className={TAB}
 						>
 							<LayoutIcon view={view} />
@@ -679,7 +679,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 									e.currentTarget.blur();
 								}
 							}}
-							data-selected=""
+							data-current=""
 							className={cn(TAB, 'w-32')}
 						/>
 					);
@@ -688,7 +688,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 					// A view block switches only its layout, which its block keeps
 					return (
 						<Menu key={view.name}>
-							<MenuTrigger data-selected="" className={cn(TAB, 'min-w-0')}>
+							<MenuTrigger data-current="" className={cn(TAB, 'min-w-0')}>
 								<LayoutIcon view={view} />
 								{/* Clipped like Notion's in a narrow column, never folded to a letter and dots */}
 								<span className="min-w-0 overflow-hidden whitespace-nowrap">{view.name}</span>
@@ -717,7 +717,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 				// The shown view opens its menu, like Notion
 				return (
 					<Menu key={view.name}>
-						<MenuTrigger data-selected="" className={cn(TAB, 'min-w-0')}>
+						<MenuTrigger data-current="" className={cn(TAB, 'min-w-0')}>
 							<LayoutIcon view={view} />
 							<span className="truncate">{view.name}</span>
 							<ChevronDownIcon className="text-faint size-(--icon-xs)" />
@@ -740,7 +740,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 							<MenuSeparator />
 							<MenuItem
 								intent="error"
-								disabled={views.views.length <= 1}
+								isDisabled={views.views.length <= 1}
 								onClick={() => views.removeView(views.activeIndex)}
 							>
 								<Trash2Icon />
@@ -912,7 +912,7 @@ const GroupEditor: React.FC<{
 					kind="dropdown"
 					value={grouping?.sort ?? 'manual'}
 					label={isSub ? 'Sort sub-groups' : 'Sort groups'}
-					disabled={grouping == null}
+					isDisabled={grouping == null}
 					options={groupSorts(properties.find((p) => p.name === grouping?.property)?.type)}
 					onValueChange={(sort) => update((g) => ({ ...g, sort }))}
 					className="min-w-0 flex-1"
@@ -926,7 +926,7 @@ const GroupEditor: React.FC<{
 					<Switch
 						// Without a word of its own, as the layout does, see `TLayout.groups`
 						checked={grouping?.hideEmpty ?? (grouping != null && groups === 'optional')}
-						disabled={grouping == null}
+						isDisabled={grouping == null}
 						onCheckedChange={(hideEmpty) => update((g) => ({ ...g, hideEmpty }))}
 					/>
 				}
@@ -1014,7 +1014,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 			) : null}
 			<div className="flex items-center">
 				<PopoverLabel className="flex-1">Shown</PopoverLabel>
-				<Button variant="ghost" disabled={!shown.length} onClick={() => setColumns([])}>
+				<Button variant="ghost" isDisabled={!shown.length} onClick={() => setColumns([])}>
 					Hide all
 				</Button>
 			</div>

@@ -8,15 +8,16 @@ import {
 	EmojiCell,
 	EmojiPicker,
 	GutterHint,
+	isoDay,
 	Picker,
 	PopoverItem,
 	PopoverSubContent,
 	PopoverSubmenu,
 	PopoverSubTrigger,
 	SearchList,
+	type TDateRange,
 	type TSearchListItem
 } from '@/components';
-import { isoDay, type TDateRange } from '@/lib';
 import { Row, Section } from '../kit/Section';
 
 /** The panels that pick a day, an emoji or an item, drawn here on a card as their popover holds them */
@@ -177,7 +178,7 @@ const SearchExample: React.FC<{ query?: string; onCreate?: boolean }> = (props) 
 	return (
 		<div className="bg-overlay border-separator shadow-overlay flex h-56 w-(--w-menu) flex-col rounded-(--radius-overlay) border-[0.5px]">
 			<SearchList
-				items={STATUSES.map((item) => ({ ...item, isSelected: item.value === chosen }))}
+				items={STATUSES.map((item) => ({ ...item, isChecked: item.value === chosen }))}
 				query={query}
 				onQueryChange={setQuery}
 				onSelect={setChosen}

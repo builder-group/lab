@@ -8,7 +8,6 @@ import {
 	MenuItem,
 	MenuSeparator,
 	PanelTopOpenIcon,
-	PLACE_ICONS,
 	PointerMenu,
 	Popover,
 	PopoverContent,
@@ -18,6 +17,7 @@ import {
 	Trash2Icon,
 	tryOrTell
 } from '@/components';
+import { PLACE_ICONS } from '@/ui';
 import { moveToTrash, nodeOf, propertyChange, useWorkspace, type TOpenMode } from '../../workspace';
 
 /**

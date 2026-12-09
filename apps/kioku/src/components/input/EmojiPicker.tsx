@@ -24,7 +24,7 @@ import { Tab, TabTrack } from '../layout/Tabs';
 import { cn } from '../lib/cn';
 import { focusOnMount, wholeRowsHeight } from '../lib/popup-scroll';
 import { capitalize } from '../lib/text';
-import { Tooltip } from '../overlay';
+import { Tooltip } from '../overlay/Tooltip';
 import {
 	useLibrary,
 	useStoredSetting,
@@ -370,7 +370,7 @@ const CategoryBar: React.FC<{ viewportRef: React.RefObject<HTMLDivElement | null
 					label={labels.emoji.groups[index] ?? category.id}
 					tabIndex={index === current ? 0 : -1}
 					aria-current={index === current ? 'true' : undefined}
-					data-selected={index === current ? '' : undefined}
+					isCurrent={index === current}
 					onClick={() => jump(index)}
 				>
 					<category.icon />

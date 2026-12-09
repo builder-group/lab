@@ -1,8 +1,8 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
+import { ChipRemove } from '../internal';
 import { cn } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
-import { ChipRemove } from './chip-remove';
 
 /**
  * A pill in a color role: a hairline on the button fill by default, `ghost` as plain colored text and `filled` as a
@@ -39,7 +39,7 @@ export type TBadgeProps = Omit<React.ComponentProps<'span'>, 'color'> &
 
 // The axes, which Settings › Components shows each of
 export const BADGE_VARIANTS = ['default', 'ghost', 'filled', 'tint'] as const;
-export const BADGE_SIZES = ['base', 'sm', 'xs', 'count', 'auto'] as const;
+export const BADGE_SIZES = ['mini', 'small', 'regular', 'auto'] as const;
 export const BADGE_COLORS = [
 	'neutral',
 	'primary',
@@ -67,11 +67,11 @@ export const badgeVariants = cva(
 				tint: 'bg-[color:color-mix(in_oklch,var(--intent-bg,var(--subtle))_16%,transparent)] text-[var(--intent-text,var(--base-content))]'
 			} satisfies Record<TBadgeVariant, string>,
 			size: {
-				base: "h-(--h-badge-base) gap-1 px-2 [&_svg:first-child]:-ml-0.5 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
-				sm: "h-(--h-badge-sm) gap-1 px-1.5 [&_svg:first-child]:-ml-0.5 [&_svg:not([class*='size-'])]:size-(--icon-xs)",
-				xs: "h-(--h-badge-xs) gap-1 px-1.5 [&_svg:first-child]:-ml-0.5 [&_svg:not([class*='size-'])]:size-(--icon-xs)",
-				count:
-					'h-(--h-badge-count) min-w-0 px-0 text-xs font-bold proportional-nums [text-box-trim:none]',
+				regular:
+					"h-(--h-badge-regular) gap-1 px-2 [&_svg:first-child]:-ml-0.5 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
+				small:
+					"h-(--h-badge-small) gap-1 px-1.5 [&_svg:first-child]:-ml-0.5 [&_svg:not([class*='size-'])]:size-(--icon-xs)",
+				mini: "h-(--h-badge-mini) gap-1 px-1.5 [&_svg:first-child]:-ml-0.5 [&_svg:not([class*='size-'])]:size-(--icon-xs)",
 				auto: "h-auto gap-1 px-0.5 [&_svg:not([class*='size-'])]:size-(--icon-xs)"
 			} satisfies Record<TBadgeSize, string>,
 			color: {
@@ -91,6 +91,6 @@ export const badgeVariants = cva(
 					'[--intent-bg:var(--error)] [--intent-border-solid:color-mix(in_oklch,var(--error)_80%,black)] [--intent-highlight:oklch(1_0_0_/_0.12)] [--intent-text-on-bg:var(--error-content)] [--intent-text:var(--error-ink)]'
 			} satisfies Record<TBadgeColor, string>
 		},
-		defaultVariants: { variant: 'default', size: 'base', color: 'neutral' }
+		defaultVariants: { variant: 'default', size: 'regular', color: 'neutral' }
 	}
 );

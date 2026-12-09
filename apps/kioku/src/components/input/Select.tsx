@@ -1,13 +1,14 @@
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 import React from 'react';
 import { ChevronDownIcon, PopUpChevronsIcon } from '../display/icons';
-import { cn, renderPlainButton, useWholeRowLists } from '../lib';
 import {
 	OVERLAY_ICON_SLOT,
 	OVERLAY_LIST,
 	OVERLAY_MOTION,
-	OVERLAY_SURFACE
-} from '../overlay/classes';
+	OVERLAY_SURFACE,
+	renderPlainButton
+} from '../internal';
+import { cn, useWholeRowLists } from '../lib';
 import { useFocusReturn } from '../overlay/focus-return';
 import { usePortalContainer } from '../overlay/portal-container';
 import { Row, RowCheck, RowTrailing } from '../overlay/Row';
@@ -35,9 +36,9 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 		options,
 		placeholder,
 		kind = 'popup',
-		variant = 'solid',
+		variant = 'default',
 		size,
-		disabled,
+		isDisabled,
 		label,
 		className,
 		children
@@ -56,7 +57,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 		<SelectPrimitive.Root
 			items={options}
 			value={value}
-			disabled={disabled}
+			disabled={isDisabled}
 			onOpenChange={(isOpen, details) => {
 				const { event } = details;
 				if (isOpen) {
@@ -186,11 +187,11 @@ export interface TSelectProps<GValue extends string> {
 	placeholder?: string;
 	/** `popup` in Settings and a dialog's form, `dropdown` inside a popover */
 	kind?: TSelectKind;
-	/** `solid` as a field, `ghost` as a Settings row's pop-up or a popover line's quiet text, `bare` for a chip's segment */
+	/** `default` as a field, `ghost` as a Settings row's pop-up or a popover line's quiet text, `bare` for a chip's segment */
 	variant?: TSelectVariant;
 	/** Another size than the place's, for a different role */
 	size?: 'small' | 'regular' | 'large';
-	disabled?: boolean;
+	isDisabled?: boolean;
 	/** Names the field for screen readers when no visible label does */
 	label?: string;
 	className?: string;
@@ -200,7 +201,7 @@ export interface TSelectProps<GValue extends string> {
 
 // The axes, which Settings › Components shows each of
 export const SELECT_KINDS = ['popup', 'dropdown'] as const;
-export const SELECT_VARIANTS = ['solid', 'ghost', 'bare'] as const;
+export const SELECT_VARIANTS = ['default', 'ghost', 'bare'] as const;
 export type TSelectKind = (typeof SELECT_KINDS)[number];
 export type TSelectVariant = (typeof SELECT_VARIANTS)[number];
 

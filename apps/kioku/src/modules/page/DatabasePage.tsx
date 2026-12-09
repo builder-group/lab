@@ -1,7 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { PAGE_TITLE, PageFrame } from '@/components';
 import { cn, errorMessage } from '@/lib';
+import { PAGE_TITLE, PageFrame } from '@/ui';
 import { DatabaseBody, useDatabaseSchema } from '../database';
 import { useWorkspace, type TPageIcon } from '../workspace';
 import { PageCover, PageHeader, type THeaderKey } from './PageHeader';

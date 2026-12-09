@@ -1,6 +1,5 @@
 import React from 'react';
-import { Button, RotateCcwIcon } from '@/components';
-import { cn } from '@/lib';
+import { Button, cn, RotateCcwIcon } from '@/components';
 import { Row, Section } from '../kit/Section';
 import { shortName, useTokens, type TToken } from '../kit/tokens';
 

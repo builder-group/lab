@@ -1,7 +1,8 @@
 import React from 'react';
-import { Button, FloatingBar, FloatingBarLead, PageFrame, RotateCcwIcon } from '@/components';
+import { Button, FloatingBar, FloatingBarLead, RotateCcwIcon } from '@/components';
 import type { Version, VersionFile } from '@/environment';
 import { BAR_PRIORITY, recentTime } from '@/lib';
+import { PageFrame } from '@/ui';
 import { useWorkspace } from '../../workspace';
 import { ActorMark } from '../ActorMark';
 import { changeVerb, versionActivity, versionAuthors } from '../authors';
@@ -94,9 +95,9 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 				</FloatingBarLead>
 				<CompareWith value={settings.compareWith} onChange={settings.setCompareWith} />
 				<Button
-					variant="solid"
+					variant="default"
 					intent="primary"
-					disabled={!canRestore}
+					isDisabled={!canRestore}
 					title={isSameAsNow ? 'The page is the same as this version' : undefined}
 					onClick={() => void restoreAndClose()}
 					className="shrink-0"

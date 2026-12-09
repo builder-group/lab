@@ -29,7 +29,6 @@ import {
 	MessageSquareTextIcon,
 	MinusIcon,
 	PencilIcon,
-	PLACE_ICONS,
 	QuoteIcon,
 	RectangleVerticalIcon,
 	RefreshCwIcon,
@@ -46,14 +45,12 @@ import {
 	TextAlignCenterIcon,
 	TextAlignEndIcon,
 	TextAlignStartIcon,
-	ToggleHeading1Icon,
-	ToggleHeading2Icon,
-	ToggleHeading3Icon,
 	TypeIcon,
 	WorkflowIcon,
 	type TIcon,
 	type TIconProps
 } from '@/components';
+import { PLACE_ICONS, ToggleHeading1Icon, ToggleHeading2Icon, ToggleHeading3Icon } from '@/ui';
 
 /**
  * The icons blocks name in their specs, by name, so a spec is data: a block's own, its `/` menu rows', its actions'

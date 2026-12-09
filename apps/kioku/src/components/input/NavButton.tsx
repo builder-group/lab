@@ -1,6 +1,7 @@
 import type { Button as ButtonPrimitive } from '@base-ui/react/button';
 import React from 'react';
 import { ArrowLeftIcon, ArrowRightIcon } from '../display/icons';
+import type { TWithIsDisabled } from '../internal';
 import { Button, IconButton } from './Button';
 
 /**
@@ -35,7 +36,9 @@ export const NavButton: React.FC<TNavButtonProps> = (props) => {
 	);
 };
 
-export type TNavButtonProps = Omit<ButtonPrimitive.Props, 'aria-label' | 'title' | 'className'> & {
+export type TNavButtonProps = TWithIsDisabled<
+	Omit<ButtonPrimitive.Props, 'aria-label' | 'title' | 'className'>
+> & {
 	/** ← goes back, → forward */
 	direction?: TNavDirection;
 	/** Where it leads, shown beside the arrow; left out for the arrow alone */
