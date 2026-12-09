@@ -127,7 +127,7 @@ async function load(): Promise<void> {
 	});
 }
 
-// Unit tests run without a window and read the fallbacks
-if (typeof window !== 'undefined') {
+// Unit tests read the fallbacks, also those with a window of happy-dom, which has no Rust to ask
+if (typeof window !== 'undefined' && import.meta.env.MODE !== 'test') {
 	await load();
 }
