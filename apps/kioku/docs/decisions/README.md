@@ -46,7 +46,7 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [Commands mix into ⌘K's results](commands-in-search.md): no `>` prefix, one list of commands with the app menu's shortcuts
 - [Every tab has a mode](tabs-and-modes.md): Pages, Versions or Settings, the sidebar showing the current tab's, one tab per mode
 - [Home is above workspaces](home.md): the house at the tab strip's start, workspaces as cards drawn from their files, recent pages across them
-- [A version reads as a line of activity](version-header.md): "[mark] Claude Code edited Garden plan · Today at 09:24", Compared with, Restore version and ⋯ in one row
+- [A version reads as a line of activity](version-header.md): "[mark] Claude Code edited Garden plan · Today at 09:24", Compared with, a labeled Restore and ⋯ in one row
 - [The window runs only its own code, and frames only other origins](content-security-policy.md): a strict policy in `tauri.conf.json` that Vite also sends, frames that can't call Rust, `kioku-file:` held to the open workspace
 - [Size follows place, and choosing among a few is one look](size-follows-place.md): regions set the sizes of the controls, fields and rows they hold, plates in a group are concentric, and tabs and segmented controls share one track without the accent
 - [A page's text is ratios of one body size](page-text-as-ratios.md): a 15px body by default, the title and headings at ratios of it, the column too, Page text size scaling all of it

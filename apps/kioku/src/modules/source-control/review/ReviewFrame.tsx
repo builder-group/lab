@@ -140,7 +140,7 @@ interface TReviewFrameProps {
 	settings: TReviewSettings;
 	/** ⌄ choices before the plate of tools, such as Compared with, as the bar's `ToolbarMenuButton`s */
 	controls?: React.ReactNode;
-	/** Actions as `large` icon buttons, such as Discard changes, on one plate with the ⋯ menu, as a page's are */
+	/** Actions on one plate with the ⋯ menu, as a page's are: a change's Discard as a glyph, a version's Restore labeled */
 	tools?: React.ReactNode;
 	/** More items for the ⋯ menu, after Open page */
 	menu?: React.ReactNode;

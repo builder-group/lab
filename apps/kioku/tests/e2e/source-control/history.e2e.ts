@@ -120,7 +120,7 @@ test.describe('page history', () => {
 		await openGardenPlan(page, workspace);
 		await openVersionFile(await showHistory(page), 'Move the tomatoes', 'Garden plan');
 
-		// One row says who did what and when, compared with the version before, and Restore version on the header's plate
+		// One row says who did what and when, compared with the version before, and Restore on the header's plate
 		const main = shownPane(page);
 		const header = main.locator('header');
 		await expect(header).toContainText('You edited Garden plan');
@@ -130,9 +130,9 @@ test.describe('page history', () => {
 		await expect(main.getByRole('group', { name: 'Change' }).locator('ins').first()).toHaveText(
 			'by'
 		);
-		// On the plate beside ⋯, as a change's Discard is: one header for a change and a version
+		// Labeled, on the plate beside ⋯, where a change's Discard is: one header for a change and a version
 		const plate = header.getByRole('group', { name: 'Review' });
-		await expect(plate.getByRole('button').first()).toHaveAccessibleName('Restore version');
+		await expect(plate.getByRole('button').first()).toHaveText('Restore');
 		await expect(plate.getByRole('button').last()).toHaveAccessibleName('Review actions');
 
 		// Compared with nothing, the page shows as it was, with no marks
@@ -228,7 +228,7 @@ test.describe('page history', () => {
 		const original = await workspace.read('garden-plan.md');
 		await openGardenPlan(page, workspace);
 		await openVersionFile(await showHistory(page), 'Create workspace', 'Garden plan');
-		await page.getByRole('main').getByRole('button', { name: 'Restore version' }).click();
+		await page.getByRole('main').getByRole('button', { name: 'Restore', exact: true }).click();
 
 		await expect.poll(() => workspace.read('garden-plan.md')).toBe(original);
 		// Not a version yet: it shows as your change
@@ -245,7 +245,7 @@ test.describe('page history', () => {
 	test('should undo a restore from its toast', async ({ page, workspace }) => {
 		await openGardenPlan(page, workspace);
 		await openVersionFile(await showHistory(page), 'Create workspace', 'Garden plan');
-		await page.getByRole('main').getByRole('button', { name: 'Restore version' }).click();
+		await page.getByRole('main').getByRole('button', { name: 'Restore', exact: true }).click();
 		await expectPage(workspace, 'garden-plan.md', {
 			title: 'Garden plan',
 			body: 'Tomatoes along the fence.\n'
@@ -329,7 +329,7 @@ test.describe('history', () => {
 		const header = shownPane(page).locator('header');
 		await expect(header.getByRole('img', { name: 'Claude Code' })).toBeVisible();
 		await expect(header).toContainText('Claude Code edited Welcome');
-		await expect(header.getByRole('button', { name: 'Restore version' })).toBeVisible();
+		await expect(header.getByRole('button', { name: 'Restore', exact: true })).toBeVisible();
 		await welcome.press('ArrowLeft');
 		await expect(agentVersion).toBeFocused();
 		await page.keyboard.press('ArrowLeft');
