@@ -63,7 +63,7 @@ import {
 	RulePicker,
 	type TChipBar
 } from '../filters/FilterBar';
-import { countRules, isActive } from '../filters/filters';
+import { countRules } from '../filters/filters';
 import { layoutOf, LAYOUTS, type TLayout } from '../layouts';
 import type { TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
@@ -266,11 +266,10 @@ const ViewSettings: React.FC<{
 	const filterCount = view.filters.length + countRules(view);
 	const { layout } = views;
 	const shownCount = views.columns.length;
-	// Blue says the rows shown are filtered or sorted, as Notion's Filter and Sort turn blue. Those buttons say it while
+	// The accent says the view has a filter or a sort, as Notion's Filter and Sort turn blue. Those buttons say it while
 	// they show; once the bar folds them in here, this icon says it for them. Grouping and the properties shown aren't
 	// marked, since the view shows them itself, and a board always groups.
-	const isSet =
-		isFolded && (view.filters.some(isActive) || countRules(view) > 0 || view.sorts.length > 0);
+	const isSet = isFolded && (hasRules(view, 'filter') || hasRules(view, 'sort'));
 	const close = (): void => setIsOpen(false);
 	const pickRules = (kind: 'filter' | 'sort'): void => {
 		if (hasRules(view, kind)) {

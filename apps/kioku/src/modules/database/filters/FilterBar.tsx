@@ -120,8 +120,10 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 	const [picking, setPicking] = React.useState<'filter' | 'sort' | null>(null);
 	const filterRef = React.useRef<HTMLButtonElement>(null);
 	const sortRef = React.useRef<HTMLButtonElement>(null);
-	const isFiltered = view.filters.some(isActive) || countRules(view) > 0;
-	const isSorted = view.sorts.length > 0;
+	// In the accent while the view has a filter or a sort, as Notion's and macOS's active filter button: accent ink is a
+	// state, not a fill. A filter shows so from its first rule, which its chip in the row shows too, value or not.
+	const isFiltered = hasRules(view, 'filter');
+	const isSorted = hasRules(view, 'sort');
 	// Each icon shows and hides the row once it has chips of its own kind; until then it asks for a property
 	const onClick = (kind: 'filter' | 'sort'): void => {
 		if (hasRules(view, kind)) {
