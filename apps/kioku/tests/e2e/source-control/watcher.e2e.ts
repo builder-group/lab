@@ -15,18 +15,15 @@ import {
 // Rust's watcher tells the window of changes on disk, so nothing polls
 test.describe('changes on disk', () => {
 	test(
-		'should show a file written outside within 500 ms, and ask nothing while nothing changes @smoke',
+		'should show a file written outside within 500 ms @smoke',
 		{
 			tag: '@budget'
 		},
 		async ({ page, workspace }) => {
+			// That nothing polls while nothing changes is VersionsCx's unit test, since a late event from FSEvents, such
+			// as of the workspace just made, would ask here on a busy Mac
 			await workspace.open(page);
 			await expect(sidebar(page).getByRole('treeitem', { name: 'Welcome' })).toBeVisible();
-			await settled(page);
-			// Two seconds of the window's own time, in which a poll would ask
-			const calls = recordCalls(page);
-			await settled(page, 2000);
-			expect(calls().filter((call) => call.split(' ')[0] === 'changes')).toEqual([]);
 
 			await workspace.write('Compost.md', 'Turn it weekly.\n');
 			await expect(
