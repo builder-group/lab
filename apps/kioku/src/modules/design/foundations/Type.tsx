@@ -50,9 +50,10 @@ const TypeList: React.FC<{ tokens: { name: string; value: string }[]; prefix: st
 					<span className="text-subtle w-28 shrink-0 text-xs">
 						{shortName(token, prefix)} · {token.value}
 					</span>
-					{/* A line as tall as its size, so a large sample isn't cut through its glyphs */}
+					{/* A line as tall as its size, so a large sample isn't cut through its glyphs, and wrapping, so a
+					specimen always shows its whole sample */}
 					<span
-						className="text-base-content truncate leading-[1.3]"
+						className="text-base-content min-w-0 leading-[1.3] text-pretty"
 						style={{ fontSize: `var(${token.name})` }}
 					>
 						Notes in plain files you own
@@ -65,7 +66,7 @@ const TypeList: React.FC<{ tokens: { name: string; value: string }[]; prefix: st
 
 /** A size token rather than a color or a line height, such as `--text-sm` or `--content-h1` */
 function isSize(token: { name: string; value: string }): boolean {
-	return /^\d+(\.\d+)?(px|rem)$/.test(token.value) && !/line|lead|row|name/.test(token.name);
+	return /^\d+(\.\d+)?(px|rem)$/.test(token.value) && !/line|lead|row|name|radius/.test(token.name);
 }
 
 /** A size's pixels, a rem at the window's 16px */

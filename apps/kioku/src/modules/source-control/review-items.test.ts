@@ -31,6 +31,7 @@ const CHANGES: FileChange[] = [
 		base: 'HEAD:Mine.md',
 		id: 'm1',
 		agents: [],
+		hasYours: true,
 		renamedFrom: null,
 		baseTitle: null,
 		renamedTo: null
@@ -41,6 +42,7 @@ const CHANGES: FileChange[] = [
 		base: 'HEAD:Gone.md',
 		id: null,
 		agents: [OUTSIDE],
+		hasYours: false,
 		renamedFrom: null,
 		baseTitle: null,
 		renamedTo: null
@@ -51,6 +53,7 @@ const CHANGES: FileChange[] = [
 		base: null,
 		id: 'a1',
 		agents: [AGENT],
+		hasYours: false,
 		renamedFrom: null,
 		baseTitle: null,
 		renamedTo: null
@@ -59,8 +62,9 @@ const CHANGES: FileChange[] = [
 		path: 'Areas/Health/Sleep.md',
 		state: 'modified',
 		base: 'HEAD:Areas/Health/Sleep.md',
-		id: 'edited-after',
+		id: 'a2',
 		agents: [{ ...AGENT, written: 'a2' }],
+		hasYours: true,
 		renamedFrom: null,
 		baseTitle: null,
 		renamedTo: null
@@ -79,7 +83,7 @@ describe('reviewItems function', () => {
 		]);
 		const [run, sleep, gone, mine] = items;
 		expect(run?.authors).toEqual([{ kind: 'agent', name: 'Claude Code', session: 's1' }]);
-		// You edited after the agent's last write, so you are an author too
+		// You typed before the agent wrote, so the file is the agent's last write and you are an author too
 		expect(sleep?.authors.map((a) => a.kind)).toEqual(['agent', 'you']);
 		// Deleted outside Kioku, credited as an agent's delete is
 		expect(gone).toMatchObject({ after: null, authors: [{ kind: 'outside' }] });
@@ -95,6 +99,7 @@ describe('reviewItems function', () => {
 					base: 'HEAD:Run.md',
 					id: null,
 					agents: [],
+					hasYours: true,
 					renamedFrom: null,
 					baseTitle: null,
 					renamedTo: 'Marathon.md'
@@ -105,6 +110,7 @@ describe('reviewItems function', () => {
 					base: 'HEAD:Run.md',
 					id: 'r1',
 					agents: [],
+					hasYours: true,
 					renamedFrom: 'Run.md',
 					baseTitle: 'Run',
 					renamedTo: null

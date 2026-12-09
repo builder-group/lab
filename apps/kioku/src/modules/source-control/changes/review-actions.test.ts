@@ -10,6 +10,7 @@ function change(path: string, state: FileChange['state']): FileChange {
 		base: state === 'added' ? null : `HEAD:${path}`,
 		id: state === 'deleted' ? null : `${path}-id`,
 		agents: [],
+		hasYours: true,
 		renamedFrom: null,
 		baseTitle: null,
 		renamedTo: null

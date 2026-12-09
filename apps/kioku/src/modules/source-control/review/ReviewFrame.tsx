@@ -23,7 +23,7 @@ import {
 	type TPageIcon,
 	type TReviewTarget
 } from '../../workspace';
-import { ActorMark } from '../ActorMark';
+import { ActorMark, ActorStack } from '../ActorMark';
 import { authorWords, type TAuthor } from '../authors';
 import { PageModeTabs } from './PageModeTabs';
 import type { TReviewSettings } from './use-review-settings';
@@ -155,8 +155,10 @@ interface TReviewFrameProps {
 
 /** A line of activity: who, what they did, the page it was done to, and when */
 export interface TActivity {
-	/** "You", "Claude Code", or a whole phrase such as "Changed on both devices" */
+	/** "You", "Claude Code", "Claude Code and you", or a whole phrase such as "Changed on both devices" */
 	who: string;
+	/** Whether `who` names every author, whose marks then lead the line overlapping, rather than the lead alone */
+	isEveryone?: boolean;
 	/** "edited", "created", "saved a version" */
 	did?: string | null;
 	/** The page it was done to, named after `did` and opening it */
@@ -186,7 +188,11 @@ const ActivityLine: React.FC<TActivityLineProps> = (props) => {
 	const lead = authors[0];
 	const who = (
 		<span className="flex min-w-0 shrink-0 items-center gap-2">
-			{lead != null ? <ActorMark author={lead} size="header" hasTooltip={false} /> : null}
+			{activity.isEveryone === true && authors.length > 1 ? (
+				<ActorStack authors={authors} size="header" hasTooltips={false} />
+			) : lead != null ? (
+				<ActorMark author={lead} size="header" hasTooltip={false} />
+			) : null}
 			<span className="text-base-content font-medium">{activity.who}</span>
 		</span>
 	);

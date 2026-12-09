@@ -3,13 +3,13 @@ import { tellError, toasts } from '@/components';
 import type { Discarded, DiscardedFile } from '@/environment';
 import { isTypingTarget } from '@/lib';
 import type { WorkspaceCx } from '../../workspace';
-import type { TReviewItem } from '../review-items';
+import { creditedNames, isMixed, type TReviewItem } from '../review-items';
 
 /**
  * Discards a file's change. In a file agents wrote or something outside Kioku changed, only their change goes and
- * your edits stay; where the two overlap, the toast offers to discard the whole file. Any other change goes back to
- * its last version. Each acts only on the file as the review showed it, and the toast's Undo puts back what it
- * overwrote. Resolves to whether it discarded.
+ * your edits stay, which its label and toast say when there are some (`discardLabel`); where the two overlap, the
+ * toast offers to discard the whole file. Any other change goes back to its last version. Each acts only on the file
+ * as the review showed it, and the toast's Undo puts back what it overwrote. Resolves to whether it discarded.
  */
 export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): Promise<boolean> {
 	if (item.from != null) {
@@ -43,12 +43,10 @@ async function discarded(
 		return false;
 	}
 	if (done.kind === 'done') {
-		tellDiscarded(workspace, path, done, discard);
+		tellDiscarded(workspace, path, done, discard, item != null && isMixed(item) ? item : null);
 		return true;
 	}
-	const agents = [
-		...new Set((item?.agents ?? []).map((edit) => (edit.outside ? 'Outside Kioku' : edit.agent)))
-	].join(' and ');
+	const agents = item != null ? creditedNames(item) : '';
 	const id = toasts.add({
 		title: `Your edits and ${agents}'s change overlap`,
 		description: `They change the same lines of ${workspace.tree.pageTitle(path)}, so ${agents}'s change can't be discarded alone.`,
@@ -105,15 +103,25 @@ async function discardRename(
 }
 
 /**
+ * What Discard on a file says it does: "Discard Claude Code's change" when your own edits are in the file too, which
+ * it keeps, else "Discard changes", the whole change
+ */
+export function discardLabel(item: TReviewItem): string {
+	return isMixed(item) ? `Discard ${creditedNames(item)}'s change` : 'Discard changes';
+}
+
+/**
  * Tells a discard done, with Undo when it overwrote a file: a step of the history that puts that file back
  * (`undoDiscard`), while the file is still what the discard left, and does the discard again from it. It has no
- * places, so only the toast takes it back, not ⌘Z. Discard's own commands record no step.
+ * places, so only the toast takes it back, not ⌘Z. Discard's own commands record no step. `mixed`, a file that held
+ * your edits beside a credited change, says whose change went and that yours stay.
  */
 function tellDiscarded(
 	workspace: WorkspaceCx,
 	path: string,
 	first: Extract<Discarded, { kind: 'done' }>,
-	discard: (seen: string | null) => Promise<Discarded>
+	discard: (seen: string | null) => Promise<Discarded>,
+	mixed: TReviewItem | null
 ): void {
 	let done = first;
 	const kept = first.kept;
@@ -133,8 +141,13 @@ function tellDiscarded(
 	if (step != null) {
 		workspace.history.record(step);
 	}
+	const title = workspace.tree.pageTitle(path);
 	workspace.history.toast(step, {
-		title: `Discarded changes to ${workspace.tree.pageTitle(path)}`,
+		title:
+			mixed != null
+				? `Discarded ${creditedNames(mixed)}'s change to ${title}`
+				: `Discarded changes to ${title}`,
+		description: mixed != null ? 'Your own edits stay.' : undefined,
 		failure: "Couldn't bring the change back"
 	});
 }

@@ -51,7 +51,7 @@ WebKit in Playwright runs the window's code, not the packaged app. Before a rele
 
 - **Files from Finder.** Dragging images, a PDF and another file onto a page makes a block for each, saved beside the page, where the drop line showed.
 - **A screenshot pasted.** ⌘V of a screenshot taken to the clipboard (⇧⌘⌃4) puts an image block at the caret, saved beside the page.
-- **The menus.** Each item of the app's menus runs its command, and the shortcut it shows works.
+- **The menus.** Each item of the app's menus runs its command, and the shortcut it shows works. View's items say Show or Hide by what shows, Full Screen says Enter or Exit as the window goes in and out, Edit › Find opens Find in page and is off in Markdown mode and outside a page, and Help's search finds menu items.
 - **YouTube.** An embedded video plays with sound and goes fullscreen.
 - **PDFs.** A PDF block shows its pages in the viewer and scrolls through them.
 - **Closing.** Closing the window and quitting with ⌘Q leave the workspace as the app promises, its edits saved or made a version as Preferences say, and the app opens it again as it was.

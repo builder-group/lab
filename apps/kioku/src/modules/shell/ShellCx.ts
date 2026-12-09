@@ -10,11 +10,12 @@ import {
 	isObject,
 	isString,
 	onAppMenu,
+	setMenuState,
 	type ImportSummary
 } from '@/environment';
 import { isTypingTarget } from '@/lib';
 import { LINK_KEY_EVENT } from '../editor';
-import { markdownPlace, toggleMarkdownMode, type TPagePanelView } from '../page';
+import { $markdownPlaces, markdownPlace, toggleMarkdownMode, type TPagePanelView } from '../page';
 import { toggleShownReviewMode } from '../source-control';
 import {
 	KeyHold,
@@ -219,6 +220,7 @@ export class ShellCx {
 		fit();
 		window.addEventListener('resize', fit);
 		const unlistenMenu = onAppMenu((command) => this.run(command));
+		const unfollowMenu = isNative ? this.followMenu() : null;
 		// A request to show a page's history is for the panel showing then, not for one that shows later
 		const forgetHistoryFocus = (): void => this.$historyFocus.set(NO_HISTORY_FOCUS);
 		const unlistenPath = this.workspace.tabs.$path.listen(forgetHistoryFocus);
@@ -250,6 +252,7 @@ export class ShellCx {
 			window.removeEventListener('resize', fit);
 			unlistenPalette();
 			unlistenMenu();
+			unfollowMenu?.();
 			unlistenPath();
 			unlistenPeek();
 			unlistenTabs();
@@ -393,6 +396,12 @@ export class ShellCx {
 				break;
 			case 'open_settings':
 				this.showMode('settings');
+				break;
+			// The page shown finds in its text, see `PageView`, which takes ⌘F before the menu does
+			case 'find':
+				break;
+			case 'show_shortcuts':
+				this.openSettings('shortcuts');
 				break;
 			case 'close_workspace':
 				this.closeWorkspace();
@@ -663,6 +672,51 @@ export class ShellCx {
 			return false;
 		}
 		return peek.mode === 'center_peek' || document.activeElement?.closest('[data-peek]') != null;
+	}
+
+	/**
+	 * Tells the app menu what the window shows whenever that changes, so View's toggles say Show or Hide and Find is on
+	 * where the tab's page can find, see `menu.rs`. The pane with the keys, whose panel Page Info shows or hides,
+	 * follows focus.
+	 */
+	private followMenu(): () => void {
+		let sent = '';
+		const send = (): void => {
+			const isHome = this.$isHomeShown.get();
+			const tab = this.workspace.tabs.$current.get();
+			const isPage = !isHome && tab.path != null && this.isPageTab();
+			const isMarkdownMode =
+				isPage &&
+				tab.path != null &&
+				$markdownPlaces.get().has(markdownPlace(tab.id, this.workspace.paths.pageKey(tab.path)));
+			const state = {
+				isSidebarShown: !isHome && this.$isSidebarOpen.get(),
+				isPagePanelShown: !isHome && this.showsPanel(this.panelPane()),
+				isMarkdownMode,
+				canFind: isPage && !isMarkdownMode
+			};
+			const next = JSON.stringify(state);
+			if (next !== sent) {
+				sent = next;
+				setMenuState(state);
+			}
+		};
+		send();
+		const stops = [
+			this.$isSidebarOpen.listen(send),
+			this.$isHomeShown.listen(send),
+			this.$pagePanel.listen(send),
+			this.workspace.$peek.listen(send),
+			this.workspace.tabs.$tabs.listen(send),
+			$markdownPlaces.listen(send)
+		];
+		window.addEventListener('focusin', send);
+		return () => {
+			for (const stop of stops) {
+				stop();
+			}
+			window.removeEventListener('focusin', send);
+		};
 	}
 
 	/** Whether the current tab shows a page, the only kind of tab with Markdown mode and page shortcuts */

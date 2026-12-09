@@ -1,7 +1,7 @@
 import { useCompute, useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { flushSync } from 'react-dom';
-import { Checkbox, DROP_LINE, useScrollEdges } from '@/components';
+import { Checkbox, DROP_LINE, DROP_LINE_DOWN, useScrollEdges } from '@/components';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { cn } from '@/lib';
 import { writeClipboard } from '../../../editor';
@@ -223,6 +223,12 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			: [{ row, top: virtual.before + line.start - firstLine.start, height: line.size }];
 	});
 	const rowsRef = React.useRef<HTMLDivElement>(null);
+	// Where a dragged column would land, in the table's box, see `TableHead`
+	const [columnLine, setColumnLine] = React.useState<number | null>(null);
+	const placeColumnLine = React.useCallback((x: number | null): void => {
+		const left = boxRef.current?.getBoundingClientRect().left ?? 0;
+		setColumnLine(x == null ? null : x - left);
+	}, []);
 	const rowDrag = useRowDrag({
 		query,
 		page,
@@ -333,7 +339,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				data-no-lines={hasVerticalLines ? undefined : ''}
 				// A column, so the header's margin below stays its own, see the header
 				className={cn(
-					'group/grid flex flex-col outline-none',
+					'group/grid relative flex flex-col outline-none',
 					TABLE_FILL,
 					ROW_TEXT,
 					QUIET_HOVER,
@@ -348,6 +354,15 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				 * one row before the table does: it leaves with the last row instead of staying over it, above what follows.
 				 * Its fill stays opaque, so rows scrolling under it never show through.
 				 */}
+				{columnLine != null ? (
+					// Where a dragged column lands, from the header down through the last row, as Notion's
+					<div
+						aria-hidden
+						data-drop-line=""
+						style={{ left: columnLine }}
+						className={cn(DROP_LINE_DOWN, 'absolute inset-y-0 z-[3] -translate-x-1/2')}
+					/>
+				) : null}
 				<textarea
 					ref={pasteRef}
 					aria-hidden
@@ -408,6 +423,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 								minWidths={columnSizes.minWidths}
 								onResize={columnSizes.resize}
 								onMove={holdColumns}
+								onDropLine={placeColumnLine}
 							/>
 						</table>
 					</div>

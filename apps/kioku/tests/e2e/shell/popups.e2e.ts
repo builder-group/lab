@@ -300,4 +300,30 @@ test.describe('popups', () => {
 			await expect(ringed).toHaveCount(0);
 		}
 	});
+
+	test('should leave no hover plate on a trigger closed with Escape while the pointer rests on it, until the pointer moves', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const filter = page.getByRole('button', { name: 'Filter', exact: true });
+		const plate = (): Promise<string> =>
+			filter.evaluate((element) => getComputedStyle(element).backgroundColor);
+		const rest = await plate();
+		await filter.hover();
+		await expect.poll(plate).not.toBe(rest);
+		const hovered = await plate();
+
+		await filter.click();
+		await expect(filter).toHaveAttribute('aria-expanded', 'true');
+		await page.keyboard.press('Escape');
+		await expect(filter).toHaveAttribute('aria-expanded', 'false');
+		await expect.poll(plate).toBe(rest);
+
+		// The pointer moving on it brings its hover back
+		const box = await filter.boundingBox();
+		await page.mouse.move((box?.x ?? 0) + 4, (box?.y ?? 0) + 4);
+		await expect.poll(plate).toBe(hovered);
+	});
 });

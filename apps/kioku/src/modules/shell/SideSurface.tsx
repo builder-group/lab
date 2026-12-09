@@ -10,8 +10,8 @@ import { cn, isTypingTarget } from '@/lib';
  * `SideSurfaceBar`, Escape while the keys are in it (the side peek's anywhere nothing else takes it), or its own
  * shortcut, never by a click elsewhere, so the person can
  * go on editing the page beside it. Closing it gives the keys back to where they were before they came into it. Its width eases open from
- * nothing and shut, its content fading in from the right, so the page beside it makes room as it comes. The panel and
- * the peek give only their content, their bar's controls and where it sits.
+ * nothing and shut, its content fading in from the right, so the page beside it makes room as it comes; under Reduce
+ * Motion it only fades. The panel and the peek give only their content, their bar's controls and where it sits.
  */
 export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
 	const {
@@ -114,10 +114,14 @@ export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
 				}}
 				className={cn(
 					'bg-base-200 border-separator relative flex shrink-0 flex-col overflow-hidden border-l',
-					isResizing
-						? 'transition-none'
-						: 'ease-out-quint transition-[width] motion-reduce:transition-none',
+					isResizing ? 'transition-none' : 'ease-out-quint transition-[width]',
 					isShown ? 'duration-base' : 'duration-fast border-0',
+					// Under Reduce Motion it only fades, by the overlays' fade, its width set while it can't be seen: at once
+					// as it opens, and once it has faded as it closes
+					!isResizing &&
+						(isShown
+							? 'motion-reduce:[transition:opacity_var(--duration-overlay-in)_var(--ease-out)]'
+							: 'motion-reduce:opacity-0 motion-reduce:[transition:opacity_var(--duration-overlay-out)_var(--ease-out),width_0s_var(--duration-overlay-out)]'),
 					className
 				)}
 			>
@@ -142,7 +146,8 @@ export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
 				<div
 					style={{ width }}
 					className={cn(
-						'density-panel ease-out-quint @container flex min-h-0 flex-1 shrink-0 flex-col transition-[opacity,translate] motion-reduce:translate-x-0 motion-reduce:transition-opacity',
+						// Under Reduce Motion the surface's own fade carries it
+						'density-panel ease-out-quint @container flex min-h-0 flex-1 shrink-0 flex-col transition-[opacity,translate] motion-reduce:translate-x-0 motion-reduce:opacity-100 motion-reduce:transition-none',
 						isShown
 							? 'duration-base translate-x-0 opacity-100 delay-[40ms]'
 							: 'translate-x-4 opacity-0 duration-[120ms]'

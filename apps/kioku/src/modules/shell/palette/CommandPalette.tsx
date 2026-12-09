@@ -333,7 +333,10 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 				: mode === 'versions'
 					? [...versionGroups, ...pageOrder]
 					: pageOrder;
-		return all.filter((group) => group.items.length > 0);
+		return exactFirst(
+			all.filter((group) => group.items.length > 0),
+			shownQuery
+		);
 	}, [
 		pages,
 		templates,
@@ -726,6 +729,25 @@ function rankCommands(commands: TItem[], query: string): { items: TItem[]; isNam
 		.sort((a, b) => b.score - a.score)
 		.map((s) => s.item);
 	return { items, isNamed };
+}
+
+/**
+ * The groups with the first one holding a name that is the query, a page's, a command's or a setting's, moved to the
+ * top, as Spotlight's top hit and Notion's search put an exact title first, so typing a whole name and ↵ runs it
+ * whatever the mode ranks first. Each group already ranks an exact name first among its own.
+ */
+function exactFirst(groups: TGroup[], query: string): TGroup[] {
+	const folded = foldText(query.trim());
+	if (folded === '') {
+		return groups;
+	}
+	const at = groups.findIndex((group) =>
+		group.items.some((item) => foldText(item.label) === folded)
+	);
+	if (at <= 0) {
+		return groups;
+	}
+	return [groups[at] as TGroup, ...groups.filter((_group, i) => i !== at)];
 }
 
 /**

@@ -77,7 +77,7 @@ test.describe('outside changes', () => {
 		await showChanges(page);
 		const row = changeRow(page, 'Garden plan');
 		await expect(row.getByRole('img', { name: 'Changed outside Kioku' })).toBeVisible();
-		await clickOnHover(row, row.getByRole('button', { name: 'Discard changes' }));
+		await clickOnHover(row, row.getByRole('button', { name: "Discard Outside Kioku's change" }));
 
 		// Discard takes out only the outside change: the person's typing stays, not the last version
 		await expectPage(workspace, 'garden-plan.md', yourText);

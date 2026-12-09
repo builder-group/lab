@@ -47,7 +47,7 @@ Agents' writes and the app's go through one pipeline, `pages::apply`, under `rec
 
 ## Discarding an agent's change
 
-Discard on a file agents wrote takes only the agents' change out: a three-way merge from what the agents last wrote to the file without their writes (`before` in the attribution), applied to the file as it is. The person's typing in the same page, before, between or after the agents' writes, stays. Where the two change the same or neighboring lines, nothing is discarded and the app offers to discard the whole file instead. Discarding again then puts the person's own change back to the last version.
+Discard on a file agents wrote takes only the agents' change out: a three-way merge from what the agents last wrote to the file without their writes (`before` in the attribution), applied to the file as it is. The person's typing in the same page, before, between or after the agents' writes, stays. Where the two change the same or neighboring lines, nothing is discarded and the app offers to discard the whole file instead. Discarding again then puts the person's own change back to the last version. A change that holds both names both, "Claude Code and you edited", and its Discard reads "Discard Claude Code's change", so the person sees that their typing stays.
 
 The review splits a file's change into parts and credits each to the person or the agent session whose lines are in it, so one part can be discarded at a time, see [parts](architecture/source-control.md#parts). The agents' files become a version of their own, see [versions](versions-and-sync.md#versions).
 
@@ -78,7 +78,7 @@ The review splits a file's change into parts and credits each to the person or t
 
 The session that wrote last comes last. `before` is the file when an agent first wrote it; when the person edits the file between agents' writes, the next write takes the agents' change so far out of the file to keep those edits in `before`. Where that overlaps, `before` is left out, and the file's change can only be discarded as a whole until it is in a version.
 
-Changes shows the agents' marks on a file, and yours too once the file differs from what every agent last wrote. Lines of a page found in an agent's last write are credited to it in a block's "last edited" and in the top bar's "Edited … by". A rename or move, the person's or an agent's, takes a file's entries to its new path. Discarding a file's change, saving a version or a pull drops its entries.
+Changes shows the agents' marks on a file, and yours too once your own edits are in it, made before, between or after theirs: the file differs from what the agents last wrote, or the file without their writes differs from the last version (`agent_edits::has_persons_edits`). Lines of a page found in an agent's last write are credited to it in a block's "last edited" and in the top bar's "Edited … by". A rename or move, the person's or an agent's, takes a file's entries to its new path. Discarding a file's change, saving a version or a pull drops its entries.
 
 ## Direct edits
 

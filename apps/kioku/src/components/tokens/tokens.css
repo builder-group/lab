@@ -22,8 +22,9 @@
  * Tailwind's own variants match the pins, so every part draws a pinned state with the classes of the live one.
  */
 @custom-variant hover {
+	/* Not while the pointer rests where it was at an Escape, see `usePointerRest` */
 	@media (hover: hover) {
-		&:hover {
+		&:hover:not(:where([data-pointer-still] *)) {
 			@slot;
 		}
 	}
