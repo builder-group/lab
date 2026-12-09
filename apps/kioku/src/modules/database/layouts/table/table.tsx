@@ -21,6 +21,7 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			query={props.query}
 			rowOrder={rowOrder}
 			page={props.page}
+			onLand={props.onLand}
 			items={props.items}
 			columns={props.columns}
 			properties={props.properties}

@@ -10,7 +10,7 @@ import {
 	groupSpanAt,
 	rowDropAt,
 	rowIndex,
-	withMoved,
+	withLanded,
 	type TRowDropAt,
 	type TRowItem
 } from '../../rows/row-window';
@@ -149,30 +149,38 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 		}
 		// The rows' values and the order, which the view saves a moment later, undo as one
 		workspace.history.joinNext();
+		const values = new Map<string, Record<string, unknown>>();
+		const give = (row: Row, name: string, value: unknown): void => {
+			values.set(row.path, { ...values.get(row.path), [name]: value });
+			onSetValue(row, name, value);
+		};
 		for (const row of moving) {
 			const from = groupSpanAt(page.groups, rowIndex(page, row.path));
 			const fromGroup = from?.group.value ?? null;
 			const toGroup = target.group?.value ?? null;
 			if (isMovableGroup(groupProperty) && fromGroup !== toGroup) {
 				const value = row.properties[groupName];
-				onSetValue(row, groupName, movedValue(groupProperty, value, fromGroup, toGroup));
+				give(row, groupName, movedValue(groupProperty, value, fromGroup, toGroup));
 			}
 			const fromSub = from?.sub?.value ?? null;
 			const toSub = target.sub?.value ?? null;
 			if (target.sub != null && isMovableGroup(subGroupProperty) && fromSub !== toSub) {
 				const value = row.properties[subGroupName];
-				onSetValue(row, subGroupName, movedValue(subGroupProperty, value, fromSub, toSub));
+				give(row, subGroupName, movedValue(subGroupProperty, value, fromSub, toSub));
 			}
 		}
 		if (!rowOrder.isSorted) {
-			// Within their group the rows show where they were dropped until the rows in the new order arrive
-			const landed = moving.length
-				? null
-				: withMoved(
-						page,
-						rows.map((row) => row.path),
-						target.before
-					);
+			// The rows show where they were dropped, in their new group with its value, until Rust's rows arrive
+			const landed = withLanded(
+				page,
+				rows.map((row) => row.path),
+				target,
+				values,
+				{
+					groups: query.groupBy?.hideEmpty === true,
+					subGroups: query.subGroup?.hideEmpty === true
+				}
+			);
 			if (landed != null) {
 				onLand(landed);
 			}

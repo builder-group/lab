@@ -45,6 +45,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	const {
 		folder,
 		query,
+		page,
+		onLand,
 		items,
 		properties,
 		schemas,
@@ -72,10 +74,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		foot
 	} = props;
 	const workspace = useWorkspace();
-	// The columns, in the order a header was dropped in until the view shows it, and the rows as a drop put them until
-	// they arrive in the view's new order, see `useHeld`
+	// The columns, in the order a header was dropped in until the view shows it, see `useHeld`
 	const [columns, holdColumns] = useHeld(props.columns);
-	const [page, holdPage] = useHeld(props.page);
 	// The hidden field a paste goes to, since WebKit pastes only where text can be typed
 	const pasteRef = React.useRef<HTMLTextAreaElement>(null);
 	// The grid: the header and the rows, which take the keys
@@ -237,7 +237,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onSetValue,
 		onSelectRows,
 		onRowMenu,
-		onLand: holdPage
+		onLand
 	});
 	const { drag } = rowDrag;
 
@@ -614,6 +614,8 @@ interface TTableViewProps {
 	onRowMenu: (paths: string[], x: number, y: number) => void;
 	/** The fetched rows, those around the part in view */
 	page: RowPage;
+	/** Shows rows as a drop put them until Rust's arrive, see `TLayoutProps.onLand` */
+	onLand: (page: RowPage) => void;
 	/** Every line the table shows, see `rowItems` */
 	items: TRowItem[];
 	/** Adds a row named `title` in `group`, or outside groups, from a "New page" */

@@ -68,6 +68,11 @@ export interface TLayoutProps {
 	columns: TProperty[];
 	/** The rows its `rows` asks for: around the part in view, from the first, or only the groups' counts */
 	page: RowPage;
+	/**
+	 * Shows `page` in place of the rows from a drop's release until Rust's rows after it arrive, with `items` made from
+	 * its groups, so dropped rows show where they landed with no frame of where they were, see `useHeld`
+	 */
+	onLand: (page: RowPage) => void;
 	/** Every line a table or list shows, see `rowItems` */
 	items: TRowItem[];
 	/** The count of reloads `page` was read after, see `useViewRows` */
