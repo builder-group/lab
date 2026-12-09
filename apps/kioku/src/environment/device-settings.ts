@@ -9,8 +9,9 @@ import { commands, events, type SettingChange } from './host';
  * Every setting is defined once by the code that owns it with `deviceSetting`: its key in the file, a validator and a
  * fallback. A value that doesn't validate, from an older shape or a hand edit, reads as the fallback; a setting whose
  * meaning changes while its old values still validate takes a new key. The window has the settings before any module
- * reads one: a new app window from Rust before its first paint, and after a reload or in the browser build from
- * `loadDeviceSettings`, which `main.tsx` awaits before it loads the app.
+ * reads one, as several do when they load: a new app window from Rust before its first paint, and after a reload or
+ * in the browser build from Rust's answer, which this module awaits as it loads. ES modules wait for the modules they
+ * import, so every module that reads a setting waits too, while the browser still fetches them all at once.
  */
 
 /** A setting of the person's on this device, read and written by the code that owns it */
@@ -36,36 +37,6 @@ export interface TDeviceSettingDefinition<T> {
 
 export function deviceSetting<T>(definition: TDeviceSettingDefinition<T>): TDeviceSetting<T> {
 	return settingAt(definition, null);
-}
-
-/**
- * Takes the settings, before the app's modules load: those Rust gave the window as it made it, or Rust's answer after
- * a reload, since a reload keeps the window's first ones, and in the browser build. Then follows other windows'
- * changes.
- */
-export async function loadDeviceSettings(): Promise<void> {
-	const given = (window as { __KIOKU_SETTINGS__?: TSettings }).__KIOKU_SETTINGS__;
-	const navigation = performance.getEntriesByType('navigation')[0] as
-		PerformanceNavigationTiming | undefined;
-	if (given != null && navigation?.type !== 'reload') {
-		values = given;
-	} else {
-		try {
-			values = await commands.deviceSettings();
-		} catch (error) {
-			// The fallbacks, and what the window was given if anything
-			console.error(error);
-			values = given ?? {};
-		}
-	}
-	void events.deviceSettingChanged.listen(({ payload }) => {
-		if (payload.source !== SOURCE) {
-			take(payload);
-			for (const listener of listeners.get(listenerKey(payload.key, payload.scope)) ?? []) {
-				listener();
-			}
-		}
-	});
 }
 
 type TSettings = Record<string, unknown>;
@@ -125,4 +96,38 @@ function scopedValues(name: string): TSettings | undefined {
 
 function listenerKey(name: string, scope: string | null): string {
 	return scope == null ? name : `${name}\n${scope}`;
+}
+
+/**
+ * Takes the settings Rust gave the window as it made it, or Rust's answer after a reload, since a reload keeps the
+ * window's first ones, and in the browser build. Then follows other windows' changes.
+ */
+async function load(): Promise<void> {
+	const given = (window as { __KIOKU_SETTINGS__?: TSettings }).__KIOKU_SETTINGS__;
+	const navigation = performance.getEntriesByType('navigation')[0] as
+		PerformanceNavigationTiming | undefined;
+	if (given != null && navigation?.type !== 'reload') {
+		values = given;
+	} else {
+		try {
+			values = await commands.deviceSettings();
+		} catch (error) {
+			// The fallbacks, and what the window was given if anything
+			console.error(error);
+			values = given ?? {};
+		}
+	}
+	void events.deviceSettingChanged.listen(({ payload }) => {
+		if (payload.source !== SOURCE) {
+			take(payload);
+			for (const listener of listeners.get(listenerKey(payload.key, payload.scope)) ?? []) {
+				listener();
+			}
+		}
+	});
+}
+
+// Unit tests run without a window and read the fallbacks
+if (typeof window !== 'undefined') {
+	await load();
 }
