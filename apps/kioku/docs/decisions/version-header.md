@@ -1,7 +1,7 @@
 # A Version Reads as a Line of Activity
 
 Date: 2026-11-30
-Last reviewed: 2026-12-08
+Last reviewed: 2026-12-09
 Status: accepted
 
 ## Context
@@ -11,7 +11,7 @@ A change or a version opens in the Versions tab as the page with what changed ma
 The header needs to:
 
 - say who did what to which page and when, at a glance, with the same marks History and Changes use
-- make the one thing a version is for, restoring it, the obvious action
+- make the one thing a version is for, restoring it, easy to find, in the place a change's Discard has
 - say what the marks are compared with, and let the person see the page as it was without marks
 - stay one 44px row in a window of any width, with nothing a Notion user has to learn
 
@@ -46,9 +46,9 @@ This is the current fit.
 A review's header is one row, `ReviewFrame`:
 
 - **Left, who did what.** The lead author's 24px mark (`ActorMark`), their name, what they did to the file, "edited", "created", "renamed" or "deleted", the page's title as a link that opens it, and when: "Today at 09:24" for a version, "5 min ago" for an agent's change, "Not in a version yet" for yours. A whole version reads "You saved a version". Hovering the author lists every author with their reasons, as before.
-- **Right, in order.** One plate, as a page's bar groups its buttons, with Compared with for a version, Discard for a change and ⋯, and last the one action, as a sheet ends on its default button, so the only fill in the row stands apart from the plate.
+- **Right, in order.** Compared with for a version, then one plate, as a page's bar groups its buttons, with Restore for a version or Discard for a change, then ⋯: the same capsule, ↶ ⋯, for a change and a version, so the two headers are one pattern.
   - A version of a page has one control, **Compared with: Previous version ▾**, the default, which marks its changes against the version before it, as Notion marks them. **Now** marks how the version differs from the page today: what Restore would change, Notion's Begin restore view made a choice rather than a mode, so it can be looked at before restoring. **Nothing** shows the version as it was, with no marks, in Markdown too, which Google Docs' Show changes switch did off. The choice is remembered per device.
-  - Every control in the row has the bar's height. **Restore version**, Notion's words, is the accent button and stands out by its fill, not its size. It restores at once, as an edit of the person's not in a version yet, with Undo in the toast, so it needs no confirmation as Google Docs' does.
+  - Every control in the row has the bar's height. **Restore version**, Notion's words, is ↶ on the plate, named by its tooltip, where a change has Discard. It was the row's one accent button first, as Notion's blue Begin restore; that made the version's header a second pattern beside the change's and put a full accent fill in a bar that has none elsewhere, so it moved onto the plate. It restores at once, as an edit of the person's not in a version yet, with Undo in the toast, so it needs no confirmation as Google Docs' does.
   - A change not in a version yet has Discard, an icon, on the plate before ⋯.
   - **⋯** holds what is used less: Open page, Show the whole version, and Side by side in Markdown.
 - **Page or Markdown leads the row's right side.** It switches what is shown, so it is a row of tabs, `PageModeTabs`, on the track every choice among a few shares, the same tabs a page's bar shows in Markdown mode, so the one choice has one look and one place. It sat at the top of the content first, but the content's column changes width between Page and Markdown, which moved the tabs under the pointer; in the bar nothing below can move it. As an accent segmented control in the row it read as a choice of value and was louder than Restore version, the row's one action; the track has no accent, see [size follows place](size-follows-place.md).
@@ -61,5 +61,6 @@ The same words and Compared with serve the page's history shown in place, in the
 
 - History, Changes, the page panel and the header all identify people and agents by the same mark, so who did what reads the same everywhere.
 - Show changes and Compared with were two controls for one question, what the marks are against, and the switch hid the menu while off. One menu with three answers says it in one place; seeing the version as it was takes two clicks instead of one.
+- Restore is a glyph now, found by its place and tooltip rather than its words; the floating bar of a version shown in place keeps the labeled button, since it has no plate.
 - A version's message stays its name: History's first line and the tooltip show it, and the header says what happened in its place.
 - The header is wider than before. On a narrow window the sentence truncates first and the controls stay whole.
