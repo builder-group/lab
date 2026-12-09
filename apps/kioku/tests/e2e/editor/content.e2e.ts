@@ -192,7 +192,7 @@ test.describe('content blocks', () => {
 		const code = card.locator('pre.kioku-source-code');
 		const diagram = card.locator('.kioku-mermaid-diagram svg');
 		const show = async (choice: string): Promise<void> => {
-			await clickOnHover(card, card.getByRole('button', { name: 'Show', exact: true }));
+			await clickOnHover(card, card.getByRole('button', { name: /^Show: / }));
 			await page.getByRole('button', { name: choice, exact: true }).click();
 			// Away from the diagram, so its code shows by the choice alone
 			await editor(page).getByText('Flow:', { exact: true }).click();

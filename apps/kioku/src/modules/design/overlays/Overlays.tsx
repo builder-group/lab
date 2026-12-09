@@ -49,7 +49,8 @@ import {
 	RowCheck,
 	RowTrailing,
 	SubmenuTrailing,
-	Tooltip
+	Tooltip,
+	TooltipSide
 } from '@/components';
 import type { TCategoryContent } from '../categories';
 import { Floating } from './Floating';
@@ -116,6 +117,7 @@ export const OVERLAYS: TCategoryContent = {
 		DialogBody,
 		DialogFooter,
 		Tooltip,
+		TooltipSide,
 		ListRow,
 		ListSubmenu,
 		PopupSurface

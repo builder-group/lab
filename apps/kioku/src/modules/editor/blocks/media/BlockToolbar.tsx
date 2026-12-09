@@ -82,12 +82,16 @@ interface TBlockToolbarProps {
 export const ToolbarOption: React.FC<TToolbarOptionProps> = (props) => {
 	const { option, attrs, setAttrs } = props;
 	const value = optionValue(option, attrs, null);
-	const icon = option.choices.find((choice) => choice.value === value)?.icon ?? option.icon;
+	const current = option.choices.find((choice) => choice.value === value);
+	const icon = current?.icon ?? option.icon;
 	return (
 		<Popover>
 			<PopoverTrigger
 				render={
-					<ToolbarButton label={option.label}>
+					// Named with its choice, "Show: Split", so its tooltip says what the icon means
+					<ToolbarButton
+						label={current != null ? `${option.label}: ${current.label}` : option.label}
+					>
 						<BlockIcon name={icon} />
 					</ToolbarButton>
 				}

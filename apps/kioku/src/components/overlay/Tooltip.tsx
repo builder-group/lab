@@ -10,7 +10,9 @@ import { usePortalContainer } from './portal-container';
  * regular on the popup surface with a hairline, fading in over 140ms
  */
 export const Tooltip: React.FC<TTooltipProps> = (props) => {
-	const { content, shortcut, side = 'bottom', children, className } = props;
+	const { content, shortcut, children, className } = props;
+	const regionSide = React.use(TooltipSideContext);
+	const side = props.side ?? regionSide;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const triggerRef = React.useRef<HTMLButtonElement>(null);
 	return (
@@ -89,9 +91,23 @@ export interface TTooltipProps {
 	children: React.ReactElement;
 	content: React.ReactNode;
 	shortcut?: string;
-	side?: 'top' | 'bottom' | 'left' | 'right';
+	/** Where it opens; by default the side its region asks for with `TooltipSide`, else below */
+	side?: TTooltipSide;
 	className?: string;
 }
+
+export type TTooltipSide = 'top' | 'bottom' | 'left' | 'right';
+
+const TooltipSideContext = React.createContext<TTooltipSide>('bottom');
+
+/**
+ * The side the tooltips inside open on, for a region whose own tooltips would cover what it acts on, such as the
+ * selection bar's over the selected text, which open above it
+ */
+export const TooltipSide: React.FC<{ side: TTooltipSide; children: React.ReactNode }> = (props) => {
+	const { side, children } = props;
+	return <TooltipSideContext value={side}>{children}</TooltipSideContext>;
+};
 
 /** Shares the hover delay across tooltips, so moving between buttons shows the next one at once */
 export const TooltipProvider: React.FC<{ children: React.ReactNode }> = (props) => {

@@ -336,7 +336,7 @@ test.describe('history', () => {
 		await expect(agentVersion).toHaveAttribute('aria-expanded', 'false');
 	});
 
-	test('should leave Changes once all is saved with ⌘S, the new version on top of History', async ({
+	test('should empty Changes once all is saved with ⌘S, the new version on top of History', async ({
 		page,
 		workspace
 	}) => {
@@ -350,8 +350,8 @@ test.describe('history', () => {
 		).toBeVisible();
 		await page.keyboard.press('Meta+s');
 
-		// Changes shows only while something waits for a version
-		await expect(changesList(page)).toBeHidden();
+		// Changes keeps only its heading while nothing waits for a version
+		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
 		const today = historyList(page)
 			.getByRole('listitem', { name: /^Today/ })
 			.first();

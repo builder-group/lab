@@ -80,6 +80,7 @@ const Change: React.FC<TFileChangeProps> = (props) => {
 	return (
 		<PageSnapshot path={path} from={from} text={after ?? before}>
 			<RenderedDiff
+				path={path}
 				parts={parts}
 				changeLabel={changeLabel}
 				isNew={before == null}

@@ -1,7 +1,9 @@
+import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { ArrowRightIcon, Button } from '@/components';
 import { cn } from '@/lib';
-import { usePageFile } from '../../workspace';
+import { allProperties, PropertyIcon, useDatabaseSchemas, type TProperty } from '../../database';
+import { parentPath, usePageFile, useWorkspace } from '../../workspace';
 import { CHANGE_BAR, type TChangeKind } from '../change-colors';
 import { usePageBlocks } from '../use-review-data';
 import {
@@ -33,6 +35,7 @@ import { ViewBlockChange } from './ViewChanges';
 export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 	const {
 		parts,
+		path,
 		changeLabel,
 		isNew = false,
 		isScrolledToFirst = false,
@@ -98,6 +101,7 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 						actions={renderActions?.(segment.changes)}
 					>
 						<ChangeBody
+							path={path}
 							blocks={segment.blocks}
 							isNew={isNew}
 							isTitleBefore={titleIn(i, 'before')}
@@ -112,6 +116,8 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 };
 
 interface TRenderedDiffProps {
+	/** The page's path, whose database or kioku.yaml gives its properties' types */
+	path: string;
 	parts: TPart[];
 	/** Names each change for assistive tech, such as "Change" */
 	changeLabel: string;
@@ -151,10 +157,10 @@ function bodyStarts(segments: TDiffSegment[]): { before: number; after: number }
  * removed. The page's properties, or a database view on its own, read in words. A new page's blocks show unmarked.
  */
 const ChangeBody: React.FC<TChangeBodyProps> = (props) => {
-	const { blocks, isNew, isTitleBefore, isTitleAfter, renderPart } = props;
+	const { path, blocks, isNew, isTitleBefore, isTitleAfter, renderPart } = props;
 	const part = wordsPart(blocks);
 	if (part != null) {
-		return <ChangeContent part={part} isNew={isNew} />;
+		return <ChangeContent path={path} part={part} isNew={isNew} />;
 	}
 	const after = sideText(blocks, 'after');
 	if (isNew) {
@@ -173,6 +179,7 @@ const ChangeBody: React.FC<TChangeBodyProps> = (props) => {
 };
 
 interface TChangeBodyProps {
+	path: string;
 	blocks: TDiffBlock[];
 	isNew: boolean;
 	/** The blocks start the body before the change, with the page's title as their leading heading */
@@ -282,10 +289,10 @@ interface TChangeSectionProps {
 }
 
 /** A change that reads in words: the page's properties, or a database view block */
-const ChangeContent: React.FC<{ part: TChangePart; isNew: boolean }> = (props) => {
-	const { part, isNew } = props;
+const ChangeContent: React.FC<{ path: string; part: TChangePart; isNew: boolean }> = (props) => {
+	const { path, part, isNew } = props;
 	if (part.kind === 'properties') {
-		return <PropertyChanges before={part.before} after={part.after} isNew={isNew} />;
+		return <PropertyChanges path={path} before={part.before} after={part.after} isNew={isNew} />;
 	}
 	if (part.kind === 'view' && part.view != null) {
 		return <ViewBlockChange before={part.before} after={part.after} view={part.view} />;
@@ -294,14 +301,17 @@ const ChangeContent: React.FC<{ part: TChangePart; isNew: boolean }> = (props) =
 };
 
 /**
- * Each property the change sets, adds or removes as a row of the page's properties, its name in their name column and
+ * Each property the change sets, adds or removes as a row of the page's properties, its icon and name in their name column and
  * "Reading → Done" beside it, so a change reads as the property it is rather than as text. A new page's properties
  * are its values, unmarked, without its title, which its header shows.
  */
-const PropertyChanges: React.FC<{ before: string; after: string; isNew: boolean }> = (props) => {
-	const { before, after, isNew } = props;
+const PropertyChanges: React.FC<{ path: string; before: string; after: string; isNew: boolean }> = (
+	props
+) => {
+	const { path, before, after, isNew } = props;
 	const old = usePageFile(before);
 	const next = usePageFile(after);
+	const propertyOf = usePagePropertyTypes(path);
 	const all = old != null && next != null ? propertyChanges(old, next) : [];
 	const changes = isNew ? all.filter((change) => change.name !== 'title') : all;
 	if (changes.length === 0) {
@@ -316,8 +326,9 @@ const PropertyChanges: React.FC<{ before: string; after: string; isNew: boolean 
 					</p>
 				) : (
 					<div key={change.name} className="flex items-baseline">
-						<span className="mr-2 w-(--content-property-name) shrink-0 truncate text-(--content-property-label)">
-							{change.name}
+						<span className="mr-2 flex w-(--content-property-name) shrink-0 items-center gap-1.5 self-center text-(--content-property-label)">
+							<PropertyIcon property={propertyOf(change.name)} />
+							<span className="truncate">{change.name}</span>
 						</span>
 						<span className="flex min-w-0 flex-wrap items-baseline gap-1.5">
 							{change.before != null ? (
@@ -350,3 +361,17 @@ const PropertyChanges: React.FC<{ before: string; after: string; isNew: boolean 
 		</div>
 	);
 };
+
+/**
+ * The property of the page at `path` by name, as its database or, outside one, the workspace's kioku.yaml types it,
+ * for its icon; `null` for one neither types
+ */
+function usePagePropertyTypes(path: string): (name: string) => TProperty | null {
+	const workspace = useWorkspace();
+	const schemas = useDatabaseSchemas();
+	const plain = useFeatureState(workspace.tree.$plainTypes);
+	const schema = schemas.get(parentPath(path));
+	return (name) =>
+		(schema != null ? allProperties(schema) : plain).find((property) => property.name === name) ??
+		null;
+}
