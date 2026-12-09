@@ -398,7 +398,7 @@ pub fn with_copies(
 
 /// `text` with `blocks`, Markdown of their own, after its body's last block and a blank line, its frontmatter as
 /// written, as Move to sends blocks to the end of another page
-pub fn appended(text: &str, blocks: &str) -> String {
+fn appended(text: &str, blocks: &str) -> String {
     let body_at =
         kioku_format::frontmatter::split(text).map_or(0, |split| text.len() - split.body.len());
     let body = text[body_at..].trim_end();
