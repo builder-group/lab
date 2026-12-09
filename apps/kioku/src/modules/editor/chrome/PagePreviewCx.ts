@@ -7,7 +7,7 @@ import { contentBounds, type TBox } from './placement';
 /**
  * Notion's preview of a page while the pointer rests on a link to it: a page link in text, a mention, a link row or a
  * link to a block. This says which link and where it is; the page module's card, `TPagePreviewProps`, shows the page.
- * The card stays while the pointer moves from the link onto it, and a click or a key hides it.
+ * The card stays while the pointer moves from the link onto it, and a click, a key or a drag hides it.
  */
 export class PagePreviewCx {
 	readonly $shown = createState<TPagePreviewAt | null>(null);
@@ -80,6 +80,15 @@ export class PagePreviewCx {
 						return false;
 					},
 					keydown: () => {
+						this.hide();
+						return false;
+					},
+					// A drag from another app passes over links without a mouseout: no card while it moves, none after
+					dragover: () => {
+						this.hide();
+						return false;
+					},
+					drop: () => {
 						this.hide();
 						return false;
 					}
