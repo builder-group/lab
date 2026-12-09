@@ -17,6 +17,7 @@ import { mentionText, titleSchema } from '../model/schema';
 import type { TBlockHost } from '../spec/host';
 import { BlockPortalOutlet, BlockPortals } from '../view/BlockPortals';
 import { inlineViews, linkClicks, typedLinks } from '../view/inline-views';
+import { WRITING_ATTRIBUTES } from '../view/writing-attributes';
 import { titleKey, TitleReading } from './title-reading';
 
 /**
@@ -136,7 +137,12 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 			attributes: (): Record<string, string> =>
 				isReadOnlyRef.current
 					? { 'role': 'heading', 'aria-level': '1', 'data-placeholder': placeholder }
-					: { 'role': 'textbox', 'aria-label': label, 'data-placeholder': placeholder },
+					: {
+							...WRITING_ATTRIBUTES,
+							'role': 'textbox',
+							'aria-label': label,
+							'data-placeholder': placeholder
+						},
 			dispatchTransaction: (tr) => {
 				view.updateState(view.state.apply(tr));
 				showPlaceholder(view);

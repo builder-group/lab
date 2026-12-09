@@ -57,6 +57,7 @@ import { codeHighlight } from './view/highlight';
 import { inlineInputRules, inlineViews, linkClicks } from './view/inline-views';
 import { LineView } from './view/line-view';
 import { TableView } from './view/table-view';
+import { WRITING_ATTRIBUTES } from './view/writing-attributes';
 
 /**
  * One page's editor on the kernel: the ProseMirror view over the page's blocks, saving and outside changes.
@@ -211,6 +212,7 @@ export class KernelEditorCx {
 			state: this.state,
 			editable: () => !this.options.isReadOnly(),
 			attributes: {
+				...WRITING_ATTRIBUTES,
 				'role': 'textbox',
 				'aria-multiline': 'true',
 				'aria-label': this.options.label
