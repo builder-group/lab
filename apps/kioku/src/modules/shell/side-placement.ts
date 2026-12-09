@@ -91,3 +91,33 @@ export function useSideWidth(pane: HTMLElement | null, fit: (paneWidth: number) 
 	}, [pane, fit]);
 	return width;
 }
+
+/** The center peek's widest, Notion's */
+export const CENTER_PEEK_MAX = 1000;
+/** The center peek's least margin to the window's edges */
+const CENTER_PEEK_MARGIN = 48;
+/** How far the center peek's edge stays from the sidebar's, either side of it, so it never reads as cut against it */
+const CENTER_PEEK_CLEAR = 24;
+
+/**
+ * Where the center peek sits in a window `windowWidth` wide beside a sidebar `sidebar` wide, 0 while hidden: its left
+ * edge and width. Notion's center peek is a modal over the whole window, the sidebar dimmed under it. Where the pane
+ * beside the sidebar holds it with room either side, it centers there, clear of the sidebar, so the sidebar reads whole
+ * under the dim; where it doesn't, it centers in the window and widens as needed to cover the sidebar's edge well past
+ * it. Either way its edge never sits near the sidebar's, where it read as clipped.
+ */
+export function centerPeekBox(
+	windowWidth: number,
+	sidebar: number
+): { left: number; width: number } {
+	const width = Math.max(0, Math.min(CENTER_PEEK_MAX, windowWidth - 2 * CENTER_PEEK_MARGIN));
+	const pane = windowWidth - sidebar;
+	if (sidebar === 0 || pane >= width + 2 * CENTER_PEEK_MARGIN) {
+		return { left: sidebar + (pane - width) / 2, width };
+	}
+	const covering = Math.min(
+		windowWidth - 2 * CENTER_PEEK_MARGIN,
+		Math.max(width, windowWidth - 2 * (sidebar - CENTER_PEEK_CLEAR))
+	);
+	return { left: (windowWidth - covering) / 2, width: covering };
+}

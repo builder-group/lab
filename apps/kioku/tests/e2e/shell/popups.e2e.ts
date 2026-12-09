@@ -3,6 +3,7 @@ import {
 	editor,
 	expect,
 	openPage,
+	openRow,
 	showsWholeRows,
 	sidebar,
 	tableRow,
@@ -56,10 +57,19 @@ test.describe('popups', () => {
 			.toBe(true);
 	});
 
-	test('should open and close every popup by one motion, the same on each open: a menu, ⌘K and the / menu', async ({
+	test('should open and close every popup by one motion, the same on each open: a menu, ⌘K, the / menu and the center peek', async ({
 		page,
 		workspace
 	}) => {
+		const schema = 'reading-list/database.yaml';
+		await workspace.write(
+			schema,
+			(await workspace.read(schema)).replace(
+				'- name: All books',
+				'- name: All books\n    open: center_peek'
+			)
+		);
+		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await expect(editor(page)).toContainText('a plain file in a folder you own');
@@ -148,6 +158,15 @@ test.describe('popups', () => {
 		await settled();
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('listbox', { name: 'Blocks' })).toBeHidden();
+		// The center peek, a dialog over the whole window, opened by a click as by the keys
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await openRow(page, 'Piranesi');
+		const center = page.getByRole('dialog', { name: 'Center peek' });
+		await expect(center).toBeVisible();
+		await settled();
+		await page.keyboard.press('Escape');
+		await expect(center).toBeHidden();
+		await settled();
 
 		const { log } = await page.evaluate(
 			() =>
@@ -168,8 +187,8 @@ test.describe('popups', () => {
 		const slots = (moved: { slot: string }[]): string[] => [...new Set(moved.map((m) => m.slot))];
 		expect(opens.filter((o) => o.slot === 'popover')).toHaveLength(2);
 		expect(closes.filter((c) => c.slot === 'popover')).toHaveLength(2);
-		expect(slots(opens)).toEqual(['popover', 'dialog', 'popup-surface']);
-		expect(slots(closes)).toEqual(['popover', 'dialog', 'popup-leaving']);
+		expect(slots(opens)).toEqual(['popover', 'dialog', 'popup-surface', 'center-peek']);
+		expect(slots(closes)).toEqual(['popover', 'dialog', 'popup-leaving', 'center-peek']);
 		expect(new Set(opens.map((o) => o.ms)).size).toBe(1);
 		expect(new Set(closes.map((c) => c.ms)).size).toBe(1);
 		expect(opens[0]?.ms).toBeGreaterThan(0);

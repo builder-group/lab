@@ -28,7 +28,7 @@ import {
 } from '../workspace';
 import { DATABASE_VIEWS, PAGE_VIEWS, PagePane } from './PagePane';
 import type { ShellCx } from './ShellCx';
-import { sidePeekWidth, useSideWidth } from './side-placement';
+import { centerPeekBox, sidePeekWidth, useSideWidth } from './side-placement';
 import { SideSurface, SideSurfaceBar, type TSideResize } from './SideSurface';
 import { PageActions } from './TopBar';
 
@@ -159,9 +159,10 @@ const PEEK_WIDTH = deviceRecord({
 
 /**
  * The center peek, a dialog over the window, Notion's size: 72px from the window's top and bottom and at most 1000px
- * wide. It floats over the window, the tab's page and its panel dimmed under it, and has a page panel of its own. It
- * moves by the overlays' one rule, as ⌘K does, showing its last page until it is gone; under Reduce Motion it only
- * fades.
+ * wide, placed clear of the sidebar or well over it, see `centerPeekBox`. It floats over the window, the tab's page,
+ * its panel and the sidebar dimmed under it, and has a page panel of its own. It moves by the overlays' one rule, as
+ * ⌘K does, on every open and close: its root stays mounted, so Base UI marks its first frame as the start of the
+ * transition, and it shows its last page until it is gone. Under Reduce Motion it only fades.
  */
 const CenterPeek: React.FC<TPeekProps> = (props) => {
 	const { shell, target, setTarget } = props;
@@ -170,34 +171,51 @@ const CenterPeek: React.FC<TPeekProps> = (props) => {
 	if (target != null && target !== shown) {
 		setShown(target);
 	}
-	const isLeaving = target == null && shown != null;
-	if (shown == null) {
-		return null;
-	}
+	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
+	const sidebarWidth = useFeatureState(shell.$sidebarWidth);
+	const box = centerPeekBox(useWindowWidth(), isSidebarOpen ? sidebarWidth : 0);
 	return (
 		<DialogPrimitive.Root
-			open={!isLeaving}
+			open={target != null}
 			onOpenChange={(isOpen) => !isOpen && setTarget(null)}
 			onOpenChangeComplete={(isOpen) => !isOpen && setShown(null)}
 		>
 			<DialogPrimitive.Portal>
 				<DialogPrimitive.Backdrop className={BACKDROP_MOTION} />
-				<DialogPrimitive.Viewport className="pointer-events-none fixed inset-0 z-(--z-dialog) flex items-center justify-center px-12 py-18">
+				<DialogPrimitive.Viewport
+					className="pointer-events-none fixed inset-0 z-(--z-dialog) flex items-center py-18"
+					style={{ paddingLeft: box.left }}
+				>
 					<DialogPrimitive.Popup
+						data-slot="center-peek"
 						aria-label="Center peek"
-						aria-hidden={isLeaving || undefined}
+						aria-hidden={target == null || undefined}
 						className={cn(
-							'bg-base-200 text-base-content border-separator shadow-overlay pointer-events-auto flex h-full w-full max-w-250 flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none',
+							'bg-base-200 text-base-content border-separator shadow-overlay pointer-events-auto flex h-full flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none',
 							POPUP_MOTION
 						)}
+						style={{ width: box.width }}
 					>
-						<PeekBody shell={shell} target={shown} setTarget={setTarget} isSide={false} />
+						{shown != null ? (
+							<PeekBody shell={shell} target={shown} setTarget={setTarget} isSide={false} />
+						) : null}
 					</DialogPrimitive.Popup>
 				</DialogPrimitive.Viewport>
 			</DialogPrimitive.Portal>
 		</DialogPrimitive.Root>
 	);
 };
+
+/** The window's width, followed as it resizes */
+function useWindowWidth(): number {
+	return React.useSyncExternalStore(
+		(onChange) => {
+			window.addEventListener('resize', onChange);
+			return () => window.removeEventListener('resize', onChange);
+		},
+		() => window.innerWidth
+	);
+}
 
 // A dialog's motion, the overlays' one rule: the backdrop fades, the peek fades and scales a little, out faster than in
 const BACKDROP_MOTION = 'overlay-fade fixed inset-0 z-(--z-dialog) bg-black/40';
