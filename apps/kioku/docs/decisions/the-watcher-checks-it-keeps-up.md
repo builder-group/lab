@@ -54,6 +54,7 @@ The rules live in `files::watcher`: `Attention` decides whether someone may be l
 
 - While someone may be looking, an outside change is told of within about 4 seconds, 2 to the next probe, 1 for it to be overdue and the walk, however late FSEvents is, and at once while FSEvents keeps up. An agent's first write through `kioku mcp` after a quiet spell is told of as quickly, since its record starts the probing.
 - Another app's first write while the window is in the background and nothing changed for a minute is told of when FSEvents delivers it, or once the window becomes active, whose first probe finds FSEvents behind and walks from the last probe that came back.
+- Only workspaces a window shows are followed: the app's window shows one at a time, and opening another stops the watcher of the one before.
 - While FSEvents keeps up and someone may be looking, a watcher writes a few bytes every 2 seconds outside the workspace and hears its event back; otherwise it looks at one folder's stamp every 2 seconds. It never writes in the workspace or its git folder, which other tools watch.
 - While FSEvents is behind, each walk reads every folder and the stamp of every entry, without reading files, about 15 ms for five thousand pages on a busy Mac, and only files whose stamp moved are read and hashed.
 - A file deleted outside in the seconds before FSEvents falls behind, which the app never wrote or reported, is told of once FSEvents catches up, since the first walk has no earlier list of entries to compare with. A new or changed file is found by the next walk.

@@ -21,7 +21,8 @@
 //!   see `Attention`.
 //! - **Losing track.** When FSEvents dropped events, the index checks every stamp once, and `FilesChanged` names
 //!   `""`, the whole workspace. A watcher that fails to start leaves the index on its stamps, and the window polls.
-//!   The watcher ends when the workspace's folder is gone.
+//!   The watcher ends when the workspace's folder is gone, or when the app's window opens another workspace, see
+//!   `stop_following`.
 
 use crate::environment::events;
 use crate::environment::workspace::{self, Workspace};
@@ -85,6 +86,8 @@ pub enum Notice {
 #[derive(Default)]
 struct Watch {
     running: Mutex<Option<RecommendedWatcher>>,
+    /// Moves on with each start and stop, so a following thread of a watcher that stopped ends
+    generation: AtomicUsize,
     /// `apply` calls in progress, whose writes are recorded once they are done, see `writing`
     writing: AtomicUsize,
     /// What each file was when the app last wrote it or the watcher last reported it, by workspace-relative path
@@ -164,8 +167,13 @@ fn start_with(root: &Path, sink: impl Fn(Notice) + Send + 'static) -> bool {
         }
     };
     *running = Some(watcher);
+    let generation = watch.generation.fetch_add(1, Ordering::SeqCst) + 1;
     drop(running);
-    std::thread::spawn(move || follow(&workspace, &places, &receiver, &sink, probe, started));
+    std::thread::spawn(move || {
+        follow(
+            &workspace, &places, &receiver, &sink, probe, started, generation,
+        )
+    });
     return true;
 }
 
@@ -173,6 +181,13 @@ fn start_with(root: &Path, sink: impl Fn(Notice) + Send + 'static) -> bool {
 /// since the person may be looking at what an outside change shows.
 pub fn window_active(is_active: bool) {
     IS_WINDOW_ACTIVE.store(is_active, Ordering::SeqCst);
+}
+
+/// Stops following `root`, such as when the window shows another workspace; the index checks its stamps again
+pub fn stop_following(root: &Path) {
+    let workspace = workspace::get(root);
+    let watch = workspace.state::<Watch>();
+    stop(&workspace, &watch);
 }
 
 /// Whether a watcher follows `root`
@@ -241,6 +256,7 @@ fn follow(
     sink: &dyn Fn(Notice),
     mut probe: Option<Probe>,
     started: SystemTime,
+    generation: usize,
 ) {
     let watch = workspace.state::<Watch>();
     let mut batcher = Batcher::new(QUIET, LONGEST);
@@ -283,6 +299,10 @@ fn follow(
         let now = Instant::now();
         if let Some(probe) = &mut probe {
             if now >= keeping_up.deadline() {
+                // Stopped, or started again by another thread
+                if watch.generation.load(Ordering::SeqCst) != generation {
+                    return;
+                }
                 // Gone while FSEvents is behind, which would tell of it late
                 if !workspace.root.is_dir() {
                     stop(workspace, &watch);
@@ -341,13 +361,11 @@ fn hears(watch: &Watch) -> bool {
 }
 
 fn stop(workspace: &Workspace, watch: &Watch) {
-    fresh::watch_stopped(&workspace.root);
-    let watcher = watch
-        .running
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .take();
-    drop(watcher);
+    let mut running = watch.running.lock().unwrap_or_else(|e| e.into_inner());
+    if running.take().is_some() {
+        fresh::watch_stopped(&workspace.root);
+        watch.generation.fetch_add(1, Ordering::SeqCst);
+    }
 }
 
 /// Tells `sink` what in `batch` moved on; answers whether something did
@@ -1196,6 +1214,23 @@ mod tests {
             // Written again as it is, it is no change
             fs::write(dir.path().join("Outside.md"), "Theirs\n").unwrap();
             assert_eq!(files_in(&quiet(&receiver)), Vec::<String>::new());
+        }
+
+        #[test]
+        fn stops_following_a_workspace_the_window_left() {
+            let (dir, root, receiver) = watched();
+            stop_following(Path::new(&root));
+            assert!(!is_watched(Path::new(&root)));
+            fs::write(dir.path().join("Outside.md"), "Theirs\n").unwrap();
+            assert_eq!(quiet_while_behind(&receiver), Vec::<Notice>::new());
+
+            // Opened again, it is followed again
+            let (sender, again) = channel();
+            assert!(start_with(Path::new(&root), move |notice| {
+                let _ = sender.send(notice);
+            }));
+            fs::write(dir.path().join("Again.md"), "Theirs\n").unwrap();
+            assert!(files_in(&until_named(&again, &["Again.md"])).contains(&"Again.md".to_string()));
         }
 
         #[test]
