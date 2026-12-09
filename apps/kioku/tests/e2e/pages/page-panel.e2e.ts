@@ -95,6 +95,23 @@ test.describe('page panel', () => {
 		await expect(properties.getByRole('listitem', { name: 'status' })).toContainText('draft');
 		// The page's own icon isn't one of its properties
 		await expect(properties.getByRole('listitem', { name: 'icon' })).toHaveCount(0);
+		// One column of values, as Get Info's: Info's start where the properties' do, all left-aligned
+		const textX = (text: Locator): Promise<number> =>
+			text.evaluate((element) => {
+				const range = document.createRange();
+				range.selectNodeContents(element);
+				return Math.round(range.getBoundingClientRect().x);
+			});
+		const words = panel(page).getByRole('group', { name: 'Words' });
+		await expect(words).toContainText('4');
+		// Read together once the panel has eased open
+		await expect
+			.poll(
+				async () =>
+					(await textX(words.getByText('4', { exact: true }))) -
+					(await textX(properties.getByText('Dec 2, 2026', { exact: true })))
+			)
+			.toBe(0);
 
 		await properties.locator('[data-property="due"]').click();
 		await page.getByRole('gridcell', { name: 'Dec 9, 2026', exact: true }).click();
