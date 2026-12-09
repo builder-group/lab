@@ -52,8 +52,8 @@ const RUST: TStep = {
 	command: 'cargo',
 	args: ['test', '--workspace', '--quiet', '--', '--skip', WATCHING]
 };
-// The watcher's tests on real FSEvents, which stalls a stream now and then while one process opens many at once, as
-// the parallel suite does, so they run in a process of their own, one at a time
+// The watcher's tests on real FSEvents, which wait seconds for what it tells and for silence, so they run in a process
+// of their own, one at a time, away from the suite's own file work that keeps FSEvents busy
 const RUST_WATCHING: TStep = {
 	name: 'rust watching',
 	command: 'cargo',
