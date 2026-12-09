@@ -12,6 +12,7 @@ import {
 	IconButton,
 	Input,
 	InputGroup,
+	NavButton,
 	Picker,
 	SearchField,
 	SearchFieldButton,
@@ -44,6 +45,7 @@ export const INPUTS: TCategoryContent = {
 	covers: [
 		Button,
 		IconButton,
+		NavButton,
 		SplitButton,
 		ToolbarCapsule,
 		Input,

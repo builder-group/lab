@@ -1,7 +1,5 @@
 import React from 'react';
 import {
-	ArrowLeftIcon,
-	ArrowRightIcon,
 	Button,
 	Card,
 	ChevronDownIcon,
@@ -20,6 +18,7 @@ import {
 	MenuSubmenu,
 	MenuSubTrigger,
 	MenuTrigger,
+	NavButton,
 	PageFrame,
 	PanelLeftIcon,
 	PlusIcon,
@@ -133,12 +132,8 @@ const Composites: React.FC = () => (
 								<IconButton label="Hide sidebar" size="large">
 									<PanelLeftIcon />
 								</IconButton>
-								<IconButton label="Back" size="large" {...pinned('hover')}>
-									<ArrowLeftIcon />
-								</IconButton>
-								<IconButton label="Forward" size="large" disabled>
-									<ArrowRightIcon />
-								</IconButton>
+								<NavButton label="Back" className="control-large" {...pinned('hover')} />
+								<NavButton direction="forward" label="Forward" className="control-large" disabled />
 							</ToolbarCapsule>
 						}
 						trailing={

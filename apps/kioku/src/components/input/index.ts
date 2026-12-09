@@ -4,6 +4,7 @@ export * from './ChoiceTiles';
 export * from './DragHandle';
 export * from './EmojiPicker';
 export * from './Input';
+export * from './NavButton';
 export * from './SearchList';
 export * from './SegmentedControl';
 export * from './Select';

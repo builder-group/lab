@@ -1,7 +1,5 @@
 import React from 'react';
 import {
-	ArrowLeftIcon,
-	ArrowRightIcon,
 	Button,
 	BUTTON_INTENTS,
 	BUTTON_SIZES,
@@ -14,6 +12,8 @@ import {
 	IconButton,
 	Kbd,
 	MenuItem,
+	NAV_DIRECTIONS,
+	NavButton,
 	PanelLeftIcon,
 	PlusIcon,
 	SaveIcon,
@@ -225,6 +225,36 @@ export const Buttons: React.FC = () => (
 			</Row>
 		</Section>
 		<Section
+			title="NavButton"
+			doc="The one way back or forward: an arrow, never a chevron, alone in a capsule or with the place it leads to"
+			props={[axis('direction', NAV_DIRECTIONS), 'label, title, shortcut, disabled'].join(' · ')}
+		>
+			<Row
+				label="Alone"
+				rule="The window's back and forward: an icon button in its capsule, named by its tooltip with the key"
+			>
+				{NAV_DIRECTIONS.map((direction) => (
+					<NavButton
+						key={direction}
+						direction={direction}
+						label={direction === 'back' ? 'Back' : 'Forward'}
+					/>
+				))}
+			</Row>
+			<Row
+				label="With a title"
+				rule="Where it leads, beside the arrow, one ghost button: Home's workspace, a panel page's title"
+			>
+				<NavButton title="Field notes" label="Back to Field notes" />
+				<NavButton title="Layout" label="Back" className="font-semibold" />
+			</Row>
+			<Row label="States" rule="The ghost button's states, disabled where there is nowhere to go">
+				<States states={['rest', 'hover', 'pressed', 'focus', 'disabled']}>
+					{(pin) => <NavButton title="Field notes" label="Back to Field notes" {...pin} />}
+				</States>
+			</Row>
+		</Section>
+		<Section
 			title="IconButton"
 			doc="A button with only an icon, borderless as macOS's toolbar items; its label shows as the tooltip, with its shortcut, and names it for screen readers"
 			props={[
@@ -296,12 +326,8 @@ export const Buttons: React.FC = () => (
 						<IconButton label="Hide sidebar" size="large">
 							<PanelLeftIcon />
 						</IconButton>
-						<IconButton label="Back" size="large">
-							<ArrowLeftIcon />
-						</IconButton>
-						<IconButton label="Forward" size="large">
-							<ArrowRightIcon />
-						</IconButton>
+						<NavButton label="Back" className="control-large" />
+						<NavButton direction="forward" label="Forward" className="control-large" />
 					</ToolbarCapsule>
 					<IconButton label="Home" size="large" shape="round">
 						<HouseIcon />

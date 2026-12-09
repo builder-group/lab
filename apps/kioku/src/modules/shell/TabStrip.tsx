@@ -2,8 +2,6 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import {
-	ArrowLeftIcon,
-	ArrowRightIcon,
 	ArrowRightToLineIcon,
 	CircleXIcon,
 	ClipboardCopyIcon,
@@ -19,6 +17,7 @@ import {
 	MenuItem,
 	MenuSeparator,
 	MenuShortcut,
+	NavButton,
 	PanelLeftIcon,
 	PlusIcon,
 	SettingsIcon,
@@ -191,22 +190,19 @@ export const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx; isHome?: bool
 				>
 					<PanelLeftIcon />
 				</IconButton>
-				<IconButton
+				<NavButton
 					label="Back"
 					shortcut="⌘["
 					disabled={!canGoBack}
 					onClick={() => shell.run('back')}
-				>
-					<ArrowLeftIcon />
-				</IconButton>
-				<IconButton
+				/>
+				<NavButton
+					direction="forward"
 					label="Forward"
 					shortcut="⌘]"
 					disabled={!canGoForward}
 					onClick={() => shell.run('forward')}
-				>
-					<ArrowRightIcon />
-				</IconButton>
+				/>
 			</ToolbarCapsule>
 		</div>
 	);

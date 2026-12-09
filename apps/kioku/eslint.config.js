@@ -103,8 +103,8 @@ export default [
 	},
 	{
 		// A place a page opens in shows one icon wherever it is opened from, taken from `PLACE_ICONS`, see
-		// docs/decisions/icons.md. A panel's page goes back by `PopoverHeader`'s ←, never a module's own ‹, see
-		// docs/components.md's nested choices.
+		// docs/decisions/icons.md. Every way back or forward is the library's `NavButton`, an arrow, never a module's own
+		// ‹, see docs/components.md.
 		files: ['src/modules/**/*.{ts,tsx}'],
 		rules: {
 			'no-restricted-syntax': [
@@ -118,7 +118,7 @@ export default [
 					selector:
 						"ImportDeclaration[source.value='@/components'] > ImportSpecifier[imported.name='ChevronLeftIcon']",
 					message:
-						'Go back in a panel with `PopoverHeader` and open more choices with a submenu, see docs/components.md.'
+						'Go back or forward with `NavButton`, an arrow, and open more choices with a submenu, see docs/components.md.'
 				}
 			]
 		}
