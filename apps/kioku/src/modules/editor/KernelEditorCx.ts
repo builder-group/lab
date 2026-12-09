@@ -11,7 +11,7 @@ import {
 } from 'prosemirror-state';
 import { Mapping } from 'prosemirror-transform';
 import { EditorView, type Decoration } from 'prosemirror-view';
-import { fileName, scrollParent, TYPING_SAVE_MS } from '@/lib';
+import { busyUntil, fileName, scrollParent, TYPING_SAVE_MS, watchBusy } from '@/lib';
 import { copyPlugin, isPageMarkdown, ownCopy } from './clipboard/clipboard';
 import { htmlToBlocks } from './clipboard/from-html';
 import type { TMdBlock, TMdDocument } from './markdown/ast';
@@ -106,6 +106,7 @@ export class KernelEditorCx {
 
 	/** Reads `initial` and shows it in `root`, see `ready` */
 	mount(root: HTMLElement, initial: string): () => void {
+		const stopBusy = watchBusy('an editor', () => this.isBusy());
 		const before = this.options.changes?.before;
 		this.readying = Promise.all([
 			this.parse(initial),
@@ -128,7 +129,21 @@ export class KernelEditorCx {
 			}
 			// A change typed just now still saves, from the last state
 			this.flushSoon(0);
+			stopBusy();
+			void busyUntil('a closed editor saving', Promise.resolve(this.saving));
 		};
+	}
+
+	// Typing waiting for its save, a save or a reading on its way, or a hold Rust's write ends, for the e2e tests'
+	// `whenIdle`; edits the engine refused wait for the person
+	private isBusy(): boolean {
+		return (
+			(this.isDirty && !this.isRefused) ||
+			this.saving != null ||
+			this.isReceiving ||
+			this.tying > 0 ||
+			this.holds > 0
+		);
 	}
 
 	/** Resolves once the editor `mount` made is ready */

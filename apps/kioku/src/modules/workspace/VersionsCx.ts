@@ -10,6 +10,7 @@ import {
 	type FileChange,
 	type SyncStatus
 } from '@/environment';
+import { watchBusy } from '@/lib';
 
 /** How versions are made, a personal preference kept per workspace on this device */
 export interface TVersionSettings {
@@ -106,6 +107,7 @@ export class VersionsCx {
 
 	mount(): () => void {
 		this.isMounted = true;
+		const stopBusy = watchBusy('versions', () => this.refreshing != null || this.isVersioning);
 		void this.refresh();
 		void this.refreshSync();
 		void this.watchClose();
@@ -129,6 +131,7 @@ export class VersionsCx {
 			this.scheduleBreak();
 		});
 		return () => {
+			stopBusy();
 			stopSettings();
 			this.isMounted = false;
 			window.clearTimeout(this.breakTimer);

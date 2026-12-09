@@ -8,7 +8,7 @@ import {
 	type Icon,
 	type PropertyChanges
 } from '@/environment';
-import { blurActive, errorMessage, isoDay, TYPING_SAVE_MS } from '@/lib';
+import { blurActive, busyUntil, errorMessage, isoDay, TYPING_SAVE_MS, watchBusy } from '@/lib';
 import { KeyHold } from './key-hold';
 import { pageText, propertyChange, type TPageFile } from './page-file';
 import { pageSettings } from './page-settings';
@@ -102,6 +102,8 @@ export class PageCx {
 	private propertyChanges = 0;
 	// The property change being shown, which the next one waits for, so it is shown and checked after this one
 	private shownChange: Promise<void> = Promise.resolve();
+	// Property changes on their way, from asked for to shown, for the e2e tests' `whenIdle`
+	private changing = 0;
 	private isMounted = false;
 	private isReading = false;
 	private isReadQueued = false;
@@ -130,12 +132,17 @@ export class PageCx {
 	mount(): () => void {
 		this.isMounted = true;
 		const leave = this.workspace.openPages.add(this);
+		const stopBusy = watchBusy(
+			`the page ${this.path}`,
+			() => this.pending != null || this.saving != null || this.isReading || this.changing > 0
+		);
 		this.reload();
 		return () => {
 			this.isMounted = false;
 			this.goOn?.hold?.release();
 			this.goOn = null;
-			leave(this.flush());
+			stopBusy();
+			leave(busyUntil(`closing the page ${this.path}`, this.flush()));
 		};
 	}
 
@@ -544,6 +551,8 @@ export class PageCx {
 	 * Rust reads the new text. Changes show in the order they were made, each from what the one before shows.
 	 */
 	setProperties(changes: PropertyChanges, shown: Partial<Pick<TPageFile, 'icon'>> = {}): void {
+		this.changing += 1;
+		let written: Promise<void> = Promise.resolve();
 		this.shownChange = this.shownChange.then(async () => {
 			const before = this.file;
 			if (before == null || before.isUnreadable) {
@@ -553,12 +562,12 @@ export class PageCx {
 			if (preview != null && this.file === before) {
 				this.show({ ...before, ...preview, ...shown });
 			}
-			if (this.isEditorBehind) {
-				void this.setPropertiesInText(changes);
-			} else {
-				void this.setPropertiesInPlace(changes, before);
-			}
+			// Not waited for: the next change shows from these values before Rust answers this one
+			written = this.isEditorBehind
+				? this.setPropertiesInText(changes)
+				: this.setPropertiesInPlace(changes, before);
 		});
+		void this.shownChange.then(() => written).finally(() => (this.changing -= 1));
 	}
 
 	// The properties and frontmatter `changes` give `file`, as Rust writes them; `null` for a frontmatter it refuses,
