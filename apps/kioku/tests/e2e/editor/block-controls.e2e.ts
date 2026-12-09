@@ -312,16 +312,32 @@ test.describe('code toolbar', () => {
 		const toolbar = code.getByRole('toolbar', { name: 'Block tools' });
 		await page.mouse.move(1, 1);
 		await expect(toolbar).toHaveCSS('opacity', '0');
-		// No header at rest: the code starts beside the hidden tools, which show over it rather than above it
+		// The card's even padding holds the tools above the first line, so they never cover code, as Notion's
 		await expect
 			.poll(async () => {
 				const tools = await box(toolbar);
-				return (await box(code.locator('code'))).y < tools.y + tools.height;
+				const text = await box(code.locator('code'));
+				const card = await box(code);
+				return [
+					text.y >= tools.y + tools.height,
+					Math.round(text.y - card.y) === Math.round(card.y + card.height - text.y - text.height)
+				];
 			})
-			.toBe(true);
+			.toEqual([true, true]);
 		await code.locator('code').hover();
 		await expect(toolbar).toHaveCSS('opacity', '1');
-		await expect(toolbar.getByRole('combobox', { name: 'Language' })).toHaveText('Python');
+		const language = toolbar.getByRole('combobox', { name: 'Language' });
+		await expect(language).toHaveText('Python');
+
+		// The picker opened by the pointer and closed with Escape leaves no ring, and the tools go with the pointer
+		await language.click();
+		await expect(page.getByPlaceholder('Search languages…')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByPlaceholder('Search languages…')).toBeHidden();
+		await expect(language).not.toBeFocused();
+		await page.mouse.move(1, 1);
+		await expect(toolbar).toHaveCSS('opacity', '0');
+		await code.locator('code').hover();
 		await expect(toolbar.getByRole('button', { name: 'Copy code' })).toBeVisible();
 		await toolbar.getByRole('button', { name: 'More actions' }).click();
 		await expect(
