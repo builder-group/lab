@@ -177,7 +177,7 @@ export type TListRowProps = Omit<useRender.ComponentProps<'div'>, 'onPointerLeav
 /**
  * A submenu of a list whose focus stays elsewhere, such as the block menu's Turn into: beside the menu, just outside its
  * right edge, or its left one where the window has no room on the right, placed by the rule of every submenu,
- * `placeSubmenu`: level with its row, `top` from the menu's top, while enough of it fits below, else slid up as AppKit's,
+ * `placeSubmenu`: level with its row, `top` from the menu's top, where it fits whole below, else slid up as AppKit's,
  * ending on a whole row where it scrolls. The menu's popup is its positioned parent; the menu's keys and pointer
  * highlight its rows. The menu's rows change what is highlighted and open through `aim.settle`, so a row crossed on the
  * way here leaves it open.
@@ -201,7 +201,6 @@ export const ListSubmenu: React.FC<TListSubmenuProps> = (props) => {
 			? placeSubmenu({
 					levelTop: menu.top + top,
 					height: element.scrollHeight,
-					rowHeight: element.querySelector<HTMLElement>('.list-row')?.offsetHeight ?? 0,
 					windowHeight: window.innerHeight,
 					wholeRows: (room) => wholeRowsHeight(element, room)
 				})

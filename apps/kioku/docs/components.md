@@ -117,12 +117,12 @@ A choice that leads to more choices opens them by the kind of container it sits 
 
 A submenu has a safe triangle, the menu aim of macOS and Notion: while the pointer heads from a `›` row for the submenu beside it, a row it crosses on the way changes nothing, so a short diagonal never switches or closes the submenu. `PopoverSubmenu` and `ListSubmenu` take it from `useSubmenuAim`. A `Menu`'s submenus take it from the same triangle, on top of Base UI's safe polygon: a move heading for the open submenu never reaches the menu's other rows, `useMenuAim`, which matters most where a submenu opens on the menu's far side, such as a template's ⋯ menu, whose pointer crosses its own row; and a submenu opened by hover stays while the pointer heads for it, though Base UI would close it as soon as the pointer slows or pauses for a moment on the way. Every submenu sits the same way from its row, `SUBMENU_OFFSET`: a gap outside the menu's edge, its first row level with its row. A menu's rows abut, as AppKit's, so the pointer is always on a row. A row whose own ⋯ opens its submenu, such as a template's in New's ▾ menu, places it from the whole row through `MenuSubContent`'s `anchor`, not from the ⋯, and the row stays highlighted while its ⋯ is highlighted or its menu is open, as a Mac's menu keeps the row of an open submenu.
 
-Every submenu is placed by one rule, `placeSubmenu`, so the pointer that opened it lands on its first rows:
+Every submenu is placed by one rule, `placeSubmenu`, as AppKit's and Notion's are:
 
-- It opens level with its row while at least six of its rows fit below the row. Where it doesn't fit whole there, it ends on its last whole row above the window's edge and scrolls, as a long Turn into or Color does in the middle of a page.
-- With less room below, it slides up as far as it needs to show whole, as AppKit's submenus do, and only what is taller than the window scrolls, ending on a whole row too.
+- It opens level with its row where it fits whole below the row.
+- Where it doesn't, it slides up as far as it needs to show whole, 12px from the window's bottom edge, so a long Turn into or Color shows every row, and only what is taller than the window scrolls, ending on a whole row.
 
-AppKit slides a submenu up whenever it doesn't fit below; Kioku keeps it level while six rows fit, since a tall list slid up puts the pointer in its middle, past the rows people reach for first.
+A list slid up puts the pointer in its middle rather than on its first rows, which AppKit and Notion accept so that every choice shows at once; a submenu that scrolled hid most of Color's backgrounds.
 
 A panel's `← Title ×` header sits apart from its rows as a header, over a line. Below the panel's first page, ← and the title are one `NavButton`, Back, as a Mac's navigation back button carries a title, so its hover covers them and not the whole row, and × is an icon button of its own at the end, both the popup's regular controls. Notion's header draws ← as a small button apart from the title; Kioku joins them because the title is the larger target a person aims at to go back. Native popovers have no pages of their own, and their submenus can't hold a page of switches and lists, so the drill-in stays Notion's.
 
