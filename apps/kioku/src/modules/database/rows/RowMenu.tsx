@@ -176,7 +176,8 @@ export interface TRowMenuTarget {
 export function useRowMenu(): {
 	target: TRowMenuTarget | null;
 	open: (event: React.MouseEvent, paths: string[], owner?: Element | null) => void;
-	openAt: (paths: string[], x: number, y: number) => void;
+	/** Opens it at a point, belonging to `owner`, such as the row's ⋮⋮, a press on which closes it */
+	openAt: (paths: string[], x: number, y: number, owner?: Element) => void;
 	close: () => void;
 } {
 	const [target, setTarget] = React.useState<TRowMenuTarget | null>(null);
@@ -188,7 +189,8 @@ export function useRowMenu(): {
 		[]
 	);
 	const openAt = React.useCallback(
-		(paths: string[], x: number, y: number): void => setTarget({ paths, x, y }),
+		(paths: string[], x: number, y: number, owner?: Element): void =>
+			setTarget({ paths, x, y, owner }),
 		[]
 	);
 	const close = React.useCallback(() => setTarget(null), []);

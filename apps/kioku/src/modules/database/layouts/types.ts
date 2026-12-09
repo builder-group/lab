@@ -109,7 +109,7 @@ export interface TLayoutProps {
 	/** Opens a row as its view says, see `useOpenRow` */
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	/** Opens the menu of the rows at `paths` at a point in the window, the one a right-click opens */
-	onRowMenu: (paths: string[], x: number, y: number) => void;
+	onRowMenu: (paths: string[], x: number, y: number, owner?: Element) => void;
 	/** Tells which rows are in view, `end` exclusive, so the rows around them are fetched */
 	onShowRows: (start: number, end: number) => void;
 	onToggleGroup: (key: string) => void;

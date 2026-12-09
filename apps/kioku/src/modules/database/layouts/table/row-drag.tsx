@@ -201,7 +201,8 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 		onRowMenu(
 			rows.map((r) => r.path),
 			rect.left,
-			rect.bottom
+			rect.bottom,
+			handle
 		);
 	};
 
@@ -233,7 +234,7 @@ interface TRowDragOptions {
 	lineOf: (path: string) => number;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onSelectRows: (paths: ReadonlySet<string>) => void;
-	onRowMenu: (paths: string[], x: number, y: number) => void;
+	onRowMenu: (paths: string[], x: number, y: number, owner?: Element) => void;
 	/** Shows the rows as a drop put them, until the rows read in the view's new order arrive */
 	onLand: (page: RowPage) => void;
 }

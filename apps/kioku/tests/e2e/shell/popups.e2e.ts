@@ -1,11 +1,14 @@
 import type { Locator } from '@playwright/test';
 import {
+	box,
 	clickOnHover,
 	editor,
 	expect,
 	openPage,
 	openPalette,
 	openRow,
+	rowHandle,
+	settled,
 	showsWholeRows,
 	sidebar,
 	tableRow,
@@ -327,5 +330,53 @@ test.describe('popups', () => {
 		const box = await filter.boundingBox();
 		await page.mouse.move((box?.x ?? 0) + 4, (box?.y ?? 0) + 4);
 		await expect.poll(plate).toBe(hovered);
+	});
+
+	test('should close a popup from a second press on its trigger, every kind of trigger, leaving it unpressed, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		// Ten triggers, each opened and closed
+		test.slow();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+		const popups = page.locator(
+			'[data-slot="popover"]:visible, [data-slot="menu"]:visible, [role="dialog"][aria-label="Block actions"]:visible'
+		);
+		// Matches Notion: the first press opens it, the second where the trigger is closes it, it stays closed, and the
+		// trigger shows no longer pressed. The second press goes where a person's would, also where the open popup
+		// keeps a trigger shown on hover from being hovered, as a row's handle.
+		const pressTwice = async (name: string, trigger: Locator): Promise<void> => {
+			const { x, y, width, height } = await box(trigger);
+			await trigger.click();
+			await expect(popups, `${name} opens`).toHaveCount(1);
+			await page.mouse.click(x + width / 2, y + height / 2);
+			await expect(popups, `${name} closes`).toHaveCount(0);
+			await settled(page);
+			await expect(popups, `${name} stays closed`).toHaveCount(0);
+			await expect(page.locator('[data-popup-open]:visible'), `${name} unpressed`).toHaveCount(0);
+		};
+
+		// The view's toolbar
+		for (const name of ['Filter', 'Sort', 'View settings', 'Add a view']) {
+			await pressTwice(name, page.getByRole('button', { name, exact: true }));
+		}
+		await pressTwice('New ▾', page.getByRole('button', { name: 'Choose a template' }));
+		// A column's property menu; a cell's picker opens over the cell, so the cell is no trigger to press again
+		await pressTwice('Status column', page.getByRole('columnheader', { name: 'Status' }));
+		// A row's handle, shown on hover
+		await pressTwice('row handle', await rowHandle(page, 'Piranesi'));
+
+		// A block's handle and the sidebar's ⋯, both shown on hover
+		const item = sidebar(page).getByRole('treeitem', { name: 'Welcome', exact: true });
+		await item.click();
+		await editor(page).getByText('Everything here is a plain file').hover();
+		await pressTwice(
+			'block handle',
+			page.getByRole('button', { name: 'Drag to move, click for block actions' })
+		);
+		await item.hover();
+		await pressTwice('sidebar ⋯', item.getByRole('button', { name: 'More' }));
 	});
 });
