@@ -1,0 +1,52 @@
+# The Watcher Checks That FSEvents Keeps Up
+
+Date: 2026-12-09
+Last reviewed: 2026-12-09
+Status: accepted
+
+## Context
+
+While a window has a workspace open, `files::watcher` follows it through macOS's FSEvents, and the index reads only the files the watcher named, see [the index and events](../architecture/index-and-events.md#the-watcher). A change the watcher doesn't hear of, such as an agent's write through `kioku mcp`, stays unseen until something checks every stamp.
+
+FSEvents is one system service, `fseventsd`, for every app on the Mac. When it is busy, it delivers events to every stream seconds late, in bursts, and it doesn't say so: the flags for dropped events never came in our runs. On a Mac building and running test suites, `fseventsd` used a whole core for many minutes at a time, even at a load average of 3 to 5, and a test's write was seen 4 to 6 seconds late, or not within 10 seconds. A new stream also gets events from before it started. Nothing in how a process sets up its stream changes this: latency, flags, one stream or several, and stopping other streams made no difference in a reproduction.
+
+The watcher needs to:
+
+- tell of an outside change within a few seconds however late FSEvents is
+- do almost nothing while nothing changes, in a workspace of thousands of pages
+- never report the app's own writes as outside changes
+
+## Options Considered
+
+### Trust FSEvents
+
+Not chosen because an outside write can stay unseen for as long as `fseventsd` is behind, and nothing tells the watcher it is.
+
+### Check every stamp on a timer
+
+What the app does without a watcher. Not chosen as the rule because it reads every folder and stamp of a large workspace every few seconds while nothing changes.
+
+### Check when the window comes to the front
+
+Not chosen alone because an agent writes while the person watches the window, which doesn't change focus.
+
+### A probe on the stream, and stamps while it is late
+
+The watcher writes a probe file of its own every 2 seconds, in a temp folder on the same stream. FSEvents delivers a stream's events in order, so once the probe's event comes back, every change made before it was told of. While a probe is overdue, the watcher looks for changes by their stamps.
+
+This is the current fit.
+
+## Decision
+
+Every watcher follows a probe folder in the system's temp folder besides the workspace, on one FSEvents stream, and writes its probe every 2 seconds. A probe not back within a second means FSEvents is behind. Until one comes back, the watcher walks the workspace every 2 seconds and takes every file and folder whose change time is past the last probe that came back, and the git refs and `HEAD` likewise, as if FSEvents had named them. An entry gone between two walks counts too. These go through the same check as events: a file still as the app wrote it or last reported it is no change. A probe not back after 30 seconds counts as lost and another one goes out.
+
+The rules live in `files::watcher`: `KeepingUp` decides when to probe and when to walk, and `changed_since` walks.
+
+## Consequences
+
+- An outside change is told of within about 4 seconds, 2 to the next probe, 1 for it to be overdue and the walk, however late FSEvents is, and at once while FSEvents keeps up.
+- While FSEvents keeps up, a watcher writes a few bytes every 2 seconds outside the workspace and hears one event back. It never writes in the workspace or its git folder, which other tools watch.
+- While FSEvents is behind, each walk reads every folder and the stamp of every entry, without reading files, about 15 ms for five thousand pages on a busy Mac, and only files whose stamp moved are read and hashed.
+- A file deleted outside in the second or two before FSEvents falls behind is told of once FSEvents catches up, since the first walk has no earlier list to compare with. A new or changed file is never missed.
+- A ref that moved just before a probe can be reported again by a walk, which reads the history once more.
+- Tests prove the walk with a watcher that hears nothing from FSEvents, rather than relying on FSEvents' timing, see `files::watcher::tests::watching`.

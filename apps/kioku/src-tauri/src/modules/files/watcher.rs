@@ -11,6 +11,11 @@
 //!   window hears of its own writes once, from `apply`, and of a touch that changed nothing not at all.
 //! - **Events.** Files that moved on go out as `FilesChanged` with `external: true`, and a moved `HEAD` or ref as
 //!   `VersionsChanged`. Every file named also goes to the index (`files::fresh`), the app's own writes included.
+//! - **Keeping up.** FSEvents is one system service for every app, and on a busy Mac it can deliver seconds late,
+//!   in bursts, without saying it is behind. So every 2 seconds the watcher touches a probe file of its own in the
+//!   temp folder, on the same stream: events come in order, so the probe's event coming back means every change
+//!   made before it came too. While a probe is overdue, the watcher finds changes by their stamps instead, see
+//!   `Probe` and `changed_since`, until FSEvents catches up.
 //! - **Losing track.** When FSEvents dropped events, the index checks every stamp once, and `FilesChanged` names
 //!   `""`, the whole workspace. A watcher that fails to start leaves the index on its stamps, and the window polls.
 //!   The watcher ends when the workspace's folder is gone.
@@ -23,12 +28,15 @@ use crate::modules::files::FilesChanged;
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher as _};
 use serde::Serialize;
 use std::collections::{BTreeSet, HashMap};
+use std::ffi::OsString;
 use std::fs;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use tempfile::TempDir;
 
 /// A burst ends after this long without a change
 const QUIET: Duration = Duration::from_millis(100);
@@ -38,6 +46,15 @@ const LONGEST: Duration = Duration::from_millis(300);
 const LONGEST_HOLD: Duration = Duration::from_secs(2);
 /// Larger files aren't hashed and always count as moved on
 const HASH_LIMIT: u64 = 64 * 1024 * 1024;
+/// How often the watcher checks that FSEvents keeps up, and looks for changes by their stamps while it doesn't
+const PROBE_EVERY: Duration = Duration::from_secs(2);
+/// A probe not back by then means FSEvents is behind. Its events take milliseconds on a quiet Mac.
+const PROBE_LIMIT: Duration = Duration::from_secs(1);
+/// A probe not back by then counts as lost, and another one is written
+const PROBE_LOST: Duration = Duration::from_secs(30);
+/// Changes this much before a probe that came back are looked for again, for a write at the same moment whose event
+/// came after the probe's
+const PROBE_MARGIN: Duration = Duration::from_millis(100);
 
 /// A version or branch moved: a commit, a checkout, a pull or a fetch, by the app or outside it
 #[derive(Debug, Clone, Serialize, specta::Type, tauri_specta::Event)]
@@ -63,6 +80,9 @@ struct Watch {
     writing: AtomicUsize,
     /// What each file was when the app last wrote it or the watcher last reported it, by workspace-relative path
     known: Mutex<HashMap<String, Seen>>,
+    /// Tests stand in for a stalled FSEvents with a watcher that hears nothing
+    #[cfg(test)]
+    is_deaf: std::sync::atomic::AtomicBool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -99,13 +119,28 @@ fn start_with(root: &Path, sink: impl Fn(Notice) + Send + 'static) -> bool {
         return true;
     }
     let places = Places::of(&workspace);
-    // Before the watcher starts, so the index checks every stamp once for what changed until then
+    // Before the watcher starts, so the index checks every stamp once for what changed until then, and the stamps
+    // looked at while FSEvents is behind start here
     fresh::watch_started(&workspace.root);
+    let started = SystemTime::now();
+    // Without a folder for the probe, the watcher trusts FSEvents to keep up
+    let probe = tempfile::Builder::new()
+        .prefix("kioku-watch-")
+        .tempdir()
+        .inspect_err(|error| eprintln!("Can't make the watcher's probe: {error}"))
+        .ok()
+        .and_then(Probe::new);
     let (sender, receiver) = channel();
     let watcher = notify::recommended_watcher(sender).and_then(|mut watcher| {
+        // One stream for all of them
+        let mut paths = watcher.paths_mut();
         for (path, mode) in places.watched() {
-            watcher.watch(&path, mode)?;
+            paths.add(&path, mode)?;
         }
+        if let Some(probe) = &probe {
+            paths.add(&probe.folder, RecursiveMode::NonRecursive)?;
+        }
+        paths.commit()?;
         return Ok(watcher);
     });
     let watcher = match watcher {
@@ -121,7 +156,7 @@ fn start_with(root: &Path, sink: impl Fn(Notice) + Send + 'static) -> bool {
     };
     *running = Some(watcher);
     drop(running);
-    std::thread::spawn(move || follow(&workspace, &places, &receiver, &sink));
+    std::thread::spawn(move || follow(&workspace, &places, &receiver, &sink, probe, started));
     return true;
 }
 
@@ -189,18 +224,35 @@ fn follow(
     places: &Places,
     receiver: &Receiver<notify::Result<Event>>,
     sink: &dyn Fn(Notice),
+    mut probe: Option<Probe>,
+    started: SystemTime,
 ) {
     let watch = workspace.state::<Watch>();
     let mut batcher = Batcher::new(QUIET, LONGEST);
     let mut held_since: Option<Instant> = None;
+    let mut keeping_up = KeepingUp::new(Instant::now(), started);
+    // The folders' entries as the last look by stamps found them, while FSEvents is behind
+    let mut listed: Option<Listing> = None;
     loop {
-        let received = match batcher.deadline() {
+        let deadline = [
+            batcher.deadline(),
+            probe.as_ref().map(|_| keeping_up.deadline()),
+        ]
+        .into_iter()
+        .flatten()
+        .min();
+        let received = match deadline {
             Some(deadline) => {
                 receiver.recv_timeout(deadline.saturating_duration_since(Instant::now()))
             }
             None => receiver.recv().map_err(|_| RecvTimeoutError::Disconnected),
         };
         match received {
+            Ok(Ok(_)) if !hears(&watch) => {}
+            Ok(Ok(event)) if probe.as_ref().is_some_and(|probe| probe.is_named(&event)) => {
+                keeping_up.caught_up(Instant::now());
+                listed = None;
+            }
             Ok(Ok(event)) if event.need_rescan() => batcher.lose_track(Instant::now()),
             Ok(Ok(event)) if !matches!(event.kind, EventKind::Access(_)) => {
                 batcher.add(event.paths, Instant::now());
@@ -213,6 +265,25 @@ fn follow(
             Err(RecvTimeoutError::Disconnected) => return,
         }
         let now = Instant::now();
+        if let Some(probe) = &mut probe {
+            if now >= keeping_up.deadline() {
+                // Gone while FSEvents is behind, which would tell of it late
+                if !workspace.root.is_dir() {
+                    stop(workspace, &watch);
+                    return;
+                }
+                let step = keeping_up.step(now, SystemTime::now());
+                if step.is_probing {
+                    probe.touch();
+                }
+                if let Some(since) = step.look_since {
+                    let changed = changed_since(places, since, &mut listed);
+                    if !changed.is_empty() {
+                        batcher.add(changed, now);
+                    }
+                }
+            }
+        }
         if !batcher.is_due(now) {
             continue;
         }
@@ -228,6 +299,17 @@ fn follow(
             return;
         }
         report(workspace, &watch, places, batch, sink);
+    }
+}
+
+/// Whether the watcher takes FSEvents' events, which a test turns off to stand in for a stalled FSEvents
+fn hears(watch: &Watch) -> bool {
+    #[cfg(test)]
+    return !watch.is_deaf.load(Ordering::SeqCst);
+    #[cfg(not(test))]
+    {
+        let _ = watch;
+        return true;
     }
 }
 
@@ -411,6 +493,214 @@ impl Places {
     }
 }
 
+// MARK: - Keeping up
+
+/// The watcher's file in a temp folder of its own, followed on the workspace's stream, gone with the folder when the
+/// watcher ends
+struct Probe {
+    _dir: TempDir,
+    /// Canonical, as FSEvents names paths
+    folder: PathBuf,
+    file: PathBuf,
+    writes: u64,
+}
+
+impl Probe {
+    fn new(dir: TempDir) -> Option<Probe> {
+        let folder = dir.path().canonicalize().ok()?;
+        return Some(Probe {
+            _dir: dir,
+            file: folder.join("probe"),
+            folder,
+            writes: 0,
+        });
+    }
+
+    /// Writes the probe, something else each time, so FSEvents tells of it
+    fn touch(&mut self) {
+        self.writes += 1;
+        if let Err(error) = fs::write(&self.file, self.writes.to_string()) {
+            eprintln!("Can't write the watcher's probe: {error}");
+        }
+    }
+
+    fn is_named(&self, event: &Event) -> bool {
+        return event
+            .paths
+            .iter()
+            .any(|path| path.starts_with(&self.folder));
+    }
+}
+
+/// Whether FSEvents keeps up, told by the probe: one is written every `PROBE_EVERY`, and once one is overdue, changes
+/// are looked for by their stamps every `PROBE_EVERY`, from a little before the last probe that came back, until one
+/// comes back. Events come in order, so changes made before a probe that came back were told of already.
+pub struct KeepingUp {
+    /// When the probe on its way was written, by both clocks
+    sent: Option<(Instant, SystemTime)>,
+    /// Since when changes may not have been told of: a little before the last probe that came back was written, or
+    /// when the watcher started, for which the index checks every stamp once
+    caught_up_to: SystemTime,
+    /// Since when the next look by stamps goes, while FSEvents is behind
+    look_from: Option<SystemTime>,
+    next: Instant,
+}
+
+/// What to do once `KeepingUp::deadline` passed
+#[derive(Debug, PartialEq, Eq)]
+pub struct Step {
+    pub is_probing: bool,
+    /// Look for changes by their stamps since then
+    pub look_since: Option<SystemTime>,
+}
+
+impl KeepingUp {
+    pub fn new(now: Instant, started: SystemTime) -> KeepingUp {
+        return KeepingUp {
+            sent: None,
+            caught_up_to: started,
+            look_from: None,
+            next: now,
+        };
+    }
+
+    pub fn deadline(&self) -> Instant {
+        return self.next;
+    }
+
+    pub fn step(&mut self, now: Instant, wall: SystemTime) -> Step {
+        let Some((sent_at, sent_wall)) = self.sent else {
+            self.sent = Some((now, wall));
+            self.next = now + PROBE_LIMIT;
+            return Step {
+                is_probing: true,
+                look_since: None,
+            };
+        };
+        let since = self.look_from.unwrap_or(self.caught_up_to);
+        self.look_from = Some(wall);
+        self.next = now + PROBE_EVERY;
+        // Another probe for one FSEvents may have dropped. It keeps the first one's time, so a late answer to that one
+        // doesn't count for more than it tells.
+        let is_lost = now - sent_at >= PROBE_LOST;
+        if is_lost {
+            self.sent = Some((now, sent_wall));
+        }
+        return Step {
+            is_probing: is_lost,
+            look_since: Some(since),
+        };
+    }
+
+    /// The probe came back
+    pub fn caught_up(&mut self, now: Instant) {
+        if let Some((_, wall)) = self.sent.take() {
+            // Never before the start, whose changes the index checks by their stamps
+            let since = wall.checked_sub(PROBE_MARGIN).unwrap_or(UNIX_EPOCH);
+            self.caught_up_to = self.caught_up_to.max(since);
+        }
+        self.look_from = None;
+        self.next = now + PROBE_EVERY;
+    }
+}
+
+/// Each folder's entries by name, by the folder's path
+type Listing = HashMap<PathBuf, BTreeSet<OsString>>;
+
+/// The workspace's files and folders, and the git paths that tell of versions, changed since `since` by their stamps,
+/// for while FSEvents is behind. A file's change time moves with every write and every move into place, a folder's
+/// when an entry comes or goes. Entries gone since the last look, `listed`, count too; one gone before the first look
+/// is told of once FSEvents catches up. Hidden entries and links are left out, as `classify` leaves them out.
+fn changed_since(places: &Places, since: SystemTime, listed: &mut Option<Listing>) -> Vec<PathBuf> {
+    let mut changed = Vec::new();
+    let mut listing = Listing::new();
+    look(&places.root, since, &mut changed, &mut listing);
+    if let Some(before) = listed.as_ref() {
+        for (folder, names) in before {
+            let now = listing.get(folder);
+            for name in names {
+                if now.is_none_or(|now| !now.contains(name)) {
+                    changed.push(folder.join(name));
+                }
+            }
+        }
+    }
+    *listed = Some(listing);
+    if let Some(head) = &places.head {
+        changed.extend(stamped_since(head, since));
+    }
+    if let Some(common) = &places.common {
+        changed.extend(stamped_since(&common.join("packed-refs"), since));
+        // Without Kioku's own refs, which move with every save, and `refs/` itself, which changes as they come
+        let refs = common.join("refs");
+        look_refs(&refs, &refs.join("kioku"), since, &mut changed);
+    }
+    return changed;
+}
+
+fn look(folder: &Path, since: SystemTime, changed: &mut Vec<PathBuf>, listing: &mut Listing) {
+    let Ok(entries) = fs::read_dir(folder) else {
+        return;
+    };
+    let mut names = BTreeSet::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        if name.to_string_lossy().starts_with('.') {
+            continue;
+        }
+        let path = entry.path();
+        let Ok(meta) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if meta.is_symlink() {
+            continue;
+        }
+        names.insert(name);
+        if is_since(&meta, since) {
+            changed.push(path.clone());
+        }
+        if meta.is_dir() {
+            look(&path, since, changed, listing);
+        }
+    }
+    listing.insert(folder.to_path_buf(), names);
+}
+
+fn look_refs(folder: &Path, kept: &Path, since: SystemTime, changed: &mut Vec<PathBuf>) {
+    let Ok(entries) = fs::read_dir(folder) else {
+        return;
+    };
+    for path in entries.flatten().map(|entry| entry.path()) {
+        if path == kept {
+            continue;
+        }
+        let Ok(meta) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if is_since(&meta, since) {
+            changed.push(path.clone());
+        }
+        if meta.is_dir() {
+            look_refs(&path, kept, since, changed);
+        }
+    }
+}
+
+fn stamped_since(path: &Path, since: SystemTime) -> Option<PathBuf> {
+    let meta = fs::symlink_metadata(path).ok()?;
+    return is_since(&meta, since).then(|| path.to_path_buf());
+}
+
+/// Whether the entry's change time, which moves with its content, its name and its place, is `since` or later
+fn is_since(meta: &fs::Metadata, since: SystemTime) -> bool {
+    let changed = UNIX_EPOCH
+        + Duration::new(
+            u64::try_from(meta.ctime()).unwrap_or(0),
+            u32::try_from(meta.ctime_nsec()).unwrap_or(0),
+        );
+    return changed >= since;
+}
+
 // MARK: - Batching
 
 /// Collects changed paths into bursts: a burst is due once `quiet` passed without a change, or `longest` since its
@@ -547,8 +837,57 @@ mod tests {
         assert!(batcher.take().lost_track);
     }
 
-    /// The watcher on real FSEvents. A process that opens many streams at once, as the whole suite does in parallel,
-    /// sometimes stops getting events on one, so `pnpm check` runs these in a process of their own, one at a time:
+    #[test]
+    fn looks_by_stamps_while_a_probe_is_overdue_until_one_comes_back() {
+        let start = Instant::now();
+        let started = UNIX_EPOCH + Duration::from_secs(1_000);
+        let at = |n: u64| started + Duration::from_secs(n);
+        let mut keeping_up = KeepingUp::new(start, started);
+        let probing = Step {
+            is_probing: true,
+            look_since: None,
+        };
+        assert_eq!(keeping_up.step(start, started), probing);
+        assert_eq!(keeping_up.deadline(), start + PROBE_LIMIT);
+
+        // Back in time: FSEvents keeps up, and the next probe goes out a while later
+        keeping_up.caught_up(start + ms(10));
+        let second = start + ms(10) + PROBE_EVERY;
+        assert_eq!(keeping_up.deadline(), second);
+        assert_eq!(keeping_up.step(second, at(2)), probing);
+
+        // Overdue: changes are looked for from a little before the probe that came back, then from each look on
+        let behind = second + PROBE_LIMIT;
+        let looking = |since| Step {
+            is_probing: false,
+            look_since: Some(since),
+        };
+        assert_eq!(keeping_up.step(behind, at(3)), looking(started));
+        assert_eq!(keeping_up.deadline(), behind + PROBE_EVERY);
+        assert_eq!(keeping_up.step(behind + PROBE_EVERY, at(5)), looking(at(3)));
+
+        // A probe that never comes back is written again, and still looked past
+        let lost = second + PROBE_LOST;
+        assert_eq!(
+            keeping_up.step(lost, at(32)),
+            Step {
+                is_probing: true,
+                look_since: Some(at(5))
+            }
+        );
+
+        // Once one comes back, FSEvents has told of everything until the first one went out
+        keeping_up.caught_up(lost + ms(5));
+        assert_eq!(keeping_up.step(keeping_up.deadline(), at(34)), probing);
+        let overdue = keeping_up.deadline();
+        assert_eq!(
+            keeping_up.step(overdue, at(35)),
+            looking(at(2) - PROBE_MARGIN)
+        );
+    }
+
+    /// The watcher on real FSEvents, which a busy Mac delivers late, so a notice may come from the look by stamps.
+    /// `pnpm check` runs these in a process of their own, one at a time:
     /// `cargo test -p kioku --lib watcher::tests::watching -- --test-threads=1`
     mod watching {
         use super::*;
@@ -577,8 +916,9 @@ mod tests {
                 return files_in(&seen).contains(&"Probe.md".to_string());
             };
             assert!((0..40).any(|_| is_seen()), "the watcher never saw a write");
+            // Its removal is told of too, however late FSEvents is
             fs::remove_file(&probe).unwrap();
-            quiet(&receiver);
+            until_named(&receiver, &["Probe.md"]);
             return (dir, root, receiver);
         }
 
@@ -597,6 +937,36 @@ mod tests {
         fn quiet(receiver: &Receiver<Notice>) -> Vec<Notice> {
             let mut all = Vec::new();
             while let Ok(notice) = receiver.recv_timeout(ms(1500)) {
+                all.push(notice);
+            }
+            return all;
+        }
+
+        /// Notices until they named every one of `files`, or a while passed, then until none came for a while
+        fn until_named(receiver: &Receiver<Notice>, files: &[&str]) -> Vec<Notice> {
+            let deadline = Instant::now() + ms(10_000);
+            let mut all = Vec::new();
+            while !files
+                .iter()
+                .all(|file| files_in(&all).contains(&file.to_string()))
+            {
+                match receiver.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+                    Ok(notice) => all.push(notice),
+                    Err(_) => break,
+                }
+            }
+            all.extend(quiet(receiver));
+            return all;
+        }
+
+        /// Notices for a while longer than looks by stamps take, for a change that should make none while FSEvents is
+        /// behind
+        fn quiet_while_behind(receiver: &Receiver<Notice>) -> Vec<Notice> {
+            let deadline = Instant::now() + PROBE_EVERY * 2 + ms(500);
+            let mut all = Vec::new();
+            while let Ok(notice) =
+                receiver.recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            {
                 all.push(notice);
             }
             return all;
@@ -692,6 +1062,59 @@ mod tests {
             fs::rename(dir.path().join("Garden"), away.path().join("Garden")).unwrap();
             notices(&receiver);
             assert!(titles("zucchini").is_empty());
+        }
+
+        #[test]
+        fn finds_changes_by_their_stamps_while_fsevents_is_behind() {
+            let (dir, root, receiver) = watched();
+            // FSEvents stalls: the watcher hears nothing more from it, not even its probe
+            let watch = workspace::get(Path::new(&root)).state::<Watch>();
+            watch.is_deaf.store(true, Ordering::SeqCst);
+
+            write_text(root.clone(), "Mine.md".into(), "Mine\n".into()).unwrap();
+            assert_eq!(
+                files_in(&quiet_while_behind(&receiver)),
+                Vec::<String>::new()
+            );
+
+            fs::write(dir.path().join("Outside.md"), "Theirs\n").unwrap();
+            fs::create_dir_all(dir.path().join("Garden")).unwrap();
+            fs::write(dir.path().join("Garden/Beds.md"), "Zucchini\n").unwrap();
+            fs::write(dir.path().join(".hidden"), "x").unwrap();
+            let expected = ["Garden", "Garden/Beds.md", "Outside.md"];
+            let mut seen = files_in(&until_named(&receiver, &expected));
+            seen.sort();
+            seen.dedup();
+            assert_eq!(seen, expected);
+
+            // Gone, and a version made outside
+            fs::remove_file(dir.path().join("Outside.md")).unwrap();
+            let seen = until_named(&receiver, &["Outside.md"]);
+            assert_eq!(files_in(&seen), vec!["Outside.md"]);
+            let root = Path::new(&root);
+            git::run_ok(root, &["add", "-A"]).unwrap();
+            git::run_ok(
+                root,
+                &[
+                    "-c",
+                    "user.name=T",
+                    "-c",
+                    "user.email=t@localhost",
+                    "commit",
+                    "-q",
+                    "-m",
+                    "Outside",
+                ],
+            )
+            .unwrap();
+            let deadline = Instant::now() + ms(10_000);
+            let mut seen = Vec::new();
+            while !seen.contains(&Notice::Versions) && Instant::now() < deadline {
+                if let Ok(notice) = receiver.recv_timeout(ms(500)) {
+                    seen.push(notice);
+                }
+            }
+            assert!(seen.contains(&Notice::Versions), "{seen:?}");
         }
     }
 }
