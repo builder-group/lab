@@ -262,9 +262,9 @@ const ROW_SELECTED =
 
 /*
  * The cell the keys are on: a 2px ring of the accent inside its lines, as Notion's and Numbers' selected cell and a
- * page table's selected cell (`kk-cell-selected`) draw it, over the peeked row's ring, which its cells draw too. Being
- * edited, a value's editor lifts over the cell as a surface of its own and a title keeps the ring with its caret, so
- * editing reads apart without a second color.
+ * page table's selected cell (`kk-cell-selected`) draw it, over the peeked row's wash. Being edited, a value's editor
+ * lifts over the cell as a surface of its own and a title keeps the ring with its caret, so editing reads apart without
+ * a second color.
  */
 const SELECTED = 'selected-ring!';
 

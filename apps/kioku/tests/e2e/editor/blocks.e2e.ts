@@ -6,6 +6,7 @@ import {
 	clickOnHover,
 	editor,
 	expect,
+	motionSettled,
 	openPage,
 	overlaps,
 	settled,
@@ -1137,6 +1138,8 @@ test.describe('block chrome', () => {
 		const open = async (block: string): Promise<{ row: TBox; list: TBox }> => {
 			await clickOnHover(editor(page).getByText(block, { exact: true }), handle(page));
 			const row = page.getByRole('option', { name: 'Turn into' });
+			await expect(row).toBeVisible();
+			await motionSettled(page);
 			await row.hover();
 			await expect(turn).toBeVisible();
 			return { row: await box(row), list: await box(turn) };

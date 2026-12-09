@@ -77,6 +77,39 @@ test.describe('row peek', () => {
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	});
 
+	test('should close the side peek on the first Escape after it opens, wherever the keys are, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+
+		// Opened by the row's Open, the keys go into the peek with it, so the first Escape closes it
+		await openRow(page, 'Piranesi');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
+		await page.keyboard.press('Escape');
+		await expect(peek).toBeHidden();
+
+		// And again at once, before the peek has finished easing open
+		await openRow(page, 'The Dispossessed');
+		await page.keyboard.press('Escape');
+		await expect(peek).toBeHidden();
+
+		// Wherever the keys are, as long as nothing else takes Escape: here a click on the page beside it left them on
+		// the window
+		await openRow(page, 'Piranesi');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
+		const pane = await box(tabPane(page));
+		await page.mouse.click(pane.x + pane.width / 2, pane.y + pane.height - 40);
+		await expect
+			.poll(() => page.evaluate(() => document.activeElement?.closest('[data-peek]') == null))
+			.toBe(true);
+		await page.keyboard.press('Escape');
+		await expect(peek).toBeHidden();
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+	});
+
 	test('should close the peek on a second Escape once the caret was in its text, as Notion does', async ({
 		page,
 		workspace

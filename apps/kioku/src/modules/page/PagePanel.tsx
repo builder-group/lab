@@ -105,6 +105,13 @@ export const DatabasePanel: React.FC<{ folder: string; slot: TPagePanelSlot }> =
 
 // MARK: - Sections
 
+/**
+ * The panel's one text size, its rows': labels in the secondary color and values in the label color, as a pane's
+ * rows are, at the Mac's sidebar size as the panel's lists are, 13 at the default. Only a section's heading is 11, as
+ * the sidebar's section bands are.
+ */
+const PANEL_TEXT = 'text-(length:--row-text) leading-(--row-leading)';
+
 const Section: React.FC<{
 	label: string | null;
 	count?: number;
@@ -178,7 +185,7 @@ const InfoSection: React.FC<{
 			<InfoRow label="Created">{created != null ? editLine(created, user, false) : null}</InfoRow>
 			{children}
 			<div className="flex h-(--h-row) items-center gap-2 pr-0.5 pl-2">
-				<span className="text-subtle w-16 shrink-0 text-xs">Path</span>
+				<span className={cn('text-subtle w-16 shrink-0', PANEL_TEXT)}>Path</span>
 				<Tooltip content={path}>
 					{/*
 					 * Cut as Finder cuts a path, its folders first, then the name's middle, keeping its extension, so a long
@@ -186,7 +193,7 @@ const InfoSection: React.FC<{
 					 */}
 					<span
 						aria-label={`Path ${path}`}
-						className="text-base-content flex min-w-0 flex-1 text-xs"
+						className={cn('text-base-content flex min-w-0 flex-1', PANEL_TEXT)}
 					>
 						<PathText path={path} isTitled={false} className="flex-1 text-right" />
 					</span>
@@ -225,9 +232,14 @@ const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) 
 			aria-label={label}
 			className="flex min-h-(--h-row) items-start gap-2 px-2 py-1.5"
 		>
-			<span className="text-subtle w-16 shrink-0 text-xs">{label}</span>
+			<span className={cn('text-subtle w-16 shrink-0', PANEL_TEXT)}>{label}</span>
 			{children != null ? (
-				<span className="text-base-content flex min-w-0 flex-1 flex-col items-end text-right text-xs tabular-nums">
+				<span
+					className={cn(
+						'text-base-content flex min-w-0 flex-1 flex-col items-end text-right tabular-nums',
+						PANEL_TEXT
+					)}
+				>
 					{children}
 				</span>
 			) : (
@@ -241,14 +253,17 @@ const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) 
 	);
 };
 
-/** "Nov 29, 2026 at 14:02 · Claude", with "Not in a version yet" under it while it isn't */
+/**
+ * "Nov 29, 2026 at 14:02" over who made it, "Claude", with "Not in a version yet" under them while it isn't: a line
+ * each, so the panel's 13pt text fits its column without cutting a name
+ */
 function editLine(edit: LastEdit, user: string, hasTime: boolean): React.ReactNode {
 	return (
 		<>
 			<span className="max-w-full truncate">
-				{hasTime ? fullTime(edit.time * 1000) : fullDay(edit.time * 1000)} ·{' '}
-				{editAuthor(edit, user)}
+				{hasTime ? fullTime(edit.time * 1000) : fullDay(edit.time * 1000)}
 			</span>
+			<span className="text-muted max-w-full truncate">{editAuthor(edit, user)}</span>
 			{edit.isUnsaved ? <span className="text-faint">Not in a version yet</span> : null}
 		</>
 	);
@@ -271,7 +286,7 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 					className="bg-fill-subtle animate-delayed-in mx-2 my-2.5 h-2 w-1/2 rounded"
 				/>
 			) : !backlinks.length ? (
-				<p className="text-subtle px-2 py-1.5 text-sm">No pages link here</p>
+				<p className={cn('text-subtle px-2 py-1.5', PANEL_TEXT)}>No pages link here</p>
 			) : (
 				<div role="list" aria-label="Linked from" className="flex flex-col">
 					{shown?.map((link) => (
@@ -292,7 +307,7 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 							variant="bare"
 							size="auto"
 							onClick={() => setIsShowingAll(true)}
-							className="text-subtle flex h-(--h-row) px-2 text-xs font-medium"
+							className={cn('text-subtle flex h-(--h-row) px-2 font-medium', PANEL_TEXT)}
 						>
 							Show all {backlinks.length}
 						</Button>
@@ -314,9 +329,9 @@ const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void 
 				<PageIcon path={link.path} size="sidebar" />
 				<span className="min-w-0 truncate">{workspace.tree.pageTitle(link.path)}</span>
 				{link.property != null ? (
-					<span className="text-subtle shrink-0 text-xs">via {link.property}</span>
+					<span className="text-subtle shrink-0">via {link.property}</span>
 				) : null}
-				<span className="text-faint ml-auto min-w-0 shrink truncate pl-2 text-xs">
+				<span className="text-faint ml-auto min-w-0 shrink truncate pl-2">
 					{folder.split('/').pop()}
 				</span>
 			</SidebarRow>

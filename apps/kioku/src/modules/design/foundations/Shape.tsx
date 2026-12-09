@@ -95,7 +95,7 @@ export const ShapeFoundations: React.FC = () => {
 			>
 				<Row
 					label="Durations"
-					rule="150ms for hovers and popups, 200ms for panels, slower only for what crosses the window"
+					rule="150ms for hovers, popups in by 150ms and out by 100ms, 200ms for panels, slower only for what crosses the window"
 				>
 					{durations.map((token) => (
 						<Replay key={token.name} label={`${shortName(token, '--duration-')} · ${token.value}`}>
@@ -108,7 +108,7 @@ export const ShapeFoundations: React.FC = () => {
 				</Row>
 				<Row
 					label="Animations"
-					rule="Popups scale in from their anchor, bars rise, tooltips and slow work fade in"
+					rule="Popups and tooltips scale in from their anchor and fade out, bars rise, slow work fades in"
 					isWide
 				>
 					<div className="flex flex-wrap gap-3">

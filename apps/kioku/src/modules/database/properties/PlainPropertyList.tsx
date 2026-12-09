@@ -44,7 +44,11 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 	const names = plainNames(values);
 
 	if (isUnreadable) {
-		return <p className="text-subtle px-2 py-1.5 text-xs">The properties can't be read</p>;
+		return (
+			<p className="text-subtle px-2 py-1.5 text-(length:--row-text) leading-(--row-leading)">
+				The properties can't be read
+			</p>
+		);
 	}
 	const setValue = (name: string, value: unknown): void => {
 		const isEmpty = value == null || value === '' || (Array.isArray(value) && !value.length);
@@ -109,7 +113,7 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 						<Button
 							variant="ghost"
 							size="auto"
-							className="text-subtle flex h-(--h-row) gap-1.5 px-2 text-xs"
+							className="text-subtle flex h-(--h-row) gap-1.5 px-2 text-(length:--row-text) leading-(--row-leading)"
 						>
 							<PlusIcon className="size-(--icon-sm)" />
 							Add a property
@@ -168,8 +172,8 @@ const PlainPropertyMenu: React.FC<{
 			<span className="truncate">{name}</span>
 		</>
 	);
-	const box =
-		'text-subtle flex h-(--h-row) w-28 shrink-0 items-center gap-1.5 rounded px-2 text-xs';
+	// The page panel's one text size, its rows', names in the secondary color and values in the label color
+	const box = `text-subtle flex h-(--h-row) w-28 shrink-0 items-center gap-1.5 rounded px-2 ${ROW_TEXT}`;
 	if (readOnly) {
 		return (
 			<span title={name} className={box}>
@@ -394,5 +398,7 @@ const TextInput: React.FC<{
 	);
 };
 
-const VALUE =
-	'hover:bg-fill-hover flex min-h-(--h-row) min-w-0 flex-1 items-center rounded px-1.5 py-0.5 text-sm';
+// The text of the panel's rows, which follows the Mac's sidebar size as the panel's lists do
+const ROW_TEXT = 'text-(length:--row-text) leading-(--row-leading)';
+
+const VALUE = `hover:bg-fill-hover flex min-h-(--h-row) min-w-0 flex-1 items-center rounded px-1.5 py-0.5 ${ROW_TEXT}`;

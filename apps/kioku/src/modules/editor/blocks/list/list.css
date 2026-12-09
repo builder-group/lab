@@ -1,17 +1,58 @@
-/* Bullets change by depth like Notion's: a disc, a ring, then a square */
+/*
+ * Bullets change by depth as Notion's do, •, ◦ and ▪, then again from the disc. They are drawn as shapes of one size
+ * rather than as glyphs, since the system font's ◦ is far smaller than its •, so the second level read as a smaller
+ * filled dot rather than Notion's ring. Sized from the body, whole pixels so their edges stay sharp; the square a
+ * little smaller, as Notion's ▪ sits beside its disc.
+ */
+.kioku-kernel [data-kind='bullet'] > .kk-lead {
+	--bullet: round(calc(var(--content-body) * 0.375), 1px);
+	--bullet-ring: max(1px, calc(var(--bullet) * 0.2));
+	--bullet-square: round(calc(var(--content-body) * 0.34), 1px);
+}
+
 .kioku-kernel [data-kind='bullet'] > .kk-lead::before {
-	content: '•';
-	font-size: 1.4em;
-	line-height: 1;
+	content: '';
+	box-sizing: border-box;
+	width: var(--bullet);
+	height: var(--bullet);
+	border-radius: 50%;
+	background: currentColor;
 }
 
-.kioku-kernel .kk-group [data-kind='bullet'] > .kk-lead::before {
-	content: '◦';
+/* The ring, at depths 2 and 5 */
+.kioku-kernel .kk-group [data-kind='bullet'] > .kk-lead::before,
+.kioku-kernel .kk-group .kk-group .kk-group .kk-group [data-kind='bullet'] > .kk-lead::before {
+	width: var(--bullet);
+	height: var(--bullet);
+	border: var(--bullet-ring) solid currentColor;
+	border-radius: 50%;
+	background: transparent;
 }
 
-.kioku-kernel .kk-group .kk-group [data-kind='bullet'] > .kk-lead::before {
-	content: '▪';
-	font-size: 0.9em;
+/* The square, at depths 3 and 6 */
+.kioku-kernel .kk-group .kk-group [data-kind='bullet'] > .kk-lead::before,
+.kioku-kernel
+	.kk-group
+	.kk-group
+	.kk-group
+	.kk-group
+	.kk-group
+	[data-kind='bullet']
+	> .kk-lead::before {
+	width: var(--bullet-square);
+	height: var(--bullet-square);
+	border: 0;
+	border-radius: 1px;
+	background: currentColor;
+}
+
+/* The disc again, at depth 4 */
+.kioku-kernel .kk-group .kk-group .kk-group [data-kind='bullet'] > .kk-lead::before {
+	width: var(--bullet);
+	height: var(--bullet);
+	border: 0;
+	border-radius: 50%;
+	background: currentColor;
 }
 
 /* Numbers count consecutive numbered blocks, from the first one's number, see view/decorations.ts */

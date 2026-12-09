@@ -1,4 +1,5 @@
 import { Schema, type MarkType, type Node, type NodeSpec, type NodeType } from 'prosemirror-model';
+import { dateText, isoDay } from '@/lib';
 import { wikiLinkLabel } from '../inline/link-icon';
 import type { TSpan } from '../markdown/ast';
 import type { TBlockAttrs } from '../spec/types';
@@ -206,7 +207,7 @@ export const schema = new Schema({
 			toDOM: (node) => [
 				'span',
 				{ 'class': 'kioku-date-mention', 'data-type': 'date-mention' },
-				`@${mentionText(node)}`
+				`@${mentionWords(node.attrs as { start: string | null; end: string | null }, isoDay(new Date()))}`
 			]
 		},
 		// `$…$`, an equation in text
@@ -306,6 +307,20 @@ export function linkOf(node: Node): TPageLink {
 /** A page link's parts for a link to `target` alone, such as a page picked or made, `null` for an empty target */
 export function linkTo(target: string): TPageLink | null {
 	return target.trim() === '' ? null : { target: target.trim(), heading: null, label: null };
+}
+
+/**
+ * What a date mention says, relative to `today` as Notion's: "Today", "Tomorrow" or "Yesterday" on those days, with a
+ * time after it, else the date, "Mar 14, 2027", and a range's two ends; a template's mention of the day it is used
+ * says "Today"
+ */
+export function mentionWords(
+	days: { start: string | null; end: string | null },
+	today: string
+): string {
+	return days.start == null
+		? 'Today'
+		: dateText({ start: days.start, end: days.end }, 'relative', today);
 }
 
 /** A date mention's days as text, `2026-11-23 → 2026-11-29`, or `Today` for a template's mention of the day */

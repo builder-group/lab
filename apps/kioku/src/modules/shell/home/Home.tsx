@@ -36,7 +36,7 @@ import { useGlimpses } from './use-glimpses';
  * a readable width: on one side Kioku's mark and the ways to start a workspace, each a row with its icon, name and a
  * quiet line on what it does; on the other what Home is mostly for, the pages visited last across workspaces, then
  * the workspaces this device remembers, each card with a page of it in small. On a first start, with no workspace
- * yet, the mark and the rows are the whole window. Its top is clean, no title bar. Everything shows
+ * yet, the mark and the rows are the whole window. It has no title bar. Everything shows
  * from the workspaces' files and this device's records, so it is as fresh as the folders, and nothing of it is
  * written to a workspace. See docs/decisions/home.md.
  */
@@ -81,10 +81,7 @@ export const Home: React.FC<THomeProps> = (props) => {
 						</aside>
 						<div className="flex min-w-0 flex-1 flex-col gap-10">
 							{recents.length > 0 ? (
-								<HomeSection
-									label="Recently visited"
-									grid="grid-cols-[repeat(auto-fill,minmax(var(--w-card-sm),1fr))]"
-								>
+								<HomeSection label="Recently visited">
 									{recents.map(({ workspace, card }) => (
 										<PageTile
 											key={`${workspace}\n${card.path}`}
@@ -95,10 +92,7 @@ export const Home: React.FC<THomeProps> = (props) => {
 									))}
 								</HomeSection>
 							) : null}
-							<HomeSection
-								label="Workspaces"
-								grid="grid-cols-[repeat(auto-fill,minmax(var(--w-card),1fr))]"
-							>
+							<HomeSection label="Workspaces">
 								{listed.map((path) => (
 									<WorkspaceTile
 										key={path}
@@ -149,15 +143,18 @@ export interface THomeHere {
 	onOpenPage: (page: string) => void;
 }
 
-/** A section of Home, its label over a grid of cards */
-const HomeSection: React.FC<{ label: string; grid: string; children: React.ReactNode }> = (
-	props
-) => {
-	const { label, grid, children } = props;
+/**
+ * A section of Home, its label over a grid of cards. Both sections lay their cards on one grid of columns, so a page's
+ * card and a workspace's line up as one composition, told apart by their bands rather than by their widths.
+ */
+const HomeSection: React.FC<{ label: string; children: React.ReactNode }> = (props) => {
+	const { label, children } = props;
 	return (
 		<section aria-label={label}>
 			<h2 className="text-subtle flex h-(--h-row) items-center text-xs font-semibold">{label}</h2>
-			<div className={cn('mt-1 grid gap-3', grid)}>{children}</div>
+			<div className="mt-1 grid grid-cols-[repeat(auto-fill,minmax(var(--w-card-sm),1fr))] gap-3">
+				{children}
+			</div>
 		</section>
 	);
 };
@@ -268,19 +265,17 @@ const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 					preview={<WorkspacePreview state={state} name={name} />}
 					leading={<Avatar name={name} size="xs" />}
 					title={name}
-					// The open one says so in words, as its last line, rather than with a mark that reads as a button
+					// The open one says so in words, as its last line, rather than with a mark that reads as a button; its last
+					// edit is the person's own, now, so the line says where it is instead
 					meta={[
 						<PathText key="path" path={path} />,
-						[
-							isHere ? 'Open in this window' : '',
-							state.status === 'gone'
+						isHere
+							? 'Open in this window'
+							: state.status === 'gone'
 								? 'Folder not found'
 								: edited != null
 									? `Edited ${relativeTime(edited)}`
 									: ''
-						]
-							.filter(Boolean)
-							.join(' · ')
 					].filter(Boolean)}
 					onClick={onOpen}
 					actions={
@@ -336,27 +331,17 @@ const WorkspacePreview: React.FC<{ state: TGlimpseState; name: string }> = (prop
 };
 
 /**
- * A page in small, as a page of paper on the window's background: its icon and title at half their size, a third on a
- * tile's lower `sm` band, so the title still reads at 13pt or more. Its lines of text would be 8pt and smaller, below
- * the 11pt footnote, so the paper shows none: nothing on a card is text too small to read. A database shows its glyph
- * and title.
+ * A page in small, as a page of paper on the window's background: its icon and title at one scale on every card, a
+ * workspace's or a page's, so the title reads at the chrome's 13pt wherever it shows and a card's band differs only in
+ * how much of the page it shows. Its lines of text would be 6pt, below the 11pt footnote, so the paper shows none:
+ * nothing on a card is text too small to read. A database shows its glyph and title.
  */
-const PagePaper: React.FC<{ card: PageCard; size?: 'base' | 'sm' }> = (props) => {
-	const { card, size = 'base' } = props;
-	const isSmall = size === 'sm';
+const PagePaper: React.FC<{ card: PageCard }> = (props) => {
+	const { card } = props;
 	return (
-		<span
-			className={cn(
-				'bg-base-200 shadow-card absolute bottom-0 overflow-hidden rounded-t-(--radius-card)',
-				isSmall ? 'inset-x-3 top-3' : 'inset-x-4 top-4'
-			)}
-		>
-			<span
-				className={cn(
-					'flex origin-top-left flex-col items-start px-12',
-					isSmall ? 'w-[300%] scale-[calc(1/3)] pt-9' : 'w-[200%] scale-50 pt-10'
-				)}
-			>
+		<span className="bg-base-200 shadow-card absolute inset-x-3 top-3 bottom-0 overflow-hidden rounded-t-(--radius-card)">
+			{/* At 0.4 a page's title, 2.125 bodies, comes to 13 at the 15 body, and its 48px padding to 19 */}
+			<span className="flex w-[250%] origin-top-left scale-[0.4] flex-col items-start px-12 pt-8">
 				{card.icon != null || card.isDatabase ? (
 					<CardIcon card={card} className="mb-2 size-(--icon-header)" />
 				) : null}
@@ -375,7 +360,7 @@ const PageTile: React.FC<{ card: PageCard; workspace: string; onOpen: () => void
 			aria-label={title}
 			// A page's own band, lower than a workspace's, so the page's card reads as smaller than its workspace's
 			previewSize="sm"
-			preview={<PagePaper card={card} size="sm" />}
+			preview={<PagePaper card={card} />}
 			title={title}
 			meta={[
 				[workspace, ...card.crumbs].join(' / '),

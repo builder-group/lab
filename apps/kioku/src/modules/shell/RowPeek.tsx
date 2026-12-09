@@ -125,6 +125,7 @@ const SidePeek: React.FC<TPeekProps & { card: HTMLElement | null }> = (props) =>
 			resize={resize}
 			onClose={() => setTarget(null)}
 			closeShortcut="Esc"
+			isEscapeFromOutside
 			onHidden={onHidden}
 		>
 			{shown != null ? (
@@ -158,8 +159,9 @@ const PEEK_WIDTH = deviceRecord({
 
 /**
  * The center peek, a dialog over the window, Notion's size: 72px from the window's top and bottom and at most 1000px
- * wide. It floats over the window, the tab's page and its panel dimmed under it, and has a page panel of its own. It fades and scales in as ⌘K does, and leaves the same way faster, showing its last page until it
- * is gone; without motion, under `prefers-reduced-motion`, it goes at once.
+ * wide. It floats over the window, the tab's page and its panel dimmed under it, and has a page panel of its own. It
+ * moves by the overlays' one rule, as ⌘K does, showing its last page until it is gone; under Reduce Motion it only
+ * fades.
  */
 const CenterPeek: React.FC<TPeekProps> = (props) => {
 	const { shell, target, setTarget } = props;
@@ -169,9 +171,6 @@ const CenterPeek: React.FC<TPeekProps> = (props) => {
 		setShown(target);
 	}
 	const isLeaving = target == null && shown != null;
-	if (isLeaving && prefersReducedMotion()) {
-		setShown(null);
-	}
 	if (shown == null) {
 		return null;
 	}
@@ -200,15 +199,9 @@ const CenterPeek: React.FC<TPeekProps> = (props) => {
 	);
 };
 
-// ⌘K's motion, `Dialog`'s: the backdrop fades, the peek fades and scales from 96%, out faster than in
-const BACKDROP_MOTION =
-	'fixed inset-0 z-(--z-dialog) bg-black/40 duration-base data-ending-style:duration-fast transition-opacity ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none';
-const POPUP_MOTION =
-	'duration-base ease-out-quint data-ending-style:duration-fast transition-[opacity,scale] data-ending-style:scale-96 data-ending-style:opacity-0 data-starting-style:scale-96 data-starting-style:opacity-0 motion-reduce:transition-none';
-
-function prefersReducedMotion(): boolean {
-	return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
+// A dialog's motion, the overlays' one rule: the backdrop fades, the peek fades and scales a little, out faster than in
+const BACKDROP_MOTION = 'overlay-fade fixed inset-0 z-(--z-dialog) bg-black/40';
+const POPUP_MOTION = 'overlay-motion';
 
 /**
  * What a peek shows: a page pane with the peek's bar on top and the page under it, with the page panel as in any page
