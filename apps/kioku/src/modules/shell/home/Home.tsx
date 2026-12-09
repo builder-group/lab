@@ -1,6 +1,7 @@
 import React from 'react';
 import {
 	ActionRow,
+	AppWindowIcon,
 	Avatar,
 	Card,
 	CompassIcon,
@@ -23,7 +24,8 @@ import {
 	PlusIcon,
 	Table2Icon,
 	Tile,
-	tryOrTell
+	tryOrTell,
+	XIcon
 } from '@/components';
 import { appConfig, commands, type Icon, type PageCard } from '@/environment';
 import { cn, relativeTime, VERSION } from '@/lib';
@@ -45,6 +47,8 @@ export const Home: React.FC<THomeProps> = (props) => {
 	const glimpses = useGlimpses(home.workspaces, here?.flush);
 	const recents = homeRecents(recentPages(), home.workspaces, glimpses, RECENT_LIMIT);
 	const isFirstStart = !home.workspaces.length;
+	// The most cards in a row of a section, which the cards' column is as wide as
+	const columns = Math.max(1, recents.length, home.workspaces.length);
 
 	const open = (path: string): void => {
 		if (here?.path === path) {
@@ -75,11 +79,20 @@ export const Home: React.FC<THomeProps> = (props) => {
 						<Welcome home={home} isFirstStart />
 					</div>
 				) : (
-					<div className="m-auto flex w-full max-w-(--w-home) flex-col gap-x-14 gap-y-10 px-12 py-14 @3xl:flex-row">
+					<div className="m-auto flex max-w-(--w-home) flex-col gap-x-14 gap-y-10 px-12 py-14 @3xl:flex-row">
 						<aside aria-label="Start" className="flex shrink-0 flex-col @3xl:w-(--w-home-aside)">
 							<Welcome home={home} isFirstStart={false} />
 						</aside>
-						<div className="flex min-w-0 flex-1 flex-col gap-10">
+						{/* As wide as the cards it has, up to the room there is, so the composition centers in the window
+						with one card as with many, rather than leaving empty columns on its right */}
+						<div
+							className="flex w-(--home-cards) max-w-full min-w-0 flex-col gap-10"
+							style={
+								{
+									'--home-cards': `calc(${String(columns)} * var(--w-card-sm) + ${String(columns - 1)} * ${HOME_GAP})`
+								} as React.CSSProperties
+							}
+						>
 							{recents.length > 0 ? (
 								<HomeSection label="Recently visited">
 									{recents.map(({ workspace, card }) => (
@@ -240,17 +253,23 @@ const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 	const edited = state.status === 'ready' ? state.glimpse.edited : null;
 	const items = (
 		<>
-			<MenuItem onClick={onOpen}>Open</MenuItem>
+			<MenuItem onClick={onOpen}>
+				<AppWindowIcon />
+				Open
+			</MenuItem>
+			{/* With the icon a page's Reveal in Finder has in the sidebar's row menu */}
 			<MenuItem
 				onClick={() =>
 					void tryOrTell("Couldn't show the folder in Finder", () => commands.revealWorkspace(path))
 				}
 			>
+				<FolderOpenIcon />
 				Reveal in Finder
 			</MenuItem>
 			<MenuSeparator />
 			{/* The open workspace would be remembered again at once */}
 			<MenuItem disabled={isHere} onClick={onRemove}>
+				<XIcon />
 				Remove from list
 			</MenuItem>
 		</>
@@ -405,6 +424,9 @@ function glimpseName(state: TGlimpseState | undefined, path: string): string {
 }
 
 const LOADING: TGlimpseState = { status: 'loading' };
+
+// The gap between Home's cards, `gap-3`, which the cards' column counts in its width
+const HOME_GAP = 'var(--spacing) * 3';
 
 // Pages in Recently visited at most, two rows of Home's column
 const RECENT_LIMIT = 6;

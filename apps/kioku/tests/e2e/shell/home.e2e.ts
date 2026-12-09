@@ -55,6 +55,15 @@ test.describe('home', () => {
 		await expect(page.getByRole('button', { name: 'Show sidebar', exact: true })).toBeVisible();
 		await expect.poll(async () => (await box(back)).x).toBe(backBefore.x);
 		expect((await box(recent)).y).toBeLessThan((await box(workspaces)).y);
+		// One composition centered in the window with two cards as with many, its column as wide as its cards
+		const start = page.getByRole('complementary', { name: 'Start' });
+		const middle = (page.viewportSize()?.width ?? 0) / 2;
+		await expect
+			.poll(async () => {
+				const [from, to] = [await box(start), await box(workspaces)];
+				return Math.round(Math.abs((from.x + to.x + to.width) / 2 - middle));
+			})
+			.toBeLessThanOrEqual(1);
 		const name = path.basename(workspace.root);
 		const card = workspaces.getByRole('button', { name, exact: true });
 		await expect(card).toHaveAttribute('aria-current', 'page');
