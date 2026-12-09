@@ -109,11 +109,14 @@ export const TooltipSide: React.FC<{ side: TTooltipSide; children: React.ReactNo
 	return <TooltipSideContext value={side}>{children}</TooltipSideContext>;
 };
 
-/** Shares the hover delay across tooltips, so moving between buttons shows the next one at once */
+/**
+ * Shares the hover delay across tooltips: the first shows 200ms after the pointer rests, about Notion's, and moving
+ * between buttons shows the next one at once, as macOS's do
+ */
 export const TooltipProvider: React.FC<{ children: React.ReactNode }> = (props) => {
 	const { children } = props;
 	return (
-		<TooltipPrimitive.Provider delay={500} closeDelay={0}>
+		<TooltipPrimitive.Provider delay={200} closeDelay={0}>
 			{children}
 		</TooltipPrimitive.Provider>
 	);
