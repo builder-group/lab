@@ -385,30 +385,32 @@ const PropertyMenu: React.FC<
 			</div>
 			{isOwn ? (
 				<>
-					<PopoverSubmenu>
-						<PopoverSubTrigger>
-							<Settings2Icon />
-							Edit property
-						</PopoverSubTrigger>
-						<PopoverSubContent aria-label="Edit property" className="w-(--w-menu-lg)">
-							<div className="flex flex-col gap-1 p-1 empty:hidden">
-								<PropertySettings
-									property={property}
-									properties={properties}
-									schemas={schemas}
-									editSchema={editSchema}
-								/>
-							</div>
-							{OPTION_TYPES.has(property.type) ? (
-								<OptionsEditor
-									folder={folder}
-									property={property}
-									editSchema={editSchema}
-									reload={reload}
-								/>
-							) : null}
-						</PopoverSubContent>
-					</PopoverSubmenu>
+					{hasSettings(property.type) ? (
+						<PopoverSubmenu>
+							<PopoverSubTrigger>
+								<Settings2Icon />
+								Edit property
+							</PopoverSubTrigger>
+							<PopoverSubContent aria-label="Edit property" className="w-(--w-menu-lg)">
+								<div className="flex flex-col gap-1 p-1 empty:hidden">
+									<PropertySettings
+										property={property}
+										properties={properties}
+										schemas={schemas}
+										editSchema={editSchema}
+									/>
+								</div>
+								{OPTION_TYPES.has(property.type) ? (
+									<OptionsEditor
+										folder={folder}
+										property={property}
+										editSchema={editSchema}
+										reload={reload}
+									/>
+								) : null}
+							</PopoverSubContent>
+						</PopoverSubmenu>
+					) : null}
 					<PopoverSubmenu>
 						<PopoverSubTrigger value={PROPERTY_TYPES.find((t) => t.type === property.type)?.label}>
 							<RefreshCwIcon />
@@ -596,6 +598,17 @@ const ROLLUP_FUNCTIONS = [
 	{ value: 'unchecked', label: 'Unchecked' },
 	{ value: 'percent_checked', label: 'Percent checked' }
 ];
+
+/**
+ * Whether Edit property has anything for a type: its options, or what `PropertySettings` shows, so a type without
+ * settings, such as text or Files & media, has no Edit property, rather than an empty submenu
+ */
+function hasSettings(type: TPropertyType): boolean {
+	return OPTION_TYPES.has(type) || SETTINGS_TYPES.has(type) || isDateType(type);
+}
+
+// The types `PropertySettings` shows settings for, besides the dates' format
+const SETTINGS_TYPES = new Set<TPropertyType>(['relation', 'formula', 'rollup', 'number']);
 
 /** The settings a type needs: a relation's database, a rollup's source, a formula, a number format */
 const PropertySettings: React.FC<{
