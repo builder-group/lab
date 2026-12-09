@@ -10,7 +10,6 @@ import {
 	MoveHorizontalIcon,
 	PanelTopOpenIcon,
 	PencilIcon,
-	PLACE_ICONS,
 	PlusIcon,
 	SearchIcon,
 	StarIcon,
@@ -21,6 +20,7 @@ import {
 	type TIcon
 } from '@/components';
 import { commands, isNative } from '@/environment';
+import { PLACE_ICONS } from '@/ui';
 import {
 	moveToTrash,
 	nodeOf,

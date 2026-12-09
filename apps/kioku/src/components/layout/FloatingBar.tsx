@@ -8,10 +8,11 @@ import { Toolbar, ToolbarButton } from './Toolbar';
 /**
  * Where floating bars show: bottom-center of a page's card, or of the peek's. It shows one bar at a time, the one with
  * the highest `priority`, the latest on a tie, and keeps the caret's line above it: the page's scroll gets room under
- * its end while a bar shows, and a caret moving under the bar scrolls up into view.
+ * its end while a bar shows, and a caret moving under the bar scrolls up into view, in the element `scrollerOf` finds for
+ * it.
  */
 export const FloatingBarHost: React.FC<TFloatingBarHostProps> = (props) => {
-	const { className, children } = props;
+	const { scrollerOf, className, children } = props;
 	const [bars, setBars] = React.useState<TBarEntry[]>([]);
 	const [slot, setSlot] = React.useState<HTMLDivElement | null>(null);
 	const hostRef = React.useRef<HTMLDivElement>(null);
@@ -33,7 +34,7 @@ export const FloatingBarHost: React.FC<TFloatingBarHostProps> = (props) => {
 		}),
 		[slot, shown]
 	);
-	useCaretAboveBar(hostRef, slot, shown != null);
+	useCaretAboveBar(hostRef, slot, shown != null, scrollerOf);
 	return (
 		<FloatingBarContext value={context}>
 			<div
@@ -52,6 +53,8 @@ export const FloatingBarHost: React.FC<TFloatingBarHostProps> = (props) => {
 };
 
 interface TFloatingBarHostProps {
+	/** The element that scrolls the content around `node`, such as a page's, which keeps the caret above the bar */
+	scrollerOf?: (node: Element) => Element | null;
 	className?: string;
 	children: React.ReactNode;
 }
@@ -162,11 +165,12 @@ const CARET_GAP = 8;
 function useCaretAboveBar(
 	hostRef: React.RefObject<HTMLElement | null>,
 	slot: HTMLElement | null,
-	isShown: boolean
+	isShown: boolean,
+	scrollerOf: ((node: Element) => Element | null) | undefined
 ): void {
 	React.useEffect(() => {
 		const host = hostRef.current;
-		if (!isShown || host == null || slot == null) {
+		if (!isShown || host == null || slot == null || scrollerOf == null) {
 			return;
 		}
 		const keepAbove = (): void => {
@@ -184,17 +188,17 @@ function useCaretAboveBar(
 			if (caret == null || caret.bottom <= top) {
 				return;
 			}
-			const scroller = (
+			const node =
 				range.endContainer instanceof Element
 					? range.endContainer
-					: range.endContainer.parentElement
-			)?.closest('[data-page-scroll]');
+					: range.endContainer.parentElement;
+			const scroller = node == null ? null : scrollerOf(node);
 			scroller?.scrollBy({ top: caret.bottom - top });
 		};
 		document.addEventListener('selectionchange', keepAbove);
 		keepAbove();
 		return () => document.removeEventListener('selectionchange', keepAbove);
-	}, [hostRef, slot, isShown]);
+	}, [hostRef, slot, isShown, scrollerOf]);
 }
 
 /** The caret's line, or for a collapsed caret in an empty line, the line's element */

@@ -124,10 +124,15 @@
 	 * A database's bar of views, tabs and tools over its layout, and a view block's lines in its place while it loads
 	 * or fails: chrome in a page, so it follows Interface size, Notion's 40 and 36
 	 */
+	/* The window's band of tabs, above the panes' bars */
+	--h-tab-band: round(calc(40px * var(--ui-scale)), 1px);
+	/* Settings' column, System Settings': 640px inside 20px margins */
+	--w-settings-column: 680px;
+	/* Between Settings' groups, a card 56px below the one above with its heading between, as System Settings' */
+	--gap-settings-group: 30px;
 	--h-view-bar: round(calc(40px * var(--ui-scale)), 1px);
 	--h-view-bar-compact: round(calc(36px * var(--ui-scale)), 1px);
-	/* Move to, and ⌘K, as wide as Notion's for its list and the preview beside it */
-	--w-dialog: 720px;
+	/* ⌘K, as wide as Notion's for its list and the preview beside it */
 	--w-palette: 1000px;
 	/*
 	 * A page's text column without full width, at the body's ratio of Notion's 708px of text inside 48px of padding on
@@ -147,8 +152,6 @@
 	 * one, so every value starts at one x
 	 */
 	--w-panel-name: 112px;
-	/* A line that marks a place: where a drop lands, a changed block's bar, a column's resize edge */
-	--w-indicator: 3px;
 	/*
 	 * Icon sizes by where they sit, shared by Lucide icons, emoji and image icons so a page's icon matches the icons
 	 * around it: inside running text, a breadcrumb, a page link chip, a database's title and a page's header

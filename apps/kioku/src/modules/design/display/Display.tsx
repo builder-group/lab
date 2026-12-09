@@ -17,7 +17,6 @@ import {
 	Spinner,
 	StarIcon
 } from '@/components';
-import { IconGlyph, PageIcon } from '../../workspace';
 import type { TCategoryContent } from '../categories';
 import { Matrix, Row, Section } from '../kit/Section';
 
@@ -64,13 +63,10 @@ const Display: React.FC = () => (
 				label="Kinds"
 				rule="Shows, opens what it names with an underline on hover, or comes off with ×; muted for a link to no page"
 			>
+				<Chip title="Field notes" icon={<FileTextIcon className="size-(--icon-link)" />} />
 				<Chip
 					title="Field notes"
-					icon={<PageIcon path="design-preview/Field notes.md" size="link" />}
-				/>
-				<Chip
-					title="Field notes"
-					icon={<PageIcon path="design-preview/Field notes.md" size="link" />}
+					icon={<FileTextIcon className="size-(--icon-link)" />}
 					onOpen={() => undefined}
 				/>
 				<Chip title="Errands" onRemove={() => undefined} />
@@ -134,29 +130,6 @@ const Display: React.FC = () => (
 			</Row>
 		</Section>
 		<Section
-			title="Page icons"
-			doc="A page's emoji or image, or its kind's glyph, sized by where it sits so it matches the icons beside it"
-		>
-			<Row
-				label="Emoji"
-				rule="inline, row, crumb, link, title and header; an emoji reads as big as a Lucide icon of its box"
-			>
-				{GLYPH_SIZES.map((size) => (
-					<IconGlyph
-						key={size}
-						icon={{ value: '🌱', isFile: false }}
-						owner="Garden.md"
-						size={size}
-					/>
-				))}
-			</Row>
-			<Row label="Without an icon" rule="The kind's faint glyph: a page, a database, a folder">
-				<PageIcon path="design-preview/Page.md" kind="page" />
-				<PageIcon path="design-preview/Tasks" kind="database" />
-				<PageIcon path="design-preview/Notes" kind="folder" />
-			</Row>
-		</Section>
-		<Section
 			title="Waiting and empty"
 			doc="What shows while work runs, and in place of an empty list"
 		>
@@ -215,8 +188,6 @@ const EMPTY_RULES: Record<(typeof EMPTY_STATE_VARIANTS)[number], string> = {
 	pane: 'A whole pane with nothing to show: centered both ways, at a readable width that keeps a sentence on one line',
 	boxed: 'With a hairline, where the empty space needs an edge, and a line on what to do'
 };
-
-const GLYPH_SIZES = ['inline', 'row', 'crumb', 'link', 'title', 'header'] as const;
 
 export const DISPLAY: TCategoryContent = {
 	Examples: Display,

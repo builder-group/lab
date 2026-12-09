@@ -119,8 +119,8 @@ export default [
 				'error',
 				{
 					selector:
-						"ImportDeclaration[source.value='@/components'] > ImportSpecifier[imported.name=/^(SidePeek|CenterPeek|FullPage|PagePanel)Icon$/]",
-					message: "Show a place's icon as `PLACE_ICONS.<place>` from @/components."
+						"ImportDeclaration[source.value='@/ui'] > ImportSpecifier[imported.name=/^(SidePeek|CenterPeek|FullPage|PagePanel)Icon$/]",
+					message: "Show a place's icon as `PLACE_ICONS.<place>` from @/ui."
 				},
 				{
 					selector:

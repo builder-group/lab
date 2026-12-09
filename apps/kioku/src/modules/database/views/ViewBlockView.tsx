@@ -3,7 +3,6 @@ import {
 	DatabaseIcon,
 	ErrorBoundary,
 	IconButton,
-	PLACE_ICONS,
 	PlusIcon,
 	SearchList,
 	tellError,
@@ -20,6 +19,7 @@ import {
 } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn, foldText, rankMatch } from '@/lib';
+import { PLACE_ICONS } from '@/ui';
 import { PageIcon, useWorkspace } from '../../workspace';
 import { databaseChoices, DEFAULT_VIEW, type TDatabaseChoice, type TView } from '../database';
 import { DatabaseContent } from '../DatabaseContent';

@@ -218,7 +218,6 @@ export { ActionRow, type TActionRowProps } from './layout/ActionRow';
 export { Card, CARD_VARIANTS, cardVariants, type TCardProps } from './layout/Card';
 export { ContentRow, type TContentRowProps } from './layout/ContentRow';
 export { FloatingBar, FloatingBarHost, FloatingBarLead } from './layout/FloatingBar';
-export { PAGE_FRAME_WIDTHS, PAGE_TITLE, PageFrame, type TPageFrameProps } from './layout/PageFrame';
 export { SettingRow, type TSettingRowProps } from './layout/SettingRow';
 export {
 	SettingsGroup,
@@ -321,3 +320,6 @@ export {
 	useWhileShown
 } from './lib/use-pane-shown';
 export { type TScrollEdgeProps, useScrollEdges } from './lib/use-scroll-edges';
+
+// The theme contract: the custom properties a theme sets, see tokens/tokens.css
+export { THEME_TOKENS, type TThemeToken } from './tokens/theme';

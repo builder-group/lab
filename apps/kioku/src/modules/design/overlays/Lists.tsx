@@ -3,6 +3,7 @@ import {
 	ChevronRightIcon,
 	CopyIcon,
 	FilePlusIcon,
+	foldText,
 	Input,
 	ListRow,
 	ListSubmenu,
@@ -12,7 +13,6 @@ import {
 	useListNavigation,
 	useSubmenuAim
 } from '@/components';
-import { foldText } from '@/lib';
 import { Row, Section } from '../kit/Section';
 
 /**

@@ -78,7 +78,7 @@ export const CommandPalette: React.FC<TCommandPaletteProps> = (props) => {
 			}}
 		>
 			<DialogContent
-				size="palette"
+				variant="palette"
 				aria-label="Search"
 				finalFocus={focusReturn.finalFocus}
 				className="@container max-w-(--w-palette)"

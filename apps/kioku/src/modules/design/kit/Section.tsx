@@ -1,6 +1,5 @@
 import React from 'react';
-import { PortalContainerContext, SettingRow, SettingsGroup } from '@/components';
-import { cn } from '@/lib';
+import { cn, PortalContainerContext, SettingRow, SettingsGroup } from '@/components';
 
 /**
  * One component on Settings › Components: its name, the one line it is for, then a card of rows. The page is built

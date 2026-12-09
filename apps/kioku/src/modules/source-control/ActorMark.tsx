@@ -1,18 +1,7 @@
 import React from 'react';
-import {
-	Avatar,
-	avatarTile,
-	ClaudeIcon,
-	CursorIcon,
-	GithubIcon,
-	NotionIcon,
-	OpenAIIcon,
-	OutsideEditIcon,
-	Tooltip,
-	type TAvatarSize,
-	type TIcon
-} from '@/components';
+import { Avatar, avatarTile, Tooltip, type TAvatarSize, type TIcon } from '@/components';
 import { cn } from '@/lib';
+import { ClaudeIcon, CursorIcon, GithubIcon, NotionIcon, OpenAIIcon, OutsideEditIcon } from '@/ui';
 import {
 	agentBrand,
 	agentHue,

@@ -87,7 +87,10 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 				<PanePanelContext value={paneState}>{header}</PanePanelContext>
 			</div>
 			{/* Floating bars, such as a version's or selected rows', show at the page's foot */}
-			<FloatingBarHost className="col-start-1 row-start-2 flex min-h-0 min-w-0 flex-col">
+			<FloatingBarHost
+				scrollerOf={pageScrollOf}
+				className="col-start-1 row-start-2 flex min-h-0 min-w-0 flex-col"
+			>
 				<div
 					ref={(element) => {
 						setScroller(element);
@@ -235,3 +238,8 @@ const VIEWS: { view: TPagePanelView; label: string; hint: string; icon: React.FC
 	{ view: 'info', label: 'Info', hint: 'Properties, links and history', icon: InfoIcon },
 	{ view: 'contents', label: 'Contents', hint: "The page's headings", icon: TableOfContentsIcon }
 ];
+
+// The page's own scroll, which keeps the caret above a floating bar
+function pageScrollOf(node: Element): Element | null {
+	return node.closest('[data-page-scroll]');
+}

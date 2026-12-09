@@ -16,7 +16,6 @@ import {
 	MenuItem,
 	MenuSeparator,
 	MenuTrigger,
-	PAGE_TITLE,
 	PathText,
 	Tile,
 	tryOrTell,
@@ -25,6 +24,7 @@ import {
 } from '@/components';
 import { appConfig, commands, type PageCard } from '@/environment';
 import { cn, relativeTime } from '@/lib';
+import { PAGE_TITLE } from '@/ui';
 import { recentPages } from '../../workspace';
 import { CardIcon } from './card-icon';
 import { HOME_ACTIONS } from './home-actions';

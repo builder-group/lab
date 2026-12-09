@@ -8,3 +8,30 @@
 		background-color: color-mix(in oklab, var(--primary) 7%, var(--table-fill));
 	}
 }
+
+/*
+ * A row whose context menu is open draws the library's context ring, see tokens.css: its cells are opaque and its first
+ * is pinned above it, so the cells draw the ring's edges instead of the row
+ */
+:where(tr[data-context-open]) {
+	outline: none;
+}
+
+:where(tr[data-context-open] > td) {
+	--context-ring:
+		inset 0 var(--selected-ring-width) var(--selected-ring),
+		inset 0 calc(-1 * var(--selected-ring-width)) var(--selected-ring);
+	box-shadow: var(--context-ring);
+}
+
+:where(tr[data-context-open] > td:first-child) {
+	box-shadow:
+		var(--context-ring),
+		inset var(--selected-ring-width) 0 var(--selected-ring);
+}
+
+:where(tr[data-context-open] > td:last-child) {
+	box-shadow:
+		var(--context-ring),
+		inset calc(-1 * var(--selected-ring-width)) 0 var(--selected-ring);
+}

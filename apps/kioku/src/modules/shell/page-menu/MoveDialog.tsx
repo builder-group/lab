@@ -23,7 +23,7 @@ export const MoveDialog: React.FC = () => {
 	return (
 		<Dialog open={path != null} onOpenChange={(open) => !open && workspace.$movingPath.set(null)}>
 			<DialogContent
-				size="palette"
+				variant="palette"
 				aria-label="Move to"
 				// size: as tall as ⌘K at most, the palette it reads as
 				className="max-h-[min(420px,60vh)]"

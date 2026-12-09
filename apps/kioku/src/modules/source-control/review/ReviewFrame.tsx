@@ -8,13 +8,12 @@ import {
 	MenuItem,
 	MenuSwitchItem,
 	MenuTrigger,
-	PAGE_TITLE,
-	PageFrame,
 	ToolbarCapsule,
 	Tooltip,
 	WindowHeader
 } from '@/components';
 import { cn } from '@/lib';
+import { PAGE_TITLE, PageFrame } from '@/ui';
 import {
 	ownerPath,
 	pageSettings,

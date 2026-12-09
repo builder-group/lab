@@ -592,8 +592,6 @@
 	--group-inset: 2px;
 	/* The bar at the top of a pane, `WindowHeader` */
 	--h-pane-header: round(calc(44px * var(--ui-scale)), 1px);
-	/* The window's band of tabs, above the panes' bars */
-	--h-tab-band: round(calc(40px * var(--ui-scale)), 1px);
 	/* A Settings row with a name alone, and a text field at the regular size, macOS 27's */
 	--h-setting-row: round(calc(var(--macos-form-row) * var(--ui-scale)), 1px);
 	--step-field: round(calc(var(--macos-field) * var(--ui-scale)), 1px);
@@ -652,12 +650,12 @@
 	--h-picker: 380px;
 	/* The text of an empty pane, a readable column that keeps a sentence on one line */
 	--w-empty-state: 440px;
+	/* A palette dialog, `DialogContent variant="palette"`, as wide as Notion's Move to */
+	--w-dialog-palette: 720px;
+	/* A line that marks a place: where a drop lands, a changed block's bar, a column's resize edge */
+	--w-indicator: 3px;
 	/* A `Tile`'s preview band, one height for every tile in a grid */
 	--h-tile-preview: 96px;
-	/* Settings' column, System Settings': 640px inside 20px margins */
-	--w-settings-column: 680px;
-	/* Between Settings' groups, a card 56px below the one above with its heading between, as System Settings' */
-	--gap-settings-group: 30px;
 	/* The text column of a row of examples on Settings › Components, so the examples of every row start in one line */
 	--w-setting-label: 240px;
 	/* The shortest a setting's text gets beside its control before the control wraps under it */
@@ -1301,9 +1299,9 @@
 /*
  * The item a context menu belongs to, while its menu is open, as macOS outlines it: a 2px accent ring inside its edge,
  * following its radius. `PointerMenu` marks its `at.owner` with `data-context-open`, and a `ContextMenuTrigger` is
- * marked by Base UI while its menu shows. Outside the layers, so a part's own `outline-none` doesn't hide it. A table
- * row's cells are opaque and its first is pinned above it, so its cells draw the ring's edges instead, and a `Tile`'s
- * card covers the box around it, so the card draws it, inside its own edge.
+ * marked by Base UI while its menu shows. Outside the layers, so a part's own `outline-none` doesn't hide it. A `Tile`'s
+ * card covers the box around it, so the card draws it, inside its own edge; an app's own element with the same
+ * problem draws the ring itself from `--selected-ring`, as a database table's row does.
  */
 :where([data-context-open], [data-slot='context-menu-trigger'][data-popup-open]) {
 	outline: var(--selected-ring-width) solid var(--selected-ring);
@@ -1323,29 +1321,6 @@
 :where([data-slot='tile'][data-context-open]) > :where(button) {
 	outline: var(--selected-ring-width) solid var(--selected-ring);
 	outline-offset: calc(-1 * var(--selected-ring-width));
-}
-
-:where(tr[data-context-open]) {
-	outline: none;
-}
-
-:where(tr[data-context-open] > td) {
-	--context-ring:
-		inset 0 var(--selected-ring-width) var(--selected-ring),
-		inset 0 calc(-1 * var(--selected-ring-width)) var(--selected-ring);
-	box-shadow: var(--context-ring);
-}
-
-:where(tr[data-context-open] > td:first-child) {
-	box-shadow:
-		var(--context-ring),
-		inset var(--selected-ring-width) 0 var(--selected-ring);
-}
-
-:where(tr[data-context-open] > td:last-child) {
-	box-shadow:
-		var(--context-ring),
-		inset calc(-1 * var(--selected-ring-width)) 0 var(--selected-ring);
 }
 
 /* A selected cell's ring, inside its lines: a database table's cell the keys are on and a page table's selected cell */

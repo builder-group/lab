@@ -3,7 +3,6 @@ import {
 	DatePicker,
 	EllipsisIcon,
 	IconButton,
-	PLACE_ICONS,
 	Popover,
 	PopoverContent,
 	PopoverItem,
@@ -17,6 +16,7 @@ import {
 	type TSearchListItem
 } from '@/components';
 import { cn, rankMatch } from '@/lib';
+import { PLACE_ICONS } from '@/ui';
 import { baseName, openTargetOf, PageIcon, useWorkspace } from '../../workspace';
 import {
 	isComputedType,

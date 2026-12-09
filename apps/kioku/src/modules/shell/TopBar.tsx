@@ -8,7 +8,6 @@ import {
 	MenuContent,
 	MenuItem,
 	MenuTrigger,
-	PLACE_ICONS,
 	StarIcon,
 	ToolbarCapsule,
 	Tooltip,
@@ -16,6 +15,7 @@ import {
 } from '@/components';
 import { useNow } from '@/hooks';
 import { cn, fullTime, relativeTime } from '@/lib';
+import { PLACE_ICONS } from '@/ui';
 import { editAuthor, useLastEdit } from '../page';
 import {
 	findNode,

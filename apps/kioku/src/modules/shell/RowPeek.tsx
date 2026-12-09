@@ -12,12 +12,12 @@ import {
 	MenuRadioGroup,
 	MenuRadioItem,
 	MenuTrigger,
-	PLACE_ICONS,
 	ToolbarCapsule,
 	WindowHeader
 } from '@/components';
 import { deviceRecord, isFiniteNumber } from '@/environment';
 import { cn, isTypingTarget } from '@/lib';
+import { PLACE_ICONS } from '@/ui';
 import { DatabasePage, PageView } from '../page';
 import {
 	OPEN_MODES,

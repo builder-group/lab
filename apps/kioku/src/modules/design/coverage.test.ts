@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as library from '@/components';
 import { DESIGN_CATEGORIES } from './categories';
@@ -32,6 +33,36 @@ describe('Settings › Components', () => {
 
 		// Assert
 		expect(missing).toEqual([]);
+	});
+
+	it("should show the library's categories from the library alone, as another app would take it", () => {
+		// Prepare: a category's folder is its id's, the kit beside them is shared
+		const folders = [
+			'kit',
+			...DESIGN_CATEGORIES.filter((c) => c.group === 'library').map((c) => c.id)
+		];
+
+		// Act
+		const outside = folders.flatMap((folder) =>
+			readdirSync(new URL(`./${folder}/`, import.meta.url))
+				.filter((file) => /\.tsx?$/.test(file) && !file.includes('.test.'))
+				.flatMap((file) =>
+					[
+						...readFileSync(new URL(`./${folder}/${file}`, import.meta.url), 'utf8').matchAll(
+							/from '([^']+)'/g
+						)
+					]
+						.map((match) => match[1] ?? '')
+						.filter(
+							(source) =>
+								!/^(react|@\/components|\.\/.*|\.\.\/kit\/.*|\.\.\/categories)$/.test(source)
+						)
+						.map((source) => `${folder}/${file}: ${source}`)
+				)
+		);
+
+		// Assert
+		expect(outside).toEqual([]);
 	});
 
 	it('should leave out only what the library exports', () => {

@@ -9,6 +9,7 @@ import {
 	Checkbox,
 	ChevronsRightIcon,
 	CloudCheckIcon,
+	cn,
 	CompassIcon,
 	ContentRow,
 	CopyIcon,
@@ -26,8 +27,6 @@ import {
 	Input,
 	ItalicIcon,
 	ListIcon,
-	PAGE_FRAME_WIDTHS,
-	PageFrame,
 	PanelRightIcon,
 	PlusIcon,
 	Region,
@@ -60,7 +59,6 @@ import {
 	WINDOW_TAB,
 	WindowHeader
 } from '@/components';
-import { BAR_PRIORITY, cn } from '@/lib';
 import type { TCategoryContent } from '../categories';
 import { pinned, Row, Section, States } from '../kit/Section';
 
@@ -211,20 +209,6 @@ const Layout: React.FC = () => (
 					</ContentRow>
 				</Region>
 			</Row>
-		</Section>
-		<Section
-			title="PageFrame"
-			doc="The centered column a page or database sits in, with 48px of padding"
-		>
-			{PAGE_FRAME_WIDTHS.map((width) => (
-				<Row key={width} label={width} rule={FRAME_RULES[width]} isWide>
-					<div className="bg-base-300 @container w-full overflow-hidden rounded">
-						<PageFrame width={width} className="py-2!">
-							<div className="bg-primary/20 h-4 rounded-(--radius-inner)" />
-						</PageFrame>
-					</div>
-				</Row>
-			))}
 		</Section>
 		<Section
 			title="Region"
@@ -564,7 +548,7 @@ const Layout: React.FC = () => (
 				<FloatingBarHost className="bg-base-100 border-separator h-24 w-full rounded-(--radius-card) border-[0.5px]">
 					<FloatingBar
 						label="Selected pages"
-						priority={BAR_PRIORITY.selection}
+						priority={2}
 						onClose={() => undefined}
 						closeLabel="Clear selection"
 					>
@@ -582,7 +566,7 @@ const Layout: React.FC = () => (
 			</Row>
 			<Row label="Waiting for a choice" rule="No ×: it stays until the choice is made" isWide>
 				<FloatingBarHost className="bg-base-100 border-separator h-24 w-full rounded-(--radius-card) border-[0.5px]">
-					<FloatingBar label="Version" priority={BAR_PRIORITY.version}>
+					<FloatingBar label="Version" priority={3}>
 						<FloatingBarLead>
 							<HistoryIcon className="text-faint size-(--icon-base)" />
 							Version of Dec 2
@@ -812,12 +796,6 @@ const TAB_SIZE_RULES: Record<(typeof TAB_SIZES)[number], string> = {
 		"Its place's in a top bar, a capsule beside its 28px plates: Info and Contents, the sidebar's modes, Page and Markdown"
 };
 
-const FRAME_RULES: Record<(typeof PAGE_FRAME_WIDTHS)[number], string> = {
-	page: "Notion's column at the body's ratio, 754px at a 15px body, about 70 characters a line",
-	wide: 'A page that holds tables, and this page',
-	full: 'The whole panel with even padding, for a full-width database'
-};
-
 const DENSITY_RULES: Record<(typeof DENSITIES)[number], string> = {
 	pane: 'Settings, Home, a review: regular controls, 26 fields, 32 rows at every sidebar size',
 	page: "A page's chrome, at the interface size: as a pane, with the page's larger emoji",
@@ -837,7 +815,6 @@ export const LAYOUT: TCategoryContent = {
 		ActionRow,
 		Tile,
 		ContentRow,
-		PageFrame,
 		Region,
 		WindowHeader,
 		SidebarRow,

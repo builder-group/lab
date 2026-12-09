@@ -14,11 +14,11 @@ export const Dialog: React.FC<DialogPrimitive.Root.Props> = (props) => {
 };
 
 /**
- * A dialog: centered, or for the command palette 15% from the top so results grow downwards. It opens with focus on its
+ * A dialog: centered, or `variant="palette"`, a command palette's, 15% from the top so results grow downwards. It opens with focus on its
  * first field, else on itself, so no button shows a ring until Tab moves into it, as a macOS sheet, see `dialogFocusIn`.
  */
 export const DialogContent: React.FC<TDialogContentProps> = (props) => {
-	const { size = 'base', initialFocus, finalFocus, className, children, ...rest } = props;
+	const { variant = 'default', initialFocus, finalFocus, className, children, ...rest } = props;
 	// Closing gives focus back to what had it, see `useFocusReturn`
 	const focusReturn = useFocusReturn();
 	const popupRef = React.useRef<HTMLDivElement>(null);
@@ -30,11 +30,11 @@ export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 				data-tauri-drag-region
 				className="fixed inset-x-0 top-0 z-(--z-dialog) h-(--h-pane-header)"
 			/>
-			<DialogPrimitive.Viewport className={dialogViewportVariants({ size })}>
+			<DialogPrimitive.Viewport className={dialogViewportVariants({ variant })}>
 				<DialogPrimitive.Popup
 					data-slot="dialog"
 					ref={popupRef}
-					className={cn(dialogVariants({ size }), className)}
+					className={cn(dialogVariants({ variant }), className)}
 					initialFocus={initialFocus ?? (() => dialogFocusIn(popupRef.current))}
 					finalFocus={finalFocus ?? focusReturn.finalFocus}
 					{...rest}
@@ -53,12 +53,12 @@ const dialogViewportVariants = cva(
 	'pointer-events-none fixed inset-0 z-(--z-dialog) flex h-dvh px-4',
 	{
 		variants: {
-			size: {
-				base: 'items-center justify-center py-4',
+			variant: {
+				default: 'items-center justify-center py-4',
 				palette: 'flex-col items-center pt-[15dvh] pb-4'
 			}
 		},
-		defaultVariants: { size: 'base' }
+		defaultVariants: { variant: 'default' }
 	}
 );
 
@@ -66,12 +66,13 @@ const dialogVariants = cva(
 	'bg-overlay text-base-content shadow-overlay overlay-motion pointer-events-auto relative flex w-full flex-col rounded-(--radius-panel) text-left outline-none',
 	{
 		variants: {
-			size: {
-				base: 'density-popup max-w-lg overflow-y-auto',
-				palette: 'density-palette max-h-full min-h-0 max-w-(--w-dialog) origin-top overflow-hidden'
+			variant: {
+				default: 'density-popup max-w-lg overflow-y-auto',
+				palette:
+					'density-palette max-h-full min-h-0 max-w-(--w-dialog-palette) origin-top overflow-hidden'
 			}
 		},
-		defaultVariants: { size: 'base' }
+		defaultVariants: { variant: 'default' }
 	}
 );
 

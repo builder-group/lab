@@ -21,7 +21,7 @@ import {
 import { appConfig, openLink } from '@/environment';
 import { useWeekStart } from '@/hooks';
 import { BUILD, cn } from '@/lib';
-import { ComponentsSection, DESIGN_CATEGORIES, designCategory } from '../../design';
+import { ComponentsSection, DESIGN_CATEGORIES, DESIGN_GROUPS, designCategory } from '../../design';
 import {
 	editorShortcuts,
 	setEmbedLoading,
@@ -119,18 +119,23 @@ export const KiokuSettingsSidebar: React.FC<TKiokuSettingsSidebarProps> = (props
 							onOpen={open}
 						>
 							{category != null
-								? DESIGN_CATEGORIES.map((entry) => (
-										<SidebarRow
-											key={entry.id}
-											type="button"
-											isCurrent={entry.id === category}
-											aria-current={entry.id === category ? 'page' : undefined}
-											onClick={() => place.openSettings('components', { part: entry.id })}
-											className="pl-7"
-										>
-											<entry.icon />
-											<span className="label-fade flex-1">{entry.label}</span>
-										</SidebarRow>
+								? DESIGN_CATEGORIES.map((entry, index) => (
+										<React.Fragment key={entry.id}>
+											{/* Each group's name above its first category, the library's apart from Kioku's own */}
+											{entry.group !== DESIGN_CATEGORIES[index - 1]?.group ? (
+												<SidebarSection label={DESIGN_GROUPS[entry.group]} className="pl-7" />
+											) : null}
+											<SidebarRow
+												type="button"
+												isCurrent={entry.id === category}
+												aria-current={entry.id === category ? 'page' : undefined}
+												onClick={() => place.openSettings('components', { part: entry.id })}
+												className="pl-7"
+											>
+												<entry.icon />
+												<span className="label-fade flex-1">{entry.label}</span>
+											</SidebarRow>
+										</React.Fragment>
 									))
 								: null}
 						</SettingsNavGroup>
