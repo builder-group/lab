@@ -4,15 +4,19 @@
  * change list read after a save, tells it through `watchBusy`. Between two links of a chain, such as a save, then the
  * change list, then the next version's name, one of them is always busy, so `whenIdle` can't return in the middle.
  *
- * Development builds only: in a release build `watchBusy` keeps nothing and `whenIdle` isn't on `window.__kioku`.
+ * Development builds and the benchmark's build only, see `IS_TRACKED`: in a release build `watchBusy` keeps nothing
+ * and `whenIdle` isn't on `window.__kioku`.
  */
+
+/** Whether this build tracks work in flight: a development build, or the release build `pnpm bench` times */
+const IS_TRACKED = import.meta.env.DEV || import.meta.env.VITE_KIOKU_BENCH === '1';
 
 const parts = new Map<number, { name: string; isBusy: () => boolean }>();
 let nextId = 0;
 
 /** Counts `isBusy` as work in flight while it answers `true`, named `name` when `whenIdle` gives up; returns the stop */
 export function watchBusy(name: string, isBusy: () => boolean): () => void {
-	if (!import.meta.env.DEV) {
+	if (!IS_TRACKED) {
 		return () => {};
 	}
 	const id = nextId++;
@@ -45,7 +49,7 @@ export async function whenIdle(): Promise<void> {
 
 const CHECK_MS = 20;
 
-if (import.meta.env.DEV && typeof window !== 'undefined') {
+if (IS_TRACKED && typeof window !== 'undefined') {
 	const hooks = ((window as unknown as { __kioku?: Record<string, unknown> }).__kioku ??= {});
 	hooks['whenIdle'] = whenIdle;
 	hooks['busyParts'] = busyParts;

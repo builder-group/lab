@@ -31,6 +31,7 @@ pnpm e2e:smoke                # the core journeys
 pnpm e2e:stress               # every e2e suite on a Mac kept busy on purpose
 pnpm e2e:visual               # the look: screenshots and alignment
 pnpm e2e:perf                 # the performance budgets
+pnpm bench                    # what a person waits for on a big workspace, against budgets
 pnpm notices                  # THIRD_PARTY_NOTICES.md written again, after a dependency changes
 ```
 
@@ -171,6 +172,14 @@ cargo test --release -p kioku --lib search_seven_thousand -- --ignored --nocaptu
 ```
 
 `KIOKU_SEARCH_WORKSPACE=<folder>` before the last runs its queries on a copy of a real workspace instead. It writes the index into that folder's local records, so point it at a copy, never the original.
+
+### The benchmark
+
+`pnpm bench` times what a person waits for on a workspace the size of a real life planner, from the input event to the frame that shows the result: opening pages and databases, switching tabs, scrolling, filtering and sorting 2,000 rows, typing, the menus, the side peek, a new row and the window's start. It runs on demand, not in a check tier, and prints a table of each scenario's median beside its budget, failing on one over it; `KIOKU_BENCH_ONLY=database,menus` runs some parts. The budgets come from what feels instant: 100 ms for a click's result, 50 ms for a menu, a frame of 16 ms for a key and for scrolling, and 300 ms for opening something big.
+
+- **The build is the shipped one.** `playwright.bench.config.ts` runs the window's release bundle, kept with `whenIdle` through `VITE_KIOKU_BENCH`, so each scenario starts on a quiet window, and the Rust side in the `bench-bridge` profile: the release build's optimizations with `debug_assertions`, since `kioku serve` exists only there. `KIOKU_TRACE_TIMING=1` prints `common::timing`'s laps in it.
+- **The workspace is generated.** `tests/bench/workspace.ts` writes the same made-up workspace on every run: notes in folders, long journal pages, and databases with relations, rollups, formulas and several views. A run works on a clone of it under `.local/bench/` and deletes the clone at the end.
+- **What WebKit can't say.** Playwright's WebKit stands in for the app's WKWebView, and its calls go through the bridge over HTTP rather than Tauri's IPC, so a call costs about a millisecond more; frame times follow WebKit's own timer rather than the display's.
 
 ### Timing an action
 
