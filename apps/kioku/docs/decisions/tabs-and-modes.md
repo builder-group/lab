@@ -35,7 +35,7 @@ This is the current fit.
 
 ### Kioku settings beside the tabs
 
-Kioku settings, the app's own, belongs to no workspace and opens with none open, so it can't be a place of a workspace's tabs. It was a place of the window that swapped the top bar for a band with "← workspace" or "← Home": the sidebar toggle, ← → and the tabs left and came back on every switch, and the back pill was a control no other screen had. As a tab of the window's strip, after the workspace's, it is left as any tab is, and the bar stays put. A fake page path in `TabsCx` was the other way in, and was left out: it would be saved with a workspace's tabs, gone with the workspace, and absent without one.
+Kioku settings, the app's own, belongs to no workspace and opens with none open, so it can't be a place of a workspace's tabs. It was a place of the window that swapped the top bar for a band with "← workspace" or "← Home": the sidebar toggle, ← → and the tabs left and came back on every switch, and the back pill was a control no other screen had. As a tab of the window's own, in a track after the workspace's, it is left as any tab is, and the bar stays put. Inside the workspace's track it read as one of the workspace's tabs, which it isn't, and that track is kept for the workspace's tabs alone, so it can hold groups of them later. A fake page path in `TabsCx` was the other way in, and was left out: it would be saved with a workspace's tabs, gone with the workspace, and absent without one.
 
 ## Decision
 
@@ -51,14 +51,14 @@ Every tab has a mode, read from its place (`modeOf` in `workspace/tabs/tab-mode.
 
 The window's strip holds more than the workspace's tabs, and `WindowCx` holds its rules, the one place that says which of it shows and what closing one shows next:
 
-- **The house** is pinned at the strip's start as an icon-only tab, current while Home shows; it never closes or moves.
-- **The workspace's tabs** follow, the rules above.
-- **Kioku settings** is the window's own tab, gear and "Kioku settings", after the workspace's tabs and one at most. ⌘,, Kioku › Settings…, Home's Kioku settings row, Workspace settings' "Kioku settings →" and ⌘K's settings open it, or bring it forward, at the section or setting asked. It is left as any tab: its ×, ⌘W, another tab or the house, and the tab-switching keys, which walk it with the workspace's tabs. Closing it shows what showed before it, the workspace's tab or Home. Escape doesn't close it, as no app closes a tab on Escape. While it shows, the sidebar holds its sections. It isn't saved with a workspace's tabs, nor kept across a restart.
-- **One top bar.** The sidebar toggle, ← →, the house and the tabs sit in the same places on Home, a page and Kioku settings, so nothing moves between screens; ← → are off where there is no page history.
+- **The house** is a round plate of its own after the capsule, selected while Home shows; it belongs to no workspace, so it is no tab of the workspace's track, and it never closes or moves.
+- **The workspace's track** follows, its tabs and New tab and nothing else, the rules above.
+- **Kioku settings** is the window's own tab, gear and "Kioku settings", in a track of its own after the workspace's and one at most, since it belongs to no workspace either. ⌘,, Kioku › Settings…, Home's Kioku settings row, Workspace settings' "Kioku settings →" and ⌘K's settings open it, or bring it forward, at the section or setting asked. It is left as any tab: its ×, ⌘W, another tab or the house, and the tab-switching keys, which walk it after the workspace's tabs, ⌘9 the last. Closing it shows what showed before it, the workspace's tab or Home. Escape doesn't close it, as no app closes a tab on Escape. While it shows, the sidebar holds its sections. It isn't saved with a workspace's tabs, nor kept across a restart.
+- **One top bar.** The sidebar toggle, ← →, the house, the workspace's tabs and Kioku settings sit in the same places on Home, a page and Kioku settings, so nothing moves between screens; ← → are off where there is no page history.
 
-The modes sit in the sidebar's bottom bar, as the desktop reference has them, beside the workspace's icon, named on hover, which leaves the bar room for the current mode's name: Pages, Versions and Workspace settings, always all three, so the bar never shifts. The current one is filled and shows its name, as Notion's sidebar tabs do; the others are icons named on hover. The bar is the one place to click for Workspace settings, and the workspace menu doesn't list it; ⌘, and the app menu's Settings… open Kioku settings, the app's, as a Mac app's Settings… does. There is no back row as in the desktop reference's Settings, since macOS's traffic lights sit above the sidebar: Workspace settings is left like any mode. Its name says whose it is, since the Kioku settings tab can sit beside it in the strip.
+The modes sit in the sidebar's bottom bar, as the desktop reference has them, beside the workspace's icon, named on hover, which leaves the bar room for the current mode's name: Pages, Versions and Settings, always all three, so the bar never shifts. The current one is filled and shows its name, as Notion's sidebar tabs do; the others are icons named on hover. The bar is the one place to click for Workspace settings, and the workspace menu doesn't list it; ⌘, and the app menu's Settings… open Kioku settings, the app's, as a Mac app's Settings… does. There is no back row as in the desktop reference's Settings, since macOS's traffic lights sit above the sidebar: Workspace settings is left like any mode. Its name follows the context, see [writing the UI](../writing-ui.md#settings): the segment shows "Settings" beside the workspace's avatar, which says whose, and fits the bar; its tooltip, its tab and everywhere it stands alone say "Workspace settings", since the strip holds the Kioku settings tab too.
 
-The pages' mode is called Pages, after what it shows. Home is the place above workspaces, the house at the tab strip's start, as Figma's file browser is; two things named Home would be two places for one word.
+The pages' mode is called Pages, after what it shows. Home is the place above workspaces, the house before the tabs, as Figma's file browser is; two things named Home would be two places for one word.
 
 Workspace settings is a mode, not a dialog, and it is the workspace's: its sidebar lists the workspace's sections under its name, Workspace and Versions and backup, then, as its last row, "Kioku settings →", which opens the app's own settings in their tab, see [personal state](personal-state-stays-on-the-device.md). Its tab shows the chosen section.
 
@@ -67,7 +67,8 @@ Search stays Notion's field at the top of the sidebar in every mode, and in Home
 ## Consequences
 
 - One rule explains the sidebar, and it is the tab strip's, Home's and Kioku settings' included.
-- Kioku settings opened from Home with no workspace is the strip's only tab, and closing it shows Home.
+- Kioku settings opened from Home with no workspace is the bar's only tab, right after the house, and closing it shows Home.
+- The workspace's track holds only the workspace's tabs, which leaves it ready for groups of them.
 - A version picked in a page's panel shows in place of the page, in its Pages tab, as Google Docs shows one, so the sidebar stays on Pages; a version opened from Versions shows in the Versions tab.
 - ⌘-click on a change opens no second review tab.
 - Leaving a mode through the bar closes its tab, which ⌘⇧T opens again; going back to a mode opens it on what it showed last.
