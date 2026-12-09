@@ -269,8 +269,10 @@ test.describe('tabs', () => {
 		await title.press('Enter');
 		await expect(windowTab(page, 'Hello')).toHaveAttribute('aria-selected', 'true');
 
-		// The sidebar sorts the renamed page into place, which can move the row from under the pointer
+		// The sidebar sorts the renamed page into place, which can move the row from under the pointer, so its menu
+		// opens once the rename and the reads after it are done
 		await expect(sidebar(page).getByRole('treeitem', { name: 'Hello' })).toBeVisible();
+		await settled(page);
 		const item = sidebar(page).getByRole('treeitem', { name: 'Vegetable plan' });
 		await clickOnHover(item, item.getByRole('button', { name: 'More' }));
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();

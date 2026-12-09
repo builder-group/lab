@@ -7,7 +7,9 @@ import {
 	deviceSettings,
 	editor,
 	expect,
+	openPalette,
 	openTitledPage,
+	recordAttribute,
 	settingsTab,
 	sidebar,
 	sidebarTab,
@@ -201,6 +203,8 @@ test.describe('settings', () => {
 			await expect(general.getByText(other.root, { exact: true })).toBeVisible();
 			await expect(sidebarTab(page, 'Workspace settings')).toHaveAttribute('aria-selected', 'true');
 		} finally {
+			// The window lets go of the workspace first, as it reads its changes and versions while open
+			await page.close();
 			await other.remove();
 		}
 	});
@@ -282,9 +286,7 @@ test.describe('settings', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await page.keyboard.press('Meta+k');
-		const palette = page.getByRole('dialog', { name: 'Search' });
-		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('keyboard');
+		const palette = await openPalette(page, 'keyboard');
 		await palette
 			.getByRole('group', { name: 'Settings' })
 			.getByRole('option', { name: /^Shortcuts/ })
@@ -338,8 +340,7 @@ test.describe('settings', () => {
 		await workspace.open(page);
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		const search = async (query: string): Promise<string[]> => {
-			await page.keyboard.press('Meta+k');
-			await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill(query);
+			await openPalette(page, query);
 			await expect(palette.getByRole('group', { name: 'Settings' })).toBeVisible();
 			return palette
 				.getByRole('group')
@@ -370,10 +371,12 @@ test.describe('settings', () => {
 		await expect(palette.getByLabel('About Theme')).toContainText(
 			'Light, dark, or as macOS is set'
 		);
+		// The highlight shows a moment, which a check made once could miss
+		const highlights = await recordAttribute(page, '[data-setting="theme"]', 'data-highlighted');
 		await page.keyboard.press('Enter');
 		const main = page.getByRole('main', { name: 'Settings: Appearance' });
 		const theme = main.locator('[data-setting="theme"]');
-		await expect(theme).toHaveAttribute('data-highlighted', '');
+		await expect.poll(highlights).toContain('');
 		// Its control has the keys, so the setting found can be changed at once
 		await expect(theme.locator(':focus')).toHaveCount(1);
 		await expect(sidebar(page).getByRole('button', { name: 'Search' })).toContainText(

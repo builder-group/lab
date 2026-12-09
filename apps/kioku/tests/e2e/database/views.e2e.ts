@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { cell, expect, openDatabase, settled, test } from '../test';
+import { cell, expect, openDatabase, pick, settled, test } from '../test';
 
 test.describe('database views', () => {
 	test('should give each group of a table its own New page, hiding empty groups as Notion does', async ({
@@ -176,28 +176,36 @@ test.describe('database views', () => {
 		// The picker hands over to the advanced filter. While it fades out it is inert but still lists Stage, so
 		// the next lookup waits for it to go.
 		await expect(page.getByPlaceholder('Filter by…')).toBeHidden();
-		// The advanced filter draws itself again as it settles in, which can take the field from under the click
-		const stage = page.getByRole('option', { name: 'Stage', exact: true });
-		await expect(async () => {
-			await page.getByRole('combobox', { name: 'Filter property' }).click({ timeout: 2000 });
-			await expect(stage).toBeVisible({ timeout: 2000 });
-		}).toPass();
-		await stage.click();
-		await page.getByRole('combobox', { name: 'Condition' }).click();
-		await page.getByRole('option', { name: 'Is in group' }).click();
-		await page.getByRole('button', { name: 'Filter value' }).click();
-		await page.getByRole('option', { name: 'Complete' }).click();
-		await expect(page.getByLabel('2 of 6 pages', { exact: true })).toBeVisible();
+		// The advanced filter draws itself again as it settles in, and each pick saves the view a moment later, whose
+		// answer draws the filter again: either can close a list opened meanwhile
+		await pick(
+			page.getByRole('combobox', { name: 'Filter property' }),
+			page.getByRole('option', { name: 'Stage', exact: true })
+		);
+		await pick(
+			page.getByRole('combobox', { name: 'Condition' }),
+			page.getByRole('option', { name: 'Is in group' })
+		);
+		await pick(
+			page.getByRole('button', { name: 'Filter value' }),
+			page.getByRole('option', { name: 'Complete' }),
+			() => expect(page.getByLabel('2 of 6 pages', { exact: true })).toBeVisible({ timeout: 2000 })
+		);
 
 		// A new rule starts as a copy of the last
+		await settled(page);
 		await page.getByRole('button', { name: 'Add filter rule' }).click();
 		await page.getByRole('menuitem', { name: 'Add filter rule' }).click();
-		await page.getByRole('button', { name: 'Filter value' }).nth(1).click();
-		await page.getByRole('option', { name: 'In progress' }).click();
-		await expect(page.getByLabel('0 of 6 pages', { exact: true })).toBeVisible();
-		await page.getByRole('combobox', { name: 'And or Or' }).click();
-		await page.getByRole('option', { name: 'Or' }).click();
-		await expect(page.getByLabel('5 of 6 pages', { exact: true })).toBeVisible();
+		await pick(
+			page.getByRole('button', { name: 'Filter value' }).nth(1),
+			page.getByRole('option', { name: 'In progress' }),
+			() => expect(page.getByLabel('0 of 6 pages', { exact: true })).toBeVisible({ timeout: 2000 })
+		);
+		await pick(
+			page.getByRole('combobox', { name: 'And or Or' }),
+			page.getByRole('option', { name: 'Or' }),
+			() => expect(page.getByLabel('5 of 6 pages', { exact: true })).toBeVisible({ timeout: 2000 })
+		);
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(

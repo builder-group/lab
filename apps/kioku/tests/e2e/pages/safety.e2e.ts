@@ -8,6 +8,7 @@ import {
 	editor,
 	expect,
 	expectPage,
+	holdCalls,
 	moveToTrash,
 	openRow,
 	openTrash,
@@ -96,7 +97,9 @@ test.describe('data safety', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
-		// The agent writes while the typing still waits for its 300 ms save
+		// The agent writes while the typing still waits for its save, which is held until then, as a busy Mac's agent
+		// could be slower than the save
+		const release = await holdCalls(page, 'save_page');
 		await page.keyboard.type(' Beans.');
 		await workspace
 			.agent()
@@ -105,6 +108,7 @@ test.describe('data safety', () => {
 				'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n',
 				'Dry summer'
 			);
+		release();
 
 		const both =
 			'---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n';

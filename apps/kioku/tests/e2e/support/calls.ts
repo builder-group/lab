@@ -109,6 +109,22 @@ interface TIdleHooks {
 }
 
 /**
+ * Holds the window's calls of `command` until the answered function is called, so a test can pin an order the app
+ * leaves to timing, such as an agent's edit landing before the save of typing. Calls after the release go through.
+ */
+export async function holdCalls(page: Page, command: string): Promise<() => void> {
+	let release = (): void => undefined;
+	const held = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route(`**/invoke/${command}`, async (route) => {
+		await held;
+		await route.continue();
+	});
+	return release;
+}
+
+/**
  * The window's calls to Rust from now on, each as its command and what it names: the path it reads or writes, such
  * as `read_text welcome.md`, or the database it queries, such as `query_rows Tasks`
  */

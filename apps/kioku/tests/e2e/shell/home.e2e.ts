@@ -6,6 +6,7 @@ import {
 	editor,
 	expect,
 	settingsTab,
+	settled,
 	sidebar,
 	test,
 	windowTab,
@@ -273,6 +274,8 @@ test.describe('home', () => {
 				.click({ button: 'right' });
 			await expect(page.getByRole('menuitem', { name: 'Remove from list' })).toBeDisabled();
 		} finally {
+			// The window lets go of the workspace first, as it reads its changes and versions while open
+			await page.close();
 			await other.remove();
 		}
 	});
@@ -303,6 +306,8 @@ test.describe('home', () => {
 		await expect(workspaces.getByRole('button', { name: 'Kioku Tour', exact: true })).toHaveCount(
 			1
 		);
+		// Recently visited fills in above the workspaces as Home reads them, which moves their cards down
+		await settled(page);
 		await workspaces
 			.getByRole('button', { name: path.basename(workspace.root), exact: true })
 			.click();

@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import {
 	box,
 	clickOnHover,
+	drag,
 	expect,
 	openDatabase,
 	recordFoundAfterRelease,
@@ -11,24 +12,18 @@ import {
 	type TWorkspace
 } from '../test';
 
-/** Carries `card` with the pointer onto `target`, at its top or its bottom */
-async function drag(
+/** Carries `card` with the pointer onto `target`, a column or a card, at its top or its bottom */
+async function dragCard(
 	page: Page,
 	card: Locator,
 	target: Locator,
 	at: 'top' | 'bottom' = 'bottom'
 ): Promise<void> {
-	const from = await box(card);
 	const to = await box(target);
-	const x = from.x + from.width / 2;
-	const y = from.y + from.height / 2;
-	await page.mouse.move(x, y);
-	await page.mouse.down();
-	await page.mouse.move(x + 8, y + 8, { steps: 2 });
-	await page.mouse.move(to.x + to.width / 2, at === 'top' ? to.y + 4 : to.y + to.height - 6, {
-		steps: 8
+	await drag(page, card, {
+		x: to.x + to.width / 2,
+		y: at === 'top' ? to.y + 4 : to.y + to.height - 6
 	});
-	await page.mouse.up();
 }
 
 function column(page: Page, name: string): Locator {
@@ -199,7 +194,7 @@ test.describe('board', () => {
 		await expect(loadMore).toBeHidden();
 
 		// A card drags to another column while its own still has cards to draw
-		await drag(page, page.getByRole('link', { name: 'Book 01' }), column(page, 'Reading'));
+		await dragCard(page, page.getByRole('link', { name: 'Book 01' }), column(page, 'Reading'));
 		await expect.poll(() => workspace.read('reading-list/book-01.md')).toContain('Status: Reading');
 		await expect(column(page, 'Reading').getByRole('link', { name: 'Book 01' })).toBeVisible();
 
@@ -287,7 +282,7 @@ test.describe('board', () => {
 		await expect(shipped.getByRole('link')).toHaveText([/Budget spreadsheet/, /Race plan/]);
 
 		// Within a column, without a sort, the dragged order is the view's
-		await drag(
+		await dragCard(
 			page,
 			shipped.getByRole('link', { name: 'Race plan' }),
 			shipped.getByRole('link', { name: 'Budget spreadsheet' }),
@@ -362,7 +357,7 @@ test.describe('board', () => {
 		const shipped = column(page, 'Shipped');
 		await expect(shipped.getByRole('link')).toHaveText([/Race plan/, /Budget spreadsheet/]);
 
-		await drag(
+		await dragCard(
 			page,
 			shipped.getByRole('link', { name: 'Budget spreadsheet' }),
 			shipped.getByRole('link', { name: 'Race plan' }),
@@ -505,7 +500,11 @@ test.describe('board', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Project board', exact: true }).click();
 		await expect(column(page, 'Building')).toContainText('Gym routine v2');
 
-		await drag(page, page.getByRole('link', { name: 'Balcony garden' }), column(page, 'Building'));
+		await dragCard(
+			page,
+			page.getByRole('link', { name: 'Balcony garden' }),
+			column(page, 'Building')
+		);
 		await expect
 			.poll(() => playground.read('projects/balcony-garden.md'))
 			.toContain('Stage: Building');
@@ -563,7 +562,7 @@ test.describe('board', () => {
 		await expect(column(page, 'Money').getByRole('link', { name: 'Newsletter' })).toBeVisible();
 
 		// Dragging it out of Writing swaps that option, and it stays under Money
-		await drag(
+		await dragCard(
 			page,
 			column(page, 'Writing').getByRole('link', { name: 'Newsletter' }),
 			column(page, 'Home')
@@ -620,7 +619,7 @@ test.describe('board', () => {
 		]);
 
 		// A card dropped in another column's cell of another row takes both values in one write
-		await drag(
+		await dragCard(
 			page,
 			cell('Daily, Evening').getByRole('link', { name: 'Journal' }),
 			cell('Weekly, Morning')
@@ -673,7 +672,7 @@ test.describe('board', () => {
 		];
 		for (const drop of drops) {
 			const frames = await recordFoundAfterRelease(page, drop.card.selector);
-			await drag(page, drop.card.link, column(page, drop.to));
+			await dragCard(page, drop.card.link, column(page, drop.to));
 			await expect(column(page, drop.to).getByRole('link').last()).toHaveAccessibleName(
 				drop.card.name
 			);

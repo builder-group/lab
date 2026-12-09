@@ -4,6 +4,7 @@ import {
 	editor,
 	expect,
 	openPage,
+	openPalette,
 	openRow,
 	showsWholeRows,
 	sidebar,
@@ -239,11 +240,7 @@ test.describe('popups', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await page.keyboard.press('Meta+k');
-		const palette = page.getByRole('dialog', { name: 'Search' });
-		await palette
-			.getByRole('textbox', { name: 'Search pages or type a command' })
-			.fill('Connect an agent');
+		await openPalette(page, 'Connect an agent');
 		await page.keyboard.press('Enter');
 		const dialog = page.getByRole('dialog', { name: 'Connect an agent' });
 		await expect(dialog).toBeFocused();

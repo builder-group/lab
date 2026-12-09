@@ -228,3 +228,45 @@ export async function recordFoundAfterRelease(
 		return boxes;
 	};
 }
+
+/**
+ * Records `attribute` of the first element matching `selector` each time it changes from now on, `null` while it is
+ * absent, and returns a reader of the values seen. For something shown a moment, such as a row highlighted where ⌘K
+ * landed, which a check made once could miss on a slow run.
+ */
+export async function recordAttribute(
+	page: Page,
+	selector: string,
+	attribute: string
+): Promise<() => Promise<(string | null)[]>> {
+	const id = await page.evaluate(
+		([watched, name]) => {
+			const records = ((
+				window as unknown as { __kiokuRecords?: (string | null)[][] }
+			).__kiokuRecords ??= []);
+			const seen: (string | null)[] = [];
+			records.push(seen);
+			const read = (): void => {
+				const value = document.querySelector(watched)?.getAttribute(name) ?? null;
+				if (seen.length === 0 || seen.at(-1) !== value) {
+					seen.push(value);
+				}
+			};
+			read();
+			new MutationObserver(read).observe(document.body, {
+				subtree: true,
+				childList: true,
+				attributes: true,
+				attributeFilter: [name]
+			});
+			return records.length - 1;
+		},
+		[selector, attribute] as const
+	);
+	return () =>
+		page.evaluate(
+			(index) =>
+				(window as unknown as { __kiokuRecords: (string | null)[][] }).__kiokuRecords[index] ?? [],
+			id
+		);
+}

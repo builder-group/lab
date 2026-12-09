@@ -6,6 +6,8 @@ import {
 	editor,
 	expect,
 	expectPage,
+	holdCalls,
+	settled,
 	showChanges,
 	shownPane,
 	sidebar,
@@ -74,6 +76,8 @@ test.describe('agent edits', () => {
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans.');
 		await expect.poll(() => workspace.read('garden-plan.md')).toContain('Beans.');
+		// The save's answer and what follows it are done, so the agent's write comes after all of it
+		await settled(page);
 		const typed = await workspace.read('garden-plan.md');
 		await workspace
 			.agent()
@@ -378,14 +382,7 @@ test.describe('agent edits while you type', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		// The typing reaches the file only after the agent wrote, as when the agent is quicker than the save
-		let release = (): void => undefined;
-		const held = new Promise<void>((resolve) => {
-			release = resolve;
-		});
-		await page.route('**/invoke/save_page', async (route) => {
-			await held;
-			await route.continue();
-		});
+		const release = await holdCalls(page, 'save_page');
 		await editor(page).getByText('Peas by the gate.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' And beans.');

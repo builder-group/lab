@@ -66,12 +66,16 @@ test.describe('pages', () => {
 		await expect(title).toHaveText('');
 		await expect.poll(() => workspace.exists('untitled.md')).toBe(true);
 
+		// The new page's title takes the keys once it is ready, as typing right after New page does
+		await expect(title).toBeFocused();
 		await title.fill('Shopping list');
 		await title.press('Enter');
 		await expect.poll(() => workspace.exists('shopping-list.md')).toBe(true);
 		expect(await workspace.exists('untitled.md')).toBe(false);
 		const item = sidebar(page).getByRole('treeitem', { name: 'Shopping list' });
 		await expect(item).toBeVisible();
+		// The rename's answer and the tree read after it, which redraw the row, are done before its menu opens
+		await settled(page);
 
 		// Moving to Trash happens at once, as in Notion: "Moved to Trash", and the toast's Restore brings the page back
 		await clickOnHover(item, item.getByRole('button', { name: 'More' }));
