@@ -1,5 +1,5 @@
 import React from 'react';
-import { Checkbox, DragHandle } from '@/components';
+import { CARRIED, Checkbox, DragHandle } from '@/components';
 import { commands, type Row, type RowPage, type RowQuery } from '@/environment';
 import { cn } from '@/lib';
 import { useWorkspace } from '../../../workspace';
@@ -367,7 +367,7 @@ export const CarriedRows: React.FC<{
 			ref={ref}
 			aria-hidden
 			style={{ left: x - start.dx, top: y - start.dy, width: start.width }}
-			className="pointer-events-none fixed z-(--z-drag) overflow-hidden opacity-40"
+			className={cn('pointer-events-none fixed z-(--z-drag) overflow-hidden', CARRIED)}
 		/>
 	);
 };

@@ -2,6 +2,8 @@ import { useCompute } from 'feature-react/state';
 import React from 'react';
 import {
 	Button,
+	CARRIED,
+	DROP_LINE,
 	EllipsisIcon,
 	EyeIcon,
 	EyeOffIcon,
@@ -937,15 +939,18 @@ const DrawMore: React.FC<{ onNear: () => void }> = (props) => {
 
 /**
  * Where a carried card lands: a space of its height in the column under the pointer, so the column grows to hold it
- * and the card never hangs past its foot
+ * and the card never hangs past its foot, marked by the drop line a table's row and a page's block land on, so every
+ * drag in Kioku says where it lands one way
  */
 const DropSlot: React.FC<{ height: number | undefined }> = (props) => (
 	<div
 		aria-hidden
 		data-drop-slot=""
 		style={{ height: props.height }}
-		className="bg-fill-subtle shrink-0 rounded-(--radius-card)"
-	/>
+		className="flex shrink-0 flex-col justify-center"
+	>
+		<div className={DROP_LINE} />
+	</div>
 );
 
 const BoardCard: React.FC<TBoardCardProps> = (props) => {
@@ -1000,7 +1005,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				'group/card bg-base-100 shadow-card hover:bg-surface-hover relative flex cursor-default flex-col items-start gap-2.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none',
 				isCarried && 'opacity-40',
 				isHidden && 'hidden',
-				isLifted && 'shadow-(--sh-overlay)',
+				isLifted && ['shadow-(--sh-overlay)', CARRIED],
 				isPeeked && PEEKED
 			)}
 		>
