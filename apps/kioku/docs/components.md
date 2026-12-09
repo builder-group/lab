@@ -4,26 +4,11 @@ The UI library in `src/components/`, which every surface of the window is built 
 
 ## The library
 
-`src/components/` is the UI library: Notion's content and interactions in the chrome of a native Mac app, the Mac's look on every platform, without glass or vibrancy. Native apps are its source of truth: its sizes, type, states and dark colors are measured through AppKit and native apps on a Mac. It lives in the app for now, behind a boundary that lets it move into a package of its own without a rewrite.
-
-Its parts are on Base UI, in groups:
-
-| Folder        | What it holds                                                                                                                                                                                                                                    |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `tokens`      | `macos.css`, what macOS draws, and `tokens.css`: the palette, the color roles of light and dark, the state fills, type, control and row sizes, icon sizes and strokes, radii, motion, layers, and the utilities and base rules the parts rely on |
-| `lib`         | the library's own helpers: `cn`, dates, matching, focus and scrolling, `useScrollEdges`, `usePaneShown`                                                                                                                                          |
-| `display`     | what shows a value or a state: badges, keys, avatars, chips, icons, toasts, the spinner and the progress ring                                                                                                                                    |
-| `input`       | what takes one: buttons, the split button, fields, the search field, selects, switches, check boxes, the segmented control, pickers                                                                                                              |
-| `layout`      | the frame: cards, headers, the sidebar's rows and tree, tabs, toolbars, the floating bar, Settings' groups and rows                                                                                                                              |
-| `overlay`     | everything that floats: `Row`, menus, popovers, lists, the menu search, dialogs, tooltips                                                                                                                                                        |
-| `date-picker` | the calendar and the date picker                                                                                                                                                                                                                 |
-| `provider`    | `LibraryProvider` and the theme                                                                                                                                                                                                                  |
-
-A part's file holds its closed axes as `as const` lists, such as `BUTTON_SIZES`, its `cva` table that `satisfies` them, the part and its props type. Every part carries `data-slot`, and its states come from Base UI's data attributes, `data-highlighted`, `data-checked`, `data-popup-open`, `data-disabled`, never from state of its own. Sizes are AppKit's by name, `small`, `regular`, `large`, `xl`, each a bundle of AppKit's control sizes, and a part takes the size of its place unless a `size` prop says otherwise, see [Sizes by place](#sizes-by-place).
+`src/components/` is the UI library: Notion's content and interactions in the chrome of a native Mac app, the Mac's look on every platform, without glass or vibrancy. Native apps are its source of truth: its sizes, type, states and dark colors are measured through AppKit and native apps on a Mac. [The library](library.md) is where to start: its folders, its one entry, the vocabulary every part shares and how to add a part. [Its decision](decisions/ui-library.md) says what it promises and what it leaves to the app. This page holds the rules a surface follows.
 
 ### Tokens
 
-`tokens.css` is one set for light and dark, which `src/styles.css` imports beside the app's own: page content's scale, which follows Notion, the editor, the diff and find in page. A theme is the two theme blocks' role values and nothing else; sizes, type, states and the chrome's font are the same in every theme.
+`tokens.css` is one set for light and dark, which `src/styles.css` imports beside the app's own: page content's scale, which follows Notion, the editor, the diff and find in page. A theme is the two theme blocks' role values and nothing else, the list `THEME_TOKENS` names; sizes, type, states and the chrome's font are the same in every theme.
 
 Values come in layers. `macos.css` holds what macOS 27 draws, measured on a Mac, under AppKit's names: `NSColor`'s colors as light and dark pairs, the system fills, the grouped form's fills and rows, the control sizes and the text styles. The palette in `tokens.css` holds Kioku's own raw colors. The roles take their values from the two, and a role that differs from macOS says why in its comment, so the roles are the one place that tells where Kioku follows the Mac and where it doesn't. Parts and the app's stylesheets read roles only; `design/no-native-tokens` keeps `--macos-*` inside the library's tokens.
 
@@ -54,9 +39,9 @@ Size follows place, as SwiftUI's `controlSize` does: the part that frames a plac
 
 ### The boundary
 
-`pnpm lint` holds what keeps the library movable:
+`pnpm lint` and `src/components/boundary.test.ts` hold what keeps the library movable:
 
-- **Imports**: React, Base UI, cva, clsx and tailwind-merge, Lucide, frimousse for the emoji picker, and its own files. Never the app's `@/` code, state libraries or the host.
+- **Imports**: React, Base UI, cva, clsx and tailwind-merge, Lucide, frimousse for the emoji picker, and its own files. Never the app's `@/` code, state libraries or the host, and no custom property it doesn't define or set itself.
 - **No words of its own**: every word a part says, a name for a screen reader, a tooltip, a placeholder, an empty list, comes from a prop or from `LibraryProvider`'s `labels`, which Kioku fills from its glossary in `KiokuLibrary`.
 - **No app state**: what a part keeps on a device, the theme, the emoji picked last, goes through `LibraryProvider`'s `storage`, and what it needs to know, the day a week starts on, how the app writes a day, through the provider too; what follows the theme outside the page, a native window's, is the provider's `onThemeChange`.
 
@@ -140,15 +125,13 @@ The page is the library's documentation as much as its gallery:
 
 - **Every component its props in one line**, its closed axes with their values, then rows from sizes to variants, states, composition and live behavior.
 - **Every row has a rule.** A row is a label, one line on the rule its examples follow, and the examples, which are the real parts, never look-alikes.
-- **Every state pinned.** Rest, hover, pressed, keyboard focus, selected and disabled show side by side: hover, press and focus through `data-pin`, which the library's `hover`, `active`, `focus` and `focus-visible` variants match, so a pinned part draws with exactly the classes of the live state; selected and disabled through the attributes the parts already style.
+- **Every state pinned.** Rest, hover, pressed, keyboard focus, current and disabled show side by side: hover, press and focus through `data-pin`, which the library's `hover`, `active`, `focus` and `focus-visible` variants match, so a pinned part draws with exactly the classes of the live state; current and disabled through the attributes the parts already style, `data-current` and `isDisabled`.
 - **Only what ships.** Examples show the combinations modules use; a closed axis shows each of its values, read from the component's own list, so a new value fails typecheck until it has a rule.
 - **Both themes side by side.** Light, Dark or Both, whatever the app's theme: each half is a theme preview, `data-theme-preview`, which gives its inside that theme's roles, and popups opened inside it mount inside it.
 - **Foundations are read live.** Color roles, states, type, radii, sizes, shadows, motion and layers come from the stylesheets as they are, so a token edited in `tokens.css` shows without a page edit.
-- **Composites.** The last category shows the parts together as the window ships them, a menu with its submenu open, a picker under its cell, a bar, the sidebar at each of the Mac's sidebar sizes, a pane and a page, each naming its parts and region by their names in code, so a change is judged in its company and a whole screen's coherence in one place.
+- **The library's and Kioku's.** The library's categories show `@/components` alone, as another app would take it, and Kioku's show the editor's and a database's surfaces and Kioku's own parts on the library. The last, Composites, shows the parts together as the window ships them, a menu with its submenu open, a picker under its cell, a bar, the sidebar at each of the Mac's sidebar sizes, a pane and a page, each naming its parts and region by their names in code, so a change is judged in its company and a whole screen's coherence in one place.
 - **Experiments apart.** A look not yet in the app sits in a section of its own, to decide by.
 
 ## Adding a component
 
-1. Write it in its group under `src/components/` and export it from the group's index. Closed axes are `as const` lists the class table `satisfies`; its words come from a prop or `LibraryProvider`'s labels.
-2. Give it a section in its category's file under `src/modules/design/`: its name, the line it is for, its props, then rows from sizes to variants, its states through `States`, composition and live behavior, each with its rule. Add it to the category's `covers`.
-3. `src/modules/design/coverage.test.ts` fails until every component the library exports is covered by a category or is one of the few providers it names; `@visual` takes a shot of each category in both themes, see [testing](testing.md).
+[The library](library.md#adding-a-part) has the steps. `src/modules/design/coverage.test.ts` fails until every component the library exports is covered by a category or is one of the few providers it names; `@visual` takes a shot of each category in both themes, see [testing](testing.md).

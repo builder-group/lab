@@ -21,7 +21,7 @@ Each size was also its own number, so trying another body meant changing a dozen
 
 ## Decision
 
-- `--content-body-base` is the one body size, 15px, and `--content-body` is it times Page text size. Every size of page content is a ratio of `--content-body`, in `src/styles.css`.
+- `--content-body-base` is the one body size, Notion's, and `--content-body` is it times Page text size. Every size of page content is a ratio of `--content-body`, in `src/styles.css`.
 - The title is 2.125 of the body, about 32, a peek's and a database's own page's 1.875, and the headings 1.75, 1.4 and 1.2, about 26, 21 and 18, so H1, H2 and H3 stay clearly apart, each a step a reader sees, and the title stays above H1.
 - Code is 0.85 of the body; tables, properties and captions 0.875; meta and a card's values 0.75; a card's title 0.9375. Line boxes and rows are ratios too, rounded to whole pixels: a block's lead 1.5, a property row 2.125, a table's row 2.25.
 - The page's column is 50.25 bodies, 754px at 15, Notion's 804 at 16 in proportion and Tolaria's 760. It follows the base and not Page text size, as Notion's column keeps its width as text grows.

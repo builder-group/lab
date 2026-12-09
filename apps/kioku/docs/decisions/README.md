@@ -50,7 +50,8 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [The window runs only its own code, and frames only other origins](content-security-policy.md): a strict policy in `tauri.conf.json` that Vite also sends, frames that can't call Rust, `kioku-file:` held to the open workspace
 - [Size follows place, and choosing among a few is one look](size-follows-place.md): regions set the sizes of the controls, fields and rows they hold, plates in a group are concentric, one bar of tools sits on a plate only over content, and tabs and segmented controls share one track without the accent
 - [A page's text is ratios of one body size](page-text-as-ratios.md): a 15px body by default, the title and headings at ratios of it, the column too, Page text size scaling all of it
-- [One icon module](icons.md): Lucide and Kioku's own marks and glyphs from `@/components`, each mark's source recorded
+- [One icon module](icons.md): Lucide and the library's glyphs from `@/components`, Kioku's own marks from `@/ui`, each mark's source recorded
+- [The UI library is a package in waiting](ui-library.md): one public entry, one vocabulary, a theme contract and a boundary a test holds, Kioku's own parts in `src/ui`
 
 ## Recording a decision
 
