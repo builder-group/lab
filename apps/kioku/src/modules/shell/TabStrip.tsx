@@ -10,6 +10,7 @@ import {
 	ContextMenuTrigger,
 	CopyIcon,
 	copyText,
+	FolderCogIcon,
 	GitCompareArrowsIcon,
 	HistoryIcon,
 	HouseIcon,
@@ -439,7 +440,8 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 				) : mode === 'versions' ? (
 					<HistoryIcon className="size-(--icon-row) shrink-0 text-current" />
 				) : mode === 'settings' ? (
-					<SettingsIcon className="size-(--icon-row) shrink-0 text-current" />
+					// The workspace's own settings, a folder's gear, apart from Kioku settings' gear
+					<FolderCogIcon className="size-(--icon-row) shrink-0 text-current" />
 				) : tab.path != null ? (
 					<PageIcon path={tab.path} kind={kind} className="text-current" />
 				) : null
