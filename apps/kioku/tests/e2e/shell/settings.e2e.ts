@@ -302,7 +302,8 @@ test.describe('settings', () => {
 		await page.reload();
 		await expect(sidebar(page)).toBeVisible();
 		await page.keyboard.press('Meta+Comma');
-		await expect(preferences.getByRole('switch', { name: 'Wrap code' })).toBeChecked();
+		// Off, from its default on
+		await expect(preferences.getByRole('switch', { name: 'Wrap code' })).not.toBeChecked();
 		await expect(preferences.getByRole('switch', { name: 'Smart quotes' })).not.toBeChecked();
 		await expect(preferences.getByRole('combobox', { name: 'Load embeds' })).toHaveText('On click');
 		await nav.getByRole('button', { name: 'Versions and backup', exact: true }).click();
