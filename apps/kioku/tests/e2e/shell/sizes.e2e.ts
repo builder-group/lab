@@ -1,10 +1,15 @@
 import type { Locator, Page } from '@playwright/test';
 import {
+	block,
 	box,
+	cell,
 	changesList,
+	editor,
 	expect,
 	expectStill,
 	expectStillWhile,
+	openDatabase,
+	openPage,
 	openRow,
 	pointAt,
 	showChanges,
@@ -418,5 +423,75 @@ test.describe('glyph recipes', () => {
 		]);
 		expect(action.size).toBeLessThanOrEqual(icon.size);
 		expect(action.stroke).toBeLessThanOrEqual(icon.stroke);
+	});
+});
+
+/** A bar's height and corner, and its buttons' plates, the box less the inset `group-plate` draws them at */
+async function barShape(
+	bar: Locator,
+	button: Locator
+): Promise<{ height: number; radius: string; plate: number }> {
+	await expect(bar).toBeVisible();
+	const [height, radius, plate] = await Promise.all([
+		heightOf(bar),
+		bar.evaluate((element) => getComputedStyle(element).borderTopLeftRadius),
+		button.evaluate((element) => {
+			const style = getComputedStyle(element);
+			return (
+				element.getBoundingClientRect().height -
+				Number.parseFloat(style.borderTopWidth) -
+				Number.parseFloat(style.borderBottomWidth)
+			);
+		})
+	]);
+	return { height, radius, plate };
+}
+
+test.describe('one bar', () => {
+	test('should draw the selection bar, a block’s tools and the rows’ floating bar as one bar: one height, corner and plate', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		const [height, plate] = await Promise.all([
+			token(page, '--h-toolbar'),
+			token(page, '--step-control-large')
+		]);
+		const expected = { height, plate };
+
+		// Over selected text
+		await openPage(
+			page,
+			playground,
+			'Bar',
+			'Water the tomatoes early.\n\n```python\nprint(1)\n```\n'
+		);
+		await editor(page)
+			.getByText('Water the tomatoes')
+			.dblclick({ position: { x: 90, y: 10 } });
+		const format = page.getByRole('toolbar', { name: 'Format text' });
+		const selection = await barShape(format, format.getByRole('button', { name: 'Bold' }));
+		expect(selection).toMatchObject(expected);
+		await page.keyboard.press('Escape');
+
+		// A block's tools
+		const code = block(page, 'code');
+		await code.locator('code').hover();
+		const tools = code.getByRole('toolbar', { name: 'Block tools' });
+		await expect(tools).toHaveCSS('opacity', '1');
+		const blockTools = await barShape(tools, tools.getByRole('button', { name: 'Copy code' }));
+		expect(blockTools).toMatchObject(expected);
+
+		// The rows' floating bar at the page's foot
+		await openDatabase(page, 'People');
+		await (await cell(page, 'Ada Example', 'Organization')).click();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('grid', { name: 'Pages' })).toBeFocused();
+		await page.keyboard.press('Escape');
+		const rows = page.getByRole('toolbar', { name: 'Selected pages' });
+		const floating = await barShape(rows, rows.getByRole('button', { name: 'Move to Trash' }));
+		expect(floating).toMatchObject(expected);
+
+		expect(new Set([selection.radius, blockTools.radius, floating.radius]).size).toBe(1);
 	});
 });
