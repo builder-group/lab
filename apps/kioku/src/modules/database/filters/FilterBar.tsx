@@ -35,6 +35,7 @@ import {
 import type { TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
 import { moved, useReorder } from '../use-reorder';
+import { useToolbarAsk } from '../views/toolbar-request';
 import { pillText } from './filter-words';
 import { AdvancedFilterEditor, FilterValueEditor, OperatorSelect } from './FilterEditor';
 import {
@@ -115,9 +116,17 @@ function hasChips(view: TView): boolean {
  * show or hide the chip row, which keeps filtering while hidden
  */
 export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
-	const { views, properties, chips } = props;
+	const { views, properties, chips, toolbarOf } = props;
 	const { view } = views;
 	const [picking, setPicking] = React.useState<'filter' | 'sort' | null>(null);
+	// Asked from ⌘K's Filter…: the chips that filter already, else the picker for a first one
+	useToolbarAsk(toolbarOf, 'filter', () => {
+		if (hasRules(view, 'filter')) {
+			chips.setIsHidden(false);
+		} else {
+			setPicking('filter');
+		}
+	});
 	const filterRef = React.useRef<HTMLButtonElement>(null);
 	const sortRef = React.useRef<HTMLButtonElement>(null);
 	// In the accent while the view has a filter or a sort, as Notion's and macOS's active filter button: accent ink is a
@@ -183,6 +192,8 @@ interface TFilterSortButtonsProps {
 	views: TViews;
 	properties: TProperty[];
 	chips: TChipBar;
+	/** The database's folder on its own page, whose Filter ⌘K can open, see `askToolbar` */
+	toolbarOf?: string;
 }
 
 /**

@@ -37,7 +37,7 @@ Example: Files & media, `files`, which went through each of these steps in one c
 
 A command is something the person runs by name. It has one entry, and every way of running it reads that entry, so ⌘K, the menu and the keys never disagree.
 
-1. Add it to `APP_COMMANDS` in the shell module, with an id, icon, label, keywords for search, and what it runs, or `isAvailable` when it applies only sometimes.
+1. Add it to `WINDOW_COMMANDS` when it needs no workspace, such as the appearance, or `WORKSPACE_COMMANDS` when it acts on the open one, in the shell module's `palette/app-commands.ts`: an id, icon, a verb-first label, a description of what it does for ⌘K's preview, keywords for search, and what it runs, or `isAvailable` when it applies only sometimes. Name the `screen` it belongs to, a database or Versions, when ⌘K should suggest it there before typing and keep it under that screen's chip.
 2. When it is also an app menu item, name the item as its `menu`: ⌘K then runs it as the menu does and shows the menu's shortcut. A new menu item goes in Rust's app menu with its shortcut, and is handled where the shell runs menu items, so the native menu, its keys and the browser build run the same code.
 3. When it needs Rust, call a command through `@/environment`; a new Rust command goes in its module's `commands.rs` and the command table, see [commands](architecture/rust.md#commands). One that changes files is a new op of `pages::apply`, never a command that writes on its own, see [adding a change](architecture/writing-files.md#adding-a-change).
 4. When agents should have it too, `kioku mcp` exposes it as a tool calling the same module code, see [agents](agents.md#tools).
@@ -46,9 +46,14 @@ Examples: "New database", an entry that runs a workspace op itself, and "Save ve
 
 ## A setting
 
-First decide whose it is.
+First decide its scope, which says where it shows, then where it is kept.
+
+- **Kioku settings** when it is the same in every workspace on this Mac and a person would look for it without a workspace open: how the app looks and types, such as the theme or smart quotes, and later the account and updates. Its section is one of `KIOKU_SECTIONS`.
+- **Workspace settings** when it belongs to one workspace, so two workspaces may differ: its name, its folder and connections, how its versions are made and backed up. Its section is one of `WORKSPACE_SECTIONS`, a section of the Settings tab, `TSettingsSection`.
+
+A setting is in exactly one scope, by its section; never show one in both. Then decide whose it is, which says where it is kept:
 
 - **The workspace's**, which travels with it to other devices and to agents: a top-level key of `kioku.yaml`, written through the `SetSettings` op, so it merges and is recorded like any write, and documented under [settings](../crates/kioku-format/SPEC.md#11-settings). Example: the workspace's name, `set_workspace_name`.
 - **The person's on this device**, such as the theme or the week's first day: a small owner in the window that defines one `deviceSetting`, with its key in `settings.json` in camelCase, a validator and a fallback, reads it at once at start, and follows other windows' changes with `listen`. Rust keeps the file and needs no change; one workspace's setting is the same setting read and written `at` the workspace's path. Never in the workspace's files, see [personal state stays on the device](decisions/personal-state-stays-on-the-device.md). A change of a setting's shape is a new key, or, once Kioku has shipped, a step in the settings file's chain, `MIGRATIONS` in `modules::device_settings`, which raises the file's version. Example: the week's start, `src/hooks/use-week-start.ts`. What changes at every click, such as a width or what is open, is view state instead, a `deviceRecord`.
 
-Then show it: a `SettingRow` in Settings, in the `SettingsGroup` of its section it belongs to, whose id is an entry of `SETTINGS_ENTRIES` with keywords, so ⌘K finds it and lands on the row. A surface may also open its settings' section from where they apply, as History's ⋯ menu opens Versions and backup at Make versions.
+Then show it: a `Setting` row in its section, in the `SettingsGroup` it belongs to, whose id is an entry of `SETTINGS_ENTRIES` with keywords, so ⌘K finds it and lands on the row in the place of its scope. A surface may also open the setting from where it applies, through `ShellCx.openSetting`, or a page through `OpenSettingContext`, as an embed's Change in Settings opens Load embeds in Kioku settings, and History's ⋯ menu opens Versions and backup at Make versions.

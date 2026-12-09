@@ -46,7 +46,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 						title="Search"
 						detail="Find a page by its title or text"
 						shortcut="⌘K"
-						onClick={() => shell.$isPaletteOpen.set(true)}
+						onClick={() => shell.window.$isPaletteOpen.set(true)}
 					/>
 					<ActionRow
 						icon={FileInputIcon}

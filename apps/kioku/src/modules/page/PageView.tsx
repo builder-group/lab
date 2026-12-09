@@ -62,6 +62,7 @@ import { PagePanel, type TPagePanelSlot } from './PagePanel';
 import { PagePicker } from './PagePicker';
 import { PagePreview } from './PagePreview';
 import { usePageReferences } from './references';
+import { OpenSettingContext } from './setting-link';
 
 /**
  * A page: its title, database properties when it is a row, and the editor. Saves to disk as you type. With `panel`,
@@ -79,6 +80,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	}
 	const closeVersion = React.useCallback(() => setShownVersion(null), []);
 	const workspace = useWorkspace();
+	const openSetting = React.use(OpenSettingContext);
 	const isMarkdownMode = useCompute(
 		$markdownPlaces,
 		(places) => markdownPlace != null && places.has(markdownPlace),
@@ -407,9 +409,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								playerOrigin={videoPlayerOrigin}
 								refusesFrames={refusesFrames}
 								webPdf={webPdf}
-								openFrameSettings={() =>
-									workspace.tabs.openSettings('preferences', { focus: 'load-embeds' })
-								}
+								openFrameSettings={() => openSetting('load-embeds')}
 								revealFile={
 									isNative
 										? (src) =>

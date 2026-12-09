@@ -6,7 +6,6 @@ import {
 	openPage,
 	settled,
 	sidebar,
-	sidebarTab,
 	test,
 	toggle,
 	type TWorkspace
@@ -32,10 +31,10 @@ test.describe('editor feel', () => {
 			await page.keyboard.type('s');
 			await expect.poll(() => read(workspace)).toBe("Said “so” it's\n");
 
-			// Preferences › Smart quotes, a setting of this Mac
+			// Kioku settings › Preferences › Smart quotes, a setting of this Mac, then back to the page
 			await page.keyboard.press('Meta+,');
 			await page.getByRole('switch', { name: 'Smart quotes' }).click();
-			await sidebarTab(page, 'Pages').click();
+			await page.keyboard.press('Escape');
 			await sidebar(page).getByRole('treeitem', { name: 'Blocks' }).click();
 			await caretAtEnd(page, "Said “so” it's");
 			await page.keyboard.type(' "now"');

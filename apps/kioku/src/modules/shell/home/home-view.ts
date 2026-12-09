@@ -44,3 +44,10 @@ export function homeRecents(
 export function previewPage(glimpse: WorkspaceGlimpse): PageCard | null {
 	return glimpse.pages[0] ?? glimpse.latest;
 }
+
+/** A workspace's name as Home shows it: the one its glimpse read, else its folder's while it reads or is gone */
+export function glimpseName(state: TGlimpseState | undefined, path: string): string {
+	return state?.status === 'ready'
+		? state.glimpse.name
+		: (path.split('/').findLast(Boolean) ?? path);
+}

@@ -158,7 +158,7 @@ export class TabsCx {
 		if (tab != null) {
 			this.select(tab.id);
 		} else {
-			const fallback = mode === 'versions' ? VERSIONS_PLACE : settingsPlace('preferences');
+			const fallback = mode === 'versions' ? VERSIONS_PLACE : settingsPlace('workspace');
 			this.show(this.lastPlace[mode] ?? fallback);
 		}
 		const leftMode = modeOf(left.path);

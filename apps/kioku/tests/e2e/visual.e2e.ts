@@ -105,9 +105,13 @@ test.describe('visual', { tag: '@visual' }, () => {
 
 		test(`should draw Settings, ${scheme}`, async ({ page, visual }) => {
 			await page.emulateMedia({ colorScheme: scheme });
+			// Named, as Home's is, since Kioku settings names the workspace in its back and its Workspaces, and a folder's
+			// name is made anew each run
+			await visual.write('kioku.yaml', 'name: Field journal\n');
 			await open(page, visual, 'Field notes');
 			await page.keyboard.press('Meta+Comma');
 			await expect(page.getByRole('main', { name: 'Settings: Preferences' })).toBeVisible();
+			await expect(page.getByRole('button', { name: 'Back to Field journal' })).toBeVisible();
 			await expect(page).toHaveScreenshot(`settings-${scheme}.png`, WINDOW);
 		});
 

@@ -9,16 +9,13 @@ import {
 	isNullOr,
 	isObject,
 	isString,
-	onAppMenu,
 	setMenuState,
 	type ImportSummary
 } from '@/environment';
 import { isTypingTarget } from '@/lib';
-import { LINK_KEY_EVENT } from '../editor';
 import { $markdownPlaces, markdownPlace, toggleMarkdownMode, type TPagePanelView } from '../page';
 import { toggleShownReviewMode } from '../source-control';
 import {
-	KeyHold,
 	pageAncestors,
 	type TSettingsSection,
 	type TTabMode,
@@ -29,9 +26,12 @@ import { AgentActivityCx } from './agents/AgentActivityCx';
 import { importedCounts } from './import/import-notion';
 import { NotionApiImportCx } from './import/NotionApiImportCx';
 import { pageKeyOf, type TPageKey } from './page-menu/page-keys';
+import { settingsEntry } from './settings/settings-entries';
+import { isKiokuSection } from './settings/settings-sections';
 import { SetupCx } from './setup/SetupCx';
-import { menuCommandOf, otherCommandOf, type TShellCommand } from './shortcuts';
+import type { TShellCommand } from './shortcuts';
 import { sidebarGivesWay, type TPanelPane } from './side-placement';
+import type { WindowCx } from './window/WindowCx';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 
@@ -81,8 +81,8 @@ const SIDEBAR_EXPANDED = deviceRecord<string[]>({
 });
 
 /**
- * The window frame around a workspace: sidebar, tabs, command palette, and the shortcuts and menu items that
- * drive them
+ * The window frame around a workspace: sidebar, tabs, and the shortcuts and menu items that drive them. The window's
+ * own places, Home and Kioku settings, and ⌘K are `WindowCx`'s.
  */
 export class ShellCx {
 	readonly $isSidebarOpen = createState(SIDEBAR_OPEN.read());
@@ -101,13 +101,9 @@ export class ShellCx {
 	 * them and kept per device; `null` for about half the sidebar
 	 */
 	readonly $changesHeight = createState<number | null>(CHANGES_HEIGHT.read());
-	/**
-	 * Whether Home shows in place of the workspace, the place above workspaces, see `showHome`. Not kept, so the app opens
-	 * on the pages.
-	 */
-	readonly $isHomeShown = createState(false);
-	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
+	/** Whether Discard all's confirm shows, asked for from ⌘K */
+	readonly $isDiscardOpen = createState(false);
 	readonly $isImportOpen = createState(false);
 	/** Trash, the popover beside the sidebar's foot, opened from the workspace menu and ⌘K */
 	readonly $isTrashOpen = createState(false);
@@ -138,6 +134,8 @@ export class ShellCx {
 	/** The "Finish setting up" row's steps and whether it was put away */
 	readonly setup: SetupCx;
 
+	/** The window around the workspace: Home, Kioku settings and ⌘K */
+	readonly window: WindowCx;
 	private readonly workspace: WorkspaceCx;
 	/** Closes the workspace for Home, the File menu's Close Workspace and ⌘K's */
 	private readonly closeWorkspace: () => void;
@@ -147,12 +145,10 @@ export class ShellCx {
 	private needsRoom = false;
 	/** Whether the sidebar is collapsed for the room, rather than by the person, so it comes back once there is room */
 	private isSidebarCollapsedForRoom = false;
-	/** Keys typed after ⌘K opened search, before its field shows to take them */
-	private paletteKeys: KeyHold | null = null;
-	private paletteTyped = '';
 
-	constructor(workspace: WorkspaceCx, closeWorkspace: () => void) {
+	constructor(workspace: WorkspaceCx, window: WindowCx, closeWorkspace: () => void) {
 		this.workspace = workspace;
+		this.window = window;
 		this.closeWorkspace = closeWorkspace;
 		this.$expanded = createState(SIDEBAR_EXPANDED.at(workspace.info.path).read());
 		this.notionApi = new NotionApiImportCx(workspace, (summary) => this.tellImported(summary));
@@ -195,62 +191,37 @@ export class ShellCx {
 			const pageKey = pageKeyOf(e);
 			if (pageKey != null && this.runPageKey(pageKey)) {
 				e.preventDefault();
-				return;
 			}
-			const menuCommand = menuCommandOf(e);
-			const command = menuCommand ?? otherCommandOf(e);
-			// In the app, the menu's accelerators own its items' shortcuts and arrive through `onAppMenu`, so a key
-			// never runs a command twice
-			if (command == null || (isNative && menuCommand != null)) {
-				return;
-			}
-			e.preventDefault();
-			this.run(command);
 		};
 		window.addEventListener('keydown', onKeyDown);
-		// Before the hidden workspace's own Escape, such as a floating bar's, which would leave it changed underneath
-		const onHomeKeyDown = (e: KeyboardEvent): void => {
-			if (this.leaveHome(e)) {
-				e.preventDefault();
-			}
-		};
-		window.addEventListener('keydown', onHomeKeyDown, { capture: true });
 		// The sidebar gives way in a window too narrow for it, and comes back as the window widens
 		const fit = (): void => this.fitSidebar();
 		fit();
 		window.addEventListener('resize', fit);
-		const unlistenMenu = onAppMenu((command) => this.run(command));
+		// The menu's commands and their keys come through the window, which runs its own, ⌘K and ⌘,, and hands the rest
+		// to the workspace
+		const unlistenMenu = this.window.attach((command) => this.run(command));
 		const unfollowMenu = isNative ? this.followMenu() : null;
 		// A request to show a page's history is for the panel showing then, not for one that shows later
 		const forgetHistoryFocus = (): void => this.$historyFocus.set(NO_HISTORY_FOCUS);
 		const unlistenPath = this.workspace.tabs.$path.listen(forgetHistoryFocus);
 		const unlistenPeek = this.workspace.$peek.listen(forgetHistoryFocus);
-		// Whatever moves the tabs, a tab selected, opened or closed, a page opened or a mode shown, leaves Home for them; a
-		// page renamed elsewhere doesn't
+		// Whatever moves the tabs, a tab selected, opened or closed, a page opened or a mode shown, leaves Home and Kioku
+		// settings for them; a page renamed elsewhere doesn't
 		let shown = tabsShown(this.workspace.tabs.$tabs.get());
 		const unlistenTabs = this.workspace.tabs.$tabs.listen(({ value }) => {
 			const next = tabsShown(value);
 			if (next !== shown) {
 				shown = next;
-				this.hideHome();
+				this.window.showWorkspace();
 			}
 		});
 		const unmountActivity = this.agentActivity.mount();
 		const unmountImport = this.notionApi.mount();
 		const unmountSetup = this.setup.mount();
-		// Keys held for search end with it, so the next opening, by ⌘K or a click, starts empty
-		const unlistenPalette = this.$isPaletteOpen.listen(({ value }) => {
-			if (!value) {
-				this.paletteKeys?.release();
-				this.paletteKeys = null;
-				this.paletteTyped = '';
-			}
-		});
 		return () => {
 			window.removeEventListener('keydown', onKeyDown);
-			window.removeEventListener('keydown', onHomeKeyDown, { capture: true });
 			window.removeEventListener('resize', fit);
-			unlistenPalette();
 			unlistenMenu();
 			unfollowMenu?.();
 			unlistenPath();
@@ -260,18 +231,6 @@ export class ShellCx {
 			unmountImport();
 			unmountSetup();
 		};
-	}
-
-	/**
-	 * Escape on Home goes back to the workspace, as ⌘[ and Back do, unless what has the keys takes Escape itself: a menu,
-	 * a dialog such as ⌘K, a list or a text field. Answers whether the key was taken.
-	 */
-	private leaveHome(e: KeyboardEvent): boolean {
-		if (e.key !== 'Escape' || !this.$isHomeShown.get() || hasEscapeOfItsOwn(e.target)) {
-			return false;
-		}
-		this.hideHome();
-		return true;
 	}
 
 	/**
@@ -336,13 +295,28 @@ export class ShellCx {
 	}
 
 	/**
-	 * Opens Settings at `section`, such as Sync from the workspace menu's Back up, with the row of setting `focus` in view
-	 * and highlighted for a moment, as ⌘K does for a setting it found, or at `part` of the section, such as a category of
-	 * Components
+	 * Opens the workspace's settings at `section`, such as Versions and backup from the workspace menu's Back up, with
+	 * the row of setting `focus` in view and highlighted for a moment, as ⌘K does for a setting it found
 	 */
-	openSettings(section: TSettingsSection, at?: { focus?: string; part?: string }): void {
+	openSettings(section: TSettingsSection, at?: { focus?: string }): void {
 		this.openSidebar();
 		this.workspace.tabs.openSettings(section, at);
+	}
+
+	/**
+	 * Goes to the setting `id`, an entry of `SETTINGS_ENTRIES`, in the place of its scope: Kioku settings for the
+	 * app's, the workspace's Settings mode for the workspace's, with its row in view and highlighted
+	 */
+	openSetting(id: string): void {
+		const entry = settingsEntry(id);
+		if (entry == null) {
+			return;
+		}
+		if (isKiokuSection(entry.section)) {
+			this.window.openSettings(entry.section, { focus: id });
+		} else {
+			this.openSettings(entry.section, { focus: id });
+		}
 	}
 
 	run(command: TShellCommand): void {
@@ -350,8 +324,8 @@ export class ShellCx {
 		switch (command) {
 			// On Home the sidebar is the workspace's, so showing it goes back to the pages with it
 			case 'toggle_sidebar':
-				if (this.$isHomeShown.get()) {
-					this.hideHome();
+				if (this.isAway()) {
+					this.window.showWorkspace();
 					this.openSidebar();
 				} else {
 					this.toggleSidebar();
@@ -374,16 +348,11 @@ export class ShellCx {
 					toggleShownReviewMode();
 				}
 				break;
+			// The window's own, which it runs before it hands a command here; asked for directly, it runs them still
 			case 'search':
-				// ⌘K with text selected in a page links it instead, as in Notion
-				if (this.$isPaletteOpen.get() || !isClaimedByFocus(LINK_KEY_EVENT)) {
-					const isOpening = !this.$isPaletteOpen.get();
-					// Typed on at once, as a person does, the keys wait for the field instead of reaching the page
-					this.paletteKeys?.release();
-					this.paletteKeys = isOpening ? new KeyHold() : null;
-					this.paletteTyped = '';
-					this.$isPaletteOpen.set(isOpening);
-				}
+			case 'open_settings':
+			case 'show_shortcuts':
+				this.window.run(command);
 				break;
 			case 'new_page':
 				void this.workspace.maker.createPage('');
@@ -394,14 +363,8 @@ export class ShellCx {
 			case 'new_tab':
 				tabs.openEmpty();
 				break;
-			case 'open_settings':
-				this.showMode('settings');
-				break;
 			// The page shown finds in its text, see `PageView`, which takes ⌘F before the menu does
 			case 'find':
-				break;
-			case 'show_shortcuts':
-				this.openSettings('shortcuts');
 				break;
 			case 'close_workspace':
 				this.closeWorkspace();
@@ -418,18 +381,11 @@ export class ShellCx {
 			case 'previous_tab':
 				tabs.selectNext(-1);
 				break;
-			// On Home, back is the workspace, and there is nothing to go forward to
 			case 'back':
-				if (this.$isHomeShown.get()) {
-					this.hideHome();
-				} else {
-					tabs.back();
-				}
+				tabs.back();
 				break;
 			case 'forward':
-				if (!this.$isHomeShown.get()) {
-					tabs.forward();
-				}
+				tabs.forward();
 				break;
 			default:
 				// ⌘1 to ⌘8 select a tab by its place, ⌘9 the last
@@ -438,25 +394,13 @@ export class ShellCx {
 	}
 
 	/**
-	 * The text typed since ⌘K opened search, for its field as it shows, which stops holding keys; the same text until
-	 * the next ⌘K, since a render may ask twice. Enter isn't text there.
-	 */
-	takePaletteKeys(): string {
-		if (this.paletteKeys != null) {
-			this.paletteTyped = this.paletteKeys.release().replaceAll('\n', '');
-			this.paletteKeys = null;
-		}
-		return this.paletteTyped;
-	}
-
-	/**
 	 * Runs a page shortcut, see `PAGE_KEYS`, on the page that has the keys: the peek's while it has them, else the
 	 * tab's. Answers whether the key was taken.
 	 */
 	private runPageKey(key: TPageKey): boolean {
+		// ⌘P is the window's search, see `WindowCx`
 		if (key === 'search') {
-			this.run('search');
-			return true;
+			return false;
 		}
 		const peek = this.workspace.$peek.get();
 		const path = this.isPeekInFront() && peek != null ? peek.path : this.workspace.tabs.$path.get();
@@ -492,14 +436,9 @@ export class ShellCx {
 		return true;
 	}
 
-	/** Shows Home, the place above workspaces, over the workspace, which stays as it is underneath */
-	showHome(): void {
-		this.$isHomeShown.set(true);
-	}
-
-	/** Goes back from Home to the workspace's current tab */
-	hideHome(): void {
-		this.$isHomeShown.set(false);
+	/** Whether the window shows a place above the workspace, Home or Kioku settings, rather than its tabs */
+	isAway(): boolean {
+		return this.window.$place.get() !== 'workspace';
 	}
 
 	openSidebar(): void {
@@ -682,7 +621,7 @@ export class ShellCx {
 	private followMenu(): () => void {
 		let sent = '';
 		const send = (): void => {
-			const isHome = this.$isHomeShown.get();
+			const isHome = this.isAway();
 			const tab = this.workspace.tabs.$current.get();
 			const isPage = !isHome && tab.path != null && this.isPageTab();
 			const isMarkdownMode =
@@ -704,7 +643,7 @@ export class ShellCx {
 		send();
 		const stops = [
 			this.$isSidebarOpen.listen(send),
-			this.$isHomeShown.listen(send),
+			this.window.$place.listen(send),
 			this.$pagePanel.listen(send),
 			this.workspace.$peek.listen(send),
 			this.workspace.tabs.$tabs.listen(send),
@@ -786,26 +725,14 @@ function clampPanelWidth(width: number): number {
 	return Math.round(Math.min(PAGE_PANEL_WIDTH.max, Math.max(PAGE_PANEL_WIDTH.min, width)));
 }
 
-/** Whether the focused element takes a shortcut's command itself, canceling the event `type` sent to it */
-function isClaimedByFocus(type: string): boolean {
-	const event = new CustomEvent(type, { cancelable: true });
-	document.activeElement?.dispatchEvent(event);
-	return event.defaultPrevented;
-}
-
 // Rows kept expanded per workspace; the oldest are forgotten first
 const EXPANDED_LIMIT = 500;
 
-function clampWidth(width: number): number {
-	return Math.round(Math.min(SIDEBAR_WIDTH.max, Math.max(SIDEBAR_WIDTH.min, width)));
+/** The sidebar's width as the person left it, which Kioku settings' sidebar keeps too */
+export function readSidebarWidth(): number {
+	return clampWidth(SAVED_SIDEBAR_WIDTH.read());
 }
 
-/** Whether `target` closes or clears with Escape itself: a menu, a dialog, a list or a text field */
-function hasEscapeOfItsOwn(target: EventTarget | null): boolean {
-	return (
-		isTypingTarget(target) ||
-		(target instanceof Element &&
-			target.closest('[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]') !=
-				null)
-	);
+function clampWidth(width: number): number {
+	return Math.round(Math.min(SIDEBAR_WIDTH.max, Math.max(SIDEBAR_WIDTH.min, width)));
 }

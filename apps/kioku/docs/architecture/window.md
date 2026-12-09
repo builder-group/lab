@@ -25,8 +25,8 @@ editor ← database, source-control, page
 - **`database`** draws views, rows and property editors, see [databases](databases.md#views-in-the-window).
 - **`source-control`** is Changes, History and review, see [source control](source-control.md). It can't use `page`, which shows its review bars, so a review gets the page's renderer through `PageRenderContext`, which the shell fills.
 - **`page`** owns what a tab shows for a path: a page or a database's page, each with its cover, icon and title.
-- **`shell`** is the frame: the app, tabs, sidebar, top bar, ⌘K, settings, dialogs and the peek.
-- **`design`** is Settings › Components, the UI library in its states with the rule each follows, listed while Developer tools is on in Preferences. Only the shell loads it, and each of its categories loads when it first shows.
+- **`shell`** is the frame: the window and its places, tabs, sidebar, top bar, ⌘K, settings, dialogs and the peek.
+- **`design`** is Kioku settings › Components, the UI library in its states with the rule each follows, listed while Developer tools is on in Preferences. Only the shell loads it, and each of its categories loads when it first shows.
 
 ## The open workspace
 
@@ -73,13 +73,15 @@ Errors the person should see are told with `tellError` and `tryOrTell`, an actio
 
 ## The frame
 
-### Home
+### The window's places
 
-Home is the place above workspaces, `shell/home/`, see [Home is above workspaces](../decisions/home.md). The app owns the flows it starts, the remembered workspaces and opening one, and hands them to Home as `THomeActions`; the workbench adds the open workspace, which Home goes back to rather than opens. `ShellCx.$isHomeShown` says whether Home shows, and a change of the tab shown hides it, as do ⌘[ and Escape. While it shows, `HomeBand` takes the tab strip's place, and the sidebar and the tab's card stay mounted and hidden, so going back is instant. `useGlimpses` reads each listed workspace through `workspace_glimpse` whenever Home shows, after writing the open pages' typing, and the pages visited come from `recent-pages`, one device record across workspaces.
+`WindowCx`, `shell/window/`, is one app window, made by the app and outliving the workspaces it opens. It says which place the window shows, `$place`: the open workspace, Home above the workspaces, `shell/home/`, or Kioku settings, the app's own, `shell/settings/`, see [Home is above workspaces](../decisions/home.md) and [personal state](../decisions/personal-state-stays-on-the-device.md). Home and Kioku settings show over the workspace, whose sidebar and tab's card stay mounted and hidden, so going back is instant; `WindowPlaces` draws them under a band in the tab strip's place, its back named by where it leads. Kioku settings' back goes to the place it was opened from, and a change of the tab shown leaves either place for the tabs, as ⌘[ and Escape do.
+
+The window is the one listener for the app menu and the shell's keys: it runs its own commands, ⌘K, ⌘, and Keyboard Shortcuts, in every place, with a workspace or without, and back, ⌘W and forward while a place above the workspaces shows, and hands every other command to the open workspace's `ShellCx`, which attaches as it mounts. ⌘K's open state and the keys typed before its field shows are the window's too. The app owns the flows it starts, the remembered workspaces and opening one, and hands them to Home as `THomeActions`; the workbench adds the open workspace, which Home goes back to rather than opens. `useGlimpses` reads each listed workspace through `workspace_glimpse` whenever Home shows, after writing the open pages' typing, and the pages visited come from `recent-pages`, one device record across workspaces.
 
 ### Tabs and modes
 
-Every tab has a mode, Pages, Versions or Settings, read from its place: a page, database, folder or empty tab is Pages, a review or `kioku:versions` Versions, and `kioku:settings/<section>` Settings. The sidebar shows the current tab's mode, so it never keeps a state of its own. `TabsCx` keeps one tab per mode besides Pages, remembers each mode's last place, and saves only Pages tabs, so a restart opens on the pages. See [every tab has a mode](../decisions/tabs-and-modes.md).
+Every tab has a mode, Pages, Versions or Settings, read from its place: a page, database, folder or empty tab is Pages, a review or `kioku:versions` Versions, and `kioku:settings/<section>` Settings, the workspace's settings. The sidebar shows the current tab's mode, so it never keeps a state of its own. `TabsCx` keeps one tab per mode besides Pages, remembers each mode's last place, and saves only Pages tabs, so a restart opens on the pages. See [every tab has a mode](../decisions/tabs-and-modes.md).
 
 The sidebar's tree is the workspace's page tree, sorted by each folder's `order:`, with each database's views under it from the databases Rust reads, never its rows; the view a database shows is one state per database on the device (`database/views/shown-view.ts`), which the database's view bar and the sidebar both follow. Dragging a row places it through `WorkspaceCx`, and the expanded rows are kept per workspace on the device. The shell draws the peek, the page's own view in a [side surface](#side-surfaces) in the tab's card or over it, or in a dialog as the center peek: a database view opens rows there, and any page opens there with ⌥-click. A page opening in the tab closes it.
 

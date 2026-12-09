@@ -1,5 +1,7 @@
+import path from 'node:path';
 import type { Locator } from '@playwright/test';
 import {
+	createWorkspace,
 	deviceSettings,
 	editor,
 	expect,
@@ -8,37 +10,51 @@ import {
 	sidebarTab,
 	test,
 	titled,
+	windowTab,
 	windowTabs
 } from '../test';
 
 /*
- * Settings, a mode of its own: its sidebar lists the sections and its tab shows one, opened by ⌘, the app menu
- * and ⌘K. The theme is a setting of the person's, kept by Rust in the settings file on this device; the workspace's
- * name goes into kioku.yaml.
+ * Settings in two scopes, each one place. Kioku settings, the app's on this Mac, is a place of the window as Home is,
+ * opened by ⌘,, the app menu, Home's gear, the workspace's Settings' last row and ⌘K, and back goes where it came from.
+ * A workspace's settings are the sidebar's Settings mode, its sections in the sidebar and one in its tab. The theme is a
+ * setting of the person's, kept by Rust in the settings file on this device; the workspace's name goes into kioku.yaml.
  */
 test.describe('settings', () => {
-	test('should open with ⌘, and ⌘K, and keep the theme on this device @smoke', async ({
+	test('should open Kioku settings with ⌘, and ⌘K over the workspace, go back to its tabs as they were, and keep the theme on this device @smoke', async ({
 		page,
 		workspace
 	}) => {
 		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
+		await expect(windowTabs(page)).toHaveCount(1);
 		const settings = page.getByRole('main', { name: 'Settings: Preferences' });
+		const back = page.getByRole('button', { name: /^Back to / });
+		const name = path.basename(workspace.root);
 
+		// A place of the window, not a tab: the workspace's tabs leave the band, and back names where it goes
 		await page.keyboard.press('Meta+Comma');
 		await expect(settings).toBeVisible();
-		await expect(sidebarTab(page, 'Settings')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTabs(page)).toHaveCount(0);
+		await expect(back).toHaveAccessibleName(`Back to ${name}`);
+		await back.click();
+		await expect(settings).toBeHidden();
+		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
+		await expect(editor(page)).toContainText('Tomatoes along the fence.');
+		// ⌘W closes it as it closes a Mac app's Settings window, and leaves the tabs as they were
+		await page.keyboard.press('Meta+Comma');
+		await expect(settings).toBeVisible();
 		await page.keyboard.press('Meta+w');
 		await expect(settings).toBeHidden();
-		await expect(sidebarTab(page, 'Pages')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTabs(page)).toHaveCount(1);
 
 		await page.keyboard.press('Meta+k');
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('settings');
 		// Its shortcut as macOS menus write it
-		await expect(palette.getByRole('option', { name: /^Settings/ }).locator('kbd')).toHaveText(
-			'⌘,'
-		);
-		await palette.getByRole('option', { name: /^Settings/ }).click();
+		const open = palette.getByRole('option', { name: /^Open Kioku settings/ });
+		await expect(open.locator('kbd')).toHaveText('⌘,');
+		await open.click();
 		await expect(settings).toBeVisible();
 
 		await settings.getByRole('button', { name: 'Dark' }).click();
@@ -50,6 +66,78 @@ test.describe('settings', () => {
 		expect(await deviceSettings(page)).toMatchObject({ theme: 'dark' });
 		expect(await page.evaluate(() => localStorage.getItem('kioku:theme'))).toBeNull();
 		expect(await workspace.exists('kioku.yaml')).toBe(false);
+	});
+
+	test("should open Kioku settings from Home's gear and the workspace's Settings, back to where each came from", async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
+		const settings = page.getByRole('main', { name: 'Settings: Preferences' });
+		const back = page.getByRole('button', { name: /^Back to / });
+		const name = path.basename(workspace.root);
+
+		// Home's gear, back to Home, and Home back to the workspace
+		await page.getByRole('button', { name: 'Home', exact: true }).click();
+		await page.getByRole('button', { name: 'Kioku settings' }).click();
+		await expect(settings).toBeVisible();
+		await expect(back).toHaveAccessibleName('Back to Home');
+		await back.click();
+		await expect(page.getByRole('region', { name: 'Workspaces' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
+
+		// The workspace's Settings lists only its own sections, then Kioku settings as its last row
+		await sidebarTab(page, 'Settings').click();
+		const nav = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
+		await expect(nav.getByRole('button')).toHaveText([
+			'Workspace',
+			'Versions and backup',
+			'Kioku settings'
+		]);
+		await nav.getByRole('button', { name: 'Kioku settings' }).click();
+		await expect(settings).toBeVisible();
+		await expect(back).toHaveAccessibleName(`Back to ${name}`);
+		// Kioku settings lists its own sections, then the workspaces
+		const kioku = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
+		await expect(kioku.getByRole('button', { name: 'Workspace', exact: true })).toHaveCount(0);
+		await expect(kioku.getByRole('button', { name, exact: true })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('main', { name: 'Settings: Workspace' })).toBeVisible();
+	});
+
+	test("should open a workspace at its settings from Kioku settings' Workspaces", async ({
+		page,
+		workspace
+	}) => {
+		const other = await createWorkspace('basic');
+		try {
+			await other.opened();
+			await page.addInitScript((folder) => {
+				localStorage.setItem(
+					'kioku:recent-workspaces',
+					JSON.stringify({ $schema: 'recent-workspaces@1', value: [folder] })
+				);
+			}, other.root);
+			await workspace.open(page);
+			await page.keyboard.press('Meta+Comma');
+			const nav = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
+
+			// The open workspace at its settings, with its tabs kept
+			await nav.getByRole('button', { name: path.basename(workspace.root), exact: true }).click();
+			const general = page.getByRole('main', { name: 'Settings: Workspace' });
+			await expect(general.getByText(workspace.root, { exact: true })).toBeVisible();
+			await expect(sidebarTab(page, 'Settings')).toHaveAttribute('aria-selected', 'true');
+
+			// Another one opens in this window, at its settings
+			await page.keyboard.press('Meta+Comma');
+			await nav.getByRole('button', { name: path.basename(other.root), exact: true }).click();
+			await expect(general.getByText(other.root, { exact: true })).toBeVisible();
+			await expect(sidebarTab(page, 'Settings')).toHaveAttribute('aria-selected', 'true');
+		} finally {
+			await other.remove();
+		}
 	});
 
 	test('should show a setting changed in one window in the others at once', async ({
@@ -86,7 +174,7 @@ test.describe('settings', () => {
 		const weekStart = settings.getByRole('switch', { name: 'Start week on Monday' });
 		await expect(weekStart).toBeChecked();
 		await weekStart.click();
-		await sidebarTab(page, 'Pages').click();
+		await page.keyboard.press('Escape');
 
 		// Today's daily, which its repeating template made
 		await page.keyboard.press('Meta+k');
@@ -111,11 +199,7 @@ test.describe('settings', () => {
 		workspace.commit();
 		await workspace.open(page);
 
-		await page.keyboard.press('Meta+Comma');
-		await sidebar(page)
-			.getByRole('navigation', { name: 'Settings sections' })
-			.getByRole('button', { name: 'Workspace', exact: true })
-			.click();
+		await sidebarTab(page, 'Settings').click();
 		const settings = page.getByRole('main', { name: 'Settings: Workspace' });
 		await expect(windowTabs(page)).toHaveCount(2);
 		const name = settings.getByRole('textbox', { name: 'Workspace name' });
@@ -156,7 +240,7 @@ test.describe('settings', () => {
 				.filter({ has: page.getByText(label, { exact: true }) })
 				.locator('kbd');
 		await expect(keysOf('General', 'Search')).toHaveText(['⌘K', '⌘P']);
-		await expect(keysOf('General', 'Settings')).toHaveText(['⌘,']);
+		await expect(keysOf('General', 'Kioku settings')).toHaveText(['⌘,']);
 		await expect(keysOf('General', 'Next tab')).toHaveText(['⇧⌘]', '⌃⇥']);
 		await expect(keysOf('Pages', 'Rename')).toHaveText(['⇧⌘R']);
 		await expect(keysOf('Text', 'Strikethrough')).toHaveText(['⇧⌘S']);
@@ -182,7 +266,7 @@ test.describe('settings', () => {
 		await expect(page.locator('[data-slot="tooltip"]').locator('kbd')).toHaveText('⇧⌘S');
 	});
 
-	test('should find a setting with ⌘K first in Settings, below the pages in Pages, and land on it', async ({
+	test('should find a setting with ⌘K, only settings under Settings’ chip and below the pages without it, and land on it', async ({
 		page,
 		workspace
 	}) => {
@@ -205,7 +289,7 @@ test.describe('settings', () => {
 		}
 		await page.keyboard.press('Escape');
 
-		// In Settings the settings come first, and Enter lands on the row, highlighted
+		// In Settings its chip keeps the results to settings, and Enter lands on the row, highlighted
 		await page.keyboard.press('Meta+Comma');
 		await sidebar(page)
 			.getByRole('navigation', { name: 'Settings sections' })
@@ -213,6 +297,7 @@ test.describe('settings', () => {
 			.click();
 		const inSettings = await search('dark');
 		expect(inSettings[0]).toBe('Settings');
+		expect(inSettings).not.toContain('Pages');
 		await expect(
 			palette.getByRole('group', { name: 'Settings' }).getByRole('option').first()
 		).toContainText('Theme');
@@ -285,7 +370,6 @@ test.describe('settings', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await page.keyboard.press('Meta+Comma');
 		const nav = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
 		const groupsOf = async (section: string): Promise<string[]> => {
 			await nav.getByRole('button', { name: section, exact: true }).click();
@@ -294,9 +378,11 @@ test.describe('settings', () => {
 				.getByRole('region')
 				.evaluateAll((groups) => groups.map((group) => group.getAttribute('aria-label') ?? ''));
 		};
-		expect(await groupsOf('Preferences')).toEqual(['Appearance', 'Pages', 'App']);
+		await sidebarTab(page, 'Settings').click();
 		expect(await groupsOf('Workspace')).toEqual(['General', 'Connections']);
 		expect(await groupsOf('Versions and backup')).toEqual(['Backup', 'Versions']);
+		await page.keyboard.press('Meta+Comma');
+		expect(await groupsOf('Preferences')).toEqual(['Appearance', 'Pages', 'App']);
 		expect(await groupsOf('Shortcuts')).toHaveLength(5);
 		expect(await groupsOf('About')).toEqual([]);
 
@@ -314,6 +400,7 @@ test.describe('settings', () => {
 		await choose(preferences, 'Open on start', 'Choose a workspace');
 		// Back, so the reload opens this workspace again
 		await choose(preferences, 'Open on start', 'Last workspace');
+		await page.keyboard.press('Meta+w');
 		await nav.getByRole('button', { name: 'Versions and backup', exact: true }).click();
 		const versions = page.getByRole('main', { name: 'Settings: Versions and backup' });
 		await choose(versions, 'Make versions', 'After a break of 5 min');
@@ -333,6 +420,8 @@ test.describe('settings', () => {
 		await expect(preferences.getByRole('switch', { name: 'Wrap code' })).not.toBeChecked();
 		await expect(preferences.getByRole('switch', { name: 'Smart quotes' })).not.toBeChecked();
 		await expect(preferences.getByRole('combobox', { name: 'Load embeds' })).toHaveText('On click');
+		await page.keyboard.press('Meta+w');
+		await sidebarTab(page, 'Settings').click();
 		await nav.getByRole('button', { name: 'Versions and backup', exact: true }).click();
 		await expect(versions.getByRole('combobox', { name: 'Make versions' })).toHaveText(
 			'After a break of 5 min'
@@ -340,6 +429,7 @@ test.describe('settings', () => {
 		// None of it in the workspace
 		expect(await workspace.exists('kioku.yaml')).toBe(false);
 
+		await page.keyboard.press('Meta+Comma');
 		await nav.getByRole('button', { name: 'About', exact: true }).click();
 		await page
 			.getByRole('main', { name: 'Settings: About' })
@@ -396,15 +486,19 @@ test.describe('settings', () => {
 		await workspace.open(page);
 		// As narrow as the window gets with the sidebar beside Settings; narrower, the sidebar gives way
 		await page.setViewportSize({ width: 850, height: 820 });
-		await page.keyboard.press('Meta+Comma');
 		const nav = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
 		for (const section of [
-			'Preferences',
 			'Workspace',
 			'Versions and backup',
+			'Preferences',
 			'Shortcuts',
 			'About'
 		]) {
+			if (section === 'Workspace') {
+				await sidebarTab(page, 'Settings').click();
+			} else if (section === 'Preferences') {
+				await page.keyboard.press('Meta+Comma');
+			}
 			await nav.getByRole('button', { name: section, exact: true }).click();
 			const main = page.getByRole('main', { name: `Settings: ${section}` });
 			await expect(main.locator('[data-slot="settings-group"]').first()).toBeVisible();

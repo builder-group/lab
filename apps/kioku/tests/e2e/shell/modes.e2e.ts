@@ -50,18 +50,19 @@ test.describe('tabs and modes', () => {
 		await expect(windowTabs(page)).toHaveCount(3);
 		await expect(windowTab(page, 'Versions')).toHaveAttribute('aria-selected', 'true');
 
-		// ⌘, opens Settings in a tab of its own, its sections in the sidebar, leaving Versions, whose tab closes
-		await page.keyboard.press('Meta+Comma');
+		// The gear opens the workspace's Settings in a tab of its own, its sections in the sidebar, leaving Versions, whose
+		// tab closes
+		await sidebarTab(page, 'Settings').click();
 		await expectMode(page, 'Settings');
 		await expect(windowTabs(page)).toHaveCount(3);
 		await expect(windowTab(page, 'Versions')).toHaveCount(0);
-		await expect(page.getByRole('main', { name: 'Settings: Preferences' })).toBeVisible();
+		await expect(page.getByRole('main', { name: 'Settings: Workspace' })).toBeVisible();
 		await sidebar(page)
 			.getByRole('navigation', { name: 'Settings sections' })
 			.getByRole('button', { name: 'Versions and backup' })
 			.click();
 		await expect(page.getByRole('main', { name: 'Settings: Versions and backup' })).toBeVisible();
-		await page.keyboard.press('Meta+Comma');
+		await sidebarTab(page, 'Settings').click();
 		await expect(windowTabs(page)).toHaveCount(3);
 
 		// ⌘W closes a mode's tab like any tab, the next tab and its mode current
@@ -71,7 +72,7 @@ test.describe('tabs and modes', () => {
 		await expectMode(page, 'Pages');
 
 		// A mode opens on what it showed last, and a page's tab switches to Pages without closing it
-		await page.keyboard.press('Meta+Comma');
+		await sidebarTab(page, 'Settings').click();
 		await expect(page.getByRole('main', { name: 'Settings: Versions and backup' })).toBeVisible();
 		await windowTab(page, 'Welcome').click();
 		await expectMode(page, 'Pages');
@@ -86,7 +87,7 @@ test.describe('tabs and modes', () => {
 
 		// A mode opened from the last tab closes to the one before it
 		await windowTab(page, 'Garden plan').click();
-		await page.keyboard.press('Meta+Comma');
+		await sidebarTab(page, 'Settings').click();
 		await clickOnHover(
 			windowTab(page, 'Settings'),
 			windowTab(page, 'Settings').getByRole('button', { name: 'Close tab' })
@@ -95,7 +96,7 @@ test.describe('tabs and modes', () => {
 		await expectMode(page, 'Pages');
 
 		// A restart leaves the modes out
-		await page.keyboard.press('Meta+Comma');
+		await sidebarTab(page, 'Settings').click();
 		await page.reload();
 		await expect(windowTabs(page)).toHaveCount(2);
 		await expectMode(page, 'Pages');
@@ -125,8 +126,8 @@ test.describe('tabs and modes', () => {
 		await expect.poll(() => shown('Pages')).toBeGreaterThan(0.99);
 		await expect.poll(() => shown('Settings')).toBe(0);
 
-		// The bar is the one place to click for Settings, besides ⌘, and the app menu. The workspace menu opens a frame
-		// after the press, so its items are read, and Escape pressed, once it shows.
+		// The bar is the one place to click for the workspace's Settings. The workspace menu opens a frame after the
+		// press, so its items are read, and Escape pressed, once it shows.
 		await sidebar(page).locator('footer').getByRole('button').first().click();
 		const menu = page.getByRole('menu');
 		await expect(menu.getByRole('menuitem', { name: 'Trash', exact: true })).toBeVisible();
@@ -165,7 +166,7 @@ test.describe('tabs and modes', () => {
 		await expect(page.getByRole('main').getByRole('button', { name: 'Close' })).toHaveCount(0);
 	});
 
-	test('should leave no focus ring on a sidebar row after Trash, ⌘, and ⌘K', async ({
+	test('should leave no focus ring on a sidebar row after Trash, Settings, ⌘, and ⌘K', async ({
 		page,
 		workspace
 	}) => {
@@ -177,10 +178,16 @@ test.describe('tabs and modes', () => {
 		await page.keyboard.press('Escape');
 		await expect(ring).toHaveCount(0);
 
-		await page.keyboard.press('Meta+Comma');
+		await sidebarTab(page, 'Settings').click();
 		await expectMode(page, 'Settings');
-		await page.keyboard.press('Escape');
 		await sidebarTab(page, 'Pages').click();
+		await expect(ring).toHaveCount(0);
+
+		// Kioku settings, a place of the window, and Escape back from it
+		await page.keyboard.press('Meta+Comma');
+		await expect(page.getByRole('main', { name: 'Settings: Preferences' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(sidebar(page)).toBeVisible();
 		await expect(ring).toHaveCount(0);
 
 		await page.keyboard.press('Meta+k');

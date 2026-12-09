@@ -71,7 +71,7 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 			className="density-bar bg-base-300 flex h-(--h-tab-band) w-full shrink-0 items-center"
 		>
 			<TabControls shell={shell} tabs={tabs} />
-			<HomeButton onClick={() => shell.showHome()} />
+			<HomeButton onClick={() => shell.window.showHome()} />
 			{/* The tabs and New tab on one track, as Safari's tab bar without glass */}
 			<TabTrack className="min-w-0 shrink">
 				<div

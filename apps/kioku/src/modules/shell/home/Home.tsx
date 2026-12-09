@@ -4,12 +4,10 @@ import {
 	AppWindowIcon,
 	Avatar,
 	Card,
-	CompassIcon,
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuTrigger,
 	EllipsisIcon,
-	FileInputIcon,
 	FileTextIcon,
 	FolderOpenIcon,
 	FolderXIcon,
@@ -21,7 +19,6 @@ import {
 	MenuTrigger,
 	PAGE_TITLE,
 	PathText,
-	PlusIcon,
 	Table2Icon,
 	Tile,
 	tryOrTell,
@@ -30,7 +27,8 @@ import {
 import { appConfig, commands, type Icon, type PageCard } from '@/environment';
 import { cn, relativeTime, VERSION } from '@/lib';
 import { recentPages } from '../../workspace';
-import { homeRecents, previewPage, type TGlimpseState } from './home-view';
+import { HOME_ACTIONS } from './home-actions';
+import { glimpseName, homeRecents, previewPage, type TGlimpseState } from './home-view';
 import { useGlimpses } from './use-glimpses';
 
 /**
@@ -145,6 +143,8 @@ export interface THomeActions {
 	onTour: () => void;
 	/** Forgets a workspace on this device; its files stay as they are */
 	onRemove: (path: string) => void;
+	/** Opens the workspace at `path` in this window at its settings, from Kioku settings' Workspaces */
+	onOpenSettings: (path: string) => void;
 }
 
 /** The workspace open in the window, which Home goes back to rather than opens again */
@@ -154,6 +154,8 @@ export interface THomeHere {
 	flush: () => Promise<void>;
 	onReturn: () => void;
 	onOpenPage: (page: string) => void;
+	/** Shows its settings, from Kioku settings' Workspaces */
+	onOpenSettings: () => void;
 }
 
 /**
@@ -219,30 +221,15 @@ const Welcome: React.FC<{ home: THomeActions; isFirstStart: boolean }> = (props)
 					isFirstStart ? 'mt-8 w-fit self-center' : '-mx-2.5 mt-6'
 				)}
 			>
-				<ActionRow
-					icon={PlusIcon}
-					title="New workspace…"
-					detail="Start in an empty folder"
-					onClick={home.onNewWorkspace}
-				/>
-				<ActionRow
-					icon={FolderOpenIcon}
-					title="Open folder…"
-					detail="Use a folder of Markdown files"
-					onClick={home.onOpenFolder}
-				/>
-				<ActionRow
-					icon={FileInputIcon}
-					title="Import from Notion…"
-					detail="Bring your pages and databases over"
-					onClick={home.onImport}
-				/>
-				<ActionRow
-					icon={CompassIcon}
-					title="Take the tour"
-					detail="Try Kioku in a sample workspace"
-					onClick={home.onTour}
-				/>
+				{HOME_ACTIONS.map((action) => (
+					<ActionRow
+						key={action.id}
+						icon={action.icon}
+						title={action.title}
+						detail={action.detail}
+						onClick={() => action.run(home)}
+					/>
+				))}
 			</div>
 		</>
 	);
@@ -420,12 +407,6 @@ function emojiOf(icon: Icon | null): string | null {
 }
 
 /** A workspace's name: as its glimpse read it, else its folder's */
-function glimpseName(state: TGlimpseState | undefined, path: string): string {
-	return state?.status === 'ready'
-		? state.glimpse.name
-		: (path.split('/').findLast(Boolean) ?? path);
-}
-
 const LOADING: TGlimpseState = { status: 'loading' };
 
 // The gap between Home's cards, `gap-3`, which the cards' column counts in its width

@@ -1,11 +1,11 @@
-import type { TSettingsSection } from '../../workspace';
+import { sectionInfo, type TAnySection, type TSettingsScope } from './settings-sections';
 
 /**
- * Every setting by its row in Settings, so ⌘K finds it by its name or what it is about, "dark", "week" or "backup",
- * and lands on that row, and its preview says what the setting does. Settings' rows take their `id` and the line under
- * their label from here, see `Setting`.
+ * Every setting by its row in Kioku settings or a workspace's, so ⌘K finds it by its name or what it is about, "dark",
+ * "week" or "backup", and lands on that row, and its preview says what the setting does. Settings' rows take their
+ * `id` and the line under their label from here, see `Setting`. Its scope is its section's.
  */
-export const SETTINGS_ENTRIES: TSettingsEntry[] = [
+const ENTRIES: TEntryData[] = [
 	{
 		id: 'theme',
 		label: 'Theme',
@@ -80,7 +80,7 @@ export const SETTINGS_ENTRIES: TSettingsEntry[] = [
 		label: 'Developer tools',
 		section: 'preferences',
 		description:
-			"Settings lists Components, the app's parts in their states, for people who build Kioku",
+			"Kioku settings lists Components, the app's parts in their states, for people who build Kioku",
 		keywords: ['components', 'design system', 'developer', 'debug']
 	},
 	{
@@ -180,16 +180,26 @@ export const SETTINGS_ENTRIES: TSettingsEntry[] = [
 	}
 ];
 
-export interface TSettingsEntry {
+export const SETTINGS_ENTRIES: TSettingsEntry[] = ENTRIES.map((entry) => ({
+	...entry,
+	scope: sectionInfo(entry.section).scope
+}));
+
+interface TEntryData {
 	id: string;
 	label: string;
-	section: TSettingsSection;
+	section: TAnySection;
 	/** The line under its label in Settings, which ⌘K's preview shows too; a row that shows a value instead, such as the folder's path, gives its own */
 	description?: string;
 	/** Other words it is found by */
 	keywords: string[];
-	/** Listed in ⌘K before typing while Settings shows */
+	/** Listed in ⌘K before typing while settings show */
 	isCommon?: boolean;
+}
+
+export interface TSettingsEntry extends TEntryData {
+	/** Whose it is, its section's: Kioku settings' or the workspace's */
+	scope: TSettingsScope;
 }
 
 /** A setting's entry by its `id` */

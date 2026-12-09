@@ -1,7 +1,7 @@
 # Every Tab Has a Mode
 
 Date: 2026-11-30
-Last reviewed: 2026-12-05
+Last reviewed: 2026-12-09
 Status: accepted
 
 ## Context
@@ -38,20 +38,20 @@ This is the current fit.
 Every tab has a mode, read from its place (`modeOf` in `workspace/tabs/tab-mode.ts`), and the sidebar shows the current tab's mode. `TabsCx` holds the rules:
 
 - **Selecting a tab** switches the sidebar to its mode.
-- **Choosing a mode** in the sidebar's bottom bar, by ⇧⌘G or by ⌘, and the app menu's Settings…, selects that mode's tab, or opens it after the current tab on what the mode showed last. Versions without a choice shows an empty tab that asks for one; Settings opens on Preferences.
+- **Choosing a mode** in the sidebar's bottom bar or by ⇧⌘G selects that mode's tab, or opens it after the current tab on what the mode showed last. Versions without a choice shows an empty tab that asks for one; Settings opens on Workspace.
 - **One tab per mode.** Versions and Settings each have one tab, which every change, version and section opened reuses, with its own back and forward. Duplicate leaves them out.
 - **Leaving a mode** for another one in the bar, or by its shortcut, closes the mode's tab. Going back to Pages selects the Pages tab current last, or leaves an empty tab when no Pages tab is left. Selecting another tab in the strip only switches the sidebar and closes nothing.
 - **Closing a tab** selects the tab that opened it, else the one now in its place, else the one before it, as Notion's and VS Code's tabs do, and the sidebar follows that tab's mode.
 - **Opening a page from a mode** shows it in the Pages tab current last, or selects a tab already showing it, and the sidebar goes to Pages.
 - **A restart** keeps the Pages tabs and drops the mode tabs, so the app opens on the pages.
 
-The modes sit in the sidebar's bottom bar, as the desktop reference has them, beside the workspace's icon, named on hover, which leaves the bar room for the current mode's name: Pages, Versions and Settings, always all three, so the bar never shifts. The current one is filled and shows its name, as Notion's sidebar tabs do; the others are icons named on hover. The bar is the one place to click for Settings; ⌘, and the app menu open it too, and the workspace menu doesn't. There is no back row as in the desktop reference's Settings, since macOS's traffic lights sit above the sidebar: Settings is left like any mode.
+The modes sit in the sidebar's bottom bar, as the desktop reference has them, beside the workspace's icon, named on hover, which leaves the bar room for the current mode's name: Pages, Versions and Settings, always all three, so the bar never shifts. The current one is filled and shows its name, as Notion's sidebar tabs do; the others are icons named on hover. The bar is the one place to click for the workspace's Settings, and the workspace menu doesn't list it; ⌘, and the app menu's Settings… open Kioku settings, the app's, as a Mac app's Settings… does. There is no back row as in the desktop reference's Settings, since macOS's traffic lights sit above the sidebar: Settings is left like any mode.
 
 The pages' mode is called Pages, after what it shows. Home is the place above workspaces, the house at the tab strip's start, as Figma's file browser is; two things named Home would be two places for one word.
 
-Settings is a mode, not a dialog: its sidebar lists its sections under groups, the person's before the workspace's, and its tab shows the chosen one.
+Settings is a mode, not a dialog, and it is the workspace's: its sidebar lists the workspace's sections under its name, Workspace and Versions and backup, then, as its last row, "Kioku settings →", which opens the app's own settings, a place of the window as Home is, see [personal state](personal-state-stays-on-the-device.md). Its tab shows the chosen section.
 
-Search stays Notion's field at the top of the sidebar in every mode, and names what the mode looks for first: "Search", "Search versions", "Search settings". ⌘K is one palette whose results are always the whole workspace's. The mode changes what shows before typing, recent pages, what waits and the newest versions, or the sections and common settings, and which kind ranks first once typing: the mode's own, then the Pages mode's order of pages, commands, settings, versions and page text. Every setting is an entry with its section and keywords (`shell/settings/settings-entries.ts`), so "dark" or "backup" lands on its row in Settings and highlights it. The review views have no close button: the tab's own close, ⌘W and Pages are the ways out. A discarded, kept or saved change leaves the Versions tab on its empty state rather than closing it, so reviewing several changes stays in Versions.
+Search stays Notion's field at the top of the sidebar in every mode, and in Kioku settings', and opens ⌘K with the chip of the screen it shows, naming it: "Search", "Search versions", "Search settings". A search field of Settings' own beside it was the other choice, and was left out: it would be a second search with its own results, while ⌘K's Settings chip finds the same settings and widens to everything with ⌫. ⌘K is one palette; the screen changes what shows before typing and the chip it opens with, which keeps typed results to the screen's kind without reordering them, see [commands in search](commands-in-search.md). Every setting is an entry with its section and keywords (`shell/settings/settings-entries.ts`), so "dark" or "backup" lands on its row in the place of its scope and highlights it. The review views have no close button: the tab's own close, ⌘W and Pages are the ways out. A discarded, kept or saved change leaves the Versions tab on its empty state rather than closing it, so reviewing several changes stays in Versions.
 
 ## Consequences
 
