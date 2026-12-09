@@ -161,6 +161,43 @@ test.describe('visual', { tag: '@visual' }, () => {
 		});
 	});
 
+	test('should draw bullets by depth, starting at • again in a callout and a column, light', async ({
+		page,
+		visual
+	}) => {
+		await visual.write(
+			'Lists.md',
+			[
+				'- One',
+				'  - Two',
+				'    - Three',
+				'      - Four',
+				'',
+				'> [!note] Beds',
+				'>',
+				'> - Cover the beds',
+				'>   - With straw',
+				'',
+				'::::columns',
+				':::column',
+				'- Left',
+				'  - Under it',
+				':::',
+				'',
+				':::column',
+				'Right',
+				':::',
+				'::::',
+				''
+			].join('\n')
+		);
+		visual.commit();
+		await open(page, visual, 'Lists');
+		const text = page.getByRole('textbox', { name: 'Page text' });
+		await expect(text).toContainText('Under it');
+		await expect(text).toHaveScreenshot('bullets-by-depth-light.png', SURFACE);
+	});
+
 	test('should draw a board, a list and a gallery', async ({ page, visual }) => {
 		await open(page, visual, 'Reading list');
 		for (const layout of ['Board', 'List', 'Gallery']) {
