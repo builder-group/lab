@@ -25,7 +25,7 @@ async function frame(page: Page) {
 }
 
 test.describe('sidebar', () => {
-	test('should fade a long label at its end in the sidebar as in the window tab, by one rule', async ({
+	test('should fade a long label at its end in the sidebar as in the window tab, by one rule @visual', async ({
 		page,
 		workspace
 	}) => {
