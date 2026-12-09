@@ -106,7 +106,7 @@ test.describe('settings', () => {
 		expect(await workspace.exists('kioku.yaml')).toBe(false);
 	});
 
-	test("should open Kioku settings from Home's row and ⌘K at the section asked, close back to where each came from, and close it with the house", async ({
+	test("should open Kioku settings from Home's row and ⌘K at the section asked, close back to where each came from, and keep it open beside the house", async ({
 		page,
 		workspace
 	}) => {
@@ -149,11 +149,13 @@ test.describe('settings', () => {
 		await page.keyboard.press('Meta+w');
 		await expect(page.getByRole('main', { name: 'Settings: General' })).toBeVisible();
 
-		// The house closes it, as Home's own, and shows Home
+		// The house switches to Home and leaves it open beside it, as any tab does
 		await page.keyboard.press('Meta+Comma');
 		await home.click();
-		await expect(settingsTab(page)).toHaveCount(0);
 		await expect(home).toHaveAttribute('aria-current', 'page');
+		await expect(settingsTab(page)).toHaveAttribute('aria-selected', 'false');
+		await page.keyboard.press('Meta+Comma');
+		await page.keyboard.press('Meta+w');
 		await windowTab(page, 'Garden plan').click();
 
 		// ⌘K's Shortcuts lands on its section, in the tab already open

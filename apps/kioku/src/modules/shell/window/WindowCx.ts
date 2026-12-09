@@ -46,12 +46,8 @@ export class WindowCx {
 		}
 	}
 
-	/**
-	 * Shows Home, the house's; the workspace stays as it is underneath. Kioku settings, Home's own, closes with it, as
-	 * leaving the house's track for its house leaves nothing of it open.
-	 */
+	/** Shows Home, the house's; the workspace and Kioku settings stay open as they are, as any tab beside it does */
 	showHome(): void {
-		this.$settings.set(null);
 		this.$place.set('home');
 	}
 

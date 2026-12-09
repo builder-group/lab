@@ -175,7 +175,7 @@ interface TWorkspaceTabsProps {
 /**
  * The house, first in the window's own track: it belongs to no workspace, so it is no tab of the workspace's track.
  * While Home shows it is raised as a current tab is, on the plate and in the label color, never the accent: going
- * Home is switching tabs, and the workspace's tabs stay open. It closes Kioku settings, Home's own.
+ * Home is switching tabs, and the workspace's tabs and Kioku settings stay open.
  */
 const HomeButton: React.FC<{ isCurrent: boolean; onClick: () => void }> = (props) => {
 	const { isCurrent, onClick } = props;
