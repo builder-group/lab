@@ -38,15 +38,15 @@ This is the current fit.
 
 ## Decision
 
-Every watcher follows a probe folder in the system's temp folder besides the workspace, on one FSEvents stream, and writes its probe every 2 seconds. A probe not back within a second means FSEvents is behind. Until one comes back, the watcher walks the workspace every 2 seconds and takes every file and folder whose change time is past 5 seconds before the last probe that came back, since a write's event can come a little after a later probe's, and the git refs and `HEAD` likewise, as if FSEvents had named them. An entry gone between two walks counts too, and on the first walk, any file or folder the app wrote or the watcher reported that is gone. These go through the same check as events: a file still as the app wrote it or last reported it is no change. A probe not back after 30 seconds counts as lost and another one goes out.
+Every watcher follows a probe folder in the system's temp folder beside the workspace, on one FSEvents stream, and writes its probe every 2 seconds. A probe not back within a second means FSEvents is behind. Until one comes back, the watcher walks the workspace every 2 seconds and takes every file and folder whose change time is past 5 seconds before the last probe that came back, since a write's event can come a little after a later probe's, and the git refs and `HEAD` likewise, as if FSEvents had named them. An entry gone between two walks counts too, and on the first walk, any file or folder the app wrote or the watcher reported that is gone. These go through the same check as events: a file still as the app wrote it or last reported it is no change. A probe not back after 30 seconds counts as lost and another one goes out.
 
 The rules live in `files::watcher`: `KeepingUp` decides when to probe and when to walk, and `changed_since` walks.
 
 ## Consequences
 
 - An outside change is told of within about 4 seconds, 2 to the next probe, 1 for it to be overdue and the walk, however late FSEvents is, and at once while FSEvents keeps up.
-- While FSEvents keeps up, a watcher writes a few bytes every 2 seconds outside the workspace and hears one event back. It never writes in the workspace or its git folder, which other tools watch.
+- While FSEvents keeps up, a watcher writes a few bytes every 2 seconds outside the workspace and hears its event back. It never writes in the workspace or its git folder, which other tools watch.
 - While FSEvents is behind, each walk reads every folder and the stamp of every entry, without reading files, about 15 ms for five thousand pages on a busy Mac, and only files whose stamp moved are read and hashed.
-- A file deleted outside in the seconds before FSEvents falls behind, which the app never wrote or reported, is told of once FSEvents catches up, since the first walk has no earlier list of entries to compare with. A new or changed file is never missed.
+- A file deleted outside in the seconds before FSEvents falls behind, which the app never wrote or reported, is told of once FSEvents catches up, since the first walk has no earlier list of entries to compare with. A new or changed file is found by the next walk.
 - A ref that moved in the seconds before a probe can be reported again by a walk, which reads the history once more. A file is never reported twice, since a walk's finds go through the same check as events.
 - Tests prove the walk with a watcher that hears nothing from FSEvents, rather than relying on FSEvents' timing, see `files::watcher::tests::watching`.
