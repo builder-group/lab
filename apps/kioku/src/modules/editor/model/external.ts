@@ -11,6 +11,10 @@ import { shown } from './shown';
  * removed or added between are replaced in the editor, unless the person changed, removed or added blocks in the
  * same place: then the editor keeps the person's blocks and counts a conflict, which the next save resolves the way
  * `save_page` merges, typing first.
+ *
+ * A block of `base` written as nothing, an empty line, is the editor's alone: no text read again holds it, so it stays
+ * out of the comparison and where it is. Else a change beside it, such as the anchor Rust gives a synced block just
+ * made on the line after it, would replace it with the change and take the caret past both.
  */
 export function planExternal(
 	base: readonly string[],
@@ -33,20 +37,30 @@ export function planExternal(
 		);
 	};
 
+	// The blocks of `base` the text holds, which the hunks count in
+	const written = base.flatMap((text, index) => (text !== '' ? [index] : []));
+	const oursAt = (at: number): number[] | undefined => {
+		const index = written[at];
+		return index != null ? oursOf.get(index) : undefined;
+	};
+
 	const plan: TExternalPlan = { kept: [], replace: [], conflicts: 0, clashes: [] };
-	for (const hunk of hunksOf(base, theirs)) {
+	for (const hunk of hunksOf(
+		written.map((index) => base[index] ?? ''),
+		theirs
+	)) {
 		if (hunk.kind === 'same') {
 			for (let i = 0; i < hunk.count; i++) {
-				for (const index of oursOf.get(hunk.base + i) ?? []) {
+				for (const index of oursAt(hunk.base + i) ?? []) {
 					plan.kept.push({ ours: index, theirs: hunk.theirs + i });
 				}
 			}
 			continue;
 		}
-		const run = range(hunk.base, hunk.base + hunk.baseCount).flatMap((b) => oursOf.get(b) ?? []);
+		const run = range(hunk.base, hunk.base + hunk.baseCount).flatMap((b) => oursAt(b) ?? []);
 		const theirsRange: [number, number] = [hunk.theirs, hunk.theirs + hunk.theirsCount];
 		if (run.length === 0 && hunk.baseCount === 0) {
-			const at = insertionPoint(hunk.base, base.length, oursOf, ours.length);
+			const at = insertionPoint(hunk.base, written.length, oursAt, ours.length);
 			if (at == null) {
 				plan.conflicts += 1;
 			} else {
@@ -58,7 +72,7 @@ export function planExternal(
 		const from = sorted[0] ?? 0;
 		const to = (sorted.at(-1) ?? -1) + 1;
 		const isRemovedByPerson = range(hunk.base, hunk.base + hunk.baseCount).some(
-			(b) => !oursOf.has(b)
+			(b) => oursAt(b) == null
 		);
 		const isTogether = to - from === sorted.length;
 		const isUntouched = sorted.every((index) => !isChanged(index));
@@ -74,7 +88,11 @@ export function planExternal(
 				hunk.theirsCount === 1 &&
 				!isRemovedByPerson
 			) {
-				plan.clashes.push({ ours: from, base: hunk.base, theirs: hunk.theirs });
+				plan.clashes.push({
+					ours: from,
+					base: written[hunk.base] ?? hunk.base,
+					theirs: hunk.theirs
+				});
 			}
 			continue;
 		}
@@ -210,14 +228,14 @@ function hunksOf(base: readonly string[], theirs: readonly string[]): THunk[] {
 function insertionPoint(
 	at: number,
 	baseCount: number,
-	oursOf: ReadonlyMap<number, number[]>,
+	oursAt: (at: number) => number[] | undefined,
 	oursCount: number
 ): number | null {
-	const next = oursOf.get(at);
+	const next = oursAt(at);
 	if (next != null) {
 		return Math.min(...next);
 	}
-	const previous = oursOf.get(at - 1);
+	const previous = oursAt(at - 1);
 	if (previous != null) {
 		return Math.max(...previous) + 1;
 	}

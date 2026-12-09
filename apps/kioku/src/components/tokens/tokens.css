@@ -521,10 +521,13 @@
 	/*
 	 * Everything that appears on demand, menus, pickers, popovers, ⌘K, dialogs and tooltips, moves by one rule,
 	 * `overlay-motion`: it fades in by 100ms and out by 80ms, as macOS's menus fade out, and nothing scales or slides, so
-	 * it takes the pointer and the keys from its first frame and nothing moves under the pointer
+	 * it takes the pointer and the keys from its first frame and nothing moves under the pointer. Its fade starts a
+	 * frame in, `--overlay-lead`, so its first frame already shows it rather than nothing, as a native menu is
+	 * there on its first frame.
 	 */
 	--duration-overlay-in: 0.1s;
 	--duration-overlay-out: 0.08s;
+	--overlay-lead: 16ms;
 	/*
 	 * Control heights, AppKit's control sizes: small for actions inside a row, regular, the default, for buttons,
 	 * selects and fields in forms, panels and Settings, large for a header's and a toolbar's controls and search
@@ -932,7 +935,8 @@
 	 * Popups placed by hand, such as the `/` menu, come in and go out by the overlays' one rule, as `overlay-motion`
 	 * moves Base UI's, see `PopupSurface`
 	 */
-	--animate-popover-in: fade-in var(--duration-overlay-in) var(--ease-out);
+	--animate-popover-in: fade-in var(--duration-overlay-in) var(--ease-out)
+		calc(-1 * var(--overlay-lead));
 	--animate-popover-out: fade-out var(--duration-overlay-out) var(--ease-out) forwards;
 
 	@keyframes fade-out {
@@ -958,21 +962,22 @@
 /*
  * The motion of everything that appears on demand, one rule from one place: Base UI's popups, menus, popovers, selects,
  * pickers, dialogs and their dim, the center peek, tooltips and a floating bar fade in by `--duration-overlay-in` as
- * they mount and out by `--duration-overlay-out`, the same on every open and close however it was opened or closed,
- * and only fade, so they need nothing more under Reduce Motion
+ * they open and out by `--duration-overlay-out`, the same on every open and close however it was opened or closed,
+ * and only fade, so they need nothing more under Reduce Motion. The fade in is `--animate-popover-in`, which runs from
+ * the popup's first frame, where Base UI's starting style would hold that frame empty; a popup kept mounted between
+ * opens, as a select's list, runs it again on each, as it takes `data-open` again.
  */
 @utility overlay-motion {
 	transition-property: opacity;
-	transition-duration: var(--duration-overlay-in);
+	transition-duration: var(--duration-overlay-out);
 	transition-timing-function: var(--ease-out);
 
-	&[data-starting-style],
-	&[data-ending-style] {
-		opacity: 0;
+	&[data-open] {
+		animation: var(--animate-popover-in);
 	}
 
 	&[data-ending-style] {
-		transition-duration: var(--duration-overlay-out);
+		opacity: 0;
 	}
 }
 

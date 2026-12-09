@@ -7,6 +7,7 @@ export { PAGE_PREVIEW_CARD } from './chrome/PagePreviewCx';
 export type { PagePreviewCx, TPagePreviewAt, TPagePreviewProps } from './chrome/PagePreviewCx';
 export * from './KernelEditor';
 export { markdownHost } from './markdown/host';
+export { headingKeys } from './model/outline';
 export { isNestedInBlock } from './view/block-view';
 export {
 	MarkdownText,

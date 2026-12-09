@@ -62,6 +62,15 @@ import type { TBlockMenu } from './BlockMenuCx';
 export const BlockMenu: React.FC<TBlockMenuProps> = (props) => {
 	const { chrome } = props;
 	const menu = useFeatureState(chrome.menu.$menu);
+	// The menu shown, kept while it fades out as every popup does. A menu opened anew mounts its popup anew, and one
+	// that changes while open, as its search does, keeps it.
+	const [shown, setShown] = React.useState<TShownMenu | null>(null);
+	if (menu != null && menu !== shown?.menu) {
+		const key = shown?.isOpen === true ? shown.key : (shown?.key ?? 0) + 1;
+		setShown({ menu, key, isOpen: true });
+	} else if (menu == null && shown?.isOpen === true) {
+		setShown({ ...shown, isOpen: false });
+	}
 	return (
 		<Popover
 			open={menu != null}
@@ -70,11 +79,22 @@ export const BlockMenu: React.FC<TBlockMenuProps> = (props) => {
 					chrome.menu.close();
 				}
 			}}
+			onOpenChangeComplete={(open) => {
+				if (!open) {
+					setShown(null);
+				}
+			}}
 		>
-			{menu != null ? <BlockMenuPopup chrome={chrome} menu={menu} /> : null}
+			{shown != null ? <BlockMenuPopup key={shown.key} chrome={chrome} menu={shown.menu} /> : null}
 		</Popover>
 	);
 };
+
+interface TShownMenu {
+	menu: TBlockMenu;
+	key: number;
+	isOpen: boolean;
+}
 
 interface TBlockMenuProps {
 	chrome: BlockChromeCx;

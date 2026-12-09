@@ -3,14 +3,14 @@ import { undo } from 'prosemirror-history';
 import { Fragment, type Node } from 'prosemirror-model';
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { BUILT_IN_BLOCKS } from './blocks';
 import { KernelEditorCx } from './KernelEditorCx';
 import type { TMarkdownHost } from './markdown/host';
 import { AttrsStep } from './model/attrs-step';
 import { PLACED } from './model/page-source';
-import { emptyBlock } from './model/read';
-import { newBlock } from './ops/blocks';
+import { emptyBlock, emptyLine } from './model/read';
+import { newBlock, newHolding } from './ops/blocks';
 import { BlockRegistry } from './spec/registry';
 import { isOpen, setOpen } from './state/view-state';
 import { crateHost } from './testing/crate-host';
@@ -74,6 +74,38 @@ describe('KernelEditorCx class', () => {
 		type(view, 'One', '!');
 		await editor.settle();
 		expect(editor.currentText()).toBe('Intro\n\n:::synced ^one\n\nOne!\n\n:::\n\nAfter\n');
+	});
+
+	it('should keep the caret and the empty line before it when an outside change anchors a new synced block', async () => {
+		// Prepare: Enter twice after a quote, then a synced block from / on the second empty line, saved without its
+		// anchor; neither the empty line nor the synced block's empty first block is in the file
+		const { editor, view } = await mount('> A quote\n\n> Next\n');
+		const synced = registry.get('synced');
+		if (synced == null) {
+			throw new Error('No synced block');
+		}
+		const after = view.state.doc.child(0).nodeSize;
+		const made = newHolding(synced, [emptyBlock('text')]);
+		const tr = view.state.tr.insert(after, [emptyBlock('text'), made]);
+		// In the line of the synced block's first block: past the empty line, into the synced block, past its own line
+		// and into its group, block and line
+		const inside = after + emptyBlock('text').nodeSize + 1 + emptyLine().nodeSize + 3;
+		view.dispatch(tr.setSelection(TextSelection.create(tr.doc, inside)));
+		await editor.settle();
+		expect(editor.currentText()).toBe('> A quote\n\n:::synced\n:::\n\n> Next\n');
+
+		// Act: Rust writes its anchor
+		const received = await editor.receive('> A quote\n\n:::synced ^synced\n:::\n\n> Next\n');
+
+		// Assert
+		expect(received).toBe('applied');
+		expect(view.state.doc.childCount).toBe(4);
+		expect(view.state.selection.$from.node(1).attrs['kind']).toBe('synced');
+		view.dispatch(view.state.tr.insertText('Water the beds'));
+		await editor.settle();
+		expect(editor.currentText()).toBe(
+			'> A quote\n\n:::synced ^synced\n\nWater the beds\n\n:::\n\n> Next\n'
+		);
 	});
 
 	it('should keep the typing and the anchor when an outside change anchors the block being typed in', async () => {
@@ -361,16 +393,41 @@ describe('KernelEditorCx class', () => {
 		expect(editor.outline().map((h) => [h.level, h.text])).toEqual([[1, 'Plan']]);
 	});
 
+	it('should tell the outline only of a change of its headings, not of typing elsewhere', async () => {
+		// Prepare: the Contents of a long page redraws on what the outline tells it, so typing in a paragraph must not
+		const { editor, view } = await mount(
+			'## Plan\n\nBeds\n\n:::toggle Tog {level=2}\n### Inside\n:::\n'
+		);
+		const told = vi.fn();
+		editor.onOutlineChange(told);
+		const before = editor.outline();
+
+		// Act
+		type(view, 'Beds', ' and paths');
+
+		// Assert
+		expect(editor.outline()).toBe(before);
+		expect(told).not.toHaveBeenCalled();
+
+		// Act: a heading renamed, also one nested in a toggle
+		type(view, 'Inside', ' out');
+
+		// Assert
+		expect(told).toHaveBeenCalledTimes(1);
+		expect(editor.outline().map((h) => h.text)).toEqual(['Plan', 'Tog', 'Inside out']);
+		expect(editor.headingElement(2)?.textContent).toBe('Inside out');
+	});
+
 	it('should reveal a heading in a closed toggle without moving the caret', async () => {
 		// Prepare
 		const { editor, view } = await mount('First\n\n:::toggle Tog\n## Hidden\n:::\n');
 		const caret = lineEnd(view.state.doc, 'First');
 		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, caret)));
-		const hidden = editor.outline().find((h) => h.text === 'Hidden');
+		const hidden = editor.outline().findIndex((h) => h.text === 'Hidden');
 		const toggleAt = view.state.doc.child(0).nodeSize;
 
 		// Act
-		editor.reveal(hidden?.pos ?? -1);
+		editor.revealHeading(hidden);
 
 		// Assert
 		expect(isOpen(view.state, toggleAt)).toBe(true);

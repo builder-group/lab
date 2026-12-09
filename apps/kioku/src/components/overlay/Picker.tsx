@@ -4,6 +4,7 @@ import { XIcon } from '../display/icons';
 import { cn, scrollToMiddle, useScrollEdges, useWholeRowLists, wholeRowsHeight } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
 import { OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
+import { useFocusReturn } from './focus-return';
 import { MENU_SEARCH_FIELD, MENU_SEARCH_INPUT } from './MenuSearch';
 import { usePortalContainer } from './portal-container';
 import { Row, RowCheck } from './Row';
@@ -12,7 +13,8 @@ import { Row, RowCheck } from './Row';
  * A searchable list of options opened from any trigger, such as a select or multi-select table cell, like Notion's
  * option picker. Typing filters the options; Enter picks the highlighted one. It opens with the chosen option whole and
  * about in the list's middle, and the list shows whole rows, from its top edge down; once it scrolls, a line under the
- * search field marks where the rows go under it.
+ * search field marks where the rows go under it. Closing gives focus back to what had it, as every popup does, see
+ * `useFocusReturn`, so a picker the pointer opened leaves no ring on its trigger.
  */
 export const Picker: React.FC<TPickerProps> = (props) => {
 	const { trigger, options, placeholder, disabled, className } = props;
@@ -20,6 +22,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 	const [isOpen, setIsOpen] = React.useState(false);
 	const hasValue = props.multiple === true ? props.value.length > 0 : props.value != null;
 	const wholeRows = useWholeRowLists();
+	const focusReturn = useFocusReturn();
 
 	const clear = (): void => {
 		if (props.multiple === true) {
@@ -44,7 +47,12 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 				}
 			}}
 			open={isOpen}
-			onOpenChange={setIsOpen}
+			onOpenChange={(next) => {
+				if (next) {
+					focusReturn.remember();
+				}
+				setIsOpen(next);
+			}}
 			disabled={disabled}
 		>
 			<ComboboxPrimitive.Trigger render={trigger} />
@@ -56,6 +64,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 				>
 					<ComboboxPrimitive.Popup
 						ref={wholeRows}
+						finalFocus={focusReturn.finalFocus}
 						className={cn(
 							OVERLAY_SURFACE,
 							OVERLAY_MOTION,

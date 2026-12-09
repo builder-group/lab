@@ -378,6 +378,23 @@ test.describe('page previews', () => {
 		await page.mouse.move(0, 0);
 		await expect(card).toBeHidden();
 
+		// Nor while a block is dragged by its handle over a link, where the card would cover the place it drops
+		await editor(page).getByText('See').hover();
+		const grip = await page
+			.getByRole('button', { name: 'Drag to move, click for block actions' })
+			.boundingBox();
+		const row = await editor(page).locator('.kioku-link-row').boundingBox();
+		if (grip == null || row == null) {
+			throw new Error('No handle or link row');
+		}
+		await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(row.x + 300, row.y + 8, { steps: 10 });
+		await page.waitForTimeout(800);
+		await expect(card).toBeHidden();
+		await page.keyboard.press('Escape');
+		await page.mouse.up();
+
 		// A link to a block shows that block, also from anywhere on its link row, and the card's click opens it
 		await editor(page).getByText('See').hover();
 		await expect(card).toBeHidden();

@@ -12,9 +12,9 @@ import { BlockToolbar } from '../media/BlockToolbar';
 import { CODE_LANGUAGES } from './languages';
 
 /**
- * A code block's tools, Notion's hover toolbar over the card's top-right corner: the language, which opens a picker,
- * then copy and the block menu. The card shows only the code at rest and keeps no room for them. The block menu's Copy
- * code comes here too.
+ * A code block's tools, Notion's hover toolbar in the card's top-right corner: the language, which opens a picker,
+ * then copy and the block menu. The card shows only the code at rest, and its padding holds them above the first line.
+ * The block menu's Copy code comes here too.
  */
 export const CodeToolbar: React.FC<TCodeToolbarProps> = (props) => {
 	const { language, readOnly, onLanguageChange, getText, onMore } = props;

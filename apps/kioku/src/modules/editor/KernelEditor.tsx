@@ -33,7 +33,6 @@ import { SlashMenuCx } from './chrome/SlashMenuCx';
 import { BUILT_IN_INLINES } from './inline/inline';
 import { KernelEditorCx, type TFocusAt, type TReceived } from './KernelEditorCx';
 import { markdownHost } from './markdown/host';
-import type { THeadingEntry } from './model/outline';
 import {
 	type TBlockHost,
 	type TDatabaseCapability,
@@ -45,7 +44,7 @@ import {
 	type TReferencesCapability
 } from './spec/host';
 import type { BlockRegistry } from './spec/registry';
-import type { TBlockPlaces } from './spec/types';
+import type { TBlockPlaces, TOutlineHeading } from './spec/types';
 import { $codeWrap } from './state/code-wrap';
 import { EMBED_LOADING } from './state/embed-loading';
 import { BlockPortalOutlet, BlockPortals } from './view/BlockPortals';
@@ -345,10 +344,11 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			settle: () => editor.settle(),
 			receive: (text, written) => editor.receive(text, written),
 			outline: () => editor.outline(),
+			onOutlineChange: (listener) => editor.onOutlineChange(listener),
+			headingElement: (index) => editor.headingElement(index),
+			revealHeading: (index) => editor.revealHeading(index),
 			words: () => editor.words(),
 			onDocChange: (listener) => editor.onDocChange(listener),
-			blockElement: (pos) => editor.blockElement(pos),
-			reveal: (pos) => editor.reveal(pos),
 			revealAnchor: (anchor) => editor.revealAnchor(anchor)
 		};
 		let isCurrent = true;
@@ -529,22 +529,24 @@ export interface TKernelEditorHandle {
 	settle: () => Promise<void>;
 	/** Takes the page's text from disk without remounting, see `KernelEditorCx.receive` */
 	receive: (text: string, written?: string | null) => Promise<TReceived>;
-	/** The page's headings as typed, see `KernelEditorCx.outline` */
-	outline: () => THeadingEntry[];
+	/** The page's headings as typed, the same array while none changes, see `KernelEditorCx.outline` */
+	outline: () => readonly TOutlineHeading[];
+	/** Calls `listener` after every change of `outline`; returns what stops it */
+	onOutlineChange: (listener: () => void) => () => void;
+	/** The element of the heading at `index` of `outline` */
+	headingElement: (index: number) => HTMLElement | null;
+	/** Scrolls to the heading at `index` of `outline`, opening the toggles it is in, without moving the caret */
+	revealHeading: (index: number) => void;
 	/** How many words the page has as typed */
 	words: () => number;
 	/** Calls `listener` after every change of the page's document; returns what stops it */
 	onDocChange: (listener: () => void) => () => void;
-	/** The element of the block at `pos`, such as a heading of `outline` */
-	blockElement: (pos: number) => HTMLElement | null;
-	/** Scrolls to the block at `pos`, opening the toggles it is in, without moving the caret */
-	reveal: (pos: number) => void;
 	/** Selects and shows the block anchored `anchor`, as a link to it opens it; `false` when the page has none */
 	revealAnchor: (anchor: string) => boolean;
 }
 
 export type { TFocusAt, TReceived } from './KernelEditorCx';
-export type { THeadingEntry } from './model/outline';
+export type { TOutlineHeading } from './spec/types';
 
 /** The page's editor and its chrome once they are made, and whether it is read-only, for callbacks made before them */
 class EditorLink {

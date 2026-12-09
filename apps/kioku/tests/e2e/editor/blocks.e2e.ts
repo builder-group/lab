@@ -1129,7 +1129,7 @@ test.describe('block chrome', () => {
 		}
 	});
 
-	test('should open a submenu level with its row while six of its rows fit below, ending on a whole row, else slide it up as AppKit’s', async ({
+	test('should open a submenu level with its row where it fits whole, else slide it up to show whole, as AppKit’s and Notion’s', async ({
 		page,
 		workspace
 	}) => {
@@ -1169,15 +1169,16 @@ test.describe('block chrome', () => {
 		expect(await scrolls()).toBe(false);
 		await close();
 
-		// Room for more than six rows below: still level, ending on a whole row, and it scrolls
+		// Not whole below its row: it slides up to show every row, the edge's margin above the window's bottom, as
+		// Notion's Color shows its twenty
 		placed = await open('Four');
-		expect(Math.abs(placed.list.y - placed.row.y)).toBeLessThanOrEqual(5);
+		expect(placed.list.y).toBeLessThan(placed.row.y - 24);
+		expect(placed.list.y + placed.list.height).toBeGreaterThan(760 - 14);
 		expect(placed.list.y + placed.list.height).toBeLessThanOrEqual(760 - 11);
-		expect(await scrolls()).toBe(true);
-		expect(await rowsWhole()).toBe(true);
+		expect(await scrolls()).toBe(false);
 		await close();
 
-		// Less room than six rows: it slides up to the window's bottom edge, as AppKit's
+		// Taller than the window: only what doesn't fit scrolls, ending on a whole row
 		await page.setViewportSize({ width: 1280, height: 400 });
 		placed = await open('One');
 		expect(placed.list.y).toBeLessThan(placed.row.y - 24);

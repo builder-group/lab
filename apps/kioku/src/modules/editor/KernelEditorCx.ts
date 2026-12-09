@@ -19,7 +19,7 @@ import type { TMarkdownHost } from './markdown/host';
 import { AttrsStep } from './model/attrs-step';
 import { sliceBytes, spanText } from './model/bytes';
 import { oursByContent, planExternal, type TExternalPlan } from './model/external';
-import { pageOutline, wordCount, type THeadingEntry } from './model/outline';
+import { headingKeys, PageOutline, wordCount } from './model/outline';
 import { PageSource, PLACED, shownBlocks } from './model/page-source';
 import { emptyBlock, readBlock, readDocument } from './model/read';
 import { rebind } from './model/rebind';
@@ -40,7 +40,7 @@ import { marksPlugins } from './ops/marks';
 import { tableKeysPlugin } from './ops/table';
 import { type TBlockHost } from './spec/host';
 import type { BlockRegistry } from './spec/registry';
-import type { TBlockAttrs, TBlockDefinition, TBlockPlace } from './spec/types';
+import type { TBlockAttrs, TBlockDefinition, TBlockPlace, TOutlineHeading } from './spec/types';
 import {
 	isClosed,
 	keepOpenByKey,
@@ -93,10 +93,15 @@ export class KernelEditorCx {
 	// Saves wait while Rust writes in the page and the editor hasn't taken what it wrote yet, see `holdSaves`
 	private holds = 0;
 	private readonly docListeners = new Set<() => void>();
+	private readonly outlineListeners = new Set<() => void>();
+	private readonly pageOutline: PageOutline;
+	// The headings the outline's listeners were last told of
+	private toldOutline: readonly TOutlineHeading[] | null = null;
 	private readying: Promise<void> = Promise.resolve();
 
 	constructor(private readonly options: TKernelEditorOptions) {
 		this.source = new PageSource(options.registry);
+		this.pageOutline = new PageOutline(options.registry);
 	}
 
 	/** Reads `initial` and shows it in `root`, see `ready` */
@@ -180,8 +185,9 @@ export class KernelEditorCx {
 			imageUrl: views?.imageUrl ?? ((src: string) => src),
 			outline: {
 				headings: () => this.outline(),
-				watch: (listener: () => void) => this.onDocChange(listener),
-				reveal: (pos: number) => this.reveal(pos)
+				watch: (listener: () => void) => this.onOutlineChange(listener),
+				reveal: (index: number) => this.revealHeading(index),
+				keys: headingKeys
 			},
 			settle: () => this.settle(),
 			placeOf: (node: Node) => this.placeOf(node)
@@ -219,6 +225,7 @@ export class KernelEditorCx {
 		this.view?.updateState(next);
 		if (tr.docChanged) {
 			this.docListeners.forEach((listener) => listener());
+			this.tellOutline();
 		}
 		if (tr.docChanged && tr.getMeta(PLACED) == null) {
 			this.savingMapping?.appendMapping(tr.mapping);
@@ -380,6 +387,7 @@ export class KernelEditorCx {
 		this.view?.updateState(next);
 		if (tr.docChanged) {
 			this.docListeners.forEach((listener) => listener());
+			this.tellOutline();
 		}
 		return next;
 	}
@@ -543,7 +551,10 @@ export class KernelEditorCx {
 		// The empty line of an empty page is no block of the person's
 		const only = old.length === 1 ? old[0]?.node : null;
 		const isBlank =
-			base.length === 0 && only != null && only.childCount === 1 && only.textContent === '';
+			base.every((block) => block === '') &&
+			only != null &&
+			only.childCount === 1 &&
+			only.textContent === '';
 		const plan: TExternalPlan = isBlank
 			? {
 					kept: [],
@@ -1003,9 +1014,53 @@ export class KernelEditorCx {
 
 	// MARK: - Outline
 
-	/** The page's headings as the editor holds them now, typing included, see `pageOutline` */
-	outline(): THeadingEntry[] {
-		return this.state != null ? pageOutline(this.state.doc, this.options.registry) : [];
+	/**
+	 * The page's headings as the editor holds them now, typing included: the same array while no heading's level, text
+	 * or order changes, see `PageOutline`
+	 */
+	outline(): readonly TOutlineHeading[] {
+		return this.state != null ? this.pageOutline.read(this.state.doc) : [];
+	}
+
+	/** Calls `listener` after every change of `outline`, not of the rest of the page; returns what stops it */
+	onOutlineChange(listener: () => void): () => void {
+		if (!this.outlineListeners.size) {
+			this.toldOutline = this.outline();
+		}
+		this.outlineListeners.add(listener);
+		return () => void this.outlineListeners.delete(listener);
+	}
+
+	/** The element of the heading at `index` of `outline` */
+	headingElement(index: number): HTMLElement | null {
+		const pos = this.headingPos(index);
+		return pos != null ? this.blockElement(pos) : null;
+	}
+
+	/** Shows the heading at `index` of `outline`, see `reveal` */
+	revealHeading(index: number): void {
+		const pos = this.headingPos(index);
+		if (pos != null) {
+			this.reveal(pos);
+		}
+	}
+
+	private headingPos(index: number): number | null {
+		return this.state != null
+			? (this.pageOutline.positionsIn(this.state.doc)[index] ?? null)
+			: null;
+	}
+
+	// Tells the outline's listeners when a change of the document changed the headings
+	private tellOutline(): void {
+		if (!this.outlineListeners.size) {
+			return;
+		}
+		const headings = this.outline();
+		if (headings !== this.toldOutline) {
+			this.toldOutline = headings;
+			this.outlineListeners.forEach((listener) => listener());
+		}
 	}
 
 	/** How many words the page's text has as the editor holds it now */
