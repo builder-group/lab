@@ -38,7 +38,7 @@ test.describe('startup', () => {
 		await expect(alert).toContainText(`Opening “${name}” is taking long`);
 		await expect(alert.getByRole('button', { name: 'Choose another folder' })).toBeVisible();
 		await alert.getByRole('button', { name: 'Back' }).click();
-		await expect(page.getByRole('button', { name: 'Open folder…' })).toBeVisible();
+		await expect(sidebar(page).getByRole('button', { name: 'Open folder…' })).toBeVisible();
 	});
 
 	test('should show Home, without an error, when the last workspace is gone', async ({ page }) => {
@@ -56,7 +56,7 @@ test.describe('startup', () => {
 		}, gone);
 		await page.goto('/');
 
-		await expect(page.getByRole('button', { name: 'Open folder…' })).toBeVisible();
+		await expect(sidebar(page).getByRole('button', { name: 'Open folder…' })).toBeVisible();
 		await expect(page.getByRole('alert')).toHaveCount(0);
 		// The gone folder leaves the recent ones, and a recent one that isn't a folder says so instead of opening
 		await expect(page.getByRole('button', { name: 'Notes', exact: true })).toHaveCount(0);
@@ -75,6 +75,19 @@ test.describe('startup', () => {
 		].entries()) {
 			await expect(start.nth(i)).toHaveAccessibleName(name);
 		}
+		// The first steps in the card too, where the eye lands on an empty first screen: the main ways as cards, then
+		// Open folder… as a row, each running its action
+		const steps = page.getByRole('group', { name: 'First steps' }).getByRole('button');
+		for (const [i, name] of [
+			'New workspace…',
+			'Import from Notion…',
+			'Take the tour',
+			'Open folder…'
+		].entries()) {
+			await expect(steps.nth(i)).toHaveAccessibleName(name);
+		}
+		await steps.filter({ hasText: 'Take the tour' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Welcome to Kioku');
 	});
 
 	test('should say why a workspace couldn’t open', async ({ page, workspace }) => {

@@ -42,6 +42,11 @@ test.describe('home', () => {
 		page,
 		workspace
 	}) => {
+		await workspace.write(
+			'garden-plan.md',
+			'---\ntitle: Garden plan\nicon: 🍅\n---\nTomatoes along the fence.\n'
+		);
+		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
@@ -78,7 +83,12 @@ test.describe('home', () => {
 		await expect(card).toHaveAttribute('aria-current', 'page');
 		// The open workspace's card shows the page visited last in small
 		await expect(card).toContainText('Welcome');
-		await expect(recent.getByRole('button')).toHaveText([/^Welcome/, /^Garden plan/]);
+		await expect(recent.getByRole('button')).toHaveText([/^Welcome/, /Garden plan/]);
+		// ⌘K on Home shows a recent page by its own icon, as the workspace's sidebar does
+		await page.keyboard.press('Meta+k');
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await expect(palette.getByRole('option', { name: /^Garden plan/ })).toContainText('🍅');
+		await page.keyboard.press('Escape');
 
 		// The open workspace's card goes back to the pages as they were
 		await card.click();
