@@ -5,6 +5,7 @@ import {
 	placeholderOf,
 	rankNamed,
 	shownGroups,
+	trailWithin,
 	typedOrder,
 	type TItem,
 	type TItemKind
@@ -95,6 +96,26 @@ describe('palette model', () => {
 				settings: [item('Theme', 'setting')]
 			};
 			expect(labels(shownGroups(typedOrder(groups), 'theme'))).toEqual(['Settings', 'Pages']);
+		});
+	});
+
+	describe('trailWithin function', () => {
+		const ancestor = (folder: string, title: string) =>
+			({ folder, title, target: folder, kind: 'database' }) as const;
+		const trail = [
+			ancestor('work', 'Work'),
+			ancestor('work/books', 'Books'),
+			ancestor('work/books/sci-fi', 'Sci-fi')
+		];
+
+		it("should leave out a database's own name under its chip, which already says it", () => {
+			const scope = { kind: 'database', path: 'work/books', name: 'Books' } as const;
+			expect(trailWithin(trail, scope).map((a) => a.title)).toEqual(['Sci-fi']);
+		});
+
+		it('should keep every ancestor without a database chip', () => {
+			expect(trailWithin(trail, null)).toEqual(trail);
+			expect(trailWithin(trail, { kind: 'settings' })).toEqual(trail);
 		});
 	});
 });

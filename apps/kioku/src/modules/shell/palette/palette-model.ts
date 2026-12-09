@@ -134,6 +134,17 @@ export function exactFirst(groups: TGroup[], query: string): TGroup[] {
 }
 
 /**
+ * The ancestors a page's row shows: under a database's chip only those inside the database, since the chip already
+ * names it, so its rows don't repeat the database as their trail; all of them otherwise
+ */
+export function trailWithin(ancestors: TAncestor[], scope: TPaletteScope | null): TAncestor[] {
+	if (scope?.kind !== 'database') {
+		return ancestors;
+	}
+	return ancestors.filter((ancestor) => ancestor.folder.startsWith(`${scope.path}/`));
+}
+
+/**
  * Pages of the same title shown in one list, each with as many of its ancestors as tell it apart from the others,
  * at least the two every row shows: "Projects / Notes" and "Archive / Notes" rather than "Notes" twice
  */
