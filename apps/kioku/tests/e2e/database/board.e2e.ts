@@ -78,8 +78,15 @@ test.describe('board', () => {
 		await clickOnHover(card, card.getByRole('button', { name: 'More' }));
 		await expect(menu).toBeVisible();
 		expect(await menu.getByRole('menuitem').allInnerTexts()).toEqual(tableItems);
-		// The press opened the menu, not the card's page
+		// The press opened the menu, not the card's page, and a second press on ⋯ closes it, as any trigger's does
 		await expect(page.getByRole('complementary', { name: 'Side peek' })).toHaveCount(0);
+		const more = await box(card.getByRole('button', { name: 'More' }));
+		await page.mouse.click(more.x + more.width / 2, more.y + more.height / 2);
+		await expect(menu).toBeHidden();
+		await settled(page);
+		await expect(menu).toBeHidden();
+		await clickOnHover(card, card.getByRole('button', { name: 'More' }));
+		await expect(menu).toBeVisible();
 		await menu.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect(card).toBeHidden();
 		await expect.poll(() => workspace.exists('reading-list/piranesi.md')).toBe(false);

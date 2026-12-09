@@ -470,7 +470,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 								}}
 								onSetValue={onSetValue}
 								onRename={(title) => onRename(row, title)}
-								onMenu={(x, y) => onRowMenu([row.path], x, y)}
+								onMenu={(x, y, owner) => onRowMenu([row.path], x, y, owner)}
 							/>
 						</React.Fragment>
 					))}
@@ -683,8 +683,8 @@ interface TBoardViewProps {
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: string) => void;
-	/** Opens the row menu of the rows at `paths` at the point `x`, `y`, as the table's ⋮⋮ does */
-	onRowMenu: (paths: string[], x: number, y: number) => void;
+	/** Opens the row menu of the rows at `paths` at the point `x`, `y`, as the table's ⋮⋮ does, `owner` its trigger */
+	onRowMenu: (paths: string[], x: number, y: number, owner?: Element) => void;
 }
 
 // The key of the column of rows without a value
@@ -1091,7 +1091,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 							onClick={(e) => {
 								e.stopPropagation();
 								const at = e.currentTarget.getBoundingClientRect();
-								onMenu(at.left, at.bottom);
+								onMenu(at.left, at.bottom, e.currentTarget);
 							}}
 						>
 							<EllipsisIcon />
@@ -1163,6 +1163,6 @@ interface TBoardCardProps {
 	onSetValue?: (row: Row, name: string, value: unknown) => void;
 	/** Renames the card's page, from Notion's pencil on hover */
 	onRename?: (title: string) => void;
-	/** Opens the row's menu at a point, from Notion's ⋯ on hover */
-	onMenu?: (x: number, y: number) => void;
+	/** Opens the row's menu at a point, from Notion's ⋯ on hover, `owner` the ⋯ whose second press closes it */
+	onMenu?: (x: number, y: number, owner: Element) => void;
 }
