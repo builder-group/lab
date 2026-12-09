@@ -64,7 +64,7 @@ test.describe('startup', () => {
 		await expect(page.getByText("serve isn't there any more")).toBeVisible();
 		await expect(page.getByRole('button', { name: 'serve', exact: true })).toHaveCount(0);
 		await expect(fs.access(gone)).rejects.toThrow();
-		// With none left it is a first start, its ways to start in the order Home and the New tab list them
+		// With none left it is a first start: a welcome in the card, and the ways to start in the sidebar in the order the New tab lists them
 		await expect(page.getByRole('heading', { name: 'Welcome to Kioku' })).toBeVisible();
 		const start = page.getByRole('group', { name: 'Start a workspace' }).getByRole('button');
 		for (const [i, name] of [

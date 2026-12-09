@@ -116,9 +116,9 @@ async function connect(page: Page, workspace: TWorkspace, backup: TBackup): Prom
 	await expect(await backupBadge(page, /Backed up/)).toBeVisible();
 }
 
-/** The workspace's Settings › Versions and backup, the one place to set the backup up, opened from the sidebar's gear */
+/** Workspace settings › Versions and backup, the one place to set the backup up, opened from the sidebar's gear */
 async function openBackUp(page: Page): Promise<void> {
-	await sidebarTab(page, 'Settings').click();
+	await sidebarTab(page, 'Workspace settings').click();
 	await sidebar(page)
 		.getByRole('navigation', { name: 'Settings sections' })
 		.getByRole('button', { name: 'Versions and backup' })

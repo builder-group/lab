@@ -23,7 +23,7 @@ export function tabCard(page: Page): Locator {
 }
 
 /** One of the sidebar's tabs, one per mode: Pages, Versions or Settings */
-export function sidebarTab(page: Page, name: 'Pages' | 'Versions' | 'Settings'): Locator {
+export function sidebarTab(page: Page, name: 'Pages' | 'Versions' | 'Workspace settings'): Locator {
 	return sidebar(page).getByRole('tablist', { name: 'Sidebar tabs' }).getByRole('tab', { name });
 }
 

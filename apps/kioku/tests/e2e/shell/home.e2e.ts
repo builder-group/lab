@@ -1,12 +1,20 @@
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { box, createWorkspace, editor, expect, sidebar, test, windowTab } from '../test';
+import {
+	box,
+	createWorkspace,
+	editor,
+	expect,
+	sidebar,
+	test,
+	windowTab,
+	windowTabs
+} from '../test';
 
 /*
- * Home, the place above workspaces, as Figma's file browser is above files: the house at the tab strip's start, the
- * ways to start a workspace with the tour beside them, the workspaces this device remembers as cards, and the pages
- * visited last across them.
- * Home is a place of the whole window, not a tab. Kioku's own, see docs/decisions/home.md.
+ * Home, the place above workspaces, as Figma's file browser is above files: the house pinned at the tab strip's start,
+ * under the same top bar as every screen, its sidebar with the ways to start a workspace and Kioku settings, and in its
+ * card the pages visited last across workspaces and the workspaces this device remembers. See docs/decisions/home.md.
  */
 
 function home(page: Page) {
@@ -14,7 +22,6 @@ function home(page: Page) {
 	return {
 		chip,
 		tabs: page.getByRole('tablist', { name: 'Tabs', exact: true }),
-		back: page.getByRole('button', { name: /^Back to / }),
 		workspaces: page.getByRole('region', { name: 'Workspaces' }),
 		recent: page.getByRole('region', { name: 'Recently visited' })
 	};
@@ -40,32 +47,25 @@ test.describe('home', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await expect(editor(page)).toContainText('a plain file in a folder you own');
 
-		// The house at the tab strip's start shows Home in place of the sidebar and the page. Kioku's own: Home is above
-		// the workspaces, so its band has one way back, "← workspace", and no page history, tabs, house, title or
-		// sidebar toggle; on its right the gear to Kioku settings
-		const { chip, tabs, back, workspaces, recent } = home(page);
+		// The house shows Home under the same top bar, current, with the workspace's tabs kept and no way back of its own
+		const { chip, tabs, workspaces, recent } = home(page);
 		const name = path.basename(workspace.root);
 		await chip.click();
-		await expect(sidebar(page)).toBeHidden();
-		await expect(tabs).toHaveCount(0);
-		await expect(chip).toHaveCount(0);
+		await expect(chip).toHaveAttribute('aria-current', 'page');
+		await expect(windowTab(page, 'Welcome')).toHaveAttribute('aria-selected', 'false');
+		await expect(page.getByRole('button', { name: /^Back to / })).toHaveCount(0);
 		await expect(page.getByRole('heading', { name: 'Home' })).toHaveCount(0);
-		await expect(back).toHaveAccessibleName(`Back to ${name}`);
-		await expect(back).toHaveText(name);
-		for (const gone of ['Back', 'Forward', 'Show sidebar']) {
-			await expect(page.getByRole('button', { name: gone, exact: true })).toHaveCount(0);
-		}
-		await expect(page.getByRole('button', { name: 'Kioku settings' })).toBeEnabled();
+		// Home's sidebar: search, the ways to start a workspace, and Kioku settings at its foot
+		await expect(sidebar(page).getByRole('button', { name: 'Search' })).toBeVisible();
+		await expect(
+			sidebar(page).getByRole('group', { name: 'Start a workspace' }).getByRole('button')
+		).toHaveText(['New workspace…', 'Open folder…', 'Import from Notion…', 'Take the tour']);
+		await expect(
+			sidebar(page).locator('footer').getByRole('button', { name: 'Kioku settings' })
+		).toBeVisible();
+		// No gear in the bar, which is the same on every screen
+		await expect(page.getByRole('button', { name: 'Kioku settings' })).toHaveCount(1);
 		expect((await box(recent)).y).toBeLessThan((await box(workspaces)).y);
-		// One composition centered in the window with two cards as with many, its column as wide as its cards
-		const start = page.getByRole('complementary', { name: 'Start' });
-		const middle = (page.viewportSize()?.width ?? 0) / 2;
-		await expect
-			.poll(async () => {
-				const [from, to] = [await box(start), await box(workspaces)];
-				return Math.round(Math.abs((from.x + to.x + to.width) / 2 - middle));
-			})
-			.toBeLessThanOrEqual(1);
 		const card = workspaces.getByRole('button', { name, exact: true });
 		await expect(card).toHaveAttribute('aria-current', 'page');
 		// The open workspace's card shows the page visited last in small
@@ -75,9 +75,9 @@ test.describe('home', () => {
 		// The open workspace's card goes back to the pages as they were
 		await card.click();
 		await expect(windowTab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
+		await expect(chip).not.toHaveAttribute('aria-current');
 		await expect(editor(page)).toContainText('a plain file in a folder you own');
 		await expect(tabs).toBeVisible();
-		await expect(chip).toBeVisible();
 
 		// A recent page opens in the tab, and the open workspace's card goes back to it
 		await chip.click();
@@ -85,11 +85,10 @@ test.describe('home', () => {
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 		await chip.click();
 		await card.click();
-		await expect(sidebar(page)).toBeVisible();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 	});
 
-	test("should go back to the tabs as they were from ← in the band, the open workspace's card, ⌘[ and Escape", async ({
+	test("should go back to the tabs as they were from a tab, the open workspace's card and ⌘T, with the sidebar's toggle shared", async ({
 		page,
 		workspace
 	}) => {
@@ -109,7 +108,6 @@ test.describe('home', () => {
 			await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 			await windowTab(page, 'Garden plan').click();
 			const asTheyWere = async (): Promise<void> => {
-				await expect(sidebar(page)).toBeVisible();
 				await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
 				await expect(windowTab(page, 'Welcome')).toHaveAttribute('aria-selected', 'false');
 				await expect(editor(page)).toContainText('Tomatoes along the fence.');
@@ -125,35 +123,66 @@ test.describe('home', () => {
 			await card.click();
 			await asTheyWere();
 
-			// ⌘[ is Back on Home, and so is "← workspace" in its band, which a person finds without knowing a key
+			// The current tab in the strip goes back, and ⌘[, Escape and the off ← → leave Home where it is
 			await chip.click();
-			await expect(sidebar(page)).toBeHidden();
+			await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeDisabled();
+			await expect(page.getByRole('button', { name: 'Forward', exact: true })).toBeDisabled();
 			await page.keyboard.press('Meta+BracketLeft');
-			await asTheyWere();
-			await chip.click();
-			await home(page).back.click();
+			await page.keyboard.press('Escape');
+			await expect(workspaces).toBeVisible();
+			await windowTab(page, 'Garden plan').click();
 			await asTheyWere();
 
-			// ⌘\ goes back to the pages with the sidebar shown, even after it was hidden
+			// ⌘T opens an empty tab of the workspace, from Home too
+			await chip.click();
+			await page.keyboard.press('Meta+t');
+			await expect(windowTabs(page)).toHaveCount(3);
+			await expect(windowTabs(page).last()).toHaveAttribute('aria-selected', 'true');
+
+			// One sidebar toggle for every screen: hidden on a page, hidden on Home, and shown again from Home
 			await page.keyboard.press('Meta+Backslash');
 			await expect(sidebar(page)).toBeHidden();
 			await chip.click();
+			await expect(sidebar(page)).toBeHidden();
 			await page.keyboard.press('Meta+Backslash');
-			await asTheyWere();
-
-			// Escape too, once a menu open on Home has had it
-			await chip.click();
-			await card.click({ button: 'right' });
-			const menu = page.getByRole('menu');
-			await expect(menu).toBeVisible();
-			await page.keyboard.press('Escape');
-			await expect(menu).toBeHidden();
+			await expect(sidebar(page).getByRole('button', { name: 'Take the tour' })).toBeVisible();
 			await expect(workspaces).toBeVisible();
-			await page.keyboard.press('Escape');
-			await asTheyWere();
 		} finally {
 			await other.remove();
 		}
+	});
+
+	test('should keep the sidebar toggle, the house and the tabs in place across Home, a page and Kioku settings', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
+		await expect(editor(page)).toContainText('Tomatoes along the fence.');
+		const parts = {
+			toggle: page.getByRole('button', { name: 'Hide sidebar' }),
+			back: page.getByRole('button', { name: 'Back', exact: true }),
+			house: home(page).chip,
+			tabs: home(page).tabs,
+			first: windowTab(page, 'Garden plan')
+		};
+		const boxes = async (): Promise<Record<string, unknown>> => {
+			const found: Record<string, unknown> = {};
+			for (const [key, part] of Object.entries(parts)) {
+				const { x, y, height } = await box(part);
+				found[key] = { x: Math.round(x), y: Math.round(y), height: Math.round(height) };
+			}
+			return found;
+		};
+		const onPage = await boxes();
+		await home(page).chip.click();
+		await expect(home(page).workspaces).toBeVisible();
+		await expect.poll(boxes).toEqual(onPage);
+		await page.keyboard.press('Meta+Comma');
+		await expect(page.getByRole('main', { name: 'Settings: General' })).toBeVisible();
+		await expect.poll(boxes).toEqual(onPage);
+		await windowTab(page, 'Garden plan').click();
+		await expect.poll(boxes).toEqual(onPage);
 	});
 
 	test('should open another workspace and a page of it from Home, and remove one from the list', async ({
@@ -263,7 +292,7 @@ test.describe('home', () => {
 		);
 	});
 
-	test('should show Home without a workspace open, after Close workspace', async ({
+	test('should show Home without a workspace open, after Close workspace, with Kioku settings as its only tab', async ({
 		page,
 		workspace
 	}) => {
@@ -273,20 +302,35 @@ test.describe('home', () => {
 		await expect(page.getByRole('menuitem', { name: 'Trash' })).toBeVisible();
 		await expect(page.getByRole('menuitem', { name: 'Close workspace' })).toHaveCount(0);
 		await page.keyboard.press('Escape');
+		const toggle = await box(page.getByRole('button', { name: 'Hide sidebar' }));
+		const house = await box(home(page).chip);
 		await closeWorkspace(page);
 
-		// No tabs, no house and nothing to go back to; the app's settings stay in their place
-		const { chip, tabs, back, workspaces } = home(page);
-		await expect(page.getByRole('button', { name: 'New workspace…' })).toBeVisible();
-		await expect(chip).toHaveCount(0);
-		await expect(tabs).toHaveCount(0);
-		await expect(back).toHaveCount(0);
+		// The same top bar with the house current and an empty strip, and nothing to go back to
+		const { chip, workspaces } = home(page);
+		await expect(sidebar(page).getByRole('button', { name: 'New workspace…' })).toBeVisible();
+		await expect(chip).toHaveAttribute('aria-current', 'page');
+		await expect(windowTabs(page)).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'New tab' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: /^Back to / })).toHaveCount(0);
+		expect(await box(page.getByRole('button', { name: 'Hide sidebar' }))).toEqual(toggle);
+		expect(await box(chip)).toEqual(house);
+
+		// Kioku settings opened there is the strip's only tab, and closing it shows Home
+		await page.keyboard.press('Meta+Comma');
+		await expect(page.getByRole('main', { name: 'Settings: General' })).toBeVisible();
+		await expect(windowTabs(page)).toHaveCount(1);
+		await expect(windowTab(page, 'Kioku settings')).toHaveAttribute('aria-selected', 'true');
+		await page.keyboard.press('Meta+w');
+		await expect(windowTabs(page)).toHaveCount(0);
+		await expect(chip).toHaveAttribute('aria-current', 'page');
+
 		const card = workspaces.getByRole('button', {
 			name: path.basename(workspace.root),
 			exact: true
 		});
 		await card.click();
-		await expect(sidebar(page)).toBeVisible();
-		await expect(chip).toBeVisible();
+		await expect(windowTabs(page)).toHaveCount(1);
+		await expect(chip).not.toHaveAttribute('aria-current');
 	});
 });

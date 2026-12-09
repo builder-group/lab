@@ -19,7 +19,7 @@ test.describe('content blocks', () => {
 		// A preference of this device, for every code block, as the editor's other preferences are
 		await page.keyboard.press('Meta+Comma');
 		const wrap = page
-			.getByRole('main', { name: 'Settings: Preferences' })
+			.getByRole('main', { name: 'Settings: General' })
 			.getByRole('switch', { name: 'Wrap code' });
 		await expect(wrap).toBeChecked();
 		await wrap.click();

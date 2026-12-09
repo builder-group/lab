@@ -104,6 +104,10 @@ test.describe('sizes by place', () => {
 
 			// A pane's controls, the regular size, Theme's track among them
 			await page.keyboard.press('Meta+Comma');
+			await sidebar(page)
+				.getByRole('navigation', { name: 'Settings sections' })
+				.getByRole('button', { name: 'Appearance', exact: true })
+				.click();
 			await expect
 				.poll(() =>
 					heightOf(page.getByRole('main').getByRole('button', { name: 'Light', exact: true }))
@@ -203,7 +207,7 @@ test.describe('sizes by place', () => {
 		const search = sidebar(page).getByRole('button', { name: 'Search' });
 		// The current mode's tab shows its name, so the tabs give it room; the bar they sit in stays
 		const foot = sidebar(page).locator('footer');
-		await expectStill(page, { search, foot }, () => sidebarTab(page, 'Settings').click());
+		await expectStill(page, { search, foot }, () => sidebarTab(page, 'Workspace settings').click());
 		await expectStill(page, { search, foot }, () => sidebarTab(page, 'Pages').click());
 	});
 

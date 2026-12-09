@@ -16,10 +16,14 @@ import {
 
 /*
  * Tabs and the sidebar's modes as one model, see docs/decisions/tabs-and-modes.md: every tab has a mode, Pages,
- * Versions or Settings, and the sidebar shows the current tab's. Versions and Settings have one tab each.
+ * Versions or Workspace settings, and the sidebar shows the current tab's. Versions and Workspace settings have one tab
+ * each.
  */
 
-async function expectMode(page: Page, name: 'Pages' | 'Versions' | 'Settings'): Promise<void> {
+async function expectMode(
+	page: Page,
+	name: 'Pages' | 'Versions' | 'Workspace settings'
+): Promise<void> {
 	await expect(sidebarTab(page, name)).toHaveAttribute('aria-selected', 'true');
 }
 
@@ -50,10 +54,10 @@ test.describe('tabs and modes', () => {
 		await expect(windowTabs(page)).toHaveCount(3);
 		await expect(windowTab(page, 'Versions')).toHaveAttribute('aria-selected', 'true');
 
-		// The gear opens the workspace's Settings in a tab of its own, its sections in the sidebar, leaving Versions, whose
+		// The gear opens Workspace settings in a tab of its own, its sections in the sidebar, leaving Versions, whose
 		// tab closes
-		await sidebarTab(page, 'Settings').click();
-		await expectMode(page, 'Settings');
+		await sidebarTab(page, 'Workspace settings').click();
+		await expectMode(page, 'Workspace settings');
 		await expect(windowTabs(page)).toHaveCount(3);
 		await expect(windowTab(page, 'Versions')).toHaveCount(0);
 		await expect(page.getByRole('main', { name: 'Settings: Workspace' })).toBeVisible();
@@ -62,7 +66,7 @@ test.describe('tabs and modes', () => {
 			.getByRole('button', { name: 'Versions and backup' })
 			.click();
 		await expect(page.getByRole('main', { name: 'Settings: Versions and backup' })).toBeVisible();
-		await sidebarTab(page, 'Settings').click();
+		await sidebarTab(page, 'Workspace settings').click();
 		await expect(windowTabs(page)).toHaveCount(3);
 
 		// ⌘W closes a mode's tab like any tab, the next tab and its mode current
@@ -72,37 +76,37 @@ test.describe('tabs and modes', () => {
 		await expectMode(page, 'Pages');
 
 		// A mode opens on what it showed last, and a page's tab switches to Pages without closing it
-		await sidebarTab(page, 'Settings').click();
+		await sidebarTab(page, 'Workspace settings').click();
 		await expect(page.getByRole('main', { name: 'Settings: Versions and backup' })).toBeVisible();
 		await windowTab(page, 'Welcome').click();
 		await expectMode(page, 'Pages');
-		await expect(windowTab(page, 'Settings')).toHaveCount(1);
+		await expect(windowTab(page, 'Workspace settings')).toHaveCount(1);
 
 		// From the mode, Pages goes back to the last page tab, closing the mode's tab
-		await windowTab(page, 'Settings').click();
+		await windowTab(page, 'Workspace settings').click();
 		await sidebarTab(page, 'Pages').click();
 		await expectMode(page, 'Pages');
-		await expect(windowTab(page, 'Settings')).toHaveCount(0);
+		await expect(windowTab(page, 'Workspace settings')).toHaveCount(0);
 		await expect(windowTab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
 
 		// A mode opened from the last tab closes to the one before it
 		await windowTab(page, 'Garden plan').click();
-		await sidebarTab(page, 'Settings').click();
+		await sidebarTab(page, 'Workspace settings').click();
 		await clickOnHover(
-			windowTab(page, 'Settings'),
-			windowTab(page, 'Settings').getByRole('button', { name: 'Close tab' })
+			windowTab(page, 'Workspace settings'),
+			windowTab(page, 'Workspace settings').getByRole('button', { name: 'Close tab' })
 		);
 		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
 		await expectMode(page, 'Pages');
 
 		// A restart leaves the modes out
-		await sidebarTab(page, 'Settings').click();
+		await sidebarTab(page, 'Workspace settings').click();
 		await page.reload();
 		await expect(windowTabs(page)).toHaveCount(2);
 		await expectMode(page, 'Pages');
 	});
 
-	test('should keep the three modes in the bar, the current one named, and leave Settings for Versions', async ({
+	test('should keep the three modes in the bar, the current one named, and leave Workspace settings for Versions', async ({
 		page,
 		workspace
 	}) => {
@@ -112,7 +116,7 @@ test.describe('tabs and modes', () => {
 		await expect(bar.getByRole('tab')).toHaveCount(3);
 		// The current mode shows its name beside its icon, the others their icon alone: the share of a tab's name
 		// that its clip leaves in view
-		const shown = (name: 'Pages' | 'Settings'): Promise<number> =>
+		const shown = (name: 'Pages' | 'Workspace settings'): Promise<number> =>
 			sidebarTab(page, name)
 				.getByText(name, { exact: true })
 				.evaluate((label: HTMLElement) => {
@@ -124,9 +128,9 @@ test.describe('tabs and modes', () => {
 					return Math.max(0, inView) / text.width;
 				});
 		await expect.poll(() => shown('Pages')).toBeGreaterThan(0.99);
-		await expect.poll(() => shown('Settings')).toBe(0);
+		await expect.poll(() => shown('Workspace settings')).toBe(0);
 
-		// The bar is the one place to click for the workspace's Settings. The workspace menu opens a frame after the
+		// The bar is the one place to click for Workspace settings. The workspace menu opens a frame after the
 		// press, so its items are read, and Escape pressed, once it shows.
 		await sidebar(page).locator('footer').getByRole('button').first().click();
 		const menu = page.getByRole('menu');
@@ -135,14 +139,14 @@ test.describe('tabs and modes', () => {
 		await page.keyboard.press('Escape');
 		await expect(menu).toBeHidden();
 
-		await sidebarTab(page, 'Settings').click();
-		await expectMode(page, 'Settings');
-		await expect.poll(() => shown('Settings')).toBeGreaterThan(0.99);
+		await sidebarTab(page, 'Workspace settings').click();
+		await expectMode(page, 'Workspace settings');
+		await expect.poll(() => shown('Workspace settings')).toBeGreaterThan(0.99);
 		await expect.poll(() => shown('Pages')).toBe(0);
 		await expect(bar.getByRole('tab')).toHaveCount(3);
 		await sidebarTab(page, 'Versions').click();
 		await expectMode(page, 'Versions');
-		await expect(windowTab(page, 'Settings')).toHaveCount(0);
+		await expect(windowTab(page, 'Workspace settings')).toHaveCount(0);
 		await expect(windowTabs(page)).toHaveCount(2);
 	});
 
@@ -166,7 +170,7 @@ test.describe('tabs and modes', () => {
 		await expect(page.getByRole('main').getByRole('button', { name: 'Close' })).toHaveCount(0);
 	});
 
-	test('should leave no focus ring on a sidebar row after Trash, Settings, ⌘, and ⌘K', async ({
+	test('should leave no focus ring on a sidebar row after Trash, Workspace settings, ⌘, and ⌘K', async ({
 		page,
 		workspace
 	}) => {
@@ -178,15 +182,15 @@ test.describe('tabs and modes', () => {
 		await page.keyboard.press('Escape');
 		await expect(ring).toHaveCount(0);
 
-		await sidebarTab(page, 'Settings').click();
-		await expectMode(page, 'Settings');
+		await sidebarTab(page, 'Workspace settings').click();
+		await expectMode(page, 'Workspace settings');
 		await sidebarTab(page, 'Pages').click();
 		await expect(ring).toHaveCount(0);
 
-		// Kioku settings, a place of the window, and Escape back from it
+		// The Kioku settings tab, and ⌘W back from it
 		await page.keyboard.press('Meta+Comma');
-		await expect(page.getByRole('main', { name: 'Settings: Preferences' })).toBeVisible();
-		await page.keyboard.press('Escape');
+		await expect(page.getByRole('main', { name: 'Settings: General' })).toBeVisible();
+		await page.keyboard.press('Meta+w');
 		await expect(sidebar(page)).toBeVisible();
 		await expect(ring).toHaveCount(0);
 
