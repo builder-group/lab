@@ -1176,6 +1176,8 @@
 @utility scroll-fade-y {
 	--fade-start: 0px;
 	--fade-end: 0px;
+	/* A row scrolled into view, such as the sidebar's current page, stops clear of the fades rather than under them */
+	scroll-padding-block: 16px 24px;
 	-webkit-mask-image: linear-gradient(
 		to bottom,
 		transparent,
