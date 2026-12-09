@@ -3,7 +3,7 @@ import { undo } from 'prosemirror-history';
 import { Fragment, type Node } from 'prosemirror-model';
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { BUILT_IN_BLOCKS } from './blocks';
 import { KernelEditorCx } from './KernelEditorCx';
 import type { TMarkdownHost } from './markdown/host';
@@ -361,16 +361,41 @@ describe('KernelEditorCx class', () => {
 		expect(editor.outline().map((h) => [h.level, h.text])).toEqual([[1, 'Plan']]);
 	});
 
+	it('should tell the outline only of a change of its headings, not of typing elsewhere', async () => {
+		// Prepare: the Contents of a long page redraws on what the outline tells it, so typing in a paragraph must not
+		const { editor, view } = await mount(
+			'## Plan\n\nBeds\n\n:::toggle Tog {level=2}\n### Inside\n:::\n'
+		);
+		const told = vi.fn();
+		editor.onOutlineChange(told);
+		const before = editor.outline();
+
+		// Act
+		type(view, 'Beds', ' and paths');
+
+		// Assert
+		expect(editor.outline()).toBe(before);
+		expect(told).not.toHaveBeenCalled();
+
+		// Act: a heading renamed, also one nested in a toggle
+		type(view, 'Inside', ' out');
+
+		// Assert
+		expect(told).toHaveBeenCalledTimes(1);
+		expect(editor.outline().map((h) => h.text)).toEqual(['Plan', 'Tog', 'Inside out']);
+		expect(editor.headingElement(2)?.textContent).toBe('Inside out');
+	});
+
 	it('should reveal a heading in a closed toggle without moving the caret', async () => {
 		// Prepare
 		const { editor, view } = await mount('First\n\n:::toggle Tog\n## Hidden\n:::\n');
 		const caret = lineEnd(view.state.doc, 'First');
 		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, caret)));
-		const hidden = editor.outline().find((h) => h.text === 'Hidden');
+		const hidden = editor.outline().findIndex((h) => h.text === 'Hidden');
 		const toggleAt = view.state.doc.child(0).nodeSize;
 
 		// Act
-		editor.reveal(hidden?.pos ?? -1);
+		editor.revealHeading(hidden);
 
 		// Assert
 		expect(isOpen(view.state, toggleAt)).toBe(true);
