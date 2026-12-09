@@ -20,6 +20,7 @@ import {
 	Select,
 	Slider,
 	SliderEnds,
+	SplitButton,
 	Switch,
 	SwitchMark,
 	Textarea,
@@ -43,6 +44,7 @@ export const INPUTS: TCategoryContent = {
 	covers: [
 		Button,
 		IconButton,
+		SplitButton,
 		ToolbarCapsule,
 		Input,
 		InputGroup,

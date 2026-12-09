@@ -30,6 +30,12 @@ test.describe('templates', () => {
 		await page.clock.setFixedTime(NOW);
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Daily', exact: true }).first().click();
+		// Matches Notion: New and its ▾ are two targets of one split button, each named for what it does
+		const split = page
+			.getByRole('group')
+			.filter({ has: page.getByRole('button', { name: 'Choose a template' }) });
+		await expect(split.getByRole('button')).toHaveCount(2);
+		await expect(split.getByRole('button', { name: 'New page in Daily' })).toBeVisible();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 
 		const menu = page.getByRole('menu');

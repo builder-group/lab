@@ -2,14 +2,11 @@ import React from 'react';
 import {
 	Badge,
 	Button,
-	ChevronDownIcon,
 	CopyIcon,
 	EllipsisIcon,
 	FileIcon,
 	FileTextIcon,
 	IconButton,
-	Menu,
-	MenuContent,
 	MenuGroup,
 	MenuItem,
 	MenuLabel,
@@ -19,10 +16,10 @@ import {
 	MenuSubContent,
 	MenuSubmenu,
 	MenuSubTrigger,
-	MenuTrigger,
 	PencilIcon,
 	PlusIcon,
 	RepeatIcon,
+	SplitButton,
 	StarIcon,
 	Trash2Icon,
 	tryOrTell
@@ -144,118 +141,107 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	}
 
 	return (
-		<div className="flex items-center">
-			<Button
-				variant="solid"
-				intent="primary"
-				shape="segment-start"
-				className="pr-2"
+		<>
+			<SplitButton
 				onClick={() => void create()}
 				aria-label={`New page in ${workspace.tree.titleOf(folder)}`}
+				menuLabel="Choose a template"
+				menuClassName="min-w-(--w-menu)"
+				isMenuOpen={isMenuOpen}
+				onMenuOpenChange={setIsMenuOpen}
+				menu={
+					<>
+						<MenuGroup>
+							<MenuLabel>Templates for {workspace.tree.titleOf(folder)}</MenuLabel>
+							{templates.map((template) => {
+								const { name } = template;
+								const repeat = repeats.find((r) => r.template === name) ?? null;
+								return (
+									<TemplateRow
+										key={name}
+										title={template.title}
+										icon={<FileTextIcon />}
+										isDefault={name === defaultTemplate}
+										repeat={repeat}
+										onPick={() => void create(name)}
+									>
+										<MenuItem
+											onClick={() => void setDefault(name === defaultTemplate ? null : name)}
+										>
+											<StarIcon />
+											{name === defaultTemplate ? 'Remove as default' : 'Set as default'}
+										</MenuItem>
+										<MenuItem onClick={() => workspace.tabs.open(template.path)}>
+											<PencilIcon />
+											Edit
+										</MenuItem>
+										<MenuItem onClick={() => void duplicateTemplate(workspace, template)}>
+											<CopyIcon />
+											Duplicate
+										</MenuItem>
+										<MenuItem
+											intent="error"
+											onClick={() => void deleteTemplate(workspace, folder, template)}
+										>
+											<Trash2Icon />
+											Delete
+										</MenuItem>
+										<MenuSeparator />
+										<MenuSubmenu>
+											<MenuSubTrigger value={repeat == null ? 'Off' : PERIOD_LABELS[repeat.every]}>
+												<RepeatIcon />
+												Repeat
+											</MenuSubTrigger>
+											<MenuSubContent>
+												<MenuRadioGroup
+													value={repeat?.every ?? 'off'}
+													onValueChange={(value: TPeriod | 'off') =>
+														value === 'off' ? void setRepeat(name, null) : pickRepeat(name, value)
+													}
+												>
+													<MenuRadioItem value="off">Off</MenuRadioItem>
+													{PERIODS.map((every) => (
+														<MenuRadioItem key={every} value={every}>
+															{PERIOD_LABELS[every]}
+														</MenuRadioItem>
+													))}
+												</MenuRadioGroup>
+												{repeat != null ? (
+													<>
+														<MenuSeparator />
+														<MenuItem onClick={() => showRepeat(repeat)}>
+															{describeRepeat(repeat)}…
+														</MenuItem>
+													</>
+												) : null}
+											</MenuSubContent>
+										</MenuSubmenu>
+									</TemplateRow>
+								);
+							})}
+							<TemplateRow
+								title="Empty page"
+								icon={<FileIcon />}
+								isDefault={defaultTemplate == null}
+								repeat={null}
+								onPick={() => void create(null)}
+							>
+								<MenuItem disabled={defaultTemplate == null} onClick={() => void setDefault(null)}>
+									<StarIcon />
+									Set as default
+								</MenuItem>
+							</TemplateRow>
+						</MenuGroup>
+						<MenuSeparator />
+						<MenuItem onClick={() => void newTemplate(workspace, folder)}>
+							<PlusIcon />
+							New template
+						</MenuItem>
+					</>
+				}
 			>
 				New
-			</Button>
-			<Menu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
-				<MenuTrigger
-					render={
-						<Button
-							variant="solid"
-							intent="primary"
-							shape="segment-end"
-							className="ml-px px-1"
-							aria-label="Choose a template"
-						/>
-					}
-				>
-					<ChevronDownIcon />
-				</MenuTrigger>
-				<MenuContent align="end" className="min-w-(--w-menu)">
-					<MenuGroup>
-						<MenuLabel>Templates for {workspace.tree.titleOf(folder)}</MenuLabel>
-						{templates.map((template) => {
-							const { name } = template;
-							const repeat = repeats.find((r) => r.template === name) ?? null;
-							return (
-								<TemplateRow
-									key={name}
-									title={template.title}
-									icon={<FileTextIcon />}
-									isDefault={name === defaultTemplate}
-									repeat={repeat}
-									onPick={() => void create(name)}
-								>
-									<MenuItem onClick={() => void setDefault(name === defaultTemplate ? null : name)}>
-										<StarIcon />
-										{name === defaultTemplate ? 'Remove as default' : 'Set as default'}
-									</MenuItem>
-									<MenuItem onClick={() => workspace.tabs.open(template.path)}>
-										<PencilIcon />
-										Edit
-									</MenuItem>
-									<MenuItem onClick={() => void duplicateTemplate(workspace, template)}>
-										<CopyIcon />
-										Duplicate
-									</MenuItem>
-									<MenuItem
-										intent="error"
-										onClick={() => void deleteTemplate(workspace, folder, template)}
-									>
-										<Trash2Icon />
-										Delete
-									</MenuItem>
-									<MenuSeparator />
-									<MenuSubmenu>
-										<MenuSubTrigger value={repeat == null ? 'Off' : PERIOD_LABELS[repeat.every]}>
-											<RepeatIcon />
-											Repeat
-										</MenuSubTrigger>
-										<MenuSubContent>
-											<MenuRadioGroup
-												value={repeat?.every ?? 'off'}
-												onValueChange={(value: TPeriod | 'off') =>
-													value === 'off' ? void setRepeat(name, null) : pickRepeat(name, value)
-												}
-											>
-												<MenuRadioItem value="off">Off</MenuRadioItem>
-												{PERIODS.map((every) => (
-													<MenuRadioItem key={every} value={every}>
-														{PERIOD_LABELS[every]}
-													</MenuRadioItem>
-												))}
-											</MenuRadioGroup>
-											{repeat != null ? (
-												<>
-													<MenuSeparator />
-													<MenuItem onClick={() => showRepeat(repeat)}>
-														{describeRepeat(repeat)}…
-													</MenuItem>
-												</>
-											) : null}
-										</MenuSubContent>
-									</MenuSubmenu>
-								</TemplateRow>
-							);
-						})}
-						<TemplateRow
-							title="Empty page"
-							icon={<FileIcon />}
-							isDefault={defaultTemplate == null}
-							repeat={null}
-							onPick={() => void create(null)}
-						>
-							<MenuItem disabled={defaultTemplate == null} onClick={() => void setDefault(null)}>
-								<StarIcon />
-								Set as default
-							</MenuItem>
-						</TemplateRow>
-					</MenuGroup>
-					<MenuSeparator />
-					<MenuItem onClick={() => void newTemplate(workspace, folder)}>
-						<PlusIcon />
-						New template
-					</MenuItem>
-				</MenuContent>
-			</Menu>
+			</SplitButton>
 			<RepeatDialog
 				template={shownRepeat?.template ?? null}
 				initial={shownRepeat}
@@ -265,7 +251,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 				}}
 				onClose={() => showRepeat(null)}
 			/>
-		</div>
+		</>
 	);
 };
 

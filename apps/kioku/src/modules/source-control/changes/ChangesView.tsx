@@ -3,7 +3,6 @@ import React from 'react';
 import {
 	ArrowRightIcon,
 	Button,
-	ChevronDownIcon,
 	ChevronRightIcon,
 	Dialog,
 	DialogContent,
@@ -15,14 +14,12 @@ import {
 	IconButton,
 	Input,
 	Kbd,
-	Menu,
-	MenuContent,
 	MenuItem,
-	MenuTrigger,
 	Popover,
 	PopoverContent,
 	SaveIcon,
 	SidebarRow,
+	SplitButton,
 	Tooltip,
 	Undo2Icon
 } from '@/components';
@@ -80,22 +77,20 @@ const SaveVersion: React.FC = () => {
 		setName('');
 	};
 	return (
-		<div ref={rowRef} className="flex w-full items-center gap-0.5">
+		<div ref={rowRef} className="flex w-full">
 			<Tooltip content={message ?? 'Save version'}>
-				<SidebarRow className="flex-1" onClick={() => void versions.save()}>
-					<SaveIcon className="text-primary-ink" />
-					<span className="label-fade flex-1">Save version</span>
-					<Kbd className="text-faint text-(length:--row-text)">⌘S</Kbd>
-				</SidebarRow>
+				<SplitButton
+					variant="quiet"
+					onClick={() => void versions.save()}
+					menuLabel="More ways to save"
+					menuClassName="min-w-(--w-menu-sm)"
+					menu={<MenuItem onClick={() => setIsNaming(true)}>Save with a name…</MenuItem>}
+				>
+					<SaveIcon />
+					Save version
+					<Kbd className="text-faint">⌘S</Kbd>
+				</SplitButton>
 			</Tooltip>
-			<Menu>
-				<MenuTrigger render={<IconButton label="More ways to save" />}>
-					<ChevronDownIcon />
-				</MenuTrigger>
-				<MenuContent align="end" className="min-w-(--w-menu-sm)">
-					<MenuItem onClick={() => setIsNaming(true)}>Save with a name…</MenuItem>
-				</MenuContent>
-			</Menu>
 			<Popover open={isNaming} onOpenChange={setIsNaming}>
 				<PopoverContent
 					anchor={rowRef}

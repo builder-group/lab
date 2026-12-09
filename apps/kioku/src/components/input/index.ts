@@ -8,4 +8,5 @@ export * from './SearchList';
 export * from './SegmentedControl';
 export * from './Select';
 export * from './Slider';
+export * from './SplitButton';
 export * from './Switch';
