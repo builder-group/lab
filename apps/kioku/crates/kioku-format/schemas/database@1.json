@@ -319,6 +319,20 @@
             "null"
           ]
         },
+        "show_page_icon": {
+          "description": "`false` shows no page icon before a table row's title",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "show_vertical_lines": {
+          "description": "`false` draws no lines between a table's columns",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "sort": true,
         "sub_group": {
           "description": "Groups inside each group, Notion's Sub-group, in `group_by`'s forms"
@@ -345,7 +359,7 @@
           }
         },
         "wrap": {
-          "description": "Whether a table's cells wrap: all of them, or the properties listed"
+          "description": "The columns whose text wraps in a table, `Name` for the title, or `true` for every column"
         }
       },
       "additionalProperties": false,

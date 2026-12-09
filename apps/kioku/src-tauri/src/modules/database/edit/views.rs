@@ -4,7 +4,7 @@
 use super::{from_json, list_mut, set_key, string, word, TOP_ORDER};
 use crate::modules::database::definition::{
     self, CardSize, DatabaseView, FilterGroup, GroupSort, OpenPagesIn, ViewFilter, ViewFilterNode,
-    ViewGroupBy, ViewSort, ViewType,
+    ViewGroupBy, ViewSort, ViewType, ViewWrap,
 };
 use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::Schemas;
@@ -47,8 +47,14 @@ pub struct ViewPatch {
     #[specta(optional, type = Option<Vec<String>>)]
     pub order: Option<Option<Vec<String>>>,
     #[serde(default, deserialize_with = "some")]
-    #[specta(optional, type = Option<Vec<String>>)]
-    pub wrap: Option<Option<Vec<String>>>,
+    #[specta(optional, type = Option<ViewWrap>)]
+    pub wrap: Option<Option<ViewWrap>>,
+    #[serde(default, deserialize_with = "some")]
+    #[specta(optional, type = Option<bool>)]
+    pub show_vertical_lines: Option<Option<bool>>,
+    #[serde(default, deserialize_with = "some")]
+    #[specta(optional, type = Option<bool>)]
+    pub show_page_icon: Option<Option<bool>>,
     #[serde(default, deserialize_with = "some")]
     #[specta(optional, type = Option<OpenPagesIn>)]
     pub open: Option<Option<OpenPagesIn>>,
@@ -90,6 +96,8 @@ impl ViewPatch {
         take(&mut next.columns, &self.columns);
         take(&mut next.order, &self.order);
         take(&mut next.wrap, &self.wrap);
+        take(&mut next.show_vertical_lines, &self.show_vertical_lines);
+        take(&mut next.show_page_icon, &self.show_page_icon);
         take(&mut next.open, &self.open);
         take(&mut next.widths, &self.widths);
         take(&mut next.calculate, &self.calculate);
@@ -110,6 +118,8 @@ const VIEW_ORDER: &[&str] = &[
     "columns",
     "order",
     "wrap",
+    "show_vertical_lines",
+    "show_page_icon",
     "open",
     "widths",
     "calculate",
@@ -316,10 +326,25 @@ pub(super) fn write_patch(
         );
     }
     if next.wrap != view.wrap {
-        set(
-            "wrap",
-            next.wrap.as_deref().filter(|w| !w.is_empty()).map(names),
-        );
+        let wrap = match &next.wrap {
+            Some(ViewWrap::All(true)) => Some(Yaml::Boolean(true)),
+            Some(ViewWrap::Columns(columns)) if !columns.is_empty() => Some(names(columns)),
+            _ => None,
+        };
+        set("wrap", wrap);
+    }
+    // Each is shown without its key, as in Notion, so only `false` is written
+    for (key, next, was) in [
+        (
+            "show_vertical_lines",
+            next.show_vertical_lines,
+            view.show_vertical_lines,
+        ),
+        ("show_page_icon", next.show_page_icon, view.show_page_icon),
+    ] {
+        if next != was {
+            set(key, (next == Some(false)).then_some(Yaml::Boolean(false)));
+        }
     }
     if next.open != view.open {
         set(

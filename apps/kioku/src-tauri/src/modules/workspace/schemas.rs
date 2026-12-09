@@ -114,8 +114,12 @@ struct View {
     columns: Option<Vec<String>>,
     /// Rows' file names in the order they were dragged into
     order: Option<Vec<String>>,
-    /// Whether a table's cells wrap: all of them, or the properties listed
+    /// The columns whose text wraps in a table, `Name` for the title, or `true` for every column
     wrap: Option<Value>,
+    /// `false` draws no lines between a table's columns
+    show_vertical_lines: Option<bool>,
+    /// `false` shows no page icon before a table row's title
+    show_page_icon: Option<bool>,
     /// Where a row opens, such as `side_peek`, `center_peek` or `full_page`
     open: Option<String>,
     /// Column widths in pixels, by property

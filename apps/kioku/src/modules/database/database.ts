@@ -55,6 +55,29 @@ export const TITLE = 'Name';
 
 export const DEFAULT_VIEW: TView = { name: 'All', filters: [], sorts: [] };
 
+/** Whether a table's view wraps the column `name`, `TITLE` for the title: `wrap: true` wraps every column */
+export function wraps(view: TView, name: string): boolean {
+	return view.wrap === true || (Array.isArray(view.wrap) && view.wrap.includes(name));
+}
+
+/**
+ * A table view's `wrap` once the column `name` wraps or stops: under Wrap all content the other columns of `all` are
+ * listed, so they keep wrapping, and a list holding every column of `all` is Wrap all content again
+ */
+export function withWrap(
+	view: TView,
+	name: string,
+	isWrapped: boolean,
+	all: readonly string[]
+): TView['wrap'] {
+	const listed = view.wrap === true ? all : Array.isArray(view.wrap) ? view.wrap : [];
+	const next = [...listed.filter((n) => n !== name), ...(isWrapped ? [name] : [])];
+	if (next.length === 0) {
+		return null;
+	}
+	return all.every((n) => next.includes(n)) ? true : next;
+}
+
 /** The database's own properties, then the reverse sides other databases add */
 export function allProperties(schema: TDatabaseSchema): TProperty[] {
 	return [...schema.properties, ...schema.reverse];

@@ -54,6 +54,8 @@ import {
 	STATUS_GROUPS,
 	TITLE,
 	withCalculation,
+	withWrap,
+	wraps,
 	type TDatabaseSchema,
 	type TNumberFormat,
 	type TProperty,
@@ -296,7 +298,7 @@ const PropertyMenu: React.FC<
 	const views = viewControls?.views ?? null;
 	const name = property?.name ?? TITLE;
 	const isOwn = property != null && property.isReverse !== true;
-	const isWrapped = views?.view.wrap?.includes(name) ?? false;
+	const isWrapped = views != null && wraps(views.view, name);
 	const taken = [TITLE, ...properties.map((p) => p.name)];
 
 	const sortBy = (descending: boolean): void => {
@@ -520,10 +522,10 @@ const PropertyMenu: React.FC<
 					) : null}
 					<PopoverItem
 						onClick={() => {
-							viewControls.views.updateView((v) => {
-								const wrap = (v.wrap ?? []).filter((n) => n !== name);
-								return { ...v, wrap: isWrapped ? wrap : [...wrap, name] };
-							});
+							viewControls.views.updateView((v) => ({
+								...v,
+								wrap: withWrap(v, name, !isWrapped, taken)
+							}));
 							onDone();
 						}}
 					>

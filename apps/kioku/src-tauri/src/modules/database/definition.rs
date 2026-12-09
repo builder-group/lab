@@ -197,9 +197,15 @@ pub struct DatabaseView {
     /// order of rows its sorts tie
     #[specta(optional)]
     pub order: Option<Vec<String>>,
-    /// Properties whose cells wrap their text onto more lines, `wrap:`
+    /// The columns whose cells wrap their text onto more lines, `wrap:`, or every column, Notion's Wrap all content
     #[specta(optional)]
-    pub wrap: Option<Vec<String>>,
+    pub wrap: Option<ViewWrap>,
+    /// A table's lines between its columns, Notion's Show vertical lines, `show_vertical_lines:`; shown when missing
+    #[specta(optional)]
+    pub show_vertical_lines: Option<bool>,
+    /// A table's page icon before each row's title, Notion's Show page icon, `show_page_icon:`; shown when missing
+    #[specta(optional)]
+    pub show_page_icon: Option<bool>,
     /// How a row opens from the view, `open:`; a side peek when missing, like Notion
     #[specta(optional)]
     pub open: Option<OpenPagesIn>,
@@ -233,6 +239,8 @@ impl DatabaseView {
             columns: None,
             order: None,
             wrap: None,
+            show_vertical_lines: None,
+            show_page_icon: None,
             open: None,
             widths: None,
             calculate: None,
@@ -240,6 +248,15 @@ impl DatabaseView {
             card_size: None,
         };
     }
+}
+
+/// A table's `wrap:`: `true`, every column, Notion's Wrap all content, or the columns listed, `Name` for the title
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(untagged)]
+pub enum ViewWrap {
+    /// `true`; a reader takes `false` as no `wrap:`
+    All(bool),
+    Columns(Vec<String>),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
@@ -745,7 +762,15 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
         );
     };
     view.columns = names("columns");
-    view.wrap = names("wrap");
+    view.wrap = match item.get("wrap") {
+        Some(Value::Bool(true)) => Some(ViewWrap::All(true)),
+        _ => names("wrap").map(ViewWrap::Columns),
+    };
+    // Written only as `false`, so anything else shows them, as without the key
+    view.show_vertical_lines =
+        (item.get("show_vertical_lines") == Some(&Value::Bool(false))).then_some(false);
+    view.show_page_icon =
+        (item.get("show_page_icon") == Some(&Value::Bool(false))).then_some(false);
     view.open = item
         .get("open")
         .and_then(Value::as_str)

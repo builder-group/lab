@@ -106,7 +106,13 @@ impl ViewType {
     #[must_use]
     pub fn keys(self) -> &'static [&'static str] {
         match self {
-            ViewType::Table => &["wrap", "widths", "calculate"],
+            ViewType::Table => &[
+                "wrap",
+                "show_vertical_lines",
+                "show_page_icon",
+                "widths",
+                "calculate",
+            ],
             ViewType::Gallery => &["preview", "card_size"],
             ViewType::Board | ViewType::List => &[],
         }
