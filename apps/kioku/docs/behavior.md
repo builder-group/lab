@@ -320,7 +320,7 @@ Blocks that refer to blocks, by the body spec's [anchors](../crates/kioku-markdo
 
 ## Placeholders
 
-- **PH1** The focused empty text line says "Press / to insert blocks", and only that one: [editor feel › page links and placeholders › should say "Press / to insert blocks" on the focused empty line, and name an empty block by its kind [PH1] [PH2]](../tests/e2e/editor/editor-feel.e2e.ts)
+- **PH1** The focused empty text line says "Press / to insert blocks", and only that one, an empty page's first line too once Enter in the title or a click brings the caret there: [editor feel › page links and placeholders › should say "Press / to insert blocks" on the focused empty line, and name an empty block by its kind [PH1] [PH2]](../tests/e2e/editor/editor-feel.e2e.ts)
 - **PH2** Empty blocks name themselves: "Heading 1", "List", "To-do", "Toggle", and an empty callout's line with the caret says "Press / to insert blocks", as Notion's: [editor feel › page links and placeholders › should say "Press / to insert blocks" on the focused empty line, and name an empty block by its kind [PH1] [PH2]](../tests/e2e/editor/editor-feel.e2e.ts). Like text, an empty to-do says "To-do" only while it has the caret, as in Notion's dailies, while a heading or a bullet says its name on every empty line: **untested**
 
 ## Saving real pages

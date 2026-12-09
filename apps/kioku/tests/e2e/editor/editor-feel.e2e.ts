@@ -549,8 +549,15 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'Blocks', 'Start\n');
-			await caretAtEnd(page, 'Start');
+			// An empty page's first line, reached from the title, as on a new page in Notion
+			await openPage(page, workspace, 'Blocks', '');
+			const title = page.getByRole('textbox', { name: 'Page title' });
+			await title.click();
+			await page.keyboard.press('End');
+			await page.keyboard.press('Enter');
+			await expect(editor(page)).toBeFocused();
+			await expect.poll(() => placeholderAtCaret(page)).toBe('Press / to insert blocks');
+			await page.keyboard.type('Start');
 			await page.keyboard.press('Enter');
 			await expect.poll(() => placeholderAtCaret(page)).toBe('Press / to insert blocks');
 
