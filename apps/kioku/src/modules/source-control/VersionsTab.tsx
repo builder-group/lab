@@ -72,40 +72,39 @@ export const VersionsTab: React.FC<TVersionsTabProps> = (props) => {
 			<div className="shrink-0 px-2.5 pb-2">
 				<SaveVersion isDisabled={!hasChanges} />
 			</div>
-			{hasChanges ? (
-				<section
-					ref={changesRef}
-					aria-label="Changes"
-					style={isSplit && changesHeight != null ? { maxHeight: changesHeight } : undefined}
-					className={cn(
-						'relative flex min-h-0 flex-col',
-						isChangesOpen && !isHistoryOpen ? 'flex-1' : 'shrink-0',
-						// size: Changes' share of a split panel until its rail is dragged
-						isSplit && changesHeight == null && 'max-h-[55%]'
-					)}
-				>
-					<SidebarSection
-						label="Changes"
-						count={items.length}
-						isOpen={isChangesOpen}
-						onToggle={onChangesOpenChange}
-						action={<ChangesMenu items={items} />}
-						className="mx-2.5"
+			{/* Changes stays while nothing waits, its heading alone, so History never moves as changes come and go */}
+			<section
+				ref={changesRef}
+				aria-label="Changes"
+				style={isSplit && changesHeight != null ? { maxHeight: changesHeight } : undefined}
+				className={cn(
+					'relative flex min-h-0 flex-col',
+					isChangesOpen && !isHistoryOpen ? 'flex-1' : 'shrink-0',
+					// size: Changes' share of a split panel until its rail is dragged
+					isSplit && changesHeight == null && 'max-h-[55%]'
+				)}
+			>
+				<SidebarSection
+					label="Changes"
+					count={hasChanges ? items.length : undefined}
+					isOpen={isChangesOpen}
+					onToggle={onChangesOpenChange}
+					action={hasChanges ? <ChangesMenu items={items} /> : undefined}
+					className="mx-2.5"
+				/>
+				{isChangesOpen && hasChanges ? <ChangesView items={items} /> : null}
+				{isSplit ? (
+					<ResizeRail
+						edge="bottom"
+						label="Resize Changes"
+						size={shownHeight}
+						min={CHANGES_MIN}
+						max={maxHeight}
+						onResize={(next) => onChangesResize(next, false)}
+						onResizeEnd={(next) => onChangesResize(next, true)}
 					/>
-					{isChangesOpen ? <ChangesView items={items} /> : null}
-					{isSplit ? (
-						<ResizeRail
-							edge="bottom"
-							label="Resize Changes"
-							size={shownHeight}
-							min={CHANGES_MIN}
-							max={maxHeight}
-							onResize={(next) => onChangesResize(next, false)}
-							onResizeEnd={(next) => onChangesResize(next, true)}
-						/>
-					) : null}
-				</section>
-			) : null}
+				) : null}
+			</section>
 			<section
 				aria-label="History"
 				className={cn('flex min-h-0 flex-col', isHistoryOpen ? 'flex-1' : 'shrink-0')}
@@ -116,7 +115,7 @@ export const VersionsTab: React.FC<TVersionsTabProps> = (props) => {
 					onToggle={onHistoryOpenChange}
 					action={<HistoryMenu />}
 					badge={historyBadge}
-					className={cn('mx-2.5', hasChanges && 'mt-2')}
+					className="mx-2.5 mt-2"
 				/>
 				{isHistoryOpen ? <HistoryView history={history} /> : null}
 			</section>

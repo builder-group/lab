@@ -67,7 +67,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 	return (
 		<>
 			<WindowHeader
-				className="pr-1.5 pl-3"
+				className="pr-1.5 pl-4"
 				trailing={
 					<div className="flex shrink-0 items-center gap-1.5">
 						{controls}

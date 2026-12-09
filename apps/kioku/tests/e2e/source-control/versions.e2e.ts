@@ -199,7 +199,10 @@ test.describe('versions', () => {
 		);
 	});
 
-	test('should make a named version from Save version’s ▾', async ({ page, workspace }) => {
+	test('should make a named version from Save version’s ▾, and keep Changes’ heading once nothing waits', async ({
+		page,
+		workspace
+	}) => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 		await showChanges(page);
@@ -217,8 +220,12 @@ test.describe('versions', () => {
 			.poll(() => workspace.versions())
 			.toEqual(['Before restructuring', 'Create workspace']);
 		await expect(name).toBeHidden();
-		// Nothing waits now: Changes goes, and Save version stays in its place, disabled, saying why
-		await expect(changesList(page)).toHaveCount(0);
+		// Nothing waits now: Changes keeps its heading alone, so History stays under it, and Save version stays in its
+		// place, disabled, saying why
+		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
+		await expect(
+			changesList(page).getByRole('button', { name: 'Changes', exact: true })
+		).toBeVisible();
 		await expect(sidebar(page).getByRole('button', { name: 'No changes' })).toBeDisabled();
 	});
 
@@ -404,8 +411,13 @@ test.describe('versions', () => {
 			reason: 'Note the errands'
 		});
 
-		// A database's change is named by the database in its tab and breadcrumb, never by its file
+		// A database's change is named by the database in its tab and breadcrumb, never by its file, and its folder in
+		// Changes by the database's title, never the folder's name
 		await showChanges(page);
+		await expect(
+			changesList(page).getByRole('treeitem', { name: 'Reading list', exact: true })
+		).toBeVisible();
+		await expect(changesList(page).getByText('reading-list', { exact: true })).toHaveCount(0);
 		await changesList(page)
 			.getByRole('button', { name: 'Reading list properties and views', exact: true })
 			.click();

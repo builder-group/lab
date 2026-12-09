@@ -219,8 +219,16 @@ test.describe('page content', () => {
 			.toBe(titled('Content', 'Water the [tomatoes]{color=red} early.\n'));
 		await expect(editor(page).locator('span[data-color="red"]')).toHaveText('tomatoes');
 
+		// Its tooltips open above it, off the selected text
+		const bold = toolbar.getByRole('button', { name: 'Bold' });
+		await bold.hover();
+		const tip = page.locator('[data-slot="tooltip"]', { hasText: 'Bold' });
+		await expect(tip).toBeVisible();
+		const [tipBox, boldBox] = [await tip.boundingBox(), await bold.boundingBox()];
+		expect((tipBox?.y ?? 0) + (tipBox?.height ?? 0)).toBeLessThanOrEqual(boldBox?.y ?? 0);
+
 		// The selection stays, so bold applies to the same word; a background replaces the text color
-		await toolbar.getByRole('button', { name: 'Bold' }).click();
+		await bold.click();
 		await toolbar.getByRole('button', { name: 'Color' }).click();
 		await page
 			.getByRole('listbox', { name: 'Color' })

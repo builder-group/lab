@@ -15,6 +15,7 @@ import {
 	ToolbarButton,
 	ToolbarMenuButton,
 	ToolbarSeparator,
+	TooltipSide,
 	UnderlineIcon
 } from '@/components';
 import { cn, keysLabel, wholeRowsHeight } from '@/lib';
@@ -76,6 +77,8 @@ const ToolbarPopup: React.FC<{
 	const [open, setOpen] = React.useState<'turn' | 'color' | null>(null);
 	const ref = React.useRef<HTMLDivElement>(null);
 	const [place, setPlace] = React.useState<{ top: number; left: number } | null>(null);
+	// Below the text, its tooltips open under it; above, over it, so none covers the selected text
+	const [isBelow, setIsBelow] = React.useState(false);
 
 	// Above the selection, or below it without room above, kept inside the content area sideways. The link field goes
 	// below, as Notion's does, and above only without room below. Below means under the selected line of text, past
@@ -95,6 +98,7 @@ const ToolbarPopup: React.FC<{
 		const isBelow = isLinkOpen
 			? below + height <= window.innerHeight || above < bounds.top
 			: above < bounds.top;
+		setIsBelow(isBelow);
 		setPlace({
 			top: isBelow ? below : above,
 			left: Math.max(bounds.left, Math.min(line.left, bounds.right - width))
@@ -146,7 +150,7 @@ const ToolbarPopup: React.FC<{
 					onClose={() => toolbar.closeLink()}
 				/>
 			) : (
-				<>
+				<TooltipSide side={isBelow ? 'bottom' : 'top'}>
 					<ToolbarMenuButton
 						aria-label="Turn into"
 						aria-expanded={open === 'turn'}
@@ -188,7 +192,7 @@ const ToolbarPopup: React.FC<{
 					>
 						{colorRow != null ? <ColorSwatch row={colorRow} /> : <ColorSwatch row={DEFAULT_ROW} />}
 					</ToolbarMenuButton>
-				</>
+				</TooltipSide>
 			)}
 			{open === 'turn' ? (
 				<Dropdown label="Turn into">

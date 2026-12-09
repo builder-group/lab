@@ -1,4 +1,4 @@
-import { useFeatureState } from 'feature-react/state';
+import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
 	ArrowRightIcon,
@@ -41,7 +41,7 @@ import { changeTree, type TChangeNode } from './change-tree';
 import { StatusBadge } from './FileLine';
 import { discardChange, discardLabel } from './review-actions';
 
-/** Changes, like VS Code's: every file not in a version yet as a tree with who changed it. Shown only while there are changes. */
+/** Changes, like VS Code's: every file not in a version yet as a tree with who changed it, under its heading */
 export const ChangesView: React.FC<{ items: TReviewItem[] }> = (props) => {
 	const { items } = props;
 	return (
@@ -133,14 +133,40 @@ const ChangeTree: React.FC<{ items: TReviewItem[] }> = (props) => {
 	);
 };
 
+/**
+ * A folder row's name as the sidebar, tabs and ⌘K call it: a database's folder by its database's title, "Reading list"
+ * rather than "reading-list", and a plain folder by its name; a compacted row, "Areas/Health", names each of its folders
+ */
+function useFolderTitle(node: Extract<TChangeNode, { kind: 'folder' }> | null): string {
+	const workspace = useWorkspace();
+	return useCompute(
+		workspace.tree.$fileTitles,
+		() => {
+			if (node == null) {
+				return '';
+			}
+			const parts = node.path.split('/');
+			const shown = node.name.split('/').length;
+			return parts
+				.slice(parts.length - shown)
+				.map((_, i) =>
+					workspace.tree.titleOf(parts.slice(0, parts.length - shown + i + 1).join('/'))
+				)
+				.join('/');
+		},
+		[node?.path, node?.name]
+	);
+}
+
 const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 	const { node, depth } = props;
 	const [isOpen, setIsOpen] = React.useState(true);
+	const name = useFolderTitle(node.kind === 'folder' ? node : null);
 	if (node.kind === 'file') {
 		return <FileRow item={node.item} depth={depth} />;
 	}
 	return (
-		<div role="treeitem" aria-expanded={isOpen} aria-label={node.name}>
+		<div role="treeitem" aria-expanded={isOpen} aria-label={name}>
 			<SidebarRow
 				data-tree-row
 				data-level={depth}
@@ -157,7 +183,7 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 						)}
 					/>
 				</span>
-				<span className="label-fade">{node.name}</span>
+				<span className="label-fade">{name}</span>
 			</SidebarRow>
 			{isOpen ? (
 				<div role="group">

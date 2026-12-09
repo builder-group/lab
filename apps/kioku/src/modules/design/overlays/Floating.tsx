@@ -31,6 +31,7 @@ import {
 	toasts,
 	toastWithUndo,
 	Tooltip,
+	TooltipSide,
 	Trash2Icon,
 	useDrillIn,
 	type TToastType
@@ -143,6 +144,16 @@ export const Floating: React.FC = () => (
 				<Tooltip content="Only on this Mac">
 					<Button variant="ghost">Label alone</Button>
 				</Tooltip>
+			</Row>
+			<Row
+				label="TooltipSide"
+				rule="Below by default; a region whose tooltips would cover what it acts on asks for another side, as the selection bar's open above it"
+			>
+				<TooltipSide side="top">
+					<Tooltip content="Bold" shortcut="⌘B">
+						<Button variant="ghost">Opens above</Button>
+					</Tooltip>
+				</TooltipSide>
 			</Row>
 		</Section>
 		<Section
