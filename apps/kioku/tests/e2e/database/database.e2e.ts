@@ -242,7 +242,22 @@ test.describe('databases', () => {
 		// The drop line every drag lands on shows where it goes; Escape puts it back, writing nothing
 		const status = await centerOf('Status');
 		await carry('Rating', { x: status.x - 20, y: status.y });
-		await expect(page.locator('th[aria-label="Status"] [data-drop-line]')).toBeVisible();
+		// At Status's left edge, from the header down through the last row, as Notion's
+		const line = page.locator('[data-drop-line]');
+		await expect
+			.poll(async () => {
+				const [at, header, last] = [
+					await box(line),
+					await box(page.getByRole('columnheader', { name: 'Status', exact: true })),
+					await box(page.getByRole('row').last())
+				];
+				return (
+					Math.abs(at.x + at.width / 2 - header.x) <= 2 &&
+					at.y <= header.y &&
+					at.y + at.height >= last.y + last.height
+				);
+			})
+			.toBe(true);
 		await page.keyboard.press('Escape');
 		await page.mouse.up();
 		await expect(headers).toHaveText([/Name/, /Status/, /Author/, /Rating/, /.*/]);

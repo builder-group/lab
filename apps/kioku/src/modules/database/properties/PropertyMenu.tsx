@@ -8,7 +8,6 @@ import {
 	Button,
 	ChevronRightIcon,
 	CopyIcon,
-	DROP_LINE_DOWN,
 	EyeOffIcon,
 	GripVerticalIcon,
 	IconButton,
@@ -230,18 +229,6 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 				</Popover>
 			)}
 			{edge}
-			{drag?.line != null ? (
-				// Where the dragged column goes, the drop line every drag lands on, down this column's edge
-				<span
-					aria-hidden
-					data-drop-line=""
-					className={cn(
-						DROP_LINE_DOWN,
-						'absolute inset-y-0 z-[4]',
-						drag.line === 'left' ? '-left-px' : '-right-px'
-					)}
-				/>
-			) : null}
 			{drag?.carried != null ? (
 				// The header follows the pointer while it is carried
 				<div
@@ -274,10 +261,8 @@ interface TColumnHeaderProps {
 export interface TColumnDrag {
 	start: (event: React.PointerEvent<HTMLElement>) => void;
 	wasDropped: () => boolean;
-	/** Where it is carried while it is */
+	/** Where it is carried while it is; the table draws the drop line, down its whole height */
 	carried: TDragging<unknown> | null;
-	/** The edge the drop line shows on, while the dragged column would go there */
-	line: 'left' | 'right' | null;
 }
 
 /**
