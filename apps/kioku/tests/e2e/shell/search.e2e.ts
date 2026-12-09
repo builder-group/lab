@@ -325,8 +325,13 @@ test.describe('command palette', () => {
 		await expect(options('Waiting')).toContainText(['Garden plan']);
 		await expect(palette.getByRole('option', { name: /^Discard all changes/ })).toHaveCount(0);
 		await search.fill('discard');
-		await expect(palette.getByRole('option', { name: /^Discard all changes/ })).toBeVisible();
-		await page.keyboard.press('Escape');
+		await palette.getByRole('option', { name: /^Discard all changes/ }).click();
+		// It asks first, as from Versions' ⋯, and Cancel keeps the change
+		const confirm = page.getByRole('dialog', { name: /^Discard changes to/ });
+		await expect(confirm).toBeVisible();
+		await confirm.getByRole('button', { name: 'Cancel' }).click();
+		await expect(confirm).toBeHidden();
+		expect(await workspace.exists('garden-plan.md')).toBe(true);
 
 		// Kioku settings: the Settings chip, which ⌫ on the empty field takes away, and the same order with it or without
 		await page.keyboard.press('Meta+Comma');
@@ -348,6 +353,39 @@ test.describe('command palette', () => {
 		await page.keyboard.press('Meta+k');
 		await expect(chip).toHaveCount(0);
 		await expect(palette.getByRole('group').first()).toHaveAccessibleName('Workspaces');
+	});
+
+	test('should open a database’s Filter and Add a view from ⌘K, also with Filter folded into View settings', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		const run = async (action: RegExp): Promise<void> => {
+			await page.keyboard.press('Meta+k');
+			await palette.getByRole('option', { name: action }).click();
+			await expect(palette).toBeHidden();
+		};
+		const filterBy = page.getByPlaceholder('Filter by…');
+
+		await run(/^Filter…/);
+		await expect(filterBy).toBeVisible();
+		await expect(filterBy).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(filterBy).toBeHidden();
+
+		await run(/^Add view…/);
+		await expect(page.getByRole('menuitem', { name: 'Table' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('menuitem', { name: 'Table' })).toBeHidden();
+
+		// A narrow window folds Filter into View settings, which opens at it
+		await page.setViewportSize({ width: 440, height: 800 });
+		await expect(page.getByRole('button', { name: 'Filter', exact: true })).toBeHidden();
+		await run(/^Filter…/);
+		await expect(page.getByRole('dialog', { name: 'View settings' })).toBeVisible();
+		await expect(filterBy).toBeVisible();
 	});
 
 	test('should open a page in a new tab with ⌘↵ and keep the preview off once hidden', async ({

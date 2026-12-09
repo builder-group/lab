@@ -1,33 +1,30 @@
-import { createState } from 'feature-state';
 import React from 'react';
 import { usePaneShown } from '@/hooks';
 
 /**
  * A request from outside a database's page, such as ⌘K's Filter… and Add view…, to open one of its toolbar's
- * popups. The database's own page that shows takes it, once: one hidden in a kept tab doesn't.
+ * popups. The database's own page that shows takes it as it is asked, or nothing does: one hidden in a kept tab
+ * doesn't, and a request no page took is gone, so a popup never opens later on its own.
  */
 export type TToolbarAsk = 'filter' | 'add-view';
 
-interface TToolbarRequest {
-	folder: string;
-	ask: TToolbarAsk;
-	/** When it was asked: a request no shown page took at once, as in a toolbar folded too narrow, lapses */
-	at: number;
-}
+type TTaker = (folder: string, ask: TToolbarAsk) => boolean;
 
-// Long enough for ⌘K to close and the page to show, short enough that a popup never opens later on its own
-const LAPSE_MS = 1000;
+const takers = new Set<TTaker>();
 
-const $request = createState<TToolbarRequest | null>(null);
-
-/** Asks the shown page of the database at `folder` to open its toolbar's `ask` */
-export function askToolbar(folder: string, ask: TToolbarAsk): void {
-	$request.set({ folder, ask, at: Date.now() });
+/** Asks the shown page of the database at `folder` to open its toolbar's `ask`, saying whether one did */
+export function askToolbar(folder: string, ask: TToolbarAsk): boolean {
+	for (const take of takers) {
+		if (take(folder, ask)) {
+			return true;
+		}
+	}
+	return false;
 }
 
 /**
- * Calls `onAsk` when the toolbar of the database at `folder` is asked to open `ask` while its page shows, taking the
- * request; a toolbar with no `folder`, a view block's, is never asked
+ * Calls `onAsk` when the toolbar of the database at `folder` is asked to open `ask` while its page shows; a toolbar
+ * with no `folder`, a view block's, is never asked
  */
 export function useToolbarAsk(
 	folder: string | undefined,
@@ -40,19 +37,19 @@ export function useToolbarAsk(
 		onAskRef.current = onAsk;
 	});
 	React.useEffect(() => {
-		const take = (request: TToolbarRequest | null): void => {
-			if (
-				folder != null &&
-				request?.folder === folder &&
-				request.ask === ask &&
-				Date.now() - request.at < LAPSE_MS &&
-				shown.get()
-			) {
-				$request.set(null);
-				onAskRef.current();
+		if (folder == null) {
+			return;
+		}
+		const take: TTaker = (asked, what) => {
+			if (asked !== folder || what !== ask || !shown.get()) {
+				return false;
 			}
+			onAskRef.current();
+			return true;
 		};
-		take($request.get());
-		return $request.listen(({ value }) => take(value));
+		takers.add(take);
+		return () => {
+			takers.delete(take);
+		};
 	}, [folder, ask, shown]);
 }

@@ -45,7 +45,7 @@ Actions mix into ⌘K's results without a prefix, and what ⌘K shows before typ
 
 - A new action is one entry in a list, with a verb-first name and a description; giving it a menu item gives it a shortcut in ⌘K too, and naming its screen suggests it there.
 - Actions that only make sense on a page, such as Edit as Markdown, say when they are available, and show only then.
-- A database's Filter… and Add view… open its toolbar's own popups through a request the shown database page takes, `askToolbar`; a toolbar folded too narrow to show them lets the request lapse.
+- An action runs once ⌘K has closed and given focus back, so a popup it opens keeps focus; going to a page or a workspace happens at once. A database's Filter… and Add view… open its toolbar's own popups, asking the shown database page as they run, `askToolbar`: a toolbar folded too narrow for Filter opens View settings at Filter instead, and a request no page takes is dropped, never kept for later.
 - One search field, in the same place on every sidebar, rather than a search of its own in Settings.
 - If the list grows past what fits below the pages, a `>` mode can be added on top without changing how commands are declared.
 - How pages rank is in [architecture](../architecture/index-and-events.md#the-index) and [behavior](../behavior.md#sidebar-and-search).

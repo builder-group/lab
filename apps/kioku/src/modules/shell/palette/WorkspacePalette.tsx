@@ -27,7 +27,7 @@ import {
 	type TAppCommand,
 	type TCommandContext
 } from './app-commands';
-import { PaletteView, PREVIEW_PANE, usePaletteQuery, type TRunHow } from './CommandPalette';
+import { PaletteView, PREVIEW_PANE, usePaletteQuery, type TPaletteClose, type TRunHow } from './CommandPalette';
 import {
 	LIST_LIMIT,
 	rankNamed,
@@ -89,7 +89,7 @@ function openingOf(cx: ShellCx, workspace: WorkspaceCx): TOpening {
 
 interface TWorkspacePaletteProps {
 	shell: ShellCx;
-	close: (isLeaving: boolean) => void;
+	close: TPaletteClose;
 }
 
 /** The workspace's newest versions, loaded only while ⌘K opens in Versions */
@@ -385,12 +385,16 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 
 	// ⌘ opens a page in a new tab and ⌥ in the side peek, as ⌘- and ⌥-click on a link do
 	const run = (item: TItem, how: TRunHow): void => {
-		close(item.path != null);
-		if (how === 'peek' && item.path != null && workspace.tree.isPage(item.path)) {
+		if (item.path == null) {
+			close(false, () => item.run());
+		} else if (how === 'peek' && workspace.tree.isPage(item.path)) {
+			close(true);
 			workspace.peekPage(item.path);
-		} else if (how === 'new-tab' && item.path != null) {
+		} else if (how === 'new-tab') {
+			close(true);
 			workspace.tabs.open(item.path, 'new-tab');
 		} else {
+			close(true);
 			item.run();
 		}
 	};
@@ -447,7 +451,7 @@ interface TBodyProps {
 	opening: TOpening;
 	/** The newest versions in Versions, `null` on the other screens */
 	versions: Version[] | null;
-	close: (isLeaving: boolean) => void;
+	close: TPaletteClose;
 }
 
 /** What showed as ⌘K opened */

@@ -156,6 +156,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 						titleSwitch={titleSwitch}
 						loadLimit={loadLimit}
 						isFolded={isFolded}
+						toolbarOf={toolbarOf}
 					/>
 					{trailing != null ? (
 						<div className="ml-1 flex shrink-0 items-center gap-1">{trailing(isNarrow)}</div>
@@ -264,8 +265,11 @@ const ViewSettings: React.FC<{
 	loadLimit: TLoadLimit | undefined;
 	/** Whether the bar has folded Filter and Sort into it, so its icon marks the rules they would */
 	isFolded: boolean;
+	/** The database's folder on its own page, whose Filter ⌘K opens here while the bar has folded it in */
+	toolbarOf?: string;
 }> = (props) => {
-	const { views, properties, chips, canKeepOptions, titleSwitch, loadLimit, isFolded } = props;
+	const { views, properties, chips, canKeepOptions, titleSwitch, loadLimit, isFolded, toolbarOf } =
+		props;
 	const { view } = views;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const drill = useDrillIn<TSettingsSection>('menu');
@@ -287,6 +291,16 @@ const ViewSettings: React.FC<{
 			drill.go(kind);
 		}
 	};
+	// Asked from ⌘K's Filter… while Filter is folded in here: the chips that filter already, else this panel at Filter
+	useToolbarAsk(isFolded ? toolbarOf : undefined, 'filter', () => {
+		if (hasRules(view, 'filter')) {
+			chips.setIsHidden(false);
+		} else {
+			drill.reset();
+			drill.go('filter');
+			setIsOpen(true);
+		}
+	});
 	const rows: { section: TSettingsSection; icon: React.ReactNode; label: string; value: string }[] =
 		[
 			{

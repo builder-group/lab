@@ -14,7 +14,7 @@ import {
 } from '../settings/settings-sections';
 import type { WindowCx } from '../window/WindowCx';
 import { menuShortcut, runAppCommand, WINDOW_COMMANDS, type TWindowContext } from './app-commands';
-import { PaletteView, usePaletteQuery } from './CommandPalette';
+import { PaletteView, usePaletteQuery, type TPaletteClose } from './CommandPalette';
 import { rankNamed, shownGroups, typedOrder, type TGroup, type TItem } from './palette-model';
 import type { TPaletteScreen } from './palette-screen';
 import { commonSettings, useSettingItems } from './palette-settings';
@@ -159,8 +159,12 @@ export const WindowPalette: React.FC<TWindowPaletteProps> = (props) => {
 			groups={groups}
 			isSearching={false}
 			onRun={(item) => {
-				close(item.kind === 'page' || item.kind === 'workspace');
-				item.run();
+				if (item.kind === 'page' || item.kind === 'workspace') {
+					close(true);
+					item.run();
+				} else {
+					close(false, () => item.run());
+				}
 			}}
 		/>
 	);
@@ -171,7 +175,7 @@ interface TWindowPaletteProps {
 	home: THomeActions;
 	/** The workspace open in the window, `null` while none is */
 	here: THomeHere | null;
-	close: (isLeaving: boolean) => void;
+	close: TPaletteClose;
 }
 
 // Pages visited last across the workspaces: suggested before typing, Notion's handful, and searched by their titles

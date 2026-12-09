@@ -53,17 +53,30 @@ export const CommandPalette: React.FC<TCommandPaletteProps> = (props) => {
 			}),
 		[place, focusReturn]
 	);
+	// An action runs once the dialog has gone and given focus back, so a popup it opens keeps focus rather than
+	// closing as the dialog's focus returns
+	const [afterClose, setAfterClose] = React.useState<(() => void) | null>(null);
 	const close = React.useCallback(
-		(isLeaving: boolean) => {
+		(isLeaving: boolean, then?: () => void) => {
 			if (isLeaving) {
 				focusReturn.forget();
 			}
+			setAfterClose(() => then ?? null);
 			place.$isPaletteOpen.set(false);
 		},
 		[place, focusReturn]
 	);
 	return (
-		<Dialog open={isOpen} onOpenChange={(open) => place.$isPaletteOpen.set(open)}>
+		<Dialog
+			open={isOpen}
+			onOpenChange={(open) => place.$isPaletteOpen.set(open)}
+			onOpenChangeComplete={(open) => {
+				setAfterClose(null);
+				if (!open) {
+					afterClose?.();
+				}
+			}}
+		>
 			<DialogContent
 				size="palette"
 				aria-label="Search"
@@ -78,9 +91,14 @@ export const CommandPalette: React.FC<TCommandPaletteProps> = (props) => {
 
 interface TCommandPaletteProps {
 	window: WindowCx;
-	/** The body, given how to close the palette, `isLeaving` when it goes somewhere, which keeps focus from coming back */
-	children: (close: (isLeaving: boolean) => void) => React.ReactNode;
+	/**
+	 * The body, given how to close the palette: `isLeaving` when it goes somewhere, which keeps focus from coming back,
+	 * and `then`, an action to run once it has closed
+	 */
+	children: (close: TPaletteClose) => React.ReactNode;
 }
+
+export type TPaletteClose = (isLeaving: boolean, then?: () => void) => void;
 
 /** How ↵ was pressed: as is, with ⌘ for a new tab, or with ⌥ for the side peek */
 export type TRunHow = 'enter' | 'new-tab' | 'peek';
