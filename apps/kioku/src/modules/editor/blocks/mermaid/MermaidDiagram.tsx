@@ -68,7 +68,7 @@ export const MermaidToolbar: React.FC<TMermaidToolbarProps> = (props) => {
 
 interface TMermaidToolbarProps {
 	source: string;
-	/** What the diagram shows, its option with the block's attributes; none while read only */
+	/** What the diagram shows, its option with the value this device keeps for the page */
 	show: {
 		option: TChoiceOption;
 		attrs: TBlockAttrs;
