@@ -7,13 +7,24 @@ import { contentBounds, type TBox } from './placement';
 /**
  * Notion's preview of a page while the pointer rests on a link to it: a page link in text, a mention, a link row or a
  * link to a block. This says which link and where it is; the page module's card, `TPagePreviewProps`, shows the page.
- * The card stays while the pointer moves from the link onto it, and a click, a key, a drag or the pointer off both hides it.
+ * The card stays while the pointer moves from the link onto it, and a click, a key, a drag, the pointer off both or
+ * the window turning inactive hides it; an inactive window shows none.
  */
 export class PagePreviewCx {
 	readonly $shown = createState<TPagePreviewAt | null>(null);
 	private editor: EditorView | null = null;
 	private timer = 0;
 	private isDragging = false;
+	// An inactive window shows no card, as macOS shows no hover help there: after a drop from Finder the window
+	// hears a pointer over whatever link moved under the drag's last place, while the person is still in Finder
+	private isWindowActive = true;
+	private readonly onWindowBlur = (): void => {
+		this.isWindowActive = false;
+		this.hide();
+	};
+	private readonly onWindowFocus = (): void => {
+		this.isWindowActive = true;
+	};
 	// While a card shows: a pointer off its link and off the card hides it, also when no mouseout came, such as after
 	// a drag from another app or when the link moved away under a still pointer
 	private readonly onPointerMove = (event: PointerEvent): void => {
@@ -68,6 +79,8 @@ export class PagePreviewCx {
 			view: (view) => {
 				this.editor = view;
 				window.addEventListener('dragenter', this.onDragStart, true);
+				window.addEventListener('blur', this.onWindowBlur);
+				window.addEventListener('focus', this.onWindowFocus);
 				window.addEventListener('drop', this.onDragEnd, true);
 				window.addEventListener('dragend', this.onDragEnd, true);
 				window.addEventListener('dragleave', this.onDragEnd, true);
@@ -77,6 +90,8 @@ export class PagePreviewCx {
 						window.removeEventListener('drop', this.onDragEnd, true);
 						window.removeEventListener('dragend', this.onDragEnd, true);
 						window.removeEventListener('dragleave', this.onDragEnd, true);
+						window.removeEventListener('blur', this.onWindowBlur);
+						window.removeEventListener('focus', this.onWindowFocus);
 						if (this.editor === view) {
 							this.editor = null;
 							this.hide();
@@ -123,7 +138,7 @@ export class PagePreviewCx {
 	}
 
 	private show(view: EditorView, element: HTMLElement): void {
-		if (!element.isConnected || this.editor !== view || this.isDragging) {
+		if (!element.isConnected || this.editor !== view || this.isDragging || !this.isWindowActive) {
 			return;
 		}
 		window.addEventListener('pointermove', this.onPointerMove, true);

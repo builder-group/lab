@@ -365,6 +365,19 @@ test.describe('page previews', () => {
 		await expect(card).toBeHidden();
 		await link.dispatchEvent('drop', { dataTransfer: files });
 
+		// An inactive window shows none, as after a drop from Finder, and shows it again once active
+		await page.mouse.move(0, 0);
+		await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+		await link.hover();
+		await page.waitForTimeout(800);
+		await expect(card).toBeHidden();
+		await page.mouse.move(0, 0);
+		await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+		await link.hover();
+		await expect(card).toContainText('Tent and stove.');
+		await page.mouse.move(0, 0);
+		await expect(card).toBeHidden();
+
 		// A link to a block shows that block, also from anywhere on its link row, and the card's click opens it
 		await editor(page).getByText('See').hover();
 		await expect(card).toBeHidden();
