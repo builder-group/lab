@@ -47,6 +47,11 @@ export const PopupSurface: React.FC<TPopupSurfaceProps> = (props) => {
 			return;
 		}
 		const parent = element.parentNode;
+		// A popup that comes takes the place of one still fading, as a menu opened again or one that mounts anew as its
+		// list changes, such as the `/` menu's as letters are typed, so no copy shows under it
+		for (const leaving of parent?.querySelectorAll(':scope > [data-slot="popup-leaving"]') ?? []) {
+			leaving.remove();
+		}
 		return () => leaveWithFade(element, parent);
 	}, [placement]);
 	const surface = (

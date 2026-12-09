@@ -41,11 +41,11 @@ export async function expectStillWhile(
 	options?: { tolerance?: number }
 ): Promise<void> {
 	const tolerance = options?.tolerance ?? 0.5;
-	await settled(page);
+	await motionSettled(page);
 	const before = await boxes(targets);
 	for (const [index, step] of steps.entries()) {
 		await step();
-		await settled(page);
+		await motionSettled(page);
 		const after = await boxes(targets);
 		const moved: string[] = [];
 		for (const [name, was] of Object.entries(before)) {
@@ -84,8 +84,12 @@ function edgeOf(at: TBox, edge: 'top' | 'right' | 'bottom' | 'left'): number {
 				: at.x + at.width;
 }
 
-// Once every animation in the window that ends has finished, and two frames after
-async function settled(page: Page): Promise<void> {
+/**
+ * Once every animation in the window that ends has finished, and two frames after, such as a menu's as it opens, so
+ * what is measured or pointed at next is where it rests: Playwright scrolls a row it points at into view by where it
+ * is drawn, which a popup scaling in hasn't reached yet
+ */
+export async function motionSettled(page: Page): Promise<void> {
 	await page.evaluate(async () => {
 		// A spinner's runs forever, and holds nothing in place
 		const ending = document

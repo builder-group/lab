@@ -72,7 +72,8 @@ test.describe('popups', () => {
 				element.getAnimations().map((a) => Number(a.effect?.getComputedTiming().duration ?? 0));
 			const note = (phase: string, element: Element): void => {
 				const slot = element.getAttribute('data-slot') ?? '';
-				if (slot !== '') {
+				// A copy taken out in the moment it came, as a popup mounts anew in its place, never showed
+				if (slot !== '' && element.isConnected) {
 					log.push({ phase, slot, ms: durations(element), at: performance.now() });
 				}
 			};
