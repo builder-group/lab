@@ -243,14 +243,14 @@ export const Buttons: React.FC = () => (
 			</Row>
 			<Row
 				label="With a title"
-				rule="Where it leads, beside the arrow, one ghost button: a template's way back, a panel page's title"
+				rule="Where it leads, beside the arrow, one ghost button: Home's workspace, a panel page's title"
 			>
-				<NavButton title="Back" label="Back" />
+				<NavButton title="Field notes" label="Back to Field notes" />
 				<NavButton title="Layout" label="Back" className="font-semibold" />
 			</Row>
 			<Row label="States" rule="The ghost button's states, disabled where there is nowhere to go">
 				<States states={['rest', 'hover', 'pressed', 'focus', 'disabled']}>
-					{(pin) => <NavButton title="Back" label="Back" {...pin} />}
+					{(pin) => <NavButton title="Field notes" label="Back to Field notes" {...pin} />}
 				</States>
 			</Row>
 		</Section>
@@ -345,12 +345,12 @@ export const Buttons: React.FC = () => (
 			</Row>
 			<Row
 				label="Round states"
-				rule="The plate stays; hover, pressed and selected lay their fills over it, beyond macOS, whose plates don't answer hover; selected, such as the house while Home shows, takes the accent glyph"
+				rule="The plate stays; hover and pressed lay their fills over it, beyond macOS, whose plates don't answer hover"
 			>
-				<States states={['rest', 'hover', 'pressed', 'focus', 'selected', 'disabled']}>
+				<States states={['rest', 'hover', 'pressed', 'focus', 'disabled']}>
 					{(pin) => (
-						<IconButton label="Home" size="large" shape="round" {...pin}>
-							<HouseIcon />
+						<IconButton label="Hide sidebar" size="large" shape="round" {...pin}>
+							<PanelLeftIcon />
 						</IconButton>
 					)}
 				</States>

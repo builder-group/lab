@@ -167,19 +167,19 @@ const HomeSection: React.FC<{ label: string; children: React.ReactNode }> = (pro
 
 /**
  * A first start's card, as a Mac app's welcome window, Xcode's and Keynote's: the app's icon and name and a line on
- * what Kioku is, then the ways to start as large cards, New workspace…, Import from Notion… and Take the tour, and
- * Open folder… as a row under them, for someone who has Markdown already. On an empty first screen the eye lands in
- * the card, so the ways to start are there as well as the sidebar's rows, the one place they repeat.
+ * what Kioku is, then three ways to start as rows, New workspace…, Import from Notion… and Take the tour, each an icon
+ * on a small plate, its name and a line. On an empty first screen the eye lands in the card, so these are there as well
+ * as the sidebar's rows, the one place they repeat; Open folder…, for someone who has Markdown already, stays in the
+ * sidebar alone, so the card asks one short question.
  */
 const Welcome: React.FC<{ home: THomeActions }> = (props) => {
 	const { home } = props;
-	const [openFolder, ...cards] = [
-		...HOME_ACTIONS.filter((action) => action.id === 'open-folder'),
-		...HOME_ACTIONS.filter((action) => action.id !== 'open-folder')
-	];
+	const steps = FIRST_STEPS.map((id) => HOME_ACTIONS.find((action) => action.id === id)).filter(
+		(action) => action != null
+	);
 	return (
-		<div className="m-auto flex w-full max-w-(--w-page-column) flex-col items-center gap-8 px-12 py-14">
-			<header className="flex max-w-(--w-welcome) flex-col items-center gap-1 text-center">
+		<div className="m-auto flex w-full max-w-(--w-welcome) flex-col items-center gap-8 px-12 py-14">
+			<header className="flex flex-col items-center gap-1 text-center">
 				<img
 					src={appConfig.icon}
 					alt=""
@@ -192,40 +192,23 @@ const Welcome: React.FC<{ home: THomeActions }> = (props) => {
 					agent there to review.
 				</p>
 			</header>
-			<div
-				role="group"
-				aria-label="First steps"
-				className="flex w-full flex-col items-center gap-3"
-			>
-				<div className="grid w-full grid-cols-[repeat(auto-fit,minmax(var(--w-card-sm),1fr))] gap-3">
-					{cards.map((action) => (
-						<Tile
-							key={action.id}
-							aria-label={action.title}
-							preview={
-								<span className="flex size-full items-center justify-center">
-									<action.icon className="text-muted size-(--icon-header) [--icon-stroke:var(--icon-stroke-large)]" />
-								</span>
-							}
-							title={action.title}
-							meta={[action.detail]}
-							onClick={() => action.run(home)}
-						/>
-					))}
-				</div>
-				{openFolder != null ? (
+			<div role="group" aria-label="First steps" className="flex w-(--w-action-rows) flex-col">
+				{steps.map((action) => (
 					<ActionRow
-						icon={openFolder.icon}
-						title={openFolder.title}
-						detail={openFolder.detail}
-						className="w-auto"
-						onClick={() => openFolder.run(home)}
+						key={action.id}
+						icon={action.icon}
+						title={action.title}
+						detail={action.detail}
+						onClick={() => action.run(home)}
 					/>
-				) : null}
+				))}
 			</div>
 		</div>
 	);
 };
+
+// The ways to start a first start's card offers, in its order
+const FIRST_STEPS = ['new-workspace', 'import', 'tour'];
 
 /**
  * A workspace's card: one of its pages in small, its name, folder and last edit. A click opens it, or goes back to

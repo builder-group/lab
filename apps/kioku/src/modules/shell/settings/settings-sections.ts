@@ -5,6 +5,7 @@ import {
 	InfoIcon,
 	KeyboardIcon,
 	PaletteIcon,
+	PlugIcon,
 	SlidersHorizontalIcon,
 	type TIcon
 } from '@/components';
@@ -44,9 +45,13 @@ export const KIOKU_SECTIONS: TSectionInfo<TKiokuSection>[] = [
 	{ id: 'components', scope: 'kioku', label: 'Components', icon: ComponentIcon, isDeveloper: true }
 ];
 
-/** A workspace's settings' sections, in Workspace settings' order under the workspace's name */
+/**
+ * A workspace's settings' sections, in Workspace settings' order, with no heading over them, as Kioku settings lists
+ * its own: the workspace around them says whose they are. `workspace` is its General, the folder's name and place.
+ */
 export const WORKSPACE_SECTIONS: TSectionInfo<TSettingsSection>[] = [
-	{ id: 'workspace', scope: 'workspace', label: 'Workspace', icon: FolderIcon },
+	{ id: 'workspace', scope: 'workspace', label: 'General', icon: FolderIcon },
+	{ id: 'connections', scope: 'workspace', label: 'Connections', icon: PlugIcon },
 	{ id: 'sync', scope: 'workspace', label: 'Versions and backup', icon: HistoryIcon }
 ];
 

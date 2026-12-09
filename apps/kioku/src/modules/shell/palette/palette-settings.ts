@@ -113,6 +113,7 @@ const SECTION_DESCRIPTIONS: Record<TAnySection, string> = {
 	shortcuts: 'Every keyboard shortcut of the window and the editor',
 	about: "Kioku's version, license and where to report an issue",
 	components: 'The UI library in its states, with the rule each part follows',
-	workspace: "This workspace's name, its folder, the agents connected to it and importing into it",
+	workspace: "This workspace's name and its folder",
+	connections: 'The agents connected to this workspace, and importing from Notion into it',
 	sync: 'Backing this workspace up, and when its versions are made'
 };

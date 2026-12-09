@@ -109,9 +109,7 @@ export const buttonVariants = cva(
  * names it for screen readers. It is a square of its place's control height with the place's glyph: 20 with 14 inside
  * a row, 24 with 14 in a popup, a pane or content, 28 with 18 in every top bar of the window. `size` sets another for
  * a different role. `shape="round"` is a lone top-bar button on its own plate, macOS 27's toolbar item with glass off;
- * buttons that belong together share a `ToolbarCapsule` instead. `data-selected` marks the current one, such as the
- * house while Home shows: a round one keeps its plate under the selected fill, its glyph in the accent, as a macOS
- * toolbar item that is on.
+ * buttons that belong together share a `ToolbarCapsule` instead.
  */
 export const IconButton: React.FC<TIconButtonProps> = (props) => {
 	const {
@@ -176,10 +174,9 @@ export const iconButtonVariants = cva(
 				square: '',
 				/*
 				 * A circle on the bar's plate. macOS's has no hover; Kioku's lays the hover and pressed fills over the plate, as
-				 * every Kioku button answers the pointer. Selected, the selected fill lies over the plate, as a solid button's
-				 * fills do, and the glyph takes the accent, so it reads as on in both themes.
+				 * every Kioku button answers the pointer.
 				 */
-				round: `${BAR_PLATE} hover:bg-surface-hover active:bg-surface-pressed dark:hover:bg-fill-selected dark:active:bg-control data-selected:text-primary-ink data-selected:hover:text-primary-ink rounded-full data-selected:bg-[image:linear-gradient(var(--fill-selected),var(--fill-selected))]`
+				round: `${BAR_PLATE} hover:bg-surface-hover active:bg-surface-pressed dark:hover:bg-fill-selected dark:active:bg-control rounded-full`
 			} satisfies Record<TIconButtonShape, string>
 		},
 		defaultVariants: { shape: 'square' }

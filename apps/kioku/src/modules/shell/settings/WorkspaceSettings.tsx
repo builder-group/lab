@@ -41,27 +41,25 @@ export const WorkspaceSettingsView: React.FC<{ shell: ShellCx; section: TSetting
 	);
 	return (
 		<SettingsPage label={sectionInfo(section).label} focus={focus}>
-			{section === 'workspace' ? <WorkspaceSection shell={shell} /> : null}
+			{section === 'workspace' ? <GeneralSection /> : null}
+			{section === 'connections' ? <ConnectionsSection shell={shell} /> : null}
 			{section === 'sync' ? <VersionsSection /> : null}
 		</SettingsPage>
 	);
 };
 
 /**
- * Workspace settings' sidebar: the workspace's sections under its name, the shown one selected, then, as the list's
- * last row, the way to Kioku settings, the settings that aren't this workspace's
+ * Workspace settings' sidebar: the workspace's sections, with no heading as Kioku settings has none, the shown one
+ * selected, then, as the list's last row, the way to Kioku settings, the settings that aren't this workspace's
  */
 export const WorkspaceSettingsNav: React.FC<{
 	shell: ShellCx;
 	section: TSettingsSection | null;
 }> = (props) => {
 	const { shell, section } = props;
-	const workspace = useWorkspace();
-	const name = useFeatureState(workspace.tree.$name);
 	return (
 		<nav aria-label="Settings sections" className="flex flex-col px-2.5 pt-1">
 			<SettingsNavGroup
-				label={name}
 				sections={WORKSPACE_SECTIONS}
 				current={section}
 				onOpen={(id) => shell.openSettings(id as TSettingsSection)}
@@ -79,14 +77,13 @@ export const WorkspaceSettingsNav: React.FC<{
 	);
 };
 
-/** What is set once for the folder: its name, where it is, and the apps that connect to it */
-const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
-	const { shell } = props;
+/** What is set once for the folder: its name and where it is */
+const GeneralSection: React.FC = () => {
 	const workspace = useWorkspace();
 	const name = useFeatureState(workspace.tree.$name);
 	return (
 		<>
-			<SettingsGroup title="General">
+			<SettingsGroup title="Workspace">
 				<Setting id="workspace-name" label="Name">
 					<TextSetting
 						key={name}
@@ -111,7 +108,16 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 					</Button>
 				</Setting>
 			</SettingsGroup>
-			<SettingsGroup title="Connections">
+		</>
+	);
+};
+
+/** The apps that reach into the workspace: agents that edit it, and Notion to bring pages over from */
+const ConnectionsSection: React.FC<{ shell: ShellCx }> = (props) => {
+	const { shell } = props;
+	return (
+		<>
+			<SettingsGroup title="Agents and apps">
 				<Setting id="agents" label="Agents">
 					<Button variant="solid" onClick={() => shell.$isConnectOpen.set(true)}>
 						Connect an agent…

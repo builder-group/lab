@@ -129,20 +129,23 @@ test.describe('settings', () => {
 		await sidebarTab(page, 'Workspace settings').click();
 		const nav = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
 		await expect(nav.getByRole('button')).toHaveText([
-			'Workspace',
+			'General',
+			'Connections',
 			'Versions and backup',
 			'Kioku settings'
 		]);
+		// With no heading: the workspace around them says whose they are
+		await expect(nav.getByText(path.basename(workspace.root), { exact: true })).toHaveCount(0);
 		await nav.getByRole('button', { name: 'Kioku settings' }).click();
 		await expect(settings).toBeVisible();
 		// Kioku settings lists its own sections with no heading over them, then the workspaces
 		const kioku = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
 		await expect(kioku.getByRole('button').first()).toHaveText('General');
 		await expect(kioku.getByText('Kioku', { exact: true })).toHaveCount(0);
-		await expect(kioku.getByRole('button', { name: 'Workspace', exact: true })).toHaveCount(0);
+		await expect(kioku.getByRole('button', { name: 'Connections', exact: true })).toHaveCount(0);
 		await expect(kioku.getByRole('button', { name, exact: true })).toBeVisible();
 		await page.keyboard.press('Meta+w');
-		await expect(page.getByRole('main', { name: 'Settings: Workspace' })).toBeVisible();
+		await expect(page.getByRole('main', { name: 'Settings: General' })).toBeVisible();
 
 		// ⌘K's Shortcuts lands on its section, in the tab already open
 		await page.keyboard.press('Meta+Comma');
@@ -177,7 +180,7 @@ test.describe('settings', () => {
 
 			// The open workspace at its settings, with its tabs kept
 			await nav.getByRole('button', { name: path.basename(workspace.root), exact: true }).click();
-			const general = page.getByRole('main', { name: 'Settings: Workspace' });
+			const general = page.getByRole('main', { name: 'Settings: General' });
 			await expect(general.getByText(workspace.root, { exact: true })).toBeVisible();
 			await expect(sidebarTab(page, 'Workspace settings')).toHaveAttribute('aria-selected', 'true');
 
@@ -251,7 +254,7 @@ test.describe('settings', () => {
 		await workspace.open(page);
 
 		await sidebarTab(page, 'Workspace settings').click();
-		const settings = page.getByRole('main', { name: 'Settings: Workspace' });
+		const settings = page.getByRole('main', { name: 'Settings: General' });
 		await expect(windowTabs(page)).toHaveCount(2);
 		const name = settings.getByRole('textbox', { name: 'Workspace name' });
 		await name.fill('Garden notes');
@@ -430,7 +433,8 @@ test.describe('settings', () => {
 				.evaluateAll((groups) => groups.map((group) => group.getAttribute('aria-label') ?? ''));
 		};
 		await sidebarTab(page, 'Workspace settings').click();
-		expect(await groupsOf('Workspace')).toEqual(['General', 'Connections']);
+		expect(await groupsOf('General')).toEqual(['Workspace']);
+		expect(await groupsOf('Connections')).toEqual(['Agents and apps']);
 		expect(await groupsOf('Versions and backup')).toEqual(['Backup', 'Versions']);
 		await page.keyboard.press('Meta+Comma');
 		await expect(nav.getByRole('button')).toHaveText([
@@ -555,17 +559,20 @@ test.describe('settings', () => {
 		// As narrow as the window gets with the sidebar beside Settings; narrower, the sidebar gives way
 		await page.setViewportSize({ width: 850, height: 820 });
 		const nav = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
-		for (const section of [
-			'Workspace',
-			'Versions and backup',
-			'General',
-			'Appearance',
-			'Shortcuts',
-			'About'
-		]) {
-			if (section === 'Workspace') {
+		// Workspace settings' sections, then Kioku settings', each scope opened at its first
+		const sections = [
+			['workspace', 'General'],
+			['workspace', 'Connections'],
+			['workspace', 'Versions and backup'],
+			['kioku', 'General'],
+			['kioku', 'Appearance'],
+			['kioku', 'Shortcuts'],
+			['kioku', 'About']
+		] as const;
+		for (const [scope, section] of sections) {
+			if (scope === 'workspace' && section === 'General') {
 				await sidebarTab(page, 'Workspace settings').click();
-			} else if (section === 'General') {
+			} else if (scope === 'kioku' && section === 'General') {
 				await page.keyboard.press('Meta+Comma');
 			}
 			await nav.getByRole('button', { name: section, exact: true }).click();

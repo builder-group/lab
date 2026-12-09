@@ -22,8 +22,10 @@ import {
 	PanelLeftIcon,
 	PlusIcon,
 	SettingsIcon,
+	Tab,
 	TabTrack,
 	ToolbarCapsule,
+	Tooltip,
 	WINDOW_TAB,
 	XIcon
 } from '@/components';
@@ -47,7 +49,7 @@ import type { TWindowPlace, WindowCx } from './window/WindowCx';
 /**
  * The window's top bar, the same on every screen, Home, a page and Kioku settings, so nothing in it moves between
  * them: the sidebar toggle and back and forward on one capsule in a column as wide as the sidebar, then the house on
- * a round plate of its own, then the open workspace's track, its tabs and New tab, then the window's own track with
+ * a track of its own, then the open workspace's track, its tabs and New tab, then the window's own track with
  * the Kioku settings tab while it is open, macOS 27's toolbar without glass at the tabs' height. The house and Kioku
  * settings belong to no workspace, so neither is in the workspace's track. Tabs share the width from 180px down to
  * 100px, then scroll, and grow in and shrink away as they open and close. Empty space in the band drags the window.
@@ -188,22 +190,26 @@ interface TWorkspaceTabsProps {
 }
 
 /**
- * The house on a round plate of its own, as Figma's before its file tabs: it shows Home, and shows as selected while
- * Home shows. It belongs to no workspace, so it is no tab of the workspace's track.
+ * The house on a track of its own, as Kioku settings has one: it belongs to no workspace, so it is no tab of the
+ * workspace's track. While Home shows it is raised as a current tab is, on the plate and in the label color, never the
+ * accent: going Home is switching tabs, and the workspace's tabs stay open.
  */
 const HomeButton: React.FC<{ isCurrent: boolean; onClick: () => void }> = (props) => {
 	const { isCurrent, onClick } = props;
 	return (
-		<IconButton
-			label="Home"
-			shape="round"
-			aria-current={isCurrent ? 'page' : undefined}
-			data-selected={isCurrent ? '' : undefined}
-			className="shrink-0"
-			onClick={onClick}
-		>
-			<HouseIcon />
-		</IconButton>
+		<TabTrack className="shrink-0">
+			<Tooltip content="Home">
+				<Tab
+					isCurrent={isCurrent}
+					aria-label="Home"
+					aria-current={isCurrent ? 'page' : undefined}
+					onClick={onClick}
+					className={cn(WINDOW_TAB, 'aspect-square h-full shrink-0 px-0')}
+				>
+					<HouseIcon />
+				</Tab>
+			</Tooltip>
+		</TabTrack>
 	);
 };
 

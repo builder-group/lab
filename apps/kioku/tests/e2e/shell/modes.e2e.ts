@@ -60,7 +60,7 @@ test.describe('tabs and modes', () => {
 		await expectMode(page, 'Workspace settings');
 		await expect(windowTabs(page)).toHaveCount(3);
 		await expect(windowTab(page, 'Versions')).toHaveCount(0);
-		await expect(page.getByRole('main', { name: 'Settings: Workspace' })).toBeVisible();
+		await expect(page.getByRole('main', { name: 'Settings: General' })).toBeVisible();
 		await sidebar(page)
 			.getByRole('navigation', { name: 'Settings sections' })
 			.getByRole('button', { name: 'Versions and backup' })

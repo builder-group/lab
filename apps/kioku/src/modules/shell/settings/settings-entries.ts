@@ -101,7 +101,7 @@ const ENTRIES: TEntryData[] = [
 	{
 		id: 'agents',
 		label: 'Agents',
-		section: 'workspace',
+		section: 'connections',
 		description:
 			'Let Claude Code or another app read and edit this workspace, with every change credited',
 		keywords: ['mcp', 'claude', 'connect an agent']

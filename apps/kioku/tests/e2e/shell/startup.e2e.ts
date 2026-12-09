@@ -78,12 +78,9 @@ test.describe('startup', () => {
 		// The first steps in the card too, where the eye lands on an empty first screen: the main ways as cards, then
 		// Open folder… as a row, each running its action
 		const steps = page.getByRole('group', { name: 'First steps' }).getByRole('button');
-		for (const [i, name] of [
-			'New workspace…',
-			'Import from Notion…',
-			'Take the tour',
-			'Open folder…'
-		].entries()) {
+		// Three rows; Open folder… stays in the sidebar alone
+		await expect(steps).toHaveCount(3);
+		for (const [i, name] of ['New workspace…', 'Import from Notion…', 'Take the tour'].entries()) {
 			await expect(steps.nth(i)).toHaveAccessibleName(name);
 		}
 		await steps.filter({ hasText: 'Take the tour' }).click();
