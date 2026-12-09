@@ -12,11 +12,11 @@ import {
 	type TAuthor
 } from '../authors';
 import { FileLine, VersionFileList } from '../changes/FileLine';
-import { discardChange, isText, useReviewKeys } from '../changes/review-actions';
+import { discardChange, discardLabel, isText, useReviewKeys } from '../changes/review-actions';
 import { changeCount, partIds, partsText, type TPart } from '../diff/parts';
 import { CompareWith } from '../history/CompareWith';
 import { usePageVersion } from '../history/use-page-version';
-import { findItem, type TReviewItem } from '../review-items';
+import { findItem, isMixed, type TReviewItem } from '../review-items';
 import { useChangeParts, useReviewItems, useVersion } from '../use-review-data';
 import { ConflictReview } from './ConflictReview';
 import { FileChange } from './FileChange';
@@ -78,9 +78,11 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 	const isFullWidth = useIsFullWidth(after ?? before);
 	const canDiscardParts = item.status === 'modified' && isText(item.path) && changeCount(parts) > 1;
 
+	// Your own edits stay when only a credited change goes, so the review stays on them
 	const discard = (): void => {
+		const isWhole = !isMixed(item);
 		void discardChange(workspace, item).then((isDiscarded) => {
-			if (isDiscarded) {
+			if (isDiscarded && isWhole) {
 				workspace.tabs.clearReview();
 			}
 		});
@@ -112,7 +114,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 			settings={settings}
 			isFullWidth={isFullWidth}
 			tools={
-				<IconButton label="Discard changes" shortcut="⌘⌫" onClick={discard}>
+				<IconButton label={discardLabel(item)} shortcut="⌘⌫" onClick={discard}>
 					<Undo2Icon />
 				</IconButton>
 			}
@@ -152,15 +154,23 @@ interface TChangeReviewProps {
 
 const NO_PARTS: TPart[] = [];
 
+// "Claude Code and you", "Claude Code, Codex, and you"
+const AUTHOR_LIST = new Intl.ListFormat('en', { type: 'conjunction' });
+
 /**
- * "You edited Life Hub · Not in a version yet", "Claude Code edited Life Hub · 5 min ago" or "Something outside Kioku
- * edited Life Hub"
+ * "You edited Life Hub · Not in a version yet", "Claude Code edited Life Hub · 5 min ago", "Claude Code and you edited
+ * Life Hub · 5 min ago" or "Something outside Kioku edited Life Hub": everyone whose edits are in it, as the marks
+ * beside it show them
  */
 function changeActivity(item: TReviewItem): TActivity {
 	const lead = item.authors[0];
 	const agentTime = item.agents[0]?.time ?? 0;
+	const names = item.authors.map((author, i) =>
+		i > 0 && author.kind === 'you' ? 'you' : authorWords(author)
+	);
 	return {
-		who: lead == null ? 'You' : authorWords(lead),
+		who: names.length > 0 ? AUTHOR_LIST.format(names) : 'You',
+		isEveryone: true,
 		did: changeVerb(item.status),
 		page: item.path,
 		when:

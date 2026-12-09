@@ -39,7 +39,7 @@ import type { TReviewItem } from '../review-items';
 import { onTreeKeyDown } from '../tree-keys';
 import { changeTree, type TChangeNode } from './change-tree';
 import { StatusBadge } from './FileLine';
-import { discardChange } from './review-actions';
+import { discardChange, discardLabel } from './review-actions';
 
 /** Changes, like VS Code's: every file not in a version yet as a tree with who changed it. Shown only while there are changes. */
 export const ChangesView: React.FC<{ items: TReviewItem[] }> = (props) => {
@@ -231,7 +231,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 						<FileTextIcon />
 					</IconButton>
 				) : null}
-				<IconButton label="Discard changes" onClick={discard}>
+				<IconButton label={discardLabel(item)} onClick={discard}>
 					<Undo2Icon />
 				</IconButton>
 			</span>

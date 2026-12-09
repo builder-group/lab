@@ -472,6 +472,9 @@ pub struct FileChange {
     pub change: Change,
     /// Empty when only the person changed it
     pub agents: Vec<AgentEdit>,
+    /// The person's own edits are in it, beside any credited ones, see `agent_edits::has_persons_edits`. Discard of
+    /// a file with credits keeps them.
+    pub has_yours: bool,
     /// For a file added by renaming or moving one, the path it had in the last version, which `base` is then of
     pub renamed_from: Option<String>,
     /// For a page deleted, or added by renaming or moving one, its title in the last version, which the window no
@@ -538,19 +541,26 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
     drop(crediting);
     let _pairing = lap("changes: renames and titles");
     let renames = renames::renames(&root, &list);
+    // A renamed file's last version is under the path it had
+    let heads: std::collections::HashMap<String, Option<String>> = list
+        .iter()
+        .map(|c| (c.path.clone(), c.head().map(str::to_string)))
+        .collect();
     return Ok(list
         .into_iter()
         .map(|mut change| {
-            let agents = attribution
-                .remove(&change.path)
-                .unwrap_or_default()
-                .into_iter()
-                .map(AgentEdit::from)
-                .collect();
+            let credits = attribution.remove(&change.path).unwrap_or_default();
             let renamed_from = renames
                 .iter()
                 .find(|r| r.to == change.path)
                 .map(|r| r.from.clone());
+            let head = match &renamed_from {
+                Some(from) => heads.get(from).cloned().flatten(),
+                None => change.head().map(str::to_string),
+            };
+            let has_yours =
+                agent_edits::has_persons_edits(&credits, change.id.as_deref(), head.as_deref());
+            let agents = credits.into_iter().map(AgentEdit::from).collect();
             let renamed_to = renames
                 .iter()
                 .find(|r| r.from == change.path)
@@ -567,6 +577,7 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
             return FileChange {
                 change,
                 agents,
+                has_yours,
                 renamed_from,
                 base_title,
                 renamed_to,
@@ -892,6 +903,37 @@ mod tests {
         // Discarding again puts back the last version
         discard_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
         assert_eq!(read(&dir, "Plan.md"), PLAN);
+    }
+
+    #[test]
+    fn a_change_says_whether_the_persons_edits_are_in_it_beside_an_agents() {
+        let (dir, root) = saved_plan();
+        let has_yours = || changes(root.clone()).unwrap().pop().unwrap().has_yours;
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            &PLAN.replace("Two\n", "Two by agent\n"),
+        );
+        assert!(!has_yours());
+
+        // Typed before the agent's next write, so the file is as the agent wrote it
+        let before = read(&dir, "Plan.md");
+        let typed = before.replace("One\n", "One typed\n");
+        save_page(root.clone(), "Plan.md".into(), typed.clone(), Some(before)).unwrap();
+        assert!(has_yours());
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            &typed.replace("Four\n", "Four by agent\n"),
+        );
+        assert!(has_yours());
+
+        // Once the agent's change is discarded, only the person's is left
+        discard_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
+        let change = changes(root.clone()).unwrap().pop().unwrap();
+        assert!(change.agents.is_empty() && change.has_yours);
     }
 
     #[test]

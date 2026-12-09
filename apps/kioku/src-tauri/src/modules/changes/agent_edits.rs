@@ -151,6 +151,23 @@ pub fn without_agents(
     return take_out(root, current, newest.written.clone(), before);
 }
 
+/// Whether the person's own edits are in a file's change beside the credits `by` hold: the file changed since the
+/// newest credited write, or the file without the credited writes, `before`, isn't the last version, `head`, since the
+/// person edited it before or between them. `now` and `head` are blob ids, `None` for no file. Always with no credits,
+/// and when `before` isn't known.
+pub fn has_persons_edits(by: &[Attribution], now: Option<&str>, head: Option<&str>) -> bool {
+    let Some(newest) = by.last() else {
+        return true;
+    };
+    if newest.written.as_deref() != now {
+        return true;
+    }
+    return match shared_before(by) {
+        Some(before) => before.as_deref() != head,
+        None => true,
+    };
+}
+
 /// The `before` every credit of a file holds, `Some(None)` for no file and `None` when it isn't known
 fn shared_before(by: &[Attribution]) -> Option<Option<String>> {
     let before = by.first()?.before.as_ref()?;

@@ -1227,6 +1227,11 @@ export type ErrorKind =
 export type FileChange = {
 	/**  Empty when only the person changed it */
 	agents: AgentEdit[],
+	/**
+	 *  The person's own edits are in it, beside any credited ones, see `agent_edits::has_persons_edits`. Discard of
+	 *  a file with credits keeps them.
+	 */
+	hasYours: boolean,
 	/**  For a file added by renaming or moving one, the path it had in the last version, which `base` is then of */
 	renamedFrom: string | null,
 	/**

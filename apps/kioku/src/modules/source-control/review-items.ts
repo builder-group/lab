@@ -66,8 +66,8 @@ function changeItem(change: FileChange, user: string, paths: Set<string>): TRevi
 }
 
 /**
- * Who changed a file: the agents and outside changes credited with it, then you when the file differs from what each
- * of them last wrote, or else only you
+ * Who changed a file: the agents and outside changes credited with it, then you when your own edits are in it too,
+ * before, between or after theirs, as Rust works out (`hasYours`), or else only you
  */
 function changeAuthors(change: FileChange, user: string): TAuthor[] {
 	const you: TAuthor = { kind: 'you', name: user };
@@ -76,8 +76,22 @@ function changeAuthors(change: FileChange, user: string): TAuthor[] {
 		return [you];
 	}
 	const agents = edits.map(creditAuthor);
-	const isAgentsText = edits.some((edit) => edit.written === change.id);
-	return isAgentsText ? agents : [...agents, you];
+	return change.hasYours ? [...agents, you] : agents;
+}
+
+/** The names of the agents and outside changes credited with a file, "Claude Code and Outside Kioku" */
+export function creditedNames(item: TReviewItem): string {
+	return [
+		...new Set(item.agents.map((edit) => (edit.outside ? 'Outside Kioku' : edit.agent)))
+	].join(' and ');
+}
+
+/**
+ * Whether Discard takes out only the credited change of a file and keeps yours: an agent or outside change with your
+ * own edits beside it
+ */
+export function isMixed(item: TReviewItem): boolean {
+	return item.agents.length > 0 && item.authors.some((author) => author.kind === 'you');
 }
 
 /** The author of a credit: an agent's session, or something outside Kioku */
