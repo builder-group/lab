@@ -183,6 +183,8 @@ test.describe('row drag', () => {
 `
 		);
 		await expect(tableRow(page, 'Balcony garden')).toBeVisible();
+		// From the release on it shows in Shipped, its own group gone as the table hides an empty one
+		const frames = await recordAfterRelease(tableRow(page, 'Balcony garden'));
 		await dragRow(page, 'Balcony garden', 'Race plan');
 		await expect
 			.poll(() => playground.read('projects/balcony-garden.md'))
@@ -201,6 +203,9 @@ test.describe('row drag', () => {
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(/order:\n\s+- Budget spreadsheet\n\s+- Balcony garden\n\s+- Race plan/);
+		await settled(page);
+		const top = (await box(tableRow(page, 'Balcony garden'))).y;
+		expect(new Set((await frames()).map((at) => at.y))).toEqual(new Set([top]));
 
 		// The value and the order undo as one step
 		await page.keyboard.press('Meta+z');

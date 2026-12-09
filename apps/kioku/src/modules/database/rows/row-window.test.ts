@@ -10,6 +10,7 @@ import {
 	rowItems,
 	rowWindow,
 	withEdits,
+	withLanded,
 	withMoved
 } from './row-window';
 
@@ -215,5 +216,53 @@ describe('withMoved function', () => {
 		const at = page(10, ['A', 'B', 'C']);
 		expect(withMoved(at, ['Books/Z.md'], 11)).toBeNull();
 		expect(withMoved(at, ['Books/A.md'], 20)).toBeNull();
+	});
+});
+
+describe('withLanded function', () => {
+	const grouped = (counts: [string, number][]): RowPage => ({
+		...page(0, ['A', 'B', 'C', 'D']),
+		groups: counts.map(([value, count]) => ({ value, title: null, count }))
+	});
+	const target = (rows: RowPage, line: number) => {
+		const at = rowDropAt(rowItems(rows.groups, 4, new Set()), rows.groups, 4, line);
+		if (at == null) {
+			throw new Error('No place to drop');
+		}
+		return at;
+	};
+
+	it('should put a row dropped into another group there, with its value, and count it in its new group', () => {
+		// Todo: A, B; Done: C, D. A drops between C and D.
+		const rows = grouped([
+			['Todo', 2],
+			['Done', 2]
+		]);
+		const values = new Map([['Books/A.md', { Status: 'Done' }]]);
+		const landed = withLanded(rows, ['Books/A.md'], target(rows, 6), values, {
+			groups: true,
+			subGroups: true
+		});
+		expect(landed?.rows.map((row) => row.title)).toEqual(['B', 'C', 'A', 'D']);
+		expect(landed?.rows[2]?.properties).toEqual({ Rating: 1, Status: 'Done' });
+		expect(landed?.groups?.map((group) => group.count)).toEqual([1, 3]);
+	});
+
+	it('should leave out a group the drop empties where the view hides empty groups, and keep it where it shows them', () => {
+		const rows = grouped([
+			['Todo', 1],
+			['Done', 3]
+		]);
+		const into = target(rows, 5);
+		const hiding = withLanded(rows, ['Books/A.md'], into, new Map(), {
+			groups: true,
+			subGroups: true
+		});
+		expect(hiding?.groups?.map((group) => group.value)).toEqual(['Done']);
+		const showing = withLanded(rows, ['Books/A.md'], into, new Map(), {
+			groups: false,
+			subGroups: false
+		});
+		expect(showing?.groups?.map((group) => group.count)).toEqual([0, 4]);
 	});
 });

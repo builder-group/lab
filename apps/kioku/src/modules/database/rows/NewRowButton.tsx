@@ -148,7 +148,8 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 			<Button
 				variant="solid"
 				intent="primary"
-				className="rounded-r-none pr-2"
+				shape="segment-start"
+				className="pr-2"
 				onClick={() => void create()}
 				aria-label={`New page in ${workspace.tree.titleOf(folder)}`}
 			>
@@ -160,7 +161,8 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 						<Button
 							variant="solid"
 							intent="primary"
-							className="ml-px rounded-l-none px-1"
+							shape="segment-end"
+							className="ml-px px-1"
 							aria-label="Choose a template"
 						/>
 					}

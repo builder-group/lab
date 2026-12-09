@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { clickOnHover, expect, settled, sidebar, test } from '../test';
+import { expect, settled, sidebar, test } from '../test';
 
 // A 1×1 PNG
 const PNG = Buffer.from(
@@ -44,21 +44,18 @@ test.describe('gallery', () => {
 		// And under it the title only, until the view picks properties, as Notion's cards
 		await expect(card('Ada Example')).not.toContainText('Example Labs');
 
-		await page.getByRole('button', { name: /^Gallery/ }).click();
-		await clickOnHover(
-			page.getByRole('menuitem', { name: /Card preview/ }),
-			page.getByRole('menuitemradio', { name: 'None' })
-		);
+		// View settings › Layout holds them, as Notion's
+		await page.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Layout/ }).click();
+		await page.getByRole('combobox', { name: 'Card preview' }).click();
+		await page.getByRole('option', { name: 'None' }).click();
 		await expect(card('Ada Example').locator('img')).toHaveCount(0);
 		// No card has the band then, as in Notion
 		await expect(card('Bo Sample').locator(':scope > [aria-hidden]')).toHaveCount(0);
 		await expect.poll(() => playground.read('people/database.yaml')).toContain('preview: none');
 
-		await page.getByRole('button', { name: /^Gallery/ }).click();
-		await clickOnHover(
-			page.getByRole('menuitem', { name: /Card size/ }),
-			page.getByRole('menuitemradio', { name: 'Large' })
-		);
+		await page.getByRole('combobox', { name: 'Card size' }).click();
+		await page.getByRole('option', { name: 'Large' }).click();
 		await expect.poll(() => playground.read('people/database.yaml')).toContain('card_size: large');
 	});
 

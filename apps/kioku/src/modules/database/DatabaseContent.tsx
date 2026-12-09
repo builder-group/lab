@@ -15,6 +15,7 @@ import { addRowIn, groupRun, isFilteredOut, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
 import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
+import { useHeld } from './use-held';
 import type { TShownView } from './views/view-query';
 
 /**
@@ -45,7 +46,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const { error, isStale, revision, reload, count, showRows, loadMore } = rows;
 	// Edits show at once, until the rows read after their write arrive
 	const [edits, setEdits] = React.useState<TPendingEdit[]>([]);
-	const page = React.useMemo(
+	const withValues = React.useMemo(
 		() =>
 			rows.page == null
 				? null
@@ -55,6 +56,14 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					),
 		[rows.page, edits, revision]
 	);
+	// Rust's rows once no value is being written, since rows read before a write lands still show the old values
+	const isWriting = edits.some((edit) => edit.until > revision);
+	const [answer, setAnswer] = React.useState(rows.page);
+	if (!isWriting && answer !== rows.page) {
+		setAnswer(rows.page);
+	}
+	// The rows as a drop put them, into another group with its value too, until Rust's rows after it, see `useHeld`
+	const [page, holdPage] = useHeld(withValues, answer);
 	const columns = React.useMemo(
 		() => (shown?.columns ?? []).flatMap((name) => properties.find((p) => p.name === name) ?? []),
 		[shown, properties]
@@ -224,6 +233,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				properties={properties}
 				columns={columns}
 				page={page}
+				onLand={holdPage}
 				items={items}
 				revision={revision}
 				groupProperty={groupProperty}

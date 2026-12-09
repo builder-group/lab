@@ -198,6 +198,74 @@ export function withMoved(page: RowPage, paths: readonly string[], before: numbe
 	return { ...page, rows };
 }
 
+/**
+ * `page` as rows dropped at `target` will read: the rows at `paths` moved before `target.before`, as `withMoved` puts
+ * them, those from another group with their `values` for the new group and counted in it, and a group left empty gone
+ * where the view hides empty groups, `hidesEmpty` for its groups and its sub-groups. `null` where `page` can't show it,
+ * such as a row listed in two groups of a multi-select, so only Rust's answer can.
+ */
+export function withLanded(
+	page: RowPage,
+	paths: readonly string[],
+	target: TRowDropAt,
+	values: ReadonlyMap<string, Record<string, unknown>>,
+	hidesEmpty: { groups: boolean; subGroups: boolean }
+): RowPage | null {
+	const moved = withMoved(page, paths, target.before);
+	if (moved == null || page.groups == null || target.group == null) {
+		return moved;
+	}
+	const groups: Record<string, number> = {};
+	const subGroups: Record<string, number> = {};
+	const count = (counts: Record<string, number>, key: string, by: number): void => {
+		counts[key] = (counts[key] ?? 0) + by;
+	};
+	for (const path of paths) {
+		const from = groupSpanAt(page.groups, rowIndex(page, path));
+		if (from == null || page.rows.filter((row) => row.path === path).length > 1) {
+			return null;
+		}
+		if (from.key === target.key) {
+			continue;
+		}
+		count(groups, groupKey(from.group.value), -1);
+		count(groups, groupKey(target.group.value), 1);
+		if (from.sub != null) {
+			count(subGroups, from.key, -1);
+		}
+		if (target.sub != null && target.key != null) {
+			count(subGroups, target.key, 1);
+		}
+	}
+	const recounted = (group: RowGroup, by: number, hides: boolean): RowGroup | null => {
+		const next = group.count + by;
+		return next === 0 && by < 0 && hides ? null : { ...group, count: next };
+	};
+	return {
+		...moved,
+		rows: moved.rows.map((row) => {
+			const own = values.get(row.path);
+			return own == null ? row : { ...row, properties: { ...row.properties, ...own } };
+		}),
+		groups: page.groups.flatMap((group) => {
+			const key = groupKey(group.value);
+			const next = recounted(group, groups[key] ?? 0, hidesEmpty.groups);
+			if (next == null) {
+				return [];
+			}
+			const subs = group.groups?.flatMap((sub) => {
+				const shown = recounted(
+					sub,
+					subGroups[`${key}/${groupKey(sub.value)}`] ?? 0,
+					hidesEmpty.subGroups
+				);
+				return shown == null ? [] : [shown];
+			});
+			return [subs == null ? next : { ...next, groups: subs }];
+		})
+	};
+}
+
 /** Where the row at `path` is among all matching rows, `-1` when `page` doesn't hold it */
 export function rowIndex(page: RowPage, path: string): number {
 	const found = page.rows.findIndex((row) => row.path === path);

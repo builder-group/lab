@@ -70,6 +70,25 @@ export function chipWords(
 }
 
 /**
+ * What a filter's pill reads after its property's name and a colon, Notion's "Status: Reading, Done": the value
+ * alone where the condition is "is", else the condition first, "Is not Done", "≥ 5", "Is empty". `null` while the
+ * filter waits for its value, so the pill reads only "Status".
+ */
+export function pillText(filter: TFilter, property: TProperty | undefined): string | null {
+	const { operator, value } = chipWords(filter, property);
+	if (value == null) {
+		return needsValue(filter.op) ? null : capitalized(operator);
+	}
+	return operator === 'is' || operator === 'is within'
+		? value
+		: `${capitalized(operator)} ${value}`;
+}
+
+function capitalized(text: string): string {
+	return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/**
  * A filter's value in words. A chip and the filter editor's buttons list it, "Done, Doing", "This week",
  * "Today", "Checked", and read ticked options that make up a status group as the group. A sentence, as
  * `describeFilter` says a view, joins with "or" in lowercase words, "Done or Doing", "this week", "today", with
