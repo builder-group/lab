@@ -2,7 +2,7 @@
  * The UI library's public API, the one entry an app imports from: each part with its props type, its closed axes as
  * `as const` lists, the class recipes an app composes with, and the helpers and hooks for building on the parts. What
  * isn't named here is the library's own: the helpers its parts share live in `internal/`, and a part's file keeps
- * the rest. See docs/components.md.
+ * the rest. See docs/library.md.
  */
 
 // Providers: what an app mounts once around everything

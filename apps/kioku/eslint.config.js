@@ -42,7 +42,7 @@ export default [
 	},
 	{
 		// Icons come from the icon module, see docs/decisions/icons.md; Lucide's helpers for drawing one stay open. The
-		// UI library is imported through its one public entry, `@/components`, never a file inside it, see docs/components.md
+		// UI library is imported through its one public entry, `@/components`, never a file inside it, see docs/library.md
 		files: ['src/**/*.{ts,tsx}'],
 		ignores: ['src/components/display/icons/**'],
 		rules: {
