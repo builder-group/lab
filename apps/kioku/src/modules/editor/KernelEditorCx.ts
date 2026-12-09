@@ -551,7 +551,10 @@ export class KernelEditorCx {
 		// The empty line of an empty page is no block of the person's
 		const only = old.length === 1 ? old[0]?.node : null;
 		const isBlank =
-			base.length === 0 && only != null && only.childCount === 1 && only.textContent === '';
+			base.every((block) => block === '') &&
+			only != null &&
+			only.childCount === 1 &&
+			only.textContent === '';
 		const plan: TExternalPlan = isBlank
 			? {
 					kept: [],

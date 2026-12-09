@@ -42,6 +42,7 @@ An agent's write, another app's or git's reaches the open page as a `FilesChange
 - A block the new text keeps stays the same node, with its spans moved, also when the person typed in it.
 - A block the new text changed, removed or added is replaced in one step outside the undo history, unless the person changed blocks in the same place.
 - Where both changed the same blocks, the person's text stays and the next save merges with the change, the typing taking those lines, which the page tells in a warning.
+- An empty line, which the file can't hold, is the editor's alone: no new text has it, so it stays where it is, and a change beside it, such as the anchor Rust gives a synced block made on the next line, replaces only what changed.
 - Where the new text only gave a block the person is typing in an anchor, the block keeps the typing and takes the new reading's origin, so the next save writes both. Rust gives anchors with the page's saves held (`holdSaves`) from when it takes the block's place until the editor took what it wrote, since a save in between would merge the typing over the anchor's line.
 
 While an IME composes, the text waits, for up to a minute. ⌘Z undoes only the person's typing, never an agent's or another app's, whose change is taken back through review's Discard. An outside change applied to an open page tints the blocks it brought for a moment, unless it brought many, as a rewrite or a pull does.

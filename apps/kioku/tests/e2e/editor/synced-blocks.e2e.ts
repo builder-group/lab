@@ -214,6 +214,51 @@ test.describe('synced blocks', () => {
 		expect(await file()).toBe(written);
 	});
 
+	for (const [where, text, line, keys, after] of [
+		[
+			'after leaving a quote',
+			'> A quote to keep\n\n> The next quote\n',
+			'A quote to keep',
+			['Enter', 'Enter'],
+			'> The next quote\n'
+		],
+		[
+			'after leaving a quote, just before a code block',
+			'> A quote, set apart\n\n```js\nconst steps = 1;\n```\n',
+			'A quote, set apart',
+			['Enter', 'Enter'],
+			'```js\nconst steps = 1;\n```\n'
+		]
+	] as const) {
+		test(`should put the caret in a synced block made from the / menu ${where}, also once its anchor is written`, async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'Notes', text);
+			await editor(page).getByText(line).click();
+			await page.keyboard.press('End');
+			for (const key of keys) {
+				await page.keyboard.press(key);
+			}
+			await page.keyboard.type('/synced');
+			await page.keyboard.press('Enter');
+			// The anchor is written while the block is still empty, before the first key, as a pause after Enter gives
+			await expect.poll(() => workspace.read('Notes.md')).toMatch(/^:::synced \^[a-z0-9-]+$/m);
+			await settled(page);
+			await page.keyboard.type('Water the beds');
+			await expect(block(page, 'synced')).toContainText('Water the beds');
+			// The empty line before it, which the file can't hold, stays as typed
+			await expect(editor(page).locator(':scope > .kk-block[data-kind="text"]')).toHaveCount(1);
+			const file = async (): Promise<string> =>
+				(await workspace.read('Notes.md')).replace(/^(:::synced) \^[a-z0-9-]+$/m, '$1 ^id');
+			await expect
+				.poll(file)
+				.toBe(
+					`${text.slice(0, text.length - after.length)}:::synced ^id\n\nWater the beds\n\n:::\n\n${after}`
+				);
+		});
+	}
+
 	test('should say why a copy shows nothing', async ({ page, workspace }) => {
 		await workspace.write('Wiring.md', 'Fuses\n');
 		await openPage(
