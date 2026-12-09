@@ -42,7 +42,6 @@ import { SETTINGS_SECTIONS, useSettingsSections } from '../settings/SettingsView
 import { hasPagePanel, type ShellCx } from '../ShellCx';
 import { APP_COMMANDS, menuShortcut, runAppCommand, type TCommandContext } from './app-commands';
 import { palettePages, rankPages } from './palette-pages';
-import { snippetText } from './snippet-text';
 
 /** ⌘K: jump to any page, search page text or run a command by typing a few letters */
 export const CommandPalette: React.FC<{ shell: ShellCx }> = (props) => {
@@ -388,7 +387,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	return (
 		<>
 			{/* As Spotlight's and Notion's, the query is set larger than the results, 15 beside an 18 icon */}
-			<div className="border-separator flex h-12 shrink-0 items-center gap-2.5 border-b px-4">
+			<div className="border-separator flex h-(--field-h) shrink-0 items-center gap-2.5 border-b px-4">
 				<SearchIcon aria-hidden className="text-faint size-(--icon-lg) shrink-0" />
 				<input
 					autoFocus
@@ -413,20 +412,27 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			{/* One height for the list and the preview, whatever they hold, so the palette never grows or shrinks under the
 			    pointer as the highlighted row's preview changes */}
 			<div className="flex h-[min(440px,60vh)] min-h-0 shrink-0">
-				<div ref={listRef} className="h-full min-w-0 flex-1 scroll-py-1.5 overflow-y-auto p-1.5">
+				<div
+					ref={listRef}
+					className="flex h-full min-w-0 flex-1 scroll-py-1.5 flex-col overflow-y-auto p-1.5"
+				>
+					{/* Nothing found sits in the middle of the palette's one height, as Spotlight's and Raycast's do, rather than
+					    at its top over an empty block */}
 					{!items.length ? (
 						isSearching || shownQuery.trim() === '' ? (
-							<EmptyState title={isSearching ? 'Searching…' : 'No results'} />
+							<EmptyState variant="pane" title={isSearching ? 'Searching…' : 'No results'} />
 						) : (
 							// As Notion's: a page that isn't found may be in Trash, which opens searching for the same words
 							<EmptyState
+								variant="pane"
 								title={
-									<div className="flex flex-col items-center gap-0.5">
-										<p>No results</p>
-										<p>Some results may be in your deleted pages.</p>
+									<>
+										<span className="text-base-content block font-medium">No results</span>
+										<span className="mt-0.5 block">Some results may be in your deleted pages.</span>
 										<Button
 											variant="link"
-											className="h-auto px-0"
+											size="auto"
+											className="mt-1"
 											onClick={() => {
 												onOpenPage();
 												shell.$isPaletteOpen.set(false);
@@ -435,7 +441,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 										>
 											Search deleted pages
 										</Button>
-									</div>
+									</>
 								}
 							/>
 						)
@@ -477,7 +483,10 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 					</div>
 				) : null}
 			</div>
-			<div className="border-separator text-subtle flex h-10 shrink-0 items-center gap-4 border-t px-4 text-xs">
+			<div
+				// size: ⌘K's foot of key hints, Spotlight's band
+				className="border-separator text-subtle flex h-10 shrink-0 items-center gap-4 border-t px-4 text-xs"
+			>
 				<span className="flex items-center gap-1">
 					<Kbd>↑</Kbd>
 					<Kbd>↓</Kbd>
@@ -518,13 +527,14 @@ const SettingGlimpse: React.FC<{ item: TItem }> = (props) => {
 };
 
 /**
- * A result: one line at the sidebar's 32, as the same pages show there, and two lines at 40 for a match in a page's
- * text, with its snippet. Its highlight is a menu row's, concentric in the list's 6px inset inside the dialog's 12.
+ * A result: one line at the palette's row, the sidebar's 32, as the same pages show there, whatever matched: its title
+ * and where it is as quiet text after it. A match in a page's text shows in the preview beside, which marks it in the
+ * page, so every row keeps one height and the list one rhythm. Its highlight is a menu row's, concentric in the list's
+ * 6px inset inside the dialog's 12.
  */
 const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 	const { item, index, isActive, onHover, onRun } = props;
 	const Icon = item.icon;
-	const hasSnippet = item.snippet != null;
 	return (
 		<Button
 			variant="bare"
@@ -533,21 +543,14 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 			data-highlighted={isActive ? '' : undefined}
 			onMouseMove={() => !isActive && onHover(index)}
 			onClick={(e) => onRun(item, isPeekClick(e))}
-			className={cn(
-				'list-row text-base-content flex w-full justify-start gap-2 rounded-(--radius-row) px-2 text-left',
-				hasSnippet ? 'min-h-(--h-palette-row) py-1' : 'h-(--h-row-lg)'
-			)}
+			className="list-row text-base-content flex h-(--row-h) w-full shrink-0 justify-start gap-2 rounded-(--radius-row) px-2 text-left"
 		>
 			{item.pageIcon != null && item.path != null ? (
-				<IconGlyph
-					icon={item.pageIcon}
-					owner={item.path}
-					className={cn(hasSnippet && 'self-start')}
-				/>
+				<IconGlyph icon={item.pageIcon} owner={item.path} />
 			) : (
-				<Icon className={cn('text-faint size-(--icon-row) shrink-0', hasSnippet && 'self-start')} />
+				<Icon className="text-faint size-(--icon-row) shrink-0" />
 			)}
-			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+			<span className="flex min-w-0 flex-1 flex-col">
 				<span className="flex min-w-0 items-center gap-2">
 					<Highlighted
 						text={item.label}
@@ -566,7 +569,6 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 						<span className="text-subtle label-fade text-xs">{item.trail}</span>
 					) : null}
 				</span>
-				{item.snippet != null ? <Snippet text={item.snippet} /> : null}
 			</span>
 			{item.hint != null ? <MenuShortcut>{item.hint}</MenuShortcut> : null}
 		</Button>
@@ -820,37 +822,6 @@ function useTextSearch(query: string): { hits: SearchHit[]; isSearching: boolean
 	const isSearching = result.query !== text;
 	return { hits: isSearching ? [] : result.hits, isSearching };
 }
-
-// Marks around matched words in a search snippet, see SearchHit
-const MATCH_START = '\u0002';
-const MATCH_END = '\u0003';
-
-/** A search snippet on one line, with the matched words highlighted */
-const Snippet: React.FC<{ text: string }> = (props) => {
-	const { text } = props;
-	const parts = snippetText(text)
-		.split(MATCH_END)
-		.flatMap((chunk) => {
-			const [before = '', match] = chunk.split(MATCH_START);
-			return match == null ? [before] : [before, MATCH_START + match];
-		});
-	return (
-		<span className="text-subtle min-w-0 truncate text-xs">
-			{parts.map((part, i) =>
-				part.startsWith(MATCH_START) ? (
-					// The words found in the label's color and weight, as a title's match is marked; the preview beside
-					// marks them in the page in find in page's yellow. Parts have no identity beyond their order.
-					// eslint-disable-next-line @eslint-react/no-array-index-key
-					<mark key={i} className="text-base-content bg-transparent font-bold">
-						{part.slice(1)}
-					</mark>
-				) : (
-					part
-				)
-			)}
-		</span>
-	);
-};
 
 /**
  * The positions of `positions` in runs that start a word of `text`, its first letter or one after a space, dash,

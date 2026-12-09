@@ -118,7 +118,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 					'flex min-w-0 items-center gap-1',
 					// A line under the tabs, unless the layout draws its own along its top, as a table's header does
 					!views.layout.hasTopLine && 'border-separator border-b-[0.5px]',
-					isTitleRow ? 'h-10' : isCompact ? 'h-9' : 'h-10',
+					isTitleRow || !isCompact ? 'h-(--h-view-bar)' : 'h-(--h-view-bar-compact)',
 					// The narrowest columns clip what still doesn't fit, rather than run into the next column
 					isNarrow && 'overflow-hidden'
 				)}
@@ -178,7 +178,7 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 		);
 	}
 	return (
-		<div className="flex h-(--h-control-regular) items-center gap-1 px-1">
+		<div className="flex h-(--control-h) items-center gap-1 px-1">
 			<SearchIcon className="text-faint size-(--icon-sm) shrink-0" />
 			<input
 				autoFocus
@@ -214,7 +214,9 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 const FULL_BAR = 520;
 // A database page's bar keeps them down to this
 const PAGE_FOLDED_BAR = 400;
-const NARROW_BAR = 320;
+// Under the width of one of two columns in the page's column, about 306 at the 15px body, so a view beside another
+// column keeps its name above and leaves out a lone tab; three columns and narrower turn narrow
+const NARROW_BAR = 296;
 
 /** The width of `ref`'s box while `isOn`, following resizes; `null` until measured or while off */
 function useBoxWidth(ref: React.RefObject<HTMLElement | null>): number | null {

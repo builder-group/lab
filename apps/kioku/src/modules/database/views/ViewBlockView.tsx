@@ -322,7 +322,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 					)}
 					<header
 						className={cn(
-							'flex h-9 items-center gap-1',
+							'flex h-(--h-view-bar-compact) items-center gap-1',
 							!layoutOf(view).hasTopLine && 'border-separator border-b-[0.5px]'
 						)}
 					>
@@ -448,7 +448,7 @@ const ViewBlockTitle: React.FC<TViewBlockTitleProps> = (props) => {
 
 	const shown = title === '' ? 'New database' : title;
 	return (
-		<div className="flex h-10 min-w-0 items-center gap-1.5">
+		<div className="flex h-(--h-view-bar) min-w-0 items-center gap-1.5">
 			<PageIcon path={folder} kind="database" size="title" className="shrink-0" />
 			{readOnly ? (
 				<h3 className={cn(VIEW_BLOCK_TITLE, 'truncate')}>{shown}</h3>
@@ -534,7 +534,10 @@ const SHOWN_TAB = deviceRecord({
 
 function viewFailed(message: string): React.ReactNode {
 	return (
-		<p role="alert" className="text-muted flex h-9 items-center gap-1.5 text-sm">
+		<p
+			role="alert"
+			className="text-muted flex h-(--h-view-bar-compact) items-center gap-1.5 text-sm"
+		>
 			<DatabaseIcon className="text-faint size-(--icon-sm) shrink-0" />
 			Couldn't show this view: {message}
 		</p>
@@ -551,7 +554,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 	const [query, setQuery] = React.useState('');
 	if (isLoading && missing != null) {
 		return (
-			<p className="text-subtle flex h-9 animate-pulse items-center gap-1.5 text-sm">
+			<p className="text-subtle flex h-(--h-view-bar-compact) animate-pulse items-center gap-1.5 text-sm">
 				<DatabaseIcon className="text-faint size-(--icon-sm) shrink-0" />
 				{missing}
 			</p>

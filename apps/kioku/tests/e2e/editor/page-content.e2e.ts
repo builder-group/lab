@@ -168,8 +168,12 @@ test.describe('page content', () => {
 		expect(item.top - green.bottom).toBe(2);
 		expect(blue.top - quote.bottom).toBeGreaterThan(2);
 		expect(text.top - item.bottom).toBeGreaterThan(2);
-		// A toggle's color is its 28px line, Notion's, and the quote's bar is the color's left edge, as tall
-		expect(blue.bottom - blue.top).toBe(28);
+		// A toggle's color is its line and 2px above and below, Notion's 28 at its 16px body, and the quote's bar is the
+		// color's left edge, as tall
+		const line = await editor(page).evaluate((root) =>
+			Number.parseFloat(getComputedStyle(root).lineHeight)
+		);
+		expect(blue.bottom - blue.top).toBeCloseTo(line + 4, 1);
 		const bar = await editor(page)
 			.locator('.kk-quote > .kk-content')
 			.evaluate((content) => {

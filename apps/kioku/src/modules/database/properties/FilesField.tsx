@@ -148,7 +148,7 @@ export const FilesEditor: React.FC<TFilesEditorProps> = (props) => {
 				}}
 				placeholder="Paste a link…"
 				aria-label="Paste a link"
-				className="text-base-content placeholder:text-faint h-(--h-control-large) bg-transparent px-1.5 text-sm outline-none"
+				className="text-base-content placeholder:text-faint h-(--field-h) bg-transparent px-1.5 text-sm outline-none"
 			/>
 			{isNative ? null : (
 				<input

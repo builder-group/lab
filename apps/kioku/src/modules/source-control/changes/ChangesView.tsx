@@ -14,12 +14,14 @@ import {
 	FileTextIcon,
 	IconButton,
 	Input,
+	Kbd,
 	Menu,
 	MenuContent,
 	MenuItem,
 	MenuTrigger,
 	Popover,
 	PopoverContent,
+	SaveIcon,
 	SidebarRow,
 	Tooltip,
 	Undo2Icon
@@ -53,7 +55,7 @@ export const ChangesView: React.FC<{ items: TReviewItem[] }> = (props) => {
 			<div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-1">
 				<ChangeTree items={items} />
 			</div>
-			<div className="shrink-0 px-2.5 pt-1 pb-2">
+			<div className="border-separator shrink-0 border-t-[0.5px] px-2.5 pt-1 pb-2">
 				<SaveVersion />
 			</div>
 		</div>
@@ -61,10 +63,11 @@ export const ChangesView: React.FC<{ items: TReviewItem[] }> = (props) => {
 };
 
 /**
- * Save version under the changes, as VS Code has its button there, with the name Kioku gives it; its ▾ offers "Save
- * with a name…", as New's ▾ offers templates. ⌘S saves the same way. It is the neutral split, so an old version's
- * Restore version stays the one blue action in Versions, and as wide as its words, as a Mac's push buttons are and as
- * the + and − under a Mac's list sit at its start, so the list above it stays as quiet as the sidebar's other lists.
+ * Save version under the changes, where VS Code has its button, drawn as a row of the sidebar's list rather than a
+ * button across it: its glyph in the accent, as the row that adds to a native sidebar's list draws its +, its name in
+ * the text's color, ⌘S quiet at its end as a menu shows a key, and a ▾ beside it that offers "Save with a name…", as
+ * New's ▾ offers templates. So it weighs what the rows above it weigh, takes their height at every sidebar size, and
+ * an old version's Restore version stays the one filled blue action in Versions.
  */
 const SaveVersion: React.FC = () => {
 	const { versions } = useWorkspace();
@@ -78,17 +81,16 @@ const SaveVersion: React.FC = () => {
 		setName('');
 	};
 	return (
-		// The sidebar's row height and its list's whole width, so it reads with the rows under it
-		<div ref={rowRef} className="flex w-full items-center">
-			<Tooltip content={message ?? 'Save version'} shortcut="⌘S">
-				<Button shape="segment-start" className="flex-1" onClick={() => void versions.save()}>
-					Save version
-				</Button>
+		<div ref={rowRef} className="flex w-full items-center gap-0.5">
+			<Tooltip content={message ?? 'Save version'}>
+				<SidebarRow className="flex-1" onClick={() => void versions.save()}>
+					<SaveIcon className="text-primary-ink" />
+					<span className="label-fade flex-1">Save version</span>
+					<Kbd className="text-faint text-(length:--row-text)">⌘S</Kbd>
+				</SidebarRow>
 			</Tooltip>
 			<Menu>
-				<MenuTrigger
-					render={<Button shape="segment-end" className="px-2" aria-label="More ways to save" />}
-				>
+				<MenuTrigger render={<IconButton label="More ways to save" />}>
 					<ChevronDownIcon />
 				</MenuTrigger>
 				<MenuContent align="end" className="min-w-(--w-menu-sm)">

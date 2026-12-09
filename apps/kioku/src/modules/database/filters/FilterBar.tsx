@@ -306,7 +306,7 @@ export const PropertyPicker: React.FC<{
 
 // A segmented chip: a raised 24px plate whose parts are each their own target, divided by hairlines
 const CHIP =
-	'border-separator bg-base-100 shadow-plate flex h-(--h-control-regular) max-w-full shrink-0 items-center overflow-clip rounded border-[0.5px] text-xs whitespace-nowrap';
+	'border-separator bg-base-100 shadow-plate flex h-(--control-h) max-w-full shrink-0 items-center overflow-clip rounded border-[0.5px] text-xs whitespace-nowrap';
 const SEGMENT =
 	'border-separator flex h-full shrink-0 items-center gap-1 px-1.5 not-first:border-l-[0.5px]';
 // A long name or value fades at the segment's end, its fade taking the segment's own end padding
@@ -414,7 +414,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 			<Popover open={isAdding} onOpenChange={setIsAdding}>
 				<PopoverTrigger
 					aria-label="Add a filter"
-					className="text-subtle hover:bg-fill-hover hover:text-base-content focus-visible:outline-ring-inset inline-flex h-(--h-control-regular) shrink-0 items-center gap-1 rounded px-1.5 text-xs transition-colors duration-100 outline-none"
+					className="text-subtle hover:bg-fill-hover hover:text-base-content focus-visible:outline-ring-inset inline-flex h-(--control-h) shrink-0 items-center gap-1 rounded px-1.5 text-xs transition-colors duration-100 outline-none"
 				>
 					<PlusIcon className="size-(--icon-sm) shrink-0" />
 					Filter
@@ -638,7 +638,6 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 	const setSorts = (next: TSort[]): void => views.updateView((v) => ({ ...v, sorts: next }));
 	const reorder = useReorder(
 		sorts.map((sort) => sort.property),
-		SORT_ROW,
 		(from, to) => setSorts(moved(sorts, from, to))
 	);
 	const names = [TITLE, ...properties.map((p) => p.name)];
@@ -654,6 +653,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 				return (
 					<div
 						key={sort.property}
+						data-reorder-row=""
 						style={{ height: SORT_ROW }}
 						className={cn(
 							'flex items-center gap-1 rounded px-1',

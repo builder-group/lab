@@ -1,7 +1,7 @@
 # Size Follows Place, and Choosing Among a Few Is One Look
 
 Date: 2026-12-08
-Last reviewed: 2026-12-08
+Last reviewed: 2026-12-09
 Status: accepted
 
 ## Context
@@ -21,11 +21,14 @@ The library also drew the current one of a set two ways, a rule from the third r
 ## Decision
 
 - **Size follows place.** A region, set by the part that frames it, decides the size of the controls, fields and rows it holds: a bar, the sidebar, a side surface's body, a popup, a dialog, ⌘K's palette, a page, and a pane everywhere else. Parts read `--control-h`, `--field-h` and `--row-h` with their bundles, a row holds the small controls, and a `size` prop is an override for a different role, `xl` for the one action of an empty window, `auto` for a button that is only its content, anything else with its reason in a `// size:` comment, which `design/region-size` asks for. See [components](../components.md#sizes-by-place).
+- **The sidebar follows the Mac's sidebar size.** Small, Medium or Large sets the sidebar's and the page panel's rows, labels and icons, as it sets every native sidebar's, while its bands and insets stay one size; a pane's lists keep a fixed 32, as native panes do. Emoji take a scale per region, measured so their ink matches an icon's beside them.
+- **Heights come from tokens.** `design/region-size` also refuses a fixed height and a control height picked by hand in modules, without a `// size:` reason, so a box can't drift from its place's size.
 - **A plate in a group is concentric with it.** Inside a capsule or a track, a button's fills sit `--group-inset` inside its edge with the group's corner less the inset, as macOS 27's grouped toolbar items, and its box keeps its size, so nothing moves.
 - **Choosing among a few is one look.** A track on the control fill, a capsule in a bar, with the current option raised on its own fill and no accent: `SegmentedControl` for a value, `Tab` on a `TabTrack` for what a pane shows, the window's tabs with New tab on the band's. A database's views keep Notion's text tabs: they are page content, many and scrolling, and a track around them would be heavy. This retires the rule that drew a value and a view two ways.
 
 ## Consequences
 
+- The sidebar is the one place whose size a setting outside Kioku changes; the e2e tests pin it to Medium and check all three.
 - A new part sized by its place needs no size prop, and a frame that is a new kind of place adds a region to `tokens.css`, which a unit test holds to the same set of sizes as the others.
 - The size a part takes is not visible at its call site; Settings › Components shows the same parts in each region.
 - Blue is left for on, checked, focused and selected, so a segmented control no longer stands out in its row.

@@ -1,5 +1,6 @@
 import type React from 'react';
 import {
+	AppWindowIcon,
 	DatabaseIcon,
 	LayersIcon,
 	PanelsTopLeftIcon,
@@ -66,6 +67,14 @@ export const DESIGN_CATEGORIES = [
 		description:
 			"A database's values, chips and headers, as table cells, cards and a page's properties",
 		load: () => import('./database/Database').then((m) => m.DATABASE)
+	},
+	{
+		id: 'composites',
+		label: 'Composites',
+		icon: AppWindowIcon,
+		description:
+			'The parts together as the window ships them: a menu with its submenu, a picker, a bar, a sidebar, a pane and a page',
+		load: () => import('./composites/Composites').then((m) => m.COMPOSITES)
 	}
 ] as const satisfies readonly TDesignCategory[];
 

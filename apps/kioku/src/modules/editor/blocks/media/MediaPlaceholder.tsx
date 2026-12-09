@@ -108,7 +108,10 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 					initialFocus={false}
 				>
 					{tabs.length > 1 ? (
-						<div className="border-separator flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5">
+						<div
+							// size: the popover's header band around its tab track, a pane header's height
+							className="border-separator flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5"
+						>
 							<TabTrack role="tablist">
 								{tabs.map((value) => (
 									<Tab

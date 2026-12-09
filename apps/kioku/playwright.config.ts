@@ -68,7 +68,10 @@ export default defineConfig({
 				KIOKU_NOTION_API_URL: `http://127.0.0.1:${port + 2}`,
 				// The sites the embed tests serve on this Mac count as the web, which the app's fetches are kept to
 				KIOKU_LOCAL_SITES: '1',
-				KIOKU_NOTION_RATE: '50'
+				KIOKU_NOTION_RATE: '50',
+				// The sidebar at the Mac's default size whatever this Mac is set to; a test switches it through the
+				// window's dev hook, see tests/e2e/shell/sizes.e2e.ts
+				KIOKU_SIDEBAR_SIZE: 'medium'
 			}
 		},
 		{

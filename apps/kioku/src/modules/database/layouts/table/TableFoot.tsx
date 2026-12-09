@@ -60,7 +60,8 @@ export const TableFoot: React.FC<{
 					</span>
 				</>
 			) : null;
-		const box = 'flex h-12.5 w-full items-center justify-end gap-1.5 px-2 whitespace-nowrap';
+		const box =
+			'flex h-(--content-table-foot) w-full items-center justify-end gap-1.5 px-2 whitespace-nowrap';
 		if (views == null) {
 			return <span className={box}>{shown}</span>;
 		}

@@ -13,6 +13,7 @@ import {
 	CopyIcon,
 	DENSITIES,
 	EllipsisIcon,
+	FilePlusIcon,
 	FileTextIcon,
 	FloatingBar,
 	FloatingBarHost,
@@ -30,6 +31,7 @@ import {
 	PlusIcon,
 	Region,
 	ResizeRail,
+	SearchIcon,
 	SegmentedControl,
 	Select,
 	SettingRow,
@@ -89,7 +91,7 @@ const Layout: React.FC = () => (
 		<Section
 			title="ActionRow"
 			doc="A way to start, as a row of Xcode's welcome window: Home's New workspace…, Open folder…, Import and the tour"
-			props="icon, title, detail · and a button's"
+			props="icon, title, detail, shortcut · and a button's"
 		>
 			<Row
 				label="Rows"
@@ -106,6 +108,25 @@ const Layout: React.FC = () => (
 						icon={CompassIcon}
 						title="Take the tour"
 						detail="Try Kioku in a sample workspace"
+					/>
+				</div>
+			</Row>
+			<Row
+				label="Shortcut"
+				rule="A way to start that has a key, such as the New tab's New page and Search, says it at the row's end in the faint tone, as a menu's row does"
+			>
+				<div className="flex w-(--w-home-aside) flex-col gap-0.5">
+					<ActionRow
+						icon={FilePlusIcon}
+						title="New page"
+						detail="Start a page in this tab"
+						shortcut="⌘N"
+					/>
+					<ActionRow
+						icon={SearchIcon}
+						title="Search"
+						detail="Find a page by its title or text"
+						shortcut="⌘K"
 					/>
 				</div>
 			</Row>
@@ -195,6 +216,14 @@ const Layout: React.FC = () => (
 								Field notes
 							</SidebarRow>
 						)}
+						{density === 'bar' ? null : (
+							<SidebarRow className="w-32">
+								<span className="icon-glyph size-(--row-icon)">
+									<span>🌱</span>
+								</span>
+								Garden
+							</SidebarRow>
+						)}
 					</Region>
 				</Row>
 			))}
@@ -273,12 +302,12 @@ const Layout: React.FC = () => (
 		</Section>
 		<Section
 			title="Sidebar"
-			doc="The window's left column, macOS's source list: sections of 32px rows on the window background, 10px in from its edges"
+			doc="The window's left column, macOS's source list: sections of rows at the Mac's sidebar size, 32px at Medium, on the window background, 10px in from its edges; Composites shows all three sizes"
 			props="SidebarRow isActive, isCurrentWithin, render · TreeRow depth, icon, isExpanded, onExpandedChange, expandLabel, status, actions · SidebarSection label, count, action, badge, isOpen, onToggle"
 		>
 			<Row
 				label="Rows"
-				rule="32px, 13/400 in the label color, 18px icons; a section's heading 11/14 semibold on a 28px band; a tree's rows indent 12px a level and show their triangle and actions under the pointer"
+				rule="At Medium 32px, 13/400 in the label color, 18px icons; a section's heading 11/14 semibold on a 32px band at every size; a tree's rows indent 12px a level and show their triangle and actions under the pointer"
 				isWide
 			>
 				<SidebarExample />
@@ -741,20 +770,22 @@ const TAB_SIZE_RULES: Record<(typeof TAB_SIZES)[number], string> = {
 };
 
 const FRAME_RULES: Record<(typeof PAGE_FRAME_WIDTHS)[number], string> = {
-	page: "Notion's 708px of text, about 70 characters a line",
+	page: "Notion's column at the body's ratio, 754px at a 15px body, about 70 characters a line",
 	wide: 'A page that holds tables, and this page',
 	full: 'The whole panel with even padding, for a full-width database'
 };
 
 const DENSITY_RULES: Record<(typeof DENSITIES)[number], string> = {
-	pane: 'Settings, Home, a review: regular controls, 26 fields, 32 rows',
-	page: "A page's chrome, at the interface size: as a pane",
+	pane: 'Settings, Home, a review: regular controls, 26 fields, 32 rows at every sidebar size',
+	page: "A page's chrome, at the interface size: as a pane, with the page's larger emoji",
 	bar: "Every top bar and the tab band: the large controls' 28 with 18px glyphs, fields as tall",
-	sidebar: 'Controls and fields at the 32 row, so search and Save version read as rows',
+	sidebar:
+		"Controls, fields and rows at the Mac's sidebar size, 32 at Medium, so search and Save version read as rows; emoji at an icon's ink",
 	panel: "The page panel's body: a pane's controls with the sidebar's rows",
 	popup: 'Menus, popovers, selects and pickers: regular controls, 24 rows with 16px icons',
 	dialog: 'A sheet: as a popup',
-	palette: "⌘K and Move to: as a popup, with the query band's 48 field"
+	palette:
+		"⌘K and Move to: as a popup, with the query band's 48 field and the sidebar's Medium 32 rows"
 };
 
 export const LAYOUT: TCategoryContent = {

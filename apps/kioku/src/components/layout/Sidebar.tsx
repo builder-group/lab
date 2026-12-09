@@ -40,7 +40,7 @@ export type TSidebarRowProps = useRender.ComponentProps<'button'> & {
 };
 
 const SIDEBAR_ROW = cn(
-	'group/row text-base-content focus-visible:outline-ring-inset control-small flex h-(--row-h) w-full min-w-0 shrink-0 items-center gap-(--row-gap) rounded-(--radius-sidebar-row) border-y border-transparent bg-clip-padding px-2 text-left text-sm font-normal transition-colors duration-100 outline-none select-none',
+	'group/row text-base-content focus-visible:outline-ring-inset control-small flex h-(--row-h) w-full min-w-0 shrink-0 items-center gap-(--row-gap) rounded-(--radius-sidebar-row) border-y border-transparent bg-clip-padding px-2 text-left text-(length:--row-text) leading-(--row-leading) font-normal transition-colors duration-100 outline-none select-none',
 	'not-data-active:not-data-current-within:hover:bg-fill-sidebar-hover not-data-active:active:bg-fill-sidebar-selected data-active:bg-fill-sidebar-selected data-active:font-semibold',
 	"[--icon-stroke:var(--icon-stroke-row)] [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--row-icon)"
 );

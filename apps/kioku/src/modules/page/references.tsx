@@ -242,7 +242,12 @@ const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Sho
 	}, [workspace, hostPath, link, around]);
 
 	if (shown == null) {
-		return <div className="min-h-6" />;
+		return (
+			<div
+				// size: the room an embed takes while it loads, a line of page text
+				className="min-h-6"
+			/>
+		);
 	}
 	const { target: what, markdown } = shown;
 	if (what.kind === 'block' || what.kind === 'page') {
@@ -275,7 +280,10 @@ const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Sho
 		);
 	}
 	return (
-		<p className="text-subtle flex min-h-8 items-center gap-2 px-1 text-sm">
+		<p
+			// size: a line saying why nothing shows, tall enough for its button
+			className="text-subtle flex min-h-8 items-center gap-2 px-1 text-sm"
+		>
 			<span className="min-w-0 flex-1 truncate">{whyNothing(workspace, what, target)}</span>
 			{what.kind === 'blockMissing' && what.foundIn != null ? (
 				<Button

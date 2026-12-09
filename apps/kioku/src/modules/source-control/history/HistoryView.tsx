@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { ChevronRightIcon, EmptyState, SidebarRow } from '@/components';
+import { ChevronRightIcon, EmptyState, SidebarRow, SidebarSection } from '@/components';
 import type { Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { clock, cn, counted, fullTime } from '@/lib';
@@ -57,8 +57,9 @@ export const HistoryView: React.FC<{ history: THistory }> = (props) => {
 };
 
 /**
- * A day: its header, which sticks while the day scrolls, then its versions, the first `DAY_ROWS` until asked. The
- * header is a light band and a gap ends the day before the next, with no rules between.
+ * A day: its header, the sidebar's section band with the day's count in the lighter tone, which sticks while the day
+ * scrolls, then its versions, the first `DAY_ROWS` until asked. The band's room above its label parts one day from the
+ * next, with no rules between, as a sidebar's sections are parted.
  */
 const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 	const { day, branch } = props;
@@ -69,17 +70,10 @@ const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 		.reduce((n, row) => n + (row.kind === 'run' ? row.versions.length : 1), 0);
 	const count = `${day.count} ${day.count === 1 ? 'version' : 'versions'}`;
 	return (
-		<section
-			role="listitem"
-			aria-label={`${day.label} · ${count}`}
-			className="flex flex-col not-first:mt-3"
-		>
+		<section role="listitem" aria-label={`${day.label} · ${count}`} className="flex flex-col">
 			{/* The sidebar's color behind the band, so rows scrolling under it don't show through */}
 			<div aria-hidden className="bg-base-300 sticky top-0 z-10 pb-0.5 select-none">
-				<div className="text-subtle flex h-(--h-row) items-center justify-between gap-2 px-2 text-xs font-semibold">
-					<span className="truncate">{day.label}</span>
-					<span className="text-faint shrink-0 font-normal tabular-nums">{day.count}</span>
-				</div>
+				<SidebarSection label={day.label} count={day.count} />
 			</div>
 			<div role="list" aria-label={day.label} className="flex flex-col">
 				{rows.map((row) => (
@@ -95,7 +89,7 @@ const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 					data-tree-row
 					data-level={0}
 					onClick={() => setIsShowingAll(true)}
-					className="text-subtle h-(--h-row) text-xs"
+					className="text-subtle text-xs"
 				>
 					Show {hidden} more
 				</SidebarRow>
@@ -336,4 +330,4 @@ interface TLoadMoreProps {
 }
 
 // A version's two lines on a sidebar row, which answers the pointer as the Changes and Pages rows beside it do
-const VERSION_ROW = 'h-auto min-h-11 flex-col items-stretch justify-center gap-0.5 py-1.5';
+const VERSION_ROW = 'h-auto min-h-(--row-2-h) flex-col items-stretch justify-center gap-0.5 py-1.5';

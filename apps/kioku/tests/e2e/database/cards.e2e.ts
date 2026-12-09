@@ -68,10 +68,18 @@ async function expectCards(page: Page, shownOfEmpty: number): Promise<void> {
 	await expect(empty.locator('[data-property="Author"]')).toHaveCount(0);
 	await expect(empty.locator('[data-property="Rating"]')).toHaveCount(0);
 
-	// Notion's 28px rows: 10px between the values' 18px lines
+	// Notion's rows: 10px between the values' lines, 18px at its 16px body, so 28 apart
 	const author = await box(full.locator('[data-property="Author"]'));
 	const rating = await box(full.locator('[data-property="Rating"]'));
-	expect(rating.y - author.y).toBeCloseTo(28, 0);
+	const line = await full.evaluate((element) => {
+		const probe = document.createElement('div');
+		probe.style.height = 'var(--content-card-line)';
+		element.append(probe);
+		const height = probe.getBoundingClientRect().height;
+		probe.remove();
+		return height;
+	});
+	expect(rating.y - author.y).toBeCloseTo(10 + line, 0);
 }
 
 test.describe('card properties', () => {

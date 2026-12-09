@@ -108,6 +108,44 @@ test.describe('property menu', () => {
 		await expect(search).toBeFocused();
 	});
 
+	test('should keep a multi-select picker’s caret on its chips’ line while a few letters fit there, as Notion’s', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const schema = await workspace.read(SCHEMA);
+		await workspace.write(
+			SCHEMA,
+			schema.replace(
+				'  - name: Rating\n    type: number\n',
+				'  - name: Rating\n    type: number\n  - name: Tags\n    type: multi_select\n'
+			)
+		);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await page
+			.getByRole('row')
+			.filter({ hasText: 'Piranesi' })
+			.locator('[data-property="Tags"]')
+			.click();
+		const search = page.getByRole('textbox', { name: 'Search or create' });
+		await expect(search).toBeFocused();
+		const field = page.locator('[data-slot="menu-search"]').filter({ has: search });
+		for (const name of ['Fiction', 'Myth', 'Labyrinth', 'Tides', 'Statues', 'Birds', 'Halls']) {
+			await search.fill(name);
+			await search.press('Enter');
+			const chip = field.locator('[data-slot="badge"]').last();
+			await expect(chip).toContainText(name);
+			const [chipBox, fieldBox, caret] = [await box(chip), await box(field), await box(search)];
+			const room = fieldBox.x + fieldBox.width - (chipBox.x + chipBox.width);
+			if (room > 40) {
+				expect(
+					Math.abs(caret.y + caret.height / 2 - (chipBox.y + chipBox.height / 2)),
+					name
+				).toBeLessThan(chipBox.height / 2);
+			}
+		}
+	});
+
 	test('should calculate a column in the table’s foot from its menu, kept in the view, as Notion’s Calculate', async ({
 		page,
 		workspace

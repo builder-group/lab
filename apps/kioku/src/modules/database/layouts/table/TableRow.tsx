@@ -45,7 +45,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 	const cell = (column: number): string =>
 		cn(
 			// Clear of the sticky header when the cursor scrolls a cell into view
-			'h-9 scroll-mt-10 p-0',
+			'h-(--content-table-row) scroll-mt-10 p-0',
 			column > 0 && NAME_CLEAR,
 			CELL_LINE,
 			// The ring marks the cell the keys are on, and the title being renamed in place; a value's editor floats over its
@@ -86,7 +86,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 			>
 				{editing?.column === 0 ? (
 					// The icon stays and the text where it was, so renaming moves nothing, as in Notion
-					<div className="flex h-9 items-center gap-1.5 pr-4 pl-2">
+					<div className="flex h-(--content-table-row) items-center gap-1.5 pr-4 pl-2">
 						<PageIcon path={row.path} className="shrink-0" />
 						<TitleEditor
 							title={row.title}
@@ -123,7 +123,9 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							}}
 							className={cn(
 								'flex cursor-text items-center pr-4 pl-2',
-								wrapped.has(TITLE) ? 'min-h-9 py-2' : cn('h-9', FADE)
+								wrapped.has(TITLE)
+									? 'min-h-(--content-table-row) py-2'
+									: cn('h-(--content-table-row)', FADE)
 							)}
 						>
 							<span
@@ -145,7 +147,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							title={`Open in ${openAs.label.toLowerCase()}`}
 							onClick={(e) => onOpen(row.path, e)}
 							className={cn(
-								'text-muted absolute top-1/2 right-1.5 h-5 -translate-y-1/2 gap-1 px-1.5 text-xs opacity-0 transition-opacity duration-100 group-hover:opacity-100',
+								'text-muted control-small absolute top-1/2 right-1.5 -translate-y-1/2 px-1.5 opacity-0 transition-opacity duration-100 group-hover:opacity-100',
 								// And while the keys are on the title, which ⌘Enter opens
 								cursorColumn === 0 && 'opacity-100'
 							)}
@@ -185,7 +187,9 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							setup={setupOf(property)}
 							className={cn(
 								'pl-2',
-								isWrapped && !isEditing ? 'min-h-9 py-2' : 'h-9',
+								isWrapped && !isEditing
+									? 'min-h-(--content-table-row) py-2'
+									: 'h-(--content-table-row)',
 								fades ? cn(FADE, 'pr-4') : 'overflow-hidden pr-2',
 								!isComputedType(property.type) && 'cursor-text',
 								property.type === 'number' && 'justify-end'
@@ -263,7 +267,7 @@ const ROW_SELECTED =
  * edited, a value's editor lifts over the cell as a surface of its own and a title keeps the ring with its caret, so
  * editing reads apart without a second color.
  */
-const SELECTED = 'shadow-[inset_0_0_0_2px_var(--primary)]!';
+const SELECTED = 'selected-ring!';
 
 /** Renames the row's page; Enter, Escape and leaving save what was typed, as Notion's do */
 const TitleEditor: React.FC<{
@@ -300,7 +304,7 @@ const TitleEditor: React.FC<{
 					commit();
 				}
 			}}
-			className="text-base-content h-9 min-w-0 flex-1 bg-transparent font-medium outline-none"
+			className="text-base-content h-(--content-table-row) min-w-0 flex-1 bg-transparent font-medium outline-none"
 		/>
 	);
 };
@@ -318,12 +322,12 @@ export const EmptyRows: React.FC<{
 		<>
 			<tr className={BODY_ROW}>
 				<td colSpan={columns.length + 2} className="p-0">
-					<NewRow onCreate={onCreate} className="h-9" />
+					<NewRow onCreate={onCreate} className="h-(--content-table-row)" />
 				</td>
 			</tr>
 			{[0, 1].map((blank) => (
 				<tr key={blank} aria-hidden className={BODY_ROW}>
-					<td className={cn('h-9', CELL_LINE, PINNED)} />
+					<td className={cn('h-(--content-table-row)', CELL_LINE, PINNED)} />
 					{columns.map((property) => (
 						<td key={property.name} className={CELL_LINE} />
 					))}

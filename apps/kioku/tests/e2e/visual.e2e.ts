@@ -277,7 +277,8 @@ test.describe('visual components', { tag: '@visual' }, () => {
 		'Display',
 		'Layout and shell',
 		'Editor surfaces',
-		'Database surfaces'
+		'Database surfaces',
+		'Composites'
 	];
 
 	for (const category of CATEGORIES) {

@@ -40,7 +40,9 @@ export type TAvatarSize = (typeof AVATAR_SIZES)[number];
 /**
  * An avatar's tile at a size, for a mark drawn on the same tile, such as an agent's logo: one rule for every size, the
  * corners at a quarter of the side, as macOS's 4, 5 and 6 radii go with its 16, 20 and 24 controls, so the smallest
- * still reads as a square, and letters at 45% of it, as a Mac's monograms are
+ * still reads as a square, and letters at 45% of it, as a Mac's monograms are. A tile that is read beside a name, 16
+ * and up, keeps its letters at 9px at least, macOS's smallest text, so a 16px tile's initials stay legible rather than
+ * 7px; the 10px tile is a mark beside a name and is not read.
  */
 export function avatarTile(size: TAvatarSize): string {
 	return cn(AVATAR_SIDES[size], AVATAR_TILE);
@@ -49,7 +51,7 @@ export function avatarTile(size: TAvatarSize): string {
 // The tile's side for each size
 const AVATAR_SIDES: Record<TAvatarSize, string> = {
 	'2xs': '[--tile:calc(var(--spacing)*2.5)]',
-	'xs': '[--tile:calc(var(--spacing)*4)]',
+	'xs': '[--tile:calc(var(--spacing)*4)] [--letters-floor:9px]',
 	'sm': '[--tile:calc(var(--spacing)*5)]',
 	'md': '[--tile:calc(var(--spacing)*6)]',
 	'base': '[--tile:calc(var(--spacing)*8)]',
@@ -58,7 +60,7 @@ const AVATAR_SIDES: Record<TAvatarSize, string> = {
 
 // Letters below the type scale, sized to their box as a glyph is
 const AVATAR_TILE =
-	'size-(--tile) rounded-[calc(var(--tile)/4)] text-[calc(var(--tile)*0.45)] leading-none';
+	'size-(--tile) rounded-[calc(var(--tile)/4)] text-[max(var(--letters-floor,0px),calc(var(--tile)*0.45))] leading-none';
 
 const avatarVariants = cva(
 	'bg-avatar text-avatar-content relative flex shrink-0 items-center justify-center overflow-hidden font-medium select-none',

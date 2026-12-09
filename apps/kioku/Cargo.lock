@@ -2024,6 +2024,8 @@ name = "kioku"
 version = "0.0.1"
 dependencies = [
  "chrono",
+ "core-foundation",
+ "core-foundation-sys",
  "kioku-format",
  "kioku-interop",
  "kioku-markdown",

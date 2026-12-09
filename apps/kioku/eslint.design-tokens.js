@@ -32,7 +32,10 @@ import path from 'node:path';
  *
  * - `design/region-size`: a `size` on a control in a module, which takes its place's size instead, see "Sizes by
  *   place" in docs/components.md. `auto` and `xl` are roles of their own; any other size says why in a `// size:`
- *   comment right above it.
+ *   comment right above it. The same for a height chosen by hand in a module's classes: a control's size token,
+ *   `h-(--h-control-large)`, where the place's `--control-h` belongs, and a fixed Tailwind height, `h-9`, `min-h-11`
+ *   or `size-7`, which follows neither Interface size nor the place. A box that is no control or row, such as a
+ *   cover's tile, says why in a `// size:` comment above its string or attribute.
  *
  * A value that belongs to one place, such as a popover arrow's offset or YouTube's play button, disables the rule on
  * its line with the reason.
@@ -301,13 +304,39 @@ const PLACED_CONTROLS = new Set([
 ]);
 const ROLE_SIZES = new Set(['auto', 'xl']);
 
+// A control's size token used directly, and a fixed Tailwind height from 20 to 50px, in a module's classes
+const CONTROL_TOKEN_HEIGHT = /(?:^|[\s:'"`!(])(?:min-h|max-h|h|size)-\(--h-control-[a-z]+\)/;
+const FIXED_HEIGHT = /(?:^|[\s:'"`!(])(?:min-h|h|size)-(?:5|6|7|8|9|10|11|12|12\.5)(?=[\s'"`]|$)/;
+
+// Whether a `// size:` comment sits right above `node` or the attribute, property or statement that holds it
+function hasSizeReason(sourceCode, node) {
+	for (let at = node; at != null && at.type !== 'Program'; at = at.parent) {
+		if (
+			sourceCode.getCommentsBefore(at).some((comment) => comment.value.trim().startsWith('size:'))
+		) {
+			return true;
+		}
+		if (
+			at.type === 'JSXAttribute' ||
+			at.type === 'Property' ||
+			at.type.endsWith('Statement') ||
+			(at.type.endsWith('Declaration') && !at.parent.type.startsWith('Export'))
+		) {
+			return false;
+		}
+	}
+	return false;
+}
+
 const regionSize = {
 	meta: {
 		type: 'suggestion',
 		docs: { description: 'Let a control take the size of its place in modules' },
 		messages: {
 			placeSize:
-				'`{{ part }}` takes its place’s size; drop `size`, or say why it differs in a `// size:` comment above it, see docs/components.md.'
+				'`{{ part }}` takes its place’s size; drop `size`, or say why it differs in a `// size:` comment above it, see docs/components.md.',
+			handHeight:
+				'`{{ match }}` is a height chosen by hand; take the place’s `--control-h`, `--row-h` or `--field-h`, a token, or say why in a `// size:` comment above it, see docs/components.md.'
 		},
 		schema: []
 	},
@@ -319,6 +348,12 @@ const regionSize = {
 		) {
 			return {};
 		}
+		const checkHeight = (node, text) => {
+			const match = CONTROL_TOKEN_HEIGHT.exec(text) ?? FIXED_HEIGHT.exec(text);
+			if (match != null && !hasSizeReason(context.sourceCode, node)) {
+				context.report({ node, messageId: 'handHeight', data: { match: match[0].trim() } });
+			}
+		};
 		return {
 			JSXAttribute(node) {
 				const element = node.parent;
@@ -338,6 +373,14 @@ const regionSize = {
 				if (reasons.length === 0) {
 					context.report({ node, messageId: 'placeSize', data: { part: element.name.name } });
 				}
+			},
+			Literal(node) {
+				if (typeof node.value === 'string') {
+					checkHeight(node, node.value);
+				}
+			},
+			TemplateElement(node) {
+				checkHeight(node, node.value.raw);
 			}
 		};
 	}

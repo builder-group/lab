@@ -5,6 +5,7 @@ import {
 	expect,
 	expectStill,
 	expectStillWhile,
+	openRow,
 	pointAt,
 	showChanges,
 	sidebar,
@@ -48,6 +49,17 @@ async function setInterfaceSize(page: Page, scale: number): Promise<void> {
 	await page.evaluate((value) => {
 		document.documentElement.style.setProperty('--ui-scale', String(value));
 	}, scale);
+}
+
+interface TSidebarAt {
+	row: number;
+	inset: number;
+	label: number;
+	icon: number;
+	band: number;
+	expectedRow: number;
+	expectedLabel: number;
+	expectedIcon: number;
 }
 
 test.describe('sizes by place', () => {
@@ -100,6 +112,53 @@ test.describe('sizes by place', () => {
 		});
 	}
 
+	test('should size the sidebar by the Mac’s sidebar size, its rows, labels and icons, and keep its bands and insets', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const nav = sidebar(page);
+		const row = nav.getByRole('treeitem').first();
+		const section = nav.getByRole('button', { name: 'Pages', exact: true });
+		const read = async (): Promise<TSidebarAt> => {
+			const [rowBox, navBox] = await Promise.all([box(row), box(nav)]);
+			const icon = await row.locator('svg, .icon-glyph').first().boundingBox();
+			return {
+				row: rowBox.height,
+				inset: rowBox.x - navBox.x,
+				label: await row.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize)),
+				icon: icon?.height ?? 0,
+				band:
+					(await section.evaluate((el) => el.parentElement?.getBoundingClientRect().height)) ?? 0,
+				expectedRow: await token(page, '--h-sidebar-row'),
+				expectedLabel: await token(page, '--sidebar-text'),
+				expectedIcon: await token(page, '--icon-sidebar')
+			};
+		};
+		const sizes: Partial<Record<'small' | 'medium' | 'large', TSidebarAt>> = {};
+		for (const size of ['medium', 'small', 'large'] as const) {
+			await page.evaluate((next) => {
+				(
+					window as unknown as { __kioku: { setSidebarSize: (s: string) => void } }
+				).__kioku.setSidebarSize(next);
+			}, size);
+			await expect.poll(async () => (await read()).row).toBe((await read()).expectedRow);
+			const at = await read();
+			expect(at.label, size).toBe(at.expectedLabel);
+			expect(at.icon, size).toBe(at.expectedIcon);
+			sizes[size] = at;
+		}
+		const { small, medium, large } = sizes as Record<'small' | 'medium' | 'large', TSidebarAt>;
+		expect(small.row).toBeLessThan(medium.row);
+		expect(medium.row).toBeLessThan(large.row);
+		expect(small.label).toBeLessThan(medium.label);
+		expect(medium.label).toBeLessThan(large.label);
+		expect(small.expectedIcon).toBeLessThan(large.expectedIcon);
+		// A section's band and the selection's inset are the same at every size, as native's
+		expect(new Set([small.band, medium.band, large.band]).size).toBe(1);
+		expect(new Set([small.inset, medium.inset, large.inset]).size).toBe(1);
+	});
+
 	test('should keep ⌘K one size over results with long and short previews, and with none', async ({
 		page,
 		workspace
@@ -146,6 +205,44 @@ test.describe('sizes by place', () => {
 		const foot = sidebar(page).locator('footer');
 		await expectStill(page, { search, foot }, () => sidebarTab(page, 'Settings').click());
 		await expectStill(page, { search, foot }, () => sidebarTab(page, 'Pages').click());
+	});
+
+	test('should move nothing around a peek as it switches between side and center', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await openRow(page, 'Piranesi');
+		const side = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(side.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
+		// The center peek is modal, so what stays behind it is read past the accessibility tree it hides
+		const hidden = { includeHidden: true };
+		const still = {
+			tab: page
+				.getByRole('tablist', { name: 'Tabs', exact: true, ...hidden })
+				.getByRole('tab', hidden)
+				.first(),
+			newTab: page.getByRole('button', { name: 'New tab', ...hidden }),
+			search: page
+				.getByRole('navigation', { name: 'Sidebar', ...hidden })
+				.getByRole('button', { name: 'Search', ...hidden }),
+			actions: page
+				.locator('main [data-tab-pane]')
+				.getByRole('button', { name: 'Page actions', ...hidden })
+		};
+		const switchTo = async (mode: string): Promise<void> => {
+			await page.getByRole('button', { name: 'Switch peek mode' }).click();
+			await page.getByRole('menuitemradio', { name: mode }).click();
+		};
+		await expectStill(page, still, async () => {
+			await switchTo('Center peek');
+			await expect(page.getByRole('dialog', { name: 'Center peek' })).toBeVisible();
+		});
+		await expectStill(page, still, async () => {
+			await switchTo('Side peek');
+			await expect(side).toBeVisible();
+		});
 	});
 
 	test('should move nothing under the pointer over a capsule’s buttons and the window’s tabs', async ({

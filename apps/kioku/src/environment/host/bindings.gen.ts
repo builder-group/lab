@@ -666,6 +666,7 @@ export const commands = {
 	openFile: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("open_file", { rootPath, path })),
 	/**  Opens a web link with the system's default app: a link in a page's text, or a url, email or phone property's */
 	openUrl: (url: string) => typedError<null, KiokuError>(__TAURI_INVOKE("open_url", { url })),
+	windowSettings: () => typedError<WindowSettings, KiokuError>(__TAURI_INVOKE("window_settings")),
 };
 
 /** Events */
@@ -1976,6 +1977,9 @@ export type Shown = {
 	anchor: string | null,
 };
 
+/**  The Mac's sidebar size */
+export type SidebarSize = "small" | "medium" | "large";
+
 export type Sort = {
 	/**  Property name, or `None` for the page title */
 	property: string | null,
@@ -2340,6 +2344,16 @@ export type ViewType =
 
 /**  A day of the week, as a weekly repeat's `on:` names it */
 export type Weekday = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+
+/**
+ *  What the system's settings say about how the window looks, beyond the theme the web view knows. The window asks
+ *  when it starts and again each time it becomes the key window, so a change in System Settings shows when the person
+ *  comes back.
+ */
+export type WindowSettings = {
+	/**  Appearance › Sidebar icon size, which sets the sidebar's rows, labels and icons */
+	sidebarSize: SidebarSize,
+};
 
 /**  A workspace as Home shows it */
 export type WorkspaceGlimpse = {

@@ -3,19 +3,24 @@ import { useHeld } from './use-held';
 
 /**
  * Dragging rows of a short list by their handle to reorder them, such as sorts or options, the list's rows named by
- * `names`: rows are `rowHeight` apart, the dragged one moves with the pointer, and letting go calls `onReorder` when
- * it moved. The rows stay in the order they were let go in until `names` shows it, see `useHeld`.
+ * `names`: each row, marked `data-reorder-row`, is as tall as the one dragged, which moves with the pointer, and letting
+ * go calls `onReorder` when it moved. The rows' pitch is read from the dragged row, so a list sized by its place needs
+ * no number of its own. The rows stay in the order they were let go in until `names` shows it, see `useHeld`.
  */
 export function useReorder(
 	names: readonly string[],
-	rowHeight: number,
 	onReorder: (from: number, to: number) => void
 ): TReorder {
 	const count = names.length;
 	const listed = names.join(SEPARATOR);
 	const [shown, hold] = useHeld(listed);
 	const isHeld = shown !== listed;
-	const [drag, setDrag] = React.useState<{ from: number; to: number; startY: number } | null>(null);
+	const [drag, setDrag] = React.useState<{
+		from: number;
+		to: number;
+		startY: number;
+		pitch: number;
+	} | null>(null);
 	const order = isHeld
 		? shown.split(SEPARATOR).map((name) => names.indexOf(name))
 		: Array.from({ length: count }, (_value, i) => i);
@@ -35,13 +40,14 @@ export function useReorder(
 					return;
 				}
 				e.currentTarget.setPointerCapture(e.pointerId);
-				setDrag({ from: index, to: index, startY: e.clientY });
+				const row = e.currentTarget.closest<HTMLElement>('[data-reorder-row]');
+				setDrag({ from: index, to: index, startY: e.clientY, pitch: row?.offsetHeight || 1 });
 			},
 			onPointerMove: (e) => {
 				if (drag == null) {
 					return;
 				}
-				const offset = Math.round((e.clientY - drag.startY) / rowHeight);
+				const offset = Math.round((e.clientY - drag.startY) / drag.pitch);
 				const to = Math.max(0, Math.min(count - 1, drag.from + offset));
 				if (to !== drag.to) {
 					setDrag({ ...drag, to });

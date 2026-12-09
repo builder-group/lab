@@ -327,7 +327,7 @@ const TemplateRow: React.FC<TTemplateRowProps> = (props) => {
 					openOnHover={false}
 					aria-label={`More for ${title}`}
 					// The ⋯ at the row's end, without the `›` a submenu's row has
-					className="absolute inset-y-0 right-1 my-auto size-6 justify-center px-0 opacity-0 group-hover/template:opacity-100 data-highlighted:opacity-100 data-popup-open:opacity-100 [&>[data-slot=row-trailing]]:hidden"
+					className="absolute inset-y-0 right-1 my-auto size-(--row-h) justify-center px-0 opacity-0 group-hover/template:opacity-100 data-highlighted:opacity-100 data-popup-open:opacity-100 [&>[data-slot=row-trailing]]:hidden"
 				>
 					<EllipsisIcon />
 				</MenuSubTrigger>
