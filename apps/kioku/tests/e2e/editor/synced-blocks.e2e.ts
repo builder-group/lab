@@ -372,7 +372,7 @@ test.describe('block links', () => {
 		await page.getByRole('option', { name: 'Van' }).click();
 		await expect.poll(() => workspace.read('Van.md')).toBe('Parts\n\nThe fuse list. ^fuses\n');
 		await expect.poll(() => workspace.read('Wiring.md')).toBe('Intro\n');
-		expect(await workspace.read('Links.md')).toBe('See [[Van#^fuses]].\n');
+		await expect.poll(() => workspace.read('Links.md')).toBe('See [[Van#^fuses]].\n');
 
 		await sidebar(page).getByRole('treeitem', { name: 'Links', exact: true }).click();
 		await editor(page).locator('a[data-type="wikilink"]').click();
@@ -402,7 +402,8 @@ test.describe('block links', () => {
 		await page.getByRole('option', { name: 'Van' }).click();
 		await expect.poll(() => workspace.read('Van.md')).toBe(moved);
 		await expect.poll(() => workspace.read('Wiring.md')).toBe('Intro\n');
-		expect(await workspace.read('Links.md')).toBe('See [[Van#^relays]].\n');
+		// One op, whose pages are written one after another
+		await expect.poll(() => workspace.read('Links.md')).toBe('See [[Van#^relays]].\n');
 		// ⌘Z once the page shows the move
 		await expect(editor(page).getByText('Relays', { exact: true })).toHaveCount(0);
 
