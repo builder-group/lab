@@ -431,6 +431,9 @@ test.describe('editor feel', () => {
 			await expect(selectedBlocks(page)).toHaveCount(2);
 			await expect(selectedBlocks(page).filter({ hasText: 'Right one' })).toHaveCount(1);
 			await expect(selectedBlocks(page).filter({ has: table })).toHaveCount(1);
+			// Escape climbs to the row of columns holding them, then clears at the page's top level
+			await page.keyboard.press('Escape');
+			await expect(selectedBlocks(page)).toHaveCount(1);
 			await page.keyboard.press('Escape');
 			await expect(selectedBlocks(page)).toHaveCount(0);
 
