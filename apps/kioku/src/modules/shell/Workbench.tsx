@@ -17,7 +17,7 @@ import { SettingsView } from './settings/SettingsView';
 import { ShellCx } from './ShellCx';
 import { Sidebar } from './sidebar/Sidebar';
 import { TabPanes } from './TabPanes';
-import { TabStrip } from './TabStrip';
+import { TabControls, TabStrip } from './TabStrip';
 
 /**
  * The open workspace, framed as a desktop app: the tab strip and the sidebar on the window background, and the current
@@ -52,8 +52,14 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 		// A gallery's cards draw their pages' start through the page's renderer, wherever a database shows
 		<CardContentContext value={PAGE_RENDER.markdown}>
 			<div className="bg-base-300 flex h-full flex-col">
-				{/* Home is a place of the whole window, so its band takes the tab strip's place */}
-				{isHomeShown ? <HomeBand /> : <TabStrip shell={shell} />}
+				{/* Home is a place of the whole window, so its band takes the tab strip's place, keeping its navigation */}
+				{isHomeShown ? (
+					<HomeBand>
+						<TabControls shell={shell} tabs={workspace.tabs} isHome />
+					</HomeBand>
+				) : (
+					<TabStrip shell={shell} />
+				)}
 
 				{isHomeShown ? (
 					<main className="flex min-h-0 flex-1 px-2 pb-2">

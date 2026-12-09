@@ -1,7 +1,7 @@
 # Home Is Above Workspaces
 
 Date: 2026-12-05
-Last reviewed: 2026-12-08
+Last reviewed: 2026-12-09
 Status: accepted
 
 ## Context
@@ -33,7 +33,9 @@ Figma's file browser: the house before the file tabs shows the browser in place 
 
 ### A place above workspaces, the window's whole
 
-Home is a place the window goes to, as a browser's start page is: the house in the workspace's tab strip goes there, and Home owns the whole window below the traffic lights, with nothing in its band. The way back is the open workspace's card, ⌘[ and Escape, and the workspace comes back with its tabs as they were. This is the current fit.
+Home is a place the window goes to, as a browser's start page is: the house in the workspace's tab strip goes there, and Home owns the whole window below the band, which keeps only the window's navigation. The way back is ← there, the open workspace's card, ⌘[ and Escape, and the workspace comes back with its tabs as they were. This is the current fit.
+
+An empty band was tried first, so Home's top read clean. It left a screen whose only exits were a card to recognize and keys to know, while every other screen has ← in the same place, so the band keeps the sidebar toggle, ← and →, as Figma's file browser keeps its tab strip.
 
 ### Workspaces as tabs
 
@@ -41,8 +43,8 @@ Each open workspace a tab in the band, Home a tab of its own, as a browser's win
 
 ## Decision
 
-- **Home is a place, not a tab**, `ShellCx.$isHomeShown`. The house at the tab strip's start goes there, and shows only while a workspace is open. While Home shows, its band holds only the traffic lights' room, and its card has no title bar: a Back beside the traffic lights and a "Home" title said nothing the page didn't, and made the top read as a page of the workspace. The workspace's tabs and the house leave the band, and the sidebar and the tab's card stay mounted underneath. It isn't saved: a restart opens on the pages.
-- **Back to the workspace** is the open workspace's card, first among the workspaces and saying "Open in this window", ⌘[ and Escape, unless a menu, a dialog or a field has the keys; each shows the tabs as they were. Anything that moves the tabs, such as ⌘T or a recently visited page, leaves Home too. Settings in the band was considered and left out: Settings is a tab of a workspace, so it has no place on Home without one, and the band stays clean.
+- **Home is a place, not a tab**, `ShellCx.$isHomeShown`. The house at the tab strip's start goes there, and shows only while a workspace is open. While Home shows, its band keeps the sidebar toggle, ← and → where they sit on every screen, and its card has no title bar: a "Home" title said nothing the page didn't. ← and the sidebar toggle go back to the pages, the toggle with the sidebar shown, and → is off, since nothing lies ahead of Home. The workspace's tabs and the house leave the band, and the sidebar and the tab's card stay mounted underneath. It isn't saved: a restart opens on the pages.
+- **Back to the workspace** is ← in the band, the open workspace's card, first among the workspaces and saying "Open in this window", ⌘[ and Escape, unless a menu, a dialog or a field has the keys; each shows the tabs as they were. Anything that moves the tabs, such as ⌘T or a recently visited page, leaves Home too. Settings in the band was considered and left out: Settings is a tab of a workspace, so it has no place on Home without one.
 - **Recently visited comes first, then Workspaces.** What a person comes to Home for is mostly to get back to something they worked on, a page, whichever workspace it is in; switching workspace is rarer, since a person keeps a handful and a recent page switches too. So the pages lead, under Notion's own heading for them, "Recently visited", which says what the list is where "Recent" beside "Workspaces" didn't. Workspaces follow. Starting one has a column of its own at Home's left, as Apple's welcome windows, Xcode's and Keynote's, keep their actions in one column beside the recent files: the app's icon, name and version over New workspace…, Open folder…, Import from Notion… and Take the tour, each a row as Xcode's are, an icon on a plate, its name and a quiet line on what it does, rather than a bare link. An action beside the Workspaces heading read as the list's own and sat apart from the tour. The two sides are one composition centered in the window at a readable width, as a welcome window is, rather than a column at the window's left with the right of a wide window empty. On a first start nothing was visited and no workspace is kept, so that column is Home's one thing, centered, as the welcome window of a first launch. Its rows keep one order everywhere, new, open, import, then the tour, as the New tab lists its own ways to start, so a person meets the same rows in the same places on every first screen; leading with the tour on a first start ordered the same four rows two ways.
 - **Without a workspace open** the window is Home, `HomeWindow`, under a band with nothing in it, since there is nothing to go back to.
 - **The sidebar's pages mode is Pages**, so Home means one thing, see [every tab has a mode](tabs-and-modes.md).
@@ -54,7 +56,8 @@ Each open workspace a tab in the band, Home a tab of its own, as a browser's win
 ## Consequences
 
 - One place to start workspaces and see them all, which looks the same with a workspace open or not; the workspace menu switches between the same workspaces in two clicks, as Notion's does, from the same list on the device.
-- The band says where the person is: tabs while a workspace shows, none on Home. Home has no tab strip of its own to close, reorder or reopen, and no button of its own to go back: the open workspace's card, ⌘[ and Escape are the ways back, and a recently visited page goes back too.
+- The band says where the person is: tabs while a workspace shows, none on Home, and the window's navigation in one place on both. Home has no tab strip of its own to close, reorder or reopen: ←, the open workspace's card, ⌘[ and Escape are the ways back, and a recently visited page goes back too.
+- Without a workspace open the band stays empty: there is nothing to go back to, and controls that could never be used would only be noise.
 - Closing a workspace is rare, releasing its folder, so it lives in the File menu and ⌘K rather than the workspace menu, and goes to Home with no workspace open.
 - Home reads every listed workspace's files each time it shows: a workspace's newest file time and a few pages, fast for a handful of workspaces, and fresh, since nothing is cached.
 - A folder opened from the command line or `KIOKU_WORKSPACE` that is empty still starts as the sample, so a first `kioku ~/Notes` is a tour.

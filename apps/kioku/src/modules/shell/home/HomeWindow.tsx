@@ -13,20 +13,23 @@ export const HomeButton: React.FC<{ onClick: () => void }> = (props) => {
 };
 
 /**
- * Home's band at the window's top, in the tab strip's place: only the traffic lights' room, which drags the window.
- * Home is a place rather than a tab, so the band holds no tabs, no house and no Back; the open workspace's card, ⌘[
- * and Escape go back.
+ * Home's band at the window's top, in the tab strip's place: the traffic lights' room, which drags the window, and with
+ * a workspace open the window's navigation where it always sits, `children`, so a person goes back as on any screen.
+ * Home is a place rather than a tab, so the band holds no tabs and no house.
  */
-export const HomeBand: React.FC = () => {
+export const HomeBand: React.FC<{ children?: React.ReactNode }> = (props) => {
+	const { children } = props;
 	return (
 		<div
 			data-tauri-drag-region
-			className="density-bar bg-base-300 h-(--h-tab-band) w-full shrink-0"
-		/>
+			className="density-bar bg-base-300 flex h-(--h-tab-band) w-full shrink-0 items-center"
+		>
+			{children}
+		</div>
 	);
 };
 
-/** The window while no workspace is open: Home under its band, with nothing to go back to */
+/** The window while no workspace is open: Home under an empty band, with nothing to go back to */
 export const HomeWindow: React.FC<{ home: THomeActions }> = (props) => {
 	const { home } = props;
 	return (

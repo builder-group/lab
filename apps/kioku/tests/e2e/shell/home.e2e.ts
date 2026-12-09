@@ -40,15 +40,20 @@ test.describe('home', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await expect(editor(page)).toContainText('a plain file in a folder you own');
 
-		// The house at the tab strip's start shows Home in place of the sidebar and the page, and its band holds no tabs
-		// and no house, nor a Back or a title: its top is clean, and Recently visited comes before Workspaces
+		// The house at the tab strip's start shows Home in place of the sidebar and the page. Its band holds no tabs, no
+		// house and no title, but keeps the window's navigation where it always is, and Recently visited comes first
 		const { chip, tabs, back, workspaces, recent } = home(page);
+		const forward = page.getByRole('button', { name: 'Forward', exact: true });
+		const backBefore = await box(back);
 		await chip.click();
 		await expect(sidebar(page)).toBeHidden();
 		await expect(tabs).toHaveCount(0);
 		await expect(chip).toHaveCount(0);
-		await expect(back).toHaveCount(0);
 		await expect(page.getByRole('heading', { name: 'Home' })).toHaveCount(0);
+		await expect(back).toBeEnabled();
+		await expect(forward).toBeDisabled();
+		await expect(page.getByRole('button', { name: 'Show sidebar', exact: true })).toBeVisible();
+		await expect.poll(async () => (await box(back)).x).toBe(backBefore.x);
 		expect((await box(recent)).y).toBeLessThan((await box(workspaces)).y);
 		const name = path.basename(workspace.root);
 		const card = workspaces.getByRole('button', { name, exact: true });
@@ -74,7 +79,7 @@ test.describe('home', () => {
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 	});
 
-	test("should go back to the tabs as they were from the open workspace's card, ⌘[ and Escape", async ({
+	test("should go back to the tabs as they were from ← in the band, the open workspace's card, ⌘[ and Escape", async ({
 		page,
 		workspace
 	}) => {
@@ -110,10 +115,20 @@ test.describe('home', () => {
 			await card.click();
 			await asTheyWere();
 
-			// ⌘[ is Back on Home
+			// ⌘[ is Back on Home, and so is ← in its band, which a person finds without knowing a key
 			await chip.click();
 			await expect(sidebar(page)).toBeHidden();
 			await page.keyboard.press('Meta+BracketLeft');
+			await asTheyWere();
+			await chip.click();
+			await page.getByRole('button', { name: 'Back', exact: true }).click();
+			await asTheyWere();
+
+			// The sidebar toggle goes back to the pages with the sidebar shown, even after it was hidden
+			await page.keyboard.press('Meta+Backslash');
+			await expect(sidebar(page)).toBeHidden();
+			await chip.click();
+			await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
 			await asTheyWere();
 
 			// Escape too, once a menu open on Home has had it

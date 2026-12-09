@@ -344,8 +344,14 @@ export class ShellCx {
 	run(command: TShellCommand): void {
 		const { tabs } = this.workspace;
 		switch (command) {
+			// On Home the sidebar is the workspace's, so showing it goes back to the pages with it
 			case 'toggle_sidebar':
-				this.toggleSidebar();
+				if (this.$isHomeShown.get()) {
+					this.hideHome();
+					this.openSidebar();
+				} else {
+					this.toggleSidebar();
+				}
 				break;
 			case 'show_changes':
 				this.showChanges();

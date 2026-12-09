@@ -36,7 +36,7 @@ import { useGlimpses } from './use-glimpses';
  * a readable width: on one side Kioku's mark and the ways to start a workspace, each a row with its icon, name and a
  * quiet line on what it does; on the other what Home is mostly for, the pages visited last across workspaces, then
  * the workspaces this device remembers, each card with a page of it in small. On a first start, with no workspace
- * yet, the mark and the rows are the whole window. Its top is clean, no title bar. Everything shows
+ * yet, the mark and the rows are the whole window. It has no title bar. Everything shows
  * from the workspaces' files and this device's records, so it is as fresh as the folders, and nothing of it is
  * written to a workspace. See docs/decisions/home.md.
  */
