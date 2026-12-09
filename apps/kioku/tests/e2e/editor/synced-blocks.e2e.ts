@@ -190,7 +190,7 @@ test.describe('synced blocks', () => {
 			.toBe('Plans:\n\n![[Notes#^call-the-garage]]\n');
 	});
 
-	test('should make a synced block from the / menu, written with its anchor, and type into it once it is', async ({
+	test('should make a synced block from the / menu, written with its anchor, and type into it at once', async ({
 		page,
 		workspace
 	}) => {
@@ -201,17 +201,17 @@ test.describe('synced blocks', () => {
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('/synced');
 		await page.keyboard.press('Enter');
-		// Its anchor is written as it is made, and the page read again under the caret; typing then goes into it, not
-		// into the block below, as in Notion
-		await expect
-			.poll(() => workspace.read('Notes.md'))
-			.toBe(`Intro\n\n:::synced ^synced\n:::\n\n${code}`);
-		await settled(page);
-		await page.keyboard.type('Water the plants');
+		// Typed at once and key by key, so keys land before, while and after its anchor is written: it keeps them all,
+		// and the anchor, which Rust names from what the block holds when it writes it
+		await page.keyboard.type('Water the plants', { delay: 25 });
 		await expect(block(page, 'synced')).toContainText('Water the plants');
-		await expect
-			.poll(() => workspace.read('Notes.md'))
-			.toBe(`Intro\n\n:::synced ^synced\n\nWater the plants\n\n:::\n\n${code}`);
+		// Its anchor's id as `^id`, so a missing anchor still fails
+		const file = async (): Promise<string> =>
+			(await workspace.read('Notes.md')).replace(/^(:::synced) \^[a-z0-9-]+$/m, '$1 ^id');
+		const written = `Intro\n\n:::synced ^id\n\nWater the plants\n\n:::\n\n${code}`;
+		await expect.poll(file).toBe(written);
+		await settled(page);
+		expect(await file()).toBe(written);
 	});
 
 	test('should say why a copy shows nothing', async ({ page, workspace }) => {
