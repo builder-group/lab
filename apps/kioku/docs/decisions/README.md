@@ -48,7 +48,7 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [Home is above workspaces](home.md): the house before the tabs, workspaces as cards drawn from their files, recent pages across them
 - [A version reads as a line of activity](version-header.md): "[mark] Claude Code edited Garden plan · Today at 09:24", Compared with, a labeled Restore and ⋯ in one row
 - [The window runs only its own code, and frames only other origins](content-security-policy.md): a strict policy in `tauri.conf.json` that Vite also sends, frames that can't call Rust, `kioku-file:` held to the open workspace
-- [Size follows place, and choosing among a few is one look](size-follows-place.md): regions set the sizes of the controls, fields and rows they hold, plates in a group are concentric, and tabs and segmented controls share one track without the accent
+- [Size follows place, and choosing among a few is one look](size-follows-place.md): regions set the sizes of the controls, fields and rows they hold, plates in a group are concentric, one bar of tools sits on a plate only over content, and tabs and segmented controls share one track without the accent
 - [A page's text is ratios of one body size](page-text-as-ratios.md): a 15px body by default, the title and headings at ratios of it, the column too, Page text size scaling all of it
 - [One icon module](icons.md): Lucide and Kioku's own marks and glyphs from `@/components`, each mark's source recorded
 

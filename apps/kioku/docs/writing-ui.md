@@ -49,7 +49,7 @@ Settings' sections are nouns, grouped by where they apply: General and Appearanc
 
 ## Floating bar
 
-A temporary mode or a selection on a page shows one bar, floating at the bottom center of the page's card or the peek's. It is `FloatingBar` in `src/components/layout/FloatingBar.tsx`, and every such bar uses it, so they share one look and one place.
+A temporary mode or a selection on a page shows one bar, floating at the bottom center of the page's card or the peek's. It is `FloatingBar`, the library's one `Toolbar` placed there, so it looks as every bar of tools does, and every such bar uses it, so they share one place too.
 
 Use it for:
 
@@ -59,9 +59,9 @@ Use it for:
 
 Don't use it for a single object's actions, which belong in its ⋯ and right-click menu, nor for news, which is a toast. Selected blocks keep Notion's way, the ⋮⋮ handle's menu and right-click, since a bar would only repeat that menu.
 
-What it holds, left to right: what is going on, a mark and a short line or "N selected", which gives way first in a narrow window; the actions, ghost buttons with a word, at most three; the one action that finishes, filled, such as Restore version or Choose; then × when the bar can be left.
+What it holds, left to right: what is going on, a mark and a short line or "N selected", in the secondary tone, which gives way first in a narrow window; the actions, ghost buttons with a word, at most three; the one action that finishes, filled, such as Restore version or Choose; then × when the bar can be left.
 
-- **One at a time.** When several want to show, the most pressing does, by `BAR_PRIORITY`: an old version, over selected rows, over a conflict. The others show as soon as it goes.
+- **One at a time.** When several want to show, the most pressing does, by the app's `BAR_PRIORITY`: an old version, over selected rows, over a conflict. The others show as soon as it goes.
 - **Escape closes it**, as × does: it leaves the version or clears the selection. A bar that waits for a choice has no × and stays until the choice is made.
 - **It never covers the caret's line.** While it shows, the page gets room under its end, and a caret that would go under the bar scrolls the page up.
 - Its words follow the rest of this page: "Restore version", "Move to Trash", "Clear selection" for ×'s name.
