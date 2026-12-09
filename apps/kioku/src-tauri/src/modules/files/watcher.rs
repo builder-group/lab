@@ -302,7 +302,7 @@ fn follow(
             stop(workspace, &watch);
             return;
         }
-        report(workspace, &watch, places, batch, sink);
+        report(workspace, &watch, places, batch, started, sink);
     }
 }
 
@@ -332,6 +332,7 @@ fn report(
     watch: &Watch,
     places: &Places,
     batch: Batch,
+    started: SystemTime,
     sink: &dyn Fn(Notice),
 ) {
     let root = &workspace.root;
@@ -360,7 +361,7 @@ fn report(
         let mut known = watch.known.lock().unwrap_or_else(|e| e.into_inner());
         files
             .into_iter()
-            .filter(|rel| has_moved_on(&mut known, root, rel))
+            .filter(|rel| has_moved_on(&mut known, root, rel, started))
             .collect()
     };
     if !moved_on.is_empty() {
@@ -372,11 +373,23 @@ fn report(
 }
 
 /// Whether the file or folder at `rel` is no longer what the app last wrote or the watcher last reported, noting
-/// what it is now
-fn has_moved_on(known: &mut HashMap<String, Seen>, root: &Path, rel: &str) -> bool {
+/// what it is now. One neither wrote nor reported that hasn't changed since the watcher `started` hasn't moved on:
+/// FSEvents, when behind, tells of writes from before the start late, and the index checked those by their stamps.
+fn has_moved_on(
+    known: &mut HashMap<String, Seen>,
+    root: &Path,
+    rel: &str,
+    started: SystemTime,
+) -> bool {
     let now = seen_at(root, rel);
     if now.is_some() && known.get(rel) == now.as_ref() {
         return false;
+    }
+    if let Some(state) = &now {
+        if !known.contains_key(rel) && is_from_before(root, rel, started) {
+            known.insert(rel.to_string(), state.clone());
+            return false;
+        }
     }
     if !matches!(now, Some(Seen::File(_))) {
         // A folder that went or came: the files below it aren't reported one by one, so what was known of them is
@@ -707,6 +720,14 @@ fn stamped_since(path: &Path, since: SystemTime) -> Option<PathBuf> {
     return is_since(&meta, since).then(|| path.to_path_buf());
 }
 
+/// Whether the entry at `rel` was last changed before `started`, by its change time
+fn is_from_before(root: &Path, rel: &str, started: SystemTime) -> bool {
+    return files::resolve(root, rel)
+        .ok()
+        .and_then(|path| fs::symlink_metadata(path).ok())
+        .is_some_and(|meta| !is_since(&meta, started));
+}
+
 /// Whether the entry's change time, which moves with its content, its name and its place, is `since` or later
 fn is_since(meta: &fs::Metadata, since: SystemTime) -> bool {
     let changed = UNIX_EPOCH
@@ -900,6 +921,41 @@ mod tests {
             keeping_up.step(overdue, at(35)),
             looking((at(2) - PROBE_MARGIN).max(started))
         );
+    }
+
+    #[test]
+    fn leaves_out_what_changed_before_the_start_and_wasnt_known() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir(dir.path().join("reading-list")).unwrap();
+        fs::write(dir.path().join("reading-list/piranesi.md"), "Before").unwrap();
+        std::thread::sleep(ms(10));
+        let started = SystemTime::now();
+        let mut known = HashMap::new();
+
+        // FSEvents telling late of the workspace as it was copied in
+        assert!(!has_moved_on(
+            &mut known,
+            dir.path(),
+            "reading-list",
+            started
+        ));
+        assert!(!has_moved_on(
+            &mut known,
+            dir.path(),
+            "reading-list/piranesi.md",
+            started
+        ));
+
+        // Written once the watcher followed
+        fs::write(dir.path().join("reading-list/piranesi.md"), "After").unwrap();
+        fs::write(dir.path().join("new.md"), "New").unwrap();
+        assert!(has_moved_on(
+            &mut known,
+            dir.path(),
+            "reading-list/piranesi.md",
+            started
+        ));
+        assert!(has_moved_on(&mut known, dir.path(), "new.md", started));
     }
 
     /// The watcher on real FSEvents, which a busy Mac delivers late, so a notice may come from the look by stamps.
