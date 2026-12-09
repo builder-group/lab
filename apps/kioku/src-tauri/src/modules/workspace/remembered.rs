@@ -1,6 +1,6 @@
 //! The folders this device opened as workspaces, so a command that reads a folder that isn't open, such as Home's
 //! glimpse, reads only one of those and never a folder the window names otherwise. Device state, a list of paths in
-//! the app's state folder (`agents::mcp::state_dir`), the most recent first.
+//! the app's state folder (`app::state_dir`), the most recent first.
 
 use std::fs;
 use std::path::{Path, PathBuf};

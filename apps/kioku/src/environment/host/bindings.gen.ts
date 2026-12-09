@@ -13,7 +13,7 @@ export const commands = {
 	 */
 	folderExists: (path: string) => typedError<boolean, KiokuError>(__TAURI_INVOKE("folder_exists", { path })),
 	/**
-	 *  Where Home's tour is: a folder of the app's own beside its records on this device (`agents::mcp::state_dir`), so
+	 *  Where Home's tour is: a folder of the app's own beside its records on this device (`app::state_dir`), so
 	 *  taking the tour asks nothing, as a sample shouldn't, and taking it again opens the same one. Opening it with the
 	 *  sample start sets it up the first time.
 	 */

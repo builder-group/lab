@@ -15,6 +15,7 @@
 
 use super::commands;
 use crate::common::KiokuError;
+use crate::environment::configs::app;
 use crate::environment::events;
 use crate::modules::agents::{self, connect::ConnectResult};
 use crate::modules::workspace::{self, media, WorkspaceStart};
@@ -199,7 +200,7 @@ fn routes(config: &Config) -> HashMap<String, Route> {
         "open_workspace",
         self::call(|path: String, start: Option<WorkspaceStart>| {
             let info = workspace::open(path, start.unwrap_or_default())?;
-            workspace::remembered::remember(&agents::mcp::state_dir(), &info.path);
+            workspace::remembered::remember(&app::state_dir(), &info.path);
             return Ok::<_, KiokuError>(info);
         }),
     );
