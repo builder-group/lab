@@ -335,7 +335,10 @@ const Glimpse: React.FC<{ item: TItem }> = (props) => {
 			<p className="text-base-content text-base font-semibold">{item.label}</p>
 			{item.value != null ? <p className="text-muted text-sm">{item.value}</p> : null}
 			{item.description != null ? (
-				<p className="text-muted text-sm text-pretty">{item.description}</p>
+				// A path, as a workspace's, breaks anywhere rather than running out of the pane
+				<p className="text-muted text-sm text-pretty [overflow-wrap:anywhere]">
+					{item.description}
+				</p>
 			) : null}
 		</div>
 	);
