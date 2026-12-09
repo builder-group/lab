@@ -152,38 +152,9 @@ Filter operators: {operators}. at_least and at_most take numbers; after, before,
 
 // MARK: - Workspace and identity
 
-/// Where the app remembers the last workspace, so `kioku mcp` finds it with the app closed: `KIOKU_STATE_DIR`, or
-/// the build's own folder in Application Support. Rust's tests keep theirs in a temporary folder, so the workspaces
-/// they open are never this device's.
-pub fn state_dir() -> PathBuf {
-    if cfg!(test) {
-        return std::env::temp_dir().join("kioku-test-state");
-    }
-    return state_dir_from(
-        std::env::var("KIOKU_STATE_DIR").ok(),
-        cfg!(debug_assertions),
-    );
-}
-
-fn state_dir_from(set: Option<String>, is_debug: bool) -> PathBuf {
-    return set
-        .filter(|dir| !dir.trim().is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| support_dir(is_debug));
-}
-
-/// The folder in Application Support of debug builds or of the release app
-fn support_dir(is_debug: bool) -> PathBuf {
-    let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
-    return home
-        .join("Library")
-        .join("Application Support")
-        .join(app::app_id(is_debug));
-}
-
 /// Remembers the workspace the app opened
 pub fn remember_workspace(path: &str) {
-    let dir = state_dir();
+    let dir = app::state_dir();
     // Note: losing this only means an agent asks for KIOKU_WORKSPACE, so a failed write isn't an error
     if std::fs::create_dir_all(&dir).is_ok() {
         let _ = std::fs::write(dir.join("last-workspace"), path);
@@ -194,7 +165,7 @@ pub fn workspace() -> Result<PathBuf, String> {
     let path = std::env::var("KIOKU_WORKSPACE")
         .ok()
         .filter(|p| !p.trim().is_empty())
-        .or_else(|| std::fs::read_to_string(state_dir().join("last-workspace")).ok())
+        .or_else(|| std::fs::read_to_string(app::state_dir().join("last-workspace")).ok())
         .map(|p| PathBuf::from(p.trim()));
     let Some(path) = path else {
         return Err(
@@ -1210,7 +1181,7 @@ impl KiokuServer {
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_secs())
             .unwrap_or(0);
-        if let Err(e) = seen::remember(&state_dir(), root, &agent.name, now) {
+        if let Err(e) = seen::remember(&app::state_dir(), root, &agent.name, now) {
             eprintln!("Couldn't note the agent: {e}");
         }
     }
@@ -1463,17 +1434,6 @@ mod tests {
     use super::*;
     use crate::modules::files::trust;
     use crate::modules::history;
-
-    // `kioku serve` and `tauri dev` once overwrote the release app's last workspace, sharing its folder
-    #[test]
-    fn debug_builds_keep_their_state_apart_from_the_release_apps() {
-        // Tests run as a debug build, like `kioku serve`
-        let debug = state_dir_from(None, cfg!(debug_assertions));
-        assert!(debug.ends_with(app::DEV_APP_ID));
-        assert_ne!(debug, state_dir_from(None, false));
-        let set = state_dir_from(Some("/tmp/kioku-state".to_string()), false);
-        assert_eq!(set, PathBuf::from("/tmp/kioku-state"));
-    }
 
     /// A workspace with an agents guide, a Reading list database with a row and Garden.md, in one version
     fn guided_workspace() -> tempfile::TempDir {

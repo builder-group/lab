@@ -1,7 +1,7 @@
 # Personal State Stays on the Device
 
 Date: 2026-11-29
-Last reviewed: 2026-12-05
+Last reviewed: 2026-12-09
 Status: accepted
 
 ## Context
@@ -15,8 +15,8 @@ The choice needs to:
 - keep the workspace's files to content and settings that belong to the workspace
 - never make a version, a change to review or a sync conflict out of looking at a page
 - let each device keep its own view
+- keep the person's settings when the window's storage is cleared, readable and editable by hand, and readable by Rust, the CLI or an agent
 - keep the theme applied before the first paint, with no flash
-- be simple to move later, such as to a settings file that follows a person, without migrating people's files in a hurry
 
 ## Options Considered
 
@@ -28,35 +28,47 @@ Travels with the workspace to every device. Not chosen because every click would
 
 Per checkout and never committed. Kept for what Kioku knows about the files, such as which pages a device made from repeating templates, not for the person's view of the app.
 
-### A file in the home folder, `~/.config/kioku/settings.yaml`
+### Everything in the window's storage
 
-Readable, editable by hand and easy to keep in a dotfiles repository, so a new Mac starts with the same settings. Not chosen now because Rust would own another file with its own reader, writer and watcher, the window would read it through a command before the first paint, and the browser build and the e2e tests would need their own copy. Worth it once settings should follow a person across devices.
+One record per value, read synchronously, the same in the app, the browser build and the tests, and keyed by workspace and path where it belongs to one. Kioku started so. Clearing the window's storage resets the settings with the view, a person can't read or edit them, and nothing outside the window can read them. Kept for the view, whose values change at every click and are cheap to lose.
 
 ### The app's data folder, through Tauri's store
 
-Kept by the app outside the window's storage, so clearing web data doesn't lose it. Not chosen because it has the same costs as a file without being one a person can read or sync, so it is the weaker version of the option above.
+Kept outside the window's storage. Not chosen because it is a file without being one a person reads, and it gives no owner of its rules beyond a key-value API.
 
-### The window's storage on the device
+### A settings file in the app's folder, owned by Rust
 
-One record per value, read synchronously, the same in the app, the browser build and the tests, and keyed by workspace and path where it belongs to one. Clearing the window's storage resets them, and nothing follows a person to another device.
+`settings.json` in Application Support beside the app's other records, readable, editable by hand and kept when the window's storage is cleared. Rust owns another file, the window needs its settings before it paints, and the browser build and the tests need their own copy. Abstand, the owner's earlier app, keeps its settings so.
 
-This is the current fit.
+This is the current fit for settings.
+
+### A file in the home folder, `~/.config/kioku/settings.yaml`
+
+Easy to keep in a dotfiles repository, so a new Mac starts with the same settings. Not chosen now: Application Support is where a Mac app keeps its records, and the file moves there as easily once settings should follow a person.
 
 ## Decision
 
-- Personal state never goes into the workspace. The person's view and settings are kept by the window on this device, per workspace where they belong to one.
-- Every value the window keeps is a device record, defined once by the code that owns it with a name, a version and a validator, and read and written only through that owner. Settings shows and changes the person's settings through their owners, never by key. A record is stored as `{"$schema": "<name>@<version>", "value": …}`, the tag of the `versjon` library without depending on it. Reading validates a value of the current version; a value of another version, one that doesn't validate or storage that is blocked reads as the record's default, never a crash. A change of a value's shape raises its version, and the old value reads as the default: a device's view and settings are cheap to set again, so records keep no migrations. Lint allows the browser's storage only in the module that defines records.
+- Personal state never goes into the workspace. The person's view and settings are kept on this device, per workspace where they belong to one.
+- **A setting** is what a person sets on purpose and expects to keep: a choice of how something works or looks everywhere, such as Settings › Preferences, how versions are made and backed up, how reviews show a change and the emoji's skin tone. Settings live in `settings.json` in the app's folder in Application Support, `com.buildergroup.kioku`, the folder Tauri's `app_data_dir` names, or `KIOKU_STATE_DIR`.
+- **View state** is where the person is and what they had open or picked lately: tabs, open toggles and rows, which view or tab shows, panel widths and heights, recent workspaces, pages, emoji, blocks and colors, and the setup card's progress. It stays in the window's storage as device records.
+- Rust owns `settings.json`: `modules::device_settings` reads it, checks its shape and writes it, and the window asks it through two commands and never writes the file. The file is a JSON object with its `version` and one key per setting, a setting of one workspace an object under its key by the workspace's path. A write changes one key of the file as it is on disk, written to a new file and renamed over the old one, so keys Kioku doesn't know and edits by hand are kept. Each write goes out at once, so a reload or quit right after it keeps it, with no debounce, since settings change at a person's pace; Rust drops a write that arrives after a later one of the same setting from the same window.
+- Each setting is defined once by the code that owns it in the window with `deviceSetting`: its key, a validator and a fallback, read and written only through that owner. A value that doesn't validate reads as its fallback. Rust checks the file, not each value, so adding a setting is one step in the window, and Rust reads a key only where it needs one, such as the theme for the window's background.
+- The file's `version` goes up only when the file's shape changes. A file that doesn't read or has no version Kioku knows reads as the defaults and is set aside as `settings-unreadable-<unix seconds>.json`, said in the log. A file of a newer version reads as far as its keys go and is never written, so a newer Kioku's settings survive an older one; a change then lasts until the app quits. Kioku hasn't shipped, so there are no migrations yet, and the window's settings from before the file reset once.
+- A new window has the settings before its first paint: Rust reads the file as it makes the window, gives them to the page as `window.__KIOKU_SETTINGS__` and sets the window's theme and background by the chosen theme. After a reload, which keeps a window's first ones, and in the browser build, the window asks Rust before the app's modules load. A change in one window reaches the others through `DeviceSettingChanged`.
+- Every value the window keeps in its storage is a device record, defined once by its owner with a name, a version and a validator. A record is stored as `{"$schema": "<name>@<version>", "value": …}`, the tag of the `versjon` library without depending on it. Reading validates a value of the current version; anything else reads as the record's default, never a crash. A change of a value's shape raises its version, and records keep no migrations. Lint allows the browser's storage only in the module that defines records.
+- The browser build's settings are the browser profile's own: `kioku serve` keeps a file per profile in a folder of its run, under `KIOKU_STATE_DIR` or a temporary one, never the app's. So each e2e test, a browser context of its own, starts from the defaults.
 - Start week on Monday changes only what the person sees and picks: the calendar's first column and a new weekly repeat's day. What the workspace stores stays the same on every device: `2026-W49` pages and the "this week" filter are ISO weeks from Monday, since two devices with different settings must name a week alike.
 - The name versions are saved under is git's own `user.name` in the repository's settings, which git keeps on this device and uses itself.
 - What a device knows about the files, such as the repeats it made and what Delete forever took off Trash, lives in Kioku's local records, see [versions are git commits](versions-are-git-commits.md) and [Trash is read from history](trash-from-history.md).
 - Files in the workspace hold content and the workspace's own settings: pages, `database.yaml` with its saved views and templates, and `kioku.yaml`, whose keys, such as `name:`, are written through `pages::apply`.
 - The workspaces opened lately and the pages visited across them, which Home lists, are device records of the window, not of any one workspace: a page visited is kept with its workspace's folder and the time, see [Home is above workspaces](home.md).
-- The last workspace opened is remembered twice, for two readers. The window's record, beside the recent workspaces, decides what opens when the app starts. Rust also writes its path to a `last-workspace` file in the app's support folder, since `kioku mcp` runs without a window and can't read the window's storage: it is the workspace an agent works in unless `KIOKU_WORKSPACE` names another.
+- The last workspace opened is remembered twice, for two readers. The window's record, beside the recent workspaces, decides what opens when the app starts. Rust also writes its path to a `last-workspace` file in the app's folder, since `kioku mcp` runs without a window and can't read the window's storage: it is the workspace an agent works in unless `KIOKU_WORKSPACE` names another.
 
 ## Consequences
 
 - Opening, scrolling, folding or switching a view never changes a file.
-- A second device, or a cleared window storage, starts with its own tabs and toggles and the default settings. Nothing of the workspace depends on them.
-- The theme still applies before the first paint: `index.html` reads the theme's record and its tag itself, since it runs before any module.
+- Clearing the window's storage resets the view and keeps the settings. A second device starts with its own tabs, toggles and settings. Nothing of the workspace depends on them.
+- The theme applies before the first paint: `index.html` reads it from what Rust gave the window, and the window's background matches it from the start. The browser build has no such early copy and may paint once in the system's theme.
+- Settings can be read without a window, such as by `kioku mcp` or a script, and a person can copy the file to another Mac.
 - Favorites are the exception: they live in `kioku.yaml`, so they follow the workspace to every device and are shared with anyone who has it. Revisit this when a workspace is shared between people.
-- Moving the settings to a file later means one reader and writer behind their owners, and reading the old records once on the first start. The keys stay named `kioku:<setting>`, so that reader can find them. Revisit this when settings should follow a person across devices, or when a setting must be read without a window, such as by `kioku mcp`.
+- Revisit the file's place when settings should follow a person across devices, such as through a dotfiles repository.

@@ -13,7 +13,7 @@ export const commands = {
 	 */
 	folderExists: (path: string) => typedError<boolean, KiokuError>(__TAURI_INVOKE("folder_exists", { path })),
 	/**
-	 *  Where Home's tour is: a folder of the app's own beside its records on this device (`agents::mcp::state_dir`), so
+	 *  Where Home's tour is: a folder of the app's own beside its records on this device (`app::state_dir`), so
 	 *  taking the tour asks nothing, as a sample shouldn't, and taking it again opens the same one. Opening it with the
 	 *  sample start sets it up the first time.
 	 */
@@ -668,6 +668,13 @@ export const commands = {
 	/**  Opens a web link with the system's default app: a link in a page's text, or a url, email or phone property's */
 	openUrl: (url: string) => typedError<null, KiokuError>(__TAURI_INVOKE("open_url", { url })),
 	windowSettings: () => typedError<WindowSettings, KiokuError>(__TAURI_INVOKE("window_settings")),
+	/**
+	 *  The person's settings on this device. A new window has them before it paints, from `app/window.rs`; the window
+	 *  asks again after a reload, and the browser build asks before it starts.
+	 */
+	deviceSettings: () => typedError<DeviceSettings, KiokuError>(__TAURI_INVOKE("device_settings")),
+	/**  Keeps a setting and tells the other windows, unless the window already made a later change of it */
+	setDeviceSetting: (change: SettingChange) => typedError<null, KiokuError>(__TAURI_INVOKE("set_device_setting", { change })),
 };
 
 /** Events */
@@ -675,6 +682,7 @@ export const events = {
 	appClosing: makeEvent<AppClosing>("app-closing"),
 	appMenu: makeEvent<AppMenu>("app-menu"),
 	backupProgress: makeEvent<BackupProgress>("backup-progress"),
+	deviceSettingChanged: makeEvent<DeviceSettingChanged>("device-setting-changed"),
 	filesChanged: makeEvent<FilesChanged>("files-changed"),
 	importProgress: makeEvent<ImportProgress>("import-progress"),
 	indexProgress: makeEvent<IndexProgress>("index-progress"),
@@ -1110,6 +1118,12 @@ export type DateFormat =
 "relative" | 
 /**  "2026-11-30" */
 "iso";
+
+/**  A setting changed in one window, which the other open windows take */
+export type DeviceSettingChanged = SettingChange;
+
+/**  The person's settings on this device, by key */
+export type DeviceSettings = { [key in string]: unknown };
 
 /**  Something reading `database.yaml` found */
 export type Diagnostic = {
@@ -1967,6 +1981,21 @@ export type Setting =
 "reverse" | 
 /**  A rollup's relation, the property of the related rows it reads and how it combines them */
 "relation" | "property" | "function" | "formula";
+
+/**  A change of one setting, or of one workspace's value under it */
+export type SettingChange = {
+	key: string,
+	/**  The workspace's path, for a setting of one workspace */
+	scope: string | null,
+	value: unknown,
+	/**  The window that made the change, which already shows it */
+	source: string,
+	/**
+	 *  How many changes the window had made with this one. Calls may arrive out of order, so a change that arrives
+	 *  after a later one of the same setting from the same window is dropped.
+	 */
+	serial: number,
+};
 
 /**  What a change to `kioku.yaml` does, for Changes and History to say in words */
 export type SettingsChange = 

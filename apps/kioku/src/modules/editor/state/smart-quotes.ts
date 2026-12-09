@@ -1,20 +1,21 @@
 import { useFeatureState } from 'feature-react/state';
 import { createState } from 'feature-state';
-import { deviceRecord, isBoolean } from '@/environment';
+import { deviceSetting, isBoolean } from '@/environment';
 
 /*
  * Whether typed quotes curl on this device, as Notion's do: "a" becomes “a” and it's becomes it’s. On unless the
- * person turned it off in Preferences. It is device state, never written to a file.
+ * person turned it off in Preferences. It is a setting of the person's on this device, never written to a workspace's
+ * file.
  */
 
-const SMART_QUOTES = deviceRecord({
-	name: 'smart-quotes',
-	version: 1,
+const SMART_QUOTES = deviceSetting({
+	name: 'smartQuotes',
 	is: isBoolean,
 	fallback: true
 });
 
 export const $smartQuotes = createState(SMART_QUOTES.read());
+SMART_QUOTES.listen((isOn) => $smartQuotes.set(isOn));
 
 /** Whether typed quotes curl, and how to change it, for Settings */
 export function useSmartQuotes(): { isOn: boolean; set: (isOn: boolean) => void } {

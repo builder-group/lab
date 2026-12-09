@@ -1,6 +1,7 @@
 use crate::common::KiokuError;
-use crate::environment::configs::app::APP_NAME;
+use crate::environment::configs::app::{state_dir, APP_NAME};
 use crate::environment::system::{self, SidebarSize};
+use crate::modules::device_settings;
 use tauri::webview::NewWindowResponse;
 use tauri::window::Color;
 use tauri::{AppHandle, Theme, Url, WebviewUrl, WebviewWindowBuilder};
@@ -25,7 +26,12 @@ pub fn origins(app: &AppHandle) -> Vec<String> {
 }
 
 pub fn show_main(app: &AppHandle) -> tauri::Result<()> {
+    // The person's settings, known to the page before its first paint, so the theme never flashes
+    let settings = device_settings::load(&state_dir());
+    let theme = chosen_theme(&settings);
     let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("/".into()))
+        .initialization_script(device_settings::window_script(&settings))
+        .theme(theme)
         .title(APP_NAME)
         .inner_size(1280.0, 820.0)
         // Wide enough that the page beside a side peek at its first width keeps its strip, the window's
@@ -50,7 +56,7 @@ pub fn show_main(app: &AppHandle) -> tauri::Result<()> {
             }
             return NewWindowResponse::Deny;
         })
-        // Shown once its background matches the system theme
+        // Shown once its background matches the theme
         .visible(false);
 
     #[cfg(target_os = "macos")]
@@ -63,11 +69,24 @@ pub fn show_main(app: &AppHandle) -> tauri::Result<()> {
     }
 
     let window = builder.build()?;
-    if window.theme()? == Theme::Dark {
+    let shown = match theme {
+        Some(theme) => theme,
+        None => window.theme()?,
+    };
+    if shown == Theme::Dark {
         window.set_background_color(Some(BACKGROUND_DARK))?;
     }
     window.show()?;
     return Ok(());
+}
+
+/// The theme chosen in Settings, the UI library's `theme` setting, or `None` to follow the system
+fn chosen_theme(settings: &device_settings::Settings) -> Option<Theme> {
+    return match settings.get("theme").and_then(|theme| theme.as_str()) {
+        Some("light") => Some(Theme::Light),
+        Some("dark") => Some(Theme::Dark),
+        _ => None,
+    };
 }
 
 /// What the system's settings say about how the window looks, beyond the theme the web view knows. The window asks

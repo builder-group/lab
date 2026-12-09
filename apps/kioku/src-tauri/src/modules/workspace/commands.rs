@@ -2,6 +2,7 @@
 
 use crate::common::KiokuError;
 use crate::environment;
+use crate::environment::configs::app;
 use crate::modules::agents;
 use crate::modules::files;
 use crate::modules::workspace::glimpse::{self, WorkspaceGlimpse};
@@ -26,7 +27,7 @@ pub fn open_workspace(
     let info = workspace::open(path, start.unwrap_or_default())?;
     // So `kioku mcp` finds the workspace while the app is closed, and Home reads it while it isn't open
     agents::mcp::remember_workspace(&info.path);
-    remembered::remember(&agents::mcp::state_dir(), &info.path);
+    remembered::remember(&app::state_dir(), &info.path);
     let root = environment::workspace::root(&info.path)?;
     let before = SHOWN
         .lock()
@@ -70,13 +71,13 @@ pub fn folder_exists(path: String) -> Result<bool, KiokuError> {
     return Ok(path.is_absolute() && path.is_dir());
 }
 
-/// Where Home's tour is: a folder of the app's own beside its records on this device (`agents::mcp::state_dir`), so
+/// Where Home's tour is: a folder of the app's own beside its records on this device (`app::state_dir`), so
 /// taking the tour asks nothing, as a sample shouldn't, and taking it again opens the same one. Opening it with the
 /// sample start sets it up the first time.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn tour_folder() -> Result<String, KiokuError> {
-    let folder = agents::mcp::state_dir().join(TOUR_FOLDER);
+    let folder = app::state_dir().join(TOUR_FOLDER);
     return Ok(folder.to_string_lossy().to_string());
 }
 
@@ -94,7 +95,7 @@ pub fn workspace_glimpse(
     today: String,
 ) -> Result<WorkspaceGlimpse, KiokuError> {
     workspace::check_folder(std::path::Path::new(&folder))?;
-    if !remembered::is_remembered(&agents::mcp::state_dir(), &folder) {
+    if !remembered::is_remembered(&app::state_dir(), &folder) {
         return Err(KiokuError::invalid(format!(
             "{folder} isn't a workspace opened on this device"
         )));

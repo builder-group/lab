@@ -19,6 +19,47 @@ export async function invoke<T>(command: string, args: Record<string, unknown>):
 	return body as T;
 }
 
+/*
+ * The person's settings in a test: the bridge keeps a settings file for each browser profile, named by an id in the
+ * page's storage, see src/environment/host/bridge.ts, so each test's browser context has its own.
+ */
+
+/** The settings of `page`'s browser profile as its settings file holds them */
+export async function deviceSettings(page: Page): Promise<Record<string, unknown>> {
+	const profile = await page.evaluate(
+		() =>
+			(
+				JSON.parse(localStorage.getItem('kioku:settings-profile') ?? 'null') as {
+					value?: string;
+				} | null
+			)?.value
+	);
+	return invoke('device_settings', { profile });
+}
+
+/** Sets a setting, or one workspace's with `scope`, for the windows `page` opens from now on */
+export async function presetDeviceSetting(
+	page: Page,
+	key: string,
+	value: unknown,
+	scope: string | null = null
+): Promise<void> {
+	let profile = PROFILES.get(page);
+	if (profile == null) {
+		profile = `e2e-${crypto.randomUUID()}`;
+		PROFILES.set(page, profile);
+		await page.addInitScript((id) => {
+			const record = { $schema: 'settings-profile@1', value: id };
+			localStorage.setItem('kioku:settings-profile', JSON.stringify(record));
+		}, profile);
+	}
+	const change = { key, scope, value, source: 'e2e', serial: ++presets };
+	await invoke('set_device_setting', { profile, change });
+}
+
+const PROFILES = new WeakMap<Page, string>();
+let presets = 0;
+
 // The window's calls to Rust through the bridge not answered yet, per page
 const pendingCalls = new WeakMap<Page, Set<Request>>();
 

@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import {
+	deviceSettings,
 	editor,
 	expect,
 	openTitledPage,
@@ -12,7 +13,8 @@ import {
 
 /*
  * Settings, a mode of its own: its sidebar lists the sections and its tab shows one, opened by ⌘, the app menu
- * and ⌘K. The theme stays on this device; the workspace's name goes into kioku.yaml.
+ * and ⌘K. The theme is a setting of the person's, kept by Rust in the settings file on this device; the workspace's
+ * name goes into kioku.yaml.
  */
 test.describe('settings', () => {
 	test('should open with ⌘, and ⌘K, and keep the theme on this device @smoke', async ({
@@ -44,8 +46,33 @@ test.describe('settings', () => {
 		await page.reload();
 		await expect(sidebar(page)).toBeVisible();
 		await expect(page.locator('html')).toHaveClass(/\bdark\b/);
-		// Nothing of it in the workspace
+		// In the settings file, not the window's storage, and nothing of it in the workspace
+		expect(await deviceSettings(page)).toMatchObject({ theme: 'dark' });
+		expect(await page.evaluate(() => localStorage.getItem('kioku:theme'))).toBeNull();
 		expect(await workspace.exists('kioku.yaml')).toBe(false);
+	});
+
+	test('should show a setting changed in one window in the others at once', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const other = await page.context().newPage();
+		await workspace.open(other);
+		for (const window of [page, other]) {
+			await window.keyboard.press('Meta+Comma');
+		}
+		const wrap = (window: typeof page) =>
+			window
+				.getByRole('main', { name: 'Settings: Preferences' })
+				.getByRole('switch', { name: 'Wrap code' });
+		await expect(wrap(other)).toBeChecked();
+
+		await wrap(page).click();
+		await expect(wrap(page)).not.toBeChecked();
+		await expect(wrap(other)).not.toBeChecked();
+		await expect.poll(async () => (await deviceSettings(page))['codeWrap']).toBe(false);
+		await other.close();
 	});
 
 	test('should start the calendar’s week on Sunday once Start week on Monday is off', async ({

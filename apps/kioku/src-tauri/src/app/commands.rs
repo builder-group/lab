@@ -12,8 +12,8 @@ use crate::modules::import::ImportProgress;
 use crate::modules::index::IndexProgress;
 use crate::modules::sync::remote::BackupProgress;
 use crate::modules::{
-    agents, changes, database, files, history, import, index, link_previews, markdown, pages, sync,
-    templates, trash, workspace,
+    agents, changes, database, device_settings, files, history, import, index, link_previews,
+    markdown, pages, sync, templates, trash, workspace,
 };
 use tauri_specta::collect_events;
 
@@ -163,6 +163,8 @@ commands![
     menu::open_file,
     menu::open_url,
     window::window_settings,
+    device_settings::commands::device_settings,
+    device_settings::commands::set_device_setting,
 ];
 
 /// The commands and events, for the Tauri handler and the bindings
@@ -176,7 +178,8 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
             FilesChanged,
             VersionsChanged,
             closing::AppClosing,
-            menu::AppMenu
+            menu::AppMenu,
+            device_settings::commands::DeviceSettingChanged
         ])
         // What each property type takes in a view: its filter conditions, calculations and grouping
         .constant("PROPERTY_TYPE_RULES", database::property_types::rules())

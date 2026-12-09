@@ -8,8 +8,8 @@ import { defineConfig, devices } from '@playwright/test';
 const port = Number(process.env['KIOKU_E2E_PORT'] ?? '1462');
 const bridgePort = port + 1;
 
-// Kioku's records on this Mac, `KIOKU_STATE_DIR`, such as the agents seen through `kioku mcp`, go to a folder of this
-// run's, never the developer's Application Support. The bridge gets it here and `kioku mcp` in
+// Kioku's records on this Mac, `KIOKU_STATE_DIR`, such as the agents seen through `kioku mcp` and the bridge's settings
+// files, one per test's browser context, go to a folder of this run's, never the developer's Application Support. The bridge gets it here and `kioku mcp` in
 // tests/e2e/support/mcp.ts. Workers load this config again and inherit the runner's folder, so only the runner makes
 // and removes it.
 // eslint-disable-next-line turbo/no-undeclared-env-vars
