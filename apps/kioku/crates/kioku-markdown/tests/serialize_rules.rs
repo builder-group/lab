@@ -179,49 +179,43 @@ fn a_code_blocks_attributes_go_after_its_language_and_before_its_anchor() {
                     span: None,
                     entries,
                 }),
-                text: "url: b\n".into(),
+                text: "let a = 1;\n".into(),
                 closed: true,
             },
         }));
         save(&page(vec![block]), original).expect("saves").text
     };
-    let height = |value: &str| {
+    let color = |value: &str| {
         vec![Attr::Pair {
-            key: "height".into(),
+            key: "color".into(),
             value: value.into(),
         }]
     };
     assert_eq!(
-        edited("```kioku-embed@1\nurl: b\n```\n", height("300")),
-        "```kioku-embed@1 {height=300}\nurl: b\n```\n"
+        edited("```js\nlet a = 1;\n```\n", color("gray")),
+        "```js {color=gray}\nlet a = 1;\n```\n"
     );
     assert_eq!(
-        edited(
-            "```kioku-embed@1 {height=300} ^flow\nurl: b\n```\n",
-            height("400")
-        ),
-        "```kioku-embed@1 {height=400} ^flow\nurl: b\n```\n"
+        edited("```js {color=gray} ^flow\nlet a = 1;\n```\n", color("blue")),
+        "```js {color=blue} ^flow\nlet a = 1;\n```\n"
     );
     assert_eq!(
-        edited("```kioku-embed@1 {height=300}\nurl: b\n```\n", Vec::new()),
-        "```kioku-embed@1\nurl: b\n```\n"
+        edited("```js {color=gray}\nlet a = 1;\n```\n", Vec::new()),
+        "```js\nlet a = 1;\n```\n"
     );
     // The same attributes keep the line as written, and other text after the language can't take them
     assert_eq!(
-        edited(
-            "```kioku-embed@1  {height=300}\nurl: b\n```\n",
-            height("300")
-        ),
-        "```kioku-embed@1  {height=300}\nurl: b\n```\n"
+        edited("```js  {color=gray}\nlet a = 1;\n```\n", color("gray")),
+        "```js  {color=gray}\nlet a = 1;\n```\n"
     );
     assert_eq!(
-        edited("```js title=a\nurl: b\n```\n", height("300")),
-        "```js title=a\nurl: b\n```\n"
+        edited("```js title=a\nlet a = 1;\n```\n", color("gray")),
+        "```js title=a\nlet a = 1;\n```\n"
     );
     // Braces in first place would be read as the language
     assert_eq!(
-        edited("```\nurl: b\n```\n", height("300")),
-        "```text {height=300}\nurl: b\n```\n"
+        edited("```\nlet a = 1;\n```\n", color("gray")),
+        "```text {color=gray}\nlet a = 1;\n```\n"
     );
 }
 
