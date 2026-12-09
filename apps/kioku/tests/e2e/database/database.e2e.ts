@@ -10,6 +10,83 @@ import {
 } from '../test';
 
 test.describe('databases', () => {
+	test('should show or hide a table’s vertical lines and page icons and wrap all its content from its Layout settings, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'reading-list/piranesi.md',
+			'---\ntitle: Piranesi\nicon: 📚\nStatus: Done\nAuthor: Susanna Clarke, who also wrote Jonathan Strange and Mr Norrell, a long novel of English magic\nRating: 5\n---\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const yaml = (): Promise<string> => workspace.read('reading-list/database.yaml');
+		// By its file, since its title cell reads with its icon
+		const row = page.locator('tr[data-row-path="reading-list/piranesi.md"]');
+		const icon = row.locator('[data-row-title] .icon-glyph');
+		await expect(icon).toHaveCount(1);
+		const oneLine = (await box(row)).height;
+		const short = page.locator('tr[data-row-path="reading-list/the-dispossessed.md"]');
+		const shortHeight = (await box(short)).height;
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		const layout = async (): Promise<void> => {
+			await page.getByRole('button', { name: 'View settings' }).click();
+			await page.getByRole('menuitem', { name: /^Layout/ }).click();
+		};
+
+		// The three after the tiles, in Notion's order, the lines and icons on and wrapping off by default
+		await layout();
+		const switches = page.getByRole('switch');
+		await expect(switches).toHaveCount(3);
+		for (const [i, name] of [
+			'Show vertical lines',
+			'Show page icon',
+			'Wrap all content'
+		].entries()) {
+			await expect(switches.nth(i)).toHaveAccessibleName(name);
+		}
+		await expect(page.getByRole('switch', { name: 'Show vertical lines' })).toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Show page icon' })).toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Wrap all content' })).not.toBeChecked();
+
+		// Off, each is written as `false`, and the table shows it at once
+		await page.getByRole('switch', { name: 'Show vertical lines' }).click();
+		await expect(grid).toHaveAttribute('data-no-lines', '');
+		await page.getByRole('switch', { name: 'Show page icon' }).click();
+		await expect(icon).toHaveCount(0);
+		await expect
+			.poll(yaml)
+			.toMatch(/- name: All books\n\s+show_vertical_lines: false\n\s+show_page_icon: false\n/);
+
+		// Wrap all content wraps every column, the long author onto more lines, written `wrap: true`
+		await page.getByRole('switch', { name: 'Wrap all content' }).click();
+		await expect.poll(async () => (await box(row)).height).toBeGreaterThan(oneLine * 1.5);
+		await expect.poll(yaml).toContain('    wrap: true\n');
+		// A row of one line keeps its height, so wrapping moves no row that needn't grow
+		expect((await box(short)).height).toBe(shortHeight);
+		await page.keyboard.press('Escape');
+
+		// A column's menu shows it wrapped, and unwrapping it lists the others, which keep wrapping, and turns Wrap all
+		// content off, as Notion's does
+		await page
+			.getByRole('columnheader', { name: 'Author', exact: true })
+			.getByRole('button')
+			.click();
+		await page.getByRole('button', { name: 'Unwrap content' }).click();
+		await expect.poll(yaml).toMatch(/wrap:\n\s+- Name\n\s+- Status\n\s+- Rating\n/);
+		await expect.poll(async () => (await box(row)).height).toBeLessThan(oneLine * 1.5);
+		await layout();
+		await expect(page.getByRole('switch', { name: 'Wrap all content' })).not.toBeChecked();
+
+		// On again, the lines and the icon come back and their keys go
+		await page.getByRole('switch', { name: 'Show vertical lines' }).click();
+		await page.getByRole('switch', { name: 'Show page icon' }).click();
+		await expect(grid).not.toHaveAttribute('data-no-lines');
+		await expect(icon).toHaveCount(1);
+		await expect.poll(yaml).not.toMatch(/show_vertical_lines|show_page_icon/);
+	});
+
 	test('should show rows, filter by view and sort from a column header', async ({
 		page,
 		workspace

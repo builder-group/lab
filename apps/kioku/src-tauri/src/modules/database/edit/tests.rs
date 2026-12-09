@@ -299,6 +299,49 @@ fn a_grouping_keeps_hiding_its_empty_groups_or_not_when_its_layout_changes() {
 }
 
 #[test]
+fn a_tables_layout_options_write_wrap_all_as_true_and_the_lines_and_icons_only_when_off() {
+    let (dir, root) = testing::workspace();
+    testing::write_text(root, "Books/database.yaml".into(), BOOKS.into()).unwrap();
+    let schemas = Schemas::load(dir.path()).unwrap();
+    let set = |text: &str, patch: serde_json::Value| {
+        let change = edit(json!({ "kind": "setView", "name": "All books", "patch": patch }));
+        return in_file(text, "Books", &schemas, &change).unwrap();
+    };
+    let off = set(
+        BOOKS,
+        json!({ "wrap": true, "showVerticalLines": false, "showPageIcon": false }),
+    );
+    assert_eq!(
+        off,
+        BOOKS.replace(
+            "    columns: [Status, Rating]\n",
+            "    columns: [Status, Rating]\n    wrap: true\n    show_vertical_lines: false\n    show_page_icon: false\n"
+        )
+    );
+    let view = &crate::modules::database::definition::parse(&off).views[0];
+    assert_eq!(
+        view.wrap,
+        Some(crate::modules::database::definition::ViewWrap::All(true))
+    );
+    assert_eq!(
+        (view.show_vertical_lines, view.show_page_icon),
+        (Some(false), Some(false))
+    );
+    // Shown again, as without the keys, and one column wrapping, they go and the list is written
+    let on = set(
+        &off,
+        json!({ "wrap": ["Name"], "showVerticalLines": true, "showPageIcon": null }),
+    );
+    assert_eq!(
+        on,
+        BOOKS.replace(
+            "    columns: [Status, Rating]\n",
+            "    columns: [Status, Rating]\n    wrap:\n      - Name\n"
+        )
+    );
+}
+
+#[test]
 fn null_and_defaults_take_a_setting_out() {
     let out = edited(edit(json!({
         "kind": "setView", "name": "Finished",

@@ -182,3 +182,45 @@ export async function recordAfterRelease(locator: Locator): Promise<() => Promis
 		return boxes;
 	};
 }
+
+/**
+ * `recordAfterRelease` for what `selector` finds on each frame, for a part drawn again elsewhere as it lands, such as a
+ * board's card dropped into another column: `null` on a frame that shows none
+ */
+export async function recordFoundAfterRelease(
+	page: Page,
+	selector: string
+): Promise<() => Promise<(TBox | null)[]>> {
+	const frames = await page.evaluateHandle((found) => {
+		const boxes: ({ x: number; y: number; width: number; height: number } | null)[] = [];
+		const state = { boxes, isDone: false };
+		const tick = (): void => {
+			if (state.isDone) {
+				return;
+			}
+			const element = document.querySelector(found);
+			if (element == null) {
+				boxes.push(null);
+			} else {
+				const { x, y, width, height } = element.getBoundingClientRect();
+				boxes.push({ x, y, width, height });
+			}
+			requestAnimationFrame(tick);
+		};
+		window.addEventListener('pointerup', () => requestAnimationFrame(tick), {
+			capture: true,
+			once: true
+		});
+		return state;
+	}, selector);
+	return async () => {
+		const boxes = await frames.evaluate((state) => {
+			state.isDone = true;
+			return state.boxes;
+		});
+		if (!boxes.length) {
+			throw new Error('No frame drawn since the release');
+		}
+		return boxes;
+	};
+}

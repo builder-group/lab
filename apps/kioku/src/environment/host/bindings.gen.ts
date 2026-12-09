@@ -1072,8 +1072,12 @@ export type DatabaseView = {
 	 *  order of rows its sorts tie
 	 */
 	order?: string[] | null,
-	/**  Properties whose cells wrap their text onto more lines, `wrap:` */
-	wrap?: string[] | null,
+	/**  The columns whose cells wrap their text onto more lines, `wrap:`, or every column, Notion's Wrap all content */
+	wrap?: ViewWrap | null,
+	/**  A table's lines between its columns, Notion's Show vertical lines, `show_vertical_lines:`; shown when missing */
+	showVerticalLines?: boolean | null,
+	/**  A table's page icon before each row's title, Notion's Show page icon, `show_page_icon:`; shown when missing */
+	showPageIcon?: boolean | null,
 	/**  How a row opens from the view, `open:`; a side peek when missing, like Notion */
 	open?: OpenPagesIn | null,
 	/**  Columns dragged to a width of their own, in px by property name, `widths:`; the rest take their type's */
@@ -2276,7 +2280,9 @@ export type ViewPatch = {
 	subGroup?: ViewGroupBy | null,
 	columns?: string[] | null,
 	order?: string[] | null,
-	wrap?: string[] | null,
+	wrap?: ViewWrap | null,
+	showVerticalLines?: boolean | null,
+	showPageIcon?: boolean | null,
 	open?: OpenPagesIn | null,
 	widths?: { [key in string]: number } | null,
 	calculate?: { [key in string]: string } | null,
@@ -2341,6 +2347,11 @@ export type ViewType =
 "list" | 
 /**  Rows as cards with a preview, `gallery` */
 "gallery";
+
+/**  A table's `wrap:`: `true`, every column, Notion's Wrap all content, or the columns listed, `Name` for the title */
+export type ViewWrap = 
+/**  `true`; a reader takes `false` as no `wrap:` */
+boolean | string[];
 
 /**  A day of the week, as a weekly repeat's `on:` names it */
 export type Weekday = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";

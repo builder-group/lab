@@ -325,8 +325,16 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
             ))
         }
     }
-    for key in ["columns", "wrap"] {
-        check_names(schema, folder, key, view.get(key))?;
+    check_names(schema, folder, "columns", view.get("columns"))?;
+    // `wrap: true` wraps every column
+    if view.get("wrap") != Some(&Value::Bool(true)) {
+        check_names(schema, folder, "wrap", view.get("wrap"))?;
+    }
+    for key in ["show_vertical_lines", "show_page_icon"] {
+        match view.get(key) {
+            None | Some(Value::Null | Value::Bool(_)) => {}
+            Some(other) => return Err(format!("`{key}` is true or false, not {other}")),
+        }
     }
     match view.get("widths") {
         None | Some(Value::Null) => {}
@@ -551,6 +559,11 @@ mod tests {
         assert!(check(json!({ "wrap": ["Notes"] }))
             .unwrap_err()
             .contains("`wrap`"));
+        check(json!({ "wrap": true, "show_vertical_lines": false, "show_page_icon": false }))
+            .unwrap();
+        assert!(check(json!({ "show_page_icon": "no" }))
+            .unwrap_err()
+            .contains("`show_page_icon`"));
         check(json!({ "widths": { "Name": 280, "Status": 120 } })).unwrap();
         assert!(check(json!({ "widths": { "Notes": 120 } }))
             .unwrap_err()

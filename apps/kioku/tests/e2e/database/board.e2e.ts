@@ -1,5 +1,15 @@
 import type { Locator, Page } from '@playwright/test';
-import { box, clickOnHover, expect, openDatabase, sidebar, test, type TWorkspace } from '../test';
+import {
+	box,
+	clickOnHover,
+	expect,
+	openDatabase,
+	recordFoundAfterRelease,
+	settled,
+	sidebar,
+	test,
+	type TWorkspace
+} from '../test';
 
 /** Carries `card` with the pointer onto `target`, at its top or its bottom */
 async function drag(
@@ -623,6 +633,51 @@ test.describe('board', () => {
 		await expect
 			.poll(() => playground.read('habits/walk.md').catch(() => ''))
 			.toMatch(/^(?=[^]*Frequency: Daily)(?=[^]*Time of Day: Afternoon)/);
+	});
+
+	test('should keep a dropped card where it landed from the release on, drop after drop', async ({
+		page,
+		visual
+	}) => {
+		await visual.open(page);
+		await openDatabase(page, 'Reading list');
+		await page.getByRole('button', { name: 'Board' }).click();
+		const card = (name: string, path: string) => ({
+			name,
+			link: page.getByRole('link', { name }),
+			selector: `[data-board-card][data-row-path="${path}"]`
+		});
+		const piranesi = card('Piranesi', 'reading-list/piranesi.md');
+		const dispossessed = card('The Dispossessed', 'reading-list/the-dispossessed.md');
+		await expect(column(page, 'Done').getByRole('link')).toHaveText([
+			/The Dispossessed/,
+			/The Overstory/
+		]);
+
+		// Below another column's last card, back into its own, below it again and within a column: each card draws
+		// where it was let go on every frame from the release on, never in an older slot
+		const drops = [
+			{ card: piranesi, to: 'Done' },
+			{ card: piranesi, to: 'Reading' },
+			{ card: piranesi, to: 'Done' },
+			{ card: dispossessed, to: 'Done' }
+		];
+		for (const drop of drops) {
+			const frames = await recordFoundAfterRelease(page, drop.card.selector);
+			await drag(page, drop.card.link, column(page, drop.to));
+			await expect(column(page, drop.to).getByRole('link').last()).toHaveAccessibleName(
+				drop.card.name
+			);
+			await settled(page);
+			const landed = await box(drop.card.link);
+			const drawn = (await frames()).map((at) =>
+				at == null ? null : [at.x, at.y].map(Math.round)
+			);
+			expect(drawn).toEqual(drawn.map(() => [landed.x, landed.y].map(Math.round)));
+		}
+		await expect
+			.poll(() => visual.read('reading-list/database.yaml'))
+			.toMatch(/order:\n(\s+- .+\n)*\s+- The Overstory\n\s+- Piranesi\n\s+- The Dispossessed/);
 	});
 
 	test("should keep a card's long text inside the card", async ({ page, workspace }) => {

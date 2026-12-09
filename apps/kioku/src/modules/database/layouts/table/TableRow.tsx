@@ -6,7 +6,7 @@ import { PageIcon, ShownTitle, type TOpenMode } from '../../../workspace';
 import { isComputedType, TITLE, type TProperty } from '../../database';
 import { PropertyField } from '../../properties/PropertyField';
 import { NewRow } from '../../rows/NewRow';
-import { BODY_ROW, CELL_LINE, NAME_CLEAR, PINNED } from './table-classes';
+import { BODY_ROW, CELL_LINE, NAME_CLEAR, PINNED, WRAPPED_CELL } from './table-classes';
 import type { TCell, TEditing } from './TableGridCx';
 
 /** One row of cells; only rows whose cursor or editor changes render again, so moving stays quick in big tables */
@@ -22,6 +22,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		isPeeked,
 		openAs,
 		wrapped,
+		hasPageIcon,
 		cursorColumn,
 		rangeColumns,
 		fillColumn,
@@ -87,7 +88,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 				{editing?.column === 0 ? (
 					// The icon stays and the text where it was, so renaming moves nothing, as in Notion
 					<div className="flex h-(--content-table-row) items-center gap-1.5 pr-4 pl-2">
-						<PageIcon path={row.path} className="shrink-0" />
+						{hasPageIcon ? <PageIcon path={row.path} className="shrink-0" /> : null}
 						<TitleEditor
 							title={row.title}
 							initialText={editing.initialText}
@@ -123,9 +124,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							}}
 							className={cn(
 								'flex cursor-text items-center pr-4 pl-2',
-								wrapped.has(TITLE)
-									? 'min-h-(--content-table-row) py-2'
-									: cn('h-(--content-table-row)', FADE)
+								wrapped.has(TITLE) ? WRAPPED_CELL : cn('h-(--content-table-row)', FADE)
 							)}
 						>
 							<span
@@ -135,7 +134,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 									!wrapped.has(TITLE) && 'whitespace-nowrap'
 								)}
 							>
-								<PageIcon path={row.path} className="shrink-0" />
+								{hasPageIcon ? <PageIcon path={row.path} className="shrink-0" /> : null}
 								<ShownTitle path={row.path} />
 							</span>
 						</div>
@@ -187,9 +186,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							setup={setupOf(property)}
 							className={cn(
 								'pl-2',
-								isWrapped && !isEditing
-									? 'min-h-(--content-table-row) py-2'
-									: 'h-(--content-table-row)',
+								isWrapped && !isEditing ? WRAPPED_CELL : 'h-(--content-table-row)',
 								fades ? cn(FADE, 'pr-4') : 'overflow-hidden pr-2',
 								!isComputedType(property.type) && 'cursor-text',
 								property.type === 'number' && 'justify-end'
@@ -231,6 +228,8 @@ interface TTableRowProps {
 	/** Where Open opens the row, whose icon it shows */
 	openAs: TOpenMode;
 	wrapped: ReadonlySet<string>;
+	/** The page icon before the title, the view's Show page icon */
+	hasPageIcon: boolean;
 	cursorColumn: number | null;
 	/** The columns of a range across this row, as `left:right`, so the row renders again only when it changes */
 	rangeColumns: string | null;

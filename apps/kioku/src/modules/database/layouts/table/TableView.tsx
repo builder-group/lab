@@ -56,6 +56,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		subGroupName,
 		controls,
 		wrapped,
+		hasVerticalLines,
+		hasPageIcons,
 		widths,
 		onResizeColumn,
 		openIn,
@@ -328,6 +330,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				}}
 				data-scrolled={edges['data-overflow-start']}
 				data-hover-quiet={isHoverQuiet ? '' : undefined}
+				data-no-lines={hasVerticalLines ? undefined : ''}
 				// A column, so the header's margin below stays its own, see the header
 				className={cn(
 					'group/grid flex flex-col outline-none',
@@ -537,6 +540,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 											firstColumn={shownColumns.first}
 											lastColumn={shownColumns.last}
 											wrapped={wrapped}
+											hasPageIcon={hasPageIcons}
 											cursorColumn={cursor?.path === row.path ? cursor.column : null}
 											rangeColumns={
 												isRange && area != null && isInArea(rowLines.indexOf(line.index), area)
@@ -640,6 +644,10 @@ interface TTableViewProps {
 	controls: TDatabaseControls | null;
 	/** Columns whose cells wrap onto more lines, the view's `wrap`, `Name` for the title */
 	wrapped: ReadonlySet<string>;
+	/** Lines between the columns, Notion's Show vertical lines, the view's `show_vertical_lines` */
+	hasVerticalLines: boolean;
+	/** The page icon before each row's title, Notion's Show page icon, the view's `show_page_icon` */
+	hasPageIcons: boolean;
 	/** Columns dragged to a width of their own, the view's `widths`, `Name` for the title */
 	widths: Readonly<Partial<Record<string, number>>> | null | undefined;
 	/** Keeps a column's width after its edge is dragged; `null` where the widths can't be kept */

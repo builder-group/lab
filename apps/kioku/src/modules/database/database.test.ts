@@ -5,7 +5,9 @@ import {
 	conditionsFor,
 	defaultOp,
 	parseInput,
-	relativeDay
+	relativeDay,
+	withWrap,
+	wraps
 } from './database';
 import { formatValue } from './properties/format';
 import { testSchema } from './test-schema';
@@ -102,5 +104,22 @@ describe('databases', () => {
 			short: 'Checked'
 		});
 		expect(calculationNamed('constructor')).toBeNull();
+	});
+});
+
+describe('withWrap function', () => {
+	const all = ['Name', 'Status', 'Author'];
+	const view = { name: 'All', filters: [], sorts: [] };
+
+	it('should list the other columns when one stops wrapping under Wrap all content, and be it again once all wrap', () => {
+		const unwrapped = withWrap({ ...view, wrap: true }, 'Author', false, all);
+		expect(unwrapped).toEqual(['Name', 'Status']);
+		expect(wraps({ ...view, wrap: unwrapped }, 'Status')).toBe(true);
+		expect(withWrap({ ...view, wrap: unwrapped }, 'Author', true, all)).toBe(true);
+	});
+
+	it('should take wrap out once no column wraps', () => {
+		expect(withWrap({ ...view, wrap: ['Author'] }, 'Author', false, all)).toBeNull();
+		expect(withWrap(view, 'Status', true, all)).toEqual(['Status']);
 	});
 });
