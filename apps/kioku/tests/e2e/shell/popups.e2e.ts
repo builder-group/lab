@@ -183,7 +183,7 @@ test.describe('popups', () => {
 		const opens = motion('open');
 		const closes = motion('close');
 		console.log('overlay motion', JSON.stringify({ opens, closes }));
-		// Every open and close moved, the menu's second as its first, and all by one rule: in by about 150ms, out by 100
+		// Every open and close faded, the menu's second as its first, and all by one rule: in by about 100ms, out by 80
 		const slots = (moved: { slot: string }[]): string[] => [...new Set(moved.map((m) => m.slot))];
 		expect(opens.filter((o) => o.slot === 'popover')).toHaveLength(2);
 		expect(closes.filter((c) => c.slot === 'popover')).toHaveLength(2);
@@ -192,9 +192,9 @@ test.describe('popups', () => {
 		expect(new Set(opens.map((o) => o.ms)).size).toBe(1);
 		expect(new Set(closes.map((c) => c.ms)).size).toBe(1);
 		expect(opens[0]?.ms).toBeGreaterThan(0);
-		expect(opens[0]?.ms).toBeLessThanOrEqual(150);
+		expect(opens[0]?.ms).toBeLessThanOrEqual(100);
 		expect(closes[0]?.ms).toBeGreaterThan(0);
-		expect(closes[0]?.ms).toBeLessThanOrEqual(100);
+		expect(closes[0]?.ms).toBeLessThanOrEqual(80);
 	});
 
 	test('should open a dialog from ⌘K with focus on itself, ringing nothing until Tab moves into it', async ({

@@ -87,7 +87,7 @@ function edgeOf(at: TBox, edge: 'top' | 'right' | 'bottom' | 'left'): number {
 /**
  * Once every animation in the window that ends has finished, and two frames after, such as a menu's as it opens, so
  * what is measured or pointed at next is where it rests: Playwright scrolls a row it points at into view by where it
- * is drawn, which a popup scaling in hasn't reached yet
+ * is drawn, which a surface sliding in hasn't reached yet
  */
 export async function motionSettled(page: Page): Promise<void> {
 	await page.evaluate(async () => {

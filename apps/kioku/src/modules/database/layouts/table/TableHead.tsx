@@ -186,7 +186,7 @@ const ColumnResizer: React.FC<{
 			// The click that ends a drag stays off the header's menu
 			onClick={(e) => e.stopPropagation()}
 			// eslint-disable-next-line design/no-raw-px -- a 5px band to grab, centered on the column edge
-			className="after:bg-primary absolute inset-y-0 -right-[3px] z-[3] w-[5px] cursor-col-resize touch-none after:absolute after:inset-y-0 after:left-px after:w-(--w-indicator) after:opacity-0 after:transition-opacity after:duration-150 after:content-[''] hover:after:opacity-100 data-dragging:after:opacity-100"
+			className="after:bg-primary absolute inset-y-0 -right-[3px] z-[3] w-[5px] cursor-col-resize touch-none after:absolute after:inset-y-0 after:left-px after:w-(--w-indicator) after:opacity-0 after:transition-opacity after:duration-100 after:content-[''] hover:after:opacity-100 data-dragging:after:opacity-100"
 		/>
 	);
 };

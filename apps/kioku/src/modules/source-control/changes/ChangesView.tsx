@@ -161,7 +161,7 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 				<span className="flex size-(--icon-sidebar) shrink-0 items-center justify-center">
 					<ChevronRightIcon
 						className={cn(
-							'text-faint ease-out-quint size-(--icon-sm) transition-transform duration-150',
+							'text-faint ease-out-quint size-(--icon-sm) transition-transform duration-150 motion-reduce:transition-none',
 							isOpen && 'rotate-90'
 						)}
 					/>

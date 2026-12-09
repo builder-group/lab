@@ -302,7 +302,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 					aria-label="Cover"
 					className={cn(
 						COVER_TOOLS,
-						'opacity-0 transition-opacity duration-150 group-hover/cover:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100'
+						'opacity-0 transition-opacity duration-100 group-hover/cover:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100'
 					)}
 				>
 					<Popover open={isOpen} onOpenChange={setIsOpen}>

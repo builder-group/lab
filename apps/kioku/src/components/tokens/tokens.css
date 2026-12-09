@@ -519,13 +519,12 @@
 	--duration-base: 0.2s;
 	--duration-slow: 0.3s;
 	/*
-	 * Everything that floats, menus, pickers, popovers, ⌘K, dialogs and tooltips, moves by one rule, `overlay-motion`:
-	 * in, a fade with a slight scale from its anchor, settled by 150ms; out, a fade gone by 100ms, as macOS's menus fade
-	 * out. Under Reduce Motion it only fades, see `--overlay-scale`.
+	 * Everything that appears on demand, menus, pickers, popovers, ⌘K, dialogs and tooltips, moves by one rule,
+	 * `overlay-motion`: it fades in by 100ms and out by 80ms, as macOS's menus fade out, and nothing scales or slides, so
+	 * it takes the pointer and the keys from its first frame and nothing moves under the pointer
 	 */
-	--duration-overlay-in: 0.15s;
-	--duration-overlay-out: 0.1s;
-	--overlay-scale: 0.97;
+	--duration-overlay-in: 0.1s;
+	--duration-overlay-out: 0.08s;
 	/*
 	 * Control heights, AppKit's control sizes: small for actions inside a row, regular, the default, for buttons,
 	 * selects and fields in forms, panels and Settings, large for a header's and a toolbar's controls and search
@@ -930,35 +929,18 @@
 	 * Popups placed by hand, such as the `/` menu, come in and go out by the overlays' one rule, as `overlay-motion`
 	 * moves Base UI's, see `PopupSurface`
 	 */
-	--animate-popover-in: popover-in var(--duration-overlay-in) var(--ease-out-quint);
-	--animate-popover-out: popover-out var(--duration-overlay-out) var(--ease-out) forwards;
-	/* A floating bar rises a little into place from the page's foot */
-	--animate-bar-in: bar-in 0.18s var(--ease-out-quint);
+	--animate-popover-in: fade-in var(--duration-overlay-in) var(--ease-out);
+	--animate-popover-out: fade-out var(--duration-overlay-out) var(--ease-out) forwards;
 
-	@keyframes popover-in {
-		from {
-			opacity: 0;
-			scale: var(--overlay-scale);
-		}
-	}
-
-	@keyframes popover-out {
+	@keyframes fade-out {
 		to {
 			opacity: 0;
-			scale: var(--overlay-scale);
 		}
 	}
 
 	@keyframes fade-in {
 		from {
 			opacity: 0;
-		}
-	}
-
-	@keyframes bar-in {
-		from {
-			opacity: 0;
-			translate: 0 6px;
 		}
 	}
 }
@@ -971,30 +953,12 @@
 }
 
 /*
- * The motion of everything that floats, one rule from one place: Base UI's popups, menus, popovers, selects, pickers,
- * dialogs and tooltips, fade and scale from `--overlay-scale` as they mount, settled by `--duration-overlay-in`, and
- * fade out by `--duration-overlay-out`, the same on every open and close however it was opened or closed. A popup's
- * `transform-origin` is its own, its anchor's side.
+ * The motion of everything that appears on demand, one rule from one place: Base UI's popups, menus, popovers, selects,
+ * pickers, dialogs and their dim, the center peek, tooltips and a floating bar fade in by `--duration-overlay-in` as
+ * they mount and out by `--duration-overlay-out`, the same on every open and close however it was opened or closed,
+ * and only fade, so they need nothing more under Reduce Motion
  */
 @utility overlay-motion {
-	transition-property: opacity, scale;
-	transition-duration: var(--duration-overlay-in);
-	transition-timing-function: var(--ease-out-quint);
-
-	&[data-starting-style],
-	&[data-ending-style] {
-		opacity: 0;
-		scale: var(--overlay-scale);
-	}
-
-	&[data-ending-style] {
-		transition-duration: var(--duration-overlay-out);
-		transition-timing-function: var(--ease-out);
-	}
-}
-
-/* The dim behind a dialog, which fades by the overlays' rule, without their scale */
-@utility overlay-fade {
 	transition-property: opacity;
 	transition-duration: var(--duration-overlay-in);
 	transition-timing-function: var(--ease-out);
@@ -1006,13 +970,6 @@
 
 	&[data-ending-style] {
 		transition-duration: var(--duration-overlay-out);
-	}
-}
-
-/* Reduce Motion: overlays only fade, without their scale */
-@media (prefers-reduced-motion: reduce) {
-	:root {
-		--overlay-scale: 1;
 	}
 }
 

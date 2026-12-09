@@ -97,7 +97,7 @@ export const TreeRow: React.FC<TTreeRowProps> = (props) => {
 					>
 						<ChevronRightIcon
 							className={cn(
-								'text-faint ease-out-quint size-(--icon-sm) transition-transform duration-150 [--icon-stroke:var(--icon-stroke-control)]',
+								'text-faint ease-out-quint size-(--icon-sm) transition-transform duration-150 [--icon-stroke:var(--icon-stroke-control)] motion-reduce:transition-none',
 								isExpanded === true && 'rotate-90'
 							)}
 						/>
@@ -167,7 +167,7 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 					<ChevronRightIcon
 						aria-hidden
 						className={cn(
-							'ease-out-quint size-(--icon-xs) shrink-0 transition-[transform,opacity] duration-150',
+							'ease-out-quint size-(--icon-xs) shrink-0 transition-[transform,opacity] duration-150 motion-reduce:transition-opacity',
 							isOpen ? 'rotate-90 opacity-0 group-hover/section:opacity-100' : 'opacity-100'
 						)}
 					/>
@@ -266,7 +266,7 @@ export const ResizeRail: React.FC<TResizeRailProps> = (props) => {
 			onPointerDown={onPointerDown}
 			onKeyDown={onKeyDown}
 			className={cn(
-				"absolute z-10 touch-none outline-none after:absolute after:rounded-full after:transition-colors after:duration-150 after:content-['']",
+				"absolute z-10 touch-none outline-none after:absolute after:rounded-full after:transition-colors after:duration-100 after:content-['']",
 				// A short delay keeps the line from flickering as the pointer crosses the edge on its way elsewhere
 				'hover:after:bg-faint active:after:bg-subtle hover:after:delay-150 focus-visible:after:bg-(--primary) active:after:delay-0',
 				isVertical

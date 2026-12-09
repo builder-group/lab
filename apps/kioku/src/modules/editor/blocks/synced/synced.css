@@ -17,7 +17,7 @@
 	border-radius: var(--radius-content-box);
 	outline: 2px solid transparent;
 	outline-offset: -2px;
-	transition: outline-color var(--duration-base) ease-out;
+	transition: outline-color 100ms ease-out;
 }
 
 .kioku-kernel .ProseMirror :is(.kioku-synced, .kioku-embedded):is(:hover, :focus-within) {
@@ -57,7 +57,7 @@
 	padding-bottom: 8px;
 	opacity: 0;
 	pointer-events: none;
-	transition: opacity var(--duration-base) ease-out;
+	transition: opacity var(--duration-overlay-in) ease-out;
 }
 
 /* A copy's label sits in the copy's text, which starts the block's room below the frame's top */

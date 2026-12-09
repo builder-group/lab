@@ -65,7 +65,8 @@ const ToastList: React.FC = () => {
 				'group/toast bg-overlay text-base-content shadow-overlay absolute inset-x-0 bottom-0 mx-px rounded-(--radius-overlay) text-sm outline-none select-none',
 				// Keeps the stack hovered while the pointer crosses the gap between toasts
 				"after:absolute after:top-full after:left-0 after:h-2 after:w-full after:content-['']",
-				'[transition:transform_400ms_var(--ease-out-quint),opacity_300ms,height_200ms_var(--ease-out-quint)]'
+				// Rises from the window's foot by the moves' tier and goes faster; under Reduce Motion it only fades
+				'[transition:transform_200ms_var(--ease-out-quint),opacity_150ms,height_200ms_var(--ease-out-quint)] data-ending-style:[transition-duration:150ms,100ms,150ms] motion-reduce:[transition:opacity_150ms]'
 			)}
 			style={(state) => ({
 				zIndex: 'calc(1000 - var(--toast-index))',

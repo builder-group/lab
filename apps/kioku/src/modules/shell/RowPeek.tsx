@@ -217,8 +217,8 @@ function useWindowWidth(): number {
 	);
 }
 
-// A dialog's motion, the overlays' one rule: the backdrop fades, the peek fades and scales a little, out faster than in
-const BACKDROP_MOTION = 'overlay-fade fixed inset-0 z-(--z-dialog) bg-black/40';
+// A dialog's motion, the overlays' one rule: the backdrop and the peek fade, out faster than in
+const BACKDROP_MOTION = 'overlay-motion fixed inset-0 z-(--z-dialog) bg-black/40';
 const POPUP_MOTION = 'overlay-motion';
 
 /**

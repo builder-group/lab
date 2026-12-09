@@ -16,7 +16,7 @@
 	z-index: 2;
 	color: var(--subtle);
 	opacity: 0;
-	transition: opacity 120ms;
+	transition: opacity var(--duration-overlay-in);
 }
 
 .kioku-kernel .kioku-media-frame:hover .kioku-block-toolbar,
@@ -64,7 +64,7 @@
 	font-size: var(--text-base);
 	text-align: left;
 	user-select: none;
-	transition: background-color 120ms;
+	transition: background-color 100ms;
 }
 
 .kioku-kernel .ProseMirror .kioku-media-bar:hover,
@@ -105,7 +105,7 @@
 	height: 14px;
 	cursor: row-resize;
 	opacity: 0;
-	transition: opacity 120ms;
+	transition: opacity var(--duration-overlay-in);
 	touch-action: none;
 }
 

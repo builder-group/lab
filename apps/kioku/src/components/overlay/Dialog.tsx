@@ -24,7 +24,7 @@ export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 	const popupRef = React.useRef<HTMLDivElement>(null);
 	return (
 		<DialogPrimitive.Portal container={usePortalContainer()}>
-			<DialogPrimitive.Backdrop className="overlay-fade fixed inset-0 z-(--z-dialog) bg-black/40" />
+			<DialogPrimitive.Backdrop className="overlay-motion fixed inset-0 z-(--z-dialog) bg-black/40" />
 			{/* The window stays draggable by its top edge while a dialog is open, like a native sheet */}
 			<div data-tauri-drag-region className="fixed inset-x-0 top-0 z-(--z-dialog) h-11" />
 			<DialogPrimitive.Viewport className={dialogViewportVariants({ size })}>
