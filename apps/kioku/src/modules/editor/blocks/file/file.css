@@ -23,9 +23,9 @@
 	transition: background-color 100ms;
 }
 
-/* A long name ends before the actions, which have no plate to mask it */
+/* A long name ends before the actions, a reveal and ⋯ on the bare toolbar, which has no plate to mask it */
 .kioku-kernel .ProseMirror .kioku-file-frame:has(.kioku-block-toolbar) .kioku-file-row {
-	padding-right: 64px;
+	padding-right: calc(6px + 2 * var(--w-toolbar-button) + var(--w-toolbar-separator));
 }
 
 .kioku-kernel .ProseMirror .kioku-file-row:hover,
@@ -87,7 +87,7 @@
 	color: var(--warning-ink);
 }
 
-/* Its actions sit centered on the row's right, 6px in as the row pads its end, over the end of a long name */
+/* Its actions, a bare toolbar, sit centered on the row's right, 6px in as the row pads its end */
 .kioku-kernel .kioku-file-frame .kioku-block-toolbar {
 	top: 50%;
 	right: 6px;

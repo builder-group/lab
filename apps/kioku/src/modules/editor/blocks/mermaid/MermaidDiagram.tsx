@@ -35,7 +35,7 @@ export const MermaidToolbar: React.FC<TMermaidToolbarProps> = (props) => {
 
 	return (
 		<>
-			<BlockToolbar onMore={onMore}>
+			<BlockToolbar variant="bare" onMore={onMore}>
 				{/* Its language, which can't change, as a toolbar's label at its buttons' text size */}
 				<span className="text-muted px-2 text-sm select-none">Mermaid</span>
 				<ToolbarSeparator />

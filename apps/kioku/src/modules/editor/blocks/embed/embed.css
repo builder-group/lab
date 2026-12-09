@@ -9,10 +9,22 @@
 /*
  * Its toolbar sits just under the frame's bottom-right corner, at the end of the caption's line, rather than inside the
  * frame as an image's does, since a site draws its own title and controls along the frame's edges, YouTube's title
- * along its top. A strip over it bridges the gap to the frame, so the pointer keeps it on its way down.
+ * along its top. A strip over it bridges the gap to the frame, so the pointer keeps it on its way down. The caption
+ * leaves the toolbar's width free at its line's end, Caption, Open in browser and ⋯ with a hairline, so a long caption
+ * wraps before it rather than running under it.
  */
+.kioku-kernel .kioku-embed-box {
+	--embed-tools-w: calc(3 * var(--w-toolbar-button) + var(--w-toolbar-separator));
+}
+
 .kioku-kernel .kioku-embed-stage {
 	position: relative;
+}
+
+.kioku-kernel
+	.kioku-embed-box:has(> .kioku-embed-stage > .kioku-block-toolbar)
+	> .kioku-media-caption {
+	padding-right: calc(var(--embed-tools-w) + 8px);
 }
 
 .kioku-kernel .kioku-embed-stage > .kioku-block-toolbar {
