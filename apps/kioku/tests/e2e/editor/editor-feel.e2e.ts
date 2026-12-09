@@ -31,10 +31,10 @@ test.describe('editor feel', () => {
 			await page.keyboard.type('s');
 			await expect.poll(() => read(workspace)).toBe("Said “so” it's\n");
 
-			// Kioku settings › Preferences › Smart quotes, a setting of this Mac, then back to the page
+			// Kioku settings › General › Smart quotes, a setting of this Mac, then back to the page
 			await page.keyboard.press('Meta+,');
 			await page.getByRole('switch', { name: 'Smart quotes' }).click();
-			await page.keyboard.press('Escape');
+			await page.keyboard.press('Meta+w');
 			await sidebar(page).getByRole('treeitem', { name: 'Blocks' }).click();
 			await caretAtEnd(page, "Said “so” it's");
 			await page.keyboard.type(' "now"');

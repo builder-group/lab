@@ -209,20 +209,13 @@ export class TabsCx {
 		this.update((tabs) => (tabs.list.some((t) => t.id === id) ? { ...tabs, currentId: id } : tabs));
 	}
 
-	/** Selects a tab by its place, counting from 0. `-1` is the last tab. */
+	/** Selects a tab by its place, counting from 0. `-1` is the last tab. The window's strip walks them, see `WindowCx`. */
 	selectAt(index: number): void {
 		const { list } = this.$tabs.get();
 		const tab = index < 0 ? list.at(-1) : list[index];
 		if (tab != null) {
 			this.select(tab.id);
 		}
-	}
-
-	/** Selects the next tab, or the previous one with `-1`, going round at the ends */
-	selectNext(step: 1 | -1): void {
-		const { list, currentId } = this.$tabs.get();
-		const index = list.findIndex((t) => t.id === currentId);
-		this.selectAt((index + step + list.length) % list.length);
 	}
 
 	close(id: string): void {

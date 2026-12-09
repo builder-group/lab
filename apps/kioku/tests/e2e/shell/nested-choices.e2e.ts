@@ -264,7 +264,7 @@ test.describe('nested choices', () => {
 		// In Settings, macOS's pop-up button: the list opens over the control, the chosen row on the value under the pointer
 		await page.keyboard.press('Meta+Comma');
 		const loadEmbeds = page
-			.getByRole('main', { name: 'Settings: Preferences' })
+			.getByRole('main', { name: 'Settings: General' })
 			.getByRole('combobox', { name: 'Load embeds' });
 		await loadEmbeds.click();
 		await expect(list).toBeVisible();

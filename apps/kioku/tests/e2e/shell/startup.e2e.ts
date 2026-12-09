@@ -38,7 +38,7 @@ test.describe('startup', () => {
 		await expect(alert).toContainText(`Opening “${name}” is taking long`);
 		await expect(alert.getByRole('button', { name: 'Choose another folder' })).toBeVisible();
 		await alert.getByRole('button', { name: 'Back' }).click();
-		await expect(page.getByRole('button', { name: 'Open folder…' })).toBeVisible();
+		await expect(sidebar(page).getByRole('button', { name: 'Open folder…' })).toBeVisible();
 	});
 
 	test('should show Home, without an error, when the last workspace is gone', async ({ page }) => {
@@ -56,7 +56,7 @@ test.describe('startup', () => {
 		}, gone);
 		await page.goto('/');
 
-		await expect(page.getByRole('button', { name: 'Open folder…' })).toBeVisible();
+		await expect(sidebar(page).getByRole('button', { name: 'Open folder…' })).toBeVisible();
 		await expect(page.getByRole('alert')).toHaveCount(0);
 		// The gone folder leaves the recent ones, and a recent one that isn't a folder says so instead of opening
 		await expect(page.getByRole('button', { name: 'Notes', exact: true })).toHaveCount(0);
@@ -64,7 +64,7 @@ test.describe('startup', () => {
 		await expect(page.getByText("serve isn't there any more")).toBeVisible();
 		await expect(page.getByRole('button', { name: 'serve', exact: true })).toHaveCount(0);
 		await expect(fs.access(gone)).rejects.toThrow();
-		// With none left it is a first start, its ways to start in the order Home and the New tab list them
+		// With none left it is a first start: a welcome in the card, and the ways to start in the sidebar in the order the New tab lists them
 		await expect(page.getByRole('heading', { name: 'Welcome to Kioku' })).toBeVisible();
 		const start = page.getByRole('group', { name: 'Start a workspace' }).getByRole('button');
 		for (const [i, name] of [
@@ -75,6 +75,16 @@ test.describe('startup', () => {
 		].entries()) {
 			await expect(start.nth(i)).toHaveAccessibleName(name);
 		}
+		// The first steps in the card too, where the eye lands on an empty first screen: the main ways as cards, then
+		// Open folder… as a row, each running its action
+		const steps = page.getByRole('group', { name: 'First steps' }).getByRole('button');
+		// Three rows; Open folder… stays in the sidebar alone
+		await expect(steps).toHaveCount(3);
+		for (const [i, name] of ['New workspace…', 'Import from Notion…', 'Take the tour'].entries()) {
+			await expect(steps.nth(i)).toHaveAccessibleName(name);
+		}
+		await steps.filter({ hasText: 'Take the tour' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Welcome to Kioku');
 	});
 
 	test('should say why a workspace couldn’t open', async ({ page, workspace }) => {

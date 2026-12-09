@@ -344,7 +344,10 @@
 	--muted: color-mix(in oklab, var(--base-content) var(--text-muted-strength), var(--base-300));
 	--subtle: color-mix(in oklab, var(--base-content) var(--text-subtle-strength), var(--base-300));
 	--faint: color-mix(in oklab, var(--base-content) var(--text-faint-strength), var(--base-300));
-	--disabled: color-mix(in oklab, var(--base-content) 30%, transparent);
+	--disabled: color-mix(in oklab, var(--base-content) var(--disabled-strength), transparent);
+	/* An icon's dimming is the same 30%, faded as one shape, see `svg.lucide` below */
+	--disabled-strength: 30%;
+	--disabled-ink: var(--base-content);
 	--fill-subtle: var(--macos-quaternary-system-fill);
 	--fill-hover: var(--macos-tertiary-system-fill);
 	--fill-pressed: var(--macos-secondary-system-fill);
@@ -564,11 +567,12 @@
 	--popover-inset: 10px;
 	/*
 	 * How far a plate sits inside the track or capsule that holds it, one value at every size: a segmented control's and
-	 * a tab track's options, the window's tabs, a capsule's buttons and a content toolbar's. One pixel still shows the
-	 * track's edge all round, and one rule reads the same everywhere, where macOS's grows with the capsule; set on
+	 * a tab track's options, the window's tabs, a capsule's buttons and a content toolbar's. Two pixels show the track
+	 * all round the plate, where one read as cramped, and one rule reads the same everywhere, where macOS's grows with
+	 * the capsule; set on
 	 * `:root` alone, so no part depends on which ancestor set its size. A lone button's plate fills its own shape.
 	 */
-	--group-inset: 1px;
+	--group-inset: 2px;
 	/* The bar at the top of a pane, `WindowHeader` */
 	--h-pane-header: round(calc(44px * var(--ui-scale)), 1px);
 	/* The window's band of tabs, above the panes' bars */
@@ -1328,6 +1332,16 @@
 	/* An icon's stroke follows the part it sits in, see `--icon-stroke` */
 	svg.lucide {
 		stroke-width: var(--icon-stroke);
+	}
+
+	/*
+	 * A dimmed icon fades as one shape, the solid label color at the disabled strength, rather than in the translucent
+	 * disabled color, which every stroke paints on its own, so where an arrow's head meets its shaft or an ×'s strokes
+	 * cross it showed darker
+	 */
+	:where(:disabled, [data-disabled]) svg.lucide {
+		color: var(--disabled-ink);
+		opacity: var(--disabled-strength);
 	}
 
 	/* The focus ring of `outline-ring`, only when focus came from the keyboard. Text fields draw their own focus. */

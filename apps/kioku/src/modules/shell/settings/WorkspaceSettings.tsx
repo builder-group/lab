@@ -1,16 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import {
-	ArrowRightIcon,
-	Button,
-	Select,
-	SettingsGroup,
-	SettingsIcon,
-	SidebarRow,
-	Switch,
-	tryOrTell
-} from '@/components';
-import { appConfig, commands } from '@/environment';
+import { Button, Select, SettingsGroup, Switch, tryOrTell } from '@/components';
+import { commands } from '@/environment';
 import { useWorkspace, type TSettingsSection } from '../../workspace';
 import { SyncSettings } from '../backup/SyncSettings';
 import type { ShellCx } from '../ShellCx';
@@ -25,9 +16,9 @@ import { VERSION_MODES, versionMode, versionSettingsOf } from './setting-values'
 import { sectionInfo, WORKSPACE_SECTIONS } from './settings-sections';
 
 /**
- * A workspace's settings, the Settings mode of its sidebar and its tab: what belongs to this workspace, its name and
+ * A workspace's settings, the Workspace settings mode of its sidebar and its tab: what belongs to this workspace, its name and
  * folder, the apps that connect to it, and how its versions are made and backed up. The app's own settings are Kioku
- * settings, a place of the window, which the sidebar's last row opens. See docs/decisions/tabs-and-modes.md.
+ * settings, the window's own tab beside the house. See docs/decisions/tabs-and-modes.md.
  */
 export const WorkspaceSettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection }> = (
 	props
@@ -41,52 +32,40 @@ export const WorkspaceSettingsView: React.FC<{ shell: ShellCx; section: TSetting
 	);
 	return (
 		<SettingsPage label={sectionInfo(section).label} focus={focus}>
-			{section === 'workspace' ? <WorkspaceSection shell={shell} /> : null}
+			{section === 'workspace' ? <GeneralSection /> : null}
+			{section === 'connections' ? <ConnectionsSection shell={shell} /> : null}
 			{section === 'sync' ? <VersionsSection /> : null}
 		</SettingsPage>
 	);
 };
 
 /**
- * The Settings mode's sidebar: the workspace's sections under its name, the shown one selected, then, as the list's
- * last row, the way to Kioku settings, the settings that aren't this workspace's
+ * Workspace settings' sidebar: the workspace's sections, with no heading as Kioku settings has none, the shown one
+ * selected. Kioku settings isn't one of its rows: it is the app's, opened by ⌘, or from Home, beside which its tab sits.
  */
 export const WorkspaceSettingsNav: React.FC<{
 	shell: ShellCx;
 	section: TSettingsSection | null;
 }> = (props) => {
 	const { shell, section } = props;
-	const workspace = useWorkspace();
-	const name = useFeatureState(workspace.tree.$name);
 	return (
 		<nav aria-label="Settings sections" className="flex flex-col px-2.5 pt-1">
 			<SettingsNavGroup
-				label={name}
 				sections={WORKSPACE_SECTIONS}
 				current={section}
 				onOpen={(id) => shell.openSettings(id as TSettingsSection)}
 			/>
-			<SidebarRow
-				type="button"
-				className="mt-(--sidebar-section-gap)"
-				onClick={() => shell.window.openSettings()}
-			>
-				<SettingsIcon />
-				<span className="label-fade flex-1">{`${appConfig.name} settings`}</span>
-				<ArrowRightIcon aria-hidden className="text-faint" />
-			</SidebarRow>
 		</nav>
 	);
 };
 
-/** What is set once for the folder: its name, where it is, and the apps that connect to it */
-const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
-	const { shell } = props;
+/** What is set once for the folder: its name and where it is */
+const GeneralSection: React.FC = () => {
 	const workspace = useWorkspace();
 	const name = useFeatureState(workspace.tree.$name);
 	return (
 		<>
-			<SettingsGroup title="General">
+			<SettingsGroup title="Workspace">
 				<Setting id="workspace-name" label="Name">
 					<TextSetting
 						key={name}
@@ -111,7 +90,16 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 					</Button>
 				</Setting>
 			</SettingsGroup>
-			<SettingsGroup title="Connections">
+		</>
+	);
+};
+
+/** The apps that reach into the workspace: agents that edit it, and Notion to bring pages over from */
+const ConnectionsSection: React.FC<{ shell: ShellCx }> = (props) => {
+	const { shell } = props;
+	return (
+		<>
+			<SettingsGroup title="Agents and apps">
 				<Setting id="agents" label="Agents">
 					<Button variant="solid" onClick={() => shell.$isConnectOpen.set(true)}>
 						Connect an agent…

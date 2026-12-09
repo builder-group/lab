@@ -8,9 +8,9 @@ export type TTabMode = 'pages' | 'versions' | 'settings';
 
 /**
  * The sections of a workspace's settings, each a place of the Settings tab. The app's own settings, the same in every
- * workspace, are Kioku settings, a place of the window rather than of a workspace's tabs.
+ * workspace, are Kioku settings, the window's own tab rather than a place of a workspace's tabs.
  */
-export type TSettingsSection = 'workspace' | 'sync';
+export type TSettingsSection = 'workspace' | 'connections' | 'sync';
 
 /** The Versions tab while nothing is chosen in its sidebar */
 export const VERSIONS_PLACE = 'kioku:versions';
@@ -62,7 +62,7 @@ export function isModePlace(place: string | null): boolean {
 
 const SETTINGS_PREFIX = 'kioku:settings/';
 
-const SECTIONS: readonly TSettingsSection[] = ['workspace', 'sync'];
+const SECTIONS: readonly TSettingsSection[] = ['workspace', 'connections', 'sync'];
 
 function isSettingsSection(value: string): value is TSettingsSection {
 	return (SECTIONS as readonly string[]).includes(value);

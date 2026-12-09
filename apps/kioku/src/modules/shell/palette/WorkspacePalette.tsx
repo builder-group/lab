@@ -39,6 +39,7 @@ import {
 	rankNamed,
 	shownGroups,
 	toldApart,
+	trailWithin,
 	typedOrder,
 	type TGroup,
 	type TItem,
@@ -139,11 +140,11 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 			icon: (workspace.tree.entry(path)?.kind ?? 'page') === 'page' ? FileTextIcon : Table2Icon,
 			path,
 			pageIcon: icons[path],
-			ancestors: pageAncestors(path, workspace.tree),
+			ancestors: trailWithin(pageAncestors(path, workspace.tree), scope),
 			label: workspace.tree.pageTitle(path),
 			run: () => workspace.tabs.open(path)
 		});
-	}, [icons, workspace]);
+	}, [icons, workspace, scope]);
 
 	// MARK: - Actions
 

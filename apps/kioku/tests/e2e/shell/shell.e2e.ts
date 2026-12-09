@@ -70,7 +70,7 @@ test.describe('shell', () => {
 		await expect(row).toContainText('3 of 4');
 	});
 
-	test('should keep the workspace menu to switching workspaces and Trash, as Notion’s switcher, with the version at its foot', async ({
+	test('should keep the workspace menu to switching workspaces and Trash, as Notion’s switcher, with the version at its foot, copied on a click', async ({
 		page,
 		workspace
 	}) => {
@@ -101,14 +101,26 @@ test.describe('shell', () => {
 			/Recipes$/,
 			'Open another workspace…',
 			'Trash',
+			/^v/,
 			'License'
 		]);
 
-		// The foot says which Kioku this is, from the app's package, beside its license
+		// The foot says which Kioku this is, its version from the app's package and the commit it was built from, beside
+		// its license, and a click copies the version and commit
 		const { version } = JSON.parse(await fs.readFile('package.json', 'utf8')) as {
 			version: string;
 		};
-		await expect(menu.locator('[data-slot=menu-foot]')).toHaveText(`v${version}·License`);
+		const foot = menu.locator('[data-slot=menu-foot]');
+		await expect(foot).toHaveText(
+			new RegExp(`^v${version.replaceAll('.', '\\.')} dev \\([0-9a-z-]+\\)·License$`)
+		);
+		await page
+			.context()
+			.grantPermissions(['clipboard-read', 'clipboard-write'])
+			.catch(() => undefined);
+		await foot.getByRole('menuitem', { name: /^v/ }).click();
+		await expect(page.getByText('Copied the version')).toBeVisible();
+		await trigger.click();
 
 		// A workspace that isn't there any more says so and leaves the list
 		await menu.getByRole('menuitem', { name: 'Recipes' }).click();

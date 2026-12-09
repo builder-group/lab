@@ -35,7 +35,7 @@ export interface TItem {
 	keywords?: string[];
 	/** Shown only for a matching query, never suggested before typing */
 	isSearchOnly?: boolean;
-	/** Where it is, muted after the label, for what isn't a page, such as "Kioku settings › Preferences" */
+	/** Where it is, muted after the label, for what isn't a page, such as "Kioku settings › General" */
 	trail?: string;
 	/** What it is or does, which the preview shows in a page's place, so the preview is never blank */
 	description?: string;
@@ -131,6 +131,17 @@ export function exactFirst(groups: TGroup[], query: string): TGroup[] {
 		return groups;
 	}
 	return [groups[at] as TGroup, ...groups.filter((_group, i) => i !== at)];
+}
+
+/**
+ * The ancestors a page's row shows: under a database's chip only those inside the database, since the chip already
+ * names it, so its rows don't repeat the database as their trail; all of them otherwise
+ */
+export function trailWithin(ancestors: TAncestor[], scope: TPaletteScope | null): TAncestor[] {
+	if (scope?.kind !== 'database') {
+		return ancestors;
+	}
+	return ancestors.filter((ancestor) => ancestor.folder.startsWith(`${scope.path}/`));
 }
 
 /**

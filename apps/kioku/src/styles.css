@@ -137,12 +137,10 @@
 	/* A page that holds tables, which need the room */
 	--w-page-wide: 1096px;
 	/*
-	 * Home, centered in the window as Xcode's welcome window: its whole width, its column of Kioku's mark and the ways
-	 * to start beside the pages and workspaces, and the one column of its welcome on a first start and of the New tab,
-	 * wide enough that the welcome's line on what Kioku is takes two lines
+	 * A column of ways to start, ActionRow's, as Settings › Components shows them, and the one column of Home's welcome
+	 * on a first start and of the New tab, wide enough that the welcome's line on what Kioku is takes two lines
 	 */
-	--w-home: 1000px;
-	--w-home-aside: 264px;
+	--w-action-rows: 264px;
 	--w-welcome: 440px;
 	/*
 	 * The page panel's one column of names, Properties' and Info's alike, as Get Info and Notion's property list keep

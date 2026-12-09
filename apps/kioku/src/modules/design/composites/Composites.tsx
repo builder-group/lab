@@ -221,14 +221,10 @@ const Composites: React.FC = () => (
 			doc="Settings, Home and a review: a pane's bar, then grouped rows of regular controls on the pane"
 			props="WindowHeader · SettingsGroup › SettingRow · Switch · SegmentedControl · Button · density-pane"
 		>
-			<Row
-				label="Preferences"
-				rule="Labels on the left, controls at the end, one row height"
-				isWide
-			>
+			<Row label="General" rule="Labels on the left, controls at the end, one row height" isWide>
 				<Card className="w-full">
 					<WindowHeader isDragRegion={false} className="px-4">
-						<span className="text-base-content text-sm">Preferences</span>
+						<span className="text-base-content text-sm">General</span>
 					</WindowHeader>
 					<Region density="pane" className="p-4">
 						<SettingsGroup title="Appearance">

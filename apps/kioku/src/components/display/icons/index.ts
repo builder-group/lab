@@ -129,6 +129,7 @@ export {
 	PhoneIcon,
 	PlaneIcon,
 	PlayIcon,
+	PlugIcon,
 	PlusIcon,
 	PresentationIcon,
 	QuoteIcon,

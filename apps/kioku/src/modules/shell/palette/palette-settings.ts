@@ -14,7 +14,7 @@ import type { TItem } from './palette-model';
 
 /**
  * ⌘K's rows for settings: each section, and each setting with where it lives and its current value, "Kioku settings
- * › Preferences" for the app's and "<workspace> › Versions and backup" for the open workspace's. Without a workspace
+ * › General" for the app's and "<workspace> › Versions and backup" for the open workspace's. Without a workspace
  * only Kioku settings are there.
  */
 export function useSettingItems(input: TSettingItemsInput): {
@@ -107,11 +107,13 @@ interface TSettingItemsInput {
 
 // What each section holds, for its preview in ⌘K
 const SECTION_DESCRIPTIONS: Record<TAnySection, string> = {
-	preferences:
-		'How Kioku looks and types on this Mac: the theme, sizes, code, quotes, weeks and embeds',
+	general:
+		'How Kioku starts and how pages behave on this Mac: weeks, quotes, embeds, code and developer tools',
+	appearance: 'How Kioku looks on this Mac: the theme, the interface size and the page text size',
 	shortcuts: 'Every keyboard shortcut of the window and the editor',
 	about: "Kioku's version, license and where to report an issue",
 	components: 'The UI library in its states, with the rule each part follows',
-	workspace: "This workspace's name, its folder, the agents connected to it and importing into it",
+	workspace: "This workspace's name and its folder",
+	connections: 'The agents connected to this workspace, and importing from Notion into it',
 	sync: 'Backing this workspace up, and when its versions are made'
 };

@@ -3,6 +3,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import {
 	Avatar,
+	copyText,
 	DROP_LINE,
 	EllipsisIcon,
 	FileTextIcon,
@@ -27,7 +28,6 @@ import {
 	MenuTrigger,
 	PlusIcon,
 	PointerMenu,
-	ResizeRail,
 	Row,
 	SettingsIcon,
 	SidebarSection,
@@ -45,7 +45,7 @@ import {
 } from '@/components';
 import { appConfig, commands, openLink } from '@/environment';
 import { useNow } from '@/hooks';
-import { cn, VERSION } from '@/lib';
+import { BUILD, cn } from '@/lib';
 import {
 	$shownViews,
 	DEFAULT_VIEW,
@@ -82,10 +82,11 @@ import { pageActions, type TPageAction } from '../page-menu/page-actions';
 import { LastEditedFooter } from '../page-menu/PageMenu';
 import { WorkspaceSettingsNav } from '../settings/WorkspaceSettings';
 import { SetupCard } from '../setup/SetupCard';
-import { SIDEBAR_WIDTH, type ShellCx } from '../ShellCx';
+import type { ShellCx } from '../ShellCx';
 import { BackgroundWork } from './BackgroundWork';
 import { SEARCH_PLACEHOLDERS } from './search-modes';
 import { SearchField } from './SearchField';
+import { SidebarPanel } from './SidebarPanel';
 import { Trash } from './Trash';
 import { childrenOf, treeRowProps, useTreeDrag, type TTreeDrag } from './tree-drag';
 
@@ -93,9 +94,6 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const { shell, recent, onOpen, onSwitch } = props;
 	const workspace = useWorkspace();
 	const tree = useFeatureState(workspace.tree.$tree);
-	const isOpen = useFeatureState(shell.$isSidebarOpen);
-	const width = useFeatureState(shell.$sidebarWidth);
-	const isResizing = useFeatureState(shell.$isSidebarResizing);
 	const treeRef = React.useRef<HTMLDivElement>(null);
 	const footerRef = React.useRef<HTMLElement>(null);
 	const treeEdges = useScrollEdges(treeRef, 'y');
@@ -169,156 +167,122 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const treeContext: TTreeContext = { shell, drag, schemas };
 
 	return (
-		<nav
-			aria-label="Sidebar"
-			aria-hidden={!isOpen}
-			inert={!isOpen}
-			style={{ width: isOpen ? width : 0 }}
-			// Clipped rather than hidden, so scrolling a row into view never shifts the whole sidebar
-			className={cn(
-				'density-sidebar relative shrink-0 overflow-clip',
-				!isResizing && 'ease-out-quint transition-[width] motion-reduce:transition-none',
-				isOpen ? 'duration-base' : 'duration-fast'
-			)}
-		>
-			{/* The content fades and slides as the sidebar closes, and back in a moment after it opens */}
-			<div
-				style={{ width }}
-				className={cn(
-					'ease-out-quint flex h-full flex-col transition-[opacity,translate] motion-reduce:translate-x-0 motion-reduce:transition-opacity',
-					isOpen
-						? 'duration-base translate-x-0 opacity-100 delay-[40ms]'
-						: '-translate-x-4 opacity-0 delay-0 duration-[120ms]'
-				)}
-			>
-				{/* One layout in every mode: Notion's search on top, the mode's content, and the bar at the bottom */}
-				<div className="flex shrink-0 flex-col px-2.5 pb-2">
-					<SearchField
-						label={SEARCH_PLACEHOLDERS[mode]}
-						onClick={() => shell.window.$isPaletteOpen.set(true)}
-					/>
-				</div>
+		<SidebarPanel frame={shell.window.sidebar}>
+			{/* One layout in every mode: Notion's search on top, the mode's content, and the bar at the bottom */}
+			<div className="flex shrink-0 flex-col px-2.5 pb-2">
+				<SearchField
+					label={SEARCH_PLACEHOLDERS[mode]}
+					onClick={() => shell.window.$isPaletteOpen.set(true)}
+				/>
+			</div>
 
-				{/* The pages stay mounted in the other modes, so folders keep their expanded state */}
-				<div
-					ref={treeRef}
-					{...treeEdges}
-					role="tabpanel"
-					id={`${tabsId}-pages`}
-					aria-labelledby={`${tabsId}-pages-tab`}
-					hidden={mode !== 'pages'}
-					className="scroll-fade-y relative flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 pb-2"
-				>
-					<OverdueContext value={isVersionOverdue}>
-						<TreeContext value={treeContext}>
-							<Favorites shell={shell} />
-							<SidebarSection
-								label="Pages"
-								className="mt-1"
-								isOpen={isPagesOpen}
-								onToggle={(next) => shell.setPagesOpen(next)}
-								action={
-									<IconButton
-										label="New page"
-										shortcut="⌘N"
-										onClick={() => void workspace.maker.createPage('')}
-									>
-										<PlusIcon />
-									</IconButton>
-								}
-							/>
-							{isPagesOpen ? <PageTree label="Pages" nodes={tree} /> : null}
-							{/* The space below the pages takes a page dragged there to the end of the top level */}
-							<div data-tree-zone="end" className="min-h-4 flex-1" />
-						</TreeContext>
-					</OverdueContext>
-					{dragging?.drop?.line != null ? (
+			{/* The pages stay mounted in the other modes, so folders keep their expanded state */}
+			<div
+				ref={treeRef}
+				{...treeEdges}
+				role="tabpanel"
+				id={`${tabsId}-pages`}
+				aria-labelledby={`${tabsId}-pages-tab`}
+				hidden={mode !== 'pages'}
+				className="scroll-fade-y relative flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 pb-2"
+			>
+				<OverdueContext value={isVersionOverdue}>
+					<TreeContext value={treeContext}>
+						<Favorites shell={shell} />
+						<SidebarSection
+							label="Pages"
+							className="mt-1"
+							isOpen={isPagesOpen}
+							onToggle={(next) => shell.setPagesOpen(next)}
+							action={
+								<IconButton
+									label="New page"
+									shortcut="⌘N"
+									onClick={() => void workspace.maker.createPage('')}
+								>
+									<PlusIcon />
+								</IconButton>
+							}
+						/>
+						{isPagesOpen ? <PageTree label="Pages" nodes={tree} /> : null}
+						{/* The space below the pages takes a page dragged there to the end of the top level */}
+						<div data-tree-zone="end" className="min-h-4 flex-1" />
+					</TreeContext>
+				</OverdueContext>
+				{dragging?.drop?.line != null ? (
+					<div
+						aria-hidden
+						className={cn(DROP_LINE, 'absolute right-2 z-10 -translate-y-1/2')}
+						style={{ top: dragging.drop.line.top, left: dragging.drop.line.left }}
+					/>
+				) : null}
+			</div>
+			{dragging != null
+				? createPortal(
 						<div
 							aria-hidden
-							className={cn(DROP_LINE, 'absolute right-2 z-10 -translate-y-1/2')}
-							style={{ top: dragging.drop.line.top, left: dragging.drop.line.left }}
-						/>
-					) : null}
-				</div>
-				{dragging != null
-					? createPortal(
-							<div
-								aria-hidden
-								// Below and right of the pointer, so it never covers the line where the page goes; the row as it
-								// shows, its icon and title, faded like Notion's
-								className="bg-base-100 shadow-card text-base-content pointer-events-none fixed z-(--z-drag) flex h-(--h-sidebar-row) items-center gap-1.5 truncate rounded px-2 text-sm opacity-90"
-								style={{
-									left: dragging.x + 12,
-									top: dragging.y + 10,
-									maxWidth: dragging.width
-								}}
-							>
-								<PageIcon
-									path={dragging.item.node.path}
-									companion={dragging.item.node.companion ?? undefined}
-									kind={dragging.item.node.kind}
-								/>
-								<span className="truncate">{dragging.item.node.title}</span>
-							</div>,
-							document.body
-						)
-					: null}
-				{mode === 'versions' ? (
-					<div
-						role="tabpanel"
-						id={`${tabsId}-versions`}
-						aria-labelledby={`${tabsId}-versions-tab`}
-						className="flex min-h-0 flex-1 flex-col"
-					>
-						<VersionsTab
-							isChangesOpen={isChangesOpen}
-							onChangesOpenChange={(next) => shell.setChangesOpen(next)}
-							isHistoryOpen={isHistoryOpen}
-							onHistoryOpenChange={(next) => shell.setHistoryOpen(next)}
-							changesHeight={changesHeight}
-							onChangesResize={(height, isDone) => shell.resizeChanges(height, isDone)}
-							historyBadge={<BackupBadge shell={shell} />}
-						/>
-					</div>
-				) : null}
-				{mode === 'settings' ? (
-					<div
-						role="tabpanel"
-						id={`${tabsId}-settings`}
-						aria-labelledby={`${tabsId}-settings-tab`}
-						className="flex min-h-0 flex-1 flex-col"
-					>
-						<WorkspaceSettingsNav shell={shell} section={settingsSection} />
-					</div>
-				) : null}
-
-				{/* The setup row, in Pages only, above the background work and the bottom bar */}
-				{mode === 'pages' ? <SetupCard shell={shell} /> : null}
-				<BackgroundWork shell={shell} />
-				{/* The bottom bar: the workspace, its icon and name, then the modes, the current one filled and named */}
-				<footer
-					ref={footerRef}
-					className="density-bar border-separator flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
+							// Below and right of the pointer, so it never covers the line where the page goes; the row as it
+							// shows, its icon and title, faded like Notion's
+							className="bg-base-100 shadow-card text-base-content pointer-events-none fixed z-(--z-drag) flex h-(--h-sidebar-row) items-center gap-1.5 truncate rounded px-2 text-sm opacity-90"
+							style={{
+								left: dragging.x + 12,
+								top: dragging.y + 10,
+								maxWidth: dragging.width
+							}}
+						>
+							<PageIcon
+								path={dragging.item.node.path}
+								companion={dragging.item.node.companion ?? undefined}
+								kind={dragging.item.node.kind}
+							/>
+							<span className="truncate">{dragging.item.node.title}</span>
+						</div>,
+						document.body
+					)
+				: null}
+			{mode === 'versions' ? (
+				<div
+					role="tabpanel"
+					id={`${tabsId}-versions`}
+					aria-labelledby={`${tabsId}-versions-tab`}
+					className="flex min-h-0 flex-1 flex-col"
 				>
-					<WorkspaceMenu shell={shell} recent={recent} onOpen={onOpen} onSwitch={onSwitch} />
-					<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
-				</footer>
-				{/* Opened from the workspace menu and ⌘K, beside the foot as Notion's opens beside its sidebar */}
-				<Trash shell={shell} anchor={footerRef} />
-			</div>
-			{isOpen ? (
-				<ResizeRail
-					label="Resize sidebar"
-					size={width}
-					min={SIDEBAR_WIDTH.min}
-					max={SIDEBAR_WIDTH.max}
-					onResize={(next) => shell.resizeSidebar(next)}
-					onResizeEnd={() => shell.saveSidebarWidth()}
-					// The sidebar clips what runs past its edge, so the band and its line sit just inside it
-					className="right-0 w-2 after:right-0 after:left-auto after:translate-x-0"
-				/>
+					<VersionsTab
+						isChangesOpen={isChangesOpen}
+						onChangesOpenChange={(next) => shell.setChangesOpen(next)}
+						isHistoryOpen={isHistoryOpen}
+						onHistoryOpenChange={(next) => shell.setHistoryOpen(next)}
+						changesHeight={changesHeight}
+						onChangesResize={(height, isDone) => shell.resizeChanges(height, isDone)}
+						historyBadge={<BackupBadge shell={shell} />}
+					/>
+				</div>
 			) : null}
-		</nav>
+			{mode === 'settings' ? (
+				<div
+					role="tabpanel"
+					id={`${tabsId}-settings`}
+					aria-labelledby={`${tabsId}-settings-tab`}
+					className="flex min-h-0 flex-1 flex-col"
+				>
+					<WorkspaceSettingsNav shell={shell} section={settingsSection} />
+				</div>
+			) : null}
+
+			{/* The setup row, in Pages only, above the background work and the bottom bar */}
+			{mode === 'pages' ? <SetupCard shell={shell} /> : null}
+			<BackgroundWork shell={shell} />
+			{/* The bottom bar: the workspace, its icon and name, then the modes, the current one filled and named */}
+			<footer
+				ref={footerRef}
+				className="density-bar border-separator flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
+			>
+				<WorkspaceMenu shell={shell} recent={recent} onOpen={onOpen} onSwitch={onSwitch} />
+				<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
+			</footer>
+			{/* Opened from the workspace menu and ⌘K, beside the foot as Notion's opens beside its sidebar */}
+			<Trash shell={shell} anchor={footerRef} />
+		</SidebarPanel>
 	);
 };
 
@@ -332,7 +296,10 @@ interface TSidebarProps {
 
 const MODES: {
 	mode: TTabMode;
+	/** The name the selected segment shows, short where the workspace's avatar beside it says whose */
 	label: string;
+	/** The full name, for the tooltip and screen readers, which stand alone; the label where it is the same */
+	name?: string;
 	icon: React.FC<{ className?: string }>;
 	shortcut?: string;
 }[] = [
@@ -340,7 +307,7 @@ const MODES: {
 	// Notion's version history reads as a clock turning back, clearer than a git branch when shown as an icon alone
 	{ mode: 'versions', label: 'Versions', icon: HistoryIcon, shortcut: '⇧⌘G' },
 	// ⌘, opens Kioku settings, the app's, as a Mac app's Settings… does; this mode is the workspace's
-	{ mode: 'settings', label: 'Settings', icon: SettingsIcon }
+	{ mode: 'settings', label: 'Settings', name: 'Workspace settings', icon: SettingsIcon }
 ];
 
 /**
@@ -375,10 +342,11 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 			{shown.map((item) => {
 				const isSelected = item.mode === mode;
 				const dot = item.mode === 'versions' ? attention : null;
+				const name = item.name ?? item.label;
 				return (
 					<Tooltip
 						key={item.mode}
-						content={dot != null ? `${item.label} · ${dot.label}` : item.label}
+						content={dot != null ? `${name} · ${dot.label}` : name}
 						shortcut={item.shortcut}
 						side="top"
 					>
@@ -386,7 +354,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 							role="tab"
 							isCurrent={isSelected}
 							id={`${id}-${item.mode}-tab`}
-							aria-label={item.label}
+							aria-label={name}
 							aria-selected={isSelected}
 							aria-controls={`${id}-${item.mode}`}
 							aria-description={dot?.label}
@@ -450,7 +418,7 @@ function useVersionsAttention(): { state: keyof typeof STATE_DOT; label: string 
 /**
  * The workspace's menu at the bottom of the sidebar, Notion's workspace switcher: the workspace's icon and name, the
  * other workspaces opened lately to switch to, the list Home shows as cards, and the few actions on the whole workspace
- * that have no place of their own, Trash and a branch, then the app's version at its foot. Everything set once, the
+ * that have no place of their own, Trash and a branch, then the app's version and commit at its foot, copied on a click. Everything set once, the
  * backup, agents, an import and the folder, is in Settings, making a sample is Home's, and closing the workspace, which
  * is rare, the File menu's and ⌘K's. It names the branch only off the main one.
  */
@@ -524,9 +492,17 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 					Trash
 				</MenuItem>
 				<MenuSeparator />
-				{/* Which Kioku this is, and the license it comes under; Settings › About has the rest */}
+				{/*
+				 * Which Kioku this is, its version and the commit it was built from, copied on a click for a report, and the
+				 * license it comes under; Settings › About has the rest
+				 */}
 				<MenuFoot>
-					<span>v{VERSION}</span>
+					<MenuFootLink
+						title="Copy the version"
+						onClick={() => void copyText(BUILD, 'the version')}
+					>
+						v{BUILD}
+					</MenuFootLink>
 					<span aria-hidden>·</span>
 					<MenuFootLink onClick={() => openLink('url', appConfig.links.license)}>
 						License

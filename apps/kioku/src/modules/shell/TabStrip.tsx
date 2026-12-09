@@ -12,6 +12,7 @@ import {
 	copyText,
 	GitCompareArrowsIcon,
 	HistoryIcon,
+	HouseIcon,
 	IconButton,
 	Kbd,
 	MenuItem,
@@ -21,12 +22,14 @@ import {
 	PanelLeftIcon,
 	PlusIcon,
 	SettingsIcon,
+	Tab,
 	TabTrack,
 	ToolbarCapsule,
+	Tooltip,
 	WINDOW_TAB,
 	XIcon
 } from '@/components';
-import { hasTrafficLights } from '@/environment';
+import { appConfig, hasTrafficLights } from '@/environment';
 import { cn } from '@/lib';
 import {
 	findNode,
@@ -40,79 +43,217 @@ import {
 	type TabsCx,
 	type TTab
 } from '../workspace';
-import { HomeButton } from './home/HomeWindow';
 import type { ShellCx } from './ShellCx';
+import type { TWindowPlace, WindowCx } from './window/WindowCx';
 
 /**
- * The 40px tab band at the top of the window, on the window background: the sidebar toggle and back and forward on
- * one capsule in a column as wide as the sidebar, Home on a round plate, then the tabs, the library's `WINDOW_TAB`, and
- * New tab on a round plate, macOS 27's toolbar without glass at the tabs' height. Tabs share the width from 180px down
- * to 100px, then scroll, and grow in and shrink away as they open and close. Empty space in the band drags the window.
+ * The window's top bar, the same on every screen, Home, a page and Kioku settings, so nothing in it moves between
+ * them: the sidebar toggle and back and forward on one capsule in a column as wide as the sidebar, then the window's
+ * own track, the house and the Kioku settings tab beside it while it is open, then the open workspace's track, its
+ * tabs and New tab, macOS 27's toolbar without glass at the tabs' height. The house and Kioku settings belong to no
+ * workspace, so neither is in the workspace's track. Tabs share the width from 180px down to 100px, then scroll, and
+ * grow in and shrink away as they open and close. Empty space in the band drags the window. Which of them shows is
+ * `WindowCx`'s.
  */
-export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
-	const { shell } = props;
+export const TabStrip: React.FC<TTabStripProps> = (props) => {
+	const { window: place, shell } = props;
+	const shown = useFeatureState(place.$place);
+	const settings = useFeatureState(place.$settings);
+	const isCommandHeld = useIsCommandHeld();
+	return (
+		<div
+			data-tauri-drag-region
+			className="density-bar bg-base-300 flex h-(--h-tab-band) w-full shrink-0 items-center gap-1.5"
+		>
+			<TabControls window={place} shell={shown === 'workspace' ? shell : null} />
+			<AppTrack window={place} shown={shown} hasSettings={settings != null} />
+			{shell != null ? (
+				// The workspace's tabs and New tab on one track, as Safari's tab bar without glass
+				<TabTrack className="min-w-0 shrink">
+					<WorkspaceTabs shell={shell} shown={shown} isCommandHeld={isCommandHeld} />
+					<IconButton
+						label="New tab"
+						shortcut="⌘T"
+						className="group-plate shrink-0 rounded-full"
+						onClick={() => shell.run('new_tab')}
+					>
+						<PlusIcon />
+					</IconButton>
+				</TabTrack>
+			) : null}
+			<div data-tauri-drag-region className="h-full min-w-2 flex-1" />
+		</div>
+	);
+};
+
+interface TTabStripProps {
+	window: WindowCx;
+	/** The open workspace's shell, `null` while none is open */
+	shell: ShellCx | null;
+}
+
+/**
+ * The window's own track, before the workspace's: the house, and Kioku settings, Home's own, beside it while it is
+ * open, at most one. Neither belongs to a workspace, and ⌘1 to ⌘9 count only the workspace's tabs.
+ */
+const AppTrack: React.FC<TAppTrackProps> = (props) => {
+	const { window: place, shown, hasSettings } = props;
+	return (
+		<TabTrack className="shrink-0">
+			<HomeButton isCurrent={shown === 'home'} onClick={() => place.showHome()} />
+			{hasSettings ? (
+				<div role="tablist" aria-label="App" className="flex h-full items-stretch">
+					<SettingsTab window={place} isCurrent={shown === 'settings'} />
+				</div>
+			) : null}
+		</TabTrack>
+	);
+};
+
+interface TAppTrackProps {
+	window: WindowCx;
+	shown: TWindowPlace;
+	/** Whether the Kioku settings tab is open */
+	hasSettings: boolean;
+}
+
+/** The open workspace's tabs, in one tab list */
+const WorkspaceTabs: React.FC<TWorkspaceTabsProps> = (props) => {
+	const { shell, shown: place, isCommandHeld } = props;
+	const isShown = place === 'workspace';
 	const { tabs } = useWorkspace();
 	const { list, currentId } = useFeatureState(tabs.$tabs);
 	const shown = useLeavingTabs(list);
-	const isCommandHeld = useIsCommandHeld();
 	const listRef = React.useRef<HTMLDivElement>(null);
-	const startDrag = useTabReorder(tabs, listRef);
+	const startDrag = useTabReorder(shell, listRef);
+	// ⌘1 to ⌘8 by place, ⌘9 the last, as browsers do
+	const count = list.length;
 
 	// Keeps the current tab in view when there are more than fit
 	React.useEffect(() => {
 		listRef.current
 			?.querySelector('[role="tab"][aria-selected="true"]')
 			?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-	}, [currentId, list.length]);
+	}, [currentId, list.length, isShown]);
 
 	return (
 		<div
+			ref={listRef}
 			data-tauri-drag-region
-			className="density-bar bg-base-300 flex h-(--h-tab-band) w-full shrink-0 items-center"
+			role="tablist"
+			aria-label="Tabs"
+			className="scrollbar-hide flex h-full min-w-0 shrink items-stretch overflow-x-auto"
 		>
-			<TabControls shell={shell} tabs={tabs} />
-			<HomeButton onClick={() => shell.window.showHome()} />
-			{/* The tabs and New tab on one track, as Safari's tab bar without glass */}
-			<TabTrack className="min-w-0 shrink">
-				<div
-					ref={listRef}
-					data-tauri-drag-region
-					role="tablist"
-					aria-label="Tabs"
-					className="scrollbar-hide flex h-full min-w-0 shrink items-stretch overflow-x-auto"
-				>
-					{shown.map(({ tab, isLeaving }) => {
-						const index = list.indexOf(tab);
-						return (
-							<StripTab
-								key={tab.id}
-								tab={tab}
-								tabs={tabs}
-								isCurrent={tab.id === currentId}
-								isLeaving={isLeaving}
-								isLast={index === list.length - 1}
-								hasOthers={list.length > 1}
-								// ⌘1 to ⌘8 by place, ⌘9 the last, as browsers do
-								digit={isCommandHeld && !isLeaving ? jumpDigit(index, list.length) : null}
-								onSelect={() => tabs.select(tab.id)}
-								onPointerDown={(e) => startDrag(e, tab.id)}
-							/>
-						);
-					})}
-				</div>
-				<IconButton
-					label="New tab"
-					shortcut="⌘T"
-					className="group-plate shrink-0 rounded-full"
-					onClick={() => shell.run('new_tab')}
-				>
-					<PlusIcon />
-				</IconButton>
-			</TabTrack>
-			<div data-tauri-drag-region className="h-full min-w-2 flex-1" />
+			{shown.map(({ tab, isLeaving }) => {
+				const index = list.indexOf(tab);
+				return (
+					<StripTab
+						key={tab.id}
+						tab={tab}
+						tabs={tabs}
+						isCurrent={isShown && tab.id === currentId}
+						isLeaving={isLeaving}
+						isLast={index === list.length - 1}
+						hasOthers={list.length > 1}
+						digit={isCommandHeld && !isLeaving ? jumpDigit(index, count) : null}
+						onSelect={() => shell.window.showTab(tab.id)}
+						onPointerDown={(e) => startDrag(e, tab.id)}
+					/>
+				);
+			})}
 		</div>
 	);
 };
+
+interface TWorkspaceTabsProps {
+	shell: ShellCx;
+	/** What the window shows, so a tab is current only while its screen shows */
+	shown: TWindowPlace;
+	isCommandHeld: boolean;
+}
+
+/**
+ * The house, first in the window's own track: it belongs to no workspace, so it is no tab of the workspace's track.
+ * While Home shows it is raised as a current tab is, on the plate and in the label color, never the accent: going
+ * Home is switching tabs, and the workspace's tabs and Kioku settings stay open.
+ */
+const HomeButton: React.FC<{ isCurrent: boolean; onClick: () => void }> = (props) => {
+	const { isCurrent, onClick } = props;
+	return (
+		<>
+			<Tooltip content="Home">
+				<Tab
+					isCurrent={isCurrent}
+					aria-label="Home"
+					aria-current={isCurrent ? 'page' : undefined}
+					onClick={onClick}
+					className={cn(WINDOW_TAB, 'aspect-square h-full shrink-0 px-0')}
+				>
+					<HouseIcon />
+				</Tab>
+			</Tooltip>
+		</>
+	);
+};
+
+/**
+ * The Kioku settings tab, the window's own, beside the house: the gear and its name, closed by its × and ⌘W
+ * like any tab, and current while Kioku settings shows
+ */
+const SettingsTab: React.FC<{ window: WindowCx; isCurrent: boolean }> = (props) => {
+	const { window: place, isCurrent } = props;
+	return (
+		<ContextMenu>
+			<ContextMenuTrigger
+				render={
+					<div
+						role="tab"
+						aria-selected={isCurrent}
+						data-selected={isCurrent ? '' : undefined}
+						aria-label={SETTINGS_TAB_TITLE}
+						tabIndex={isCurrent ? 0 : -1}
+						onPointerDown={(e) => {
+							if (e.button === 0) {
+								place.openSettings();
+							}
+						}}
+						onMouseDown={(e) => e.preventDefault()}
+						onMouseUp={(e) => {
+							if (e.button === 1) {
+								place.closeSettings();
+							}
+						}}
+						onKeyDown={(e) => {
+							if (e.key === 'Enter' || e.key === ' ') {
+								e.preventDefault();
+								place.openSettings();
+							} else if (focusNeighbor(e.currentTarget, e.key)) {
+								e.preventDefault();
+							}
+						}}
+						className={STRIP_TAB}
+					/>
+				}
+			>
+				<TabFace
+					icon={<SettingsIcon className="size-(--icon-row) shrink-0 text-current" />}
+					title={SETTINGS_TAB_TITLE}
+					digit={null}
+				/>
+				<TabClose isCurrent={isCurrent} onClose={() => place.closeSettings()} />
+			</ContextMenuTrigger>
+			<ContextMenuContent className="w-(--w-menu-sm)">
+				<MenuItem onClick={() => place.closeSettings()}>
+					<XIcon />
+					Close
+					{isCurrent ? <MenuShortcut>⌘W</MenuShortcut> : null}
+				</MenuItem>
+			</ContextMenuContent>
+		</ContextMenu>
+	);
+};
+
+const SETTINGS_TAB_TITLE = `${appConfig.name} settings`;
 
 /**
  * The tabs to draw: the open ones, and for a moment after closing each closed one in its old place, so it can
@@ -150,14 +291,16 @@ function useLeavingTabs(list: TTab[]): { tab: TTab; isLeaving: boolean }[] {
 	return shown;
 }
 
-/** The sidebar toggle and back and forward, lined up with the sidebar after the traffic lights */
-const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
-	const { shell, tabs } = props;
-	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
-	const sidebarWidth = useFeatureState(shell.$sidebarWidth);
-	const isResizing = useFeatureState(shell.$isSidebarResizing);
-	const hasBack = useCompute(tabs.$current, (tab) => tab.back.length > 0);
-	const hasForward = useCompute(tabs.$current, (tab) => tab.forward.length > 0);
+/**
+ * The sidebar toggle and back and forward, lined up with the sidebar after the traffic lights, in the same place on
+ * every screen. Back and forward walk the workspace's current tab and are off on Home and in Kioku settings, which have
+ * no page history.
+ */
+const TabControls: React.FC<{ window: WindowCx; shell: ShellCx | null }> = (props) => {
+	const { window: place, shell } = props;
+	const isSidebarOpen = useFeatureState(place.sidebar.$isOpen);
+	const sidebarWidth = useFeatureState(place.sidebar.$width);
+	const isResizing = useFeatureState(place.sidebar.$isResizing);
 
 	return (
 		<div
@@ -178,27 +321,63 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 				<IconButton
 					label={isSidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
 					shortcut="⌘\"
-					onClick={() => shell.run('toggle_sidebar')}
+					onClick={() => place.run('toggle_sidebar')}
 				>
 					<PanelLeftIcon />
 				</IconButton>
-				<NavButton
-					label="Back"
-					shortcut="⌘["
-					disabled={!hasBack}
-					onClick={() => shell.run('back')}
-				/>
-				<NavButton
-					direction="forward"
-					label="Forward"
-					shortcut="⌘]"
-					disabled={!hasForward}
-					onClick={() => shell.run('forward')}
-				/>
+				<PageHistory shell={shell} />
 			</ToolbarCapsule>
 		</div>
 	);
 };
+
+/** Back and forward through the current tab's pages, off without a tab of the workspace showing */
+const PageHistory: React.FC<{ shell: ShellCx | null }> = (props) => {
+	const { shell } = props;
+	return shell != null ? (
+		<TabHistory shell={shell} />
+	) : (
+		<HistoryButtons hasBack={false} hasForward={false} />
+	);
+};
+
+const TabHistory: React.FC<{ shell: ShellCx }> = (props) => {
+	const { shell } = props;
+	const { tabs } = useWorkspace();
+	const hasBack = useCompute(tabs.$current, (tab) => tab.back.length > 0);
+	const hasForward = useCompute(tabs.$current, (tab) => tab.forward.length > 0);
+	return (
+		<HistoryButtons
+			hasBack={hasBack}
+			hasForward={hasForward}
+			onBack={() => shell.run('back')}
+			onForward={() => shell.run('forward')}
+		/>
+	);
+};
+
+const HistoryButtons: React.FC<THistoryButtonsProps> = (props) => {
+	const { hasBack, hasForward, onBack, onForward } = props;
+	return (
+		<>
+			<NavButton label="Back" shortcut="⌘[" disabled={!hasBack} onClick={onBack} />
+			<NavButton
+				direction="forward"
+				label="Forward"
+				shortcut="⌘]"
+				disabled={!hasForward}
+				onClick={onForward}
+			/>
+		</>
+	);
+};
+
+interface THistoryButtonsProps {
+	hasBack: boolean;
+	hasForward: boolean;
+	onBack?: () => void;
+	onForward?: () => void;
+}
 
 const StripTab: React.FC<TStripTabProps> = (props) => {
 	const { tab, tabs, isCurrent, isLeaving, isLast, hasOthers, digit, onSelect, onPointerDown } =
@@ -232,33 +411,23 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	};
 
 	const face = (
-		<span className="flex h-full min-w-0 flex-1 items-center gap-1.5">
-			{review != null ? (
-				<GitCompareArrowsIcon className="size-(--icon-row) shrink-0 text-current" />
-			) : mode === 'versions' ? (
-				<HistoryIcon className="size-(--icon-row) shrink-0 text-current" />
-			) : mode === 'settings' ? (
-				<SettingsIcon className="size-(--icon-row) shrink-0 text-current" />
-			) : tab.path != null ? (
-				<PageIcon path={tab.path} kind={kind} className="text-current" />
-			) : null}
-			{/* A label too long for the tab fades out over its end, as Safari's do and the sidebar's rows */}
-			{/* Under the pointer the fade ends before the tab's ×, which shows over its end */}
-			<span className="label-fade flex-1 group-hover/tab:[--mask-fade-ramp:44px]">{title}</span>
-			{digit != null ? (
-				<Kbd variant="chip" aria-hidden className="shrink-0">
-					{digit}
-				</Kbd>
-			) : null}
-		</span>
+		<TabFace
+			icon={
+				review != null ? (
+					<GitCompareArrowsIcon className="size-(--icon-row) shrink-0 text-current" />
+				) : mode === 'versions' ? (
+					<HistoryIcon className="size-(--icon-row) shrink-0 text-current" />
+				) : mode === 'settings' ? (
+					<SettingsIcon className="size-(--icon-row) shrink-0 text-current" />
+				) : tab.path != null ? (
+					<PageIcon path={tab.path} kind={kind} className="text-current" />
+				) : null
+			}
+			title={title}
+			digit={digit}
+		/>
 	);
-
-	// The library's window tab, which grows in from nothing when it opens and shrinks away when it closes
-	const chip = cn(
-		WINDOW_TAB,
-		'group/tab flex h-full w-45 max-w-45 min-w-25 shrink items-center justify-start overflow-hidden data-dragging:z-10',
-		'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] motion-reduce:[transition-duration:100ms,100ms,100ms,100ms,0s,0s,var(--duration-fast)] starting:max-w-0 starting:min-w-0 starting:opacity-0'
-	);
+	const chip = STRIP_TAB;
 
 	if (isLeaving) {
 		return (
@@ -306,22 +475,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 			>
 				{face}
 				{digit == null ? (
-					<span className="pointer-events-none absolute inset-y-0 right-[calc(var(--group-inset)+2px)] flex items-center opacity-0 transition-opacity duration-100 group-hover/tab:pointer-events-auto group-hover/tab:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
-						<IconButton
-							label="Close tab"
-							shortcut={isCurrent ? '⌘W' : undefined}
-							variant="bare"
-							// size: a tab's ×, inside the tab
-							size="small"
-							// Not a stop of its own in the Tab order: ⌘W closes the tab the keys are on
-							tabIndex={-1}
-							onPointerDown={(e) => e.stopPropagation()}
-							onClick={() => tabs.close(tab.id)}
-							className="text-subtle focus-visible:outline-ring-inset"
-						>
-							<XIcon className="size-(--icon-sm)" />
-						</IconButton>
-					</span>
+					<TabClose isCurrent={isCurrent} onClose={() => tabs.close(tab.id)} />
 				) : null}
 			</ContextMenuTrigger>
 			<ContextMenuContent className="w-(--w-menu-sm)">
@@ -353,6 +507,56 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	);
 };
 
+// The library's window tab, which grows in from nothing when it opens and shrinks away when it closes
+const STRIP_TAB = cn(
+	WINDOW_TAB,
+	'group/tab flex h-full w-45 max-w-45 min-w-25 shrink items-center justify-start overflow-hidden data-dragging:z-10',
+	'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] motion-reduce:[transition-duration:100ms,100ms,100ms,100ms,0s,0s,var(--duration-fast)] starting:max-w-0 starting:min-w-0 starting:opacity-0'
+);
+
+/** A tab's face: its icon, its title fading out at its end, and its ⌘ digit while ⌘ is held */
+const TabFace: React.FC<{ icon: React.ReactNode; title: string; digit: number | null }> = (
+	props
+) => {
+	const { icon, title, digit } = props;
+	return (
+		<span className="flex h-full min-w-0 flex-1 items-center gap-1.5">
+			{icon}
+			{/* A label too long for the tab fades out over its end, as Safari's do and the sidebar's rows */}
+			{/* Under the pointer the fade ends before the tab's ×, which shows over its end */}
+			<span className="label-fade flex-1 group-hover/tab:[--mask-fade-ramp:44px]">{title}</span>
+			{digit != null ? (
+				<Kbd variant="chip" aria-hidden className="shrink-0">
+					{digit}
+				</Kbd>
+			) : null}
+		</span>
+	);
+};
+
+/** A tab's ×, over its end while the tab is hovered or has the keys */
+const TabClose: React.FC<{ isCurrent: boolean; onClose: () => void }> = (props) => {
+	const { isCurrent, onClose } = props;
+	return (
+		<span className="pointer-events-none absolute inset-y-0 right-[calc(var(--group-inset)+2px)] flex items-center opacity-0 transition-opacity duration-100 group-hover/tab:pointer-events-auto group-hover/tab:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
+			<IconButton
+				label="Close tab"
+				shortcut={isCurrent ? '⌘W' : undefined}
+				variant="bare"
+				// size: a tab's ×, inside the tab
+				size="small"
+				// Not a stop of its own in the Tab order: ⌘W closes the tab the keys are on
+				tabIndex={-1}
+				onPointerDown={(e) => e.stopPropagation()}
+				onClick={onClose}
+				className="text-subtle focus-visible:outline-ring-inset"
+			>
+				<XIcon className="size-(--icon-sm)" />
+			</IconButton>
+		</span>
+	);
+};
+
 interface TStripTabProps {
 	tab: TTab;
 	tabs: TabsCx;
@@ -368,7 +572,7 @@ interface TStripTabProps {
 	onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
 }
 
-const MODE_TITLES = { versions: 'Versions', settings: 'Settings' } as const;
+const MODE_TITLES = { versions: 'Versions', settings: 'Workspace settings' } as const;
 
 /**
  * Moves focus to the tab beside `tab` for ← and →, or to the first or last for Home and End, without selecting it, as
@@ -428,15 +632,16 @@ function useIsCommandHeld(): boolean {
  * pointer, and takes a neighbor's place once its middle passes the neighbor's.
  */
 function useTabReorder(
-	tabs: TabsCx,
+	shell: ShellCx,
 	listRef: React.RefObject<HTMLElement | null>
 ): (e: React.PointerEvent<HTMLElement>, id: string) => void {
+	const { tabs } = useWorkspace();
 	return React.useCallback(
 		(e, id) => {
 			if (e.button !== 0) {
 				return;
 			}
-			tabs.select(id);
+			shell.window.showTab(id);
 			const tab = e.currentTarget;
 			const pointerId = e.pointerId;
 			let originX = e.clientX;
@@ -492,6 +697,6 @@ function useTabReorder(
 			window.addEventListener('pointerup', onEnd);
 			window.addEventListener('pointercancel', onEnd);
 		},
-		[tabs, listRef]
+		[shell, tabs, listRef]
 	);
 }

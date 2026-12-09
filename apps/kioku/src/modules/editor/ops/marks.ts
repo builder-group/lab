@@ -134,7 +134,7 @@ function markRule(pattern: RegExp, mark: MarkType): InputRule {
 /**
  * A typed `"` or `'` as its curly form, opening after a space, an opening bracket or the line's start and closing
  * elsewhere, so it's gets ’. Never in code, a code block or an equation being typed between `$`, and not while
- * Preferences turned it off. ⌘Z right after puts the straight quote back, as for every input rule.
+ * Kioku settings turned it off. ⌘Z right after puts the straight quote back, as for every input rule.
  */
 function quoteRule(typed: string, open: string, close: string): InputRule {
 	return new InputRule(new RegExp(`${typed}$`), (state, _match, start, end) => {

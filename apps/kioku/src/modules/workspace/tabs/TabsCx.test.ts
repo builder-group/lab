@@ -37,7 +37,7 @@ describe('TabsCx class', () => {
 		expect(tabs.$path.get()).toBe('B.md');
 		tabs.open('D.md');
 		expect(tabs.$current.get().forward).toEqual([]);
-		tabs.selectNext(1);
+		tabs.selectAt(1);
 		expect(tabs.$path.get()).toBe('Z.md');
 		expect(tabs.$current.get().back).toEqual([]);
 	});

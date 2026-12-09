@@ -405,7 +405,7 @@ test.describe('embeds', () => {
 		);
 	});
 
-	test('should wait for a click when Preferences say so, saying so, and load each embed as asked', async ({
+	test('should wait for a click when Kioku settings say so, saying so, and load each embed as asked', async ({
 		page,
 		workspace
 	}) => {
@@ -442,7 +442,7 @@ test.describe('embeds', () => {
 		);
 
 		await page.keyboard.press('Meta+Comma');
-		const settings = page.getByRole('main', { name: 'Settings: Preferences' });
+		const settings = page.getByRole('main', { name: 'Settings: General' });
 		await expect(settings.getByText(/^Videos, maps, playlists and other pages/)).toBeVisible();
 		await settings.getByRole('combobox', { name: 'Load embeds' }).click();
 		await page.getByRole('option', { name: 'On click' }).click();

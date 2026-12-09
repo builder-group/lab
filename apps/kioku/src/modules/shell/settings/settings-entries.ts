@@ -9,7 +9,7 @@ const ENTRIES: TEntryData[] = [
 	{
 		id: 'theme',
 		label: 'Theme',
-		section: 'preferences',
+		section: 'appearance',
 		description: 'Light, dark, or as macOS is set',
 		keywords: ['appearance', 'dark', 'light', 'mode', 'colour', 'color'],
 		isCommon: true
@@ -17,35 +17,35 @@ const ENTRIES: TEntryData[] = [
 	{
 		id: 'interface-size',
 		label: 'Interface size',
-		section: 'preferences',
+		section: 'appearance',
 		description: 'The sidebar, bars, menus and Settings',
 		keywords: ['zoom', 'scale', 'bigger', 'smaller', 'text size', 'font size', 'accessibility']
 	},
 	{
 		id: 'page-text-size',
 		label: 'Page text size',
-		section: 'preferences',
+		section: 'appearance',
 		description: 'Text in pages and databases',
 		keywords: ['zoom', 'font size', 'text size', 'bigger', 'smaller', 'reading', 'accessibility']
 	},
 	{
 		id: 'wrap-code',
 		label: 'Wrap code',
-		section: 'preferences',
+		section: 'general',
 		description: 'Long lines in code blocks wrap instead of scrolling',
 		keywords: ['code', 'lines']
 	},
 	{
 		id: 'smart-quotes',
 		label: 'Smart quotes',
-		section: 'preferences',
+		section: 'general',
 		description: 'Typed quotes and apostrophes curl, except in code and equations',
 		keywords: ['quotes', 'apostrophe', 'typography', 'curly']
 	},
 	{
 		id: 'week-start',
 		label: 'Start week on Monday',
-		section: 'preferences',
+		section: 'general',
 		description: 'Calendars and new weekly repeats start their week on Monday, else on Sunday',
 		keywords: ['week', 'sunday', 'calendar', 'dates'],
 		isCommon: true
@@ -53,7 +53,7 @@ const ENTRIES: TEntryData[] = [
 	{
 		id: 'load-embeds',
 		label: 'Load embeds',
-		section: 'preferences',
+		section: 'general',
 		description:
 			'Videos, maps, playlists and other pages load as they come into view, or each on a click',
 		keywords: [
@@ -71,14 +71,14 @@ const ENTRIES: TEntryData[] = [
 	{
 		id: 'open-on-start',
 		label: 'Open on start',
-		section: 'preferences',
+		section: 'general',
 		description: 'What opens when you start Kioku',
 		keywords: ['startup', 'launch', 'last workspace']
 	},
 	{
 		id: 'developer-tools',
 		label: 'Developer tools',
-		section: 'preferences',
+		section: 'general',
 		description:
 			"Kioku settings lists Components, the app's parts in their states, for people who build Kioku",
 		keywords: ['components', 'design system', 'developer', 'debug']
@@ -101,7 +101,7 @@ const ENTRIES: TEntryData[] = [
 	{
 		id: 'agents',
 		label: 'Agents',
-		section: 'workspace',
+		section: 'connections',
 		description:
 			'Let Claude Code or another app read and edit this workspace, with every change credited',
 		keywords: ['mcp', 'claude', 'connect an agent']

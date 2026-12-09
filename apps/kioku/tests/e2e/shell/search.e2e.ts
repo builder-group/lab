@@ -1,5 +1,14 @@
 import type { Locator } from '@playwright/test';
-import { expect, settled, showHistory, sidebar, sidebarTab, test, windowTabs } from '../test';
+import {
+	expect,
+	settingsTab,
+	settled,
+	showHistory,
+	sidebar,
+	sidebarTab,
+	test,
+	windowTabs
+} from '../test';
 
 test.describe('command palette', () => {
 	test('should keep the keys typed right after ⌘K for its field, never the page behind it', async ({
@@ -130,7 +139,7 @@ test.describe('command palette', () => {
 
 		// An action's whole name runs it with ↵ once ⌫ widens Settings' chip, ahead of a setting that has the name among
 		// its words, as Spotlight's top hit is an exact title
-		await sidebarTab(page, 'Settings').click();
+		await sidebarTab(page, 'Workspace settings').click();
 		await page.keyboard.press('Meta+k');
 		await search.press('Backspace');
 		await search.fill('connect an agent');
@@ -268,17 +277,17 @@ test.describe('command palette', () => {
 		const theme = palette
 			.getByRole('group', { name: 'Settings' })
 			.getByRole('option', { name: /^Theme/ });
-		await expect(theme).toContainText('Kioku settings › Preferences');
+		await expect(theme).toContainText('Kioku settings › Appearance');
 		await expect(theme).toContainText(/Light|Dark|System/);
 		// The exact name is the top hit, and the foot says what ↵ does to it
 		await expect(theme).toHaveAttribute('aria-selected', 'true');
 		await expect(palette.getByText('Go to setting')).toBeVisible();
 		await page.keyboard.press('Enter');
 		const row = page
-			.getByRole('main', { name: 'Settings: Preferences' })
+			.getByRole('main', { name: 'Settings: Appearance' })
 			.locator('[data-setting="theme"]');
 		await expect(row).toHaveAttribute('data-highlighted', '');
-		await expect(page.getByRole('button', { name: /^Back to / })).toBeVisible();
+		await expect(settingsTab(page)).toHaveAttribute('aria-selected', 'true');
 	});
 
 	test('should suggest before typing what fits the screen, with its chip, and widen the chip with ⌫ or Search everywhere', async ({
@@ -309,6 +318,11 @@ test.describe('command palette', () => {
 		await expect(chip).toHaveAccessibleName('Search everywhere, not only Reading list');
 		await expect(search).toHaveAttribute('placeholder', 'Search Reading list');
 		await expect(options('This database')).toHaveText([/^New row/, /^Filter…/, /^Add view…/]);
+		// Its rows without its name as their trail, which the chip already says
+		await search.fill('piranesi');
+		const row = palette.getByRole('option', { name: /^Piranesi/ });
+		await expect(row).toBeVisible();
+		await expect(row).not.toContainText('Reading list');
 		await search.fill('garden');
 		await expect(palette.getByRole('option', { name: /^Garden plan/ })).toHaveCount(0);
 		await palette.getByRole('option', { name: 'Search everywhere for “garden”' }).click();
@@ -348,7 +362,6 @@ test.describe('command palette', () => {
 		await page.keyboard.press('Escape');
 
 		// Home: the workspaces first
-		await page.getByRole('button', { name: /^Back to / }).click();
 		await page.getByRole('button', { name: 'Home', exact: true }).click();
 		await page.keyboard.press('Meta+k');
 		await expect(chip).toHaveCount(0);
