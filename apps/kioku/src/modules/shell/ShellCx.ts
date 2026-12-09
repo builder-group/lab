@@ -102,6 +102,8 @@ export class ShellCx {
 	 */
 	readonly $changesHeight = createState<number | null>(CHANGES_HEIGHT.read());
 	readonly $isConnectOpen = createState(false);
+	/** Whether Discard all's confirm shows, asked for from ⌘K */
+	readonly $isDiscardOpen = createState(false);
 	readonly $isImportOpen = createState(false);
 	/** Trash, the popover beside the sidebar's foot, opened from the workspace menu and ⌘K */
 	readonly $isTrashOpen = createState(false);

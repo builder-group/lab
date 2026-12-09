@@ -37,7 +37,7 @@ Example: Files & media, `files`, which went through each of these steps in one c
 
 A command is something the person runs by name. It has one entry, and every way of running it reads that entry, so ⌘K, the menu and the keys never disagree.
 
-1. Add it to `APP_COMMANDS` in the shell module, with an id, icon, label, keywords for search, and what it runs, or `isAvailable` when it applies only sometimes.
+1. Add it to `WINDOW_COMMANDS` when it needs no workspace, such as the appearance, or `WORKSPACE_COMMANDS` when it acts on the open one, in the shell module's `palette/app-commands.ts`: an id, icon, a verb-first label, a description of what it does for ⌘K's preview, keywords for search, and what it runs, or `isAvailable` when it applies only sometimes. Name the `screen` it belongs to, a database or Versions, when ⌘K should suggest it there before typing and keep it under that screen's chip.
 2. When it is also an app menu item, name the item as its `menu`: ⌘K then runs it as the menu does and shows the menu's shortcut. A new menu item goes in Rust's app menu with its shortcut, and is handled where the shell runs menu items, so the native menu, its keys and the browser build run the same code.
 3. When it needs Rust, call a command through `@/environment`; a new Rust command goes in its module's `commands.rs` and the command table, see [commands](architecture/rust.md#commands). One that changes files is a new op of `pages::apply`, never a command that writes on its own, see [adding a change](architecture/writing-files.md#adding-a-change).
 4. When agents should have it too, `kioku mcp` exposes it as a tool calling the same module code, see [agents](agents.md#tools).

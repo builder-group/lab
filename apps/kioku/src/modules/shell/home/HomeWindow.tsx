@@ -1,5 +1,7 @@
 import React from 'react';
 import { HouseIcon, IconButton } from '@/components';
+import { CommandPalette } from '../palette/CommandPalette';
+import { WindowPalette } from '../palette/WindowPalette';
 import { readSidebarWidth } from '../ShellCx';
 import type { WindowCx } from '../window/WindowCx';
 import { WindowPlaces } from '../window/WindowPlaces';
@@ -21,6 +23,9 @@ export const HomeWindow: React.FC<{ window: WindowCx; home: THomeActions }> = (p
 	return (
 		<div className="bg-base-300 flex h-full flex-col">
 			<WindowPlaces window={place} home={home} here={null} sidebarWidth={readSidebarWidth()} />
+			<CommandPalette window={place}>
+				{(close) => <WindowPalette window={place} home={home} here={null} close={close} />}
+			</CommandPalette>
 		</div>
 	);
 };

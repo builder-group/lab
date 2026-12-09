@@ -1,8 +1,8 @@
 import type { TTabMode } from '../../workspace';
 
 /**
- * What the sidebar's search field and ⌘K say in each mode. Results are always the whole workspace's; the mode only
- * puts its own kind first, see docs/decisions/tabs-and-modes.md.
+ * What the sidebar's search field says in each mode: ⌘K's words for the chip it opens with there, Versions' and
+ * Settings', which keep its results to that kind until ⌫ widens them, see docs/decisions/commands-in-search.md
  */
 export const SEARCH_PLACEHOLDERS: Record<TTabMode, string> = {
 	pages: 'Search',

@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { expect, settled, showHistory, sidebar, sidebarTab, test, windowTabs } from '../test';
 
 test.describe('command palette', () => {
@@ -101,7 +102,7 @@ test.describe('command palette', () => {
 		await expect(palette.getByRole('option', { name: /^Health/ })).toBeHidden();
 	});
 
-	test('should list commands above pages when the query names one, and an exact name first in any mode', async ({
+	test('should list actions above pages when the query names one, and an exact name first in any mode', async ({
 		page,
 		workspace
 	}) => {
@@ -116,23 +117,24 @@ test.describe('command palette', () => {
 		const groups = palette.getByRole('group');
 
 		await page.keyboard.press('Meta+k');
-		// By its name, or the start of another word for it, such as "chang" for Versions by "changes"
+		// By its name, or the start of another word for it, such as "chang" for Show versions by "changes"
 		for (const query of ['dark', 'markdown', 'versions', 'chang']) {
 			await search.fill(query);
-			await expect(groups.first()).toHaveAccessibleName('Commands');
+			await expect(groups.first()).toHaveAccessibleName('Actions');
 		}
-		// Found only inside another word for it, a command stays below the pages
+		// Found only inside another word for it, an action stays below the pages
 		await search.fill('hange');
 		await expect(groups.first()).toHaveAccessibleName('Pages');
-		await expect(groups.nth(1)).toHaveAccessibleName('Commands');
+		await expect(groups.nth(1)).toHaveAccessibleName('Actions');
 		await page.keyboard.press('Escape');
 
-		// A command's whole name runs it with ↵, even in Settings, where settings come first and one has the name among
+		// An action's whole name runs it with ↵ once ⌫ widens Settings' chip, ahead of a setting that has the name among
 		// its words, as Spotlight's top hit is an exact title
 		await sidebarTab(page, 'Settings').click();
 		await page.keyboard.press('Meta+k');
+		await search.press('Backspace');
 		await search.fill('connect an agent');
-		await expect(groups.first()).toHaveAccessibleName('Commands');
+		await expect(groups.first()).toHaveAccessibleName('Actions');
 		await page.keyboard.press('Enter');
 		await expect(page.getByRole('dialog', { name: 'Connect an agent' })).toBeVisible();
 	});
@@ -159,7 +161,7 @@ test.describe('command palette', () => {
 		).toBeVisible();
 	});
 
-	test('should run the app’s commands from ⌘K, each with its shortcut', async ({
+	test('should run the app’s actions from ⌘K, each with its shortcut', async ({
 		page,
 		workspace
 	}) => {
@@ -167,7 +169,7 @@ test.describe('command palette', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
-		const commands = palette.getByRole('group', { name: 'Commands' });
+		const commands = palette.getByRole('group', { name: 'Actions' });
 
 		await page.keyboard.press('Meta+k');
 		await search.fill('markdown');
@@ -184,7 +186,7 @@ test.describe('command palette', () => {
 
 		await page.keyboard.press('Meta+k');
 		await search.fill('theme');
-		await commands.getByRole('option', { name: /^Dark appearance/ }).click();
+		await commands.getByRole('option', { name: /^Use dark appearance/ }).click();
 		await expect(page.locator('html')).toHaveClass(/dark/);
 	});
 
@@ -210,7 +212,10 @@ test.describe('command palette', () => {
 
 		await page.keyboard.press('Meta+k');
 		const palette = page.getByRole('dialog', { name: 'Search' });
-		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('garden');
+		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
+		// A review is Versions', whose chip keeps the results to versions until ⌫ widens them to the pages
+		await search.press('Backspace');
+		await search.fill('garden');
 		await palette
 			.getByRole('option', { name: /^Garden plan/ })
 			.first()
@@ -223,15 +228,18 @@ test.describe('command palette', () => {
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
 	});
 
-	test('should find Versions by what it shows, such as "chang"', async ({ page, workspace }) => {
+	test('should find Show versions by what it shows, such as "chang"', async ({
+		page,
+		workspace
+	}) => {
 		await workspace.open(page);
 		const palette = page.getByRole('dialog', { name: 'Search' });
 
 		await page.keyboard.press('Meta+k');
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('chang');
 		await palette
-			.getByRole('group', { name: 'Commands' })
-			.getByRole('option', { name: /^Versions/ })
+			.getByRole('group', { name: 'Actions' })
+			.getByRole('option', { name: /^Show versions/ })
 			.click();
 		await expect(palette).toBeHidden();
 		await expect(sidebarTab(page, 'Versions')).toHaveAttribute('aria-selected', 'true');
@@ -246,5 +254,127 @@ test.describe('command palette', () => {
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('plan');
 		const result = palette.getByRole('option', { name: /^Garden plan/ });
 		await expect(result.locator('mark')).toHaveText('plan');
+	});
+
+	test('should find a setting such as theme from a page, with where it lives and its value, and land on it in Kioku settings', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await page.keyboard.press('Meta+k');
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('theme');
+		const theme = palette
+			.getByRole('group', { name: 'Settings' })
+			.getByRole('option', { name: /^Theme/ });
+		await expect(theme).toContainText('Kioku settings › Preferences');
+		await expect(theme).toContainText(/Light|Dark|System/);
+		// The exact name is the top hit, and the foot says what ↵ does to it
+		await expect(theme).toHaveAttribute('aria-selected', 'true');
+		await expect(palette.getByText('Go to setting')).toBeVisible();
+		await page.keyboard.press('Enter');
+		const row = page
+			.getByRole('main', { name: 'Settings: Preferences' })
+			.locator('[data-setting="theme"]');
+		await expect(row).toHaveAttribute('data-highlighted', '');
+		await expect(page.getByRole('button', { name: /^Back to / })).toBeVisible();
+	});
+
+	test('should suggest before typing what fits the screen, with its chip, and widen the chip with ⌫ or Search everywhere', async ({
+		page,
+		workspace
+	}) => {
+		// A change waiting, so Versions has something to save
+		await workspace.write('garden-plan.md', '---\ntitle: Garden plan\n---\nBeans by the shed.\n');
+		await workspace.open(page);
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
+		const chip = palette.getByRole('button', { name: /^Search everywhere, not only / });
+		const options = (group: string): Locator =>
+			palette.getByRole('group', { name: group }).getByRole('option');
+
+		// A page: no chip, its three actions, and ⌘↵ in the foot for a page highlighted
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
+		await page.keyboard.press('Meta+k');
+		await expect(chip).toHaveCount(0);
+		await expect(search).toHaveAttribute('placeholder', 'Search or run an action');
+		await expect(options('This page')).toHaveText([/^Copy link/, /^Move to…/, /^Version history/]);
+		await expect(palette.getByText('New tab')).toBeVisible();
+		await page.keyboard.press('Escape');
+
+		// A database: its name as the chip, its actions, and only its rows when typing, with a way out
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await page.keyboard.press('Meta+k');
+		await expect(chip).toHaveAccessibleName('Search everywhere, not only Reading list');
+		await expect(search).toHaveAttribute('placeholder', 'Search Reading list');
+		await expect(options('This database')).toHaveText([/^New row/, /^Filter…/, /^Add view…/]);
+		await search.fill('garden');
+		await expect(palette.getByRole('option', { name: /^Garden plan/ })).toHaveCount(0);
+		await palette.getByRole('option', { name: 'Search everywhere for “garden”' }).click();
+		await expect(chip).toHaveCount(0);
+		await expect(search).toHaveValue('garden');
+		await expect(options('Pages').filter({ hasText: /^Garden plan/ })).toBeVisible();
+		await page.keyboard.press('Escape');
+
+		// Versions: Save version while something waits, the pages waiting, and Discard only for someone who types it
+		await page.keyboard.press('Meta+Shift+g');
+		await page.keyboard.press('Meta+k');
+		await expect(chip).toHaveAccessibleName('Search everywhere, not only Versions');
+		await expect(options('Changes')).toHaveText([/^Save version/]);
+		await expect(options('Waiting')).toContainText(['Garden plan']);
+		await expect(palette.getByRole('option', { name: /^Discard all changes/ })).toHaveCount(0);
+		await search.fill('discard');
+		await expect(palette.getByRole('option', { name: /^Discard all changes/ })).toBeVisible();
+		await page.keyboard.press('Escape');
+
+		// Kioku settings: the Settings chip, which ⌫ on the empty field takes away, and the same order with it or without
+		await page.keyboard.press('Meta+Comma');
+		await page.keyboard.press('Meta+k');
+		await expect(chip).toHaveAccessibleName('Search everywhere, not only Settings');
+		await expect(palette.getByRole('group')).toHaveText([/^Sections/, /^Common settings/]);
+		await search.fill('size');
+		const scoped = await options('Settings').allTextContents();
+		await search.fill('');
+		await search.press('Backspace');
+		await expect(chip).toHaveCount(0);
+		await search.fill('size');
+		await expect(options('Settings')).toHaveText(scoped);
+		await page.keyboard.press('Escape');
+
+		// Home: the workspaces first
+		await page.getByRole('button', { name: /^Back to / }).click();
+		await page.getByRole('button', { name: 'Home', exact: true }).click();
+		await page.keyboard.press('Meta+k');
+		await expect(chip).toHaveCount(0);
+		await expect(palette.getByRole('group').first()).toHaveAccessibleName('Workspaces');
+	});
+
+	test('should open a page in a new tab with ⌘↵ and keep the preview off once hidden', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await expect(windowTabs(page)).toHaveCount(1);
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
+		await page.keyboard.press('Meta+k');
+		await search.fill('garden');
+		await page.keyboard.press('Meta+Enter');
+		await expect(palette).toBeHidden();
+		await expect(windowTabs(page)).toHaveCount(2);
+
+		// On by default; an action says what it does there
+		await page.keyboard.press('Meta+k');
+		await search.fill('new database');
+		await expect(palette.getByLabel('About New database')).toContainText('untitled database');
+		await palette.getByRole('button', { name: 'Hide preview' }).click();
+		await expect(palette.getByLabel('About New database')).toBeHidden();
+		await page.reload();
+		await expect(sidebar(page)).toBeVisible();
+		await page.keyboard.press('Meta+k');
+		await search.fill('new database');
+		await expect(palette.getByRole('button', { name: 'Show preview' })).toBeVisible();
+		await expect(palette.getByLabel('About New database')).toBeHidden();
 	});
 });

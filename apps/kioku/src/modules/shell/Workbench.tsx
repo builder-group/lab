@@ -4,13 +4,15 @@ import { Card, EmptyState, WindowHeader } from '@/components';
 import { cn } from '@/lib';
 import { CardContentContext } from '../database';
 import { OpenSettingContext, PAGE_RENDER } from '../page';
-import { PageRenderContext, ReviewView } from '../source-control';
+import { DiscardAllDialog, PageRenderContext, ReviewView, useReviewItems } from '../source-control';
 import { reviewPlace, useWorkspace } from '../workspace';
 import { ConnectAgentDialog } from './agents/ConnectAgentDialog';
-import type { THomeActions } from './home/Home';
+import type { THomeActions, THomeHere } from './home/Home';
 import { ImportDialog } from './import/ImportDialog';
 import { MoveDialog } from './page-menu/MoveDialog';
 import { CommandPalette } from './palette/CommandPalette';
+import { WindowPalette } from './palette/WindowPalette';
+import { WorkspacePalette } from './palette/WorkspacePalette';
 import { RowPeek } from './RowPeek';
 import { WorkspaceSettingsView } from './settings/WorkspaceSettings';
 import { ShellCx } from './ShellCx';
@@ -35,11 +37,28 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const mode = useFeatureState(workspace.tabs.$mode);
 	const settingsSection = useFeatureState(workspace.tabs.$settingsSection);
 	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
-	const isAway = useFeatureState(place.$place) !== 'workspace';
+	const shown = useFeatureState(place.$place);
+	const isAway = shown !== 'workspace';
 	const workspaceName = useFeatureState(workspace.tree.$name);
 	const sidebarWidth = useFeatureState(shell.$sidebarWidth);
 	const [card, setCard] = React.useState<HTMLDivElement | null>(null);
 	const openSetting = React.useCallback((id: string) => shell.openSetting(id), [shell]);
+	const here = React.useMemo(
+		(): THomeHere => ({
+			path: workspace.root,
+			flush: () => workspace.openPages.flushBelow(''),
+			onReturn: () => place.showWorkspace(),
+			onOpenPage: (page) => {
+				workspace.tabs.open(page);
+				place.showWorkspace();
+			},
+			onOpenSettings: () => {
+				shell.openSettings('workspace');
+				place.showWorkspace();
+			}
+		}),
+		[workspace, place, shell]
+	);
 
 	React.useEffect(() => shell.mount(), [shell]);
 	React.useEffect(() => {
@@ -68,19 +87,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 						home={home}
 						workspaceName={workspaceName}
 						sidebarWidth={sidebarWidth}
-						here={{
-							path: workspace.root,
-							flush: () => workspace.openPages.flushBelow(''),
-							onReturn: () => place.showWorkspace(),
-							onOpenPage: (page) => {
-								workspace.tabs.open(page);
-								place.showWorkspace();
-							},
-							onOpenSettings: () => {
-								shell.openSettings('workspace');
-								place.showWorkspace();
-							}
-						}}
+						here={here}
 					/>
 					{/* The workspace stays as it is under Home and Kioku settings, so going back to it is instant */}
 					<div hidden={isAway} className="flex min-h-0 flex-1">
@@ -114,7 +121,17 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 							</Card>
 						</main>
 					</div>
-					<CommandPalette shell={shell} />
+					{/* Above the workspaces, ⌘K finds what Home does; anywhere else, the workspace's */}
+					<CommandPalette window={place}>
+						{(close) =>
+							shown === 'home' ? (
+								<WindowPalette window={place} home={home} here={here} close={close} />
+							) : (
+								<WorkspacePalette shell={shell} close={close} />
+							)
+						}
+					</CommandPalette>
+					<DiscardFromSearch shell={shell} />
 					<ConnectAgentDialog shell={shell} />
 					<ImportDialog shell={shell} onImportNew={onImportNew} />
 					<MoveDialog />
@@ -137,6 +154,20 @@ interface TWorkbenchProps {
 	/** Closes the workspace for Home, from the File menu and ⌘K; the same function while the workspace is open */
 	onClose: () => void;
 }
+
+/** Discard all's confirm, asked for from ⌘K */
+const DiscardFromSearch: React.FC<{ shell: ShellCx }> = (props) => {
+	const { shell } = props;
+	const items = useReviewItems();
+	const isOpen = useFeatureState(shell.$isDiscardOpen);
+	return (
+		<DiscardAllDialog
+			items={items}
+			open={isOpen}
+			onOpenChange={(open) => shell.$isDiscardOpen.set(open)}
+		/>
+	);
+};
 
 /** The Versions tab while nothing is chosen in its sidebar */
 const VersionsEmpty: React.FC = () => {

@@ -266,7 +266,7 @@ test.describe('settings', () => {
 		await expect(page.locator('[data-slot="tooltip"]').locator('kbd')).toHaveText('⇧⌘S');
 	});
 
-	test('should find a setting with ⌘K first in Settings, below the pages in Pages, and land on it', async ({
+	test('should find a setting with ⌘K, only settings under Settings’ chip and below the pages without it, and land on it', async ({
 		page,
 		workspace
 	}) => {
@@ -289,7 +289,7 @@ test.describe('settings', () => {
 		}
 		await page.keyboard.press('Escape');
 
-		// In Settings the settings come first, and Enter lands on the row, highlighted
+		// In Settings its chip keeps the results to settings, and Enter lands on the row, highlighted
 		await page.keyboard.press('Meta+Comma');
 		await sidebar(page)
 			.getByRole('navigation', { name: 'Settings sections' })
@@ -297,6 +297,7 @@ test.describe('settings', () => {
 			.click();
 		const inSettings = await search('dark');
 		expect(inSettings[0]).toBe('Settings');
+		expect(inSettings).not.toContain('Pages');
 		await expect(
 			palette.getByRole('group', { name: 'Settings' }).getByRole('option').first()
 		).toContainText('Theme');
