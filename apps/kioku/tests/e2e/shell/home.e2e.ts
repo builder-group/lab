@@ -14,7 +14,7 @@ function home(page: Page) {
 	return {
 		chip,
 		tabs: page.getByRole('tablist', { name: 'Tabs', exact: true }),
-		back: page.getByRole('button', { name: 'Back', exact: true }),
+		back: page.getByRole('button', { name: /^Back to / }),
 		workspaces: page.getByRole('region', { name: 'Workspaces' }),
 		recent: page.getByRole('region', { name: 'Recently visited' })
 	};
@@ -40,20 +40,22 @@ test.describe('home', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await expect(editor(page)).toContainText('a plain file in a folder you own');
 
-		// The house at the tab strip's start shows Home in place of the sidebar and the page. Its band holds no tabs, no
-		// house and no title, but keeps the window's navigation where it always is, and Recently visited comes first
+		// The house at the tab strip's start shows Home in place of the sidebar and the page. Kioku's own: Home is above
+		// the workspaces, so its band has one way back, "← workspace", and no page history, tabs, house, title or
+		// sidebar toggle; on its right the app's settings, shown and disabled until they hold something
 		const { chip, tabs, back, workspaces, recent } = home(page);
-		const forward = page.getByRole('button', { name: 'Forward', exact: true });
-		const backBefore = await box(back);
+		const name = path.basename(workspace.root);
 		await chip.click();
 		await expect(sidebar(page)).toBeHidden();
 		await expect(tabs).toHaveCount(0);
 		await expect(chip).toHaveCount(0);
 		await expect(page.getByRole('heading', { name: 'Home' })).toHaveCount(0);
-		await expect(back).toBeEnabled();
-		await expect(forward).toBeDisabled();
-		await expect(page.getByRole('button', { name: 'Show sidebar', exact: true })).toBeVisible();
-		await expect.poll(async () => (await box(back)).x).toBe(backBefore.x);
+		await expect(back).toHaveAccessibleName(`Back to ${name}`);
+		await expect(back).toHaveText(name);
+		for (const gone of ['Back', 'Forward', 'Show sidebar']) {
+			await expect(page.getByRole('button', { name: gone, exact: true })).toHaveCount(0);
+		}
+		await expect(page.getByRole('button', { name: 'App settings' })).toBeDisabled();
 		expect((await box(recent)).y).toBeLessThan((await box(workspaces)).y);
 		// One composition centered in the window with two cards as with many, its column as wide as its cards
 		const start = page.getByRole('complementary', { name: 'Start' });
@@ -64,7 +66,6 @@ test.describe('home', () => {
 				return Math.round(Math.abs((from.x + to.x + to.width) / 2 - middle));
 			})
 			.toBeLessThanOrEqual(1);
-		const name = path.basename(workspace.root);
 		const card = workspaces.getByRole('button', { name, exact: true });
 		await expect(card).toHaveAttribute('aria-current', 'page');
 		// The open workspace's card shows the page visited last in small
@@ -124,20 +125,20 @@ test.describe('home', () => {
 			await card.click();
 			await asTheyWere();
 
-			// ⌘[ is Back on Home, and so is ← in its band, which a person finds without knowing a key
+			// ⌘[ is Back on Home, and so is "← workspace" in its band, which a person finds without knowing a key
 			await chip.click();
 			await expect(sidebar(page)).toBeHidden();
 			await page.keyboard.press('Meta+BracketLeft');
 			await asTheyWere();
 			await chip.click();
-			await page.getByRole('button', { name: 'Back', exact: true }).click();
+			await home(page).back.click();
 			await asTheyWere();
 
-			// The sidebar toggle goes back to the pages with the sidebar shown, even after it was hidden
+			// ⌘\ goes back to the pages with the sidebar shown, even after it was hidden
 			await page.keyboard.press('Meta+Backslash');
 			await expect(sidebar(page)).toBeHidden();
 			await chip.click();
-			await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
+			await page.keyboard.press('Meta+Backslash');
 			await asTheyWere();
 
 			// Escape too, once a menu open on Home has had it
@@ -274,7 +275,7 @@ test.describe('home', () => {
 		await page.keyboard.press('Escape');
 		await closeWorkspace(page);
 
-		// Nothing in the band: no tabs, no house and nothing to go back to
+		// No tabs, no house and nothing to go back to; the app's settings stay in their place
 		const { chip, tabs, back, workspaces } = home(page);
 		await expect(page.getByRole('button', { name: 'New workspace…' })).toBeVisible();
 		await expect(chip).toHaveCount(0);

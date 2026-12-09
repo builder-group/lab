@@ -150,22 +150,14 @@ function useLeavingTabs(list: TTab[]): { tab: TTab; isLeaving: boolean }[] {
 	return shown;
 }
 
-/**
- * The sidebar toggle and back and forward, lined up with the sidebar after the traffic lights. On Home too, in the same
- * place, so the window keeps its way back where it always is: there Back and the sidebar toggle go back to the pages,
- * the toggle with the sidebar shown, and Forward has nothing to go to.
- */
-export const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx; isHome?: boolean }> = (
-	props
-) => {
-	const { shell, tabs, isHome = false } = props;
+/** The sidebar toggle and back and forward, lined up with the sidebar after the traffic lights */
+const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
+	const { shell, tabs } = props;
 	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
 	const sidebarWidth = useFeatureState(shell.$sidebarWidth);
 	const isResizing = useFeatureState(shell.$isSidebarResizing);
 	const hasBack = useCompute(tabs.$current, (tab) => tab.back.length > 0);
 	const hasForward = useCompute(tabs.$current, (tab) => tab.forward.length > 0);
-	const canGoBack = isHome || hasBack;
-	const canGoForward = !isHome && hasForward;
 
 	return (
 		<div
@@ -184,7 +176,7 @@ export const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx; isHome?: bool
 				className={cn(isSidebarOpen ? 'ml-auto' : hasTrafficLights && 'ml-2.5')}
 			>
 				<IconButton
-					label={isSidebarOpen && !isHome ? 'Hide sidebar' : 'Show sidebar'}
+					label={isSidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
 					shortcut="⌘\"
 					onClick={() => shell.run('toggle_sidebar')}
 				>
@@ -193,14 +185,14 @@ export const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx; isHome?: bool
 				<NavButton
 					label="Back"
 					shortcut="⌘["
-					disabled={!canGoBack}
+					disabled={!hasBack}
 					onClick={() => shell.run('back')}
 				/>
 				<NavButton
 					direction="forward"
 					label="Forward"
 					shortcut="⌘]"
-					disabled={!canGoForward}
+					disabled={!hasForward}
 					onClick={() => shell.run('forward')}
 				/>
 			</ToolbarCapsule>
