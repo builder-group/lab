@@ -118,7 +118,7 @@ test.describe.serial('import from Notion through the API', () => {
 			.getByRole('dialog', { name: 'Search' })
 			.getByRole('textbox', { name: 'Search pages or type a command' })
 			.fill('Import from Notion');
-		await page.getByRole('button', { name: /^Import from Notion/ }).click();
+		await page.getByRole('option', { name: /^Import from Notion/ }).click();
 
 		const dialog = page.getByRole('dialog', { name: 'Import from Notion' });
 		await expect(dialog.getByRole('button', { name: 'From Notion (API)' })).toBeVisible();
@@ -187,7 +187,7 @@ test.describe.serial('import from Notion through the API', () => {
 			.getByRole('dialog', { name: 'Search' })
 			.getByRole('textbox', { name: 'Search pages or type a command' })
 			.fill('Import from Notion');
-		await page.getByRole('button', { name: /^Import from Notion/ }).click();
+		await page.getByRole('option', { name: /^Import from Notion/ }).click();
 		const dialog = page.getByRole('dialog', { name: 'Import from Notion' });
 		const secret = dialog.getByRole('textbox', { name: 'Integration secret' });
 		// Slow answers, so the import runs long enough to follow

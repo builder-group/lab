@@ -31,7 +31,7 @@ test.describe('command palette', () => {
 
 		await page.keyboard.press('Meta+k');
 		await search.fill('garden');
-		await expect(palette.getByRole('button', { name: /^Garden plan/ })).toBeVisible();
+		await expect(palette.getByRole('option', { name: /^Garden plan/ })).toBeVisible();
 		await search.press('Enter');
 		await expect(palette).toBeHidden();
 		await expect(title).toHaveText('Garden plan');
@@ -39,7 +39,7 @@ test.describe('command palette', () => {
 		// Only the page's text has this word, so the index finds the page by full-text search
 		await page.keyboard.press('Meta+k');
 		await search.fill('marmalade');
-		await palette.getByRole('button', { name: /^Welcome/ }).click();
+		await palette.getByRole('option', { name: /^Welcome/ }).click();
 		await expect(title).toHaveText('Welcome');
 	});
 
@@ -93,12 +93,12 @@ test.describe('command palette', () => {
 		await page.keyboard.press('Meta+k');
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('pillars');
 		await expect(
-			palette.getByRole('group', { name: 'Pages' }).getByRole('button', { name: /^Pillars/ })
+			palette.getByRole('group', { name: 'Pages' }).getByRole('option', { name: /^Pillars/ })
 		).toBeVisible();
-		await expect(palette.getByRole('button', { name: /^Pillars/ })).toHaveCount(1);
+		await expect(palette.getByRole('option', { name: /^Pillars/ })).toHaveCount(1);
 		// The rows of Pillars, such as Health, don't match "pillars" themselves
 		await expect(palette.getByRole('group', { name: 'In Pillars' })).toBeHidden();
-		await expect(palette.getByRole('button', { name: /^Health/ })).toBeHidden();
+		await expect(palette.getByRole('option', { name: /^Health/ })).toBeHidden();
 	});
 
 	test('should list commands above pages when the query names one', async ({ page, workspace }) => {
@@ -139,10 +139,10 @@ test.describe('command palette', () => {
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('ideas');
 		const pages = palette.getByRole('group', { name: 'Pages' });
 		await expect(
-			pages.getByRole('button', { name: /^Ideas.*Work \/ Notes \/ Projects/ })
+			pages.getByRole('option', { name: /^Ideas.*Work \/ Notes \/ Projects/ })
 		).toBeVisible();
 		await expect(
-			pages.getByRole('button', { name: /^Ideas.*Home \/ Notes \/ Projects/ })
+			pages.getByRole('option', { name: /^Ideas.*Home \/ Notes \/ Projects/ })
 		).toBeVisible();
 	});
 
@@ -158,20 +158,20 @@ test.describe('command palette', () => {
 
 		await page.keyboard.press('Meta+k');
 		await search.fill('markdown');
-		const markdown = commands.getByRole('button', { name: /^Edit as Markdown/ });
+		const markdown = commands.getByRole('option', { name: /^Edit as Markdown/ });
 		await expect(markdown).toContainText('⇧⌘\\');
 		await search.press('Enter');
 		await expect(page.getByRole('textbox', { name: 'Markdown text' })).toBeVisible();
 
 		await page.keyboard.press('Meta+k');
 		await search.fill('sidebar');
-		await expect(commands.getByRole('button', { name: /^Toggle sidebar/ })).toContainText('⌘\\');
+		await expect(commands.getByRole('option', { name: /^Toggle sidebar/ })).toContainText('⌘\\');
 		await search.press('Enter');
 		await expect(sidebar(page)).toBeHidden();
 
 		await page.keyboard.press('Meta+k');
 		await search.fill('theme');
-		await commands.getByRole('button', { name: /^Dark appearance/ }).click();
+		await commands.getByRole('option', { name: /^Dark appearance/ }).click();
 		await expect(page.locator('html')).toHaveClass(/dark/);
 	});
 
@@ -199,7 +199,7 @@ test.describe('command palette', () => {
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('garden');
 		await palette
-			.getByRole('button', { name: /^Garden plan/ })
+			.getByRole('option', { name: /^Garden plan/ })
 			.first()
 			.click();
 		await expect(windowTabs(page)).toHaveCount(2);
@@ -218,7 +218,7 @@ test.describe('command palette', () => {
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('chang');
 		await palette
 			.getByRole('group', { name: 'Commands' })
-			.getByRole('button', { name: /^Versions/ })
+			.getByRole('option', { name: /^Versions/ })
 			.click();
 		await expect(palette).toBeHidden();
 		await expect(sidebarTab(page, 'Versions')).toHaveAttribute('aria-selected', 'true');
@@ -231,7 +231,7 @@ test.describe('command palette', () => {
 		// A workspace just opened has no recent page but the one open, so its first pages show before typing
 		await expect(palette.getByRole('group', { name: 'Pages' })).toBeVisible();
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('plan');
-		const result = palette.getByRole('button', { name: /^Garden plan/ });
+		const result = palette.getByRole('option', { name: /^Garden plan/ });
 		await expect(result.locator('mark')).toHaveText('plan');
 	});
 });

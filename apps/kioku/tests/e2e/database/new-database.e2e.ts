@@ -174,7 +174,7 @@ test.describe('new databases', () => {
 		await palette
 			.getByRole('textbox', { name: 'Search pages or type a command' })
 			.fill('New database');
-		await palette.getByRole('button', { name: /^New database/ }).click();
+		await palette.getByRole('option', { name: /^New database/ }).click();
 		const title = page.getByRole('textbox', { name: 'Database title' });
 		await expect(title).toBeFocused();
 		await page.keyboard.type('Inbox');

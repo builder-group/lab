@@ -9,6 +9,7 @@ import {
 	GitCompareArrowsIcon,
 	HistoryIcon,
 	Kbd,
+	ListRow,
 	MenuShortcut,
 	PopoverLabel,
 	SearchIcon,
@@ -18,7 +19,8 @@ import {
 	useFocusReturn,
 	useListNavigation,
 	useTheme,
-	type TIcon
+	type TIcon,
+	type TListRowNavigation
 } from '@/components';
 import { commands as host, IMPORT_REPORT, type SearchHit, type Version } from '@/environment';
 import { useNow } from '@/hooks';
@@ -414,6 +416,8 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			<div className="flex h-[min(440px,60vh)] min-h-0 shrink-0">
 				<div
 					ref={listRef}
+					role="listbox"
+					aria-label="Results"
 					className="flex h-full min-w-0 flex-1 scroll-py-1.5 flex-col overflow-y-auto p-1.5"
 				>
 					{/* Nothing found sits in the middle of the palette's one height, as Spotlight's and Raycast's do, rather than
@@ -456,8 +460,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 										key={item.id}
 										item={item}
 										index={itemIndex}
-										isActive={itemIndex === index}
-										onHover={(next) => navigation.setActive(next)}
+										navigation={navigation.row(itemIndex)}
 										onRun={run}
 									/>
 								);
@@ -527,23 +530,20 @@ const SettingGlimpse: React.FC<{ item: TItem }> = (props) => {
 };
 
 /**
- * A result: one line at the palette's row, the sidebar's 32, as the same pages show there, whatever matched: its title
- * and where it is as quiet text after it. A match in a page's text shows in the preview beside, which marks it in the
- * page, so every row keeps one height and the list one rhythm. Its highlight is a menu row's, concentric in the list's
- * 6px inset inside the dialog's 12.
+ * A result: the library's row of a list whose focus stays in its search, at the palette's row, the sidebar's 32, as
+ * the same pages show there, whatever matched: its title and where it is as quiet text after it. A match in a page's
+ * text shows in the preview beside, which marks it in the page, so every row keeps one height and the list one rhythm.
+ * Its highlight is a menu row's, concentric in the list's 6px inset inside the dialog's 12.
  */
 const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
-	const { item, index, isActive, onHover, onRun } = props;
+	const { item, index, navigation, onRun } = props;
 	const Icon = item.icon;
 	return (
-		<Button
-			variant="bare"
-			size="auto"
+		<ListRow
 			data-index={index}
-			data-highlighted={isActive ? '' : undefined}
-			onMouseMove={() => !isActive && onHover(index)}
+			aria-selected={navigation['data-highlighted'] != null}
+			{...navigation}
 			onClick={(e) => onRun(item, isPeekClick(e))}
-			className="list-row text-base-content flex h-(--row-h) w-full shrink-0 justify-start gap-2 rounded-(--radius-row) px-2 text-left"
 		>
 			{item.pageIcon != null && item.path != null ? (
 				<IconGlyph icon={item.pageIcon} owner={item.path} />
@@ -571,7 +571,7 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 				</span>
 			</span>
 			{item.hint != null ? <MenuShortcut>{item.hint}</MenuShortcut> : null}
-		</Button>
+		</ListRow>
 	);
 };
 
@@ -637,8 +637,8 @@ const Highlighted: React.FC<{ text: string; positions?: number[]; className?: st
 interface TPaletteRowProps {
 	item: TItem;
 	index: number;
-	isActive: boolean;
-	onHover: (index: number) => void;
+	/** Its highlight by the keys and the pointer, the list's one model */
+	navigation: TListRowNavigation;
 	onRun: (item: TItem, isPeek: boolean) => void;
 }
 

@@ -174,8 +174,8 @@ test.describe('sizes by place', () => {
 		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
 		await page.keyboard.press('Meta+k');
 		await search.fill('a');
-		const rows = palette.getByRole('button');
-		await expect(palette.getByRole('button', { name: 'Almanac', exact: true })).toBeVisible();
+		const rows = palette.getByRole('option');
+		await expect(palette.getByRole('option', { name: 'Almanac', exact: true })).toBeVisible();
 		await expect(rows.nth(2)).toBeVisible();
 		await expectStillWhile(page, { palette, search }, [
 			...[0, 1, 2].map((index) => () => pointAt(rows.nth(index))),

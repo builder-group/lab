@@ -864,10 +864,14 @@
 	--emoji-scale: var(--emoji-scale-chrome);
 }
 
-/* ⌘K's results list the sidebar's pages, so they take its Medium row, one line each, Spotlight's taller than a menu's */
+/*
+ * ⌘K's results list the sidebar's pages, so they take its Medium row and gap, one line each, Spotlight's taller than a
+ * menu's
+ */
 @utility density-palette {
 	@apply control-regular rows-menu;
 	--row-h: var(--h-row-lg);
+	--row-gap: 8px;
 	--field-h: var(--h-palette-query);
 	--emoji-scale: var(--emoji-scale-chrome);
 }
@@ -1031,12 +1035,14 @@
  * and every list answers the pointer as the sidebar and the buttons do. A row that destroys keeps its red text on the
  * gray. A row that is a plain button, `list-row-hover`, highlights under the pointer and with keyboard focus and darkens
  * while pressed, as a menu's highlighted row does, and so does a row around a button that covers it, `list-row-proxy`, such as a panel's Back;
- * `data-pin="hover"` pins the highlight.
+ * `data-pin="hover"` pins the highlight. A row stays highlighted while its own popup is open, or the popup of a control
+ * in it, such as an option's menu, as a Mac's menu keeps the row of an open submenu.
  */
 @utility list-row {
 	&:is(
 		[data-highlighted],
 		[data-popup-open],
+		:has(> [data-popup-open]),
 		[data-pin~='hover'],
 		.list-row-hover:is(:hover, :focus-visible),
 		:has(> .list-row-proxy:is(:hover, :focus-visible))

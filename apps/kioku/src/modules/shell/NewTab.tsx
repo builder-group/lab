@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { ActionRow, Button, FileInputIcon, FilePlusIcon, SearchIcon } from '@/components';
+import { ActionRow, FileInputIcon, FilePlusIcon, Row, SearchIcon } from '@/components';
 import { openTargetOf, pageAncestors, PageIcon, useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
@@ -66,13 +66,17 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 							{pages.map((path) => {
 								const ancestors = pageAncestors(path, workspace.tree);
 								return (
-									<Button
+									<Row
 										key={path}
-										variant="bare"
-										size="auto"
-										onClick={(e) => workspace.tabs.open(path, openTargetOf(e))}
-										// As wide as the list, its icon centered under the plates and its title on their titles' edge
-										className="text-base-content hover:bg-fill-hover focus-visible:outline-ring-inset flex h-(--row-h) w-auto min-w-0 justify-start gap-3 rounded-(--radius-card) px-2.5 text-left"
+										render={
+											<button
+												type="button"
+												onClick={(e) => workspace.tabs.open(path, openTargetOf(e))}
+											/>
+										}
+										// The library's row at the pane's, as wide as the list, its icon centered under the plates above and
+										// its title on their titles' edge
+										className="list-row-hover focus-visible:outline-ring-inset gap-3 rounded-(--radius-card) px-2.5"
 									>
 										<span className="flex w-8 shrink-0 justify-center">
 											<PageIcon
@@ -89,7 +93,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 												{ancestors.map((a) => a.title).join(' / ')}
 											</span>
 										) : null}
-									</Button>
+									</Row>
 								);
 							})}
 						</div>
