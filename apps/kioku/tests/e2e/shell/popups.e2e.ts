@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import {
+	clickOnHover,
 	editor,
 	expect,
 	openPage,
@@ -57,7 +58,7 @@ test.describe('popups', () => {
 			.toBe(true);
 	});
 
-	test('should open and close every popup by one motion, the same on each open: a menu, ⌘K, the / menu and the center peek', async ({
+	test('should open and close every popup by one motion, the same on each open, showing from its first frame: a menu, the block menu, ⌘K, the / menu and the center peek', async ({
 		page,
 		workspace
 	}) => {
@@ -77,7 +78,11 @@ test.describe('popups', () => {
 		// frames come late
 		await page.evaluate(() => {
 			const log: { phase: string; slot: string; ms: number[]; at: number }[] = [];
-			Object.assign(window, { __motion: { log } });
+			// Each popup's opacity on its first frame, which shows it already, as a native menu's
+			const first: { slot: string; opacity: number }[] = [];
+			Object.assign(window, { __motion: { log, first } });
+			const POPUPS =
+				'[data-slot=popover], [data-slot=dialog], [data-slot=popup-surface], [data-slot=center-peek]';
 			const durations = (element: Element): number[] =>
 				element.getAnimations().map((a) => Number(a.effect?.getComputedTiming().duration ?? 0));
 			const note = (phase: string, element: Element): void => {
@@ -102,6 +107,16 @@ test.describe('popups', () => {
 						note('close', target);
 					}
 					for (const added of record.addedNodes) {
+						const popups =
+							added instanceof Element ? [added, ...added.querySelectorAll(POPUPS)] : [];
+						for (const popup of popups.filter((element) => element.matches(POPUPS))) {
+							requestAnimationFrame(() =>
+								first.push({
+									slot: popup.getAttribute('data-slot') ?? '',
+									opacity: Number(getComputedStyle(popup).opacity)
+								})
+							);
+						}
 						if (added instanceof Element && added.matches('[data-slot=popup-surface]')) {
 							note('open', added);
 						} else if (added instanceof Element && added.matches('[data-slot=popup-leaving]')) {
@@ -143,6 +158,23 @@ test.describe('popups', () => {
 			await expect(menu).toBeHidden();
 			await settled();
 		}
+		// The block menu, which keeps its popup while it fades out as every popup does
+		await clickOnHover(
+			editor(page).getByText('a plain file in a folder you own'),
+			page.getByRole('button', { name: 'Drag to move, click for block actions' })
+		);
+		const blockMenu = page.getByRole('listbox', { name: 'Block actions' });
+		await expect(blockMenu).toBeVisible();
+		await settled();
+		// Its search changes the menu, not its popup, which stays as it is
+		const popup = await blockMenu.elementHandle();
+		await page.keyboard.type('dup');
+		await expect(blockMenu.getByRole('option')).toHaveText([/^Duplicate/]);
+		expect(await popup?.evaluate((element) => element.isConnected)).toBe(true);
+		await settled();
+		await page.keyboard.press('Escape');
+		await expect(blockMenu).toBeHidden();
+		await settled();
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		await page.keyboard.press('Meta+k');
 		await expect(palette).toBeVisible();
@@ -168,11 +200,14 @@ test.describe('popups', () => {
 		await expect(center).toBeHidden();
 		await settled();
 
-		const { log } = await page.evaluate(
+		const { log, first } = await page.evaluate(
 			() =>
 				(
 					window as unknown as {
-						__motion: { log: { phase: string; slot: string; ms: number[] }[] };
+						__motion: {
+							log: { phase: string; slot: string; ms: number[] }[];
+							first: { slot: string; opacity: number }[];
+						};
 					}
 				).__motion
 		);
@@ -185,8 +220,10 @@ test.describe('popups', () => {
 		console.log('overlay motion', JSON.stringify({ opens, closes }));
 		// Every open and close faded, the menu's second as its first, and all by one rule: in by about 100ms, out by 80
 		const slots = (moved: { slot: string }[]): string[] => [...new Set(moved.map((m) => m.slot))];
-		expect(opens.filter((o) => o.slot === 'popover')).toHaveLength(2);
-		expect(closes.filter((c) => c.slot === 'popover')).toHaveLength(2);
+		expect(opens.filter((o) => o.slot === 'popover')).toHaveLength(3);
+		expect(closes.filter((c) => c.slot === 'popover')).toHaveLength(3);
+		// No popup spends its first frame unseen
+		expect(first.filter((f) => f.opacity === 0)).toEqual([]);
 		expect(slots(opens)).toEqual(['popover', 'dialog', 'popup-surface', 'center-peek']);
 		expect(slots(closes)).toEqual(['popover', 'dialog', 'popup-leaving', 'center-peek']);
 		expect(new Set(opens.map((o) => o.ms)).size).toBe(1);
