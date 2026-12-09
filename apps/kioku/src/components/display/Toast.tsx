@@ -93,7 +93,7 @@ const ToastList: React.FC = () => {
 						{toast.actionProps != null ? (
 							<ToastPrimitive.Action
 								className={cn(
-									buttonVariants({ variant: 'solid', size: 'regular' }),
+									buttonVariants({ variant: 'default', size: 'regular' }),
 									'-my-1 shrink-0'
 								)}
 							/>

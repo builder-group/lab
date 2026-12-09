@@ -28,7 +28,7 @@ import {
  * noise.
  */
 export const BlockToolbar: React.FC<TBlockToolbarProps> = (props) => {
-	const { onMore, variant = 'plate', className, children } = props;
+	const { onMore, variant = 'default', className, children } = props;
 	return (
 		<Toolbar
 			variant={variant}

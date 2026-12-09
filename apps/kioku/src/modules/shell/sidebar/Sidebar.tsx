@@ -447,7 +447,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 					aria-label={name}
 					className="hover:bg-fill-hover data-popup-open:bg-fill-pressed focus-visible:outline-ring-inset flex size-(--control-h) shrink-0 items-center justify-center rounded transition-colors duration-100 outline-none select-none"
 				>
-					<Avatar name={name} size="md" />
+					<Avatar name={name} size="regular" />
 				</MenuTrigger>
 			</Tooltip>
 			{branch != null ? <BranchChip branch={branch} /> : null}
@@ -457,14 +457,14 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				 * checked and not a row to choose, then the others opened lately on this device
 				 */}
 				<Row isChecked className="font-semibold">
-					<Avatar name={name} size="xs" />
+					<Avatar name={name} size="mini" />
 					<span className="truncate">{name}</span>
 				</Row>
 				{recent.map((path) => {
 					const folder = folderName(path);
 					return (
 						<MenuItem key={path} title={path} onClick={() => onOpen(path)}>
-							<Avatar name={folder} size="xs" />
+							<Avatar name={folder} size="mini" />
 							<span className="truncate">{folder}</span>
 						</MenuItem>
 					);

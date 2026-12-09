@@ -146,10 +146,10 @@ const TrashList: React.FC<{ initialQuery: string; onClose: () => void }> = (prop
 				className="min-h-0 flex-1 overflow-y-auto px-(--menu-inset) pb-(--menu-inset)"
 			>
 				{items == null ? (
-					<EmptyState variant="panel" isLoading />
+					<EmptyState variant="default" isLoading />
 				) : shown.length === 0 ? (
 					<EmptyState
-						variant="panel"
+						variant="default"
 						title={items.length === 0 ? 'No deleted pages yet' : 'No results'}
 					/>
 				) : (
@@ -196,7 +196,7 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 				<Button variant="ghost" onClick={onCancel}>
 					Cancel
 				</Button>
-				<Button variant="solid" intent="error" autoFocus onClick={onConfirm}>
+				<Button variant="default" intent="error" autoFocus onClick={onConfirm}>
 					Delete forever
 				</Button>
 			</div>

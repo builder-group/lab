@@ -157,7 +157,11 @@ interface TLogoTileProps {
 }
 
 // Each size's avatar
-const AVATAR_SIZE: Record<TActorSize, TAvatarSize> = { row: 'xs', panel: 'sm', header: 'md' };
+const AVATAR_SIZE: Record<TActorSize, TAvatarSize> = {
+	row: 'mini',
+	panel: 'small',
+	header: 'regular'
+};
 
 // A logo inside its tile, smaller so its corners stay clear; a class of its own, so a row's icon size never reaches it
 const LOGO = 'size-[62%]';

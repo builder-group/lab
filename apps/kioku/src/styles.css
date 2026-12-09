@@ -117,7 +117,7 @@
 	--w-card-sm: 180px;
 	--w-card: 240px;
 	--w-card-lg: 320px;
-	--h-card-preview-sm: 96px;
+	--h-card-preview-sm: var(--h-tile-preview);
 	--h-card-preview: 136px;
 	--h-card-preview-lg: 184px;
 	/*

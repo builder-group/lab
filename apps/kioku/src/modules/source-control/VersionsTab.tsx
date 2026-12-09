@@ -213,7 +213,7 @@ export const DiscardAllDialog: React.FC<TDiscardAllDialogProps> = (props) => {
 						Cancel
 					</Button>
 					<Button
-						variant="solid"
+						variant="default"
 						intent="error"
 						onClick={() => {
 							onOpenChange(false);

@@ -36,7 +36,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 		options,
 		placeholder,
 		kind = 'popup',
-		variant = 'solid',
+		variant = 'default',
 		size,
 		disabled,
 		label,
@@ -187,7 +187,7 @@ export interface TSelectProps<GValue extends string> {
 	placeholder?: string;
 	/** `popup` in Settings and a dialog's form, `dropdown` inside a popover */
 	kind?: TSelectKind;
-	/** `solid` as a field, `ghost` as a Settings row's pop-up or a popover line's quiet text, `bare` for a chip's segment */
+	/** `default` as a field, `ghost` as a Settings row's pop-up or a popover line's quiet text, `bare` for a chip's segment */
 	variant?: TSelectVariant;
 	/** Another size than the place's, for a different role */
 	size?: 'small' | 'regular' | 'large';
@@ -201,7 +201,7 @@ export interface TSelectProps<GValue extends string> {
 
 // The axes, which Settings › Components shows each of
 export const SELECT_KINDS = ['popup', 'dropdown'] as const;
-export const SELECT_VARIANTS = ['solid', 'ghost', 'bare'] as const;
+export const SELECT_VARIANTS = ['default', 'ghost', 'bare'] as const;
 export type TSelectKind = (typeof SELECT_KINDS)[number];
 export type TSelectVariant = (typeof SELECT_VARIANTS)[number];
 

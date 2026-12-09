@@ -319,7 +319,7 @@ const AboutSection: React.FC = () => {
 			<SettingsGroup>
 				<Setting id="version" label="Version" description={`${appConfig.name} ${BUILD}`}>
 					<Button
-						variant="solid"
+						variant="default"
 						onClick={() => void copyText(`${appConfig.name} ${BUILD}`, 'version')}
 					>
 						Copy
@@ -345,7 +345,7 @@ const AboutSection: React.FC = () => {
 const LinkButton: React.FC<{ url: string; children: string }> = (props) => {
 	const { url, children } = props;
 	return (
-		<Button variant="solid" onClick={() => openLink('url', url)}>
+		<Button variant="default" onClick={() => openLink('url', url)}>
 			{children}
 		</Button>
 	);

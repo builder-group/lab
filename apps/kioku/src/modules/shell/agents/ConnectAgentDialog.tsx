@@ -120,18 +120,18 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 			</DialogBody>
 			<DialogFooter>
 				<Button
-					variant="solid"
+					variant="default"
 					disabled={setup == null}
 					onClick={() => void copy()}
 					className="mr-auto"
 				>
 					{hasCopied ? 'Copied' : 'Copy setup for other apps'}
 				</Button>
-				<Button variant="solid" onClick={() => shell.$isConnectOpen.set(false)}>
+				<Button variant="default" onClick={() => shell.$isConnectOpen.set(false)}>
 					{state.kind === 'connected' ? 'Done' : 'Cancel'}
 				</Button>
 				<Button
-					variant="solid"
+					variant="default"
 					intent="primary"
 					disabled={state.kind === 'connecting'}
 					onClick={() => void connect()}

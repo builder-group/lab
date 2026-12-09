@@ -597,10 +597,10 @@
 	/* A Settings row with a name alone, and a text field at the regular size, macOS 27's */
 	--h-setting-row: round(calc(var(--macos-form-row) * var(--ui-scale)), 1px);
 	--step-field: round(calc(var(--macos-field) * var(--ui-scale)), 1px);
-	--h-badge-xs: round(calc(18px * var(--ui-scale)), 1px);
-	--h-badge-sm: round(calc(20px * var(--ui-scale)), 1px);
-	--h-badge-base: round(calc(24px * var(--ui-scale)), 1px);
-	--h-badge-count: round(calc(16px * var(--ui-scale)), 1px);
+	/* A badge at the library's sizes, `Badge`'s */
+	--h-badge-mini: round(calc(18px * var(--ui-scale)), 1px);
+	--h-badge-small: round(calc(20px * var(--ui-scale)), 1px);
+	--h-badge-regular: round(calc(24px * var(--ui-scale)), 1px);
 	/*
 	 * Icons by box: 12px for marks only (chevrons, carets, a chip's remove ×), 14px inside a control with text, 16px in
 	 * a menu's or a list's row, 18px in the sidebar and a header's buttons, macOS's, and 20px where an icon stands for
@@ -652,6 +652,8 @@
 	--h-picker: 380px;
 	/* The text of an empty pane, a readable column that keeps a sentence on one line */
 	--w-empty-state: 440px;
+	/* A `Tile`'s preview band, one height for every tile in a grid */
+	--h-tile-preview: 96px;
 	/* Settings' column, System Settings': 640px inside 20px margins */
 	--w-settings-column: 680px;
 	/* Between Settings' groups, a card 56px below the one above with its heading between, as System Settings' */

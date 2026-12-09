@@ -26,19 +26,16 @@ const Display: React.FC = () => (
 		<Section title="Badge" doc="A pill in a color role, for a state or a short value beside a name">
 			<Row
 				label="Shipped"
-				rule="tint xs for a quiet mark such as a template's Default; a database's options, ghost sm in their own colors, are under Database surfaces"
+				rule="tint mini for a quiet mark such as a template's Default; a database's options, ghost small in their own colors, are under Database surfaces"
 			>
-				<Badge size="xs" variant="tint">
+				<Badge size="mini" variant="tint">
 					Default
 				</Badge>
 			</Row>
-			<Row
-				label="Sizes"
-				rule="base 24, sm 20, xs 18, count 16 for a number on an icon, auto for a pill inside text"
-			>
+			<Row label="Sizes" rule="regular 24, small 20, mini 18, auto for a pill inside text">
 				{BADGE_SIZES.map((size) => (
 					<Badge key={size} size={size} variant="tint" color="primary">
-						{size === 'count' ? '3' : size}
+						{size}
 					</Badge>
 				))}
 			</Row>
@@ -51,7 +48,7 @@ const Display: React.FC = () => (
 					rows={BADGE_COLORS}
 					columns={BADGE_VARIANTS}
 					cell={(color, variant) => (
-						<Badge variant={variant} color={color} size="sm">
+						<Badge variant={variant} color={color} size="small">
 							<StarIcon />
 							Aa
 						</Badge>
@@ -213,8 +210,8 @@ const KBD_RULES: Record<(typeof KBD_VARIANTS)[number], string> = {
 };
 
 const EMPTY_RULES: Record<(typeof EMPTY_STATE_VARIANTS)[number], string> = {
+	default: 'Centered in a panel with room around it',
 	list: 'Inside a list, where its rows would be',
-	panel: 'Centered in a panel with room around it',
 	pane: 'A whole pane with nothing to show: centered both ways, at a readable width that keeps a sentence on one line',
 	boxed: 'With a hairline, where the empty space needs an edge, and a line on what to do'
 };

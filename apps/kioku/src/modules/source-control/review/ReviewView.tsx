@@ -206,7 +206,7 @@ const NothingChanged: React.FC<{ path: string | null }> = (props) => {
 	return (
 		<EmptyState variant="boxed" title="No changes" className="mx-auto mt-12 w-full max-w-md">
 			{path != null && workspace.tree.isPage(path) ? (
-				<Button variant="solid" onClick={() => workspace.tabs.open(path)}>
+				<Button variant="default" onClick={() => workspace.tabs.open(path)}>
 					Open page
 				</Button>
 			) : null}
@@ -248,7 +248,7 @@ const VersionReview: React.FC<TVersionReviewProps> = (props) => {
 			hasModes={false}
 		>
 			{version === undefined ? null : version == null ? (
-				<EmptyState variant="panel" title="Not in the history any more" />
+				<EmptyState variant="default" title="Not in the history any more" />
 			) : (
 				<div className="flex flex-col pt-8">
 					<h1 className="text-base-content mb-4 text-(length:--content-h1) leading-tight font-bold tracking-[-0.01em]">

@@ -94,7 +94,7 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 				</FloatingBarLead>
 				<CompareWith value={settings.compareWith} onChange={settings.setCompareWith} />
 				<Button
-					variant="solid"
+					variant="default"
 					intent="primary"
 					disabled={!canRestore}
 					title={isSameAsNow ? 'The page is the same as this version' : undefined}

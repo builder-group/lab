@@ -271,7 +271,7 @@ export const OptionBadge: React.FC<{
 	return (
 		<Badge
 			variant="ghost"
-			size="sm"
+			size="small"
 			style={optionStyle(optionColor(property, option))}
 			onRemove={onRemove}
 			removeLabel={`Remove ${option}`}

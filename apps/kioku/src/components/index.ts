@@ -109,10 +109,10 @@ export {
 	type TSliderProps
 } from './input/Slider';
 export {
-	SPLIT_BUTTON_VARIANTS,
+	SPLIT_BUTTON_INTENTS,
 	SplitButton,
 	type TSplitButtonProps,
-	type TSplitButtonVariant
+	type TSplitButtonIntent
 } from './input/SplitButton';
 export { Switch, SwitchMark } from './input/Switch';
 
@@ -247,7 +247,7 @@ export {
 	type TTabVariant,
 	WINDOW_TAB
 } from './layout/Tabs';
-export { Tile, TILE_PREVIEW_SIZES, type TTileProps } from './layout/Tile';
+export { Tile, type TTileProps } from './layout/Tile';
 export {
 	Toolbar,
 	TOOLBAR_GROUP,

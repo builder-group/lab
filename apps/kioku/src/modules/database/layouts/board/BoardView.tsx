@@ -1073,7 +1073,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				<div className="absolute top-1.5 right-1.5 flex gap-0.5 opacity-0 transition-opacity group-hover/card:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100">
 					<IconButton
 						label="Rename"
-						variant="solid"
+						variant="default"
 						// Its own press, so the card neither starts a drag nor opens
 						onPointerDown={(e) => e.stopPropagation()}
 						onClick={(e) => {
@@ -1086,7 +1086,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 					{onMenu != null ? (
 						<IconButton
 							label="More"
-							variant="solid"
+							variant="default"
 							onPointerDown={(e) => e.stopPropagation()}
 							onClick={(e) => {
 								e.stopPropagation();

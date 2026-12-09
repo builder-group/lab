@@ -156,7 +156,7 @@ const RepeatForm: React.FC<
 				<Button type="button" variant="ghost" onClick={onClose}>
 					Cancel
 				</Button>
-				<Button type="submit" variant="solid" intent="primary">
+				<Button type="submit" variant="default" intent="primary">
 					Save
 				</Button>
 			</DialogFooter>

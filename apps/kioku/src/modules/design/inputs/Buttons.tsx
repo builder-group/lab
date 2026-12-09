@@ -20,7 +20,7 @@ import {
 	SearchIcon,
 	SettingsIcon,
 	Spinner,
-	SPLIT_BUTTON_VARIANTS,
+	SPLIT_BUTTON_INTENTS,
 	SplitButton,
 	ToolbarCapsule,
 	Trash2Icon,
@@ -150,12 +150,12 @@ export const Buttons: React.FC = () => (
 			title="SplitButton"
 			doc="An action with a ▾ that opens its other ways: two targets on one plate, each with its own name, split by a divider; a module never builds its own from two buttons"
 			props={[
-				axis('variant', SPLIT_BUTTON_VARIANTS),
+				axis('intent', SPLIT_BUTTON_INTENTS),
 				'menuLabel, menu, isFullWidth, disabled, onClick'
 			].join(' · ')}
 		>
 			<Row
-				label="filled"
+				label="primary"
 				rule="The accent, for the one action of its view, such as a database's New and Save version"
 			>
 				<SplitButton
@@ -167,11 +167,11 @@ export const Buttons: React.FC = () => (
 				</SplitButton>
 			</Row>
 			<Row
-				label="quiet"
+				label="neutral"
 				rule="The push button's control fill, for a split beside a stronger action"
 			>
 				<SplitButton
-					variant="quiet"
+					intent="neutral"
 					menuLabel="More ways to save"
 					menu={<MenuItem>Save with a name…</MenuItem>}
 				>
@@ -301,7 +301,7 @@ export const Buttons: React.FC = () => (
 				label="Variants and intents"
 				rule="Ghost in the chrome; solid on a card; error for what deletes"
 			>
-				<IconButton label="Copy" variant="solid">
+				<IconButton label="Copy" variant="default">
 					<CopyIcon />
 				</IconButton>
 				<IconButton label="Delete" intent="error">
@@ -366,9 +366,9 @@ const STATE_VARIANTS: readonly {
 	intent: TButtonIntent;
 	text: string;
 }[] = [
-	{ label: 'solid', variant: 'solid', intent: 'neutral', text: 'Copy' },
-	{ label: 'solid primary', variant: 'solid', intent: 'primary', text: 'Save' },
-	{ label: 'solid error', variant: 'solid', intent: 'error', text: 'Delete' },
+	{ label: 'default', variant: 'default', intent: 'neutral', text: 'Copy' },
+	{ label: 'default primary', variant: 'default', intent: 'primary', text: 'Save' },
+	{ label: 'default error', variant: 'default', intent: 'error', text: 'Delete' },
 	{ label: 'soft', variant: 'soft', intent: 'neutral', text: 'Done' },
 	{ label: 'ghost', variant: 'ghost', intent: 'neutral', text: 'Sort' },
 	{ label: 'outline', variant: 'outline', intent: 'neutral', text: 'Reveal' },
@@ -389,8 +389,8 @@ const VARIANTS: Record<
 	TButtonVariant,
 	{ rule: string; intents: readonly TButtonIntent[]; label: (intent: TButtonIntent) => string }
 > = {
-	solid: {
-		rule: "macOS's push button and the default, glass off: a flat plate of the control fill; primary for the one action that finishes, error for one that can't be undone",
+	default: {
+		rule: "macOS's push button, glass off: a flat plate of the control fill; primary for the one action that finishes, error for one that can't be undone",
 		intents: BUTTON_INTENTS,
 		label: (intent) =>
 			({ neutral: 'Copy', primary: 'Save version', error: 'Delete forever' })[intent]

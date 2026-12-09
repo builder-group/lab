@@ -130,7 +130,7 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 					<div role="tabpanel" className="flex flex-col items-center gap-3 p-4">
 						{tab === 'upload' && kind.upload != null ? (
 							<Button
-								variant="solid"
+								variant="default"
 								className="w-full"
 								disabled={isBusy}
 								onClick={() => inputRef.current?.click()}
@@ -153,7 +153,7 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 									}}
 								/>
 								<Button
-									variant="solid"
+									variant="default"
 									intent="primary"
 									className={cn(kind.width > 400 ? 'w-(--w-menu-xl)' : 'w-full')}
 									disabled={link.trim() === ''}

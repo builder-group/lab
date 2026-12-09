@@ -110,7 +110,7 @@ export const SaveVersion: React.FC<{ isDisabled: boolean }> = (props) => {
 							aria-label="Version name"
 							className="min-w-0 flex-1"
 						/>
-						<Button type="submit" variant="solid" intent="primary">
+						<Button type="submit" variant="default" intent="primary">
 							Save
 						</Button>
 					</form>
@@ -275,7 +275,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 							Cancel
 						</Button>
 						<Button
-							variant="solid"
+							variant="default"
 							intent="error"
 							onClick={() => {
 								setIsConfirming(false);

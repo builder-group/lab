@@ -185,7 +185,7 @@ const ChoiceBar: React.FC<TChoiceBarProps> = (props) => {
 							</Button>
 						) : null}
 						{file.isText ? (
-							<Button variant="solid" onClick={onEdit}>
+							<Button variant="default" onClick={onEdit}>
 								Edit
 							</Button>
 						) : null}
@@ -388,7 +388,7 @@ const ConflictEditor: React.FC<TConflictEditorProps> = (props) => {
 					Cancel
 				</Button>
 				<Button
-					variant="solid"
+					variant="default"
 					intent="primary"
 					disabled={draft == null}
 					onClick={() => onDone(textRef.current)}

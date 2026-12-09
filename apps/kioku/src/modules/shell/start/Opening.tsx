@@ -70,7 +70,7 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 									'Git may be waiting for permission to read this folder, or another app is using it.'}
 							</p>
 							<div className="mt-3 flex gap-1">
-								<Button variant="solid" intent="primary" size="xl" onClick={onChoose}>
+								<Button variant="default" intent="primary" size="xl" onClick={onChoose}>
 									<FolderOpenIcon />
 									Choose another folder
 								</Button>

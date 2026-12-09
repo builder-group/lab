@@ -706,10 +706,10 @@ export const OperatorSelect: React.FC<{
 	filter: TFilter;
 	properties: TProperty[];
 	onChange: (filter: TFilter) => void;
-	variant?: 'solid' | 'ghost';
+	variant?: 'default' | 'ghost';
 	className?: string;
 }> = (props) => {
-	const { filter, properties, onChange, variant = 'solid', className } = props;
+	const { filter, properties, onChange, variant = 'default', className } = props;
 	const conditions = conditionsFor(filterType(filter.property, properties));
 	const known = conditions.some((c) => c.op === filter.op);
 	const options = [
@@ -750,7 +750,7 @@ const FilterValueEditorInline: React.FC<{
 };
 
 const VALUE_TRIGGER = cn(
-	buttonVariants({ variant: 'solid', size: 'regular' }),
+	buttonVariants({ variant: 'default', size: 'regular' }),
 	'min-w-0 flex-1 justify-start text-left text-sm font-normal'
 );
 

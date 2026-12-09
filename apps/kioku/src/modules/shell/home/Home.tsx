@@ -261,7 +261,7 @@ const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 					aria-label={name}
 					aria-current={isHere ? 'page' : undefined}
 					preview={<WorkspacePreview state={state} name={name} />}
-					leading={<Avatar name={name} size="xs" />}
+					leading={<Avatar name={name} size="mini" />}
 					title={name}
 					// The open one says so in words, as its last line, rather than with a mark that reads as a button; its last
 					// edit is the person's own, now, so the line says where it is instead
@@ -278,7 +278,7 @@ const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 					onClick={onOpen}
 					actions={
 						<Menu>
-							<MenuTrigger render={<IconButton label="Workspace actions" variant="solid" />}>
+							<MenuTrigger render={<IconButton label="Workspace actions" variant="default" />}>
 								<EllipsisIcon />
 							</MenuTrigger>
 							<MenuContent align="end" className="w-(--w-menu-sm)">
@@ -321,7 +321,7 @@ const WorkspacePreview: React.FC<{ state: TGlimpseState; name: string }> = (prop
 	if (page == null) {
 		return (
 			<span className="flex flex-1 items-center justify-center">
-				<Avatar name={name} size="lg" />
+				<Avatar name={name} size="xl" />
 			</span>
 		);
 	}

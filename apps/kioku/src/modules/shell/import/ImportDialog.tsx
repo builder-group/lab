@@ -136,7 +136,7 @@ const ImportBody: React.FC<TImportDialogProps> = (props) => {
 				<DialogFooter>
 					{hasPages ? <NewWorkspaceButton onClick={importNew} /> : null}
 					<CancelButton onClick={() => shell.$isImportOpen.set(false)} />
-					<Button variant="solid" intent="primary" onClick={fromExport}>
+					<Button variant="default" intent="primary" onClick={fromExport}>
 						Choose the export…
 					</Button>
 				</DialogFooter>
@@ -169,7 +169,7 @@ const HasPagesNote: React.FC<{ count: number }> = (props) => {
 const NewWorkspaceButton: React.FC<{ onClick: () => void }> = (props) => {
 	const { onClick } = props;
 	return (
-		<Button variant="solid" className="mr-auto" onClick={onClick}>
+		<Button variant="default" className="mr-auto" onClick={onClick}>
 			New workspace…
 		</Button>
 	);
@@ -178,7 +178,7 @@ const NewWorkspaceButton: React.FC<{ onClick: () => void }> = (props) => {
 const CancelButton: React.FC<{ onClick: () => void }> = (props) => {
 	const { onClick } = props;
 	return (
-		<Button variant="solid" onClick={onClick}>
+		<Button variant="default" onClick={onClick}>
 			Cancel
 		</Button>
 	);
@@ -291,7 +291,7 @@ const ApiFooter: React.FC<TApiFooterProps> = (props) => {
 					<Button variant="ghost" disabled={state.isStopping} onClick={() => void cx.stop()}>
 						Stop
 					</Button>
-					<Button variant="solid" onClick={onClose}>
+					<Button variant="default" onClick={onClose}>
 						Continue in background
 					</Button>
 				</DialogFooter>
@@ -299,7 +299,7 @@ const ApiFooter: React.FC<TApiFooterProps> = (props) => {
 		case 'done':
 			return (
 				<DialogFooter>
-					<Button variant="solid" intent="primary" onClick={onClose}>
+					<Button variant="default" intent="primary" onClick={onClose}>
 						Done
 					</Button>
 				</DialogFooter>
@@ -310,12 +310,12 @@ const ApiFooter: React.FC<TApiFooterProps> = (props) => {
 				<DialogFooter>
 					{onImportNew != null ? <NewWorkspaceButton onClick={onImportNew} /> : null}
 					{state.stoppedAt != null ? (
-						<Button variant="solid" onClick={() => void cx.startOver()}>
+						<Button variant="default" onClick={() => void cx.startOver()}>
 							Start over
 						</Button>
 					) : null}
 					<CancelButton onClick={onClose} />
-					<Button variant="solid" intent="primary" onClick={onStart}>
+					<Button variant="default" intent="primary" onClick={onStart}>
 						{state.stoppedAt != null ? 'Resume' : 'Import'}
 					</Button>
 				</DialogFooter>

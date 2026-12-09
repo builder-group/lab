@@ -22,7 +22,7 @@ export const TabTrack: React.FC<React.ComponentProps<'div'>> = (props) => {
  * pressed button where the row isn't one. A choice of value is a `SegmentedControl`.
  */
 export const Tab: React.FC<TTabProps> = (props) => {
-	const { isCurrent = false, variant = 'track', size, className, ...rest } = props;
+	const { isCurrent = false, variant = 'default', size, className, ...rest } = props;
 	return (
 		<ButtonPrimitive
 			data-slot="tab"
@@ -47,7 +47,7 @@ export type TTabProps = ButtonPrimitive.Props & {
 };
 
 // The axes, which Settings › Components shows each of
-export const TAB_VARIANTS = ['track', 'text'] as const;
+export const TAB_VARIANTS = ['default', 'text'] as const;
 export const TAB_SIZES = ['regular', 'large'] as const;
 export type TTabVariant = (typeof TAB_VARIANTS)[number];
 export type TTabSize = (typeof TAB_SIZES)[number];

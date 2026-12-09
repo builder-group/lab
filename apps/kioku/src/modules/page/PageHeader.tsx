@@ -94,7 +94,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 					}}
 					upload={
 						<div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-center">
-							<Button variant="solid" onClick={upload.pick}>
+							<Button variant="default" onClick={upload.pick}>
 								<UploadIcon />
 								Upload an image
 							</Button>

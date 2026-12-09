@@ -9,9 +9,9 @@ import { Tooltip } from '../overlay/Tooltip';
  * A button, macOS's push button and its relatives: a variant for the look, an intent for the color role, and the size
  * of where it sits, see "Sizes by place" in tokens.css: 28 in a top bar, the row's height in the sidebar, 20 inside a
  * row, 24 elsewhere. `size` sets another of AppKit's sizes for a different role only, such as `xl` for the one action
- * of an empty window, or `auto` for a button that is only its content inside text, a row or a chip. `solid` is the
- * push button and the default, `ghost` a borderless toolbar or row action, `solid` with `intent="primary"` the one
- * default action of a surface. `data-selected` marks the current one of a group, such as an open panel's button. A
+ * of an empty window, or `auto` for a button that is only its content inside text, a row or a chip. `default` is the
+ * push button, `ghost` a borderless toolbar or row action, `default` with `intent="primary"` the one default action
+ * of a surface. `data-selected` marks the current one of a group, such as an open panel's button. A
  * click doesn't take focus, see `renderPlainButton`.
  */
 export const Button: React.FC<TButtonProps> = (props) => {
@@ -33,7 +33,7 @@ export type TButtonProps = ButtonPrimitive.Props &
 	};
 
 // The axes, which Settings › Components shows each of
-export const BUTTON_VARIANTS = ['solid', 'soft', 'ghost', 'outline', 'link', 'bare'] as const;
+export const BUTTON_VARIANTS = ['default', 'soft', 'ghost', 'outline', 'link', 'bare'] as const;
 export const BUTTON_INTENTS = ['neutral', 'primary', 'error'] as const;
 export const BUTTON_SIZES = ['auto', 'small', 'regular', 'large', 'xl'] as const;
 export type TButtonVariant = (typeof BUTTON_VARIANTS)[number];
@@ -49,7 +49,7 @@ const PLACED =
 
 /*
  * The states, one token each: `fill-hover` under the pointer, `fill-pressed` while pressed or while the button's popup
- * shows, `fill-selected` for the current one. A solid button darkens by the same fills over its own. Disabled keeps the
+ * shows, `fill-selected` for the current one. A default button darkens by the same fills over its own. Disabled keeps the
  * fill and draws the label and the glyph at the disabled text color, as AppKit does.
  */
 export const buttonVariants = cva(
@@ -64,7 +64,7 @@ export const buttonVariants = cva(
 		variants: {
 			variant: {
 				// macOS 27's push button without glass: a flat fill, no border or shadow, the label's color on it
-				solid: [
+				default: [
 					'bg-[var(--intent-bg,var(--fill-control))] text-[var(--intent-text-on-bg,var(--base-content))]',
 					'hover:bg-[image:linear-gradient(var(--fill-subtle),var(--fill-subtle))] active:bg-[image:linear-gradient(var(--fill-hover),var(--fill-hover))] data-popup-open:bg-[image:linear-gradient(var(--fill-hover),var(--fill-hover))]',
 					'disabled:bg-fill-subtle data-disabled:bg-fill-subtle'
@@ -86,7 +86,7 @@ export const buttonVariants = cva(
 				// The accent: a filled default button, and as text on a ghost, soft or link one
 				primary:
 					'[--intent-bg:var(--primary)] [--intent-soft-hover:color-mix(in_oklab,var(--primary)_18%,transparent)] [--intent-soft:color-mix(in_oklab,var(--primary)_12%,transparent)] [--intent-text-on-bg:var(--primary-content)] [--intent-text:var(--primary-ink)] disabled:[--intent-bg:var(--fill-subtle)] disabled:[--intent-text-on-bg:var(--disabled)] data-disabled:[--intent-bg:var(--fill-subtle)] data-disabled:[--intent-text-on-bg:var(--disabled)]',
-				// What can't be undone: red as the fill of a solid one and as the text of the others
+				// What can't be undone: red as the fill of a default one and as the text of the others
 				error:
 					'[--intent-bg:var(--error)] [--intent-soft-hover:color-mix(in_oklab,var(--error)_26%,transparent)] [--intent-soft:color-mix(in_oklab,var(--error)_18%,transparent)] [--intent-text-on-bg:var(--error-content)] [--intent-text:var(--error-ink)] disabled:[--intent-bg:var(--fill-subtle)] disabled:[--intent-text-on-bg:var(--disabled)] data-disabled:[--intent-bg:var(--fill-subtle)] data-disabled:[--intent-text-on-bg:var(--disabled)]'
 			} satisfies Record<TButtonIntent, string>,
@@ -102,7 +102,7 @@ export const buttonVariants = cva(
 				xl: `${PLACED} control-xl`
 			} satisfies Record<TButtonSize | 'place', string>
 		},
-		defaultVariants: { variant: 'solid', intent: 'neutral', size: 'place' }
+		defaultVariants: { variant: 'default', intent: 'neutral', size: 'place' }
 	}
 );
 
@@ -111,7 +111,7 @@ export const buttonVariants = cva(
  * names it for screen readers. It is a square of its place's control height with its place's glyph recipe, the glyph's
  * size, stroke and color as one, see the glyph recipes in tokens.css: a row action's in a row, a popup, a pane or
  * content, a bar glyph in every top bar of the window, a content tool's in a `Toolbar`. `size` sets another for a
- * different role. A solid one without an intent keeps its recipe's color on its plate, so a ⋯ over a card's preview
+ * different role. A `default` one without an intent keeps its recipe's color on its plate, so a ⋯ over a card's preview
  * reads as quiet as one beside a row. `shape="round"` is a lone top-bar button on its own plate, macOS 27's toolbar item with glass off;
  * buttons that belong together share a `ToolbarCapsule` instead.
  */
@@ -135,7 +135,7 @@ export const IconButton: React.FC<TIconButtonProps> = (props) => {
 				className={cn(
 					buttonVariants({ variant, intent, size: 'auto' }),
 					iconButtonVariants({ size, shape }),
-					variant === 'solid' &&
+					variant === 'default' &&
 						(intent == null || intent === 'neutral') &&
 						'[--intent-text-on-bg:var(--control-glyph-color)]',
 					className

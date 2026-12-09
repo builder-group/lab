@@ -320,7 +320,7 @@ const TemplateRow: React.FC<TTemplateRowProps> = (props) => {
 					</span>
 				) : null}
 				{isDefault ? (
-					<Badge size="xs" variant="tint" className="ml-auto">
+					<Badge size="mini" variant="tint" className="ml-auto">
 						Default
 					</Badge>
 				) : null}

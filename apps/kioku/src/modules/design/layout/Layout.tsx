@@ -49,7 +49,6 @@ import {
 	TableOfContentsIcon,
 	TabTrack,
 	Tile,
-	TILE_PREVIEW_SIZES,
 	Toolbar,
 	TOOLBAR_MENU_BUTTON_SIZES,
 	ToolbarButton,
@@ -151,19 +150,23 @@ const Layout: React.FC = () => (
 		<Section
 			title="Tile"
 			doc="A thing to open in a grid, as Home's workspaces and recent pages: a preview drawn from it, its name, then where and when"
-			props="previewSize: base | none · preview, leading, title, badge, meta, actions"
+			props="hasPreview · preview, leading, title, badge, meta, actions"
 		>
-			{TILE_PREVIEW_SIZES.map((previewSize) => (
-				<Row key={previewSize} label={previewSize} rule={TILE_PREVIEW_RULES[previewSize]}>
+			{([true, false] as const).map((hasPreview) => (
+				<Row
+					key={String(hasPreview)}
+					label={hasPreview ? 'With preview' : 'Without'}
+					rule={TILE_PREVIEW_RULES[hasPreview ? 'true' : 'false']}
+				>
 					<Tile
-						previewSize={previewSize}
+						hasPreview={hasPreview}
 						className="w-(--w-card-sm)"
 						preview={<span className="bg-base-200 m-3 mb-0 flex-1 rounded-t-(--radius-inner)" />}
 						leading={<FileTextIcon className="text-faint size-(--icon-sm) shrink-0" />}
 						title="Field notes"
 						meta={['Notes / Garden', 'Edited 5 min ago']}
 						actions={
-							<IconButton label="More actions" size="regular" variant="solid">
+							<IconButton label="More actions" size="regular" variant="default">
 								<EllipsisIcon />
 							</IconButton>
 						}
@@ -176,7 +179,7 @@ const Layout: React.FC = () => (
 			>
 				<div {...pinned('menu open')} className="rounded-(--radius-card)">
 					<Tile
-						previewSize="none"
+						hasPreview={false}
 						className="w-(--w-card-sm)"
 						title="Field notes"
 						meta={['Notes / Garden']}
@@ -790,9 +793,10 @@ const CARD_RULES: Record<(typeof CARD_VARIANTS)[number], string> = {
 	rows: 'Rows divided by hairlines, as every group of settings'
 };
 
-const TILE_PREVIEW_RULES: Record<(typeof TILE_PREVIEW_SIZES)[number], string> = {
-	base: "A workspace's or a page's page in small, on one band at a small gallery card's height for every tile",
-	none: 'Only the name and its lines, where nothing of the thing would show; the actions keep clear of the title'
+const TILE_PREVIEW_RULES: Record<'true' | 'false', string> = {
+	true: "A workspace's or a page's page in small, on one band at a small gallery card's height for every tile",
+	false:
+		'Only the name and its lines, where nothing of the thing would show; the actions keep clear of the title'
 };
 
 const TOOLBAR_MENU_BUTTON_RULES: Record<(typeof TOOLBAR_MENU_BUTTON_SIZES)[number], string> = {
