@@ -1,12 +1,14 @@
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
 import {
+	box,
 	clickOnHover,
 	createWorkspace,
 	deviceSettings,
 	editor,
 	expect,
 	openTitledPage,
+	settingsTab,
 	sidebar,
 	sidebarTab,
 	test,
@@ -31,14 +33,17 @@ test.describe('settings', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(windowTabs(page)).toHaveCount(1);
 		const settings = page.getByRole('main', { name: 'Settings: General' });
-		const tab = windowTab(page, 'Kioku settings');
+		const tab = settingsTab(page);
 
-		// A tab of its own after the open tabs, current, with no way back of its own
+		// A tab of its own in a track after the workspace's and its New tab, since it belongs to no workspace, current,
+		// with no way back of its own
 		await page.keyboard.press('Meta+Comma');
 		await expect(settings).toBeVisible();
-		await expect(windowTabs(page)).toHaveCount(2);
-		await expect(windowTabs(page).last()).toHaveAccessibleName('Kioku settings');
+		await expect(windowTabs(page)).toHaveCount(1);
 		await expect(tab).toHaveAttribute('aria-selected', 'true');
+		expect((await box(tab)).x).toBeGreaterThan(
+			(await box(page.getByRole('button', { name: 'New tab' }))).x
+		);
 		await expect(page.getByRole('button', { name: /^Back to / })).toHaveCount(0);
 		// No app closes a tab on Escape
 		await page.keyboard.press('Escape');
@@ -112,7 +117,7 @@ test.describe('settings', () => {
 		await home.click();
 		await sidebar(page).getByRole('button', { name: 'Kioku settings' }).click();
 		await expect(settings).toBeVisible();
-		await expect(windowTab(page, 'Kioku settings')).toHaveAttribute('aria-selected', 'true');
+		await expect(settingsTab(page)).toHaveAttribute('aria-selected', 'true');
 		await expect(home).not.toHaveAttribute('aria-current');
 		await page.keyboard.press('Meta+w');
 		await expect(page.getByRole('region', { name: 'Workspaces' })).toBeVisible();
@@ -150,7 +155,7 @@ test.describe('settings', () => {
 		).toHaveAttribute('aria-selected', 'true');
 		await page.keyboard.press('Enter');
 		await expect(page.getByRole('main', { name: 'Settings: Shortcuts' })).toBeVisible();
-		await expect(windowTab(page, 'Kioku settings')).toHaveCount(1);
+		await expect(settingsTab(page)).toHaveCount(1);
 	});
 
 	test("should open a workspace at its settings from Kioku settings' Workspaces", async ({

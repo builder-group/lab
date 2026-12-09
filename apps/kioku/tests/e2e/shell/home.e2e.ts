@@ -5,6 +5,7 @@ import {
 	createWorkspace,
 	editor,
 	expect,
+	settingsTab,
 	sidebar,
 	test,
 	windowTab,
@@ -54,7 +55,14 @@ test.describe('home', () => {
 		await expect(chip).toHaveAttribute('aria-current', 'page');
 		await expect(windowTab(page, 'Welcome')).toHaveAttribute('aria-selected', 'false');
 		await expect(page.getByRole('button', { name: /^Back to / })).toHaveCount(0);
-		await expect(page.getByRole('heading', { name: 'Home' })).toHaveCount(0);
+		// A plate of its own, apart from the workspace's tabs, since it belongs to no workspace
+		await expect(tabs.getByRole('button', { name: 'Home' })).toHaveCount(0);
+		await expect(windowTabs(page)).toHaveCount(1);
+		// Its card titled as a pane, its sections from the top
+		const title = page.getByRole('heading', { name: 'Home', exact: true });
+		await expect(title).toBeVisible();
+		expect((await box(recent)).y).toBeGreaterThan((await box(title)).y);
+		expect((await box(recent)).y - (await box(title)).y).toBeLessThan(120);
 		// Home's sidebar: search, the ways to start a workspace, and Kioku settings at its foot
 		await expect(sidebar(page).getByRole('button', { name: 'Search' })).toBeVisible();
 		await expect(
@@ -152,19 +160,23 @@ test.describe('home', () => {
 		}
 	});
 
-	test('should keep the sidebar toggle, the house and the tabs in place across Home, a page and Kioku settings', async ({
+	test('should keep the sidebar toggle, the house, the tabs and Kioku settings in place across Home, a page and Kioku settings', async ({
 		page,
 		workspace
 	}) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
+		await page.keyboard.press('Meta+Comma');
+		await windowTab(page, 'Garden plan').click();
+		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 		const parts = {
 			toggle: page.getByRole('button', { name: 'Hide sidebar' }),
 			back: page.getByRole('button', { name: 'Back', exact: true }),
 			house: home(page).chip,
 			tabs: home(page).tabs,
-			first: windowTab(page, 'Garden plan')
+			first: windowTab(page, 'Garden plan'),
+			settings: settingsTab(page)
 		};
 		const boxes = async (): Promise<Record<string, unknown>> => {
 			const found: Record<string, unknown> = {};
@@ -178,7 +190,7 @@ test.describe('home', () => {
 		await home(page).chip.click();
 		await expect(home(page).workspaces).toBeVisible();
 		await expect.poll(boxes).toEqual(onPage);
-		await page.keyboard.press('Meta+Comma');
+		await settingsTab(page).click();
 		await expect(page.getByRole('main', { name: 'Settings: General' })).toBeVisible();
 		await expect.poll(boxes).toEqual(onPage);
 		await windowTab(page, 'Garden plan').click();
@@ -316,13 +328,14 @@ test.describe('home', () => {
 		expect(await box(page.getByRole('button', { name: 'Hide sidebar' }))).toEqual(toggle);
 		expect(await box(chip)).toEqual(house);
 
-		// Kioku settings opened there is the strip's only tab, and closing it shows Home
+		// Kioku settings opened there is the bar's only tab, right after the house, and closing it shows Home
 		await page.keyboard.press('Meta+Comma');
 		await expect(page.getByRole('main', { name: 'Settings: General' })).toBeVisible();
-		await expect(windowTabs(page)).toHaveCount(1);
-		await expect(windowTab(page, 'Kioku settings')).toHaveAttribute('aria-selected', 'true');
-		await page.keyboard.press('Meta+w');
 		await expect(windowTabs(page)).toHaveCount(0);
+		await expect(settingsTab(page)).toHaveAttribute('aria-selected', 'true');
+		expect(await box(chip)).toEqual(house);
+		await page.keyboard.press('Meta+w');
+		await expect(settingsTab(page)).toHaveCount(0);
 		await expect(chip).toHaveAttribute('aria-current', 'page');
 
 		const card = workspaces.getByRole('button', {

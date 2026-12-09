@@ -27,7 +27,14 @@ export function sidebarTab(page: Page, name: 'Pages' | 'Versions' | 'Workspace s
 	return sidebar(page).getByRole('tablist', { name: 'Sidebar tabs' }).getByRole('tab', { name });
 }
 
-/** The window's tabs, without the sidebar's */
+/** The Kioku settings tab, in the window's own track after the workspace's, since it belongs to no workspace */
+export function settingsTab(page: Page): Locator {
+	return page
+		.getByRole('tablist', { name: 'App', exact: true })
+		.getByRole('tab', { name: 'Kioku settings', exact: true });
+}
+
+/** The workspace's tabs in the window, without the sidebar's or Kioku settings' */
 export function windowTabs(page: Page): Locator {
 	return page.getByRole('tablist', { name: 'Tabs', exact: true }).getByRole('tab');
 }

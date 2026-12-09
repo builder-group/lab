@@ -115,10 +115,10 @@ test.describe('tabs and modes', () => {
 		const bar = sidebar(page).getByRole('tablist', { name: 'Sidebar tabs' });
 		await expect(bar.getByRole('tab')).toHaveCount(3);
 		// The current mode shows its name beside its icon, the others their icon alone: the share of a tab's name
-		// that its clip leaves in view
+		// that its clip leaves in view. Settings shows short beside the workspace's avatar, its tooltip and name in full.
 		const shown = (name: 'Pages' | 'Workspace settings'): Promise<number> =>
 			sidebarTab(page, name)
-				.getByText(name, { exact: true })
+				.getByText(name === 'Workspace settings' ? 'Settings' : name, { exact: true })
 				.evaluate((label: HTMLElement) => {
 					const range = document.createRange();
 					range.selectNodeContents(label);

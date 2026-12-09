@@ -1,12 +1,12 @@
 import type { Locator } from '@playwright/test';
 import {
 	expect,
+	settingsTab,
 	settled,
 	showHistory,
 	sidebar,
 	sidebarTab,
 	test,
-	windowTab,
 	windowTabs
 } from '../test';
 
@@ -287,7 +287,7 @@ test.describe('command palette', () => {
 			.getByRole('main', { name: 'Settings: Appearance' })
 			.locator('[data-setting="theme"]');
 		await expect(row).toHaveAttribute('data-highlighted', '');
-		await expect(windowTab(page, 'Kioku settings')).toHaveAttribute('aria-selected', 'true');
+		await expect(settingsTab(page)).toHaveAttribute('aria-selected', 'true');
 	});
 
 	test('should suggest before typing what fits the screen, with its chip, and widen the chip with ⌫ or Search everywhere', async ({
