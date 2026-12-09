@@ -163,8 +163,9 @@ pub fn locked<T, E: From<String>>(
     return locked_within(root, LOCK_DEADLINE, work);
 }
 
-/// How long `locked` waits for another holder of the lock
-pub const LOCK_DEADLINE: Duration = Duration::from_secs(10);
+/// How long `locked` waits for another holder of the lock: past any op that works as it should, such as a big version
+/// or an import moving its files, which a save waits for rather than fails, and short enough that a stuck one answers
+pub const LOCK_DEADLINE: Duration = Duration::from_secs(60);
 
 fn locked_within<T, E: From<String>>(
     root: &Path,
