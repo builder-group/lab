@@ -114,6 +114,8 @@ test.describe('visual', { tag: '@visual' }, () => {
 			await expect(
 				sidebar(page).getByRole('button', { name: 'Field journal', exact: true })
 			).toBeVisible();
+			// The pointer leaves the sidebar row it opened the page from, which now holds a settings section
+			await page.mouse.move(1200, 880);
 			await expect(page).toHaveScreenshot(`settings-${scheme}.png`, WINDOW);
 		});
 
