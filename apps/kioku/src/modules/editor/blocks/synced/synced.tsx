@@ -176,7 +176,12 @@ export const synced = defineBlock({
 	actions: [COPY_AND_SYNC, UNSYNC_ALL],
 	traits: { synced: true },
 	// The handle at its frame's top, which a pointer over the frame's edge above its blocks reaches, as Notion's
-	view: { className: 'kioku-synced', header: SyncedHeader, handle: { top: ':scope' } }
+	view: {
+		className: 'kioku-synced',
+		header: SyncedHeader,
+		handle: { top: ':scope' },
+		marksCaret: true
+	}
 });
 
 /**

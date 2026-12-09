@@ -223,6 +223,13 @@ export interface TBlockView {
 	 * handle is centered on the block's first line of text.
 	 */
 	handle?: { top: string } | { center: string };
+	/**
+	 * `data-caret-within` on the block's element while the caret is in it, which a block selected in it or the block
+	 * itself selected puts there too, so its CSS can show what Notion shows only then, such as a synced block's frame
+	 * and label. The CSS reads it under `.ProseMirror-focused`, since a page opened without a caret still has a
+	 * selection.
+	 */
+	marksCaret?: boolean;
 }
 
 /** What the kernel's keys, menus and drops do with a block, declared rather than keyed on its id */
