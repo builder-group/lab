@@ -157,13 +157,10 @@ const HistoryMenu: React.FC = () => {
 	);
 };
 
-/** Changes' ⋯: Discard all, behind a confirm that names the new pages it deletes */
+/** Changes' ⋯: Discard all, behind its confirm */
 const ChangesMenu: React.FC<{ items: TReviewItem[] }> = (props) => {
 	const { items } = props;
-	const workspace = useWorkspace();
 	const [isConfirming, setIsConfirming] = React.useState(false);
-	// Kept while the confirm is open, so the files it names don't change under it
-	const [toDiscard, setToDiscard] = React.useState<TReviewItem[]>([]);
 	return (
 		<>
 			<Menu>
@@ -171,49 +168,70 @@ const ChangesMenu: React.FC<{ items: TReviewItem[] }> = (props) => {
 					<EllipsisIcon />
 				</MenuTrigger>
 				<MenuContent align="end" className="w-(--w-menu-sm)">
-					<MenuItem
-						intent="error"
-						onClick={() => {
-							setToDiscard(items);
-							setIsConfirming(true);
-						}}
-					>
+					<MenuItem intent="error" onClick={() => setIsConfirming(true)}>
 						Discard all changes…
 					</MenuItem>
 				</MenuContent>
 			</Menu>
-			<Dialog open={isConfirming} onOpenChange={setIsConfirming}>
-				<DialogContent className="max-w-sm">
-					<DialogHeader>
-						<DialogTitle>
-							{toDiscard.length === 1
-								? `Discard changes to ${workspace.tree.pageTitle(toDiscard[0]?.path ?? '')}?`
-								: `Discard changes to ${toDiscard.length} files?`}
-						</DialogTitle>
-						<DialogDescription>
-							{discardAllWarning(toDiscard, {
-								isPage: (path) => workspace.tree.isPage(path),
-								title: (path) => workspace.tree.pageTitle(path)
-							})}
-						</DialogDescription>
-					</DialogHeader>
-					<DialogFooter>
-						<Button variant="ghost" onClick={() => setIsConfirming(false)}>
-							Cancel
-						</Button>
-						<Button
-							variant="solid"
-							intent="error"
-							onClick={() => {
-								setIsConfirming(false);
-								void discardAll(workspace, toDiscard);
-							}}
-						>
-							Discard all
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+			<DiscardAllDialog items={items} open={isConfirming} onOpenChange={setIsConfirming} />
 		</>
 	);
 };
+
+/**
+ * The confirm of Discard all changes, which names the new pages it deletes, for Changes' ⋯ and ⌘K alike. The changes
+ * it names are those as it opens, kept while it is open, so they don't change under it.
+ */
+export const DiscardAllDialog: React.FC<TDiscardAllDialogProps> = (props) => {
+	const { items, open, onOpenChange } = props;
+	const workspace = useWorkspace();
+	const [toDiscard, setToDiscard] = React.useState<TReviewItem[]>(items);
+	const [wasOpen, setWasOpen] = React.useState(open);
+	if (open !== wasOpen) {
+		setWasOpen(open);
+		if (open) {
+			setToDiscard(items);
+		}
+	}
+	return (
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogContent className="max-w-sm">
+				<DialogHeader>
+					<DialogTitle>
+						{toDiscard.length === 1
+							? `Discard changes to ${workspace.tree.pageTitle(toDiscard[0]?.path ?? '')}?`
+							: `Discard changes to ${toDiscard.length} files?`}
+					</DialogTitle>
+					<DialogDescription>
+						{discardAllWarning(toDiscard, {
+							isPage: (path) => workspace.tree.isPage(path),
+							title: (path) => workspace.tree.pageTitle(path)
+						})}
+					</DialogDescription>
+				</DialogHeader>
+				<DialogFooter>
+					<Button variant="ghost" onClick={() => onOpenChange(false)}>
+						Cancel
+					</Button>
+					<Button
+						variant="solid"
+						intent="error"
+						onClick={() => {
+							onOpenChange(false);
+							void discardAll(workspace, toDiscard);
+						}}
+					>
+						Discard all
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+};
+
+interface TDiscardAllDialogProps {
+	/** The changes waiting, which it discards */
+	items: TReviewItem[];
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+}

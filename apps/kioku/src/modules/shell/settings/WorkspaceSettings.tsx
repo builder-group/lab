@@ -11,12 +11,7 @@ import {
 	tryOrTell
 } from '@/components';
 import { appConfig, commands } from '@/environment';
-import {
-	IDLE_MINUTES,
-	useWorkspace,
-	type TIdleMinutes,
-	type TSettingsSection
-} from '../../workspace';
+import { useWorkspace, type TSettingsSection } from '../../workspace';
 import { SyncSettings } from '../backup/SyncSettings';
 import type { ShellCx } from '../ShellCx';
 import {
@@ -26,6 +21,7 @@ import {
 	SettingTarget,
 	TextSetting
 } from './setting-parts';
+import { VERSION_MODES, versionMode, versionSettingsOf } from './setting-values';
 import { sectionInfo, WORKSPACE_SECTIONS } from './settings-sections';
 
 /**
@@ -176,14 +172,8 @@ const VersionsSection: React.FC = () => {
 					<Select
 						variant="ghost"
 						label="Make versions"
-						value={settings.isAutomatic ? String(settings.idleMinutes) : MANUAL}
-						onValueChange={(value) =>
-							versions.setSettings(
-								value === MANUAL
-									? { isAutomatic: false }
-									: { isAutomatic: true, idleMinutes: Number(value) as TIdleMinutes }
-							)
-						}
+						value={versionMode(settings)}
+						onValueChange={(value) => versions.setSettings(versionSettingsOf(value))}
 						options={VERSION_MODES}
 					/>
 				</Setting>
@@ -216,13 +206,3 @@ const AuthorName: React.FC = () => {
 		/>
 	);
 };
-
-// Make versions in one choice: after a break of so many minutes, or only by hand, which keeps the minutes for later
-const MANUAL = 'manual';
-const VERSION_MODES = [
-	...IDLE_MINUTES.map((minutes) => ({
-		value: String(minutes),
-		label: `After a break of ${minutes} min`
-	})),
-	{ value: MANUAL, label: 'Only when I save' }
-];

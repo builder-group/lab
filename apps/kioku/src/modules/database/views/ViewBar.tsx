@@ -68,6 +68,7 @@ import { layoutOf, LAYOUTS, type TLayout } from '../layouts';
 import type { TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
 import { VIEW_BLOCK_LIMITS, type TLoadLimit } from '../use-database';
+import { useToolbarAsk } from './toolbar-request';
 
 /**
  * View tabs on the left, and the shown view's controls on the right in Notion's order: Filter, Sort, Search, `open`
@@ -93,7 +94,8 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		open,
 		trailing,
 		search,
-		onSearch
+		onSearch,
+		toolbarOf
 	} = props;
 	const barRef = React.useRef<HTMLDivElement>(null);
 	const width = useBoxWidth(barRef);
@@ -126,7 +128,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 				{isTitleRow ? (
 					<div className="flex min-w-0 flex-1 items-center">{title}</div>
 				) : hasTabs ? (
-					<ViewTabs views={views} canEdit={canEditViews} />
+					<ViewTabs views={views} canEdit={canEditViews} toolbarOf={toolbarOf} />
 				) : (
 					<span className="flex-1" />
 				)}
@@ -136,7 +138,12 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 				</span>
 				<div className="flex shrink-0 items-center gap-1">
 					{isFolded ? null : (
-						<FilterSortButtons views={views} properties={properties} chips={chips} />
+						<FilterSortButtons
+							views={views}
+							properties={properties}
+							chips={chips}
+							toolbarOf={toolbarOf}
+						/>
 					)}
 					{/* A search being typed stays, since its words still filter the rows */}
 					{isFolded && search === '' ? null : <ViewSearch search={search} onSearch={onSearch} />}
@@ -435,6 +442,8 @@ interface TViewBarProps {
 	/** The words typed in the view's search, which filters the rows shown and isn't saved */
 	search: string;
 	onSearch: (search: string) => void;
+	/** The database's folder on its own page, whose Filter and Add a view ⌘K can open, see `askToolbar` */
+	toolbarOf?: string;
 }
 
 interface TTitleSwitch {
@@ -573,9 +582,11 @@ const LayoutIcon: React.FC<{ view: TView }> = (props) => {
 // The gap between tabs, for fitting them
 const TAB_GAP = 2;
 
-const ViewTabs: React.FC<{ views: TViews; canEdit: boolean }> = (props) => {
-	const { views, canEdit } = props;
+const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }> = (props) => {
+	const { views, canEdit, toolbarOf } = props;
 	const [renaming, setRenaming] = React.useState<number | null>(null);
+	const [isAddingView, setIsAddingView] = React.useState(false);
+	useToolbarAsk(canEdit ? toolbarOf : undefined, 'add-view', () => setIsAddingView(true));
 	const rowRef = React.useRef<HTMLDivElement>(null);
 	const measureRef = React.useRef<HTMLDivElement>(null);
 	const [shown, setShown] = React.useState<number[] | null>(null);
@@ -728,7 +739,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean }> = (props) => {
 			{hidden.length > 0 ? <MoreViews views={views} hidden={hidden} /> : null}
 			{canEdit ? (
 				// Like Notion's "+", which asks for the layout first and names the view after it
-				<Menu>
+				<Menu open={isAddingView} onOpenChange={setIsAddingView}>
 					<MenuTrigger render={<IconButton label="Add a view" className="shrink-0" />}>
 						<PlusIcon />
 					</MenuTrigger>

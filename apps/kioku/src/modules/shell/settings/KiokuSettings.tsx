@@ -38,6 +38,7 @@ import { useOpenOnStart, type TOpenOnStart } from '../start/start-folders';
 import type { WindowCx } from '../window/WindowCx';
 import { useDeveloperTools } from './developer-tools';
 import { Setting, SettingsNavGroup, SettingsPage, SettingTarget } from './setting-parts';
+import { EMBED_LOADING, OPEN_ON_START, THEMES } from './setting-values';
 import { sectionInfo, useKiokuSections, type TKiokuSection } from './settings-sections';
 import { SIZE_RANGE, useInterfaceSize, usePageTextSize, type TSize } from './sizes';
 
@@ -181,15 +182,7 @@ const PreferencesSection: React.FC = () => {
 		<>
 			<SettingsGroup title="Appearance">
 				<Setting id="theme" label="Theme">
-					<SegmentedControl<TTheme>
-						value={theme}
-						onValueChange={setTheme}
-						options={[
-							{ value: 'light', label: 'Light' },
-							{ value: 'dark', label: 'Dark' },
-							{ value: 'system', label: 'System' }
-						]}
-					/>
+					<SegmentedControl<TTheme> value={theme} onValueChange={setTheme} options={THEMES} />
 				</Setting>
 				<Setting id="interface-size" label="Interface size">
 					<SizeSlider label="Interface size" size={interfaceSize} />
@@ -270,16 +263,6 @@ const SizeSlider: React.FC<{ label: string; size: TSize }> = (props) => {
 		</SliderEnds>
 	);
 };
-
-const EMBED_LOADING = [
-	{ value: 'auto', label: 'Automatically' },
-	{ value: 'click', label: 'On click' }
-] as const;
-
-const OPEN_ON_START = [
-	{ value: 'last', label: 'Last workspace' },
-	{ value: 'choose', label: 'Choose a workspace' }
-] as const;
 
 /**
  * The app's keyboard shortcuts, listed from the tables the shell's and the editor's keys run from, so the list never

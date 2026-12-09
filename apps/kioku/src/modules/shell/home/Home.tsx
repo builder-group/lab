@@ -4,12 +4,10 @@ import {
 	AppWindowIcon,
 	Avatar,
 	Card,
-	CompassIcon,
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuTrigger,
 	EllipsisIcon,
-	FileInputIcon,
 	FileTextIcon,
 	FolderOpenIcon,
 	FolderXIcon,
@@ -21,7 +19,6 @@ import {
 	MenuTrigger,
 	PAGE_TITLE,
 	PathText,
-	PlusIcon,
 	Table2Icon,
 	Tile,
 	tryOrTell,
@@ -30,6 +27,7 @@ import {
 import { appConfig, commands, type Icon, type PageCard } from '@/environment';
 import { cn, relativeTime, VERSION } from '@/lib';
 import { recentPages } from '../../workspace';
+import { HOME_ACTIONS } from './home-actions';
 import { glimpseName, homeRecents, previewPage, type TGlimpseState } from './home-view';
 import { useGlimpses } from './use-glimpses';
 
@@ -223,30 +221,15 @@ const Welcome: React.FC<{ home: THomeActions; isFirstStart: boolean }> = (props)
 					isFirstStart ? 'mt-8 w-fit self-center' : '-mx-2.5 mt-6'
 				)}
 			>
-				<ActionRow
-					icon={PlusIcon}
-					title="New workspace…"
-					detail="Start in an empty folder"
-					onClick={home.onNewWorkspace}
-				/>
-				<ActionRow
-					icon={FolderOpenIcon}
-					title="Open folder…"
-					detail="Use a folder of Markdown files"
-					onClick={home.onOpenFolder}
-				/>
-				<ActionRow
-					icon={FileInputIcon}
-					title="Import from Notion…"
-					detail="Bring your pages and databases over"
-					onClick={home.onImport}
-				/>
-				<ActionRow
-					icon={CompassIcon}
-					title="Take the tour"
-					detail="Try Kioku in a sample workspace"
-					onClick={home.onTour}
-				/>
+				{HOME_ACTIONS.map((action) => (
+					<ActionRow
+						key={action.id}
+						icon={action.icon}
+						title={action.title}
+						detail={action.detail}
+						onClick={() => action.run(home)}
+					/>
+				))}
 			</div>
 		</>
 	);

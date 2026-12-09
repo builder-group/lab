@@ -56,6 +56,7 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 					chips={chips}
 					search={search}
 					onSearch={setSearch}
+					toolbarOf={folder}
 					trailing={() => (
 						<NewRowButton
 							folder={folder}

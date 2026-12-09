@@ -4,6 +4,7 @@ export * from './DatabaseBody';
 export * from './views/describe-view';
 export * from './views/view-block';
 export * from './views/shown-view';
+export { askToolbar } from './views/toolbar-request';
 export * from './views/ViewBlockView';
 export * from './properties/format';
 export * from './layouts';
