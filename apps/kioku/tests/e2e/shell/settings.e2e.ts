@@ -453,9 +453,11 @@ test.describe('settings', () => {
 			'Appearance',
 			'Shortcuts',
 			'About',
-			'Components',
-			path.basename(workspace.root)
+			path.basename(workspace.root),
+			'Components'
 		]);
+		// Components sits under its own Developer heading after the workspaces, apart from the app's sections
+		await expect(nav.getByText('Developer', { exact: true })).toBeVisible();
 		expect(await groupsOf('General')).toEqual(['Start', 'Pages', 'Developer']);
 		expect(await groupsOf('Appearance')).toEqual([]);
 		expect(await groupsOf('Shortcuts')).toHaveLength(5);

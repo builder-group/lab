@@ -56,8 +56,8 @@ export const ChangesView: React.FC<{ items: TReviewItem[] }> = (props) => {
 /**
  * Save version, the Versions view's main action, as VS Code's Commit is Source Control's: a filled `SplitButton` across
  * the sidebar at its top, at the sidebar's row height, ⌘S on it, and a ▾ that offers "Save with a name…", as New's ▾
- * offers templates. It always shows, so the view's action is always in one place, and is disabled while nothing waits
- * for a version. Its tooltip says the name Kioku will give the version.
+ * offers templates. It always shows, so the view's action is always in one place, and while nothing waits for a version
+ * it is disabled and says No changes, as the reason. Its tooltip says the name Kioku will give the version.
  */
 export const SaveVersion: React.FC<{ isDisabled: boolean }> = (props) => {
 	const { isDisabled } = props;
@@ -83,8 +83,8 @@ export const SaveVersion: React.FC<{ isDisabled: boolean }> = (props) => {
 					menu={<MenuItem onClick={() => setIsNaming(true)}>Save with a name…</MenuItem>}
 				>
 					<SaveIcon />
-					Save version
-					<Kbd variant="onFill">⌘S</Kbd>
+					{isDisabled ? 'No changes' : 'Save version'}
+					{isDisabled ? null : <Kbd variant="onFill">⌘S</Kbd>}
 				</SplitButton>
 			</Tooltip>
 			<Popover open={isNaming} onOpenChange={setIsNaming}>

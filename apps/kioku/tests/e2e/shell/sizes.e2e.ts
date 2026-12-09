@@ -99,7 +99,9 @@ test.describe('sizes by place', () => {
 				.toBe(sidebarRow);
 			await showChanges(page);
 			await expect
-				.poll(() => heightOf(sidebar(page).getByRole('button', { name: 'Save version' })))
+				.poll(() =>
+					heightOf(sidebar(page).getByRole('button', { name: /^(Save version|No changes)/ }))
+				)
 				.toBe(sidebarRow);
 
 			// A pane's controls, the regular size, Theme's track among them

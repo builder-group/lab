@@ -32,10 +32,11 @@ import type { TReviewSettings } from './use-review-settings';
  * A review reads as the page with its changes marked, under one header row as Notion's and Google Docs' version
  * history have it: on the left who did what and when, "[mark] Claude Code edited Life Hub · Today at 09:24", the page's
  * name opening it, and the who, when and why in full on hovering the author; on the right `controls`, ⌄ choices such
- * as Compared with drawn as text the way a bar's ⌄ buttons are, then the `tools` and a ⋯ menu for the rest on one
- * plate, as a page's bar has its buttons: a change's Discard and a version's Restore alike, one header for both. Page or Markdown, `PageModeTabs`, leads the right side, as a page's bar
- * in Markdown mode has it, so the content's width changing between the two never moves it, and Markdown shows across
- * the content's whole width. There is no close button: the tab closes it, as any tab. Its marks take the colors of
+ * as Compared with drawn as text the way a bar's ⌄ buttons are, then Page or Markdown, `PageModeTabs`, then the `tools`
+ * and a ⋯ menu for the rest on one plate, as a page's bar has its buttons: a change's Discard and a version's Restore
+ * alike, one header for both. The two segmented groups sit together at the end, so a choice's text growing to their
+ * left never moves them, and the ⋯ shows in both modes, its Side by side only for Markdown, so switching never moves
+ * the switch. Markdown shows across the content's whole width. There is no close button: the tab closes it, as any tab. Its marks take the colors of
  * what happened, see `change-colors.ts`.
  */
 export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
@@ -62,17 +63,17 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 	const owner = line.page == null ? null : ownerPath(line.page);
 	const canOpen = owner != null && workspace.tree.has(owner);
 	const isSplit = settings.diffStyle === 'split';
-	const hasMenu = canOpen || (hasModes && settings.mode === 'markdown') || menu != null;
+	const hasMenu = canOpen || hasModes || menu != null;
 	return (
 		<>
 			<WindowHeader
 				className="pr-1.5 pl-3"
 				trailing={
 					<div className="flex shrink-0 items-center gap-1.5">
+						{controls}
 						{hasModes ? (
 							<PageModeTabs mode={settings.mode} onModeChange={settings.setMode} />
 						) : null}
-						{controls}
 						{tools != null || hasMenu ? (
 							<ToolbarCapsule aria-label="Review">
 								{tools}
@@ -90,8 +91,9 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 												<MenuItem onClick={() => workspace.tabs.open(owner)}>Open page</MenuItem>
 											) : null}
 											{menu}
-											{hasModes && settings.mode === 'markdown' ? (
+											{hasModes ? (
 												<MenuSwitchItem
+													disabled={!isSource}
 													checked={isSplit}
 													onCheckedChange={(isOn) =>
 														settings.setDiffStyle(isOn ? 'split' : 'unified')

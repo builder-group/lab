@@ -217,9 +217,9 @@ test.describe('versions', () => {
 			.poll(() => workspace.versions())
 			.toEqual(['Before restructuring', 'Create workspace']);
 		await expect(name).toBeHidden();
-		// Nothing waits now: Changes goes, and Save version stays in its place, disabled, as VS Code's Commit
+		// Nothing waits now: Changes goes, and Save version stays in its place, disabled, saying why
 		await expect(changesList(page)).toHaveCount(0);
-		await expect(sidebar(page).getByRole('button', { name: 'Save version' })).toBeDisabled();
+		await expect(sidebar(page).getByRole('button', { name: 'No changes' })).toBeDisabled();
 	});
 
 	test('should make no version on its own when only saving by hand', async ({
@@ -324,7 +324,8 @@ test.describe('versions', () => {
 		await expect
 			.poll(() => workspace.versions())
 			.toEqual(['Edited Garden plan', 'Create workspace']);
-		await expect(save).toBeDisabled();
+		// Saved, it stays in its place, disabled, saying why
+		await expect(sidebar(page).getByRole('button', { name: 'No changes' })).toBeDisabled();
 		// On the main branch, History names no branch
 		const history = await showHistory(page);
 		// How many pages it holds, in words rather than counts of lines or files

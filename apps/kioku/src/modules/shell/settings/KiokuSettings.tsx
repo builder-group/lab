@@ -73,8 +73,9 @@ export const KiokuSettings: React.FC<{ window: WindowCx }> = (props) => {
 };
 
 /**
- * Kioku settings' sidebar, laid out as a workspace's: the search, its sections with no heading over them, Components'
- * categories under it while it shows, then the workspaces this device remembers, each opening at its own settings
+ * Kioku settings' sidebar, laid out as a workspace's: the search, its sections with no heading over them, the workspaces
+ * this device remembers, each opening at its own settings, then while Developer tools is on a Developer heading over
+ * Components, with its categories under it while it shows
  */
 export const KiokuSettingsSidebar: React.FC<TKiokuSettingsSidebarProps> = (props) => {
 	const { window: place, workspaces, onOpenWorkspace } = props;
@@ -82,6 +83,9 @@ export const KiokuSettingsSidebar: React.FC<TKiokuSettingsSidebarProps> = (props
 	const shown = useShownSection(place);
 	const glimpses = useGlimpses(workspaces);
 	const category = shown.section === 'components' ? designCategory(shown.part).id : null;
+	const appSections = sections.filter((section) => section.isDeveloper !== true);
+	const developerSections = sections.filter((section) => section.isDeveloper === true);
+	const open = (id: string): void => place.openSettings(id as TKiokuSection);
 	return (
 		<>
 			<div className="flex shrink-0 flex-col px-2.5 pb-2">
@@ -89,28 +93,7 @@ export const KiokuSettingsSidebar: React.FC<TKiokuSettingsSidebarProps> = (props
 			</div>
 			<div className="scroll-fade-y flex min-h-0 flex-1 flex-col overflow-y-auto">
 				<nav aria-label="Settings sections" className="flex flex-col px-2.5 pt-1 pb-2">
-					<SettingsNavGroup
-						sections={sections}
-						current={shown.section}
-						isWithin={category != null}
-						onOpen={(id) => place.openSettings(id as TKiokuSection)}
-					>
-						{category != null
-							? DESIGN_CATEGORIES.map((entry) => (
-									<SidebarRow
-										key={entry.id}
-										type="button"
-										isActive={entry.id === category}
-										aria-current={entry.id === category ? 'page' : undefined}
-										onClick={() => place.openSettings('components', { part: entry.id })}
-										className="pl-7"
-									>
-										<entry.icon />
-										<span className="label-fade flex-1">{entry.label}</span>
-									</SidebarRow>
-								))
-							: null}
-					</SettingsNavGroup>
+					<SettingsNavGroup sections={appSections} current={shown.section} onOpen={open} />
 					{workspaces.length > 0 ? (
 						<>
 							<SidebarSection label="Workspaces" className="mt-(--sidebar-section-gap)" />
@@ -126,6 +109,31 @@ export const KiokuSettingsSidebar: React.FC<TKiokuSettingsSidebarProps> = (props
 								</SidebarRow>
 							))}
 						</>
+					) : null}
+					{developerSections.length > 0 ? (
+						<SettingsNavGroup
+							label="Developer"
+							sections={developerSections}
+							current={shown.section}
+							isWithin={category != null}
+							onOpen={open}
+						>
+							{category != null
+								? DESIGN_CATEGORIES.map((entry) => (
+										<SidebarRow
+											key={entry.id}
+											type="button"
+											isActive={entry.id === category}
+											aria-current={entry.id === category ? 'page' : undefined}
+											onClick={() => place.openSettings('components', { part: entry.id })}
+											className="pl-7"
+										>
+											<entry.icon />
+											<span className="label-fade flex-1">{entry.label}</span>
+										</SidebarRow>
+									))
+								: null}
+						</SettingsNavGroup>
 					) : null}
 				</nav>
 			</div>
