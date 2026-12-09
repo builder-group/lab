@@ -590,8 +590,12 @@ class EditorLink {
 			});
 		} finally {
 			if (held.release != null) {
-				await editor.reload();
-				held.release();
+				try {
+					await editor.reload();
+				} finally {
+					// A failed reading still lets the typing save
+					held.release();
+				}
 			}
 		}
 	}
