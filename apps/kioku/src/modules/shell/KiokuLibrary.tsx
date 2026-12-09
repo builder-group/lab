@@ -7,7 +7,7 @@ import {
 	type TLibraryStorage,
 	type TTheme
 } from '@/components';
-import { deviceRecord, isNative } from '@/environment';
+import { deviceRecord, deviceSetting, isNative } from '@/environment';
 import { useWeekStart } from '@/hooks';
 import { fullDay, monthTitle } from '@/lib';
 
@@ -78,8 +78,9 @@ const LABELS: TLibraryLabels = {
 	}
 };
 
-// Note: index.html reads the theme's record too, `kioku:theme` with its tag, to apply it before the first paint
-const STORAGE: TLibraryStorage = { record: deviceRecord };
+// Note: index.html reads the theme's setting too, to apply it before the first paint, and Rust reads it for the window's
+// background as it makes the window
+const STORAGE: TLibraryStorage = { setting: deviceSetting, record: deviceRecord };
 
 const DATES: TLibraryDates = { day: fullDay, month: monthTitle };
 

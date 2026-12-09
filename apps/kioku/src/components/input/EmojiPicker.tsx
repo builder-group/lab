@@ -25,7 +25,13 @@ import { cn } from '../lib/cn';
 import { focusOnMount, wholeRowsHeight } from '../lib/popup-scroll';
 import { capitalize } from '../lib/text';
 import { Tooltip } from '../overlay';
-import { useLibrary, useStoredState, type TStoredSpec } from '../provider/LibraryProvider';
+import {
+	useLibrary,
+	useStoredSetting,
+	useStoredState,
+	type TSettingSpec,
+	type TStoredSpec
+} from '../provider/LibraryProvider';
 import { Button, IconButton } from './Button';
 import { inputVariants } from './Input';
 
@@ -42,7 +48,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 	const [query, setQuery] = React.useState('');
 	const [recentStored, setRecent] = useStoredState(RECENT_EMOJI);
 	const recent = recentStored.slice(0, COLUMNS);
-	const [skinTone, setSkinTone] = useStoredState(SKIN_TONE);
+	const [skinTone, setSkinTone] = useStoredSetting(SKIN_TONE);
 	const viewportRef = React.useRef<HTMLDivElement>(null);
 	const slack = useWholeRowsSlack(viewportRef, tab === 'emoji' && query === '', recent.length > 0);
 	const onPick = (emoji: string): void => {
@@ -212,9 +218,8 @@ const SKIN_TONES: readonly SkinTone[] = [
 	'medium-dark',
 	'dark'
 ];
-const SKIN_TONE: TStoredSpec<SkinTone> = {
-	name: 'emoji-skin-tone',
-	version: 1,
+const SKIN_TONE: TSettingSpec<SkinTone> = {
+	name: 'emojiSkinTone',
 	is: (value): value is SkinTone => SKIN_TONES.includes(value as SkinTone),
 	fallback: 'none'
 };

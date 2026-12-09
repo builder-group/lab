@@ -2,7 +2,7 @@ import { createState } from 'feature-state';
 import { tellError } from '@/components';
 import {
 	commands,
-	deviceRecord,
+	deviceSetting,
 	isBoolean,
 	isObject,
 	onFilesChanged,
@@ -123,7 +123,13 @@ export class VersionsCx {
 			this.scheduleBreak();
 		};
 		window.addEventListener('focus', onFocus);
+		// Settings changed in another window
+		const stopSettings = VERSION_SETTINGS.at(this.root).listen((settings) => {
+			this.$settings.set(settings);
+			this.scheduleBreak();
+		});
 		return () => {
+			stopSettings();
 			this.isMounted = false;
 			window.clearTimeout(this.breakTimer);
 			window.clearTimeout(this.retryTimer);
@@ -351,10 +357,9 @@ export class VersionsCx {
 
 // MARK: - Settings
 
-// Per workspace
-const VERSION_SETTINGS = deviceRecord<TVersionSettings>({
+// A setting of the person's per workspace
+const VERSION_SETTINGS = deviceSetting<TVersionSettings>({
 	name: 'versions',
-	version: 1,
 	is: (value): value is TVersionSettings =>
 		isObject(value) &&
 		isBoolean(value['isAutomatic']) &&

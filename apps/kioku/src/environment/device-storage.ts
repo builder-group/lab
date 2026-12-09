@@ -1,6 +1,7 @@
 /*
- * What the window keeps on this device, in its `localStorage`: personal state and settings, never a workspace's,
- * see docs/decisions/personal-state-stays-on-the-device.md. Every value is a record defined once by its owner with
+ * What the window keeps on this device, in its `localStorage`: the person's view state, such as tabs, open toggles and
+ * widths, never a workspace's, see docs/decisions/personal-state-stays-on-the-device.md. Settings, what the person
+ * sets on purpose and expects to keep, are in ./device-settings.ts instead. Every value is a record defined once by its owner with
  * `deviceRecord`, and nothing else touches the storage, which lint holds.
  *
  * A record is stored under `kioku:<name>`, or `kioku:<name>:<scope>` for one workspace, page or database, as

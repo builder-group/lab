@@ -6,7 +6,7 @@ How the React window is organized: its modules and their boundaries, the open wo
 
 The window follows the [React app structure](https://github.com/builder-group/community/blob/develop/docs/conventions/project-structure-react.md):
 
-- `src/environment/`: the app's identity in `configs/`, the generated bindings to Rust and the host they run through, and the device's storage
+- `src/environment/`: the app's identity in `configs/`, the generated bindings to Rust and the host they run through, the person's settings and the device's storage
 - `src/modules/`: the app's areas, each a folder of concepts, such as the database's `properties/` or the shell's `sidebar/`
 - `src/components/`: the UI library
 - `src/lib/` and `src/hooks/`: helpers without UI and React hooks modules share
@@ -60,7 +60,10 @@ A move shows at once, as Notion's does. Every move, a sidebar drag, Move to from
 
 ## What stays on the device
 
-Every value the window keeps on this device, settings and view state alike, is a record of `src/environment/device-storage.ts`: defined once next to the code that owns it, with a name, a version and a validator, stored as `kioku:<name>` or scoped to one workspace, page or database. Reading validates a value of the current version, and anything else reads as the record's fallback. Lint allows `localStorage` only in that module. What belongs there and why is [personal state stays on the device](../decisions/personal-state-stays-on-the-device.md).
+What the window keeps on this device is of two kinds, each defined once next to the code that owns it, with a validator and a fallback, and read and written only through that owner. Which is which and why is [personal state stays on the device](../decisions/personal-state-stays-on-the-device.md).
+
+- **Settings**, what the person sets on purpose and expects to keep, are a `deviceSetting` of `src/environment/device-settings.ts`, kept by Rust in `settings.json`, see [device settings](rust.md#device-settings). The window holds them in memory and reads them synchronously: a new app window has them from Rust before its first paint, and after a reload or in the browser build `main.tsx` awaits them before it loads the app's modules, which read some as they load. A write shows at once, goes to Rust at once with the window's count of its changes, and reaches the other windows as an event; an owner whose state another window can change follows it with `listen`. The UI library takes them through `TLibraryStorage.setting`, as the theme and the emoji's skin tone.
+- **View state**, such as tabs, open toggles and widths, is a device record of `src/environment/device-storage.ts`, stored in `localStorage` as `kioku:<name>` or scoped to one workspace, page or database, with a version. Reading validates a value of the current version, and anything else reads as the record's fallback. Lint allows `localStorage` only in that module.
 
 ## Components
 

@@ -1,6 +1,7 @@
 pub mod agents;
 pub mod changes;
 pub mod database;
+pub mod device_settings;
 pub mod files;
 pub mod history;
 pub mod import;

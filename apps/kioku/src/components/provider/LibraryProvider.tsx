@@ -5,7 +5,7 @@ import { ThemeProvider, type TTheme } from './ThemeProvider';
 
 /**
  * What the library takes from the app that uses it, so no part of it reaches into the app: the words its parts say,
- * where it keeps what a person chose on this device, how the app writes a day, the day its weeks start on, and what
+ * where it keeps the person's settings and what they chose lately on this device, how the app writes a day, the day its weeks start on, and what
  * follows the theme outside the page, such as a native window's. The library's own parts read it with `useLibrary`.
  * It also provides the theme, the tooltips' shared delay and the toasts to everything below, and marks <html> with
  * `data-window-inactive` while the window is in the background, so parts dim as macOS's do.
@@ -100,9 +100,25 @@ export interface TEmojiLabels {
 	groups: readonly [string, string, string, string, string, string, string, string];
 }
 
-/** Where the library keeps a value a person chose on this device, such as the theme or the emoji picked last */
+/**
+ * Where the library keeps what a person chose on this device: `setting` for a setting they expect to keep, such as
+ * the theme, which other windows follow, and `record` for view state, such as the emoji picked last
+ */
 export interface TLibraryStorage {
+	setting: <GValue>(spec: TSettingSpec<GValue>) => TStoredSetting<GValue>;
 	record: <GValue>(spec: TStoredSpec<GValue>) => TStoredValue<GValue>;
+}
+
+export interface TSettingSpec<GValue> {
+	/** Names the setting, unique among the app's settings */
+	name: string;
+	is: (value: unknown) => value is GValue;
+	fallback: GValue;
+}
+
+export interface TStoredSetting<GValue> extends TStoredValue<GValue> {
+	/** Calls `listener` with the value another window changed it to; returns how to stop */
+	listen: (listener: (value: GValue) => void) => () => void;
 }
 
 export interface TStoredSpec<GValue> {
@@ -151,6 +167,26 @@ export function useStoredState<GValue>(
 			setValue(() => next);
 		},
 		[record]
+	);
+	return [value, set];
+}
+
+/** A setting of the person's through the library's storage, as React state that follows other windows */
+export function useStoredSetting<GValue>(
+	spec: TSettingSpec<GValue>
+): [GValue, (value: GValue) => void] {
+	const { storage } = useLibrary();
+	// The spec is a constant of the part that keeps it
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	const setting = React.useMemo(() => storage.setting(spec), [storage]);
+	const [value, setValue] = React.useState(setting.read);
+	React.useEffect(() => setting.listen((next) => setValue(() => next)), [setting]);
+	const set = React.useCallback(
+		(next: GValue) => {
+			setting.write(next);
+			setValue(() => next);
+		},
+		[setting]
 	);
 	return [value, set];
 }

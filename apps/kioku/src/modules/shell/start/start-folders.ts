@@ -1,10 +1,19 @@
 import { useFeatureState } from 'feature-react/state';
 import { createState } from 'feature-state';
-import { commands, deviceRecord, isListOf, isNullOr, isOneOf, isString } from '@/environment';
+import {
+	commands,
+	deviceRecord,
+	deviceSetting,
+	isListOf,
+	isNullOr,
+	isOneOf,
+	isString
+} from '@/environment';
 
 /*
  * The workspaces this device remembers: the last one opened, the eight opened most recently for Home, and
- * whether the app opens the last one on start, Notion's "Open on start". Device state in the window's storage, see
+ * whether the app opens the last one on start, Notion's "Open on start". The workspaces are device records in the
+ * window's storage, and Open on start a setting of the person's, see
  * docs/decisions/personal-state-stays-on-the-device.md.
  */
 
@@ -23,9 +32,8 @@ const RECENT_WORKSPACES = deviceRecord<string[]>({
 	is: isListOf(isString),
 	fallback: []
 });
-const OPEN_ON_START = deviceRecord<TOpenOnStart>({
-	name: 'open-on-start',
-	version: 1,
+const OPEN_ON_START = deviceSetting<TOpenOnStart>({
+	name: 'openOnStart',
 	is: isOneOf(['last', 'choose']),
 	fallback: 'last'
 });
@@ -34,6 +42,7 @@ const OPEN_ON_START = deviceRecord<TOpenOnStart>({
 const RECENT_LIMIT = 8;
 
 const $openOnStart = createState<TOpenOnStart>(OPEN_ON_START.read());
+OPEN_ON_START.listen((value) => $openOnStart.set(value));
 
 export function useOpenOnStart(): { value: TOpenOnStart; set: (value: TOpenOnStart) => void } {
 	return { value: useFeatureState($openOnStart), set: setOpenOnStart };

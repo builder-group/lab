@@ -3,6 +3,7 @@ import {
 	block,
 	box,
 	clickOnHover,
+	deviceSettings,
 	expect,
 	expectPage,
 	openRow,
@@ -413,9 +414,7 @@ test.describe('row peek', () => {
 			page.getByRole('group', { name: 'Recent' }).getByRole('button', { name: '🌱' })
 		).toBeVisible();
 		await page.getByRole('button', { name: 'Skin tone' }).click();
-		await expect
-			.poll(() => page.evaluate(() => localStorage.getItem('kioku:emoji-skin-tone')))
-			.toBe(JSON.stringify({ $schema: 'emoji-skin-tone@1', value: 'light' }));
+		await expect.poll(async () => (await deviceSettings(page))['emojiSkinTone']).toBe('light');
 	});
 
 	test('should open a view block’s database in the side peek and as a page from its block menu, as Notion does', async ({

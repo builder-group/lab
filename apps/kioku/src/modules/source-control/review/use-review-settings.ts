@@ -1,5 +1,5 @@
 import React from 'react';
-import { deviceRecord, isOneOf } from '@/environment';
+import { deviceSetting, isOneOf, type TDeviceSetting } from '@/environment';
 import type { TCompareWith } from '../history/CompareWith';
 import type { TPageMode } from './PageModeTabs';
 
@@ -19,46 +19,41 @@ export interface TReviewSettings {
 
 /**
  * The review view's mode, the line diff's style and what a version is compared with, the version before it until
- * the person picks another, kept per device like the code blocks' wrap
+ * the person picks another: settings of the person's on this device, like the code blocks' wrap
  */
 export function useReviewSettings(): TReviewSettings {
-	const [mode, setMode] = React.useState(REVIEW_MODE.read);
-	const [diffStyle, setDiffStyle] = React.useState(DIFF_STYLE.read);
-	const [compareWith, setCompareWith] = React.useState(COMPARE_WITH.read);
-	return {
-		mode,
-		diffStyle,
-		compareWith,
-		setMode: (next) => {
-			REVIEW_MODE.write(next);
-			setMode(next);
-		},
-		setDiffStyle: (next) => {
-			DIFF_STYLE.write(next);
-			setDiffStyle(next);
-		},
-		setCompareWith: (next) => {
-			COMPARE_WITH.write(next);
-			setCompareWith(next);
-		}
-	};
+	const [mode, setMode] = useSetting(REVIEW_MODE);
+	const [diffStyle, setDiffStyle] = useSetting(DIFF_STYLE);
+	const [compareWith, setCompareWith] = useSetting(COMPARE_WITH);
+	return { mode, diffStyle, compareWith, setMode, setDiffStyle, setCompareWith };
 }
 
-const REVIEW_MODE = deviceRecord<TReviewMode>({
-	name: 'review-mode',
-	version: 1,
+/** A setting as React state that follows other windows */
+function useSetting<T>(setting: TDeviceSetting<T>): [T, (value: T) => void] {
+	const [value, setValue] = React.useState(setting.read);
+	React.useEffect(() => setting.listen((next) => setValue(() => next)), [setting]);
+	const set = React.useCallback(
+		(next: T) => {
+			setting.write(next);
+			setValue(() => next);
+		},
+		[setting]
+	);
+	return [value, set];
+}
+
+const REVIEW_MODE = deviceSetting<TReviewMode>({
+	name: 'reviewMode',
 	is: isOneOf(['page', 'markdown']),
 	fallback: 'page'
 });
-const DIFF_STYLE = deviceRecord<TDiffStyle>({
-	name: 'review-diff-style',
-	version: 1,
+const DIFF_STYLE = deviceSetting<TDiffStyle>({
+	name: 'reviewDiffStyle',
 	is: isOneOf(['unified', 'split']),
 	fallback: 'unified'
 });
-const COMPARE_WITH = deviceRecord<TCompareWith>({
-	name: 'review-compare-with',
-	version: 1,
+const COMPARE_WITH = deviceSetting<TCompareWith>({
+	name: 'reviewCompareWith',
 	is: isOneOf(['previous', 'now', 'nothing']),
 	fallback: 'previous'
 });

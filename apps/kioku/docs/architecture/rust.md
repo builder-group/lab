@@ -35,16 +35,18 @@ A test, `layers.rs`, holds the code outside tests to these layers, and the modul
 
 - **`app`** is the Tauri shell: the builder, the command table, the dev bridge, the menu, the window and closing.
 - **`cli`** is the commands `kioku` runs in a terminal: `kioku mcp`, `kioku serve` in debug builds and the Notion imports. `main.rs` hands the process's arguments to `cli::run`, which answers an exit code when they name a command, and opens the window otherwise. Each command parses its arguments and calls a module's plain function, never a Tauri wrapper, since it runs without a window.
-- **`modules`** holds one folder per feature, in the order below: `files`, `index`, `database`, `changes`, `trash`, `pages` (with `apply`), `templates`, `history`, `link_previews` (bookmarks and embeds), `markdown`, `sync`, `agents` (the MCP server), `workspace` and `import` (Notion, around `kioku-interop`).
-- **`environment`** is what every module runs on and holds no feature's behavior: the app's identity in `configs/`, the registry of open workspaces and its lock, where events go, running git, reading and writing Kioku's own records of a workspace, and the system's settings the window follows, such as the Mac's sidebar size.
+- **`modules`** holds one folder per feature, in the order below: `device_settings`, `files`, `index`, `database`, `changes`, `trash`, `pages` (with `apply`), `templates`, `history`, `link_previews` (bookmarks and embeds), `markdown`, `sync`, `agents` (the MCP server), `workspace` and `import` (Notion, around `kioku-interop`).
+- **`environment`** is what every module runs on and holds no feature's behavior: the app's identity in `configs/`, with its folder in Application Support (`app::state_dir`), the registry of open workspaces and its lock, where events go, running git, reading and writing Kioku's own records of a workspace, and the system's settings the window follows, such as the Mac's sidebar size.
 - **`common`** holds only what every layer shares without belonging to one: `KiokuError`, waiting for a program with a deadline, the words for `kioku-format`'s refusals (`format_words`), the debug builds' timing of a command's steps (`timing`, see [timing an action](../testing.md#timing-an-action)), and work on many files spread over a few threads (`parallel`).
 
 Every other helper belongs to the module that uses it. The modules depend on each other in one order, each using only those before it:
 
 ```txt
-files → index → database → changes → trash → pages → templates → history
-      → link_previews → markdown → sync → agents → workspace → import
+device_settings → files → index → database → changes → trash → pages → templates
+      → history → link_previews → markdown → sync → agents → workspace → import
 ```
+
+- **`device_settings`** keeps the person's settings in `settings.json`, see [below](#device-settings).
 
 - **`files`** reads and lists files, keeps the trust record and what changed on disk since a reader looked (`files::fresh`), and runs the watcher.
 - **`index`** keeps the SQLite index of pages and the folder walk, on `files`.
@@ -88,7 +90,28 @@ A command that changes files builds ops for `pages::apply` and never writes itse
 
 ### The dev bridge
 
-In a debug build, `kioku serve [--port 1461] [--origin http://localhost:1460] [folder]` serves the command table over HTTP: `POST /invoke/<command>` with Tauri's camelCase arguments answers with the result, or `{"error": …}` and a non-2xx status, `GET /events` streams the events Rust sends the window, and `GET /file/` serves a workspace's images. It listens on 127.0.0.1 only and refuses requests from other origins or with another `Host`, so web pages can't reach it. It answers three commands its own way: launching opens the folder `serve` was given, opening doesn't remember the folder for `kioku mcp`, and connecting an agent doesn't change Claude Code's settings. Release builds leave it out.
+In a debug build, `kioku serve [--port 1461] [--origin http://localhost:1460] [folder]` serves the command table over HTTP: `POST /invoke/<command>` with Tauri's camelCase arguments answers with the result, or `{"error": …}` and a non-2xx status, `GET /events` streams the events Rust sends the window, and `GET /file/` serves a workspace's images. It listens on 127.0.0.1 only and refuses requests from other origins or with another `Host`, so web pages can't reach it. It answers some commands its own way: launching opens the folder `serve` was given, opening doesn't remember the folder for `kioku mcp`, connecting an agent doesn't change Claude Code's settings, and the person's settings are kept per browser profile, see [device settings](#device-settings). Release builds leave it out.
+
+## Device settings
+
+`modules::device_settings` owns the person's settings on this device, `settings.json` in the app's folder, `app::state_dir`: `~/Library/Application Support/com.buildergroup.kioku`, the folder Tauri's `app_data_dir` names for the release app, `com.buildergroup.kioku.dev` for a debug build, or `KIOKU_STATE_DIR`. Why settings live there and view state in the window is [personal state stays on the device](../decisions/personal-state-stays-on-the-device.md).
+
+```json
+{
+  "version": 1,
+  "theme": "dark",
+  "codeWrap": false,
+  "versions": {
+    "/Users/me/Notes": { "isAutomatic": true, "idleMinutes": 15, "isBackupAfterVersion": true }
+  }
+}
+```
+
+- **What Rust checks.** The file's shape: a JSON object with a `version`. Each value is its setting's owner's in the window, which validates it, so Rust reads a key only where it needs one, such as `theme` for a new window's background.
+- **Reading.** A file that doesn't read or has no version Kioku knows reads as no settings and is set aside as `settings-unreadable-<unix seconds>.json`, said in the log. A newer version's file reads as far as its keys go.
+- **Writing.** `set_device_setting` changes one key, or one workspace's value under it, of the file as it is on disk, so keys Kioku doesn't know and edits by hand are kept, and writes a new file renamed over the old one. It never writes a newer version's file. Calls may arrive out of order, so each change carries the window's count of its changes, and one that arrives after a later change of the same setting from the same window is dropped. A kept change raises `DeviceSettingChanged`, which the other windows take; the event names the window that made the change, which ignores it.
+- **A new window** gets the settings before its first paint: `app/window.rs` reads the file, gives them to the page as `window.__KIOKU_SETTINGS__` and sets the window's theme and background by the chosen theme. The window asks `device_settings` after a reload and in the browser build.
+- **The dev bridge** keeps the browser build's settings per browser profile, named by an id the window keeps in its storage and sends with these two commands and its `/events` stream, in a folder of the `kioku serve` run: under `KIOKU_STATE_DIR`, which the e2e config makes for each run, or a temporary one. A change goes only to that profile's streams. So each e2e test, a browser context of its own, starts from the defaults, and the bridge never touches the app's settings.
 
 ## Errors
 
