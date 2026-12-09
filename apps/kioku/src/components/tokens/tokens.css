@@ -558,6 +558,13 @@
 	/* A menu's padding above its first row and below its last, AppKit's, and a panel's inside a popover */
 	--menu-inset: 5px;
 	--popover-inset: 10px;
+	/*
+	 * How far a plate sits inside the track or capsule that holds it, one value at every size: a segmented control's and
+	 * a tab track's options, the window's tabs, a capsule's buttons and a content toolbar's. One pixel still shows the
+	 * track's edge all round, and one rule reads the same everywhere, where macOS's grows with the capsule; set on
+	 * `:root` alone, so no part depends on which ancestor set its size. A lone button's plate fills its own shape.
+	 */
+	--group-inset: 1px;
 	/* The bar at the top of a pane, `WindowHeader` */
 	--h-pane-header: round(calc(44px * var(--ui-scale)), 1px);
 	/* The window's band of tabs, above the panes' bars */
@@ -702,9 +709,9 @@
  * bundle, `control-small` to `control-xl`, one per AppKit size, so a size means the same wherever it comes from: a
  * control's height, its label's size and leading, the icon beside a label, an icon-only button's glyph, each icon's
  * stroke, its side padding, the gap between icon and label, how far an icon at its edge pulls into the padding, a
- * mark's size such as a `⌄`, a `⌄` button's padding, tight around an icon in a bar, the corner of a group or a track,
- * a capsule at the large size as macOS's large controls, and the inset of a plate inside one, `--group-inset`,
- * native's 4 on a 36 capsule scaled down.
+ * mark's size such as a `⌄`, a `⌄` button's padding, tight around an icon in a bar, and the corner of a group or a
+ * track, a capsule at the large size as macOS's large controls. The inset of a plate inside one is `--group-inset`, the
+ * same at every size.
  */
 @utility control-small {
 	--control-h: var(--h-control-small);
@@ -721,7 +728,6 @@
 	--menu-button-px: 8px;
 	--menu-button-gap: 4px;
 	--control-radius: var(--radius-button);
-	--group-inset: 2px;
 }
 
 @utility control-regular {
@@ -739,7 +745,6 @@
 	--menu-button-px: 12px;
 	--menu-button-gap: 4px;
 	--control-radius: var(--radius-button);
-	--group-inset: 2px;
 }
 
 /* A top bar's size, with macOS's 18px toolbar glyphs beside a label too */
@@ -758,7 +763,6 @@
 	--menu-button-px: 6px;
 	--menu-button-gap: 2px;
 	--control-radius: calc(var(--h-control-large) / 2);
-	--group-inset: 3px;
 }
 
 @utility control-xl {
@@ -776,7 +780,6 @@
 	--menu-button-px: 12px;
 	--menu-button-gap: 4px;
 	--control-radius: var(--radius-button);
-	--group-inset: 4px;
 }
 
 /*
