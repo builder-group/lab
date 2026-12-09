@@ -8,6 +8,7 @@ import {
 	Button,
 	ChevronRightIcon,
 	CopyIcon,
+	DROP_LINE_DOWN,
 	EyeOffIcon,
 	GripVerticalIcon,
 	IconButton,
@@ -229,11 +230,13 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 			)}
 			{edge}
 			{drag?.line != null ? (
-				// Where the dragged column goes, Notion's blue line on this column's edge
+				// Where the dragged column goes, the drop line every drag lands on, down this column's edge
 				<span
 					aria-hidden
+					data-drop-line=""
 					className={cn(
-						'bg-primary pointer-events-none absolute inset-y-0 z-[4] w-(--w-indicator)',
+						DROP_LINE_DOWN,
+						'absolute inset-y-0 z-[4]',
 						drag.line === 'left' ? '-left-px' : '-right-px'
 					)}
 				/>
