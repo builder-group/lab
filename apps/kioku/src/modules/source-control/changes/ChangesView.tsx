@@ -41,10 +41,7 @@ import { changeTree, type TChangeNode } from './change-tree';
 import { StatusBadge } from './FileLine';
 import { discardChange } from './review-actions';
 
-/**
- * Changes, like VS Code's: every file not in a version yet as a tree with who changed it, and Save version under it,
- * which stays in view however long the list is. Shown only while there are changes.
- */
+/** Changes, like VS Code's: every file not in a version yet as a tree with who changed it. Shown only while there are changes. */
 export const ChangesView: React.FC<{ items: TReviewItem[] }> = (props) => {
 	const { items } = props;
 	return (
@@ -52,20 +49,18 @@ export const ChangesView: React.FC<{ items: TReviewItem[] }> = (props) => {
 			<div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-1">
 				<ChangeTree items={items} />
 			</div>
-			<div className="border-separator shrink-0 border-t-[0.5px] px-2.5 pt-1 pb-2">
-				<SaveVersion />
-			</div>
 		</div>
 	);
 };
 
 /**
- * Save version under the changes, where VS Code has its button, drawn as a row of the sidebar's list rather than a
- * button across it: its glyph in the accent, as the row that adds to a native sidebar's list draws its +, its name in
- * the text's color, ⌘S quiet at its end as a menu shows a key, and a ▾ beside it that offers "Save with a name…", as
- * New's ▾ offers templates. So it weighs what the rows above it weigh and takes their height at every sidebar size.
+ * Save version, the Versions view's main action, as VS Code's Commit is Source Control's: a filled `SplitButton` across
+ * the sidebar at its top, at the sidebar's row height, ⌘S on it, and a ▾ that offers "Save with a name…", as New's ▾
+ * offers templates. It always shows, so the view's action is always in one place, and is disabled while nothing waits
+ * for a version. Its tooltip says the name Kioku will give the version.
  */
-const SaveVersion: React.FC = () => {
+export const SaveVersion: React.FC<{ isDisabled: boolean }> = (props) => {
+	const { isDisabled } = props;
 	const { versions } = useWorkspace();
 	const message = useFeatureState(versions.$message);
 	const [isNaming, setIsNaming] = React.useState(false);
@@ -80,7 +75,8 @@ const SaveVersion: React.FC = () => {
 		<div ref={rowRef} className="flex w-full">
 			<Tooltip content={message ?? 'Save version'}>
 				<SplitButton
-					variant="quiet"
+					isFullWidth
+					disabled={isDisabled}
 					onClick={() => void versions.save()}
 					menuLabel="More ways to save"
 					menuClassName="min-w-(--w-menu-sm)"
@@ -88,13 +84,13 @@ const SaveVersion: React.FC = () => {
 				>
 					<SaveIcon />
 					Save version
-					<Kbd className="text-faint">⌘S</Kbd>
+					<Kbd variant="onFill">⌘S</Kbd>
 				</SplitButton>
 			</Tooltip>
 			<Popover open={isNaming} onOpenChange={setIsNaming}>
 				<PopoverContent
 					anchor={rowRef}
-					side="top"
+					side="bottom"
 					align="start"
 					aria-label="Save with a name"
 					className="w-(--w-menu-xl) p-1.5"

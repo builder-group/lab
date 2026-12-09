@@ -18,7 +18,7 @@ import {
 } from '@/components';
 import { cn } from '@/lib';
 import { useWorkspace } from '../workspace';
-import { ChangesView } from './changes/ChangesView';
+import { ChangesView, SaveVersion } from './changes/ChangesView';
 import { discardAll, discardAllWarning } from './changes/review-actions';
 import { HistoryView } from './history/HistoryView';
 import { useHistory } from './history/use-history';
@@ -69,6 +69,9 @@ export const VersionsTab: React.FC<TVersionsTabProps> = (props) => {
 	const maxHeight = Math.max(CHANGES_MIN, boxHeight - HISTORY_MIN);
 	return (
 		<div ref={boxRef} className="flex min-h-0 flex-1 flex-col">
+			<div className="shrink-0 px-2.5 pb-2">
+				<SaveVersion isDisabled={!hasChanges} />
+			</div>
 			{hasChanges ? (
 				<section
 					ref={changesRef}
