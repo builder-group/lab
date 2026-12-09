@@ -112,7 +112,8 @@ test.describe('property menu', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.open(page);
+		// Written before the window opens: one written while it watches is told by FSEvents, late on a busy Mac, and
+		// the database read again then closes the picker
 		const schema = await workspace.read(SCHEMA);
 		await workspace.write(
 			SCHEMA,
@@ -121,6 +122,8 @@ test.describe('property menu', () => {
 				'  - name: Rating\n    type: number\n  - name: Tags\n    type: multi_select\n'
 			)
 		);
+		workspace.commit();
+		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page
 			.getByRole('row')
