@@ -177,6 +177,10 @@ async function makeTemplate(fixture: string, inventory: boolean): Promise<string
 	git('init', '-q', '-b', 'main');
 	git('config', 'user.name', 'Kioku Test');
 	git('config', 'user.email', 'test@kioku.localhost');
+	// No automatic maintenance in the background, whose lock files a copy of the template would race; each test's
+	// workspace keeps this config, as a copy of the folder
+	git('config', 'maintenance.auto', 'false');
+	git('config', 'gc.auto', '0');
 	git('add', '-A');
 	git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'Create workspace');
 	return root;
