@@ -667,6 +667,11 @@ export const commands = {
 	openFile: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("open_file", { rootPath, path })),
 	/**  Opens a web link with the system's default app: a link in a page's text, or a url, email or phone property's */
 	openUrl: (url: string) => typedError<null, KiokuError>(__TAURI_INVOKE("open_url", { url })),
+	/**
+	 *  Words View's toggles by what the window shows and turns Find on where a page can find, as the window reports it
+	 *  whenever one of those changes. Nothing outside the app, such as in the dev bridge, which has no menu.
+	 */
+	setMenuState: (state: MenuState) => typedError<null, KiokuError>(__TAURI_INVOKE("set_menu_state", { state })),
 	windowSettings: () => typedError<WindowSettings, KiokuError>(__TAURI_INVOKE("window_settings")),
 	/**
 	 *  The person's settings on this device. A new window has them before it paints, from `app/window.rs`; the window
@@ -765,7 +770,7 @@ export type AgentSetup = {
 export type AppClosing = number;
 
 /**  An app menu item that acts in the window, sent to it as an `app-menu` event */
-export type AppMenu = "new_page" | "new_tab" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_markdown_mode" | "next_tab" | "previous_tab" | "open_settings" | "close_workspace";
+export type AppMenu = "new_page" | "new_tab" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_markdown_mode" | "next_tab" | "previous_tab" | "open_settings" | "close_workspace" | "find" | "show_shortcuts";
 
 /**  A page that links to another, once however many links it has */
 export type Backlink = {
@@ -1503,6 +1508,15 @@ export type Made = {
 	isNew: boolean,
 	/**  The rows a link to the new page was written in, see `FromTemplate::links` */
 	linked: string[],
+};
+
+/**  What the window shows, which View's toggles and Find follow, see `set_menu_state` */
+export type MenuState = {
+	isSidebarShown: boolean,
+	isPagePanelShown: boolean,
+	isMarkdownMode: boolean,
+	/**  Whether a page in front can find in its text */
+	canFind: boolean,
 };
 
 export type Moved = {

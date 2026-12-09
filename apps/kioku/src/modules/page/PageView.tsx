@@ -2,7 +2,14 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { PAGE_TITLE, PageFrame, tellError, tryOrTell } from '@/components';
-import { commands, isNative, refusesFrames, videoPlayerOrigin, webPdf } from '@/environment';
+import {
+	commands,
+	isNative,
+	onAppMenu,
+	refusesFrames,
+	videoPlayerOrigin,
+	webPdf
+} from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn, errorMessage, isoDay } from '@/lib';
 import {
@@ -145,7 +152,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const [content, setContent] = React.useState<HTMLElement | null>(null);
 	const canFind = !isMarkdownMode && markdown == null;
 
-	// ⌘F finds in the tab's page, as in Notion, while its tab shows; Markdown mode's text has its own
+	// ⌘F finds in the tab's page, as in Notion, while its tab shows, and so does the app menu's Edit › Find, whose ⌘F
+	// the page takes before the menu; Markdown mode's text has its own
 	useWhileShown(() => {
 		if (!canEditAsMarkdown || !canFind) {
 			return undefined;
@@ -158,7 +166,15 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			}
 		};
 		window.addEventListener('keydown', onKeyDown);
-		return () => window.removeEventListener('keydown', onKeyDown);
+		const unlistenMenu = onAppMenu((command) => {
+			if (command === 'find') {
+				page.openFind();
+			}
+		});
+		return () => {
+			window.removeEventListener('keydown', onKeyDown);
+			unlistenMenu();
+		};
 	}, [page, canEditAsMarkdown, canFind]);
 
 	// MARK: - UI

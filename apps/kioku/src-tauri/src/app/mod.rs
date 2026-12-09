@@ -70,6 +70,8 @@ pub fn run() {
             }
             // The watchers check that FSEvents keeps up while the person may be looking
             tauri::WindowEvent::Focused(is_focused) => files::watcher::window_active(*is_focused),
+            // Into or out of full screen, which View's Full Screen says
+            tauri::WindowEvent::Resized(_) => menu::follow_full_screen(window),
             _ => {}
         })
         .build(tauri::generate_context!())
