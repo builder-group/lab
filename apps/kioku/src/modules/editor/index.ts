@@ -3,6 +3,7 @@ export type { TLinkPickerProps, TPagePickerProps } from './chrome/chrome-host';
 export { LINK_KEY_EVENT } from './chrome/SelectionToolbarCx';
 export type { TLinkQuery, TLinkSearch } from './chrome/link-query';
 export { placeAtLine } from './chrome/placement';
+export { PAGE_PREVIEW_CARD } from './chrome/PagePreviewCx';
 export type { PagePreviewCx, TPagePreviewAt, TPagePreviewProps } from './chrome/PagePreviewCx';
 export * from './KernelEditor';
 export { markdownHost } from './markdown/host';

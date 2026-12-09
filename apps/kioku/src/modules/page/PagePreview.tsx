@@ -3,7 +3,7 @@ import React from 'react';
 import { PopupSurface } from '@/components';
 import { commands, type PageGlimpse } from '@/environment';
 import { cn } from '@/lib';
-import type { TPagePreviewAt, TPagePreviewProps } from '../editor';
+import { PAGE_PREVIEW_CARD, type TPagePreviewAt, type TPagePreviewProps } from '../editor';
 import { pageAncestors, PageIcon, useShownTitle, useWorkspace } from '../workspace';
 
 /**
@@ -59,18 +59,25 @@ const PreviewCard: React.FC<TPagePreviewProps & { shown: TPagePreviewAt }> = (pr
 			role="dialog"
 			aria-label="Page preview"
 			data-block-chrome=""
+			{...{ [PAGE_PREVIEW_CARD]: '' }}
 			style={place ?? { top: shown.line.bottom, left: shown.line.left, visibility: 'hidden' }}
 			onPointerEnter={() => preview.hold()}
 			onPointerLeave={() => preview.release()}
 			// The editor keeps its focus and selection
 			onMouseDown={(event) => event.preventDefault()}
 			onClick={() => preview.open()}
-			className="flex h-(--h-card-preview-lg) w-(--w-card) flex-col gap-1 overflow-hidden px-4 pt-4"
+			// A page with no lines to show, such as a database, is its head alone
+			className={cn(
+				'flex w-(--w-card) flex-col gap-1 overflow-hidden px-4 pt-4',
+				glimpse.lines.length > 0 ? 'h-(--h-card-preview-lg)' : 'pb-4'
+			)}
 		>
 			<PreviewHead path={glimpse.path} />
-			<p className="text-subtle mt-1 min-h-0 overflow-hidden text-xs leading-relaxed whitespace-pre-line">
-				{glimpse.lines.join('\n')}
-			</p>
+			{glimpse.lines.length > 0 ? (
+				<p className="text-subtle mt-1 min-h-0 overflow-hidden text-xs leading-relaxed whitespace-pre-line">
+					{glimpse.lines.join('\n')}
+				</p>
+			) : null}
 		</PopupSurface>
 	);
 };

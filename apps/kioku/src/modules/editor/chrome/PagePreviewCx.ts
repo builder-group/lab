@@ -7,12 +7,32 @@ import { contentBounds, type TBox } from './placement';
 /**
  * Notion's preview of a page while the pointer rests on a link to it: a page link in text, a mention, a link row or a
  * link to a block. This says which link and where it is; the page module's card, `TPagePreviewProps`, shows the page.
- * The card stays while the pointer moves from the link onto it, and a click, a key or a drag hides it.
+ * The card stays while the pointer moves from the link onto it, and a click, a key, a drag or the pointer off both hides it.
  */
 export class PagePreviewCx {
 	readonly $shown = createState<TPagePreviewAt | null>(null);
 	private editor: EditorView | null = null;
 	private timer = 0;
+	private isDragging = false;
+	// While a card shows: a pointer off its link and off the card hides it, also when no mouseout came, such as after
+	// a drag from another app or when the link moved away under a still pointer
+	private readonly onPointerMove = (event: PointerEvent): void => {
+		const shown = this.$shown.get();
+		const target = event.target instanceof Element ? event.target : null;
+		if (shown != null && !shown.element.contains(target) && target?.closest(CARD) == null) {
+			this.release();
+		}
+	};
+	private readonly onDragStart = (): void => {
+		this.isDragging = true;
+		this.hide();
+	};
+	private readonly onDragEnd = (event: DragEvent): void => {
+		// A drag leaving the window ends its part here; one moving between elements inside goes on
+		if (event.type !== 'dragleave' || event.relatedTarget == null) {
+			this.isDragging = false;
+		}
+	};
 
 	constructor(private readonly openPage: (link: string) => void) {}
 
@@ -24,7 +44,7 @@ export class PagePreviewCx {
 	/** Hides the card a moment after the pointer left it or its link */
 	release(): void {
 		window.clearTimeout(this.timer);
-		this.timer = window.setTimeout(() => this.$shown.set(null), HIDE_DELAY_MS);
+		this.timer = window.setTimeout(() => this.hide(), HIDE_DELAY_MS);
 	}
 
 	/** Opens the page the card shows, as a click on its link does */
@@ -38,6 +58,7 @@ export class PagePreviewCx {
 
 	hide(): void {
 		window.clearTimeout(this.timer);
+		window.removeEventListener('pointermove', this.onPointerMove, true);
 		this.$shown.set(null);
 	}
 
@@ -46,8 +67,16 @@ export class PagePreviewCx {
 			key: new PluginKey('kioku-page-preview'),
 			view: (view) => {
 				this.editor = view;
+				window.addEventListener('dragenter', this.onDragStart, true);
+				window.addEventListener('drop', this.onDragEnd, true);
+				window.addEventListener('dragend', this.onDragEnd, true);
+				window.addEventListener('dragleave', this.onDragEnd, true);
 				return {
 					destroy: () => {
+						window.removeEventListener('dragenter', this.onDragStart, true);
+						window.removeEventListener('drop', this.onDragEnd, true);
+						window.removeEventListener('dragend', this.onDragEnd, true);
+						window.removeEventListener('dragleave', this.onDragEnd, true);
 						if (this.editor === view) {
 							this.editor = null;
 							this.hide();
@@ -83,12 +112,8 @@ export class PagePreviewCx {
 						this.hide();
 						return false;
 					},
-					// A drag from another app passes over links without a mouseout: no card while it moves, none after
+					// A drag passes over links without a mouseout: no card while it moves, none after its drop
 					dragover: () => {
-						this.hide();
-						return false;
-					},
-					drop: () => {
 						this.hide();
 						return false;
 					}
@@ -98,9 +123,10 @@ export class PagePreviewCx {
 	}
 
 	private show(view: EditorView, element: HTMLElement): void {
-		if (!element.isConnected || this.editor !== view) {
+		if (!element.isConnected || this.editor !== view || this.isDragging) {
 			return;
 		}
+		window.addEventListener('pointermove', this.onPointerMove, true);
 		// Notion's card hangs under the link's text, also on a link row
 		const label = element.querySelector('.kioku-wikilink-label') ?? element;
 		const rect = label.getBoundingClientRect();
@@ -142,5 +168,8 @@ function pageLink(target: EventTarget | null): HTMLElement | null {
 }
 
 // As Notion's preview: shown once the pointer rests on the link, and kept for the move onto it
+/** The card, which `TPagePreviewProps`' component marks so a pointer on it keeps it */
+export const PAGE_PREVIEW_CARD = 'data-page-preview';
+const CARD = `[${PAGE_PREVIEW_CARD}]`;
 const SHOW_DELAY_MS = 500;
 const HIDE_DELAY_MS = 200;
