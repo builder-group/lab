@@ -24,14 +24,14 @@
 
 /* Code's room, see code.css, which holds the tools above the first line */
 .kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] pre.kioku-source-code {
-	padding: 34px 22px 12px;
+	padding: var(--code-tools-room) 22px 12px;
 }
 
 .kioku-kernel
 	.ProseMirror
 	.kioku-source[data-type='mermaid']:has([data-show='code'])
 	pre.kioku-source-code {
-	padding-bottom: 34px;
+	padding-bottom: var(--code-tools-room);
 }
 
 .kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] .kioku-mermaid {
