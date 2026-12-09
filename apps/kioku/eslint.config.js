@@ -41,7 +41,8 @@ export default [
 		rules: { 'kioku/module-boundaries': 'error' }
 	},
 	{
-		// Icons come from the icon module, see docs/decisions/icons.md; Lucide's helpers for drawing one stay open
+		// Icons come from the icon module, see docs/decisions/icons.md; Lucide's helpers for drawing one stay open. The
+		// UI library is imported through its one public entry, `@/components`, never a file inside it, see docs/components.md
 		files: ['src/**/*.{ts,tsx}'],
 		ignores: ['src/components/display/icons/**'],
 		rules: {
@@ -53,6 +54,12 @@ export default [
 							name: 'lucide-react',
 							allowImportNames: ['createLucideIcon', 'LucideIconNode'],
 							message: 'Import icons from @/components, as `…Icon`.'
+						}
+					],
+					patterns: [
+						{
+							regex: '^(@/components/|(\\.{1,2}/)+components/)',
+							message: "Import the UI library from its public entry, '@/components'."
 						}
 					]
 				}

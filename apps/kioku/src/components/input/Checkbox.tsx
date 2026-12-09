@@ -1,8 +1,8 @@
 import { Checkbox as CheckboxPrimitive } from '@base-ui/react/checkbox';
 import React from 'react';
 import { CheckIcon, MinusIcon } from '../display/icons';
+import { CHECKBOX_BOX } from '../internal';
 import { cn } from '../lib';
-import { CHECKBOX_BOX } from '../overlay/classes';
 
 /**
  * A check box, macOS's: `regular`, 16px, on its own and in content; `small`, 14px, in a Settings row or a menu's,

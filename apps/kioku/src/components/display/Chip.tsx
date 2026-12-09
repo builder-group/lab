@@ -1,6 +1,6 @@
 import React from 'react';
+import { ChipRemove } from '../internal';
 import { cn } from '../lib';
-import { ChipRemove } from './chip-remove';
 
 /**
  * A thing named in a value, such as a related page in a relation or the branch versions are saved on: its icon and

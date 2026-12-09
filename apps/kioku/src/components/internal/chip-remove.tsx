@@ -1,5 +1,5 @@
 import React from 'react';
-import { XIcon } from './icons';
+import { XIcon } from '../display/icons';
 
 /**
  * The × inside a `Chip` or a `Badge`, the last thing in it, which removes the value it names: 16px with a fill on hover,

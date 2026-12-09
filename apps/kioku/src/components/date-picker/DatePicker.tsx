@@ -1,5 +1,6 @@
 import React from 'react';
 import { Switch } from '../input/Switch';
+import { OVERLAY_SEPARATOR } from '../internal';
 import { cn } from '../lib/cn';
 import {
 	isoDay,
@@ -10,7 +11,6 @@ import {
 	type TDateRange
 } from '../lib/dates';
 import { focusOnMount } from '../lib/popup-scroll';
-import { OVERLAY_SEPARATOR } from '../overlay/classes';
 import { Row } from '../overlay/Row';
 import { useLibrary } from '../provider/LibraryProvider';
 import { Calendar } from './Calendar';

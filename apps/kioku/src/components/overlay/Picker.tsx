@@ -1,9 +1,9 @@
 import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox';
 import React from 'react';
 import { XIcon } from '../display/icons';
+import { OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from '../internal';
 import { cn, scrollToMiddle, useScrollEdges, useWholeRowLists, wholeRowsHeight } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
-import { OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
 import { useFocusReturn } from './focus-return';
 import { MENU_SEARCH_FIELD, MENU_SEARCH_INPUT } from './MenuSearch';
 import { usePortalContainer } from './portal-container';

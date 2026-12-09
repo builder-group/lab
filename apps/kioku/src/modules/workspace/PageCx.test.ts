@@ -21,7 +21,8 @@ vi.mock('@/environment', async (importOriginal) => {
 	return { ...original, commands: { readPageFile } };
 });
 
-vi.mock('@/components', () => ({
+vi.mock('@/components', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@/components')>()),
 	toasts: { add: vi.fn(() => 'toast'), close: vi.fn() },
 	tellError: vi.fn(),
 	tryOrTell: vi.fn()

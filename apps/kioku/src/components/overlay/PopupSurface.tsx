@@ -1,7 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { cn, useComposedRef, useWholeRowLists, wholeRowsHeight } from '../lib';
-import { OVERLAY_SURFACE } from './classes';
+import { OVERLAY_SURFACE, useComposedRef } from '../internal';
+import { cn, useWholeRowLists, wholeRowsHeight } from '../lib';
 import { usePortalContainer } from './portal-container';
 
 /**

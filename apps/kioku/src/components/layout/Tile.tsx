@@ -1,7 +1,8 @@
 import { Button as ButtonPrimitive } from '@base-ui/react/button';
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { cn, renderPlainButton } from '../lib';
+import { renderPlainButton } from '../internal';
+import { cn } from '../lib';
 
 /**
  * A thing to open, shown as a card in a grid, as Figma's file browser and Notion's Recently visited show theirs: a

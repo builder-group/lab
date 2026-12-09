@@ -1,7 +1,8 @@
 import { Button as ButtonPrimitive } from '@base-ui/react/button';
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { cn, renderPlainButton } from '../lib';
+import { renderPlainButton } from '../internal';
+import { cn } from '../lib';
 import { Tooltip } from '../overlay/Tooltip';
 
 /**

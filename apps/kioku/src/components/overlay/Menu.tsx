@@ -4,8 +4,6 @@ import React from 'react';
 import { CheckIcon } from '../display/icons';
 import { Kbd } from '../display/Kbd';
 import { SwitchMark } from '../input/Switch';
-import { cn, useComposedRef, useWholeRowLists } from '../lib';
-import { PopupCloseContext, useAnchorPressCloses, usePopupActions } from './anchor-press';
 import {
 	CHECKBOX_BOX,
 	OVERLAY_FOOT,
@@ -15,8 +13,15 @@ import {
 	OVERLAY_LIST,
 	OVERLAY_MOTION,
 	OVERLAY_SEPARATOR,
-	OVERLAY_SURFACE
-} from './classes';
+	OVERLAY_SURFACE,
+	PopupCloseContext,
+	SUBMENU_COLLISIONS,
+	useAnchorPressCloses,
+	useComposedRef,
+	usePopupActions,
+	useSubmenuHeight
+} from '../internal';
+import { cn, useWholeRowLists } from '../lib';
 import { RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
 import {
@@ -28,7 +33,6 @@ import {
 	type TRowIntent
 } from './Row';
 import { isAimingAt, isPointerOver, useMenuAim, useSubmenuAim } from './submenu-aim';
-import { SUBMENU_COLLISIONS, useSubmenuHeight } from './submenu-place';
 
 /**
  * A dropdown menu. Compose it as

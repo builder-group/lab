@@ -2,13 +2,26 @@
  * The app's helpers without UI. Those the UI library uses too, such as `cn`, dates and matching, are the library's,
  * in src/components/lib, and come through here for the app's code
  */
-export * from '../components/lib/blur-active';
-export * from '../components/lib/cn';
-export * from '../components/lib/dates';
-export * from '../components/lib/error-message';
-export * from '../components/lib/popup-scroll';
-export * from '../components/lib/rank-match';
-export * from '../components/lib/typing-target';
+export {
+	blurActive,
+	cn,
+	addDays,
+	addMonths,
+	isoDay,
+	parseDateText,
+	twoDigits,
+	errorMessage,
+	focusOnMount,
+	wholeRowsHeight,
+	foldText,
+	MATCH_KINDS,
+	rankMatch,
+	isTypingTarget,
+	type TDateRange,
+	type TMatch,
+	type TMatchKind,
+	type TRankOptions
+} from '@/components';
 export * from './build';
 export * from './floating-bars';
 export * from './hold-selection';

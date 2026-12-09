@@ -1,13 +1,14 @@
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 import React from 'react';
 import { ChevronDownIcon, PopUpChevronsIcon } from '../display/icons';
-import { cn, renderPlainButton, useWholeRowLists } from '../lib';
 import {
 	OVERLAY_ICON_SLOT,
 	OVERLAY_LIST,
 	OVERLAY_MOTION,
-	OVERLAY_SURFACE
-} from '../overlay/classes';
+	OVERLAY_SURFACE,
+	renderPlainButton
+} from '../internal';
+import { cn, useWholeRowLists } from '../lib';
 import { useFocusReturn } from '../overlay/focus-return';
 import { usePortalContainer } from '../overlay/portal-container';
 import { Row, RowCheck, RowTrailing } from '../overlay/Row';

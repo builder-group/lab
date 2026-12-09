@@ -1,11 +1,11 @@
+/*
+ * The library's helpers without UI, for its parts and, through `../index.ts`, for an app building on them
+ */
 export * from './blur-active';
 export * from './cn';
 export * from './density';
-export * from './compose-refs';
 export * from './dates';
 export * from './error-message';
-export * from './path-text';
-export * from './plain-button';
 export * from './popup-scroll';
 export * from './rank-match';
 export * from './text';

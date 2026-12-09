@@ -5,15 +5,24 @@ import React from 'react';
 import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
 import { NavButton } from '../input/NavButton';
+import {
+	OVERLAY_LABEL,
+	OVERLAY_MOTION,
+	OVERLAY_SEPARATOR,
+	OVERLAY_SURFACE,
+	PopupCloseContext,
+	SUBMENU_COLLISIONS,
+	SUBMENU_EDGE,
+	useAnchorPressCloses,
+	usePopupActions,
+	useSubmenuHeight
+} from '../internal';
 import { cn, isTypingTarget, useWholeRowLists } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
-import { PopupCloseContext, useAnchorPressCloses, usePopupActions } from './anchor-press';
-import { OVERLAY_LABEL, OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
 import { initialFocusIn, RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
 import { Row, SUBMENU_DELAY, SUBMENU_OFFSET, SubmenuTrailing, type TRowIntent } from './Row';
 import { useSubmenuAim, type TSubmenuAim } from './submenu-aim';
-import { SUBMENU_COLLISIONS, SUBMENU_EDGE, useSubmenuHeight } from './submenu-place';
 
 /** A floating panel opened by its trigger. Closes on a click outside or Escape. */
 export const Popover: React.FC<TPopoverProps> = (props) => {

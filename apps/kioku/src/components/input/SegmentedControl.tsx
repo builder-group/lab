@@ -1,7 +1,7 @@
 import { Toggle as TogglePrimitive } from '@base-ui/react/toggle';
 import { ToggleGroup as ToggleGroupPrimitive } from '@base-ui/react/toggle-group';
 import React from 'react';
-import { TRACK, TRACK_ITEM } from '../layout/Tabs';
+import { TRACK, TRACK_ITEM } from '../internal';
 import { cn } from '../lib';
 
 /**

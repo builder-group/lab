@@ -1,5 +1,6 @@
 import React from 'react';
-import { abbreviateHome, cn, truncateMiddle } from '../lib';
+import { abbreviateHome, truncateMiddle } from '../internal';
+import { cn } from '../lib';
 
 /**
  * A path as Finder and Xcode show one, in one line: from the home folder as `~`, and cut with "…" to the width it has,

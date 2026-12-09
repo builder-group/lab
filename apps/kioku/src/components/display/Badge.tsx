@@ -1,8 +1,8 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
+import { ChipRemove } from '../internal';
 import { cn } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
-import { ChipRemove } from './chip-remove';
 
 /**
  * A pill in a color role: a hairline on the button fill by default, `ghost` as plain colored text and `filled` as a

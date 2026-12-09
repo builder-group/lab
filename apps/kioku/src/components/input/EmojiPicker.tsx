@@ -24,7 +24,7 @@ import { Tab, TabTrack } from '../layout/Tabs';
 import { cn } from '../lib/cn';
 import { focusOnMount, wholeRowsHeight } from '../lib/popup-scroll';
 import { capitalize } from '../lib/text';
-import { Tooltip } from '../overlay';
+import { Tooltip } from '../overlay/Tooltip';
 import {
 	useLibrary,
 	useStoredSetting,
