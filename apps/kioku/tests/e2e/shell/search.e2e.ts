@@ -1,6 +1,7 @@
 import type { Locator } from '@playwright/test';
 import {
 	expect,
+	openPalette,
 	settingsTab,
 	settled,
 	showHistory,
@@ -378,7 +379,7 @@ test.describe('command palette', () => {
 		await expect(page.getByRole('button', { name: 'Filter', exact: true })).toBeVisible();
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		const run = async (action: RegExp): Promise<void> => {
-			await page.keyboard.press('Meta+k');
+			await openPalette(page);
 			await palette.getByRole('option', { name: action }).click();
 			await expect(palette).toBeHidden();
 		};

@@ -78,12 +78,50 @@ export function trackCalls(page: Page): void {
 
 /**
  * Waits until what the window was about to do has been done: a timer of `ms` in the window, which fires after its
- * own shorter timers such as the editor's 300 ms save, however loaded the machine, then every call to Rust answered.
- * For checks that something was not written, where a fixed wait would pass early on a slow run.
+ * own shorter timers, such as a database's reading again after a change, however loaded the machine; then the
+ * window's `whenIdle`, see src/lib/idle.ts, which holds while a write, a save, a read again, the change list or an
+ * editor's typing is on its way, and while an event Rust sent with an answer hasn't arrived, so it can't return
+ * between two links of a chain; then every call to Rust answered. For checks that something was not written, and
+ * steps that act after a write, where a fixed wait would pass early on a slow run.
  */
 export async function settled(page: Page, ms = 500): Promise<void> {
 	await page.evaluate((delay) => new Promise((resolve) => setTimeout(resolve, delay)), ms);
+	await whenIdle(page);
 	await expect.poll(() => pendingCalls.get(page)?.size ?? 0).toBe(0);
+}
+
+/** Waits for the window's `whenIdle`, failing with the parts still busy after `timeout` */
+export async function whenIdle(page: Page, timeout = 30_000): Promise<void> {
+	const busy = await page.evaluate(async (ms) => {
+		const hooks = (window as unknown as { __kioku?: TIdleHooks }).__kioku;
+		if (hooks?.whenIdle == null) {
+			return [];
+		}
+		const timer = new Promise<'late'>((resolve) => setTimeout(() => resolve('late'), ms));
+		return (await Promise.race([hooks.whenIdle(), timer])) === 'late' ? hooks.busyParts() : [];
+	}, timeout);
+	expect(busy, 'What the window still had on its way').toEqual([]);
+}
+
+interface TIdleHooks {
+	whenIdle: () => Promise<void>;
+	busyParts: () => string[];
+}
+
+/**
+ * Holds the window's calls of `command` until the answered function is called, so a test can pin an order the app
+ * leaves to timing, such as an agent's edit landing before the save of typing. Calls after the release go through.
+ */
+export async function holdCalls(page: Page, command: string): Promise<() => void> {
+	let release = (): void => undefined;
+	const held = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route(`**/invoke/${command}`, async (route) => {
+		await held;
+		await route.continue();
+	});
+	return release;
 }
 
 /**

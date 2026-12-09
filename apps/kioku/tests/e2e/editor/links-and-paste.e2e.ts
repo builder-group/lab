@@ -9,6 +9,7 @@ import {
 	newLine,
 	openTitledPage,
 	paste,
+	settled,
 	sidebar,
 	test,
 	titled
@@ -369,7 +370,8 @@ test.describe('page previews', () => {
 		await page.mouse.move(0, 0);
 		await page.evaluate(() => window.dispatchEvent(new Event('blur')));
 		await link.hover();
-		await page.waitForTimeout(800);
+		// A timer in the window longer than the card's delay, which fires after the card would have shown
+		await settled(page, 800);
 		await expect(card).toBeHidden();
 		await page.mouse.move(0, 0);
 		await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -390,7 +392,7 @@ test.describe('page previews', () => {
 		await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
 		await page.mouse.down();
 		await page.mouse.move(row.x + 300, row.y + 8, { steps: 10 });
-		await page.waitForTimeout(800);
+		await settled(page, 800);
 		await expect(card).toBeHidden();
 		await page.keyboard.press('Escape');
 		await page.mouse.up();

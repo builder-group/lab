@@ -6,6 +6,7 @@ import {
 	editor,
 	expect,
 	expectPage,
+	holdCalls,
 	openRow,
 	openTemplateMore,
 	settled,
@@ -386,9 +387,12 @@ test.describe('templates', () => {
 		});
 
 		// New from an @Today template that doesn't repeat titles and names its page by the day too, and leaves its
-		// date to the template's presets and the view, as Notion does
+		// date to the template's presets and the view, as Notion does. New clicked before the database's templates are
+		// read finds its default's all the same
+		const release = await holdCalls(page, 'database_templates');
 		await sidebar(page).getByRole('treeitem', { name: 'Log', exact: true }).click();
 		await page.getByRole('button', { name: 'New page in Log' }).click();
+		release();
 		const peekTitle = page
 			.getByRole('complementary', { name: 'Side peek' })
 			.getByRole('textbox', { name: 'Page title' });

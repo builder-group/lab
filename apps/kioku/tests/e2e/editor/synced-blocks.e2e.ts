@@ -372,7 +372,7 @@ test.describe('block links', () => {
 		await page.getByRole('option', { name: 'Van' }).click();
 		await expect.poll(() => workspace.read('Van.md')).toBe('Parts\n\nThe fuse list. ^fuses\n');
 		await expect.poll(() => workspace.read('Wiring.md')).toBe('Intro\n');
-		expect(await workspace.read('Links.md')).toBe('See [[Van#^fuses]].\n');
+		await expect.poll(() => workspace.read('Links.md')).toBe('See [[Van#^fuses]].\n');
 
 		await sidebar(page).getByRole('treeitem', { name: 'Links', exact: true }).click();
 		await editor(page).locator('a[data-type="wikilink"]').click();
@@ -402,7 +402,8 @@ test.describe('block links', () => {
 		await page.getByRole('option', { name: 'Van' }).click();
 		await expect.poll(() => workspace.read('Van.md')).toBe(moved);
 		await expect.poll(() => workspace.read('Wiring.md')).toBe('Intro\n');
-		expect(await workspace.read('Links.md')).toBe('See [[Van#^relays]].\n');
+		// One op, whose pages are written one after another
+		await expect.poll(() => workspace.read('Links.md')).toBe('See [[Van#^relays]].\n');
 		// ⌘Z once the page shows the move
 		await expect(editor(page).getByText('Relays', { exact: true })).toHaveCount(0);
 
@@ -441,7 +442,7 @@ async function syncedMenu(page: Page): Promise<Locator> {
 		}
 		await page.mouse.move(0, 0);
 		await synced.hover({ position: { x: 24, y: 2 } });
-		// eslint-disable-next-line no-restricted-syntax -- clickOnHover hovers a block's middle, its blocks' place
+		// eslint-disable-next-line e2e/hover-then-click -- clickOnHover hovers a block's middle, its blocks' place
 		await page
 			.getByRole('button', { name: 'Drag to move, click for block actions' })
 			.click({ timeout: 2000 });

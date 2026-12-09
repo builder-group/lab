@@ -2,6 +2,7 @@ import { useCompute } from 'feature-react/state';
 import React from 'react';
 import { tellError } from '@/components';
 import type { DatabaseEdit, ViewPatch } from '@/environment';
+import { watchBusy } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import { DEFAULT_VIEW, freeName, type TDatabaseSchema, type TView } from '../database';
 import { layoutOf, type TLayout } from '../layouts';
@@ -62,6 +63,12 @@ export function useViews(
 		});
 		return savingRef.current;
 	}, [edit]);
+
+	// Edits waiting for the delay count as a write on its way, for the e2e tests' `whenIdle`
+	React.useEffect(
+		() => watchBusy(`the views of ${folder}`, () => queueRef.current.length > 0),
+		[folder]
+	);
 
 	// Leaving the database writes what is still waiting
 	React.useEffect(() => () => void flush(), [flush]);

@@ -82,7 +82,7 @@ pub fn tour_folder() -> Result<String, KiokuError> {
 }
 
 /// The tour's folder's name, which names its workspace on Home
-const TOUR_FOLDER: &str = "Kioku Tour";
+pub const TOUR_FOLDER: &str = "Kioku Tour";
 
 /// What Home shows of the workspace in `folder`, which needn't be open but must be one this device opened (see
 /// `remembered`): its name, when it was last edited, and the cards of `pages` that are there, titles in words for

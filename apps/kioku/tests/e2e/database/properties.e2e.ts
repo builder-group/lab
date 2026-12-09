@@ -112,7 +112,8 @@ test.describe('property menu', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.open(page);
+		// Written before the window opens: one written while it watches is told by FSEvents, late on a busy Mac, and
+		// the database read again then closes the picker
 		const schema = await workspace.read(SCHEMA);
 		await workspace.write(
 			SCHEMA,
@@ -121,6 +122,8 @@ test.describe('property menu', () => {
 				'  - name: Rating\n    type: number\n  - name: Tags\n    type: multi_select\n'
 			)
 		);
+		workspace.commit();
+		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page
 			.getByRole('row')
@@ -200,7 +203,8 @@ test.describe('property menu', () => {
 		await expect(calculate).toHaveCSS('opacity', '0');
 		await calculate.hover();
 		await expect(calculate).toHaveCSS('opacity', '1');
-		await calculate.click();
+		// Count all's write redraws the foot, which can hide it again under the pointer
+		await clickOnHover(calculate, calculate);
 		await page.getByRole('menuitemradio', { name: 'Count empty' }).click();
 		await expect.poll(() => workspace.read(SCHEMA)).toContain('Author: empty');
 		await expect(foot).toContainText('Empty0');

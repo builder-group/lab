@@ -5,7 +5,10 @@
 //!   with a non-2xx status: 400 for arguments that don't fit, 404 for an unknown command, 500 for the command's own
 //!   error.
 //! - `GET /events` streams the events modules raise, such as an import's progress, as server-sent events.
-//!   `?profile=<id>` names the browser's settings, whose changes go only to streams of the same profile.
+//!   `?profile=<id>` names the browser's settings, whose changes go only to streams of the same profile. Events
+//!   sent to every stream are numbered, `seq`; a stream's first message is the number sent before it opened, and each
+//!   answer of `/invoke/` says in `X-Kioku-Events` how many had been sent by then, so the window can tell an event
+//!   on its way from a call's answer, for the e2e tests' `whenIdle`.
 //! - `GET /file/<path>` serves an image of an opened workspace, and `GET /file/<page>?src=<link>` the one a page
 //!   links, like the app's `kioku-file:` protocol.
 //!
@@ -28,6 +31,7 @@ use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex, OnceLock};
 use tauri_specta::Event;
@@ -241,6 +245,19 @@ fn routes(config: &Config) -> HashMap<String, Route> {
             return answer(Ok::<_, KiokuError>(()));
         }),
     );
+    // A tour of the browser's own, beside its settings, so tests taking it side by side never share one
+    replace(
+        "tour_folder",
+        Box::new(|_, mut args| {
+            let (_, dir) = settings_dir(&mut args)?;
+            // Opening makes the tour's folder, in a parent that must be there
+            if let Err(error) = std::fs::create_dir_all(&dir) {
+                return answer(Err::<String, _>(KiokuError::from(error.to_string())));
+            }
+            let folder = dir.join(workspace::commands::TOUR_FOLDER);
+            return answer(Ok::<_, KiokuError>(folder.to_string_lossy().to_string()));
+        }),
+    );
     // Leaves Claude Code's settings alone and answers with the setup to copy
     replace(
         "connect_agent",
@@ -328,6 +345,8 @@ struct Stream {
 }
 
 static STREAMS: Mutex<Vec<Stream>> = Mutex::new(Vec::new());
+// How many events went to every stream, each one's `seq`; counted under `STREAMS`'s lock, in the order they're sent
+static SENT: AtomicU64 = AtomicU64::new(0);
 
 fn broadcast(name: &str, payload: Value) {
     send(name, payload, None);
@@ -335,8 +354,17 @@ fn broadcast(name: &str, payload: Value) {
 
 /// Sends an event to every stream, or with `profile` only to the streams of that settings profile
 fn send(name: &str, payload: Value, profile: Option<&str>) {
-    let message = format!("data: {}\n\n", json!({ "event": name, "payload": payload }));
     if let Ok(mut streams) = STREAMS.lock() {
+        // An event of one profile isn't numbered, since the other streams never see it
+        let seq = if profile.is_none() {
+            SENT.fetch_add(1, Ordering::SeqCst) + 1
+        } else {
+            SENT.load(Ordering::SeqCst)
+        };
+        let message = format!(
+            "data: {}\n\n",
+            json!({ "event": name, "payload": payload, "seq": seq })
+        );
         streams.retain(|stream| {
             let is_for = profile.is_none_or(|p| stream.profile.as_deref() == Some(p));
             return !is_for || stream.sender.send(message.clone()).is_ok();
@@ -348,6 +376,8 @@ fn send(name: &str, payload: Value, profile: Option<&str>) {
 fn stream_events(request: Request, config: &Config, profile: Option<String>) {
     let (sender, receiver) = channel();
     if let Ok(mut streams) = STREAMS.lock() {
+        let seq = SENT.load(Ordering::SeqCst);
+        let _ = sender.send(format!("data: {}\n\n", json!({ "seq": seq })));
         streams.push(Stream { sender, profile });
     }
     let mut writer = request.into_writer();
@@ -406,12 +436,17 @@ fn handle(mut request: Request, bridge: &Bridge) {
                 respond(request, 400, &json!({ "error": error }), config);
                 return;
             }
-            match invoke(bridge, &command, &body) {
-                Ok(value) => respond(request, 200, &value, config),
-                Err((status, error)) => {
-                    respond(request, status, &json!({ "error": error }), config)
-                }
-            }
+            let (status, value) = match invoke(bridge, &command, &body) {
+                Ok(value) => (200, value),
+                Err((status, error)) => (status, json!({ "error": error })),
+            };
+            // Read after the command, so it counts every event the command sent
+            let sent = SENT.load(Ordering::SeqCst).to_string();
+            let response = Response::from_string(value.to_string())
+                .with_status_code(status)
+                .with_header(make_header("Content-Type", "application/json"))
+                .with_header(make_header("X-Kioku-Events", &sent));
+            let _ = request.respond(with_cors(response, config));
         }
         (Method::Get, None) if url == "/" => respond(request, 200, &json!("Kioku bridge"), config),
         (Method::Get, None) if url == "/events" || url.starts_with("/events?") => {
@@ -461,6 +496,10 @@ fn with_cors<R: Read>(response: Response<R>, config: &Config) -> Response<R> {
         .with_header(make_header("Access-Control-Allow-Origin", &config.origin))
         .with_header(make_header("Access-Control-Allow-Methods", "POST"))
         .with_header(make_header("Access-Control-Allow-Headers", "Content-Type"))
+        .with_header(make_header(
+            "Access-Control-Expose-Headers",
+            "X-Kioku-Events",
+        ))
         .with_header(make_header("Vary", "Origin"));
 }
 

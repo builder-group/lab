@@ -2,6 +2,7 @@ import tanstack from '@blgc/config/eslint/tanstack';
 import css from '@eslint/css';
 import { globalIgnores } from 'eslint/config';
 import { designPlugin } from './eslint.design-tokens.js';
+import { e2ePlugin } from './eslint.e2e-rules.js';
 import { kiokuPlugin } from './eslint.module-boundaries.js';
 
 // What the UI library may import besides its own files, see its boundary below
@@ -180,13 +181,26 @@ export default [
 	{
 		// A control shown on hover hides again when a redraw moves it under the pointer, see docs/testing.md
 		files: ['tests/e2e/**/*.ts'],
+		plugins: { e2e: e2ePlugin },
+		rules: { 'e2e/hover-then-click': 'error' }
+	},
+	{
+		// No fixed sleeps: a test waits for what it needs, see docs/testing.md; the budgets in `@perf` suites pace
+		// what they time
+		files: ['tests/e2e/**/*.ts'],
+		ignores: ['tests/e2e/**/*perf.e2e.ts'],
 		rules: {
 			'no-restricted-syntax': [
 				'error',
 				{
+					selector: "CallExpression[callee.property.name='waitForTimeout']",
+					message: 'Wait for what the test needs, not for a time, see docs/testing.md.'
+				},
+				{
+					// A timer in the window, run through `evaluate`, orders the window's own timers and is no sleep
 					selector:
-						"ExpressionStatement[expression.argument.callee.property.name='hover'] + ExpressionStatement[expression.argument.callee.property.name='click']",
-					message: 'Click a control shown on hover with clickOnHover from tests/e2e/test.ts.'
+						"NewExpression[callee.name='Promise'] CallExpression[callee.name='setTimeout']:not(CallExpression[callee.property.name=/^evaluate/] CallExpression)",
+					message: 'Wait for what the test needs, not for a time, see docs/testing.md.'
 				}
 			]
 		}

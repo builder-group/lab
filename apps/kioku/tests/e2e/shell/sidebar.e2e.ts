@@ -89,6 +89,7 @@ test.describe('sidebar', () => {
 			/^Versions · 1 not in a version yet\s*⇧⌘G$/
 		);
 
+		// eslint-disable-next-line e2e/hover-then-click -- the tab shows without a hover, hovered for its tooltip
 		await sidebarTab(page, 'Versions').click();
 		await expect(changesList(page)).toBeVisible();
 		await expect(sidebar(page).getByRole('tree', { name: 'Pages' })).toBeHidden();

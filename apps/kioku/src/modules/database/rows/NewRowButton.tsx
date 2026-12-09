@@ -32,6 +32,7 @@ import {
 	deleteTemplate,
 	duplicateTemplate,
 	newTemplate,
+	templateNamed,
 	useTemplates
 } from '../templates/template-actions';
 import type { TRepeat } from '../templates/template-settings';
@@ -53,8 +54,9 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	const { schema: own, editSchema } = useDatabaseSchema(folder);
 	// A default just picked counts at once, also for New, until database.yaml is written and read again
 	const [pickedDefault, setPickedDefault] = React.useState<{ name: string | null } | null>(null);
+	// Until its own read answers, the view's schema says which is the default
 	const defaultTemplate =
-		pickedDefault != null ? pickedDefault.name : (own?.defaultTemplate ?? null);
+		pickedDefault != null ? pickedDefault.name : ((own ?? schema).defaultTemplate ?? null);
 	const repeats = own?.repeats ?? [];
 	// The repeat whose dialog shows, which takes the place of the menus it was opened from
 	const [shownRepeat, setShownRepeat] = React.useState<TRepeat | null>(null);
@@ -75,7 +77,20 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	const create = async (template?: string | null): Promise<void> => {
 		const full = { ...schema, properties };
 		const picked = template === undefined ? defaultTemplate : template;
-		const title = templates.find((t) => t.name === picked)?.isToday === true ? null : '';
+		const known = templates.find((t) => t.name === picked);
+		let isToday = known?.isToday === true;
+		if (known == null && picked != null) {
+			// The templates not read yet, as just after the database opened, so asked, keeping the keys typed meanwhile
+			workspace.newPageHold.hold();
+			const asked = await workspace.newPageHold.dropOnError(
+				templateNamed(workspace, folder, picked)
+			);
+			isToday = asked?.isToday === true;
+			if (isToday) {
+				workspace.newPageHold.letGo();
+			}
+		}
+		const title = isToday ? null : '';
 		// Such as a template whose frontmatter can't be read
 		const isCreated = await tryOrTell("Couldn't add the page", () =>
 			createRow(

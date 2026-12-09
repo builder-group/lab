@@ -4,6 +4,7 @@ import {
 	editor,
 	expect,
 	openPage,
+	openPalette,
 	openRow,
 	showsWholeRows,
 	sidebar,
@@ -239,11 +240,7 @@ test.describe('popups', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await page.keyboard.press('Meta+k');
-		const palette = page.getByRole('dialog', { name: 'Search' });
-		await palette
-			.getByRole('textbox', { name: 'Search pages or type a command' })
-			.fill('Connect an agent');
+		await openPalette(page, 'Connect an agent');
 		await page.keyboard.press('Enter');
 		const dialog = page.getByRole('dialog', { name: 'Connect an agent' });
 		await expect(dialog).toBeFocused();
@@ -313,8 +310,13 @@ test.describe('popups', () => {
 		const rest = await plate();
 		await filter.hover();
 		await expect.poll(plate).not.toBe(rest);
+		// Read once the plate's fade ended, not partway, which a loaded run can catch
+		await filter.evaluate(async (element) => {
+			await Promise.all(element.getAnimations().map((animation) => animation.finished));
+		});
 		const hovered = await plate();
 
+		// eslint-disable-next-line e2e/hover-then-click -- Filter shows without a hover, hovered for its plate
 		await filter.click();
 		await expect(filter).toHaveAttribute('aria-expanded', 'true');
 		await page.keyboard.press('Escape');

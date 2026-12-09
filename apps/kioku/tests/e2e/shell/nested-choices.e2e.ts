@@ -81,6 +81,7 @@ test.describe('nested choices', () => {
 		await header(page, 'Tags').click();
 		const narrow = await box(menu);
 		expect(narrow.x).toBeGreaterThan(320);
+		// eslint-disable-next-line e2e/hover-then-click -- a row of the menu, which shows without a hover
 		await page.getByRole('button', { name: 'Edit property' }).click();
 		await expect(edit).toBeVisible();
 		expect(right(await box(edit))).toBeLessThanOrEqual(narrow.x + 1);
@@ -388,11 +389,6 @@ function right(of: { x: number; width: number }): number {
 	return of.x + of.width;
 }
 
-/**
- * Moves the pointer from the middle of `row` in a straight line through `crossed`, a row below it, on into `submenu`,
- * over every row between, at a person's pace, a move a frame, so a crossed row has the time its own submenu takes to
- * open
- */
 /** Moves the pointer from `from` to `to` in steps at a hand's pace, as a person moves it across a menu */
 async function glide(
 	page: Page,
@@ -400,13 +396,85 @@ async function glide(
 	to: { x: number; y: number }
 ): Promise<void> {
 	const steps = 16;
-	for (let step = 0; step <= steps; step++) {
-		await page.mouse.move(
-			from.x + ((to.x - from.x) * step) / steps,
-			from.y + ((to.y - from.y) * step) / steps
-		);
-		// The gesture's pace, not a wait for something to happen
-		await page.waitForTimeout(16);
+	await moveAlong(
+		page,
+		Array.from({ length: steps + 1 }, (_, step) => ({
+			x: from.x + ((to.x - from.x) * step) / steps,
+			y: from.y + ((to.y - from.y) * step) / steps
+		}))
+	);
+}
+
+/**
+ * Moves the pointer through `points`, one a frame of the window's, with the events a real pointer sends as it goes:
+ * over and out, enter and leave where the element under it changes, and a move with its movement. Playwright's own
+ * moves each make a round trip from the test, which a loaded machine stretches past the time a menu takes a pointer
+ * for resting, so the gesture runs in the window, at its own pace. Playwright's pointer then jumps to the last point,
+ * so what follows, such as a click, happens there.
+ */
+async function moveAlong(page: Page, points: { x: number; y: number }[]): Promise<void> {
+	await page.evaluate(async (path) => {
+		const chain = (element: Element): Element[] => {
+			const list: Element[] = [];
+			for (let at: Element | null = element; at != null && at !== document.documentElement;) {
+				list.push(at);
+				at = at.parentElement;
+			}
+			return list;
+		};
+		let under: Element | null = null;
+		let before = path[0];
+		for (const at of path) {
+			await new Promise(requestAnimationFrame);
+			const element = document.elementFromPoint(at.x, at.y);
+			if (element == null || before == null) {
+				continue;
+			}
+			const mouse = {
+				bubbles: true,
+				cancelable: true,
+				composed: true,
+				view: window,
+				clientX: at.x,
+				clientY: at.y,
+				movementX: at.x - before.x,
+				movementY: at.y - before.y
+			};
+			const pointer = { ...mouse, pointerId: 1, pointerType: 'mouse', isPrimary: true };
+			const send = (target: Element, type: string, init: MouseEventInit): void => {
+				const isPointer = type.startsWith('pointer');
+				const event = isPointer
+					? new PointerEvent(type, { ...pointer, ...init })
+					: new MouseEvent(type, { ...mouse, ...init });
+				target.dispatchEvent(event);
+			};
+			if (element !== under) {
+				const left = under == null ? [] : chain(under);
+				const entered = chain(element);
+				if (under != null) {
+					send(under, 'pointerout', { relatedTarget: element });
+					send(under, 'mouseout', { relatedTarget: element });
+				}
+				for (const gone of left.filter((e) => !entered.includes(e))) {
+					send(gone, 'pointerleave', { bubbles: false, relatedTarget: element });
+					send(gone, 'mouseleave', { bubbles: false, relatedTarget: element });
+				}
+				send(element, 'pointerover', { relatedTarget: under });
+				send(element, 'mouseover', { relatedTarget: under });
+				for (const come of entered.filter((e) => !left.includes(e)).reverse()) {
+					send(come, 'pointerenter', { bubbles: false, relatedTarget: under });
+					send(come, 'mouseenter', { bubbles: false, relatedTarget: under });
+				}
+				under = element;
+			}
+			send(element, 'pointermove', {});
+			send(element, 'mousemove', {});
+			before = at;
+		}
+	}, points);
+	const last = points.at(-1);
+	if (last != null) {
+		await page.mouse.move(last.x, last.y);
 	}
 }
 
@@ -417,6 +485,10 @@ function middle(at: { x: number; y: number; width: number; height: number }): {
 	return { x: at.x + at.width / 2, y: at.y + at.height / 2 };
 }
 
+/**
+ * Moves the pointer from the middle of `row` in a straight line through `crossed`, a row below it, on into `submenu`,
+ * over every row between, at a person's pace, a move a frame
+ */
 async function aimAcross(
 	page: Page,
 	row: Locator,
@@ -431,18 +503,14 @@ async function aimAcross(
 	const x = into.x + 16;
 	const to = { x, y: from.y + ((via.y - from.y) / (via.x - from.x)) * (x - from.x) };
 	expect(to.y).toBeLessThan(into.y + into.height);
-	// First a glide along the row to its middle, as a hand arrives, so the jump of a hover before isn't in the path
-	for (let back = 3; back >= 0; back--) {
-		await page.mouse.move(from.x - back * 8, from.y);
-		await page.waitForTimeout(16);
-	}
+	// First a glide along the row to its middle, as a hand arrives, so the jump of a hover before isn't in the path,
+	// then on in a straight line, over every row between, so a crossed row has the time its own submenu takes to open
 	const steps = 24;
-	for (let step = 1; step <= steps; step++) {
-		await page.mouse.move(
-			from.x + ((to.x - from.x) * step) / steps,
-			from.y + ((to.y - from.y) * step) / steps
-		);
-		// The gesture's pace, not a wait for something to happen
-		await page.waitForTimeout(16);
-	}
+	await moveAlong(page, [
+		...[3, 2, 1, 0].map((back) => ({ x: from.x - back * 8, y: from.y })),
+		...Array.from({ length: steps }, (_, step) => ({
+			x: from.x + ((to.x - from.x) * (step + 1)) / steps,
+			y: from.y + ((to.y - from.y) * (step + 1)) / steps
+		}))
+	]);
 }

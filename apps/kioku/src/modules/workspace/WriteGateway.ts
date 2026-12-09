@@ -1,3 +1,4 @@
+import { busyUntil } from '@/lib';
 import type { TDataStep } from './DataHistory';
 import type { PageCx } from './PageCx';
 import type { WorkspaceCx } from './WorkspaceCx';
@@ -13,7 +14,7 @@ export class WriteGateway {
 
 	/** Runs `write` in the gateway's order, recording its ⌘Z step as it is asked for, and resolves to the op's answer */
 	run<T>(write: TWrite<T>): Promise<T> {
-		const run = this.send(write);
+		const run = busyUntil('a write', this.send(write));
 		if (write.undo != null) {
 			this.record(run, write.undo(run));
 		}
