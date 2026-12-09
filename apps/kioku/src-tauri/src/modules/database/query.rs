@@ -194,7 +194,7 @@ pub struct RowGroup {
     /// The group's value, `null` for rows without one
     #[specta(type = specta_typescript::Unknown)]
     pub value: Value,
-    /// How a relation's group shows: by the name of the page its link names, as a link that names no row does.
+    /// How a relation's group shows: by the name of the page its link names.
     /// `None` for other groups, which show their value.
     pub title: Option<String>,
     pub count: u32,
@@ -674,18 +674,18 @@ fn is_materialized(kind: &Kind) -> bool {
 }
 
 /// What a relation's link, or a filter's value for it, names in the relation's database: the row
-/// `compute::Table::resolve` finds, else the link's last part as names compare, the text its cell shows
+/// `compute::Table::resolve` finds, or no row, which the cell doesn't show and no filter matches
 #[derive(Debug, PartialEq, Eq)]
 enum Linked {
     Row(String),
-    Text(String),
+    NoRow,
 }
 
 impl Linked {
     fn of(table: &compute::Table, target: &str) -> Linked {
         return match table.resolve(target) {
             Some(row) => Linked::Row(table.rows[row].path.clone()),
-            None => Linked::Text(names::fold(names::name_of(names::strip_md(target.trim())))),
+            None => Linked::NoRow,
         };
     }
 }
@@ -874,8 +874,8 @@ impl Plan<'_, '_> {
         return match filter.op {
             FilterOp::IsEmpty | FilterOp::IsNotEmpty => {
                 let empty = match &kind {
-                    Some(Kind::Relation { .. }) => {
-                        format!("NOT {}", self.link_exists(&field, None)?)
+                    Some(Kind::Relation { database, .. }) => {
+                        format!("NOT {}", self.link_exists(&field, database, None)?)
                     }
                     Some(Kind::Checkbox) => format!("coalesce({v}, 0) = 0"),
                     _ => format!("({v} IS NULL OR {v} = '' OR {v} = '[]')"),
@@ -1029,7 +1029,7 @@ impl Plan<'_, '_> {
             }
             (_, Some(Kind::Relation { database, .. })) => {
                 let target = self.relation_target(database, value)?;
-                self.link_exists(field, Some((database, &target)))
+                self.link_exists(field, database, Some(&target))
             }
             (
                 Field::Json {
@@ -1037,11 +1037,12 @@ impl Plan<'_, '_> {
                 },
                 _,
             ) => {
-                // Computed relations and rollups of pages list the paths of the rows they found, which a name without a
-                // row never is
+                // Computed relations and rollups of pages list the paths of the rows they found, so a name without a row
+                // matches none; the SQL still names the value's path, which the field bound
                 let needle = match kind.as_ref().and_then(|k| self.pages_of(k)) {
                     Some(database) => match self.relation_target(&database, value)? {
-                        Linked::Row(path) | Linked::Text(path) => path,
+                        Linked::Row(path) => path,
+                        Linked::NoRow => return Some(format!("(0 AND json_type({doc}, {path}))")),
                     },
                     None => value_text(value)?,
                 };
@@ -1097,18 +1098,17 @@ impl Plan<'_, '_> {
         return Some(Linked::of(&table, &text));
     }
 
-    /// A stored relation has a link, to `target` in the relation's database or to anything, looked up in the links
-    /// table. Which written links name `target` is worked out here, as the cell resolves them, and SQL compares
-    /// the links' text with that list.
-    fn link_exists(&mut self, field: &Field, target: Option<(&str, &Linked)>) -> Option<String> {
+    /// A stored relation has a link to `target` in the relation's database, or without one to any row, looked up in
+    /// the links table. Which written links name a row, and which `target`, is worked out here as the cell resolves
+    /// them, and SQL compares the links' text with that list, so a link that names no row counts as no value.
+    fn link_exists(
+        &mut self,
+        field: &Field,
+        database: &str,
+        target: Option<&Linked>,
+    ) -> Option<String> {
         let Field::Json { name, .. } = field else {
             return None;
-        };
-        let Some((database, target)) = target else {
-            let property = self.bind(name.clone());
-            return Some(format!(
-                "EXISTS (SELECT 1 FROM links WHERE links.source = pages.id AND links.property = {property})"
-            ));
         };
         let table = self.engine.table(database).ok()?;
         let written: Vec<String> = self
@@ -1125,7 +1125,11 @@ impl Plan<'_, '_> {
             .ok()?;
         let matching: Vec<String> = written
             .into_iter()
-            .filter(|link| Linked::of(&table, link) == *target)
+            .filter(|link| match (Linked::of(&table, link), target) {
+                (Linked::NoRow, _) => false,
+                (row, Some(target)) => row == *target,
+                (_, None) => true,
+            })
             .collect();
         let property = self.bind(name.clone());
         let targets = self.bind(serde_json::to_string(&matching).ok()?);
@@ -2255,8 +2259,12 @@ mod tests {
         assert_eq!(owned_by(&mut conn, "team/ada"), ["Notes"]);
         assert_eq!(owned_by(&mut conn, "team/ada-king"), ["Letters"]);
         assert_eq!(owned_by(&mut conn, "Ada Lovelace"), ["Notes"]);
-        // A link that names no row matches by the text its cell shows
-        assert_eq!(owned_by(&mut conn, "nobody"), ["Draft"]);
+        // A link that names no row shows nothing, so no filter matches it and its relation is empty
+        assert!(owned_by(&mut conn, "nobody").is_empty());
+        let empty = json!([{ "property": "Owner", "op": "is_empty" }]);
+        let page = run(&mut conn, dir.path(), &query("tasks", empty));
+        assert_eq!(titles(&page), ["Draft"]);
+        assert_eq!(row(&page, "Draft")["Owner"], json!([]));
     }
 
     #[test]

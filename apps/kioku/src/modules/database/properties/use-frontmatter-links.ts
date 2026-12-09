@@ -7,7 +7,8 @@ import type { TLinkedRow } from './format';
  * The links of relations read from the page at `from`'s own frontmatter (`PageFile.links`), by property name, each
  * as the page Rust's link resolver finds (`LinkResolver`), for a page the index hasn't read yet, such as today's just
  * made by its repeat: its relations show as the pages they are rather than as the links' text. A link shows by the
- * name of the page it names until it is resolved, and stays so when it names no page.
+ * name of the page it names until it is resolved, and not at all once it turns out to name no page, as the index
+ * leaves out a link that names no row.
  */
 export function useFrontmatterLinks(
 	from: string,
@@ -24,12 +25,12 @@ export function useFrontmatterLinks(
 		const read = Object.entries(JSON.parse(key) as Record<string, PropertyLink[]>).map(
 			async ([name, items]) => {
 				const rows = await Promise.all(
-					items.map(async (link): Promise<TLinkedRow> => {
+					items.map(async (link): Promise<TLinkedRow[]> => {
 						const target = await workspace.links.resolve(from, link.text).catch(() => null);
-						return { path: target?.kind === 'page' ? target.path : null, title: link.name };
+						return target?.kind === 'page' ? [{ path: target.path, title: link.name }] : [];
 					})
 				);
-				return [name, rows] as const;
+				return [name, rows.flat()] as const;
 			}
 		);
 		void Promise.all(read).then((entries) => {

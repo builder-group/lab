@@ -1888,7 +1888,7 @@ export type RowGroup = {
 	/**  The group's value, `null` for rows without one */
 	value: unknown,
 	/**
-	 *  How a relation's group shows: by the name of the page its link names, as a link that names no row does.
+	 *  How a relation's group shows: by the name of the page its link names.
 	 *  `None` for other groups, which show their value.
 	 */
 	title: string | null,

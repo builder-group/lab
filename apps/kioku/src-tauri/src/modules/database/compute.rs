@@ -13,7 +13,7 @@ use crate::modules::database::schema::{Kind, RollupFunction, Schemas};
 use chrono::NaiveDateTime;
 use kioku_format::frontmatter;
 use kioku_format::links as format_links;
-use kioku_format::names::{fold, name_of};
+use kioku_format::names::fold;
 use rusqlite::{params, Connection};
 use serde_json::{Map, Value};
 use std::cell::OnceCell;
@@ -52,8 +52,10 @@ impl TableRow {
 }
 
 impl Table {
-    /// The row a relation's link names within this database, as `kioku_format::links::resolve_row` reads it. The
-    /// cell shows a link that names no row by its text, and filters match it that way, see `query.rs`.
+    /// The row a relation's link names within this database, as `kioku_format::links::resolve_row` reads it. A link
+    /// that names no row, such as one to a deleted row or a template's variable left as written, is no value: the
+    /// relation shows only the rows that exist, as Notion hides a deleted page from every relation, and shows the row
+    /// again once its file is back.
     pub fn resolve(&self, target: &str) -> Option<usize> {
         return format_links::resolve_row(self, target);
     }
@@ -225,30 +227,8 @@ impl<'a> Engine<'a> {
                     .map(Val::Date)
                     .unwrap_or(Val::Empty))
             }
-            Kind::Relation { database, .. } => {
-                // Unresolved links still show, by their text, so a typo isn't silently hidden
-                let table = self.table(folder)?;
-                let target = self.table(database)?;
-                let targets = format_links::in_value(
-                    table.rows[row]
-                        .properties()
-                        .get(name)
-                        .unwrap_or(&Value::Null),
-                );
-                Ok(Val::List(
-                    targets
-                        .iter()
-                        .map(|t| match target.resolve(t) {
-                            Some(j) => page_val(&target.rows[j]),
-                            None => Val::Page {
-                                path: String::new(),
-                                title: name_of(t).to_string(),
-                            },
-                        })
-                        .collect(),
-                ))
-            }
-            Kind::Reverse { .. } => {
+            // A relation and its reverse side list the rows its links name, as `related` finds them
+            Kind::Relation { .. } | Kind::Reverse { .. } => {
                 let related = self.related(folder, name)?;
                 let target = self.table(&related.folder)?;
                 Ok(Val::List(
@@ -304,7 +284,8 @@ impl<'a> Engine<'a> {
         };
     }
 
-    /// Rows each row links to through a relation or its reverse side
+    /// Rows each row links to through a relation or its reverse side, each once, in the order the links name them, a
+    /// reverse side's by title; a link that names no row adds none
     fn related(&mut self, folder: &str, name: &str) -> Result<Related, String> {
         let key = (folder.to_string(), name.to_string());
         if let Some(related) = self.related.get(&key) {
@@ -408,8 +389,8 @@ impl<'a> Engine<'a> {
 
     /// Each row's pages of the relations in `names`, their titles in order as one text, into `temp.titles`, so a sort
     /// compares a relation's whole list as Notion does: a row linking only Craft before one linking Craft and Garden.
-    /// The titles are the ones its cell shows, a link naming no row by its text; the unit separator between them sorts
-    /// before any letter, and a row without pages has none.
+    /// The titles are the ones its cell shows; the unit separator between them sorts before any letter, and a row
+    /// without pages has none.
     pub fn materialize_titles(&mut self, folder: &str, names: &[String]) -> Result<(), String> {
         let table = self.table(folder)?;
         self.conn

@@ -104,7 +104,7 @@ export function readError(value: unknown): string | null {
 	return typeof object?.error === 'string' ? object.error : null;
 }
 
-/** A related row as the index sends it; `path` is `null` for a link that names no row */
+/** A related row as the index sends it; `path` is `null` while a link the index hasn't read yet is resolved */
 export interface TLinkedRow {
 	path: string | null;
 	title: string;

@@ -248,7 +248,7 @@ properties:
   ```
 
 - **Target.** `database:` names the target database (section 7).
-- **Link targets.** A relation's link names a row of its target database first, by its file name, by more of its path, or by its title, as names compare (section 3); other pages after that, as links resolve (section 8). `#heading` and `|label` are kept and ignored.
+- **Link targets.** A relation's link names a row of its target database first, by its file name, by more of its path, or by its title, as names compare (section 3); other pages after that, as links resolve (section 8). `#heading` and `|label` are kept and ignored. A reader shows a relation as the rows its links name, so a link that names no row, such as one to a deleted row or a template's variable left as written, is no value: no filter matches it, and it counts as empty. It stays in the file, so the row shows again when a page it names comes back.
 - **The other side.** `reverse: Goal Outcomes` adds a property of that name to the target database, listing every row that links there. A property the target declares itself wins over a reverse one of its name. A writer that edits either side writes the link into the row that declares the relation, so a link is never stored twice. A template is the one exception: it holds its reverse sides' presets itself (section 7.7).
 
 ```yaml
