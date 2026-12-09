@@ -63,8 +63,11 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 
 	useScrollBarsRedrawn(scroller, isBesidePeek);
 
+	// The panel's body, Info or Contents, renders once its frame is moving and stays while it eases shut, so drawing
+	// the body never holds the first frame of the motion, as `SideSurface`'s width starts with the key
+	const isBodyShown = React.useDeferredValue(isShown);
 	const slotValue: TPagePanelSlot | null =
-		isShown && slot != null
+		isBodyShown && panel != null && slot != null
 			? {
 					element: slot,
 					view,
