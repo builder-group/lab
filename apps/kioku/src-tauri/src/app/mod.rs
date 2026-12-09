@@ -1,6 +1,6 @@
 use crate::environment;
 use crate::modules::workspace::media;
-use crate::modules::{history, link_previews, pages};
+use crate::modules::{files, history, link_previews, pages};
 use tauri::{Emitter, Manager};
 
 // Note: the HTTP bridge is for development and tests, so release builds leave it out
@@ -61,13 +61,16 @@ pub fn run() {
         })
         // Closing the window or quitting is a natural break, so the person's edits become a version, once the
         // window has written its typing, see `closing.rs`
-        .on_window_event(|window, event| {
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+        .on_window_event(|window, event| match event {
+            tauri::WindowEvent::CloseRequested { api, .. } => {
                 if let Some(webview) = window.app_handle().get_webview_window(window.label()) {
                     api.prevent_close();
                     closing::close_window(webview);
                 }
             }
+            // The watchers check that FSEvents keeps up while the person may be looking
+            tauri::WindowEvent::Focused(is_focused) => files::watcher::window_active(*is_focused),
+            _ => {}
         })
         .build(tauri::generate_context!())
         .expect("Error while building tauri application")
