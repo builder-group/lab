@@ -159,8 +159,8 @@ const PEEK_WIDTH = deviceRecord({
 
 /**
  * The center peek, a dialog over the window, Notion's size: 72px from the window's top and bottom and at most 1000px
- * wide, placed clear of the sidebar or well over it, see `centerPeekBox`. It floats over the window, the tab's page,
- * its panel and the sidebar dimmed under it, and has a page panel of its own. It moves by the overlays' one rule, as
+ * wide, placed clear of the sidebar or well over it, see `centerPeekBox`. It floats over the tab's page and its panel
+ * dimmed under it, the sidebar too where it reaches over it, and has a page panel of its own. It moves by the overlays' one rule, as
  * ⌘K does, on every open and close: its root stays mounted, so Base UI marks its first frame as the start of the
  * transition, and it shows its last page until it is gone. Under Reduce Motion it only fades.
  */
@@ -181,7 +181,7 @@ const CenterPeek: React.FC<TPeekProps> = (props) => {
 			onOpenChangeComplete={(isOpen) => !isOpen && setShown(null)}
 		>
 			<DialogPrimitive.Portal>
-				<DialogPrimitive.Backdrop className={BACKDROP_MOTION} />
+				<DialogPrimitive.Backdrop className={BACKDROP_MOTION} style={{ left: box.scrim }} />
 				<DialogPrimitive.Viewport
 					className="pointer-events-none fixed inset-0 z-(--z-dialog) flex items-center py-18"
 					style={{ paddingLeft: box.left }}

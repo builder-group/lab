@@ -88,10 +88,11 @@ describe('centerPeekBox', () => {
 		}
 	});
 
-	it('should center in the pane beside the sidebar where it fits there, else in the window', () => {
-		expect(centerPeekBox(1440, 240)).toEqual({ left: 340, width: CENTER_PEEK_MAX });
-		expect(centerPeekBox(1440, 0)).toEqual({ left: 220, width: CENTER_PEEK_MAX });
+	it('should center in the pane beside the sidebar where it fits there, dimming only the pane, else in the window, dimming it all', () => {
+		expect(centerPeekBox(1440, 240)).toEqual({ left: 340, width: CENTER_PEEK_MAX, scrim: 240 });
+		expect(centerPeekBox(1440, 0)).toEqual({ left: 220, width: CENTER_PEEK_MAX, scrim: 0 });
 		const narrow = centerPeekBox(1100, 240);
 		expect(narrow.left * 2 + narrow.width).toBe(1100);
+		expect(narrow.scrim).toBe(0);
 	});
 });
