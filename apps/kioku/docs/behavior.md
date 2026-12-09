@@ -137,6 +137,7 @@ At the start of a line, then a space.
 ## Block selection
 
 - **B1** Esc selects the caret's block in light blue, Esc again clears it: [editor feel › block selection › should select the block with Esc and clear it with Esc again [B1]](../tests/e2e/editor/editor-feel.e2e.ts)
+- **B1** Inside a container Esc again climbs, as Notion's: from a block selected in a toggle, a nested list, a column or a synced block it selects the block holding it, a row of columns rather than one column, and clears only at the page's top level: [keyboard › should match Notion: Esc on a block selected in a toggle selects the toggle [B1]](../tests/e2e/editor/keyboard.e2e.ts), [keyboard › should match Notion: Esc on a block selected in a column selects the row of columns [B1]](../tests/e2e/editor/keyboard.e2e.ts), [keyboard › should match Notion: Esc on a block selected in a synced block selects the synced block [B1]](../tests/e2e/editor/keyboard.e2e.ts)
 - **B2** Arrows move the selection and Shift+arrows extend it: [editor feel › block selection › should extend the selection with Shift+arrows [B2]](../tests/e2e/editor/editor-feel.e2e.ts)
 - **B2** At a nested group's edge the selection grows to the parent's level: [editor feel › block selection › should extend the selection out of a nested block to its parent’s level [B2]](../tests/e2e/editor/editor-feel.e2e.ts)
 - **B3** ⌘A selects the block's text, a second ⌘A every block: [editor feel › block selection › should select the block’s text with ⌘A, then every block with ⌘A again [B3]](../tests/e2e/editor/editor-feel.e2e.ts)

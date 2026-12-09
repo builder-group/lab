@@ -129,7 +129,11 @@ const CASES: TCase[] = [
 	{ id: 'SEL2', does: '↓ out of a nested group and Enter edits the block after', md: '- A\n  - B\n- C\n', at: { line: 'B' }, keys: ['Escape', 'ArrowDown', 'Enter'], expect: '- A\n  - B\n- CX\n' },
 	{ id: 'SEL8', does: 'Tab nests the selected blocks', md: '- A\n- B\n- C\n', at: { line: 'B' }, keys: ['Escape', 'Shift+ArrowDown', 'Tab', 'Enter'], expect: '- A\n  - BX\n  - C\n' },
 	{ id: 'SEL8', does: 'Shift+Tab lifts the selected blocks', md: '- A\n  - B\n', at: { line: 'B' }, keys: ['Escape', 'Shift+Tab', 'Enter'], expect: '- A\n- BX\n' },
-	{ id: 'SEL14', does: '⌘Enter checks the selected to-do', md: '- [ ] Task\n', at: { line: 'Task' }, keys: ['Escape', `${MOD}+Enter`, 'Enter'], expect: '- [x] TaskX\n' }
+	{ id: 'SEL14', does: '⌘Enter checks the selected to-do', md: '- [ ] Task\n', at: { line: 'Task' }, keys: ['Escape', `${MOD}+Enter`, 'Enter'], expect: '- [x] TaskX\n' },
+	{ id: 'B1', does: 'Esc on a block selected in a toggle selects the toggle', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog' }, keys: [`${MOD}+Enter`, 'ArrowDown', 'Escape', 'Escape'], selected: 'toggle' },
+	{ id: 'B1', does: 'Esc on a nested block selected selects the block holding it', md: '- A\n  - B\n', at: { line: 'B' }, keys: ['Escape', 'Escape', 'Enter'], expect: '- AX\n  - B\n' },
+	{ id: 'B1', does: 'Esc on a block selected in a column selects the row of columns', md: '::::columns\n:::column\nLeft\n:::\n\n:::column\nRight\n:::\n::::\n', at: { line: 'Left' }, keys: ['Escape', 'Escape'], selected: 'columns' },
+	{ id: 'B1', does: 'Esc on a block selected in a synced block selects the synced block', md: ':::synced ^s\n\nInner\n\n:::\n', at: { line: 'Inner' }, keys: ['Escape', 'Escape'], selected: 'synced' }
 ];
 
 // Playwright traces every window open in a worker during each of its tests, screencasting it, so a shared window
