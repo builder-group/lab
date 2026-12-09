@@ -33,6 +33,7 @@ pub fn serve(config: Config) -> Result<(), String> {
     let server = Server::http(&address).map_err(|e| format!("Can't listen on {address}: {e}"))?;
     println!("Kioku bridge on http://{address}, for {}", config.origin);
     events::connect(broadcast);
+    crate::modules::import::notion_api::secret::keep_in_memory();
     // Embeds in the browser build play YouTube through the same page as the app's
     crate::modules::link_previews::player::start(vec![config.origin.clone()]);
     let bridge = Arc::new(Bridge {
