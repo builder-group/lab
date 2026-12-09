@@ -52,7 +52,7 @@ export const PAGE_BESIDE_SIDEBAR = 600;
  * Whether the sidebar gives way in a window `windowWidth` wide while it shows at `sidebar` wide, as Notion's does: the
  * tab's card beside it would be narrower than `PAGE_BESIDE_SIDEBAR`, a page no longer comfortable to read, or, with a
  * side peek `peek` wide with its panel, the tab's page beside it would keep less than `PAGE_BESIDE_PEEK_AND_SIDEBAR`.
- * The sidebar gives way first and the tab's page narrows after it, see `sidePeekWidth`; `ShellCx.fitSidebar` collapses
+ * The sidebar gives way first and the tab's page narrows after it, see `sidePeekWidth`; `SidebarFrameCx.fit` collapses
  * it and brings it back.
  */
 export function sidebarGivesWay(

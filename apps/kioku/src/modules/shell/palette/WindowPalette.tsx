@@ -185,5 +185,5 @@ const RECENT_LIMIT = 50;
 /** The Kioku section a setting of Kioku settings is in; without a workspace ⌘K lists only those */
 function sectionOfSetting(id: string): TKiokuSection {
 	const entry = settingsEntry(id);
-	return entry != null && isKiokuSection(entry.section) ? entry.section : 'preferences';
+	return entry != null && isKiokuSection(entry.section) ? entry.section : 'general';
 }

@@ -90,14 +90,14 @@ const Layout: React.FC = () => (
 		</Section>
 		<Section
 			title="ActionRow"
-			doc="A way to start, as a row of Xcode's welcome window: Home's New workspace…, Open folder…, Import and the tour"
+			doc="A way to start, as a row of Xcode's welcome window: the New tab's New page, Search and Import"
 			props="icon, title, detail, shortcut · and a button's"
 		>
 			<Row
 				label="Rows"
 				rule="An icon on a small plate, the title in the text's color and a quiet line on what it does; the whole row one ghost button, its plates in line with what sits above"
 			>
-				<div className="flex w-(--w-home-aside) flex-col gap-0.5">
+				<div className="flex w-(--w-action-rows) flex-col gap-0.5">
 					<ActionRow icon={PlusIcon} title="New workspace…" detail="Start in an empty folder" />
 					<ActionRow
 						icon={FolderOpenIcon}
@@ -115,7 +115,7 @@ const Layout: React.FC = () => (
 				label="Shortcut"
 				rule="A way to start that has a key, such as the New tab's New page and Search, says it at the row's end in the faint tone, as a menu's row does"
 			>
-				<div className="flex w-(--w-home-aside) flex-col gap-0.5">
+				<div className="flex w-(--w-action-rows) flex-col gap-0.5">
 					<ActionRow
 						icon={FilePlusIcon}
 						title="New page"
@@ -562,7 +562,7 @@ const Layout: React.FC = () => (
 				rule="A documentation page's title and one line, such as this page's categories; a settings pane has none, its title is the bar's"
 				isWide
 			>
-				<SettingsHeader title="Preferences" description="How Kioku looks and behaves on this Mac" />
+				<SettingsHeader title="General" description="How Kioku starts and behaves on this Mac" />
 			</Row>
 			<Row
 				label="SettingsGroup"

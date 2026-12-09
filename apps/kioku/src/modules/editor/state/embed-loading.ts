@@ -6,7 +6,7 @@ import type { TFrameLoading, TWatched } from '../spec/host';
 /*
  * When embeds load their frame, every kind alike, a video, a map, a playlist or any page: `auto` as they come into
  * view, as Notion's do, or `click` only when the person asks, so opening a page contacts no other site. A setting of
- * the person's on this device, Settings › Preferences › Load embeds.
+ * the person's on this device, Kioku settings › General › Load embeds.
  */
 
 const EMBED_LOADING_SETTING = deviceSetting<TFrameLoading>({

@@ -3,7 +3,7 @@ import { createState, type TState } from 'feature-state';
 import { deviceSetting, isFiniteNumber } from '@/environment';
 
 /*
- * The two sizes in Settings › Preferences, as macOS's and Abstand's text size settings: Interface size scales the
+ * The two sizes in Kioku settings › Appearance, as macOS's and Abstand's text size settings: Interface size scales the
  * window's chrome, its text, controls, rows and icons (`--ui-scale` in the tokens), and Page text size scales what pages
  * show, their text and the type in databases (`--page-text-scale` in the app's stylesheet). Each goes from 85% to 130%
  * in 5% steps. They set the variables on <html> when this module loads, before the window first paints. Settings of

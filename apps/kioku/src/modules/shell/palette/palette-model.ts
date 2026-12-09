@@ -35,7 +35,7 @@ export interface TItem {
 	keywords?: string[];
 	/** Shown only for a matching query, never suggested before typing */
 	isSearchOnly?: boolean;
-	/** Where it is, muted after the label, for what isn't a page, such as "Kioku settings › Preferences" */
+	/** Where it is, muted after the label, for what isn't a page, such as "Kioku settings › General" */
 	trail?: string;
 	/** What it is or does, which the preview shows in a page's place, so the preview is never blank */
 	description?: string;

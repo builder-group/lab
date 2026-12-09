@@ -30,23 +30,9 @@ import { settingsEntry } from './settings/settings-entries';
 import { isKiokuSection } from './settings/settings-sections';
 import { SetupCx } from './setup/SetupCx';
 import type { TShellCommand } from './shortcuts';
-import { sidebarGivesWay, type TPanelPane } from './side-placement';
+import type { TPanelPane } from './side-placement';
 import type { WindowCx } from './window/WindowCx';
 
-export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
-
-const SIDEBAR_OPEN = deviceRecord({
-	name: 'sidebar-open',
-	version: 1,
-	is: isBoolean,
-	fallback: true
-});
-const SAVED_SIDEBAR_WIDTH = deviceRecord<number>({
-	name: 'sidebar-width',
-	version: 1,
-	is: isFiniteNumber,
-	fallback: SIDEBAR_WIDTH.initial
-});
 const CHANGES_OPEN = deviceRecord({
 	name: 'changes-open',
 	version: 1,
@@ -85,10 +71,6 @@ const SIDEBAR_EXPANDED = deviceRecord<string[]>({
  * own places, Home and Kioku settings, and ⌘K are `WindowCx`'s.
  */
 export class ShellCx {
-	readonly $isSidebarOpen = createState(SIDEBAR_OPEN.read());
-	readonly $sidebarWidth = createState(clampWidth(SAVED_SIDEBAR_WIDTH.read()));
-	/** While the sidebar's edge is dragged, so the frame follows it without easing */
-	readonly $isSidebarResizing = createState(false);
 	/** Whether the Versions sidebar's Changes section is expanded, kept per device */
 	readonly $isChangesOpen = createState(CHANGES_OPEN.read());
 	/** Whether the Versions sidebar's History section is expanded, kept per device */
@@ -139,12 +121,6 @@ export class ShellCx {
 	private readonly workspace: WorkspaceCx;
 	/** Closes the workspace for Home, the File menu's Close Workspace and ⌘K's */
 	private readonly closeWorkspace: () => void;
-	/** What the side peek takes of the window, `null` while none shows, see `setPeekRoom` */
-	private peekRoom: number | null = null;
-	/** Whether the window or the side peek needs the sidebar's room, as `fitSidebar` last answered */
-	private needsRoom = false;
-	/** Whether the sidebar is collapsed for the room, rather than by the person, so it comes back once there is room */
-	private isSidebarCollapsedForRoom = false;
 
 	constructor(workspace: WorkspaceCx, window: WindowCx, closeWorkspace: () => void) {
 		this.workspace = workspace;
@@ -194,20 +170,19 @@ export class ShellCx {
 			}
 		};
 		window.addEventListener('keydown', onKeyDown);
-		// The sidebar gives way in a window too narrow for it, and comes back as the window widens
-		const fit = (): void => this.fitSidebar();
-		fit();
-		window.addEventListener('resize', fit);
-		// The menu's commands and their keys come through the window, which runs its own, ⌘K and ⌘,, and hands the rest
-		// to the workspace
-		const unlistenMenu = this.window.attach((command) => this.run(command));
+		// The menu's commands and their keys come through the window, which runs its own, ⌘K, ⌘, and the strip's, and
+		// hands the rest to the workspace
+		const unlistenMenu = this.window.attach({
+			run: (command) => this.run(command),
+			tabs: this.workspace.tabs
+		});
 		const unfollowMenu = isNative ? this.followMenu() : null;
 		// A request to show a page's history is for the panel showing then, not for one that shows later
 		const forgetHistoryFocus = (): void => this.$historyFocus.set(NO_HISTORY_FOCUS);
 		const unlistenPath = this.workspace.tabs.$path.listen(forgetHistoryFocus);
 		const unlistenPeek = this.workspace.$peek.listen(forgetHistoryFocus);
-		// Whatever moves the tabs, a tab selected, opened or closed, a page opened or a mode shown, leaves Home and Kioku
-		// settings for them; a page renamed elsewhere doesn't
+		// Whatever moves the workspace's tabs, a tab selected, opened or closed, a page opened or a mode shown, shows them
+		// in place of Home or Kioku settings; a page renamed elsewhere doesn't
 		let shown = tabsShown(this.workspace.tabs.$tabs.get());
 		const unlistenTabs = this.workspace.tabs.$tabs.listen(({ value }) => {
 			const next = tabsShown(value);
@@ -221,7 +196,6 @@ export class ShellCx {
 		const unmountSetup = this.setup.mount();
 		return () => {
 			window.removeEventListener('keydown', onKeyDown);
-			window.removeEventListener('resize', fit);
 			unlistenMenu();
 			unfollowMenu?.();
 			unlistenPath();
@@ -254,7 +228,7 @@ export class ShellCx {
 	 * closes the mode's tab, Versions and Settings open theirs on what they showed last, see `TabsCx.openMode`
 	 */
 	showMode(mode: TTabMode): void {
-		this.openSidebar();
+		this.window.sidebar.open();
 		this.workspace.tabs.openMode(mode);
 	}
 
@@ -299,13 +273,13 @@ export class ShellCx {
 	 * the row of setting `focus` in view and highlighted for a moment, as ⌘K does for a setting it found
 	 */
 	openSettings(section: TSettingsSection, at?: { focus?: string }): void {
-		this.openSidebar();
+		this.window.sidebar.open();
 		this.workspace.tabs.openSettings(section, at);
 	}
 
 	/**
 	 * Goes to the setting `id`, an entry of `SETTINGS_ENTRIES`, in the place of its scope: Kioku settings for the
-	 * app's, the workspace's Settings mode for the workspace's, with its row in view and highlighted
+	 * app's, Workspace settings, the sidebar's mode, for the workspace's, with its row in view and highlighted
 	 */
 	openSetting(id: string): void {
 		const entry = settingsEntry(id);
@@ -322,15 +296,6 @@ export class ShellCx {
 	run(command: TShellCommand): void {
 		const { tabs } = this.workspace;
 		switch (command) {
-			// On Home the sidebar is the workspace's, so showing it goes back to the pages with it
-			case 'toggle_sidebar':
-				if (this.isAway()) {
-					this.window.showWorkspace();
-					this.openSidebar();
-				} else {
-					this.toggleSidebar();
-				}
-				break;
 			case 'show_changes':
 				this.showChanges();
 				break;
@@ -352,6 +317,10 @@ export class ShellCx {
 			case 'search':
 			case 'open_settings':
 			case 'show_shortcuts':
+			case 'toggle_sidebar':
+			case 'close_tab':
+			case 'next_tab':
+			case 'previous_tab':
 				this.window.run(command);
 				break;
 			case 'new_page':
@@ -369,17 +338,8 @@ export class ShellCx {
 			case 'close_workspace':
 				this.closeWorkspace();
 				break;
-			case 'close_tab':
-				tabs.close(tabs.$current.get().id);
-				break;
 			case 'reopen_closed_tab':
 				tabs.reopenClosed();
-				break;
-			case 'next_tab':
-				tabs.selectNext(1);
-				break;
-			case 'previous_tab':
-				tabs.selectNext(-1);
 				break;
 			case 'back':
 				tabs.back();
@@ -388,8 +348,8 @@ export class ShellCx {
 				tabs.forward();
 				break;
 			default:
-				// ⌘1 to ⌘8 select a tab by its place, ⌘9 the last
-				tabs.selectAt(command.tab === 9 ? -1 : command.tab - 1);
+				// ⌘1 to ⌘9 walk the window's strip
+				this.window.run(command);
 		}
 	}
 
@@ -441,65 +401,11 @@ export class ShellCx {
 		return this.window.$place.get() !== 'workspace';
 	}
 
-	openSidebar(): void {
-		if (!this.$isSidebarOpen.get()) {
-			this.toggleSidebar();
-		}
-	}
-
-	/**
-	 * Shows or hides the sidebar for the person, which is theirs from then on, also while the window or the side peek
-	 * needs its room, until the window crosses that line again, see `fitSidebar`
-	 */
-	toggleSidebar(): void {
-		const next = !this.$isSidebarOpen.get();
-		this.isSidebarCollapsedForRoom = false;
-		SIDEBAR_OPEN.write(next);
-		this.$isSidebarOpen.set(next);
-	}
-
-	/** Tells the shell what the side peek takes of the window, `null` while none shows, for `fitSidebar` */
-	setPeekRoom(peek: number | null): void {
-		this.peekRoom = peek;
-		this.fitSidebar();
-	}
-
-	/**
-	 * Collapses the sidebar while the window is too narrow for it beside a readable page, or beside the page and the
-	 * side peek, by `sidebarGivesWay`, as Notion's does, and brings it back once there is room again, only if it
-	 * collapsed it. It acts only as the answer changes, when the window, the peek or a resize of the sidebar crosses the
-	 * line, so the person's own choice in between stands: a sidebar they collapsed stays collapsed, and one they showed
-	 * in a narrow window stays until the window narrows past the line anew. Kept off the device, so the sidebar opens as
-	 * the person left it.
-	 */
-	private fitSidebar(): void {
-		const needsRoom = sidebarGivesWay(window.innerWidth, {
-			sidebar: this.$sidebarWidth.get(),
-			peek: this.peekRoom
-		});
-		if (needsRoom === this.needsRoom) {
-			return;
-		}
-		this.needsRoom = needsRoom;
-		if (needsRoom && this.$isSidebarOpen.get()) {
-			this.isSidebarCollapsedForRoom = true;
-			this.$isSidebarOpen.set(false);
-		} else if (!needsRoom && this.isSidebarCollapsedForRoom) {
-			this.isSidebarCollapsedForRoom = false;
-			this.$isSidebarOpen.set(true);
-		}
-	}
-
 	/** Opens Trash beside the sidebar's foot, which shows in every mode, searching for `query` */
 	openTrash(query = ''): void {
-		this.openSidebar();
+		this.window.sidebar.open();
 		this.$trashQuery.set(query);
 		this.$isTrashOpen.set(true);
-	}
-
-	resizeSidebar(width: number): void {
-		this.$isSidebarResizing.set(true);
-		this.$sidebarWidth.set(clampWidth(width));
 	}
 
 	/** Expands or collapses a row of the sidebar, see `$expanded` */
@@ -513,13 +419,6 @@ export class ShellCx {
 		const next = isExpanded ? [...list, key].slice(-EXPANDED_LIMIT) : list;
 		this.$expanded.set(next);
 		SIDEBAR_EXPANDED.at(this.workspace.info.path).write(next);
-	}
-
-	/** Ends a resize of the sidebar: its width is kept, and a sidebar now too wide for the window gives way */
-	saveSidebarWidth(): void {
-		this.$isSidebarResizing.set(false);
-		SAVED_SIDEBAR_WIDTH.write(this.$sidebarWidth.get());
-		this.fitSidebar();
 	}
 
 	/**
@@ -629,7 +528,7 @@ export class ShellCx {
 				tab.path != null &&
 				$markdownPlaces.get().has(markdownPlace(tab.id, this.workspace.paths.pageKey(tab.path)));
 			const state = {
-				isSidebarShown: !isHome && this.$isSidebarOpen.get(),
+				isSidebarShown: this.window.sidebar.$isOpen.get(),
 				isPagePanelShown: !isHome && this.showsPanel(this.panelPane()),
 				isMarkdownMode,
 				canFind: isPage && !isMarkdownMode
@@ -642,7 +541,7 @@ export class ShellCx {
 		};
 		send();
 		const stops = [
-			this.$isSidebarOpen.listen(send),
+			this.window.sidebar.$isOpen.listen(send),
 			this.window.$place.listen(send),
 			this.$pagePanel.listen(send),
 			this.workspace.$peek.listen(send),
@@ -727,12 +626,3 @@ function clampPanelWidth(width: number): number {
 
 // Rows kept expanded per workspace; the oldest are forgotten first
 const EXPANDED_LIMIT = 500;
-
-/** The sidebar's width as the person left it, which Kioku settings' sidebar keeps too */
-export function readSidebarWidth(): number {
-	return clampWidth(SAVED_SIDEBAR_WIDTH.read());
-}
-
-function clampWidth(width: number): number {
-	return Math.round(Math.min(SIDEBAR_WIDTH.max, Math.max(SIDEBAR_WIDTH.min, width)));
-}

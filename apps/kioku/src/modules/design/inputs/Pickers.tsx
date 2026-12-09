@@ -28,7 +28,7 @@ export const Pickers: React.FC = () => (
 		>
 			<Row
 				label="One day"
-				rule="Today is ringed, the day filled; the week starts as Preferences say"
+				rule="Today is ringed, the day filled; the week starts as Kioku settings say"
 				isWide
 			>
 				<DateExample hasEnd hasTime hasFormat />

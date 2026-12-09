@@ -25,9 +25,9 @@ import { VERSION_MODES, versionMode, versionSettingsOf } from './setting-values'
 import { sectionInfo, WORKSPACE_SECTIONS } from './settings-sections';
 
 /**
- * A workspace's settings, the Settings mode of its sidebar and its tab: what belongs to this workspace, its name and
+ * A workspace's settings, the Workspace settings mode of its sidebar and its tab: what belongs to this workspace, its name and
  * folder, the apps that connect to it, and how its versions are made and backed up. The app's own settings are Kioku
- * settings, a place of the window, which the sidebar's last row opens. See docs/decisions/tabs-and-modes.md.
+ * settings, the window's own tab, which the sidebar's last row opens. See docs/decisions/tabs-and-modes.md.
  */
 export const WorkspaceSettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection }> = (
 	props
@@ -48,7 +48,7 @@ export const WorkspaceSettingsView: React.FC<{ shell: ShellCx; section: TSetting
 };
 
 /**
- * The Settings mode's sidebar: the workspace's sections under its name, the shown one selected, then, as the list's
+ * Workspace settings' sidebar: the workspace's sections under its name, the shown one selected, then, as the list's
  * last row, the way to Kioku settings, the settings that aren't this workspace's
  */
 export const WorkspaceSettingsNav: React.FC<{

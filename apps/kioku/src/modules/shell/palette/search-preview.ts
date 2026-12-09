@@ -5,7 +5,7 @@ import { deviceSetting, isBoolean } from '@/environment';
 /*
  * Whether ⌘K shows the highlighted row's preview beside the results: on by default, as Notion's search does, and
  * turned off by the toggle at the field's right end. A setting of the person's on this device, as Kioku's own
- * settings are, with no row of its own in Preferences, since the toggle is where it is changed.
+ * settings are, with no row of its own in Kioku settings, since the toggle is where it is changed.
  */
 
 const SEARCH_PREVIEW = deviceSetting({ name: 'searchPreview', is: isBoolean, fallback: true });

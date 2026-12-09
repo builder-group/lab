@@ -1,7 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { Card, EmptyState, WindowHeader } from '@/components';
-import { cn } from '@/lib';
 import { CardContentContext } from '../database';
 import { OpenSettingContext, PAGE_RENDER } from '../page';
 import { DiscardAllDialog, PageRenderContext, ReviewView, useReviewItems } from '../source-control';
@@ -17,6 +16,7 @@ import { RowPeek } from './RowPeek';
 import { WorkspaceSettingsView } from './settings/WorkspaceSettings';
 import { ShellCx } from './ShellCx';
 import { Sidebar } from './sidebar/Sidebar';
+import { SidebarMain } from './sidebar/SidebarPanel';
 import { TabPanes } from './TabPanes';
 import { TabStrip } from './TabStrip';
 import type { WindowCx } from './window/WindowCx';
@@ -36,11 +36,8 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const review = useFeatureState(workspace.tabs.$review);
 	const mode = useFeatureState(workspace.tabs.$mode);
 	const settingsSection = useFeatureState(workspace.tabs.$settingsSection);
-	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
 	const shown = useFeatureState(place.$place);
 	const isAway = shown !== 'workspace';
-	const workspaceName = useFeatureState(workspace.tree.$name);
-	const sidebarWidth = useFeatureState(shell.$sidebarWidth);
 	const [card, setCard] = React.useState<HTMLDivElement | null>(null);
 	const openSetting = React.useCallback((id: string) => shell.openSetting(id), [shell]);
 	const here = React.useMemo(
@@ -80,15 +77,9 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 		<CardContentContext value={PAGE_RENDER.markdown}>
 			<OpenSettingContext value={openSetting}>
 				<div className="bg-base-300 flex h-full flex-col">
-					{/* Home and Kioku settings are places of the whole window, so their band takes the tab strip's place */}
-					{isAway ? null : <TabStrip shell={shell} />}
-					<WindowPlaces
-						window={place}
-						home={home}
-						workspaceName={workspaceName}
-						sidebarWidth={sidebarWidth}
-						here={here}
-					/>
+					{/* One top bar on every screen, Home, the workspace's tabs and Kioku settings */}
+					<TabStrip window={place} shell={shell} />
+					<WindowPlaces window={place} home={home} here={here} />
 					{/* The workspace stays as it is under Home and Kioku settings, so going back to it is instant */}
 					<div hidden={isAway} className="flex min-h-0 flex-1">
 						<Sidebar
@@ -97,7 +88,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 							onOpen={home.onOpen}
 							onSwitch={home.onOpenFolder}
 						/>
-						<main className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}>
+						<SidebarMain frame={place.sidebar}>
 							{/* The tab's card: the tab's pane and the side peek docked beside it behind a separator, part of the tab */}
 							<Card ref={setCard} variant="panel" className="relative min-w-0 flex-1 flex-row">
 								<div data-tab-pane className="@container relative flex min-w-0 flex-1 flex-col">
@@ -119,7 +110,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 								</div>
 								{isReview || modeView != null ? null : <RowPeek shell={shell} card={card} />}
 							</Card>
-						</main>
+						</SidebarMain>
 					</div>
 					{/* Above the workspaces, ⌘K finds what Home does; anywhere else, the workspace's */}
 					<CommandPalette window={place}>
@@ -142,7 +133,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 };
 
 interface TWorkbenchProps {
-	/** The window, whose places Home and Kioku settings show over the workspace */
+	/** The window, whose own screens, Home and Kioku settings, show over the workspace */
 	window: WindowCx;
 	/** Opens the import dialog, for a workspace made to import into */
 	isImportPending: boolean;

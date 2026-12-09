@@ -4,7 +4,7 @@ import { deviceSetting, isBoolean } from '@/environment';
 
 /*
  * Whether typed quotes curl on this device, as Notion's do: "a" becomes “a” and it's becomes it’s. On unless the
- * person turned it off in Preferences. It is a setting of the person's on this device, never written to a workspace's
+ * person turned it off in Kioku settings. It is a setting of the person's on this device, never written to a workspace's
  * file.
  */
 

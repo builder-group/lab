@@ -37,7 +37,7 @@ import { anyEmbed, hostOf, knownEmbed, type TEmbedTarget } from './providers';
 
 /**
  * Another site's page in this one, as Notion's embeds: a video, a map, a playlist or any page made with `/embed`, in
- * a sandboxed frame that loads as it comes into view, or on a click when Preferences say so. A video, YouTube, Vimeo
+ * a sandboxed frame that loads as it comes into view, or on a click when Kioku settings say so. A video, YouTube, Vimeo
  * or Loom, keeps its shape and is the site's own player; YouTube plays through the app's own page on `127.0.0.1`,
  * which gives it the Referer it asks for. Anything else has a height the bar under it drags. The pills on its sides
  * drag its width, centered, as an image's do. An embed that waits says why, see `EmbedWaiting`, and so does a page
@@ -283,7 +283,7 @@ interface TFrameProps {
 	handles: React.ReactNode;
 }
 
-/** Why an embed hasn't loaded: Preferences say on click, this Mac is offline, or the site can't show here */
+/** Why an embed hasn't loaded: Kioku settings say on click, this Mac is offline, or the site can't show here */
 type TWaiting = 'click' | 'offline' | 'refused';
 
 /**

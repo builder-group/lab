@@ -1,118 +1,115 @@
 import { createState } from 'feature-state';
 import { isNative, onAppMenu } from '@/environment';
-import { isTypingTarget } from '@/lib';
 import { LINK_KEY_EVENT } from '../../editor';
-import { KeyHold } from '../../workspace';
+import { KeyHold, type TabsCx } from '../../workspace';
 import { pageKeyOf } from '../page-menu/page-keys';
 import type { TKiokuSection } from '../settings/settings-sections';
 import { menuCommandOf, otherCommandOf, type TShellCommand } from '../shortcuts';
+import { SidebarFrameCx } from '../sidebar/SidebarFrameCx';
 
 /**
- * One app window: which place it shows, the open workspace, Home above the workspaces or Kioku settings, the app's
- * own, and ⌘K, which every place has. It outlives the workspaces the window opens, so Kioku settings and ⌘K work with
- * none open. Home and Kioku settings show over the workspace, which stays as it is underneath, and back goes to where
- * the person came from. See docs/decisions/home.md and docs/decisions/personal-state-stays-on-the-device.md.
+ * One app window: what its tab strip holds and which of it shows, Home, the open workspace's current tab or the Kioku
+ * settings tab, the sidebar's frame every screen shares, and ⌘K, which every screen has. It outlives the workspaces the
+ * window opens, so Home, Kioku settings and ⌘K work with none open. The strip is the house, pinned before the
+ * workspace's tabs, then the workspace's tabs, `TabsCx`, and Kioku settings after them, the window's own tab, at most
+ * one; this is the one place that says which shows and what closing one shows next. See docs/decisions/home.md and
+ * docs/decisions/tabs-and-modes.md.
  */
 export class WindowCx {
 	/** What the window shows. Not kept, so the app opens on the workspace, or on Home without one. */
 	readonly $place = createState<TWindowPlace>('home');
-	/** The section Kioku settings shows, and its part, such as a category of Components */
-	readonly $kiokuSettings = createState<{ section: TKiokuSection; part: string | null }>({
-		section: 'preferences',
-		part: null
-	});
+	/** The Kioku settings tab, `null` while it isn't open: the section it shows, and its part, such as a category of Components */
+	readonly $settings = createState<TKiokuSettingsTab | null>(null);
 	/** The setting a link landed on in Kioku settings, which it brings into view and highlights for a moment */
 	readonly $settingsFocus = createState<TSettingFocus | null>(null);
-	/** Where Kioku settings' back goes: the place it was opened from */
-	readonly $settingsBack = createState<'workspace' | 'home'>('home');
 	readonly $isPaletteOpen = createState(false);
+	/** Whether the sidebar shows and how wide, the same on every screen */
+	readonly sidebar = new SidebarFrameCx();
 
+	/** The open workspace's shell and tabs, see `attach` */
+	private workspace: TAttachedWorkspace | null = null;
 	private hasWorkspace = false;
-	/** The open workspace's shell, which runs the commands that aren't the window's, see `attach` */
-	private workspaceRun: ((command: TShellCommand) => void) | null = null;
+	/** What showed before Kioku settings did, which closing it shows again */
+	private settingsOpener: 'home' | 'workspace' = 'home';
+	/** The section Kioku settings showed last, which it opens on again */
+	private lastSettings: TKiokuSettingsTab = { section: 'general', part: null };
 	/** Keys typed after ⌘K opened search, before its field shows to take them */
 	private paletteKeys: KeyHold | null = null;
 	private paletteTyped = '';
 
-	/**
-	 * Tells the window a workspace opened or closed: one that opens shows, and without one Home and Kioku settings are
-	 * the places left, with back from Kioku settings going Home
-	 */
+	/** Tells the window a workspace opened or closed: one that opens shows, and without one Home shows */
 	setWorkspaceOpen(isOpen: boolean): void {
 		this.hasWorkspace = isOpen;
 		if (isOpen) {
 			this.$place.set('workspace');
-			return;
-		}
-		this.$settingsBack.set('home');
-		if (this.$place.get() === 'workspace') {
+		} else if (this.$place.get() === 'workspace') {
 			this.$place.set('home');
 		}
 	}
 
-	/** Shows Home over the workspace, which stays as it is underneath */
+	/** Shows Home, the house's; the workspace stays as it is underneath */
 	showHome(): void {
 		this.$place.set('home');
 	}
 
-	/** Goes to the open workspace's current tab, from Home or Kioku settings; nothing without one */
+	/** Shows the open workspace's current tab, from Home or Kioku settings; nothing without one */
 	showWorkspace(): void {
 		if (this.hasWorkspace) {
 			this.$place.set('workspace');
 		}
 	}
 
+	/** Shows the workspace's tab `id`, as a click on it in the strip does, also while Home or Kioku settings shows */
+	showTab(id: string): void {
+		this.workspace?.tabs.select(id);
+		this.showWorkspace();
+	}
+
 	/**
-	 * Shows Kioku settings, on `section` or the one it showed last, and back then goes to the place it came from. `focus`
-	 * names a setting to bring into view and highlight, `part` a part of the section, such as a category of Components.
+	 * Opens the Kioku settings tab after the workspace's tabs, or brings it forward while it is open, on `section` or the
+	 * one it showed last. `focus` names a setting to bring into view and highlight, `part` a part of the section, such as
+	 * a category of Components.
 	 */
 	openSettings(section?: TKiokuSection, at?: { focus?: string; part?: string }): void {
-		const place = this.$place.get();
-		if (place !== 'settings') {
-			this.$settingsBack.set(place === 'workspace' ? 'workspace' : 'home');
-			this.$place.set('settings');
-		}
-		if (section != null) {
-			this.$kiokuSettings.set({ section, part: at?.part ?? null });
-		}
+		const shown = section != null ? { section, part: at?.part ?? null } : null;
+		this.showSettings(shown ?? this.$settings.get() ?? this.lastSettings);
 		this.$settingsFocus.set(at?.focus != null ? { id: at.focus, at: Date.now() } : null);
 	}
 
-	/** Back from Home to the workspace, or from Kioku settings to where it was opened from. Answers whether it moved. */
-	back(): boolean {
-		const place = this.$place.get();
-		if (place === 'settings') {
+	/** Closes the Kioku settings tab; while it shows, what showed before it shows again */
+	closeSettings(): void {
+		if (this.$settings.get() == null) {
+			return;
+		}
+		this.$settings.set(null);
+		if (this.$place.get() === 'settings') {
 			this.$place.set(
-				this.$settingsBack.get() === 'workspace' && this.hasWorkspace ? 'workspace' : 'home'
+				this.settingsOpener === 'workspace' && this.hasWorkspace ? 'workspace' : 'home'
 			);
-			return true;
 		}
-		if (place === 'home' && this.hasWorkspace) {
-			this.$place.set('workspace');
-			return true;
-		}
-		return false;
 	}
 
 	/**
-	 * Hands the commands that aren't the window's to the open workspace's shell, while it is mounted; answers how to stop
+	 * Hands the commands that aren't the window's to the open workspace's shell, while it is mounted, and its tabs, which
+	 * the strip's keys walk with Kioku settings; answers how to stop
 	 */
-	attach(run: (command: TShellCommand) => void): () => void {
-		this.workspaceRun = run;
+	attach(workspace: TAttachedWorkspace): () => void {
+		this.workspace = workspace;
 		return () => {
-			if (this.workspaceRun === run) {
-				this.workspaceRun = null;
+			if (this.workspace === workspace) {
+				this.workspace = null;
 			}
 		};
 	}
 
 	/**
-	 * Runs a menu command or a shortcut, from the menu, the keys or ⌘K: the window's own, ⌘K, ⌘, and Keyboard Shortcuts,
-	 * in every place, and while Home or Kioku settings shows, back to where the person came from, ⌘W closing Kioku
-	 * settings as it closes a Mac app's Settings window, and no forward, which they have nowhere to go. The rest is the
-	 * workspace's. Answers whether anything ran it.
+	 * Runs a menu command or a shortcut, from the menu, the keys or ⌘K. The window's own run on every screen, with a
+	 * workspace or without: ⌘K, ⌘, and Keyboard Shortcuts, the sidebar, and the strip's, closing the tab shown and
+	 * moving between tabs, Kioku settings among them. Home and Kioku settings have no page history, so back and forward
+	 * do nothing there, and Home is no tab to close. The rest is the workspace's. Answers whether anything ran it.
 	 */
 	run(command: TShellCommand): boolean {
+		const place = this.$place.get();
 		switch (command) {
 			case 'search':
 				this.toggleSearch();
@@ -123,23 +120,87 @@ export class WindowCx {
 			case 'show_shortcuts':
 				this.openSettings('shortcuts');
 				return true;
+			case 'toggle_sidebar':
+				this.sidebar.toggle();
+				return true;
+			case 'close_tab':
+				if (place === 'settings') {
+					this.closeSettings();
+				} else if (place === 'workspace' && this.workspace != null) {
+					const { tabs } = this.workspace;
+					tabs.close(tabs.$current.get().id);
+				}
+				return true;
+			case 'next_tab':
+			case 'previous_tab':
+				this.showNext(command === 'next_tab' ? 1 : -1);
+				return true;
+			case 'back':
+			case 'forward':
+				if (place !== 'workspace') {
+					return true;
+				}
+				break;
 			default:
+				if (typeof command === 'object') {
+					// ⌘1 to ⌘8 by place, ⌘9 the last, as browsers do
+					this.showAt(command.tab === 9 ? -1 : command.tab - 1);
+					return true;
+				}
 		}
-		const place = this.$place.get();
-		if (place !== 'workspace') {
-			if (command === 'back' || (command === 'close_tab' && place === 'settings')) {
-				this.back();
-				return true;
-			}
-			if (command === 'forward') {
-				return true;
-			}
-		}
-		if (this.workspaceRun == null) {
+		if (this.workspace == null) {
 			return false;
 		}
-		this.workspaceRun(command);
+		this.workspace.run(command);
 		return true;
+	}
+
+	/** Shows Kioku settings on `shown`, remembering what showed before it */
+	private showSettings(shown: TKiokuSettingsTab): void {
+		const place = this.$place.get();
+		if (place !== 'settings') {
+			this.settingsOpener = place === 'workspace' ? 'workspace' : 'home';
+		}
+		this.lastSettings = shown;
+		this.$settings.set(shown);
+		this.$place.set('settings');
+	}
+
+	/** The strip's tabs in order: the workspace's, then Kioku settings while it is open */
+	private stripTabs(): TStripTab[] {
+		const tabs = this.workspace?.tabs.$tabs.get().list ?? [];
+		return [
+			...tabs.map((tab): TStripTab => ({ kind: 'workspace', id: tab.id })),
+			...(this.$settings.get() != null ? [{ kind: 'settings' } as const] : [])
+		];
+	}
+
+	/** Shows the strip's tab at `index`, counting from 0, `-1` the last */
+	private showAt(index: number): void {
+		const strip = this.stripTabs();
+		const tab = index < 0 ? strip.at(-1) : strip[index];
+		if (tab?.kind === 'workspace') {
+			this.showTab(tab.id);
+		} else if (tab?.kind === 'settings') {
+			this.openSettings();
+		}
+	}
+
+	/** Shows the next tab of the strip, or the previous one with `-1`, going round at the ends; from Home the first or last */
+	private showNext(step: 1 | -1): void {
+		const strip = this.stripTabs();
+		if (!strip.length) {
+			return;
+		}
+		const place = this.$place.get();
+		const currentId = this.workspace?.tabs.$tabs.get().currentId;
+		const index =
+			place === 'settings'
+				? strip.length - 1
+				: place === 'workspace'
+					? strip.findIndex((tab) => tab.kind === 'workspace' && tab.id === currentId)
+					: -1;
+		this.showAt(index < 0 ? (step === 1 ? 0 : -1) : (index + step + strip.length) % strip.length);
 	}
 
 	/** Opens ⌘K, or closes it while it shows, as its shortcut does */
@@ -185,21 +246,9 @@ export class WindowCx {
 				e.preventDefault();
 			}
 		};
-		// Escape and ⌘[ leave Home and Kioku settings before the hidden workspace's own keys, such as a floating bar's
-		// Escape, which would leave it changed underneath
-		const onLeaveKey = (e: KeyboardEvent): void => {
-			if (this.$place.get() === 'workspace') {
-				return;
-			}
-			const isEscape = e.key === 'Escape' && !hasEscapeOfItsOwn(e.target);
-			if ((isEscape || otherCommandOf(e) === 'back') && this.back()) {
-				e.preventDefault();
-				e.stopPropagation();
-			}
-		};
 		window.addEventListener('keydown', onKeyDown);
-		window.addEventListener('keydown', onLeaveKey, { capture: true });
 		const unlistenMenu = onAppMenu((command) => this.run(command));
+		const unmountSidebar = this.sidebar.mount();
 		// Keys held for search end with it, so the next opening, by ⌘K or a click, starts empty
 		const unlistenPalette = this.$isPaletteOpen.listen(({ value }) => {
 			if (!value) {
@@ -210,15 +259,29 @@ export class WindowCx {
 		});
 		return () => {
 			window.removeEventListener('keydown', onKeyDown);
-			window.removeEventListener('keydown', onLeaveKey, { capture: true });
 			unlistenMenu();
 			unlistenPalette();
+			unmountSidebar();
 		};
 	}
 }
 
-/** The places a window shows: a workspace, Home above the workspaces, or Kioku settings */
+/** What the window shows: Home, the open workspace's current tab, or the Kioku settings tab */
 export type TWindowPlace = 'workspace' | 'home' | 'settings';
+
+/** What the Kioku settings tab shows: a section, and a part of it, such as a category of Components */
+export interface TKiokuSettingsTab {
+	section: TKiokuSection;
+	part: string | null;
+}
+
+/** The open workspace as the window drives it: its shell, which runs the commands that aren't the window's, and its tabs */
+export interface TAttachedWorkspace {
+	run: (command: TShellCommand) => void;
+	tabs: TabsCx;
+}
+
+type TStripTab = { kind: 'workspace'; id: string } | { kind: 'settings' };
 
 /** A setting a link landed on, and when, so each landing highlights anew */
 export interface TSettingFocus {
@@ -231,14 +294,4 @@ function isClaimedByFocus(type: string): boolean {
 	const event = new CustomEvent(type, { cancelable: true });
 	document.activeElement?.dispatchEvent(event);
 	return event.defaultPrevented;
-}
-
-/** Whether `target` closes or clears with Escape itself: a menu, a dialog, a list or a text field */
-function hasEscapeOfItsOwn(target: EventTarget | null): boolean {
-	return (
-		isTypingTarget(target) ||
-		(target instanceof Element &&
-			target.closest('[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]') !=
-				null)
-	);
 }

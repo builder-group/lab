@@ -4,6 +4,7 @@ import {
 	HistoryIcon,
 	InfoIcon,
 	KeyboardIcon,
+	PaletteIcon,
 	SlidersHorizontalIcon,
 	type TIcon
 } from '@/components';
@@ -12,15 +13,15 @@ import { useDeveloperTools } from './developer-tools';
 
 /*
  * Settings come in two scopes, each one place: Kioku settings, the app's on this Mac and the same in every workspace,
- * a place of the window as Home is, and workspace settings, one workspace's, the sidebar's Settings mode inside it.
+ * the window's own tab, and workspace settings, one workspace's, the sidebar's Workspace settings mode inside it.
  * Every section, and so every setting, belongs to exactly one. See docs/decisions/personal-state-stays-on-the-device.md.
  */
 
 /** Whose a setting is: the app's on this Mac, or the open workspace's */
 export type TSettingsScope = 'kioku' | 'workspace';
 
-/** The sections of Kioku settings, the window's place above workspaces */
-export type TKiokuSection = 'preferences' | 'shortcuts' | 'about' | 'components';
+/** The sections of Kioku settings, the window's own tab */
+export type TKiokuSection = 'general' | 'appearance' | 'shortcuts' | 'about' | 'components';
 
 /** A section of either scope */
 export type TAnySection = TKiokuSection | TSettingsSection;
@@ -34,15 +35,16 @@ export interface TSectionInfo<TId extends TAnySection = TAnySection> {
 	isDeveloper?: boolean;
 }
 
-/** Kioku settings' sections, in its sidebar's order under "Kioku" */
+/** Kioku settings' sections, in its sidebar's order, with no heading over them, as System Settings lists its own */
 export const KIOKU_SECTIONS: TSectionInfo<TKiokuSection>[] = [
-	{ id: 'preferences', scope: 'kioku', label: 'Preferences', icon: SlidersHorizontalIcon },
+	{ id: 'general', scope: 'kioku', label: 'General', icon: SlidersHorizontalIcon },
+	{ id: 'appearance', scope: 'kioku', label: 'Appearance', icon: PaletteIcon },
 	{ id: 'shortcuts', scope: 'kioku', label: 'Shortcuts', icon: KeyboardIcon },
 	{ id: 'about', scope: 'kioku', label: 'About', icon: InfoIcon },
 	{ id: 'components', scope: 'kioku', label: 'Components', icon: ComponentIcon, isDeveloper: true }
 ];
 
-/** A workspace's settings' sections, in the Settings mode's order under the workspace's name */
+/** A workspace's settings' sections, in Workspace settings' order under the workspace's name */
 export const WORKSPACE_SECTIONS: TSectionInfo<TSettingsSection>[] = [
 	{ id: 'workspace', scope: 'workspace', label: 'Workspace', icon: FolderIcon },
 	{ id: 'sync', scope: 'workspace', label: 'Versions and backup', icon: HistoryIcon }

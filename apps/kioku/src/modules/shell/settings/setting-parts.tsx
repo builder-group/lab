@@ -62,12 +62,14 @@ export interface TSettingsFocus {
 	clear: () => void;
 }
 
-/** A settings sidebar's group: its heading, then its sections, the one shown selected */
+/** A settings sidebar's group: its heading where it has one, then its sections, the one shown selected */
 export const SettingsNavGroup: React.FC<TSettingsNavGroupProps> = (props) => {
 	const { label, sections, current, isWithin = false, onOpen, children } = props;
 	return (
 		<>
-			<SidebarSection label={label} className="not-first:mt-(--sidebar-section-gap)" />
+			{label != null ? (
+				<SidebarSection label={label} className="not-first:mt-(--sidebar-section-gap)" />
+			) : null}
 			{sections.map((item) => (
 				<SidebarRow
 					key={item.id}
@@ -87,7 +89,8 @@ export const SettingsNavGroup: React.FC<TSettingsNavGroupProps> = (props) => {
 };
 
 interface TSettingsNavGroupProps {
-	label: string;
+	/** The heading, such as the workspace's name; Kioku settings' own sections have none */
+	label?: string;
 	sections: TSectionInfo[];
 	current: string | null;
 	/** Whether a part of the current section shows below it, such as a category of Components, which is then the one selected */

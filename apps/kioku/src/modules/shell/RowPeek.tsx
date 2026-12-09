@@ -137,14 +137,14 @@ const SidePeek: React.FC<TPeekProps & { card: HTMLElement | null }> = (props) =>
 
 /**
  * Tells the shell what the side peek, `peekWidth` wide with its panel or `null` while closed, takes of the window, so
- * the sidebar gives way while the peek needs its room, see `ShellCx.fitSidebar`
+ * the sidebar gives way while the peek needs its room, see `SidebarFrameCx.fit`
  */
 function useSidebarForPeek(shell: ShellCx, peekWidth: number | null): void {
 	React.useEffect(() => {
-		shell.setPeekRoom(peekWidth);
+		shell.window.sidebar.setPeekRoom(peekWidth);
 	}, [shell, peekWidth]);
 	// Gone with the peek, such as for Settings, the sidebar comes back
-	React.useEffect(() => () => shell.setPeekRoom(null), [shell]);
+	React.useEffect(() => () => shell.window.sidebar.setPeekRoom(null), [shell]);
 }
 
 // The widths it can be dragged to, kept on the device
@@ -171,8 +171,8 @@ const CenterPeek: React.FC<TPeekProps> = (props) => {
 	if (target != null && target !== shown) {
 		setShown(target);
 	}
-	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
-	const sidebarWidth = useFeatureState(shell.$sidebarWidth);
+	const isSidebarOpen = useFeatureState(shell.window.sidebar.$isOpen);
+	const sidebarWidth = useFeatureState(shell.window.sidebar.$width);
 	const box = centerPeekBox(useWindowWidth(), isSidebarOpen ? sidebarWidth : 0);
 	return (
 		<DialogPrimitive.Root

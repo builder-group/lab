@@ -7,7 +7,7 @@ import { Button, IconButton } from './Button';
  * The one way back or forward: an arrow, ← or →, never a chevron, since chevrons, › and ⌄, open or expand something
  * and a "‹" back beside "›" rows would read as one shape with two meanings. Alone it is an `IconButton` named by
  * `label`, as the window's back and forward in their capsule. With `title` it is a ghost `Button`, the arrow and the
- * place it leads to, as a Mac's navigation back button carries a title: Home's "← workspace", a popover page's
+ * place it leads to, as a Mac's navigation back button carries a title: a popover page's
  * "← Layout", a template's "← Back", so its hover covers the arrow and the words. It takes its place's size.
  */
 export const NavButton: React.FC<TNavButtonProps> = (props) => {

@@ -243,14 +243,14 @@ export const Buttons: React.FC = () => (
 			</Row>
 			<Row
 				label="With a title"
-				rule="Where it leads, beside the arrow, one ghost button: Home's workspace, a panel page's title"
+				rule="Where it leads, beside the arrow, one ghost button: a template's way back, a panel page's title"
 			>
-				<NavButton title="Field notes" label="Back to Field notes" />
+				<NavButton title="Back" label="Back" />
 				<NavButton title="Layout" label="Back" className="font-semibold" />
 			</Row>
 			<Row label="States" rule="The ghost button's states, disabled where there is nowhere to go">
 				<States states={['rest', 'hover', 'pressed', 'focus', 'disabled']}>
-					{(pin) => <NavButton title="Field notes" label="Back to Field notes" {...pin} />}
+					{(pin) => <NavButton title="Back" label="Back" {...pin} />}
 				</States>
 			</Row>
 		</Section>

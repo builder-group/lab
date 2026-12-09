@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-	ActionRow,
 	AppWindowIcon,
 	Avatar,
 	Card,
@@ -25,20 +24,18 @@ import {
 	XIcon
 } from '@/components';
 import { appConfig, commands, type Icon, type PageCard } from '@/environment';
-import { cn, relativeTime, VERSION } from '@/lib';
+import { cn, relativeTime } from '@/lib';
 import { recentPages } from '../../workspace';
-import { HOME_ACTIONS } from './home-actions';
 import { glimpseName, homeRecents, previewPage, type TGlimpseState } from './home-view';
 import { useGlimpses } from './use-glimpses';
 
 /**
- * Home, the place above workspaces, composed as a Mac app's welcome window is, Xcode's, and centered in the window at
- * a readable width: on one side Kioku's mark and the ways to start a workspace, each a row with its icon, name and a
- * quiet line on what it does; on the other what Home is mostly for, the pages visited last across workspaces, then
- * the workspaces this device remembers, each card with a page of it in small. On a first start, with no workspace
- * yet, the mark and the rows are the whole window. It has no title bar. Everything shows
- * from the workspaces' files and this device's records, so it is as fresh as the folders, and nothing of it is
- * written to a workspace. See docs/decisions/home.md.
+ * Home, the house's screen above the workspaces, laid out as every screen is, its sidebar beside it with the ways to
+ * start a workspace: its card holds what Home is mostly for, the pages visited last across workspaces, then the
+ * workspaces this device remembers, each card with a page of it in small, centered at a readable width. On a first
+ * start, with nothing visited and no workspace kept, the card welcomes. It has no title bar. Everything shows from the
+ * workspaces' files and this device's records, so it is as fresh as the folders, and nothing of it is written to a
+ * workspace. See docs/decisions/home.md.
  */
 export const Home: React.FC<THomeProps> = (props) => {
 	const { home, here } = props;
@@ -73,49 +70,42 @@ export const Home: React.FC<THomeProps> = (props) => {
 			{/* Centered both ways while it fits, from the top once it scrolls, as auto margins do */}
 			<div className="@container flex min-h-0 flex-1 flex-col overflow-y-auto">
 				{isFirstStart ? (
-					<div className="m-auto flex w-full max-w-(--w-welcome) flex-col px-8 py-16">
-						<Welcome home={home} isFirstStart />
-					</div>
+					<Welcome />
 				) : (
-					<div className="m-auto flex max-w-(--w-home) flex-col gap-x-14 gap-y-10 px-12 py-14 @3xl:flex-row">
-						<aside aria-label="Start" className="flex shrink-0 flex-col @3xl:w-(--w-home-aside)">
-							<Welcome home={home} isFirstStart={false} />
-						</aside>
-						{/* As wide as the cards it has, up to the room there is, so the composition centers in the window
-						with one card as with many, rather than leaving empty columns on its right */}
-						<div
-							className="flex w-(--home-cards) max-w-full min-w-0 flex-col gap-10"
-							style={
-								{
-									'--home-cards': `calc(${String(columns)} * var(--w-card-sm) + ${String(columns - 1)} * ${HOME_GAP})`
-								} as React.CSSProperties
-							}
-						>
-							{recents.length > 0 ? (
-								<HomeSection label="Recently visited">
-									{recents.map(({ workspace, card }) => (
-										<PageTile
-											key={`${workspace}\n${card.path}`}
-											card={card}
-											workspace={glimpseName(glimpses[workspace], workspace)}
-											onOpen={() => openPage(workspace, card.path)}
-										/>
-									))}
-								</HomeSection>
-							) : null}
-							<HomeSection label="Workspaces">
-								{listed.map((path) => (
-									<WorkspaceTile
-										key={path}
-										path={path}
-										state={glimpses[path] ?? LOADING}
-										isHere={here?.path === path}
-										onOpen={() => open(path)}
-										onRemove={() => home.onRemove(path)}
+					// As wide as the cards it has, up to the room there is, so the column centers in the card with one card as
+					// with many, rather than leaving empty columns on its right
+					<div
+						className="m-auto box-content flex w-(--home-cards) max-w-full min-w-0 flex-col gap-10 px-12 py-14"
+						style={
+							{
+								'--home-cards': `calc(${String(columns)} * var(--w-card-sm) + ${String(columns - 1)} * ${HOME_GAP})`
+							} as React.CSSProperties
+						}
+					>
+						{recents.length > 0 ? (
+							<HomeSection label="Recently visited">
+								{recents.map(({ workspace, card }) => (
+									<PageTile
+										key={`${workspace}\n${card.path}`}
+										card={card}
+										workspace={glimpseName(glimpses[workspace], workspace)}
+										onOpen={() => openPage(workspace, card.path)}
 									/>
 								))}
 							</HomeSection>
-						</div>
+						) : null}
+						<HomeSection label="Workspaces">
+							{listed.map((path) => (
+								<WorkspaceTile
+									key={path}
+									path={path}
+									state={glimpses[path] ?? LOADING}
+									isHere={here?.path === path}
+									onOpen={() => open(path)}
+									onRemove={() => home.onRemove(path)}
+								/>
+							))}
+						</HomeSection>
 					</div>
 				)}
 			</div>
@@ -180,58 +170,24 @@ const HomeSection: React.FC<{ label: string; children: React.ReactNode }> = (pro
 };
 
 /**
- * Kioku's mark and the ways to start a workspace, each in one place and each a row of a welcome window, its icon on a
- * plate, its name and a line on what it does: New workspace…, Open folder…, Import from Notion… and last the tour, a
- * sample workspace to read and try things in, in the order the New tab lists its own. On a first start it welcomes
- * and says what Kioku is; beside the workspaces it names the app and its version.
+ * A first start's card: the app's icon and name and a line on what Kioku is, centered, as a first launch's welcome
+ * window; the ways to start are the sidebar's rows beside it
  */
-const Welcome: React.FC<{ home: THomeActions; isFirstStart: boolean }> = (props) => {
-	const { home, isFirstStart } = props;
+const Welcome: React.FC = () => {
 	return (
-		<>
-			<header className={cn('flex flex-col gap-1', isFirstStart && 'items-center text-center')}>
-				<img
-					src={appConfig.icon}
-					alt=""
-					draggable={false}
-					className="mb-3 size-[round(calc(64px*var(--ui-scale)),1px)] select-none"
-				/>
-				{isFirstStart ? (
-					<>
-						<h1 className="text-base-content text-2xl font-bold">Welcome to {appConfig.name}</h1>
-						<p className="text-muted text-sm text-balance">
-							Notes in plain Markdown files on your Mac, with every version kept and every edit by
-							an agent there to review.
-						</p>
-					</>
-				) : (
-					<>
-						<h1 className="text-base-content text-xl font-bold">{appConfig.name}</h1>
-						<p className="text-subtle text-xs">Version {VERSION}</p>
-					</>
-				)}
-			</header>
-			<div
-				role="group"
-				aria-label="Start a workspace"
-				// Beside the workspaces the rows' icons line up with the mark above them; centered under the welcome, the
-				// rows are as wide as the widest, so they center as one block under the centered text
-				className={cn(
-					'flex flex-col gap-0.5',
-					isFirstStart ? 'mt-8 w-fit self-center' : '-mx-2.5 mt-6'
-				)}
-			>
-				{HOME_ACTIONS.map((action) => (
-					<ActionRow
-						key={action.id}
-						icon={action.icon}
-						title={action.title}
-						detail={action.detail}
-						onClick={() => action.run(home)}
-					/>
-				))}
-			</div>
-		</>
+		<header className="m-auto flex w-full max-w-(--w-welcome) flex-col items-center gap-1 px-8 py-16 text-center">
+			<img
+				src={appConfig.icon}
+				alt=""
+				draggable={false}
+				className="mb-3 size-[round(calc(64px*var(--ui-scale)),1px)] select-none"
+			/>
+			<h1 className="text-base-content text-2xl font-bold">Welcome to {appConfig.name}</h1>
+			<p className="text-muted text-sm text-balance">
+				Notes in plain Markdown files on your Mac, with every version kept and every edit by an
+				agent there to review. Start a workspace from the sidebar.
+			</p>
+		</header>
 	);
 };
 

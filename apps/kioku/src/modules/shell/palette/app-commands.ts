@@ -49,9 +49,9 @@ export const WINDOW_COMMANDS: TAppCommand<TWindowContext>[] = [
 		icon: SettingsIcon,
 		label: 'Open Kioku settings',
 		menu: 'open_settings',
-		keywords: ['settings', 'preferences', 'theme', 'about', 'version'],
+		keywords: ['settings', 'preferences', 'general', 'appearance', 'theme', 'about', 'version'],
 		description:
-			"Kioku's own settings, the same in every workspace on this Mac: preferences such as the theme, the keyboard shortcuts and About"
+			"Kioku's own settings, the same in every workspace on this Mac: General, Appearance such as the theme, the keyboard shortcuts and About"
 	},
 	{
 		id: 'shortcuts',

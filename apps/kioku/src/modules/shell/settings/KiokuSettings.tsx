@@ -35,7 +35,7 @@ import { useGlimpses } from '../home/use-glimpses';
 import { shellShortcuts } from '../shortcuts';
 import { SearchField } from '../sidebar/SearchField';
 import { useOpenOnStart, type TOpenOnStart } from '../start/start-folders';
-import type { WindowCx } from '../window/WindowCx';
+import type { TKiokuSettingsTab, WindowCx } from '../window/WindowCx';
 import { useDeveloperTools } from './developer-tools';
 import { Setting, SettingsNavGroup, SettingsPage, SettingTarget } from './setting-parts';
 import { EMBED_LOADING, OPEN_ON_START, THEMES } from './setting-values';
@@ -43,158 +43,134 @@ import { sectionInfo, useKiokuSections, type TKiokuSection } from './settings-se
 import { SIZE_RANGE, useInterfaceSize, usePageTextSize, type TSize } from './sizes';
 
 /**
- * Kioku settings, the app's own on this Mac and the same in every workspace, a place of the window as Home is: a
- * sidebar of its sections and the workspaces, and the section shown in a card beside it, as a workspace's settings
- * show, without the sidebar's modes, since no workspace shows. A workspace's row opens it at its own settings. See
+ * Kioku settings, the app's own on this Mac and the same in every workspace, the window's own tab: the section shown in
+ * a card, as a workspace's settings show, beside its sidebar, `KiokuSettingsSidebar`. See
  * docs/decisions/personal-state-stays-on-the-device.md.
  */
-export const KiokuSettings: React.FC<TKiokuSettingsProps> = (props) => {
-	const { window: place, sidebarWidth, workspaces, onOpenWorkspace } = props;
-	const sections = useKiokuSections();
-	const shown = useFeatureState(place.$kiokuSettings);
-	// A section listed no more, such as Components once Developer tools is off, shows Preferences
-	const section = sections.some((s) => s.id === shown.section) ? shown.section : 'preferences';
+export const KiokuSettings: React.FC<{ window: WindowCx }> = (props) => {
+	const { window: place } = props;
+	const shown = useShownSection(place);
 	const at = useFeatureState(place.$settingsFocus);
 	const focus = React.useMemo(
 		() => ({ at, clear: () => place.$settingsFocus.set(null) }),
 		[at, place]
 	);
 	return (
-		<div className="flex min-h-0 flex-1">
-			<nav
-				aria-label="Sidebar"
-				style={{ width: sidebarWidth }}
-				className="density-sidebar flex shrink-0 flex-col"
+		<Card variant="panel" className="min-w-0 flex-1">
+			<SettingsPage
+				label={sectionInfo(shown.section).label}
+				isWide={shown.section === 'components'}
+				focus={focus}
 			>
-				<div className="flex shrink-0 flex-col px-2.5 pb-2">
-					<SearchField label="Search settings" onClick={() => place.$isPaletteOpen.set(true)} />
-				</div>
-				<div className="scroll-fade-y flex min-h-0 flex-1 flex-col overflow-y-auto">
-					<KiokuSettingsNav
-						window={place}
-						section={section}
-						part={shown.part}
-						workspaces={workspaces}
-						onOpenWorkspace={onOpenWorkspace}
-					/>
-				</div>
-			</nav>
-			<div className="isolate flex min-w-0 flex-1 pr-2 pb-2">
-				<Card variant="panel" className="min-w-0 flex-1">
-					<SettingsPage
-						label={sectionInfo(section).label}
-						isWide={section === 'components'}
-						focus={focus}
-					>
-						{section === 'preferences' ? <PreferencesSection /> : null}
-						{section === 'shortcuts' ? <ShortcutsSection /> : null}
-						{section === 'about' ? <AboutSection /> : null}
-						{section === 'components' ? <ComponentsSection part={shown.part} /> : null}
-					</SettingsPage>
-				</Card>
-			</div>
-		</div>
+				{shown.section === 'general' ? <GeneralSection /> : null}
+				{shown.section === 'appearance' ? <AppearanceSection /> : null}
+				{shown.section === 'shortcuts' ? <ShortcutsSection /> : null}
+				{shown.section === 'about' ? <AboutSection /> : null}
+				{shown.section === 'components' ? <ComponentsSection part={shown.part} /> : null}
+			</SettingsPage>
+		</Card>
 	);
 };
 
-interface TKiokuSettingsProps {
+/**
+ * Kioku settings' sidebar, laid out as a workspace's: the search, its sections with no heading over them, Components'
+ * categories under it while it shows, then the workspaces this device remembers, each opening at its own settings
+ */
+export const KiokuSettingsSidebar: React.FC<TKiokuSettingsSidebarProps> = (props) => {
+	const { window: place, workspaces, onOpenWorkspace } = props;
+	const sections = useKiokuSections();
+	const shown = useShownSection(place);
+	const glimpses = useGlimpses(workspaces);
+	const category = shown.section === 'components' ? designCategory(shown.part).id : null;
+	return (
+		<>
+			<div className="flex shrink-0 flex-col px-2.5 pb-2">
+				<SearchField label="Search settings" onClick={() => place.$isPaletteOpen.set(true)} />
+			</div>
+			<div className="scroll-fade-y flex min-h-0 flex-1 flex-col overflow-y-auto">
+				<nav aria-label="Settings sections" className="flex flex-col px-2.5 pt-1 pb-2">
+					<SettingsNavGroup
+						sections={sections}
+						current={shown.section}
+						isWithin={category != null}
+						onOpen={(id) => place.openSettings(id as TKiokuSection)}
+					>
+						{category != null
+							? DESIGN_CATEGORIES.map((entry) => (
+									<SidebarRow
+										key={entry.id}
+										type="button"
+										isActive={entry.id === category}
+										aria-current={entry.id === category ? 'page' : undefined}
+										onClick={() => place.openSettings('components', { part: entry.id })}
+										className="pl-7"
+									>
+										<entry.icon />
+										<span className="label-fade flex-1">{entry.label}</span>
+									</SidebarRow>
+								))
+							: null}
+					</SettingsNavGroup>
+					{workspaces.length > 0 ? (
+						<>
+							<SidebarSection label="Workspaces" className="mt-(--sidebar-section-gap)" />
+							{workspaces.map((path) => (
+								<SidebarRow
+									key={path}
+									type="button"
+									title={path}
+									onClick={() => onOpenWorkspace(path)}
+								>
+									<FolderIcon />
+									<span className="label-fade flex-1">{glimpseName(glimpses[path], path)}</span>
+								</SidebarRow>
+							))}
+						</>
+					) : null}
+				</nav>
+			</div>
+		</>
+	);
+};
+
+interface TKiokuSettingsSidebarProps {
 	window: WindowCx;
-	/** The sidebar's width, the workspace's, so the two settings look alike */
-	sidebarWidth: number;
 	/** The workspaces this device remembers, newest first, as Home lists them */
 	workspaces: string[];
 	/** Opens the workspace at `path` in this window at its settings */
 	onOpenWorkspace: (path: string) => void;
 }
 
-/**
- * Kioku settings' sidebar: its sections under "Kioku", Components' categories under it while it shows, then the
- * workspaces this device remembers, each opening at its own settings
- */
-const KiokuSettingsNav: React.FC<TKiokuSettingsNavProps> = (props) => {
-	const { window: place, section, part, workspaces, onOpenWorkspace } = props;
+/** The section the Kioku settings tab shows; one listed no more, such as Components once Developer tools is off, shows General */
+function useShownSection(place: WindowCx): TKiokuSettingsTab {
 	const sections = useKiokuSections();
-	const glimpses = useGlimpses(workspaces);
-	const category = section === 'components' ? designCategory(part).id : null;
-	return (
-		<nav aria-label="Settings sections" className="flex flex-col px-2.5 pt-1 pb-2">
-			<SettingsNavGroup
-				label={appConfig.name}
-				sections={sections}
-				current={section}
-				isWithin={category != null}
-				onOpen={(id) => place.openSettings(id as TKiokuSection)}
-			>
-				{category != null
-					? DESIGN_CATEGORIES.map((entry) => (
-							<SidebarRow
-								key={entry.id}
-								type="button"
-								isActive={entry.id === category}
-								aria-current={entry.id === category ? 'page' : undefined}
-								onClick={() => place.openSettings('components', { part: entry.id })}
-								className="pl-7"
-							>
-								<entry.icon />
-								<span className="label-fade flex-1">{entry.label}</span>
-							</SidebarRow>
-						))
-					: null}
-			</SettingsNavGroup>
-			{workspaces.length > 0 ? (
-				<>
-					<SidebarSection label="Workspaces" className="mt-(--sidebar-section-gap)" />
-					{workspaces.map((path) => (
-						<SidebarRow key={path} type="button" title={path} onClick={() => onOpenWorkspace(path)}>
-							<FolderIcon />
-							<span className="label-fade flex-1">{glimpseName(glimpses[path], path)}</span>
-						</SidebarRow>
-					))}
-				</>
-			) : null}
-		</nav>
-	);
-};
-
-interface TKiokuSettingsNavProps {
-	window: WindowCx;
-	section: TKiokuSection;
-	part: string | null;
-	workspaces: string[];
-	onOpenWorkspace: (path: string) => void;
+	const shown = useFeatureState(place.$settings) ?? DEFAULT_SECTION;
+	return sections.some((s) => s.id === shown.section) ? shown : DEFAULT_SECTION;
 }
 
+const DEFAULT_SECTION: TKiokuSettingsTab = { section: 'general', part: null };
+
 /**
- * The person's own settings on this Mac, grouped as Notion's Preferences are: how Kioku looks, how pages behave, and
- * the app itself, the most used first in each
+ * How Kioku starts and behaves on this Mac, grouped as Notion's Preferences are, the most used first in each: what
+ * opens on start, how pages behave, and the tools for people who build Kioku
  */
-const PreferencesSection: React.FC = () => {
-	const { theme, setTheme } = useTheme();
+const GeneralSection: React.FC = () => {
 	const codeWrap = useCodeWrap();
 	const smartQuotes = useSmartQuotes();
 	const weekStart = useWeekStart();
 	const openOnStart = useOpenOnStart();
 	const embedLoading = useEmbedLoading();
 	const developerTools = useDeveloperTools();
-	const interfaceSize = useInterfaceSize();
-	const pageTextSize = usePageTextSize();
 	return (
 		<>
-			<SettingsGroup title="Appearance">
-				<Setting id="theme" label="Theme">
-					<SegmentedControl<TTheme> value={theme} onValueChange={setTheme} options={THEMES} />
-				</Setting>
-				<Setting id="interface-size" label="Interface size">
-					<SizeSlider label="Interface size" size={interfaceSize} />
-				</Setting>
-				<Setting id="page-text-size" label="Page text size">
-					<SizeSlider label="Page text size" size={pageTextSize} />
-				</Setting>
-				<Setting id="wrap-code" label="Wrap code">
-					<Switch
-						aria-label="Wrap code"
-						checked={codeWrap.isWrapped}
-						onCheckedChange={() => codeWrap.toggle()}
+			<SettingsGroup title="Start">
+				<Setting id="open-on-start" label="Open on start">
+					<Select<TOpenOnStart>
+						variant="ghost"
+						label="Open on start"
+						value={openOnStart.value}
+						onValueChange={openOnStart.set}
+						options={OPEN_ON_START}
 					/>
 				</Setting>
 			</SettingsGroup>
@@ -222,17 +198,15 @@ const PreferencesSection: React.FC = () => {
 						options={EMBED_LOADING}
 					/>
 				</Setting>
-			</SettingsGroup>
-			<SettingsGroup title="App">
-				<Setting id="open-on-start" label="Open on start">
-					<Select<TOpenOnStart>
-						variant="ghost"
-						label="Open on start"
-						value={openOnStart.value}
-						onValueChange={openOnStart.set}
-						options={OPEN_ON_START}
+				<Setting id="wrap-code" label="Wrap code">
+					<Switch
+						aria-label="Wrap code"
+						checked={codeWrap.isWrapped}
+						onCheckedChange={() => codeWrap.toggle()}
 					/>
 				</Setting>
+			</SettingsGroup>
+			<SettingsGroup title="Developer">
 				<Setting id="developer-tools" label="Developer tools">
 					<Switch
 						aria-label="Developer tools"
@@ -242,6 +216,26 @@ const PreferencesSection: React.FC = () => {
 				</Setting>
 			</SettingsGroup>
 		</>
+	);
+};
+
+/** How Kioku looks on this Mac: the theme and the two sizes */
+const AppearanceSection: React.FC = () => {
+	const { theme, setTheme } = useTheme();
+	const interfaceSize = useInterfaceSize();
+	const pageTextSize = usePageTextSize();
+	return (
+		<SettingsGroup>
+			<Setting id="theme" label="Theme">
+				<SegmentedControl<TTheme> value={theme} onValueChange={setTheme} options={THEMES} />
+			</Setting>
+			<Setting id="interface-size" label="Interface size">
+				<SizeSlider label="Interface size" size={interfaceSize} />
+			</Setting>
+			<Setting id="page-text-size" label="Page text size">
+				<SizeSlider label="Page text size" size={pageTextSize} />
+			</Setting>
+		</SettingsGroup>
 	);
 };
 
