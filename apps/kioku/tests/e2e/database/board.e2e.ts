@@ -6,6 +6,7 @@ import {
 	expect,
 	openDatabase,
 	recordFoundAfterRelease,
+	rowHandle,
 	settled,
 	sidebar,
 	test,
@@ -46,6 +47,51 @@ async function withBoard(playground: TWorkspace): Promise<void> {
 }
 
 test.describe('board', () => {
+	test('should show a card’s pencil and ⋯ on hover, the ⋯ opening the row’s menu as the table’s ⋮⋮ does, as Notion’s', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'shelf.md',
+			'---\ntitle: Shelf\n---\n```kioku-view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status\n```\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+
+		// The table's ⋮⋮ menu of the row, to compare with
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await (await rowHandle(page, 'Piranesi')).click();
+		const menu = page.getByRole('menu');
+		const tableItems = await menu.getByRole('menuitem').allInnerTexts();
+		expect(tableItems).toContain('Move to Trash');
+		await page.keyboard.press('Escape');
+		await expect(menu).toBeHidden();
+
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+		const card = page.getByRole('link', { name: 'Piranesi', exact: true });
+		// At rest the card shows neither
+		await page.mouse.move(0, 0);
+		await expect(card.getByRole('button', { name: 'Rename' }).locator('..')).toHaveCSS(
+			'opacity',
+			'0'
+		);
+		await clickOnHover(card, card.getByRole('button', { name: 'More' }));
+		await expect(menu).toBeVisible();
+		expect(await menu.getByRole('menuitem').allInnerTexts()).toEqual(tableItems);
+		// The press opened the menu, not the card's page, and a second press on ⋯ closes it, as any trigger's does
+		await expect(page.getByRole('complementary', { name: 'Side peek' })).toHaveCount(0);
+		const more = await box(card.getByRole('button', { name: 'More' }));
+		await page.mouse.click(more.x + more.width / 2, more.y + more.height / 2);
+		await expect(menu).toBeHidden();
+		await settled(page);
+		await expect(menu).toBeHidden();
+		await clickOnHover(card, card.getByRole('button', { name: 'More' }));
+		await expect(menu).toBeVisible();
+		await menu.getByRole('menuitem', { name: 'Move to Trash' }).click();
+		await expect(card).toBeHidden();
+		await expect.poll(() => workspace.exists('reading-list/piranesi.md')).toBe(false);
+	});
+
 	test('should put the column without a value last, also while empty, and leave it out when the view hides empty groups, as Notion does', async ({
 		page,
 		workspace

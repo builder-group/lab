@@ -7,6 +7,30 @@ async function openReadingList(page: Page): Promise<void> {
 }
 
 test.describe('filters and sorts', () => {
+	test('should open Filter’s property picker under the icon from its start, as Notion’s, Sort’s too where it fits', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openReadingList(page);
+		const picker = page
+			.getByRole('dialog')
+			.filter({ has: page.getByRole('option', { name: 'Status' }) });
+		const icon = page.getByRole('button', { name: 'Filter', exact: true });
+		await icon.click();
+		const [at, popup] = [await box(icon), await box(picker)];
+		expect(Math.abs(popup.x - at.x)).toBeLessThan(1);
+		expect(popup.y).toBeGreaterThanOrEqual(at.y + at.height);
+
+		// Sort's, the last icon before New, would run past the window, so it ends at the icon instead
+		await page.keyboard.press('Escape');
+		await expect(picker).toBeHidden();
+		const sort = page.getByRole('button', { name: 'Sort', exact: true });
+		await sort.click();
+		const [sortAt, sortPopup] = [await box(sort), await box(picker)];
+		expect(Math.abs(sortPopup.x + sortPopup.width - (sortAt.x + sortAt.width))).toBeLessThan(1);
+	});
+
 	test('should add filters as chips from the property picker and clear them by chip @smoke', async ({
 		page,
 		workspace

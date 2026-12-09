@@ -23,6 +23,7 @@ import { viewOf } from './block-view';
  * - A text line holding only a page link is Notion's link to page, a row that highlights and opens as a whole.
  * - A numbered list counts from its first item's number.
  * - A block with a preview of its source, such as math, shows the source while the caret is in it.
+ * - A block whose view `marksCaret`, such as a synced block, says when the caret is in it.
  *
  * The decorations that follow from the document are kept in the plugin's state and made again only for the
  * top-level blocks a change touched, and the one after each, whose numbering may follow; on a long page, making
@@ -150,7 +151,10 @@ function isNumbered(spec: TBlockDefinition | null): boolean {
 	return spec?.view?.lead === 'number';
 }
 
-/** A text line's placeholder where the caret is, and the source of a block with a preview while the caret is in it */
+/**
+ * A text line's placeholder where the caret is, the source of a block with a preview while the caret is in it, and
+ * the blocks holding the caret whose view marks it
+ */
 function caretDecorations(state: EditorState, registry: BlockRegistry): Decoration[] {
 	const items: Decoration[] = [];
 	const { selection } = state;
@@ -165,6 +169,16 @@ function caretDecorations(state: EditorState, registry: BlockRegistry): Decorati
 			node.firstChild?.type.name === 'code_text'
 		) {
 			items.push(Decoration.node(editing, editing + node.nodeSize, { 'data-editing': 'true' }));
+		}
+	}
+	for (let depth = head.depth; depth > 0; depth--) {
+		const node = head.node(depth);
+		if (
+			node.type.name === 'block' &&
+			viewOf(registry.get(blockAttrs(node).kind), node)?.marksCaret
+		) {
+			const pos = head.before(depth);
+			items.push(Decoration.node(pos, pos + node.nodeSize, { 'data-caret-within': '' }));
 		}
 	}
 	const line = head.parent;

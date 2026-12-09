@@ -27,7 +27,13 @@ import type { TBlockChromeHost } from '../chrome-host';
 import type { BlockActions } from './BlockActions';
 import type { BlockGutterCx } from './BlockGutterCx';
 import type { BlockMenuCx } from './BlockMenuCx';
-import { mapRun, setBlockSelection, stepSelection, type BlockSelection } from './BlockSelection';
+import {
+	escapeSelection,
+	mapRun,
+	setBlockSelection,
+	stepSelection,
+	type BlockSelection
+} from './BlockSelection';
 import type { TBlockContext } from './context';
 
 /**
@@ -156,10 +162,21 @@ export class BlockKeys {
 
 	private selectedKey(view: EditorView, event: KeyboardEvent, selected: TBlockRange): boolean {
 		switch (event.key) {
-			case 'Escape':
+			case 'Escape': {
+				// Up to the block holding it, as Notion's; at the top level it clears and leaves the page's text
+				const container = escapeSelection(
+					view.state.doc,
+					selected,
+					(block) => this.registry.get(blockAttrs(block.node).kind)?.traits?.layout === 'column'
+				);
+				if (container != null) {
+					this.selection.select(container);
+					return true;
+				}
 				view.dispatch(setBlockSelection(view.state.tr, null));
 				this.host.onEscapeOut?.();
 				return true;
+			}
 			case 'Backspace':
 			case 'Delete':
 				this.actions.remove(selected);

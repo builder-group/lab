@@ -170,7 +170,8 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 			<Popover open={picking != null} onOpenChange={(isOpen) => !isOpen && setPicking(null)}>
 				<PopoverContent
 					anchor={picking === 'sort' ? sortRef : filterRef}
-					align="end"
+					// Under the icon from its start, as Notion's
+					align="start"
 					className="flex w-(--w-menu) flex-col p-0"
 				>
 					{picking != null ? (

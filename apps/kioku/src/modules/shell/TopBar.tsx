@@ -2,7 +2,6 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
 	Button,
-	ChevronRightIcon,
 	IconButton,
 	LockIcon,
 	Menu,
@@ -100,11 +99,7 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 				: [crumbs[0], ...crumbs.slice(1 + folded)];
 
 	return (
-		<nav
-			ref={navRef}
-			aria-label="Breadcrumb"
-			className="flex min-w-0 items-center gap-0.5 overflow-hidden"
-		>
+		<nav ref={navRef} aria-label="Breadcrumb" className="flex min-w-0 items-center overflow-hidden">
 			{shown.map((crumb, i) => {
 				if (crumb == null) {
 					return null;
@@ -132,8 +127,9 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 							aria-current={isLast ? 'page' : undefined}
 							onClick={(e) => target != null && workspace.tabs.open(target, openTargetOf(e))}
 							className={cn(
+								CRUMB,
 								// A crumb with nowhere to go (the page itself) keeps its text: it is a place, not an unavailable action
-								'gap-1.5 text-sm disabled:text-[var(--intent-text,var(--muted))] data-disabled:text-[var(--intent-text,var(--muted))]',
+								'disabled:text-[var(--intent-text,var(--muted))] data-disabled:text-[var(--intent-text,var(--muted))]',
 								isLast && '[--intent-text:var(--base-content)]',
 								// Only once every parent is folded may the page's title give way
 								isPage && isAllFolded ? 'min-w-0 shrink' : 'shrink-0',
@@ -156,7 +152,7 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 					<Separator />
 					<span
 						aria-current="page"
-						className="text-base-content max-w-60 shrink-0 truncate px-2 text-sm"
+						className="text-base-content max-w-60 shrink-0 truncate px-(--menu-button-px) text-sm"
 					>
 						{trailing}
 					</span>
@@ -175,8 +171,17 @@ interface TCrumb {
 	companion?: string;
 }
 
+/*
+ * A crumb, Notion's: a bar's ghost button, its height, text and hover the place's, its plate as close around its
+ * content as a top bar's ⌄ button's, so the titles sit a "/" apart
+ */
+const CRUMB = 'gap-1.5 px-(--menu-button-px) text-sm';
+
+/** Notion's muted "/" between the crumbs, in the text's size, with no room of its own beside the crumbs' plates */
 const Separator: React.FC = () => (
-	<ChevronRightIcon className="text-faint size-(--icon-xs) shrink-0" />
+	<span aria-hidden className="text-faint shrink-0 text-sm select-none">
+		/
+	</span>
 );
 
 /** Notion's "…" for the folded parents, its menu listing them from the top down */
@@ -187,7 +192,11 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 		<Menu>
 			<MenuTrigger
 				render={
-					<Button variant="ghost" aria-label="Show hidden parents" className="shrink-0">
+					<Button
+						variant="ghost"
+						aria-label="Show hidden parents"
+						className={cn(CRUMB, 'shrink-0')}
+					>
 						…
 					</Button>
 				}

@@ -228,6 +228,23 @@ function sortRuns(runs: TBlockRange[]): TBlockRange[] {
 	return [...runs].sort((a, b) => a.from - b.from);
 }
 
+/**
+ * What Escape selects from a block selection, as Notion's: the block holding the selected ones, such as a toggle, a
+ * synced block or a row of columns, a column's own frame skipped as it is no block of its own to a person; `null` at
+ * the page's top level, where Escape clears the selection
+ */
+export function escapeSelection(
+	doc: Node,
+	selected: TBlockRange,
+	isLayoutColumn: (block: TBlock) => boolean
+): TBlockRange | null {
+	let parent = parentBlock(doc, selected.from);
+	while (parent != null && isLayoutColumn(parent)) {
+		parent = parentBlock(doc, parent.pos);
+	}
+	return parent != null ? blockRange(parent) : null;
+}
+
 /** The block after a block, or after the nearest block holding it that has one */
 function blockAfter(doc: Node, block: TBlock): TBlock | null {
 	for (let at: TBlock | null = block; at != null; at = parentBlock(doc, at.pos)) {

@@ -129,11 +129,33 @@ describe('TabsCx class', () => {
 		const tabs = tabsOn('A.md', 'B.md');
 		tabs.open('C.md');
 
-		tabs.keepExisting((path) => path !== 'C.md' && path !== 'A.md');
+		tabs.keepExisting(
+			(path) => path !== 'C.md' && path !== 'A.md',
+			() => null
+		);
 
 		expect(paths(tabs)).toEqual(['B.md']);
 		tabs.reopenClosed();
 		expect(paths(tabs)).toEqual(['B.md']);
+	});
+
+	it('should show the parent of a page that is gone, else go back, as Notion’s tabs do, never leaving an empty tab', () => {
+		// Prepare: a row of a database, and a page opened after another
+		const tabs = tabsOn('Books/Dune.md', 'B.md');
+		tabs.selectAt(1);
+		tabs.open('C.md');
+		const parentOf = (path: string): string | null => (path === 'Books/Dune.md' ? 'Books' : null);
+
+		// Act
+		tabs.keepExisting((path) => path !== 'Books/Dune.md' && path !== 'C.md', parentOf);
+
+		// Assert
+		expect(paths(tabs)).toEqual(['Books', 'B.md']);
+		expect(tabs.$current.get().back).toEqual([]);
+		// The only tab on a page without a parent or a history is left empty, as closing the last tab does
+		const only = tabsOn('D.md');
+		only.keepExisting((path) => path !== 'D.md', parentOf);
+		expect(paths(only)).toEqual([null]);
 	});
 
 	it('should show reviews in one Versions tab after the current one, with its own history', () => {
@@ -146,7 +168,10 @@ describe('TabsCx class', () => {
 		tabs.openReview(first);
 		tabs.selectAt(2);
 		tabs.openReview(second);
-		tabs.keepExisting((path) => path !== 'Notes/New.md');
+		tabs.keepExisting(
+			(path) => path !== 'Notes/New.md',
+			() => null
+		);
 		tabs.followRename('Notes', 'Ideas');
 
 		// Assert

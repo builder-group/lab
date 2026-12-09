@@ -1,12 +1,14 @@
 import type { Locator } from '@playwright/test';
 import {
 	box,
+	budget,
 	clickOnHover,
 	editor,
 	expect,
 	openPage,
 	openPalette,
 	openRow,
+	pointAt,
 	rowHandle,
 	settled,
 	showsWholeRows,
@@ -300,6 +302,26 @@ test.describe('popups', () => {
 			await expect(ringed).toHaveCount(0);
 		}
 	});
+
+	test(
+		'should show a tooltip soon after the pointer rests on its button, as Notion’s, and a neighbor’s at once, as macOS’s',
+		{ tag: '@budget' },
+		async ({ page, workspace }) => {
+			await openPage(page, workspace, 'Garden', 'Beans by the fence.\n');
+			await editor(page).getByText('Beans by the fence.').dblclick();
+			const toolbar = page.getByRole('toolbar', { name: 'Format text' });
+			const tip = (name: string): Locator =>
+				page.locator('[data-slot="tooltip"]', { hasText: name });
+
+			// About Notion's 180ms, where 500ms made the gutter and the toolbars feel slow
+			await pointAt(toolbar.getByRole('button', { name: 'Bold' }));
+			await expect(tip('Bold')).toBeVisible(budget(400));
+			// Warm, the neighbor's swaps in at once
+			await pointAt(toolbar.getByRole('button', { name: 'Italic' }));
+			await expect(tip('Italic')).toBeVisible(budget(120));
+			await expect(tip('Bold')).toBeHidden();
+		}
+	);
 
 	test('should leave no hover plate on a trigger closed with Escape while the pointer rests on it, until the pointer moves', async ({
 		page,

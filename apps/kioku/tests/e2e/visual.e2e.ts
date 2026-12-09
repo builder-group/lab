@@ -158,10 +158,13 @@ test.describe('visual', { tag: '@visual' }, () => {
 		await visual.write('Morning.md', 'Before anything else:\n\n![[Promise#^promise]]\n');
 		visual.commit();
 		await open(page, visual, 'Morning');
-		// The copy with its label, as the pointer over it shows them
+		// The copy selected, with its frame and label, as the selection shows them
 		const copy = page.locator('.kk-block[data-kind="embedded"]');
 		await expect(copy).toContainText('Walk before work.');
-		await copy.hover({ position: { x: 400, y: 4 } });
+		await page.getByText('Before anything else:').click();
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('ArrowDown');
+		await page.mouse.move(0, 0);
 		await expect(copy.getByRole('button', { name: 'Synced to 1 other page' })).toBeVisible();
 		await expect(page).toHaveScreenshot('synced-copy-light.png', {
 			...WINDOW,
@@ -169,8 +172,10 @@ test.describe('visual', { tag: '@visual' }, () => {
 		});
 
 		await sidebar(page).getByRole('treeitem', { name: 'Promise', exact: true }).click();
+		// The original with the caret in it, its frame and label showing
 		const original = page.locator('.kk-block[data-kind="synced"]');
-		await original.hover({ position: { x: 400, y: 4 } });
+		await original.getByText('Walk before work.').click();
+		await page.mouse.move(0, 0);
 		await expect(original.getByRole('button', { name: 'Editing original' })).toBeVisible();
 		await expect(page).toHaveScreenshot('synced-original-light.png', {
 			...WINDOW,

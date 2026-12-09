@@ -1,5 +1,6 @@
 import { useCompute } from 'feature-react/state';
 import type React from 'react';
+import { pageName } from './page-file';
 import { useWorkspace } from './WorkspaceProvider';
 
 /**
@@ -19,9 +20,12 @@ export function useShownTitle(path: string | null | undefined, title: string): s
 	return typed.trim() === '' ? 'Untitled' : typed;
 }
 
-/** A page's title as text, as `useShownTitle` gives it, for rows and cards that name a page */
+/**
+ * A page's title as text, as `useShownTitle` gives it, for rows and cards that name a page: "New page" for an untitled
+ * one, as the sidebar, a tab and the breadcrumb name it and Notion's rows do
+ */
 export const ShownTitle: React.FC<{ path: string }> = (props) => {
 	const { path } = props;
 	const workspace = useWorkspace();
-	return useShownTitle(path, workspace.tree.pageTitle(path));
+	return pageName(useShownTitle(path, workspace.tree.pageTitle(path)));
 };

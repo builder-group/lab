@@ -87,6 +87,75 @@ test.describe('nested choices', () => {
 		expect(right(await box(edit))).toBeLessThanOrEqual(narrow.x + 1);
 	});
 
+	test('should close one level per Escape, a submenu opened by a hover first, then its menu, as Notion’s', async ({
+		page,
+		playground
+	}) => {
+		// A popover's: Edit property opened by a hover, with the keys still in the property's name
+		await openFiltered(page, playground);
+		const menu = page
+			.getByRole('dialog')
+			.filter({ has: page.getByRole('textbox', { name: 'Property name' }) });
+		await header(page, 'Tags').click();
+		const edit = page.getByRole('dialog', { name: 'Edit property' });
+		await pointAt(page.getByRole('button', { name: 'Edit property' }));
+		await expect(edit).toBeVisible();
+		await pointAt(edit.getByRole('textbox').first());
+		await page.keyboard.press('Escape');
+		await expect(edit).toBeHidden();
+		await expect(menu).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(menu).toBeHidden();
+
+		// A list's: the block menu's Turn into opened by a hover, with the keys in the menu's search
+		await openPage(page, playground, 'Levels', 'One\n');
+		await clickOnHover(
+			editor(page).getByText('One'),
+			page.getByRole('button', { name: 'Drag to move, click for block actions' })
+		);
+		const actions = page.getByRole('listbox', { name: 'Block actions' });
+		const turn = page.getByRole('listbox', { name: 'Turn into' });
+		await pointAt(actions.getByRole('option', { name: 'Turn into' }));
+		await expect(turn).toBeVisible();
+		// The pointer resting on one of its rows, as a person's does on the way to a pick
+		await glide(
+			page,
+			middle(await box(actions.getByRole('option', { name: 'Turn into' }))),
+			middle(await box(turn.getByRole('option', { name: 'Heading 1', exact: true })))
+		);
+		await pointAt(turn.getByRole('option', { name: 'Heading 1', exact: true }));
+		await page.keyboard.press('Escape');
+		await expect(turn).toBeHidden();
+		await expect(actions).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(actions).toBeHidden();
+
+		// A menu's: a template's ⋯ menu, from the templates' menu, with Repeat's submenu opened by a hover
+		await sidebar(page).getByRole('treeitem', { name: 'Daily', exact: true }).first().click();
+		await page.getByRole('button', { name: 'Choose a template' }).click();
+		const templates = page.getByRole('menu').filter({ hasText: 'Templates for Daily' });
+		await clickOnHover(
+			templates.getByRole('menuitem', { name: /^Today/ }),
+			templates.getByRole('menuitem', { name: 'More for Today' })
+		);
+		const more = page
+			.getByRole('menu')
+			.filter({ has: page.getByRole('menuitem', { name: 'Duplicate' }) });
+		await pointAt(more.getByRole('menuitem', { name: /^Repeat/ }));
+		const periods = page
+			.getByRole('menu')
+			.filter({ has: page.getByRole('menuitemradio', { name: 'Weekly' }) });
+		await expect(periods).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(periods).toBeHidden();
+		await expect(more).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(more).toBeHidden();
+		await expect(templates).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(templates).toBeHidden();
+	});
+
 	test('should keep a submenu open while the pointer crosses other rows on its diagonal there, as Notion’s', async ({
 		page,
 		playground

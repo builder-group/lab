@@ -10,6 +10,7 @@ import {
 	overlaps,
 	pageColumn,
 	sidebar,
+	tableRow,
 	tabPane,
 	test
 } from '../test';
@@ -158,6 +159,20 @@ test.describe('row peek', () => {
 			''
 		);
 		expect(await workspace.exists('reading-list/untitled.md')).toBe(false);
+	});
+
+	test('should name a new row “New page” in its row before a title is typed, as its peek and Notion do', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await page.getByRole('button', { name: 'New page in Reading list' }).click();
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toBeFocused();
+		await expect.poll(() => workspace.exists('reading-list/untitled.md')).toBe(true);
+		await expect(tableRow(page, 'New page')).toHaveAttribute('data-peeked', '');
+		await expect(tableRow(page, 'Untitled')).toHaveCount(0);
 	});
 
 	test('should apply Markdown shortcuts and the / menu to keys typed right after a new row’s title in the peek', async ({

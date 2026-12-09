@@ -359,17 +359,19 @@ export class TabsCx {
 	}
 
 	/**
-	 * Closes tabs whose page no longer exists, such as one deleted here, by an agent or by a pull, and forgets it
-	 * in every history. These aren't offered by Reopen Closed Tab. Versions and Settings stay, since a review can show
-	 * a deleted page.
+	 * Follows pages that no longer exist, such as one moved to Trash here, deleted by an agent or by a pull, as
+	 * Notion's tabs do: a tab on one shows its parent, `parentOf`, such as a row's database, else goes back in its
+	 * history, else closes, so a tab never turns empty while there are others. Every history forgets them, and the
+	 * tabs closed aren't offered by Reopen Closed Tab. Versions and Settings stay, since a review can show a deleted
+	 * page.
 	 */
-	keepExisting(isPage: (path: string) => boolean): void {
+	keepExisting(isPage: (path: string) => boolean, parentOf: (path: string) => string | null): void {
 		const exists = (place: string): boolean => isModePlace(place) || isPage(place);
 		this.closed = this.closed.filter(
 			(closed) => closed.tab.path == null || exists(closed.tab.path)
 		);
 		this.update((tabs) => {
-			const list = tabs.list.map((tab) => pruneHistory(tab, exists));
+			const list = tabs.list.map((tab) => leaveGone(pruneHistory(tab, exists), exists, parentOf));
 			return list.every((tab, i) => tab === tabs.list[i]) ? tabs : { ...tabs, list };
 		});
 		this.closeWhere((tab) => tab.path != null && !exists(tab.path), { canReopen: false });
@@ -553,6 +555,23 @@ function withoutOpener(tab: TTab): TTab {
 function insertAt<T>(list: T[], index: number, item: T): T[] {
 	const at = Math.max(0, Math.min(index, list.length));
 	return [...list.slice(0, at), item, ...list.slice(at)];
+}
+
+/** A tab on a page that is gone, on its parent instead, else back in its history; as it is when it has neither */
+function leaveGone(
+	tab: TTab,
+	exists: (path: string) => boolean,
+	parentOf: (path: string) => string | null
+): TTab {
+	if (tab.path == null || exists(tab.path)) {
+		return tab;
+	}
+	const parent = parentOf(tab.path);
+	if (parent != null && exists(parent)) {
+		return { ...tab, path: parent };
+	}
+	const previous = tab.back.at(-1);
+	return previous == null ? tab : { ...tab, path: previous, back: tab.back.slice(0, -1) };
 }
 
 function pruneHistory(tab: TTab, exists: (path: string) => boolean): TTab {

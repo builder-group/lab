@@ -1,7 +1,9 @@
 /*
- * Notion's synced block, the original and its copies alike: the blocks inside a frame whose orange outline shows on
- * hover and while the caret is inside, with its label above its top-right corner, "Editing original" or "Synced to N
- * other pages". The original has no title, so its line never shows; a copy draws what its original shows.
+ * Notion's synced block, the original and its copies alike: the blocks inside a frame whose orange outline shows
+ * while the caret is inside or the block is selected, never on hover, with its label above its top-right corner,
+ * "Editing original" or "Synced to N other pages", and while the label's menu is open. The editor marks the original
+ * holding the caret with `data-caret-within`, which counts only while the page has focus; a copy holds no caret, so it
+ * shows them while selected. The original has no title, so its line never shows; a copy draws what its original shows.
  */
 .kioku-kernel {
 	--synced-frame: color-mix(in oklab, var(--content-orange) 42%, transparent);
@@ -20,7 +22,15 @@
 	transition: outline-color 100ms ease-out;
 }
 
-.kioku-kernel .ProseMirror :is(.kioku-synced, .kioku-embedded):is(:hover, :focus-within) {
+/* The label, once shown, stays while the pointer is on it or its menu is open, and keeps the frame with it */
+.kioku-kernel .ProseMirror-focused .kioku-synced[data-caret-within],
+.kioku-kernel .ProseMirror :is(.kioku-synced, .kioku-embedded).kioku-block-selected,
+.kioku-kernel
+	.ProseMirror
+	.kioku-synced:has(> .kk-header:is(:hover, :has([data-popup-open], :focus-visible))),
+.kioku-kernel
+	.ProseMirror
+	.kioku-embedded:has(.kioku-synced-label:is(:hover, :has([data-popup-open], :focus-visible))) {
 	outline-color: var(--synced-frame);
 }
 
@@ -45,8 +55,7 @@
 
 /*
  * The label sits above the frame's top-right corner, outside the blocks, as Notion's: a content toolbar, as code's and an
- * image's tools are, a toolbar's gap above the frame's outline. Its box reaches down to
- * the frame, so the pointer moving up to it never leaves the frame's hover on the way and the label stays to be clicked.
+ * image's tools are, a toolbar's gap above the frame's outline
  */
 .kioku-kernel .kioku-synced > .kk-header,
 .kioku-kernel .kioku-embedded .kioku-synced-label {
@@ -65,9 +74,14 @@
 	bottom: calc(100% + var(--kk-room-top));
 }
 
-.kioku-kernel :is(.kioku-synced, .kioku-embedded):is(:hover, :focus-within) > .kk-header,
-.kioku-kernel .kioku-embedded:is(:hover, :focus-within) .kioku-synced-label,
-.kioku-kernel .kioku-synced-label:has([data-popup-open], :focus-visible) {
+.kioku-kernel .ProseMirror-focused .kioku-synced[data-caret-within] > .kk-header,
+.kioku-kernel .kioku-synced.kioku-block-selected > .kk-header,
+.kioku-kernel .kioku-embedded.kioku-block-selected .kioku-synced-label,
+.kioku-kernel
+	:is(.kioku-synced > .kk-header, .kioku-embedded .kioku-synced-label):is(
+		:hover,
+		:has([data-popup-open], :focus-visible)
+	) {
 	opacity: 1;
 	pointer-events: auto;
 }

@@ -19,6 +19,31 @@ function header(page: Page, name: string): ReturnType<Page['getByRole']> {
 }
 
 test.describe('property menu', () => {
+	test('should offer Edit property only for a type with settings, as Notion does, never an empty submenu', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const menu = page
+			.getByRole('dialog')
+			.filter({ has: page.getByRole('textbox', { name: 'Property name' }) });
+		// Text has none; a number has its format, a select its options
+		for (const [name, hasEdit] of [
+			['Author', false],
+			['Rating', true],
+			['Status', true]
+		] as const) {
+			await header(page, name).click();
+			await expect(menu.getByRole('button', { name: /^Change type/ })).toBeVisible();
+			await expect(menu.getByRole('button', { name: 'Edit property' })).toHaveCount(
+				hasEdit ? 1 : 0
+			);
+			await page.keyboard.press('Escape');
+			await expect(menu).toBeHidden();
+		}
+	});
+
 	test("should color and reorder options in Edit property, like Notion's", async ({
 		page,
 		workspace

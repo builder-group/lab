@@ -19,6 +19,20 @@ import {
 
 test.describe('editor feel', () => {
 	test.describe('keys', () => {
+		test('should ask the system for no autocorrect or automatic capitals in the text and the title, keeping the spelling underline', async ({
+			page,
+			workspace
+		}) => {
+			// Matches Notion's desktop app, which leaves "teh" as typed; WebKit in a test has no autocorrect to fire, so
+			// the editors' request is checked, and the native checklist checks that WKWebView honors it
+			await openPage(page, workspace, 'Blocks', 'Said\n');
+			for (const field of [editor(page), page.getByRole('textbox', { name: 'Page title' })]) {
+				await expect(field).toHaveAttribute('autocorrect', 'off');
+				await expect(field).toHaveAttribute('autocapitalize', 'off');
+				await expect(field).toHaveAttribute('spellcheck', 'true');
+			}
+		});
+
 		test('should curl typed quotes, give the straight one back on ⌘Z, and keep them straight once turned off [K15]', async ({
 			page,
 			workspace
@@ -417,6 +431,9 @@ test.describe('editor feel', () => {
 			await expect(selectedBlocks(page)).toHaveCount(2);
 			await expect(selectedBlocks(page).filter({ hasText: 'Right one' })).toHaveCount(1);
 			await expect(selectedBlocks(page).filter({ has: table })).toHaveCount(1);
+			// Escape climbs to the row of columns holding them, then clears at the page's top level
+			await page.keyboard.press('Escape');
+			await expect(selectedBlocks(page)).toHaveCount(1);
 			await page.keyboard.press('Escape');
 			await expect(selectedBlocks(page)).toHaveCount(0);
 

@@ -26,9 +26,6 @@ test.describe('synced blocks', () => {
 		await openPage(page, workspace, 'Daily', `## Morning\n\n${COPY}\n`);
 		const copy = block(page, 'embedded');
 		await expect(copy).toContainText('Read my commitment');
-		// Notion's label over a copy: how many other pages show the original, its own page and Weekly
-		await copy.hover();
-		await expect(copy.getByRole('button', { name: 'Synced to 2 other pages' })).toBeVisible();
 
 		// A click in its text opens the original at the block in the side peek
 		await copy.getByText('Read my commitment').click();
@@ -123,8 +120,7 @@ test.describe('synced blocks', () => {
 		await workspace.write('Daily.md', `Morning\n\n${COPY}\n`);
 		await openPage(page, workspace, 'Commitment', `Kept here.\n\n${ORIGINAL}`);
 		const original = block(page, 'synced');
-		await original.hover();
-		await expect(original.getByRole('button', { name: 'Editing original' })).toBeVisible();
+		await expect(original).toContainText('Read my commitment');
 
 		const menu = await syncedMenu(page);
 		await expect(menu.getByText('Synced block', { exact: true })).toBeVisible();
@@ -273,7 +269,49 @@ test.describe('synced blocks', () => {
 		await expect(copies.nth(2)).toHaveText("There's no page “Nowhere”");
 	});
 
-	test('should list the pages a synced block shows in from its label, reached from its frame, and open them', async ({
+	test('should show a synced block’s frame and label while the caret is in it or it is selected, never on hover', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Commitment.md', `Kept here.\n\n${ORIGINAL}`);
+		await openPage(page, workspace, 'Daily', `Morning\n\n${COPY}\n`);
+		const copy = block(page, 'embedded');
+		await expect(copy).toContainText('Read my commitment');
+		const copyLabel = copy.getByRole('button', { name: 'Synced to 1 other page' });
+
+		// Matches Notion: a hovered copy shows only the gutter's handle; selected, its frame and label
+		await copy.hover();
+		await settled(page);
+		expect(await shows(copyLabel)).toBe(false);
+		await expect(copy).toHaveCSS('outline-color', TRANSPARENT);
+		await page.getByText('Morning').click();
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('ArrowDown');
+		await expect(copy).toHaveClass(/kioku-block-selected/);
+		await expect.poll(() => shows(copyLabel)).toBe(true);
+		await expect(copy).not.toHaveCSS('outline-color', TRANSPARENT);
+
+		// The original shows them while the caret is in it, and while it or a block in it is selected
+		await sidebar(page).getByRole('treeitem', { name: 'Commitment', exact: true }).click();
+		const original = block(page, 'synced');
+		const label = original.getByRole('button', { name: 'Editing original' });
+		await expect(original).toContainText('Read my commitment');
+		await original.hover();
+		await settled(page);
+		expect(await shows(label)).toBe(false);
+		await expect(original).toHaveCSS('outline-color', TRANSPARENT);
+		await original.getByText('Read my commitment').click();
+		await expect.poll(() => shows(label)).toBe(true);
+		await expect(original).not.toHaveCSS('outline-color', TRANSPARENT);
+		await page.getByText('Kept here.').click();
+		await expect.poll(() => shows(label)).toBe(false);
+		await original.getByText('Read my commitment').click();
+		await page.keyboard.press('Escape');
+		await expect(block(page, 'callout')).toHaveClass(/kioku-block-selected/);
+		await expect.poll(() => shows(label)).toBe(true);
+	});
+
+	test('should list the pages a synced block shows in from its label and open them', async ({
 		page,
 		workspace
 	}) => {
@@ -283,11 +321,12 @@ test.describe('synced blocks', () => {
 		const copy = block(page, 'embedded');
 		await expect(copy).toContainText('Read my commitment');
 
-		// The pointer goes up from the frame to its label over its corner, which stays shown on the way, as Notion's
+		// The copy selected from the keys shows its label, which stays while the pointer goes up to it
+		await page.getByText('Morning').click();
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('ArrowDown');
 		const label = copy.getByRole('button', { name: 'Synced to 2 other pages' });
-		const frame = await box(copy);
-		await page.mouse.move(frame.x + frame.width - 8, frame.y + frame.height / 2);
-		await expect(label).toBeVisible();
+		await expect.poll(() => shows(label)).toBe(true);
 		const target = await box(label);
 		await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 8 });
 		await page.mouse.down();
@@ -304,7 +343,10 @@ test.describe('synced blocks', () => {
 		// The original's label lists the pages showing it the same way
 		await sidebar(page).getByRole('treeitem', { name: 'Commitment', exact: true }).click();
 		const original = block(page, 'synced');
-		await clickOnHover(original, original.getByRole('button', { name: 'Editing original' }));
+		await original.getByText('Read my commitment').click();
+		const originalLabel = original.getByRole('button', { name: 'Editing original' });
+		await expect.poll(() => shows(originalLabel)).toBe(true);
+		await originalLabel.click();
 		await page
 			.getByRole('menu')
 			.getByRole('group', { name: 'Shown in 2 pages' })
@@ -449,6 +491,20 @@ async function syncedMenu(page: Page): Promise<Locator> {
 		await expect(menu.getByText('Synced block', { exact: true })).toBeVisible({ timeout: 2000 });
 	}).toPass();
 	return menu;
+}
+
+const TRANSPARENT = 'rgba(0, 0, 0, 0)';
+
+/** Whether a part shows: a synced block's label fades out rather than leaving, so its opacity and its parents' */
+function shows(part: Locator): Promise<boolean> {
+	return part.evaluate((element) => {
+		for (let at: Element | null = element; at != null; at = at.parentElement) {
+			if (Number(getComputedStyle(at).opacity) < 1) {
+				return false;
+			}
+		}
+		return true;
+	});
 }
 
 // Records what the page copies, since WebKit's clipboard can't be read in tests
