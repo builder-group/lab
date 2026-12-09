@@ -1005,7 +1005,7 @@ children: EditBlock_Deserialize[] }) & { align?: never; content?: never; fold?: 
 /**  The info string after the opening fence, as the language and anything after it */
 info?: string; 
 /**
- *  The attributes to write in place of those `info` holds, as a Mermaid diagram's `{show=code}`; without them
+ *  The attributes to write in place of those `info` holds, as an embed's `{height=300}`; without them
  *  `info` is written as it is
  */
 attrs?: EditAttrs_Deserialize | null; 
@@ -1148,7 +1148,7 @@ children: EditBlock_Serialize[] }) & { align?: never; content?: never; fold?: ne
 /**  The info string after the opening fence, as the language and anything after it */
 info?: string; 
 /**
- *  The attributes to write in place of those `info` holds, as a Mermaid diagram's `{show=code}`; without them
+ *  The attributes to write in place of those `info` holds, as an embed's `{height=300}`; without them
  *  `info` is written as it is
  */
 attrs?: EditAttrs_Serialize | null; 

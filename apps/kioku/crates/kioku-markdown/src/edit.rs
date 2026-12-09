@@ -217,7 +217,7 @@ pub enum EditKind {
         /// The info string after the opening fence, as the language and anything after it
         #[serde(default, skip_serializing_if = "String::is_empty")]
         info: String,
-        /// The attributes to write in place of those `info` holds, as a Mermaid diagram's `{show=code}`; without them
+        /// The attributes to write in place of those `info` holds, as an embed's `{height=300}`; without them
         /// `info` is written as it is
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<EditAttrs>,

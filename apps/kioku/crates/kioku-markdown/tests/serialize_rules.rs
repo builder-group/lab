@@ -179,46 +179,49 @@ fn a_code_blocks_attributes_go_after_its_language_and_before_its_anchor() {
                     span: None,
                     entries,
                 }),
-                text: "graph TD\n".into(),
+                text: "url: b\n".into(),
                 closed: true,
             },
         }));
         save(&page(vec![block]), original).expect("saves").text
     };
-    let show = |value: &str| {
+    let height = |value: &str| {
         vec![Attr::Pair {
-            key: "show".into(),
+            key: "height".into(),
             value: value.into(),
         }]
     };
     assert_eq!(
-        edited("```mermaid\ngraph TD\n```\n", show("code")),
-        "```mermaid {show=code}\ngraph TD\n```\n"
+        edited("```kioku-embed@1\nurl: b\n```\n", height("300")),
+        "```kioku-embed@1 {height=300}\nurl: b\n```\n"
     );
     assert_eq!(
         edited(
-            "```mermaid {show=code} ^flow\ngraph TD\n```\n",
-            show("preview")
+            "```kioku-embed@1 {height=300} ^flow\nurl: b\n```\n",
+            height("400")
         ),
-        "```mermaid {show=preview} ^flow\ngraph TD\n```\n"
+        "```kioku-embed@1 {height=400} ^flow\nurl: b\n```\n"
     );
     assert_eq!(
-        edited("```mermaid {show=code}\ngraph TD\n```\n", Vec::new()),
-        "```mermaid\ngraph TD\n```\n"
+        edited("```kioku-embed@1 {height=300}\nurl: b\n```\n", Vec::new()),
+        "```kioku-embed@1\nurl: b\n```\n"
     );
     // The same attributes keep the line as written, and other text after the language can't take them
     assert_eq!(
-        edited("```mermaid  {show=code}\ngraph TD\n```\n", show("code")),
-        "```mermaid  {show=code}\ngraph TD\n```\n"
+        edited(
+            "```kioku-embed@1  {height=300}\nurl: b\n```\n",
+            height("300")
+        ),
+        "```kioku-embed@1  {height=300}\nurl: b\n```\n"
     );
     assert_eq!(
-        edited("```js title=a\ngraph TD\n```\n", show("code")),
-        "```js title=a\ngraph TD\n```\n"
+        edited("```js title=a\nurl: b\n```\n", height("300")),
+        "```js title=a\nurl: b\n```\n"
     );
     // Braces in first place would be read as the language
     assert_eq!(
-        edited("```\ngraph TD\n```\n", show("code")),
-        "```text {show=code}\ngraph TD\n```\n"
+        edited("```\nurl: b\n```\n", height("300")),
+        "```text {height=300}\nurl: b\n```\n"
     );
 }
 
