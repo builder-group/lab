@@ -12,10 +12,10 @@
 //! - **Events.** Files that moved on go out as `FilesChanged` with `external: true`, and a moved `HEAD` or ref as
 //!   `VersionsChanged`. Every file named also goes to the index (`files::fresh`), the app's own writes included.
 //! - **Keeping up.** FSEvents is one system service for every app, and on a busy Mac it can deliver seconds late,
-//!   in bursts, without saying it is behind. So every 2 seconds the watcher touches a probe file of its own in the
-//!   temp folder, on the same stream: events come in order, so the probe's event coming back means every change
-//!   made before it came too. While a probe is overdue, the watcher finds changes by their stamps instead, see
-//!   `Probe` and `changed_since`, until FSEvents catches up.
+//!   in bursts, or stop delivering to a stream, without saying so. So every 2 seconds the watcher writes a probe
+//!   file of its own in the temp folder, on the same stream: events come about in order, so the probe's event
+//!   coming back means the changes made a little before it came too. While a probe is overdue, the watcher finds
+//!   changes by their stamps instead, see `KeepingUp` and `changed_since`, until FSEvents catches up.
 //! - **Losing track.** When FSEvents dropped events, the index checks every stamp once, and `FilesChanged` names
 //!   `""`, the whole workspace. A watcher that fails to start leaves the index on its stamps, and the window polls.
 //!   The watcher ends when the workspace's folder is gone.
@@ -52,9 +52,9 @@ const PROBE_EVERY: Duration = Duration::from_secs(2);
 const PROBE_LIMIT: Duration = Duration::from_secs(1);
 /// A probe not back by then counts as lost, and another one is written
 const PROBE_LOST: Duration = Duration::from_secs(30);
-/// Changes this much before a probe that came back are looked for again, for a write at the same moment whose event
-/// came after the probe's
-const PROBE_MARGIN: Duration = Duration::from_millis(100);
+/// Changes this much before a probe that came back are looked for again: FSEvents keeps a stream's order only about,
+/// and on a busy Mac a write's event came up to a second and a half after a probe written after it
+const PROBE_MARGIN: Duration = Duration::from_secs(5);
 
 /// A version or branch moved: a commit, a checkout, a pull or a fetch, by the app or outside it
 #[derive(Debug, Clone, Serialize, specta::Type, tauri_specta::Event)]
@@ -277,7 +277,11 @@ fn follow(
                     probe.touch();
                 }
                 if let Some(since) = step.look_since {
-                    let changed = changed_since(places, since, &mut listed);
+                    let is_first = listed.is_none();
+                    let mut changed = changed_since(places, since, &mut listed);
+                    if is_first {
+                        changed.extend(known_gone(&workspace.root, &watch));
+                    }
                     if !changed.is_empty() {
                         batcher.add(changed, now);
                     }
@@ -533,8 +537,8 @@ impl Probe {
 }
 
 /// Whether FSEvents keeps up, told by the probe: one is written every `PROBE_EVERY`, and once one is overdue, changes
-/// are looked for by their stamps every `PROBE_EVERY`, from a little before the last probe that came back, until one
-/// comes back. Events come in order, so changes made before a probe that came back were told of already.
+/// are looked for by their stamps every `PROBE_EVERY`, from `PROBE_MARGIN` before the last probe that came back, until
+/// one comes back. Events come about in order, so changes made before then were told of already.
 pub struct KeepingUp {
     /// When the probe on its way was written, by both clocks
     sent: Option<(Instant, SystemTime)>,
@@ -609,8 +613,8 @@ type Listing = HashMap<PathBuf, BTreeSet<OsString>>;
 
 /// The workspace's files and folders, and the git paths that tell of versions, changed since `since` by their stamps,
 /// for while FSEvents is behind. A file's change time moves with every write and every move into place, a folder's
-/// when an entry comes or goes. Entries gone since the last look, `listed`, count too; one gone before the first look
-/// is told of once FSEvents catches up. Hidden entries and links are left out, as `classify` leaves them out.
+/// when an entry comes or goes. Entries gone since the last look, `listed`, count too. Hidden entries and links are
+/// left out, as `classify` leaves them out.
 fn changed_since(places: &Places, since: SystemTime, listed: &mut Option<Listing>) -> Vec<PathBuf> {
     let mut changed = Vec::new();
     let mut listing = Listing::new();
@@ -636,6 +640,18 @@ fn changed_since(places: &Places, since: SystemTime, listed: &mut Option<Listing
         look_refs(&refs, &refs.join("kioku"), since, &mut changed);
     }
     return changed;
+}
+
+/// Files and folders the app wrote or the watcher reported that are gone now, for the first look by stamps, which has
+/// no earlier list of entries to tell what went
+fn known_gone(root: &Path, watch: &Watch) -> Vec<PathBuf> {
+    let known = watch.known.lock().unwrap_or_else(|e| e.into_inner());
+    return known
+        .iter()
+        .filter(|(_, seen)| **seen != Seen::Missing)
+        .map(|(rel, _)| root.join(rel))
+        .filter(|path| fs::symlink_metadata(path).is_err())
+        .collect();
 }
 
 fn look(folder: &Path, since: SystemTime, changed: &mut Vec<PathBuf>, listing: &mut Listing) {
@@ -882,7 +898,7 @@ mod tests {
         let overdue = keeping_up.deadline();
         assert_eq!(
             keeping_up.step(overdue, at(35)),
-            looking(at(2) - PROBE_MARGIN)
+            looking((at(2) - PROBE_MARGIN).max(started))
         );
     }
 
@@ -1071,11 +1087,12 @@ mod tests {
             let watch = workspace::get(Path::new(&root)).state::<Watch>();
             watch.is_deaf.store(true, Ordering::SeqCst);
 
+            // The app's own write is no change, and a file it knew of that went is one, before any earlier look
             write_text(root.clone(), "Mine.md".into(), "Mine\n".into()).unwrap();
-            assert_eq!(
-                files_in(&quiet_while_behind(&receiver)),
-                Vec::<String>::new()
-            );
+            fs::remove_file(dir.path().join("Journal.md")).unwrap();
+            let mut seen = until_named(&receiver, &["Journal.md"]);
+            seen.extend(quiet_while_behind(&receiver));
+            assert_eq!(files_in(&seen), vec!["Journal.md"]);
 
             fs::write(dir.path().join("Outside.md"), "Theirs\n").unwrap();
             fs::create_dir_all(dir.path().join("Garden")).unwrap();
