@@ -167,8 +167,7 @@ pub(super) fn move_blocks(
     let moved = blocks::moved(&text, runs, &target, (&path, &to), &exists_in(root))
         .map_err(KiokuError::invalid)?;
     let schemas = Schemas::load(root)?;
-    let writes = index::with_index(root, |conn| {
-        index::refresh(conn, root, None)?;
+    let writes = index::with_rescanned_index(root, |conn| {
         let pages = IndexPages::new(conn, &schemas);
         let pointed = |text: &str, page: &str| {
             return blocks::with_block_links_moved(&pages, text, page, &path, &to, &moved.anchors);
@@ -318,8 +317,7 @@ fn with_copies_everywhere(
         anchor: Some(anchor.to_string()),
     };
     let schemas = Schemas::load(root)?;
-    let writes = index::with_index(root, |conn| {
-        index::refresh(conn, root, None)?;
+    let writes = index::with_rescanned_index(root, |conn| {
         let showing = blocks::shown_in(conn, &schemas, path, Some(anchor))?;
         let pages = IndexPages::new(conn, &schemas);
         let own = blocks::with_copies(&pages, &own, path, &original, &copy)?.unwrap_or(own);

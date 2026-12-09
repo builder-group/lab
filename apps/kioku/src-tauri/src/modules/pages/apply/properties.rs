@@ -89,8 +89,7 @@ pub(super) fn link(
     let (properties, _) = frontmatter::parse(&text);
     let listed = format_links::in_value(properties.get(&relation).unwrap_or(&Value::Null));
     // The links that name the other row are taken out, and it is linked in the form writers write
-    let (mut targets, form) = index::with_index(root, |conn| {
-        index::refresh(conn, root, None)?;
+    let (mut targets, form) = index::with_rescanned_index(root, |conn| {
         let pages = IndexPages::new(conn, &schemas);
         let named = Resolved::Page(other.to_string());
         let kept: Vec<String> = listed
@@ -565,8 +564,7 @@ fn in_view_blocks(
         .map(|(i, page)| (page.path.clone(), i))
         .collect();
     // Only the pages whose views the index finds naming the database are read, not every page of the workspace
-    let viewing = index::with_index(root, |conn| {
-        index::refresh(conn, root, None)?;
+    let viewing = index::with_rescanned_index(root, |conn| {
         return index::pages_viewing(conn, &[database.to_string()]);
     })?;
     for path in viewing {
