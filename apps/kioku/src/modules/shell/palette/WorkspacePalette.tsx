@@ -27,7 +27,13 @@ import {
 	type TAppCommand,
 	type TCommandContext
 } from './app-commands';
-import { PaletteView, PREVIEW_PANE, usePaletteQuery, type TPaletteClose, type TRunHow } from './CommandPalette';
+import {
+	PaletteView,
+	PREVIEW_PANE,
+	usePaletteQuery,
+	type TPaletteClose,
+	type TRunHow
+} from './CommandPalette';
 import {
 	LIST_LIMIT,
 	rankNamed,
