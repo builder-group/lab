@@ -39,7 +39,7 @@ export class BlockSelection {
 		return view != null ? (blockSelection(view.state) ?? []) : [];
 	}
 
-	select(range: TBlockRange | null): void {
+	select(range: TBlockRange | TBlockRange[] | null): void {
 		const view = this.attached.view;
 		if (view != null) {
 			this.dispatch(view.state.tr, range);

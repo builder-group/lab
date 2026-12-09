@@ -4,11 +4,11 @@ import { blockAttrs } from '../../model/schema';
 import {
 	blockAround,
 	blockAt,
+	blockRange,
 	groupOf,
 	lineStart,
 	parentBlock,
 	rangeBlocks,
-	selectionRange,
 	type TBlock,
 	type TBlockRange
 } from '../../ops/blocks';
@@ -191,24 +191,92 @@ export function boxAround(layout: TBlockLayout, range: TBlockRange): TRect | nul
 	return toRect(left, top, right - left, bottom - top);
 }
 
-/** The blocks a selection rectangle touches, at the level where they are siblings; `null` when it touches none */
-export function rangeInBox(layout: TBlockLayout, box: TMarquee): TBlockRange | null {
-	const content = layout.content();
-	const left = Math.min(box.x0, box.x1);
-	const right = Math.max(box.x0, box.x1);
-	const top = Math.max(Math.min(box.y0, box.y1), content.top + 1);
-	const bottom = Math.min(Math.max(box.y0, box.y1), content.bottom - 1);
-	const isTouching = right >= content.left && left <= content.right && bottom >= top;
-	const first = isTouching ? layout.blockAtPoint(content.left + 2, top) : null;
-	const last = isTouching ? layout.blockAtPoint(content.left + 2, bottom) : null;
-	if (first == null || last == null) {
-		return null;
-	}
-	return selectionRange(
-		layout.doc,
-		Math.min(first.pos, last.pos) + 1,
-		Math.max(first.pos, last.pos) + 1
+/**
+ * The blocks a selection rectangle touches, as Notion selects them: by each block's drawn box, whatever the drag's
+ * direction, as runs of siblings top to bottom; none when it touches no block. Of several siblings it touches, the run
+ * from the first to the last; of one, the block when the rectangle covers it whole or touches its own row, else the
+ * blocks it touches among its nested ones, so a rectangle over a list item's nested items selects those. Siblings side
+ * by side, as columns are, each take the blocks touched inside them, a run per column, so a column list is selected as
+ * one block only when the rectangle covers it whole or reaches a block beside it.
+ */
+export function runsInBox(layout: TBlockLayout, box: TMarquee): TBlockRange[] {
+	const marquee = toRect(
+		Math.min(box.x0, box.x1),
+		Math.min(box.y0, box.y1),
+		Math.abs(box.x1 - box.x0),
+		Math.abs(box.y1 - box.y0)
 	);
+	return touchedAmong(layout, childBlocks(layout.doc, 0), marquee);
+}
+
+/** The runs a rectangle selects among `siblings`, see `runsInBox` */
+function touchedAmong(layout: TBlockLayout, siblings: TBlock[], marquee: TRect): TBlockRange[] {
+	const touched = siblings.flatMap((block) => {
+		const box = layout.isShown(block.pos) ? layout.box(block.pos) : null;
+		return box != null && overlaps(box, marquee, 'x') && overlaps(box, marquee, 'y')
+			? [{ block, box }]
+			: [];
+	});
+	const first = touched[0];
+	const last = touched.at(-1);
+	if (first == null || last == null) {
+		return [];
+	}
+	// Side by side, two share most of their height; stacked ones share at most a margin's
+	const isSideBySide = touched.some(({ box }, i) =>
+		touched
+			.slice(i + 1)
+			.some(
+				(other) =>
+					Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top) >
+					Math.min(box.height, other.box.height) / 2
+			)
+	);
+	if (isSideBySide) {
+		return touched.flatMap(({ block, box }) => touchedIn(layout, block, box, marquee));
+	}
+	if (first !== last) {
+		return [{ from: first.block.pos, to: last.block.pos + last.block.node.nodeSize }];
+	}
+	return touchedIn(layout, first.block, first.box, marquee);
+}
+
+/** The runs a rectangle touching `block` selects in it: the block itself, or the touched ones among its nested blocks */
+function touchedIn(layout: TBlockLayout, block: TBlock, box: TRect, marquee: TRect): TBlockRange[] {
+	const nested = groupOf(block);
+	const children = nested != null ? childBlocks(nested.node, nested.pos + 1) : [];
+	const firstChild = children[0] != null ? layout.box(children[0].pos) : null;
+	const isCovered =
+		marquee.left <= box.left &&
+		marquee.right >= box.right &&
+		marquee.top <= box.top &&
+		marquee.bottom >= box.bottom;
+	// Its own row is what it draws above its nested blocks, none for a block that draws only them, as a column
+	const ownBottom = firstChild != null ? firstChild.top : box.bottom;
+	const hasOwnRow = ownBottom - box.top > 2;
+	if (isCovered || firstChild == null || (hasOwnRow && marquee.top < ownBottom)) {
+		return [blockRange(block)];
+	}
+	const inner = touchedAmong(layout, children, marquee);
+	return inner.length > 0 ? inner : [blockRange(block)];
+}
+
+/** The blocks directly in `parent`, whose content starts at `start` */
+function childBlocks(parent: Node, start: number): TBlock[] {
+	const out: TBlock[] = [];
+	parent.forEach((node, offset) => {
+		if (node.type.name === 'block') {
+			out.push({ pos: start + offset, node });
+		}
+	});
+	return out;
+}
+
+/** Whether a rectangle reaches into a box along `axis`, more than a hairline */
+function overlaps(a: TRect, b: TRect, axis: 'x' | 'y'): boolean {
+	return axis === 'x'
+		? Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5
+		: Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
 }
 
 /** The right edge of the column holding the block at `pos`, `null` for a block outside columns */

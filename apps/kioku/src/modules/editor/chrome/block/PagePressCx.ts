@@ -7,7 +7,7 @@ import type { BlockRegistry } from '../../spec/registry';
 import { contentArea } from '../placement';
 import type { SlashMenuCx } from '../SlashMenuCx';
 import type { TAttached } from './attached';
-import { rangeInBox, ViewLayout, type TMarquee } from './block-layout';
+import { runsInBox, ViewLayout, type TMarquee } from './block-layout';
 import { isMac } from './BlockKeys';
 import { setBlockSelection, type BlockSelection } from './BlockSelection';
 import type { TBlockContext } from './context';
@@ -172,16 +172,19 @@ export class PagePressCx {
 		view.focus();
 	}
 
-	/** Selects the blocks a selection rectangle touches, at the level where they are siblings */
+	/** Selects the blocks a selection rectangle touches, see `runsInBox` */
 	private selectInBox(box: TMarquee): void {
 		const view = this.attached.view;
 		if (view == null) {
 			return;
 		}
-		const range = rangeInBox(new ViewLayout(view, this.registry), box);
-		const current = this.selection.selected();
-		if (range?.from !== current?.from || range?.to !== current?.to) {
-			this.selection.select(range);
+		const runs = runsInBox(new ViewLayout(view, this.registry), box);
+		const current = this.selection.runs();
+		const isSame =
+			runs.length === current.length &&
+			runs.every((run, i) => run.from === current[i]?.from && run.to === current[i]?.to);
+		if (!isSame) {
+			this.selection.select(runs.length > 0 ? runs : null);
 		}
 	}
 
