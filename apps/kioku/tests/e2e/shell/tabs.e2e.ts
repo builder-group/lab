@@ -1,12 +1,14 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
+	box,
 	clickOnHover,
 	editor,
 	expect,
 	openTwoTabs,
 	settled,
 	sidebar,
+	tabPane,
 	test,
 	windowTab,
 	windowTabs
@@ -145,6 +147,19 @@ test.describe('tabs', () => {
 		// The pages opened last, the latest first, open in this tab
 		const recent = page.getByRole('region', { name: 'Recently visited' }).getByRole('button');
 		await expect(recent.first()).toHaveAccessibleName(/^Garden plan/);
+		// Centered in the whole pane, its empty header included, as an empty state is
+		await expect
+			.poll(async () => {
+				const [first, last, pane] = [
+					await box(page.getByRole('group', { name: 'Quick actions' })),
+					await box(page.getByRole('region', { name: 'Recently visited' })),
+					await box(tabPane(page))
+				];
+				return Math.round(
+					Math.abs(first.y + last.y + last.height - (2 * pane.y + pane.height)) / 2
+				);
+			})
+			.toBeLessThanOrEqual(1);
 		await settled(page);
 		expect(await files()).toEqual(before);
 

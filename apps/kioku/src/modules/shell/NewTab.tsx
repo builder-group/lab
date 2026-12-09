@@ -25,7 +25,9 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 	return (
 		// Over the tab's whole room, so the column centers in it and scrolls on its own in a short window
 		<div className="absolute inset-0 flex overflow-y-auto">
-			<div className="m-auto flex w-full max-w-(--w-welcome) flex-col px-8 py-16">
+			{/* Centered in the whole pane, its empty header included, as an empty state is: the header's height again
+			below the column lifts it by half the header */}
+			<div className="m-auto flex w-full max-w-(--w-welcome) flex-col px-8 pt-16 pb-[calc(--spacing(16)+var(--h-pane-header))]">
 				<div
 					role="group"
 					aria-label="Quick actions"
