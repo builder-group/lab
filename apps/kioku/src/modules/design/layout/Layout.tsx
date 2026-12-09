@@ -150,13 +150,13 @@ const Layout: React.FC = () => (
 		<Section
 			title="Tile"
 			doc="A thing to open in a grid, as Home's workspaces and recent pages: a preview drawn from it, its name, then where and when"
-			props="previewSize: base | sm | none · preview, leading, title, badge, meta, actions"
+			props="previewSize: base | none · preview, leading, title, badge, meta, actions"
 		>
 			{TILE_PREVIEW_SIZES.map((previewSize) => (
 				<Row key={previewSize} label={previewSize} rule={TILE_PREVIEW_RULES[previewSize]}>
 					<Tile
 						previewSize={previewSize}
-						className={previewSize === 'base' ? 'w-(--w-card)' : 'w-(--w-card-sm)'}
+						className="w-(--w-card-sm)"
 						preview={<span className="bg-base-200 m-3 mb-0 flex-1 rounded-t-(--radius-inner)" />}
 						leading={<FileTextIcon className="text-faint size-(--icon-sm) shrink-0" />}
 						title="Field notes"
@@ -751,8 +751,7 @@ const CARD_RULES: Record<(typeof CARD_VARIANTS)[number], string> = {
 };
 
 const TILE_PREVIEW_RULES: Record<(typeof TILE_PREVIEW_SIZES)[number], string> = {
-	base: "A workspace: one of its pages in small on the window's background, a gallery card's medium band",
-	sm: "A page: the page in small on a lower band, a gallery card's small one, so it reads as less than its workspace",
+	base: "A workspace's or a page's page in small, on one band at a small gallery card's height for every tile",
 	none: 'Only the name and its lines, where nothing of the thing would show; the actions keep clear of the title'
 };
 

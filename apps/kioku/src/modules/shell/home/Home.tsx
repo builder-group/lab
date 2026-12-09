@@ -382,8 +382,6 @@ const PageTile: React.FC<{ card: PageCard; workspace: string; onOpen: () => void
 	return (
 		<Tile
 			aria-label={title}
-			// A page's own band, lower than a workspace's, so the page's card reads as smaller than its workspace's
-			previewSize="sm"
 			preview={<PagePaper card={card} />}
 			title={title}
 			meta={[
