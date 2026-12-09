@@ -182,7 +182,7 @@ test.describe('content blocks', () => {
 		await expect(card.getByRole('button', { name: 'Expand' })).toBeAttached();
 	});
 
-	test('should differ from Notion on purpose: switch a Mermaid diagram between Split, Code and Preview, kept on this device and not in the file', async ({
+	test('should match Notion: switch a Mermaid diagram between Split, Code and Preview, kept in its block', async ({
 		page,
 		workspace
 	}) => {
@@ -201,12 +201,19 @@ test.describe('content blocks', () => {
 		await expect(diagram).toBeVisible({ timeout: 15_000 });
 		await expect(code).toBeVisible();
 
+		// Each choice is the block's, written in its fence like any edit
 		await show('Code');
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe(original.replace('```mermaid', '```mermaid {show=code}'));
 		await expect(code).toBeVisible();
 		await expect(diagram).toHaveCount(0);
 
 		// Preview: the diagram alone, its code while the caret is in it
 		await show('Preview');
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe(original.replace('```mermaid', '```mermaid {show=preview}'));
 		await expect(diagram).toBeVisible({ timeout: 15_000 });
 		await expect(code).toBeHidden();
 		await diagram.click();
@@ -214,12 +221,10 @@ test.describe('content blocks', () => {
 		await editor(page).getByText('Flow:', { exact: true }).click();
 		await expect(code).toBeHidden();
 
-		// The page shows it so again after a reload, and its file never changed
-		await page.reload();
-		await expect(diagram).toBeVisible({ timeout: 15_000 });
-		await expect(code).toBeHidden();
-		await settled(page);
-		expect(await workspace.read('Content.md')).toBe(original);
+		// Split again writes nothing, the default
+		await show('Split');
+		await expect.poll(() => workspace.read('Content.md')).toBe(original);
+		await expect(code).toBeVisible();
 	});
 
 	test('should turn a code block into a Mermaid diagram from its language picker', async ({
