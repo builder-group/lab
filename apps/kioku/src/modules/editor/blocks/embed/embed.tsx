@@ -254,7 +254,7 @@ const EmbedFrame: React.FC<TFrameProps> = (props) => {
 				{!hasShape && !readOnly ? <HeightHandle onPointerDown={drag.start} /> : null}
 				{handles}
 			</div>
-			{/* Under the frame's corner, not over it, where the site draws its own title and controls */}
+			{/* In the frame's top-right corner, as every media block's tools */}
 			<Toolbar
 				url={url}
 				host={host}

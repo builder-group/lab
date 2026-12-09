@@ -565,7 +565,7 @@
 	 * control's plates with `--group-inset` around them, so a block that keeps room for its toolbar, such as the code
 	 * card, reads this rather than repeating the sum. A tool's box is as tall, its plate 4px wider than tall, Notion's 32
 	 * by 28, and a hairline between groups takes 4px on each side, so a block that keeps room beside its toolbar, such as
-	 * an embed's caption, counts these.
+	 * a file row's name, counts these.
 	 */
 	--h-toolbar: calc(var(--step-control-large) + 2 * var(--group-inset));
 	--w-toolbar-button: calc(var(--h-toolbar) + 4px);
