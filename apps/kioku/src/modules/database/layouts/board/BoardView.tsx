@@ -28,6 +28,7 @@ import { addRowIn, groupLabel, setRowValues } from '../../rows/rows';
 import { useRowOrder, type TRowDrop } from '../../rows/use-row-order';
 import { useBreakOut } from '../../use-break-out';
 import { useRowQueries } from '../../use-database';
+import { useHeld } from '../../use-held';
 import { carriedStyle, dropTarget, usePointerDrag } from '../../use-pointer-drag';
 import { CardTitle } from '../parts/CardTitle';
 import { NewCard } from '../parts/NewCard';
@@ -177,8 +178,17 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const { isSorted } = rowOrder;
 	const canOrder = !isSorted && rowOrder.canOrder;
 
-	const shownMoves = moves.filter((m) => m.until > fetched.revision);
-	const cards = React.useMemo(() => {
+	/*
+	 * Cards moved or added show where they were dropped or typed until the columns are read after their writes, with
+	 * no read in flight: until then a column's window can come from rows read before a write and its count from rows
+	 * read after it
+	 */
+	const isLanding = fetched.isStale || moves.some((m) => m.until > fetched.revision);
+	if (!isLanding && moves.length > 0) {
+		setMoves([]);
+	}
+	const shownMoves = isLanding ? moves : NO_MOVES;
+	const liveCards = React.useMemo(() => {
 		const byKey = new Map<string, Row[]>();
 		const order = isSorted ? null : (view.order ?? null);
 		for (const group of openGroups) {
@@ -196,28 +206,17 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			}
 		}
 		// Cards moved or added but not read back yet show where they were dropped or typed
-		for (const move of shownMoves) {
-			// A card being added shows once, also when the rows read since its file was written hold it
-			const isUnwritten = move.row.path.startsWith(NEW_CARD);
-			const isShown = (row: Row, key: string): boolean =>
-				row.path !== move.row.path &&
-				!(isUnwritten && key === move.to && row.title === move.row.title);
-			for (const [key, rows] of byKey) {
-				// A multi-select card stays in its other options' columns
-				if (!isMulti || key === move.from || key === move.to) {
-					byKey.set(
-						key,
-						rows.filter((r) => isShown(r, key))
-					);
-				}
-			}
-			const into = byKey.get(move.to);
-			if (into != null) {
-				into.splice(Math.min(move.index, into.length), 0, move.row);
-			}
-		}
-		return byKey;
+		return withMoves(byKey, shownMoves, isMulti);
 	}, [openGroups, lanes, isMulti, pages, shownMoves, isSorted, view.order]);
+	// The cards and counts as a drop left them, until the columns read after its write arrive, see `useHeld`: the
+	// columns read in between can mix rows from before the write with counts from after it, a card drawn a slot off
+	const [answer, setAnswer] = React.useState(fetched.pages);
+	if (!isLanding && answer !== fetched.pages) {
+		setAnswer(fetched.pages);
+	}
+	const live = React.useMemo(() => ({ cards: liveCards, counts }), [liveCards, counts]);
+	const [landed, holdLanded] = useHeld(live, answer);
+	const { cards } = landed;
 
 	// MARK: - Moving cards
 
@@ -300,6 +299,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			until: Number.POSITIVE_INFINITY
 		};
 		setMoves((list) => [...list.filter((m) => m.row.path !== row.path), moved]);
+		holdLanded({ cards: withMoves(cards, [moved], isMulti), counts: landed.counts });
 		if (canOrder) {
 			rowOrder.place(drop);
 		}
@@ -390,7 +390,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const isMoved = (m: TMove): boolean => m.from !== m.to && columnOf(m.from) !== columnOf(m.to);
 
 	const columnHeader = (group: TBoardGroup): React.ReactNode => {
-		const total = counts.get(group.key) ?? group.count;
+		const total = landed.counts.get(group.key) ?? group.count;
 		const count =
 			total +
 			shownMoves.filter((m) => isMoved(m) && columnOf(m.to) === group.key).length -
@@ -435,7 +435,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		const limit = adding === cell.key ? fetchedRows.length : (drawn.get(cell.key) ?? FIRST_DRAWN);
 		const rows = fetchedRows.slice(0, limit);
 		const isUndrawn = fetchedRows.length > limit;
-		const total = counts.get(group.key) ?? group.count;
+		const total = landed.counts.get(group.key) ?? group.count;
 		const loaded = Math.min(total, caps.get(group.key) ?? BOARD_ROWS);
 		const isCut = !isUndrawn && total > loaded && (lane == null || fetchedRows.length < cell.count);
 		const color = colorOf(group);
@@ -689,6 +689,8 @@ const BOARD_ROWS = 50;
 const FIRST_DRAWN = 15;
 const DRAW_STEP = 25;
 
+const NO_MOVES: TMove[] = [];
+
 // Where a card added with a column's New comes from, and how the key of one not written yet starts
 const NEW_CARD = '\u0000new:';
 
@@ -774,6 +776,36 @@ function boardLanes(
 /** A sub-group's name for its row's label: a relation's page by its title, as its header shows it */
 function laneLabel(lane: TBoardLane, name: string): string {
 	return lane.title ?? groupLabel(lane.value, name);
+}
+
+/** `cards` with `moves` laid over them: each moved or added card out of the cells it left and in its new place */
+function withMoves(
+	cards: ReadonlyMap<string, Row[]>,
+	moves: readonly TMove[],
+	isMulti: boolean
+): Map<string, Row[]> {
+	const byKey = new Map(cards);
+	for (const move of moves) {
+		// A card being added shows once, also when the rows read since its file was written hold it
+		const isUnwritten = move.row.path.startsWith(NEW_CARD);
+		const isShown = (row: Row, key: string): boolean =>
+			row.path !== move.row.path &&
+			!(isUnwritten && key === move.to && row.title === move.row.title);
+		for (const [key, rows] of byKey) {
+			// A multi-select card stays in its other options' columns
+			if (!isMulti || key === move.from || key === move.to) {
+				byKey.set(
+					key,
+					rows.filter((r) => isShown(r, key))
+				);
+			}
+		}
+		const into = byKey.get(move.to);
+		if (into != null) {
+			into.splice(Math.min(move.index, into.length), 0, move.row);
+		}
+	}
+	return byKey;
 }
 
 /** Rows in a dragged order, as the index orders them, so a drop shows before the rows are read again */
