@@ -51,7 +51,6 @@ import {
 	ToggleHeading3Icon,
 	TypeIcon,
 	WorkflowIcon,
-	WrapTextIcon,
 	type TIcon,
 	type TIconProps
 } from '@/components';
@@ -114,8 +113,7 @@ export const BLOCK_ICONS = {
 	'toggle-heading-2': ToggleHeading2Icon,
 	'toggle-heading-3': ToggleHeading3Icon,
 	'type': TypeIcon,
-	'workflow': WorkflowIcon,
-	'wrap-text': WrapTextIcon
+	'workflow': WorkflowIcon
 } as const satisfies Record<string, TIcon>;
 
 /** The name of an icon a block may show, such as `heading-1` */

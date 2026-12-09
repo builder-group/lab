@@ -1,7 +1,7 @@
 import { box, clickOnHover, editor, expect, openPage, settled, test } from '../test';
 
 test.describe('content blocks', () => {
-	test('should wrap a code block’s long lines with Wrap lines, and scroll them without', async ({
+	test('should wrap a code block’s long lines, as Notion, and scroll them with Wrap code off in Settings', async ({
 		page,
 		workspace
 	}) => {
@@ -12,14 +12,18 @@ test.describe('content blocks', () => {
 			`\`\`\`ts\nconst a = "${'long '.repeat(60)}";\n\`\`\`\n`
 		);
 		const block = editor(page).locator('.kioku-code');
-		const wrap = block.getByRole('button', { name: 'Wrap lines' });
 		const isWrapped = (): Promise<boolean> =>
 			block.locator('pre').evaluate((pre) => pre.scrollWidth <= pre.clientWidth + 1);
-		await expect.poll(isWrapped).toBe(false);
-		await wrap.click();
-		await expect(wrap).toHaveAttribute('aria-pressed', 'true');
 		await expect.poll(isWrapped).toBe(true);
+
+		// A preference of this device, for every code block, as the editor's other preferences are
+		await page.keyboard.press('Meta+Comma');
+		const wrap = page
+			.getByRole('main', { name: 'Settings: Preferences' })
+			.getByRole('switch', { name: 'Wrap code' });
+		await expect(wrap).toBeChecked();
 		await wrap.click();
+		await page.keyboard.press('Meta+w');
 		await expect.poll(isWrapped).toBe(false);
 	});
 

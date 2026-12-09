@@ -3,12 +3,12 @@ import { createState } from 'feature-state';
 import { deviceRecord, isBoolean } from '@/environment';
 
 /*
- * Whether code blocks wrap long lines: one setting for every code block on this device, which the
- * editor shows as `data-code-wrap` and `blocks/code/code.css` applies to `.kioku-code`. It is device state, never
- * written to a file.
+ * Whether code blocks wrap long lines: one preference for every code block on this device, Settings › Wrap code, which
+ * the editor shows as `data-code-wrap` and `blocks/code/code.css` applies to `.kioku-code`. On by default, as Notion's
+ * code wraps. It is device state, never written to a file, so the page body's grammar holds no wrap of its own.
  */
 
-const CODE_WRAP = deviceRecord({ name: 'code-wrap', version: 1, is: isBoolean, fallback: false });
+const CODE_WRAP = deviceRecord({ name: 'code-wrap', version: 1, is: isBoolean, fallback: true });
 
 /** Whether code blocks wrap long lines, for the editor's element */
 export const $codeWrap = createState(CODE_WRAP.read());
