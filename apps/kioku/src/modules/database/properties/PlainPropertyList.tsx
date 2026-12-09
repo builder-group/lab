@@ -173,7 +173,7 @@ const PlainPropertyMenu: React.FC<{
 		</>
 	);
 	// The page panel's one text size, its rows', names in the secondary color and values in the label color
-	const box = `text-subtle flex h-(--h-row) w-28 shrink-0 items-center gap-1.5 rounded px-2 ${ROW_TEXT}`;
+	const box = `text-subtle flex h-(--h-row) w-(--w-panel-name) shrink-0 items-center gap-1.5 rounded px-2 ${ROW_TEXT}`;
 	if (readOnly) {
 		return (
 			<span title={name} className={box}>

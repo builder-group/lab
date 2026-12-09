@@ -284,11 +284,7 @@ function versionLines(version: Version, user: string): TAuthorLine[] {
 const PageVersion: React.FC<TPageVersionProps> = (props) => {
 	const { target, version, file, settings } = props;
 	const workspace = useWorkspace();
-	const { shown, isSameAsNow, canRestore, restore } = usePageVersion(
-		version,
-		file,
-		settings.compareWith
-	);
+	const { shown, canRestore, restore } = usePageVersion(version, file, settings.compareWith);
 	const isFullWidth = useIsFullWidth(shown?.after);
 	const authors: TAuthor[] = versionAuthors(version, workspace.info.user);
 	// A restored page shows as your change, which Discard takes back
@@ -317,17 +313,15 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 					<CompareWith value={settings.compareWith} onChange={settings.setCompareWith} />
 				)
 			}
-			action={
-				<Button
-					variant="solid"
-					intent="primary"
+			tools={
+				// On the header's plate, as a change's Discard is: one header for a change and a version
+				<IconButton
+					label="Restore version"
 					disabled={!canRestore}
-					title={isSameAsNow ? 'The page is the same as this version' : undefined}
 					onClick={() => void restoreAndShow()}
 				>
 					<RotateCcwIcon />
-					Restore version
-				</Button>
+				</IconButton>
 			}
 			menu={
 				version.fileCount > 1 ? (

@@ -205,14 +205,14 @@ test.describe('filters and sorts', () => {
 		await expect(page.getByRole('toolbar', { name: 'Filters and sorts' })).toBeHidden();
 	});
 
-	test('should mark Filter and Sort in blue while they act, and View settings only once they fold into it, as Notion does', async ({
+	test('should mark Filter and Sort in the accent from their first pill, and View settings only once they fold into it, as Notion does', async ({
 		page,
 		workspace
 	}) => {
 		await workspace.write(
 			'reading-list/database.yaml',
 			'title: Reading list\nproperties:\n  - name: Status\n    type: select\n    options: [To read, Reading, Done]\n' +
-				'views:\n  - name: Shelf\n    type: board\n    group_by: Status\n    filter:\n      - property: Status\n        is: Done\n'
+				'views:\n  - name: Shelf\n    type: board\n    group_by: Status\n'
 		);
 		workspace.commit();
 		await workspace.open(page);
@@ -223,11 +223,22 @@ test.describe('filters and sorts', () => {
 				.evaluate((button) => getComputedStyle(button).color);
 		await expect(page.getByRole('list', { name: 'Board' })).toBeVisible();
 
-		// A board always groups, which marks nothing; its filter marks Filter
+		// A board always groups, which marks nothing
 		const neutral = await color('Search in view');
+		await expect.poll(() => color('Filter')).toBe(neutral);
+		await expect.poll(() => color('View settings')).toBe(neutral);
+
+		// A filter marks Filter from its first pill, still waiting for its value
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
+		await page.getByRole('option', { name: 'Status' }).click();
+		await page.keyboard.press('Escape');
+		await expect(
+			page
+				.getByRole('toolbar', { name: 'Filters and sorts' })
+				.getByRole('button', { name: 'Status', exact: true })
+		).toBeVisible();
 		await expect.poll(() => color('Filter')).not.toBe(neutral);
 		await expect.poll(() => color('Sort')).toBe(neutral);
-		await expect.poll(() => color('View settings')).toBe(neutral);
 
 		// A narrow window folds Filter and Sort into View settings, which marks the filter for them
 		await page.setViewportSize({ width: 440, height: 800 });

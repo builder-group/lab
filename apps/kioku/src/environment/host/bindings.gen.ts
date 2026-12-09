@@ -1910,6 +1910,11 @@ export type RowPage = {
 export type RowQuery = {
 	/**  The database folder; its rows are the pages directly inside it */
 	folder: string,
+	/**
+	 *  Only the row in this file, such as a row page's own: by its path, since titles can repeat and a slugged
+	 *  file's name isn't its title
+	 */
+	path?: string | null,
 	/**  Rows must match every item */
 	filters?: FilterNode[],
 	sorts?: Sort[],

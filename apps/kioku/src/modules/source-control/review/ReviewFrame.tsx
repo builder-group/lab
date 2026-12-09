@@ -33,8 +33,7 @@ import type { TReviewSettings } from './use-review-settings';
  * history have it: on the left who did what and when, "[mark] Claude Code edited Life Hub · Today at 09:24", the page's
  * name opening it, and the who, when and why in full on hovering the author; on the right `controls`, ⌄ choices such
  * as Compared with drawn as text the way a bar's ⌄ buttons are, then the `tools` and a ⋯ menu for the rest on one
- * plate, as a page's bar has its buttons, and last the one `action`, such as Restore version, as a sheet ends on its
- * default button, the only fill in the row. Page or Markdown, `PageModeTabs`, leads the right side, as a page's bar
+ * plate, as a page's bar has its buttons: a change's Discard and a version's Restore alike, one header for both. Page or Markdown, `PageModeTabs`, leads the right side, as a page's bar
  * in Markdown mode has it, so the content's width changing between the two never moves it, and Markdown shows across
  * the content's whole width. There is no close button: the tab closes it, as any tab. Its marks take the colors of
  * what happened, see `change-colors.ts`.
@@ -47,7 +46,6 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 		details,
 		settings,
 		controls,
-		action,
 		tools,
 		menu,
 		hasModes = true,
@@ -107,7 +105,6 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 								) : null}
 							</ToolbarCapsule>
 						) : null}
-						{action}
 					</div>
 				}
 			>
@@ -143,8 +140,6 @@ interface TReviewFrameProps {
 	settings: TReviewSettings;
 	/** ⌄ choices before the plate of tools, such as Compared with, as the bar's `ToolbarMenuButton`s */
 	controls?: React.ReactNode;
-	/** The one action, such as Restore version or Keep and Discard, last and standing out by its fill at the bar's height */
-	action?: React.ReactNode;
 	/** Actions as `large` icon buttons, such as Discard changes, on one plate with the ⋯ menu, as a page's are */
 	tools?: React.ReactNode;
 	/** More items for the ⋯ menu, after Open page */

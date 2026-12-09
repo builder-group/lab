@@ -1708,6 +1708,7 @@ mod tests {
     fn query(filters: Vec<Filter>, sorts: Vec<Sort>) -> RowQuery {
         return RowQuery {
             folder: "Books".into(),
+            path: None,
             filters: filters.into_iter().map(FilterNode::Condition).collect(),
             sorts,
             group_by: None,

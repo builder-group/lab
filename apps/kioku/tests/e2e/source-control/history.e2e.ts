@@ -120,7 +120,7 @@ test.describe('page history', () => {
 		await openGardenPlan(page, workspace);
 		await openVersionFile(await showHistory(page), 'Move the tomatoes', 'Garden plan');
 
-		// One row says who did what and when, compared with the version before, and Restore version as the action
+		// One row says who did what and when, compared with the version before, and Restore version on the header's plate
 		const main = shownPane(page);
 		const header = main.locator('header');
 		await expect(header).toContainText('You edited Garden plan');
@@ -130,13 +130,10 @@ test.describe('page history', () => {
 		await expect(main.getByRole('group', { name: 'Change' }).locator('ins').first()).toHaveText(
 			'by'
 		);
-		// The header's controls share one compact height; Restore stands out by its fill alone
-		const heights = await Promise.all(
-			[compared, header.getByRole('button', { name: 'Restore version' })].map(
-				async (control) => (await control.boundingBox())?.height
-			)
-		);
-		expect(heights[0]).toBe(heights[1]);
+		// On the plate beside ⋯, as a change's Discard is: one header for a change and a version
+		const plate = header.getByRole('group', { name: 'Review' });
+		await expect(plate.getByRole('button').first()).toHaveAccessibleName('Restore version');
+		await expect(plate.getByRole('button').last()).toHaveAccessibleName('Review actions');
 
 		// Compared with nothing, the page shows as it was, with no marks
 		await compared.click();

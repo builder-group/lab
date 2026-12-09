@@ -44,6 +44,8 @@ export const GUTTER_BUTTON =
 	'text-faint hover:bg-fill-hover hover:text-muted active:bg-fill-pressed flex h-(--h-row-sm) items-center justify-center rounded-(--radius-handle) outline-none';
 // Where a dragged block, row or page lands, Notion's blue line between them, in the drop role
 export const DROP_LINE = 'bg-drop-indicator pointer-events-none h-(--w-indicator) rounded-full';
+// What the pointer carries, a table's rows or a board's card: see-through, so the drop line under it shows where it lands
+export const CARRIED = 'opacity-40';
 // Notion's 18px drag handle, three quarters of its 24px height at every interface size
 const HANDLE_WIDTH = 'w-[calc(var(--h-row-sm)*0.75)]';
 

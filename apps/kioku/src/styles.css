@@ -144,6 +144,11 @@
 	--w-home: 1000px;
 	--w-home-aside: 264px;
 	--w-welcome: 440px;
+	/*
+	 * The page panel's one column of names, Properties' and Info's alike, as Get Info and Notion's property list keep
+	 * one, so every value starts at one x
+	 */
+	--w-panel-name: 112px;
 	/* A line that marks a place: where a drop lands, a changed block's bar, a column's resize edge */
 	--w-indicator: 3px;
 	/*

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+	CENTER_PEEK_MAX,
+	centerPeekBox,
 	PAGE_BESIDE_PEEK,
 	PAGE_BESIDE_SIDEBAR,
 	PAGE_BESIDE_SURFACE,
@@ -68,5 +70,28 @@ describe('sidebarGivesWay', () => {
 		const least = sidebar + ROOM_INSET + PAGE_BESIDE_SIDEBAR;
 		expect(sidebarGivesWay(least, { sidebar, peek: null })).toBe(false);
 		expect(sidebarGivesWay(least - 1, { sidebar, peek: null })).toBe(true);
+	});
+});
+
+describe('centerPeekBox', () => {
+	it('should keep its edge clear of the sidebar’s, beside it or well over it, inside the window', () => {
+		for (const sidebar of [0, 224, 240, 330]) {
+			for (let windowWidth = 800; windowWidth <= 2400; windowWidth += 10) {
+				const { left, width } = centerPeekBox(windowWidth, sidebar);
+				const at = `${String(windowWidth)} wide beside ${String(sidebar)}`;
+				expect(left, at).toBeGreaterThanOrEqual(48);
+				expect(left + width, at).toBeLessThanOrEqual(windowWidth - 48);
+				if (sidebar > 0) {
+					expect(Math.abs(left - sidebar), at).toBeGreaterThanOrEqual(24);
+				}
+			}
+		}
+	});
+
+	it('should center in the pane beside the sidebar where it fits there, else in the window', () => {
+		expect(centerPeekBox(1440, 240)).toEqual({ left: 340, width: CENTER_PEEK_MAX });
+		expect(centerPeekBox(1440, 0)).toEqual({ left: 220, width: CENTER_PEEK_MAX });
+		const narrow = centerPeekBox(1100, 240);
+		expect(narrow.left * 2 + narrow.width).toBe(1100);
 	});
 });

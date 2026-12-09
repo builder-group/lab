@@ -270,6 +270,7 @@ test.describe('row peek', () => {
 		const cover = peek.locator('[data-page-cover]');
 		await expect.poll(async () => Math.round((await box(cover)).height)).toBe(190);
 
+		const nav = await box(sidebar(page));
 		await page.getByRole('button', { name: 'Switch peek mode' }).click();
 		await page.getByRole('menuitemradio', { name: 'Center peek' }).click();
 		const center = page.getByRole('dialog', { name: 'Center peek' });
@@ -277,6 +278,11 @@ test.describe('row peek', () => {
 		const height = page.viewportSize()?.height ?? 0;
 		await expect.poll(async () => Math.round((await box(center)).y)).toBe(72);
 		await expect.poll(async () => Math.round((await box(center)).height)).toBe(height - 144);
+		// Its edge never sits near the sidebar's, where it reads as cut against it: clear of it, or well over it. The
+		// sidebar is measured before the peek opens, since the modal peek hides the window behind it from the keys
+		await expect
+			.poll(async () => Math.abs((await box(center)).x - (nav.x + nav.width)))
+			.toBeGreaterThanOrEqual(24);
 	});
 
 	test('should show the peek as a panel of its own that resizes, swaps and closes', async ({

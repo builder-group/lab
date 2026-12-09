@@ -21,6 +21,9 @@ export const TRACK_ITEM = cn(
 	"before:absolute before:inset-(--group-inset) before:-z-1 before:rounded-[calc(var(--control-radius)-var(--group-inset))] before:transition-colors before:duration-100 before:content-['']",
 	'text-muted not-data-selected:hover:text-base-content not-data-selected:hover:before:bg-fill-current-hover not-data-selected:active:before:bg-fill-hover',
 	'data-selected:text-base-content data-selected:before:bg-fill-raised data-selected:before:shadow-plate',
+	// A glyph beside the label at its place's control icon, as a button's, unless it sets its own; a page's icon in a
+	// window tab keeps its own box
+	"[&>svg]:[--icon-stroke:var(--control-icon-stroke)] [&>svg:not([class*='size-'])]:size-(--control-icon)",
 	'focus-visible:outline-ring-inset [&_svg]:pointer-events-none [&_svg]:shrink-0',
 	'disabled:text-disabled data-disabled:text-disabled disabled:pointer-events-none'
 );

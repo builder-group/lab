@@ -112,6 +112,15 @@ export const DatabasePanel: React.FC<{ folder: string; slot: TPagePanelSlot }> =
  */
 const PANEL_TEXT = 'text-(length:--row-text) leading-(--row-leading)';
 
+/**
+ * A row's name, in the panel's one column of names, so Info's values start at the x Properties' do, all left-aligned, as
+ * Get Info's and Notion's property list's
+ */
+const NAME = cn(
+	'text-subtle flex h-(--h-row) w-(--w-panel-name) shrink-0 items-center px-2',
+	PANEL_TEXT
+);
+
 const Section: React.FC<{
 	label: string | null;
 	count?: number;
@@ -184,18 +193,18 @@ const InfoSection: React.FC<{
 			<InfoRow label="Edited">{edit != null ? editLine(edit, user, true) : null}</InfoRow>
 			<InfoRow label="Created">{created != null ? editLine(created, user, false) : null}</InfoRow>
 			{children}
-			<div className="flex h-(--h-row) items-center gap-2 pr-0.5 pl-2">
-				<span className={cn('text-subtle w-16 shrink-0', PANEL_TEXT)}>Path</span>
+			<div className="flex h-(--h-row) items-center gap-1 pr-0.5">
+				<span className={NAME}>Path</span>
 				<Tooltip content={path}>
 					{/*
 					 * Cut as Finder cuts a path, its folders first, then the name's middle, keeping its extension, so a long
-					 * one never runs under the buttons. Right-aligned in the text face, as the group's other values are.
+					 * one never runs under the buttons. In the one value column, as the group's other values are.
 					 */}
 					<span
 						aria-label={`Path ${path}`}
-						className={cn('text-base-content flex min-w-0 flex-1', PANEL_TEXT)}
+						className={cn('text-base-content flex min-w-0 flex-1 px-1.5', PANEL_TEXT)}
 					>
-						<PathText path={path} isTitled={false} className="flex-1 text-right" />
+						<PathText path={path} isTitled={false} className="flex-1" />
 					</span>
 				</Tooltip>
 				{isNative ? (
@@ -227,28 +236,20 @@ const WordsRow: React.FC<{ editor: TKernelEditorHandle | null }> = (props) => {
 const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) => {
 	const { label, children } = props;
 	return (
-		<div
-			role="group"
-			aria-label={label}
-			className="flex min-h-(--h-row) items-start gap-2 px-2 py-1.5"
-		>
-			<span className={cn('text-subtle w-16 shrink-0', PANEL_TEXT)}>{label}</span>
-			{children != null ? (
-				<span
-					className={cn(
-						'text-base-content flex min-w-0 flex-1 flex-col items-end text-right tabular-nums',
-						PANEL_TEXT
-					)}
-				>
-					{children}
-				</span>
-			) : (
-				// Loading: a bar where the value comes, so nothing jumps when it does, shown only after 150 ms
-				<span
-					aria-hidden
-					className="bg-fill-subtle animate-delayed-in mt-0.5 ml-auto h-2 w-20 rounded"
-				/>
-			)}
+		<div role="group" aria-label={label} className="flex min-h-(--h-row) items-start gap-1">
+			<span className={NAME}>{label}</span>
+			{/* Its first line level with the name, the lines after it below */}
+			<span
+				className={cn(
+					'text-base-content flex min-w-0 flex-1 flex-col items-start px-1.5 py-[calc((var(--h-row)-var(--row-leading))/2)] tabular-nums',
+					PANEL_TEXT
+				)}
+			>
+				{children ?? (
+					// Loading: a bar where the value comes, so nothing jumps when it does, shown only after 150 ms
+					<span aria-hidden className="bg-fill-subtle animate-delayed-in my-1 h-2 w-20 rounded" />
+				)}
+			</span>
 		</div>
 	);
 };

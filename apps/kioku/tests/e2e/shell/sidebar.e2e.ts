@@ -311,4 +311,33 @@ test.describe('sidebar', () => {
 		await expect(favorites).toBeHidden();
 		await expect.poll(() => workspace.read('kioku.yaml')).toBe('$kioku: workspace@1\n');
 	});
+
+	test('should scroll the opened page’s row into view clear of the list’s fade', async ({
+		page,
+		workspace
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 560 });
+		for (let i = 1; i <= 30; i++) {
+			const n = String(i).padStart(2, '0');
+			await workspace.write(`note-${n}.md`, `---\ntitle: Note ${n}\n---\nText.\n`);
+		}
+		workspace.commit();
+		await workspace.open(page);
+		await page.keyboard.press('Meta+k');
+		await page
+			.getByRole('dialog', { name: 'Search' })
+			.getByRole('textbox', { name: 'Search pages or type a command' })
+			.fill('Note 24');
+		await page.keyboard.press('Enter');
+
+		// Stopped above the 24px the list fades out over at its foot, as a Mac's list scrolls a row whole into view
+		const row = sidebar(page).getByRole('treeitem', { name: 'Note 24' });
+		const list = sidebar(page).getByRole('tabpanel');
+		await expect
+			.poll(async () => {
+				const [r, l] = [await box(row), await box(list)];
+				return Math.round(l.y + l.height - (r.y + r.height));
+			})
+			.toBeGreaterThanOrEqual(24);
+	});
 });

@@ -5,7 +5,7 @@ import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
 import { cn } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
-import { initialFocusIn, RememberFocus, useFocusReturn } from './focus-return';
+import { dialogFocusIn, RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
 
 /** A modal window. Compose it as `<Dialog open onOpenChange><DialogContent>…</DialogContent></Dialog>`. */
@@ -15,7 +15,7 @@ export const Dialog: React.FC<DialogPrimitive.Root.Props> = (props) => {
 
 /**
  * A dialog: centered, or for the command palette 15% from the top so results grow downwards. It opens with focus on its
- * first field or button, as a macOS sheet does, never on the close button in its corner.
+ * first field, else on itself, so no button shows a ring until Tab moves into it, as a macOS sheet, see `dialogFocusIn`.
  */
 export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 	const { size = 'base', initialFocus, finalFocus, className, children, ...rest } = props;
@@ -32,7 +32,7 @@ export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 					data-slot="dialog"
 					ref={popupRef}
 					className={cn(dialogVariants({ size }), className)}
-					initialFocus={initialFocus ?? (() => initialFocusIn(popupRef.current))}
+					initialFocus={initialFocus ?? (() => dialogFocusIn(popupRef.current))}
 					finalFocus={finalFocus ?? focusReturn.finalFocus}
 					{...rest}
 				>
