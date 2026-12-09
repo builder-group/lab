@@ -441,7 +441,7 @@ async function syncedMenu(page: Page): Promise<Locator> {
 		}
 		await page.mouse.move(0, 0);
 		await synced.hover({ position: { x: 24, y: 2 } });
-		// eslint-disable-next-line no-restricted-syntax -- clickOnHover hovers a block's middle, its blocks' place
+		// eslint-disable-next-line e2e/hover-then-click -- clickOnHover hovers a block's middle, its blocks' place
 		await page
 			.getByRole('button', { name: 'Drag to move, click for block actions' })
 			.click({ timeout: 2000 });

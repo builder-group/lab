@@ -81,6 +81,7 @@ test.describe('nested choices', () => {
 		await header(page, 'Tags').click();
 		const narrow = await box(menu);
 		expect(narrow.x).toBeGreaterThan(320);
+		// eslint-disable-next-line e2e/hover-then-click -- a row of the menu, which shows without a hover
 		await page.getByRole('button', { name: 'Edit property' }).click();
 		await expect(edit).toBeVisible();
 		expect(right(await box(edit))).toBeLessThanOrEqual(narrow.x + 1);
@@ -405,9 +406,13 @@ async function glide(
 			from.x + ((to.x - from.x) * step) / steps,
 			from.y + ((to.y - from.y) * step) / steps
 		);
-		// The gesture's pace, not a wait for something to happen
-		await page.waitForTimeout(16);
+		await nextFrame(page);
 	}
+}
+
+/** Waits for the window's next frame: the pointer moves once a frame, at a hand's pace in the window's own time */
+async function nextFrame(page: Page): Promise<void> {
+	await page.evaluate(() => new Promise(requestAnimationFrame));
 }
 
 function middle(at: { x: number; y: number; width: number; height: number }): {
@@ -434,7 +439,7 @@ async function aimAcross(
 	// First a glide along the row to its middle, as a hand arrives, so the jump of a hover before isn't in the path
 	for (let back = 3; back >= 0; back--) {
 		await page.mouse.move(from.x - back * 8, from.y);
-		await page.waitForTimeout(16);
+		await nextFrame(page);
 	}
 	const steps = 24;
 	for (let step = 1; step <= steps; step++) {
@@ -442,7 +447,6 @@ async function aimAcross(
 			from.x + ((to.x - from.x) * step) / steps,
 			from.y + ((to.y - from.y) * step) / steps
 		);
-		// The gesture's pace, not a wait for something to happen
-		await page.waitForTimeout(16);
+		await nextFrame(page);
 	}
 }

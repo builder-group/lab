@@ -315,6 +315,7 @@ test.describe('popups', () => {
 		await expect.poll(plate).not.toBe(rest);
 		const hovered = await plate();
 
+		// eslint-disable-next-line e2e/hover-then-click -- Filter shows without a hover, hovered for its plate
 		await filter.click();
 		await expect(filter).toHaveAttribute('aria-expanded', 'true');
 		await page.keyboard.press('Escape');

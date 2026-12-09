@@ -228,6 +228,7 @@ test.describe('page content', () => {
 		expect((tipBox?.y ?? 0) + (tipBox?.height ?? 0)).toBeLessThanOrEqual(boldBox?.y ?? 0);
 
 		// The selection stays, so bold applies to the same word; a background replaces the text color
+		// eslint-disable-next-line e2e/hover-then-click -- the toolbar's buttons show without a hover, hovered for the tooltip
 		await bold.click();
 		await toolbar.getByRole('button', { name: 'Color' }).click();
 		await page

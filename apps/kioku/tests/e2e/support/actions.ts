@@ -19,7 +19,7 @@ export async function clickOnHover(
 		// From elsewhere, since a pointer already resting there moves nowhere and shows nothing
 		await hovered.page().mouse.move(0, 0);
 		await hovered.hover();
-		// eslint-disable-next-line no-restricted-syntax -- this is the one place a hover is followed by a click
+		// eslint-disable-next-line e2e/hover-then-click -- this is the one place a hover is followed by a click
 		await control.click({ timeout: 2000, ...options });
 	}).toPass();
 }

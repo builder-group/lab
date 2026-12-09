@@ -200,7 +200,8 @@ test.describe('property menu', () => {
 		await expect(calculate).toHaveCSS('opacity', '0');
 		await calculate.hover();
 		await expect(calculate).toHaveCSS('opacity', '1');
-		await calculate.click();
+		// Count all's write redraws the foot, which can hide it again under the pointer
+		await clickOnHover(calculate, calculate);
 		await page.getByRole('menuitemradio', { name: 'Count empty' }).click();
 		await expect.poll(() => workspace.read(SCHEMA)).toContain('Author: empty');
 		await expect(foot).toContainText('Empty0');
