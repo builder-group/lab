@@ -20,7 +20,7 @@ import {
 import type { OptionColor, Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
-import { useShownTitle, useWorkspace } from '../../../workspace';
+import { pageName, useShownTitle, useWorkspace } from '../../../workspace';
 import type { TDatabaseSchema, TProperty, TView } from '../../database';
 import { optionColor, optionStyle } from '../../properties/option-colors';
 import { OptionPopover, optionsOf, tellingEdit, type TViews } from '../../properties/PropertyMenu';
@@ -996,10 +996,12 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 		onRename
 	} = props;
 	const workspace = useWorkspace();
-	// A card not written yet has no file to name it
-	const title = useShownTitle(
-		row.path,
-		row.path.startsWith(NEW_CARD) ? row.title : workspace.tree.pageTitle(row.path)
+	// A card not written yet has no file to name it; an untitled one reads "New page", as rows do
+	const title = pageName(
+		useShownTitle(
+			row.path,
+			row.path.startsWith(NEW_CARD) ? row.title : workspace.tree.pageTitle(row.path)
+		)
 	);
 	// The card open in the peek is tinted, as the table tints its row
 	const isPeeked = useCompute(workspace.$peek, (peek) => !isLifted && peek?.path === row.path, [
