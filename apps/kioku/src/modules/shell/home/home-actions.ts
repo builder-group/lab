@@ -21,7 +21,7 @@ export const HOME_ACTIONS: THomeAction[] = [
 		id: 'import',
 		icon: FileInputIcon,
 		title: 'Import from Notion…',
-		detail: 'Bring your pages and databases over',
+		detail: 'Bring over pages and databases',
 		run: (home) => home.onImport()
 	},
 	{

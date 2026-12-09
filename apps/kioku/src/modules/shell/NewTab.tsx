@@ -51,7 +51,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 					<ActionRow
 						icon={FileInputIcon}
 						title="Import from Notion…"
-						detail="Bring your pages and databases over"
+						detail="Bring over pages and databases"
 						onClick={() => shell.$isImportOpen.set(true)}
 					/>
 				</div>
