@@ -219,8 +219,9 @@
 	/* A tooltip's flat plate and its text, macOS's */
 	--tooltip: var(--macos-tooltip);
 	--tooltip-content: var(--macos-tooltip-text);
-	/* macOS's focus ring: the accent at half strength */
+	/* macOS's focus ring: the accent at half strength, 3px wide, one width for every ring the keys or a caret draw */
 	--focus-ring: color-mix(in srgb, var(--primary) 50%, transparent);
+	--focus-ring-width: 3px;
 	/*
 	 * One ring for what is selected or outlined while its menu is open: a table's or a page table's selected cell, and
 	 * the item a context menu belongs to, macOS's 2px accent inside its edge. `selected-ring` draws it as a shadow; an
@@ -560,10 +561,15 @@
 	 */
 	--property-row-h: var(--step-28);
 	/*
-	 * A content toolbar, `Toolbar`: a large control's plates with `--group-inset` around them, so a block that keeps room
-	 * for its toolbar, such as the code card, reads this rather than repeating the sum
+	 * A toolbar, `Toolbar`, wherever it sits, over a selection, on a block or floating at a page's foot: a large
+	 * control's plates with `--group-inset` around them, so a block that keeps room for its toolbar, such as the code
+	 * card, reads this rather than repeating the sum. A tool's box is as tall, its plate 4px wider than tall, Notion's 32
+	 * by 28, and a hairline between groups takes 4px on each side, so a block that keeps room beside its toolbar, such as
+	 * a file row's name, counts these.
 	 */
 	--h-toolbar: calc(var(--step-control-large) + 2 * var(--group-inset));
+	--w-toolbar-button: calc(var(--h-toolbar) + 4px);
+	--w-toolbar-separator: 9px;
 	/* A block's drag handle and its +, Notion's */
 	--h-handle: var(--step-24);
 	/* A chip in a field or a cell, AppKit's small control, and the text beside chips in a field */
@@ -837,12 +843,26 @@
 }
 
 /*
- * A content toolbar's controls, `Toolbar`'s: a large control's height for Notion's targets, the regular control's
- * text and corners, and the content tool's glyph
+ * A toolbar's controls, `Toolbar`'s: a large control's plates for Notion's targets, the regular control's text and
+ * corners, and the content tool's glyph, 16 in the label color, beside a label too; a field in it is as tall as its
+ * plates.
  */
 @utility controls-toolbar {
 	@apply glyph-tool;
 	--control-h: var(--step-control-large);
+	--control-icon: var(--icon-base);
+	--control-icon-stroke: var(--icon-stroke-row);
+	--field-h: var(--step-control-large);
+}
+
+/*
+ * A bare toolbar's, in a block's own empty padding: the same sizes with the action's glyph, as `glyph-action` draws it,
+ * and a ⌄ button's label in the secondary tone too, as Notion's code tools
+ */
+@utility controls-toolbar-bare {
+	@apply controls-toolbar;
+	--control-glyph-color: var(--muted);
+	--toolbar-label: var(--muted);
 }
 
 /*
@@ -1090,23 +1110,23 @@
 }
 
 /*
- * The focus ring, only on keyboard focus: macOS's, 3px of the accent at half strength, following the edge's radius. A
- * control draws it flush outside its edge; rows, cells and tabs draw the same ring inside their edge, so a list or a
- * scrolling box never clips it.
+ * The focus ring, only on keyboard focus: macOS's, `--focus-ring-width` of the accent at half strength, following the
+ * edge's radius. A control draws it flush outside its edge; rows, cells and tabs draw the same ring inside their edge,
+ * so a list or a scrolling box never clips it.
  */
 @utility outline-ring {
-	outline: 3px solid var(--focus-ring);
+	outline: var(--focus-ring-width) solid var(--focus-ring);
 	outline-offset: 0;
 }
 
 @utility outline-ring-inset {
-	outline: 3px solid var(--focus-ring);
-	outline-offset: -3px;
+	outline: var(--focus-ring-width) solid var(--focus-ring);
+	outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
 /* A text field's ring while it has the caret, by click or by keyboard: macOS's, as a control's */
 @utility outline-field {
-	outline: 3px solid var(--focus-ring);
+	outline: var(--focus-ring-width) solid var(--focus-ring);
 	outline-offset: 0;
 }
 
@@ -1406,7 +1426,7 @@
 	/* The focus ring of `outline-ring`, only when focus came from the keyboard. Text fields draw their own focus. */
 	:focus-visible,
 	[data-pin~='focus'] {
-		outline: 3px solid var(--focus-ring);
+		outline: var(--focus-ring-width) solid var(--focus-ring);
 		outline-offset: 0;
 	}
 

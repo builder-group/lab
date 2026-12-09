@@ -10,6 +10,7 @@ export * from '../components/lib/popup-scroll';
 export * from '../components/lib/rank-match';
 export * from '../components/lib/typing-target';
 export * from './build';
+export * from './floating-bars';
 export * from './hold-selection';
 export * from './keys';
 export * from './scroll-parent';

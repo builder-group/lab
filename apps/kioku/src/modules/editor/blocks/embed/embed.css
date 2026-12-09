@@ -7,24 +7,11 @@
 }
 
 /*
- * Its toolbar sits just under the frame's bottom-right corner, at the end of the caption's line, rather than inside the
- * frame as an image's does, since a site draws its own title and controls along the frame's edges, YouTube's title
- * along its top. A strip over it bridges the gap to the frame, so the pointer keeps it on its way down.
+ * Its toolbar sits in the frame's top-right corner on its plate, 4px in, as an image's and every media block's do and
+ * as Notion's embed's does, over the site's own title strip
  */
 .kioku-kernel .kioku-embed-stage {
 	position: relative;
-}
-
-.kioku-kernel .kioku-embed-stage > .kioku-block-toolbar {
-	top: calc(100% + 4px);
-	right: 0;
-}
-
-.kioku-kernel .kioku-embed-stage > .kioku-block-toolbar::before {
-	content: '';
-	position: absolute;
-	inset: auto 0 100%;
-	height: 6px;
 }
 
 .kioku-kernel .kioku-embed-box:hover .kioku-embed-stage > .kioku-block-toolbar {

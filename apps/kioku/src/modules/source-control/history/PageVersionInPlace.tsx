@@ -1,14 +1,7 @@
 import React from 'react';
-import {
-	BAR_PRIORITY,
-	Button,
-	FloatingBar,
-	FloatingBarLead,
-	PageFrame,
-	RotateCcwIcon
-} from '@/components';
+import { Button, FloatingBar, FloatingBarLead, PageFrame, RotateCcwIcon } from '@/components';
 import type { Version, VersionFile } from '@/environment';
-import { recentTime } from '@/lib';
+import { BAR_PRIORITY, recentTime } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import { ActorMark } from '../ActorMark';
 import { changeVerb, versionActivity, versionAuthors } from '../authors';
@@ -92,7 +85,7 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 			>
 				<FloatingBarLead title={version.message}>
 					{lead != null ? <ActorMark author={lead} hasTooltip={false} /> : null}
-					<span className="text-base-content truncate font-medium">
+					<span className="truncate">
 						{who} {changeVerb(file.from != null ? 'renamed' : file.state)}
 					</span>
 					<span className="text-subtle shrink-0 tabular-nums">
@@ -106,7 +99,7 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 					disabled={!canRestore}
 					title={isSameAsNow ? 'The page is the same as this version' : undefined}
 					onClick={() => void restoreAndClose()}
-					className="ml-1 shrink-0"
+					className="shrink-0"
 				>
 					<RotateCcwIcon />
 					Restore version

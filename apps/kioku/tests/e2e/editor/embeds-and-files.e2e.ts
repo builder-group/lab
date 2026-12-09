@@ -386,13 +386,13 @@ test.describe('embeds', () => {
 		);
 		await expect(video.locator('img')).toHaveCount(0);
 		await expect(frame).toHaveAttribute('sandbox', /allow-scripts/);
-		// Its toolbar shows under the frame's corner, clear of the title and controls the player draws inside it
+		// Its toolbar shows in the frame's top-right corner, as an image's and Notion's do
 		await video.locator('.kioku-embed-frame').hover();
 		const toolbar = video.getByRole('toolbar', { name: 'Block tools' });
 		await expect(toolbar).toHaveCSS('opacity', '1');
-		const shown = await video.locator('.kioku-embed-frame').boundingBox();
-		const bar = await toolbar.boundingBox();
-		expect(bar?.y ?? 0).toBeGreaterThanOrEqual((shown?.y ?? 0) + (shown?.height ?? 0));
+		const shown = await box(video.locator('.kioku-embed-frame'));
+		const bar = await box(toolbar);
+		expect([bar.y - shown.y, shown.x + shown.width - (bar.x + bar.width)]).toEqual([4, 4]);
 		// Only the app's window may frame the player page
 		const src = (await frame.getAttribute('src')) ?? '';
 		const answer = await page.request.get(src);

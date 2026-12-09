@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { ArrowRightIcon, Button } from '@/components';
+import { ArrowRightIcon, Button, Toolbar } from '@/components';
 import { cn } from '@/lib';
 import { allProperties, PropertyIcon, useDatabaseSchemas, type TProperty } from '../../database';
 import { parentPath, usePageFile, useWorkspace } from '../../workspace';
@@ -233,9 +233,10 @@ function useScrollToFirstChange(
 
 /**
  * A changed section with a 3px bar 16px left of the text, as tall as its blocks, in the color of what happened to it,
- * `CHANGE_BAR`. It adds no room of its own, so its blocks keep the page's rhythm with those around them. Its actions show on hover in the page's margin to the right of its first line, as Notion puts a
- * block's comment there, plain buttons beside the text rather than a plate over it; their box starts at the section's
- * edge, so the pointer stays on the section on its way to them. With actions it takes focus, so ⌘⌫ acts on it.
+ * `CHANGE_BAR`. It adds no room of its own, so its blocks keep the page's rhythm with those around them. Its actions
+ * show on hover in the page's margin to the right of its first line, as Notion puts a block's comment there, a bare
+ * `Toolbar` beside the text rather than one on a plate over it; its box starts at the section's edge, so the pointer
+ * stays on the section on its way to them. With actions it takes focus, so ⌘⌫ acts on it.
  */
 const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 	const { label, mark, changes, actions, children } = props;
@@ -268,13 +269,15 @@ const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 				{children}
 			</div>
 			{hasActions ? (
-				<div
-					role="toolbar"
+				// A bare toolbar, its box from the section's edge so the pointer keeps the section on its way, centered on
+				// the first line
+				<Toolbar
+					variant="bare"
 					aria-label="Change actions"
-					className="absolute top-0 left-full z-10 flex items-center gap-0.5 pl-2 whitespace-normal opacity-0 transition-opacity duration-100 group-focus-within/change:opacity-100 group-hover/change:opacity-100"
+					className="absolute -top-1 left-full z-10 pl-2 whitespace-normal opacity-0 transition-opacity duration-100 group-focus-within/change:opacity-100 group-hover/change:opacity-100"
 				>
 					{actions}
-				</div>
+				</Toolbar>
 			) : null}
 		</div>
 	);

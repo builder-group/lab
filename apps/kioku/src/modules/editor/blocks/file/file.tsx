@@ -105,7 +105,7 @@ const FilePart: React.FC<TBlockPartProps> = (props) => {
 						<span className="kioku-file-name">{label}</span>
 						<FileFacts info={info} />
 					</Button>
-					<BlockToolbar isOnRow onMore={readOnly ? undefined : openMenu}>
+					<BlockToolbar variant="bare" onMore={readOnly ? undefined : openMenu}>
 						{isRemote ? (
 							<ToolbarButton label="View original" onClick={reveal}>
 								<ExternalLinkIcon />

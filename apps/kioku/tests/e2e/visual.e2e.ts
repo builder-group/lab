@@ -84,6 +84,15 @@ test.describe('visual', { tag: '@visual' }, () => {
 				...WINDOW,
 				mask: changing(page)
 			});
+			// The code block hovered: its tools bare and muted in the card's padding, as Notion's
+			const code = page.locator('.kk-block[data-kind="code"]').first();
+			await code.scrollIntoViewIfNeeded();
+			await code.locator('code').hover();
+			await expect(code.getByRole('toolbar', { name: 'Block tools' })).toHaveCSS('opacity', '1');
+			await expect(page).toHaveScreenshot(`page-code-hovered-${scheme}.png`, {
+				...WINDOW,
+				mask: changing(page)
+			});
 		});
 
 		test(`should draw a table, ${scheme}`, async ({ page, visual }) => {
@@ -345,7 +354,7 @@ test.describe('visual components', { tag: '@visual' }, () => {
 
 			// The window as tall as the category, so the shot holds all of it
 			const height = await main.evaluate((element) => element.scrollHeight);
-			await page.setViewportSize({ width: 1440, height: Math.min(height + 120, 9000) });
+			await page.setViewportSize({ width: 1440, height: Math.min(height + 120, 12000) });
 			const hovered = HOVERED[category];
 			if (hovered != null) {
 				await main
