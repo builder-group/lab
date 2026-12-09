@@ -378,7 +378,7 @@ export interface TCellSelection {
 
 const CELL_SELECTION = new PluginKey<TCellSelection | null>('kioku-cell-selection');
 
-export function cellSelection(state: EditorState): TCellSelection | null {
+function cellSelection(state: EditorState): TCellSelection | null {
 	return CELL_SELECTION.getState(state) ?? null;
 }
 

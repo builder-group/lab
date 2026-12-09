@@ -17,7 +17,7 @@ export const PEEK_BESIDE_PANEL = 280;
 export const PAGE_BESIDE_PEEK = 240;
 
 /** What of the tab's page stays in view beside the side peek while the sidebar shows; with less, the sidebar gives way */
-export const PAGE_BESIDE_PEEK_AND_SIDEBAR = 400;
+const PAGE_BESIDE_PEEK_AND_SIDEBAR = 400;
 
 /** The main area's inset around the tab's card, which holds the side peek, `Workbench`'s `pr-2`, and `pl-2` without the sidebar */
 export const ROOM_INSET = 8;

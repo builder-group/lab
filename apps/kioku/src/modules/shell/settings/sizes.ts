@@ -26,8 +26,8 @@ const PAGE_TEXT_SIZE = deviceRecord({
 	fallback: 1
 });
 
-export const $interfaceSize = createState(INTERFACE_SIZE.read());
-export const $pageTextSize = createState(PAGE_TEXT_SIZE.read());
+const $interfaceSize = createState(INTERFACE_SIZE.read());
+const $pageTextSize = createState(PAGE_TEXT_SIZE.read());
 
 applyScale('--ui-scale', $interfaceSize.get());
 applyScale('--page-text-scale', $pageTextSize.get());

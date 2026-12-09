@@ -188,7 +188,7 @@ export interface TNewRowPlace {
  * value, and the links other rows get to it through the reverse sides the filters name. Rust works them out from the
  * view's query, see `database::new_row`.
  */
-export async function newRowValues(
+async function newRowValues(
 	workspace: WorkspaceCx,
 	folder: string,
 	schema: TDatabaseSchema,

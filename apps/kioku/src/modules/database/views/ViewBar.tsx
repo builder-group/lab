@@ -768,7 +768,7 @@ const ADD_VIEW = 24;
  * The tabs that fit in `available`, in order: as many from the first as leave room for the more button when some don't
  * fit, with the shown one taking the last place when it would be left out
  */
-export function fitTabs(
+function fitTabs(
 	widths: readonly number[],
 	active: number,
 	available: number,

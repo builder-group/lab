@@ -1300,8 +1300,8 @@ const BLOCK_START = /^(#{1,6} |[-*+] |\d+[.)] |> |:::|```|\$\$|---$)/;
 const LINK_ALONE = /^!?\[\[[^\n\]]+\]\]$/;
 
 /** The `performance` measure of each save, from writing the edit tree to placing the answer */
-export const SAVE_MEASURE = 'kioku-kernel-save';
-export const SAVE_EDITOR_MEASURE = 'kioku-kernel-save-editor';
+const SAVE_MEASURE = 'kioku-kernel-save';
+const SAVE_EDITOR_MEASURE = 'kioku-kernel-save-editor';
 
 // An outside change waits at most a minute, in checks 50 ms apart, for an IME to end its composition
 const COMPOSING_CHECKS = 1200;

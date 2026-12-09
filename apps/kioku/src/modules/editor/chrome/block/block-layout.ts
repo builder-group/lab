@@ -267,6 +267,6 @@ export interface TMarquee {
  * How far left of a block's box the pointer still picks it over a column beside it: past its gutter, the + and the
  * handle and Notion's 10px before the block, at the largest interface size
  */
-export const GUTTER_REACH = 64;
+const GUTTER_REACH = 64;
 // The gutter's buttons' height before the editor is drawn, the probe's at the default interface size
 const HANDLE_HEIGHT = 24;

@@ -237,7 +237,7 @@ export function lineBlocks(text: string, spans: [number, number][]): number[] {
  * same block, on either side. So a block keeps its lines together when lines inside it change, and when a change
  * joins or splits blocks, both sides' blocks stay whole.
  */
-export function blocksOf(rows: TDiffRow[], blocks: TPageBlocks): TDiffBlock[] {
+function blocksOf(rows: TDiffRow[], blocks: TPageBlocks): TDiffBlock[] {
 	// The first row holding a line of each block, by side and the block's index
 	const first = { before: new Map<number, number>(), after: new Map<number, number>() };
 	const reaches = rows.map((row, i) => {

@@ -16,7 +16,7 @@ const DEVELOPER_TOOLS = deviceRecord({
 	fallback: import.meta.env.DEV
 });
 
-export const $developerTools = createState(DEVELOPER_TOOLS.read());
+const $developerTools = createState(DEVELOPER_TOOLS.read());
 
 /** Whether the developer pages show, and how to change it, for Settings */
 export function useDeveloperTools(): { isOn: boolean; set: (isOn: boolean) => void } {
