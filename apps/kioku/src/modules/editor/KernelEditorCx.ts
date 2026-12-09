@@ -566,12 +566,26 @@ export class KernelEditorCx {
 		}
 		const replace = [...plan.replace].sort((a, b) => b.from - a.from);
 		const arrived = new Set<Node>();
+		const { selection } = state;
+		// The caret in a block the reading replaces, which stays where it was when the new blocks read the same, such as
+		// a synced block that only took its anchor; else it would map past them
+		let caret: { anchor: number; head: number; after: number } | null = null;
 		for (const run of replace) {
 			const from = old[run.from]?.pos ?? doc.content.size;
 			const to = old[run.to]?.pos ?? doc.content.size;
 			const blocks = source.readBlocks(shown.slice(...run.theirs));
 			blocks.forEach((block) => arrived.add(block));
+			const isCaretInside =
+				selection instanceof TextSelection && selection.from > from && selection.to < to;
+			const isSame = isCaretInside && readsTheSame(doc.slice(from, to).content, blocks);
 			tr.replaceWith(from, to, blocks);
+			if (isSame) {
+				caret = { anchor: selection.anchor, head: selection.head, after: tr.steps.length };
+			}
+		}
+		if (caret != null) {
+			const later = tr.mapping.slice(caret.after);
+			tr.setSelection(TextSelection.create(tr.doc, later.map(caret.anchor), later.map(caret.head)));
 		}
 		// What arrived from elsewhere shows for a moment where it stands, unless it fills a page that was empty
 		if (!isBlank && step == null) {
@@ -1311,6 +1325,28 @@ const COMPOSING_CHECKS = 1200;
  * it, as updates for one `AttrsStep`. Only spans of revision `from` move: a part with an older one, such as a block undo brought back, stays written
  * out rather than copied.
  */
+/**
+ * Whether `blocks` read as the run `was` does, the same nodes and text whatever their attributes, so every position
+ * in one stands for the same place in the other
+ */
+function readsTheSame(was: Fragment, blocks: readonly Node[]): boolean {
+	const same = (a: Node, b: Node): boolean => {
+		if (a.type !== b.type || a.childCount !== b.childCount) {
+			return false;
+		}
+		if (a.isText) {
+			return a.text === b.text;
+		}
+		for (let i = 0; i < a.childCount; i++) {
+			if (!same(a.child(i), b.child(i))) {
+				return false;
+			}
+		}
+		return true;
+	};
+	return was.childCount === blocks.length && blocks.every((block, i) => same(was.child(i), block));
+}
+
 function shiftSpans(
 	updates: Map<number, Record<string, unknown>>,
 	pos: number,

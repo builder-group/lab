@@ -1,5 +1,16 @@
 import type { Locator, Page } from '@playwright/test';
-import { block, box, clickOnHover, editor, expect, openPage, paste, sidebar, test } from '../test';
+import {
+	block,
+	box,
+	clickOnHover,
+	editor,
+	expect,
+	openPage,
+	paste,
+	settled,
+	sidebar,
+	test
+} from '../test';
 
 // A synced block in its own page, as Notion's import and Turn into write one
 const ORIGINAL = ':::synced ^read-my-commitment\n\n> [!tip] Read my commitment\n\n:::\n';
@@ -179,22 +190,28 @@ test.describe('synced blocks', () => {
 			.toBe('Plans:\n\n![[Notes#^call-the-garage]]\n');
 	});
 
-	test('should make a synced block from the / menu, written with its anchor', async ({
+	test('should make a synced block from the / menu, written with its anchor, and type into it once it is', async ({
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Notes', 'Intro\n');
+		const code = '```js\nconst steps = 1;\n```\n';
+		await openPage(page, workspace, 'Notes', `Intro\n\n${code}`);
 		await editor(page).getByText('Intro').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('/synced');
 		await page.keyboard.press('Enter');
-		await page.keyboard.type('Water the plants');
-		await expect(block(page, 'synced')).toContainText('Water the plants');
-		// Its anchor is made from its words once it has some, else from its kind
+		// Its anchor is written as it is made, and the page read again under the caret; typing then goes into it, not
+		// into the block below, as in Notion
 		await expect
 			.poll(() => workspace.read('Notes.md'))
-			.toMatch(/^Intro\n\n:::synced \^(synced|water-the-plants)\n\nWater the plants\n\n:::\n$/);
+			.toBe(`Intro\n\n:::synced ^synced\n:::\n\n${code}`);
+		await settled(page);
+		await page.keyboard.type('Water the plants');
+		await expect(block(page, 'synced')).toContainText('Water the plants');
+		await expect
+			.poll(() => workspace.read('Notes.md'))
+			.toBe(`Intro\n\n:::synced ^synced\n\nWater the plants\n\n:::\n\n${code}`);
 	});
 
 	test('should say why a copy shows nothing', async ({ page, workspace }) => {

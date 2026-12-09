@@ -59,6 +59,23 @@ describe('KernelEditorCx class', () => {
 		);
 	});
 
+	it('should keep the caret in a block an outside change gave only its anchor', async () => {
+		// Prepare
+		const { editor, view } = await mount('Intro\n\n:::synced\n\nOne\n\n:::\n\nAfter\n');
+		const caret = lineEnd(view.state.doc, 'One');
+		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, caret)));
+
+		// Act
+		const received = await editor.receive('Intro\n\n:::synced ^one\n\nOne\n\n:::\n\nAfter\n');
+
+		// Assert
+		expect(received).toBe('applied');
+		expect(view.state.selection.from).toBe(caret);
+		type(view, 'One', '!');
+		await editor.settle();
+		expect(editor.currentText()).toBe('Intro\n\n:::synced ^one\n\nOne!\n\n:::\n\nAfter\n');
+	});
+
 	it('should keep a save when the page hands back the text from before it while it is written', async () => {
 		// Prepare
 		const page = 'One\n\nTwo\n';
