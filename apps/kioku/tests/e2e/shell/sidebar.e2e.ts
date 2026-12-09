@@ -25,6 +25,24 @@ async function frame(page: Page) {
 }
 
 test.describe('sidebar', () => {
+	test('should open a row’s ⋯ menu to its right, its top at the row’s, as Notion’s, leaving the rows under it in sight', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const row = sidebar(page).getByRole('treeitem', { name: 'Welcome', exact: true });
+		await clickOnHover(row, row.getByRole('button', { name: 'More' }));
+		const menu = page.getByRole('menu');
+		await expect(menu).toBeVisible();
+		const [more, open, line] = [
+			await box(row.getByRole('button', { name: 'More' })),
+			await box(menu),
+			await box(row.locator(':scope > *').first())
+		];
+		expect(open.x).toBeGreaterThanOrEqual(more.x + more.width - 1);
+		expect(Math.abs(open.y - line.y)).toBeLessThan(8);
+	});
+
 	test('should fade a long label at its end in the sidebar as in the window tab, by one rule @visual', async ({
 		page,
 		workspace

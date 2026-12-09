@@ -1143,7 +1143,8 @@ const TreeItemMenu: React.FC<{ actions: TPageAction[][]; foot: React.ReactNode }
 					</IconButton>
 				}
 			/>
-			<MenuContent className="w-(--w-menu)">
+			{/* Beside the ⋯, its top at the row's, as Notion's, so the rows under it stay in sight */}
+			<MenuContent side="right" align="start" className="w-(--w-menu)">
 				<TreeActionRows actions={actions} />
 				{foot}
 			</MenuContent>
