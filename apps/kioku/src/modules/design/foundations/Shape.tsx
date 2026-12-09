@@ -38,7 +38,7 @@ export const ShapeFoundations: React.FC = () => {
 				</Row>
 				<Row
 					label="Heights"
-					rule="Controls 24, 28, 32 and 44; rows 24, 28 and 32, ⌘K's 40; badges 16 to 24"
+					rule="At the default size: controls 20, 24, 28 and 36, fields 26; rows 24, 28 and 32, a menu's 24, the sidebar's 32, ⌘K's 40; a pane's header 44; badges 16 to 24"
 					isWide
 				>
 					<div className="flex flex-wrap items-end gap-3">

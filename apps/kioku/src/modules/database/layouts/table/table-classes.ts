@@ -24,5 +24,4 @@ export const NAME_CLEAR = 'scroll-ml-(--name-width)';
 
 // Name stays in place while the other columns scroll sideways, with a hairline and a soft shadow at its edge
 // once something is under it
-export const PINNED =
-	'sticky left-0 z-[1] group-data-[scrolled]/grid:shadow-[inset_-0.5px_0_0_color-mix(in_oklab,var(--base-content)_17%,transparent),8px_0_8px_-8px_oklch(0%_0_0/0.16)] dark:group-data-[scrolled]/grid:shadow-[inset_-0.5px_0_0_color-mix(in_oklab,var(--base-content)_17%,transparent),8px_0_8px_-8px_oklch(0%_0_0/0.5)]';
+export const PINNED = 'sticky left-0 z-[1] group-data-[scrolled]/grid:shadow-pinned';

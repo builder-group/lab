@@ -256,6 +256,10 @@
 		var(--macos-menu-shadow);
 	/* A top bar's plate, macOS 27's toolbar item without glass: a 1px outline outside it */
 	--sh-bar-plate: 0 0 0 1px var(--macos-toolbar-plate-outline);
+	/* A table's pinned Name column while rows scroll under it: a hairline at its edge and a soft shadow past it */
+	--sh-pinned:
+		inset -0.5px 0 0 color-mix(in oklab, var(--base-content) 17%, transparent),
+		8px 0 8px -8px oklch(0% 0 0 / 0.16);
 	--sh-highlight: transparent;
 	--card-edge: transparent;
 	/*
@@ -312,6 +316,10 @@
 		inset 0 0 0 1px var(--macos-menu-rim), 0 0 0 1px var(--macos-menu-outline),
 		0 8px 40px oklch(0% 0 0 / 0.4);
 	--sh-highlight: oklch(100% 0 0 / 0.04);
+	/* Deeper than light's, so the shadow reads on the dark page */
+	--sh-pinned:
+		inset -0.5px 0 0 color-mix(in oklab, var(--base-content) 17%, transparent),
+		8px 0 8px -8px oklch(0% 0 0 / 0.5);
 	--card-edge: var(--separator);
 	--card-edge-line: var(--card-edge);
 	--card-edge-shadow: var(--sh-card);
@@ -460,6 +468,7 @@
 	--shadow-plate: var(--sh-plate);
 	--shadow-overlay: var(--sh-overlay);
 	--shadow-bar-plate: var(--sh-bar-plate);
+	--shadow-pinned: var(--sh-pinned);
 }
 
 /* MARK: - Sizes */
