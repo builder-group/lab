@@ -96,10 +96,11 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 					<SelectPrimitive.Icon
 						className={cn(
 							'flex shrink-0 items-center justify-center rounded-full',
-							// macOS 27's form pop-up: SF's semibold glyph on a 20px round plate of the control fill
+							// macOS 27's form pop-up: SF's semibold glyph on a round plate of the control fill, a plate in a group, inset
+							// `--group-inset` in the control, 20 on a regular one
 							variant === 'ghost'
-								? 'bg-fill-control text-base-content size-5 [--icon-stroke:2.5] group-hover/select:bg-transparent group-active/select:bg-transparent group-data-popup-open/select:bg-transparent'
-								: 'text-muted size-4 [--icon-stroke:var(--icon-stroke-control)]'
+								? 'bg-fill-control text-base-content size-[calc(var(--control-h)-2*var(--group-inset))] [--icon-stroke:2.5] group-hover/select:bg-transparent group-active/select:bg-transparent group-data-popup-open/select:bg-transparent'
+								: 'text-muted size-(--icon-base) [--icon-stroke:var(--icon-stroke-control)]'
 						)}
 					>
 						<PopUpChevronsIcon

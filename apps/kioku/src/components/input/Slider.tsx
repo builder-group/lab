@@ -34,7 +34,7 @@ export const Slider: React.FC<TSliderProps> = (props) => {
 			className={cn('w-full', className)}
 			{...rest}
 		>
-			<SliderPrimitive.Control className="group/slider relative flex h-(--h-control-regular) w-full touch-none items-center select-none data-disabled:opacity-50">
+			<SliderPrimitive.Control className="group/slider relative flex h-(--control-h) w-full touch-none items-center select-none data-disabled:opacity-50">
 				{hasTicks && variant === 'regular' && stepCount > 0 && stepCount <= 40 ? (
 					<span
 						aria-hidden

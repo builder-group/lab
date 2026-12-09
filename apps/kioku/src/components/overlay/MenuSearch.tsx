@@ -25,7 +25,7 @@ export const MENU_SEARCH_FIELD = cn(
 	'flex min-h-(--field-h) shrink-0 cursor-text flex-wrap items-center gap-1 rounded px-1.5 py-0.5'
 );
 export const MENU_SEARCH_INPUT =
-	'text-base-content placeholder:text-faint h-(--h-control-small) min-w-6 flex-1 bg-transparent px-0.5 text-sm outline-none';
+	'text-base-content placeholder:text-faint h-(--h-chip) min-w-6 flex-1 bg-transparent px-0.5 text-sm outline-none';
 
 export type TMenuSearchProps = Omit<React.ComponentProps<'input'>, 'className'> & {
 	/** Before the text, inside the field, such as a picker's chips */

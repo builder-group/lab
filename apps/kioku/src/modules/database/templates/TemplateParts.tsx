@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, FileIcon, FileTextIcon, NavButton, PlusIcon } from '@/components';
+import { Button, ContentRow, FileIcon, FileTextIcon, NavButton, PlusIcon } from '@/components';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { useWorkspace } from '../../workspace';
@@ -100,18 +100,16 @@ const PickerRow: React.FC<{
 }> = (props) => {
 	const { icon, label, isMuted = false, onClick } = props;
 	return (
-		<Button
-			variant="bare"
-			size="auto"
-			onClick={onClick}
+		<ContentRow
+			render={<Button variant="bare" size="auto" onClick={onClick} />}
 			className={cn(
-				// size: a template's line at the page's row, 32, `--row-h`, a button that bleeds into the list's inset
-				'hover:bg-fill-hover focus-visible:outline-ring-inset -mx-1.5 flex h-(--h-row-lg) min-w-60 justify-start gap-2 px-1.5 text-left [&>svg]:size-(--icon-row)',
+				// Bleeds into the list's inset, so its icon lines up with the text above
+				'-mx-1.5 min-w-60 justify-start px-1.5 [&>svg]:size-(--icon-row)',
 				isMuted ? 'text-subtle hover:text-subtle' : 'text-base-content [&>svg]:text-faint'
 			)}
 		>
 			{icon}
 			<span className="truncate">{label}</span>
-		</Button>
+		</ContentRow>
 	);
 };

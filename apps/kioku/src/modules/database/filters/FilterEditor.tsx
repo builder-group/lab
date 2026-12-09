@@ -549,10 +549,7 @@ const RuleList: React.FC<{
 				// Rules have no identity beyond their place in the list
 				// eslint-disable-next-line @eslint-react/no-array-index-key
 				<div key={i} className="flex items-start gap-1">
-					<div
-						// size: a rule's line on Notion's 28px, level with the rule's controls
-						className="text-subtle flex h-(--h-row) w-16 shrink-0 items-center text-sm"
-					>
+					<div className="text-subtle flex h-(--property-row-h) w-16 shrink-0 items-center text-sm">
 						{i === 0 ? (
 							<span className="px-2">Where</span>
 						) : i === 1 ? (
@@ -601,10 +598,7 @@ const RuleList: React.FC<{
 							</Button>
 						</div>
 					) : (
-						<p
-							// size: a rule's line on Notion's 28px, level with the rule's controls
-							className="text-muted flex h-(--h-row) min-w-0 flex-1 items-center truncate px-2 text-sm"
-						>
+						<p className="text-muted flex h-(--property-row-h) min-w-0 flex-1 items-center truncate px-2 text-sm">
 							{groupOf(node).items.length} rules
 						</p>
 					)}

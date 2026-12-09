@@ -6,10 +6,11 @@ import { PopupSurface, type TPopupSurfaceProps } from '../overlay/PopupSurface';
 
 /**
  * A row of tools for what is selected or hovered, on the overlay surface: the format bar over selected text and a
- * block's hover toolbar alike, one content toolbar with Notion's targets, buttons the large control's height at the
- * regular control's corners, 2px apart, groups split by `ToolbarSeparator`. It is a group, so it is a rounded
- * rectangle concentric with its buttons' plates, `--group-inset` around them and `--radius-toolbar`, Notion's shape,
- * so content chrome reads apart from the window's capsules. It is a `PopupSurface`, so it can be placed by hand like
+ * block's hover toolbar alike, one content toolbar with Notion's targets, `controls-toolbar`: buttons the large
+ * control's height at the regular control's corners with the content tool's glyph, 2px apart, groups split by
+ * `ToolbarSeparator`. It is a group, so it is a rounded rectangle concentric with its buttons' plates, `--group-inset`
+ * around them, `--h-toolbar` high and `--radius-toolbar`, Notion's shape, so content chrome reads apart from the
+ * window's capsules. It is a `PopupSurface`, so it can be placed by hand like
  * the editor's popups. `FloatingBar`, for a mode or a selection of rows, is its own part.
  */
 export const Toolbar: React.FC<TPopupSurfaceProps> = (props) => {
@@ -19,7 +20,7 @@ export const Toolbar: React.FC<TPopupSurfaceProps> = (props) => {
 			role="toolbar"
 			data-slot="toolbar"
 			className={cn(
-				'flex h-[calc(var(--control-h)+2*var(--group-inset))] items-center gap-0.5 rounded-(--radius-toolbar) p-(--group-inset) [--control-h:var(--h-control-large)]',
+				'controls-toolbar flex h-(--h-toolbar) items-center gap-0.5 rounded-(--radius-toolbar) p-(--group-inset)',
 				className
 			)}
 			{...rest}
@@ -28,21 +29,14 @@ export const Toolbar: React.FC<TPopupSurfaceProps> = (props) => {
 };
 
 /**
- * An icon button of a toolbar, its label as the tooltip, with page content's 16px icon, as Notion's, on a plate 4px
- * wider than tall, Notion's 32 by 28, at the regular control's corners, which the toolbar's corners follow. Its icon is in the text's color, as a content toolbar's tools
- * are Notion's and macOS's, not a quiet ghost's secondary tone, so a disabled tool's dimmed icon reads as disabled.
+ * An icon button of a toolbar, its label as the tooltip, with the toolbar's content tool glyph, on a plate 4px wider
+ * than tall, Notion's 32 by 28, at the regular control's corners, which the toolbar's corners follow. Its glyph is in
+ * the text's color, as a content toolbar's tools are Notion's and macOS's, not a quiet ghost's secondary tone, so a
+ * disabled tool's dimmed icon reads as disabled.
  */
 export const ToolbarButton: React.FC<TToolbarButtonProps> = (props) => {
 	const { className, ...rest } = props;
-	return (
-		<IconButton
-			className={cn(
-				"w-[calc(var(--control-h)+4px)] [--icon-stroke:var(--icon-stroke-row)] [--intent-text:var(--base-content)] [&_svg:not([class*='size-'])]:size-(--icon-base)",
-				className
-			)}
-			{...rest}
-		/>
-	);
+	return <IconButton className={cn('w-[calc(var(--control-h)+4px)]', className)} {...rest} />;
 };
 
 export type TToolbarButtonProps = Omit<TIconButtonProps, 'size' | 'shape'>;

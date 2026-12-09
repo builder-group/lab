@@ -51,8 +51,8 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 						isEditing
 						onEditingChange={(isEditing) => !isEditing && setSetting(null)}
 						onChange={(value) => onSet(rows, setting.name, value)}
-						// size: a value's editor in the floating bar, as tall as the bar's own buttons
-						className="h-(--h-control-large) min-w-24 flex-1"
+						// As tall as the bar's own buttons
+						className="h-(--control-h) min-w-24 flex-1"
 					/>
 				</div>
 			) : (

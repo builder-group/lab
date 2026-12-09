@@ -152,10 +152,7 @@ const HomeSection: React.FC<{ label: string; children: React.ReactNode }> = (pro
 	const { label, children } = props;
 	return (
 		<section aria-label={label}>
-			<h2
-				// size: a section's heading on Notion's 28px line above its list
-				className="text-subtle flex h-(--h-row) items-center text-xs font-semibold"
-			>
+			<h2 className="text-subtle flex h-(--section-label-h) items-center text-xs font-semibold">
 				{label}
 			</h2>
 			<div className="mt-1 grid grid-cols-[repeat(auto-fill,var(--w-card-sm))] gap-3">

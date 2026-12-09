@@ -116,9 +116,8 @@ const PANEL_TEXT = 'text-(length:--row-text) leading-(--row-leading)';
  * A row's name, in the panel's one column of names, so Info's values start at the x Properties' do, all left-aligned, as
  * Get Info's and Notion's property list's
  */
-// size: Notion's 28px property line, the panel's names and values alike at every sidebar size
 const NAME = cn(
-	'text-subtle flex h-(--h-row) w-(--w-panel-name) shrink-0 items-center px-2',
+	'text-subtle flex h-(--property-row-h) w-(--w-panel-name) shrink-0 items-center px-2',
 	PANEL_TEXT
 );
 
@@ -194,10 +193,7 @@ const InfoSection: React.FC<{
 			<InfoRow label="Edited">{edit != null ? editLine(edit, user, true) : null}</InfoRow>
 			<InfoRow label="Created">{created != null ? editLine(created, user, false) : null}</InfoRow>
 			{children}
-			<div
-				// size: on Notion's 28px property line, as the panel's rows above it
-				className="flex h-(--h-row) items-center gap-1 pr-0.5"
-			>
+			<div className="flex h-(--property-row-h) items-center gap-1 pr-0.5">
 				<span className={NAME}>Path</span>
 				<Tooltip content={path}>
 					{/*
@@ -243,14 +239,13 @@ const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) 
 		<div
 			role="group"
 			aria-label={label}
-			// size: Notion's 28px property line, the panel's names and values alike at every sidebar size
-			className="flex min-h-(--h-row) items-start gap-1"
+			className="flex min-h-(--property-row-h) items-start gap-1"
 		>
 			<span className={NAME}>{label}</span>
 			{/* Its first line level with the name, the lines after it below */}
 			<span
 				className={cn(
-					'text-base-content flex min-w-0 flex-1 flex-col items-start px-1.5 py-[calc((var(--h-row)-var(--row-leading))/2)] tabular-nums',
+					'text-base-content flex min-w-0 flex-1 flex-col items-start px-1.5 py-[calc((var(--property-row-h)-var(--row-leading))/2)] tabular-nums',
 					PANEL_TEXT
 				)}
 			>
@@ -317,8 +312,7 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 							variant="bare"
 							size="auto"
 							onClick={() => setIsShowingAll(true)}
-							// size: on Notion's 28px property line, as the panel's rows above it
-							className={cn('text-subtle flex h-(--h-row) px-2 font-medium', PANEL_TEXT)}
+							className={cn('text-subtle flex h-(--property-row-h) px-2 font-medium', PANEL_TEXT)}
 						>
 							Show all {backlinks.length}
 						</Button>

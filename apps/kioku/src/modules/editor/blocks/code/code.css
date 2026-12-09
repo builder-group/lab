@@ -5,7 +5,7 @@
 .kioku-kernel .ProseMirror .kioku-code,
 .kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] {
 	/* The room the hover toolbar takes from the card's top, 4px in and a toolbar's height, see `pre` below */
-	--code-tools-room: calc(4px + var(--h-control-large) + 2 * var(--group-inset));
+	--code-tools-room: calc(4px + var(--h-toolbar));
 	margin: 2px 0;
 	padding-block: 0;
 	border-radius: var(--radius-content-box);

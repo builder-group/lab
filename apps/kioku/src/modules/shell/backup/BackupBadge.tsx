@@ -56,8 +56,8 @@ export const BackupBadge: React.FC<{ shell: ShellCx }> = (props) => {
 				data-state={view.tone}
 				onClick={() => shell.openSettings('sync')}
 				className={cn(
-					// size: a quiet status in a section's heading, as tall as a regular control so it lines up with the heading's text
-					'text-subtle focus-visible:outline-ring-inset flex h-(--h-control-regular) gap-1 px-1 text-xs tabular-nums',
+					// As tall as its section heading's controls, so it lines up with the heading's text
+					'text-subtle focus-visible:outline-ring-inset flex h-(--control-h) gap-1 px-1 text-xs tabular-nums',
 					className
 				)}
 			>

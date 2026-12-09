@@ -533,33 +533,44 @@
 	--duration-overlay-out: 0.08s;
 	--overlay-lead: 16ms;
 	/*
-	 * Control heights, AppKit's control sizes: small for actions inside a row, regular, the default, for buttons,
-	 * selects and fields in forms, panels and Settings, large for a header's and a toolbar's controls and search
-	 * fields, and extra large for the one primary action of an empty window
+	 * The raw steps, private to this file: AppKit's control sizes, small, regular, large and extra large, then the row
+	 * ramp at the interface size. Only the bundles and the roles below read them; a part or a module reads a role, such
+	 * as `--control-h`, `--row-h` or `--property-row-h`, so a reader can tell a role from a number and a round changes a
+	 * role, not its sites. Lint refuses `--step-*` outside this file.
 	 */
-	--h-control-small: round(calc(var(--macos-control-small) * var(--ui-scale)), 1px);
-	--h-control-regular: round(calc(var(--macos-control-regular) * var(--ui-scale)), 1px);
-	--h-control-large: round(calc(var(--macos-control-large) * var(--ui-scale)), 1px);
-	--h-control-xl: round(calc(var(--macos-control-extra-large) * var(--ui-scale)), 1px);
-	/*
-	 * Rows of a list by size, then by role: a menu's row, a picker's with a search field or without, and the chrome's
-	 * lists, such as Changes and Trash, AppKit's 24, where Notion's pickers take 28; the sidebar's row,
-	 * macOS's source list at its default size, and the `/` menu's, 32; ⌘K's two-line result, 40
-	 */
-	--h-row-sm: round(calc(24px * var(--ui-scale)), 1px);
-	--h-row: round(calc(28px * var(--ui-scale)), 1px);
-	--h-row-lg: round(calc(32px * var(--ui-scale)), 1px);
-	--h-menu-row: var(--h-row-sm);
+	--step-control-small: round(calc(var(--macos-control-small) * var(--ui-scale)), 1px);
+	--step-control-regular: round(calc(var(--macos-control-regular) * var(--ui-scale)), 1px);
+	--step-control-large: round(calc(var(--macos-control-large) * var(--ui-scale)), 1px);
+	--step-control-xl: round(calc(var(--macos-control-extra-large) * var(--ui-scale)), 1px);
+	--step-24: round(calc(24px * var(--ui-scale)), 1px);
+	--step-28: round(calc(28px * var(--ui-scale)), 1px);
+	--step-32: round(calc(32px * var(--ui-scale)), 1px);
+	--step-44: round(calc(44px * var(--ui-scale)), 1px);
 	/*
 	 * The sidebar's row at the Mac's sidebar size, `--sidebar-row`, Small 24, Medium 32, Large 40, set below by
 	 * `data-sidebar-size` on <html>
 	 */
 	--h-sidebar-row: round(calc(var(--sidebar-row) * var(--ui-scale)), 1px);
+	/* ⌘K's two-line result, and its query band */
 	--h-palette-row: round(calc(40px * var(--ui-scale)), 1px);
-	/* A two-line row of the sidebar's and a pane's lists, such as a version's or a trashed page's */
-	--h-row-2: round(calc(44px * var(--ui-scale)), 1px);
-	/* ⌘K's query band */
 	--h-palette-query: round(calc(48px * var(--ui-scale)), 1px);
+	/*
+	 * Notion's 28px property line, the same in a page, the page panel and a popover: a property's name and value, a
+	 * filter's rule, a file's line, a board column's heading and the page header's Add icon line, which sit in its rhythm
+	 */
+	--property-row-h: var(--step-28);
+	/*
+	 * A content toolbar, `Toolbar`: a large control's plates with `--group-inset` around them, so a block that keeps room
+	 * for its toolbar, such as the code card, reads this rather than repeating the sum
+	 */
+	--h-toolbar: calc(var(--step-control-large) + 2 * var(--group-inset));
+	/* A block's drag handle and its +, Notion's */
+	--h-handle: var(--step-24);
+	/* A chip in a field or a cell, AppKit's small control, and the text beside chips in a field */
+	--h-chip: var(--step-control-small);
+	/* A calendar's month line and its days, Notion's */
+	--h-calendar-header: var(--step-32);
+	--h-calendar-day: var(--step-28);
 	/* How far in from a menu's inner edges its separator runs, AppKit's */
 	--menu-separator-inset: var(--macos-menu-separator-inset);
 	/* A menu's padding above its first row and below its last, AppKit's, and a panel's inside a popover */
@@ -579,7 +590,7 @@
 	--h-tab-band: round(calc(40px * var(--ui-scale)), 1px);
 	/* A Settings row with a name alone, and a text field at the regular size, macOS 27's */
 	--h-setting-row: round(calc(var(--macos-form-row) * var(--ui-scale)), 1px);
-	--h-field: round(calc(var(--macos-field) * var(--ui-scale)), 1px);
+	--step-field: round(calc(var(--macos-field) * var(--ui-scale)), 1px);
 	--h-badge-xs: round(calc(18px * var(--ui-scale)), 1px);
 	--h-badge-sm: round(calc(20px * var(--ui-scale)), 1px);
 	--h-badge-base: round(calc(24px * var(--ui-scale)), 1px);
@@ -594,6 +605,8 @@
 	--icon-base: round(calc(16px * var(--ui-scale)), 1px);
 	--icon-lg: round(calc(18px * var(--ui-scale)), 1px);
 	--icon-xl: round(calc(20px * var(--ui-scale)), 1px);
+	/* An icon on its own tile beside two lines of text, `ActionRow`'s, as tall as the two lines */
+	--icon-tile: var(--step-32);
 	/*
 	 * An icon's stroke on Lucide's 24px grid, so the drawn stroke matches SF Symbols' Regular weight at the text beside
 	 * it: 2 at 12 and 14px, 1.75 at 16 and 18px, 1.5 at 20px. A part sets `--icon-stroke` for the icons it holds, and a
@@ -712,23 +725,59 @@
 /* MARK: - Sizes by place */
 
 /*
+ * Glyph recipes: what an icon-only button draws, by its role rather than its plate, each a glyph's size, the stroke that
+ * goes with that size and its color at rest, so the stroke never comes from one place and the size from another. A
+ * control size takes one, and a part that plays another role sets that one instead:
+ *
+ * - `glyph-bar`, the window's top bars: macOS 27's toolbar glyph, 18 at Regular's weight, in the secondary tone
+ * - `glyph-tool`, a content toolbar over what it acts on: Notion's 16 in the label color, as a format bar's tools are
+ * - `glyph-action`, an action of a row, a card, a popover or a pane, such as ⋯, + or ×: 16 in the secondary tone, on a
+ *   small or a regular control's plate
+ * - `glyph-disclosure`, a disclosure triangle: a mark, 14 at a control's stroke, in the faint tone
+ *
+ * A ghost control's label and glyph take `--control-glyph-color` at rest and the label color under the pointer.
+ */
+@utility glyph-bar {
+	--control-glyph: var(--icon-bar);
+	--control-glyph-stroke: var(--icon-stroke-row);
+	--control-glyph-color: var(--muted);
+}
+
+@utility glyph-tool {
+	--control-glyph: var(--icon-base);
+	--control-glyph-stroke: var(--icon-stroke-row);
+	--control-glyph-color: var(--base-content);
+}
+
+@utility glyph-action {
+	--control-glyph: var(--icon-base);
+	--control-glyph-stroke: var(--icon-stroke-row);
+	--control-glyph-color: var(--muted);
+}
+
+@utility glyph-disclosure {
+	--control-glyph: var(--icon-sm);
+	--control-glyph-stroke: var(--icon-stroke-control);
+	--control-glyph-color: var(--faint);
+}
+
+/*
  * Size follows place, as SwiftUI's `controlSize` does: a part that frames a place, a region, sets how big the controls,
  * fields and rows inside it are, and the parts read those sizes instead of choosing their own. A control size is a
  * bundle, `control-small` to `control-xl`, one per AppKit size, so a size means the same wherever it comes from: a
- * control's height, its label's size and leading, the icon beside a label, an icon-only button's glyph, each icon's
- * stroke, its side padding, the gap between icon and label, how far an icon at its edge pulls into the padding, a
- * mark's size such as a `⌄`, a `⌄` button's padding, tight around an icon in a bar, and the corner of a group or a
+ * control's height, its label's size and leading, the icon beside a label, an icon-only button's glyph recipe, each
+ * icon's stroke, its side padding, the gap between icon and label, how far an icon at its edge pulls into the padding,
+ * a mark's size such as a `⌄`, a `⌄` button's padding, tight around an icon in a bar, and the corner of a group or a
  * track, a capsule at the large size as macOS's large controls. The inset of a plate inside one is `--group-inset`, the
  * same at every size.
  */
 @utility control-small {
-	--control-h: var(--h-control-small);
+	@apply glyph-action;
+	--control-h: var(--step-control-small);
 	--control-text: var(--text-xs);
 	--control-leading: var(--text-xs--line-height);
 	--control-icon: var(--icon-xs);
 	--control-icon-stroke: var(--icon-stroke-control);
-	--control-glyph: var(--icon-sm);
-	--control-glyph-stroke: var(--icon-stroke-control);
 	--control-px: 10px;
 	--control-gap: 4px;
 	--control-pull: 2px;
@@ -739,13 +788,12 @@
 }
 
 @utility control-regular {
-	--control-h: var(--h-control-regular);
+	@apply glyph-action;
+	--control-h: var(--step-control-regular);
 	--control-text: var(--text-sm);
 	--control-leading: var(--text-sm--line-height);
 	--control-icon: var(--icon-sm);
 	--control-icon-stroke: var(--icon-stroke-control);
-	--control-glyph: var(--icon-sm);
-	--control-glyph-stroke: var(--icon-stroke-control);
 	--control-px: 12px;
 	--control-gap: 6px;
 	--control-pull: 4px;
@@ -757,30 +805,28 @@
 
 /* A top bar's size, with macOS's 18px toolbar glyphs beside a label too */
 @utility control-large {
-	--control-h: var(--h-control-large);
+	@apply glyph-bar;
+	--control-h: var(--step-control-large);
 	--control-text: var(--text-sm);
 	--control-leading: var(--text-sm--line-height);
 	--control-icon: var(--icon-bar);
 	--control-icon-stroke: var(--icon-stroke-row);
-	--control-glyph: var(--icon-bar);
-	--control-glyph-stroke: var(--icon-stroke-row);
 	--control-px: 14px;
 	--control-gap: 6px;
 	--control-pull: 4px;
 	--control-mark: var(--icon-sm);
 	--menu-button-px: 6px;
 	--menu-button-gap: 2px;
-	--control-radius: calc(var(--h-control-large) / 2);
+	--control-radius: calc(var(--step-control-large) / 2);
 }
 
 @utility control-xl {
-	--control-h: var(--h-control-xl);
+	@apply glyph-bar;
+	--control-h: var(--step-control-xl);
 	--control-text: var(--text-sm);
 	--control-leading: var(--text-sm--line-height);
 	--control-icon: var(--icon-base);
 	--control-icon-stroke: var(--icon-stroke-row);
-	--control-glyph: var(--icon-lg);
-	--control-glyph-stroke: var(--icon-stroke-row);
 	--control-px: 20px;
 	--control-gap: 8px;
 	--control-pull: 4px;
@@ -791,61 +837,75 @@
 }
 
 /*
+ * A content toolbar's controls, `Toolbar`'s: a large control's height for Notion's targets, the regular control's
+ * text and corners, and the content tool's glyph
+ */
+@utility controls-toolbar {
+	@apply glyph-tool;
+	--control-h: var(--step-control-large);
+}
+
+/*
  * The rows of a list by place: a menu's, AppKit's 24 with 16px icons, and the sidebar's, macOS's source list at its
- * default size, 32 with 18px icons, which the page panel's lists and a pane's lists share; a two-line row of each
+ * default size, 32 with 18px icons, which the page panel's lists and a pane's lists share; a two-line row of each; and
+ * the label over a group of rows, a menu's row high in a popup, as AppKit's section header, and Notion's 28px line
+ * above a list in a pane or a page, such as Home's sections
  */
 @utility rows-menu {
-	--row-h: var(--h-menu-row);
+	--row-h: var(--step-24);
 	--row-2-h: var(--h-palette-row);
 	--row-text: var(--text-sm);
 	--row-leading: var(--text-sm--line-height);
 	--row-icon: var(--icon-row);
 	--row-gap: 6px;
+	--section-label-h: var(--step-24);
 }
 
 @utility rows-sidebar {
 	--row-h: var(--h-sidebar-row);
-	--row-2-h: var(--h-row-2);
+	--row-2-h: var(--step-44);
 	--row-text: var(--sidebar-text);
 	--row-leading: var(--sidebar-leading);
 	--row-icon: var(--icon-sidebar);
 	--row-gap: 8px;
+	--section-label-h: var(--step-28);
 }
 
 /* A pane's lists and a page's, the sidebar's Medium rows, which don't follow the Mac's sidebar size, as native's don't */
 @utility rows-list {
-	--row-h: var(--h-row-lg);
-	--row-2-h: var(--h-row-2);
+	--row-h: var(--step-32);
+	--row-2-h: var(--step-44);
 	--row-text: var(--text-sm);
 	--row-leading: var(--text-sm--line-height);
 	--row-icon: var(--icon-lg);
 	--row-gap: 8px;
+	--section-label-h: var(--step-28);
 }
 
 /*
  * The regions, each set by the part that frames it, never by a call site: `density-bar` by `WindowHeader`, the tab band
  * and the sidebar's foot; `density-sidebar` by the sidebar; `density-panel` by a side surface's body;
- * `density-popup` by every popup's surface; `density-dialog` and `density-palette` by `DialogContent`;
- * `density-page` by the page's frame. Everything else is a pane, `:root`'s. A popup's surface sets its own, so a menu
- * opened from the band comes out at a menu's size, as native's. `Region` names one where no frame of the library's is
- * around it. A field in a bar is as tall as the bar's plates, and in the sidebar as its rows, where a standalone
- * action is too, such as Save version.
+ * `density-popup` by every popup's surface and a dialog's; `density-palette` by ⌘K's `DialogContent`; `density-page` by
+ * the page's frame. Everything else is a pane, `:root`'s. A popup's surface sets its own, so a menu opened from the band
+ * comes out at a menu's size, as native's. `Region` names one where no frame of the library's is around it. A field in
+ * a bar is as tall as the bar's plates, and in the sidebar as its rows, where a standalone action is too, such as Save
+ * version. A page is a pane but for its emoji, which draw at the page's strike, see `--emoji-scale`.
  */
 @utility density-pane {
 	@apply control-regular rows-list;
-	--field-h: var(--h-field);
+	--field-h: var(--step-field);
 	--emoji-scale: var(--emoji-scale-chrome);
 }
 
 @utility density-page {
 	@apply control-regular rows-list;
-	--field-h: var(--h-field);
+	--field-h: var(--step-field);
 	--emoji-scale: var(--emoji-scale-page);
 }
 
 @utility density-bar {
 	@apply control-large;
-	--field-h: var(--h-control-large);
+	--field-h: var(--step-control-large);
 	--emoji-scale: var(--emoji-scale-chrome);
 }
 
@@ -858,19 +918,13 @@
 
 @utility density-panel {
 	@apply control-regular rows-sidebar;
-	--field-h: var(--h-field);
+	--field-h: var(--step-field);
 	--emoji-scale: var(--emoji-scale-chrome);
 }
 
 @utility density-popup {
 	@apply control-regular rows-menu;
-	--field-h: var(--h-field);
-	--emoji-scale: var(--emoji-scale-chrome);
-}
-
-@utility density-dialog {
-	@apply control-regular rows-menu;
-	--field-h: var(--h-field);
+	--field-h: var(--step-field);
 	--emoji-scale: var(--emoji-scale-chrome);
 }
 
@@ -880,14 +934,19 @@
  */
 @utility density-palette {
 	@apply control-regular rows-menu;
-	--row-h: var(--h-row-lg);
+	--row-h: var(--step-32);
 	--row-gap: 8px;
 	--field-h: var(--h-palette-query);
 	--emoji-scale: var(--emoji-scale-chrome);
 }
 
+/*
+ * The window's root is a pane, and so is a theme preview, a window in miniature: a glyph recipe's color resolves where
+ * the recipe is set, in that theme, so a preview sets its place again rather than inheriting the window's colors
+ */
 @layer base {
-	:root {
+	:root,
+	[data-theme-preview] {
 		@apply density-pane;
 	}
 }

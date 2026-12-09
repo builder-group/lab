@@ -1,4 +1,5 @@
 import React from 'react';
+import { ContentRow } from '@/components';
 import type { Row, RowGroup, RowPage } from '@/environment';
 import { cn } from '@/lib';
 import { PageIcon, ShownTitle, useWorkspace } from '../../../workspace';
@@ -149,7 +150,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 	const { line, measureRef, folder, row, columns, onOpen, onSetValue } = props;
 	const workspace = useWorkspace();
 	return (
-		<div
+		<ContentRow
 			ref={measureRef}
 			data-index={line}
 			data-row-path={row.path}
@@ -163,8 +164,6 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 					onOpen(row.path);
 				}
 			}}
-			// size: a list layout's row at the page's 32, `--row-h`, drawn by hand rather than as the library's `Row`, whose inset and radius are a menu's
-			className="hover:bg-fill-hover flex h-(--h-row-lg) shrink-0 items-center gap-2 rounded px-2 text-left transition-colors duration-100"
 		>
 			{/* The row's own icon, or the page glyph without one, as in Notion's lists */}
 			<PageIcon path={row.path} className="shrink-0" />
@@ -178,7 +177,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 				onSetValue={onSetValue}
 				className="max-w-[60%] justify-end"
 			/>
-		</div>
+		</ContentRow>
 	);
 });
 

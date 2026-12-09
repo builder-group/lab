@@ -1,5 +1,5 @@
 import React from 'react';
-import { PlusIcon } from '@/components';
+import { ContentRow, PlusIcon } from '@/components';
 import { cn } from '@/lib';
 
 /**
@@ -33,18 +33,8 @@ export const NewRow: React.FC<{
 			className="text-base-content placeholder:text-faint text-value w-full min-w-0 bg-transparent outline-none"
 		/>
 	);
-	return (
-		<label
-			className={cn(
-				'text-faint cursor-text items-center gap-1.5 px-2 transition-colors duration-100',
-				variant === 'row'
-					? // size: a table's + New, at the page's row, 32, `--row-h`, as the rows above it
-						'hover:bg-fill-hover flex h-(--h-row-lg)'
-					: // size: New under a board's column or a gallery, a large control's height, Notion's
-						'hover:bg-fill-hover focus-within:bg-fill-hover inline-flex h-(--h-control-large) max-w-full rounded',
-				className
-			)}
-		>
+	const content = (
+		<>
 			<PlusIcon className="size-(--icon-sm) shrink-0" />
 			{variant === 'row' ? (
 				input
@@ -57,6 +47,25 @@ export const NewRow: React.FC<{
 					{input}
 				</span>
 			)}
+		</>
+	);
+	return variant === 'row' ? (
+		// Square, as it runs the view's width under a table's or a list's rows
+		<ContentRow
+			render={<label />}
+			className={cn('text-faint cursor-text gap-1.5 rounded-none', className)}
+		>
+			{content}
+		</ContentRow>
+	) : (
+		<label
+			className={cn(
+				// size: New under a board's column or a gallery, a large control, Notion's
+				'control-large text-faint hover:bg-fill-hover focus-within:bg-fill-hover inline-flex h-(--control-h) max-w-full cursor-text items-center gap-1.5 rounded px-2 transition-colors duration-100',
+				className
+			)}
+		>
+			{content}
 		</label>
 	);
 };

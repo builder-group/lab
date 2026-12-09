@@ -23,9 +23,10 @@ function declared(utility: string): Set<string> {
 describe('sizes by place', () => {
 	it('should declare the same sizes in every region, the rows aside in a bar, which holds none', () => {
 		const pane = [...declared('density-pane')].sort();
+		const rows = declared('rows-list');
 		for (const density of DENSITIES) {
 			expect([...declared(`density-${density}`)].sort(), density).toEqual(
-				density === 'bar' ? pane.filter((name) => !name.startsWith('--row')) : pane
+				density === 'bar' ? pane.filter((name) => !rows.has(name)) : pane
 			);
 		}
 	});

@@ -110,10 +110,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 
 	const actions =
 		readOnly || (hasIcon && hasCover) ? null : (
-			<div
-				// size: Notion's 28px line of Add icon and Add cover above the title
-				className="flex h-(--h-row) items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover/header:opacity-100 focus-within:opacity-100"
-			>
+			<div className="flex h-(--property-row-h) items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover/header:opacity-100 focus-within:opacity-100">
 				{!hasIcon ? (
 					<Button variant="ghost" onClick={addIcon}>
 						<SmileIcon />
@@ -155,12 +152,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 					{/* Add icon and Add cover take a line above the title, under the icon, as tall whether shown or not,
 					    on a page and in the peek alike, as Notion's */}
 					<div className={cn('-ml-2', hasIcon ? 'pt-2' : hasCover ? 'pt-3' : top)}>
-						{actions ?? (
-							<div
-								// size: Notion's 28px line of Add icon and Add cover, kept while they hide
-								className="h-(--h-row)"
-							/>
-						)}
+						{actions ?? <div className="h-(--property-row-h)" />}
 					</div>
 					{children}
 				</>
