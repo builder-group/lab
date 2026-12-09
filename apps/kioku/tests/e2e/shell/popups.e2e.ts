@@ -310,6 +310,10 @@ test.describe('popups', () => {
 		const rest = await plate();
 		await filter.hover();
 		await expect.poll(plate).not.toBe(rest);
+		// Read once the plate's fade ended, not partway, which a loaded run can catch
+		await filter.evaluate(async (element) => {
+			await Promise.all(element.getAnimations().map((animation) => animation.finished));
+		});
 		const hovered = await plate();
 
 		// eslint-disable-next-line e2e/hover-then-click -- Filter shows without a hover, hovered for its plate
