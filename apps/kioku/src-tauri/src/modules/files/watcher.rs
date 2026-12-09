@@ -1132,17 +1132,6 @@ mod tests {
             return (dir, root, receiver);
         }
 
-        /// The notices a change made: the first may take a while on a busy machine, where FSEvents delivers late, then
-        /// notices until none came for a while
-        fn notices(receiver: &Receiver<Notice>) -> Vec<Notice> {
-            let Ok(first) = receiver.recv_timeout(ms(10_000)) else {
-                return Vec::new();
-            };
-            let mut all = vec![first];
-            all.extend(quiet(receiver));
-            return all;
-        }
-
         /// Notices until none came for a while, for a change that should make none
         fn quiet(receiver: &Receiver<Notice>) -> Vec<Notice> {
             let mut all = Vec::new();
@@ -1152,14 +1141,21 @@ mod tests {
             return all;
         }
 
-        /// Notices until they named every one of `files`, or a while passed, then until none came for a while
+        /// Notices until they named every one of `files`, see `until`
         fn until_named(receiver: &Receiver<Notice>, files: &[&str]) -> Vec<Notice> {
-            let deadline = Instant::now() + ms(10_000);
+            return until(receiver, |all| {
+                files
+                    .iter()
+                    .all(|file| files_in(all).contains(&file.to_string()))
+            });
+        }
+
+        /// Notices until `is_done` holds of them, or a long while passed, then until none came for a while: FSEvents on a
+        /// busy machine delivers seconds late, and one change in more than one burst
+        fn until(receiver: &Receiver<Notice>, is_done: impl Fn(&[Notice]) -> bool) -> Vec<Notice> {
+            let deadline = Instant::now() + ms(30_000);
             let mut all = Vec::new();
-            while !files
-                .iter()
-                .all(|file| files_in(&all).contains(&file.to_string()))
-            {
+            while !is_done(&all) {
                 match receiver.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
                     Ok(notice) => all.push(notice),
                     Err(_) => break,
@@ -1167,6 +1163,14 @@ mod tests {
             }
             all.extend(quiet(receiver));
             return all;
+        }
+
+        /// The files `notices` name, each once, in order
+        fn files_named(notices: &[Notice]) -> Vec<String> {
+            let mut files = files_in(notices);
+            files.sort();
+            files.dedup();
+            return files;
         }
 
         /// Notices for a while longer than looks by stamps take, for a change that should make none while FSEvents is
@@ -1207,9 +1211,8 @@ mod tests {
             let text = fs::read_to_string(&journal).unwrap();
             fs::write(&journal, format!("{text}Theirs\n")).unwrap();
             // One burst or more, as FSEvents delivers it; batching is the `Batcher`'s, tested above
-            let mut seen = files_in(&notices(&receiver));
-            seen.sort();
-            assert_eq!(seen, vec!["Journal.md", "Outside.md"]);
+            let seen = until_named(&receiver, &["Journal.md", "Outside.md"]);
+            assert_eq!(files_named(&seen), vec!["Journal.md", "Outside.md"]);
 
             // Written again as it is, it is no change
             fs::write(dir.path().join("Outside.md"), "Theirs\n").unwrap();
@@ -1253,9 +1256,12 @@ mod tests {
                 ],
             )
             .unwrap();
-            let seen = notices(&receiver);
+            let seen = until(&receiver, |seen| {
+                seen.contains(&Notice::Versions)
+                    && files_in(seen).contains(&"Outside.md".to_string())
+            });
             assert!(seen.contains(&Notice::Versions), "{seen:?}");
-            assert_eq!(files_in(&seen), vec!["Outside.md"]);
+            assert_eq!(files_named(&seen), vec!["Outside.md"]);
         }
 
         #[test]
@@ -1274,10 +1280,8 @@ mod tests {
             assert!(titles("zucchini").is_empty());
             fs::create_dir_all(dir.path().join("Garden")).unwrap();
             fs::write(dir.path().join("Garden/Beds.md"), "Zucchini by the wall\n").unwrap();
-            assert_eq!(
-                files_in(&notices(&receiver)),
-                vec!["Garden", "Garden/Beds.md"]
-            );
+            let seen = until_named(&receiver, &["Garden", "Garden/Beds.md"]);
+            assert_eq!(files_named(&seen), vec!["Garden", "Garden/Beds.md"]);
             assert_eq!(titles("zucchini"), vec!["Garden/Beds.md"]);
             assert!(index::folders::pages(root_path)
                 .unwrap()
@@ -1287,7 +1291,7 @@ mod tests {
             // time, or one that stopped before cleaning up, never share the place it moves to
             let away = tempfile::tempdir().unwrap();
             fs::rename(dir.path().join("Garden"), away.path().join("Garden")).unwrap();
-            notices(&receiver);
+            until_named(&receiver, &["Garden"]);
             assert!(titles("zucchini").is_empty());
         }
 
@@ -1335,13 +1339,7 @@ mod tests {
                 ],
             )
             .unwrap();
-            let deadline = Instant::now() + ms(10_000);
-            let mut seen = Vec::new();
-            while !seen.contains(&Notice::Versions) && Instant::now() < deadline {
-                if let Ok(notice) = receiver.recv_timeout(ms(500)) {
-                    seen.push(notice);
-                }
-            }
+            let seen = until(&receiver, |seen| seen.contains(&Notice::Versions));
             assert!(seen.contains(&Notice::Versions), "{seen:?}");
         }
     }
