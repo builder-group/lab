@@ -21,6 +21,7 @@ import {
 	Table2Icon,
 	Tile,
 	tryOrTell,
+	WindowHeader,
 	XIcon
 } from '@/components';
 import { appConfig, commands, type Icon, type PageCard } from '@/environment';
@@ -32,8 +33,9 @@ import { useGlimpses } from './use-glimpses';
 /**
  * Home, the house's screen above the workspaces, laid out as every screen is, its sidebar beside it with the ways to
  * start a workspace: its card holds what Home is mostly for, the pages visited last across workspaces, then the
- * workspaces this device remembers, each card with a page of it in small, centered at a readable width. On a first
- * start, with nothing visited and no workspace kept, the card welcomes. It has no title bar. Everything shows from the
+ * workspaces this device remembers, each card with a page of it in small, under its title "Home" as a pane's, from the
+ * top of a column as wide as a page's, the cards filling it from the left. On a first start, with nothing visited and
+ * no workspace kept, the card welcomes in its middle. Everything shows from the
  * workspaces' files and this device's records, so it is as fresh as the folders, and nothing of it is written to a
  * workspace. See docs/decisions/home.md.
  */
@@ -42,8 +44,6 @@ export const Home: React.FC<THomeProps> = (props) => {
 	const glimpses = useGlimpses(home.workspaces, here?.flush);
 	const recents = homeRecents(recentPages(), home.workspaces, glimpses, RECENT_LIMIT);
 	const isFirstStart = !home.workspaces.length;
-	// The most cards in a row of a section, which the cards' column is as wide as
-	const columns = Math.max(1, recents.length, home.workspaces.length);
 
 	const open = (path: string): void => {
 		if (here?.path === path) {
@@ -67,21 +67,16 @@ export const Home: React.FC<THomeProps> = (props) => {
 
 	return (
 		<Card variant="panel" className="min-w-0 flex-1">
-			{/* Centered both ways while it fits, from the top once it scrolls, as auto margins do */}
-			<div className="@container flex min-h-0 flex-1 flex-col overflow-y-auto">
+			{/* A pane's title, as Kioku settings' section's */}
+			<WindowHeader className="pr-1.5 pl-4">
+				<h1 className="text-base-content truncate px-1 text-base font-semibold">Home</h1>
+			</WindowHeader>
+			<div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
 				{isFirstStart ? (
 					<Welcome />
 				) : (
-					// As wide as the cards it has, up to the room there is, so the column centers in the card with one card as
-					// with many, rather than leaving empty columns on its right
-					<div
-						className="m-auto box-content flex w-(--home-cards) max-w-full min-w-0 flex-col gap-10 px-12 py-14"
-						style={
-							{
-								'--home-cards': `calc(${String(columns)} * var(--w-card-sm) + ${String(columns - 1)} * ${HOME_GAP})`
-							} as React.CSSProperties
-						}
-					>
+					// A page's column, its sections from the top
+					<div className="mx-auto flex w-full max-w-(--w-page-column) min-w-0 flex-col gap-10 px-12 pt-6 pb-14">
 						{recents.length > 0 ? (
 							<HomeSection label="Recently visited">
 								{recents.map(({ workspace, card }) => (
@@ -162,7 +157,7 @@ const HomeSection: React.FC<{ label: string; children: React.ReactNode }> = (pro
 			>
 				{label}
 			</h2>
-			<div className="mt-1 grid grid-cols-[repeat(auto-fill,minmax(var(--w-card-sm),1fr))] gap-3">
+			<div className="mt-1 grid grid-cols-[repeat(auto-fill,var(--w-card-sm))] gap-3">
 				{children}
 			</div>
 		</section>
@@ -182,7 +177,7 @@ const Welcome: React.FC = () => {
 				draggable={false}
 				className="mb-3 size-[round(calc(64px*var(--ui-scale)),1px)] select-none"
 			/>
-			<h1 className="text-base-content text-2xl font-bold">Welcome to {appConfig.name}</h1>
+			<h2 className="text-base-content text-2xl font-bold">Welcome to {appConfig.name}</h2>
 			<p className="text-muted text-sm text-balance">
 				Notes in plain Markdown files on your Mac, with every version kept and every edit by an
 				agent there to review. Start a workspace from the sidebar.
@@ -364,9 +359,6 @@ function emojiOf(icon: Icon | null): string | null {
 
 /** A workspace's name: as its glimpse read it, else its folder's */
 const LOADING: TGlimpseState = { status: 'loading' };
-
-// The gap between Home's cards, `gap-3`, which the cards' column counts in its width
-const HOME_GAP = 'var(--spacing) * 3';
 
 // Pages in Recently visited at most, two rows of Home's column
 const RECENT_LIMIT = 6;

@@ -22,10 +22,8 @@ import {
 	PanelLeftIcon,
 	PlusIcon,
 	SettingsIcon,
-	Tab,
 	TabTrack,
 	ToolbarCapsule,
-	Tooltip,
 	WINDOW_TAB,
 	XIcon
 } from '@/components';
@@ -48,40 +46,35 @@ import type { TWindowPlace, WindowCx } from './window/WindowCx';
 
 /**
  * The window's top bar, the same on every screen, Home, a page and Kioku settings, so nothing in it moves between
- * them: the sidebar toggle and back and forward on one capsule in a column as wide as the sidebar, then one track with
- * the house, pinned as an icon-only tab, the open workspace's tabs, the Kioku settings tab while it is open, and New
- * tab, macOS 27's toolbar without glass at the tabs' height. Tabs share the width from 180px down to 100px, then scroll,
- * and grow in and shrink away as they open and close. Empty space in the band drags the window. Without a workspace
- * the strip holds only the house and Kioku settings. Which of them shows is `WindowCx`'s.
+ * them: the sidebar toggle and back and forward on one capsule in a column as wide as the sidebar, then the house on
+ * a round plate of its own, then the open workspace's track, its tabs and New tab, then the window's own track with
+ * the Kioku settings tab while it is open, macOS 27's toolbar without glass at the tabs' height. The house and Kioku
+ * settings belong to no workspace, so neither is in the workspace's track. Tabs share the width from 180px down to
+ * 100px, then scroll, and grow in and shrink away as they open and close. Empty space in the band drags the window.
+ * Which of them shows is `WindowCx`'s.
  */
 export const TabStrip: React.FC<TTabStripProps> = (props) => {
 	const { window: place, shell } = props;
 	const shown = useFeatureState(place.$place);
 	const settings = useFeatureState(place.$settings);
+	const isCommandHeld = useIsCommandHeld();
+	const hasSettings = settings != null;
 	return (
 		<div
 			data-tauri-drag-region
-			className="density-bar bg-base-300 flex h-(--h-tab-band) w-full shrink-0 items-center"
+			className="density-bar bg-base-300 flex h-(--h-tab-band) w-full shrink-0 items-center gap-1.5"
 		>
 			<TabControls window={place} shell={shown === 'workspace' ? shell : null} />
-			{/* The house, the tabs and New tab on one track, as Safari's tab bar without glass */}
-			<TabTrack className="min-w-0 shrink">
-				<HomeTab isCurrent={shown === 'home'} onClick={() => place.showHome()} />
-				{shell != null ? (
-					<WorkspaceTabs shell={shell} shown={shown} hasSettings={settings != null} />
-				) : (
-					<div
-						data-tauri-drag-region
-						role="tablist"
-						aria-label="Tabs"
-						className="flex h-full min-w-0 shrink items-stretch"
-					>
-						{settings != null ? (
-							<SettingsTab window={place} isCurrent={shown === 'settings'} />
-						) : null}
-					</div>
-				)}
-				{shell != null ? (
+			<HomeButton isCurrent={shown === 'home'} onClick={() => place.showHome()} />
+			{shell != null ? (
+				// The workspace's tabs and New tab on one track, as Safari's tab bar without glass
+				<TabTrack className="min-w-0 shrink">
+					<WorkspaceTabs
+						shell={shell}
+						shown={shown}
+						hasSettings={hasSettings}
+						isCommandHeld={isCommandHeld}
+					/>
 					<IconButton
 						label="New tab"
 						shortcut="⌘T"
@@ -90,8 +83,13 @@ export const TabStrip: React.FC<TTabStripProps> = (props) => {
 					>
 						<PlusIcon />
 					</IconButton>
-				) : null}
-			</TabTrack>
+				</TabTrack>
+			) : null}
+			{hasSettings && shell != null ? (
+				<WorkspaceAppTrack window={place} shown={shown} isCommandHeld={isCommandHeld} />
+			) : hasSettings ? (
+				<AppTrack window={place} shown={shown} digit={isCommandHeld ? 1 : null} />
+			) : null}
 			<div data-tauri-drag-region className="h-full min-w-2 flex-1" />
 		</div>
 	);
@@ -103,16 +101,45 @@ interface TTabStripProps {
 	shell: ShellCx | null;
 }
 
-/** The open workspace's tabs, then the Kioku settings tab while it is open, in one tab list */
+/**
+ * The window's own track after the workspace's, with the Kioku settings tab, which belongs to no workspace: ⌘9 and
+ * ⌘1 to ⌘8 count it after the workspace's tabs
+ */
+const AppTrack: React.FC<TAppTrackProps> = (props) => {
+	const { window: place, shown, digit } = props;
+	return (
+		<TabTrack role="tablist" aria-label="App" className="shrink-0">
+			<SettingsTab window={place} isCurrent={shown === 'settings'} digit={digit} />
+		</TabTrack>
+	);
+};
+
+interface TAppTrackProps {
+	window: WindowCx;
+	shown: TWindowPlace;
+	digit: number | null;
+}
+
+/** The window's own track beside a workspace, its tab's digit counted after the workspace's tabs */
+const WorkspaceAppTrack: React.FC<Omit<TAppTrackProps, 'digit'> & { isCommandHeld: boolean }> = (
+	props
+) => {
+	const { isCommandHeld, ...rest } = props;
+	const { tabs } = useWorkspace();
+	const count = useCompute(tabs.$tabs, ({ list }) => list.length) + 1;
+	return <AppTrack {...rest} digit={isCommandHeld ? jumpDigit(count - 1, count) : null} />;
+};
+
+/** The open workspace's tabs, in one tab list */
 const WorkspaceTabs: React.FC<TWorkspaceTabsProps> = (props) => {
-	const { shell, shown: place, hasSettings } = props;
+	const { shell, shown: place, hasSettings, isCommandHeld } = props;
 	const isShown = place === 'workspace';
 	const { tabs } = useWorkspace();
 	const { list, currentId } = useFeatureState(tabs.$tabs);
 	const shown = useLeavingTabs(list);
-	const isCommandHeld = useIsCommandHeld();
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const startDrag = useTabReorder(shell, listRef);
+	// ⌘1 to ⌘8 by place across both tracks, ⌘9 the last, as browsers do
 	const count = list.length + (hasSettings ? 1 : 0);
 
 	// Keeps the current tab in view when there are more than fit
@@ -120,7 +147,7 @@ const WorkspaceTabs: React.FC<TWorkspaceTabsProps> = (props) => {
 		listRef.current
 			?.querySelector('[role="tab"][aria-selected="true"]')
 			?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-	}, [currentId, list.length, isShown, hasSettings]);
+	}, [currentId, list.length, isShown]);
 
 	return (
 		<div
@@ -141,20 +168,12 @@ const WorkspaceTabs: React.FC<TWorkspaceTabsProps> = (props) => {
 						isLeaving={isLeaving}
 						isLast={index === list.length - 1}
 						hasOthers={list.length > 1}
-						// ⌘1 to ⌘8 by place, ⌘9 the last, as browsers do
 						digit={isCommandHeld && !isLeaving ? jumpDigit(index, count) : null}
 						onSelect={() => shell.window.showTab(tab.id)}
 						onPointerDown={(e) => startDrag(e, tab.id)}
 					/>
 				);
 			})}
-			{hasSettings ? (
-				<SettingsTab
-					window={shell.window}
-					isCurrent={place === 'settings'}
-					digit={isCommandHeld ? jumpDigit(count - 1, count) : null}
-				/>
-			) : null}
 		</div>
 	);
 };
@@ -163,27 +182,28 @@ interface TWorkspaceTabsProps {
 	shell: ShellCx;
 	/** What the window shows, so a tab is current only while its screen shows */
 	shown: TWindowPlace;
+	/** Whether the Kioku settings tab is open, which ⌘1 to ⌘9 count after these */
 	hasSettings: boolean;
+	isCommandHeld: boolean;
 }
 
 /**
- * The house, pinned at the track's start as an icon-only tab, as Figma's before its file tabs: it shows Home, and is
- * the current one while Home shows. It is no tab of the list, since it never closes or moves.
+ * The house on a round plate of its own, as Figma's before its file tabs: it shows Home, and shows as selected while
+ * Home shows. It belongs to no workspace, so it is no tab of the workspace's track.
  */
-const HomeTab: React.FC<{ isCurrent: boolean; onClick: () => void }> = (props) => {
+const HomeButton: React.FC<{ isCurrent: boolean; onClick: () => void }> = (props) => {
 	const { isCurrent, onClick } = props;
 	return (
-		<Tooltip content="Home">
-			<Tab
-				isCurrent={isCurrent}
-				aria-label="Home"
-				aria-current={isCurrent ? 'page' : undefined}
-				onClick={onClick}
-				className={cn(WINDOW_TAB, 'aspect-square h-full shrink-0 px-0')}
-			>
-				<HouseIcon />
-			</Tab>
-		</Tooltip>
+		<IconButton
+			label="Home"
+			shape="round"
+			aria-current={isCurrent ? 'page' : undefined}
+			data-selected={isCurrent ? '' : undefined}
+			className="shrink-0"
+			onClick={onClick}
+		>
+			<HouseIcon />
+		</IconButton>
 	);
 };
 

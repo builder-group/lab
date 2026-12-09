@@ -345,12 +345,12 @@ export const Buttons: React.FC = () => (
 			</Row>
 			<Row
 				label="Round states"
-				rule="The plate stays; hover and pressed lay their fills over it, beyond macOS, whose plates don't answer hover"
+				rule="The plate stays; hover, pressed and selected lay their fills over it, beyond macOS, whose plates don't answer hover; selected, such as the house while Home shows, takes the accent glyph"
 			>
-				<States states={['rest', 'hover', 'pressed', 'focus', 'disabled']}>
+				<States states={['rest', 'hover', 'pressed', 'focus', 'selected', 'disabled']}>
 					{(pin) => (
-						<IconButton label="Hide sidebar" size="large" shape="round" {...pin}>
-							<PanelLeftIcon />
+						<IconButton label="Home" size="large" shape="round" {...pin}>
+							<HouseIcon />
 						</IconButton>
 					)}
 				</States>

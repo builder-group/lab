@@ -295,7 +295,10 @@ interface TSidebarProps {
 
 const MODES: {
 	mode: TTabMode;
+	/** The name the selected segment shows, short where the workspace's avatar beside it says whose */
 	label: string;
+	/** The full name, for the tooltip and screen readers, which stand alone; the label where it is the same */
+	name?: string;
 	icon: React.FC<{ className?: string }>;
 	shortcut?: string;
 }[] = [
@@ -303,7 +306,7 @@ const MODES: {
 	// Notion's version history reads as a clock turning back, clearer than a git branch when shown as an icon alone
 	{ mode: 'versions', label: 'Versions', icon: HistoryIcon, shortcut: '⇧⌘G' },
 	// ⌘, opens Kioku settings, the app's, as a Mac app's Settings… does; this mode is the workspace's
-	{ mode: 'settings', label: 'Workspace settings', icon: SettingsIcon }
+	{ mode: 'settings', label: 'Settings', name: 'Workspace settings', icon: SettingsIcon }
 ];
 
 /**
@@ -338,10 +341,11 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 			{shown.map((item) => {
 				const isSelected = item.mode === mode;
 				const dot = item.mode === 'versions' ? attention : null;
+				const name = item.name ?? item.label;
 				return (
 					<Tooltip
 						key={item.mode}
-						content={dot != null ? `${item.label} · ${dot.label}` : item.label}
+						content={dot != null ? `${name} · ${dot.label}` : name}
 						shortcut={item.shortcut}
 						side="top"
 					>
@@ -349,7 +353,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 							role="tab"
 							isCurrent={isSelected}
 							id={`${id}-${item.mode}-tab`}
-							aria-label={item.label}
+							aria-label={name}
 							aria-selected={isSelected}
 							aria-controls={`${id}-${item.mode}`}
 							aria-description={dot?.label}
