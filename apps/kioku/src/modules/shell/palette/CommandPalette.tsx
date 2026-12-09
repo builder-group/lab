@@ -11,6 +11,7 @@ import {
 	MenuShortcut,
 	PanelRightIcon,
 	PopoverLabel,
+	PopoverSeparator,
 	SearchIcon,
 	Spinner,
 	useFocusReturn,
@@ -231,9 +232,12 @@ export const PaletteView: React.FC<TPaletteViewProps> = (props) => {
 							aria-label={group.label || undefined}
 							className="flex flex-col"
 						>
+							{/* A group without a name, the way out of a chip, sits apart from the results above it */}
 							{group.label !== '' ? (
 								<PopoverLabel render={<p />}>{group.label}</PopoverLabel>
-							) : null}
+							) : (
+								<PopoverSeparator />
+							)}
 							{group.items.map((item, i) => {
 								const itemIndex = (starts[g] ?? 0) + i;
 								return (
