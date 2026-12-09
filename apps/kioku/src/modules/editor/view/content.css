@@ -129,13 +129,13 @@
 	text-decoration-color: currentColor;
 }
 
-/* Inline code: a quiet pill in the text color */
+/* Inline code: Notion's red on a quiet gray pill */
 .kioku-kernel .ProseMirror :not(pre) > code {
 	display: inline;
 	padding: 0.5px 4px;
 	border-radius: var(--radius-inline);
 	background: var(--content-code-bg);
-	color: var(--content-text);
+	color: var(--content-code-text);
 	font-family: var(--font-mono);
 	font-size: 0.9em;
 	line-height: inherit;

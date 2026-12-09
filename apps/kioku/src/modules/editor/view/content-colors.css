@@ -20,6 +20,8 @@
 	--content-text: var(--base-content);
 	/* Inline code's pill, and a code block's fill */
 	--content-code-bg: color-mix(in oklab, var(--base-content) 7%, transparent);
+	/* Inline code's text, Notion's red on its gray plate, in light its own #EB5757 */
+	--content-code-text: #eb5757;
 	--content-code-block-bg: var(--base-300);
 	/* A table's header row: a tint, so it reads the same on the page and on a callout's or a block's background */
 	--content-table-header-bg: color-mix(in oklab, var(--base-content) 4%, transparent);
@@ -79,5 +81,7 @@
 	--content-pink-bg: oklch(34% 0.0589 350);
 	--content-red: oklch(70% 0.1616 27.1);
 	--content-red-bg: oklch(34% 0.0582 25.4);
+	/* Notion's red read in dark, its lighter step, which the dark text rule gives */
+	--content-code-text: var(--content-red);
 	--content-placeholder: color-mix(in srgb, var(--base-content) 30%, transparent);
 }

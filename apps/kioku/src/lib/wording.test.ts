@@ -100,6 +100,13 @@ describe('wording', () => {
 			expect(dateText({ start: '2026-11-27', end: '2026-12-04' }, 'relative', TODAY)).toBe(
 				'Yesterday → Dec 4, 2026'
 			);
+			// Across a year's end, and once the day has passed, the date again
+			expect(dateText({ start: '2027-01-01', end: null }, 'relative', '2026-12-31')).toBe(
+				'Tomorrow'
+			);
+			expect(dateText({ start: '2026-12-31', end: null }, 'relative', '2027-01-02')).toBe(
+				'Dec 31, 2026'
+			);
 		});
 
 		it('should keep text that isn’t a stored day as written', () => {

@@ -2,13 +2,14 @@ import { InputRule, inputRules } from 'prosemirror-inputrules';
 import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
 import type { EditorView, NodeView } from 'prosemirror-view';
+import { isoDay } from '@/lib';
 import { DateMention, type TMentionDays } from '../inline/DateMention';
 import { InlineMath } from '../inline/InlineMath';
 import { hasWrittenIcon, paintLinkIcon, wikiLinkLabel } from '../inline/link-icon';
 import type { TMdDocument } from '../markdown/ast';
 import { isOpenable } from '../model/href';
 import { labelText } from '../model/inline';
-import { linkOf, mentionText, nodeType, type TPageLink } from '../model/schema';
+import { linkOf, mentionWords, nodeType, type TPageLink } from '../model/schema';
 import { type TBlockHost } from '../spec/host';
 import { type BlockPortals } from './BlockPortals';
 
@@ -115,9 +116,10 @@ function dateView(
 		start: node.attrs['start'] as string | null,
 		end: node.attrs['end'] as string | null
 	});
-	// Shown until the chip renders, which is once it comes near the visible part of the page
+	// Shown until the chip renders, which is once it comes near the visible part of the page, in the chip's words, so
+	// nothing changes as it does
 	if (portals == null || portals.isLazy) {
-		dom.textContent = `@${mentionText(initial)}`;
+		dom.textContent = `@${mentionWords(days(initial), isoDay(new Date()))}`;
 	}
 	const portal = portals?.mount(dom, DateMention, {
 		...days(current),
