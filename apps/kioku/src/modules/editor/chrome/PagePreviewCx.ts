@@ -8,7 +8,8 @@ import { contentBounds, type TBox } from './placement';
  * Notion's preview of a page while the pointer rests on a link to it: a page link in text, a mention, a link row or a
  * link to a block. This says which link and where it is; the page module's card, `TPagePreviewProps`, shows the page.
  * The card stays while the pointer moves from the link onto it, and a click, a key, a drag, the pointer off both or
- * the window turning inactive hides it; an inactive window shows none.
+ * the window turning inactive hides it. An inactive window shows none, and none shows while a button is held, as
+ * during any drag: a block's, a row's or a selection's, which pass over links on their way.
  */
 export class PagePreviewCx {
 	readonly $shown = createState<TPagePreviewAt | null>(null);
@@ -107,6 +108,10 @@ export class PagePreviewCx {
 							return false;
 						}
 						window.clearTimeout(this.timer);
+						if (event.buttons !== 0) {
+							this.hide();
+							return false;
+						}
 						if (this.$shown.get()?.element !== link) {
 							this.timer = window.setTimeout(() => this.show(view, link), SHOW_DELAY_MS);
 						}
