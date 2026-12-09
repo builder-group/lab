@@ -155,6 +155,7 @@ export default [
 		rules: {
 			'design/library-rows': 'error',
 			'design/region-size': 'error',
+			'design/no-raw-steps': 'error',
 			'design/no-native-tokens': 'error',
 			'design/no-pointer-cursor': 'error',
 			'design/no-raw-button': 'error',
@@ -171,6 +172,7 @@ export default [
 		languageOptions: { tolerant: true },
 		rules: {
 			'design/css-tokens': 'error',
+			'design/no-raw-steps': 'error',
 			'design/no-native-tokens': 'error',
 			'design/no-pointer-cursor': 'error'
 		}

@@ -26,19 +26,23 @@ import path from 'node:path';
  *   `ListRow`, `PopoverItem` or `Chip`, see docs/components.md.
  *
  * - `design/library-rows`: a row of a menu, a list or a popover built in a module: a plain element with a row's role,
- *   `option` or `menuitem`; a class string at a menu row's height, `h-(--h-menu-row)`; or one at its place's row,
- *   `h-(--row-h)`, that highlights as a row does, with `list-row` or a hover fill, such as a hand-made result of ⌘K or a
- *   reorderable option. Rows are the library's `Row`, `MenuItem`, `PopoverItem`, `ListRow`, `PopoverControlRow` or
- *   `EmojiCell`, which take a role, so every popup's rows size, highlight and line up alike, see docs/components.md.
+ *   `option` or `menuitem`, or a class string at its place's row, `h-(--row-h)`, that highlights as a row does, with
+ *   `list-row` or a hover fill, such as a hand-made result of ⌘K or a reorderable option. Rows are the library's `Row`,
+ *   `MenuItem`, `PopoverItem`, `ListRow`, `PopoverControlRow`, `EmojiCell` or, in a page or a pane, `ContentRow`, which
+ *   take a role, so every row sizes, highlights and lines up alike, see docs/components.md.
+ *
+ * - `design/no-raw-steps`: a raw size step, `--step-*`, read outside the library's tokens.css, in a part, a module or
+ *   a stylesheet, or one of the retired names it replaced, `--h-row*` or `--h-control-*`. The steps feed the bundles and
+ *   the roles; a part or a module reads a role, such as `--control-h`, `--row-h`, `--field-h`, `--property-row-h`,
+ *   `--section-label-h` or `--h-toolbar`, so a size in a class is always a role and a round changes the role, not its
+ *   sites. There is no exception: a size without a role gets one in tokens.css.
  *
  * - `design/region-size`: a `size` on a control in a module, which takes its place's size instead, see "Sizes by
  *   place" in docs/components.md. `auto` and `xl` are roles of their own; any other size says why in a `// size:`
- *   comment right above it. The same for a height chosen by hand in a module's classes: a control's size token,
- *   `h-(--h-control-large)`, where the place's `--control-h` belongs, and a fixed Tailwind height, `h-9`, `min-h-11`
- *   or `size-7`, which follows neither Interface size nor the place; a row's size token, `h-(--h-row-lg)`, where the
- *   place's `--row-h` belongs; and a length in brackets, `h-[190px]` or `min-h-[50vh]`. A box that is no control or
- *   row of its place, such as a cover or Notion's 28px property line, says why in a `// size:` comment above its string
- *   or attribute.
+ *   comment right above it. The same for a height chosen by hand in a module's classes: a fixed Tailwind height, `h-9`,
+ *   `min-h-11` or `size-7`, which follows neither Interface size nor the place, and a length in brackets, `h-[190px]`
+ *   or `min-h-[50vh]`. A box that is no control or row of its place, such as a cover, says why in a `// size:` comment
+ *   above its string or attribute.
  *
  * A value that belongs to one place, such as a popover arrow's offset or YouTube's play button, disables the rule on
  * its line with the reason.
@@ -292,9 +296,8 @@ const noPointerCursor = {
 	}
 };
 
-// A row's roles, which only the library's row parts take, and a menu row's height in a class string
+// A row's roles, which only the library's row parts take
 const ROW_ROLES = new Set(['option', 'menuitem', 'menuitemcheckbox', 'menuitemradio']);
-const MENU_ROW_HEIGHT = /(?:^|[\s:'"`!])h-\(--h-menu-row\)/;
 // A class string at the place's row that also highlights the way a row does: the library's row, drawn by hand
 const PLACE_ROW_HEIGHT = /(?:^|[\s:'"`!])h-\(--row-h\)/;
 const ROW_HIGHLIGHT =
@@ -311,14 +314,12 @@ const PLACED_CONTROLS = new Set([
 ]);
 const ROLE_SIZES = new Set(['auto', 'xl']);
 
-// A control's size token used directly, and a fixed Tailwind height from 20 to 50px, in a module's classes
-const CONTROL_TOKEN_HEIGHT = /(?:^|[\s:'"`!(])(?:min-h|max-h|h|size)-\(--h-control-[a-z]+\)/;
+// A fixed Tailwind height from 20 to 50px in a module's classes
 const FIXED_HEIGHT = /(?:^|[\s:'"`!(])(?:min-h|h|size)-(?:5|6|7|8|9|10|11|12|12\.5)(?=[\s'"`]|$)/;
 /*
- * A row's size token used directly, where the place's `--row-h` belongs, and a length in brackets, `h-[190px]` or
- * `max-h-[min(420px,60vh)]`; a line's height, `1lh`, and what inherits are no length chosen by hand
+ * A length in brackets, `h-[190px]` or `max-h-[min(420px,60vh)]`; a line's height, `1lh`, and what inherits are no
+ * length chosen by hand
  */
-const ROW_TOKEN_HEIGHT = /(?:^|[\s:'"`!(])(?:min-h|max-h|h|size)-\(--h-(?:row|menu-row)[a-z-]*\)/;
 const BRACKET_HEIGHT =
 	/(?:^|[\s:'"`!(])(?:min-h|max-h|h)-\[[^\]\s]*\d(?:px|rem|em|vh|dvh|svh|%)[^\]\s]*\]/;
 
@@ -350,7 +351,7 @@ const regionSize = {
 			placeSize:
 				'`{{ part }}` takes its place’s size; drop `size`, or say why it differs in a `// size:` comment above it, see docs/components.md.',
 			handHeight:
-				'`{{ match }}` is a height chosen by hand; take the place’s `--control-h`, `--row-h` or `--field-h`, a token, or say why in a `// size:` comment above it, see docs/components.md.'
+				'`{{ match }}` is a height chosen by hand; take a role, such as the place’s `--control-h`, `--row-h` or `--field-h` or `--property-row-h`, or say why in a `// size:` comment above it, see docs/components.md.'
 		},
 		schema: []
 	},
@@ -363,11 +364,7 @@ const regionSize = {
 			return {};
 		}
 		const checkHeight = (node, text) => {
-			const match =
-				CONTROL_TOKEN_HEIGHT.exec(text) ??
-				ROW_TOKEN_HEIGHT.exec(text) ??
-				FIXED_HEIGHT.exec(text) ??
-				BRACKET_HEIGHT.exec(text);
+			const match = FIXED_HEIGHT.exec(text) ?? BRACKET_HEIGHT.exec(text);
 			if (match != null && !hasSizeReason(context.sourceCode, node)) {
 				context.report({ node, messageId: 'handHeight', data: { match: match[0].trim() } });
 			}
@@ -411,10 +408,8 @@ const libraryRows = {
 		messages: {
 			rowRole:
 				'A row with the role `{{ role }}` is the library’s `MenuItem`, `PopoverItem`, `ListRow` or `EmojiCell`, which take a role, see docs/components.md.',
-			rowHeight:
-				'A row at a menu row’s height is the library’s `PopoverItem`, `ListRow` or, for a setting with its control, `PopoverControlRow`, see docs/components.md.',
 			handRow:
-				'A highlighted row at its place’s row is the library’s `Row`, `ListRow` or `PopoverItem`, not a class string of its own, see docs/components.md.'
+				'A highlighted row at its place’s row is the library’s `Row`, `ListRow`, `PopoverItem` or `ContentRow`, not a class string of its own, see docs/components.md.'
 		},
 		schema: []
 	},
@@ -424,9 +419,7 @@ const libraryRows = {
 			return {};
 		}
 		const checkClasses = (node, text) => {
-			if (MENU_ROW_HEIGHT.test(text)) {
-				context.report({ node, messageId: 'rowHeight' });
-			} else if (PLACE_ROW_HEIGHT.test(text) && ROW_HIGHLIGHT.test(text)) {
+			if (PLACE_ROW_HEIGHT.test(text) && ROW_HIGHLIGHT.test(text)) {
 				context.report({ node, messageId: 'handRow' });
 			}
 		};
@@ -461,9 +454,47 @@ const libraryRows = {
 	}
 };
 
+const TOKENS_DIR = `src${path.sep}components${path.sep}tokens${path.sep}`;
+
+// A raw size step, or a retired name it replaced, which only the library's tokens.css reads
+const RAW_STEP = /--(?:step-[a-z0-9-]+|h-row[a-z0-9-]*|h-control-[a-z]+|h-menu-row)\b/;
+const noRawSteps = {
+	meta: {
+		type: 'suggestion',
+		docs: { description: 'Read a size role, never a raw step of tokens.css' },
+		messages: {
+			step: '`{{ name }}` is a raw step, private to src/components/tokens/tokens.css; read a role, such as `--control-h`, `--row-h`, `--field-h`, `--property-row-h` or `--section-label-h`, or give the size a role there, see docs/components.md.'
+		},
+		schema: []
+	},
+	create(context) {
+		if (context.filename.endsWith(`${TOKENS_DIR}tokens.css`)) {
+			return {};
+		}
+		const check = (node, text) => {
+			const match = RAW_STEP.exec(text);
+			if (match != null) {
+				context.report({ node, messageId: 'step', data: { name: match[0] } });
+			}
+		};
+		return {
+			Literal(node) {
+				if (typeof node.value === 'string') {
+					check(node, node.value);
+				}
+			},
+			TemplateElement(node) {
+				check(node, node.value.raw);
+			},
+			Declaration(node) {
+				check(node, context.sourceCode.getText(node));
+			}
+		};
+	}
+};
+
 // A value of the native layer, `--macos-*`, which only the library's tokens read
 const NATIVE_TOKEN = /--macos-[a-z0-9-]+/;
-const TOKENS_DIR = `src${path.sep}components${path.sep}tokens${path.sep}`;
 const noNativeTokens = {
 	meta: {
 		type: 'suggestion',
@@ -507,6 +538,7 @@ export const designPlugin = {
 	rules: {
 		'library-rows': libraryRows,
 		'region-size': regionSize,
+		'no-raw-steps': noRawSteps,
 		'no-native-tokens': noNativeTokens,
 		'no-pointer-cursor': noPointerCursor,
 		'no-raw-button': noRawButton,
