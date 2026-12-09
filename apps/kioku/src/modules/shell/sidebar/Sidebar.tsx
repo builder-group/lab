@@ -6,7 +6,6 @@ import {
 	DROP_LINE,
 	EllipsisIcon,
 	FileTextIcon,
-	FolderCogIcon,
 	FolderIcon,
 	FolderOpenIcon,
 	GitBranchIcon,
@@ -29,6 +28,7 @@ import {
 	PlusIcon,
 	PointerMenu,
 	Row,
+	SettingsIcon,
 	SidebarSection,
 	Spinner,
 	Tab,
@@ -306,7 +306,7 @@ const MODES: {
 	// Notion's version history reads as a clock turning back, clearer than a git branch when shown as an icon alone
 	{ mode: 'versions', label: 'Versions', icon: HistoryIcon, shortcut: '⇧⌘G' },
 	// ⌘, opens Kioku settings, the app's, as a Mac app's Settings… does; this mode is the workspace's
-	{ mode: 'settings', label: 'Settings', name: 'Workspace settings', icon: FolderCogIcon }
+	{ mode: 'settings', label: 'Settings', name: 'Workspace settings', icon: SettingsIcon }
 ];
 
 /**

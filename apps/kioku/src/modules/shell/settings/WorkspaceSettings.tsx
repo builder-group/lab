@@ -1,16 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import {
-	ArrowRightIcon,
-	Button,
-	Select,
-	SettingsGroup,
-	SettingsIcon,
-	SidebarRow,
-	Switch,
-	tryOrTell
-} from '@/components';
-import { appConfig, commands } from '@/environment';
+import { Button, Select, SettingsGroup, Switch, tryOrTell } from '@/components';
+import { commands } from '@/environment';
 import { useWorkspace, type TSettingsSection } from '../../workspace';
 import { SyncSettings } from '../backup/SyncSettings';
 import type { ShellCx } from '../ShellCx';
@@ -27,7 +18,7 @@ import { sectionInfo, WORKSPACE_SECTIONS } from './settings-sections';
 /**
  * A workspace's settings, the Workspace settings mode of its sidebar and its tab: what belongs to this workspace, its name and
  * folder, the apps that connect to it, and how its versions are made and backed up. The app's own settings are Kioku
- * settings, the window's own tab, which the sidebar's last row opens. See docs/decisions/tabs-and-modes.md.
+ * settings, the window's own tab beside the house. See docs/decisions/tabs-and-modes.md.
  */
 export const WorkspaceSettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection }> = (
 	props
@@ -50,7 +41,7 @@ export const WorkspaceSettingsView: React.FC<{ shell: ShellCx; section: TSetting
 
 /**
  * Workspace settings' sidebar: the workspace's sections, with no heading as Kioku settings has none, the shown one
- * selected, then, as the list's last row, the way to Kioku settings, the settings that aren't this workspace's
+ * selected. Kioku settings isn't one of its rows: it is the app's, opened by ⌘, or from Home, beside which its tab sits.
  */
 export const WorkspaceSettingsNav: React.FC<{
 	shell: ShellCx;
@@ -64,15 +55,6 @@ export const WorkspaceSettingsNav: React.FC<{
 				current={section}
 				onOpen={(id) => shell.openSettings(id as TSettingsSection)}
 			/>
-			<SidebarRow
-				type="button"
-				className="mt-(--sidebar-section-gap)"
-				onClick={() => shell.window.openSettings()}
-			>
-				<SettingsIcon />
-				<span className="label-fade flex-1">{`${appConfig.name} settings`}</span>
-				<ArrowRightIcon aria-hidden className="text-faint" />
-			</SidebarRow>
 		</nav>
 	);
 };

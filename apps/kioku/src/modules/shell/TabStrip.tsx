@@ -10,7 +10,6 @@ import {
 	ContextMenuTrigger,
 	CopyIcon,
 	copyText,
-	FolderCogIcon,
 	GitCompareArrowsIcon,
 	HistoryIcon,
 	HouseIcon,
@@ -49,35 +48,29 @@ import type { TWindowPlace, WindowCx } from './window/WindowCx';
 
 /**
  * The window's top bar, the same on every screen, Home, a page and Kioku settings, so nothing in it moves between
- * them: the sidebar toggle and back and forward on one capsule in a column as wide as the sidebar, then the house on
- * a track of its own, then the open workspace's track, its tabs and New tab, then the window's own track with
- * the Kioku settings tab while it is open, macOS 27's toolbar without glass at the tabs' height. The house and Kioku
- * settings belong to no workspace, so neither is in the workspace's track. Tabs share the width from 180px down to
- * 100px, then scroll, and grow in and shrink away as they open and close. Empty space in the band drags the window.
- * Which of them shows is `WindowCx`'s.
+ * them: the sidebar toggle and back and forward on one capsule in a column as wide as the sidebar, then the window's
+ * own track, the house and the Kioku settings tab beside it while it is open, then the open workspace's track, its
+ * tabs and New tab, macOS 27's toolbar without glass at the tabs' height. The house and Kioku settings belong to no
+ * workspace, so neither is in the workspace's track. Tabs share the width from 180px down to 100px, then scroll, and
+ * grow in and shrink away as they open and close. Empty space in the band drags the window. Which of them shows is
+ * `WindowCx`'s.
  */
 export const TabStrip: React.FC<TTabStripProps> = (props) => {
 	const { window: place, shell } = props;
 	const shown = useFeatureState(place.$place);
 	const settings = useFeatureState(place.$settings);
 	const isCommandHeld = useIsCommandHeld();
-	const hasSettings = settings != null;
 	return (
 		<div
 			data-tauri-drag-region
 			className="density-bar bg-base-300 flex h-(--h-tab-band) w-full shrink-0 items-center gap-1.5"
 		>
 			<TabControls window={place} shell={shown === 'workspace' ? shell : null} />
-			<HomeButton isCurrent={shown === 'home'} onClick={() => place.showHome()} />
+			<AppTrack window={place} shown={shown} hasSettings={settings != null} />
 			{shell != null ? (
 				// The workspace's tabs and New tab on one track, as Safari's tab bar without glass
 				<TabTrack className="min-w-0 shrink">
-					<WorkspaceTabs
-						shell={shell}
-						shown={shown}
-						hasSettings={hasSettings}
-						isCommandHeld={isCommandHeld}
-					/>
+					<WorkspaceTabs shell={shell} shown={shown} isCommandHeld={isCommandHeld} />
 					<IconButton
 						label="New tab"
 						shortcut="⌘T"
@@ -87,11 +80,6 @@ export const TabStrip: React.FC<TTabStripProps> = (props) => {
 						<PlusIcon />
 					</IconButton>
 				</TabTrack>
-			) : null}
-			{hasSettings && shell != null ? (
-				<WorkspaceAppTrack window={place} shown={shown} isCommandHeld={isCommandHeld} />
-			) : hasSettings ? (
-				<AppTrack window={place} shown={shown} digit={isCommandHeld ? 1 : null} />
 			) : null}
 			<div data-tauri-drag-region className="h-full min-w-2 flex-1" />
 		</div>
@@ -105,14 +93,19 @@ interface TTabStripProps {
 }
 
 /**
- * The window's own track after the workspace's, with the Kioku settings tab, which belongs to no workspace: ⌘9 and
- * ⌘1 to ⌘8 count it after the workspace's tabs
+ * The window's own track, before the workspace's: the house, and Kioku settings, Home's own, beside it while it is
+ * open, at most one. Neither belongs to a workspace, and ⌘1 to ⌘9 count only the workspace's tabs.
  */
 const AppTrack: React.FC<TAppTrackProps> = (props) => {
-	const { window: place, shown, digit } = props;
+	const { window: place, shown, hasSettings } = props;
 	return (
-		<TabTrack role="tablist" aria-label="App" className="shrink-0">
-			<SettingsTab window={place} isCurrent={shown === 'settings'} digit={digit} />
+		<TabTrack className="shrink-0">
+			<HomeButton isCurrent={shown === 'home'} onClick={() => place.showHome()} />
+			{hasSettings ? (
+				<div role="tablist" aria-label="App" className="flex h-full items-stretch">
+					<SettingsTab window={place} isCurrent={shown === 'settings'} />
+				</div>
+			) : null}
 		</TabTrack>
 	);
 };
@@ -120,30 +113,21 @@ const AppTrack: React.FC<TAppTrackProps> = (props) => {
 interface TAppTrackProps {
 	window: WindowCx;
 	shown: TWindowPlace;
-	digit: number | null;
+	/** Whether the Kioku settings tab is open */
+	hasSettings: boolean;
 }
-
-/** The window's own track beside a workspace, its tab's digit counted after the workspace's tabs */
-const WorkspaceAppTrack: React.FC<Omit<TAppTrackProps, 'digit'> & { isCommandHeld: boolean }> = (
-	props
-) => {
-	const { isCommandHeld, ...rest } = props;
-	const { tabs } = useWorkspace();
-	const count = useCompute(tabs.$tabs, ({ list }) => list.length) + 1;
-	return <AppTrack {...rest} digit={isCommandHeld ? jumpDigit(count - 1, count) : null} />;
-};
 
 /** The open workspace's tabs, in one tab list */
 const WorkspaceTabs: React.FC<TWorkspaceTabsProps> = (props) => {
-	const { shell, shown: place, hasSettings, isCommandHeld } = props;
+	const { shell, shown: place, isCommandHeld } = props;
 	const isShown = place === 'workspace';
 	const { tabs } = useWorkspace();
 	const { list, currentId } = useFeatureState(tabs.$tabs);
 	const shown = useLeavingTabs(list);
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const startDrag = useTabReorder(shell, listRef);
-	// ⌘1 to ⌘8 by place across both tracks, ⌘9 the last, as browsers do
-	const count = list.length + (hasSettings ? 1 : 0);
+	// ⌘1 to ⌘8 by place, ⌘9 the last, as browsers do
+	const count = list.length;
 
 	// Keeps the current tab in view when there are more than fit
 	React.useEffect(() => {
@@ -185,20 +169,18 @@ interface TWorkspaceTabsProps {
 	shell: ShellCx;
 	/** What the window shows, so a tab is current only while its screen shows */
 	shown: TWindowPlace;
-	/** Whether the Kioku settings tab is open, which ⌘1 to ⌘9 count after these */
-	hasSettings: boolean;
 	isCommandHeld: boolean;
 }
 
 /**
- * The house on a track of its own, as Kioku settings has one: it belongs to no workspace, so it is no tab of the
- * workspace's track. While Home shows it is raised as a current tab is, on the plate and in the label color, never the
- * accent: going Home is switching tabs, and the workspace's tabs stay open.
+ * The house, first in the window's own track: it belongs to no workspace, so it is no tab of the workspace's track.
+ * While Home shows it is raised as a current tab is, on the plate and in the label color, never the accent: going
+ * Home is switching tabs, and the workspace's tabs stay open. It closes Kioku settings, Home's own.
  */
 const HomeButton: React.FC<{ isCurrent: boolean; onClick: () => void }> = (props) => {
 	const { isCurrent, onClick } = props;
 	return (
-		<TabTrack className="shrink-0">
+		<>
 			<Tooltip content="Home">
 				<Tab
 					isCurrent={isCurrent}
@@ -210,18 +192,16 @@ const HomeButton: React.FC<{ isCurrent: boolean; onClick: () => void }> = (props
 					<HouseIcon />
 				</Tab>
 			</Tooltip>
-		</TabTrack>
+		</>
 	);
 };
 
 /**
- * The Kioku settings tab, the window's own, after the workspace's tabs: the gear and its name, closed by its × and ⌘W
+ * The Kioku settings tab, the window's own, beside the house: the gear and its name, closed by its × and ⌘W
  * like any tab, and current while Kioku settings shows
  */
-const SettingsTab: React.FC<{ window: WindowCx; isCurrent: boolean; digit?: number | null }> = (
-	props
-) => {
-	const { window: place, isCurrent, digit = null } = props;
+const SettingsTab: React.FC<{ window: WindowCx; isCurrent: boolean }> = (props) => {
+	const { window: place, isCurrent } = props;
 	return (
 		<ContextMenu>
 			<ContextMenuTrigger
@@ -258,11 +238,9 @@ const SettingsTab: React.FC<{ window: WindowCx; isCurrent: boolean; digit?: numb
 				<TabFace
 					icon={<SettingsIcon className="size-(--icon-row) shrink-0 text-current" />}
 					title={SETTINGS_TAB_TITLE}
-					digit={digit}
+					digit={null}
 				/>
-				{digit == null ? (
-					<TabClose isCurrent={isCurrent} onClose={() => place.closeSettings()} />
-				) : null}
+				<TabClose isCurrent={isCurrent} onClose={() => place.closeSettings()} />
 			</ContextMenuTrigger>
 			<ContextMenuContent className="w-(--w-menu-sm)">
 				<MenuItem onClick={() => place.closeSettings()}>
@@ -440,8 +418,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 				) : mode === 'versions' ? (
 					<HistoryIcon className="size-(--icon-row) shrink-0 text-current" />
 				) : mode === 'settings' ? (
-					// The workspace's own settings, a folder's gear, apart from Kioku settings' gear
-					<FolderCogIcon className="size-(--icon-row) shrink-0 text-current" />
+					<SettingsIcon className="size-(--icon-row) shrink-0 text-current" />
 				) : tab.path != null ? (
 					<PageIcon path={tab.path} kind={kind} className="text-current" />
 				) : null

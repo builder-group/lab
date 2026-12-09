@@ -10,10 +10,9 @@ import { SidebarFrameCx } from '../sidebar/SidebarFrameCx';
 /**
  * One app window: what its tab strip holds and which of it shows, Home, the open workspace's current tab or the Kioku
  * settings tab, the sidebar's frame every screen shares, and ⌘K, which every screen has. It outlives the workspaces the
- * window opens, so Home, Kioku settings and ⌘K work with none open. The strip is the house, pinned before the
- * workspace's tabs, then the workspace's tabs, `TabsCx`, and Kioku settings after them, the window's own tab, at most
- * one; this is the one place that says which shows and what closing one shows next. See docs/decisions/home.md and
- * docs/decisions/tabs-and-modes.md.
+ * window opens, so Home, Kioku settings and ⌘K work with none open. The strip is the window's own track, the house and
+ * Kioku settings beside it while open, at most one, then the workspace's tabs, `TabsCx`; this is the one place that
+ * says which shows and what closing one shows next. See docs/decisions/home.md and docs/decisions/tabs-and-modes.md.
  */
 export class WindowCx {
 	/** What the window shows. Not kept, so the app opens on the workspace, or on Home without one. */
@@ -47,8 +46,12 @@ export class WindowCx {
 		}
 	}
 
-	/** Shows Home, the house's; the workspace stays as it is underneath */
+	/**
+	 * Shows Home, the house's; the workspace stays as it is underneath. Kioku settings, Home's own, closes with it, as
+	 * leaving the house's track for its house leaves nothing of it open.
+	 */
 	showHome(): void {
+		this.$settings.set(null);
 		this.$place.set('home');
 	}
 
@@ -66,7 +69,7 @@ export class WindowCx {
 	}
 
 	/**
-	 * Opens the Kioku settings tab after the workspace's tabs, or brings it forward while it is open, on `section` or the
+	 * Opens the Kioku settings tab beside the house, or brings it forward while it is open, on `section` or the
 	 * one it showed last. `focus` names a setting to bring into view and highlight, `part` a part of the section, such as
 	 * a category of Components.
 	 */
@@ -166,19 +169,25 @@ export class WindowCx {
 		this.$place.set('settings');
 	}
 
-	/** The strip's tabs in order: the workspace's, then Kioku settings while it is open */
+	/** The strip's tabs in order: Kioku settings while it is open, beside the house, then the workspace's */
 	private stripTabs(): TStripTab[] {
 		const tabs = this.workspace?.tabs.$tabs.get().list ?? [];
 		return [
-			...tabs.map((tab): TStripTab => ({ kind: 'workspace', id: tab.id })),
-			...(this.$settings.get() != null ? [{ kind: 'settings' } as const] : [])
+			...(this.$settings.get() != null ? [{ kind: 'settings' } as const] : []),
+			...tabs.map((tab): TStripTab => ({ kind: 'workspace', id: tab.id }))
 		];
 	}
 
-	/** Shows the strip's tab at `index`, counting from 0, `-1` the last */
+	/**
+	 * Shows the workspace's tab at `index`, counting from 0, `-1` the last, for ⌘1 to ⌘9, which count the workspace's
+	 * tabs alone: Kioku settings has ⌘, of its own, as the house has no digit either
+	 */
 	private showAt(index: number): void {
-		const strip = this.stripTabs();
-		const tab = index < 0 ? strip.at(-1) : strip[index];
+		const strip = this.stripTabs().filter((tab) => tab.kind === 'workspace');
+		this.showStripTab(index < 0 ? strip.at(-1) : strip[index]);
+	}
+
+	private showStripTab(tab: TStripTab | undefined): void {
 		if (tab?.kind === 'workspace') {
 			this.showTab(tab.id);
 		} else if (tab?.kind === 'settings') {
@@ -196,11 +205,15 @@ export class WindowCx {
 		const currentId = this.workspace?.tabs.$tabs.get().currentId;
 		const index =
 			place === 'settings'
-				? strip.length - 1
+				? 0
 				: place === 'workspace'
 					? strip.findIndex((tab) => tab.kind === 'workspace' && tab.id === currentId)
 					: -1;
-		this.showAt(index < 0 ? (step === 1 ? 0 : -1) : (index + step + strip.length) % strip.length);
+		this.showStripTab(
+			index < 0
+				? strip.at(step === 1 ? 0 : -1)
+				: strip[(index + step + strip.length) % strip.length]
+		);
 	}
 
 	/** Opens ⌘K, or closes it while it shows, as its shortcut does */

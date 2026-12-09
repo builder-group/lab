@@ -74,7 +74,6 @@ export {
 	FileUpIcon,
 	FlagIcon,
 	FolderClosedIcon,
-	FolderCogIcon,
 	FolderOpenIcon,
 	FolderXIcon,
 	FrameIcon,

@@ -170,7 +170,7 @@ test.describe('home', () => {
 		}
 	});
 
-	test('should keep the sidebar toggle, the house, the tabs and Kioku settings in place across Home, a page and Kioku settings', async ({
+	test('should keep the sidebar toggle, the house, the tabs and Kioku settings in place across Home, a page and Kioku settings, and close Kioku settings with the house', async ({
 		page,
 		workspace
 	}) => {
@@ -188,23 +188,31 @@ test.describe('home', () => {
 			first: windowTab(page, 'Garden plan'),
 			settings: settingsTab(page)
 		};
-		const boxes = async (): Promise<Record<string, unknown>> => {
+		const boxes = async (keys = Object.keys(parts)): Promise<Record<string, unknown>> => {
 			const found: Record<string, unknown> = {};
-			for (const [key, part] of Object.entries(parts)) {
+			for (const [key, part] of Object.entries(parts).filter(([key]) => keys.includes(key))) {
 				const { x, y, height } = await box(part);
 				found[key] = { x: Math.round(x), y: Math.round(y), height: Math.round(height) };
 			}
 			return found;
 		};
 		const onPage = await boxes();
-		await home(page).chip.click();
-		await expect(home(page).workspaces).toBeVisible();
-		await expect.poll(boxes).toEqual(onPage);
 		await settingsTab(page).click();
 		await expect(page.getByRole('main', { name: 'Settings: General' })).toBeVisible();
 		await expect.poll(boxes).toEqual(onPage);
 		await windowTab(page, 'Garden plan').click();
 		await expect.poll(boxes).toEqual(onPage);
+
+		// The house closes Kioku settings, Home's own; the rest stays where it was
+		await page.keyboard.press('Meta+Comma');
+		await home(page).chip.click();
+		await expect(home(page).workspaces).toBeVisible();
+		await expect(settingsTab(page)).toHaveCount(0);
+		const kept = ['toggle', 'back', 'house'];
+		const keptOnPage = Object.fromEntries(
+			Object.entries(onPage).filter(([key]) => kept.includes(key))
+		);
+		await expect.poll(() => boxes(kept)).toEqual(keptOnPage);
 	});
 
 	test('should open another workspace and a page of it from Home, and remove one from the list', async ({

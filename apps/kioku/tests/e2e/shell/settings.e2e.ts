@@ -18,14 +18,13 @@ import {
 } from '../test';
 
 /*
- * Settings in two scopes, each one place. Kioku settings, the app's on this Mac, is the window's own tab after the
- * workspace's tabs, opened by ⌘,, the app menu, Home's Kioku settings row, Workspace settings' last row and ⌘K, and left
- * as any tab. A workspace's settings are the sidebar's Workspace settings mode, its sections in the sidebar and one in
+ * Settings in two scopes, each one place. Kioku settings, the app's on this Mac, is the window's own tab beside the
+ * house, opened by ⌘,, the app menu, Home's Kioku settings row and ⌘K, and left as any tab or by the house. A workspace's settings are the sidebar's Workspace settings mode, its sections in the sidebar and one in
  * its tab. The theme is a setting of the person's, kept by Rust in the settings file on this device; the workspace's
  * name goes into kioku.yaml.
  */
 test.describe('settings', () => {
-	test('should open Kioku settings as a tab after the workspace’s, leave it as any tab, and keep the theme on this device @smoke', async ({
+	test('should open Kioku settings as a tab beside the house, leave it as any tab, and keep the theme on this device @smoke', async ({
 		page,
 		workspace
 	}) => {
@@ -35,15 +34,16 @@ test.describe('settings', () => {
 		const settings = page.getByRole('main', { name: 'Settings: General' });
 		const tab = settingsTab(page);
 
-		// A tab of its own in a track after the workspace's and its New tab, since it belongs to no workspace, current,
-		// with no way back of its own
+		// A tab of its own beside the house, before the workspace's track, since it belongs to no workspace, current, with
+		// no way back of its own
 		await page.keyboard.press('Meta+Comma');
 		await expect(settings).toBeVisible();
 		await expect(windowTabs(page)).toHaveCount(1);
 		await expect(tab).toHaveAttribute('aria-selected', 'true');
 		expect((await box(tab)).x).toBeGreaterThan(
-			(await box(page.getByRole('button', { name: 'New tab' }))).x
+			(await box(page.getByRole('button', { name: 'Home', exact: true }))).x
 		);
+		expect((await box(tab)).x).toBeLessThan((await box(windowTab(page, 'Garden plan'))).x);
 		await expect(page.getByRole('button', { name: /^Back to / })).toHaveCount(0);
 		// No app closes a tab on Escape
 		await page.keyboard.press('Escape');
@@ -66,12 +66,15 @@ test.describe('settings', () => {
 		await expect(tab).toHaveCount(0);
 		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
 
-		// The tab-switching keys walk it with the workspace's tabs
+		// The tab-switching keys walk it before the workspace's tabs; ⌘1 to ⌘9 count the workspace's alone
 		await page.keyboard.press('Meta+Comma');
 		await page.keyboard.press('Control+Tab');
 		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
-		await page.keyboard.press('Meta+2');
+		await page.keyboard.press('Control+Tab');
 		await expect(settings).toBeVisible();
+		await page.keyboard.press('Meta+1');
+		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
+		await settingsTab(page).click();
 		await page.keyboard.press('Meta+w');
 
 		await page.keyboard.press('Meta+k');
@@ -103,7 +106,7 @@ test.describe('settings', () => {
 		expect(await workspace.exists('kioku.yaml')).toBe(false);
 	});
 
-	test("should open Kioku settings from Home's row, Workspace settings' row and ⌘K at the section asked, and close back to where each came from", async ({
+	test("should open Kioku settings from Home's row and ⌘K at the section asked, close back to where each came from, and close it with the house", async ({
 		page,
 		workspace
 	}) => {
@@ -125,18 +128,17 @@ test.describe('settings', () => {
 		await windowTab(page, 'Garden plan').click();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 
-		// Workspace settings lists only its own sections, then Kioku settings as its last row
+		// Workspace settings lists only its own sections, with no row for Kioku settings
 		await sidebarTab(page, 'Workspace settings').click();
 		const nav = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
 		await expect(nav.getByRole('button')).toHaveText([
 			'General',
 			'Connections',
-			'Versions and backup',
-			'Kioku settings'
+			'Versions and backup'
 		]);
 		// With no heading: the workspace around them says whose they are
 		await expect(nav.getByText(path.basename(workspace.root), { exact: true })).toHaveCount(0);
-		await nav.getByRole('button', { name: 'Kioku settings' }).click();
+		await page.keyboard.press('Meta+Comma');
 		await expect(settings).toBeVisible();
 		// Kioku settings lists its own sections with no heading over them, then the workspaces
 		const kioku = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
@@ -146,6 +148,13 @@ test.describe('settings', () => {
 		await expect(kioku.getByRole('button', { name, exact: true })).toBeVisible();
 		await page.keyboard.press('Meta+w');
 		await expect(page.getByRole('main', { name: 'Settings: General' })).toBeVisible();
+
+		// The house closes it, as Home's own, and shows Home
+		await page.keyboard.press('Meta+Comma');
+		await home.click();
+		await expect(settingsTab(page)).toHaveCount(0);
+		await expect(home).toHaveAttribute('aria-current', 'page');
+		await windowTab(page, 'Garden plan').click();
 
 		// ⌘K's Shortcuts lands on its section, in the tab already open
 		await page.keyboard.press('Meta+Comma');

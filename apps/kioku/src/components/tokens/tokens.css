@@ -564,11 +564,12 @@
 	--popover-inset: 10px;
 	/*
 	 * How far a plate sits inside the track or capsule that holds it, one value at every size: a segmented control's and
-	 * a tab track's options, the window's tabs, a capsule's buttons and a content toolbar's. One pixel still shows the
-	 * track's edge all round, and one rule reads the same everywhere, where macOS's grows with the capsule; set on
+	 * a tab track's options, the window's tabs, a capsule's buttons and a content toolbar's. Two pixels show the track
+	 * all round the plate, where one read as cramped, and one rule reads the same everywhere, where macOS's grows with
+	 * the capsule; set on
 	 * `:root` alone, so no part depends on which ancestor set its size. A lone button's plate fills its own shape.
 	 */
-	--group-inset: 1px;
+	--group-inset: 2px;
 	/* The bar at the top of a pane, `WindowHeader` */
 	--h-pane-header: round(calc(44px * var(--ui-scale)), 1px);
 	/* The window's band of tabs, above the panes' bars */

@@ -27,7 +27,7 @@ export function sidebarTab(page: Page, name: 'Pages' | 'Versions' | 'Workspace s
 	return sidebar(page).getByRole('tablist', { name: 'Sidebar tabs' }).getByRole('tab', { name });
 }
 
-/** The Kioku settings tab, in the window's own track after the workspace's, since it belongs to no workspace */
+/** The Kioku settings tab, beside the house in the window's own track, since it belongs to no workspace */
 export function settingsTab(page: Page): Locator {
 	return page
 		.getByRole('tablist', { name: 'App', exact: true })
