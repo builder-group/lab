@@ -288,7 +288,7 @@ const ApiFooter: React.FC<TApiFooterProps> = (props) => {
 		case 'running':
 			return (
 				<DialogFooter>
-					<Button variant="ghost" disabled={state.isStopping} onClick={() => void cx.stop()}>
+					<Button variant="ghost" isDisabled={state.isStopping} onClick={() => void cx.stop()}>
 						Stop
 					</Button>
 					<Button variant="default" onClick={onClose}>

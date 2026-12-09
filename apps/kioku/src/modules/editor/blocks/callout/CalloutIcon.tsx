@@ -22,7 +22,7 @@ export const CalloutIcon: React.FC<TCalloutIconProps> = (props) => {
 		<Popover open={isOpen} onOpenChange={setIsOpen}>
 			<PopoverTrigger
 				ref={ref}
-				disabled={readOnly}
+				isDisabled={readOnly}
 				aria-label="Change callout icon"
 				className="kioku-callout-emoji"
 				data-empty={isEmpty ? '' : undefined}

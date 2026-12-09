@@ -95,7 +95,7 @@ export const ToolbarOption: React.FC<TToolbarOptionProps> = (props) => {
 						<ToolbarButton
 							label={choice.label}
 							aria-pressed={value === choice.value}
-							data-selected={value === choice.value ? '' : undefined}
+							isCurrent={value === choice.value}
 							onClick={() => setAttrs(optionChange(option, choice.value))}
 						>
 							<BlockIcon name={choice.icon ?? option.icon} />

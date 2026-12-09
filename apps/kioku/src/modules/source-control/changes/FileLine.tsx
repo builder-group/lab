@@ -26,7 +26,7 @@ export const FileLine: React.FC<TFileLineProps> = (props) => {
 			: (parentPath(path).split('/').pop() ?? '');
 	return (
 		<SidebarRow
-			isActive={isActive}
+			isCurrent={isActive}
 			data-tree-row={level != null ? '' : undefined}
 			data-level={level}
 			onClick={onClick}
@@ -92,7 +92,7 @@ export const VersionFileList: React.FC<TVersionFileListProps> = (props) => {
 				<SidebarRow
 					data-tree-row
 					data-level={level}
-					disabled={shown >= files.length}
+					isDisabled={shown >= files.length}
 					onClick={() => setShown(shown + FILES_MORE)}
 					style={{ paddingLeft: 8 + indent }}
 					className="text-subtle text-xs"

@@ -314,12 +314,12 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 				<ToolbarCapsule aria-label="Pages in the view" className="ml-1.5">
 					<IconButton
 						label="Previous page"
-						disabled={previous == null}
+						isDisabled={previous == null}
 						onClick={() => go(previous)}
 					>
 						<ChevronUpIcon />
 					</IconButton>
-					<IconButton label="Next page" disabled={next == null} onClick={() => go(next)}>
+					<IconButton label="Next page" isDisabled={next == null} onClick={() => go(next)}>
 						<ChevronDownIcon />
 					</IconButton>
 				</ToolbarCapsule>

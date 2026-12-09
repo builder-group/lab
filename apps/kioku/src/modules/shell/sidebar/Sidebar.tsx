@@ -110,7 +110,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const revealOpen = (): (() => void) => {
 		const frame = requestAnimationFrame(() => {
 			treeRef.current
-				?.querySelector('[role="tree"][aria-label="Pages"] [data-active]')
+				?.querySelector('[role="tree"][aria-label="Pages"] [data-current]')
 				?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 		});
 		return () => cancelAnimationFrame(frame);
@@ -876,7 +876,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						aria-busy={node.isMoving === true ? true : undefined}
 					/>
 				}
-				isActive={isActive}
+				isCurrent={isActive}
 				isCurrentWithin={isCurrentWithin}
 				onFocus={(e: React.FocusEvent<HTMLElement>) => {
 					if (e.target === e.currentTarget) {
@@ -963,7 +963,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					isDragged && 'opacity-40',
 					node.isMoving === true && 'animate-moving',
 					isDropInside &&
-						'bg-primary/15 data-active:bg-primary/15 not-data-active:hover:bg-primary/15'
+						'bg-primary/15 data-current:bg-primary/15 not-data-current:hover:bg-primary/15'
 				)}
 			>
 				{isRenaming ? (
@@ -1079,7 +1079,7 @@ const ViewItem: React.FC<TViewItemProps> = (props) => {
 					aria-selected={isActive}
 				/>
 			}
-			isActive={isActive}
+			isCurrent={isActive}
 			data-tree-view-of={folder}
 			onFocus={(e: React.FocusEvent<HTMLElement>) => {
 				if (e.target === e.currentTarget) {

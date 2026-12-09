@@ -1,7 +1,7 @@
 import { Button as ButtonPrimitive } from '@base-ui/react/button';
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { renderPlainButton } from '../internal';
+import { renderPlainButton, type TWithIsDisabled } from '../internal';
 import { cn } from '../lib';
 import { Tooltip } from '../overlay/Tooltip';
 
@@ -11,14 +11,16 @@ import { Tooltip } from '../overlay/Tooltip';
  * row, 24 elsewhere. `size` sets another of AppKit's sizes for a different role only, such as `xl` for the one action
  * of an empty window, or `auto` for a button that is only its content inside text, a row or a chip. `default` is the
  * push button, `ghost` a borderless toolbar or row action, `default` with `intent="primary"` the one default action
- * of a surface. `data-selected` marks the current one of a group, such as an open panel's button. A
+ * of a surface. `isCurrent` marks the current one of a group, such as an open panel's button, as `data-current`. A
  * click doesn't take focus, see `renderPlainButton`.
  */
 export const Button: React.FC<TButtonProps> = (props) => {
-	const { variant, intent, size, className, ...rest } = props;
+	const { variant, intent, size, isCurrent = false, isDisabled, className, ...rest } = props;
 	return (
 		<ButtonPrimitive
 			data-slot="button"
+			data-current={isCurrent ? '' : undefined}
+			disabled={isDisabled}
 			render={renderPlainButton}
 			className={cn(buttonVariants({ variant, intent, size }), className)}
 			{...rest}
@@ -26,10 +28,12 @@ export const Button: React.FC<TButtonProps> = (props) => {
 	);
 };
 
-export type TButtonProps = ButtonPrimitive.Props &
+export type TButtonProps = TWithIsDisabled<ButtonPrimitive.Props> &
 	Omit<VariantProps<typeof buttonVariants>, 'size'> & {
 		/** Another size than the place's, for a different role */
 		size?: TButtonSize;
+		/** The current one of its group, such as an open panel's button */
+		isCurrent?: boolean;
 	};
 
 // The axes, which Settings › Components shows each of
@@ -74,12 +78,12 @@ export const buttonVariants = cva(
 				// macOS's toolbar item: no bezel, a fill only under the pointer, while pressed and when selected; at rest in its
 				// place's glyph color, see the glyph recipes in tokens.css
 				ghost:
-					'hover:bg-fill-hover active:bg-fill-pressed data-popup-open:bg-fill-pressed data-selected:bg-fill-selected bg-transparent text-[var(--intent-text,var(--control-glyph-color))] hover:text-[var(--intent-text,var(--base-content))] data-popup-open:text-[var(--intent-text,var(--base-content))] data-selected:text-[var(--intent-text,var(--base-content))]',
+					'hover:bg-fill-hover active:bg-fill-pressed data-popup-open:bg-fill-pressed data-current:bg-fill-selected bg-transparent text-[var(--intent-text,var(--control-glyph-color))] hover:text-[var(--intent-text,var(--base-content))] data-current:text-[var(--intent-text,var(--base-content))] data-popup-open:text-[var(--intent-text,var(--base-content))]',
 				outline:
 					'hover:bg-fill-hover active:bg-fill-pressed data-popup-open:bg-fill-pressed border-separator-strong bg-transparent text-[var(--intent-text,var(--base-content))]',
 				link: 'bg-transparent text-[var(--intent-text,var(--link))] underline-offset-2 hover:underline',
 				// Only its content, inside a row or a chip: color alone for its states
-				bare: 'bg-transparent text-[var(--intent-text,var(--muted))] hover:text-[var(--intent-text,var(--base-content))] active:text-[var(--intent-text,var(--base-content))] data-popup-open:text-[var(--intent-text,var(--base-content))] data-selected:text-[var(--intent-text,var(--base-content))]'
+				bare: 'bg-transparent text-[var(--intent-text,var(--muted))] hover:text-[var(--intent-text,var(--base-content))] active:text-[var(--intent-text,var(--base-content))] data-current:text-[var(--intent-text,var(--base-content))] data-popup-open:text-[var(--intent-text,var(--base-content))]'
 			} satisfies Record<TButtonVariant, string | string[]>,
 			intent: {
 				neutral: '',
@@ -123,6 +127,8 @@ export const IconButton: React.FC<TIconButtonProps> = (props) => {
 		intent,
 		size,
 		shape = 'square',
+		isCurrent = false,
+		isDisabled,
 		className,
 		...rest
 	} = props;
@@ -130,6 +136,8 @@ export const IconButton: React.FC<TIconButtonProps> = (props) => {
 		<Tooltip content={label} shortcut={shortcut}>
 			<ButtonPrimitive
 				data-slot="icon-button"
+				data-current={isCurrent ? '' : undefined}
+				disabled={isDisabled}
 				render={renderPlainButton}
 				aria-label={label}
 				className={cn(
@@ -146,10 +154,12 @@ export const IconButton: React.FC<TIconButtonProps> = (props) => {
 	);
 };
 
-export type TIconButtonProps = Omit<ButtonPrimitive.Props, 'aria-label'> &
+export type TIconButtonProps = TWithIsDisabled<Omit<ButtonPrimitive.Props, 'aria-label'>> &
 	Pick<VariantProps<typeof buttonVariants>, 'variant' | 'intent'> &
 	VariantProps<typeof iconButtonVariants> & {
 		label: string;
+		/** The current one of its group, such as an open panel's button or an applied mark */
+		isCurrent?: boolean;
 		shortcut?: string;
 	};
 

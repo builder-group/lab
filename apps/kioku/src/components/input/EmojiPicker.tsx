@@ -370,7 +370,7 @@ const CategoryBar: React.FC<{ viewportRef: React.RefObject<HTMLDivElement | null
 					label={labels.emoji.groups[index] ?? category.id}
 					tabIndex={index === current ? 0 : -1}
 					aria-current={index === current ? 'true' : undefined}
-					data-selected={index === current ? '' : undefined}
+					isCurrent={index === current}
 					onClick={() => jump(index)}
 				>
 					<category.icon />

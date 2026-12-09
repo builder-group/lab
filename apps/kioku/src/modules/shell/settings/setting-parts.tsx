@@ -74,7 +74,7 @@ export const SettingsNavGroup: React.FC<TSettingsNavGroupProps> = (props) => {
 				<SidebarRow
 					key={item.id}
 					type="button"
-					isActive={item.id === current && !isWithin}
+					isCurrent={item.id === current && !isWithin}
 					isCurrentWithin={item.id === current && isWithin}
 					aria-current={item.id === current ? 'page' : undefined}
 					onClick={() => onOpen(item.id)}

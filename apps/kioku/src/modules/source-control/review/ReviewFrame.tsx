@@ -93,7 +93,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 											{menu}
 											{hasModes ? (
 												<MenuSwitchItem
-													disabled={!isSource}
+													isDisabled={!isSource}
 													checked={isSplit}
 													onCheckedChange={(isOn) =>
 														settings.setDiffStyle(isOn ? 'split' : 'unified')

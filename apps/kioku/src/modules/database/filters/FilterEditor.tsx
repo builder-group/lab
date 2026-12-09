@@ -348,7 +348,7 @@ const RowValue: React.FC<{
 	const page = (title: string, label = title): TPageItem => ({
 		value: title,
 		label,
-		isSelected: title === value,
+		isChecked: title === value,
 		content: (
 			<>
 				<FileTextIcon className="text-faint size-(--icon-sm)" />
@@ -378,7 +378,7 @@ const RowValue: React.FC<{
 interface TPageItem {
 	value: string;
 	label: string;
-	isSelected: boolean;
+	isChecked: boolean;
 	content: React.ReactNode;
 }
 

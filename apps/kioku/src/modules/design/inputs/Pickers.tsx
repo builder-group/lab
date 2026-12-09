@@ -177,7 +177,7 @@ const SearchExample: React.FC<{ query?: string; onCreate?: boolean }> = (props) 
 	return (
 		<div className="bg-overlay border-separator shadow-overlay flex h-56 w-(--w-menu) flex-col rounded-(--radius-overlay) border-[0.5px]">
 			<SearchList
-				items={STATUSES.map((item) => ({ ...item, isSelected: item.value === chosen }))}
+				items={STATUSES.map((item) => ({ ...item, isChecked: item.value === chosen }))}
 				query={query}
 				onQueryChange={setQuery}
 				onSelect={setChosen}

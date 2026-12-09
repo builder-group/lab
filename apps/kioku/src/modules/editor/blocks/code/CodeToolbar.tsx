@@ -52,7 +52,7 @@ export const CodeToolbar: React.FC<TCodeToolbarProps> = (props) => {
 					options={options}
 					value={languageLabel(language) ?? language}
 					placeholder="Search languages…"
-					disabled={readOnly}
+					isDisabled={readOnly}
 					onValueChange={(label) => {
 						if (label != null) {
 							onLanguageChange(languageId(label));

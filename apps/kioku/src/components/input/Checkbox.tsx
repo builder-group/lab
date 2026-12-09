@@ -1,7 +1,7 @@
 import { Checkbox as CheckboxPrimitive } from '@base-ui/react/checkbox';
 import React from 'react';
 import { CheckIcon, MinusIcon } from '../display/icons';
-import { CHECKBOX_BOX } from '../internal';
+import { CHECKBOX_BOX, type TWithIsDisabled } from '../internal';
 import { cn } from '../lib';
 
 /**
@@ -9,9 +9,10 @@ import { cn } from '../lib';
  * as AppKit's small control. Its edge is the strong separator on the field's fill, the accent when checked or mixed.
  */
 export const Checkbox: React.FC<TCheckboxProps> = (props) => {
-	const { size = 'regular', className, ...rest } = props;
+	const { size = 'regular', isDisabled, className, ...rest } = props;
 	return (
 		<CheckboxPrimitive.Root
+			disabled={isDisabled}
 			data-slot="checkbox"
 			className={cn(
 				CHECKBOX_BOX,
@@ -32,7 +33,9 @@ export const Checkbox: React.FC<TCheckboxProps> = (props) => {
 	);
 };
 
-export type TCheckboxProps = CheckboxPrimitive.Root.Props & { size?: TCheckboxSize };
+export type TCheckboxProps = TWithIsDisabled<CheckboxPrimitive.Root.Props> & {
+	size?: TCheckboxSize;
+};
 
 export const CHECKBOX_SIZES = ['small', 'regular'] as const;
 export type TCheckboxSize = (typeof CHECKBOX_SIZES)[number];

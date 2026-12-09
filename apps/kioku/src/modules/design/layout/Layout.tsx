@@ -332,7 +332,7 @@ const Layout: React.FC = () => (
 		<Section
 			title="Sidebar"
 			doc="The window's left column, macOS's source list: sections of rows at the Mac's sidebar size, 32px at Medium, on the window background, 10px in from its edges; Composites shows all three sizes"
-			props="SidebarRow isActive, isCurrentWithin, render · TreeRow depth, icon, isExpanded, onExpandedChange, expandLabel, status, actions · SidebarSection label, count, action, badge, isOpen, onToggle"
+			props="SidebarRow isCurrent, isCurrentWithin, render · TreeRow depth, icon, isExpanded, onExpandedChange, expandLabel, status, actions · SidebarSection label, count, action, badge, isOpen, onToggle"
 		>
 			<Row
 				label="Rows"
@@ -356,9 +356,9 @@ const Layout: React.FC = () => (
 					</States>
 				</div>
 				<div className="bg-base-300 rounded p-2.5">
-					<States states={['selected']}>
+					<States states={['current']}>
 						{() => (
-							<SidebarRow isActive className="w-44">
+							<SidebarRow isCurrent className="w-44">
 								<FileTextIcon />
 								Reading list
 							</SidebarRow>
@@ -375,7 +375,7 @@ const Layout: React.FC = () => (
 						<FileTextIcon />
 						Components
 					</SidebarRow>
-					<SidebarRow isActive className="pl-7">
+					<SidebarRow isCurrent className="pl-7">
 						<FileTextIcon />
 						Foundations
 					</SidebarRow>
@@ -386,7 +386,7 @@ const Layout: React.FC = () => (
 				rule="A hovered row next to the open page's stays a clear step lighter, with 1px clear between their fills"
 			>
 				<div className="bg-base-300 flex w-64 flex-col rounded p-2.5">
-					<SidebarRow isActive>
+					<SidebarRow isCurrent>
 						<FileTextIcon />
 						Garden plan
 					</SidebarRow>
@@ -401,7 +401,7 @@ const Layout: React.FC = () => (
 				rule="A label that runs out of room fades over its last 24px, label-fade, as a window tab's does, rather than ending in … or a cut letter"
 			>
 				<div className="bg-base-300 flex w-52 flex-col rounded p-2.5">
-					<SidebarRow isActive>
+					<SidebarRow isCurrent>
 						<FileTextIcon />
 						<span className="label-fade flex-1">Reading list for the long winter evenings</span>
 					</SidebarRow>
@@ -421,7 +421,7 @@ const Layout: React.FC = () => (
 		<Section
 			title="Tab"
 			doc="One look for choosing among a few, a track with the current option raised: every row of tabs that switches what a pane shows, the page panel's Info and Contents, the sidebar's modes, Page and Markdown, a picker's Emoji and Upload, and the window's own tabs. A database's views keep Notion's text tabs. A choice of value is a SegmentedControl, on the same track."
-			props="isCurrent · variant: track | text · size: regular | large · and a button's; TabTrack holds them, tabVariants for a view's tab with its own element, WINDOW_TAB for the window's tabs"
+			props="isCurrent · variant: default | text · size: regular | large · and a button's; TabTrack holds them, tabVariants for a view's tab with its own element, WINDOW_TAB for the window's tabs"
 		>
 			{TAB_SIZES.map((size) => (
 				<Row key={size} label={size} rule={TAB_SIZE_RULES[size]}>
@@ -446,7 +446,7 @@ const Layout: React.FC = () => (
 				rule="The current tab raised on its own fill with a plate's shadow and the label color; the others the secondary label, under the pointer a plate half the current one's fill, pressed the hover fill, the inner ring on keyboard focus"
 			>
 				<TabTrack>
-					<States states={['rest', 'hover', 'pressed', 'focus', 'selected']}>
+					<States states={['rest', 'hover', 'pressed', 'focus', 'current']}>
 						{(pin) => <Tab {...pin}>Board</Tab>}
 					</States>
 				</TabTrack>
@@ -472,7 +472,7 @@ const Layout: React.FC = () => (
 			>
 				<div className="bg-base-300 density-bar rounded p-1.5">
 					<TabTrack>
-						<States states={['rest', 'hover', 'selected', 'menu open']}>
+						<States states={['rest', 'hover', 'current', 'menu open']}>
 							{(pin) => (
 								<div {...pin} className={cn(WINDOW_TAB, 'h-full w-32 justify-start')}>
 									<FileTextIcon className="size-(--icon-row)" />
@@ -487,7 +487,7 @@ const Layout: React.FC = () => (
 		<Section
 			title="Toolbar"
 			doc="The one bar of tools: over selected text, in a block's corner, beside a change or floating at a page's foot, its place the only difference; on a plate over content, bare in a block's own padding"
-			props="variant: plate, bare"
+			props="variant: default, bare"
 		>
 			<Row
 				label="Over selected text"
@@ -496,7 +496,7 @@ const Layout: React.FC = () => (
 				<Toolbar aria-label="Format text">
 					<ToolbarMenuButton>Text</ToolbarMenuButton>
 					<ToolbarSeparator />
-					<ToolbarButton label="Bold" shortcut="⌘B" data-selected="">
+					<ToolbarButton label="Bold" shortcut="⌘B" isCurrent>
 						<BoldIcon />
 					</ToolbarButton>
 					<ToolbarButton label="Italic" shortcut="⌘I">
@@ -676,7 +676,7 @@ const Layout: React.FC = () => (
 				description="isDisabled: a setting that waits for another dims its name and line, its control off and disabled"
 				isDisabled
 			>
-				<Switch disabled aria-label="Back up after each version" />
+				<Switch isDisabled aria-label="Back up after each version" />
 			</SettingRow>
 			<SettingRow label="Folder" description="/Users/ada/Notes" isPath>
 				<Button variant="outline" size="regular">
@@ -756,7 +756,7 @@ const SidebarExample: React.FC = () => {
 						</TreeRow>
 					) : null}
 					<TreeRow
-						isActive
+						isCurrent
 						icon={
 							<span className="icon-glyph size-(--icon-sidebar)">
 								<span>🌱</span>

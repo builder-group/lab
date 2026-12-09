@@ -1,6 +1,6 @@
 import { Button as ButtonPrimitive } from '@base-ui/react/button';
 import React from 'react';
-import { renderPlainButton } from '../internal';
+import { renderPlainButton, type TWithIsDisabled } from '../internal';
 import { cn } from '../lib';
 
 /**
@@ -20,12 +20,13 @@ export const Tile: React.FC<TTileProps> = (props) => {
 		badge,
 		meta = [],
 		actions,
+		isDisabled,
 		className,
 		...rest
 	} = props;
 	return (
 		<div data-slot="tile" className={cn('group/tile relative h-full min-w-0', className)}>
-			<ButtonPrimitive render={renderPlainButton} className={TILE} {...rest}>
+			<ButtonPrimitive render={renderPlainButton} disabled={isDisabled} className={TILE} {...rest}>
 				{hasPreview ? (
 					<span aria-hidden className={PREVIEW}>
 						{preview}
@@ -64,7 +65,7 @@ export const Tile: React.FC<TTileProps> = (props) => {
 	);
 };
 
-export type TTileProps = Omit<ButtonPrimitive.Props, 'title' | 'className'> & {
+export type TTileProps = TWithIsDisabled<Omit<ButtonPrimitive.Props, 'title' | 'className'>> & {
 	/** Whether the card has its preview band, true by default */
 	hasPreview?: boolean;
 	/** What the card shows of the thing, drawn from it, such as a page in small */

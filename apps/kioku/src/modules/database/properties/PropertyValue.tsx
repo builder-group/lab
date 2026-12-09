@@ -86,7 +86,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 				<Checkbox
 					checked={value === true}
 					onCheckedChange={onToggle}
-					disabled={onToggle == null}
+					isDisabled={onToggle == null}
 					aria-label={property.name}
 					onClick={(e) => e.stopPropagation()}
 					className={className}
@@ -184,7 +184,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		case 'rollup':
 			if (typeof value === 'boolean') {
 				return (
-					<Checkbox checked={value} disabled aria-label={property.name} className={className} />
+					<Checkbox checked={value} isDisabled aria-label={property.name} className={className} />
 				);
 			}
 			if (Array.isArray(value) && value.some((v) => typeof v === 'object' && v != null)) {

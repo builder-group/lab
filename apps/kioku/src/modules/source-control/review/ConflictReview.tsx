@@ -230,7 +230,7 @@ const FilePicker: React.FC<TFilePickerProps> = (props) => {
 				<Button
 					key={f.path}
 					variant="ghost"
-					data-selected={f.path === current ? '' : undefined}
+					isCurrent={f.path === current}
 					aria-current={f.path === current ? 'page' : undefined}
 					onClick={() => workspace.tabs.openReview({ kind: 'conflict', path: f.path })}
 				>
@@ -390,7 +390,7 @@ const ConflictEditor: React.FC<TConflictEditorProps> = (props) => {
 				<Button
 					variant="default"
 					intent="primary"
-					disabled={draft == null}
+					isDisabled={draft == null}
 					onClick={() => onDone(textRef.current)}
 				>
 					Use this text

@@ -247,7 +247,7 @@ const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 			</MenuItem>
 			<MenuSeparator />
 			{/* The open workspace would be remembered again at once */}
-			<MenuItem disabled={isHere} onClick={onRemove}>
+			<MenuItem isDisabled={isHere} onClick={onRemove}>
 				<XIcon />
 				Remove from list
 			</MenuItem>

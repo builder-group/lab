@@ -146,7 +146,7 @@ const VersionsSection: React.FC = () => {
 					<Switch
 						aria-label="Back up after each version"
 						checked={hasBackup && settings.isBackupAfterVersion}
-						disabled={!hasBackup}
+						isDisabled={!hasBackup}
 						onCheckedChange={(checked) => versions.setSettings({ isBackupAfterVersion: checked })}
 					/>
 				</Setting>

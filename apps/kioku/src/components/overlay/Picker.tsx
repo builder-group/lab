@@ -17,7 +17,7 @@ import { Row, RowCheck } from './Row';
  * `useFocusReturn`, so a picker the pointer opened leaves no ring on its trigger.
  */
 export const Picker: React.FC<TPickerProps> = (props) => {
-	const { trigger, options, placeholder, disabled, className } = props;
+	const { trigger, options, placeholder, isDisabled, className } = props;
 	const { labels } = useLibrary();
 	const [isOpen, setIsOpen] = React.useState(false);
 	const hasValue = props.multiple === true ? props.value.length > 0 : props.value != null;
@@ -53,7 +53,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 				}
 				setIsOpen(next);
 			}}
-			disabled={disabled}
+			disabled={isDisabled}
 		>
 			<ComboboxPrimitive.Trigger render={trigger} />
 			<ComboboxPrimitive.Portal container={usePortalContainer()}>
@@ -94,7 +94,7 @@ interface TPickerBaseProps {
 	trigger: React.ReactElement;
 	options: readonly string[];
 	placeholder?: string;
-	disabled?: boolean;
+	isDisabled?: boolean;
 	className?: string;
 }
 

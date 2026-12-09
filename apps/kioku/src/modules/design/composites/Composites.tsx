@@ -133,7 +133,12 @@ const Composites: React.FC = () => (
 									<PanelLeftIcon />
 								</IconButton>
 								<NavButton label="Back" className="control-large" {...pinned('hover')} />
-								<NavButton direction="forward" label="Forward" className="control-large" disabled />
+								<NavButton
+									direction="forward"
+									label="Forward"
+									className="control-large"
+									isDisabled
+								/>
 							</ToolbarCapsule>
 						}
 						trailing={
@@ -196,7 +201,7 @@ const Composites: React.FC = () => (
 								<span className="label-fade flex-1">Reading list</span>
 							</TreeRow>
 							<TreeRow
-								isActive
+								isCurrent
 								icon={
 									<span className="icon-glyph size-(--icon-sidebar)">
 										<span>🌱</span>
@@ -294,7 +299,7 @@ const PickerList: React.FC = () => {
 
 const STATUSES: TSearchListItem<string>[] = [
 	{ value: 'todo', label: 'Not started', group: 'To-do' },
-	{ value: 'doing', label: 'In progress', group: 'In progress', isSelected: true },
+	{ value: 'doing', label: 'In progress', group: 'In progress', isChecked: true },
 	{ value: 'done', label: 'Done', group: 'Complete' }
 ];
 

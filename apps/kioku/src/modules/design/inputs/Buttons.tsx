@@ -120,11 +120,11 @@ export const Buttons: React.FC = () => (
 				label="Working"
 				rule="A spinner replaces the first icon and the button is disabled until the work ends"
 			>
-				<Button intent="primary" disabled>
+				<Button intent="primary" isDisabled>
 					<Spinner className="text-current" />
 					Connecting…
 				</Button>
-				<Button disabled>
+				<Button isDisabled>
 					<Spinner className="text-current" />
 					Syncing
 				</Button>
@@ -139,7 +139,7 @@ export const Buttons: React.FC = () => (
 					<Button variant="soft">Soft</Button>
 					<Button variant="outline">Outline</Button>
 					<Button>Solid</Button>
-					<Button variant="ghost" data-selected="">
+					<Button variant="ghost" isCurrent>
 						Selected
 					</Button>
 					<Button intent="primary">Primary</Button>
@@ -151,7 +151,7 @@ export const Buttons: React.FC = () => (
 			doc="An action with a ▾ that opens its other ways: two targets on one plate, each with its own name, split by a divider; a module never builds its own from two buttons"
 			props={[
 				axis('intent', SPLIT_BUTTON_INTENTS),
-				'menuLabel, menu, isFullWidth, disabled, onClick'
+				'menuLabel, menu, isFullWidth, isDisabled, onClick'
 			].join(' · ')}
 		>
 			<Row
@@ -195,7 +195,7 @@ export const Buttons: React.FC = () => (
 					</SplitButton>
 					<SplitButton
 						isFullWidth
-						disabled
+						isDisabled
 						menuLabel="More ways to save"
 						menu={<MenuItem>Save with a name…</MenuItem>}
 					>
@@ -227,7 +227,7 @@ export const Buttons: React.FC = () => (
 		<Section
 			title="NavButton"
 			doc="The one way back or forward: an arrow, never a chevron, alone in a capsule or with the place it leads to"
-			props={[axis('direction', NAV_DIRECTIONS), 'label, title, shortcut, disabled'].join(' · ')}
+			props={[axis('direction', NAV_DIRECTIONS), 'label, title, shortcut, isDisabled'].join(' · ')}
 		>
 			<Row
 				label="Alone"
@@ -379,7 +379,7 @@ const STATE_VARIANTS: readonly {
 // The states in two matrices, so each fits beside the other theme's
 const STATE_GROUPS = [
 	['rest', 'hover', 'pressed'],
-	['focus', 'selected', 'disabled']
+	['focus', 'current', 'disabled']
 ] as const satisfies readonly (readonly TState[])[];
 
 /**

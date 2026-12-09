@@ -16,8 +16,8 @@ export const TRACK =
 export const TRACK_ITEM = cn(
 	'relative isolate inline-flex shrink-0 items-center justify-center gap-1.5 rounded-(--control-radius) px-[calc(var(--control-px)-2px)] text-sm font-normal whitespace-nowrap transition-colors duration-100 outline-none select-none',
 	"before:absolute before:inset-(--group-inset) before:-z-1 before:rounded-[calc(var(--control-radius)-var(--group-inset))] before:transition-colors before:duration-100 before:content-['']",
-	'text-muted not-data-selected:hover:text-base-content not-data-selected:hover:before:bg-fill-current-hover not-data-selected:active:before:bg-fill-hover',
-	'data-selected:text-base-content data-selected:before:bg-fill-raised data-selected:before:shadow-plate',
+	'text-muted not-data-current:hover:text-base-content not-data-current:hover:before:bg-fill-current-hover not-data-current:active:before:bg-fill-hover',
+	'data-current:text-base-content data-current:before:bg-fill-raised data-current:before:shadow-plate',
 	// A glyph beside the label at its place's control icon, as a button's, unless it sets its own; a page's icon in a
 	// window tab keeps its own box
 	"[&>svg]:[--icon-stroke:var(--control-icon-stroke)] [&>svg:not([class*='size-'])]:size-(--control-icon)",

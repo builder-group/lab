@@ -19,7 +19,7 @@ export const SplitButton: React.FC<TSplitButtonProps> = (props) => {
 		intent = 'primary',
 		isFullWidth = false,
 		size,
-		disabled,
+		isDisabled,
 		menuLabel,
 		menu,
 		menuClassName,
@@ -40,7 +40,7 @@ export const SplitButton: React.FC<TSplitButtonProps> = (props) => {
 			<Button
 				intent={intent}
 				size={size}
-				disabled={disabled}
+				isDisabled={isDisabled}
 				className={cn(SPLIT_ACTION, isFullWidth && 'flex-1')}
 				{...rest}
 			>
@@ -48,7 +48,7 @@ export const SplitButton: React.FC<TSplitButtonProps> = (props) => {
 			</Button>
 			<Menu open={isMenuOpen} onOpenChange={onMenuOpenChange}>
 				<MenuTrigger
-					disabled={disabled}
+					isDisabled={isDisabled}
 					render={
 						<Button intent={intent} size={size} aria-label={menuLabel} className={SPLIT_TOGGLE} />
 					}

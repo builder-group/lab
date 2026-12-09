@@ -69,7 +69,7 @@ const ConnectForm: React.FC = () => {
 			<div className="flex items-center gap-2">
 				<Input
 					value={url}
-					disabled={isBusy}
+					isDisabled={isBusy}
 					onChange={(e) => setUrl(e.target.value)}
 					onKeyDown={(e) => e.key === 'Enter' && void connect()}
 					placeholder="https://github.com/you/notes.git"
@@ -81,7 +81,7 @@ const ConnectForm: React.FC = () => {
 				<Button
 					variant="default"
 					intent="primary"
-					disabled={url.trim() === '' || isBusy}
+					isDisabled={url.trim() === '' || isBusy}
 					onClick={() => void connect()}
 				>
 					{isBusy ? 'Connecting…' : 'Connect'}
@@ -102,7 +102,7 @@ const ConnectForm: React.FC = () => {
 					<p role="status" className="text-muted flex-1 text-sm tabular-nums">
 						{isStopping ? 'Stopping…' : uploadWords(upload)}
 					</p>
-					<Button variant="default" disabled={isStopping} onClick={stop}>
+					<Button variant="default" isDisabled={isStopping} onClick={stop}>
 						Stop
 					</Button>
 				</div>
@@ -181,7 +181,7 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 					) : (
 						<Button
 							variant="default"
-							disabled={view?.tone === 'syncing'}
+							isDisabled={view?.tone === 'syncing'}
 							onClick={() => void workspace.sync.sync()}
 						>
 							{isNeeded ? 'Try again' : 'Sync now'}

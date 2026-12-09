@@ -123,7 +123,7 @@ export const KiokuSettingsSidebar: React.FC<TKiokuSettingsSidebarProps> = (props
 										<SidebarRow
 											key={entry.id}
 											type="button"
-											isActive={entry.id === category}
+											isCurrent={entry.id === category}
 											aria-current={entry.id === category ? 'page' : undefined}
 											onClick={() => place.openSettings('components', { part: entry.id })}
 											className="pl-7"

@@ -328,7 +328,7 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 				 * On the header's plate, where a change's Discard is, so a change and a version share one header; labeled, since
 				 * restoring is what a version is opened for and a glyph alone isn't found, as Notion labels its own
 				 */
-				<Button variant="ghost" disabled={!canRestore} onClick={() => void restoreAndShow()}>
+				<Button variant="ghost" isDisabled={!canRestore} onClick={() => void restoreAndShow()}>
 					Restore
 				</Button>
 			}

@@ -39,7 +39,7 @@ export const SegmentedControl = <GValue extends string>(
 				<TogglePrimitive
 					key={option.value}
 					value={option.value}
-					data-selected={option.value === value ? '' : undefined}
+					data-current={option.value === value ? '' : undefined}
 					className={TRACK_ITEM}
 				>
 					{option.label}

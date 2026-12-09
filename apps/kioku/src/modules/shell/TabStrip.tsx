@@ -209,7 +209,7 @@ const SettingsTab: React.FC<{ window: WindowCx; isCurrent: boolean }> = (props) 
 					<div
 						role="tab"
 						aria-selected={isCurrent}
-						data-selected={isCurrent ? '' : undefined}
+						data-current={isCurrent ? '' : undefined}
 						aria-label={SETTINGS_TAB_TITLE}
 						tabIndex={isCurrent ? 0 : -1}
 						onPointerDown={(e) => {
@@ -360,12 +360,12 @@ const HistoryButtons: React.FC<THistoryButtonsProps> = (props) => {
 	const { hasBack, hasForward, onBack, onForward } = props;
 	return (
 		<>
-			<NavButton label="Back" shortcut="⌘[" disabled={!hasBack} onClick={onBack} />
+			<NavButton label="Back" shortcut="⌘[" isDisabled={!hasBack} onClick={onBack} />
 			<NavButton
 				direction="forward"
 				label="Forward"
 				shortcut="⌘]"
-				disabled={!hasForward}
+				isDisabled={!hasForward}
 				onClick={onForward}
 			/>
 		</>
@@ -433,7 +433,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 		return (
 			<div
 				aria-hidden
-				data-selected={isCurrent ? '' : undefined}
+				data-current={isCurrent ? '' : undefined}
 				className={cn(chip, 'pointer-events-none max-w-0 min-w-0 opacity-0')}
 			>
 				{face}
@@ -448,7 +448,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 					<div
 						role="tab"
 						aria-selected={isCurrent}
-						data-selected={isCurrent ? '' : undefined}
+						data-current={isCurrent ? '' : undefined}
 						aria-label={title}
 						// One stop in the Tab order, the current tab, as a tab list's: the arrows move between tabs
 						tabIndex={isCurrent ? 0 : -1}
@@ -484,21 +484,21 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 					Close
 					{isCurrent ? <MenuShortcut>⌘W</MenuShortcut> : null}
 				</MenuItem>
-				<MenuItem disabled={!hasOthers} onClick={() => tabs.closeOthers(tab.id)}>
+				<MenuItem isDisabled={!hasOthers} onClick={() => tabs.closeOthers(tab.id)}>
 					<CircleXIcon />
 					Close others
 				</MenuItem>
-				<MenuItem disabled={isLast} onClick={() => tabs.closeToRight(tab.id)}>
+				<MenuItem isDisabled={isLast} onClick={() => tabs.closeToRight(tab.id)}>
 					<ArrowRightToLineIcon />
 					Close to the right
 				</MenuItem>
 				<MenuSeparator />
 				{/* Versions and Settings have one tab each */}
-				<MenuItem disabled={mode !== 'pages'} onClick={() => tabs.duplicate(tab.id)}>
+				<MenuItem isDisabled={mode !== 'pages'} onClick={() => tabs.duplicate(tab.id)}>
 					<CopyIcon />
 					Duplicate
 				</MenuItem>
-				<MenuItem disabled={tab.path == null || mode !== 'pages'} onClick={copyPath}>
+				<MenuItem isDisabled={tab.path == null || mode !== 'pages'} onClick={copyPath}>
 					<ClipboardCopyIcon />
 					Copy page path
 				</MenuItem>

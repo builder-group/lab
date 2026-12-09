@@ -169,7 +169,7 @@ const ToolbarPopup: React.FC<{
 							label={button.label}
 							shortcut={button.shortcut}
 							aria-pressed={state.marks[button.mark]}
-							data-selected={state.marks[button.mark] ? '' : undefined}
+							isCurrent={state.marks[button.mark]}
 							onClick={() => toolbar.toggleMark(button.mark)}
 						>
 							<button.icon />
@@ -178,7 +178,7 @@ const ToolbarPopup: React.FC<{
 					<ToolbarButton
 						label={state.link !== '' ? 'Edit link' : 'Link'}
 						shortcut={keysLabel(LINK_KEYS)}
-						data-selected={state.link !== '' ? '' : undefined}
+						isCurrent={state.link !== ''}
 						onClick={() => toolbar.openLink()}
 					>
 						<LinkIcon />

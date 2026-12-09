@@ -56,7 +56,7 @@ export const PageContents: React.FC<{ editor: TKernelEditorHandle | null }> = (p
 			{headings.map((heading, index) => (
 				<div key={keys[index]} role="listitem" className="list-row">
 					<SidebarRow
-						isActive={index === current}
+						isCurrent={index === current}
 						title={heading.text}
 						aria-current={index === current ? 'true' : undefined}
 						// A click leaves the focus in the page, so typing goes on where the caret was

@@ -241,7 +241,10 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 								repeat={null}
 								onPick={() => void create(null)}
 							>
-								<MenuItem disabled={defaultTemplate == null} onClick={() => void setDefault(null)}>
+								<MenuItem
+									isDisabled={defaultTemplate == null}
+									onClick={() => void setDefault(null)}
+								>
 									<StarIcon />
 									Set as default
 								</MenuItem>

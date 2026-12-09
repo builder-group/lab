@@ -19,7 +19,8 @@ import {
 	useAnchorPressCloses,
 	useComposedRef,
 	usePopupActions,
-	useSubmenuHeight
+	useSubmenuHeight,
+	type TWithIsDisabled
 } from '../internal';
 import { cn, useWholeRowLists } from '../lib';
 import { RememberFocus, useFocusReturn } from './focus-return';
@@ -50,9 +51,12 @@ export const Menu: React.FC<TMenuProps> = (props) => {
 
 export type TMenuProps = MenuPrimitive.Root.Props;
 
-export const MenuTrigger: React.FC<MenuPrimitive.Trigger.Props> = (props) => {
-	return <MenuPrimitive.Trigger data-slot="menu-trigger" {...props} />;
+export const MenuTrigger: React.FC<TMenuTriggerProps> = (props) => {
+	const { isDisabled, ...rest } = props;
+	return <MenuPrimitive.Trigger data-slot="menu-trigger" disabled={isDisabled} {...rest} />;
 };
+
+export type TMenuTriggerProps = TWithIsDisabled<MenuPrimitive.Trigger.Props>;
 
 export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 	const {
@@ -121,29 +125,32 @@ const MENU_POPUP = cn(
 
 /** A row, the library's `Row` on Base UI's menu item. `intent="error"` makes its text red, on the same gray highlight. */
 export const MenuItem: React.FC<TMenuItemProps> = (props) => {
-	const { intent, className, children, ...rest } = props;
+	const { intent, isDisabled, className, children, ...rest } = props;
 	return (
 		<Row
 			data-slot="menu-item"
 			intent={intent}
 			className={className}
-			render={<MenuPrimitive.Item {...rest} />}
+			render={<MenuPrimitive.Item disabled={isDisabled} {...rest} />}
 		>
 			{children}
 		</Row>
 	);
 };
 
-export type TMenuItemProps = Omit<MenuPrimitive.Item.Props, 'className'> & {
+export type TMenuItemProps = TWithIsDisabled<Omit<MenuPrimitive.Item.Props, 'className'>> & {
 	intent?: TRowIntent;
 	className?: string;
 };
 
 /** A row with a leading checkbox, for settings that are each on or off */
 export const MenuCheckboxItem: React.FC<TMenuCheckableProps> = (props) => {
-	const { className, children, ...rest } = props;
+	const { isDisabled, className, children, ...rest } = props;
 	return (
-		<Row className={className} render={<MenuPrimitive.CheckboxItem {...rest} />}>
+		<Row
+			className={className}
+			render={<MenuPrimitive.CheckboxItem disabled={isDisabled} {...rest} />}
+		>
 			<span className={OVERLAY_ICON_SLOT}>
 				<MenuPrimitive.CheckboxItemIndicator
 					keepMounted
@@ -157,7 +164,9 @@ export const MenuCheckboxItem: React.FC<TMenuCheckableProps> = (props) => {
 	);
 };
 
-export type TMenuCheckableProps = Omit<MenuPrimitive.CheckboxItem.Props, 'className'> & {
+export type TMenuCheckableProps = TWithIsDisabled<
+	Omit<MenuPrimitive.CheckboxItem.Props, 'className'>
+> & {
 	className?: string;
 };
 
@@ -166,11 +175,11 @@ export type TMenuCheckableProps = Omit<MenuPrimitive.CheckboxItem.Props, 'classN
  * is for, which stays open as it flips
  */
 export const MenuSwitchItem: React.FC<TMenuCheckableProps> = (props) => {
-	const { className, children, ...rest } = props;
+	const { isDisabled, className, children, ...rest } = props;
 	return (
 		<Row
 			className={cn('group/switch', className)}
-			render={<MenuPrimitive.CheckboxItem {...rest} />}
+			render={<MenuPrimitive.CheckboxItem disabled={isDisabled} {...rest} />}
 		>
 			{children}
 			<RowTrailing>
@@ -189,9 +198,9 @@ export const MenuRadioGroup: React.FC<MenuPrimitive.RadioGroup.Props> = (props) 
 };
 
 export const MenuRadioItem: React.FC<TMenuRadioItemProps> = (props) => {
-	const { className, children, ...rest } = props;
+	const { isDisabled, className, children, ...rest } = props;
 	return (
-		<Row className={className} render={<MenuPrimitive.RadioItem {...rest} />}>
+		<Row className={className} render={<MenuPrimitive.RadioItem disabled={isDisabled} {...rest} />}>
 			{children}
 			<RowTrailing>
 				<MenuPrimitive.RadioItemIndicator className="flex">
@@ -202,7 +211,9 @@ export const MenuRadioItem: React.FC<TMenuRadioItemProps> = (props) => {
 	);
 };
 
-export type TMenuRadioItemProps = Omit<MenuPrimitive.RadioItem.Props, 'className'> & {
+export type TMenuRadioItemProps = TWithIsDisabled<
+	Omit<MenuPrimitive.RadioItem.Props, 'className'>
+> & {
 	className?: string;
 };
 
@@ -315,17 +326,22 @@ function submenuOf(row: HTMLElement | null): HTMLElement | null {
 const SubmenuRowContext = React.createContext<React.RefObject<HTMLElement | null> | null>(null);
 
 export const MenuSubTrigger: React.FC<TMenuSubTriggerProps> = (props) => {
-	const { value, className, children, ...rest } = props;
+	const { value, isDisabled, className, children, ...rest } = props;
 	const rowRef = React.use(SubmenuRowContext);
 	return (
-		<Row className={className} render={<MenuPrimitive.SubmenuTrigger ref={rowRef} {...rest} />}>
+		<Row
+			className={className}
+			render={<MenuPrimitive.SubmenuTrigger ref={rowRef} disabled={isDisabled} {...rest} />}
+		>
 			{children}
 			<SubmenuTrailing value={value} />
 		</Row>
 	);
 };
 
-export type TMenuSubTriggerProps = Omit<MenuPrimitive.SubmenuTrigger.Props, 'className' | 'ref'> & {
+export type TMenuSubTriggerProps = TWithIsDisabled<
+	Omit<MenuPrimitive.SubmenuTrigger.Props, 'className' | 'ref'>
+> & {
 	className?: string;
 	/** The current choice, shown before the chevron, such as "Recently updated" */
 	value?: React.ReactNode;

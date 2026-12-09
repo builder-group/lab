@@ -1,6 +1,7 @@
 import { Slider as SliderPrimitive } from '@base-ui/react/slider';
 import { cva } from 'class-variance-authority';
 import React from 'react';
+import type { TWithIsDisabled } from '../internal';
 import { cn } from '../lib';
 
 /**
@@ -19,6 +20,7 @@ export const Slider: React.FC<TSliderProps> = (props) => {
 		step = 1,
 		variant = 'default',
 		hasTicks = false,
+		isDisabled,
 		'aria-label': ariaLabel,
 		className,
 		...rest
@@ -27,6 +29,7 @@ export const Slider: React.FC<TSliderProps> = (props) => {
 	return (
 		<SliderPrimitive.Root
 			data-slot="slider"
+			disabled={isDisabled}
 			min={min}
 			max={max}
 			step={step}
@@ -65,8 +68,10 @@ export const Slider: React.FC<TSliderProps> = (props) => {
 	);
 };
 
-export type TSliderProps = Omit<SliderPrimitive.Root.Props<number>, 'thumbAlignment'> & {
-	/** `regular` for a setting, `scrubber` for a playback position */
+export type TSliderProps = TWithIsDisabled<
+	Omit<SliderPrimitive.Root.Props<number>, 'thumbAlignment'>
+> & {
+	/** `default` for a setting, `scrubber` for a playback position */
 	'variant'?: (typeof SLIDER_VARIANTS)[number];
 	/** The slider's name, which its knob's input carries, as the one control people reach by keys */
 	'aria-label'?: string;

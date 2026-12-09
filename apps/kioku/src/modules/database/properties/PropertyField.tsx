@@ -364,7 +364,7 @@ const OptionEditor: React.FC<{
 		value: option,
 		label: option,
 		group: groupOf(option),
-		isSelected: chosen.includes(option),
+		isChecked: chosen.includes(option),
 		content: <OptionBadge property={property} option={option} />,
 		trailing: isOption(option) ? (
 			<IconButton
@@ -580,7 +580,7 @@ const RelationEditor: React.FC<{
 		value: link.path,
 		label: link.title,
 		group,
-		isSelected: linkedPaths.has(link.path),
+		isChecked: linkedPaths.has(link.path),
 		content: (
 			<>
 				<PageIcon path={link.path} />

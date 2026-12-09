@@ -57,7 +57,7 @@ export const Fields: React.FC = () => (
 					)}
 				</States>
 				<Input aria-invalid defaultValue="not a date" className="w-32" />
-				<Input disabled defaultValue="Disabled" className="w-32" />
+				<Input isDisabled defaultValue="Disabled" className="w-32" />
 			</Row>
 			<Row
 				label="On every surface"
@@ -111,7 +111,7 @@ export const Fields: React.FC = () => (
 			<SliderRow />
 			<Row
 				label="Switch"
-				rule="macOS's mini switch, 36 × 16 with a 22 × 14 pill: the accent when on, the off fill when off; a single setting that applies at once. Props: checked, defaultChecked, onCheckedChange, disabled"
+				rule="macOS's mini switch, 36 × 16 with a 22 × 14 pill: the accent when on, the off fill when off; a single setting that applies at once. Props: checked, defaultChecked, onCheckedChange, isDisabled"
 			>
 				<States states={['rest', 'focus', 'disabled']}>
 					{(pin) => <Switch defaultChecked aria-label="On" {...pin} />}
@@ -124,14 +124,14 @@ export const Fields: React.FC = () => (
 			</Row>
 			<Row
 				label="Checkbox"
-				rule="macOS's: regular 16, small 14 in a Settings row or a menu, radius 4, the strong separator's edge, the accent when checked; mixed for a group partly ticked. Props: size: small | regular, checked, indeterminate, disabled"
+				rule="macOS's: regular 16, small 14 in a Settings row or a menu, radius 4, the strong separator's edge, the accent when checked; mixed for a group partly ticked. Props: size: small | regular, checked, indeterminate, isDisabled"
 			>
 				{CHECKBOX_SIZES.map((size) => (
 					<span key={size} className="flex items-center gap-2">
 						<Checkbox size={size} aria-label="Off" />
 						<Checkbox size={size} defaultChecked aria-label="On" />
 						<Checkbox size={size} indeterminate aria-label="Mixed" />
-						<Checkbox size={size} disabled aria-label="Disabled" />
+						<Checkbox size={size} isDisabled aria-label="Disabled" />
 						<Checkbox size={size} data-pin="focus" defaultChecked aria-label="Focused" />
 						<span className="text-subtle text-xs">{size}</span>
 					</span>
@@ -281,7 +281,7 @@ const SliderRow: React.FC = () => {
 	return (
 		<Row
 			label="Slider"
-			rule="macOS's: a 6px track in the control fill, the accent up to a white 20 × 16 knob, a dot under the track for each step with hasTicks; SliderEnds puts a small and a large A beside a slider that sizes something, and its percentage after. scrubber is a playback position, QuickTime's and Music's: a 4px track played in the secondary gray, its small round knob only under the pointer, on the keys or while dragged. Props: variant: regular | scrubber, min, max, step, value, onValueChange, hasTicks, disabled"
+			rule="macOS's: a 6px track in the control fill, the accent up to a white 20 × 16 knob, a dot under the track for each step with hasTicks; SliderEnds puts a small and a large A beside a slider that sizes something, and its percentage after. scrubber is a playback position, QuickTime's and Music's: a 4px track played in the secondary gray, its small round knob only under the pointer, on the keys or while dragged. Props: variant: default | scrubber, min, max, step, value, onValueChange, hasTicks, isDisabled"
 		>
 			<SliderEnds value={value}>
 				<Slider
@@ -296,7 +296,7 @@ const SliderRow: React.FC = () => {
 				/>
 			</SliderEnds>
 			<Slider aria-label="Volume" defaultValue={40} className="w-32" />
-			<Slider aria-label="Disabled" defaultValue={60} disabled className="w-32" />
+			<Slider aria-label="Disabled" defaultValue={60} isDisabled className="w-32" />
 			<Slider aria-label="Position" variant="scrubber" defaultValue={30} className="w-40" />
 		</Row>
 	);

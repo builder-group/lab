@@ -38,7 +38,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 		kind = 'popup',
 		variant = 'default',
 		size,
-		disabled,
+		isDisabled,
 		label,
 		className,
 		children
@@ -57,7 +57,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 		<SelectPrimitive.Root
 			items={options}
 			value={value}
-			disabled={disabled}
+			disabled={isDisabled}
 			onOpenChange={(isOpen, details) => {
 				const { event } = details;
 				if (isOpen) {
@@ -191,7 +191,7 @@ export interface TSelectProps<GValue extends string> {
 	variant?: TSelectVariant;
 	/** Another size than the place's, for a different role */
 	size?: 'small' | 'regular' | 'large';
-	disabled?: boolean;
+	isDisabled?: boolean;
 	/** Names the field for screen readers when no visible label does */
 	label?: string;
 	className?: string;

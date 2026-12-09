@@ -37,7 +37,7 @@ const BoardGroupSettings: React.FC<TLayoutSettingsProps> = (props) => {
 			control={
 				<Switch
 					checked={groupBy?.colors !== false}
-					disabled={groupBy == null}
+					isDisabled={groupBy == null}
 					onCheckedChange={(colors) =>
 						views.updateView((v) =>
 							v.groupBy == null

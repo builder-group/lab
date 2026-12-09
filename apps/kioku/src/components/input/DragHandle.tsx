@@ -1,5 +1,6 @@
 import React from 'react';
 import { GripVerticalIcon } from '../display/icons';
+import type { TWithIsDisabled } from '../internal';
 import { cn } from '../lib';
 import { Tooltip } from '../overlay/Tooltip';
 
@@ -8,7 +9,13 @@ import { Tooltip } from '../overlay/Tooltip';
  * table row's do, with Notion's two-line tooltip
  */
 export const DragHandle: React.FC<TDragHandleProps> = (props) => {
-	const { label = 'Drag to move, click to open menu', menuKeys = null, className, ...rest } = props;
+	const {
+		label = 'Drag to move, click to open menu',
+		menuKeys = null,
+		isDisabled,
+		className,
+		...rest
+	} = props;
 	return (
 		<Tooltip
 			content={
@@ -22,6 +29,7 @@ export const DragHandle: React.FC<TDragHandleProps> = (props) => {
 		>
 			<button
 				type="button"
+				disabled={isDisabled}
 				aria-label={label}
 				className={cn(GUTTER_BUTTON, HANDLE_WIDTH, 'cursor-grab touch-none', className)}
 				{...rest}
@@ -32,7 +40,7 @@ export const DragHandle: React.FC<TDragHandleProps> = (props) => {
 	);
 };
 
-export type TDragHandleProps = React.ComponentProps<'button'> & {
+export type TDragHandleProps = TWithIsDisabled<React.ComponentProps<'button'>> & {
 	/** Its name for screen readers, Notion's "Drag to move, click to open menu" unless given */
 	label?: string;
 	/** The keys that also open the menu, such as a block's ⌘/ */
