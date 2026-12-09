@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
-import { clickOnHover, expect, openRow, sidebar, tableRow, test } from '../test';
+import { box, clickOnHover, expect, openRow, sidebar, tableRow, test } from '../test';
 
 test.describe('shell', () => {
 	test('should tick off the setup row’s steps from the workspace, and put it away and back', async ({
@@ -200,6 +200,29 @@ test.describe('shell', () => {
 		await breadcrumb.getByRole('button', { name: 'Reading list' }).click();
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 		await expect(page.getByRole('grid', { name: 'Pages' })).toBeVisible();
+	});
+
+	test('should set the breadcrumb tight as Notion’s, a “/” between crumbs whose plates meet it @visual', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await openRow(page, 'Piranesi');
+		await page.getByRole('button', { name: 'Open as full page' }).click();
+		const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+		await expect(breadcrumb).toHaveText('Reading list/Piranesi');
+
+		const [parent, separator, current] = await Promise.all([
+			box(breadcrumb.getByRole('button', { name: 'Reading list' })),
+			box(breadcrumb.getByText('/', { exact: true })),
+			box(breadcrumb.getByRole('button', { name: 'Piranesi' }))
+		]);
+		// The plates take the room on either side of the "/", which has none of its own, as Notion's
+		expect(Math.abs(separator.x - (parent.x + parent.width))).toBeLessThan(0.5);
+		expect(Math.abs(current.x - (separator.x + separator.width))).toBeLessThan(0.5);
+		// Notion's titles sit about 20px apart; Kioku's chevron between padded buttons was 50
+		expect(current.x - (parent.x + parent.width)).toBeLessThan(12);
 	});
 
 	test('should name the agent that made the last edit', async ({ page, workspace }) => {
