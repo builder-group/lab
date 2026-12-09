@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
-import { expect, settled, sidebar, test, windowTabs } from '../test';
+import { expect, expectStill, settled, sidebar, test, windowTabs } from '../test';
 
 /**
  * A stand-in for Notion's API, answering from `fixtures/notion-api` the way `kioku notion-record` records answers.
@@ -127,6 +127,13 @@ test.describe.serial('import from Notion through the API', () => {
 			/^This workspace already has \d+ pages, and Notion's pages go in beside them\./
 		);
 		await expect(dialog.getByRole('button', { name: 'New workspace…' })).toBeVisible();
+		// The sheet keeps one size across its two sources, so its switch never jumps, as a native sheet's tabs
+		const api = dialog.getByRole('button', { name: 'From Notion (API)' });
+		await expectStill(page, { dialog, switch: api }, async () => {
+			await dialog.getByRole('button', { name: 'From an export' }).click();
+			await expect(dialog.getByRole('button', { name: 'Choose the export…' })).toBeVisible();
+		});
+		await api.click();
 		// Slow answers, so the import is still reading when stopped
 		notion.delay = 150;
 		await dialog.getByRole('textbox', { name: 'Integration secret' }).fill(SECRET);

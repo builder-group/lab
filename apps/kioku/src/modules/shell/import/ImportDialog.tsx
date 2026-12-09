@@ -13,7 +13,7 @@ import {
 	Spinner
 } from '@/components';
 import { commands, openLink } from '@/environment';
-import { count, counted } from '@/lib';
+import { cn, count, counted } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
 import { importedCounts, importFromNotion } from './import-notion';
@@ -94,6 +94,7 @@ const ImportBody: React.FC<TImportDialogProps> = (props) => {
 	};
 
 	const isBusy = state.kind === 'running' || state.kind === 'loading';
+	const isExport = source === 'export' && !isBusy;
 	// Not for resuming an import that already went here
 	const isResuming = (state.kind === 'ready' || state.kind === 'failed') && state.stoppedAt != null;
 	const isStart = source === 'export' ? !isBusy : state.kind === 'ready' || state.kind === 'failed';
@@ -112,19 +113,26 @@ const ImportBody: React.FC<TImportDialogProps> = (props) => {
 					<SegmentedControl value={source} onValueChange={setSource} options={SOURCES} />
 				) : null}
 				{hasPages ? <HasPagesNote count={ownPages} /> : null}
-				{source === 'export' && !isBusy ? (
-					<p className="text-subtle text-sm">Notion's Markdown & CSV export, with subpages.</p>
-				) : (
-					<ApiBody
-						state={state}
-						secret={needsSecret ? secret : null}
-						onSecret={setSecret}
-						onReplace={() => setIsReplacing(true)}
-						onStart={start}
-					/>
-				)}
+				{/* Both panes in one place, the other one hidden, so the sheet keeps the taller one's height and its
+				switch stays put across them, as a native sheet keeps one size across its tabs */}
+				<div className="grid *:col-start-1 *:row-start-1">
+					{!isBusy ? (
+						<p className={cn('text-subtle text-sm', !isExport && 'invisible')} inert={!isExport}>
+							Notion's Markdown & CSV export, with subpages.
+						</p>
+					) : null}
+					<div className={cn('flex flex-col gap-3', isExport && 'invisible')} inert={isExport}>
+						<ApiBody
+							state={state}
+							secret={needsSecret ? secret : null}
+							onSecret={setSecret}
+							onReplace={() => setIsReplacing(true)}
+							onStart={start}
+						/>
+					</div>
+				</div>
 			</DialogBody>
-			{source === 'export' && !isBusy ? (
+			{isExport ? (
 				<DialogFooter>
 					{hasPages ? <NewWorkspaceButton onClick={importNew} /> : null}
 					<CancelButton onClick={() => shell.$isImportOpen.set(false)} />
@@ -217,17 +225,19 @@ const ApiBody: React.FC<TApiBodyProps> = (props) => {
 				<>
 					{secret != null ? (
 						<div className="flex flex-col gap-1.5">
-							<Input
-								autoFocus
-								type="password"
-								autoComplete="off"
-								value={secret}
-								onChange={(e) => onSecret(e.target.value)}
-								onKeyDown={(e) => e.key === 'Enter' && onStart()}
-								placeholder="ntn_…"
-								aria-label="Integration secret"
-								font="mono"
-							/>
+							<label className="flex flex-col gap-1.5">
+								<span className="text-base-content text-sm">Integration secret</span>
+								<Input
+									autoFocus
+									type="password"
+									autoComplete="off"
+									value={secret}
+									onChange={(e) => onSecret(e.target.value)}
+									onKeyDown={(e) => e.key === 'Enter' && onStart()}
+									placeholder="ntn_…"
+									font="mono"
+								/>
+							</label>
 							<Button
 								variant="link"
 								className="self-start px-0"
