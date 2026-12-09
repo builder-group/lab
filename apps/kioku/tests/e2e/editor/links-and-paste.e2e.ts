@@ -360,7 +360,9 @@ test.describe('page previews', () => {
 		// A file dragged in from another app hides it, as it passes over links without leaving them
 		await editor(page)
 			.getByRole('link', { name: 'Packing' })
-			.dispatchEvent('dragover', { dataTransfer: await page.evaluateHandle(() => new DataTransfer()) });
+			.dispatchEvent('dragover', {
+				dataTransfer: await page.evaluateHandle(() => new DataTransfer())
+			});
 		await expect(card).toBeHidden();
 
 		// A link to a block shows that block, also from anywhere on its link row, and the card's click opens it
