@@ -28,7 +28,13 @@ import { cn, relativeTime } from '@/lib';
 import { recentPages } from '../../workspace';
 import { CardIcon } from './card-icon';
 import { HOME_ACTIONS } from './home-actions';
-import { glimpseName, homeRecents, previewPage, type TGlimpseState } from './home-view';
+import {
+	areRecentsRead,
+	glimpseName,
+	homeRecents,
+	previewPage,
+	type TGlimpseState
+} from './home-view';
 import { useGlimpses } from './use-glimpses';
 
 /**
@@ -43,7 +49,10 @@ import { useGlimpses } from './use-glimpses';
 export const Home: React.FC<THomeProps> = (props) => {
 	const { home, here } = props;
 	const glimpses = useGlimpses(home.workspaces, here?.flush);
-	const recents = homeRecents(recentPages(), home.workspaces, glimpses, RECENT_LIMIT);
+	const recent = recentPages();
+	const recents = homeRecents(recent, home.workspaces, glimpses, RECENT_LIMIT);
+	// Held out of sight, still laid out, until Recently visited can show with the workspaces
+	const isRead = areRecentsRead(recent, home.workspaces, glimpses);
 	const isFirstStart = !home.workspaces.length;
 
 	const open = (path: string): void => {
@@ -77,7 +86,13 @@ export const Home: React.FC<THomeProps> = (props) => {
 					<Welcome home={home} />
 				) : (
 					// A page's column, its sections from the top
-					<div className="mx-auto flex w-full max-w-(--w-page-column) min-w-0 flex-col gap-10 px-12 pt-6 pb-14">
+					<div
+						aria-busy={!isRead}
+						className={cn(
+							'mx-auto flex w-full max-w-(--w-page-column) min-w-0 flex-col gap-10 px-12 pt-6 pb-14',
+							!isRead && 'invisible'
+						)}
+					>
 						{recents.length > 0 ? (
 							<HomeSection label="Recently visited">
 								{recents.map(({ workspace, card }) => (

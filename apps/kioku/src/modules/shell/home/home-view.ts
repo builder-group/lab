@@ -40,6 +40,22 @@ export function homeRecents(
 	return out;
 }
 
+/**
+ * Whether every workspace a page of `recent` is in has been read, so Home shows Recently visited with the workspaces'
+ * cards at once, rather than above them a moment later, moving them under the pointer
+ */
+export function areRecentsRead(
+	recent: readonly TRecentPage[],
+	workspaces: readonly string[],
+	glimpses: Readonly<Record<string, TGlimpseState>>
+): boolean {
+	return recent.every(
+		({ workspace }) =>
+			!workspaces.includes(workspace) ||
+			(glimpses[workspace] != null && glimpses[workspace].status !== 'loading')
+	);
+}
+
 /** The page a workspace's card shows in small: the one visited last there, else the one edited last */
 export function previewPage(glimpse: WorkspaceGlimpse): PageCard | null {
 	return glimpse.pages[0] ?? glimpse.latest;

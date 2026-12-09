@@ -107,6 +107,47 @@ test.describe('home', () => {
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 	});
 
+	test('should show Recently visited with the workspaces at once, so no card moves under the pointer', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		await expect(editor(page)).toContainText('a plain file in a folder you own');
+		await settled(page);
+
+		// The Workspaces section's top on every frame it shows, from the press on the house
+		const frames = await page.evaluateHandle(() => {
+			const state = { tops: [] as number[], isDone: false };
+			const tick = (): void => {
+				if (state.isDone) {
+					return;
+				}
+				const section = document.querySelector('section[aria-label="Workspaces"]');
+				if (section?.checkVisibility({ visibilityProperty: true }) === true) {
+					state.tops.push(Math.round(section.getBoundingClientRect().top));
+				}
+				requestAnimationFrame(tick);
+			};
+			window.addEventListener('pointerup', () => requestAnimationFrame(tick), {
+				capture: true,
+				once: true
+			});
+			return state;
+		});
+		const { chip, recent, workspaces } = home(page);
+		await chip.click();
+		await expect(recent.getByRole('button', { name: /Welcome/ })).toBeVisible();
+		await expect(workspaces).toBeVisible();
+		await settled(page);
+		const tops = await frames.evaluate((state) => {
+			state.isDone = true;
+			return state.tops;
+		});
+		expect(tops.length).toBeGreaterThan(0);
+		expect(new Set(tops).size).toBe(1);
+	});
+
 	test("should go back to the tabs as they were from a tab, the open workspace's card and ⌘T, with the sidebar's toggle shared", async ({
 		page,
 		workspace
@@ -306,8 +347,6 @@ test.describe('home', () => {
 		await expect(workspaces.getByRole('button', { name: 'Kioku Tour', exact: true })).toHaveCount(
 			1
 		);
-		// Recently visited fills in above the workspaces as Home reads them, which moves their cards down
-		await settled(page);
 		await workspaces
 			.getByRole('button', { name: path.basename(workspace.root), exact: true })
 			.click();
