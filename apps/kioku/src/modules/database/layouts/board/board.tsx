@@ -21,6 +21,7 @@ const BoardLayout: React.FC<TLayoutProps> = (props) => (
 		onOpenRow={props.onOpenRow}
 		onSetValue={props.onSetValue}
 		onRename={props.onRename}
+		onRowMenu={props.onRowMenu}
 	/>
 );
 

@@ -63,7 +63,8 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		reload,
 		onOpenRow,
 		onSetValue,
-		onRename
+		onRename,
+		onRowMenu
 	} = props;
 	const workspace = useWorkspace();
 	const groupName = view.groupBy?.property ?? '';
@@ -469,6 +470,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 								}}
 								onSetValue={onSetValue}
 								onRename={(title) => onRename(row, title)}
+								onMenu={(x, y) => onRowMenu([row.path], x, y)}
 							/>
 						</React.Fragment>
 					))}
@@ -681,6 +683,8 @@ interface TBoardViewProps {
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: string) => void;
+	/** Opens the row menu of the rows at `paths` at the point `x`, `y`, as the table's ⋮⋮ does */
+	onRowMenu: (paths: string[], x: number, y: number) => void;
 }
 
 // The key of the column of rows without a value
@@ -993,7 +997,8 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 		onPointerDown,
 		onOpen,
 		onSetValue,
-		onRename
+		onRename,
+		onMenu
 	} = props;
 	const workspace = useWorkspace();
 	// A card not written yet has no file to name it; an untitled one reads "New page", as rows do
@@ -1064,19 +1069,35 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				onSetValue={isLifted || row.path.startsWith(NEW_CARD) ? undefined : onSetValue}
 			/>
 			{canRename && !isRenaming ? (
-				<IconButton
-					label="Rename"
-					variant="solid"
-					// Its own press, so the card neither starts a drag nor opens
-					onPointerDown={(e) => e.stopPropagation()}
-					onClick={(e) => {
-						e.stopPropagation();
-						setIsRenaming(true);
-					}}
-					className="absolute top-1.5 right-1.5 opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100"
-				>
-					<PencilIcon />
-				</IconButton>
+				// Notion's pencil and ⋯ on hover, top right: rename in place, and the row's menu, the table's ⋮⋮ menu
+				<div className="absolute top-1.5 right-1.5 flex gap-0.5 opacity-0 transition-opacity group-hover/card:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100">
+					<IconButton
+						label="Rename"
+						variant="solid"
+						// Its own press, so the card neither starts a drag nor opens
+						onPointerDown={(e) => e.stopPropagation()}
+						onClick={(e) => {
+							e.stopPropagation();
+							setIsRenaming(true);
+						}}
+					>
+						<PencilIcon />
+					</IconButton>
+					{onMenu != null ? (
+						<IconButton
+							label="More"
+							variant="solid"
+							onPointerDown={(e) => e.stopPropagation()}
+							onClick={(e) => {
+								e.stopPropagation();
+								const at = e.currentTarget.getBoundingClientRect();
+								onMenu(at.left, at.bottom);
+							}}
+						>
+							<EllipsisIcon />
+						</IconButton>
+					) : null}
+				</div>
 			) : null}
 		</div>
 	);
@@ -1142,4 +1163,6 @@ interface TBoardCardProps {
 	onSetValue?: (row: Row, name: string, value: unknown) => void;
 	/** Renames the card's page, from Notion's pencil on hover */
 	onRename?: (title: string) => void;
+	/** Opens the row's menu at a point, from Notion's ⋯ on hover */
+	onMenu?: (x: number, y: number) => void;
 }
