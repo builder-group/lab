@@ -127,8 +127,8 @@ export const Floating: React.FC = () => (
 			doc="A modal window for a decision or a flow of its own; Escape and × close it"
 		>
 			<Row
-				label="Sizes"
-				rule="base for a question or a flow such as Import; ⌘K is the palette size"
+				label="Variants"
+				rule="default for a question or a flow such as Import; ⌘K and Move to are palette, near the top"
 			>
 				<DialogExample />
 			</Row>

@@ -63,10 +63,13 @@ const Display: React.FC = () => (
 				label="Kinds"
 				rule="Shows, opens what it names with an underline on hover, or comes off with ×; muted for a link to no page"
 			>
-				<Chip title="Field notes" icon={<FileTextIcon className="size-(--icon-link)" />} />
 				<Chip
 					title="Field notes"
-					icon={<FileTextIcon className="size-(--icon-link)" />}
+					icon={<FileTextIcon className="text-faint size-(--icon-link)" />}
+				/>
+				<Chip
+					title="Field notes"
+					icon={<FileTextIcon className="text-faint size-(--icon-link)" />}
 					onOpen={() => undefined}
 				/>
 				<Chip title="Errands" onRemove={() => undefined} />
@@ -122,7 +125,7 @@ const Display: React.FC = () => (
 		>
 			<Row
 				label="Sizes"
-				rule="10, 16, 20, 24, 32 and 64: 2xs in a dense mark, xs to md beside text and in rows, base in a header, lg on its own; every size rounds at a quarter of its side with letters at 45% of it, avatarTile, which an agent's logo tile shares"
+				rule="16, 20, 24, 32 and 64: mini in a dense mark, small beside text and in rows, regular in a header, large and xl on their own; every size rounds at a quarter of its side with letters at 45% of it, avatarTile, which an agent's logo tile shares"
 			>
 				{AVATAR_SIZES.map((size) => (
 					<Avatar key={size} size={size} name="Ada Lovelace" />

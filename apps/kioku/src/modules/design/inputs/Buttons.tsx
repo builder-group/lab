@@ -52,7 +52,7 @@ export const Buttons: React.FC = () => (
 				axis('variant', BUTTON_VARIANTS),
 				axis('intent', BUTTON_INTENTS),
 				axis('size', BUTTON_SIZES),
-				'disabled, render'
+				'isDisabled, render'
 			].join(' · ')}
 		>
 			{BUTTON_VARIANTS.map((variant) => (
@@ -261,7 +261,7 @@ export const Buttons: React.FC = () => (
 				'label, shortcut',
 				axis('size', ICON_BUTTON_SIZES),
 				axis('shape', ICON_BUTTON_SHAPES),
-				'variant, intent, disabled'
+				'variant, intent, isCurrent, isDisabled'
 			].join(' · ')}
 		>
 			<Row
@@ -299,7 +299,7 @@ export const Buttons: React.FC = () => (
 			</Row>
 			<Row
 				label="Variants and intents"
-				rule="Ghost in the chrome; solid on a card; error for what deletes"
+				rule="Ghost in the chrome; default on a card; error for what deletes"
 			>
 				<IconButton label="Copy" variant="default">
 					<CopyIcon />

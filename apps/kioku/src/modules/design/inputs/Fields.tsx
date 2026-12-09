@@ -148,7 +148,7 @@ const SelectRows: React.FC = () => {
 		<>
 			<Row
 				label="Select: popup"
-				rule="macOS's pop-up button with its ⌃⌄ glyph, in Settings and a dialog's form: solid as a field, ghost without a bezel in a Settings row; its list opens over it, the chosen row on the value with its check before the label"
+				rule="macOS's pop-up button with its ⌃⌄ glyph, in Settings and a dialog's form: default as a field, ghost without a bezel in a Settings row; its list opens over it, the chosen row on the value with its check before the label"
 			>
 				<Select
 					label="Make versions"
@@ -174,7 +174,7 @@ const SelectRows: React.FC = () => {
 			</Row>
 			<Row
 				label="Select: dropdown"
-				rule="Notion's choice inside a popover, the value with a small ⌄, whose list drops down under it: solid as a field, such as a filter rule's property, ghost as quiet text, such as a filter's “Is ⌄”, bare as a chip's segment"
+				rule="Notion's choice inside a popover, the value with a small ⌄, whose list drops down under it: default as a field, such as a filter rule's property, ghost as quiet text, such as a filter's “Is ⌄”, bare as a chip's segment"
 			>
 				<Select
 					kind="dropdown"
