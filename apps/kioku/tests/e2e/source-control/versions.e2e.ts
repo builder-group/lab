@@ -83,7 +83,7 @@ test.describe('versions', () => {
 		await expect(row('Compost').getByLabel('New')).toHaveText('N');
 		await expect(row('Garden plan').getByLabel('Edited')).toHaveText('E');
 		await expect(row('Garden plan').getByRole('img', { name: 'Kioku Test' })).toBeVisible();
-		await expect(changesList(page).getByRole('button', { name: 'Save version' })).toBeVisible();
+		await expect(sidebar(page).getByRole('button', { name: 'Save version' })).toBeEnabled();
 		// No captions: the sections say what they hold by their names
 		for (const part of ['Changes', 'History'] as const) {
 			await expect(versionsPart(page, part).getByRole('paragraph')).toHaveCount(0);
@@ -202,8 +202,8 @@ test.describe('versions', () => {
 	test('should make a named version from Save version’s ▾', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
-		const changes = await showChanges(page);
-		await changes.getByRole('button', { name: 'More ways to save' }).click();
+		await showChanges(page);
+		await sidebar(page).getByRole('button', { name: 'More ways to save' }).click();
 		await page.getByRole('menuitem', { name: 'Save with a name…' }).click();
 		const name = page
 			.getByRole('dialog', { name: 'Save with a name' })
@@ -217,8 +217,9 @@ test.describe('versions', () => {
 			.poll(() => workspace.versions())
 			.toEqual(['Before restructuring', 'Create workspace']);
 		await expect(name).toBeHidden();
-		// Nothing waits now, so Save version goes with Changes
-		await expect(changes.getByRole('button', { name: 'Save version' })).toHaveCount(0);
+		// Nothing waits now: Changes goes, and Save version stays in its place, disabled, as VS Code's Commit
+		await expect(changesList(page)).toHaveCount(0);
+		await expect(sidebar(page).getByRole('button', { name: 'Save version' })).toBeDisabled();
 	});
 
 	test('should make no version on its own when only saving by hand', async ({
@@ -310,7 +311,7 @@ test.describe('versions', () => {
 
 		// Shown before any hover: no ancestor fades it out
 		await page.mouse.move(800, 600);
-		const save = changesList(page).getByRole('button', { name: 'Save version' });
+		const save = sidebar(page).getByRole('button', { name: 'Save version' });
 		const opacity = await save.evaluate((element) => {
 			let value = 1;
 			for (let node: Element | null = element; node != null; node = node.parentElement) {
@@ -323,7 +324,7 @@ test.describe('versions', () => {
 		await expect
 			.poll(() => workspace.versions())
 			.toEqual(['Edited Garden plan', 'Create workspace']);
-		await expect(save).toBeHidden();
+		await expect(save).toBeDisabled();
 		// On the main branch, History names no branch
 		const history = await showHistory(page);
 		// How many pages it holds, in words rather than counts of lines or files
@@ -421,7 +422,7 @@ test.describe('versions', () => {
 		expect(await workspace.exists('Errands.md')).toBe(true);
 
 		// Saved in a version, the change's review leaves rather than staying empty
-		await changesList(page).getByRole('button', { name: 'Save version' }).click();
+		await sidebar(page).getByRole('button', { name: 'Save version' }).click();
 		await expect(page.getByRole('tab', { name: 'Changes: Reading list' })).toHaveCount(0);
 		await expect(windowTabs(page).filter({ hasText: /^Changes: / })).toHaveCount(0);
 	});

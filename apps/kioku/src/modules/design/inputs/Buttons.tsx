@@ -1,13 +1,9 @@
 import React from 'react';
 import {
-	ArrowLeftIcon,
-	ArrowRightIcon,
 	Button,
 	BUTTON_INTENTS,
-	BUTTON_SHAPES,
 	BUTTON_SIZES,
 	BUTTON_VARIANTS,
-	ChevronDownIcon,
 	CopyIcon,
 	EllipsisIcon,
 	HouseIcon,
@@ -15,11 +11,17 @@ import {
 	ICON_BUTTON_SIZES,
 	IconButton,
 	Kbd,
+	MenuItem,
+	NAV_DIRECTIONS,
+	NavButton,
 	PanelLeftIcon,
 	PlusIcon,
+	SaveIcon,
 	SearchIcon,
 	SettingsIcon,
 	Spinner,
+	SPLIT_BUTTON_VARIANTS,
+	SplitButton,
 	ToolbarCapsule,
 	Trash2Icon,
 	XIcon,
@@ -50,7 +52,6 @@ export const Buttons: React.FC = () => (
 				axis('variant', BUTTON_VARIANTS),
 				axis('intent', BUTTON_INTENTS),
 				axis('size', BUTTON_SIZES),
-				axis('shape', BUTTON_SHAPES),
 				'disabled, render'
 			].join(' · ')}
 		>
@@ -129,17 +130,6 @@ export const Buttons: React.FC = () => (
 				</Button>
 			</Row>
 			<Row
-				label="Segments"
-				rule="A split button: the action, then a narrow segment that opens its choices"
-			>
-				<span className="flex">
-					<Button shape="segment-start">New</Button>
-					<Button shape="segment-end" className="px-1.5" aria-label="Choose a template">
-						<ChevronDownIcon />
-					</Button>
-				</span>
-			</Row>
-			<Row
 				label="Live"
 				rule="Hover, press or Tab here, on each surface a button sits on: the fills hold on every one"
 				isWide
@@ -154,6 +144,114 @@ export const Buttons: React.FC = () => (
 					</Button>
 					<Button intent="primary">Primary</Button>
 				</SurfaceStrip>
+			</Row>
+		</Section>
+		<Section
+			title="SplitButton"
+			doc="An action with a ▾ that opens its other ways: two targets on one plate, each with its own name, split by a divider; a module never builds its own from two buttons"
+			props={[
+				axis('variant', SPLIT_BUTTON_VARIANTS),
+				'menuLabel, menu, isFullWidth, disabled, onClick'
+			].join(' · ')}
+		>
+			<Row
+				label="filled"
+				rule="The accent, for the one action of its view, such as a database's New and Save version"
+			>
+				<SplitButton
+					menuLabel="Choose a template"
+					menu={<MenuItem>Empty page</MenuItem>}
+					aria-label="New page"
+				>
+					New
+				</SplitButton>
+			</Row>
+			<Row
+				label="quiet"
+				rule="The push button's control fill, for a split beside a stronger action"
+			>
+				<SplitButton
+					variant="quiet"
+					menuLabel="More ways to save"
+					menu={<MenuItem>Save with a name…</MenuItem>}
+				>
+					<SaveIcon />
+					Save version
+				</SplitButton>
+			</Row>
+			<Row
+				label="Full width"
+				rule="Across its column, its label centered, as VS Code's Commit; disabled while there is nothing to do"
+				isWide
+			>
+				<span className="flex w-60 flex-col gap-2">
+					<SplitButton
+						isFullWidth
+						menuLabel="More ways to save"
+						menu={<MenuItem>Save with a name…</MenuItem>}
+					>
+						Save version
+						<Kbd variant="onFill">⌘S</Kbd>
+					</SplitButton>
+					<SplitButton
+						isFullWidth
+						disabled
+						menuLabel="More ways to save"
+						menu={<MenuItem>Save with a name…</MenuItem>}
+					>
+						Save version
+						<Kbd variant="onFill">⌘S</Kbd>
+					</SplitButton>
+				</span>
+			</Row>
+			<Row
+				label="Sizes"
+				rule="Its place's size, as every control: a popup's 24, a bar's 28, the sidebar's row"
+			>
+				<SplitButton
+					size="regular"
+					menuLabel="Choose a template"
+					menu={<MenuItem>Empty page</MenuItem>}
+				>
+					New
+				</SplitButton>
+				<SplitButton
+					size="large"
+					menuLabel="Choose a template"
+					menu={<MenuItem>Empty page</MenuItem>}
+				>
+					New
+				</SplitButton>
+			</Row>
+		</Section>
+		<Section
+			title="NavButton"
+			doc="The one way back or forward: an arrow, never a chevron, alone in a capsule or with the place it leads to"
+			props={[axis('direction', NAV_DIRECTIONS), 'label, title, shortcut, disabled'].join(' · ')}
+		>
+			<Row
+				label="Alone"
+				rule="The window's back and forward: an icon button in its capsule, named by its tooltip with the key"
+			>
+				{NAV_DIRECTIONS.map((direction) => (
+					<NavButton
+						key={direction}
+						direction={direction}
+						label={direction === 'back' ? 'Back' : 'Forward'}
+					/>
+				))}
+			</Row>
+			<Row
+				label="With a title"
+				rule="Where it leads, beside the arrow, one ghost button: Home's workspace, a panel page's title"
+			>
+				<NavButton title="Field notes" label="Back to Field notes" />
+				<NavButton title="Layout" label="Back" className="font-semibold" />
+			</Row>
+			<Row label="States" rule="The ghost button's states, disabled where there is nowhere to go">
+				<States states={['rest', 'hover', 'pressed', 'focus', 'disabled']}>
+					{(pin) => <NavButton title="Field notes" label="Back to Field notes" {...pin} />}
+				</States>
 			</Row>
 		</Section>
 		<Section
@@ -228,12 +326,8 @@ export const Buttons: React.FC = () => (
 						<IconButton label="Hide sidebar" size="large">
 							<PanelLeftIcon />
 						</IconButton>
-						<IconButton label="Back" size="large">
-							<ArrowLeftIcon />
-						</IconButton>
-						<IconButton label="Forward" size="large">
-							<ArrowRightIcon />
-						</IconButton>
+						<NavButton label="Back" className="control-large" />
+						<NavButton direction="forward" label="Forward" className="control-large" />
 					</ToolbarCapsule>
 					<IconButton label="Home" size="large" shape="round">
 						<HouseIcon />

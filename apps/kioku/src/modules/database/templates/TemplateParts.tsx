@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeftIcon, Button, FileIcon, FileTextIcon, PlusIcon } from '@/components';
+import { Button, FileIcon, FileTextIcon, NavButton, PlusIcon } from '@/components';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { useWorkspace } from '../../workspace';
@@ -22,10 +22,11 @@ export const TemplateBanner: React.FC<{ database: string }> = (props) => {
 				You're editing a template in{' '}
 				<span className="font-medium">{workspace.tree.titleOf(database)}</span>
 			</p>
-			<Button variant="ghost" onClick={() => workspace.tabs.open(database)}>
-				<ArrowLeftIcon />
-				Back
-			</Button>
+			<NavButton
+				title="Back"
+				label={`Back to ${workspace.tree.titleOf(database)}`}
+				onClick={() => workspace.tabs.open(database)}
+			/>
 		</div>
 	);
 };

@@ -8,7 +8,7 @@ import { PageRenderContext, ReviewView } from '../source-control';
 import { reviewPlace, useWorkspace } from '../workspace';
 import { ConnectAgentDialog } from './agents/ConnectAgentDialog';
 import { Home, type THomeActions } from './home/Home';
-import { HomeBand } from './home/HomeWindow';
+import { HomeBack, HomeBand } from './home/HomeWindow';
 import { ImportDialog } from './import/ImportDialog';
 import { MoveDialog } from './page-menu/MoveDialog';
 import { CommandPalette } from './palette/CommandPalette';
@@ -17,7 +17,7 @@ import { SettingsView } from './settings/SettingsView';
 import { ShellCx } from './ShellCx';
 import { Sidebar } from './sidebar/Sidebar';
 import { TabPanes } from './TabPanes';
-import { TabControls, TabStrip } from './TabStrip';
+import { TabStrip } from './TabStrip';
 
 /**
  * The open workspace, framed as a desktop app: the tab strip and the sidebar on the window background, and the current
@@ -32,6 +32,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const settingsSection = useFeatureState(workspace.tabs.$settingsSection);
 	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
 	const isHomeShown = useFeatureState(shell.$isHomeShown);
+	const workspaceName = useFeatureState(workspace.tree.$name);
 	const [card, setCard] = React.useState<HTMLDivElement | null>(null);
 
 	React.useEffect(() => shell.mount(), [shell]);
@@ -52,11 +53,9 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 		// A gallery's cards draw their pages' start through the page's renderer, wherever a database shows
 		<CardContentContext value={PAGE_RENDER.markdown}>
 			<div className="bg-base-300 flex h-full flex-col">
-				{/* Home is a place of the whole window, so its band takes the tab strip's place, keeping its navigation */}
+				{/* Home is a place of the whole window, so its band takes the tab strip's place, with the way back */}
 				{isHomeShown ? (
-					<HomeBand>
-						<TabControls shell={shell} tabs={workspace.tabs} isHome />
-					</HomeBand>
+					<HomeBand back={<HomeBack name={workspaceName} onBack={() => shell.hideHome()} />} />
 				) : (
 					<TabStrip shell={shell} />
 				)}

@@ -27,7 +27,7 @@ The words Kioku shows, so every surface names the same thing the same way, the f
 | Page, Markdown                | the two ways to see a page; "Edit as Markdown" switches                                     | Rendered, Source, Raw       |
 | Edited                        | the last change to a page: "Edited 2 min ago by you", Edited in the page panel's Info       | Modified, Updated, Changed  |
 | Version                       | a saved state of the workspace, made by hand or at a natural break                          | commit, snapshot, revision  |
-| Save version                  | making a version; the button under Changes, and its ▾'s "Save with a name…"                 | Commit, Save (alone)        |
+| Save version                  | making a version; the Versions view's main button, and its ▾'s "Save with a name…"          | Commit, Save (alone)        |
 | Version history, History      | a page's versions in the page panel, and the workspace's in Versions                        | Log, Timeline               |
 | Changes                       | edits that aren't in a version yet                                                          | Uncommitted, Working copy   |
 | Not in a version yet          | a change, page or edit waiting for a version                                                | unsaved, uncommitted, dirty |

@@ -376,6 +376,39 @@ test.describe('page previews', () => {
 		await card.click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Packing');
 	});
+
+	test("should show a preview's title whole, with its icon and path, whatever follows it", async ({
+		page,
+		workspace
+	}) => {
+		const long = 'A long walk along the river path in the early morning light';
+		const lines = Array.from({ length: 12 }, (_, i) => `Line ${String(i + 1)} of the walk.`).join(
+			'\n\n'
+		);
+		await workspace.write('trip/walk.md', `---\ntitle: ${long}\nicon: 🌄\n---\n${lines}\n`);
+		await workspace.write('trip/empty.md', `---\ntitle: ${long}, again\nicon: 🌄\n---\n`);
+		await openTitledPage(page, workspace, 'Plans', 'See [[trip/walk]] and [[trip/empty]].\n');
+		const card = page.getByRole('dialog', { name: 'Page preview' });
+		const title = card.locator('[data-preview-title]');
+		// Each of its lines whole and inside the card: nothing cut at its top or bottom, the glimpse after it
+		const isWhole = (element: Element): boolean => {
+			const own = element.getBoundingClientRect();
+			const frame = element.closest('[role="dialog"]')?.getBoundingClientRect();
+			return (
+				frame != null &&
+				element.scrollHeight <= element.clientHeight + 1 &&
+				own.top >= frame.top &&
+				own.bottom <= frame.bottom
+			);
+		};
+		for (const name of [long, `${long}, again`]) {
+			await editor(page).getByRole('link', { name, exact: true }).hover();
+			await expect(title).toContainText(name.slice(0, 20));
+			await expect.poll(() => title.evaluate(isWhole)).toBe(true);
+			await page.mouse.move(0, 0);
+			await expect(card).toBeHidden();
+		}
+	});
 });
 
 test.describe('sub-pages', () => {

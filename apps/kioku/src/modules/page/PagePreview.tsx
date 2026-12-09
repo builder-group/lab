@@ -66,15 +66,13 @@ const PreviewCard: React.FC<TPagePreviewProps & { shown: TPagePreviewAt }> = (pr
 			// The editor keeps its focus and selection
 			onMouseDown={(event) => event.preventDefault()}
 			onClick={() => preview.open()}
-			// A page with no lines to show, such as a database, is its head alone
-			className={cn(
-				'flex w-(--w-card) flex-col gap-1 overflow-hidden px-4 pt-4',
-				glimpse.lines.length > 0 ? 'h-(--h-card-preview-lg)' : 'pb-4'
-			)}
+			// As tall as what it shows: its head whole, then the glimpse cut at its last whole line, never in the middle of
+			// one. A page with no lines to show, such as a database, is its head alone.
+			className="flex w-(--w-card) flex-col gap-1 p-4"
 		>
 			<PreviewHead path={glimpse.path} />
 			{glimpse.lines.length > 0 ? (
-				<p className="text-subtle mt-1 min-h-0 overflow-hidden text-xs leading-relaxed whitespace-pre-line">
+				<p className="text-subtle mt-1 line-clamp-6 text-xs leading-relaxed whitespace-pre-line">
 					{glimpse.lines.join('\n')}
 				</p>
 			) : null}
@@ -103,7 +101,10 @@ function useGlimpse(host: string, link: string): PageGlimpse | null {
 	return glimpse;
 }
 
-/** The page's icon, the pages and folders it is in, first and last with "…" between, as Notion's, and its title */
+/**
+ * The page's icon, the pages and folders it is in, first and last with "…" between, as Notion's, and its title, up to
+ * two lines in the card, each part its own height so none is squeezed by what follows it
+ */
 export const PreviewHead: React.FC<{ path: string; isLarge?: boolean }> = (props) => {
 	const { path, isLarge = false } = props;
 	const workspace = useWorkspace();
@@ -121,9 +122,15 @@ export const PreviewHead: React.FC<{ path: string; isLarge?: boolean }> = (props
 				className={cn('shrink-0', !isLarge && 'size-(--icon-xl)')}
 			/>
 			{where.length > 0 ? (
-				<p className="text-subtle mt-1 truncate text-xs">{where.join(' / ')}</p>
+				<p className="text-subtle mt-1 shrink-0 truncate text-xs">{where.join(' / ')}</p>
 			) : null}
-			<p className={cn('font-semibold', isLarge ? 'text-xl leading-tight' : 'truncate text-sm')}>
+			<p
+				data-preview-title=""
+				className={cn(
+					'shrink-0 font-semibold',
+					isLarge ? 'text-xl leading-tight' : 'line-clamp-2 text-sm'
+				)}
+			>
 				{title}
 			</p>
 		</>

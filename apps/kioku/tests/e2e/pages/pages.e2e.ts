@@ -43,11 +43,11 @@ test.describe('pages', () => {
 			body: 'Tomatoes along the fence. Beans by the shed.\n'
 		});
 
-		const panel = await showChanges(page);
+		await showChanges(page);
 		await expect(
 			changesList(page).getByRole('button', { name: 'Garden plan', exact: true })
 		).toBeVisible();
-		await panel.getByRole('button', { name: 'Save version' }).click();
+		await sidebar(page).getByRole('button', { name: 'Save version' }).click();
 
 		await expect
 			.poll(() => workspace.versions())

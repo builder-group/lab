@@ -7,8 +7,9 @@ import { cn, renderPlainButton } from '../lib';
  * A thing to open, shown as a card in a grid, as Figma's file browser and Notion's Recently visited show theirs: a
  * preview on top, then its name with what leads it and a badge, and lines of meta below. The whole card is one
  * button; `actions`, such as a ⋯ menu or ×, show over the preview's corner on hover and focus, beside the button rather
- * than inside it. `previewSize` sets the preview's band by what it shows, on the gallery's preview heights: `base` for a workspace's page in small, `sm` for
- * a page's own, and `none` for a card that is only its name and lines, with no band at all.
+ * than inside it. Every band is one height, the gallery's small band, since tiles lie on one grid of small cards and
+ * bands of two heights side by side read as a ragged row; `previewSize="none"` is a card that is only its name and
+ * lines, with no band at all.
  */
 export const Tile: React.FC<TTileProps> = (props) => {
 	const {
@@ -83,7 +84,7 @@ export type TTileProps = Omit<ButtonPrimitive.Props, 'title' | 'className'> &
 	};
 
 // The axis, which Settings › Components shows each of
-export const TILE_PREVIEW_SIZES = ['base', 'sm', 'none'] as const;
+export const TILE_PREVIEW_SIZES = ['base', 'none'] as const;
 
 const TILE =
 	'focus-visible:outline-ring bg-base-100 shadow-card hover:shadow-plate hover:bg-surface-hover active:bg-surface-pressed flex h-full w-full flex-col overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-edge) text-left transition-[background-color,border-color,box-shadow] duration-100 outline-none select-none';
@@ -92,10 +93,9 @@ const previewVariants = cva(
 	'bg-base-300 border-separator relative flex w-full shrink-0 overflow-hidden border-b-[0.5px]',
 	{
 		variants: {
-			// The band's height, a gallery card's at medium and small; `none` draws no band
+			// The band's one height, a small gallery card's; `none` draws no band
 			previewSize: {
-				base: 'h-(--h-card-preview)',
-				sm: 'h-(--h-card-preview-sm)',
+				base: 'h-(--h-card-preview-sm)',
 				none: 'hidden'
 			} satisfies Record<(typeof TILE_PREVIEW_SIZES)[number], string>
 		},

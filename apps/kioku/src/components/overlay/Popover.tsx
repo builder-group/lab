@@ -2,8 +2,9 @@ import { mergeProps } from '@base-ui/react/merge-props';
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import { useRender } from '@base-ui/react/use-render';
 import React from 'react';
-import { ChevronLeftIcon, XIcon } from '../display/icons';
-import { Button, IconButton } from '../input/Button';
+import { XIcon } from '../display/icons';
+import { IconButton } from '../input/Button';
+import { NavButton } from '../input/NavButton';
 import { cn, isTypingTarget, useWholeRowLists } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
 import { OVERLAY_LABEL, OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
@@ -557,11 +558,12 @@ export interface TDrillIn<GPage extends string> {
 }
 
 /**
- * A panel page's header, `‹ Title ×`: the page's title, `‹` with it back to the page before, which the root has none
+ * A panel page's header, `← Title ×`: the page's title, `←` with it back to the page before, which the root has none
  * of, and × to close the panel. Every drill-in shows it, so each page says where it is and how to leave it, over a
- * line apart from the page's rows. Below the root, ‹ and the title are one ghost button, Back, as a Mac's navigation
+ * line apart from the page's rows. Below the root, ← and the title are one `NavButton`, Back, as a Mac's navigation
  * back button carries the title it leads from, so its hover covers them and not the row; × is an icon button of its
- * own. Both are the popup's regular controls, so the header holds one height.
+ * own. Both are the popup's regular controls, so the header holds one height. An arrow, not a chevron, since the
+ * page's rows open with `›`.
  */
 export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 	const { title, onBack, onClose, className } = props;
@@ -577,17 +579,12 @@ export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 			{onBack != null ? (
 				<>
 					<h2 className="sr-only">{title}</h2>
-					<Button
-						variant="ghost"
-						aria-label={labels.back}
+					<NavButton
+						title={<span aria-hidden>{title}</span>}
+						label={labels.back}
 						onClick={onBack}
 						className="text-base-content min-w-0 gap-1 px-1.5 font-semibold"
-					>
-						<ChevronLeftIcon className="text-muted size-(--icon-row)" />
-						<span aria-hidden className="truncate">
-							{title}
-						</span>
-					</Button>
+					/>
 				</>
 			) : (
 				<h2 className="text-base-content min-w-0 truncate px-2 text-sm font-semibold">{title}</h2>

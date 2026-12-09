@@ -14,12 +14,12 @@ import { Tooltip } from '../overlay/Tooltip';
  * click doesn't take focus, see `renderPlainButton`.
  */
 export const Button: React.FC<TButtonProps> = (props) => {
-	const { variant, intent, size, shape, className, ...rest } = props;
+	const { variant, intent, size, className, ...rest } = props;
 	return (
 		<ButtonPrimitive
 			data-slot="button"
 			render={renderPlainButton}
-			className={cn(buttonVariants({ variant, intent, size, shape }), className)}
+			className={cn(buttonVariants({ variant, intent, size }), className)}
 			{...rest}
 		/>
 	);
@@ -35,11 +35,9 @@ export type TButtonProps = ButtonPrimitive.Props &
 export const BUTTON_VARIANTS = ['solid', 'soft', 'ghost', 'outline', 'link', 'bare'] as const;
 export const BUTTON_INTENTS = ['neutral', 'primary', 'error'] as const;
 export const BUTTON_SIZES = ['auto', 'small', 'regular', 'large', 'xl'] as const;
-export const BUTTON_SHAPES = ['default', 'segment-start', 'segment-end'] as const;
 export type TButtonVariant = (typeof BUTTON_VARIANTS)[number];
 export type TButtonIntent = (typeof BUTTON_INTENTS)[number];
 export type TButtonSize = (typeof BUTTON_SIZES)[number];
-export type TButtonShape = (typeof BUTTON_SHAPES)[number];
 
 /*
  * A control sized by its place: its height, label, padding and the icon beside its label, each from the place's
@@ -100,14 +98,9 @@ export const buttonVariants = cva(
 				regular: `${PLACED} control-regular`,
 				large: `${PLACED} control-large`,
 				xl: `${PLACED} control-xl`
-			} satisfies Record<TButtonSize | 'place', string>,
-			shape: {
-				'default': '',
-				'segment-start': 'rounded-r-none border-r-0',
-				'segment-end': 'rounded-l-none'
-			} satisfies Record<TButtonShape, string>
+			} satisfies Record<TButtonSize | 'place', string>
 		},
-		defaultVariants: { variant: 'solid', intent: 'neutral', size: 'place', shape: 'default' }
+		defaultVariants: { variant: 'solid', intent: 'neutral', size: 'place' }
 	}
 );
 
