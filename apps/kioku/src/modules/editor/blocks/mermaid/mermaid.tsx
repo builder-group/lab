@@ -1,11 +1,17 @@
 import type React from 'react';
-import { defineBlock, optionValue, type TBlockPartProps, type TChoiceOption } from '../../spec';
+import {
+	defineBlock,
+	useDiagramShow,
+	type TBlockPartProps,
+	type TChoiceOption,
+	type TDiagramShow
+} from '../../spec';
 import { MermaidDiagram, MermaidToolbar } from './MermaidDiagram';
 
 /**
- * What a diagram shows, Notion's Code, Preview and Split in its hover toolbar: its code, the diagram or both. Preview by
- * default, as GitHub and Obsidian draw a Mermaid fence, so a page reads as its diagrams and their code shows while
- * they are edited
+ * What a diagram shows, Notion's Code, Preview and Split in its hover toolbar: its code, the diagram, or the code with
+ * the diagram under it, Split by default as in Notion. The person's way of reading the page, kept on this device for
+ * the page (`state/diagram-show.ts`), never in the file; in Preview the code shows while the caret is in it.
  */
 const SHOW: TChoiceOption = {
 	key: 'show',
@@ -17,17 +23,23 @@ const SHOW: TChoiceOption = {
 		{ value: 'preview', label: 'Preview', icon: 'eye' },
 		{ value: 'split', label: 'Split', icon: 'rows-2' }
 	],
-	default: 'preview',
+	default: 'split',
 	stored: 'attribute',
 	place: 'toolbar'
 };
 
 const MermaidToolbarPart: React.FC<TBlockPartProps> = (props) => {
-	const { attrs, source, setAttrs, openMenu, readOnly } = props;
+	const { source, openMenu, readOnly, pagePath } = props;
+	const { show, setShow } = useDiagramShow(pagePath);
 	return (
 		<MermaidToolbar
 			source={source}
-			show={readOnly ? null : { option: SHOW, attrs, setAttrs }}
+			// The toolbar's option, drawn from the device's choice rather than the block's attributes
+			show={{
+				option: SHOW,
+				attrs: { show },
+				setAttrs: (change) => setShow((change['show'] as TDiagramShow | undefined) ?? 'split')
+			}}
 			onMore={readOnly ? undefined : openMenu}
 		/>
 	);
@@ -35,7 +47,7 @@ const MermaidToolbarPart: React.FC<TBlockPartProps> = (props) => {
 
 /** The diagram alone, or under its code in Split, and nothing in Code; `data-show` tells the card's CSS when its code shows */
 const MermaidPreview: React.FC<TBlockPartProps> = (props) => {
-	const show = optionValue(SHOW, props.attrs, null);
+	const { show } = useDiagramShow(props.pagePath);
 	return (
 		<div data-show={show}>
 			{show !== 'code' ? <MermaidDiagram source={props.source} isDeferred /> : null}
@@ -48,15 +60,12 @@ export const mermaid = defineBlock({
 	id: 'mermaid',
 	label: 'Mermaid diagram',
 	description:
-		'A Mermaid diagram drawn from its source, which shows while the caret is in it, or with `show=code` only its code and with `show=split` its code with the diagram under it.',
-	examples: [
-		'```mermaid\ngraph TD\n  Seed --> Sprout\n```\n',
-		'```mermaid {show=split}\ngraph TD\n  Seed --> Sprout\n```\n'
-	],
+		'A Mermaid diagram drawn from its source, shown with its code, alone or as only its code, as the person reading the page picks on their device.',
+	examples: ['```mermaid\ngraph TD\n  Seed --> Sprout\n```\n'],
 	icon: 'workflow',
 	markdown: { code: 'mermaid' },
 	content: { code: true },
-	attrs: { info: { type: 'string', default: 'mermaid' }, show: { type: 'string' } },
+	attrs: { info: { type: 'string', default: 'mermaid' } },
 	group: 'Media',
 	slash: [
 		{
@@ -65,7 +74,6 @@ export const mermaid = defineBlock({
 			keywords: ['diagram', 'chart', 'flowchart', 'sequence']
 		}
 	],
-	options: [SHOW],
 	view: {
 		className: 'kioku-source',
 		dataType: 'mermaid',

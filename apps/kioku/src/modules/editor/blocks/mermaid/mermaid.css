@@ -1,7 +1,8 @@
 /*
  * Mermaid: code's card, see code.css, with Notion's tools on hover over its top-right corner, as code has them. It
- * shows its code with the diagram under it (Split), only its code (Code) or only the diagram (Preview), whose code shows
- * while the caret is in it. The preview part says which in `data-show`.
+ * shows its code with the diagram under it (Split, the default), only its code (Code) or only the diagram (Preview),
+ * whose code shows while the caret is in it, as the reader picks on this device. The preview part says which in
+ * `data-show`.
  */
 .kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] > .kk-header {
 	position: absolute;
@@ -21,16 +22,16 @@
 	display: block;
 }
 
-/* Notion's room: 36px above the code, which leaves room for the tools, and below the card's last part */
+/* Code's even room, see code.css, with no room kept for the tools, which show over the first line's end on hover */
 .kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] pre.kioku-source-code {
-	padding: 36px 22px 12px;
+	padding: 18px 22px 12px;
 }
 
 .kioku-kernel
 	.ProseMirror
 	.kioku-source[data-type='mermaid']:has([data-show='code'])
 	pre.kioku-source-code {
-	padding-bottom: 36px;
+	padding-bottom: 18px;
 }
 
 .kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] .kioku-mermaid {

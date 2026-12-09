@@ -10,7 +10,7 @@ Each built-in block is a folder under `src/modules/editor/blocks/`, such as `tog
 src/modules/editor/blocks/
 ├── index.ts            BUILT_IN_BLOCKS
 ├── text/text.ts        a spec without a view of its own
-├── code/               a spec (`code.tsx`) and its hover toolbar, `CodeToolbar`, the language picker with wrap, copy
+├── code/               a spec (`code.tsx`) and its hover toolbar, `CodeToolbar`, the language picker with copy
 │                       and ⋯
 ├── math/               a spec and its preview, `MathView`, the equation rendered by KaTeX, which loads when a page first
 │                       shows math
@@ -38,7 +38,7 @@ A block's look is CSS in its folder, named after it, such as `code/code.css`. `k
 
 ## What a block may import
 
-A block builds only on the block core, `spec/index.ts`: `defineBlock` and the spec's types, `TBlockPartProps` and the host's capabilities, `useBlockAction`, `optionValue`, `BlockIcon` for an icon its spec names, and `useCodeWrap`, the kernel's wrap setting that code blocks show. Besides the core, a file in a block's folder imports only:
+A block builds only on the block core, `spec/index.ts`: `defineBlock` and the spec's types, `TBlockPartProps` and the host's capabilities, `useBlockAction`, `optionValue`, `BlockIcon` for an icon its spec names, and `useCodeWrap`, the kernel's wrap preference that code blocks show. Besides the core, a file in a block's folder imports only:
 
 - its own folder
 - `blocks/media`, the parts media blocks share
@@ -48,7 +48,7 @@ A block builds only on the block core, `spec/index.ts`: `defineBlock` and the sp
 
 The rest is the kernel's or the app's: `model/`, `markdown/`, `view/`, `ops/`, `chrome/`, `state/`, ProseMirror, the other modules and `@/environment`. What a block needs from them comes through its part props and the host. So the kernel can change its schema, views and calls to the crate without touching a block, and a block could later come from outside the app, where it gets nothing else. A block that needs something new gets it added to the core, as a part prop or a host capability, rather than an import.
 
-Some of what built-ins show is the kernel's, so no block folder holds kernel code. Code blocks' colors are a ProseMirror plugin, `view/highlight.ts`, with Shiki in a worker, for the block claiming every code language. A table's cells, handles and source preview are in `view/`. The wrap setting is device state in `state/code-wrap.ts`, which the editor shows as `data-code-wrap`.
+Some of what built-ins show is the kernel's, so no block folder holds kernel code. Code blocks' colors are a ProseMirror plugin, `view/highlight.ts`, with Shiki in a worker, for the block claiming every code language. A table's cells, handles and source preview are in `view/`. The wrap preference, on by default, is device state in `state/code-wrap.ts`, which the editor shows as `data-code-wrap`.
 
 `kioku/block-imports` in `eslint.module-boundaries.js` checks this in `pnpm lint`. `blocks/index.ts` may import every block folder, and tests are exempt, since they drive the kernel.
 
@@ -202,7 +202,7 @@ The `/` menu, Turn into, the block menu and the selection toolbar are the popups
 
 ## Media and their controls
 
-Images, videos, files and equations share Notion's controls from `blocks/media/`. Empty, they are `MediaPlaceholder`: a tinted bar with the block's icon and what to add, whose click opens a popover with Upload and Link tabs, or the block's own editor, as an equation's. Notion's Unsplash and GIPHY tabs need their services' keys and aren't offered. Shown, a media block has `BlockToolbar` in its top-right corner on hover (Align, Caption, Full screen, Reveal in Finder and ⋯ for an image; the language, wrap, copy and ⋯ for code; the language, Code, Preview or Split, Expand, copy and ⋯ for a Mermaid diagram), dark resize pills on both side edges, a centered image growing on both sides, and `MediaCaption` under it, edited in place. A click on the media selects the block, which takes every selected block's one tint over the whole block, picture and caption included, as Notion's does.
+Images, videos, files and equations share Notion's controls from `blocks/media/`. Empty, they are `MediaPlaceholder`: a tinted bar with the block's icon and what to add, whose click opens a popover with Upload and Link tabs, or the block's own editor, as an equation's. Notion's Unsplash and GIPHY tabs need their services' keys and aren't offered. Shown, a media block has `BlockToolbar` in its top-right corner on hover (Align, Caption, Full screen, Reveal in Finder and ⋯ for an image; the language, copy and ⋯ for code; the language, Code, Preview or Split, Expand, copy and ⋯ for a Mermaid diagram), dark resize pills on both side edges, a centered image growing on both sides, and `MediaCaption` under it, edited in place. A click on the media selects the block, which takes every selected block's one tint over the whole block, picture and caption included, as Notion's does.
 
 Columns are blocks like any other, `columns` holding `column`s, laid out side by side by `columns/columns.css`. Dropping blocks on another block's left or right edge puts them in a column beside it (`ops/columns.ts`); a column left empty goes and a row of one column unwraps, after any drop.
 

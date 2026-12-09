@@ -1,7 +1,7 @@
 import { box, clickOnHover, editor, expect, openPage, settled, test } from '../test';
 
 test.describe('content blocks', () => {
-	test('should wrap a code block’s long lines with Wrap lines, and scroll them without', async ({
+	test('should wrap a code block’s long lines, as Notion, and scroll them with Wrap code off in Settings', async ({
 		page,
 		workspace
 	}) => {
@@ -12,14 +12,18 @@ test.describe('content blocks', () => {
 			`\`\`\`ts\nconst a = "${'long '.repeat(60)}";\n\`\`\`\n`
 		);
 		const block = editor(page).locator('.kioku-code');
-		const wrap = block.getByRole('button', { name: 'Wrap lines' });
 		const isWrapped = (): Promise<boolean> =>
 			block.locator('pre').evaluate((pre) => pre.scrollWidth <= pre.clientWidth + 1);
-		await expect.poll(isWrapped).toBe(false);
-		await wrap.click();
-		await expect(wrap).toHaveAttribute('aria-pressed', 'true');
 		await expect.poll(isWrapped).toBe(true);
+
+		// A preference of this device, for every code block, as the editor's other preferences are
+		await page.keyboard.press('Meta+Comma');
+		const wrap = page
+			.getByRole('main', { name: 'Settings: Preferences' })
+			.getByRole('switch', { name: 'Wrap code' });
+		await expect(wrap).toBeChecked();
 		await wrap.click();
+		await page.keyboard.press('Meta+w');
 		await expect.poll(isWrapped).toBe(false);
 	});
 
@@ -178,7 +182,7 @@ test.describe('content blocks', () => {
 		await expect(card.getByRole('button', { name: 'Expand' })).toBeAttached();
 	});
 
-	test('should match Notion: switch a Mermaid diagram between Preview, Code and Split from its toolbar', async ({
+	test('should differ from Notion on purpose: switch a Mermaid diagram between Split, Code and Preview, kept on this device and not in the file', async ({
 		page,
 		workspace
 	}) => {
@@ -193,7 +197,16 @@ test.describe('content blocks', () => {
 			// Away from the diagram, so its code shows by the choice alone
 			await editor(page).getByText('Flow:', { exact: true }).click();
 		};
-		// Preview by default: the diagram alone, its code while the caret is in it
+		// Split by default, as Notion's: the code with the diagram under it
+		await expect(diagram).toBeVisible({ timeout: 15_000 });
+		await expect(code).toBeVisible();
+
+		await show('Code');
+		await expect(code).toBeVisible();
+		await expect(diagram).toHaveCount(0);
+
+		// Preview: the diagram alone, its code while the caret is in it
+		await show('Preview');
 		await expect(diagram).toBeVisible({ timeout: 15_000 });
 		await expect(code).toBeHidden();
 		await diagram.click();
@@ -201,24 +214,12 @@ test.describe('content blocks', () => {
 		await editor(page).getByText('Flow:', { exact: true }).click();
 		await expect(code).toBeHidden();
 
-		await show('Code');
-		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toBe(original.replace('```mermaid', '```mermaid {show=code}'));
-		await expect(code).toBeVisible();
-		await expect(diagram).toHaveCount(0);
-
-		await show('Split');
-		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toBe(original.replace('```mermaid', '```mermaid {show=split}'));
-		await expect(code).toBeVisible();
+		// The page shows it so again after a reload, and its file never changed
+		await page.reload();
 		await expect(diagram).toBeVisible({ timeout: 15_000 });
-
-		await show('Preview');
-		await expect.poll(() => workspace.read('Content.md')).toBe(original);
-		await expect(diagram).toBeVisible();
 		await expect(code).toBeHidden();
+		await settled(page);
+		expect(await workspace.read('Content.md')).toBe(original);
 	});
 
 	test('should turn a code block into a Mermaid diagram from its language picker', async ({

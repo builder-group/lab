@@ -179,46 +179,43 @@ fn a_code_blocks_attributes_go_after_its_language_and_before_its_anchor() {
                     span: None,
                     entries,
                 }),
-                text: "graph TD\n".into(),
+                text: "let a = 1;\n".into(),
                 closed: true,
             },
         }));
         save(&page(vec![block]), original).expect("saves").text
     };
-    let show = |value: &str| {
+    let color = |value: &str| {
         vec![Attr::Pair {
-            key: "show".into(),
+            key: "color".into(),
             value: value.into(),
         }]
     };
     assert_eq!(
-        edited("```mermaid\ngraph TD\n```\n", show("code")),
-        "```mermaid {show=code}\ngraph TD\n```\n"
+        edited("```js\nlet a = 1;\n```\n", color("gray")),
+        "```js {color=gray}\nlet a = 1;\n```\n"
     );
     assert_eq!(
-        edited(
-            "```mermaid {show=code} ^flow\ngraph TD\n```\n",
-            show("preview")
-        ),
-        "```mermaid {show=preview} ^flow\ngraph TD\n```\n"
+        edited("```js {color=gray} ^flow\nlet a = 1;\n```\n", color("blue")),
+        "```js {color=blue} ^flow\nlet a = 1;\n```\n"
     );
     assert_eq!(
-        edited("```mermaid {show=code}\ngraph TD\n```\n", Vec::new()),
-        "```mermaid\ngraph TD\n```\n"
+        edited("```js {color=gray}\nlet a = 1;\n```\n", Vec::new()),
+        "```js\nlet a = 1;\n```\n"
     );
     // The same attributes keep the line as written, and other text after the language can't take them
     assert_eq!(
-        edited("```mermaid  {show=code}\ngraph TD\n```\n", show("code")),
-        "```mermaid  {show=code}\ngraph TD\n```\n"
+        edited("```js  {color=gray}\nlet a = 1;\n```\n", color("gray")),
+        "```js  {color=gray}\nlet a = 1;\n```\n"
     );
     assert_eq!(
-        edited("```js title=a\ngraph TD\n```\n", show("code")),
-        "```js title=a\ngraph TD\n```\n"
+        edited("```js title=a\nlet a = 1;\n```\n", color("gray")),
+        "```js title=a\nlet a = 1;\n```\n"
     );
     // Braces in first place would be read as the language
     assert_eq!(
-        edited("```\ngraph TD\n```\n", show("code")),
-        "```text {show=code}\ngraph TD\n```\n"
+        edited("```\nlet a = 1;\n```\n", color("gray")),
+        "```text {color=gray}\nlet a = 1;\n```\n"
     );
 }
 

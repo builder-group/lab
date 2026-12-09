@@ -1,8 +1,9 @@
 /*
- * Bullets change by depth as Notion's do, •, ◦ and ▪, then again from the disc. They are drawn as shapes of one size
- * rather than as glyphs, since the system font's ◦ is far smaller than its •, so the second level read as a smaller
- * filled dot rather than Notion's ring. Sized from the body, whole pixels so their edges stay sharp; the square a
- * little smaller, as Notion's ▪ sits beside its disc.
+ * Bullets change by depth as Notion's do, •, ◦ and ▪, then again from the disc. The depth is how many bulleted items
+ * hold the item, as numbered items count numbered ones, so a list inside a callout, a toggle, a column or a synced
+ * block starts at • as in Notion. They are drawn as shapes of one size rather than as glyphs, since the system font's ◦
+ * is far smaller than its •, so the second level read as a smaller filled dot rather than Notion's ring. Sized from
+ * the body, whole pixels so their edges stay sharp; the square a little smaller, as Notion's ▪ sits beside its disc.
  */
 .kioku-kernel [data-kind='bullet'] > .kk-lead {
 	--bullet: round(calc(var(--content-body) * 0.375), 1px);
@@ -20,8 +21,14 @@
 }
 
 /* The ring, at depths 2 and 5 */
-.kioku-kernel .kk-group [data-kind='bullet'] > .kk-lead::before,
-.kioku-kernel .kk-group .kk-group .kk-group .kk-group [data-kind='bullet'] > .kk-lead::before {
+.kioku-kernel [data-kind='bullet'] [data-kind='bullet'] > .kk-lead::before,
+.kioku-kernel
+	[data-kind='bullet']
+	[data-kind='bullet']
+	[data-kind='bullet']
+	[data-kind='bullet']
+	[data-kind='bullet']
+	> .kk-lead::before {
 	width: var(--bullet);
 	height: var(--bullet);
 	border: var(--bullet-ring) solid currentColor;
@@ -30,13 +37,13 @@
 }
 
 /* The square, at depths 3 and 6 */
-.kioku-kernel .kk-group .kk-group [data-kind='bullet'] > .kk-lead::before,
+.kioku-kernel [data-kind='bullet'] [data-kind='bullet'] [data-kind='bullet'] > .kk-lead::before,
 .kioku-kernel
-	.kk-group
-	.kk-group
-	.kk-group
-	.kk-group
-	.kk-group
+	[data-kind='bullet']
+	[data-kind='bullet']
+	[data-kind='bullet']
+	[data-kind='bullet']
+	[data-kind='bullet']
 	[data-kind='bullet']
 	> .kk-lead::before {
 	width: var(--bullet-square);
@@ -47,7 +54,12 @@
 }
 
 /* The disc again, at depth 4 */
-.kioku-kernel .kk-group .kk-group .kk-group [data-kind='bullet'] > .kk-lead::before {
+.kioku-kernel
+	[data-kind='bullet']
+	[data-kind='bullet']
+	[data-kind='bullet']
+	[data-kind='bullet']
+	> .kk-lead::before {
 	width: var(--bullet);
 	height: var(--bullet);
 	border: 0;
@@ -111,9 +123,10 @@
 }
 
 /*
- * To-dos: the library's check box, `CHECKBOX_BOX`, its edge at the strong separator on the field's fill, radius 4, the
- * accent with a bold check when done, sized for the text it sits beside: Notion's 16px at the body's 16px, following
- * Page text size as the line does, whole pixels so its edge stays sharp
+ * To-dos: the library's check box, `CHECKBOX_BOX`, in the macOS shape, radius 4, the accent with a bold check when
+ * done, sized for the text it sits beside: Notion's 16px at the body's 16px, following Page text size as the line
+ * does, whole pixels so its edge stays sharp. Empty, its edge is page content's `--content-todo-edge`, which reads at
+ * 3:1 on the page where the chrome's strong separator would be too faint for a thing to tick
  */
 .kioku-kernel [data-kind='todo'] > .kk-lead {
 	--todo-box: round(calc(16px * var(--page-text-scale)), 1px);
@@ -125,7 +138,7 @@
 	box-sizing: border-box;
 	width: var(--todo-box);
 	height: var(--todo-box);
-	border: 1px solid var(--separator-strong);
+	border: 1px solid var(--content-todo-edge);
 	border-radius: var(--radius-handle);
 	background: var(--base-100);
 	transition:

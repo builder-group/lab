@@ -7,6 +7,7 @@
 export type { TPortalContext } from '../view/BlockPortals';
 export { safeHref } from '../model/href';
 export { useCodeWrap } from '../state/code-wrap';
+export { useDiagramShow, type TDiagramShow } from '../state/diagram-show';
 export { CAPTION_ACTION, useBlockAction } from './actions';
 export { APP_BLOCK_GROUP } from './host';
 export { BlockIcon, type TBlockIcon } from './icons';

@@ -322,7 +322,6 @@ test.describe('code toolbar', () => {
 		await code.locator('code').hover();
 		await expect(toolbar).toHaveCSS('opacity', '1');
 		await expect(toolbar.getByRole('combobox', { name: 'Language' })).toHaveText('Python');
-		await expect(toolbar.getByRole('button', { name: 'Wrap lines' })).toBeVisible();
 		await expect(toolbar.getByRole('button', { name: 'Copy code' })).toBeVisible();
 		await toolbar.getByRole('button', { name: 'More actions' }).click();
 		await expect(

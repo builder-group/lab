@@ -48,6 +48,28 @@
 }
 
 /*
+ * A page shown in parts, `kioku-parts`, as review and a version's Page diff show a change: each part is an editor of
+ * its own, so a list running from one part into the next keeps the rhythm it has in one, its items 1px toward each
+ * other across the parts' edge
+ */
+.kioku-parts
+	> :has(.kioku-part > .ProseMirror > [data-list]:last-child)
+	+ *
+	.kioku-part
+	> .ProseMirror
+	> [data-list]:first-child {
+	--kk-room-top: 1px;
+}
+
+.kioku-parts
+	> :has(+ * .kioku-part > .ProseMirror > [data-list]:first-child)
+	.kioku-part
+	> .ProseMirror
+	> [data-list]:last-child {
+	--kk-room-bottom: 1px;
+}
+
+/*
  * Colored blocks, `{background=red}` on text, a heading, a list item, a to-do, a quote or a toggle: the color is one
  * rectangle, the block's content without its room above and below, across the block's whole width as a callout's box
  * is, with one radius. So colored blocks of every kind line up at both edges, with each other and with callouts, and

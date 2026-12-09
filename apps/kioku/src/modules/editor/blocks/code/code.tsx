@@ -2,7 +2,7 @@ import type React from 'react';
 import { defineBlock, type TBlockPartProps } from '../../spec';
 import { CodeToolbar } from './CodeToolbar';
 
-/** Notion's hover toolbar: the language, which opens a picker, then wrap, copy and the block menu */
+/** Notion's hover toolbar: the language, which opens a picker, then copy and the block menu */
 const CodeToolbarPart: React.FC<TBlockPartProps> = (props) => {
 	const { attrs, source, setAttrs, openMenu, host, pagePath, readOnly } = props;
 	return (
@@ -34,9 +34,6 @@ export const code = defineBlock({
 	attrs: { info: { type: 'string', default: '' } },
 	slash: [{ id: 'code', label: 'Code', hint: '```', keywords: ['snippet', 'pre', 'fence'] }],
 	shortcuts: [{ typed: ['```'], keys: 'Mod-Alt-8' }],
-	actions: [
-		{ id: 'copy-code', label: 'Copy code', icon: 'copy' },
-		{ id: 'wrap', label: 'Wrap code', icon: 'wrap-text' }
-	],
+	actions: [{ id: 'copy-code', label: 'Copy code', icon: 'copy' }],
 	view: { className: 'kioku-code', header: CodeToolbarPart, handle: { top: ':scope' } }
 });

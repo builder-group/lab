@@ -14,7 +14,7 @@ import { EditorView, type Decoration } from 'prosemirror-view';
 import { fileName, scrollParent, TYPING_SAVE_MS } from '@/lib';
 import { copyPlugin, isPageMarkdown, ownCopy } from './clipboard/clipboard';
 import { htmlToBlocks } from './clipboard/from-html';
-import type { TMdDocument } from './markdown/ast';
+import type { TMdBlock, TMdDocument } from './markdown/ast';
 import type { TMarkdownHost } from './markdown/host';
 import { AttrsStep } from './model/attrs-step';
 import { sliceBytes, spanText } from './model/bytes';
@@ -90,6 +90,8 @@ export class KernelEditorCx {
 	private isReceiving = false;
 	// Ties to a text asked for and not done yet, which no save starts before, see `tieTo`
 	private tying = 0;
+	// Saves wait while Rust writes in the page and the editor hasn't taken what it wrote yet, see `holdSaves`
+	private holds = 0;
 	private readonly docListeners = new Set<() => void>();
 	private readying: Promise<void> = Promise.resolve();
 
@@ -242,7 +244,7 @@ export class KernelEditorCx {
 		for (
 			let i = 0;
 			i < 20 &&
-			((this.isDirty && !this.isRefused) ||
+			((this.isDirty && !this.isRefused && this.holds === 0) ||
 				this.saving != null ||
 				this.isReceiving ||
 				this.tying > 0);
@@ -270,7 +272,7 @@ export class KernelEditorCx {
 	 * `onSaveRefused`, and the edits stay waiting, unsaved, until the next change or `settle` saves them.
 	 */
 	private save(): void {
-		const isWaiting = (this.isReceiving || this.tying > 0) && !this.isDisposed;
+		const isWaiting = (this.isReceiving || this.tying > 0 || this.holds > 0) && !this.isDisposed;
 		if (this.saving != null || this.state == null || !this.isDirty || this.isRefused || isWaiting) {
 			return;
 		}
@@ -292,6 +294,27 @@ export class KernelEditorCx {
 					this.flushSoon(TYPING_SAVE_MS);
 				}
 			});
+	}
+
+	/**
+	 * Holds the typing back from saves until the answered function is called, while Rust writes in the page, such as a
+	 * block's anchor: a save sent before the editor took what Rust wrote would merge the typing over it, typing first,
+	 * and lose it. Typed in the meantime, it stays in the editor, the reading takes the anchor under it (`applyExternal`),
+	 * and it saves once the hold ends. `settle` doesn't wait for it meanwhile.
+	 */
+	holdSaves(): () => void {
+		this.holds += 1;
+		let isHeld = true;
+		return () => {
+			if (!isHeld) {
+				return;
+			}
+			isHeld = false;
+			this.holds -= 1;
+			if (this.isDirty && this.holds === 0) {
+				this.flushSoon(0);
+			}
+		};
 	}
 
 	/** Whether edits wait that the engine refused, see `save` */
@@ -522,7 +545,12 @@ export class KernelEditorCx {
 		const isBlank =
 			base.length === 0 && only != null && only.childCount === 1 && only.textContent === '';
 		const plan: TExternalPlan = isBlank
-			? { kept: [], replace: [{ from: 0, to: 1, theirs: [0, theirs.length] }], conflicts: 0 }
+			? {
+					kept: [],
+					replace: [{ from: 0, to: 1, theirs: [0, theirs.length] }],
+					conflicts: 0,
+					clashes: []
+				}
 			: planExternal(base, theirs, ours);
 		const oldRev = source.rev;
 		const oldText = source.text;
@@ -561,17 +589,53 @@ export class KernelEditorCx {
 				pristine.push(block.pos);
 			}
 		}
+		// A block the person is typing in that the new text gave only an anchor, as Rust gives a synced block made from
+		// / while it is typed in: it keeps the typing and takes the new reading's origin, whose lead line holds the
+		// anchor, so the save writes both. The window never writes an anchor itself.
+		let anchored = 0;
+		for (const clash of plan.clashes) {
+			const block = old[clash.ours];
+			const reading = shown[clash.theirs];
+			const was = base[clash.base];
+			if (block == null || reading == null || was == null || block.node.attrs['anchor'] != null) {
+				continue;
+			}
+			if (withoutAnchor(text, reading) !== was) {
+				continue;
+			}
+			const fresh = source.readBlocks([reading])[0];
+			if (fresh == null || fresh.attrs['kind'] !== block.node.attrs['kind']) {
+				continue;
+			}
+			const { span, rev, read: form, attrsOrigin, anchor } = fresh.attrs;
+			shifts.set(block.pos, { ...block.node.attrs, span, rev, read: form, attrsOrigin, anchor });
+			anchored += 1;
+		}
 		if (shifts.size > 0) {
 			tr.step(new AttrsStep(shifts));
 		}
 		const replace = [...plan.replace].sort((a, b) => b.from - a.from);
 		const arrived = new Set<Node>();
+		const { selection } = state;
+		// The caret in a block the reading replaces, which stays where it was when the new blocks read the same, such as
+		// a synced block that only took its anchor; else it would map past them
+		let caret: { anchor: number; head: number; after: number } | null = null;
 		for (const run of replace) {
 			const from = old[run.from]?.pos ?? doc.content.size;
 			const to = old[run.to]?.pos ?? doc.content.size;
 			const blocks = source.readBlocks(shown.slice(...run.theirs));
 			blocks.forEach((block) => arrived.add(block));
+			const isCaretInside =
+				selection instanceof TextSelection && selection.from > from && selection.to < to;
+			const isSame = isCaretInside && readsTheSame(doc.slice(from, to).content, blocks);
 			tr.replaceWith(from, to, blocks);
+			if (isSame) {
+				caret = { anchor: selection.anchor, head: selection.head, after: tr.steps.length };
+			}
+		}
+		if (caret != null) {
+			const later = tr.mapping.slice(caret.after);
+			tr.setSelection(TextSelection.create(tr.doc, later.map(caret.anchor), later.map(caret.head)));
 		}
 		// What arrived from elsewhere shows for a moment where it stands, unless it fills a page that was empty
 		if (!isBlank && step == null) {
@@ -587,7 +651,7 @@ export class KernelEditorCx {
 				source.rememberAll(node);
 			}
 		}
-		if (plan.conflicts > 0) {
+		if (plan.conflicts > anchored) {
 			return 'conflict';
 		}
 		// The editor now holds the text, typing since aside, which reports on the next save
@@ -1311,6 +1375,44 @@ const COMPOSING_CHECKS = 1200;
  * it, as updates for one `AttrsStep`. Only spans of revision `from` move: a part with an older one, such as a block undo brought back, stays written
  * out rather than copied.
  */
+/**
+ * Whether `blocks` read as the run `was` does, the same nodes and text whatever their attributes, so every position
+ * in one stands for the same place in the other
+ */
+/**
+ * A block's text in `text` without its anchor, ` ^id` ending its lead line, as it read before Rust gave it the anchor;
+ * `null` for a block without one
+ */
+function withoutAnchor(text: string, block: TMdBlock): string | null {
+	const anchor = 'anchor' in block ? block.anchor : null;
+	if (anchor == null) {
+		return null;
+	}
+	const before = spanText(text, [block.span[0], anchor.span[0]]);
+	if (!before.endsWith(' ')) {
+		return null;
+	}
+	return before.slice(0, -1) + spanText(text, [anchor.span[1], block.span[1]]);
+}
+
+function readsTheSame(was: Fragment, blocks: readonly Node[]): boolean {
+	const same = (a: Node, b: Node): boolean => {
+		if (a.type !== b.type || a.childCount !== b.childCount) {
+			return false;
+		}
+		if (a.isText) {
+			return a.text === b.text;
+		}
+		for (let i = 0; i < a.childCount; i++) {
+			if (!same(a.child(i), b.child(i))) {
+				return false;
+			}
+		}
+		return true;
+	};
+	return was.childCount === blocks.length && blocks.every((block, i) => same(was.child(i), block));
+}
+
 function shiftSpans(
 	updates: Map<number, Record<string, unknown>>,
 	pos: number,

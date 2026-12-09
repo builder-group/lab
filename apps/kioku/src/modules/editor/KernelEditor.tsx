@@ -197,7 +197,11 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		database: DatabaseView != null ? { View: DatabaseView } : undefined,
 		references:
 			references != null
-				? liveReferences(handleReferences, (change, what) => link.take(change, what))
+				? liveReferences(
+						handleReferences,
+						(change, what) => link.take(change, what),
+						(at, write) => link.holding(at, write)
+					)
 				: undefined
 	}));
 	// Parts render as their blocks come near the visible part of the page, so a long page opens quickly
@@ -567,6 +571,35 @@ class EditorLink {
 		return this.chrome?.history.takeFrom(change, () => ({ what })) ?? change();
 	}
 
+	/**
+	 * Runs `write`, a write of Rust's in the page at the blocks `at` names, such as an anchor, with the typing held back
+	 * from saves from when the blocks are placed, which saves the typing so far, until the editor took the page as
+	 * Rust wrote it, see `KernelEditorCx.holdSaves`
+	 */
+	async holding<T>(at: TBlockPlaces, write: (at: TBlockPlaces) => Promise<T>): Promise<T> {
+		const editor = this.editor;
+		if (editor == null) {
+			return write(at);
+		}
+		const held: { release?: () => void } = {};
+		try {
+			return await write(async () => {
+				const places = await at();
+				held.release ??= editor.holdSaves();
+				return places;
+			});
+		} finally {
+			if (held.release != null) {
+				try {
+					await editor.reload();
+				} finally {
+					// A failed reading still lets the typing save
+					held.release();
+				}
+			}
+		}
+	}
+
 	detach(editor: KernelEditorCx): void {
 		if (this.editor === editor) {
 			this.editor = null;
@@ -584,7 +617,8 @@ class EditorLink {
  */
 function liveReferences(
 	get: () => TReferencesCapability | undefined,
-	take: (change: () => Promise<TPageChange>, what: string) => Promise<TPageChange>
+	take: (change: () => Promise<TPageChange>, what: string) => Promise<TPageChange>,
+	hold: <T>(at: TBlockPlaces, write: (at: TBlockPlaces) => Promise<T>) => Promise<T>
 ): TReferencesCapability {
 	const current = (): TReferencesCapability => {
 		const references = get();
@@ -598,7 +632,7 @@ function liveReferences(
 	const Embed: TReferencesCapability['Embed'] = (props) =>
 		React.createElement(current().Embed, props);
 	return {
-		anchor: (at) => current().anchor(at),
+		anchor: (at) => hold(at, (placed) => current().anchor(placed)),
 		sync: (blocks) => take(() => current().sync(blocks), 'turning it into a synced block'),
 		unsync: (at, anchor) => take(() => current().unsync(at, anchor), 'the unsync'),
 		deleteOriginal: (at, anchor) =>

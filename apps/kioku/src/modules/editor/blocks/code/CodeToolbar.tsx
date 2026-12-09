@@ -5,22 +5,20 @@ import {
 	copyText,
 	Picker,
 	ToolbarButton,
-	ToolbarMenuButton,
-	WrapTextIcon
+	ToolbarMenuButton
 } from '@/components';
-import { useBlockAction, useCodeWrap, type TPortalContext } from '../../spec';
+import { useBlockAction, type TPortalContext } from '../../spec';
 import { BlockToolbar } from '../media/BlockToolbar';
 import { CODE_LANGUAGES } from './languages';
 
 /**
- * A code block's tools, Notion's hover toolbar in the card's top-right corner: the language, which opens a picker,
- * then wrap, copy and the block menu. The card shows only the code at rest. The block menu's Copy code and Wrap code
- * come here too.
+ * A code block's tools, Notion's hover toolbar over the card's top-right corner: the language, which opens a picker,
+ * then copy and the block menu. The card shows only the code at rest and keeps no room for them. The block menu's Copy
+ * code comes here too.
  */
 export const CodeToolbar: React.FC<TCodeToolbarProps> = (props) => {
 	const { language, readOnly, onLanguageChange, getText, onMore } = props;
 	const ref = React.useRef<HTMLDivElement>(null);
-	const { isWrapped, toggle: toggleCodeWrap } = useCodeWrap();
 	const [isCopied, setIsCopied] = React.useState(false);
 	const options = React.useMemo(() => {
 		const labels = CODE_LANGUAGES.map((option) => option.label);
@@ -42,10 +40,6 @@ export const CodeToolbar: React.FC<TCodeToolbarProps> = (props) => {
 	useBlockAction(ref, (id) => {
 		if (id === 'copy-code') {
 			copy();
-			return true;
-		}
-		if (id === 'wrap') {
-			toggleCodeWrap();
 			return true;
 		}
 		return false;
@@ -71,14 +65,6 @@ export const CodeToolbar: React.FC<TCodeToolbarProps> = (props) => {
 						</ToolbarMenuButton>
 					}
 				/>
-				<ToolbarButton
-					label="Wrap lines"
-					aria-pressed={isWrapped}
-					data-selected={isWrapped ? '' : undefined}
-					onClick={toggleCodeWrap}
-				>
-					<WrapTextIcon />
-				</ToolbarButton>
 				<ToolbarButton label={isCopied ? 'Copied' : 'Copy code'} onClick={copy}>
 					{isCopied ? <CheckIcon /> : <CopyIcon />}
 				</ToolbarButton>

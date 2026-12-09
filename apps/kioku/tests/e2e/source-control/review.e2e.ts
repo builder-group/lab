@@ -263,6 +263,40 @@ test.describe('review in the page', () => {
 		);
 	});
 
+	test('should keep a list’s rhythm around an item added in it, the change’s mark adding no height @visual', async ({
+		page,
+		workspace
+	}) => {
+		const list = '- [ ] Sow the peas\n- [ ] Water the beds\n- [ ] Turn the compost\n';
+		await workspace.write('garden-plan.md', `---\ntitle: Garden plan\n---\n${list}`);
+		workspace.commit();
+		await workspace.open(page);
+		await workspace
+			.agent()
+			.edit(
+				'garden-plan.md',
+				`---\ntitle: Garden plan\n---\n${list.replace('beds\n', 'beds\n- [ ] Mulch in May\n')}`,
+				'Mulch'
+			);
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+
+		const main = shownPane(page);
+		await expect(main.locator('ins')).toHaveText('Mulch in May');
+		// Each item's line top, read again until the parts have drawn
+		const tops = (): Promise<number[]> =>
+			main
+				.locator('.kk-line')
+				.evaluateAll((lines) => lines.map((line) => Math.round(line.getBoundingClientRect().top)));
+		await expect
+			.poll(async () => {
+				const [peas = 0, beds = 0, mulch = 0, compost = 0] = await tops();
+				const step = beds - peas;
+				return [mulch - beds, compost - mulch].map((gap) => Math.abs(gap - step) <= 1);
+			})
+			.toEqual([true, true]);
+	});
+
 	test('should show a removed nested item as its own struck line under its parent', async ({
 		page,
 		workspace

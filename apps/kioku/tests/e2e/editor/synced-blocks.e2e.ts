@@ -1,5 +1,16 @@
 import type { Locator, Page } from '@playwright/test';
-import { block, box, clickOnHover, editor, expect, openPage, paste, sidebar, test } from '../test';
+import {
+	block,
+	box,
+	clickOnHover,
+	editor,
+	expect,
+	openPage,
+	paste,
+	settled,
+	sidebar,
+	test
+} from '../test';
 
 // A synced block in its own page, as Notion's import and Turn into write one
 const ORIGINAL = ':::synced ^read-my-commitment\n\n> [!tip] Read my commitment\n\n:::\n';
@@ -179,22 +190,28 @@ test.describe('synced blocks', () => {
 			.toBe('Plans:\n\n![[Notes#^call-the-garage]]\n');
 	});
 
-	test('should make a synced block from the / menu, written with its anchor', async ({
+	test('should make a synced block from the / menu, written with its anchor, and type into it at once', async ({
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Notes', 'Intro\n');
+		const code = '```js\nconst steps = 1;\n```\n';
+		await openPage(page, workspace, 'Notes', `Intro\n\n${code}`);
 		await editor(page).getByText('Intro').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('/synced');
 		await page.keyboard.press('Enter');
-		await page.keyboard.type('Water the plants');
+		// Typed at once and key by key, so keys land before, while and after its anchor is written: it keeps them all,
+		// and the anchor, which Rust names from what the block holds when it writes it
+		await page.keyboard.type('Water the plants', { delay: 25 });
 		await expect(block(page, 'synced')).toContainText('Water the plants');
-		// Its anchor is made from its words once it has some, else from its kind
-		await expect
-			.poll(() => workspace.read('Notes.md'))
-			.toMatch(/^Intro\n\n:::synced \^(synced|water-the-plants)\n\nWater the plants\n\n:::\n$/);
+		// Its anchor's id as `^id`, so a missing anchor still fails
+		const file = async (): Promise<string> =>
+			(await workspace.read('Notes.md')).replace(/^(:::synced) \^[a-z0-9-]+$/m, '$1 ^id');
+		const written = `Intro\n\n:::synced ^id\n\nWater the plants\n\n:::\n\n${code}`;
+		await expect.poll(file).toBe(written);
+		await settled(page);
+		expect(await file()).toBe(written);
 	});
 
 	test('should say why a copy shows nothing', async ({ page, workspace }) => {

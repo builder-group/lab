@@ -62,7 +62,7 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 		// A page as it was shows no placeholders: an empty list item is a bullet, not "List", since nobody types here
 		<div
 			ref={rootRef}
-			className="text-(length:--content-body) leading-(--content-line) break-words whitespace-pre-wrap [&_.kk-line[data-placeholder]]:before:content-none!"
+			className="kioku-parts text-(length:--content-body) leading-(--content-line) break-words whitespace-pre-wrap [&_.kk-line[data-placeholder]]:before:content-none!"
 		>
 			{segments.map((segment, i) => {
 				if (segment.kind === 'same') {
@@ -226,7 +226,7 @@ function useScrollToFirstChange(
 
 /**
  * A changed section with a 3px bar 16px left of the text, as tall as its blocks, in the color of what happened to it,
- * `CHANGE_BAR`. Its actions show on hover in the page's margin to the right of its first line, as Notion puts a
+ * `CHANGE_BAR`. It adds no room of its own, so its blocks keep the page's rhythm with those around them. Its actions show on hover in the page's margin to the right of its first line, as Notion puts a
  * block's comment there, plain buttons beside the text rather than a plate over it; their box starts at the section's
  * edge, so the pointer stays on the section on its way to them. With actions it takes focus, so ⌘⌫ acts on it.
  */
@@ -248,7 +248,7 @@ const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 			}}
 			className={
 				// A section left with nothing to show, such as a new page's properties of only its title, takes no room
-				'group/change focus-visible:outline-ring relative my-1 flow-root rounded-(--radius-inline) outline-none has-[>div:first-child:empty]:hidden'
+				'group/change focus-visible:outline-ring relative flow-root rounded-(--radius-inline) outline-none has-[>div:first-child:empty]:hidden'
 			}
 		>
 			<div
