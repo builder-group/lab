@@ -1,7 +1,8 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { FileTextIcon, FolderIcon, Table2Icon, useTheme } from '@/components';
+import { FolderIcon, useTheme } from '@/components';
 import { recentPages } from '../../workspace';
+import { cardIcon } from '../home/card-icon';
 import type { THomeActions, THomeHere } from '../home/Home';
 import { HOME_ACTIONS } from '../home/home-actions';
 import { glimpseName, homeRecents } from '../home/home-view';
@@ -55,7 +56,7 @@ export const WindowPalette: React.FC<TWindowPaletteProps> = (props) => {
 					return {
 						id: `recent:${workspace}\n${card.path}`,
 						kind: 'page',
-						icon: card.isDatabase ? Table2Icon : FileTextIcon,
+						icon: cardIcon(card),
 						label: card.title || 'Untitled',
 						trail: name,
 						description: [name, ...card.crumbs].join(' › '),

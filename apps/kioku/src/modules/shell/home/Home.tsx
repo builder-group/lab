@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+	ActionRow,
 	AppWindowIcon,
 	Avatar,
 	Card,
@@ -7,7 +8,6 @@ import {
 	ContextMenuContent,
 	ContextMenuTrigger,
 	EllipsisIcon,
-	FileTextIcon,
 	FolderOpenIcon,
 	FolderXIcon,
 	IconButton,
@@ -18,15 +18,16 @@ import {
 	MenuTrigger,
 	PAGE_TITLE,
 	PathText,
-	Table2Icon,
 	Tile,
 	tryOrTell,
 	WindowHeader,
 	XIcon
 } from '@/components';
-import { appConfig, commands, type Icon, type PageCard } from '@/environment';
+import { appConfig, commands, type PageCard } from '@/environment';
 import { cn, relativeTime } from '@/lib';
 import { recentPages } from '../../workspace';
+import { CardIcon } from './card-icon';
+import { HOME_ACTIONS } from './home-actions';
 import { glimpseName, homeRecents, previewPage, type TGlimpseState } from './home-view';
 import { useGlimpses } from './use-glimpses';
 
@@ -73,7 +74,7 @@ export const Home: React.FC<THomeProps> = (props) => {
 			</WindowHeader>
 			<div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
 				{isFirstStart ? (
-					<Welcome />
+					<Welcome home={home} />
 				) : (
 					// A page's column, its sections from the top
 					<div className="mx-auto flex w-full max-w-(--w-page-column) min-w-0 flex-col gap-10 px-12 pt-6 pb-14">
@@ -165,24 +166,64 @@ const HomeSection: React.FC<{ label: string; children: React.ReactNode }> = (pro
 };
 
 /**
- * A first start's card: the app's icon and name and a line on what Kioku is, centered, as a first launch's welcome
- * window; the ways to start are the sidebar's rows beside it
+ * A first start's card, as a Mac app's welcome window, Xcode's and Keynote's: the app's icon and name and a line on
+ * what Kioku is, then the ways to start as large cards, New workspace…, Import from Notion… and Take the tour, and
+ * Open folder… as a row under them, for someone who has Markdown already. On an empty first screen the eye lands in
+ * the card, so the ways to start are there as well as the sidebar's rows, the one place they repeat.
  */
-const Welcome: React.FC = () => {
+const Welcome: React.FC<{ home: THomeActions }> = (props) => {
+	const { home } = props;
+	const [openFolder, ...cards] = [
+		...HOME_ACTIONS.filter((action) => action.id === 'open-folder'),
+		...HOME_ACTIONS.filter((action) => action.id !== 'open-folder')
+	];
 	return (
-		<header className="m-auto flex w-full max-w-(--w-welcome) flex-col items-center gap-1 px-8 py-16 text-center">
-			<img
-				src={appConfig.icon}
-				alt=""
-				draggable={false}
-				className="mb-3 size-[round(calc(64px*var(--ui-scale)),1px)] select-none"
-			/>
-			<h2 className="text-base-content text-2xl font-bold">Welcome to {appConfig.name}</h2>
-			<p className="text-muted text-sm text-balance">
-				Notes in plain Markdown files on your Mac, with every version kept and every edit by an
-				agent there to review. Start a workspace from the sidebar.
-			</p>
-		</header>
+		<div className="m-auto flex w-full max-w-(--w-page-column) flex-col items-center gap-8 px-12 py-14">
+			<header className="flex max-w-(--w-welcome) flex-col items-center gap-1 text-center">
+				<img
+					src={appConfig.icon}
+					alt=""
+					draggable={false}
+					className="mb-3 size-[round(calc(64px*var(--ui-scale)),1px)] select-none"
+				/>
+				<h2 className="text-base-content text-2xl font-bold">Welcome to {appConfig.name}</h2>
+				<p className="text-muted text-sm text-balance">
+					Notes in plain Markdown files on your Mac, with every version kept and every edit by an
+					agent there to review.
+				</p>
+			</header>
+			<div
+				role="group"
+				aria-label="First steps"
+				className="flex w-full flex-col items-center gap-3"
+			>
+				<div className="grid w-full grid-cols-[repeat(auto-fit,minmax(var(--w-card-sm),1fr))] gap-3">
+					{cards.map((action) => (
+						<Tile
+							key={action.id}
+							aria-label={action.title}
+							preview={
+								<span className="flex size-full items-center justify-center">
+									<action.icon className="text-muted size-(--icon-header) [--icon-stroke:var(--icon-stroke-large)]" />
+								</span>
+							}
+							title={action.title}
+							meta={[action.detail]}
+							onClick={() => action.run(home)}
+						/>
+					))}
+				</div>
+				{openFolder != null ? (
+					<ActionRow
+						icon={openFolder.icon}
+						title={openFolder.title}
+						detail={openFolder.detail}
+						className="w-auto"
+						onClick={() => openFolder.run(home)}
+					/>
+				) : null}
+			</div>
+		</div>
 	);
 };
 
@@ -305,7 +346,10 @@ const PagePaper: React.FC<{ card: PageCard }> = (props) => {
 			{/* At 0.4 a page's title, 2.125 bodies, comes to 13 at the 15 body, and its 48px padding to 19 */}
 			<span className="flex w-[250%] origin-top-left scale-[0.4] flex-col items-start px-12 pt-8">
 				{card.icon != null || card.isDatabase ? (
-					<CardIcon card={card} className="mb-2 size-(--icon-header)" />
+					<CardIcon
+						card={card}
+						className="text-faint mb-2 size-(--icon-header) [--icon-stroke:var(--icon-stroke-large)]"
+					/>
 				) : null}
 				<span className={cn(PAGE_TITLE, 'line-clamp-2')}>{card.title || 'Untitled'}</span>
 			</span>
@@ -330,32 +374,6 @@ const PageTile: React.FC<{ card: PageCard; workspace: string; onOpen: () => void
 		/>
 	);
 };
-
-/**
- * A card's page or database icon: its emoji, else the page or table glyph. An image icon shows the glyph too, since
- * only an open workspace's files are served to the window.
- */
-const CardIcon: React.FC<{ card: PageCard; className?: string }> = (props) => {
-	const { card, className } = props;
-	const emoji = emojiOf(card.icon);
-	if (emoji != null) {
-		return (
-			<span aria-hidden className={cn('icon-glyph', className)}>
-				<span>{emoji}</span>
-			</span>
-		);
-	}
-	const Glyph = card.isDatabase ? Table2Icon : FileTextIcon;
-	return (
-		<span aria-hidden className={cn('icon-glyph text-faint', className)}>
-			<Glyph className="size-full [--icon-stroke:var(--icon-stroke-large)]" />
-		</span>
-	);
-};
-
-function emojiOf(icon: Icon | null): string | null {
-	return icon != null && !icon.isFile ? icon.value : null;
-}
 
 /** A workspace's name: as its glimpse read it, else its folder's */
 const LOADING: TGlimpseState = { status: 'loading' };
