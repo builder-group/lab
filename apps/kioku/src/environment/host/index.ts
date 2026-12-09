@@ -33,11 +33,12 @@ export async function addFileBytes(
 	if (!isTauri()) {
 		return commands.addFile(rootPath, page, name, Array.from(bytes), form);
 	}
+	// The names `add_file_bytes` reads; only the app takes this path, so a test holds them, see index.test.ts
 	const headers = {
 		'Kioku-Root': encodeURIComponent(rootPath),
 		'Kioku-Page': encodeURIComponent(page),
 		'Kioku-Name': encodeURIComponent(name),
-		'Kioku-Form': form
+		'Kioku-LinkForm': encodeURIComponent(form)
 	};
 	return typedError(invoke<AddedFile>('add_file_bytes', bytes, { headers }));
 }
