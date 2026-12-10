@@ -235,9 +235,9 @@ export class VersionsCx {
 	// MARK: - Versions
 
 	/** Makes a version now, as ⌘S and Save version do, named `name` or the name Kioku gives it, in either setting */
-	async save(name?: string): Promise<void> {
+	async save(name?: string): Promise<TVersionMade> {
 		await this.flush(['']);
-		await this.makeVersion(name?.trim() || null);
+		return this.makeVersion(name?.trim() || null);
 	}
 
 	/** Closing the workspace is a natural break */
@@ -261,33 +261,34 @@ export class VersionsCx {
 		await commands.versionOnClose(this.$settings.get().isAutomatic ? this.root : null);
 	}
 
-	/** Resolves to whether it saved anything. Failures are told, and tried again at the next break. */
+	/** Failures are told, and tried again at the next break */
 	private async makeVersion(
 		name: string | null,
 		options: { isBackup?: boolean } = {}
-	): Promise<boolean> {
+	): Promise<TVersionMade> {
 		if (this.isVersioning || this.isReadOnly()) {
-			return false;
+			return 'refused';
 		}
 		this.isVersioning = true;
-		let saved = 0;
+		let saved: number;
 		try {
 			saved = await commands.makeVersion(this.root, name);
 		} catch (error) {
 			this.lastEditAt = Date.now();
 			tellError("Couldn't save a version", error);
+			return 'refused';
 		} finally {
 			this.isVersioning = false;
 		}
 		if (saved === 0) {
-			return false;
+			return 'nothing';
 		}
 		await this.refresh();
 		await this.refreshSync();
 		if (options.isBackup ?? true) {
 			this.versionListeners.forEach((listener) => listener());
 		}
-		return true;
+		return 'saved';
 	}
 
 	private isBreak(now: number): boolean {
@@ -394,3 +395,6 @@ function timers(settings: TVersionSettings): { idleMs: number; longestMs: number
 		longestMs: shortened?.longestMs ?? LONGEST_MS
 	};
 }
+
+/** What became of a version to make: it was made, or nothing had changed, or it couldn't be made now */
+export type TVersionMade = 'saved' | 'nothing' | 'refused';
