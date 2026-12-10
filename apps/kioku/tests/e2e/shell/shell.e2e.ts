@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
-import { box, clickOnHover, expect, openRow, sidebar, tableRow, test } from '../test';
+import { box, clickOnHover, expect, openRow, settled, sidebar, tableRow, test } from '../test';
 
 test.describe('shell', () => {
 	test('should tick off the setup row’s steps from the workspace, and put it away and back', async ({
@@ -214,6 +214,8 @@ test.describe('shell', () => {
 		await page.getByRole('button', { name: 'Open as full page' }).click();
 		const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
 		await expect(breadcrumb).toHaveText('Reading list/Piranesi');
+		// Once the page is in place of its peek
+		await settled(page);
 
 		const [parent, separator, current] = await Promise.all([
 			box(breadcrumb.getByRole('button', { name: 'Reading list' })),
