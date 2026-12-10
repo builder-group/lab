@@ -23,7 +23,7 @@ export function useHeldRow(
 	rows: { page: RowPage | null; revision: number; reload: () => number }
 ): THeldRowState {
 	const workspace = useWorkspace();
-	const { paths } = workspace;
+	const { paths, tree } = workspace;
 	const { page, reload } = rows;
 	const cx = React.useMemo(() => new HeldRowCx(workspace, reload), [workspace, reload]);
 	React.useEffect(() => cx.mount(), [cx]);
@@ -46,10 +46,13 @@ export function useHeldRow(
 			return null;
 		}
 		// As read, also at a path it was renamed from since, as every row is until the rows are read again
-		return read != null && paths.latestPath(read.path) === path
-			? read
-			: { path, title: '', properties: held.properties };
-	}, [paths, held, path, read]);
+		if (read != null && paths.latestPath(read.path) === path) {
+			return read;
+		}
+		// Not read at its path yet, which it can have been renamed to
+		const title = tree.$fileTitles.get()[path] ?? '';
+		return { path, title, properties: held.properties };
+	}, [paths, tree, held, path, read]);
 	// The held row is read a moment after the rows, so an edit of it shows over it until both are read
 	const revision =
 		queries == null || answer.isStale ? rows.revision : Math.min(rows.revision, answer.revision);

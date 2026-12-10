@@ -6,6 +6,7 @@ import {
 	openPage,
 	openRow,
 	rowTitles,
+	settled,
 	tableRow,
 	test
 } from '../test';
@@ -111,6 +112,7 @@ test.describe('new rows', () => {
 		await page.keyboard.type('A Wizard of Earthsea');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('reading-list/a-wizard-of-earthsea.md')).toBe(true);
+		await settled(page);
 		await expect.poll(() => rowTitles(page)).toEqual([...books, 'A Wizard of Earthsea']);
 
 		// On to another row, it goes where the sort puts it
@@ -225,6 +227,7 @@ test.describe('new rows', () => {
 		await page.keyboard.type('Beowulf');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('reading-list/beowulf.md')).toBe(true);
+		await settled(page);
 		await expect.poll(() => rowTitles(page)).toEqual([...books, 'Beowulf']);
 		await peekOf(page).getByRole('button', { name: 'Close' }).click();
 		await expect.poll(() => rowTitles(page)).toEqual(['Beowulf', ...books]);
