@@ -5,7 +5,8 @@
 
 /*
  * Notion's rhythm: a block pads 6px above and below its line, which pads 2px more, so a line of text is a 40px
- * block; media and cards pad 8px. A block holding blocks ends 1px under its last one, which brings its own padding.
+ * block; media and cards pad 8px, and a block whose own fill is a box keeps as much outside it, see "Boxes" below. A
+ * block holding blocks ends 1px under its last one, which brings its own padding.
  * Lists are denser, see "The list family" below. A block that can take a color sets its room above and below as
  * `--kk-room-top` and `--kk-room-bottom`, which its color leaves out, see "Colored blocks" below.
  */
@@ -73,6 +74,21 @@
  * Colored blocks, `{background=red}` on text, a heading, a list item, a to-do, a quote or a toggle: the color is one
  * rectangle, the block's content without its room above and below, across the block's whole width as a callout's box
  * is, with one radius. So colored blocks of every kind line up at both edges, with each other and with callouts, and
+/*
+ * Boxes: a callout, code and Mermaid, whose fill is the block itself, so their room is a margin. Two in a row sit both
+ * rooms apart, as Notion's, where margins alone would share one.
+ */
+.kioku-kernel .ProseMirror :is(.kioku-callout, .kioku-code, .kioku-source[data-type='mermaid']) {
+	margin-block: 8px;
+}
+
+.kioku-kernel
+	.ProseMirror
+	:is(.kioku-callout, .kioku-code, .kioku-source[data-type='mermaid'])
+	+ :is(.kioku-callout, .kioku-code, .kioku-source[data-type='mermaid']) {
+	margin-top: 16px;
+}
+
  * neighbors keep their room between their colors: 2px in a run of list items or toggles, as in Notion. The color only
  * paints, so a block's own line takes one without moving. The blocks nested in it keep clear of its right edge, and a
  * colored one or a callout last in it of its bottom edge, as Notion's do, so an image, an embed, a database's bar or a
