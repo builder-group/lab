@@ -75,6 +75,10 @@ test.describe('board', () => {
 			'opacity',
 			'0'
 		);
+		// Both on one plate, a block's hover toolbar's, so the pointer lights only the plate of the one it is on
+		await expect(card.getByRole('toolbar', { name: 'Card tools' }).getByRole('button')).toHaveCount(
+			2
+		);
 		await clickOnHover(card, card.getByRole('button', { name: 'More' }));
 		await expect(menu).toBeVisible();
 		expect(await menu.getByRole('menuitem').allInnerTexts()).toEqual(tableItems);

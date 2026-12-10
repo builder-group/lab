@@ -22,10 +22,9 @@ import {
 /**
  * Notion's hover toolbar in a block's top-right corner, as images, videos and code have it: the library's `Toolbar`,
  * groups split by hairlines, and ⋯ for the block menu last. It shows while the block is hovered, and stays while a
- * popover it opened is open, see `media.css`. Over a block that is busy under it, an image, a video, an embed or a PDF,
- * it sits on its plate; `variant="bare"` sets the same bar without it, in a block's own empty padding, code's, a
- * diagram's or a file row's, as Notion's: the padding already keeps the tools off the content, so a plate would only be
- * noise.
+ * popover it opened is open, see `media.css`. Every block's sits on the toolbar's plate, as Notion's image's and code's
+ * do; over a block's own text, code's and a diagram's, `variant="quiet"` keeps its glyphs in the secondary tone, as
+ * Notion's code tools are. A file row's tools sit on its own line with nothing under them, `variant="bare"`.
  */
 export const BlockToolbar: React.FC<TBlockToolbarProps> = (props) => {
 	const { onMore, variant = 'default', className, children } = props;
@@ -56,7 +55,7 @@ export const BlockToolbar: React.FC<TBlockToolbarProps> = (props) => {
 interface TBlockToolbarProps {
 	/** The block menu, from ⋯ */
 	onMore?: (anchor: HTMLElement) => void;
-	/** On a plate over a busy block, the default, or bare in the block's own empty padding */
+	/** On the plate, the default; `quiet` on it with muted glyphs over a block's text; `bare` on a file row's own line */
 	variant?: TToolbarVariant;
 	className?: string;
 	children?: React.ReactNode;

@@ -330,9 +330,13 @@ test.describe('page panel', () => {
 		await version.getByRole('button', { name: 'Back to the page' }).click();
 		await expect(version).toBeHidden();
 
-		// Restore writes it as your edit and shows the page again
+		// Restore writes it as your edit and shows the page again. It is a word on the bar, at the weight a version's
+		// header gives it, no filled accent of its own
 		await older.click();
-		await version.getByRole('button', { name: 'Restore version' }).click();
+		const restore = version.getByRole('button', { name: 'Restore version' });
+		await page.mouse.move(0, 0);
+		await expect(restore).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		await restore.click();
 		await expectPage(workspace, 'garden-plan.md', {
 			title: 'Garden plan',
 			body: 'Tomatoes along the fence.\n'

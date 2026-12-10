@@ -244,12 +244,25 @@ const DatabaseSelect: React.FC = () => {
 const SegmentedRows: React.FC = () => {
 	const [value, setValue] = React.useState<'light' | 'dark' | 'system'>('system');
 	return (
-		<Row
-			label="SegmentedControl"
-			rule="macOS 27's, 24 in all: options of one width on the control fill, the chosen one filled with the accent at full height, a separator between two that aren't chosen; for two to four values, never for views, which are tabs. Props: value, onValueChange, options, label, size"
-		>
-			<SegmentedControl value={value} onValueChange={setValue} options={THEME_OPTIONS} />
-		</Row>
+		<>
+			<Row
+				label="SegmentedControl"
+				rule="Two to four options of one width on the track, the chosen one raised, as tabs and modes are: a choice that changes what a pane or a sheet shows. Props: value, onValueChange, options, label, variant, size"
+			>
+				<SegmentedControl value={value} onValueChange={setValue} options={THEME_OPTIONS} />
+			</Row>
+			<Row
+				label="form"
+				rule="macOS 27's in a form: the chosen segment filled with the accent at full height, a hairline between two that aren't chosen; a setting's value, such as Theme"
+			>
+				<SegmentedControl
+					variant="form"
+					value={value}
+					onValueChange={setValue}
+					options={THEME_OPTIONS}
+				/>
+			</Row>
+		</>
 	);
 };
 

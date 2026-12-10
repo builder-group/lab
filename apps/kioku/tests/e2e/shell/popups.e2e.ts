@@ -389,6 +389,17 @@ test.describe('popups', () => {
 		await pressTwice('Status column', page.getByRole('columnheader', { name: 'Status' }));
 		// A row's handle, shown on hover
 		await pressTwice('row handle', await rowHandle(page, 'Piranesi'));
+		// A row's Open, shown on hover: on the row the peek shows it reads Close and closes it
+		const row = tableRow(page, 'Piranesi');
+		await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }));
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek, 'row Open opens').toBeVisible();
+		// The peek takes its room beside the table, which can move the row's chip, so the second press finds it again
+		await clickOnHover(row, row.getByRole('button', { name: 'Close', exact: true }));
+		await expect(peek, 'row Close closes').toBeHidden();
+		await settled(page);
+		await expect(peek, 'row peek stays closed').toBeHidden();
+		await expect(row.getByRole('button', { name: 'Open', exact: true })).toBeVisible();
 
 		// A block's handle and the sidebar's ⋯, both shown on hover
 		const item = sidebar(page).getByRole('treeitem', { name: 'Welcome', exact: true });

@@ -1,7 +1,7 @@
 # A Version Reads as a Line of Activity
 
 Date: 2026-11-30
-Last reviewed: 2026-12-09
+Last reviewed: 2026-12-10
 Status: accepted
 
 ## Context
@@ -61,7 +61,7 @@ The same words and Compared with serve the page's history shown in place, in the
 
 - History, Changes, the page panel and the header all identify people and agents by the same mark, so who did what reads the same everywhere.
 - Show changes and Compared with were two controls for one question, what the marks are against, and the switch hid the menu while off. One menu with three answers says it in one place; seeing the version as it was takes two clicks instead of one.
-- Restore and Discard share the plate but not its look: a word for the version's one action, a glyph for the change's. The floating bar of a version shown in place says "Restore version" as its one filled button, since it has no plate and no sentence beside it that says it is a version.
+- Restore and Discard share the plate but not its look: a word for the version's one action, a glyph for the change's. The floating bar of a version shown in place says "Restore version", since no sentence beside it says it is a version, at the header's weight, a word on the plate: one action keeps one look wherever a version shows, and a filled accent there made it louder than the same action in the header.
 - A version's message stays its name: History's first line and the tooltip show it, and the header says what happened in its place.
 - The Versions view's own action is Save version, a filled `SplitButton` across the sidebar's top, as VS Code's Commit, disabled while nothing waits and then saying No changes, the reason, where a dimmed "Save version" read as broken. It is the one accent of that view; a version's header keeps Restore a word on the plate, so a version opened beside it adds no second filled button. Save version was a row of the sidebar's list under Changes first, weighing what the rows weigh, but it left with Changes once everything was saved, and the view's one action read as one more row.
 - The header is wider than before. On a narrow window the sentence truncates first and the controls stay whole.

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, FloatingBar, FloatingBarLead, RotateCcwIcon } from '@/components';
+import { Button, FloatingBar, FloatingBarLead } from '@/components';
 import type { Version, VersionFile } from '@/environment';
 import { BAR_PRIORITY, recentTime } from '@/lib';
 import { PageFrame } from '@/ui';
@@ -94,15 +94,14 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 					</span>
 				</FloatingBarLead>
 				<CompareWith value={settings.compareWith} onChange={settings.setCompareWith} />
+				{/* The version's one action at the one weight a version's header gives it, a word on the plate */}
 				<Button
-					variant="default"
-					intent="primary"
+					variant="ghost"
 					isDisabled={!canRestore}
 					title={isSameAsNow ? 'The page is the same as this version' : undefined}
 					onClick={() => void restoreAndClose()}
 					className="shrink-0"
 				>
-					<RotateCcwIcon />
 					Restore version
 				</Button>
 			</FloatingBar>

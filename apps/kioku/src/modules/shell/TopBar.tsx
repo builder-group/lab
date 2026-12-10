@@ -136,12 +136,7 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 								!isPage && 'max-w-52'
 							)}
 						>
-							<PageIcon
-								path={crumb.icon}
-								companion={crumb.companion}
-								kind={crumb.kind}
-								size="crumb"
-							/>
+							<PageIcon path={crumb.icon} companion={crumb.companion} kind={crumb.kind} />
 							<span className="truncate">{crumb.title}</span>
 						</Button>
 					</React.Fragment>
@@ -175,11 +170,15 @@ interface TCrumb {
  * A crumb, Notion's: a bar's ghost button, its height, text and hover the place's, its plate as close around its
  * content as a top bar's ⌄ button's, so the titles sit a "/" apart
  */
-const CRUMB = 'gap-1.5 px-(--menu-button-px) text-sm';
+const CRUMB = 'px-(--menu-button-px) text-sm';
 
-/** Notion's muted "/" between the crumbs, in the text's size, with no room of its own beside the crumbs' plates */
+/**
+ * Notion's "/" between the crumbs, in the text's size, with no room of its own beside the crumbs' plates. It divides,
+ * so it takes a separator's tone, a step under the faint text of an icon or a placeholder, as Notion's slash is
+ * nearly a hairline's gray beside its crumbs' text.
+ */
 const Separator: React.FC = () => (
-	<span aria-hidden className="text-faint shrink-0 text-sm select-none">
+	<span aria-hidden className="text-separator-strong shrink-0 text-sm select-none">
 		/
 	</span>
 );
@@ -210,12 +209,7 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 							crumb.target != null && workspace.tabs.open(crumb.target, openTargetOf(e))
 						}
 					>
-						<PageIcon
-							path={crumb.icon}
-							companion={crumb.companion}
-							kind={crumb.kind}
-							size="crumb"
-						/>
+						<PageIcon path={crumb.icon} companion={crumb.companion} kind={crumb.kind} />
 						<span className="truncate">{crumb.title}</span>
 					</MenuItem>
 				))}
@@ -333,9 +327,9 @@ export const LockedBadge: React.FC<{ path: string }> = (props) => {
 			<Button
 				variant="ghost"
 				onClick={() => page.setLocked(false)}
-				className="text-subtle shrink-0 gap-1 text-sm"
+				className="text-subtle shrink-0 text-sm"
 			>
-				<LockIcon className="size-(--icon-crumb)" />
+				<LockIcon className="size-icon-sm" />
 				Locked
 			</Button>
 		</Tooltip>

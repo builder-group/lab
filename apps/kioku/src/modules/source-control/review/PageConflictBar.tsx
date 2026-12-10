@@ -22,7 +22,7 @@ export const PageConflictBar: React.FC<{ path: string }> = (props) => {
 	return (
 		<FloatingBar label="Changed on both devices" priority={BAR_PRIORITY.conflict}>
 			<FloatingBarLead>
-				<CloudAlertIcon className="text-error-ink size-(--icon-base) shrink-0" />
+				<CloudAlertIcon className="text-error-ink size-icon-base shrink-0" />
 				<span className="truncate">Changed on both devices</span>
 			</FloatingBarLead>
 			<Button

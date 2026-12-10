@@ -26,7 +26,7 @@ export const OVERLAY_LIST =
 
 /** The leading 14px slot of a row, for a check or a checkbox, so labels line up */
 export const OVERLAY_ICON_SLOT =
-	'text-faint flex size-(--icon-sm) shrink-0 items-center justify-center';
+	'text-faint flex size-icon-sm shrink-0 items-center justify-center';
 
 /** A small heading above a group of rows, AppKit's section header: `--section-label-h`, 11/14 semibold, secondary */
 export const OVERLAY_LABEL =

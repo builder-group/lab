@@ -73,7 +73,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 					className={cn('text-faint text-value inline-flex items-center gap-1', className)}
 					aria-label={`Error: ${error}`}
 				>
-					<CircleAlertIcon className="size-(--icon-sm) shrink-0" />
+					<CircleAlertIcon className="size-icon-sm shrink-0" />
 					Error
 				</span>
 			</Tooltip>
@@ -399,5 +399,5 @@ export const PropertyIcon: React.FC<{ property: TProperty | null; className?: st
 ) => {
 	const { property, className } = props;
 	const Icon = property == null ? ListIcon : PROPERTY_ICONS[property.type];
-	return <Icon className={cn('text-faint size-(--icon-sm) shrink-0', className)} />;
+	return <Icon className={cn('text-faint size-icon-sm shrink-0', className)} />;
 };

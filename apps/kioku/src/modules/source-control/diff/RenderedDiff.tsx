@@ -345,7 +345,7 @@ const PropertyChanges: React.FC<{ path: string; before: string; after: string; i
 								</del>
 							) : null}
 							{change.before != null && change.after != null ? (
-								<ArrowRightIcon className="text-subtle size-(--icon-xs) self-center" />
+								<ArrowRightIcon className="text-subtle size-icon-xs self-center" />
 							) : null}
 							{change.after != null ? (
 								<span

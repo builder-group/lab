@@ -181,7 +181,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 	// Only the type's icon and the name, as Notion's: a sort or filter shows on the toolbar's icons and chips
 	const label = (
 		<>
-			<PropertyIcon property={property} className="size-(--icon-row)" />
+			<PropertyIcon property={property} className="size-icon-row" />
 			<span className="truncate">{name}</span>
 		</>
 	);
@@ -950,7 +950,7 @@ const OptionRows: React.FC<{
 							className="text-faint flex cursor-grab touch-none items-center active:cursor-grabbing"
 							{...reorder.handle(i)}
 						>
-							<GripVerticalIcon className="size-(--icon-sm)" />
+							<GripVerticalIcon className="size-icon-sm" />
 						</span>
 						{menu(
 							option.name,
@@ -962,7 +962,7 @@ const OptionRows: React.FC<{
 							>
 								<OptionBadge property={property} option={option.name} className="min-w-0" />
 								{/* `›` turns to `⌄` while the option's menu is open below it, as Notion's */}
-								<ChevronRightIcon className="text-faint ml-auto size-(--icon-sm) shrink-0 transition-transform duration-100 group-data-popup-open/option:rotate-90" />
+								<ChevronRightIcon className="text-faint size-icon-sm ml-auto shrink-0 transition-transform duration-100 group-data-popup-open/option:rotate-90" />
 							</Button>
 						)}
 					</Row>

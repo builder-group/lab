@@ -348,7 +348,7 @@ const ViewProblems: React.FC<{ messages: string[] }> = (props) => {
 					role="note"
 					className="text-muted flex items-start gap-1.5 text-xs leading-snug"
 				>
-					<TriangleAlertIcon className="text-accent mt-px size-(--icon-sm) shrink-0" />
+					<TriangleAlertIcon className="text-accent size-icon-sm mt-px shrink-0" />
 					<span>{message}</span>
 				</p>
 			))}

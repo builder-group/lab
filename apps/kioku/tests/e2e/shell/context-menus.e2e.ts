@@ -3,7 +3,9 @@ import {
 	editor,
 	expect,
 	openDatabase,
+	openPage,
 	pointAt,
+	rowHandle,
 	sidebar,
 	test,
 	windowTabs
@@ -103,6 +105,31 @@ test.describe('right-click menus', () => {
 			await page.keyboard.press('Escape');
 			await expect(menu).toBeHidden();
 		}
+	});
+
+	test('should open one menu from a block’s ⋮⋮ and a row’s ⋮⋮, its search first and focused, as Notion’s', async ({
+		page,
+		playground
+	}) => {
+		// The same field leads both, by its words: the block menu's list has submenus, the row's not
+		const search = page.getByPlaceholder('Search actions…', { exact: true });
+		await openPage(page, playground, 'Garden', 'The tomatoes need staking.');
+		await clickOnHover(
+			editor(page).getByText('The tomatoes need staking.'),
+			page.getByRole('button', { name: 'Drag to move, click for block actions' })
+		);
+		await expect(search).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(search).toBeHidden();
+
+		await openDatabase(page, 'People');
+		await (await rowHandle(page, 'Bo Sample')).click();
+		await expect(search).toBeFocused();
+		// Typing filters the row's actions, as it does the block's, and Enter runs the first match
+		await page.keyboard.type('dupl');
+		await expect(page.getByRole('menuitem')).toHaveText(['Duplicate']);
+		await page.keyboard.press('Enter');
+		await expect.poll(() => playground.exists('people/bo-sample-2.md')).toBe(true);
 	});
 
 	test('should open a row’s menu from a table row and a board card, as Notion’s', async ({

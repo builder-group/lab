@@ -51,7 +51,7 @@ export const BackgroundWork: React.FC<{ shell: ShellCx }> = (props) => {
 					<span className="flex min-w-0 items-center gap-2">
 						{shown.mark ??
 							(shown.isDone ? (
-								<CheckIcon className="text-subtle size-(--icon-sm) shrink-0" />
+								<CheckIcon className="text-subtle size-icon-sm shrink-0" />
 							) : (
 								<DotGrid />
 							))}
@@ -261,7 +261,7 @@ const DotGrid: React.FC<{ className?: string }> = (props) => {
 		<svg
 			aria-hidden
 			viewBox="0 0 12 12"
-			className={cn('text-muted size-(--icon-sm) shrink-0', className)}
+			className={cn('text-muted size-icon-sm shrink-0', className)}
 		>
 			{DOTS.map((dot) => (
 				<circle

@@ -104,7 +104,7 @@ const PickerRow: React.FC<{
 			render={<Button variant="bare" size="auto" onClick={onClick} />}
 			className={cn(
 				// Bleeds into the list's inset, so its icon lines up with the text above
-				'-mx-1.5 min-w-60 justify-start px-1.5 [&>svg]:size-(--icon-row)',
+				'[&>svg]:size-icon-row -mx-1.5 min-w-60 justify-start px-1.5',
 				isMuted ? 'text-subtle hover:text-subtle' : 'text-base-content [&>svg]:text-faint'
 			)}
 		>

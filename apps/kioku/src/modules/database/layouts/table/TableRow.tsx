@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from '@/components';
 import type { Row } from '@/environment';
 import { cn } from '@/lib';
-import { PageIcon, ShownTitle, type TOpenMode } from '../../../workspace';
+import { PageIcon, ShownTitle, useWorkspace, type TOpenMode } from '../../../workspace';
 import { isComputedType, TITLE, type TProperty } from '../../database';
 import { PropertyField } from '../../properties/PropertyField';
 import { NewRow } from '../../rows/NewRow';
@@ -37,6 +37,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		setupOf,
 		onOpen
 	} = props;
+	const workspace = useWorkspace();
 	// The columns near the visible part, and always the selected cell's, so a move or an edit finds it
 	const selected = (editing?.column ?? cursorColumn ?? 0) - 1;
 	const from = selected >= 0 ? Math.min(firstColumn, selected) : firstColumn;
@@ -138,13 +139,16 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 								<ShownTitle path={row.path} />
 							</span>
 						</div>
-						{/* Notion's Open on the hovered row's title, and on the title the keys are on */}
+						{/*
+						 * Notion's Open on the hovered row's title, and on the title the keys are on. On the row the peek shows it
+						 * reads Close and closes the peek, as every trigger closes what it opened
+						 */}
 						<Button
 							variant="default"
 							tabIndex={-1}
 							data-row-open={openAs.mode}
-							title={`Open in ${openAs.label.toLowerCase()}`}
-							onClick={(e) => onOpen(row.path, e)}
+							title={isPeeked ? 'Close the peek' : `Open in ${openAs.label.toLowerCase()}`}
+							onClick={(e) => (isPeeked ? workspace.peek(null) : onOpen(row.path, e))}
 							className={cn(
 								'text-muted control-small absolute top-1/2 right-1.5 -translate-y-1/2 px-1.5 opacity-0 transition-opacity duration-100 group-hover:opacity-100',
 								// And while the keys are on the title, which ⌘Enter opens
@@ -152,7 +156,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							)}
 						>
 							<openAs.icon />
-							Open
+							{isPeeked ? 'Close' : 'Open'}
 						</Button>
 					</>
 				)}

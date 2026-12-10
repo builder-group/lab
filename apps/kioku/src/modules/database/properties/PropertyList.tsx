@@ -79,7 +79,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 					className="text-subtle flex h-(--content-property-row) items-center gap-1.5"
 					title="Its YAML doesn't parse, so properties can't be edited here. Fix it in the file to edit them again."
 				>
-					<TriangleAlertIcon className="text-accent size-(--icon-sm) shrink-0" />
+					<TriangleAlertIcon className="text-accent size-icon-sm shrink-0" />
 					Frontmatter can't be read
 				</p>
 			) : null}
@@ -128,9 +128,9 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 						<Button
 							variant="ghost"
 							size="auto"
-							className="text-subtle -mx-1.5 flex h-(--content-property-row) gap-1.5 px-1.5"
+							className="text-subtle -mx-1.5 flex h-(--content-property-row) px-1.5"
 						>
-							<PlusIcon className="size-(--icon-sm)" />
+							<PlusIcon className="size-icon-sm" />
 							Add a property
 						</Button>
 					}

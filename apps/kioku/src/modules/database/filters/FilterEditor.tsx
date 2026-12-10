@@ -351,7 +351,7 @@ const RowValue: React.FC<{
 		isChecked: title === value,
 		content: (
 			<>
-				<FileTextIcon className="text-faint size-(--icon-sm)" />
+				<FileTextIcon className="text-faint size-icon-sm" />
 				<span className="truncate">{label}</span>
 			</>
 		)

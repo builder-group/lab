@@ -124,7 +124,7 @@ const UnchangedLines: React.FC<{ lines: string[] }> = (props) => {
 			// The fold over unchanged lines, a low bar as GitHub's, a control high, so it doesn't push the diff apart
 			className="group/fold text-subtle hover:bg-fill-hover focus-visible:outline-ring-inset my-1 flex h-(--control-h) w-full gap-2 px-2 font-sans text-xs"
 		>
-			<ChevronsUpDownIcon className="text-faint group-hover/fold:text-base-content size-(--icon-xs) shrink-0" />
+			<ChevronsUpDownIcon className="text-faint group-hover/fold:text-base-content size-icon-xs shrink-0" />
 			<span className="bg-separator h-px flex-1" />
 			{count} unchanged {count === 1 ? 'line' : 'lines'}
 			<span className="bg-separator h-px flex-1" />

@@ -5,17 +5,16 @@ import {
 	CornerUpRightIcon,
 	EmojiPicker,
 	LinkIcon,
-	MenuItem,
-	MenuSeparator,
 	PanelTopOpenIcon,
-	PointerMenu,
+	PointerActionMenu,
 	Popover,
 	PopoverContent,
 	SmileIcon,
 	StarIcon,
 	StarOffIcon,
 	Trash2Icon,
-	tryOrTell
+	tryOrTell,
+	type TAction
 } from '@/components';
 import { PLACE_ICONS } from '@/ui';
 import { moveToTrash, nodeOf, propertyChange, useWorkspace, type TOpenMode } from '../../workspace';
@@ -26,6 +25,7 @@ import { moveToTrash, nodeOf, propertyChange, useWorkspace, type TOpenMode } fro
  * Favorites, edit its icon, copy its link, duplicate it, move it to another page or database, as the page menu's Move
  * to… does, and move it to Trash. On a row among selected rows it acts on all of them, offering what fits several.
  * Notion's Edit property and Comment stay out: a row's values are edited in its cells, and one person has no comments.
+ * It is an `ActionMenu`, the page menu's, its search first, as every handle's menu is.
  */
 export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 	const { target, onClose, onOpen, openAs } = props;
@@ -40,76 +40,95 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 	);
 	// The row whose icon Edit icon picks, at the point the menu opened, as the menu closes
 	const [editingIcon, setEditingIcon] = React.useState<TRowMenuTarget | null>(null);
-	return (
-		<>
-			<RowIconPicker at={editingIcon} onClose={() => setEditingIcon(null)} />
-			<PointerMenu at={target} onClose={onClose} className="w-(--w-menu-sm)">
-				{isOne ? (
-					<>
-						<MenuItem onClick={() => onOpen(first)}>
-							<openAs.icon />
-							Open
-						</MenuItem>
-						<MenuItem onClick={() => workspace.peekPage(first)}>
-							<PLACE_ICONS.side_peek />
-							Open in side peek
-						</MenuItem>
-						<MenuItem onClick={() => workspace.tabs.open(first, 'new-tab')}>
-							<PanelTopOpenIcon />
-							Open in new tab
-						</MenuItem>
-						<MenuSeparator />
-						<MenuItem
-							onClick={() =>
+	const groups: TAction[][] = [
+		isOne
+			? [
+					{ id: 'open', label: 'Open', icon: openAs.icon, run: () => onOpen(first) },
+					{
+						id: 'peek',
+						label: 'Open in side peek',
+						icon: PLACE_ICONS.side_peek,
+						run: () => workspace.peekPage(first)
+					},
+					{
+						id: 'new-tab',
+						label: 'Open in new tab',
+						icon: PanelTopOpenIcon,
+						run: () => workspace.tabs.open(first, 'new-tab')
+					}
+				]
+			: [],
+		[
+			...(isOne
+				? [
+						{
+							id: 'favorite',
+							label: isFavorite ? 'Remove from Favorites' : 'Add to Favorites',
+							icon: isFavorite ? StarOffIcon : StarIcon,
+							run: () =>
 								void tryOrTell("Couldn't change Favorites", () =>
 									workspace.settings.setFavorite(first, !isFavorite)
 								)
-							}
-						>
-							{isFavorite ? <StarOffIcon /> : <StarIcon />}
-							{isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
-						</MenuItem>
-						{/* The picker opens once the menu has closed and given focus back, which would close it at once */}
-						<MenuItem onClick={() => window.setTimeout(() => setEditingIcon(target), PICKER_DELAY)}>
-							<SmileIcon />
-							Edit icon
-						</MenuItem>
-						<MenuItem onClick={() => workspace.copyLink(first)}>
-							<LinkIcon />
-							Copy link
-						</MenuItem>
-					</>
-				) : null}
-				<MenuItem
-					onClick={() =>
-						void tryOrTell(`Couldn't duplicate ${isOne ? 'the page' : 'the pages'}`, async () => {
-							for (const path of paths) {
-								await workspace.pages.duplicate(path, false);
-							}
-						})
-					}
-				>
-					<CopyIcon />
-					Duplicate
-				</MenuItem>
-				{isOne ? (
-					// The page menu's Move to…, through the one request its dialog answers
-					<MenuItem onClick={() => workspace.$movingPath.set(first)}>
-						<CornerUpRightIcon />
-						Move to…
-					</MenuItem>
-				) : null}
-				<MenuSeparator />
-				<MenuItem
-					intent="error"
-					onClick={() =>
-						void moveToTrash(workspace, ...paths.map((path) => nodeOf(workspace, path)))
-					}
-				>
-					<Trash2Icon />
-					Move to Trash
-				</MenuItem>
-			</PointerMenu>
+						},
+						{
+							id: 'icon',
+							label: 'Edit icon',
+							icon: SmileIcon,
+							// The picker opens once the menu has closed and given focus back, which would close it at once
+							run: () => window.setTimeout(() => setEditingIcon(target), PICKER_DELAY)
+						},
+						{
+							id: 'link',
+							label: 'Copy link',
+							icon: LinkIcon,
+							run: () => workspace.copyLink(first)
+						}
+					]
+				: []),
+			{
+				id: 'duplicate',
+				label: 'Duplicate',
+				icon: CopyIcon,
+				run: () =>
+					void tryOrTell(`Couldn't duplicate ${isOne ? 'the page' : 'the pages'}`, async () => {
+						for (const path of paths) {
+							await workspace.pages.duplicate(path, false);
+						}
+					})
+			},
+			// The page menu's Move to…, through the one request its dialog answers
+			...(isOne
+				? [
+						{
+							id: 'move',
+							label: 'Move to…',
+							icon: CornerUpRightIcon,
+							run: () => workspace.$movingPath.set(first)
+						}
+					]
+				: [])
+		],
+		[
+			{
+				id: 'trash',
+				label: 'Move to Trash',
+				icon: Trash2Icon,
+				isDanger: true,
+				run: () => void moveToTrash(workspace, ...paths.map((path) => nodeOf(workspace, path)))
+			}
+		]
+	];
+	return (
+		<>
+			<RowIconPicker at={editingIcon} onClose={() => setEditingIcon(null)} />
+			{/* The block menu's and the page menu's, with "Search actions…" first: one menu for every handle */}
+			<PointerActionMenu
+				label="Row actions"
+				groups={groups}
+				at={target}
+				onClose={onClose}
+				className="w-(--w-menu-sm)"
+			/>
 		</>
 	);
 };

@@ -538,7 +538,7 @@ function viewFailed(message: string): React.ReactNode {
 			role="alert"
 			className="text-muted flex h-(--h-view-bar-compact) items-center gap-1.5 text-sm"
 		>
-			<DatabaseIcon className="text-faint size-(--icon-sm) shrink-0" />
+			<DatabaseIcon className="text-faint size-icon-sm shrink-0" />
 			Couldn't show this view: {message}
 		</p>
 	);
@@ -555,7 +555,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 	if (isLoading && missing != null) {
 		return (
 			<p className="text-subtle flex h-(--h-view-bar-compact) animate-pulse items-center gap-1.5 text-sm">
-				<DatabaseIcon className="text-faint size-(--icon-sm) shrink-0" />
+				<DatabaseIcon className="text-faint size-icon-sm shrink-0" />
 				{missing}
 			</p>
 		);
@@ -605,7 +605,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 			)}
 		>
 			<div className="flex h-(--row-h) items-center gap-1.5 px-2">
-				<DatabaseIcon className="text-faint size-(--icon-sm)" />
+				<DatabaseIcon className="text-faint size-icon-sm" />
 				<p className="text-muted flex-1 text-sm">
 					{missing == null ? 'New database' : `No database named “${missing}”`}
 				</p>

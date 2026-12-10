@@ -20,7 +20,7 @@ export const GroupHeader: React.FC<TGroupHeaderProps> = (props) => {
 		>
 			<ChevronRightIcon
 				className={cn(
-					'text-faint ease-out-quint size-(--icon-sm) shrink-0 transition-transform duration-150 motion-reduce:transition-none',
+					'text-faint ease-out-quint size-icon-sm shrink-0 transition-transform duration-150 motion-reduce:transition-none',
 					!isCollapsed && 'rotate-90'
 				)}
 			/>

@@ -110,6 +110,10 @@ export interface TLibraryLabels {
 	create: string;
 	noResults: string;
 	noOptions: string;
+	/** An action menu's search field, its name and its placeholder, and its list with nothing found */
+	searchActions: string;
+	searchActionsPlaceholder: string;
+	noActions: string;
 	today: string;
 	previousMonth: string;
 	nextMonth: string;

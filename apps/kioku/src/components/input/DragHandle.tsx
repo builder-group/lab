@@ -34,7 +34,7 @@ export const DragHandle: React.FC<TDragHandleProps> = (props) => {
 				className={cn(GUTTER_BUTTON, HANDLE_WIDTH, 'cursor-grab touch-none', className)}
 				{...rest}
 			>
-				<GripVerticalIcon className="size-(--icon-base) [--icon-stroke:var(--icon-stroke-row)]" />
+				<GripVerticalIcon className="size-icon-base" />
 			</button>
 		</Tooltip>
 	);

@@ -179,7 +179,7 @@ export const PaletteView: React.FC<TPaletteViewProps> = (props) => {
 		<>
 			{/* As Spotlight's and Notion's, the query is set larger than the results, 15 beside an 18 icon */}
 			<div className="border-separator flex h-(--field-h) shrink-0 items-center gap-2.5 border-b pr-2 pl-4">
-				<SearchIcon aria-hidden className="text-faint size-(--icon-lg) shrink-0" />
+				<SearchIcon aria-hidden className="text-faint size-icon-lg shrink-0" />
 				{scope != null ? (
 					<Chip
 						title={scopeLabel(scope)}
@@ -352,7 +352,7 @@ const Glimpse: React.FC<{ item: TItem }> = (props) => {
 	const Icon = item.icon;
 	return (
 		<div aria-label={`About ${item.label}`} className={cn(PREVIEW_PANE, 'flex flex-col gap-1')}>
-			<Icon aria-hidden className="text-faint mb-3 size-(--icon-xl) shrink-0" />
+			<Icon aria-hidden className="text-faint size-icon-xl mb-3 shrink-0" />
 			{item.trail != null ? <p className="text-subtle text-xs">{item.trail}</p> : null}
 			<p className="text-base-content text-base font-semibold">{item.label}</p>
 			{item.value != null ? <p className="text-muted text-sm">{item.value}</p> : null}
@@ -386,7 +386,7 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 			{item.pageIcon != null && item.path != null ? (
 				<IconGlyph icon={item.pageIcon} owner={item.path} />
 			) : (
-				<Icon className="text-faint size-(--icon-row) shrink-0" />
+				<Icon className="text-faint size-icon-row shrink-0" />
 			)}
 			<span className="flex min-w-0 flex-1 flex-col">
 				<span className="flex min-w-0 items-center gap-2">

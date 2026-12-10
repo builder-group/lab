@@ -154,10 +154,9 @@
 	--w-panel-name: 112px;
 	/*
 	 * Icon sizes by where they sit, shared by Lucide icons, emoji and image icons so a page's icon matches the icons
-	 * around it: inside running text, a breadcrumb, a page link chip, a database's title and a page's header
+	 * around it: inside running text, a page link chip, a database's title and a page's header
 	 */
 	--icon-inline: 1.125em;
-	--icon-crumb: var(--icon-sm);
 	--icon-link: var(--icon-sm);
 	--icon-title: 32px;
 	--icon-header: 78px;

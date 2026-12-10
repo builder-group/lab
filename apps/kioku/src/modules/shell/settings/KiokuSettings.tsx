@@ -240,7 +240,12 @@ const AppearanceSection: React.FC = () => {
 	return (
 		<SettingsGroup>
 			<Setting id="theme" label="Theme">
-				<SegmentedControl<TTheme> value={theme} onValueChange={setTheme} options={THEMES} />
+				<SegmentedControl<TTheme>
+					variant="form"
+					value={theme}
+					onValueChange={setTheme}
+					options={THEMES}
+				/>
 			</Setting>
 			<Setting id="interface-size" label="Interface size">
 				<SizeSlider label="Interface size" size={interfaceSize} />

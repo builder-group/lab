@@ -246,7 +246,7 @@ const Chevron: React.FC<{ isOpen: boolean }> = (props) => {
 		<ChevronRightIcon
 			aria-hidden
 			className={cn(
-				'text-faint size-(--icon-sm) shrink-0 transition-[rotate,opacity] duration-100',
+				'text-faint size-icon-sm shrink-0 transition-[rotate,opacity] duration-100',
 				isOpen
 					? 'rotate-90 opacity-100'
 					: 'opacity-0 group-hover/version:opacity-100 group-focus-visible/version:opacity-100'

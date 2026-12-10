@@ -68,11 +68,11 @@ export const badgeVariants = cva(
 			} satisfies Record<TBadgeVariant, string>,
 			size: {
 				regular:
-					"h-(--h-badge-regular) gap-1 px-2 [&_svg:first-child]:-ml-0.5 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
+					"[&_svg:not([class*='size-'])]:size-icon-sm h-(--h-badge-regular) gap-1 px-2 [&_svg:first-child]:-ml-0.5",
 				small:
-					"h-(--h-badge-small) gap-1 px-1.5 [&_svg:first-child]:-ml-0.5 [&_svg:not([class*='size-'])]:size-(--icon-xs)",
-				mini: "h-(--h-badge-mini) gap-1 px-1.5 [&_svg:first-child]:-ml-0.5 [&_svg:not([class*='size-'])]:size-(--icon-xs)",
-				auto: "h-auto gap-1 px-0.5 [&_svg:not([class*='size-'])]:size-(--icon-xs)"
+					"[&_svg:not([class*='size-'])]:size-icon-xs h-(--h-badge-small) gap-1 px-1.5 [&_svg:first-child]:-ml-0.5",
+				mini: "[&_svg:not([class*='size-'])]:size-icon-xs h-(--h-badge-mini) gap-1 px-1.5 [&_svg:first-child]:-ml-0.5",
+				auto: "[&_svg:not([class*='size-'])]:size-icon-xs h-auto gap-1 px-0.5"
 			} satisfies Record<TBadgeSize, string>,
 			color: {
 				neutral: '',

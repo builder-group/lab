@@ -61,7 +61,7 @@ export const BackupBadge: React.FC<{ shell: ShellCx }> = (props) => {
 					className
 				)}
 			>
-				<Icon className="size-(--icon-sm)" />
+				<Icon className="size-icon-sm" />
 				{age != null ? <span>{age}</span> : null}
 			</Button>
 		</Tooltip>

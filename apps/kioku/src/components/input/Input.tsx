@@ -69,7 +69,7 @@ export const InputGroup: React.FC<TInputGroupProps> = (props) => {
 	const { icon, className, ...rest } = props;
 	return (
 		<div className="relative inline-flex w-full">
-			<span className="text-faint pointer-events-none absolute top-1/2 left-2 flex -translate-y-1/2 [&_svg]:size-(--icon-sm)">
+			<span className="text-faint [&_svg]:size-icon-sm pointer-events-none absolute top-1/2 left-2 flex -translate-y-1/2">
 				{icon}
 			</span>
 			<Input className={cn('pl-7', className)} {...rest} />
@@ -119,7 +119,7 @@ export const SearchFieldButton: React.FC<TSearchFieldButtonProps> = (props) => {
 			)}
 			{...rest}
 		>
-			<SearchIcon className="size-(--icon-sm) shrink-0" />
+			<SearchIcon className="size-icon-sm shrink-0" />
 			<span className="min-w-0 flex-1 truncate">{children}</span>
 			{trailing}
 		</button>

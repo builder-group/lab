@@ -160,7 +160,7 @@ const Layout: React.FC = () => (
 						hasPreview={hasPreview}
 						className="w-(--w-card-sm)"
 						preview={<span className="bg-base-200 m-3 mb-0 flex-1 rounded-t-(--radius-inner)" />}
-						leading={<FileTextIcon className="text-faint size-(--icon-sm) shrink-0" />}
+						leading={<FileTextIcon className="text-faint size-icon-sm shrink-0" />}
 						title="Field notes"
 						meta={['Notes / Garden', 'Edited 5 min ago']}
 						actions={
@@ -196,15 +196,15 @@ const Layout: React.FC = () => (
 			>
 				<Region density="page" className="flex w-64 flex-col">
 					<ContentRow>
-						<FileTextIcon className="text-faint size-(--icon-row)" />
+						<FileTextIcon className="text-faint size-icon-row" />
 						<span className="text-base-content flex-1 text-sm font-medium">Field notes</span>
 					</ContentRow>
 					<ContentRow data-pin="hover">
-						<FileTextIcon className="text-faint size-(--icon-row)" />
+						<FileTextIcon className="text-faint size-icon-row" />
 						<span className="text-base-content flex-1 text-sm font-medium">Garden</span>
 					</ContentRow>
 					<ContentRow className="text-faint gap-1.5 text-sm">
-						<PlusIcon className="size-(--icon-sm)" />
+						<PlusIcon className="size-icon-sm" />
 						New page
 					</ContentRow>
 				</Region>
@@ -303,7 +303,7 @@ const Layout: React.FC = () => (
 								<IconButton label="Close" size="large" {...pin}>
 									<ChevronsRightIcon />
 								</IconButton>
-								<Button variant="ghost" size="large" className="gap-1.5" {...pin}>
+								<Button variant="ghost" size="large" {...pin}>
 									<HistoryIcon />
 									History
 								</Button>
@@ -459,7 +459,7 @@ const Layout: React.FC = () => (
 						<States states={['rest', 'hover', 'current', 'menu open']}>
 							{(pin) => (
 								<div {...pin} className={cn(WINDOW_TAB, 'h-full w-32 justify-start')}>
-									<FileTextIcon className="size-(--icon-row)" />
+									<FileTextIcon className="size-icon-row" />
 									Garden plan
 								</div>
 							)}
@@ -506,8 +506,23 @@ const Layout: React.FC = () => (
 				</Toolbar>
 			</Row>
 			<Row
-				label="Bare, in a block's padding"
-				rule="Code's, a diagram's and a file row's tools, in the block's own empty padding: the same bar without the plate, its glyphs and the ⌄ button's label in the secondary tone, as Notion's"
+				label="Quiet, over a block's text"
+				rule="Code's and a diagram's tools: the same plate, its glyphs and the ⌄ button's label in the secondary tone, as Notion's code tools"
+			>
+				<Toolbar variant="quiet" aria-label="Block tools">
+					<ToolbarMenuButton>Python</ToolbarMenuButton>
+					<ToolbarButton label="Copy code">
+						<CopyIcon />
+					</ToolbarButton>
+					<ToolbarSeparator />
+					<ToolbarButton label="More actions">
+						<EllipsisIcon />
+					</ToolbarButton>
+				</Toolbar>
+			</Row>
+			<Row
+				label="Bare, on a line of its own"
+				rule="A file row's tools, with nothing under them: the bar without the plate, its glyphs in the secondary tone"
 			>
 				<Toolbar variant="bare" aria-label="Block tools">
 					<ToolbarMenuButton>Python</ToolbarMenuButton>
@@ -526,7 +541,7 @@ const Layout: React.FC = () => (
 						{(state) => (
 							<ToolbarMenuButton size={size} {...state}>
 								{size === 'large' ? (
-									<PanelRightIcon className="text-muted size-(--icon-bar)" />
+									<PanelRightIcon className="text-muted size-icon-bar" />
 								) : (
 									'Text'
 								)}
@@ -568,7 +583,7 @@ const Layout: React.FC = () => (
 				<FloatingBarHost className="bg-base-100 border-separator h-24 w-full rounded-(--radius-card) border-[0.5px]">
 					<FloatingBar label="Version" priority={3}>
 						<FloatingBarLead>
-							<HistoryIcon className="text-faint size-(--icon-base)" />
+							<HistoryIcon className="text-faint size-icon-base" />
 							Version of Dec 2
 						</FloatingBarLead>
 						<Button intent="primary">
@@ -632,6 +647,7 @@ const Layout: React.FC = () => (
 				description="Two or three short words side by side, the one people flip"
 			>
 				<SegmentedControl<string>
+					variant="form"
 					value="system"
 					onValueChange={() => undefined}
 					options={[
@@ -683,6 +699,7 @@ const Layout: React.FC = () => (
 					<SettingsGroup>
 						<SettingRow label="Theme" description="Light, dark, or as macOS is set">
 							<SegmentedControl<string>
+								variant="form"
 								value="system"
 								onValueChange={() => undefined}
 								options={[
@@ -754,7 +771,7 @@ const SidebarExample: React.FC = () => {
 			<SidebarSection
 				label="Changes"
 				count={3}
-				badge={<CloudCheckIcon className="text-faint size-(--icon-sm)" />}
+				badge={<CloudCheckIcon className="text-faint size-icon-sm" />}
 			/>
 		</div>
 	);

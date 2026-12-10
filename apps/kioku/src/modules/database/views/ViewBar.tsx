@@ -188,7 +188,7 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 	}
 	return (
 		<div className="flex h-(--control-h) items-center gap-1 px-1">
-			<SearchIcon className="text-faint size-(--icon-sm) shrink-0" />
+			<SearchIcon className="text-faint size-icon-sm shrink-0" />
 			<input
 				autoFocus
 				value={search}
@@ -649,7 +649,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 						>
 							<LayoutIcon view={view} />
 							{view.name}
-							{i === views.activeIndex ? <ChevronDownIcon className="size-(--icon-xs)" /> : null}
+							{i === views.activeIndex ? <ChevronDownIcon className="size-icon-xs" /> : null}
 						</span>
 					);
 				})}
@@ -692,7 +692,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 								<LayoutIcon view={view} />
 								{/* Clipped like Notion's in a narrow column, never folded to a letter and dots */}
 								<span className="min-w-0 overflow-hidden whitespace-nowrap">{view.name}</span>
-								<ChevronDownIcon className="text-faint size-(--icon-xs)" />
+								<ChevronDownIcon className="text-faint size-icon-xs" />
 							</MenuTrigger>
 							<MenuContent>
 								<LayoutRadio views={views} />
@@ -720,7 +720,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 						<MenuTrigger data-current="" className={cn(TAB, 'min-w-0')}>
 							<LayoutIcon view={view} />
 							<span className="truncate">{view.name}</span>
-							<ChevronDownIcon className="text-faint size-(--icon-xs)" />
+							<ChevronDownIcon className="text-faint size-icon-xs" />
 						</MenuTrigger>
 						<MenuContent>
 							<LayoutRadio views={views} />
@@ -1004,7 +1004,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 					role="note"
 					className="text-muted flex items-start gap-1.5 px-1 pt-0.5 pb-1.5 text-xs leading-snug"
 				>
-					<TriangleAlertIcon className="text-accent mt-px size-(--icon-sm) shrink-0" />
+					<TriangleAlertIcon className="text-accent size-icon-sm mt-px shrink-0" />
 					<span>
 						{unknown.length === 1 ? 'No property is named ' : 'No properties are named '}
 						{unknown.map((name) => `“${name}”`).join(', ')}, so{' '}
@@ -1059,7 +1059,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 						}}
 						onPointerCancel={() => setDrag(null)}
 					>
-						<GripVerticalIcon className="size-(--icon-sm)" />
+						<GripVerticalIcon className="size-icon-sm" />
 					</span>
 					<PropertyIcon property={property} />
 					<span className="truncate">{property.name}</span>

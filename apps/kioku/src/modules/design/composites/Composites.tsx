@@ -236,7 +236,12 @@ const Composites: React.FC = () => (
 					<Region density="pane" className="p-4">
 						<SettingsGroup title="Appearance">
 							<SettingRow label="Theme">
-								<SegmentedControl value="system" onValueChange={() => undefined} options={THEMES} />
+								<SegmentedControl
+									variant="form"
+									value="system"
+									onValueChange={() => undefined}
+									options={THEMES}
+								/>
 							</SettingRow>
 							<SettingRow label="Full width by default" description="New pages span the window">
 								<Switch checked onCheckedChange={() => undefined} />
@@ -302,7 +307,7 @@ const Composites: React.FC = () => (
 		>
 			<Row
 				label="Emoji"
-				rule="inline, row, crumb, link, title and header; an emoji reads as big as a Lucide icon of its box"
+				rule="inline, row (a crumb and a tab too), link, title and header; an emoji reads as big as a Lucide icon of its box"
 			>
 				{GLYPH_SIZES.map((size) => (
 					<IconGlyph
@@ -345,7 +350,7 @@ const STATUSES: TSearchListItem<string>[] = [
 
 const SIDEBAR_SIZES = ['small', 'medium', 'large'] as const;
 
-const GLYPH_SIZES = ['inline', 'row', 'crumb', 'link', 'title', 'header'] as const;
+const GLYPH_SIZES = ['inline', 'row', 'link', 'title', 'header'] as const;
 
 const FRAME_RULES: Record<(typeof PAGE_FRAME_WIDTHS)[number], string> = {
 	page: "Notion's column at the body's ratio, 754px at a 15px body, about 70 characters a line",

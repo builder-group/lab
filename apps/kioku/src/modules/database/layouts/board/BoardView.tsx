@@ -15,6 +15,8 @@ import {
 	PopoverContent,
 	PopoverItem,
 	PopoverTrigger,
+	Toolbar,
+	ToolbarButton,
 	tryOrTell
 } from '@/components';
 import type { OptionColor, Row, RowGroup, RowPage, RowQuery } from '@/environment';
@@ -1069,11 +1071,16 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				onSetValue={isLifted || row.path.startsWith(NEW_CARD) ? undefined : onSetValue}
 			/>
 			{canRename && !isRenaming ? (
-				// Notion's pencil and ⋯ on hover, top right: rename in place, and the row's menu, the table's ⋮⋮ menu
-				<div className="absolute top-1.5 right-1.5 flex gap-0.5 opacity-0 transition-opacity group-hover/card:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100">
-					<IconButton
+				/*
+				 * Notion's pencil and ⋯ on hover, top right: rename in place, and the row's menu, the table's ⋮⋮ menu. One
+				 * plate for both, a block's hover toolbar's, each lighting only its own plate under the pointer
+				 */
+				<Toolbar
+					aria-label="Card tools"
+					className="absolute top-1 right-1 opacity-0 transition-opacity group-hover/card:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100"
+				>
+					<ToolbarButton
 						label="Rename"
-						variant="default"
 						// Its own press, so the card neither starts a drag nor opens
 						onPointerDown={(e) => e.stopPropagation()}
 						onClick={(e) => {
@@ -1082,11 +1089,10 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 						}}
 					>
 						<PencilIcon />
-					</IconButton>
+					</ToolbarButton>
 					{onMenu != null ? (
-						<IconButton
+						<ToolbarButton
 							label="More"
-							variant="default"
 							onPointerDown={(e) => e.stopPropagation()}
 							onClick={(e) => {
 								e.stopPropagation();
@@ -1095,9 +1101,9 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 							}}
 						>
 							<EllipsisIcon />
-						</IconButton>
+						</ToolbarButton>
 					) : null}
-				</div>
+				</Toolbar>
 			) : null}
 		</div>
 	);

@@ -39,16 +39,15 @@ interface TPageIconProps {
 }
 
 /**
- * Where an icon sits, each with its own `--icon-*` size: in running text, a 28px row such as the sidebar, menus,
- * search and tabs, a breadcrumb, a page link chip, a database's title or a page's header
+ * Where an icon sits, each with its own `--icon-*` size: in running text, a row, a crumb or a tab, as Notion draws a
+ * page's icon one size in all three, the sidebar, a page link chip, a database's title or a page's header
  */
-export type TIconSize = 'inline' | 'row' | 'sidebar' | 'crumb' | 'link' | 'title' | 'header';
+export type TIconSize = 'inline' | 'row' | 'sidebar' | 'link' | 'title' | 'header';
 
 const ICON_SIZES: Record<TIconSize, string> = {
 	inline: 'size-(--icon-inline)',
-	row: 'size-(--icon-row)',
+	row: 'size-icon-row',
 	sidebar: 'size-(--icon-sidebar)',
-	crumb: 'size-(--icon-crumb)',
 	link: 'size-(--icon-link)',
 	title: 'size-(--icon-title)',
 	header: 'size-(--icon-header)'

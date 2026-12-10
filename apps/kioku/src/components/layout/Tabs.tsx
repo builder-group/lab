@@ -63,7 +63,7 @@ const TAB_SIZE = { regular: 'control-regular', large: 'control-large' } as const
  */
 export const tabVariants = cva([
 	'inline-flex shrink-0 items-center justify-center gap-1.5 rounded text-sm font-normal whitespace-nowrap transition-colors duration-100 outline-none select-none',
-	"h-(--control-h) px-[calc(var(--control-px)-4px)] [&_svg:not([class*='size-'])]:size-(--icon-sm) [&>svg:first-child]:-ml-0.5",
+	"[&_svg:not([class*='size-'])]:size-icon-sm h-(--control-h) px-[calc(var(--control-px)-4px)] [&>svg:first-child]:-ml-0.5",
 	'focus-visible:outline-ring-inset [&_svg]:pointer-events-none [&_svg]:shrink-0',
 	'text-muted not-data-current:not-data-popup-open:hover:bg-fill-current-hover not-data-current:not-data-popup-open:active:bg-fill-hover',
 	'data-popup-open:bg-fill-selected data-popup-open:text-base-content data-current:bg-fill-selected data-current:text-base-content',

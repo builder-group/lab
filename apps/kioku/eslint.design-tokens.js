@@ -44,6 +44,10 @@ import path from 'node:path';
  *   or `min-h-[50vh]`. A box that is no control or row of its place, such as a cover, says why in a `// size:` comment
  *   above its string or attribute.
  *
+ * - `design/icon-size`: an icon sized by hand at one of the library's icon sizes, `size-(--icon-base)`, without its
+ *   stroke. An icon's stroke comes with its size, so it takes the class that sets both, `size-icon-base`; a deliberate
+ *   weight, such as a check's, sets `[--icon-stroke:…]` in the same string.
+ *
  * A value that belongs to one place, such as a popover arrow's offset or YouTube's play button, disables the rule on
  * its line with the reason.
  */
@@ -534,11 +538,43 @@ const noNativeTokens = {
 	}
 };
 
+// An icon at a library size set by hand, which would take its stroke from wherever it sits
+const ICON_SIZE = /size-\(--icon-(xs|sm|base|row|lg|bar|xl)\)/;
+const iconSize = {
+	meta: {
+		type: 'suggestion',
+		docs: { description: 'Size an icon with the class that sets its stroke too' },
+		messages: {
+			size: '`{{ match }}` sets an icon’s size without its stroke; use `size-icon-{{ name }}`, which sets both, or set a deliberate weight with `[--icon-stroke:…]` beside it.'
+		},
+		schema: []
+	},
+	create(context) {
+		const check = (node, text) => {
+			const match = ICON_SIZE.exec(text);
+			if (match != null && !text.includes('--icon-stroke')) {
+				context.report({ node, messageId: 'size', data: { match: match[0], name: match[1] } });
+			}
+		};
+		return {
+			Literal(node) {
+				if (typeof node.value === 'string') {
+					check(node, node.value);
+				}
+			},
+			TemplateElement(node) {
+				check(node, node.value.raw);
+			}
+		};
+	}
+};
+
 export const designPlugin = {
 	rules: {
 		'library-rows': libraryRows,
 		'region-size': regionSize,
 		'no-raw-steps': noRawSteps,
+		'icon-size': iconSize,
 		'no-native-tokens': noNativeTokens,
 		'no-pointer-cursor': noPointerCursor,
 		'no-raw-button': noRawButton,

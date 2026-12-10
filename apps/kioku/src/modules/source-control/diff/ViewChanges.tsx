@@ -317,7 +317,7 @@ const BeforeAfter: React.FC<{ before: string | null; after: string | null }> = (
 				</p>
 			) : null}
 			{before != null && after != null ? (
-				<ArrowRightIcon aria-label="becomes" className="text-subtle size-(--icon-xs)" />
+				<ArrowRightIcon aria-label="becomes" className="text-subtle size-icon-xs" />
 			) : null}
 			{after != null ? (
 				<p>

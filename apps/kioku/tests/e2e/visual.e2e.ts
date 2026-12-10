@@ -126,6 +126,14 @@ test.describe('visual', { tag: '@visual' }, () => {
 			// The pointer leaves the sidebar row it opened the page from, which now holds a settings section
 			await page.mouse.move(1200, 880);
 			await expect(page).toHaveScreenshot(`settings-${scheme}.png`, WINDOW);
+			// Appearance, whose Theme is macOS 27's form control, the chosen segment on the accent
+			await sidebar(page)
+				.getByRole('navigation', { name: 'Settings sections' })
+				.getByRole('button', { name: 'Appearance', exact: true })
+				.click();
+			await expect(page.getByRole('main', { name: 'Settings: Appearance' })).toBeVisible();
+			await page.mouse.move(1200, 880);
+			await expect(page).toHaveScreenshot(`settings-appearance-${scheme}.png`, WINDOW);
 		});
 
 		test(`should draw Home, ${scheme}`, async ({ page, visual }) => {
