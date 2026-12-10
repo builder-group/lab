@@ -141,7 +141,7 @@ test.describe('new rows', () => {
 		await expect(tableRow(page, 'Beowulf')).toHaveCount(0);
 	});
 
-	test('should add a row with an empty view’s New in its place, leaving the page in the side peek, as Notion does', async ({
+	test('should add a row with an empty view’s New in its place, leaving the page in the side peek, which the blue New replaces, as Notion does', async ({
 		page,
 		workspace
 	}) => {
@@ -170,6 +170,12 @@ test.describe('new rows', () => {
 			.toContain('Author: Nobody');
 		await expect(peek.locator('[data-row-title]')).toHaveText(['Lost book']);
 		await expect(title).toHaveText('Monday');
+
+		// The blue New opens, and takes the place of the page in the peek
+		await peek.getByRole('button', { name: 'New page in Reading list' }).click();
+		await expect(title).toHaveText('');
+		await page.keyboard.type('Found book');
+		await expect(title).toHaveText('Found book');
 	});
 
 	test('should add a row with a list’s New page, its name typed in place with a button beside it that opens it, as Notion does', async ({
