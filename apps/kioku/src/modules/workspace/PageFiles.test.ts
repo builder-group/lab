@@ -36,6 +36,7 @@ function workspace() {
 			entry: () => undefined,
 			lastAsked: 1
 		},
+		content: { propertiesWritten: vi.fn(() => Promise.resolve()) },
 		openPages: { readsBelow: () => Promise.resolve(), follow: vi.fn() },
 		places: { holderOf: () => '' },
 		tabs: { followRename: vi.fn() },
@@ -88,6 +89,27 @@ describe('PageFiles class', () => {
 		await expect(first).resolves.toBe('garden.md');
 		await expect(second).resolves.toBe('untitled.md');
 		expect(retitle.mock.calls.map(([, path]) => path)).toEqual(['ideas.md', 'garden.md']);
+	});
+
+	it('should rename a page once the values being set on it are written', async () => {
+		// Prepare
+		const retitle = vi.mocked(commands.retitlePage);
+		retitle.mockReset();
+		retitle.mockResolvedValueOnce(renamed('ideas.md', 'garden.md'));
+		let land = (): void => {};
+		const parts = workspace();
+		parts.content.propertiesWritten.mockReturnValueOnce(
+			new Promise<void>((resolve) => (land = resolve))
+		);
+
+		// Act
+		const renaming = new PageFiles(parts, writes()).rename('ideas.md', 'Garden');
+		await settled();
+
+		// Assert
+		expect(retitle).not.toHaveBeenCalled();
+		land();
+		await expect(renaming).resolves.toBe('garden.md');
 	});
 
 	it('should list a move from its answer and read no file list after it, only the names it may change', async () => {

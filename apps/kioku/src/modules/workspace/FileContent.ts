@@ -108,6 +108,13 @@ export class FileContent {
 		}
 	}
 
+	/** Resolves once no change of properties is on its way */
+	async propertiesWritten(): Promise<void> {
+		while (this.updates.size > 0) {
+			await Promise.allSettled(this.updates.values());
+		}
+	}
+
 	// Sets the values `seen` back, and `changes` again
 	private propertiesUndo(
 		path: string,
