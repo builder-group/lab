@@ -70,6 +70,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		edits,
 		held,
 		reload,
+		onListRows,
 		onOpenRow,
 		onSetValue,
 		onRename,
@@ -204,6 +205,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const live = React.useMemo(() => ({ cards: liveCards, counts }), [liveCards, counts]);
 	const [landed, holdLanded] = useHeld(live, answer);
 	const { cards } = landed;
+	// Column by column, as the cards read
+	React.useEffect(() => {
+		onListRows([...cells.keys()].flatMap((key) => (cards.get(key) ?? []).map((row) => row.path)));
+		return () => onListRows(null);
+	}, [cells, cards, onListRows]);
 
 	// MARK: - Moving cards
 
@@ -673,6 +679,8 @@ interface TBoardViewProps {
 	/** Values changed on cards but not read back yet, which show over the fetched cards, see `TLayoutProps.edits` */
 	edits: readonly TPendingEdit[];
 	reload: () => number;
+	/** Says which cards it shows, see `TLayoutProps.onListRows` */
+	onListRows: (paths: readonly string[] | null) => void;
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: TTypedTitle) => void;

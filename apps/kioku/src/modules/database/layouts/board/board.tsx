@@ -19,6 +19,7 @@ const BoardLayout: React.FC<TLayoutProps> = (props) => (
 		edits={props.edits}
 		held={props.held}
 		reload={props.reload}
+		onListRows={props.onListRows}
 		onOpenRow={props.onOpenRow}
 		onSetValue={props.onSetValue}
 		onRename={props.onRename}

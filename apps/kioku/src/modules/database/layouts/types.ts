@@ -113,6 +113,11 @@ export interface TLayoutProps {
 	foot: React.ReactNode;
 	/** Reads the rows again, returning the revision that read will have */
 	reload: () => number;
+	/**
+	 * Says which rows a layout that fetches its groups' rows itself lists, in the order it shows them, which the
+	 * peek's ↑ and ↓ move between; the others list `page`'s
+	 */
+	onListRows: (paths: readonly string[] | null) => void;
 	/** Opens a row as its view says, see `useOpenRow` */
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	/** Moves the rows at `paths` to Trash */

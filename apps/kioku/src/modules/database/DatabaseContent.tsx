@@ -78,13 +78,18 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		[shown, properties]
 	);
 	const groups = page?.groups;
+	// The rows of a layout that fetches them itself, see `TLayoutProps.onListRows`
+	const listedRef = React.useRef<readonly string[] | null>(null);
+	const onListRows = React.useCallback((listed: readonly string[] | null): void => {
+		listedRef.current = listed;
+	}, []);
 	// From the view as it is when the peek's mode changes, not as it was when the row opened
 	const setOpenMode = useEventCallback((open: TOpenPagesIn) =>
 		views?.updateView((v) => ({ ...v, open }))
 	);
 	const openRow = useOpenRow(
 		view,
-		() => page?.rows.map((row) => row.path) ?? [],
+		() => listedRef.current ?? page?.rows.map((row) => row.path) ?? [],
 		views == null ? undefined : setOpenMode
 	);
 	const items = React.useMemo(() => rowItems(groups, count, collapsed), [groups, count, collapsed]);
@@ -256,6 +261,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				onSelectRows={setPicked}
 				foot={foot}
 				reload={reload}
+				onListRows={onListRows}
 				onOpenRow={openRow}
 				onTrash={onTrash}
 				trashed={trashed}

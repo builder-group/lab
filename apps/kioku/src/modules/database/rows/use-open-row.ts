@@ -19,7 +19,8 @@ export function useOpenRow(
 		} else if (mode === 'full_page') {
 			workspace.tabs.open(path);
 		} else {
-			workspace.peek({ path, rows: rows(), mode, setMode });
+			// A row in several groups is one page to ↑ and ↓
+			workspace.peek({ path, rows: [...new Set(rows())], mode, setMode });
 		}
 	});
 	return useEventCallback((path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => {

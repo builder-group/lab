@@ -560,6 +560,28 @@ test.describe('board', () => {
 		await expect(card).toHaveAttribute('data-peeked', '');
 	});
 
+	test('should move the peek through a board’s cards with ↑ and ↓, column by column', async ({
+		page,
+		playground
+	}) => {
+		await withBoard(playground);
+		await playground.open(page);
+		await openDatabase(page, 'Projects');
+		await page.getByRole('button', { name: 'Pipeline' }).click();
+		await expect(column(page, 'Shipped').getByRole('link')).toHaveCount(2);
+		const titles = await page.locator('[data-row-path][role="link"]').allInnerTexts();
+		expect(titles.length).toBeGreaterThan(2);
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await page.locator('[data-row-path][role="link"]').first().click();
+		const next = peek.getByRole('button', { name: 'Next page' });
+		for (const title of titles.slice(1)) {
+			await next.click();
+			const shown = peek.getByRole('textbox', { name: 'Page title' });
+			await expect(shown).toHaveText(title.split('\n')[0] ?? '');
+		}
+		await expect(next).toBeDisabled();
+	});
+
 	test('should rename a card in place from the pencil on its hover, as Notion’s board does', async ({
 		page,
 		playground
