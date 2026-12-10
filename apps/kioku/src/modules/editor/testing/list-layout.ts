@@ -38,6 +38,8 @@ export function listLayout(doc: Node): TBlockLayout {
 		blockAtPoint: (_x, y) =>
 			rows.find(({ box }) => y >= box.top && y < box.top + ROW)?.block ?? null,
 		firstLine: (_block, box) => ({ top: box.top, height: ROW }),
+		textLine: (_block, box) => ({ top: box.top, height: ROW }),
+		handleBlock: () => null,
 		textLeft: (_block, box) => box.left,
 		handleHeight: () => HANDLE,
 		emptyHintAt: () => null

@@ -164,6 +164,18 @@ export function blockSelectionDecorations(state: EditorState): DecorationSet | n
 	);
 }
 
+/** What the page's element says of the selection to its CSS: that blocks are selected, and that several are */
+export function blockSelectionAttributes(state: EditorState): Record<string, string> {
+	const runs = blockSelection(state);
+	if (runs == null) {
+		return {};
+	}
+	const count = runs.reduce((sum, run) => sum + rangeBlocks(state.doc, run).length, 0);
+	return {
+		class: `kioku-has-block-selection${count > 1 ? ' kioku-has-blocks-selected' : ''}`
+	};
+}
+
 /**
  * The runs after ⌘⇧click on `block`, see `BlockSelection.toggle`; `null` when the click changes nothing, as on a block
  * nested in a selected one

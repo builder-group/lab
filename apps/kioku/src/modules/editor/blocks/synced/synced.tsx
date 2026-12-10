@@ -193,13 +193,13 @@ export const synced = defineBlock({
 	content: { line: 'richText', holds: 'blocks' },
 	group: APP_BLOCK_GROUP,
 	slash: [{ id: 'synced', label: 'Synced block', keywords: ['sync', 'copy and sync', 'reuse'] }],
-	actions: [COPY_AND_SYNC, UNSYNC_ALL],
+	actions: [UNSYNC_ALL, COPY_AND_SYNC],
 	traits: { synced: true },
-	// The handle at its frame's top, which a pointer over the frame's edge above its blocks reaches, as Notion's
 	view: {
 		className: 'kioku-synced',
 		header: SyncedHeader,
-		handle: { top: ':scope' },
+		// As Notion's, its first line has its handle rather than the first block's
+		handle: 'first-block',
 		marksCaret: true
 	}
 });
@@ -265,6 +265,6 @@ export const embedded = defineBlock({
 	content: 'none',
 	attrs: { target: { type: 'string' }, block: { type: 'string' } },
 	group: APP_BLOCK_GROUP,
-	actions: [COPY_AND_SYNC, UNSYNC],
+	actions: [UNSYNC, COPY_AND_SYNC],
 	view: { className: 'kioku-embedded', preview: EmbeddedPart, handle: { top: ':scope' } }
 });

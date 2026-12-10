@@ -66,8 +66,19 @@ export class BlockActions {
 
 	// MARK: - What the menu shows
 
-	describe(range: TBlockRange): { block: TBlock; spec: TMenuEntry | null }[] {
-		return this.selection.blocksOf(range).map((block) => ({ block, spec: this.menuSpec(block) }));
+	/**
+	 * What the menu says its blocks are, a block by its row of the / menu, such as "Heading 1", or else by its own
+	 * label, and that row, `null` for several blocks or a block the / menu has none for, such as a synced block's copy
+	 */
+	describe(range: TBlockRange): { label: string; entry: TMenuEntry | null } {
+		const only = this.onlyBlock(range);
+		if (only == null) {
+			return { label: `${this.selection.blocksOf(range).length} blocks`, entry: null };
+		}
+		const { kind, data } = blockAttrs(only.node);
+		const spec = this.registry.get(kind);
+		const entry = spec != null ? this.menus.entryOf(kind, data) : null;
+		return { label: entry?.label ?? spec?.label ?? 'Block', entry };
 	}
 
 	/** The block's own rows for the block menu, such as an image's Caption, when the range is one block */
@@ -572,12 +583,6 @@ export class BlockActions {
 	private onlyBlock(range: TBlockRange): TBlock | null {
 		const blocks = this.selection.blocksOf(range);
 		return blocks.length === 1 ? (blocks[0] ?? null) : null;
-	}
-
-	private menuSpec(block: TBlock): TMenuEntry | null {
-		const attrs = blockAttrs(block.node);
-		const spec = this.registry.get(attrs.kind);
-		return spec != null ? this.menus.entryOf(attrs.kind, attrs.data) : null;
 	}
 }
 

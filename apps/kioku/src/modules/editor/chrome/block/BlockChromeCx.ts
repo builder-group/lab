@@ -20,8 +20,8 @@ import { BlockKeys } from './BlockKeys';
 import { BlockMenuCx } from './BlockMenuCx';
 import {
 	BLOCK_SELECTION,
-	blockSelection,
 	BlockSelection,
+	blockSelectionAttributes,
 	blockSelectionDecorations,
 	blockSelectionState
 } from './BlockSelection';
@@ -173,8 +173,7 @@ export class BlockChromeCx {
 			},
 			props: {
 				decorations: (state) => blockSelectionDecorations(state),
-				attributes: (state): Record<string, string> =>
-					blockSelection(state) != null ? { class: 'kioku-has-block-selection' } : {},
+				attributes: (state) => blockSelectionAttributes(state),
 				handleDOMEvents: {
 					keydown: (view, event) => {
 						const isHandled = this.history.holdKey(event) || this.keys.keyDown(view, event);

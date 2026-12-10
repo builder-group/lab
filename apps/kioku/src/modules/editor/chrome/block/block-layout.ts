@@ -13,6 +13,7 @@ import {
 	type TBlockRange
 } from '../../ops/blocks';
 import type { BlockRegistry } from '../../spec/registry';
+import type { TBlockView } from '../../spec/types';
 
 /**
  * How a page's blocks lie on screen, in viewport coordinates. `ViewLayout` measures the editor; the chrome's rules of
@@ -34,6 +35,10 @@ export interface TBlockLayout {
 	 * a box, the handle's height at the box's top or the element it centers on, see `TBlockView.handle`
 	 */
 	firstLine: (block: TBlock, box: TRect) => { top: number; height: number };
+	/** The block's first line of text, `null` without one on screen */
+	textLine: (block: TBlock, box: TRect) => { top: number; height: number } | null;
+	/** The block in `block` whose first line its handle stands on, as a synced block's, see `TBlockView.handle` */
+	handleBlock: (block: TBlock) => TBlock | null;
 	/** Where the block's text starts */
 	textLeft: (block: TBlock, box: TRect) => number;
 	/** The height of the gutter's buttons as drawn, which the interface size sets */
@@ -103,9 +108,13 @@ export class ViewLayout implements TBlockLayout {
 	}
 
 	firstLine(block: TBlock, box: TRect): { top: number; height: number } {
-		const handle = this.registry.get(blockAttrs(block.node).kind)?.view?.handle;
+		const first = this.handleBlock(block);
+		if (first != null) {
+			return this.firstLine(first, this.box(first.pos) ?? box);
+		}
+		const handle = this.handle(block);
 		const dom = this.view.nodeDOM(block.pos);
-		if (handle != null && dom instanceof HTMLElement) {
+		if (handle != null && handle !== 'first-block' && dom instanceof HTMLElement) {
 			const selector = 'top' in handle ? handle.top : handle.center;
 			const part = (
 				selector === ':scope' ? dom : dom.querySelector(selector)
@@ -116,18 +125,33 @@ export class ViewLayout implements TBlockLayout {
 					: { top: part.top, height: part.height };
 			}
 		}
-		const start = lineStart(block);
-		if (start != null) {
-			try {
-				const coords = this.view.coordsAtPos(start);
-				if (coords.top >= box.top - 2 && coords.bottom <= box.bottom + 2) {
-					return { top: coords.top, height: coords.bottom - coords.top };
-				}
-			} catch {
-				// No text to measure; the box below
+		return (
+			this.textLine(block, box) ?? {
+				top: box.top,
+				height: Math.min(box.height, this.handleHeight())
 			}
+		);
+	}
+
+	textLine(block: TBlock, box: TRect): { top: number; height: number } | null {
+		const start = lineStart(block);
+		if (start == null) {
+			return null;
 		}
-		return { top: box.top, height: Math.min(box.height, this.handleHeight()) };
+		try {
+			const { top, bottom } = this.view.coordsAtPos(start);
+			return top >= box.top - 2 && bottom <= box.bottom + 2 ? { top, height: bottom - top } : null;
+		} catch {
+			// No text to measure
+			return null;
+		}
+	}
+
+	handleBlock(block: TBlock): TBlock | null {
+		const group = this.handle(block) === 'first-block' ? groupOf(block) : null;
+		return group?.node.firstChild != null
+			? { pos: group.pos + 1, node: group.node.firstChild }
+			: null;
 	}
 
 	handleHeight(): number {
@@ -158,6 +182,10 @@ export class ViewLayout implements TBlockLayout {
 		const holder = blockAround(this.doc, this.view.posAtDOM(hint, 0));
 		return holder != null ? { pos: holder.pos, box: hint.getBoundingClientRect() } : null;
 	}
+
+	private handle(block: TBlock): TBlockView['handle'] {
+		return this.registry.get(blockAttrs(block.node).kind)?.view?.handle;
+	}
 }
 
 /** Where the gutter sits for the block at the pointer, relative to `frame`; `null` away from the page's blocks */
@@ -165,7 +193,8 @@ export function gutterAt(layout: TBlockLayout, x: number, y: number, frame: TRec
 	const content = layout.content();
 	const isNear =
 		y >= content.top && y <= content.bottom && x >= content.left - 96 && x <= content.right + 32;
-	const block = isNear ? layout.blockAtPoint(x, y) : null;
+	const inner = isNear ? layout.blockAtPoint(x, y) : null;
+	const block = inner != null ? gutterBlock(layout, inner, y) : null;
 	const box = block != null ? layout.box(block.pos) : null;
 	if (block == null || box == null) {
 		return null;
@@ -176,6 +205,18 @@ export function gutterAt(layout: TBlockLayout, x: number, y: number, frame: TRec
 		top: Math.round(line.top + line.height / 2 - layout.handleHeight() / 2 - frame.top),
 		left: Math.round(box.left - frame.left)
 	};
+}
+
+/** The block the gutter shows for with the pointer on `block`: it, or the one it is in whose handle stands on its line */
+function gutterBlock(layout: TBlockLayout, block: TBlock, y: number): TBlock {
+	const holder = parentBlock(layout.doc, block.pos);
+	const box = layout.box(block.pos);
+	if (holder == null || box == null || layout.handleBlock(holder)?.pos !== block.pos) {
+		return block;
+	}
+	// Over its text too where the handle stands above that, as a callout's
+	const line = layout.textLine(block, box) ?? layout.firstLine(block, box);
+	return y < line.top + line.height ? holder : block;
 }
 
 /** The box around a run of blocks, `null` when none of them is drawn */

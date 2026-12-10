@@ -219,10 +219,11 @@ export interface TBlockView {
 	/**
 	 * Where the gutter's handle and `+` sit on a block drawn as a box, as Notion's: `top` lines the handle up with the
 	 * top of the element it names, such as a code block's card, and `center` centers it on the element, such as a
-	 * table's header row. A CSS selector inside the block's element, or `:scope` for the element itself. Left out, the
-	 * handle is centered on the block's first line of text.
+	 * table's header row. A CSS selector inside the block's element, or `:scope` for the element itself. `first-block`
+	 * has it stand on the line of the first block inside, whose own handle it takes the place of, as a synced block's.
+	 * Left out, the handle is centered on the block's first line of text.
 	 */
-	handle?: { top: string } | { center: string };
+	handle?: { top: string } | { center: string } | 'first-block';
 	/**
 	 * `data-caret-within` on the block's element while the caret is in it, which a block selected in it or the block
 	 * itself selected puts there too, so its CSS can show what Notion shows only then, such as a synced block's frame
