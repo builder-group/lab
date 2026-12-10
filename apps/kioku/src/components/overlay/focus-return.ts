@@ -1,5 +1,5 @@
 import React from 'react';
-import { blurActive } from '../lib';
+import { blurActive, focusInPlace } from '../lib';
 
 /**
  * Where focus goes as a popover, menu or dialog closes, the default of `PopoverContent`, `MenuContent` and
@@ -7,6 +7,7 @@ import { blurActive } from '../lib';
  * default focuses the trigger, with a focus ring after any close by key, Escape included, so a trigger that was
  * clicked would light up and hold the ring across pages.
  *
+ * - Closing never scrolls anything, also where the caret of the page that gets focus back is far from what shows.
  * - Focus comes back with a ring only when the popup was opened from the keyboard and what had focus showed one. A popup
  *   opened by the pointer gives focus back without a ring, however it closes, so the pointer never leaves a keyboard
  *   ring at rest, even where an Escape closes it before focus went into it and WebKit rings the trigger for the key.
@@ -191,7 +192,7 @@ function focusWithRing(element: HTMLElement, hasRing: boolean): void {
 	if (document.activeElement === element && element.matches(':focus-visible') !== hasRing) {
 		element.blur();
 	}
-	element.focus({ preventScroll: true, focusVisible: hasRing });
+	focusInPlace(element, { focusVisible: hasRing });
 }
 
 const FLOATING = `${POPUPS}, [role="dialog"], [role="menu"], [role="listbox"]`;

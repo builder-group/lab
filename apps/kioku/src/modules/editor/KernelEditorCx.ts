@@ -10,7 +10,7 @@ import {
 	type Transaction
 } from 'prosemirror-state';
 import { Mapping } from 'prosemirror-transform';
-import { EditorView, type Decoration } from 'prosemirror-view';
+import type { Decoration, EditorView } from 'prosemirror-view';
 import { busyUntil, fileName, scrollParent, TYPING_SAVE_MS, watchBusy } from '@/lib';
 import { copyPlugin, isPageMarkdown, ownCopy } from './clipboard/clipboard';
 import { htmlToBlocks } from './clipboard/from-html';
@@ -56,6 +56,7 @@ import { decorationsPlugin } from './view/decorations';
 import { codeHighlight } from './view/highlight';
 import { inlineInputRules, inlineViews, linkClicks } from './view/inline-views';
 import { LineView } from './view/line-view';
+import { PageEditorView } from './view/PageEditorView';
 import { TableView } from './view/table-view';
 import { WRITING_ATTRIBUTES } from './view/writing-attributes';
 
@@ -208,7 +209,7 @@ export class KernelEditorCx {
 			settle: () => this.settle(),
 			placeOf: (node: Node) => this.placeOf(node)
 		};
-		this.view = new EditorView(root, {
+		this.view = new PageEditorView(root, {
 			state: this.state,
 			editable: () => !this.options.isReadOnly(),
 			attributes: {

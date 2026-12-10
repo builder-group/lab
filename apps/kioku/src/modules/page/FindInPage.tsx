@@ -8,6 +8,7 @@ import {
 	XIcon
 } from '@/components';
 import { useWhileShown } from '@/hooks';
+import { focusInPlace } from '@/lib';
 import { findRanges } from './find-ranges';
 
 /**
@@ -88,7 +89,9 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 
 	const close = (): void => {
 		onClose();
-		returnTo?.focus({ preventScroll: true });
+		if (returnTo != null) {
+			focusInPlace(returnTo);
+		}
 	};
 
 	return (

@@ -3,7 +3,7 @@ import { createState } from 'feature-state';
 import React from 'react';
 import { WindowHeader } from '@/components';
 import { PaneShownContext, useIsPaneShown } from '@/hooks';
-import { cn } from '@/lib';
+import { cn, focusInPlace } from '@/lib';
 import { DatabasePage, markdownPlace, PageView } from '../page';
 import { findNode, isModePlace, useWorkspace, type TabsCx, type TTab } from '../workspace';
 import { FolderView } from './FolderView';
@@ -262,7 +262,7 @@ function useHiddenPlace(isShown: boolean): React.RefObject<HTMLElement | null> {
 		const { focus } = placeRef.current;
 		// Only what still had the keys when the tab was left, not a field the switch itself moved them out of
 		if (focus?.isConnected === true && pane.contains(focus) && document.activeElement !== focus) {
-			focus.focus({ preventScroll: true });
+			focusInPlace(focus);
 		}
 	}, [isShown]);
 	return elementRef;
