@@ -81,10 +81,14 @@ export class BlockRegistry {
 		return spec;
 	}
 
-	/** The spec and the attributes a `/` menu id, such as `h2`, stands for */
-	slash(id: string): { spec: TBlockDefinition; attrs: TBlockAttrs } | null {
+	/** The spec, the attributes and the settings a `/` menu id, such as `h2`, stands for */
+	slash(
+		id: string
+	): { spec: TBlockDefinition; attrs: TBlockAttrs; source: string | undefined } | null {
 		const found = this.bySlash.get(id);
-		return found != null ? { spec: found.spec, attrs: found.entry.attrs ?? {} } : null;
+		return found != null
+			? { spec: found.spec, attrs: found.entry.attrs ?? {}, source: found.entry.source }
+			: null;
 	}
 
 	/** The `/` menu id a block with these attributes shows as, such as `h2` for a heading of level 2 */

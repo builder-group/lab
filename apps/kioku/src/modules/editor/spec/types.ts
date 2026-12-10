@@ -169,6 +169,8 @@ export interface TSlashEntry {
 	id: string;
 	label: string;
 	attrs?: TBlockAttrs;
+	/** What the settings of a block without a line start with, such as a database view's YAML */
+	source?: string;
 	/** The Markdown shortcut shown on the right */
 	hint?: string;
 	keywords?: string[];

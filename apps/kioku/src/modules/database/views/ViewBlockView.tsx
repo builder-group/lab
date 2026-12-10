@@ -229,6 +229,8 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 			<DatabasePicker
 				choices={choices}
 				missing={spec.database}
+				// Settings that name no database yet, as the / menu's Linked view of database starts with
+				isLinking={source.trim() !== ''}
 				isLoading={!schemas.size || named == null}
 				readOnly={readOnly}
 				isSelected={isSelected}
@@ -520,12 +522,13 @@ function viewFailed(message: string): React.ReactNode {
 }
 
 /**
- * A new database view's choices, like Notion's `/database` panel: a new database named for what is typed, or one of
- * the workspace's databases. A view whose database is gone says so
- * and offers the same.
+ * A new database view's choices, like Notion's `/database` panel: a new database, or one of the workspace's
+ * databases. Databases that match what is typed come before a new one named for it, as do all of them for a linked
+ * view. A view whose database is gone says so and offers the same.
  */
 const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
-	const { choices, missing, isLoading, readOnly, isSelected, onPick, onCreate, onRemove } = props;
+	const { choices, missing, isLinking, isLoading, readOnly, isSelected } = props;
+	const { onPick, onCreate, onRemove } = props;
 	const [query, setQuery] = React.useState('');
 	if (isLoading && missing != null) {
 		return (
@@ -538,39 +541,39 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 	const typed = query.trim();
 	const named = typed === '' ? '' : ` “${typed}”`;
 	const needle = foldText(typed);
-	const items: TSearchListItem<string>[] = [
-		{
-			value: NEW_DATABASE,
-			label: `New database${named}`,
+	const making: TSearchListItem<string> = {
+		value: NEW_DATABASE,
+		label: `New database${named}`,
+		content: (
+			<>
+				<PlusIcon />
+				{`New database${named}`}
+			</>
+		)
+	};
+	const linking = choices
+		.filter(
+			(c) =>
+				needle === '' || rankMatch(c.title, needle) != null || rankMatch(c.folder, needle) != null
+		)
+		.map((c): TSearchListItem<string> => ({
+			value: c.folder,
+			label: c.title,
+			group: 'Link to a database',
 			content: (
 				<>
-					<PlusIcon />
-					{`New database${named}`}
+					<PageIcon path={c.folder} />
+					<span className="truncate">{c.title}</span>
+					{c.detail != null ? (
+						<span className="text-subtle ml-auto max-w-[50%] shrink-0 truncate pl-2 text-xs">
+							{c.detail}
+						</span>
+					) : null}
 				</>
 			)
-		},
-		...choices
-			.filter(
-				(c) =>
-					needle === '' || rankMatch(c.title, needle) != null || rankMatch(c.folder, needle) != null
-			)
-			.map((c) => ({
-				value: c.folder,
-				label: c.title,
-				group: 'Link to a database',
-				content: (
-					<>
-						<PageIcon path={c.folder} />
-						<span className="truncate">{c.title}</span>
-						{c.detail != null ? (
-							<span className="text-subtle ml-auto max-w-[50%] shrink-0 truncate pl-2 text-xs">
-								{c.detail}
-							</span>
-						) : null}
-					</>
-				)
-			}))
-	];
+		}));
+	const isLinkFirst = isLinking || typed !== '';
+	const items = isLinkFirst ? [...linking, making] : [making, ...linking];
 	return (
 		<section
 			aria-label="View block"
@@ -582,7 +585,11 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 			<div className="flex h-(--row-h) items-center gap-1.5 px-2">
 				<DatabaseIcon className="text-faint size-icon-sm" />
 				<p className="text-muted flex-1 text-sm">
-					{missing == null ? 'New database' : `No database named “${missing}”`}
+					{missing != null
+						? `No database named “${missing}”`
+						: isLinking
+							? 'Linked view of database'
+							: 'New database'}
 				</p>
 				{readOnly ? null : (
 					<IconButton label="Delete" onClick={onRemove}>
@@ -604,7 +611,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 							onPick(value);
 						}
 					}}
-					placeholder="Name a new database, or search…"
+					placeholder={isLinking ? 'Search for a database…' : 'Name a new database, or search…'}
 					emptyText="No databases"
 				/>
 			)}
@@ -619,6 +626,8 @@ interface TDatabasePickerProps {
 	/** The databases to link to, by title, see `databaseChoices` */
 	choices: TDatabaseChoice[];
 	missing: string | null;
+	/** A linked view, which offers the databases there are before a new one */
+	isLinking: boolean;
 	isLoading: boolean;
 	readOnly: boolean;
 	isSelected: boolean;

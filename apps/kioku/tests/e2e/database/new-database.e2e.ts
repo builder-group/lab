@@ -33,6 +33,42 @@ test.describe('new databases', () => {
 			.toContain('```kioku.view\ndatabase: welcome/pantry\n```');
 	});
 
+	test('should offer the databases there are before a new one, for what is typed and for a linked view', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		await editor(page).getByText('The pantry still has one jar of marmalade.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/database');
+		await page.keyboard.press('Enter');
+		const picker = page.getByRole('region', { name: 'View block' });
+		const options = picker.getByRole('option');
+		await expect(options.first()).toHaveAccessibleName('New database');
+		await page.keyboard.type('read');
+		await expect(options).toHaveText(['Reading list', 'New database “read”']);
+		await picker.getByRole('button', { name: 'Delete' }).click();
+		await expect(picker).toHaveCount(0);
+
+		// Notion's Linked view of data source: the databases first, and a pick links that one
+		await editor(page).getByText('The pantry still has one jar of marmalade.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/linked');
+		await expect(page.getByRole('option').first()).toContainText('Linked view of database');
+		await page.keyboard.press('Enter');
+		await expect(picker).toContainText('Linked view of database');
+		await expect(options.last()).toHaveAccessibleName('New database');
+		await page.keyboard.type('reading');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('region', { name: /^Reading list · / })).toBeVisible();
+		await expect
+			.poll(() => workspace.read('welcome.md'))
+			.toContain('```kioku.view\ndatabase: reading-list\n```');
+	});
+
 	test('should name a database made in the page in its title, with its + and no tab repeating its view, as Notion does', async ({
 		page,
 		workspace
