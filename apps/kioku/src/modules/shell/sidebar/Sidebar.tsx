@@ -45,9 +45,9 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const treeEdges = useScrollEdges(treeRef, 'y');
 	const mode = useFeatureState(workspace.tabs.$mode);
 	const settingsSection = useFeatureState(workspace.tabs.$settingsSection);
-	const isChangesOpen = useFeatureState(shell.$isChangesOpen);
-	const isHistoryOpen = useFeatureState(shell.$isHistoryOpen);
-	const isPagesOpen = useFeatureState(shell.$isPagesOpen);
+	const isChangesOpen = useFeatureState(shell.sections.changes.$isOpen);
+	const isHistoryOpen = useFeatureState(shell.sections.history.$isOpen);
+	const isPagesOpen = useFeatureState(shell.sections.pages.$isOpen);
 	const changesHeight = useFeatureState(shell.$changesHeight);
 	const tabsId = React.useId();
 
@@ -145,7 +145,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 							label="Pages"
 							className="mt-1"
 							isOpen={isPagesOpen}
-							onToggle={(next) => shell.setPagesOpen(next)}
+							onToggle={shell.sections.pages.set}
 							action={
 								isReadOnly ? undefined : (
 									<IconButton
@@ -199,9 +199,9 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				>
 					<VersionsTab
 						isChangesOpen={isChangesOpen}
-						onChangesOpenChange={(next) => shell.setChangesOpen(next)}
+						onChangesOpenChange={shell.sections.changes.set}
 						isHistoryOpen={isHistoryOpen}
-						onHistoryOpenChange={(next) => shell.setHistoryOpen(next)}
+						onHistoryOpenChange={shell.sections.history.set}
 						changesHeight={changesHeight}
 						onChangesResize={(height, isDone) => shell.resizeChanges(height, isDone)}
 						historyBadge={<BackupBadge shell={shell} />}
@@ -252,7 +252,7 @@ const Favorites: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
 	const workspace = useWorkspace();
 	const favorites = useFeatureState(workspace.tree.$favorites);
-	const isOpen = useFeatureState(shell.$isFavoritesOpen);
+	const isOpen = useFeatureState(shell.sections.favorites.$isOpen);
 	// Recomputed with the files, so a deleted favorite leaves and a restored one comes back
 	const files = useFeatureState(workspace.tree.$files);
 	const nodes = React.useMemo(
@@ -269,11 +269,7 @@ const Favorites: React.FC<{ shell: ShellCx }> = (props) => {
 	return (
 		<>
 			<div data-tree-zone="favorites" className="mt-(--sidebar-section-gap)">
-				<SidebarSection
-					label="Favorites"
-					isOpen={isOpen}
-					onToggle={(next) => shell.setFavoritesOpen(next)}
-				/>
+				<SidebarSection label="Favorites" isOpen={isOpen} onToggle={shell.sections.favorites.set} />
 			</div>
 			{isOpen ? <PageTree label="Favorites" nodes={nodes} isFavorite /> : null}
 		</>

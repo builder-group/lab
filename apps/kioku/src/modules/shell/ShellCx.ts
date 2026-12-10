@@ -31,27 +31,9 @@ import { isKiokuSection } from './settings/settings-sections';
 import { SetupCx } from './setup/SetupCx';
 import type { TShellCommand } from './shortcuts';
 import type { TPanelPane } from './side-placement';
+import { sectionFold } from './sidebar/section-fold';
 import type { WindowCx } from './window/WindowCx';
 
-const CHANGES_OPEN = deviceRecord({
-	name: 'changes-open',
-	version: 1,
-	is: isBoolean,
-	fallback: true
-});
-const HISTORY_OPEN = deviceRecord({
-	name: 'history-open',
-	version: 1,
-	is: isBoolean,
-	fallback: true
-});
-const PAGES_OPEN = deviceRecord({ name: 'pages-open', version: 1, is: isBoolean, fallback: true });
-const FAVORITES_OPEN = deviceRecord({
-	name: 'favorites-open',
-	version: 1,
-	is: isBoolean,
-	fallback: true
-});
 const CHANGES_HEIGHT = deviceRecord<number | null>({
 	name: 'changes-height',
 	version: 1,
@@ -71,16 +53,13 @@ const SIDEBAR_EXPANDED = deviceRecord<string[]>({
  * own places, Home and Kioku settings, and ⌘K are `WindowCx`'s.
  */
 export class ShellCx {
-	/** Whether the Versions sidebar's Changes section is expanded, kept per device */
-	readonly $isChangesOpen = createState(CHANGES_OPEN.read());
-	/** Whether the Versions sidebar's History section is expanded, kept per device */
-	readonly $isHistoryOpen = createState(HISTORY_OPEN.read());
-	/**
-	 * Whether the Pages mode's Pages and Favorites sections show their rows, folded from their headings and kept per
-	 * device
-	 */
-	readonly $isPagesOpen = createState(PAGES_OPEN.read());
-	readonly $isFavoritesOpen = createState(FAVORITES_OPEN.read());
+	/** Which sections of the sidebar are open: Versions' Changes and History, and Pages' Favorites and Pages */
+	readonly sections = {
+		changes: sectionFold('changes-open'),
+		history: sectionFold('history-open'),
+		favorites: sectionFold('favorites-open'),
+		pages: sectionFold('pages-open')
+	};
 	/**
 	 * The most the Versions sidebar's Changes takes above History while both are expanded, dragged on the edge between
 	 * them and kept per device; `null` for about half the sidebar
@@ -238,29 +217,7 @@ export class ShellCx {
 	/** Shows Versions with its Changes expanded, as ⇧⌘G and a line about changes do */
 	showChanges(): void {
 		this.showMode('versions');
-		this.setChangesOpen(true);
-	}
-
-	/** Expands or collapses the Versions sidebar's Changes, kept on this device */
-	setChangesOpen(isOpen: boolean): void {
-		CHANGES_OPEN.write(isOpen);
-		this.$isChangesOpen.set(isOpen);
-	}
-
-	/** Expands or collapses the Versions sidebar's History, kept on this device */
-	setPagesOpen(isOpen: boolean): void {
-		PAGES_OPEN.write(isOpen);
-		this.$isPagesOpen.set(isOpen);
-	}
-
-	setFavoritesOpen(isOpen: boolean): void {
-		FAVORITES_OPEN.write(isOpen);
-		this.$isFavoritesOpen.set(isOpen);
-	}
-
-	setHistoryOpen(isOpen: boolean): void {
-		HISTORY_OPEN.write(isOpen);
-		this.$isHistoryOpen.set(isOpen);
+		this.sections.changes.set(true);
 	}
 
 	/** While the edge between Changes and History is dragged; `isDone` keeps the height once it is let go */
