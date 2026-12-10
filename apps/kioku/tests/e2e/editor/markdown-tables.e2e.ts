@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { clickOnHover, editor, expect, openPage, test } from '../test';
+import { box, clickOnHover, editor, expect, openPage, test, type TBox } from '../test';
 
 const PAGE = [
 	'Packing',
@@ -139,6 +139,26 @@ test.describe('markdown tables', () => {
 		await page.getByRole('menuitemradio', { name: 'Align center' }).click();
 		await expect.poll(() => workspace.read('Trip.md')).toContain('| :-: | --: | --- |');
 		await expect(cell(page, 'Stove')).toHaveCSS('text-align', 'center');
+	});
+
+	test('should show a column’s and a row’s handle as a dash on the table’s line, and as a handle under the pointer, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Trip', PAGE);
+		const table = await box(editor(page).locator('table'));
+		for (const [name, isOnLine] of [
+			['Column actions', (grip: TBox) => grip.y + grip.height / 2 - table.y],
+			['Row actions', (grip: TBox) => grip.x + grip.width / 2 - table.x]
+		] as const) {
+			const grip = page.getByRole('button', { name });
+			await cell(page, 'Tent').hover();
+			await expect(grip).toBeVisible();
+			await expect(grip.locator('svg')).toBeHidden();
+			expect(Math.abs(isOnLine(await box(grip)))).toBeLessThanOrEqual(1);
+			await grip.hover();
+			await expect(grip.locator('svg')).toBeVisible();
+		}
 	});
 
 	test('should duplicate and clear a row and a column from their menus, and add a column beside the table, as Notion does', async ({
