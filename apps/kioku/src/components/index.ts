@@ -133,6 +133,13 @@ export {
 	type TDialogContentProps,
 	type TDialogHeaderProps
 } from './overlay/Dialog';
+export {
+	ActionMenu,
+	PointerActionMenu,
+	type TAction,
+	type TActionMenuProps,
+	type TPointerActionMenuProps
+} from './overlay/ActionMenu';
 export { RememberFocus, useFocusReturn, type TFocusReturn } from './overlay/focus-return';
 export {
 	ListRow,

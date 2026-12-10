@@ -1,5 +1,6 @@
 import type React from 'react';
 import {
+	ActionMenu,
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuTrigger,
@@ -31,6 +32,7 @@ import {
 	MenuSwitchItem,
 	MenuTrailing,
 	MenuTrigger,
+	PointerActionMenu,
 	PointerMenu,
 	Popover,
 	PopoverContent,
@@ -97,6 +99,8 @@ export const OVERLAYS: TCategoryContent = {
 		ContextMenuTrigger,
 		ContextMenuContent,
 		PointerMenu,
+		ActionMenu,
+		PointerActionMenu,
 		Popover,
 		PopoverTrigger,
 		PopoverContent,

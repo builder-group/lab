@@ -17,7 +17,7 @@ import {
 	Table2Icon,
 	Trash2Icon,
 	tryOrTell,
-	type TIcon
+	type TAction
 } from '@/components';
 import { commands, isNative } from '@/environment';
 import { PLACE_ICONS } from '@/ui';
@@ -246,15 +246,5 @@ export interface TPageActionInput {
 /** Where a page's menu opens: its sidebar row, the open page's top bar, or the peek's */
 export type TPageMenuPlace = 'sidebar' | 'page' | 'peek';
 
-export interface TPageAction {
-	id: string;
-	label: string;
-	icon: TIcon;
-	run: () => void;
-	/** A key or click that does the same, shown at the row's end as Notion's menus do */
-	shortcut?: string;
-	/** A switch's state; flipping it keeps the menu open, as Notion's Full width and Lock page do */
-	checked?: boolean;
-	isDisabled?: boolean;
-	isDanger?: boolean;
-}
+/** A page's action, an `ActionMenu`'s */
+export type TPageAction = TAction;
