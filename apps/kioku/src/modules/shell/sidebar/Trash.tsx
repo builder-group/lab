@@ -17,7 +17,7 @@ import {
 } from '@/components';
 import { commands, DATABASE_FILE, type TrashItem } from '@/environment';
 import { useNow } from '@/hooks';
-import { rankMatch, relativeTime } from '@/lib';
+import { counted, rankMatch, relativeTime } from '@/lib';
 import {
 	pageAncestors,
 	pageName,
@@ -281,9 +281,7 @@ function detailOf(item: TrashItem, now: number, files: TAncestorFiles): string {
 	const by =
 		item.agent != null ? `by ${item.agent}` : item.isOutside ? 'Deleted outside Kioku' : null;
 	const inside =
-		item.pagesInside > 0
-			? `${item.pagesInside} ${item.pagesInside === 1 ? 'page' : 'pages'} inside`
-			: null;
+		item.pagesInside > 0 ? `${counted(item.pagesInside, 'page', 'pages')} inside` : null;
 	return [whereOf(item, files) || null, [by, when].filter(Boolean).join(' '), inside]
 		.filter((part) => part != null && part !== '')
 		.join(' · ');

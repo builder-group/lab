@@ -1,6 +1,7 @@
 import { diffArrays, diffWordsWithSpace } from 'diff';
 import { DOMSerializer, Fragment, type Node as ProseNode, type Schema } from 'prosemirror-model';
 import { Decoration } from 'prosemirror-view';
+import { counted } from '@/lib';
 import { ADDED_WORDS, REMOVED_WORDS } from '../change-colors';
 import { isMostlyKept } from './words';
 
@@ -468,7 +469,7 @@ function removedBlocks(nodes: ProseNode[], schema: Schema): HTMLElement {
 }
 
 export function removedLabel(count: number): string {
-	return count === 1 ? '1 block removed' : `${count} blocks removed`;
+	return counted(count, 'block removed', 'blocks removed');
 }
 
 // A slim marker in the removal color, quiet until hovered

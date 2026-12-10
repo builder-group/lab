@@ -34,6 +34,7 @@ import type { WorkspaceCx } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
 import type { TPanelPane } from '../side-placement';
 import type { WindowCx } from '../window/WindowCx';
+import type { TItem } from './palette-model';
 
 /*
  * The actions ⌘K runs, in two lists like Notion's and VS Code's one: the window's, which run with a workspace or
@@ -342,8 +343,26 @@ export interface TCommandContext extends TWindowContext {
 	isPanelShown: boolean;
 }
 
+/** An action as a row of ⌘K */
+export function commandItem<TContext extends TWindowContext>(
+	command: TAppCommand<TContext>,
+	context: TContext
+): TItem {
+	return {
+		id: command.id,
+		kind: 'action',
+		icon: command.icon,
+		label: command.label,
+		hint: command.menu != null ? menuShortcut(command.menu) : undefined,
+		keywords: command.keywords,
+		isSearchOnly: command.isSearchOnly,
+		description: command.description,
+		run: () => runAppCommand(command, context)
+	};
+}
+
 /** Runs an action, through the app menu's own path when it is a menu item */
-export function runAppCommand<TContext extends TWindowContext>(
+function runAppCommand<TContext extends TWindowContext>(
 	command: TAppCommand<TContext>,
 	context: TContext
 ): void {
@@ -355,7 +374,7 @@ export function runAppCommand<TContext extends TWindowContext>(
 }
 
 /** A menu item's shortcut as macOS writes it, such as ⇧⌘G, from the shortcuts Rust gives the app menu */
-export function menuShortcut(command: AppMenu): string | undefined {
+function menuShortcut(command: AppMenu): string | undefined {
 	const shortcut = MENU_SHORTCUTS.find((s) => s.command === command);
 	return shortcut != null ? keysLabel(modKeys(shortcut.code, shortcut.shift)) : undefined;
 }

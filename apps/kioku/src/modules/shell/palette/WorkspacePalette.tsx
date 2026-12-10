@@ -27,8 +27,7 @@ import { useWorkspaceSettingValues } from '../settings/setting-values';
 import { isKiokuSection, type TAnySection } from '../settings/settings-sections';
 import type { ShellCx } from '../ShellCx';
 import {
-	menuShortcut,
-	runAppCommand,
+	commandItem,
 	WINDOW_COMMANDS,
 	WORKSPACE_COMMANDS,
 	type TAppCommand,
@@ -180,17 +179,7 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 			.filter((command) => command.isAvailable?.(context) ?? true)
 			.map((command): TAction => ({
 				screen: command.screen,
-				item: {
-					id: command.id,
-					kind: 'action',
-					icon: command.icon,
-					label: command.label,
-					hint: command.menu != null ? menuShortcut(command.menu) : undefined,
-					keywords: command.keywords,
-					isSearchOnly: command.isSearchOnly,
-					description: command.description,
-					run: () => runAppCommand(command, context)
-				}
+				item: commandItem(command, context)
 			}));
 		// The page in front's own, the page menu's, so they read and run the same as there
 		const page = opening.page;
