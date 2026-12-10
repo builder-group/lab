@@ -1,4 +1,5 @@
 import type { PageCard, WorkspaceGlimpse } from '@/environment';
+import { folderName } from '@/lib';
 import type { TRecentPage } from '../../workspace';
 
 /** What Home knows of a remembered workspace: still reading, read, or not there any more */
@@ -63,7 +64,5 @@ export function previewPage(glimpse: WorkspaceGlimpse): PageCard | null {
 
 /** A workspace's name as Home shows it: the one its glimpse read, else its folder's while it reads or is gone */
 export function glimpseName(state: TGlimpseState | undefined, path: string): string {
-	return state?.status === 'ready'
-		? state.glimpse.name
-		: (path.split('/').findLast(Boolean) ?? path);
+	return state?.status === 'ready' ? state.glimpse.name : folderName(path);
 }

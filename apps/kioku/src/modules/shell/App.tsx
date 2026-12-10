@@ -2,7 +2,7 @@ import { open, save } from '@tauri-apps/plugin-dialog';
 import React from 'react';
 import { ErrorBoundary, tellError, toasts } from '@/components';
 import { commands, onAppClosing, type WorkspaceStart } from '@/environment';
-import { blurActive, errorMessage } from '@/lib';
+import { blurActive, errorMessage, folderName } from '@/lib';
 import { WorkspaceCx, WorkspaceProvider } from '../workspace';
 import type { THomeActions } from './home/Home';
 import { HomeWindow } from './home/HomeWindow';
@@ -74,7 +74,7 @@ export const App: React.FC = () => {
 					setOpening({ path, error: errorMessage(e) });
 					// While another workspace shows, the window keeps it and tells
 					if (workspaceRef.current != null) {
-						tellError(`Couldn't open ${path.split('/').pop() ?? path}`, e);
+						tellError(`Couldn't open ${folderName(path)}`, e);
 					}
 				}
 				return null;
@@ -92,7 +92,7 @@ export const App: React.FC = () => {
 			forgetFolder(path);
 			setRecent(recentFolders());
 			toasts.add({
-				title: `${path.split('/').pop() ?? path} isn't there any more`,
+				title: `${folderName(path)} isn't there any more`,
 				description: 'It may have been moved or deleted. Open it from where it is now.',
 				type: 'error'
 			});
@@ -118,7 +118,7 @@ export const App: React.FC = () => {
 		// Only a new folder is set up, so a folder chosen again in the panel is left as it is
 		if (await commands.folderExists(path)) {
 			toasts.add({
-				title: `“${path.split('/').pop() ?? path}” is already there`,
+				title: `“${folderName(path)}” is already there`,
 				description: 'Choose a new name for the workspace.',
 				type: 'error'
 			});
