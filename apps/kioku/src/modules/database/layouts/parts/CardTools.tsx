@@ -15,7 +15,10 @@ export const CardTools: React.FC<TCardToolsProps> = (props) => {
 			variant="card"
 			aria-label="Card tools"
 			// Their own presses, so the card neither opens nor starts a drag
-			onPointerDown={(e) => e.stopPropagation()}
+			onPointerDown={(e) => {
+				e.stopPropagation();
+				keepPress(e.currentTarget);
+			}}
 			onClick={(e) => e.stopPropagation()}
 			onKeyDown={(e) => e.stopPropagation()}
 			className={cn(
@@ -40,6 +43,21 @@ export const CardTools: React.FC<TCardToolsProps> = (props) => {
 		</Toolbar>
 	);
 };
+
+// Keeps a press on `tools` off the card when it slips off them before its release, which clicks what both are in
+function keepPress(tools: Element): void {
+	const onClick = (event: MouseEvent): void => {
+		if (!(event.target instanceof Node && tools.contains(event.target))) {
+			event.stopPropagation();
+		}
+	};
+	window.addEventListener('click', onClick, true);
+	// Its click comes right after its release
+	const onRelease = (): void => {
+		setTimeout(() => window.removeEventListener('click', onClick, true));
+	};
+	window.addEventListener('pointerup', onRelease, { capture: true, once: true });
+}
 
 interface TCardToolsProps {
 	/** In a card's corner, or in a list's line */
