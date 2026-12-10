@@ -4,8 +4,8 @@
  */
 .kioku-kernel .ProseMirror .kioku-code,
 .kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] {
-	/* The room the hover toolbar takes from the card's top, 4px in and a toolbar's height, see `pre` below */
-	--code-tools-room: calc(4px + var(--h-toolbar));
+	/* The card's padding above and below its code, Notion's, or what its tools take, see `pre` below */
+	--code-inset: max(36px, 4px + var(--h-toolbar));
 	margin: 2px 0;
 	padding-block: 0;
 	border-radius: var(--radius-content-box);
@@ -28,13 +28,13 @@
 }
 
 /*
- * The card pads its code evenly above and below, as much as the hover toolbar takes, 4px in and a toolbar's height,
- * so it never covers the first line, however long: 36px, as Notion's about 32. Long lines wrap, Settings › Wrap code; with it off they
+ * The card pads its code evenly above and below, Notion's 36px, and more where a larger interface's hover toolbar, 4px
+ * in, takes more, so it never covers the first line, however long. Long lines wrap, Settings › Wrap code; with it off they
  * scroll with a thin bar under them while the pointer is over the card, as a wide view's does, so a cut line says it
  * goes on.
  */
 .kioku-kernel .ProseMirror .kioku-code pre {
-	padding: var(--code-tools-room) 22px;
+	padding: var(--code-inset) 22px;
 	@apply scrollbar-x;
 }
 

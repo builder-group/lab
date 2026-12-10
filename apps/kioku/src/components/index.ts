@@ -261,7 +261,7 @@ export {
 export { Tile, type TTileProps } from './layout/Tile';
 export {
 	Toolbar,
-	TOOLBAR_GROUP,
+	BLOCK_TOOLBAR_GROUP,
 	TOOLBAR_MENU_BUTTON_SIZES,
 	TOOLBAR_VARIANTS,
 	ToolbarButton,

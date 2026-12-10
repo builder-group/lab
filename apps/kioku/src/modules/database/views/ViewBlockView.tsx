@@ -312,7 +312,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	return (
 		<section
 			aria-label={`${title} · ${viewLabel}`}
-			className={cn('group/view rounded transition-shadow', isSelected && 'ring-primary/40 ring-2')}
+			className={cn('rounded transition-shadow', isSelected && 'ring-primary/40 ring-2')}
 		>
 			{/* The same toolbar as the database's page, compact, so a view reads the same wherever it shows */}
 			{readOnly ? (
@@ -363,15 +363,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 						onChange: (next) => change({ limit: next === VIEW_BLOCK_ROWS ? null : next })
 					}}
 					open={
-						<IconButton
-							label={`Open ${title}`}
-							onClick={() => workspace.tabs.open(folder)}
-							// Kept in its place and shown while the view is hovered, selected or the keys are on it, as Notion's ↗
-							className={cn(
-								'opacity-0 transition-opacity group-hover/view:opacity-100 focus-visible:opacity-100',
-								isSelected && 'opacity-100'
-							)}
-						>
+						<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
 							<PLACE_ICONS.full_page />
 						</IconButton>
 					}

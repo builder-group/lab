@@ -111,7 +111,7 @@ const SyncedHeader: React.FC<TBlockPartProps> = (props) => {
 			{anchor != null && references != null ? (
 				<references.ShownIn anchor={anchor} />
 			) : (
-				<Toolbar aria-label="Synced block">
+				<Toolbar variant="block" aria-label="Synced block">
 					<span className="text-muted px-2 text-sm whitespace-nowrap select-none">
 						Synced block
 					</span>

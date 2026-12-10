@@ -35,37 +35,50 @@ export const OutsideEditIcon: React.FC<TIconProps> = (props) => {
 
 // Where a page opens, and the page panel, drawn with Lucide's own `createLucideIcon`
 
-// A window with the page it opens drawn filled inside, as Notion shows where a database row opens
+// The sidebar toggle's window, SF's, so every window drawn is one shape and as large as Lucide's glyphs beside it, with
+// the page it opens filled inside, as Notion shows where a database row opens
 const WINDOW = [
 	'rect',
-	{ x: '3', y: '5', width: '18', height: '14', rx: '2', key: 'window' }
+	{ x: '2', y: '4.5', width: '20', height: '15', rx: '3', key: 'window' }
 ] as const;
 const FILLED = { fill: 'currentColor', stroke: 'none' } as const;
 
 /** Opens a page in the side peek: the page on the window's right */
 export const SidePeekIcon = createLucideIcon('side-peek', [
 	[...WINDOW],
-	['rect', { x: '12', y: '8', width: '6', height: '8', rx: '1', ...FILLED, key: 'page' }]
+	['rect', { x: '13', y: '8', width: '6', height: '8', rx: '1', ...FILLED, key: 'page' }]
 ]);
 
 /** Opens a page in the center peek: the page in the window's middle */
 export const CenterPeekIcon = createLucideIcon('center-peek', [
 	[...WINDOW],
-	['rect', { x: '7', y: '8.5', width: '10', height: '7', rx: '1', ...FILLED, key: 'page' }]
+	['rect', { x: '8', y: '8.5', width: '8', height: '7', rx: '1', ...FILLED, key: 'page' }]
 ]);
 
-/** Opens a page as a full page: the page filling the window */
+/** Opens a page as a full page: the page filling the window, tinted, since as much solid fill would outweigh every other glyph */
 export const FullPageIcon = createLucideIcon('full-page', [
 	[...WINDOW],
-	['rect', { x: '5.5', y: '7.5', width: '13', height: '9', rx: '0.5', ...FILLED, key: 'page' }]
+	[
+		'rect',
+		{
+			x: '5',
+			y: '7.5',
+			width: '14',
+			height: '9',
+			rx: '1',
+			...FILLED,
+			fillOpacity: '0.25',
+			key: 'page'
+		}
+	]
 ]);
 
 /** The page panel: a column on the window's right holding a page's details */
 export const PagePanelIcon = createLucideIcon('page-panel', [
 	[...WINDOW],
-	['path', { d: 'M13 5v14', key: 'divider' }],
-	['path', { d: 'M16 9.5h2', key: 'line-1' }],
-	['path', { d: 'M16 13h2', key: 'line-2' }]
+	['path', { d: 'M15 4.5v15', key: 'divider' }],
+	['path', { d: 'M17.75 8.5h1.5', key: 'line-1' }],
+	['path', { d: 'M17.75 11.5h1.5', key: 'line-2' }]
 ]);
 
 /*

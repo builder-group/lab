@@ -80,7 +80,7 @@ const OriginalLabel: React.FC<TShownInProps & { path: string }> = (props) => {
 	const pages = useFollowed(() => workspace.references.shownIn(path, anchor), [path, anchor]);
 	if (pages == null || pages.length === 0) {
 		return (
-			<Toolbar aria-label="Synced block">
+			<Toolbar variant="block" aria-label="Synced block">
 				<span className={LABEL}>Synced block</span>
 			</Toolbar>
 		);
@@ -126,7 +126,7 @@ const PagesMenu: React.FC<{
 	const { label, heading, pages, original } = props;
 	const workspace = useWorkspace();
 	return (
-		<Toolbar aria-label="Synced block">
+		<Toolbar variant="block" aria-label="Synced block">
 			<Menu>
 				{/* A content toolbar's menu button, as Turn into's over selected text */}
 				<MenuTrigger render={<ToolbarMenuButton />}>{label}</MenuTrigger>

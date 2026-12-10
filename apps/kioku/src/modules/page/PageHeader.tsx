@@ -300,6 +300,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 				</Toolbar>
 			) : (
 				<Toolbar
+					variant="block"
 					aria-label="Cover"
 					className={cn(
 						COVER_TOOLS,

@@ -1,14 +1,13 @@
 import React from 'react';
 import {
+	BLOCK_TOOLBAR_GROUP,
 	EllipsisIcon,
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 	Toolbar,
-	TOOLBAR_GROUP,
 	ToolbarButton,
-	ToolbarSeparator,
-	type TToolbarVariant
+	ToolbarSeparator
 } from '@/components';
 import { cn } from '@/lib';
 import {
@@ -21,32 +20,24 @@ import {
 
 /**
  * Notion's hover toolbar in a block's top-right corner, as images, videos and code have it: the library's `Toolbar`,
- * groups split by hairlines, and ⋯ for the block menu last. It shows while the block is hovered, and stays while a
- * popover it opened is open, see `media.css`. Every block's sits on the toolbar's plate, as Notion's image's and code's
- * do; over a block's own text, code's and a diagram's, `variant="quiet"` keeps its glyphs in the secondary tone, as
- * Notion's code tools are. A file row's tools sit on its own line with nothing under them, `variant="bare"`.
+ * ⋯ for the block menu last. It shows while the block is hovered, and stays while a
+ * popover it opened is open, see `media.css`. A file row's tools sit on its own line with nothing under them,
+ * `variant="bare"`.
  */
 export const BlockToolbar: React.FC<TBlockToolbarProps> = (props) => {
-	const { onMore, variant = 'default', className, children } = props;
+	const { onMore, variant = 'block', className, children } = props;
 	return (
 		<Toolbar
 			variant={variant}
 			aria-label="Block tools"
 			data-block-chrome=""
-			// A hairline only between groups, so ⋯ alone, as on a file without a reveal, has none before it
-			className={cn(
-				'kioku-block-toolbar [&>[data-slot=toolbar-separator]:first-child]:hidden',
-				className
-			)}
+			className={cn('kioku-block-toolbar', className)}
 		>
 			{children}
 			{onMore != null ? (
-				<>
-					<ToolbarSeparator />
-					<ToolbarButton label="More actions" onClick={(event) => onMore(event.currentTarget)}>
-						<EllipsisIcon />
-					</ToolbarButton>
-				</>
+				<ToolbarButton label="More actions" onClick={(event) => onMore(event.currentTarget)}>
+					<EllipsisIcon />
+				</ToolbarButton>
 			) : null}
 		</Toolbar>
 	);
@@ -55,8 +46,8 @@ export const BlockToolbar: React.FC<TBlockToolbarProps> = (props) => {
 interface TBlockToolbarProps {
 	/** The block menu, from ⋯ */
 	onMore?: (anchor: HTMLElement) => void;
-	/** On the plate, the default; `quiet` on it with muted glyphs over a block's text; `bare` on a file row's own line */
-	variant?: TToolbarVariant;
+	/** On the plate, the default, or `bare` on a file row's own line */
+	variant?: 'block' | 'bare';
 	className?: string;
 	children?: React.ReactNode;
 }
@@ -85,7 +76,7 @@ export const ToolbarOption: React.FC<TToolbarOptionProps> = (props) => {
 			<PopoverContent
 				align="center"
 				// A row of the toolbar's buttons, drawn as a toolbar is
-				className={cn(TOOLBAR_GROUP, 'p-0')}
+				className={cn(BLOCK_TOOLBAR_GROUP, 'p-0')}
 				data-block-chrome=""
 			>
 				{option.choices.map((choice, index) => (

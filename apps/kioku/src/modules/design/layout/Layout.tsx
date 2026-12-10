@@ -470,12 +470,12 @@ const Layout: React.FC = () => (
 		</Section>
 		<Section
 			title="Toolbar"
-			doc="The one bar of tools: over selected text, in a block's corner, beside a change or floating at a page's foot, its place the only difference; on a plate over content, bare in a block's own padding"
-			props="variant: default, bare"
+			doc="The one bar of tools: over selected text, in a block's corner, beside a change or floating at a page's foot, its place the only difference; 28 high, the regular control's 24px plates inset 2px, where the window's bars take the large one"
+			props="variant: default, block, bare"
 		>
 			<Row
 				label="Over selected text"
-				rule="32 high, its buttons boxes as tall with 28px plates inset 2px, as a capsule's: a menu button for Turn into, then 16px glyphs in the text's color, an applied mark selected, groups split by hairlines; a rounded rectangle concentric with the plates, Notion's shape"
+				rule="A menu button for Turn into, then 16px glyphs in the text's color, an applied mark selected, groups split by hairlines; a rounded rectangle concentric with the plates, Notion's shape"
 			>
 				<Toolbar aria-label="Format text">
 					<ToolbarMenuButton>Text</ToolbarMenuButton>
@@ -493,28 +493,26 @@ const Layout: React.FC = () => (
 			</Row>
 			<Row
 				label="Over a block"
-				rule="The same toolbar on a hovered image, video, embed or PDF, on its plate since the block is busy under it: its buttons, ⋯ for the block menu last"
+				rule="A hovered block's tools, an image's, an embed's or a card's: 14px glyphs in the secondary tone, as Notion's, with no hairlines, ⋯ for the block menu last"
 			>
-				<Toolbar aria-label="Block tools">
+				<Toolbar variant="block" aria-label="Block tools">
 					<ToolbarButton label="Caption">
 						<CaptionsIcon />
 					</ToolbarButton>
-					<ToolbarSeparator />
 					<ToolbarButton label="More actions">
 						<EllipsisIcon />
 					</ToolbarButton>
 				</Toolbar>
 			</Row>
 			<Row
-				label="Quiet, over a block's text"
-				rule="Code's and a diagram's tools: the same plate, its glyphs and the ⌄ button's label in the secondary tone, as Notion's code tools"
+				label="Over code"
+				rule="Code's tools: the same bar, the ⌄ button's label in the secondary tone too"
 			>
-				<Toolbar variant="quiet" aria-label="Block tools">
+				<Toolbar variant="block" aria-label="Block tools">
 					<ToolbarMenuButton>Python</ToolbarMenuButton>
 					<ToolbarButton label="Copy code">
 						<CopyIcon />
 					</ToolbarButton>
-					<ToolbarSeparator />
 					<ToolbarButton label="More actions">
 						<EllipsisIcon />
 					</ToolbarButton>
@@ -522,14 +520,13 @@ const Layout: React.FC = () => (
 			</Row>
 			<Row
 				label="Bare, on a line of its own"
-				rule="A file row's tools, with nothing under them: the bar without the plate, its glyphs in the secondary tone"
+				rule="A file row's tools, with nothing under them: a block's without the plate"
 			>
 				<Toolbar variant="bare" aria-label="Block tools">
 					<ToolbarMenuButton>Python</ToolbarMenuButton>
 					<ToolbarButton label="Copy code">
 						<CopyIcon />
 					</ToolbarButton>
-					<ToolbarSeparator />
 					<ToolbarButton label="More actions">
 						<EllipsisIcon />
 					</ToolbarButton>

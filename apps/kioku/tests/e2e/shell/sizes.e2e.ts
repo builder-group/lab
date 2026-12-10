@@ -439,7 +439,7 @@ function iconGapsIn(scope: Locator): Promise<TIconGap[]> {
 }
 
 test.describe('glyph recipes', () => {
-	test('should draw every icon button in Settings › Components by one of the four glyph recipes', async ({
+	test('should draw every icon button in Settings › Components by one of the glyph recipes', async ({
 		page,
 		workspace
 	}) => {
@@ -465,11 +465,12 @@ test.describe('glyph recipes', () => {
 				const [muted, ink, faint] = await Promise.all(
 					['--muted', '--base-content', '--faint'].map((role) => roleColor(half, role))
 				);
-				// Bar glyph 18 muted, content tool 16 ink, row action 16 muted, all at 1.75; disclosure 14 faint at 2
+				// Bar glyph 18 muted, content tool 16 ink, row action 16 muted, all at 1.75; block tool 14 muted and disclosure
+				// 14 faint at 2
 				const recipes = [
 					{ size: bar, stroke: 1.75, colors: [muted] },
 					{ size: base, stroke: 1.75, colors: [ink, muted] },
-					{ size: mark, stroke: 2, colors: [faint] }
+					{ size: mark, stroke: 2, colors: [faint, muted] }
 				];
 				const glyphs = await glyphsIn(half);
 				seen += glyphs.length;
@@ -619,15 +620,23 @@ async function barShape(
 	return { height, radius, plate };
 }
 
+/** An icon button's glyph at rest: its size and color */
+async function glyphOf(button: Locator): Promise<{ size: number; color: string }> {
+	return button.locator('svg').evaluate((svg) => ({
+		size: svg.getBoundingClientRect().height,
+		color: getComputedStyle(svg).color
+	}));
+}
+
 test.describe('one bar', () => {
-	test('should draw the selection bar, a block’s tools and the rows’ floating bar as one bar: one height, corner and plate', async ({
+	test('should draw the selection bar, a block’s tools and the rows’ floating bar as one bar, a regular control’s: one height, corner and plate, a block’s tools smaller and quieter', async ({
 		page,
 		playground
 	}) => {
 		await playground.open(page);
 		const [height, plate] = await Promise.all([
 			token(page, '--h-toolbar'),
-			token(page, '--step-control-large')
+			token(page, '--step-control-regular')
 		]);
 		const expected = { height, plate };
 
@@ -644,6 +653,7 @@ test.describe('one bar', () => {
 		const format = page.getByRole('toolbar', { name: 'Format text' });
 		const selection = await barShape(format, format.getByRole('button', { name: 'Bold' }));
 		expect(selection).toMatchObject(expected);
+		const overText = await glyphOf(format.getByRole('button', { name: 'Bold' }));
 		await page.keyboard.press('Escape');
 
 		// A block's tools
@@ -653,6 +663,18 @@ test.describe('one bar', () => {
 		await expect(tools).toHaveCSS('opacity', '1');
 		const blockTools = await barShape(tools, tools.getByRole('button', { name: 'Copy code' }));
 		expect(blockTools).toMatchObject(expected);
+		const copy = tools.getByRole('button', { name: 'Copy code' });
+		const overBlock = await glyphOf(copy);
+		const [base, small, ink, muted] = await Promise.all([
+			token(page, '--icon-base'),
+			token(page, '--icon-sm'),
+			roleColor(page.locator('html'), '--base-content'),
+			roleColor(page.locator('html'), '--muted')
+		]);
+		expect(overText).toEqual({ size: base, color: ink });
+		expect(overBlock).toEqual({ size: small, color: muted });
+		// A button's box is as wide as the bar is tall
+		expect((await box(copy)).width).toBe(height);
 
 		// The rows' floating bar at the page's foot
 		await openDatabase(page, 'People');
