@@ -23,7 +23,7 @@ Events go from Rust to the window. One is a type deriving `tauri_specta::Event`,
 | `ImportProgress`  | the Notion import           | How far an import got                                                   |
 | `IndexProgress`   | the index's refresh         | How far a big refresh got, such as a first open                         |
 | `BackupProgress`  | sync                        | How far the first backup's upload got                                   |
-| `AppClosing`      | closing the window          | The window should write its typing before the closing version           |
+| `AppClosing`      | closing or quitting the app | The window should write its typing before the closing version           |
 | `AppMenu`         | the app menu                | The person picked a menu item that acts in the window                   |
 
 The native menu's items that act in the window, such as ⌘W closing the current tab, arrive as `AppMenu` events. Shortcuts without a menu item, such as ⌘1 to ⌘9, are read from keydown in both builds. In a debug build, `KIOKU_TRACE_EVENTS=1` prints every event to stderr.

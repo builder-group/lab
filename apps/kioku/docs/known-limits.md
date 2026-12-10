@@ -8,7 +8,6 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 - A workspace in a folder inside a repository's checkout makes versions and syncs on that repository's branch: what is staged outside the folder stays staged and out of Kioku's versions, and sync merges the whole branch. A file outside the workspace's folder that both devices changed has to be resolved with git.
 - GitHub can't hold a file over 100 MB, and Kioku doesn't take one out of the history once it is in a version. Media aren't put in Git LFS.
 - A second device joins a backup by cloning the repository with git and opening the folder; Kioku has no "open from a backup" yet.
-- Quitting from the Dock or by logging out ends the app without asking the window, so typing from the last 300 ms before it can be lost. Quit Kioku, ⌘Q, closing the window and ⇧⌘W wait for it.
 - History of a renamed page shows versions from before the rename under their old name, without Restore.
 
 ## Changes and agents

@@ -57,7 +57,7 @@ WebKit in Playwright runs the window's code, not the packaged app. Before a rele
 - **Autocorrect.** Typing "teh " in a page's text and title leaves it as typed while the Mac's Correct spelling automatically is on, and the word is underlined, as Notion's desktop app does.
 - **YouTube.** An embedded video plays with sound and goes fullscreen.
 - **PDFs.** A PDF block shows its pages in the viewer and scrolls through them.
-- **Closing.** Closing the window and quitting with ⌘Q leave the workspace as the app promises, its edits saved or made a version as the settings say, and the app opens it again as it was.
+- **Closing.** Closing the window, quitting with ⌘Q, Quit in the Dock and logging out leave the workspace as the app promises, its edits saved or made a version as the settings say, and the app opens it again as it was.
 
 ## Unit tests
 

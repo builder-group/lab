@@ -34,7 +34,7 @@ Trash lists the pages and databases that are gone, newest first, from what keeps
 A version is an ordinary git commit on the workspace's current branch of everything not in a version yet, made at the first natural break:
 
 - some minutes without edits, 15 by default, or 5 or 30
-- closing the workspace, the window or the app, once the window has written the typing it held back
+- closing the workspace, the window or the app, also with Quit in the Dock or by logging out, once the window has written the typing it held back
 - midnight, so a version never spans two days
 - before a sync that brings in another device's changes to files with edits, so a pull merges onto what is saved
 - about an hour of continuous editing
