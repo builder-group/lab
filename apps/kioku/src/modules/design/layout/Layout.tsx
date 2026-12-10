@@ -506,8 +506,23 @@ const Layout: React.FC = () => (
 				</Toolbar>
 			</Row>
 			<Row
-				label="Bare, in a block's padding"
-				rule="Code's, a diagram's and a file row's tools, in the block's own empty padding: the same bar without the plate, its glyphs and the ⌄ button's label in the secondary tone, as Notion's"
+				label="Quiet, over a block's text"
+				rule="Code's and a diagram's tools: the same plate, its glyphs and the ⌄ button's label in the secondary tone, as Notion's code tools"
+			>
+				<Toolbar variant="quiet" aria-label="Block tools">
+					<ToolbarMenuButton>Python</ToolbarMenuButton>
+					<ToolbarButton label="Copy code">
+						<CopyIcon />
+					</ToolbarButton>
+					<ToolbarSeparator />
+					<ToolbarButton label="More actions">
+						<EllipsisIcon />
+					</ToolbarButton>
+				</Toolbar>
+			</Row>
+			<Row
+				label="Bare, on a line of its own"
+				rule="A file row's tools, with nothing under them: the bar without the plate, its glyphs in the secondary tone"
 			>
 				<Toolbar variant="bare" aria-label="Block tools">
 					<ToolbarMenuButton>Python</ToolbarMenuButton>

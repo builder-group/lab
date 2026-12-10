@@ -13,11 +13,12 @@ import { PopupSurface, type TPopupSurfaceProps } from '../overlay/PopupSurface';
  * large control's plates with the regular control's text and corners, and the content tool's glyph, 16 in the label
  * color, beside a label too. Groups are split by `ToolbarSeparator`.
  *
- * Over something busy, an image, an embed, a PDF or selected text, it sits on a plate, the overlay surface, and can be
- * placed by hand like the editor's popups, see `PopupSurface`. `variant="bare"` draws the same bar without the plate,
- * its glyphs and labels in the secondary tone, for tools in a block's own empty padding, as code's and a file row's
- * are Notion's, or in the page's margin: the padding already keeps them off what they act on, so a plate would only be
- * noise.
+ * A block's hover tools and the tools over selected text sit on a plate, the overlay surface, and can be placed by hand
+ * like the editor's popups, see `PopupSurface`: one kind of plate for every block's tools, as Notion draws its image's
+ * and its code's alike. `variant="quiet"` is the same plate with its glyphs and labels in the secondary tone, for tools
+ * over a block's own text, as Notion's code block's Language, Copy and ⋯ are, so they recede beside the code they
+ * float over. `variant="bare"` draws the bar without the plate, in the secondary tone, for tools in the page's margin
+ * or on a row of their own, as a file row's, where nothing sits under them.
  */
 export const Toolbar: React.FC<TToolbarProps> = (props) => {
 	const { variant = 'default', className, ...rest } = props;
@@ -43,19 +44,23 @@ export const Toolbar: React.FC<TToolbarProps> = (props) => {
 		<PopupSurface
 			role="toolbar"
 			data-slot="toolbar"
-			className={cn(TOOLBAR_GROUP, className)}
+			data-variant={variant}
+			className={cn(variant === 'quiet' ? QUIET_GROUP : TOOLBAR_GROUP, className)}
 			{...rest}
 		/>
 	);
 };
 
 export type TToolbarProps = TPopupSurfaceProps & {
-	/** `default` on a plate, over something busy; `bare` in a block's own empty padding or the page's margin */
+	/**
+	 * `default` on a plate; `quiet` on the plate with muted glyphs, over a block's own text; `bare` without a plate, in
+	 * the page's margin or a row of its own
+	 */
 	variant?: TToolbarVariant;
 };
 
 // The axis, which Settings › Components shows each of
-export const TOOLBAR_VARIANTS = ['default', 'bare'] as const;
+export const TOOLBAR_VARIANTS = ['default', 'quiet', 'bare'] as const;
 export type TToolbarVariant = (typeof TOOLBAR_VARIANTS)[number];
 
 /**
@@ -68,17 +73,20 @@ export const TOOLBAR_GROUP = cn(
 	'[&>button]:group-plate flex h-(--h-toolbar) min-w-0 items-center rounded-(--radius-toolbar) [&>button]:h-full [&>button]:rounded-(--radius-toolbar)'
 );
 
-// The same without the plate, with its own controls in place of `controls-toolbar`, so no order of rules picks a glyph
+// The same with muted glyphs, its own controls in place of `controls-toolbar`, so no order of rules picks a glyph
 const BARE_GROUP = cn(
 	'controls-toolbar-bare',
 	'[&>button]:group-plate flex h-(--h-toolbar) min-w-0 items-center rounded-(--radius-toolbar) [&>button]:h-full [&>button]:rounded-(--radius-toolbar)'
 );
 
+// The quiet bar's group, on the plate
+const QUIET_GROUP = BARE_GROUP;
+
 /**
  * An icon button of a toolbar, its label as the tooltip, with the toolbar's glyph, on a plate 4px wider than tall,
  * Notion's 32 by 28, `--w-toolbar-button` with its inset. Its glyph is in the text's color on a plate, as a content
  * toolbar's tools are Notion's and macOS's, not a quiet ghost's secondary tone, so a disabled tool's dimmed icon reads
- * as disabled; on a bare toolbar it is in the secondary tone.
+ * as disabled; on a quiet or a bare toolbar it is in the secondary tone.
  */
 export const ToolbarButton: React.FC<TToolbarButtonProps> = (props) => {
 	const { className, ...rest } = props;
@@ -91,7 +99,7 @@ export type TToolbarButtonProps = Omit<TIconButtonProps, 'size' | 'shape'>;
 
 /**
  * A toolbar's button that opens a list under it, such as Turn into's "Text ⌄": its current choice in the text's color,
- * the secondary tone on a bare toolbar, then a ⌄ in the faint tone, at its place's size: in a toolbar with a 12px ⌄; in
+ * the secondary tone on a quiet or a bare toolbar, then a ⌄ in the faint tone, at its place's size: in a toolbar with a 12px ⌄; in
  * the window's top bars as tall as their buttons, with the controls' 14px ⌄ and a plate as close around an icon as a
  * top bar's icon buttons are.
  */
