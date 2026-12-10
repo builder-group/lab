@@ -5,6 +5,7 @@
 //! person sees them in the app's Changes under the agent's avatar, and discards them or lets them become a version.
 //! The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app.
 
+use crate::common::clock;
 use crate::environment::configs::app;
 use crate::environment::git;
 use crate::modules::agents::tools::{
@@ -21,7 +22,7 @@ use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{tool, tool_handler, tool_router, ServerHandler, ServiceExt};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime};
 
 const INSTRUCTIONS: &str = "Kioku is the person's notes app: Markdown pages and databases in a git repository. \
 Call get_guide first. The write tools change the workspace's files at once, and Kioku shows each change as yours, \
@@ -69,7 +70,7 @@ pub fn workspace() -> Result<PathBuf, String> {
 }
 
 /// The agent's name and session: Claude Code's session id when it passes one, else one per process
-fn identify(client: Option<&Implementation>, started: u64) -> Agent {
+fn identify(client: Option<&Implementation>, started: i64) -> Agent {
     let raw = client.map(|c| c.name.clone()).unwrap_or_default();
     let name = client
         .and_then(|c| c.title.clone())
@@ -98,7 +99,7 @@ fn identify(client: Option<&Implementation>, started: u64) -> Agent {
 
 #[derive(Clone)]
 pub struct KiokuServer {
-    started: u64,
+    started: i64,
     agent: Arc<Mutex<Option<Agent>>>,
     /// When the repeats last ran, so a session's calls run them at most once a minute
     repeated: Arc<Mutex<Option<Instant>>>,
@@ -112,10 +113,7 @@ pub struct KiokuServer {
 
 impl KiokuServer {
     fn new(read_only: Option<&'static str>) -> Self {
-        let started = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0);
+        let started = clock::secs(SystemTime::now());
         let mut tool_router = Self::tool_router();
         if read_only.is_some() {
             // The annotations decide, so a new tool is left out unless it says it only reads
@@ -165,10 +163,7 @@ impl KiokuServer {
             return;
         }
         *is_noted = true;
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0);
+        let now = clock::secs(SystemTime::now());
         if let Err(e) = seen::remember(&app::state_dir(), root, &agent.name, now) {
             eprintln!("Couldn't note the agent: {e}");
         }

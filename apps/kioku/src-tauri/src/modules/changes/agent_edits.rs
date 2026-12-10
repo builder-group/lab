@@ -13,13 +13,14 @@
 //! file is then a three-way merge with the file's current text, see `without_agents`. That keeps edits the person
 //! made in the same file before, between and after them, for Discard and for versions.
 
+use crate::common::clock;
 use crate::environment::git;
 use crate::environment::keep;
 use crate::modules::files::{self, trust};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::SystemTime;
 
 /// Who is writing: an agent and its session, or something outside Kioku, `Agent::outside`
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -88,10 +89,7 @@ impl Attribution {
 pub const NO_FILE: &str = "";
 
 fn now_ms() -> i64 {
-    return SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0);
+    return clock::millis(SystemTime::now());
 }
 
 /// The time for a write recorded now: the clock's, or just after the newest write in `map` when the clock isn't past

@@ -24,6 +24,7 @@
 //! Each record names the version it is written in, beside what it holds. One in a later version, which a newer Kioku
 //! wrote, reads as no record of this build's: the call fails and the record stays as it is, for the newer Kioku.
 
+use crate::common::clock;
 use crate::common::whole_file;
 use crate::environment::git;
 use crate::environment::workspace;
@@ -34,7 +35,7 @@ use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::SystemTime;
 
 /// The version records are written in. A later one that reads a record differently reads this one's too, and writes
 /// its own over it without a word, since no record is a file of the person's.
@@ -80,10 +81,7 @@ fn unreadable(root: &Path, name: &str, path: &Path, error: &str) -> String {
     if !workspace::holds_lock(root) {
         return format!("Kioku's record {name}.json can't be read ({error}).");
     }
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
+    let secs = clock::secs(SystemTime::now());
     let aside = format!("{name}-unreadable-{secs}.json");
     return match fs::rename(path, path.with_file_name(&aside)) {
         Ok(()) => format!(

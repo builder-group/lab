@@ -19,6 +19,7 @@ pub mod search;
 pub use pages::*;
 pub use search::*;
 
+use crate::common::clock;
 use crate::environment::{events, workspace};
 use crate::modules::files::{self, fresh, fresh::Reader};
 use kioku_format::database;
@@ -40,7 +41,7 @@ use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::sync::Mutex;
-use std::time::{Duration, UNIX_EPOCH};
+use std::time::Duration;
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
 const VERSION: i64 = 15;
@@ -789,12 +790,7 @@ fn pages_in(root: &Path, folder: &str) -> Result<Vec<String>, String> {
 pub type Stamp = (i64, i64, i64);
 
 pub fn stamp_of(meta: &fs::Metadata) -> Stamp {
-    let modified = meta
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-        .map(|d| d.as_nanos() as i64)
-        .unwrap_or(0);
+    let modified = meta.modified().ok().map_or(0, clock::nanos);
     let changed = meta.ctime().saturating_mul(1_000_000_000) + meta.ctime_nsec();
     return (modified, changed, meta.len() as i64);
 }
