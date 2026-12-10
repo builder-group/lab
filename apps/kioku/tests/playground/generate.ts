@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { capitalize, day, pad, pick, randomFrom, type TRandom } from '../made-up.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const WORKSPACE = path.join(HERE, 'workspace');
@@ -185,7 +186,7 @@ function inventoryRow(n: number, random: TRandom): { title: string; text: string
 	];
 	// Some rows leave a property out, as rows made over time do
 	if (random() < 0.85) {
-		lines.push(`Restocked: ${day(random)}`);
+		lines.push(`Restocked: ${day(random, 2025 + Math.floor(random() * 2))}`);
 	}
 	if (tags.length > 0) {
 		lines.push(`Tags: [${tags.join(', ')}]`);
@@ -205,14 +206,6 @@ function inventoryRow(n: number, random: TRandom): { title: string; text: string
  */
 function slug(title: string): string {
 	return title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-}
-
-/** A day in 2025 or 2026 */
-function day(random: TRandom): string {
-	const year = 2025 + Math.floor(random() * 2);
-	const month = 1 + Math.floor(random() * 12);
-	const dayOfMonth = 1 + Math.floor(random() * 28);
-	return `${year}-${pad(month, 2)}-${pad(dayOfMonth, 2)}`;
 }
 
 // MARK: - Long page
@@ -300,34 +293,6 @@ function sentence(random: TRandom): string {
 
 function words(random: TRandom, count: number): string {
 	return Array.from({ length: count }, () => pick(random, WORDS)).join(' ');
-}
-
-// MARK: - Helpers
-
-type TRandom = () => number;
-
-/** Mulberry32: a small seeded generator, so every run gives the same numbers */
-function randomFrom(seed: number): TRandom {
-	let state = seed >>> 0;
-	return () => {
-		state = (state + 0x6d2b79f5) >>> 0;
-		let t = state;
-		t = Math.imul(t ^ (t >>> 15), t | 1);
-		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-	};
-}
-
-function pick<T>(random: TRandom, list: readonly T[]): T {
-	return list[Math.floor(random() * list.length)] as T;
-}
-
-function pad(n: number, width = 4): string {
-	return String(n).padStart(width, '0');
-}
-
-function capitalize(text: string): string {
-	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** Writes every generated file, and deletes rows of Inventory that are no longer generated */
