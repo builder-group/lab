@@ -236,11 +236,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 								maxWidth: dragging.width
 							}}
 						>
-							<PageIcon
-								path={dragging.item.node.path}
-								companion={dragging.item.node.companion ?? undefined}
-								kind={dragging.item.node.kind}
-							/>
+							<PageIcon path={dragging.item.node.path} />
 							<span className="truncate">{dragging.item.node.title}</span>
 						</div>,
 						document.body
@@ -762,8 +758,7 @@ const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 	const canRename = node.kind === 'page';
 	// As typed in the page's title, before the rename to it is written
 	const title = pageName(useShownTitle(node.path, node.title));
-	const ownIcon = usePageIcon(node.path);
-	const companionIcon = usePageIcon(node.companion);
+	const shownIcon = usePageIcon(node.path);
 	const isFavorite = useCompute(workspace.tree.$favorites, (list) => list.includes(node.path), [
 		node.path
 	]);
@@ -925,10 +920,8 @@ const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 				onContextMenu={isRenaming ? undefined : onContextMenu}
 				depth={depth}
 				icon={
-					ownIcon != null ? (
-						<IconGlyph icon={ownIcon} owner={node.path} size="sidebar" />
-					) : companionIcon != null && node.companion != null ? (
-						<IconGlyph icon={companionIcon} owner={node.companion} size="sidebar" />
+					shownIcon != null ? (
+						<IconGlyph icon={shownIcon.icon} owner={shownIcon.owner} size="sidebar" />
 					) : (
 						<Icon />
 					)

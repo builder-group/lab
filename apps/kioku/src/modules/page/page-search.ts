@@ -51,24 +51,6 @@ export function visitedTargets(recent: readonly string[], tree: TLinkTree): stri
 }
 
 /**
- * How a link target's icon shows: its own, else, for a page introducing a database, the database's, as the sidebar
- * shows it, with a database's glyph
- */
-export function targetIcon(
-	tree: TLinkTree,
-	path: string
-): { path: string; companion?: string; kind: 'page' | 'database' } {
-	const entry = tree.entry(path);
-	if (entry?.kind === 'database') {
-		return { path, kind: 'database' };
-	}
-	const companion = entry?.companion != null ? tree.entry(entry.companion) : null;
-	return companion?.kind === 'database'
-		? { path, companion: companion.path, kind: 'database' }
-		: { path, kind: 'page' };
-}
-
-/**
  * What `[[`, `@` and the link field link to: pages, and databases, as Notion's search offers them. A database whose page introduces
  * it is that page; one without is its folder, which a link names as it names a page.
  */

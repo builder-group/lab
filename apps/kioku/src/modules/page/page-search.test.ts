@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FileEntry } from '@/environment';
-import { matchPages, targetIcon, visitedTargets, type TLinkTree } from './page-search';
+import { matchPages, visitedTargets, type TLinkTree } from './page-search';
 
 const entry = (path: string, kind: FileEntry['kind'], companion: string | null): FileEntry => ({
 	path,
@@ -45,11 +45,5 @@ describe('matchPages', () => {
 		expect(found[0]).toBe('cycles/weekly-review.md');
 		// Before anything is typed, the pages visited lately lead too
 		expect(matchPages(PAGES, '', TREE.pageTitle, 8, recent)[0]).toBe('cycles/weekly-review.md');
-		// And the database's own icon stands for the page that introduces it
-		expect(targetIcon(TREE, 'cycles/weekly-review.md')).toEqual({
-			path: 'cycles/weekly-review.md',
-			companion: 'cycles/weekly-review',
-			kind: 'database'
-		});
 	});
 });

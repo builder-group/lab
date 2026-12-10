@@ -107,6 +107,32 @@ test.describe('home', () => {
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 	});
 
+	test('should show a database’s icon on the page that introduces it, in its tab, the crumbs and Home’s card, as the sidebar does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('reading-list.md', '---\ntitle: Reading list\n---\nWhat to read next.\n');
+		const schema = 'reading-list/database.yaml';
+		await workspace.write(schema, `icon: 📚\n${await workspace.read(schema)}`);
+		await workspace.write('welcome.md', '---\ntitle: Welcome\n---\nSee [[reading-list]].\n');
+		workspace.commit();
+		await workspace.open(page);
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Reading list' })).toContainText('📚');
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		await editor(page).getByText('Reading list').click();
+
+		// The page itself, not its database, which has no icon of its own
+		await expect(editor(page)).toContainText('What to read next.');
+		await expect(windowTabs(page)).toContainText('📚');
+		await expect(
+			page.getByRole('main').getByRole('navigation', { name: 'Breadcrumb' })
+		).toContainText('📚');
+		const { chip, recent } = home(page);
+		await chip.click();
+		await expect(recent.getByRole('button', { name: /Reading list/ })).toContainText('📚');
+		await expect(windowTabs(page)).toContainText('📚');
+	});
+
 	test('should show Recently visited with the workspaces at once, so no card moves under the pointer', async ({
 		page,
 		workspace

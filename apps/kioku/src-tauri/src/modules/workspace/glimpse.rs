@@ -40,9 +40,11 @@ pub struct WorkspaceGlimpse {
 pub struct PageCard {
     /// The page's path, or the database's folder
     pub path: String,
+    /// Whether it shows as a database: one, or the page that introduces one, `Daily.md` beside `Daily/`
     pub is_database: bool,
     /// Its title in words for the reader's day, `""` for an untitled page
     pub title: String,
+    /// Its own icon, else the one of what is one with it: the database a page introduces, or the page introducing one
     pub icon: Option<Icon>,
     /// The titles of the pages, databases and folders above it, outermost first
     pub crumbs: Vec<String>,
@@ -115,7 +117,7 @@ fn card(folder: &Path, path: &str, days: Days) -> Option<PageCard> {
             path: path.to_string(),
             is_database: true,
             title,
-            icon,
+            icon: icon.or_else(|| page_icon(&read(folder, &beside(path, true)?)?)),
             crumbs,
             edited: last_edited(folder, path).or_else(|| edited(folder, &database_file(path))),
         });
@@ -124,15 +126,12 @@ fn card(folder: &Path, path: &str, days: Days) -> Option<PageCard> {
         return None;
     }
     let text = read(folder, path)?;
-    let (properties, _) = frontmatter::parse(&text);
+    let introduced = beside(path, false).and_then(|database_at| database(folder, &database_at));
     return Some(PageCard {
         path: path.to_string(),
-        is_database: false,
+        is_database: introduced.is_some(),
         title: title::read(path, &text).words(days),
-        icon: properties
-            .get("icon")
-            .and_then(|value| value.as_str())
-            .and_then(Icon::read),
+        icon: page_icon(&text).or_else(|| introduced.and_then(|(_, icon)| icon)),
         crumbs,
         edited: last_edited(folder, path).or_else(|| edited(folder, path)),
     });
@@ -154,6 +153,21 @@ fn names_above(folder: &Path, path: &str, days: Days) -> Vec<String> {
                 .unwrap_or_else(|| names::name_of(&above).to_string());
         })
         .collect();
+}
+
+/// The folder named as the page at `path`, or the page named as the folder there, there or not
+fn beside(path: &str, is_dir: bool) -> Option<String> {
+    return names::companion(names::name_of(path), is_dir)
+        .map(|name| names::join(names::parent(path), &name));
+}
+
+/// The `icon:` of a page's `text`
+fn page_icon(text: &str) -> Option<Icon> {
+    let (properties, _) = frontmatter::parse(text);
+    return properties
+        .get("icon")
+        .and_then(|value| value.as_str())
+        .and_then(Icon::read);
 }
 
 /// The title and icon of the database in the folder `path`, `None` when it holds none
@@ -252,6 +266,41 @@ mod tests {
         assert!(books.is_database);
         assert_eq!(books.title, "Reading list");
         assert_eq!(glimpse.pages[2].crumbs, ["Reading list"]);
+    }
+
+    #[test]
+    fn the_page_that_introduces_a_database_shows_the_databases_icon_unless_it_has_its_own() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(root, "Daily.md", "---\ntitle: Daily\n---\n");
+        write(root, "Daily/database.yaml", "icon: ☀️\n");
+        write(root, "Weekly.md", "---\ntitle: Weekly\nicon: 📅\n---\n");
+        write(root, "Weekly/database.yaml", "icon: ☀️\n");
+        write(root, "Trips.md", "---\ntitle: Trips\n---\n");
+        write(root, "Trips/Kyoto.md", "Tea.\n");
+
+        let pages = ["Daily.md", "Weekly.md", "Weekly", "Trips.md"].map(String::from);
+        let glimpse = glimpse(root, &pages, today()).unwrap();
+
+        let shown: Vec<(Option<&str>, bool)> = glimpse
+            .pages
+            .iter()
+            .map(|page| {
+                (
+                    page.icon.as_ref().map(|i| i.value.as_str()),
+                    page.is_database,
+                )
+            })
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                (Some("☀️"), true),
+                (Some("📅"), true),
+                (Some("☀️"), true),
+                (None, false)
+            ]
+        );
     }
 
     #[test]

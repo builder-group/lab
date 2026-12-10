@@ -1622,9 +1622,11 @@ export type OptionColor = "default" | "gray" | "brown" | "orange" | "yellow" | "
 export type PageCard = {
 	/**  The page's path, or the database's folder */
 	path: string,
+	/**  Whether it shows as a database: one, or the page that introduces one, `Daily.md` beside `Daily/` */
 	isDatabase: boolean,
 	/**  Its title in words for the reader's day, `""` for an untitled page */
 	title: string,
+	/**  Its own icon, else the one of what is one with it: the database a page introduces, or the page introducing one */
 	icon: Icon | null,
 	/**  The titles of the pages, databases and folders above it, outermost first */
 	crumbs: string[],

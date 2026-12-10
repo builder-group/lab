@@ -449,7 +449,7 @@ const ViewBlockTitle: React.FC<TViewBlockTitleProps> = (props) => {
 	const shown = title === '' ? 'New database' : title;
 	return (
 		<div className="flex h-(--h-view-bar) min-w-0 items-center gap-1.5">
-			<PageIcon path={folder} kind="database" size="title" className="shrink-0" />
+			<PageIcon path={folder} size="title" className="shrink-0" />
 			{readOnly ? (
 				<h3 className={cn(VIEW_BLOCK_TITLE, 'truncate')}>{shown}</h3>
 			) : (
@@ -585,7 +585,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 				group: 'Link to a database',
 				content: (
 					<>
-						<PageIcon path={c.folder} kind="database" />
+						<PageIcon path={c.folder} />
 						<span className="truncate">{c.title}</span>
 						{c.detail != null ? (
 							<span className="text-subtle ml-auto max-w-[50%] shrink-0 truncate pl-2 text-xs">

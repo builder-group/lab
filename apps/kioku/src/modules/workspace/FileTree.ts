@@ -121,6 +121,30 @@ export class FileTree {
 	}
 
 	/**
+	 * The page or database folder whose icon `path` shows, `null` when it shows none: its own, else that of what is one
+	 * with it, the database a page introduces (`Daily.md` beside `Daily/`) or the page that introduces a database
+	 */
+	iconOwner(path: string): string | null {
+		const icons = this.$icons.get();
+		const companion = this.entry(path)?.companion;
+		return icons[path] != null
+			? path
+			: companion != null && icons[companion] != null
+				? companion
+				: null;
+	}
+
+	/** What `path` shows as: a database also for the page that introduces it, and a page for anything not listed */
+	shownKind(path: string): 'page' | 'database' | 'folder' {
+		const entry = this.entry(path);
+		if (entry?.kind === 'database' || entry?.kind === 'folder') {
+			return entry.kind;
+		}
+		const isDatabase = entry?.companion != null && this.entry(entry.companion)?.kind === 'database';
+		return isDatabase ? 'database' : 'page';
+	}
+
+	/**
 	 * A page's or database's title in words as it shows today, `""` for an untitled one, as Rust reads it
 	 * (`commands.pageTitles`): a date mention as Today or "Dec 3, 2026", a page link as its page's title. For a path
 	 * gone since, the title it had. A plain folder, and a path Rust never read, such as one only an old version had, is

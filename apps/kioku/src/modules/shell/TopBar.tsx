@@ -18,15 +18,13 @@ import { cn, fullTime, relativeTime } from '@/lib';
 import { PLACE_ICONS } from '@/ui';
 import { editAuthor, useLastEdit } from '../page';
 import {
-	findNode,
 	openTargetOf,
 	pageAncestors,
 	PageIcon,
 	pageName,
 	useShownTitle,
 	useTabPage,
-	useWorkspace,
-	type TTreeKind
+	useWorkspace
 } from '../workspace';
 import { PageMenu } from './page-menu/PageMenu';
 import { usePanePanel } from './PagePane';
@@ -44,20 +42,17 @@ import type { ShellCx } from './ShellCx';
 export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props) => {
 	const { path, trailing } = props;
 	const workspace = useWorkspace();
-	const tree = useFeatureState(workspace.tree.$tree);
+	// Drawn again as the pages above it change
+	useFeatureState(workspace.tree.$tree);
 	const title = pageName(useShownTitle(path, workspace.tree.pageTitle(path)));
 	const ancestors = pageAncestors(path, workspace.tree);
-	const kind: TTreeKind =
-		findNode(tree, path)?.kind ?? (workspace.tree.isPage(path) ? 'page' : 'database');
 	const crumbs: TCrumb[] = [
-		...ancestors.map((a) => ({ ...a, icon: a.target ?? a.folder, companion: a.folder })),
+		...ancestors.map((a) => ({ ...a, icon: a.target ?? a.folder })),
 		{
 			folder: path,
 			title,
 			target: trailing != null && workspace.tree.isPage(path) ? path : null,
-			kind,
-			icon: path,
-			companion: findNode(tree, path)?.companion ?? undefined
+			icon: path
 		}
 	];
 	const parents = crumbs.length - 1;
@@ -136,7 +131,7 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 								!isPage && 'max-w-52'
 							)}
 						>
-							<PageIcon path={crumb.icon} companion={crumb.companion} kind={crumb.kind} />
+							<PageIcon path={crumb.icon} />
 							<span className="truncate">{crumb.title}</span>
 						</Button>
 					</React.Fragment>
@@ -161,9 +156,7 @@ interface TCrumb {
 	folder: string;
 	title: string;
 	target: string | null;
-	kind: TTreeKind;
 	icon: string;
-	companion?: string;
 }
 
 /*
@@ -209,7 +202,7 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 							crumb.target != null && workspace.tabs.open(crumb.target, openTargetOf(e))
 						}
 					>
-						<PageIcon path={crumb.icon} companion={crumb.companion} kind={crumb.kind} />
+						<PageIcon path={crumb.icon} />
 						<span className="truncate">{crumb.title}</span>
 					</MenuItem>
 				))}
