@@ -14,6 +14,7 @@ import type { Decoration, EditorView } from 'prosemirror-view';
 import { busyUntil, fileName, scrollParent, TYPING_SAVE_MS, watchBusy } from '@/lib';
 import { copyPlugin, isPageMarkdown, ownCopy } from './clipboard/clipboard';
 import { htmlToBlocks } from './clipboard/from-html';
+import { bulletsAsMarkdown, isBullet } from './clipboard/plain-text';
 import type { TMdBlock, TMdDocument } from './markdown/ast';
 import type { TMarkdownHost } from './markdown/host';
 import { AttrsStep } from './model/attrs-step';
@@ -720,7 +721,7 @@ export class KernelEditorCx {
 	 * - cells or text copied in this window, with everything they had
 	 * - Markdown as a page's file has it, from Kioku's copied blocks or from Notion
 	 * - a web page's HTML, as blocks with its headings, lists, quotes, code, tables and formatting
-	 * - plain text with more than one line, or a block's syntax, as Markdown
+	 * - plain text with more than one line, or a block's syntax, as Markdown, whose list items other apps' bullets are too
 	 *
 	 * Markdown is read by the engine, as the file would be, and HTML by `htmlToBlocks`. Blocks go in place of an empty
 	 * line, else below the caret's block, and a single paragraph goes into the line at the caret. Any other plain text
@@ -792,12 +793,16 @@ export class KernelEditorCx {
 		// A page link alone, such as a copied link to a block, goes in as a link, and an embed alone, a synced block's
 		// copy, as its block
 		const isBlocks =
-			text.trim().includes('\n') || BLOCK_START.test(text.trim()) || LINK_ALONE.test(text.trim());
-		if (!isBlocks && !(isPageMarkdown(data) && text !== '')) {
+			text.trim().includes('\n') ||
+			BLOCK_START.test(text.trim()) ||
+			LINK_ALONE.test(text.trim()) ||
+			isBullet(text);
+		const isMarkdown = isPageMarkdown(data);
+		if (!isBlocks && !(isMarkdown && text !== '')) {
 			return false;
 		}
 		event.preventDefault();
-		void this.pasteMarkdown(text);
+		void this.pasteMarkdown(isMarkdown ? text : bulletsAsMarkdown(text));
 		return true;
 	}
 
