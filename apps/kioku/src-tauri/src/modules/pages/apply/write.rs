@@ -9,6 +9,7 @@ use crate::modules::changes::agent_edits;
 use crate::modules::database::definition;
 use crate::modules::files;
 use crate::modules::files::names::free_path;
+use crate::modules::index;
 use crate::modules::pages::shown;
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
@@ -320,6 +321,10 @@ pub(super) fn create(
     let text = title::with_title(text, title, true)
         .map_err(|refusal| KiokuError::invalid(format_words::refusal(refusal, title)))?;
     let touched = write(root, author, path.clone(), text, Base::New, Merge::Refuse)?.touched;
+    // It is the index's, a cache, so a failure makes the page all the same, and the index looks the time up instead
+    if let Err(e) = index::created::made_now(root, std::slice::from_ref(&path)) {
+        eprintln!("Couldn't record when the page was made: {e}");
+    }
     return Ok(Step {
         done: Done::Added(path),
         touched,

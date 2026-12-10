@@ -4,8 +4,8 @@
 //! the index's `created` table holds the time. Kioku saves a page by writing a new file and renaming it over the old
 //! one, so a file's birth time says when it was last saved, and asking git per query is too slow. So the index looks
 //! a page's time up once, when it first sees the file: the version that first added it, else, for a file in no
-//! version yet, its birth time then. Kioku's own renames and moves carry the time to the new path (`before_move`,
-//! `carry`), and a page's time goes with its entry. Like the rest of the index, it is a cache: rebuilt, the times
+//! version yet, its birth time then. A page Kioku makes gets the time it made it (`made_now`), its own renames and
+//! moves carry the time to the new path (`before_move`, `carry`), and a page's time goes with its entry. Like the rest of the index, it is a cache: rebuilt, the times
 //! come from the pages, versions and files again.
 
 use super::{sql, with_index};
@@ -146,6 +146,16 @@ pub fn carry(root: &Path, times: &[(String, i64)]) -> Result<(), String> {
         }
         return tx.commit().map_err(sql);
     });
+}
+
+/// Gives the pages at `paths`, which Kioku just made, this time, so the index needn't ask git about them when it
+/// first sees them: a page Kioku makes is in no version yet
+pub fn made_now(root: &Path, paths: &[String]) -> Result<(), String> {
+    let now = std::time::SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos() as i64);
+    let times: Vec<(String, i64)> = paths.iter().map(|path| (path.clone(), now)).collect();
+    return carry(root, &times);
 }
 
 /// When the version that first added each of `paths` was made, in nanoseconds since the epoch, from one `git log`

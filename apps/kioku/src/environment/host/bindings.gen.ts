@@ -214,6 +214,11 @@ export const commands = {
 	/**  `text`, a page's, split into its properties, its frontmatter as written and its body, see `PageFile` */
 	readPageFile: (text: string) => typedError<PageFile, KiokuError>(__TAURI_INVOKE("read_page_file", { text })),
 	/**
+	 *  A page's file as opening it needs it, in one call: its text as `read_text` reads it, split as `read_page_file`
+	 *  splits it, and its body as `parse_page` reads it. `NotFound` when there is no file at `path`.
+	 */
+	readPage: (rootPath: string, path: string) => typedError<PageRead, KiokuError>(__TAURI_INVOKE("read_page", { rootPath, path })),
+	/**
 	 *  The workspace's name, Favorites and property types from `kioku.yaml`, none without the file, see
 	 *  `settings::read`
 	 */
@@ -1679,6 +1684,14 @@ export type PagePreview = {
 	icon: string | null,
 	/**  The workspace paths of the files kept for it, and of the image it replaced */
 	files: string[],
+};
+
+/**  What `read_page` answers */
+export type PageRead = {
+	text: string,
+	file: PageFile,
+	/**  The file's body as `parse_page` answers it, JSON of `kioku_markdown::Document` */
+	body: string,
 };
 
 /**  The titles of every page and database, as the window names them */

@@ -32,7 +32,7 @@ import { SlashMenu } from './chrome/SlashMenu';
 import { SlashMenuCx } from './chrome/SlashMenuCx';
 import { BUILT_IN_INLINES } from './inline/inline';
 import { KernelEditorCx, type TFocusAt, type TReceived } from './KernelEditorCx';
-import { markdownHost } from './markdown/host';
+import { markdownHost, readMarkdownHost } from './markdown/host';
 import {
 	type TBlockHost,
 	type TDatabaseCapability,
@@ -58,6 +58,7 @@ import { holdScroll } from './view/hold-scroll';
 export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const {
 		initial,
+		initialParsed,
 		path,
 		readOnly,
 		isPart = false,
@@ -295,7 +296,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		}
 		const editor = new KernelEditorCx({
 			registry,
-			host: markdownHost,
+			host: initialParsed == null ? markdownHost : readMarkdownHost(initial, initialParsed),
 			// A part of a page in review keeps no open toggles, which would take the place of the page's
 			rememberAs: isPart || before != null ? null : (viewStateKey ?? path),
 			label: before != null ? 'Changed text' : isPart ? 'Unchanged text' : 'Page text',
@@ -419,6 +420,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 /** A page's text and what the editor asks of the page around it */
 export interface TKernelEditorProps {
 	initial: string;
+	/** `initial` as `parse_page` answers it, when the page read it with its text, so the editor needn't ask again */
+	initialParsed?: string | null;
 	path: string;
 	readOnly: boolean;
 	/**
