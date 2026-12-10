@@ -4,7 +4,7 @@ import { allProperties, type TDatabaseSchema, type TProperty } from '../database
 import { layoutOf } from '../layouts';
 import { PAGE_SIZE, useDatabaseRows } from '../use-database';
 import type { TShownView } from '../views/view-query';
-import { rowWindow, withHeld, type TRowWindow } from './row-window';
+import { listedCount, rowWindow, withHeld, type TRowWindow } from './row-window';
 import { useHeldRow, type THeldRowState } from './use-held-row';
 
 /**
@@ -44,8 +44,8 @@ export function useViewRows(
 			return null;
 		}
 		const base = { ...shown.query, limit };
-		return { ...(isCounted ? countedGroups(base, properties) : base), offset };
-	}, [shown, properties, limit, offset, isCounted]);
+		return { ...base, offset };
+	}, [shown, limit, offset]);
 	const read = useDatabaseRows(query);
 	const { shownQuery, error, reload } = read;
 	const showRows = React.useCallback(
@@ -61,8 +61,8 @@ export function useViewRows(
 		setSettled(read.page);
 	}
 	const readPage = isMoving ? settled : read.page;
-	const matching = readPage?.matching ?? 0;
-	const readCount = rowCap == null ? matching : Math.min(matching, rowCap);
+	const listed = readPage == null ? 0 : listedCount(readPage);
+	const readCount = rowCap == null ? listed : Math.min(listed, rowCap);
 	const { page, count } = React.useMemo(
 		() =>
 			readPage == null || inPage == null || isCounted
@@ -81,7 +81,7 @@ export function useViewRows(
 		count,
 		held,
 		showRows,
-		loadMore: () => setCap({ key: capKey, rows: (rowCap ?? matching) + step })
+		loadMore: () => setCap({ key: capKey, rows: (rowCap ?? listed) + step })
 	};
 }
 
@@ -101,20 +101,6 @@ interface TViewRowsState {
 	/** Tells which rows are in view, `end` exclusive, so the rows around them are fetched */
 	showRows: (start: number, end: number) => void;
 	loadMore: () => void;
-}
-
-/**
- * The query that counts a layout's groups, which fetches each group's rows itself. Its multi-select groups are its
- * options, each queried for the rows that have it, so they count their own rows and hide empty ones by those
- * counts, see BoardView: here none is hidden.
- */
-function countedGroups(query: RowQuery, properties: TProperty[]): RowQuery {
-	const isMulti = properties.some(
-		(p) => p.name === query.groupBy?.property && p.type === 'multi_select'
-	);
-	return isMulti && query.groupBy != null
-		? { ...query, groupBy: { ...query.groupBy, hideEmpty: false } }
-		: query;
 }
 
 function isSameView(a: RowQuery | null, b: RowQuery | null): boolean {

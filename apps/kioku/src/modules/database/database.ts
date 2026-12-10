@@ -105,6 +105,11 @@ export function allProperties(schema: TDatabaseSchema): TProperty[] {
 	return [...schema.properties, ...schema.reverse];
 }
 
+/** Whether a property of a type can hold several values, each a group its row is in where a view groups by it */
+export function isManyValued(type: TPropertyType | undefined): boolean {
+	return type === 'multi_select' || type === 'relation';
+}
+
 /** A property a row's page lists, and when it shows it */
 export interface TPageProperty {
 	property: TProperty;

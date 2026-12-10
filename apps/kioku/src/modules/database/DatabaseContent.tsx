@@ -16,7 +16,7 @@ import { DEFAULT_VIEW, viewProblems, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { LoadMoreRow, NewRow } from './rows/FootRow';
-import { rowItems, withEdits, type TPendingEdit } from './rows/row-window';
+import { listedCount, rowItems, withEdits, type TPendingEdit } from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
 import { isFilteredOut, renameRow, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
@@ -208,7 +208,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			) : page.matching === 0 && page.total > 0 ? (
 				<NoMatches search={search} onClearSearch={onClearSearch} />
 			) : null}
-			{page.matching > count ? <LoadMoreRow onLoad={loadMore} /> : null}
+			{listedCount(page) > count ? <LoadMoreRow onLoad={loadMore} /> : null}
 			{/* A grouped view has a "New page" in each group instead, as Notion's */}
 			{groups == null && layout.newPage === 'foot' && !isHiddenByFilters ? (
 				<NewRow onAdd={() => addRow()} />

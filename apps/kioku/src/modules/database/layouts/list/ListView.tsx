@@ -10,10 +10,10 @@ import {
 	type TOpenMode,
 	type TTypedTitle
 } from '../../../workspace';
-import type { TProperty } from '../../database';
+import { isManyValued, type TProperty } from '../../database';
 import { NewRow } from '../../rows/FootRow';
 import { GroupHeader } from '../../rows/GroupHeader';
-import { rowAt, type TRowItem } from '../../rows/row-window';
+import { groupKeyAt, rowAt, type TRowItem } from '../../rows/row-window';
 import { groupLabel } from '../../rows/rows';
 import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
 import { CardTools } from '../parts/CardTools';
@@ -46,6 +46,12 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 		onFocusRow
 	} = props;
 	const { paths } = useWorkspace();
+	// A row in several groups shows on a line in each
+	const isRepeated = isManyValued(groupProperty?.type) || isManyValued(subGroupProperty?.type);
+	const lineKey = (row: Row, index: number): string => {
+		const key = paths.pageKey(row.path);
+		return isRepeated ? `${key}/${groupKeyAt(page.groups, index) ?? ''}` : key;
+	};
 	const boxRef = React.useRef<HTMLDivElement>(null);
 	const virtual = useVirtualRows(boxRef, items.length, (i) =>
 		items[i]?.kind === 'group' ? GROUP_HEIGHT : ROW_HEIGHT
@@ -125,7 +131,7 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 						/>
 					) : (
 						<ListRow
-							key={paths.pageKey(row.path)}
+							key={lineKey(row, item.index)}
 							line={line.index}
 							measureRef={measureElement}
 							folder={folder}

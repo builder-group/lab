@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Row, RowPage } from '@/environment';
+import type { Row, RowGroup, RowPage } from '@/environment';
 import type { TProperty } from '../../database';
 import { rowItems } from '../../rows/row-window';
 import type { TNewRowCells } from '../../rows/rows';
@@ -20,19 +20,21 @@ const ROWS = [
 	row('C', { Status: 'Todo', Notes: '', Done: false })
 ];
 
+const EMPTY_PAGE: RowPage = {
+	matching: 0,
+	offset: 0,
+	total: 0,
+	rows: [],
+	groups: null,
+	reverse: [],
+	reads: [],
+	readsVersions: false,
+	totals: []
+};
+
 /** A grid over `rows`, with every change it asks for recorded */
 function gridOver(rows: Row[] = ROWS, overrides: Partial<TTableGridInput> = {}) {
-	const page: RowPage = {
-		matching: rows.length,
-		offset: 0,
-		total: rows.length,
-		rows,
-		groups: null,
-		reverse: [],
-		reads: [],
-		readsVersions: false,
-		totals: []
-	};
+	const page: RowPage = { ...EMPTY_PAGE, matching: rows.length, total: rows.length, rows };
 	const writes: TCellWrite[][] = [];
 	const renames: [string, string][] = [];
 	const added: TNewRowCells[] = [];
@@ -353,7 +355,7 @@ describe('TableGridCx class', () => {
 			grid.select({ path: 'Tasks/B.md', column: 1 }, true);
 
 			grid.startFill();
-			grid.fillTo({ path: 'Tasks/C.md', column: 1 });
+			grid.fillTo({ line: 2, column: 1 });
 			grid.endFill();
 
 			expect(written(writes)).toEqual(['C.Status=Todo']);
@@ -470,6 +472,24 @@ describe('TableGridCx class', () => {
 			expect(grid.lineOf('Tasks/New.md')).toBe(1);
 			expect(grid.lineOf('Tasks/Older.md')).toBe(1);
 			expect(grid.lineOf('Tasks/Gone.md')).toBe(-1);
+		});
+
+		it('should tell the lines of a row in several groups apart', () => {
+			const [a, b] = ROWS as [Row, Row, Row];
+			const group = (value: string, count: number): RowGroup => ({ value, count, title: null });
+			const groups = [group('Home', 2), group('Work', 1)];
+			const rows = [a, b, a];
+			const { grid } = gridOver(ROWS, {
+				page: { ...EMPTY_PAGE, rows, groups, matching: 2 },
+				items: rowItems(groups, rows.length, new Set())
+			});
+			const lines = [...grid.rowLines];
+
+			grid.select(grid.cellOn(lines[2] ?? -1, 1) ?? { path: '', column: 0 }, false);
+			expect(grid.area()).toEqual({ top: 2, bottom: 2, left: 1, right: 1 });
+			grid.key(key('ArrowUp'));
+			grid.key(key('ArrowUp'));
+			expect(grid.area()).toEqual({ top: 0, bottom: 0, left: 1, right: 1 });
 		});
 	});
 });

@@ -19,6 +19,7 @@ import {
 	groupSpanAt,
 	rowDropAt,
 	rowIndex,
+	rowsAt,
 	withLanded,
 	type TRowDropAt,
 	type TRowItem
@@ -59,7 +60,7 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 			setDropLine(null);
 			const at = dropAt(item, y);
 			if (at != null) {
-				dropRows(item.rows, at.target);
+				dropRows(item, at.target);
 			}
 		},
 		onCancel: () => setDropLine(null)
@@ -67,7 +68,7 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 
 	// The rows a press on the row's handle carries: the selected ones in their order when it is one of them
 	const carriedRows = (row: Row): Row[] =>
-		selected.has(row.path) ? page.rows.filter((r) => selected.has(r.path)) : [row];
+		selected.has(row.path) ? rowsAt(page, selected) : [row];
 
 	/** The line between rows nearest the pointer's height, where a drop would land, `null` where nothing can */
 	const dropAt = (item: TCarried, y: number): { top: number; target: TRowDropAt } | null => {
@@ -93,14 +94,14 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 			return null;
 		}
 		const isWithin = item.rows.every(
-			(row) => groupKeyAt(page.groups, rowIndex(page, row.path)) === target.key
+			(row) => groupKeyAt(page.groups, rowIndex(page, row.path, item.group)) === target.key
 		);
 		// The line shows only where the rows would move to
-		const own = item.rows.length === 1 ? lineOf(item.rows[0]?.path ?? '') : -1;
+		const own = item.rows.length === 1 ? lineOf(item.rows[0]?.path ?? '', item.group) : -1;
 		const isInPlace = isWithin && own >= 0 && (line === own || line === own + 1);
 		// Into another group or sub-group, the rows take its values, which each property must allow
 		const canMove = item.rows.every((row) => {
-			const from = groupSpanAt(page.groups, rowIndex(page, row.path));
+			const from = groupSpanAt(page.groups, rowIndex(page, row.path, item.group));
 			const isOtherGroup = from?.group.value !== target.group?.value;
 			const isOtherSub = from?.sub?.value !== target.sub?.value;
 			return (
@@ -154,13 +155,13 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 		};
 	};
 
-	const dropRows = (rows: Row[], target: TRowDropAt): void => {
+	const dropRows = ({ rows, group }: TCarried, target: TRowDropAt): void => {
 		const drop = dropOf(
 			rows.map((row) => baseName(row.path)),
 			target
 		);
 		const moving = rows.filter(
-			(row) => groupKeyAt(page.groups, rowIndex(page, row.path)) !== target.key
+			(row) => groupKeyAt(page.groups, rowIndex(page, row.path, group)) !== target.key
 		);
 		// Within a sorted group the drop asks to remove the sort; into another group it only gives the group's value
 		if (rowOrder.isSorted && !moving.length) {
@@ -175,18 +176,20 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 			onSetValue(row, name, value);
 		};
 		for (const row of moving) {
-			const from = groupSpanAt(page.groups, rowIndex(page, row.path));
+			const from = groupSpanAt(page.groups, rowIndex(page, row.path, group));
 			const fromGroup = from?.group.value ?? null;
 			const toGroup = target.group?.value ?? null;
 			if (isMovableGroup(groupProperty) && fromGroup !== toGroup) {
 				const value = row.properties[groupName];
-				give(row, groupName, movedValue(groupProperty, value, fromGroup, toGroup));
+				const title = target.group?.title ?? null;
+				give(row, groupName, movedValue(groupProperty, value, fromGroup, toGroup, title));
 			}
 			const fromSub = from?.sub?.value ?? null;
 			const toSub = target.sub?.value ?? null;
 			if (target.sub != null && isMovableGroup(subGroupProperty) && fromSub !== toSub) {
 				const value = row.properties[subGroupName];
-				give(row, subGroupName, movedValue(subGroupProperty, value, fromSub, toSub));
+				const title = target.sub.title ?? null;
+				give(row, subGroupName, movedValue(subGroupProperty, value, fromSub, toSub, title));
 			}
 		}
 		if (!rowOrder.isSorted) {
@@ -252,7 +255,7 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 		canDrag: rowOrder.canOrder,
 		drag,
 		dropLine,
-		start: (row, event) => drag.start({ rows: carriedRows(row) }, event),
+		start: (row, group, event) => drag.start({ rows: carriedRows(row), group }, event),
 		openRowMenu,
 		keepPlace
 	};
@@ -273,8 +276,8 @@ interface TRowDragOptions {
 	rowsRef: React.RefObject<HTMLElement | null>;
 	/** The rows' sideways scrolling, which holds their lines */
 	scrollRef: React.RefObject<HTMLElement | null>;
-	/** The line a row's path is on among the table's lines, `-1` for none */
-	lineOf: (path: string) => number;
+	/** The line a row's path is on among the table's lines, in the group of a key, `-1` for none */
+	lineOf: (path: string, group: string | null) => number;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onSelectRows: (paths: ReadonlySet<string>) => void;
 	onRowMenu: (paths: string[], x: number, y: number, owner: Element) => void;
@@ -288,8 +291,8 @@ interface TRowDrag {
 	drag: TPointerDrag<TCarried>;
 	/** Where the drop line shows in the rows' box, `null` for none */
 	dropLine: number | null;
-	/** Starts dragging `row`, with the selected rows when it is one of them */
-	start: (row: Row, event: React.PointerEvent<HTMLElement>) => void;
+	/** Starts dragging `row` out of the group of the key `group`, with the selected rows when it is one of them */
+	start: (row: Row, group: string | null, event: React.PointerEvent<HTMLElement>) => void;
 	openRowMenu: (row: Row, handle: HTMLElement) => void;
 	/** Keeps the row at `path`, which was just named, where it shows, as the view's order */
 	keepPlace: (path: string) => void;
@@ -298,6 +301,8 @@ interface TRowDrag {
 /** Rows a press on a handle carries */
 export interface TCarried {
 	rows: Row[];
+	/** The key of the group the handle's row is listed in there, for a row in several */
+	group: string | null;
 }
 
 /**
@@ -307,17 +312,20 @@ export interface TCarried {
  * margin.
  */
 export const RowGutter: React.FC<{
-	rows: { row: Row; top: number; height: number }[];
+	rows: { row: Row; line: number; top: number; height: number }[];
 	canTick: boolean;
-	hoveredRow: string | null;
-	onHover: (path: string) => void;
+	hoveredLine: number | null;
+	onHover: (line: number) => void;
 	selected: ReadonlySet<string>;
 	onTick: (path: string, isShift: boolean) => void;
 	rowDrag: TRowDrag;
-	/** Adds a row below `row`, with the caret in its name */
-	onAddBelow: (row: Row) => void;
+	/** The key of the group a line's row is listed in there */
+	groupOf: (line: number) => string | null;
+	/** Adds a row below `row` on `line`, with the caret in its name */
+	onAddBelow: (row: Row, line: number) => void;
 }> = (props) => {
-	const { rows, canTick, hoveredRow, onHover, selected, onTick, rowDrag, onAddBelow } = props;
+	const { rows, canTick, hoveredLine, onHover, selected, onTick, rowDrag, groupOf, onAddBelow } =
+		props;
 	const workspace = useWorkspace();
 	const { canDrag, drag } = rowDrag;
 	if (!canTick && !canDrag) {
@@ -326,14 +334,14 @@ export const RowGutter: React.FC<{
 	return (
 		// With ticks within the margin of a database beside its peek; without, a view in a page, under the blocks' + and ⋮⋮
 		<div className={cn('absolute top-0', canTick ? '-left-17 w-17' : '-left-13 w-13')}>
-			{rows.map(({ row, top, height }) => (
+			{rows.map(({ row, line, top, height }) => (
 				<div
-					key={row.path}
+					key={line}
 					style={{ top, height }}
 					className="absolute inset-x-0"
-					onPointerEnter={() => onHover(row.path)}
+					onPointerEnter={() => onHover(line)}
 				>
-					{canDrag && hoveredRow === row.path && drag.dragging == null ? (
+					{canDrag && hoveredLine === line && drag.dragging == null ? (
 						<div className="absolute top-1.5 left-0 flex">
 							<Tooltip content={<GutterHint lines={[['Click', 'to add below']]} />}>
 								<Button
@@ -341,13 +349,13 @@ export const RowGutter: React.FC<{
 									size="auto"
 									aria-label="Add a row below"
 									className={cn(GUTTER_BUTTON, 'w-(--h-handle)')}
-									onClick={() => onAddBelow(row)}
+									onClick={() => onAddBelow(row, line)}
 								>
 									<PlusIcon className="size-icon-base" />
 								</Button>
 							</Tooltip>
 							<DragHandle
-								onPointerDown={(e) => rowDrag.start(row, e)}
+								onPointerDown={(e) => rowDrag.start(row, groupOf(line), e)}
 								onClick={(e) => rowDrag.openRowMenu(row, e.currentTarget)}
 								onContextMenu={(e) => {
 									e.preventDefault();
@@ -356,7 +364,7 @@ export const RowGutter: React.FC<{
 							/>
 						</div>
 					) : null}
-					{canTick && (selected.size > 0 || hoveredRow === row.path) ? (
+					{canTick && (selected.size > 0 || hoveredLine === line) ? (
 						<div className="absolute inset-y-0 right-0 flex w-8 items-center justify-center">
 							<Checkbox
 								aria-label={`Select ${workspace.tree.pageTitle(row.path)}`}

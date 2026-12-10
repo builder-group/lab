@@ -2,7 +2,14 @@ import { createState } from 'feature-state';
 import type { Row, RowGroup, RowPage } from '@/environment';
 import type { TProperty } from '../../database';
 import { isEditable, isTextType } from '../../properties/PropertyField';
-import { groupSpanAt, rowAt, rowIndex, type TRowItem } from '../../rows/row-window';
+import {
+	groupKeyAt,
+	groupSpanAt,
+	rowAt,
+	rowIndex,
+	rowsAt,
+	type TRowItem
+} from '../../rows/row-window';
 import type { TNewRowCells } from '../../rows/rows';
 import { cellText, fromTsv, pastedValue, toHtmlTable, toTsv } from './cell-clipboard';
 
@@ -63,13 +70,27 @@ export class TableGridCx {
 	/**
 	 * The line showing the row at `path`, `-1` when the fetched rows don't hold it. Either can be a path the row had
 	 * before a rename: rows show at theirs until they are read again, and a cell stays at the one it was selected at.
+	 * A row in several groups shows on a line in each, of which it is the one in `group`, else the first.
 	 */
-	lineOf(path: string): number {
+	lineOf(path: string, group: string | null = null): number {
 		const { page, items, latestPath } = this.input;
 		const now = latestPath(path);
 		const row = page.rows.find((each) => latestPath(each.path) === now);
-		const index = row == null ? -1 : rowIndex(page, row.path);
+		const index = row == null ? -1 : rowIndex(page, row.path, group);
 		return index < 0 ? -1 : items.findIndex((item) => item.kind === 'row' && item.index === index);
+	}
+
+	/** The cell of `column` on `line`, `null` when it isn't a fetched row's line */
+	cellOn(line: number, column: number): TCell | null {
+		const row = this.rowOfLine(line);
+		const group = this.groupOfLine(line);
+		return row == null ? null : { path: row.path, column, ...(group == null ? {} : { group }) };
+	}
+
+	/** The key of the group the row on `line` is listed in there, `null` without grouping */
+	groupOfLine(line: number): string | null {
+		const item = this.input.items[line];
+		return item?.kind === 'row' ? groupKeyAt(this.input.page.groups, item.index) : null;
 	}
 
 	/** The row on `line`, when it is a row's line and fetched */
@@ -85,8 +106,8 @@ export class TableGridCx {
 			return null;
 		}
 		const end = this.$rangeEnd.get() ?? cursor;
-		const at = this.lines.indexOf(this.lineOf(cursor.path));
-		const to = this.lines.indexOf(this.lineOf(end.path));
+		const at = this.lines.indexOf(this.lineOf(cursor.path, cursor.group));
+		const to = this.lines.indexOf(this.lineOf(end.path, end.group));
 		if (at < 0 || to < 0) {
 			return null;
 		}
@@ -136,7 +157,7 @@ export class TableGridCx {
 	/** Edits `cell`, its text replaced by `initialText` when a key started it; a checkbox ticks instead */
 	startEditing(cell: TCell, initialText: string | null): void {
 		const property = this.propertyAt(cell.column);
-		const row = this.rowOfLine(this.lineOf(cell.path));
+		const row = this.rowOfLine(this.lineOf(cell.path, cell.group));
 		this.$cursor.set(cell);
 		if (this.input.isReadOnly) {
 			return;
@@ -178,13 +199,13 @@ export class TableGridCx {
 	/** Adds a row below the cursor's, in its group, as Notion's ⇧Enter does, its name starting with `firstKey` */
 	addBelow(firstKey: string | null = null): void {
 		const cursor = this.$cursor.get();
-		const line = cursor == null ? -1 : this.lineOf(cursor.path);
+		const line = cursor == null ? -1 : this.lineOf(cursor.path, cursor.group);
 		const row = this.rowOfLine(line);
 		if (row == null || this.input.isReadOnly) {
 			return;
 		}
 		const { page, items } = this.input;
-		const span = groupSpanAt(page.groups, rowIndex(page, row.path));
+		const span = groupSpanAt(page.groups, rowIndex(page, row.path, cursor?.group));
 		// The last row's goes last, as "New page" adds one, so the view keeps no order for it
 		const isLast = items[line + 1]?.kind !== 'row';
 		this.firstKey = firstKey;
@@ -254,10 +275,9 @@ export class TableGridCx {
 		const next =
 			this.lines.slice(last + 1).find(stays) ??
 			this.lines.slice(0, Math.max(last, 0)).findLast(stays);
-		const row = next == null ? undefined : this.rowOfLine(next);
 		const { column } = this.$cursor.get() ?? this.left ?? { column: 0 };
 		this.$rangeEnd.set(null);
-		this.$cursor.set(row == null ? null : { path: row.path, column });
+		this.$cursor.set(next == null ? null : this.cellOn(next, column));
 	}
 
 	/**
@@ -271,7 +291,7 @@ export class TableGridCx {
 		}
 		const cursor = this.$cursor.get();
 		const { selected } = this.input;
-		const isOnRow = cursor != null && this.lineOf(cursor.path) >= 0;
+		const isOnRow = cursor != null && this.lineOf(cursor.path, cursor.group) >= 0;
 		const property = cursor == null ? null : this.propertyAt(cursor.column);
 		const isCommand = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey;
 		if (isCommand && event.code === 'KeyC' && (cursor != null || selected.size > 0)) {
@@ -364,8 +384,7 @@ export class TableGridCx {
 	copy(): void {
 		const { page, selected } = this.input;
 		const area = this.area();
-		const rows =
-			selected.size > 0 ? page.rows.filter((r) => selected.has(r.path)) : this.areaRows();
+		const rows = selected.size > 0 ? rowsAt(page, selected) : this.areaRows();
 		const [left, right] =
 			selected.size > 0 ? [0, this.columnCount() - 1] : [area?.left ?? 0, area?.right ?? 0];
 		const cells = rows.map((row) => {
@@ -474,12 +493,12 @@ export class TableGridCx {
 	}
 
 	/** The fill handle's drag over `cell`, which spans down or right from the range, whichever it went further */
-	fillTo(cell: TCell): void {
+	fillTo(cell: { line: number; column: number }): void {
 		if (this.fill == null) {
 			return;
 		}
 		const { source, target } = this.fill;
-		const line = this.lines.indexOf(this.lineOf(cell.path));
+		const line = this.lines.indexOf(cell.line);
 		const down = line - source.bottom;
 		const right = cell.column - source.right;
 		const next =
@@ -492,11 +511,11 @@ export class TableGridCx {
 			return;
 		}
 		this.fill = { source, target: next };
-		const top = this.rowOfLine(this.lines[next.top] ?? -1);
-		const bottom = this.rowOfLine(this.lines[next.bottom] ?? -1);
+		const top = this.cellOn(this.lines[next.top] ?? -1, next.left);
+		const bottom = this.cellOn(this.lines[next.bottom] ?? -1, next.right);
 		if (top != null && bottom != null) {
-			this.$cursor.set({ path: top.path, column: next.left });
-			this.$rangeEnd.set({ path: bottom.path, column: next.right });
+			this.$cursor.set(top);
+			this.$rangeEnd.set(bottom);
 		}
 	}
 
@@ -559,20 +578,18 @@ export class TableGridCx {
 		const lastColumn = this.columnCount() - 1;
 		if (event.shiftKey && event.key !== 'Tab' && cursor != null) {
 			const end = this.$rangeEnd.get() ?? cursor;
-			const at = this.lines.indexOf(this.lineOf(end.path));
-			const row = this.rowOfLine(this.lines[clamp(at + rowDelta, 0, lastLine)] ?? -1);
-			this.$rangeEnd.set({
-				path: row?.path ?? end.path,
-				column: clamp(end.column + columnDelta, 0, lastColumn)
-			});
+			const at = this.lines.indexOf(this.lineOf(end.path, end.group));
+			const line = this.lines[clamp(at + rowDelta, 0, lastLine)] ?? -1;
+			const column = clamp(end.column + columnDelta, 0, lastColumn);
+			this.$rangeEnd.set(this.cellOn(line, column) ?? { ...end, column });
 			return true;
 		}
 		this.$rangeEnd.set(null);
-		const at = cursor == null ? -1 : this.lines.indexOf(this.lineOf(cursor.path));
+		const at = cursor == null ? -1 : this.lines.indexOf(this.lineOf(cursor.path, cursor.group));
 		if (cursor == null || at < 0) {
-			const first = this.rowOfLine(this.lines[0] ?? -1);
+			const first = this.cellOn(this.lines[0] ?? -1, 0);
 			if (first != null) {
-				this.$cursor.set({ path: first.path, column: 0 });
+				this.$cursor.set(first);
 			}
 			return true;
 		}
@@ -590,8 +607,9 @@ export class TableGridCx {
 			return true;
 		}
 		// A row not fetched yet, after a jump down the table, keeps the cursor where it is
-		const row = this.rowOfLine(this.lines[clamp(next, 0, lastLine)] ?? -1);
-		this.$cursor.set({ path: row?.path ?? cursor.path, column: clamp(column, 0, lastColumn) });
+		const line = this.lines[clamp(next, 0, lastLine)] ?? -1;
+		column = clamp(column, 0, lastColumn);
+		this.$cursor.set(this.cellOn(line, column) ?? { ...cursor, column });
 		return true;
 	}
 
@@ -655,6 +673,8 @@ export class TableGridCx {
 
 export interface TCell {
 	path: string;
+	/** The key of the group its row is listed in there, for a row in several; left out, the row's first line */
+	group?: string | null;
 	/** 0 is the title, then the shown properties */
 	column: number;
 }

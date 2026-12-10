@@ -21,12 +21,12 @@ import {
 	type TTypedTitle,
 	type WorkspaceCx
 } from '../../../workspace';
-import type { TDatabaseSchema, TProperty } from '../../database';
+import { isManyValued, type TDatabaseSchema, type TProperty } from '../../database';
 import { RollupSetup, type TDatabaseControls } from '../../properties/PropertyMenu';
 import { NewRow } from '../../rows/FootRow';
 import { GroupHeader } from '../../rows/GroupHeader';
 import { rowsNamed } from '../../rows/related-rows';
-import { groupSpanAt, rowAt, rowIndex, type TRowItem } from '../../rows/row-window';
+import { groupSpanAt, rowAt, rowsAt, type TRowItem } from '../../rows/row-window';
 import { groupLabel, type TNewRowCells } from '../../rows/rows';
 import type { TRowOrder } from '../../rows/use-row-order';
 import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
@@ -181,8 +181,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				onSetValue(row, name, value);
 			}
 			if (cells.length > 0) {
-				const last = grid.rowOfLine(grid.rowLines.at(-1) ?? -1);
-				const span = last && groupSpanAt(page.groups, rowIndex(page, last.path));
+				const last = items[grid.rowLines.at(-1) ?? -1];
+				const span = last?.kind === 'row' ? groupSpanAt(page.groups, last.index) : null;
 				await onAddRows(cells, span?.group, span?.sub);
 			}
 		});
@@ -244,12 +244,18 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	);
 	useShownRows(virtual.items, items, onShowRows);
 	const { rowLines } = grid;
+	// A row in several groups shows on a line in each
+	const isRepeated = isManyValued(groupProperty?.type) || isManyValued(subGroupProperty?.type);
+	const lineKey = (row: Row, line: number): string => {
+		const key = workspace.paths.pageKey(row.path);
+		return isRepeated ? `${key}/${grid.groupOfLine(line) ?? ''}` : key;
+	};
 
 	const isViewBlock = controls == null;
 	const columnSizes = useColumnWidths({ folder, page, columns, widths, onResizeColumn, scrollRef });
 	const shownColumns = columnSizes.shown;
-	const cursorLine = cursor == null ? -1 : grid.lineOf(cursor.path);
-	const editingLine = editing == null ? -1 : grid.lineOf(editing.path);
+	const cursorLine = cursor == null ? -1 : grid.lineOf(cursor.path, cursor.group);
+	const editingLine = editing == null ? -1 : grid.lineOf(editing.path, editing.group);
 	const columnCount = columns.length + 1;
 
 	const { virtualizer } = virtual;
@@ -261,7 +267,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		}
 		shownCursorRef.current = cursor;
 		const cell = boxRef.current?.querySelector(
-			`[data-cell="${CSS.escape(`${grid.rowOfLine(cursorLine)?.path ?? cursor.path}:${cursor.column}`)}"]`
+			`tr[data-index="${cursorLine}"] > [data-cell$=":${cursor.column}"]`
 		);
 		if (cell != null) {
 			cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -293,10 +299,11 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		const onMove = (e: PointerEvent): void => {
 			const found = document
 				.elementFromPoint(e.clientX, e.clientY)
-				?.closest<HTMLElement>('[data-cell]')?.dataset['cell'];
-			if (found != null) {
-				const split = found.lastIndexOf(':');
-				grid.fillTo({ path: found.slice(0, split), column: Number(found.slice(split + 1)) });
+				?.closest<HTMLElement>('[data-cell]');
+			const line = found?.closest<HTMLElement>('tr')?.dataset['index'];
+			if (found != null && line != null) {
+				const column = Number(found.dataset['cell']?.split(':').at(-1));
+				grid.fillTo({ line: Number(line), column });
 			}
 		};
 		const onUp = (): void => {
@@ -308,13 +315,20 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	});
 
 	// The gutter's rows, left of the table: a hovered row's ⋮⋮ and its checkbox, see `RowGutter`
-	const [hoveredRow, setHoveredRow] = React.useState<string | null>(null);
+	const [hoveredLine, setHoveredLine] = React.useState<number | null>(null);
 	const firstLine = virtual.items[0];
 	const gutterRows = virtual.items.flatMap((line) => {
 		const row = grid.rowOfLine(line.index);
 		return row == null || firstLine == null
 			? []
-			: [{ row, top: virtual.before + line.start - firstLine.start, height: line.size }];
+			: [
+					{
+						row,
+						line: line.index,
+						top: virtual.before + line.start - firstLine.start,
+						height: line.size
+					}
+				];
 	});
 	const rowsRef = React.useRef<HTMLDivElement>(null);
 	// Where a dragged column would land, in the table's box, see `TableHead`
@@ -335,7 +349,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		subGroupName,
 		rowsRef,
 		scrollRef,
-		lineOf: (path) => grid.lineOf(path),
+		lineOf: (path, group) => grid.lineOf(path, group),
 		onSetValue,
 		onSelectRows,
 		onRowMenu,
@@ -505,7 +519,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				/>
 				<div
 					className="group/head sticky top-0 z-[2] mb-11.25 bg-(--table-fill)"
-					onPointerEnter={() => setHoveredRow(null)}
+					onPointerEnter={() => setHoveredLine(null)}
 				>
 					{hasRowBoxes ? (
 						<div
@@ -528,7 +542,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					{selected.size > 0 && !isReadOnly ? (
 						<SelectionBar
 							folder={folder}
-							rows={page.rows.filter((row) => selected.has(row.path))}
+							rows={rowsAt(page, selected)}
 							count={selected.size}
 							properties={properties}
 							onSet={(rows, name, value) => void setValues(rows.map((row) => [row, name, value]))}
@@ -565,21 +579,23 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					onPointerOver={(e) => {
 						const tr = (e.target as Element).closest<HTMLElement>('tr[data-row-path]');
 						if (tr != null) {
-							setHoveredRow(tr.dataset['rowPath'] ?? null);
+							setHoveredLine(Number(tr.dataset['index']));
 						}
 					}}
-					onPointerLeave={() => setHoveredRow(null)}
+					onPointerLeave={() => setHoveredLine(null)}
 				>
 					<RowGutter
 						rows={gutterRows}
 						canTick={hasRowBoxes}
-						hoveredRow={hoveredRow}
-						onHover={setHoveredRow}
+						hoveredLine={hoveredLine}
+						onHover={setHoveredLine}
 						selected={selected}
 						onTick={(path, isShift) => grid.tick(path, isShift)}
 						rowDrag={rowDrag}
-						onAddBelow={(row) => {
-							const span = groupSpanAt(page.groups, rowIndex(page, row.path));
+						groupOf={(line) => grid.groupOfLine(line)}
+						onAddBelow={(row, line) => {
+							const item = items[line];
+							const span = item?.kind === 'row' ? groupSpanAt(page.groups, item.index) : null;
 							onAddRow(span?.group, span?.sub, row.path);
 						}}
 					/>
@@ -679,8 +695,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 									}
 									return (
 										<TableRow
-											key={workspace.paths.pageKey(row.path)}
+											key={lineKey(row, line.index)}
 											line={line.index}
+											group={grid.groupOfLine(line.index)}
 											measureRef={virtualizer.measureElement}
 											folder={folder}
 											row={row}
