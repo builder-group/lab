@@ -61,18 +61,27 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 	// How many parents are folded into "…", the ones after the first, then the first too, for this path and space
 	const measured = `${crumbs.map((c) => c.title).join('\u0000')}\u0000${trailing ?? ''}\u0000${space}`;
 	const [fold, setFold] = React.useState({ for: measured, count: 0 });
-	if (fold.for !== measured) {
+	// Measuring again starts without the "…", which would take its open menu with it, such as while the window narrows
+	const [foldOpenOn, setFoldOpenOn] = React.useState<string | null>(null);
+	const isFoldOpen = foldOpenOn === path;
+	const isMeasured = fold.for === measured || isFoldOpen;
+	if (!isMeasured) {
 		setFold({ for: measured, count: 0 });
 	}
-	const folded = fold.for === measured ? fold.count : 0;
+	const folded = isMeasured ? fold.count : 0;
 
 	// Folds one more parent while the crumbs overflow, before the frame paints
 	React.useLayoutEffect(() => {
 		const nav = navRef.current;
-		if (nav != null && fold.count < parents && nav.scrollWidth > nav.clientWidth + 1) {
+		if (
+			nav != null &&
+			!isFoldOpen &&
+			fold.count < parents &&
+			nav.scrollWidth > nav.clientWidth + 1
+		) {
 			setFold({ for: fold.for, count: fold.count + 1 });
 		}
-	}, [fold, parents]);
+	}, [fold, parents, isFoldOpen]);
 	React.useLayoutEffect(() => {
 		const holder = navRef.current?.parentElement;
 		if (holder == null) {
@@ -107,7 +116,11 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 					hidden.length > 0 && (isAllFolded ? i === 0 : i === 1) ? (
 						<>
 							{isAllFolded ? null : <Separator />}
-							<FoldedCrumbs crumbs={hidden} />
+							<FoldedCrumbs
+								crumbs={hidden}
+								isOpen={isFoldOpen}
+								onOpenChange={(isOpen) => setFoldOpenOn(isOpen ? path : null)}
+							/>
 							<Separator />
 						</>
 					) : i > 0 ? (
@@ -177,11 +190,15 @@ const Separator: React.FC = () => (
 );
 
 /** Notion's "…" for the folded parents, its menu listing them from the top down */
-const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
-	const { crumbs } = props;
+const FoldedCrumbs: React.FC<{
+	crumbs: TCrumb[];
+	isOpen: boolean;
+	onOpenChange: (isOpen: boolean) => void;
+}> = (props) => {
+	const { crumbs, isOpen, onOpenChange } = props;
 	const workspace = useWorkspace();
 	return (
-		<Menu>
+		<Menu open={isOpen} opener="trigger" onOpenChange={onOpenChange}>
 			<MenuTrigger
 				render={
 					<Button
