@@ -1,6 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
-import { createState } from 'feature-state';
-import { deviceSetting, isOneOf } from '@/environment';
+import { isOneOf, settingState } from '@/environment';
 import type { TFrameLoading, TWatched } from '../spec/host';
 
 /*
@@ -9,27 +8,23 @@ import type { TFrameLoading, TWatched } from '../spec/host';
  * the person's on this device, Kioku settings › General › Load embeds.
  */
 
-const EMBED_LOADING_SETTING = deviceSetting<TFrameLoading>({
+const EMBED_LOADING_SETTING = settingState<TFrameLoading>({
 	name: 'embedLoading',
 	is: isOneOf(['auto', 'click']),
 	fallback: 'auto'
 });
 
-const $embedLoading = createState<TFrameLoading>(EMBED_LOADING_SETTING.read());
-EMBED_LOADING_SETTING.listen((loading) => $embedLoading.set(loading));
-
 /** When embeds load, for a block's part */
 export function useEmbedLoading(): TFrameLoading {
-	return useFeatureState($embedLoading);
+	return useFeatureState(EMBED_LOADING_SETTING.$value);
 }
 
 /** When embeds load, as the frames capability gives it to blocks */
 export const EMBED_LOADING: TWatched<TFrameLoading> = {
-	get: () => $embedLoading.get(),
-	watch: (listener) => $embedLoading.listen(() => listener())
+	get: () => EMBED_LOADING_SETTING.$value.get(),
+	watch: (listener) => EMBED_LOADING_SETTING.$value.listen(() => listener())
 };
 
 export function setEmbedLoading(next: TFrameLoading): void {
-	$embedLoading.set(next);
-	EMBED_LOADING_SETTING.write(next);
+	EMBED_LOADING_SETTING.set(next);
 }

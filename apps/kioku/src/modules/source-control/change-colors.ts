@@ -8,6 +8,13 @@ export type TChangeKind = 'add' | 'del' | 'change';
  * a change is its avatar's to say, in the header and in Changes, never a color of its marks.
  */
 
+/** Words added, highlighted as a suggestion in a shared document is */
+export const ADDED_WORDS =
+	'bg-success/20 dark:bg-success/32 rounded-(--radius-inline) no-underline box-decoration-clone';
+
+/** Words removed, struck through */
+export const REMOVED_WORDS = 'text-error-ink decoration-error-ink/70 line-through';
+
 /** A changed section's bar in the page's margin, its `::before` */
 export const CHANGE_BAR: Record<TChangeKind, string> = {
 	add: 'before:bg-success',

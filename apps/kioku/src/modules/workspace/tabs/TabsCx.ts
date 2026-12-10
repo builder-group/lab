@@ -30,7 +30,7 @@ import {
 
 /**
  * The open tabs of a workspace, like Notion's: each shows a page, a database, a review or Settings, and has its own
- * back and forward history. The current tab's place is what the window shows, see `WorkspaceCx.$openPath`.
+ * back and forward history. The current tab's place is what the window shows, see `$current`.
  *
  * Every tab has a mode, Pages, Versions or Settings, and the sidebar shows the current tab's. Versions and Settings
  * have one tab each, which their sidebar reuses and which isn't kept across a restart. See

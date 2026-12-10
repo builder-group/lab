@@ -144,7 +144,7 @@ export function pageActions(input: TPageActionInput): TPageAction[][] {
 						id: 'history',
 						label: 'Version history',
 						icon: HistoryIcon,
-						run: () => shell.openPageHistory(path)
+						run: () => shell.pagePanel.showHistory(path)
 					}
 				]
 			: []),

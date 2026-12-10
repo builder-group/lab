@@ -9,7 +9,7 @@ use std::path::Path;
 
 const FILE: &str = "agents.json";
 
-type TSeen = BTreeMap<String, BTreeMap<String, u64>>;
+type TSeen = BTreeMap<String, BTreeMap<String, i64>>;
 
 fn load(dir: &Path) -> TSeen {
     return std::fs::read_to_string(dir.join(FILE))
@@ -19,7 +19,7 @@ fn load(dir: &Path) -> TSeen {
 }
 
 /// Notes that `agent` used the workspace at `root` at `now`, in seconds since 1970, unless it is noted already
-pub fn remember(dir: &Path, root: &Path, agent: &str, now: u64) -> Result<(), String> {
+pub fn remember(dir: &Path, root: &Path, agent: &str, now: i64) -> Result<(), String> {
     let mut seen = load(dir);
     let agents = seen.entry(root.to_string_lossy().to_string()).or_default();
     if agents.contains_key(agent) {

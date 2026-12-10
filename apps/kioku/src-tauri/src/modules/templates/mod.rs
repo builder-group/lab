@@ -22,7 +22,7 @@ use crate::common::{ErrorKind, KiokuError};
 use crate::modules::database::dates;
 use crate::modules::database::definition::{Definition, Period, PropertyType};
 use crate::modules::database::new_row::RowLink;
-use crate::modules::database::schema::{Kind, Schemas};
+use crate::modules::database::schema::{not_a_database, Kind, Schemas};
 use crate::modules::files;
 use crate::modules::files::names::free_path;
 use crate::modules::index;
@@ -103,13 +103,11 @@ pub fn create_from_template(
     let schemas = Schemas::load(root)?;
     let database = args.database.trim_matches('/');
     let Some(folder) = schemas.find_folder(database) else {
-        return Err(KiokuError::not_found(format!(
-            "{database} isn't a database"
-        )));
+        return Err(not_a_database(database));
     };
     let definition = schemas
         .definition(&folder)
-        .ok_or_else(|| KiokuError::not_found(format!("{folder} isn't a database")))?;
+        .ok_or_else(|| not_a_database(&folder))?;
     let names = names(root, &folder);
     let template = match args
         .template

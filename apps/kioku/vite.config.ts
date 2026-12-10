@@ -5,8 +5,8 @@ import path from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
-import packageJson from './package.json';
-import tauriConfig from './src-tauri/tauri.conf.json';
+import packageJson from './package.json' with { type: 'json' };
+import tauriConfig from './src-tauri/tauri.conf.json' with { type: 'json' };
 
 /**
  * The commit this build came from, read once, so a reviewer can tell which build they have. Uncommitted changes in

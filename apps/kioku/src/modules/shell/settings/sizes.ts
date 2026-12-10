@@ -1,6 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
-import { createState, type TState } from 'feature-state';
-import { deviceSetting, isFiniteNumber } from '@/environment';
+import { isFiniteNumber, settingState, type TSettingState } from '@/environment';
 
 /*
  * The two sizes in Kioku settings › Appearance, as macOS's and Abstand's text size settings: Interface size scales the
@@ -12,53 +11,29 @@ import { deviceSetting, isFiniteNumber } from '@/environment';
 
 export const SIZE_RANGE = { min: 0.85, max: 1.3, step: 0.05 } as const;
 
-const INTERFACE_SIZE = deviceSetting({
-	name: 'interfaceSize',
-	is: isSize,
-	fallback: 1
-});
-
-const PAGE_TEXT_SIZE = deviceSetting({
-	name: 'pageTextSize',
-	is: isSize,
-	fallback: 1
-});
-
-const $interfaceSize = createState(INTERFACE_SIZE.read());
-const $pageTextSize = createState(PAGE_TEXT_SIZE.read());
-
-applyScale('--ui-scale', $interfaceSize.get());
-applyScale('--page-text-scale', $pageTextSize.get());
-INTERFACE_SIZE.listen((size) => {
-	$interfaceSize.set(size);
-	applyScale('--ui-scale', size);
-});
-PAGE_TEXT_SIZE.listen((size) => {
-	$pageTextSize.set(size);
-	applyScale('--page-text-scale', size);
-});
+const INTERFACE_SIZE = sizeSetting('interfaceSize', '--ui-scale');
+const PAGE_TEXT_SIZE = sizeSetting('pageTextSize', '--page-text-scale');
 
 /** The interface size and how to change it, for Settings */
 export function useInterfaceSize(): TSize {
-	return useSize($interfaceSize, INTERFACE_SIZE.write, '--ui-scale');
+	return useSize(INTERFACE_SIZE);
 }
 
 /** The page text size and how to change it, for Settings */
 export function usePageTextSize(): TSize {
-	return useSize($pageTextSize, PAGE_TEXT_SIZE.write, '--page-text-scale');
+	return useSize(PAGE_TEXT_SIZE);
 }
 
-function useSize(state: TState<number>, write: (value: number) => void, variable: string): TSize {
-	const value = useFeatureState(state);
-	return {
-		value,
-		set: (next) => {
-			const size = snap(next);
-			state.set(size);
-			applyScale(variable, size);
-			write(size);
-		}
-	};
+function useSize(size: TSettingState<number>): TSize {
+	return { value: useFeatureState(size.$value), set: (next) => size.set(snap(next)) };
+}
+
+/** A size's setting, which sets `variable` to it */
+function sizeSetting(name: string, variable: string): TSettingState<number> {
+	const size = settingState({ name, is: isSize, fallback: 1 });
+	applyScale(variable, size.$value.get());
+	size.$value.listen(({ value }) => applyScale(variable, value));
+	return size;
 }
 
 function applyScale(variable: string, value: number): void {

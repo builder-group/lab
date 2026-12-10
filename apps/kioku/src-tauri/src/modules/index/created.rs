@@ -9,6 +9,7 @@
 //! index, it is a cache: rebuilt, the times come from the pages, versions and files again.
 
 use super::{sql, with_index};
+use crate::common::clock;
 use crate::environment::git;
 use chrono::Local;
 use kioku_format::frontmatter;
@@ -17,7 +18,6 @@ use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
-use std::time::UNIX_EPOCH;
 
 /// When each page was made, as SQL over `pages`, in nanoseconds since the epoch: its `created:`, else the `created`
 /// table's time; NULL for a page with neither yet
@@ -161,9 +161,7 @@ pub fn carry(root: &Path, times: &[(String, i64)]) -> Result<(), String> {
 /// Gives the pages at `paths`, which Kioku just made, this time, so the index needn't ask git about them when it
 /// first sees them: a page Kioku makes is in no version yet
 pub fn made_now(root: &Path, paths: &[String]) -> Result<(), String> {
-    let now = std::time::SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos() as i64);
+    let now = clock::nanos(std::time::SystemTime::now());
     let times: Vec<(String, i64)> = paths.iter().map(|path| (path.clone(), now)).collect();
     return carry(root, &times);
 }
@@ -252,10 +250,7 @@ fn literal(root: &Path, args: &[&str]) -> Option<String> {
 fn birth_time(root: &Path, path: &str) -> Option<i64> {
     let meta = fs::metadata(root.join(path)).ok()?;
     let time = meta.created().or_else(|_| meta.modified()).ok()?;
-    return time
-        .duration_since(UNIX_EPOCH)
-        .ok()
-        .map(|d| d.as_nanos() as i64);
+    return Some(clock::nanos(time));
 }
 
 const SECOND: i64 = 1_000_000_000;

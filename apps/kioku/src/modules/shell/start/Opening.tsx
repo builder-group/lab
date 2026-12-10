@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, cardVariants, FolderOpenIcon, LoaderCircleIcon } from '@/components';
 import { onIndexProgress, type IndexProgress } from '@/environment';
-import { cn, count } from '@/lib';
+import { cn, count, folderName } from '@/lib';
 import { SIDEBAR_WIDTH } from '../sidebar/SidebarFrameCx';
 
 /**
@@ -18,7 +18,7 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 	// reads as stuck
 	const step = `${path ?? ''}:${reading?.done ?? -1}`;
 	const [slowStep, setSlowStep] = React.useState<string | null>(null);
-	const name = path?.split('/').filter(Boolean).pop() ?? null;
+	const name = path == null ? null : folderName(path);
 
 	React.useEffect(() => onIndexProgress(setReading), []);
 

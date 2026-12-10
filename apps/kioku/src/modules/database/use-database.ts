@@ -156,7 +156,7 @@ export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 
 /**
  * The folders of the databases `names` name, as view blocks' `database:` name them, through Rust's one reading
- * (`commands.findDatabases`): a folder's path, or a folder's name or title only one database has, compared as names.
+ * (`commands.findDatabases`): a folder's path, or a folder's name only one database has, compared as names.
  * Each name maps to its folder or `null` for none; the map is `null` until the first answer. Read again when
  * `schemas`, `useDatabaseSchemas`' map, changes, since a title or a new database changes what a name names.
  */

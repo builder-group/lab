@@ -52,7 +52,7 @@ const IDENTITY =
  * The identity a fenced or directive spec claims, with the newest version it reads; `null` for a spec of another form
  * or one claiming every directive
  */
-export function specIdentity(spec: TBlockDefinition): TBlockIdentity | null {
+function specIdentity(spec: TBlockDefinition): TBlockIdentity | null {
 	const form = spec.markdown;
 	if (!('fence' in form) && !('directive' in form)) {
 		return null;

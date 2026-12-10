@@ -1,13 +1,14 @@
 import React from 'react';
 import { Button, ChevronRightIcon, EmptyState } from '@/components';
-import { DATABASE_FILE, SETTINGS_FILE } from '@/environment';
-import { cn } from '@/lib';
-import { isText } from '../changes/review-actions';
+import { SETTINGS_FILE } from '@/environment';
+import { cn, counted } from '@/lib';
+import { isDatabaseFile } from '../../workspace';
 import { TextDiff } from '../diff/DiffView';
 import type { TPart } from '../diff/parts';
 import { RenderedDiff } from '../diff/RenderedDiff';
 import { SourceDiff } from '../diff/SourceDiff';
 import { SchemaChanges, SettingsChanges } from '../diff/ViewChanges';
+import { isText } from '../review-items';
 import { PageRenderContext, PageSnapshot } from './ReviewFrame';
 import type { TReviewSettings } from './use-review-settings';
 
@@ -64,7 +65,7 @@ const Change: React.FC<TFileChangeProps> = (props) => {
 			/>
 		);
 	}
-	if (path === DATABASE_FILE || path.endsWith(`/${DATABASE_FILE}`)) {
+	if (isDatabaseFile(path)) {
 		return <SchemaChanges path={path} before={before ?? ''} after={after ?? ''} />;
 	}
 	if (path === SETTINGS_FILE) {
@@ -112,9 +113,7 @@ const DeletedFile: React.FC<{ lines: number; children: React.ReactNode }> = (pro
 					)}
 				/>
 				<span className="text-base-content font-medium">Deleted</span>
-				<span className="text-subtle flex-1">
-					{lines} {lines === 1 ? 'line' : 'lines'}
-				</span>
+				<span className="text-subtle flex-1">{counted(lines, 'line', 'lines')}</span>
 				<span className="text-error-ink text-xs font-medium tabular-nums">−{lines}</span>
 			</Button>
 			{isOpen ? children : null}

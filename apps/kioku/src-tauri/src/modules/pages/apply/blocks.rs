@@ -4,7 +4,7 @@
 //! first is written, so a refusal changes nothing.
 
 use super::write::{create, plan_write, write};
-use super::{style, Author, Base, Done, Failed, Merge, Step, Touched, Wrote};
+use super::{Author, Base, Done, Failed, Merge, Step, Touched, Wrote};
 use crate::common::KiokuError;
 use crate::environment::git;
 use crate::modules::database::edit::{in_page, ViewBlockChange};
@@ -14,7 +14,8 @@ use crate::modules::files::names::free_path;
 use crate::modules::index;
 use crate::modules::pages::blocks::{self, EmbedTarget, Shown};
 use crate::modules::pages::resolve::IndexPages;
-use kioku_format::{database, frontmatter, names};
+use kioku_format::names::{self, NameStyle};
+use kioku_format::{database, frontmatter};
 use kioku_markdown::{block_at, embed_of, plain_text, BlockKind, Span};
 use serde_json::{Map, Value};
 use std::path::Path;
@@ -223,7 +224,7 @@ pub(super) fn table_to_database(
     let body: Vec<Vec<String>> = (1..rows.len()).map(cells).collect();
 
     let folder = folder.trim_matches('/');
-    let database = free_path(root, folder, &names::file_name("", style(root)), true);
+    let database = free_path(root, folder, &names::file_name("", NameStyle::Slug), true);
     let page = kioku_markdown::replaced_by(&text, block, &database::view_block(&database))
         .map_err(|e| KiokuError::invalid(e.to_string()))?;
     // The page is checked first, so a page changed meanwhile writes nothing

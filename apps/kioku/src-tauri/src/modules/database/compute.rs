@@ -10,7 +10,7 @@ use crate::modules::database::edited::Edits;
 use crate::modules::database::formula::{self, Context, Val};
 use crate::modules::database::property_types::CalculationFunction;
 use crate::modules::database::schema::{Kind, RollupFunction, Schemas};
-use crate::modules::index::created;
+use crate::modules::index::{created, sql};
 use chrono::NaiveDateTime;
 use kioku_format::frontmatter;
 use kioku_format::links as format_links;
@@ -656,7 +656,3 @@ fn rollup(function: RollupFunction, values: Vec<Val>) -> Val {
 }
 
 const NANOS_PER_SECOND: i64 = 1_000_000_000;
-
-fn sql(error: rusqlite::Error) -> String {
-    return format!("Index: {error}");
-}

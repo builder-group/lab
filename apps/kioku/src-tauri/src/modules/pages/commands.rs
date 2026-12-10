@@ -2,6 +2,7 @@
 //! file, removing, renaming or moving with what belongs to them and what points at them, resolving links, and
 //! changing properties. Changes go through `pages::apply`.
 
+use crate::common::clock;
 use crate::common::timing::lap;
 use crate::common::{format_words, KiokuError};
 use crate::environment::workspace::root;
@@ -40,7 +41,7 @@ pub fn file_entries(root_path: String) -> Result<Vec<FileEntry>, KiokuError> {
 #[specta::specta]
 pub fn page_titles(root_path: String, today: String) -> Result<shown::PageTitles, KiokuError> {
     let root = root(&root_path)?;
-    let today = day_of(&today)?;
+    let today = clock::day(&today)?;
     return Ok(index::read(&root, index::Scope::All, |conn| {
         shown::page_titles(conn, &root, today)
     })?);
@@ -97,15 +98,9 @@ pub fn shown_title(
     let root = root(&root_path)?;
     let written = title.written()?;
     let days = Days::Shown {
-        today: day_of(&today)?,
+        today: clock::day(&today)?,
     };
     return Ok(shown::words_in(&root, &path, &written, days)?);
-}
-
-/// The window's day, `YYYY-MM-DD`, which shows a title's mentions as Today, Tomorrow or Yesterday
-fn day_of(today: &str) -> Result<chrono::NaiveDate, KiokuError> {
-    return chrono::NaiveDate::parse_from_str(today, "%Y-%m-%d")
-        .map_err(|_| KiokuError::invalid(format!("{today} isn't a day, YYYY-MM-DD")));
 }
 
 /// Icons of pages and databases by path, see `pages::shown`

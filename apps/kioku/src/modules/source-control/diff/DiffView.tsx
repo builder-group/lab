@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button, ChevronsUpDownIcon, EmptyState } from '@/components';
-import { cn } from '@/lib';
+import { cn, counted } from '@/lib';
+import { ADDED_WORDS, REMOVED_WORDS } from '../change-colors';
 import { useSplitTexts } from '../use-review-data';
 import { rowsOf, type TDiffRow } from './diff-rows';
 import { changeCount, type TPart } from './parts';
@@ -24,7 +25,7 @@ interface TDiffViewProps {
  */
 export const TextDiff: React.FC<{ parts: TPart[]; className?: string }> = (props) => {
 	const { parts, className } = props;
-	const rows = React.useMemo(() => rowsOf(parts, false, true), [parts]);
+	const rows = React.useMemo(() => rowsOf(parts, 'text'), [parts]);
 	if (changeCount(parts) === 0) {
 		return <EmptyState variant="list" title="No differences" />;
 	}
@@ -65,7 +66,7 @@ const RowContent: React.FC<{ row: TDiffRow }> = (props) => {
 		case 'added':
 			return <ins className={ADDED}>{row.text}</ins>;
 		case 'removed':
-			return <del className={REMOVED}>{row.text}</del>;
+			return <del className={REMOVED_WORDS}>{row.text}</del>;
 		case 'edited':
 			return row.words.map((word, i) =>
 				word.added ? (
@@ -76,7 +77,7 @@ const RowContent: React.FC<{ row: TDiffRow }> = (props) => {
 					</ins>
 				) : word.removed ? (
 					// eslint-disable-next-line @eslint-react/no-array-index-key
-					<del key={i} className={REMOVED}>
+					<del key={i} className={REMOVED_WORDS}>
 						{word.value}
 					</del>
 				) : (
@@ -89,12 +90,9 @@ const RowContent: React.FC<{ row: TDiffRow }> = (props) => {
 	}
 };
 
-// Like a suggestion in a shared document: new text highlighted, removed text struck through in the diff color
+// A whole added line, highlighted lighter than the words added inside an edited one
 const ADDED =
 	'bg-success/12 dark:bg-success/16 rounded-(--radius-inline) no-underline box-decoration-clone';
-const ADDED_WORDS =
-	'bg-success/20 dark:bg-success/32 rounded-(--radius-inline) no-underline box-decoration-clone';
-const REMOVED = 'text-error-ink decoration-error-ink/70 line-through';
 
 // size: one line of the diff's text at the content's line height, so an empty line keeps its place
 const DIFF_LINE = 'min-h-[1.55em]';
@@ -115,7 +113,6 @@ const UnchangedLines: React.FC<{ lines: string[] }> = (props) => {
 			</div>
 		));
 	}
-	const count = lines.length;
 	return (
 		<Button
 			variant="bare"
@@ -126,7 +123,7 @@ const UnchangedLines: React.FC<{ lines: string[] }> = (props) => {
 		>
 			<ChevronsUpDownIcon className="text-faint group-hover/fold:text-base-content size-icon-xs shrink-0" />
 			<span className="bg-separator h-px flex-1" />
-			{count} unchanged {count === 1 ? 'line' : 'lines'}
+			{counted(lines.length, 'unchanged line', 'unchanged lines')}
 			<span className="bg-separator h-px flex-1" />
 		</Button>
 	);

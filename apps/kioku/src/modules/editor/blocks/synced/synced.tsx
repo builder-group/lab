@@ -10,6 +10,7 @@ import {
 	Toolbar,
 	ToolbarButton
 } from '@/components';
+import { counted } from '@/lib';
 import {
 	APP_BLOCK_GROUP,
 	BlockIcon,
@@ -55,8 +56,9 @@ const SyncedHeader: React.FC<TBlockPartProps> = (props) => {
 	const { host, anchor, isNew, readOnly, place, remove, openMenu } = props;
 	const references = host.references;
 	const ref = React.useRef<HTMLDivElement>(null);
-	// The pages showing it, while Delete asks whether to unsync them
-	const [asking, setAsking] = React.useState<number | null>(null);
+	const [isAsking, setIsAsking] = React.useState(false);
+	// How many pages show it, which Delete's question still says while it closes
+	const [shownIn, setShownIn] = React.useState(0);
 
 	const anchored = React.useCallback(async (): Promise<string | null> => {
 		if (anchor != null) {
@@ -100,7 +102,14 @@ const SyncedHeader: React.FC<TBlockPartProps> = (props) => {
 		if (id === DELETE_ACTION) {
 			const asked = anchor != null ? references.shownIn(anchor) : Promise.resolve([]);
 			asked
-				.then((pages) => (pages.length > 0 ? setAsking(pages.length) : remove()))
+				.then((pages) => {
+					if (pages.length === 0) {
+						remove();
+						return;
+					}
+					setShownIn(pages.length);
+					setIsAsking(true);
+				})
 				.catch((error: unknown) => tellError("Couldn't delete the block", error));
 			return true;
 		}
@@ -108,7 +117,7 @@ const SyncedHeader: React.FC<TBlockPartProps> = (props) => {
 	});
 
 	const deleteOriginal = async (): Promise<void> => {
-		setAsking(null);
+		setIsAsking(false);
 		if (anchor != null && references != null) {
 			await references.deleteOriginal(place, anchor);
 		}
@@ -120,13 +129,12 @@ const SyncedHeader: React.FC<TBlockPartProps> = (props) => {
 				{anchor != null && references != null ? <references.ShownIn anchor={anchor} /> : null}
 				{references != null && !readOnly ? <SyncedTools onCopy={copy} onMore={openMenu} /> : null}
 			</Toolbar>
-			<Dialog open={asking != null} onOpenChange={(isOpen) => !isOpen && setAsking(null)}>
+			<Dialog open={isAsking} onOpenChange={setIsAsking}>
 				<DialogContent className="max-w-(--w-card) gap-1 p-3">
 					<DialogTitle className="text-center text-sm">Delete original?</DialogTitle>
 					<DialogDescription className="text-subtle mb-2 text-center text-sm">
-						These blocks are synced in{' '}
-						{asking === 1 ? '1 other page' : `${String(asking)} other pages`}. If you delete the
-						original, the blocks will no longer be synced.
+						These blocks are synced in {counted(shownIn, 'other page', 'other pages')}. If you
+						delete the original, the blocks will no longer be synced.
 					</DialogDescription>
 					<Button
 						variant="soft"
@@ -140,7 +148,7 @@ const SyncedHeader: React.FC<TBlockPartProps> = (props) => {
 					>
 						Delete and unsync copies
 					</Button>
-					<Button variant="ghost" onClick={() => setAsking(null)}>
+					<Button variant="ghost" onClick={() => setIsAsking(false)}>
 						Cancel
 					</Button>
 				</DialogContent>

@@ -24,6 +24,7 @@ import {
 } from '../../workspace';
 import { ActorMark, ActorStack } from '../ActorMark';
 import { authorWords, type TAuthor } from '../authors';
+import { ADDED_WORDS } from '../change-colors';
 import { PageModeTabs } from './PageModeTabs';
 import type { TReviewSettings } from './use-review-settings';
 
@@ -329,9 +330,7 @@ export const PageSnapshot: React.FC<TPageSnapshotProps> = (props) => {
 			{isRetitled ? (
 				<>
 					<del className="text-subtle mr-3 line-through">{workspace.tree.pageTitle(from)}</del>
-					<ins className="bg-success/20 dark:bg-success/32 rounded-(--radius-inline) no-underline">
-						{workspace.tree.pageTitle(path)}
-					</ins>
+					<ins className={ADDED_WORDS}>{workspace.tree.pageTitle(path)}</ins>
 				</>
 			) : (
 				workspace.tree.pageTitle(path)

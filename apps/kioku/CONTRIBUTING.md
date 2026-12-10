@@ -4,15 +4,17 @@ Thanks for helping. This guide covers setting up, the checks a change must pass,
 
 ## Set up
 
-Install what the [README's requirements](README.md#requirements) list, then in the app's folder:
+Install what the [README's requirements](README.md#requirements) list, then:
 
 ```sh
-pnpm install --frozen-lockfile
+git clone https://github.com/builder-group/lab.git
+cd lab/apps/kioku
+pnpm install --frozen-lockfile --filter @repo/kioku
 pnpm exec playwright install webkit
-KIOKU_WORKSPACE=~/Notes pnpm start:dev
+KIOKU_WORKSPACE=~/kioku-notes pnpm start:dev
 ```
 
-Try changes on a copy of a workspace, or on a new folder, never on notes you can't lose. `dev:web` runs the app in a plain browser against the real Rust commands, which is often quicker for UI work; drag and drop, native menus and file dialogs need the desktop app.
+Try changes on a copy of a workspace, or on a new folder, which Kioku makes, as `~/kioku-notes` here, never on notes you can't lose. `dev:web` runs the app in a plain browser against the real Rust commands, which is often quicker for UI work; drag and drop, native menus and file dialogs need the desktop app.
 
 ## Before you change something
 

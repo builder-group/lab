@@ -515,8 +515,8 @@ export const commands = {
 	readDatabases: (rootPath: string) => typedError<Database[], KiokuError>(__TAURI_INVOKE("read_databases", { rootPath })),
 	/**
 	 *  The folder of the database each of `names` names, as a view's `database:` names it: its folder's path, or its
-	 *  folder's name or its title when only one database has it, compared as names (`Schemas::find_folder`). `None`
-	 *  where no database or more than one fits.
+	 *  folder's name when only one database has it, compared as names (`Schemas::find_folder`). `None` where no database
+	 *  or more than one fits.
 	 */
 	findDatabases: (rootPath: string, names: string[]) => typedError<(string | null)[], KiokuError>(__TAURI_INVOKE("find_databases", { rootPath, names })),
 	/**
@@ -647,8 +647,8 @@ export const commands = {
 	 */
 	notionExportImport: (rootPath: string, sourcePath: string) => typedError<ImportSummary, KiokuError>(__TAURI_INVOKE("notion_export_import", { rootPath, sourcePath })),
 	/**
-	 *  Whether there is a secret, and whether an import runs or was stopped. Async, as reading the Keychain can wait on
-	 *  the person allowing it.
+	 *  Whether there is a secret, and whether an import runs or was stopped. Each window asks as it opens, so it never
+	 *  reads the secret, which macOS would ask the person to allow.
 	 */
 	notionApiStatus: (rootPath: string) => typedError<NotionApiStatus, KiokuError>(__TAURI_INVOKE("notion_api_status", { rootPath })),
 	/**  Keeps the integration's secret in the Keychain. Async, as the Keychain can wait on the person allowing it. */

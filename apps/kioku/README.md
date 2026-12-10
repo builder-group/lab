@@ -28,18 +28,21 @@ Kioku is early: it runs on macOS, from source, and its [known limits](docs/known
 
 ## Run
 
-In the app's folder:
+Kioku lives in the [lab](https://github.com/builder-group/lab) monorepo, in `apps/kioku`, the app's folder every command runs in:
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm start:dev                          # the desktop app, Vite on port 1460
-KIOKU_WORKSPACE=~/Notes pnpm start:dev  # open a folder directly
-KIOKU_WORKSPACE=~/Notes pnpm dev:web    # in a plain browser, through the dev bridge
+git clone https://github.com/builder-group/lab.git
+cd lab/apps/kioku
+pnpm install --frozen-lockfile --filter @repo/kioku  # Kioku's packages, without the lab's other apps'
+
+pnpm start:dev                                       # the desktop app, Vite on port 1460
+KIOKU_WORKSPACE=~/kioku-notes pnpm start:dev         # open a folder directly
+KIOKU_WORKSPACE=~/kioku-notes pnpm dev:web           # in a browser, at http://localhost:1460
 ```
 
-The first run builds the Rust side, which takes a few minutes. An empty folder starts as the example workspace, a short tour of Kioku, which Home's Take the tour also makes, while a new workspace, an empty folder chosen on Home and an import start it bare; a folder with files, such as an Obsidian vault, keeps them as they are and gets its first version.
+The first run builds the Rust side, which takes a few minutes. A folder that isn't there is made. An empty folder starts as the example workspace, a short tour of Kioku, which Home's Take the tour also makes, while a new workspace, an empty folder chosen on Home and an import start it bare; a folder with files, such as an Obsidian vault, keeps them as they are and gets its first version.
 
-`dev:web` builds the debug binary, runs `kioku serve` on port 1461 and Vite on port 1460. In the browser, `?workspace=<folder>` opens another folder. In a debug build, `KIOKU_TRACE_EVENTS=1` prints every event Rust sends the window to stderr.
+`dev:web` builds the debug binary, runs `kioku serve`, the bridge to the Rust commands, on port 1461 and Vite on port 1460. In the browser, `?workspace=<folder>` opens another folder. In a debug build, `KIOKU_TRACE_EVENTS=1` prints every event Rust sends the window to stderr.
 
 ## Test
 

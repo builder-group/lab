@@ -1,27 +1,32 @@
 import React from 'react';
 import { SidebarRow, Tooltip } from '@/components';
-import { DATABASE_FILE, SETTINGS_FILE, type VersionFile } from '@/environment';
+import { SETTINGS_FILE, type VersionFile } from '@/environment';
 import { cn } from '@/lib';
-import { folderTitle, PageIcon, parentPath, useWorkspace } from '../../workspace';
-import { CHANGE_INK, type TChangeKind } from '../change-colors';
-import type { TReviewStatus } from '../review-items';
+import {
+	folderTitle,
+	isDatabaseFile,
+	ownerPath,
+	PageIcon,
+	parentPath,
+	useWorkspace
+} from '../workspace';
+import { CHANGE_INK, type TChangeKind } from './change-colors';
+import type { TReviewStatus } from './review-items';
 
 /**
- * A changed file as a row of the sidebar, as Changes and History draw it, like VS Code's: its icon, title, its folder
- * muted beside it as a breadcrumb names it, so two pages of one title are told apart,
- * and its status as a letter on the right; the open one takes the sidebar's selection. The title takes the room it
+ * A version's file as a row of History and of the version's overview, like VS Code's: its icon, title, its folder
+ * muted beside it as a breadcrumb names it, so two pages of one title are told apart, and its status as a letter on
+ * the right; the open one takes the sidebar's selection. The title takes the room it
  * needs first and fades over its end where it runs out, as every sidebar row's label does, and the folder shows whole
  * where the rest has room for it, else not at all.
  */
 export const FileLine: React.FC<TFileLineProps> = (props) => {
 	const { path, status, isActive, indent = 0, level, onClick } = props;
 	const workspace = useWorkspace();
-	const isSchema = path.endsWith(`/${DATABASE_FILE}`) || path === DATABASE_FILE;
-	const title = isSchema
-		? workspace.tree.pageTitle(parentPath(path))
-		: workspace.tree.pageTitle(path);
-	const folder = isSchema
-		? 'columns and views'
+	const isDatabase = isDatabaseFile(path);
+	const title = workspace.tree.pageTitle(ownerPath(path));
+	const folder = isDatabase
+		? 'properties and views'
 		: path === SETTINGS_FILE
 			? 'favorites and sidebar'
 			: parentPath(path) === ''

@@ -58,14 +58,7 @@ const Mark: React.FC<{ author: TAuthor; size: TActorSize; className?: string }> 
 	switch (author.kind) {
 		case 'you':
 		case 'person':
-			return (
-				<Avatar
-					name={author.name}
-					size={AVATAR_SIZE[size]}
-					aria-label={author.name}
-					className={className}
-				/>
-			);
+			return <PersonMark name={author.name} size={size} className={className} />;
 		case 'outside':
 			return (
 				<LogoTile label="Changed outside Kioku" size={size} className={cn('text-muted', className)}>
@@ -74,14 +67,7 @@ const Mark: React.FC<{ author: TAuthor; size: TActorSize; className?: string }> 
 			);
 		case 'service':
 			if (author.name !== 'Notion') {
-				return (
-					<Avatar
-						name={author.name}
-						size={AVATAR_SIZE[size]}
-						aria-label={author.name}
-						className={className}
-					/>
-				);
+				return <PersonMark name={author.name} size={size} className={className} />;
 			}
 			return (
 				<LogoTile label={author.name} size={size} className={className}>
@@ -116,6 +102,12 @@ const Mark: React.FC<{ author: TAuthor; size: TActorSize; className?: string }> 
 		default:
 			return null;
 	}
+};
+
+/** The initials of a name on its tile */
+const PersonMark: React.FC<{ name: string; size: TActorSize; className?: string }> = (props) => {
+	const { name, size, className } = props;
+	return <Avatar name={name} size={AVATAR_SIZE[size]} aria-label={name} className={className} />;
 };
 
 /** A logo or glyph on the tile a person's initials have, smaller than the tile so its corners stay clear */

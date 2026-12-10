@@ -1,6 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
-import { createState } from 'feature-state';
-import { deviceSetting, isBoolean } from '@/environment';
+import { isBoolean, settingState } from '@/environment';
 
 /*
  * Whether Settings lists the pages for people who build Kioku, such as Components, the component library in its
@@ -9,21 +8,13 @@ import { deviceSetting, isBoolean } from '@/environment';
  * native bundle are where class strings break. A setting of the person's on this device.
  */
 
-const DEVELOPER_TOOLS = deviceSetting({
+const DEVELOPER_TOOLS = settingState({
 	name: 'developerTools',
 	is: isBoolean,
 	fallback: import.meta.env.DEV
 });
 
-const $developerTools = createState(DEVELOPER_TOOLS.read());
-DEVELOPER_TOOLS.listen((isOn) => $developerTools.set(isOn));
-
 /** Whether the developer pages show, and how to change it, for Settings */
 export function useDeveloperTools(): { isOn: boolean; set: (isOn: boolean) => void } {
-	return { isOn: useFeatureState($developerTools), set: setDeveloperTools };
-}
-
-function setDeveloperTools(isOn: boolean): void {
-	$developerTools.set(isOn);
-	DEVELOPER_TOOLS.write(isOn);
+	return { isOn: useFeatureState(DEVELOPER_TOOLS.$value), set: DEVELOPER_TOOLS.set };
 }

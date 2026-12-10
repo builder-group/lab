@@ -5,6 +5,7 @@
 //! the same, a copy or a pull that resets files' times included; a folder git can't read counts by its files' times.
 //! Paths resolve inside the folder and never into hidden files, as every read the window names does.
 
+use crate::common::clock;
 use crate::modules::database::definition;
 use crate::modules::files::{self, FileKind};
 use crate::modules::history::commands::last_edit_in;
@@ -18,7 +19,6 @@ use kioku_format::title::{self, Days};
 use serde::Serialize;
 use std::fs;
 use std::path::Path;
-use std::time::UNIX_EPOCH;
 
 /// A workspace as Home shows it
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
@@ -204,7 +204,7 @@ fn edited(folder: &Path, path: &str) -> Option<f64> {
 /// When the file at `full` last changed, in milliseconds since 1970
 fn modified(full: &Path) -> Option<f64> {
     let modified = fs::metadata(full).ok()?.modified().ok()?;
-    return Some(modified.duration_since(UNIX_EPOCH).ok()?.as_millis() as f64);
+    return Some(clock::millis(modified) as f64);
 }
 
 #[cfg(test)]
