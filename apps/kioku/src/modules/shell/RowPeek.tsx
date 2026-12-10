@@ -246,8 +246,9 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 		}
 	};
 	const openFull = (): void => {
-		setTarget(null);
 		workspace.tabs.open(target.path);
+		// Where the tab shows the page already; elsewhere it left the peek with the page before, for Back to bring back
+		setTarget(null);
 	};
 
 	// The peek takes the keys when it opens or shows another page, so ↑, ↓ and Escape act on it rather than on the view

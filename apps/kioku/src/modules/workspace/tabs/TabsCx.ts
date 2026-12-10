@@ -7,7 +7,9 @@ import {
 	isString,
 	type TDeviceRecord
 } from '@/environment';
+import { movedPath } from '../PathFollower';
 import type { TOpenTarget } from './open-target';
+import { movedPeek, type TPeekTarget } from './peek';
 import {
 	isReviewPlace,
 	parseReviewPlace,
@@ -60,6 +62,8 @@ export class TabsCx {
 	private lastPlace: Partial<Record<TTabMode, string>> = {};
 	// How far each tab's pages were scrolled, by tab and path, in memory, so Back and Forward return to the place
 	private readonly scrolls = new Map<string, number>();
+	// The peeks the tabs' pages were left with, in memory, so each comes back with its page
+	private peeks: TKeptPeek[] = [];
 	// The tab and place Back or Forward went to last, until the view takes its scroll offset
 	private returnedTo: { id: string; path: string } | null = null;
 
@@ -310,6 +314,24 @@ export class TabsCx {
 		return this.scrolls.get(scrollKey(tab.id, returned.path)) ?? null;
 	}
 
+	/** Keeps the peek the current place shows, `null` once the person closed it, see `keptPeek` */
+	keepPeek(peek: TPeekTarget | null): void {
+		const { id, path } = this.$current.get();
+		if (path != null) {
+			this.forgetPeek(id, path);
+			this.peeks = peek == null ? this.peeks : [...this.peeks, { id, path, peek }];
+		}
+	}
+
+	/**
+	 * The peek the current place was left with, which belongs to it as it does in Notion's address: Back, Forward and
+	 * coming back to the tab bring it back. A page opened anew, such as from a link, has none.
+	 */
+	keptPeek(): TPeekTarget | null {
+		const { id, path } = this.$current.get();
+		return this.peeks.find((kept) => kept.id === id && kept.path === path)?.peek ?? null;
+	}
+
 	back(): void {
 		this.updateCurrent((tab) => {
 			const previous = tab.back.at(-1);
@@ -344,8 +366,7 @@ export class TabsCx {
 
 	/** Follows a renamed page or folder in every tab, its history and the closed tabs */
 	followRename(from: string, to: string): void {
-		const renamePath = (path: string): string =>
-			path === from ? to : path.startsWith(`${from}/`) ? to + path.slice(from.length) : path;
+		const renamePath = (path: string): string => movedPath(path, [{ from, to }]);
 		const rename = (place: string): string =>
 			isReviewPlace(place) ? renameReviewPlace(place, renamePath) : renamePath(place);
 		const renameTab = (tab: TTab): TTab => ({
@@ -354,6 +375,11 @@ export class TabsCx {
 			back: tab.back.map(rename),
 			forward: tab.forward.map(rename)
 		});
+		this.peeks = this.peeks.map(({ id, path, peek }) => ({
+			id,
+			path: rename(path),
+			peek: movedPeek(peek, { from, to })
+		}));
 		this.closed = this.closed.map((closed) => ({ ...closed, tab: renameTab(closed.tab) }));
 		this.update((tabs) => ({ ...tabs, list: tabs.list.map(renameTab) }));
 	}
@@ -416,16 +442,22 @@ export class TabsCx {
 	}
 
 	private navigate(path: string): void {
-		this.updateCurrent((tab) =>
-			tab.path === path
-				? tab
-				: {
-						...tab,
-						path,
-						back: tab.path == null ? tab.back : [...tab.back, tab.path].slice(-HISTORY_LIMIT),
-						forward: []
-					}
-		);
+		this.updateCurrent((tab) => {
+			if (tab.path === path) {
+				return tab;
+			}
+			this.forgetPeek(tab.id, path);
+			return {
+				...tab,
+				path,
+				back: tab.path == null ? tab.back : [...tab.back, tab.path].slice(-HISTORY_LIMIT),
+				forward: []
+			};
+		});
+	}
+
+	private forgetPeek(id: string, path: string): void {
+		this.peeks = this.peeks.filter((kept) => kept.id !== id || kept.path !== path);
 	}
 
 	/**
@@ -521,6 +553,13 @@ export interface TTabs {
 interface TClosedTab {
 	tab: TTab;
 	index: number;
+}
+
+/** A peek the place `path` was left with in the tab `id` */
+interface TKeptPeek {
+	id: string;
+	path: string;
+	peek: TPeekTarget;
 }
 
 const HISTORY_LIMIT = 50;

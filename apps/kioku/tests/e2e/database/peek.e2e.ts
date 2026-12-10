@@ -9,6 +9,7 @@ import {
 	openRow,
 	overlaps,
 	pageColumn,
+	settled,
 	sidebar,
 	tableRow,
 	tabPane,
@@ -77,6 +78,39 @@ test.describe('row peek', () => {
 		await page.keyboard.press('Escape');
 		await expect(peek).toBeHidden();
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+	});
+
+	test('should bring a page’s side peek back with Back and Forward, and leave one that was closed closed', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		const peeked = peek.getByRole('textbox', { name: 'Page title' });
+		const back = page.getByRole('button', { name: 'Back', exact: true });
+		const forward = page.getByRole('button', { name: 'Forward', exact: true });
+		await openRow(page, 'Piranesi');
+		await expect(peeked).toHaveText('Piranesi');
+
+		// Another page in the tab, here the peek's own in full, leaves the peek with the page before
+		await peek.getByRole('button', { name: 'Open as full page' }).click();
+		await expect(peek).toBeHidden();
+		await back.click();
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+		await expect(peeked).toHaveText('Piranesi');
+		await forward.click();
+		await expect(peek).toBeHidden();
+
+		// Closed on its page, it stays closed
+		await back.click();
+		await peek.getByRole('button', { name: 'Close side peek' }).click();
+		await expect(peek).toBeHidden();
+		await forward.click();
+		await back.click();
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+		await settled(page);
+		await expect(peek).toBeHidden();
 	});
 
 	test('should close the side peek on the first Escape after it opens, wherever the keys are, as Notion does', async ({

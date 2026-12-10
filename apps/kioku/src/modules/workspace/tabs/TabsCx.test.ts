@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { TPeekTarget } from './peek';
 import { parseReviewPlace, reviewPlace } from './review-place';
 import { modeOf, settingsPlace, VERSIONS_PLACE } from './tab-mode';
 import { isSavedTabs, TabsCx } from './TabsCx';
@@ -40,6 +41,32 @@ describe('TabsCx class', () => {
 		tabs.selectAt(1);
 		expect(tabs.$path.get()).toBe('Z.md');
 		expect(tabs.$current.get().back).toEqual([]);
+	});
+
+	it('should keep a page’s peek for Back and Forward, through renames, until it is closed or the page opened anew', () => {
+		const peekOf = (path: string): TPeekTarget => ({ path, rows: [path], mode: 'side_peek' });
+		const tabs = tabsOn('A.md');
+		tabs.keepPeek(peekOf('Rows/One.md'));
+		tabs.open('B.md');
+		expect(tabs.keptPeek()).toBeNull();
+
+		tabs.back();
+		expect(tabs.keptPeek()).toEqual(peekOf('Rows/One.md'));
+		tabs.followRename('A.md', 'Start.md');
+		tabs.followRename('Rows', 'Books');
+		expect(tabs.keptPeek()).toEqual(peekOf('Books/One.md'));
+
+		// The page opened anew starts without it
+		tabs.forward();
+		tabs.open('Start.md');
+		expect(tabs.keptPeek()).toBeNull();
+
+		// Closed, it stays closed
+		tabs.keepPeek(peekOf('Books/One.md'));
+		tabs.keepPeek(null);
+		tabs.open('B.md');
+		tabs.back();
+		expect(tabs.keptPeek()).toBeNull();
 	});
 
 	it('should open background tabs at the end without leaving the current one', () => {
