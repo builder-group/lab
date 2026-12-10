@@ -387,24 +387,26 @@ impl<'a> Engine<'a> {
         return tx.commit().map_err(sql);
     }
 
-    /// Each row's pages of the relations in `names`, their titles in order as one text, into `temp.titles`, so a sort
-    /// compares a relation's whole list as Notion does: a row linking only Craft before one linking Craft and Garden.
-    /// The titles are the ones its cell shows; the unit separator between them sorts before any letter, and a row
-    /// without pages has none.
-    pub fn materialize_titles(&mut self, folder: &str, names: &[String]) -> Result<(), String> {
+    /// Each row's pages of the relations in `names`, the ones its cell shows, into `temp.related`: their titles in
+    /// order as one text, so a sort compares a relation's whole list as Notion does, a row linking only Craft before
+    /// one linking Craft and Garden, with the unit separator between them, which sorts before any letter; and the
+    /// first one's link and title, which the rows group by. A row without pages has none.
+    pub fn materialize_related(&mut self, folder: &str, names: &[String]) -> Result<(), String> {
         let table = self.table(folder)?;
         self.conn
             .execute_batch(
-                "CREATE TEMP TABLE IF NOT EXISTS titles
-                     (id INTEGER NOT NULL, property TEXT NOT NULL, titles TEXT NOT NULL, PRIMARY KEY (id, property));
-                 DELETE FROM temp.titles;",
+                "CREATE TEMP TABLE IF NOT EXISTS related
+                     (id INTEGER NOT NULL, property TEXT NOT NULL, titles TEXT NOT NULL, first_link TEXT NOT NULL,
+                      first_title TEXT NOT NULL, PRIMARY KEY (id, property));
+                 DELETE FROM temp.related;",
             )
             .map_err(sql)?;
         let tx = self.conn.unchecked_transaction().map_err(sql)?;
         {
             let mut insert = tx
                 .prepare_cached(
-                    "INSERT INTO temp.titles (id, property, titles) VALUES (?1, ?2, ?3)",
+                    "INSERT INTO temp.related (id, property, titles, first_link, first_title)
+                     VALUES (?1, ?2, ?3, ?4, ?5)",
                 )
                 .map_err(sql)?;
             for (i, page) in table.rows.iter().enumerate() {
@@ -412,18 +414,21 @@ impl<'a> Engine<'a> {
                     let Val::List(items) = self.value(folder, i, name)? else {
                         continue;
                     };
-                    let titles: Vec<&str> = items
+                    let pages: Vec<(&str, &str)> = items
                         .iter()
                         .filter_map(|item| match item {
-                            Val::Page { title, .. } => Some(title.as_str()),
+                            Val::Page { path, title } => Some((path.as_str(), title.as_str())),
                             _ => None,
                         })
                         .collect();
-                    if !titles.is_empty() {
-                        insert
-                            .execute(params![page.id, name, titles.join("\u{1f}")])
-                            .map_err(sql)?;
-                    }
+                    let Some((path, title)) = pages.first() else {
+                        continue;
+                    };
+                    let link = format!("[[{}]]", format_links::target_for(path));
+                    let titles: Vec<&str> = pages.iter().map(|(_, title)| *title).collect();
+                    insert
+                        .execute(params![page.id, name, titles.join("\u{1f}"), link, title])
+                        .map_err(sql)?;
                 }
             }
         }

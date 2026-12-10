@@ -23,6 +23,8 @@ export class TableGridCx {
 	private lines: number[] = [];
 	// What the person did last, when it ends editing, see `takeEnding`
 	private ending: TEnding | null = null;
+	// The cell the keys were on as focus left the grid, which they come back to, see `focus`
+	private left: TCell | null = null;
 	// The row ticked last, which a Shift-click ticks every row from
 	private tickedLast: string | null = null;
 	// The range a fill handle's drag started from, and the cells it spans so far
@@ -154,12 +156,16 @@ export class TableGridCx {
 
 	/**
 	 * What the editing that ends now ended by: Enter, Escape or Tab, so the grid takes the keys back at once, or a press
-	 * `outside` the table, which leaves it; `null` for a press elsewhere in it. Asking forgets it.
+	 * `outside` the table on a text being typed, which leaves it; `null` for a press elsewhere in it, and one outside
+	 * that only closes a cell's picker. Asking forgets it.
 	 */
 	takeEnding(): TEnding | null {
 		const { ending } = this;
 		this.ending = null;
-		return ending;
+		const editing = this.$editing.get();
+		const property = editing == null ? null : this.propertyAt(editing.column);
+		const isPicker = property != null && !isTextType(property.type);
+		return ending === 'outside' && isPicker ? null : ending;
 	}
 
 	/** Goes on to the next cell, or back to the one before, as Tab and ⇧Tab do */
@@ -170,8 +176,41 @@ export class TableGridCx {
 	/** The grid lost focus to something outside it: the cursor goes, unless a cell's editor took the focus */
 	blur(): void {
 		if (this.$editing.get() == null) {
+			this.left = this.$cursor.get() ?? this.left;
 			this.$cursor.set(null);
 		}
+	}
+
+	/** The grid got focus: the cursor is back on the cell it was on as focus left, such as for a menu that closed */
+	focus(): void {
+		if (this.$cursor.get() == null) {
+			this.$cursor.set(this.left);
+		}
+		this.left = null;
+	}
+
+	/** A press in the grid chooses its own cell, so the one focus left from is forgotten */
+	forgetPlace(): void {
+		this.left = null;
+	}
+
+	/** Rows are moved to Trash: the keys stay in the table, on the next row that stays, or the one before */
+	goOnPast(paths: readonly string[]): void {
+		const { latestPath } = this.input;
+		const gone = new Set(paths.map(latestPath));
+		const isGone = (line: number): boolean => {
+			const row = this.rowOfLine(line);
+			return row != null && gone.has(latestPath(row.path));
+		};
+		const last = this.lines.findLastIndex(isGone);
+		const stays = (line: number): boolean => this.rowOfLine(line) != null && !isGone(line);
+		const next =
+			this.lines.slice(last + 1).find(stays) ??
+			this.lines.slice(0, Math.max(last, 0)).findLast(stays);
+		const row = next == null ? undefined : this.rowOfLine(next);
+		const { column } = this.$cursor.get() ?? this.left ?? { column: 0 };
+		this.$rangeEnd.set(null);
+		this.$cursor.set(row == null ? null : { path: row.path, column });
 	}
 
 	/**

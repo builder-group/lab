@@ -194,4 +194,37 @@ test.describe('big databases', () => {
 			.poll(async () => (await rowTitles(page)).slice(0, 2))
 			.toEqual(['Row 0001', 'Row 0002']);
 	});
+
+	test('should keep every row as the sort showed it when a drop removes the sort, also those not read yet', async ({
+		page,
+		workspace
+	}) => {
+		test.slow();
+		await writeBigDatabase(workspace);
+		const schema = await workspace.read('Big/database.yaml');
+		const sort = '    sort:\n      - { property: Steps, order: descending }\n';
+		await workspace.write('Big/database.yaml', `${schema}views:\n  - name: All\n${sort}`);
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Big', exact: true }).click();
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		await expect(tableRow(page, 'Row 1498')).toBeVisible();
+
+		await dragRow(page, 'Row 1498', 'Row 0700');
+		const question = page.getByRole('dialog', { name: 'Would you like to remove sorting?' });
+		await question.getByRole('button', { name: 'Remove', exact: true }).click();
+
+		await expect
+			.poll(async () => (await rowTitles(page)).slice(0, 4))
+			.toEqual(['Row 1498', 'Row 0700', 'Row 1500', 'Row 1499']);
+		await expect
+			.poll(() => workspace.read('Big/database.yaml'))
+			.toMatch(/order:\n\s+- Row 1498\n\s+- Row 0700\n[^]*- Row 0002\n\s+- Row 0001\n/);
+		// The end moves as the rows near it are read
+		await expect
+			.poll(async () => {
+				await scrollPage(grid, 'end');
+				return (await rowTitles(page)).slice(-2);
+			})
+			.toEqual(['Row 0002', 'Row 0001']);
+	});
 });

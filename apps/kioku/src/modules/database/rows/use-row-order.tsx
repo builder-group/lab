@@ -1,15 +1,22 @@
 import React from 'react';
 import { Button, Dialog, DialogContent, DialogTitle, tellError } from '@/components';
+import { commands, type RowQuery } from '@/environment';
+import { useWorkspace } from '../../workspace';
 import type { TView } from '../database';
 import type { TViews } from '../properties/PropertyMenu';
 import { orderAfterDrop, type TRowRun } from './row-order';
 
+// The most rows a query can ask for, so it answers every one
+const EVERY_ROW = 2 ** 32 - 1;
+
 /**
  * Where rows dragged in a view land: the one place a table or a board writes the view's `order` from a drop, by
  * `orderAfterDrop`. In a view with a sort, a drop first asks Notion's "Would you like to remove sorting?": Remove
- * takes the sort away and keeps the rows as they showed, with the drop, as the order; Don't remove leaves both.
+ * takes the sort away and keeps every row as it showed, with the drop, as the order; Don't remove leaves both.
+ * `query` is the view's.
  */
-export function useRowOrder(view: TView, views: TViews | null): TRowOrder {
+export function useRowOrder(view: TView, views: TViews | null, query: RowQuery): TRowOrder {
+	const { root } = useWorkspace();
 	const [asking, setAsking] = React.useState<TRowDrop | null>(null);
 	const isSorted = view.sorts.length > 0;
 
@@ -53,12 +60,23 @@ export function useRowOrder(view: TView, views: TViews | null): TRowOrder {
 			drop.onCancel?.();
 			return;
 		}
-		// The rows as the sort showed them become the order, as Notion keeps them, with the drop
-		void drop
-			.widen()
-			.then((wide) => {
-				const order = orderAfterDrop(wide.titles, wide.run, drop.moved, wide.at) ?? wide.titles;
-				write(order, true);
+		// The rows as the sort showed them become the order, as Notion keeps them, with the drop: every one, also
+		// those not fetched or that a search leaves out, in the sort's order, which each group's rows show in
+		void commands
+			.queryRows(root, {
+				...query,
+				groupBy: null,
+				subGroup: null,
+				search: null,
+				calculate: [],
+				offset: 0,
+				limit: EVERY_ROW
+			})
+			.then(({ rows }) => {
+				const titles = rows.map((row) => row.title);
+				// The order names every row, so the drop's neighbors place it, and the other rows stay
+				const near = { titles: drop.run.titles, isFromStart: false, isToEnd: false };
+				write(orderAfterDrop(titles, near, drop.moved, drop.at) ?? titles, true);
 			})
 			.catch((error: unknown) => tellError("Couldn't move the pages", error));
 	};
@@ -107,19 +125,14 @@ export interface TRowDrop {
 	run: TRowRun;
 	/** Where in `run.titles` they land, before the title at this index */
 	at: number;
-	/**
-	 * The rows from the view's first through those known, read where `run` doesn't reach a row the order names, and
-	 * when a sort goes, whose order they then keep
-	 */
+	/** The drop's group from its first row through those known, read where `run` doesn't reach a row the order names */
 	widen: () => Promise<TWideRows>;
 	/** The person kept the sort, so the rows stay where they were */
 	onCancel?: () => void;
 }
 
-/** Every row from the view's first through those known, and the drop's group and place among them */
+/** A drop's group from its first row through those known, and the drop's place among them */
 export interface TWideRows {
-	/** Every group's titles from its first row, in the order they show */
-	titles: string[];
 	run: TRowRun;
 	at: number;
 }

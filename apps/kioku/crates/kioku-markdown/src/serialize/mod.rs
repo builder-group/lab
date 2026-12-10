@@ -10,6 +10,7 @@
 //! against it, refuses a tree that names one origin at two depths, and checks that its answer's places are what the
 //! output reads as (`places.rs`).
 
+mod edges;
 mod escape;
 mod index;
 mod inline;

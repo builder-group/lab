@@ -8,7 +8,6 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 - A workspace in a folder inside a repository's checkout makes versions and syncs on that repository's branch: what is staged outside the folder stays staged and out of Kioku's versions, and sync merges the whole branch. A file outside the workspace's folder that both devices changed has to be resolved with git.
 - GitHub can't hold a file over 100 MB, and Kioku doesn't take one out of the history once it is in a version. Media aren't put in Git LFS.
 - A second device joins a backup by cloning the repository with git and opening the folder; Kioku has no "open from a backup" yet.
-- Quitting from the Dock or by logging out ends the app without asking the window, so typing from the last 300 ms before it can be lost. Quit Kioku, ⌘Q, closing the window and ⇧⌘W wait for it.
 - History of a renamed page shows versions from before the rename under their old name, without Restore.
 
 ## Changes and agents
@@ -30,13 +29,13 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 
 ## The editor
 
-- Adding, duplicating or removing a table column rewrites the whole table, and a simple table has no row or column colors, header column or Fit to width, which GFM tables can't hold; a table with a row holding more cells than its header is edited as its Markdown; inline code inside bold or italic text reads as code alone; and a link ending in a space at the end of a heading loses that space.
+- Adding, duplicating or removing a table column rewrites the whole table, and a simple table has no row or column colors, header column or Fit to width, which GFM tables can't hold; a table with a row holding more cells than its header is edited as its Markdown; and inline code inside bold or italic text reads as code alone.
 - The caret moves into and out of page columns as the browser moves it. A file block links files in the workspace only, and an image's alt text is edited in its Markdown only, such as in Markdown mode. The import from Notion fetches no previews, so its bookmarks show their host and its videos no poster until Refresh preview.
 - Code blocks have no in-block search and no line numbers.
 - A synced block's copy is read-only: its original edits in its own page, which a click in the copy opens in the side peek.
 - Turn into Page makes the page and leaves a link at once. The new page's title is the block's text without its formatting, its mentions and links included.
 - A page's title edits its date mentions and links in the page's title only. The sidebar's rename field, a table's Name cell and a card's name take text, so a title renamed there loses its mentions and links to their words. A database's title is text.
-- The icon picker has emoji and uploads but no icon set of its own, and no category bar.
+- The icon picker has emoji and uploads but no icon set of its own.
 - Typing in Markdown mode isn't in the page's undo history once the mode is left, and its own history is gone then. Its highlighting is CodeMirror's grammar, so it can differ in places from a Markdown code block's.
 
 ## Databases
@@ -44,10 +43,10 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 - Dates have no reminders, Notion's Remind, since Kioku sends no notifications; a date property has Date format without Remind, and no Time format of its own.
 - Property names containing `"` together with `.` or `[` can't be sorted or filtered by. Created and edited times run `git log` over the database folder on each query that shows them.
 - Freezing database columns isn't built, and a view block takes the column widths of the saved view it names, without widths of its own to drag. Wrapper pages are designed but not built.
-- Deleting a property leaves its values in the rows' frontmatter, so adding it again brings them back. Duplicating one copies its settings and options but not the rows' values. Renaming a property doesn't update the view blocks on pages that name it, nor a formula's `prop("…")` of a related row whose database the formula doesn't say, such as through `if`.
-- A date filter's relative period is one of a fixed list, such as `this_week` or `past_30_days`, not Notion's free "past 3 weeks". Calculations under columns and conditional colors aren't built. A view's search finds words by their start, so `arden` doesn't find Garden, and leaves out formulas and rollups.
-- A board shows a card in each of its options' columns only for a multi-select; a board grouped by a relation shows it under its first link.
-- A view's dragged order, a table's or a board's, names rows by title, and renaming a row doesn't update it, so the row loses its place and goes after the ordered rows. Removing a sort by a drop keeps as the order the rows from the first through those fetched, so in a big table the rows past them follow by title rather than the sort.
+- Deleting a property leaves its values in the rows' frontmatter, so adding it again brings them back. Duplicating one copies its settings and options but not the rows' values. Renaming a property leaves a formula's `prop("…")` of a related row as it is where the row may be of several databases, such as either side of an `if`, or comes from another formula.
+- A date filter's relative period is one of a fixed list, such as `this_week` or `past_30_days`, not Notion's free "past 3 weeks". Conditional colors aren't built. A view's search finds words by their start, so `arden` doesn't find Garden, and leaves out formulas and rollups.
+- A board shows a card in each of its options' columns only for a multi-select; a board grouped by a relation shows it under the first page it links.
+- A view's dragged order, a table's or a board's, names rows by title, so a row renamed outside Kioku loses its place and goes after the ordered rows.
 - A grouped view block counts its first rows, 10 or its block's `limit`, across all groups, so a large first group can push later ones' rows behind "Load more". A gallery loads 100 cards at a time the same way.
 
 ## The browser build and imports

@@ -29,6 +29,7 @@ import {
 	useLastColorRow,
 	type TColorRow
 } from './ColorSwatch';
+import { POPOVER_EDGE } from './placement';
 import {
 	LINK_KEYS,
 	type SelectionToolbarCx,
@@ -40,9 +41,9 @@ import {
  * Notion's toolbar over selected text, the library's `Toolbar` at the regular size a block's toolbar has, since it is
  * a toolbar in content like theirs and every control in a page is AppKit's regular: Turn into, then bold, italic, underline,
  * strikethrough and code, a link, clear formatting, and Color with the color picked last and Notion's text colors and
- * backgrounds. It sits above the selection, or below it when
- * there is no room above, inside the content area. The link button and ⌘K show the link field in its place, which
- * links a web address or a page.
+ * backgrounds. It sits above the selection, over the page's top bar near it as a Mac's popover may, or below it when
+ * the window has no room above. The link button and ⌘K show the link field in its place, which links a web address or
+ * a page.
  */
 export const SelectionToolbar: React.FC<TSelectionToolbarProps> = (props) => {
 	const { toolbar, LinkPicker } = props;
@@ -80,10 +81,10 @@ const ToolbarPopup: React.FC<{
 	// Below the text, its tooltips open under it; above, over it, so none covers the selected text
 	const [isBelow, setIsBelow] = React.useState(false);
 
-	// Above the selection, or below it without room above, kept inside the content area sideways. The link field goes
-	// below, as Notion's does, and above only without room below. Below means under the selected line of text, past
-	// its last wrapped line, so it never covers the text being formatted; under the selection itself only when that
-	// leaves the window.
+	// Above the selection, or below it without room above in the window or once its line is scrolled out of the content
+	// area, which sideways holds it. The link field goes below, as Notion's does, and above only without room below.
+	// Below means under the selected line of text, past its last wrapped line, so it never covers the text being
+	// formatted; under the selection itself only when that leaves the window.
 	React.useLayoutEffect(() => {
 		const element = ref.current;
 		if (element == null) {
@@ -95,9 +96,8 @@ const ToolbarPopup: React.FC<{
 		const above = line.top - GAP - height;
 		const underText = state.textBottom + GAP;
 		const below = underText + height <= bounds.bottom ? underText : line.bottom + GAP;
-		const isBelow = isLinkOpen
-			? below + height <= window.innerHeight || above < bounds.top
-			: above < bounds.top;
+		const isCutAbove = above < POPOVER_EDGE || line.bottom <= bounds.top;
+		const isBelow = isLinkOpen ? below + height <= window.innerHeight || isCutAbove : isCutAbove;
 		setIsBelow(isBelow);
 		setPlace({
 			top: isBelow ? below : above,

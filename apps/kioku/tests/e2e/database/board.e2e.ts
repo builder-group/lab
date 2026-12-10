@@ -431,11 +431,40 @@ test.describe('board', () => {
 		const question = page.getByRole('dialog', { name: 'Would you like to remove sorting?' });
 		await question.getByRole('button', { name: 'Remove', exact: true }).click();
 		await expect(shipped.getByRole('link')).toHaveText([/Budget spreadsheet/, /Race plan/]);
-		// Every column's cards as the sort showed them become the order, the shown columns' in turn
+		// Every row as the sort showed it becomes the order
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- Balcony garden\n\s+- Budget spreadsheet\n\s+- Race plan/);
+			.toMatch(/order:\n\s+- Chapter outline\n.*\n\s+- Budget spreadsheet\n\s+- Race plan\n/s);
 		expect(await playground.read('projects/database.yaml')).not.toContain('order: descending');
+	});
+
+	test('should hold a card added with the blue New last in its column, whatever the sort, until its peek closes, as a table its row', async ({
+		page,
+		playground
+	}) => {
+		const schema = await playground.read('projects/database.yaml');
+		const sorted = BOARD.replace(
+			'    columns: [Hours]\n',
+			'    columns: [Hours]\n    sort:\n      - property: Name\n        order: ascending\n    filter:\n      - property: Stage\n        is: Shipped\n'
+		);
+		await playground.write('projects/database.yaml', `${schema.trimEnd()}\n${sorted}`);
+		playground.commit('Add the sorted board');
+		await playground.open(page);
+		await openDatabase(page, 'Projects');
+		await page.getByRole('button', { name: 'Pipeline' }).click();
+		const cards = column(page, 'Shipped').getByRole('link');
+		await expect(cards).toHaveText([/Budget spreadsheet/, /Race plan/]);
+
+		await page.getByRole('button', { name: 'New page in Projects' }).click();
+		await page.keyboard.type('A new garage');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => playground.exists('projects/a-new-garage.md')).toBe(true);
+		await settled(page);
+		await expect(cards).toHaveText([/Budget spreadsheet/, /Race plan/, /A new garage/]);
+
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('Escape');
+		await expect(cards).toHaveText([/A new garage/, /Budget spreadsheet/, /Race plan/]);
 	});
 
 	test('should keep every key typed after a board’s New: the toolbar’s in the side peek, a column’s in the next card', async ({

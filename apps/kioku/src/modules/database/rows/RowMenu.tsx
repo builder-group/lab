@@ -17,7 +17,7 @@ import {
 	type TAction
 } from '@/components';
 import { PLACE_ICONS } from '@/ui';
-import { moveToTrash, nodeOf, propertyChange, useWorkspace, type TOpenMode } from '../../workspace';
+import { propertyChange, useWorkspace, type TOpenMode } from '../../workspace';
 
 /**
  * A row's or a card's menu, opened by right-clicking it or a click on a table row's handle, as Notion's: open it as
@@ -28,7 +28,7 @@ import { moveToTrash, nodeOf, propertyChange, useWorkspace, type TOpenMode } fro
  * It is an `ActionMenu`, the page menu's, its search first, as every handle's menu is.
  */
 export const RowMenu: React.FC<TRowMenuProps> = (props) => {
-	const { target, onClose, onOpen, openAs } = props;
+	const { target, onClose, onOpen, onTrash, openAs } = props;
 	const workspace = useWorkspace();
 	const paths = target?.paths ?? [];
 	const [first] = paths;
@@ -114,7 +114,7 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 				label: 'Move to Trash',
 				icon: Trash2Icon,
 				isDanger: true,
-				run: () => void moveToTrash(workspace, ...paths.map((path) => nodeOf(workspace, path)))
+				run: () => onTrash(paths)
 			}
 		]
 	];
@@ -176,6 +176,8 @@ interface TRowMenuProps {
 	onClose: () => void;
 	/** Opens a row as its view does */
 	onOpen: (path: string) => void;
+	/** Moves rows to Trash */
+	onTrash: (paths: string[]) => void;
 	/** Where `onOpen` opens it, whose icon Open shows */
 	openAs: TOpenMode;
 }

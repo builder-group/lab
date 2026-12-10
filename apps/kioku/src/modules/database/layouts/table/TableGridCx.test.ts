@@ -313,7 +313,53 @@ describe('TableGridCx class', () => {
 		});
 	});
 
+	describe('focus method', () => {
+		it('should put the cursor back where it was as focus left, unless a press chose another place', () => {
+			const { grid } = gridOver();
+			const cell = { path: 'Tasks/B.md', column: 2 };
+
+			grid.select(cell, false);
+			grid.blur();
+			expect(grid.$cursor.get()).toBeNull();
+			grid.focus();
+			expect(grid.$cursor.get()).toBe(cell);
+
+			grid.blur();
+			grid.forgetPlace();
+			grid.focus();
+			expect(grid.$cursor.get()).toBeNull();
+		});
+	});
+
+	describe('goOnPast method', () => {
+		it('should put the cursor on the row after the ones moved to Trash, or before them at the end', () => {
+			const { grid } = gridOver();
+
+			grid.select({ path: 'Tasks/A.md', column: 2 }, false);
+			grid.goOnPast(['Tasks/A.md', 'Tasks/B.md']);
+			expect(grid.$cursor.get()).toEqual({ path: 'Tasks/C.md', column: 2 });
+
+			grid.goOnPast(['Tasks/C.md']);
+			expect(grid.$cursor.get()).toEqual({ path: 'Tasks/B.md', column: 2 });
+
+			grid.goOnPast(['Tasks/A.md', 'Tasks/B.md', 'Tasks/C.md']);
+			expect(grid.$cursor.get()).toBeNull();
+		});
+	});
+
 	describe('takeEnding method', () => {
+		it('should tell a press outside that closes a cell’s picker from one that leaves its text', () => {
+			const { grid } = gridOver();
+
+			grid.startEditing({ path: 'Tasks/A.md', column: 1 }, null);
+			grid.notePress(false);
+			expect(grid.takeEnding()).toBeNull();
+
+			grid.startEditing({ path: 'Tasks/A.md', column: 2 }, null);
+			grid.notePress(false);
+			expect(grid.takeEnding()).toBe('outside');
+		});
+
 		it('should tell an edit ended by a key from one ended by a press, in the table or outside it, once', () => {
 			const { grid } = gridOver();
 

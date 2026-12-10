@@ -290,18 +290,9 @@ export function withHeld(
 			groups = withCount(groups, group.value, sub?.value, -1);
 		}
 		const span = spans[0];
-		const valueOf = (name: string | null): unknown => {
-			const value = name == null ? null : row.properties[name];
-			return Array.isArray(value) ? value[0] : value;
-		};
 		const { value, sub } =
 			held.group ??
-			(span != null
-				? { value: span.group.value, sub: span.sub?.value }
-				: {
-						value: valueOf(held.groupBy),
-						sub: held.subGroupBy == null ? undefined : valueOf(held.subGroupBy)
-					});
+			(span != null ? { value: span.group.value, sub: span.sub?.value } : heldGroup(held));
 		groups = withCount(groups, value, sub, 1);
 		const key = groupKey(value);
 		const own = groupSpans(groups).find(
@@ -324,6 +315,20 @@ export function withHeld(
 		},
 		count: count - listed + 1
 	};
+}
+
+/** The values of the group and the sub-group the held row goes in: those it was added in, else its own */
+export function heldGroup(held: THeldInPage): { value: unknown; sub: unknown } {
+	const valueOf = (name: string): unknown => {
+		const value = held.row.properties[name];
+		return Array.isArray(value) ? value[0] : value;
+	};
+	return (
+		held.group ?? {
+			value: held.groupBy == null ? null : valueOf(held.groupBy),
+			sub: held.subGroupBy == null ? undefined : valueOf(held.subGroupBy)
+		}
+	);
 }
 
 /** The row a view holds, as `withHeld` puts it among the rows */

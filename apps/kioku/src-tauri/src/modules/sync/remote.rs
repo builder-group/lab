@@ -4,6 +4,7 @@
 
 use crate::environment::git::{
     self, is_ancestor, run, run_ok, run_streamed, run_with_input, status, try_has_commits,
+    TRANSFER_SILENCE,
 };
 use crate::environment::{events, workspace};
 use crate::modules::changes::agent_edits;
@@ -154,7 +155,7 @@ pub fn check(root: &Path, url: &str) -> Result<(), String> {
     let stop = stop_flag(root);
     let env = [("GCM_INTERACTIVE", "auto")];
     let ls_remote = ["ls-remote", "--heads", "--", url];
-    let output = run_streamed(root, &ls_remote, &env, &stop, &mut |_| {})?;
+    let output = run_streamed(root, &ls_remote, &env, &stop, None, &mut |_| {})?;
     if !output.ok {
         return Err(match failure::classify(&output.stderr, url) {
             Failure::Offline(_) => format!(
@@ -179,8 +180,15 @@ pub fn check(root: &Path, url: &str) -> Result<(), String> {
     let Some((tip, _)) = heads.iter().find(|(_, name)| *name == wanted) else {
         return Err(not_this_workspace());
     };
-    let fetch = ["fetch", "-q", "--", url, &wanted];
-    let fetched = run_streamed(root, &fetch, &[], &stop, &mut |_| {})?;
+    let fetch = ["fetch", "--progress", "--", url, &wanted];
+    let fetched = run_streamed(
+        root,
+        &fetch,
+        &[],
+        &stop,
+        Some(TRANSFER_SILENCE),
+        &mut |_| {},
+    )?;
     if !fetched.ok {
         return Err(failure_message(&fetched.stderr, url));
     }
@@ -227,9 +235,10 @@ pub fn fetch(root: &Path) -> Result<Option<SyncResult>, String> {
     let stop = stop_flag(root);
     let fetch = run_streamed(
         root,
-        &["fetch", "-q", "--prune", REMOTE],
+        &["fetch", "--progress", "--prune", REMOTE],
         &[],
         &stop,
+        Some(TRANSFER_SILENCE),
         &mut |_| {},
     )?;
     return Ok(
@@ -405,11 +414,18 @@ fn push_reporting(
 ) -> Result<git::GitOutput, String> {
     let (total, sent, push_bytes) = bytes;
     let stop = stop_flag(root);
-    return run_streamed(root, args, &[], &stop, &mut |line| {
-        if writing_percent(line).is_some() {
-            report(root, total, sent, push_bytes, Some(line));
-        }
-    });
+    return run_streamed(
+        root,
+        args,
+        &[],
+        &stop,
+        Some(TRANSFER_SILENCE),
+        &mut |line| {
+            if writing_percent(line).is_some() {
+                report(root, total, sent, push_bytes, Some(line));
+            }
+        },
+    );
 }
 
 /// GitHub refuses a file over 100 MB

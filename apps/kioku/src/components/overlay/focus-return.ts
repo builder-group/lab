@@ -65,12 +65,14 @@ export function useFocusReturn(owner?: () => Element | null): TFocusReturn {
 					return false;
 				}
 			}
-			if (before == null || !before.element.isConnected) {
+			if (before?.element.isConnected === true) {
+				focusWithRing(before.element, before.hasRing);
+			} else if (before?.outside?.isConnected === true) {
+				focusWithRing(before.outside, false);
+			} else {
 				// Nothing had focus, so nothing gets it back, and no ring stays on the trigger
 				blurActive();
-				return false;
 			}
-			focusWithRing(before.element, before.hasRing);
 			return false;
 		},
 		[owner]
@@ -112,10 +114,20 @@ export const RememberFocus: React.FC<{
 const POPUPS =
 	'[data-slot="popover"], [data-slot="menu"], [data-slot="dialog"], [data-slot="select-popup"]';
 
+/**
+ * Whether a popup is open that a press outside closes, so that press does nothing else. An editor over the text it
+ * edits, `isInPlace`, isn't one: a press outside goes on where it lands, as out of any text being typed.
+ */
+export function isPopupOpen(): boolean {
+	return document.querySelector(`:is(${POPUPS})[data-open]:not([data-in-place])`) != null;
+}
+
 /** What had focus before a popup opened, and whether it showed a focus ring */
 export interface TFocusedBefore {
 	element: HTMLElement;
 	hasRing: boolean;
+	/** What had focus behind the popup `element` is in, which gets it once that popup is gone, such as a menu's */
+	outside: HTMLElement | null;
 }
 
 function focusedBeforeOpen(): TFocusedBefore | null {
@@ -127,7 +139,8 @@ function focusedBeforeOpen(): TFocusedBefore | null {
 	}
 	return {
 		element: active,
-		hasRing: press != null ? press.hasRing : active.matches(':focus-visible')
+		hasRing: press != null ? press.hasRing : active.matches(':focus-visible'),
+		outside: active.closest(POPUPS) != null ? lastOutside : null
 	};
 }
 
@@ -139,11 +152,22 @@ function focusedBeforeOpen(): TFocusedBefore | null {
  */
 let lastPress: { focused: Element | null; hasRing: false } | null = null;
 
+// What had focus at the last press or key outside any popup, see `TFocusedBefore.outside`
+let lastOutside: HTMLElement | null = null;
+
+function noteOutside(): void {
+	const active = document.activeElement;
+	if (active?.closest(POPUPS) == null) {
+		lastOutside = active instanceof HTMLElement && active !== document.body ? active : null;
+	}
+}
+
 if (typeof document !== 'undefined') {
 	document.addEventListener(
 		'pointerdown',
 		(event) => {
 			lastPress = { focused: document.activeElement, hasRing: false };
+			noteOutside();
 			dropRing(event.target);
 		},
 		true
@@ -151,6 +175,7 @@ if (typeof document !== 'undefined') {
 	document.addEventListener(
 		'keydown',
 		(event) => {
+			noteOutside();
 			if (!MODIFIERS.has(event.key)) {
 				lastPress = null;
 			}

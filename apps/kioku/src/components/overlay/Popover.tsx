@@ -120,6 +120,7 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 				<PopoverPrimitive.Popup
 					ref={setPopup}
 					data-slot="popover"
+					data-in-place={isInPlace ? '' : undefined}
 					className={cn(
 						OVERLAY_SURFACE,
 						OVERLAY_MOTION,

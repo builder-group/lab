@@ -2,7 +2,7 @@ import type React from 'react';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import type { TDatabaseSchema, TProperty, TView, TViewType } from '../database';
 import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
-import type { TPendingEdit, TRowItem } from '../rows/row-window';
+import type { THeldInPage, TPendingEdit, TRowItem } from '../rows/row-window';
 
 /**
  * A layout a database's view shows its rows in, such as a table or a board: one folder under `layouts/`, listed in
@@ -113,6 +113,10 @@ export interface TLayoutProps {
 	reload: () => number;
 	/** Opens a row as its view says, see `useOpenRow` */
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	/** Moves the rows at `paths` to Trash */
+	onTrash: (paths: string[]) => void;
+	/** The rows the person moved to Trash last, with `onTrash` or the row menu, past which a table's keys go on */
+	trashed: readonly string[];
 	/** Opens the menu of the rows at `paths` at a point in the window, the one a right-click opens */
 	onRowMenu: (paths: string[], x: number, y: number, owner?: Element) => void;
 	/** Tells which rows are in view, `end` exclusive, so the rows around them are fetched */
@@ -136,6 +140,8 @@ export interface TLayoutProps {
 	 * the view holds it: its name takes the caret once. `null` for none, and for one that opened.
 	 */
 	newRow: string | null;
+	/** The row the view holds, already in its place in `page`; a layout fetching its own rows puts it among them */
+	held: THeldInPage | null;
 	/** Tells which row the keys are on, one of its cells selected or edited or its name typed, `null` for none */
 	onFocusRow: (path: string | null) => void;
 }

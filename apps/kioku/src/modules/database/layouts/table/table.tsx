@@ -26,7 +26,7 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			),
 		[view.wrap, props.columns]
 	);
-	const rowOrder = useRowOrder(view, views);
+	const rowOrder = useRowOrder(view, views, props.query);
 	return (
 		<TableView
 			folder={props.folder}
@@ -56,6 +56,8 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			}
 			openIn={view.open}
 			onOpenRow={props.onOpenRow}
+			onTrash={props.onTrash}
+			trashed={props.trashed}
 			onRowMenu={props.onRowMenu}
 			onShowRows={props.onShowRows}
 			onToggleGroup={props.onToggleGroup}

@@ -31,7 +31,7 @@ Every file and folder a writer names is a slug, and the names people see are dat
   4. When the name clashes, add `-2`, or `-3` and so on. A page's name is its file name without `.md`, and it holds the folder of that name too. So a name clashes with any file or folder in the same folder whose name, without `.md`, equals it, and with Windows' `con`, `prn`, `aux`, `nul`, `com0` to `com9` and `lpt0` to `lpt9`.
   5. An attachment's extension follows, lowercased: `beach-day.png`.
 - **Comparing names.** Two names are equal when they are equal after NFC and Unicode's simple case folding, wherever names are compared. Nothing folds accents, so `がっこう` and `かっこう` are two names.
-- **The file name follows the title.** When a change of the title is made, not at each keystroke, the writer renames the page's file and folder to the slug of the new title, against which its own name doesn't clash, and in the same change rewrites every link and path that named them (section 2). A file renamed outside Kioku keeps its name until its title next changes.
+- **The file name follows the title.** When a change of the title is made, not at each keystroke, the writer renames the page's file and folder to the slug of the new title, against which its own name doesn't clash, and in the same change rewrites every link and path that named them (section 2), and a row's title in the `order` of its database's views and of view blocks (section 7.5). A file renamed outside Kioku keeps its name until its title next changes.
 
 | `title:` | File name |
 | --- | --- |

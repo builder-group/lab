@@ -33,7 +33,7 @@ common        → nothing in the app
 
 A test, `layers.rs`, holds the code outside tests to these layers, and the modules to their order, see below.
 
-- **`app`** is the Tauri shell: the builder, the command table, the dev bridge, the menu, the window and closing.
+- **`app`** is the Tauri shell: the builder, the command table, the dev bridge, the menu, the window, and closing and quitting.
 - **`cli`** is the commands `kioku` runs in a terminal: `kioku mcp`, `kioku serve` in debug builds and the Notion imports. `main.rs` hands the process's arguments to `cli::run`, which answers an exit code when they name a command, and opens the window otherwise. Each command parses its arguments and calls a module's plain function, never a Tauri wrapper, since it runs without a window.
 - **`modules`** holds one folder per feature, in the order below: `device_settings`, `files`, `index`, `database`, `changes`, `trash`, `pages` (with `apply`), `templates`, `history`, `link_previews` (bookmarks and embeds), `markdown`, `sync`, `agents` (the MCP server), `workspace` and `import` (Notion, around `kioku-interop`).
 - **`environment`** is what every module runs on and holds no feature's behavior: the app's identity in `configs/`, with its folder in Application Support (`app::state_dir`), the registry of open workspaces and its lock, where events go, running git, reading and writing Kioku's own records of a workspace, and the system's settings the window follows, such as the Mac's sidebar size.

@@ -10,7 +10,7 @@ import {
 } from '@/components';
 import type { Row, RowGroup } from '@/environment';
 import { cn } from '@/lib';
-import { openMode, useWorkspace, type TOpenPagesIn } from '../workspace';
+import { moveToTrash, nodeOf, openMode, useWorkspace, type TOpenPagesIn } from '../workspace';
 import { DEFAULT_VIEW, viewProblems, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
@@ -98,6 +98,15 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		const kept = [...picked].filter((path) => paths.has(path));
 		return kept.length === picked.size ? picked : new Set(kept);
 	}, [picked, paths]);
+	// For good, so one brought back from Trash isn't selected again
+	if (selected !== picked) {
+		setPicked(selected);
+	}
+	const [trashed, setTrashed] = React.useState<readonly string[]>([]);
+	const onTrash = useEventCallback((rows: string[]): void => {
+		setTrashed(rows);
+		void moveToTrash(workspace, ...rows.map((path) => nodeOf(workspace, path)));
+	});
 	const rowMenu = useRowMenu();
 	// A right-click on a row or card opens its menu, marking it while open; on one of the selected rows, the menu acts
 	// on all of them. A field being typed in keeps the system's menu; only one inside the row counts, since a view block
@@ -117,6 +126,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			target={rowMenu.target}
 			onClose={rowMenu.close}
 			onOpen={openRow}
+			onTrash={onTrash}
 			openAs={openMode(view.open)}
 		/>
 	);
@@ -246,6 +256,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				foot={foot}
 				reload={reload}
 				onOpenRow={openRow}
+				onTrash={onTrash}
+				trashed={trashed}
 				onRowMenu={rowMenu.openAt}
 				onShowRows={showRows}
 				onToggleGroup={onToggleGroup}
@@ -253,6 +265,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				onSetValue={onSetValue}
 				onRename={onRename}
 				newRow={held.newRow}
+				held={held.inPage}
 				onAddRow={addRow}
 				onFocusRow={onFocusRow}
 			/>

@@ -1029,68 +1029,14 @@ fn nest(runs: &[Run], level: usize) -> Vec<EditInline> {
         while end < runs.len() && mark_of(&runs[end].marks, level) == mark {
             end += 1;
         }
-        let mut inner = nest(&runs[start..end], level + 1);
+        let inner = nest(&runs[start..end], level + 1);
         match mark {
             None => out.extend(inner),
-            // A mark's line breaks and spaces at its edges go outside it, since Markdown's emphasis can't start or
-            // end with one, and the writer drops those before a link's or colored text's bracket. One around spaces
-            // alone goes.
-            Some(_) => {
-                let before = take_edges(&mut inner, true);
-                let after = take_edges(&mut inner, false);
-                out.extend(before);
-                if !inner.is_empty() {
-                    out.push(wrap(&runs[start].marks, level, inner));
-                }
-                out.extend(after);
-            }
+            Some(_) => out.push(wrap(&runs[start].marks, level, inner)),
         }
         start = end;
     }
     out
-}
-
-/// The line breaks and spaces at the start or end of `nodes`, taken off them in their order
-fn take_edges(nodes: &mut Vec<EditInline>, at_start: bool) -> Vec<EditInline> {
-    let mut taken = Vec::new();
-    while let Some(index) = if at_start {
-        (!nodes.is_empty()).then_some(0)
-    } else {
-        nodes.len().checked_sub(1)
-    } {
-        if is_break(&nodes[index]) {
-            taken.push(nodes.remove(index));
-            continue;
-        }
-        let EditInline::Node(node) = &mut nodes[index] else {
-            break;
-        };
-        let EditInlineKind::Text { text } = &mut node.kind else {
-            break;
-        };
-        let kept = if at_start {
-            text.trim_start()
-        } else {
-            text.trim_end()
-        };
-        if kept.len() == text.len() {
-            break;
-        }
-        let edge = if at_start {
-            text[..text.len() - kept.len()].to_string()
-        } else {
-            text[kept.len()..].to_string()
-        };
-        *text = kept.to_string();
-        if text.is_empty() {
-            nodes.remove(index);
-        }
-        taken.push(text_node(&edge));
-    }
-    if !at_start {
-        taken.reverse();
-    }
-    taken
 }
 
 fn wrap(marks: &Marks, level: usize, children: Vec<EditInline>) -> EditInline {

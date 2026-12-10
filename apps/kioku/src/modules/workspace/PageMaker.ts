@@ -145,8 +145,8 @@ export class PageMaker {
 
 	/**
 	 * Makes a row from one of a database's templates in Rust, the same as an agent's `create_from_template`; see
-	 * `templates::create_from_template` in src-tauri. `open` opens it, see `TOpenMade`, with the caret in its title,
-	 * unless the template names it, as by its day, when the title has nothing to type.
+	 * `templates::create_from_template` in src-tauri. `open` opens it, see `TOpenMade`, with the caret at the end of
+	 * its title, which its template can have given it, such as its day.
 	 */
 	private async makeFromTemplate(
 		args: FromTemplate,
@@ -154,7 +154,7 @@ export class PageMaker {
 		standIn: TStandIn | null
 	): Promise<Listed<Made>> {
 		const { root, newPageHold } = this.workspace;
-		if (open !== false && args.title != null) {
+		if (open !== false) {
 			newPageHold.hold();
 		}
 		const made = await newPageHold.dropOnError(commands.createFromTemplate(root, args));

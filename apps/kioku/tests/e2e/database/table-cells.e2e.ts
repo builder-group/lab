@@ -8,6 +8,9 @@ import {
 	expectStill,
 	openDatabase,
 	openRow,
+	rowHandle,
+	rowTitles,
+	settled,
 	test,
 	windowTab
 } from '../test';
@@ -17,6 +20,13 @@ async function selectCell(page: Page, title: string, column: string): Promise<vo
 	await (await cell(page, title, column)).click();
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('grid', { name: 'Pages' })).toBeFocused();
+}
+
+/** Clicks the page's empty part below its content */
+async function clickBlank(page: Page): Promise<void> {
+	// By the window, since a modal menu hides the page from roles
+	const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+	await page.mouse.click(width / 2, height - 60);
 }
 
 test.describe('table cells', () => {
@@ -129,6 +139,74 @@ test.describe('table cells', () => {
 		await expect
 			.poll(() => playground.read('people/cleo-writer.md'))
 			.toContain('Organization: Imaginary Press');
+	});
+
+	test('should come back to the selected cell after a click outside a menu or the cell’s picker', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		const rating = await cell(page, 'Piranesi', 'Rating');
+		const openings = [
+			() => page.getByRole('button', { name: 'View settings' }).click(),
+			() => page.getByRole('button', { name: 'Page actions' }).click(),
+			() => page.keyboard.press('Meta+k')
+		];
+		for (const open of openings) {
+			await selectCell(page, 'Piranesi', 'Rating');
+			await open();
+			await expect(page.locator('[data-slot="popover"], [data-slot="dialog"]')).toBeVisible();
+			await settled(page);
+			await clickBlank(page);
+			await expect(grid).toBeFocused();
+			await expect(rating.locator('[data-fill-handle]')).toBeVisible();
+		}
+
+		// The keys go on from the cell its picker opened on too
+		await (await cell(page, 'Piranesi', 'Status')).click();
+		await expect(page.getByRole('listbox')).toBeVisible();
+		await clickBlank(page);
+		await expect(page.getByRole('listbox')).toBeHidden();
+		await expect(grid).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.type('Susanna Clarke');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read('reading-list/piranesi.md'))
+			.toContain('Author: Susanna Clarke');
+	});
+
+	test('should stay in the table, on the next row, when a row is moved to Trash, and bring it back not selected', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'People');
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		const before = await rowTitles(page);
+		const trashed = before[0] ?? '';
+
+		// From the menu of its handle, which selects the row
+		await (await rowHandle(page, trashed)).click();
+		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
+		await expect.poll(() => rowTitles(page)).toEqual(before.slice(1));
+		await expect(grid).toBeFocused();
+		await page.keyboard.press('Shift+ArrowDown');
+		await page.keyboard.press('Escape');
+		const selected = page.getByRole('row', { selected: true });
+		await expect(selected).toHaveText([
+			new RegExp(before[1] ?? '', 'u'),
+			new RegExp(before[2] ?? '', 'u')
+		]);
+		await page.keyboard.press('Escape');
+		await expect(selected).toHaveCount(0);
+
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => rowTitles(page)).toEqual(before);
+		await expect(selected).toHaveCount(0);
+		await expect(page.getByRole('toolbar', { name: 'Selected pages' })).toBeHidden();
 	});
 
 	test('should turn a range into selected rows with Escape, set a property on them and move them to Trash', async ({
