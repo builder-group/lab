@@ -6,6 +6,7 @@ export * from './cn';
 export * from './density';
 export * from './dates';
 export * from './error-message';
+export * from './follow-pointer';
 export * from './popup-scroll';
 export * from './rank-match';
 export * from './text';

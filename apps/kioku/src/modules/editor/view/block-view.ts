@@ -1,6 +1,7 @@
 import type { Node } from 'prosemirror-model';
 import { NodeSelection, TextSelection } from 'prosemirror-state';
 import type { Decoration, EditorView, NodeView } from 'prosemirror-view';
+import { followPointer } from '@/components';
 import { blockAttrs } from '../model/schema';
 import { flipCheck, newBlock, removeRange } from '../ops/blocks';
 import type { TBlockHost } from '../spec/host';
@@ -378,9 +379,7 @@ export class BlockView implements NodeView {
 			element.setAttribute('role', 'separator');
 			element.setAttribute('aria-orientation', 'vertical');
 			element.setAttribute('aria-label', 'Resize columns');
-			element.addEventListener('pointerdown', (event) =>
-				this.resizeColumns(event as PointerEvent, element)
-			);
+			element.addEventListener('pointerdown', (event) => this.resizeColumns(event as PointerEvent));
 		}
 		if (element instanceof HTMLButtonElement) {
 			element.type = 'button';
@@ -407,7 +406,7 @@ export class BlockView implements NodeView {
 	 * Dragging a column's left bar shares the two columns' room anew, as Notion's: both show their new widths while
 	 * dragged and are written as `{ratio=…}` shares when it ends, the pair's total kept
 	 */
-	private resizeColumns(event: PointerEvent, handle: HTMLElement): void {
+	private resizeColumns(event: PointerEvent): void {
 		const pos = this.getPos();
 		const previous = this.dom.previousElementSibling;
 		if (
@@ -425,7 +424,6 @@ export class BlockView implements NodeView {
 		}
 		event.preventDefault();
 		event.stopPropagation();
-		handle.setPointerCapture(event.pointerId);
 		const share = (node: Node): number => {
 			const value = blockAttrs(node).data['ratio'];
 			return typeof value === 'number' && value > 0 ? value : 1;
@@ -444,11 +442,8 @@ export class BlockView implements NodeView {
 			previous.style.setProperty('--kk-width', String(first));
 			this.dom.style.setProperty('--kk-width', String(second));
 		};
-		const onMove = (move: PointerEvent): void => show(move.clientX);
-		const onUp = (up: PointerEvent): void => {
-			handle.removeEventListener('pointermove', onMove);
-			handle.removeEventListener('pointerup', onUp);
-			const [first, second] = sharesAt(up.clientX);
+		const write = (x: number): void => {
+			const [first, second] = sharesAt(x);
 			const at = this.getPos();
 			if (at == null) {
 				return;
@@ -464,8 +459,11 @@ export class BlockView implements NodeView {
 			set(this.node, at, second);
 			this.view.dispatch(tr);
 		};
-		handle.addEventListener('pointermove', onMove);
-		handle.addEventListener('pointerup', onUp);
+		followPointer(
+			event,
+			(at) => show(at.clientX),
+			(at) => write(at.clientX)
+		);
 	}
 
 	private paintLead(isOpen: boolean): void {

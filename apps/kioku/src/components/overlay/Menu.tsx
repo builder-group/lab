@@ -16,8 +16,10 @@ import {
 	OVERLAY_SURFACE,
 	SUBMENU_COLLISIONS,
 	useComposedRef,
+	usePointAnchor,
 	usePopupOpener,
 	useSubmenuHeight,
+	type TMenuPoint,
 	type TWithIsDisabled,
 	type TWithOpener
 } from '../internal';
@@ -384,8 +386,9 @@ function menuList(popup: HTMLElement): HTMLElement {
  * A menu at a point, such as where a row was right-clicked, with the same rows as `Menu`. Open while `at` is set;
  * `onClose` clears it. For rows of a list or table, where one menu serves every row. `at.owner`, the item the menu
  * belongs to, such as the right-clicked row, is its opener, and marked with `data-context-open` while the menu is open,
- * which draws macOS's accent ring inside it, see `tokens.css`. Closing gives focus back to what had it, as `MenuContent` does,
- * and a key that closes it, Escape or Enter on a row, gives focus to the owner where it can take it.
+ * which draws macOS's accent ring inside it, see `tokens.css`. Closing gives focus back to what had it, as
+ * `MenuContent` does, and a key that closes it, Escape or Enter on a row, gives focus to the owner where it can take
+ * it.
  */
 export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 	const { at, onClose, className, children } = props;
@@ -394,18 +397,12 @@ export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 	const focusReturn = useFocusReturn(React.useCallback(() => ownerRef.current, []));
 	const wholeRows = useWholeRowLists();
 	const aimMove = useMenuAim();
-	const anchor = React.useMemo(
-		() => (at == null ? null : { getBoundingClientRect: () => new DOMRect(at.x, at.y, 0, 0) }),
-		[at]
-	);
+	const anchor = usePointAnchor(at);
 	const owner = at?.owner ?? null;
 	React.useEffect(() => {
-		if (owner == null) {
-			return;
+		if (owner != null) {
+			ownerRef.current = owner;
 		}
-		ownerRef.current = owner;
-		owner.setAttribute('data-context-open', '');
-		return () => owner.removeAttribute('data-context-open');
 	}, [owner]);
 	return (
 		<Menu
@@ -449,7 +446,7 @@ export interface TPointerMenuProps {
 	 * Where the menu opens, in the window's coordinates, and the item it belongs to, marked while it is open; `null`
 	 * closes it
 	 */
-	at: { x: number; y: number; owner: Element | null } | null;
+	at: TMenuPoint | null;
 	onClose: () => void;
 	className?: string;
 	children: React.ReactNode;
