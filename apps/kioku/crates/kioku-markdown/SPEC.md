@@ -1003,6 +1003,7 @@ These can't be written, so a writer refuses them or says them another way:
 
 - a page link with a target section 6.1 forbids
 - a date mention right after a letter or digit
+- a space at the edge of `*`, `**`, `~~` or `==`, or a line break at any mark's: a writer writes it beside the mark
 - inline math with whitespace at either end or holding a `$`, and a block equation holding a `$$` line
 - math over a paragraph's lines with a line that would start a block, such as `$$` alone (section 5.2)
 - an attribute value holding braces or a line ending

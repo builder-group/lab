@@ -370,6 +370,117 @@ fn spaces_typed_at_a_paragraphs_end_are_kept_and_dropped_before_a_break() {
 }
 
 #[test]
+fn spaces_at_a_marks_edges_stay_inside_a_mark_that_shows_on_them_and_go_beside_the_others() {
+    let link = |children| EditInlineKind::Link {
+        url: "https://kioku.app".into(),
+        title: String::new(),
+        autolink: false,
+        children,
+    };
+    let span = |key: &str, children| EditInlineKind::Span {
+        attrs: EditAttrs {
+            span: None,
+            entries: vec![Attr::Pair {
+                key: key.into(),
+                value: "red".into(),
+            }],
+        },
+        children,
+    };
+    let color = |children| span("color", children);
+    let background = |children| span("background", children);
+    let underline = |children| EditInlineKind::Underline { children };
+    let strong = |children| EditInlineKind::Strong { children };
+    let emph = |children| EditInlineKind::Emph { children };
+    let strike = |children| EditInlineKind::Strike { children };
+    let highlight = |children| EditInlineKind::Highlight { children };
+    let word = || vec![text("word ")];
+    let bold_struck = strong(vec![inline(strike(word()))]);
+    let colored_bold = color(vec![inline(strong(word()))]);
+    for (mark, expected) in [
+        (link(word()), "[word ](https://kioku.app)"),
+        (background(word()), "[word ]{background=red}"),
+        (underline(word()), "<u>word </u>"),
+        (strong(word()), "**word** "),
+        (emph(word()), "*word* "),
+        (strike(word()), "~~word~~ "),
+        (highlight(word()), "==word== "),
+        (color(word()), "[word]{color=red} "),
+        (bold_struck, "**~~word~~** "),
+        (colored_bold, "[**word**]{color=red} "),
+    ] {
+        let mark = inline(mark);
+        let (written, document) = write(vec![paragraph(vec![mark.clone(), text("next")])]);
+        assert_eq!(written, format!("{expected}next\n"));
+        assert_eq!(first_text(&document), "word next", "{written:?}");
+        // At a line's end, where a space goes unless a mark's end follows it
+        let (written, _) = write(vec![node(EditKind::Heading {
+            level: 1,
+            setext: false,
+            content: vec![mark],
+            attrs: None,
+            anchor: None,
+        })]);
+        assert_eq!(written, format!("# {}\n", expected.trim_end()));
+    }
+    for (content, expected) in [
+        (
+            vec![text("a"), inline(strong(vec![text(" word")]))],
+            "a **word**\n",
+        ),
+        (
+            vec![text("a"), inline(background(vec![text(" word")]))],
+            "a[ word]{background=red}\n",
+        ),
+        // Where `* word*` would be a list
+        (vec![inline(emph(vec![text(" word")]))], "*word*\n"),
+        // A mark on a space alone
+        (
+            vec![text("a"), inline(strong(vec![text(" ")])), text("b")],
+            "a b\n",
+        ),
+    ] {
+        assert_eq!(write(vec![paragraph(content)]).0, expected);
+    }
+    // Text kept from the page, at its mark's end once what stood after it is gone
+    let original = "Say **one _two_** three\n";
+    let mut page = EditDocument::untouched(&parse(original));
+    page.blocks[0] = serde_json::from_str(
+        r#"{"type": "paragraph", "span": [0, 23], "content": [
+            {"span": [0, 4]},
+            {"type": "strong", "span": [4, 17], "children": [{"span": [6, 10]}]},
+            {"span": [17, 23]}
+        ]}"#,
+    )
+    .unwrap();
+    let output = save(&page, original).expect("saves");
+    assert_eq!(output.text, "Say **one**  three\n");
+}
+
+#[test]
+fn a_line_break_at_a_marks_end_stays_a_line_break() {
+    let bold = || {
+        inline(EditInlineKind::Strong {
+            children: vec![text("one"), inline(EditInlineKind::LineBreak)],
+        })
+    };
+    let (written, _) = write(vec![paragraph(vec![bold(), text("two")])]);
+    assert_eq!(written, "**one**\\\ntwo\n");
+    let row = |content| EditRow::Row {
+        span: None,
+        cells: vec![EditCell {
+            span: None,
+            content,
+        }],
+    };
+    let (written, _) = write(vec![node(EditKind::Table {
+        align: vec![Align::None],
+        rows: vec![row(vec![text("Head")]), row(vec![bold(), text("two")])],
+    })]);
+    assert!(written.ends_with("| **one**<br>two |\n"), "{written}");
+}
+
+#[test]
 fn text_at_a_continuation_line_is_escaped_too() {
     for case in [
         "# no",

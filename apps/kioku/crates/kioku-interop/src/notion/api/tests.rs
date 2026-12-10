@@ -908,7 +908,7 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
     let text = paragraph_text(&mut Plain, &rich);
     assert_eq!(
         text,
-        "**Bold _and both_** plain, [red]{color=red}at <u>under</u> @2026-12-02T09:30, @2026-12-02T00:00/2026-12-03T11:00\n"
+        "**Bold _and both_** plain, [red]{color=red}at<u> under </u>@2026-12-02T09:30, @2026-12-02T00:00/2026-12-03T11:00\n"
     );
     let parsed = kioku_markdown::parse(&text);
     assert_eq!(
@@ -934,7 +934,7 @@ fn keeps_the_space_at_the_end_of_colored_and_linked_text_and_drops_color_around_
     ]);
     assert_eq!(
         paragraph_text(&mut Plain, &rich),
-        "[**Sow**]{color=green} [the]{color=red} beans by [noon]{background=gray}, see [the map](https://example.com/map) first\n"
+        "[**Sow**]{color=green} [the]{color=red} beans by[ noon]{background=gray}, see [the map ](https://example.com/map)first\n"
     );
 }
 
