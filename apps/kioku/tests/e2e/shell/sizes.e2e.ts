@@ -17,6 +17,7 @@ import {
 	sidebarTab,
 	tabPane,
 	test,
+	windowTab,
 	windowTabs
 } from '../test';
 
@@ -516,6 +517,22 @@ test.describe('glyph recipes', () => {
 		expect(gaps.length).toBeGreaterThan(5);
 		const off = gaps.filter((gap) => Math.abs(gap.drawn - gap.recipe) > 0.5);
 		expect(off).toEqual([]);
+	});
+
+	test('should draw a page’s icon one size in its crumb and its tab', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Garden', '---\nicon: 🌱\n---\n\nBeds and paths.\n');
+		const crumb = page
+			.getByRole('navigation', { name: 'Breadcrumb' })
+			.getByRole('button', { name: 'Garden' })
+			.locator('.icon-glyph');
+		const tab = windowTab(page, 'Garden').locator('.icon-glyph');
+		await expect(crumb).toBeVisible();
+		const [inCrumb, inTab] = await Promise.all([box(crumb), box(tab)]);
+		expect(inCrumb.height).toBe(inTab.height);
+		expect(inCrumb.height).toBe(await token(page, '--icon-row'));
 	});
 
 	test('should draw every icon in Settings › Components at the stroke that goes with its size', async ({

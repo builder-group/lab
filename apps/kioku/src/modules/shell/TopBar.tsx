@@ -136,12 +136,7 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 								!isPage && 'max-w-52'
 							)}
 						>
-							<PageIcon
-								path={crumb.icon}
-								companion={crumb.companion}
-								kind={crumb.kind}
-								size="crumb"
-							/>
+							<PageIcon path={crumb.icon} companion={crumb.companion} kind={crumb.kind} />
 							<span className="truncate">{crumb.title}</span>
 						</Button>
 					</React.Fragment>
@@ -210,12 +205,7 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 							crumb.target != null && workspace.tabs.open(crumb.target, openTargetOf(e))
 						}
 					>
-						<PageIcon
-							path={crumb.icon}
-							companion={crumb.companion}
-							kind={crumb.kind}
-							size="crumb"
-						/>
+						<PageIcon path={crumb.icon} companion={crumb.companion} kind={crumb.kind} />
 						<span className="truncate">{crumb.title}</span>
 					</MenuItem>
 				))}
@@ -335,7 +325,7 @@ export const LockedBadge: React.FC<{ path: string }> = (props) => {
 				onClick={() => page.setLocked(false)}
 				className="text-subtle shrink-0 text-sm"
 			>
-				<LockIcon className="size-(--icon-crumb)" />
+				<LockIcon className="size-icon-sm" />
 				Locked
 			</Button>
 		</Tooltip>
