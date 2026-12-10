@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import {
+	deviceSettings,
 	expect,
 	openPalette,
 	settingsTab,
@@ -444,6 +445,8 @@ test.describe('command palette', () => {
 		await expect(palette.getByLabel('About New database')).toContainText('untitled database');
 		await palette.getByRole('button', { name: 'Hide preview' }).click();
 		await expect(palette.getByLabel('About New database')).toBeHidden();
+		// Kept before the reload, which ends a call on its way
+		await expect.poll(async () => (await deviceSettings(page))['searchPreview']).toBe(false);
 		await page.reload();
 		await expect(sidebar(page)).toBeVisible();
 		await page.keyboard.press('Meta+k');

@@ -228,6 +228,9 @@ test.describe.serial('import from Notion through the API', () => {
 		await page.getByRole('option', { name: /^Import from Notion/ }).click();
 		const dialog = page.getByRole('dialog', { name: 'Import from Notion' });
 		const secret = dialog.getByRole('textbox', { name: 'Integration secret' });
+		// The bridge asks for no secret once it was given one, by a test run before this one
+		await expect(dialog).toBeVisible();
+		await settled(page);
 		// Answers held, so the import runs until the test has followed it
 		notion.hold(3);
 		if (await secret.isVisible()) {

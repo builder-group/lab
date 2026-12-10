@@ -97,13 +97,14 @@ test.describe('settings', () => {
 			.getByRole('button', { name: 'Dark' })
 			.click();
 		await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+		// In the settings file before the reload, which ends a call on its way
+		await expect.poll(async () => (await deviceSettings(page))['theme']).toBe('dark');
 		await page.reload();
 		await expect(sidebar(page)).toBeVisible();
 		await expect(page.locator('html')).toHaveClass(/\bdark\b/);
 		// It belongs to the window, so a reload doesn't bring it back
 		await expect(tab).toHaveCount(0);
-		// In the settings file, not the window's storage, and nothing of it in the workspace
-		expect(await deviceSettings(page)).toMatchObject({ theme: 'dark' });
+		// Nothing of it in the window's storage or the workspace
 		expect(await page.evaluate(() => localStorage.getItem('kioku:theme'))).toBeNull();
 		expect(await workspace.exists('kioku.yaml')).toBe(false);
 	});
