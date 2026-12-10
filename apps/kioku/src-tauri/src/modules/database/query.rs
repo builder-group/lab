@@ -10,11 +10,11 @@ use crate::modules::database::schema::{Kind, RollupFunction, Schema, Schemas, St
 use crate::modules::index::{self, created, sql};
 use chrono::{Local, NaiveDate};
 use kioku_format::views::THIS_PAGE;
-use kioku_format::{links, names};
 use rusqlite::types::{ToSql, ValueRef};
 use rusqlite::{params, params_from_iter, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::HashMap;
 use std::path::Path;
 
 #[derive(Debug, Clone, Deserialize, Serialize, specta::Type)]
@@ -194,7 +194,7 @@ pub struct RowGroup {
     /// The group's value, `null` for rows without one
     #[specta(type = specta_typescript::Unknown)]
     pub value: Value,
-    /// How a relation's group shows: by the name of the page its link names.
+    /// How a relation's group shows, whose value is the link of its page: by that page's title.
     /// `None` for other groups, which show their value.
     pub title: Option<String>,
     pub count: u32,
@@ -351,7 +351,7 @@ fn query_windows(
         today,
         args: vec![Box::new(query.folder.clone())],
         computed: vec![],
-        titles: vec![],
+        related: vec![],
     };
 
     let mut conditions = vec!["pages.folder = ?1".to_string()];
@@ -409,12 +409,12 @@ fn query_windows(
     let Plan {
         mut args,
         computed,
-        titles,
+        related,
         ..
     } = plan;
     let materializing = lap("query: computed values");
-    if !titles.is_empty() {
-        engine.materialize_titles(&query.folder, &titles)?;
+    if !related.is_empty() {
+        engine.materialize_related(&query.folder, &related)?;
     }
     let from = if computed.is_empty() {
         "pages".to_string()
@@ -438,6 +438,11 @@ fn query_windows(
             |r| r.get(0),
         )
         .map_err(sql)?;
+    let related_titles = if related.is_empty() {
+        HashMap::new()
+    } else {
+        related_titles(conn)?
+    };
     let (groups, sub_groups) = match &group {
         Some((group_by, (key, kind))) => {
             // With sub-groups, counted by group and sub-group; the second key is NULL without them
@@ -460,20 +465,10 @@ fn query_windows(
                 .collect::<Result<Vec<_>, _>>()
                 .map_err(sql)?;
             let by_group = summed(counted.iter().map(|(g, _, c)| (g.clone(), *c)));
-            let mut groups = order_groups(
-                by_group,
-                kind.as_ref(),
-                group_by.hide_empty,
-                group_by.descending,
-            );
+            let mut groups = order_groups(by_group, kind.as_ref(), group_by, &related_titles);
             let sub_groups = sub.as_ref().map(|(sub_group, (_, sub_kind))| {
                 let order = |counted: Vec<(Value, u32)>| {
-                    return order_groups(
-                        counted,
-                        sub_kind.as_ref(),
-                        sub_group.hide_empty,
-                        sub_group.descending,
-                    );
+                    return order_groups(counted, sub_kind.as_ref(), sub_group, &related_titles);
                 };
                 for group in &mut groups {
                     let inside = counted
@@ -768,8 +763,8 @@ struct Plan<'q, 'e> {
     args: Vec<Box<dyn ToSql>>,
     /// Computed properties the SQL reads from `temp.computed`
     computed: Vec<String>,
-    /// Relations the SQL sorts by, whose titles it reads from `temp.titles`
-    titles: Vec<String>,
+    /// Relations the SQL sorts or groups by, whose pages it reads from `temp.related`
+    related: Vec<String>,
 }
 
 impl Plan<'_, '_> {
@@ -1140,19 +1135,8 @@ impl Plan<'_, '_> {
     }
 
     fn sort_sql(&mut self, sort: &Sort) -> Vec<String> {
-        let relation = sort.property.as_ref().filter(|name| {
-            return self.schema.property(name).is_some_and(|p| {
-                return matches!(p.kind, Kind::Relation { .. } | Kind::Reverse { .. });
-            });
-        });
-        // A relation sorts by its pages' titles in order, which `temp.titles` holds
-        if let Some(name) = relation {
-            if !self.titles.contains(name) {
-                self.titles.push(name.clone());
-            }
-            let property = self.bind(name.clone());
-            let key =
-                format!("(SELECT titles FROM temp.titles t WHERE t.id = pages.id AND t.property = {property})");
+        // A relation sorts by its pages' titles in order
+        if let Some(key) = self.related_sql(&sort.property, "titles") {
             return self.order_by(&key, None, sort.descending);
         }
         let Some(field) = self.field(&sort.property) else {
@@ -1186,7 +1170,28 @@ impl Plan<'_, '_> {
 
     fn group_key(&mut self, property: &Option<String>) -> Option<(String, Option<Kind>)> {
         let field = self.field(property)?;
-        return Some((field.key(), field.kind().cloned()));
+        // A relation groups by the first page its cell shows, whose link is a group's value, so a link to a page that
+        // is gone makes no group, and one page written in two ways one
+        let key = self
+            .related_sql(property, "first_link")
+            .unwrap_or_else(|| field.key());
+        return Some((key, field.kind().cloned()));
+    }
+
+    /// The SQL of `column` of `temp.related` for a relation or a reverse side, `None` for any other property
+    fn related_sql(&mut self, property: &Option<String>, column: &str) -> Option<String> {
+        let name = property.as_ref()?;
+        let kind = &self.schema.property(name)?.kind;
+        if !matches!(kind, Kind::Relation { .. } | Kind::Reverse { .. }) {
+            return None;
+        }
+        if !self.related.contains(name) {
+            self.related.push(name.clone());
+        }
+        let property = self.bind(name.clone());
+        return Some(format!(
+            "(SELECT {column} FROM temp.related r WHERE r.id = pages.id AND r.property = {property})"
+        ));
     }
 }
 
@@ -1259,9 +1264,17 @@ fn is_in_group(value: &Value, group: &Value) -> bool {
 fn order_groups(
     counted: Vec<(Value, u32)>,
     kind: Option<&Kind>,
-    hide_empty: bool,
-    descending: Option<bool>,
+    by: &GroupBy,
+    related_titles: &HashMap<String, String>,
 ) -> Vec<RowGroup> {
+    let hide_empty = by.hide_empty;
+    let is_related = matches!(kind, Some(Kind::Relation { .. } | Kind::Reverse { .. }));
+    let title_of = |value: &Value| -> Option<String> {
+        return value
+            .as_str()
+            .filter(|_| is_related)
+            .and_then(|link| related_titles.get(link).cloned());
+    };
     let mut groups = Vec::new();
     let mut rest: Vec<(Value, u32)> = Vec::new();
     let mut empty = 0;
@@ -1296,13 +1309,13 @@ fn order_groups(
         }
     }
     groups.extend(rest.into_iter().map(|(value, count)| RowGroup {
-        title: relation_title(&value, kind),
+        title: title_of(&value),
         value,
         count,
         groups: None,
     }));
     // A sorted grouping orders the groups by their text, rows without a value still last
-    if let Some(descending) = descending {
+    if let Some(descending) = by.descending {
         let text = |g: &RowGroup| -> String {
             return match &g.value {
                 Value::String(s) => kioku_format::text::fold(s),
@@ -1328,13 +1341,16 @@ fn order_groups(
     return groups;
 }
 
-/// The name of the page a relation's value links, read as `resolve_links` reads a link, see `RowGroup::title`
-fn relation_title(value: &Value, kind: Option<&Kind>) -> Option<String> {
-    let (Some(Kind::Relation { .. }), Value::String(text)) = (kind, value) else {
-        return None;
-    };
-    let target = links::parse_value(text).unwrap_or_else(|| links::target(text));
-    return Some(names::name_of(target).to_string());
+/// The titles of the pages rows group by, by the links their groups have as values, see `RowGroup::title`
+fn related_titles(conn: &Connection) -> Result<HashMap<String, String>, String> {
+    let mut statement = conn
+        .prepare("SELECT DISTINCT first_link, first_title FROM temp.related")
+        .map_err(sql)?;
+    let titles = statement
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+        .map_err(sql)?
+        .collect::<Result<HashMap<String, String>, _>>();
+    return titles.map_err(sql);
 }
 
 /// SQLite's JSON path to a top-level key. A quoted key ends at the next `"`, with no escape, so a name with a
@@ -1988,7 +2004,7 @@ mod tests {
         let groups = page.groups.unwrap();
         let squat = groups
             .iter()
-            .find(|g| g.value == json!("[[Squat 100 kg]]"))
+            .find(|g| g.value == json!("[[goal-outcomes/squat-100-kg]]"))
             .unwrap();
         assert_eq!(squat.title.as_deref(), Some("Squat 100 kg"));
         // Rows without a link show as their property's empty group, which has no title
@@ -2004,6 +2020,50 @@ mod tests {
         });
         let page = run(&mut conn, dir.path(), &stages);
         assert!(page.groups.unwrap().iter().all(|g| g.title.is_none()));
+    }
+
+    #[test]
+    fn a_relations_group_is_the_first_page_that_exists_however_its_link_is_written() {
+        let (dir, mut conn) = playground();
+        for (name, links) in [
+            ("one", "[\"[[Gone for good]]\", \"[[Squat 100 kg]]\"]"),
+            ("two", "\"[[goal-outcomes/squat-100-kg|Squat]]\""),
+            ("three", "\"[[Gone for good]]\""),
+        ] {
+            let text = format!("---\ntitle: {name}\nGoal Outcome: {links}\n---\n");
+            fs::write(dir.path().join(format!("projects/{name}.md")), text).unwrap();
+        }
+        let mut projects = query("projects", json!([]));
+        projects.group_by = Some(GroupBy {
+            property: Some("Goal Outcome".into()),
+            hide_empty: true,
+            descending: None,
+        });
+        let page = run(&mut conn, dir.path(), &projects);
+        let mut rows = page.rows.iter();
+        let groups: Vec<(Option<&str>, Vec<&str>)> = page
+            .groups
+            .iter()
+            .flatten()
+            .map(|group| {
+                let own = rows.by_ref().take(group.count as usize);
+                return (
+                    group.title.as_deref(),
+                    own.map(|row| row.title.as_str()).collect(),
+                );
+            })
+            .collect();
+        let group_of = |title: &str| {
+            let group = groups.iter().find(|(_, rows)| rows.contains(&title));
+            return group.unwrap().0;
+        };
+        assert_eq!(group_of("one"), Some("Squat 100 kg"));
+        assert_eq!(group_of("two"), Some("Squat 100 kg"));
+        assert_eq!(group_of("three"), None);
+        let squats = groups
+            .iter()
+            .filter(|(title, _)| *title == Some("Squat 100 kg"));
+        assert_eq!(squats.count(), 1);
     }
 
     #[test]
