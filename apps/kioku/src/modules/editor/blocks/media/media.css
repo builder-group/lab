@@ -123,8 +123,9 @@
 }
 
 /*
- * A frame that waits or can't show, `FrameWaiting`, fills its frame: on the frame's quiet fill, or over a video's poster in a frosted card, which
- * reads in both themes whatever the poster's colors; its mark and name, why it waits and what to do, centered
+ * A frame that waits or can't show, `FrameWaiting`, fills its frame: on the frame's quiet fill, or over a video's
+ * poster in a frosted card, which reads in both themes whatever the poster's colors; its mark and name, why it waits
+ * and what to do, centered
  */
 .kioku-kernel .kioku-frame-waiting {
 	position: relative;

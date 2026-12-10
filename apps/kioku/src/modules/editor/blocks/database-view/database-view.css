@@ -21,8 +21,8 @@
 	}
 
 	/*
-	 * prosemirror-tables gives every table in the editor a fixed layout, which squeezes the columns of a wide
-	 * view block's table to nothing behind its last, full-width column. The view block's table sizes like the database's own.
+	 * prosemirror-tables gives every table in the editor a fixed layout, which squeezes the columns of a wide view
+	 * block's table to nothing behind its last, full-width column. The view block's table sizes like the database's own.
 	 */
 	.kioku-kernel .ProseMirror .kioku-view-block table {
 		table-layout: auto;

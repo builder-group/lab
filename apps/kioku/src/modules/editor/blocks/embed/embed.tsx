@@ -28,11 +28,11 @@ import {
 import { BlockToolbar } from '../media/BlockToolbar';
 import { FrameWaiting, useFrameRefusal } from '../media/FrameWaiting';
 import { HeightHandle, useHeightDrag } from '../media/HeightHandle';
-import { useLinkPreview } from '../media/link-preview';
+import { hostOf, useLinkPreview } from '../media/link-preview';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
 import { useWidthDrag, WidthHandles } from '../media/WidthHandles';
-import { anyEmbed, hostOf, knownEmbed, type TEmbedTarget } from './providers';
+import { anyEmbed, knownEmbed, type TEmbedTarget } from './providers';
 
 /**
  * Another site's page in this one, as Notion's embeds: a video, a map, a playlist or any page made with `/embed`, in
@@ -151,12 +151,8 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 					value={caption}
 					isEditing={isCaptioning}
 					readOnly={readOnly}
-					onDone={(next) => {
-						setIsCaptioning(false);
-						if (next !== caption) {
-							setAttrs({ caption: next });
-						}
-					}}
+					onChange={(next) => setAttrs({ caption: next })}
+					onDone={() => setIsCaptioning(false)}
 					onEscape={select}
 				/>
 			</div>

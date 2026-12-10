@@ -33,7 +33,10 @@ const MermaidToolbarPart: React.FC<TBlockPartProps> = (props) => {
 	);
 };
 
-/** The diagram alone, or under its code in Split, and nothing in Code; `data-show` tells the card's CSS when its code shows */
+/**
+ * The diagram alone, or under its code in Split, and nothing in Code; `data-show` tells the card's CSS when its code
+ * shows
+ */
 const MermaidPreview: React.FC<TBlockPartProps> = (props) => {
 	const show = optionValue(SHOW, props.attrs);
 	return (

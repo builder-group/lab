@@ -7,7 +7,7 @@ import {
 	useBlockAction,
 	type TBlockPartProps
 } from '../../spec';
-import { useLinkPreview } from '../media/link-preview';
+import { hostOf, useLinkPreview } from '../media/link-preview';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
 
@@ -115,27 +115,14 @@ const BookmarkPart: React.FC<TBlockPartProps> = (props) => {
 					value={caption}
 					isEditing={isCaptioning}
 					readOnly={readOnly}
-					onDone={(next) => {
-						setIsCaptioning(false);
-						if (next !== caption) {
-							setAttrs({ caption: next });
-						}
-					}}
+					onChange={(next) => setAttrs({ caption: next })}
+					onDone={() => setIsCaptioning(false)}
 					onEscape={select}
 				/>
 			</div>
 		</div>
 	);
 };
-
-/** The host a card names for `url`, without `www.` */
-function hostOf(url: string): string {
-	try {
-		return new URL(url).hostname.replace(/^www\./, '');
-	} catch {
-		return url;
-	}
-}
 
 const BOOKMARK_KIND: TMediaKind = {
 	icon: BookmarkIcon,

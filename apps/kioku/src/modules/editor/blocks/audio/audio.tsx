@@ -14,6 +14,7 @@ import { isWebLink } from '../media/file-kinds';
 import { FileFacts, useFileInfo } from '../media/FileFacts';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
+import { revealFile } from '../media/open-file';
 import { AudioPlayer } from './AudioPlayer';
 
 /**
@@ -33,14 +34,7 @@ const AudioPart: React.FC<TBlockPartProps> = (props) => {
 	const name = alt !== '' ? alt : fileName(src);
 	const info = useFileInfo(host, src);
 
-	const reveal = (): boolean => {
-		if (isRemote) {
-			host.links.openUrl(src);
-			return true;
-		}
-		host.files?.reveal?.(src);
-		return host.files?.reveal != null;
-	};
+	const reveal = (): boolean => revealFile(host, src);
 
 	useBlockAction(rootRef, (id) => {
 		switch (id) {
@@ -113,12 +107,8 @@ const AudioPart: React.FC<TBlockPartProps> = (props) => {
 					value={title}
 					isEditing={isCaptioning}
 					readOnly={readOnly}
-					onDone={(text) => {
-						setIsCaptioning(false);
-						if (text !== title) {
-							setAttrs({ title: text });
-						}
-					}}
+					onChange={(text) => setAttrs({ title: text })}
+					onDone={() => setIsCaptioning(false)}
 					onEscape={select}
 				/>
 			</div>
