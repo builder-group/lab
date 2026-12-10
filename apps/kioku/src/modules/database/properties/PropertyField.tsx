@@ -62,6 +62,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 		property,
 		value,
 		row,
+		paths = [row.path],
 		isEditing,
 		onEditingChange,
 		initialText = null,
@@ -215,7 +216,8 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 						<RelationEditor
 							property={property}
 							value={value}
-							row={row}
+							folder={row.folder}
+							paths={paths}
 							initialQuery={initialText ?? ''}
 						/>
 					) : (
@@ -263,6 +265,8 @@ export interface TPropertyFieldProps {
 	value: unknown;
 	/** The row the value belongs to, for relations and new options */
 	row: { folder: string; path: string };
+	/** The rows a relation's pick links, several while they are selected; left out, `row` alone */
+	paths?: readonly string[];
 	isEditing: boolean;
 	onEditingChange: (isEditing: boolean) => void;
 	/** A key typed on a selected cell, which replaces the text as editing starts */
@@ -618,16 +622,17 @@ const DateEditor: React.FC<{
 };
 
 /**
- * Pages of the related database, searched by title. Picking one links it and picking a linked one unlinks it,
- * written to whichever row holds the relation.
+ * Pages of the related database, searched by title. Picking one links it to the rows at `paths` and picking a linked
+ * one unlinks it, written to whichever row holds the relation.
  */
 const RelationEditor: React.FC<{
 	property: TProperty;
 	value: unknown;
-	row: { folder: string; path: string };
+	folder: string;
+	paths: readonly string[];
 	initialQuery: string;
 }> = (props) => {
-	const { property, value, row, initialQuery } = props;
+	const { property, value, folder, paths, initialQuery } = props;
 	const workspace = useWorkspace();
 	const [query, setQuery] = React.useState(initialQuery);
 	// Each row by the title tables show it with, such as a day's page as the day
@@ -697,12 +702,11 @@ const RelationEditor: React.FC<{
 				onQueryChange={setQuery}
 				onSelect={(path) =>
 					void tryOrTell(`Couldn't change ${property.name}`, () =>
-						workspace.content.linkRow(
-							row.folder,
-							row.path,
+						workspace.content.relate(
+							folder,
+							paths,
 							property.name,
-							path,
-							!linkedPaths.has(path)
+							linkedPaths.has(path) ? { link: [], unlink: [path] } : { link: [path], unlink: [] }
 						)
 					)
 				}

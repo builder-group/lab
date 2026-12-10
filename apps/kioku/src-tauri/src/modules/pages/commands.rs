@@ -812,15 +812,21 @@ pub fn set_properties(
 }
 
 /// The page as it is with the changed properties as the person saw them, which `SetProperties` checks the change
-/// against property by property under the lock. A number seen as `5` where the file has `5.0` counts as the same, and
-/// a date seen as the window handed it, `{ start, end }`, as the format writes it.
+/// against property by property under the lock. A number seen as `5` where the file has `5.0` counts as the same, a
+/// date seen as the window handed it, `{ start, end }`, as the format writes it, and a relation's rows, `{ path, title }`,
+/// as the links that name them, however they are written.
 fn seen_base(root: &Path, path: &str, seen: &Map<String, Value>) -> String {
     // A page that isn't there or can't be read is refused by `apply` before its base counts
     let Ok(current) = files::read(root, path) else {
         return String::new();
     };
     let (now, _) = frontmatter::parse(&current);
-    let seen = apply::written_dates(seen.clone());
+    let seen: Map<String, Value> = seen
+        .iter()
+        .filter(|(key, value)| !shows_rows(root, path, key, &now, value))
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect();
+    let seen = apply::written_values(seen);
     let differs: Map<String, Value> = seen
         .iter()
         .filter(|(key, value)| !is_same(now.get(key.as_str()).unwrap_or(&Value::Null), value))
@@ -831,6 +837,29 @@ fn seen_base(root: &Path, path: &str, seen: &Map<String, Value>) -> String {
     }
     // A `null` removes the property, as the person saw none
     return frontmatter::set(&current, &differs, &[]).unwrap_or(current);
+}
+
+/// Whether the relation `key` of the page at `path` still shows the rows `seen`
+fn shows_rows(root: &Path, path: &str, key: &str, now: &Map<String, Value>, seen: &Value) -> bool {
+    let rows = match seen {
+        Value::Null => Some(Vec::new()),
+        Value::Array(rows) => rows
+            .iter()
+            .map(|row| row.get("path").and_then(Value::as_str))
+            .collect(),
+        _ => None,
+    };
+    let Some(rows) = rows else {
+        return false;
+    };
+    let now = now.get(key).unwrap_or(&Value::Null);
+    if now.is_null() || links::in_value(now).is_empty() {
+        return false;
+    }
+    return apply::related_rows(root, path, key, now)
+        .ok()
+        .flatten()
+        .is_some_and(|shown| shown == rows);
 }
 
 fn is_same(a: &Value, b: &Value) -> bool {
@@ -1069,6 +1098,55 @@ mod tests {
         assert_eq!(
             read(&dir, path),
             "---\nStage: draft\nicon: 🍅\nDue: 2026-12-02\n---\nBody\n"
+        );
+    }
+
+    #[test]
+    fn a_relation_is_set_to_the_rows_a_view_shows_however_the_links_seen_are_written() {
+        let (dir, root) = workspace();
+        let relation =
+            "---\nproperties:\n  - name: Project\n    type: relation\n    database: Projects\n";
+        for (path, text) in [
+            ("Projects/database.yaml", "properties: []\n"),
+            ("Tasks/database.yaml", relation),
+            ("Projects/Website.md", "Site\n"),
+            ("Projects/Garden.md", "Beds\n"),
+            (
+                "Tasks/Paint.md",
+                "---\nProject: \"[[Website]]\"\n---\nWalls\n",
+            ),
+        ] {
+            write_text(root.clone(), path.into(), text.into()).unwrap();
+        }
+        let path = "Tasks/Paint.md";
+        let row = |path: &str| json!({ "path": path, "title": path });
+        let set = |value: Value, seen: Value| {
+            let seen = Map::from_iter([("Project".to_string(), seen)]);
+            let changes = props(&[("Project", value)]);
+            return set_properties(root.clone(), path.into(), changes, SeenValues(seen));
+        };
+        let (site, garden) = (row("Projects/Website.md"), row("Projects/Garden.md"));
+
+        // Seen as the row its short link names
+        set(json!([garden, site]), json!([site])).unwrap();
+        assert_eq!(
+            read(&dir, path),
+            "---\nProject:\n  - \"[[Projects/Garden]]\"\n  - \"[[Projects/Website]]\"\n---\nWalls\n"
+        );
+        // Other rows than were seen are there
+        let refused = set(json!([site]), json!([site])).unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::ChangedSinceRead);
+        // A link that names no row shows none
+        write_text(
+            root.clone(),
+            path.into(),
+            "---\nProject: \"[[Shed]]\"\n---\nWalls\n".into(),
+        )
+        .unwrap();
+        set(json!([site]), json!(null)).unwrap();
+        assert_eq!(
+            read(&dir, path),
+            "---\nProject:\n  - \"[[Projects/Website]]\"\n---\nWalls\n"
         );
     }
 

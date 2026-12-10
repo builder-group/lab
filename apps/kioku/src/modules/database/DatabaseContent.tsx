@@ -141,7 +141,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		const isOther = (e: TPendingEdit): boolean => e.path !== row.path || e.name !== name;
 		setEdits((list) => [...list.filter((e) => isOther(e) && e.until > revision), edit]);
 		const write = tryOrTell(`Couldn't change ${name}`, () =>
-			setRowValue(workspace, row, name, value)
+			setRowValue(workspace, schema, row, name, value)
 		);
 		void held.cx.write(row.path, write).then((until) => {
 			setEdits((list) => list.map((e) => (e === edit ? { ...e, until } : e)));

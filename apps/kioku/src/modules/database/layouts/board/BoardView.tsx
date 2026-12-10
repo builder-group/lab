@@ -314,7 +314,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		if (changes.length > 0) {
 			const names = changes.map(([name]) => name).join(' and ');
 			await tryOrTell(`Couldn't change ${names}`, () =>
-				setRowValues(workspace, row, Object.fromEntries(changes))
+				setRowValues(workspace, schema, row, Object.fromEntries(changes))
 			);
 		}
 		const until = reload();

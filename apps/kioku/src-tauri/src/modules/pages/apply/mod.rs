@@ -35,7 +35,7 @@ mod remove;
 mod settings;
 mod write;
 
-pub use properties::{with_properties, written_dates};
+pub use properties::{related_rows, with_properties, written_values};
 
 use crate::common::timing::lap;
 use crate::common::{ErrorKind, KiokuError};

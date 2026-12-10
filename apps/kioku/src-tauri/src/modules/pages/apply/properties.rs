@@ -18,26 +18,73 @@ use crate::modules::pages::rename;
 use crate::modules::pages::resolve::IndexPages;
 use kioku_format::frontmatter::{self, Refusal};
 use kioku_format::links::{self as format_links, Resolved};
-use kioku_format::names::{database_file, fold, is_page, stem_of, template_folder};
+use kioku_format::names::{database_file, fold, is_page, parent, stem_of, template_folder};
 use kioku_format::template;
 use serde_json::{Map, Value};
 use std::collections::HashMap;
 use std::path::Path;
 
-/// `set` with the dates it was handed, `{ start, end }`, as the format writes them (`kioku_format::dates::written`):
-/// a range of one day as the day, and a time on both ends when either has one
-pub fn written_dates(set: Map<String, Value>) -> Map<String, Value> {
+/// `set` with the values the window hands as a view shows them as the format writes them: a date, `{ start, end }`
+/// (`kioku_format::dates::written`), a range of one day as the day and a time on both ends when either has one, and
+/// a relation's rows, `{ path, title }`, as links
+pub fn written_values(set: Map<String, Value>) -> Map<String, Value> {
     return set
         .into_iter()
         .map(|(key, value)| {
-            let value = kioku_format::dates::written(&value).unwrap_or(value);
+            let value = kioku_format::dates::written(&value)
+                .or_else(|| written_links(&value))
+                .unwrap_or(value);
             return (key, value);
         })
         .collect();
 }
 
+/// A list of rows as a view shows a relation's, each with its `path`, as the links a writer writes; `None` for any
+/// other value
+fn written_links(value: &Value) -> Option<Value> {
+    let rows = value.as_array().filter(|rows| !rows.is_empty())?;
+    return rows
+        .iter()
+        .map(|row| {
+            let target = format_links::target_for(row.get("path")?.as_str()?);
+            return Some(Value::String(format!("[[{target}]]")));
+        })
+        .collect();
+}
+
+/// The rows a view shows for the relation `property` of the row at `path`, whose value is `value`; `None` when it
+/// isn't a relation that stores its links
+pub fn related_rows(
+    root: &Path,
+    path: &str,
+    property: &str,
+    value: &Value,
+) -> Result<Option<Vec<String>>, KiokuError> {
+    let schemas = Schemas::load(root)?;
+    let kind = schemas
+        .get(parent(path))
+        .and_then(|s| s.property(property))
+        .map(|p| &p.kind);
+    let Some(Kind::Relation { database, .. }) = kind else {
+        return Ok(None);
+    };
+    let targets = format_links::in_value(value);
+    let rows = index::with_rescanned_index(root, |conn| {
+        let pages = IndexPages::new(conn, &schemas);
+        let rows = targets
+            .iter()
+            .filter_map(|target| match format_links::resolve(&pages, path, target) {
+                Resolved::Page(row) if parent(&row) == database => Some(row),
+                _ => None,
+            })
+            .collect();
+        return pages.checked(rows);
+    })?;
+    return Ok(Some(rows));
+}
+
 /// `text` with its properties changed line by line as every writer changes them, the window's and an agent's alike:
-/// `rename` first, then `set` with its dates as the format writes them (`written_dates`), `remove` and `empty` as
+/// `rename` first, then `set` with its values as the format writes them (`written_values`), `remove` and `empty` as
 /// [`frontmatter::set_with_empty`] takes them
 pub fn with_properties(
     text: &str,
@@ -50,7 +97,7 @@ pub fn with_properties(
     for (from, to) in rename {
         text = frontmatter::rename_key(&text, from, to)?;
     }
-    return frontmatter::set_with_empty(&text, &written_dates(set), remove, empty);
+    return frontmatter::set_with_empty(&text, &written_values(set), remove, empty);
 }
 
 /// What `link` did: its step, and the row it wrote in with its text before, so a create can take the link back
@@ -151,7 +198,7 @@ pub(super) fn set_properties(
             "{path} isn't a page, so it has no properties"
         )));
     }
-    let set = written_dates(set);
+    let set = written_values(set);
     agent_edits::credit_outside_at(root, std::slice::from_ref(&path))?;
     if !file.is_file() {
         return Err(refused(author, ErrorKind::DeletedSinceRead, &path));

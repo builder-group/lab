@@ -10,6 +10,7 @@ import {
 import type { TDatabaseSchema, TView } from '../database';
 import { templateNamed } from '../templates/template-actions';
 import { shownViews, viewRequest } from '../views/view-query';
+import { relationChange } from './related-rows';
 
 /**
  * Creates a row in `folder` and returns its path. Added in a view, at `place`, it starts with the values the view's
@@ -44,14 +45,18 @@ export async function createRow(
 	const named = options.template === undefined ? schema.defaultTemplate : options.template;
 	const template =
 		named == null ? null : await newPageHold.dropOnError(templateNamed(workspace, folder, named));
+	const { own, reverse } = splitReverse(schema, options.values ?? {});
+	const linked = Object.entries(reverse).flatMap(([property, rows]) =>
+		relationChange(null, rows).link.map((target) => ({ property, target }))
+	);
 	const isTitledByTemplate = title == null && template?.isTitled === true;
 	const row = {
 		folder,
 		template: template?.name ?? null,
 		title: isTitledByTemplate ? null : (title ?? { text: '' }),
 		at: isoDay(date),
-		properties: { ...properties, ...options.values },
-		links,
+		properties: { ...properties, ...own },
+		links: [...links, ...linked],
 		showing: place?.thisPath ?? null
 	};
 	return workspace.maker.createRow(row, open ?? false, standIn);
@@ -137,26 +142,54 @@ export interface TCreateRowOptions {
  */
 export async function setRowValue(
 	workspace: WorkspaceCx,
+	schema: TDatabaseSchema,
 	row: Row,
 	name: string,
 	value: unknown
 ): Promise<void> {
-	await setRowValues(workspace, row, { [name]: value });
+	await setRowValues(workspace, schema, row, { [name]: value });
 }
 
-/** Sets several properties in a row's frontmatter in one write, as `setRowValue` sets one */
+/**
+ * Sets several properties in a row's frontmatter in one write, as `setRowValue` sets one. A reverse side's rows are
+ * linked and unlinked in those rows, which hold the relation.
+ */
 export async function setRowValues(
 	workspace: WorkspaceCx,
+	schema: TDatabaseSchema,
 	row: Row,
 	values: Record<string, unknown>
 ): Promise<void> {
 	const change: { set: Record<string, unknown>; remove: string[] } = { set: {}, remove: [] };
-	for (const [name, value] of Object.entries(values)) {
+	const { own, reverse } = splitReverse(schema, values);
+	for (const [name, value] of Object.entries(own)) {
 		const one = propertyChange(name, value);
 		Object.assign(change.set, one.set);
 		change.remove.push(...one.remove);
 	}
-	await workspace.content.setProperties(row.path, change, row.properties);
+	const writes: Promise<unknown>[] = [];
+	if (Object.keys(own).length > 0) {
+		writes.push(workspace.content.setProperties(row.path, change, row.properties));
+	}
+	for (const [name, value] of Object.entries(reverse)) {
+		const links = relationChange(row.properties[name], value);
+		writes.push(workspace.content.relate(schema.folder, [row.path], name, links));
+	}
+	await Promise.all(writes);
+}
+
+// `values` by whether the row holds them, or those another database's relation shows on it
+function splitReverse(
+	schema: TDatabaseSchema,
+	values: Record<string, unknown>
+): { own: Record<string, unknown>; reverse: Record<string, unknown> } {
+	const isReverse = ([name]: [string, unknown]): boolean =>
+		schema.reverse.some((property) => property.name === name);
+	const entries = Object.entries(values);
+	return {
+		own: Object.fromEntries(entries.filter((entry) => !isReverse(entry))),
+		reverse: Object.fromEntries(entries.filter(isReverse))
+	};
 }
 
 /**

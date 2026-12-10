@@ -70,7 +70,7 @@ const CELL = /(?:"((?:[^"]|"")*[\t\n](?:[^"]|"")*)"|([^\t\n]*))([\t\n]|$)/g;
 /**
  * The value pasted text gives a cell of `property`, as its editor would take it, `null` to clear it. Options match by
  * name without case or accents, several split by commas; dates read as `YYYY-MM-DD` or a date in words; checkboxes
- * as yes, true, ✓ or 1.
+ * as yes, true, ✓ or 1. A relation's stays text, which names its rows once they are read, see `rowsNamed`.
  */
 export function pastedValue(text: string, property: TProperty): unknown {
 	const trimmed = text.trim();
@@ -87,8 +87,6 @@ export function pastedValue(text: string, property: TProperty): unknown {
 			return optionName(trimmed, property);
 		case 'multi_select':
 			return listItems(trimmed).map((item) => optionName(item, property));
-		case 'relation':
-			return listItems(trimmed).map((title) => `[[${title}]]`);
 		case 'files':
 			return listItems(trimmed);
 		case 'date':

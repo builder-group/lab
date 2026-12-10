@@ -18,12 +18,14 @@ import {
 	useIsReadOnly,
 	useWorkspace,
 	type TOpenPagesIn,
-	type TTypedTitle
+	type TTypedTitle,
+	type WorkspaceCx
 } from '../../../workspace';
 import type { TDatabaseSchema, TProperty } from '../../database';
 import { RollupSetup, type TDatabaseControls } from '../../properties/PropertyMenu';
 import { NewRow } from '../../rows/FootRow';
 import { GroupHeader } from '../../rows/GroupHeader';
+import { rowsNamed } from '../../rows/related-rows';
 import { groupSpanAt, rowAt, rowIndex, type TRowItem } from '../../rows/row-window';
 import { groupLabel, type TNewRowCells } from '../../rows/rows';
 import type { TRowOrder } from '../../rows/use-row-order';
@@ -34,7 +36,7 @@ import { CarriedRows, RowGutter, useRowDrag } from './row-drag';
 import { SelectionBar } from './SelectionBar';
 import { BODY_ROW, TABLE_FOOT_ROW } from './table-classes';
 import { TableFoot } from './TableFoot';
-import { TableGridCx, type TCell, type TCellWrite } from './TableGridCx';
+import { TableGridCx, type TCell, type TCellWrite, type TPaste } from './TableGridCx';
 import { TableHead } from './TableHead';
 import { EmptyRows, Spacer, TableRow } from './TableRow';
 import { useColumnWidths } from './use-column-widths';
@@ -138,11 +140,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					void writeClipboard(text, html).catch((error: unknown) => console.error(error));
 				},
 				tellLeftOut: (count) =>
-					toasts.add({
-						title: count === 1 ? "1 value wasn't pasted" : `${count} values weren't pasted`,
-						description: 'Past the last column, or not a value of its column',
-						type: 'warning'
-					})
+					tellLeftOut(count, 'Past the last column, or not a value of its column')
 			}),
 		[grid, focusGrid]
 	);
@@ -154,10 +152,38 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		return () => box?.removeEventListener('focus', onFocus);
 	}, [grid]);
 	// Writes several cells as one step for ⌘Z
-	const setValues = (writes: TCellWrite[]): void => {
-		void workspace.history.joined(async () => {
-			for (const [row, name, value] of writes) {
+	const setValues = async (writes: TCellWrite[]): Promise<void> => {
+		const found = await withRowsNamed(workspace, properties, writes);
+		await workspace.history.joined(async () => {
+			for (const [row, name, value] of found) {
 				onSetValue(row, name, value);
+			}
+		});
+	};
+	const paste = async ({ renames, writes, rows }: TPaste): Promise<void> => {
+		const found = await withRowsNamed(workspace, properties, writes);
+		const cells = await Promise.all(
+			rows.map(async ({ title, values }): Promise<TNewRowCells> => {
+				const writes = Object.entries(values).map(([name, value]): [null, string, unknown] => [
+					null,
+					name,
+					value
+				]);
+				const named = await withRowsNamed(workspace, properties, writes);
+				return { title, values: Object.fromEntries(named.map(([, name, value]) => [name, value])) };
+			})
+		);
+		await workspace.history.joined(async () => {
+			for (const [row, title] of renames) {
+				void rename(row, { text: title });
+			}
+			for (const [row, name, value] of found) {
+				onSetValue(row, name, value);
+			}
+			if (cells.length > 0) {
+				const last = grid.rowOfLine(grid.rowLines.at(-1) ?? -1);
+				const span = last && groupSpanAt(page.groups, rowIndex(page, last.path));
+				await onAddRows(cells, span?.group, span?.sub);
 			}
 		});
 	};
@@ -169,22 +195,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		latestPath: (path) => workspace.paths.latestPath(path),
 		selected,
 		onSetValue,
-		onSetValues: setValues,
-		onPaste: ({ renames, writes, rows }) => {
-			void workspace.history.joined(async () => {
-				for (const [row, title] of renames) {
-					void rename(row, { text: title });
-				}
-				for (const [row, name, value] of writes) {
-					onSetValue(row, name, value);
-				}
-				if (rows.length > 0) {
-					const last = grid.rowOfLine(grid.rowLines.at(-1) ?? -1);
-					const span = last && groupSpanAt(page.groups, rowIndex(page, last.path));
-					await onAddRows(rows, span?.group, span?.sub);
-				}
-			});
-		},
+		onSetValues: (writes) => void setValues(writes),
+		onPaste: (pasted) => void paste(pasted),
 		onAddRow,
 		onSelectRows,
 		onTrash,
@@ -519,7 +531,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 							rows={page.rows.filter((row) => selected.has(row.path))}
 							count={selected.size}
 							properties={properties}
-							onSet={(rows, name, value) => setValues(rows.map((row) => [row, name, value]))}
+							onSet={(rows, name, value) => void setValues(rows.map((row) => [row, name, value]))}
 							onTrash={() => grid.trashSelected()}
 							onClear={() => onSelectRows(new Set())}
 						/>
@@ -821,4 +833,52 @@ const QUIET_HOVER =
 
 function isInArea(at: number, area: { top: number; bottom: number }): boolean {
 	return at >= area.top && at <= area.bottom;
+}
+
+/**
+ * `writes` with a text for a relation, such as a pasted one, as the rows it names, `rowsNamed`. One naming a row that
+ * isn't there is left out and told.
+ */
+async function withRowsNamed<TTarget>(
+	workspace: WorkspaceCx,
+	properties: readonly TProperty[],
+	writes: readonly [TTarget, string, unknown][]
+): Promise<[TTarget, string, unknown][]> {
+	const texts = writes.flatMap(([, name, value], at) => {
+		const property = properties.find((p) => p.name === name);
+		return property?.type === 'relation' && typeof value === 'string'
+			? [{ at, property, text: value }]
+			: [];
+	});
+	if (texts.length === 0) {
+		return [...writes];
+	}
+	const rows = new Map<number, unknown>();
+	for (const [i, linked] of (await rowsNamed(workspace, texts)).entries()) {
+		rows.set(texts[i]?.at ?? -1, linked);
+	}
+	const left = texts.filter(({ at }) => rows.get(at) == null);
+	if (left.length > 0) {
+		const [first] = left;
+		const { text, property } = first ?? {};
+		tellLeftOut(
+			left.length,
+			`${property?.name ?? 'The relation'} has no page “${text ?? ''}”${left.length > 1 ? ', among others' : ''}`
+		);
+	}
+	return writes.flatMap(([target, name, value], at): [TTarget, string, unknown][] => {
+		if (!rows.has(at)) {
+			return [[target, name, value]];
+		}
+		const linked = rows.get(at);
+		return linked == null ? [] : [[target, name, linked]];
+	});
+}
+
+function tellLeftOut(count: number, description: string): void {
+	toasts.add({
+		title: count === 1 ? "1 value wasn't pasted" : `${count} values weren't pasted`,
+		description,
+		type: 'warning'
+	});
 }
