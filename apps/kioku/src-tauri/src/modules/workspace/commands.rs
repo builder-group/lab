@@ -1,6 +1,6 @@
 //! The app's commands for opening a workspace
 
-use crate::common::KiokuError;
+use crate::common::{clock, KiokuError};
 use crate::environment;
 use crate::environment::configs::app;
 use crate::modules::agents;
@@ -101,8 +101,7 @@ pub fn workspace_glimpse(
         )));
     }
     let root = crate::environment::workspace::folder(&folder)?;
-    let today = chrono::NaiveDate::parse_from_str(&today, "%Y-%m-%d")
-        .map_err(|_| KiokuError::invalid(format!("{today} isn't a day, YYYY-MM-DD")))?;
+    let today = clock::day(&today)?;
     return Ok(glimpse::glimpse(&root, &pages, today)?);
 }
 

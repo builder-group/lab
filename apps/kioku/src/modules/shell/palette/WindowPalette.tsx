@@ -14,7 +14,7 @@ import {
 	type TKiokuSection
 } from '../settings/settings-sections';
 import type { WindowCx } from '../window/WindowCx';
-import { menuShortcut, runAppCommand, WINDOW_COMMANDS, type TWindowContext } from './app-commands';
+import { commandItem, WINDOW_COMMANDS, type TWindowContext } from './app-commands';
 import { PaletteView, usePaletteQuery, type TPaletteClose } from './CommandPalette';
 import { rankNamed, shownGroups, typedOrder, type TGroup, type TItem } from './palette-model';
 import type { TPaletteScreen } from './palette-screen';
@@ -83,17 +83,7 @@ export const WindowPalette: React.FC<TWindowPaletteProps> = (props) => {
 				description: action.detail,
 				run: () => action.run(home)
 			})),
-			...WINDOW_COMMANDS.map((command): TItem => ({
-				id: command.id,
-				kind: 'action',
-				icon: command.icon,
-				label: command.label,
-				hint: command.menu != null ? menuShortcut(command.menu) : undefined,
-				keywords: command.keywords,
-				isSearchOnly: command.isSearchOnly,
-				description: command.description,
-				run: () => runAppCommand(command, context)
-			}))
+			...WINDOW_COMMANDS.map((command) => commandItem(command, context))
 		],
 		[home, context]
 	);

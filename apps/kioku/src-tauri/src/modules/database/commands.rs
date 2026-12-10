@@ -8,7 +8,7 @@ use crate::modules::database::definition::{self, Database};
 use crate::modules::database::edit::{self, DatabaseEdit, DatabaseEdited, ViewBlockChange};
 use crate::modules::database::new_row::{self, NewRowPlace, NewRowValues};
 use crate::modules::database::query::{self, RowPage, RowQuery};
-use crate::modules::database::schema::Schemas;
+use crate::modules::database::schema::{not_a_database, Schemas};
 use crate::modules::database::view_blocks::{self, ViewBlock};
 use crate::modules::database::view_query::{self, ViewDatabase, ViewQuery, ViewSource};
 use crate::modules::files;
@@ -29,14 +29,11 @@ pub fn read_database(root_path: String, database: String) -> Result<Database, Ki
     let root = root(&root_path)?;
     let schemas = Schemas::load(&root)?;
     let Some(folder) = schemas.find_folder(&database) else {
-        return Err(KiokuError::not_found(format!(
-            "{} isn't a database",
-            database.trim_matches('/')
-        )));
+        return Err(not_a_database(&database));
     };
     let read = schemas
         .definition(&folder)
-        .ok_or_else(|| KiokuError::not_found(format!("{folder} isn't a database")))?;
+        .ok_or_else(|| not_a_database(&folder))?;
     return Ok(definition::database(&folder, &read, &schemas));
 }
 
@@ -85,7 +82,7 @@ pub fn check_database(
     let schemas = Schemas::load_with(&root, &texts)?;
     let read = schemas
         .definition(&folder)
-        .ok_or_else(|| KiokuError::not_found(format!("{folder} isn't a database")))?;
+        .ok_or_else(|| not_a_database(&folder))?;
     return Ok(definition::database(&folder, &read, &schemas));
 }
 
@@ -302,9 +299,7 @@ pub fn new_row_values(root_path: String, place: NewRowPlace) -> Result<NewRowVal
     let root = root(&root_path)?;
     let schemas = Schemas::load(&root)?;
     let folder = place.database.trim_matches('/');
-    let Some(schema) = schemas.get(folder) else {
-        return Err(KiokuError::not_found(format!("{folder} isn't a database")));
-    };
+    let schema = schemas.require(folder)?;
     let today = place
         .today
         .as_deref()

@@ -2,6 +2,7 @@
 //! those relations add. They are made from `definition.rs`, the one reader of `database.yaml`, and kept per
 //! workspace until a file changes; see section 7 of `crates/kioku-format/SPEC.md` for the format.
 
+use crate::common::KiokuError;
 use crate::environment::workspace;
 use crate::modules::database::definition::{self, DatabaseProperty, Definition, PropertyType};
 use crate::modules::database::formula::{self, Expr};
@@ -142,6 +143,12 @@ pub struct Schemas {
     definitions: HashMap<String, Arc<Definition>>,
 }
 
+/// The refusal of a database by the name it was asked for
+pub fn not_a_database(name: &str) -> KiokuError {
+    let name = name.trim_matches('/');
+    return KiokuError::not_found(format!("{name} isn't a database"));
+}
+
 impl Schemas {
     pub fn load(root: &Path) -> Result<Schemas, String> {
         return Schemas::load_with(root, &HashMap::new());
@@ -210,6 +217,11 @@ impl Schemas {
 
     pub fn get(&self, folder: &str) -> Option<&Schema> {
         return self.databases.get(folder);
+    }
+
+    /// The database at `folder`, for what can't go on without it
+    pub fn require(&self, folder: &str) -> Result<&Schema, KiokuError> {
+        return self.get(folder).ok_or_else(|| not_a_database(folder));
     }
 
     /// A database named by its folder's path, as a view's `database:` names it, or by its folder's name or its title

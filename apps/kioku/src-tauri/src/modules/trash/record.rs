@@ -2,11 +2,12 @@
 //! before the deletion is in a version, and the deletions Delete forever took off Trash on this device. It names no
 //! blob git must keep: a forgotten deletion's blobs stay in history or go with git's gc.
 
+use crate::common::clock;
 use crate::environment::keep;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::SystemTime;
 
 const RECORD: &str = "trash";
 
@@ -60,8 +61,5 @@ pub fn forget(root: &Path, path: &str, blobs: Vec<String>) -> Result<(), String>
 }
 
 fn now() -> i64 {
-    return SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0);
+    return clock::secs(SystemTime::now());
 }

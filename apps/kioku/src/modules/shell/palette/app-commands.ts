@@ -34,6 +34,7 @@ import type { WorkspaceCx } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
 import type { TPanelPane } from '../side-placement';
 import type { WindowCx } from '../window/WindowCx';
+import type { TItem } from './palette-model';
 
 /*
  * The actions ⌘K runs, in two lists like Notion's and VS Code's one: the window's, which run with a workspace or
@@ -41,6 +42,9 @@ import type { WindowCx } from '../window/WindowCx';
  * `WindowCx.run`, as its shortcut does, and shows the shortcut the menu gives it, so the two never drift apart. Each
  * reads verb first and says in its description what it does, which ⌘K's preview shows.
  */
+
+// What finds a database's commands too, as a person looking for a board would type
+const LAYOUT_TYPES = LAYOUTS.map((layout) => layout.type);
 
 /** The window's actions, which need no workspace */
 export const WINDOW_COMMANDS: TAppCommand<TWindowContext>[] = [
@@ -97,8 +101,7 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 		isEdit: true,
 		icon: Table2Icon,
 		label: 'New database',
-		// Found by its layouts' names, as a person looking for a board would type
-		keywords: LAYOUTS.map((layout) => layout.type),
+		keywords: LAYOUT_TYPES,
 		description: 'An untitled database with a table view, its rows pages in its folder',
 		run: ({ workspace }) =>
 			void tryOrTell("Couldn't make the database", () => workspace.maker.createDatabase(''))
@@ -143,9 +146,8 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 		icon: LayoutGridIcon,
 		label: 'Add view…',
 		screen: 'database',
-		keywords: ['table', 'board', 'calendar', 'gallery', 'list', 'layout'],
-		description:
-			'Another way to see this database’s rows, a table, board, calendar, gallery or list',
+		keywords: ['layout', ...LAYOUT_TYPES],
+		description: 'Another way to see this database’s rows, a table, board, list or gallery',
 		isAvailable: ({ database }) => database != null,
 		run: ({ database }) => askToolbar(database ?? '', 'add-view')
 	},
@@ -204,7 +206,7 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 		isSearchOnly: true,
 		description: 'The page panel’s Info: properties, the pages linking here, history and counts',
 		isAvailable: ({ inFront }) => inFront != null,
-		run: ({ shell, pane }) => shell.showPagePanel('info', pane)
+		run: ({ shell, pane }) => shell.pagePanel.show('info', pane)
 	},
 	{
 		id: 'page-contents',
@@ -214,7 +216,7 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 		isSearchOnly: true,
 		description: 'The page panel’s Contents: the page’s headings, to jump between them',
 		isAvailable: ({ inFront }) => inFront === 'page',
-		run: ({ shell, pane }) => shell.showPagePanel('contents', pane)
+		run: ({ shell, pane }) => shell.pagePanel.show('contents', pane)
 	},
 	{
 		id: 'page-panel-hide',
@@ -224,7 +226,7 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 		isSearchOnly: true,
 		description: 'Closes the panel beside the page',
 		isAvailable: ({ inFront, isPanelShown }) => inFront != null && isPanelShown,
-		run: ({ shell, pane }) => shell.hidePagePanel(pane)
+		run: ({ shell, pane }) => shell.pagePanel.hide(pane)
 	},
 	{
 		id: 'markdown',
@@ -341,8 +343,26 @@ export interface TCommandContext extends TWindowContext {
 	isPanelShown: boolean;
 }
 
+/** An action as a row of ⌘K */
+export function commandItem<TContext extends TWindowContext>(
+	command: TAppCommand<TContext>,
+	context: TContext
+): TItem {
+	return {
+		id: command.id,
+		kind: 'action',
+		icon: command.icon,
+		label: command.label,
+		hint: command.menu != null ? menuShortcut(command.menu) : undefined,
+		keywords: command.keywords,
+		isSearchOnly: command.isSearchOnly,
+		description: command.description,
+		run: () => runAppCommand(command, context)
+	};
+}
+
 /** Runs an action, through the app menu's own path when it is a menu item */
-export function runAppCommand<TContext extends TWindowContext>(
+function runAppCommand<TContext extends TWindowContext>(
 	command: TAppCommand<TContext>,
 	context: TContext
 ): void {
@@ -354,7 +374,7 @@ export function runAppCommand<TContext extends TWindowContext>(
 }
 
 /** A menu item's shortcut as macOS writes it, such as ⇧⌘G, from the shortcuts Rust gives the app menu */
-export function menuShortcut(command: AppMenu): string | undefined {
+function menuShortcut(command: AppMenu): string | undefined {
 	const shortcut = MENU_SHORTCUTS.find((s) => s.command === command);
 	return shortcut != null ? keysLabel(modKeys(shortcut.code, shortcut.shift)) : undefined;
 }

@@ -1,5 +1,10 @@
 import { createState } from 'feature-state';
-import { commands, onImportProgress, type ImportSummary } from '@/environment';
+import {
+	commands,
+	onImportProgress,
+	type ImportSummary,
+	type NotionApiStatus
+} from '@/environment';
 import { errorMessage } from '@/lib';
 import type { WorkspaceCx } from '../../workspace';
 
@@ -70,12 +75,7 @@ export class NotionApiImportCx {
 			}
 			this.$state.set({ kind: 'ready', hasSecret: status.hasSecret, stoppedAt: status.stoppedAt });
 		} catch (e) {
-			this.$state.set({
-				kind: 'failed',
-				message: errorMessage(e),
-				hasSecret: false,
-				stoppedAt: null
-			});
+			this.fail(e, null);
 		}
 	}
 
@@ -84,12 +84,7 @@ export class NotionApiImportCx {
 		try {
 			await commands.notionApiSaveSecret(secret);
 		} catch (e) {
-			this.$state.set({
-				kind: 'failed',
-				message: errorMessage(e),
-				hasSecret: false,
-				stoppedAt: null
-			});
+			this.fail(e, null);
 			return;
 		}
 		await this.import();
@@ -115,14 +110,18 @@ export class NotionApiImportCx {
 				await this.ready();
 			}
 		} catch (e) {
-			const status = await commands.notionApiStatus(this.workspace.root).catch(() => null);
-			this.$state.set({
-				kind: 'failed',
-				message: errorMessage(e),
-				hasSecret: status?.hasSecret ?? false,
-				stoppedAt: status?.stoppedAt ?? null
-			});
+			this.fail(e, await commands.notionApiStatus(this.workspace.root).catch(() => null));
 		}
+	}
+
+	/** `status` is what the import holds after it failed, `null` when that isn't known */
+	private fail(error: unknown, status: NotionApiStatus | null): void {
+		this.$state.set({
+			kind: 'failed',
+			message: errorMessage(error),
+			hasSecret: status?.hasSecret ?? false,
+			stoppedAt: status?.stoppedAt ?? null
+		});
 	}
 
 	/** Stops after the requests on their way; what was read stays for resuming */

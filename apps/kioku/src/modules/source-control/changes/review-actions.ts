@@ -1,7 +1,5 @@
-import React from 'react';
 import { tellError, toasts } from '@/components';
 import type { Discarded, DiscardedFile } from '@/environment';
-import { isTypingTarget } from '@/lib';
 import type { WorkspaceCx } from '../../workspace';
 import { creditedNames, isMixed, type TReviewItem } from '../review-items';
 
@@ -207,45 +205,6 @@ export function discardAllWarning(items: readonly TReviewItem[], pages: TPages):
 		named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`;
 	const deleted = added.length === 1 ? `the new page ${list} is` : `the new pages ${list} are`;
 	return `Every file goes back to its last version, and ${deleted} deleted. ${undo}`;
-}
-
-/** Files whose change shows as text; images and other attachments don't */
-export function isText(path: string): boolean {
-	return /\.(md|markdown|ya?ml|txt|json|csv)$/i.test(path) || !/\.[^/]+$/.test(path);
-}
-
-/**
- * ⌘⌫ discards a review's change, or with a change focused, that change. Ignored while typing, where ⌘⌫ deletes to
- * the line's start.
- */
-export function useReviewKeys(onDiscard: (changes: number[] | null) => void): void {
-	const handlerRef = React.useRef(onDiscard);
-	React.useEffect(() => {
-		handlerRef.current = onDiscard;
-	});
-	React.useEffect(() => {
-		const onKeyDown = (e: KeyboardEvent): void => {
-			if (!isDiscardKey(e) || e.defaultPrevented || isTypingTarget(e.target)) {
-				return;
-			}
-			e.preventDefault();
-			handlerRef.current(focusedChanges());
-		};
-		window.addEventListener('keydown', onKeyDown);
-		return () => window.removeEventListener('keydown', onKeyDown);
-	}, []);
-}
-
-/** ⌘⌫, see `useReviewKeys` */
-function isDiscardKey(e: KeyboardEvent): boolean {
-	return e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey && e.key === 'Backspace';
-}
-
-/** The changes of the focused section in a rendered diff, see `RenderedDiff` */
-function focusedChanges(): number[] | null {
-	const section = document.activeElement?.closest<HTMLElement>('[data-changes]');
-	const value = section?.dataset['changes'];
-	return value == null || value === '' ? null : value.split(' ').map(Number);
 }
 
 /** Which paths are pages and their titles, as the workspace knows them (`FileTree.isPage`, `FileTree.pageTitle`) */

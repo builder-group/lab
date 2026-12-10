@@ -5,8 +5,8 @@ use super::properties::frontmatter_refused;
 use super::remove::restore;
 use super::write::{check_format, plan_write, write};
 use super::{
-    found, record, refused, resolve, style, then, Author, Base, Discarded, Done, Failed, Merge,
-    Moved, Relocated, Reverted, Step, Touched,
+    found, record, refused, resolve, then, Author, Base, Discarded, Done, Failed, Merge, Moved,
+    Relocated, Reverted, Step, Touched,
 };
 use crate::common::timing::lap;
 use crate::common::{ErrorKind, KiokuError};
@@ -25,7 +25,9 @@ use crate::modules::pages::{order, rename, shown};
 use kioku_format::frontmatter::Refusal;
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::links::{resolve as resolve_link, Resolved};
-use kioku_format::names::{self, database_file, fold, is_page, parent, stem_of, strip_md};
+use kioku_format::names::{
+    self, database_file, fold, is_page, parent, stem_of, strip_md, NameStyle,
+};
 use kioku_format::title::{self, Days};
 use kioku_format::versions;
 use serde_json::{Map, Value};
@@ -749,7 +751,7 @@ fn retitle_path(root: &Path, from: &str, title: &str) -> Result<Option<String>, 
     }
     // Named by its title's words with its days as written
     let words = shown::words_in(root, from, title, Days::Written)?;
-    let name = names::file_name(&words, style(root));
+    let name = names::file_name(&words, NameStyle::Slug);
     if names::same(&name, stem_of(from)) {
         return Ok(Some(from.to_string()));
     }

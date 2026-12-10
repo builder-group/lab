@@ -4,7 +4,7 @@ import { ArrowRightIcon, Button, Toolbar } from '@/components';
 import { cn } from '@/lib';
 import { allProperties, PropertyIcon, useDatabaseSchemas, type TProperty } from '../../database';
 import { parentPath, usePageFile, useWorkspace } from '../../workspace';
-import { CHANGE_BAR, type TChangeKind } from '../change-colors';
+import { ADDED_WORDS, CHANGE_BAR, REMOVED_WORDS, type TChangeKind } from '../change-colors';
 import { usePageBlocks } from '../use-review-data';
 import {
 	blocksText,
@@ -336,12 +336,7 @@ const PropertyChanges: React.FC<{ path: string; before: string; after: string; i
 						</span>
 						<span className="flex min-w-0 flex-wrap items-baseline gap-1.5">
 							{change.before != null ? (
-								<del
-									className={cn(
-										'line-through',
-										change.after == null ? 'text-error-ink decoration-error-ink/70' : 'text-muted'
-									)}
-								>
+								<del className={change.after == null ? REMOVED_WORDS : 'text-muted line-through'}>
 									{change.before}
 								</del>
 							) : null}
@@ -349,14 +344,7 @@ const PropertyChanges: React.FC<{ path: string; before: string; after: string; i
 								<ArrowRightIcon className="text-subtle size-icon-xs self-center" />
 							) : null}
 							{change.after != null ? (
-								<span
-									className={cn(
-										'rounded-(--radius-inline)',
-										!isNew && 'bg-success/20 dark:bg-success/32'
-									)}
-								>
-									{change.after}
-								</span>
+								<span className={isNew ? undefined : ADDED_WORDS}>{change.after}</span>
 							) : null}
 						</span>
 					</div>

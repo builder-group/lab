@@ -36,7 +36,12 @@ export function parentPath(path: string): string {
  * The page or database a file stands for, as titles and breadcrumbs name it: a database's `database.yaml` is its folder
  */
 export function ownerPath(path: string): string {
-	return path === DATABASE_FILE || path.endsWith(`/${DATABASE_FILE}`) ? parentPath(path) : path;
+	return isDatabaseFile(path) ? parentPath(path) : path;
+}
+
+/** Whether a path is a database's `database.yaml` */
+export function isDatabaseFile(path: string): boolean {
+	return path === DATABASE_FILE || path.endsWith(`/${DATABASE_FILE}`);
 }
 
 export function joinPath(...parts: string[]): string {

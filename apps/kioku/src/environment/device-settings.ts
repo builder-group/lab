@@ -1,3 +1,4 @@
+import { createState, type TState } from 'feature-state';
 import { commands, events, type SettingChange } from './host';
 
 /*
@@ -37,6 +38,26 @@ export interface TDeviceSettingDefinition<T> {
 
 export function deviceSetting<T>(definition: TDeviceSettingDefinition<T>): TDeviceSetting<T> {
 	return settingAt(definition, null);
+}
+
+/** A setting as state the window shows, which follows another window's change of it */
+export interface TSettingState<T> {
+	$value: TState<T>;
+	/** Shows `value` and keeps it */
+	set: (value: T) => void;
+}
+
+export function settingState<T>(definition: TDeviceSettingDefinition<T>): TSettingState<T> {
+	const setting = deviceSetting(definition);
+	const $value = createState(setting.read());
+	setting.listen((value) => $value.set(value));
+	return {
+		$value,
+		set: (value) => {
+			$value.set(value);
+			setting.write(value);
+		}
+	};
 }
 
 type TSettings = Record<string, unknown>;

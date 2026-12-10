@@ -14,6 +14,7 @@ import {
 	ToolbarMenuButton
 } from '@/components';
 import { commands, type EmbedTarget, type Shown, type ViewBlockChange } from '@/environment';
+import { counted } from '@/lib';
 import { ViewBlockView } from '../database';
 import {
 	KernelEditor,
@@ -102,7 +103,7 @@ const CopyLabel: React.FC<{ hostPath: string; original: string; anchor: string |
 	}
 	const others = copies.filter((page) => page !== hostPath);
 	const count = others.length + (original !== hostPath ? 1 : 0);
-	const label = `Synced to ${count === 1 ? '1 other page' : `${String(count)} other pages`}`;
+	const label = `Synced to ${counted(count, 'other page', 'other pages')}`;
 	return (
 		<PagesMenu
 			label={label}
@@ -165,7 +166,7 @@ const PageRow: React.FC<{ workspace: WorkspaceCx; path: string; onOpen: () => vo
 };
 
 function shownInWords(count: number): string {
-	return count === 1 ? 'Shown in 1 page' : `Shown in ${String(count)} pages`;
+	return `Shown in ${counted(count, 'page', 'pages')}`;
 }
 
 /** Opens the page at `path` in the tab, at its block anchored `anchor` */

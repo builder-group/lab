@@ -67,16 +67,8 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 		alignOffset,
 		anchor,
 		collisionAvoidance,
-		finalFocus,
-		className,
-		children,
-		ref,
 		...rest
 	} = props;
-	// Closing gives focus back to what had it, see `useFocusReturn`
-	const focusReturn = useFocusReturn();
-	const popupRef = useComposedRef(ref, useWholeRowLists());
-	const aimMove = useMenuAim();
 	return (
 		<MenuPrimitive.Portal container={usePortalContainer()}>
 			<MenuPrimitive.Positioner
@@ -89,19 +81,7 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 				collisionPadding={12}
 				className="z-(--z-overlay-content) outline-none"
 			>
-				<MenuPrimitive.Popup
-					ref={popupRef}
-					data-slot="menu"
-					className={cn(MENU_POPUP, className)}
-					finalFocus={finalFocus ?? focusReturn.finalFocus}
-					onMouseMoveCapture={aimMove}
-					{...rest}
-				>
-					<RememberFocus onOpen={focusReturn.remember} />
-					<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
-						{children}
-					</div>
-				</MenuPrimitive.Popup>
+				<MenuPopup {...rest} />
 			</MenuPrimitive.Positioner>
 		</MenuPrimitive.Portal>
 	);
@@ -112,6 +92,36 @@ export type TMenuContentProps = MenuPrimitive.Popup.Props &
 		MenuPrimitive.Positioner.Props,
 		'side' | 'align' | 'sideOffset' | 'alignOffset' | 'anchor' | 'collisionAvoidance'
 	>;
+
+/**
+ * The surface of every menu, and its rows. Closing gives focus back to what had it, or by a key to `owner`, the item
+ * the menu belongs to, see `useFocusReturn`.
+ */
+const MenuPopup: React.FC<TMenuPopupProps> = (props) => {
+	const { owner, finalFocus, className, children, ref, ...rest } = props;
+	const focusReturn = useFocusReturn(owner);
+	const popupRef = useComposedRef(ref, useWholeRowLists());
+	const aimMove = useMenuAim();
+	return (
+		<MenuPrimitive.Popup
+			ref={popupRef}
+			data-slot="menu"
+			className={cn(MENU_POPUP, className)}
+			finalFocus={finalFocus ?? focusReturn.finalFocus}
+			onMouseMoveCapture={aimMove}
+			{...rest}
+		>
+			<RememberFocus onOpen={focusReturn.remember} />
+			<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
+				{children}
+			</div>
+		</MenuPrimitive.Popup>
+	);
+};
+
+type TMenuPopupProps = MenuPrimitive.Popup.Props & {
+	owner?: () => Element | null;
+};
 
 // A menu fits its rows, at least 160px wide, as AppKit's do
 const MENU_POPUP = cn(
@@ -394,9 +404,7 @@ export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 	const { at, onClose, className, children } = props;
 	// The owner outlives `at`, which is cleared as the menu starts to close, so a key that closed it gives it focus
 	const ownerRef = React.useRef<Element | null>(null);
-	const focusReturn = useFocusReturn(React.useCallback(() => ownerRef.current, []));
-	const wholeRows = useWholeRowLists();
-	const aimMove = useMenuAim();
+	const ownerOf = React.useCallback(() => ownerRef.current, []);
 	const anchor = usePointAnchor(at);
 	const owner = at?.owner ?? null;
 	React.useEffect(() => {
@@ -423,18 +431,9 @@ export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 					collisionPadding={12}
 					className="z-(--z-overlay-content) outline-none"
 				>
-					<MenuPrimitive.Popup
-						ref={wholeRows}
-						data-slot="menu"
-						className={cn(MENU_POPUP, className)}
-						finalFocus={focusReturn.finalFocus}
-						onMouseMoveCapture={aimMove}
-					>
-						<RememberFocus onOpen={focusReturn.remember} />
-						<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
-							{children}
-						</div>
-					</MenuPrimitive.Popup>
+					<MenuPopup owner={ownerOf} className={className}>
+						{children}
+					</MenuPopup>
 				</MenuPrimitive.Positioner>
 			</MenuPrimitive.Portal>
 		</Menu>
@@ -485,33 +484,15 @@ export const ContextMenuTrigger: React.FC<ContextMenuPrimitive.Trigger.Props> = 
 };
 
 export const ContextMenuContent: React.FC<ContextMenuPrimitive.Popup.Props> = (props) => {
-	const { finalFocus, className, children, ref, ...rest } = props;
 	const triggerRef = React.use(ContextTriggerContext);
-	const popupRef = useComposedRef(ref, useWholeRowLists());
-	const aimMove = useMenuAim();
-	// Closing gives focus back to what had it, or by a key to the trigger, see `useFocusReturn`
-	const focusReturn = useFocusReturn(
-		React.useCallback(() => triggerRef?.current ?? null, [triggerRef])
-	);
+	const owner = React.useCallback(() => triggerRef?.current ?? null, [triggerRef]);
 	return (
 		<ContextMenuPrimitive.Portal container={usePortalContainer()}>
 			<ContextMenuPrimitive.Positioner
 				collisionPadding={12}
 				className="z-(--z-overlay-content) outline-none"
 			>
-				<ContextMenuPrimitive.Popup
-					ref={popupRef}
-					data-slot="menu"
-					className={cn(MENU_POPUP, className)}
-					finalFocus={finalFocus ?? focusReturn.finalFocus}
-					onMouseMoveCapture={aimMove}
-					{...rest}
-				>
-					<RememberFocus onOpen={focusReturn.remember} />
-					<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
-						{children}
-					</div>
-				</ContextMenuPrimitive.Popup>
+				<MenuPopup owner={owner} {...props} />
 			</ContextMenuPrimitive.Positioner>
 		</ContextMenuPrimitive.Portal>
 	);

@@ -8,7 +8,7 @@ use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::modules::changes::agent_edits;
 use crate::modules::database::edit::{self, BrokenProperty, DatabaseEdit, DatabaseEdited};
-use crate::modules::database::schema::{Kind, Schemas};
+use crate::modules::database::schema::{not_a_database, Kind, Schemas};
 use crate::modules::database::{option_rename, property_rename, view_blocks};
 use crate::modules::files;
 use crate::modules::files::names::is_database;
@@ -288,11 +288,7 @@ pub(super) fn rename_property(
     let database = database.trim_matches('/');
     resolve(root, database)?;
     let schemas = Schemas::load(root)?;
-    let Some(schema) = schemas.get(database) else {
-        return Err(KiokuError::not_found(format!(
-            "{database} isn't a database"
-        )));
-    };
+    let schema = schemas.require(database)?;
     let title = &schema.title;
     if schema.property(from).is_none() {
         return Err(KiokuError::invalid(format!(
@@ -316,18 +312,7 @@ pub(super) fn rename_property(
             }
             Err(error) => return Err(KiokuError::invalid(error)),
         };
-        check_config(
-            root,
-            author,
-            &path,
-            Some(current.as_bytes()),
-            next.as_bytes(),
-        )?;
-        schema_texts.push(NewText {
-            path,
-            before: current,
-            after: next.into_bytes(),
-        });
+        schema_texts.push(checked(root, author, path, current, next)?);
     }
     // Computed values other than relations are worked out per query, so rows have none to rename
     let rows = if property_rename::is_stored(&schemas, database, from) {
@@ -402,9 +387,7 @@ fn in_rows(
     let database = database.trim_matches('/');
     resolve(root, database)?;
     if !is_database(root, database) {
-        return Err(KiokuError::not_found(format!(
-            "{database} isn't a database"
-        )));
+        return Err(not_a_database(database));
     }
     let mut changed = Vec::new();
     let templates = rows(root, &template_folder(database)).unwrap_or_default();
@@ -477,11 +460,7 @@ pub(super) fn rename_option(
     let database = database.trim_matches('/');
     resolve(root, database)?;
     let schemas = Schemas::load(root)?;
-    let Some(schema) = schemas.get(database) else {
-        return Err(KiokuError::not_found(format!(
-            "{database} isn't a database"
-        )));
-    };
+    let schema = schemas.require(database)?;
     let title = &schema.title;
     let Some(options) = schema.property(property).and_then(|p| p.kind.options()) else {
         return Err(KiokuError::invalid(format!(
@@ -513,18 +492,7 @@ pub(super) fn rename_option(
     if let Some(next) =
         option_rename::in_file(&kept, property, from, to).map_err(KiokuError::invalid)?
     {
-        check_config(
-            root,
-            author,
-            &path,
-            Some(current.as_bytes()),
-            next.as_bytes(),
-        )?;
-        schema_texts.push(NewText {
-            path,
-            before: current,
-            after: next.into_bytes(),
-        });
+        schema_texts.push(checked(root, author, path, current, next)?);
     }
     let in_row = |text: &str| frontmatter::rename_option(text, property, from, to);
     let rows = in_rows(root, author, database, property, in_row)?;
@@ -539,6 +507,28 @@ pub(super) fn rename_option(
         None => rows,
     };
     return write_whole(root, author, pages, schema_texts);
+}
+
+/// A `database.yaml`'s new text, once it passes the checks every write of one does
+fn checked(
+    root: &Path,
+    author: &Author,
+    path: String,
+    before: String,
+    after: String,
+) -> Result<NewText, KiokuError> {
+    check_config(
+        root,
+        author,
+        &path,
+        Some(before.as_bytes()),
+        after.as_bytes(),
+    )?;
+    return Ok(NewText {
+        path,
+        before,
+        after: after.into_bytes(),
+    });
 }
 
 /// `pages`, the new texts of a rename's rows, with every page whose ` ```kioku.view ` blocks of `database` `change`
@@ -602,11 +592,7 @@ pub(super) fn edit_database(
     let database = database.trim_matches('/');
     resolve(root, database)?;
     let schemas = Schemas::load(root)?;
-    if schemas.get(database).is_none() {
-        return Err(KiokuError::not_found(format!(
-            "{database} isn't a database"
-        )));
-    }
+    schemas.require(database)?;
     let path = database_file(database);
     agent_edits::credit_outside_at(root, std::slice::from_ref(&path))?;
     let before = std::fs::read_to_string(resolve(root, &path)?)

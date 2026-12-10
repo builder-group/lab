@@ -11,7 +11,7 @@ use kioku_format::names::{fold, is_page};
 use kioku_format::title::TITLE_KEY;
 use kioku_format::views::VIEW_BLOCK;
 use kioku_format::yaml::{self, Quote};
-use kioku_markdown::{walk, Block, BlockKind, Inline, InlineKind, Span};
+use kioku_markdown::{walk, Block, BlockKind, Document, Inline, InlineKind, Span};
 use serde_json::{Map, Value};
 
 /// [`rewrite`] of the links in the file at `path`: a page's, or those in a `database.yaml`'s title
@@ -32,30 +32,12 @@ pub fn rewrite_in(
 /// frontmatter's values count, and in the body those `kioku_markdown` reads, so links in code, math and HTML stay
 /// as written. `None` when nothing changed.
 pub fn rewrite(text: &str, rename: impl Fn(&str) -> Option<String>) -> Option<String> {
-    let document = kioku_markdown::parse(text);
-    let mut found = Vec::new();
-    if let Some(frontmatter) = &document.frontmatter {
-        found.extend(scan(text, frontmatter.yaml, &[]));
-    }
-    for leaf in leaves(&document.blocks) {
-        found.extend(leaf.links(text));
-    }
-    found.sort();
-    let mut out = String::with_capacity(text.len());
-    let mut copied = 0;
-    for target in found {
-        let Some(next) = rename(links::target(&text[target.0..target.1])) else {
-            continue;
-        };
-        out.push_str(&text[copied..target.0]);
-        out.push_str(&next);
-        copied = target.1;
-    }
-    if copied == 0 {
-        return None;
-    }
-    out.push_str(&text[copied..]);
-    return Some(out);
+    let targets = targets(&kioku_markdown::parse(text), text);
+    let renamed = targets.into_iter().filter_map(|(start, end)| {
+        let next = rename(links::target(&text[start..end]))?;
+        return Some((start, end, next));
+    });
+    return replaced(text, renamed.collect());
 }
 
 /// Rewrites the target and heading of every link `rename` maps, given the target and the heading after `#`, `None`
@@ -65,34 +47,16 @@ pub fn rewrite_with_heading(
     text: &str,
     rename: impl Fn(&str, Option<&str>) -> Option<String>,
 ) -> Option<String> {
-    let document = kioku_markdown::parse(text);
-    let mut found = Vec::new();
-    if let Some(frontmatter) = &document.frontmatter {
-        found.extend(scan(text, frontmatter.yaml, &[]));
-    }
-    for leaf in leaves(&document.blocks) {
-        found.extend(leaf.links(text));
-    }
-    found.sort();
-    let mut out = String::with_capacity(text.len());
-    let mut copied = 0;
-    for (start, target_end) in found {
+    let targets = targets(&kioku_markdown::parse(text), text);
+    let renamed = targets.into_iter().filter_map(|(start, target_end)| {
         // The heading runs from `#` to the label's `|` or the link's `]]`
         let rest = &text[target_end..];
         let end = target_end + rest.find(['|', ']']).unwrap_or(0);
         let heading = text[target_end..end].strip_prefix('#');
-        let Some(next) = rename(links::target(&text[start..target_end]), heading) else {
-            continue;
-        };
-        out.push_str(&text[copied..start]);
-        out.push_str(&next);
-        copied = end;
-    }
-    if copied == 0 {
-        return None;
-    }
-    out.push_str(&text[copied..]);
-    return Some(out);
+        let next = rename(links::target(&text[start..target_end]), heading)?;
+        return Some((start, end, next));
+    });
+    return replaced(text, renamed.collect());
 }
 
 /// `text` of the page at `page` with every link written as what it names, so two texts that differ only in how their
@@ -101,32 +65,45 @@ pub fn rewrite_with_heading(
 /// Links are read as `rewrite` reads them, so links in code, math and HTML stay text.
 pub fn as_named(text: &str, page: &str, named: impl Fn(&str) -> String) -> String {
     let document = kioku_markdown::parse(text);
-    let mut found: Vec<(usize, usize, String)> = Vec::new();
-    let mut targets = Vec::new();
-    if let Some(frontmatter) = &document.frontmatter {
-        targets.extend(scan(text, frontmatter.yaml, &[]));
-    }
-    for leaf in leaves(&document.blocks) {
-        targets.extend(leaf.links(text));
-    }
-    for (start, end) in targets {
-        found.push((start, end, named(links::target(&text[start..end]))));
-    }
+    let mut found: Vec<(usize, usize, String)> = targets(&document, text)
+        .into_iter()
+        .map(|(start, end)| (start, end, named(links::target(&text[start..end]))))
+        .collect();
     for Span { start, end } in super::images::destinations(text, &document.blocks) {
         if let Some(path) = kioku_format::media::resolve(page, &text[start..end]) {
             found.push((start, end, path));
         }
     }
-    found.sort();
+    return replaced(text, found).unwrap_or_else(|| text.to_string());
+}
+
+/// The target ranges of a page's links, in its frontmatter's values and its body
+fn targets(document: &Document, text: &str) -> Vec<(usize, usize)> {
+    let mut found = Vec::new();
+    if let Some(frontmatter) = &document.frontmatter {
+        found.extend(scan(text, frontmatter.yaml, &[]));
+    }
+    for leaf in leaves(&document.blocks) {
+        found.extend(leaf.links(text));
+    }
+    return found;
+}
+
+/// `text` with each range `(start, end, next)` written as `next`, `None` without any
+fn replaced(text: &str, mut ranges: Vec<(usize, usize, String)>) -> Option<String> {
+    if ranges.is_empty() {
+        return None;
+    }
+    ranges.sort();
     let mut out = String::with_capacity(text.len());
     let mut copied = 0;
-    for (start, end, name) in found {
+    for (start, end, next) in ranges {
         out.push_str(&text[copied..start]);
-        out.push_str(&name);
+        out.push_str(&next);
         copied = end;
     }
     out.push_str(&text[copied..]);
-    return out;
+    return Some(out);
 }
 
 /// Text that holds inline Markdown: a paragraph, heading, title or table cell, with the page links the crate read
@@ -335,50 +312,39 @@ pub fn rewrite_database_keys(
     text: &str,
     rename: &dyn Fn(&str) -> Option<String>,
 ) -> Option<String> {
-    let mut out = String::with_capacity(text.len());
-    let mut changed = false;
-    for line in text.split_inclusive('\n') {
-        let content = line.trim_end_matches(['\n', '\r']);
-        let ending = &line[content.len()..];
-        let next = key_line(content, "database", false, rename);
-        match next {
-            Some(next) => {
-                out.push_str(&next);
-                out.push_str(ending);
-                changed = true;
-            }
-            None => out.push_str(line),
-        }
-    }
-    return changed.then_some(out);
+    return rewrite_lines(text, |line| key_line(line, "database", false, rename));
 }
 
 /// Renames the templates `templates:` of a `database.yaml` names, its `default` and each repeat's `template`, from
 /// `from` to `to`, keeping each line's quotes and comment. `None` when nothing changed.
 pub fn rewrite_template_names(text: &str, from: &str, to: &str) -> Option<String> {
     let rename = |name: &str| (name == from).then(|| to.to_string());
-    let mut out = String::with_capacity(text.len());
     let mut is_in_templates = false;
+    return rewrite_lines(text, |line| {
+        let is_top_level_key =
+            !line.is_empty() && !line.starts_with([' ', '\t', '#', '-']) && line.contains(':');
+        if is_top_level_key {
+            is_in_templates = line.starts_with("templates:");
+            return None;
+        }
+        if !is_in_templates {
+            return None;
+        }
+        return key_line(line, "default", false, &rename)
+            .or_else(|| key_line(line, "template", false, &rename));
+    });
+}
+
+/// `text` with each line `rewrite` gives another for, without its line ending. `None` when it gives none.
+fn rewrite_lines(text: &str, mut rewrite: impl FnMut(&str) -> Option<String>) -> Option<String> {
+    let mut out = String::with_capacity(text.len());
     let mut changed = false;
     for line in text.split_inclusive('\n') {
         let content = line.trim_end_matches(['\n', '\r']);
-        let ending = &line[content.len()..];
-        let is_top_level_key = !content.is_empty()
-            && !content.starts_with([' ', '\t', '#', '-'])
-            && content.contains(':');
-        if is_top_level_key {
-            is_in_templates = content.starts_with("templates:");
-        }
-        let next = if is_in_templates && !is_top_level_key {
-            key_line(content, "default", false, &rename)
-                .or_else(|| key_line(content, "template", false, &rename))
-        } else {
-            None
-        };
-        match next {
+        match rewrite(content) {
             Some(next) => {
                 out.push_str(&next);
-                out.push_str(ending);
+                out.push_str(&line[content.len()..]);
                 changed = true;
             }
             None => out.push_str(line),

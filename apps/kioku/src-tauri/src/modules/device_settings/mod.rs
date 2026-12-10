@@ -20,13 +20,14 @@
 
 pub mod commands;
 
+use crate::common::clock;
 use crate::common::whole_file;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::fs;
 use std::path::Path;
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::SystemTime;
 
 /// The file's name in the app's folder
 pub const FILE: &str = "settings.json";
@@ -198,10 +199,7 @@ fn read(migrations: &[Migration], path: &Path) -> Read {
 }
 
 fn set_aside(path: &Path, reason: &str) {
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
+    let secs = clock::secs(SystemTime::now());
     let aside = path.with_file_name(format!("settings-unreadable-{secs}.json"));
     match fs::rename(path, &aside) {
         Ok(()) => eprintln!(

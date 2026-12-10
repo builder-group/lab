@@ -6,6 +6,7 @@ import { PageFrame } from '@/ui';
 import { useWorkspace } from '../../workspace';
 import { ActorMark } from '../ActorMark';
 import { changeVerb, versionActivity, versionAuthors } from '../authors';
+import { fileStatus } from '../review-items';
 import { FileChange } from '../review/FileChange';
 import { useIsFullWidth } from '../review/ReviewFrame';
 import { useReviewSettings } from '../review/use-review-settings';
@@ -96,7 +97,7 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 				<FloatingBarLead title={version.message}>
 					{lead != null ? <ActorMark author={lead} hasTooltip={false} /> : null}
 					<span className="truncate">
-						{who} {changeVerb(file.from != null ? 'renamed' : file.state)}
+						{who} {changeVerb(fileStatus(file))}
 					</span>
 					<span className="text-subtle shrink-0 tabular-nums">
 						{recentTime(version.time * 1000)}

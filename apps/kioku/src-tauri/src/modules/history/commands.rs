@@ -2,7 +2,7 @@
 //! some of its lines last changed and who changed them.
 
 use crate::common::timing::lap;
-use crate::common::KiokuError;
+use crate::common::{clock, KiokuError};
 use crate::environment::git;
 use crate::environment::workspace::{self, root};
 use crate::modules::changes::agent_edits;
@@ -390,10 +390,7 @@ pub fn last_edit_in(root: &Path, path: &str) -> Result<Option<LastEdit>, String>
             })
             .max()
             .unwrap_or_else(std::time::SystemTime::now);
-        let time = modified
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs() as i64)
-            .unwrap_or(0);
+        let time = clock::secs(modified);
         let credited = agent_edits::credited(root, &unsaved)?;
         return Ok(Some(LastEdit {
             time,
@@ -453,9 +450,7 @@ pub fn page_created(root_path: String, path: String) -> Result<Option<LastEdit>,
         .created()
         .or_else(|_| meta.modified())
         .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0);
+        .map_or(0, clock::secs);
     let credited = agent_edits::credited(&root, std::slice::from_ref(&path))?;
     return Ok(Some(LastEdit {
         time,
@@ -498,10 +493,7 @@ pub fn block_edit(
     if !unsaved.is_empty() {
         let time = std::fs::metadata(root.join(&path))
             .and_then(|m| m.modified())
-            .unwrap_or_else(|_| std::time::SystemTime::now())
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs() as i64)
-            .unwrap_or(0);
+            .map_or_else(|_| clock::secs(std::time::SystemTime::now()), clock::secs);
         let credited = agent_edits::credited_with_lines(&root, &path, &unsaved)?;
         return Ok(Some(LastEdit {
             time,

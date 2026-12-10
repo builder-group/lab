@@ -29,7 +29,7 @@ import {
 	type TPopoverContentProps,
 	type TSubmenuAim
 } from '@/components';
-import { focusOnMount, keysLabel, relativeTime } from '@/lib';
+import { counted, focusOnMount, keysLabel, relativeTime } from '@/lib';
 import type { TBlockRange } from '../../ops/blocks';
 import { LAST_COLOR_KEYS } from '../../ops/marks';
 import { BlockIcon, blockIcon } from '../../spec/icons';
@@ -609,8 +609,8 @@ const BlockFooter: React.FC<{ chrome: BlockChromeCx; range: TBlockRange }> = (pr
 						: null}
 				</div>
 				<div>
-					{count.words === 1 ? '1 word' : `${count.words} words`},{' '}
-					{count.characters === 1 ? '1 character' : `${count.characters} characters`}
+					{counted(count.words, 'word', 'words')},{' '}
+					{counted(count.characters, 'character', 'characters')}
 				</div>
 			</MenuFoot>
 		</>

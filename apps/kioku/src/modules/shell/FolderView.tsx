@@ -1,6 +1,7 @@
 import { useCompute } from 'feature-react/state';
 import React from 'react';
 import { Button, ContentRow, EmptyState, FolderIcon } from '@/components';
+import { counted } from '@/lib';
 import { PAGE_TITLE, PageFrame } from '@/ui';
 import { findNode, openTargetOf, PageIcon, useWorkspace } from '../workspace';
 
@@ -46,7 +47,7 @@ export const FolderView: React.FC<{ folder: string }> = (props) => {
 								</span>
 								{child.children.length > 0 ? (
 									<span className="text-subtle shrink-0 text-xs tabular-nums">
-										{child.children.length} {child.children.length === 1 ? 'page' : 'pages'}
+										{counted(child.children.length, 'page', 'pages')}
 									</span>
 								) : null}
 							</ContentRow>

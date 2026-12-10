@@ -24,11 +24,11 @@ import {
 	Undo2Icon,
 	useScrollEdges
 } from '@/components';
-import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
 import {
 	baseName,
 	folderTitle,
+	isDatabaseFile,
 	isSameReview,
 	PageIcon,
 	pageName,
@@ -38,10 +38,10 @@ import {
 	type WorkspaceCx
 } from '../../workspace';
 import { ActorStack } from '../ActorMark';
+import { StatusBadge } from '../FileLine';
 import type { TReviewItem } from '../review-items';
 import { onTreeKeyDown } from '../tree-keys';
 import { changeTree, type TChangeNode } from './change-tree';
-import { StatusBadge } from './FileLine';
 import { discardChange, discardLabel } from './review-actions';
 
 /** Changes, like VS Code's: every file not in a version yet as a tree with who changed it, under its heading */
@@ -341,8 +341,7 @@ const RenamedTitle: React.FC<{ from: string; fromTitle: string | null; to: strin
 
 /** A page's title, or for a database's `database.yaml`, what it holds */
 function fileTitle(workspace: WorkspaceCx, path: string): string {
-	const isSchema = path === DATABASE_FILE || path.endsWith(`/${DATABASE_FILE}`);
-	return isSchema
+	return isDatabaseFile(path)
 		? `${workspace.tree.pageTitle(parentPath(path)) || 'Database'} properties and views`
 		: workspace.tree.pageTitle(path);
 }

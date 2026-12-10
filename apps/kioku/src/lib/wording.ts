@@ -229,6 +229,11 @@ export function fileName(file: string): string {
 	}
 }
 
+/** A folder's name, the last part of its path, which names a workspace that isn't open */
+export function folderName(path: string): string {
+	return path.split('/').findLast(Boolean) ?? path;
+}
+
 // MARK: - Names
 
 // Grouping and currency follow American English, the app's words: "1,234.5", "$1,234.50"

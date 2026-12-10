@@ -178,19 +178,17 @@ interface TWorkspaceTabsProps {
 const HomeButton: React.FC<{ isCurrent: boolean; onClick: () => void }> = (props) => {
 	const { isCurrent, onClick } = props;
 	return (
-		<>
-			<Tooltip content="Home">
-				<Tab
-					isCurrent={isCurrent}
-					aria-label="Home"
-					aria-current={isCurrent ? 'page' : undefined}
-					onClick={onClick}
-					className={cn(WINDOW_TAB, 'aspect-square h-full shrink-0 px-0')}
-				>
-					<HouseIcon />
-				</Tab>
-			</Tooltip>
-		</>
+		<Tooltip content="Home">
+			<Tab
+				isCurrent={isCurrent}
+				aria-label="Home"
+				aria-current={isCurrent ? 'page' : undefined}
+				onClick={onClick}
+				className={cn(WINDOW_TAB, 'aspect-square h-full shrink-0 px-0')}
+			>
+				<HouseIcon />
+			</Tab>
+		</Tooltip>
 	);
 };
 
@@ -201,53 +199,24 @@ const HomeButton: React.FC<{ isCurrent: boolean; onClick: () => void }> = (props
 const SettingsTab: React.FC<{ window: WindowCx; isCurrent: boolean }> = (props) => {
 	const { window: place, isCurrent } = props;
 	return (
-		<ContextMenu>
-			<ContextMenuTrigger
-				render={
-					<div
-						role="tab"
-						aria-selected={isCurrent}
-						data-current={isCurrent ? '' : undefined}
-						aria-label={SETTINGS_TAB_TITLE}
-						tabIndex={isCurrent ? 0 : -1}
-						onPointerDown={(e) => {
-							if (e.button === 0) {
-								place.openSettings();
-							}
-						}}
-						onMouseDown={(e) => e.preventDefault()}
-						onMouseUp={(e) => {
-							if (e.button === 1) {
-								place.closeSettings();
-							}
-						}}
-						onKeyDown={(e) => {
-							if (e.key === 'Enter' || e.key === ' ') {
-								e.preventDefault();
-								place.openSettings();
-							} else if (focusNeighbor(e.currentTarget, e.key)) {
-								e.preventDefault();
-							}
-						}}
-						className={STRIP_TAB}
-					/>
+		<TabChip
+			title={SETTINGS_TAB_TITLE}
+			isCurrent={isCurrent}
+			onPointerDown={(e) => {
+				if (e.button === 0) {
+					place.openSettings();
 				}
-			>
+			}}
+			onSelect={() => place.openSettings()}
+			onClose={() => place.closeSettings()}
+			face={
 				<TabFace
 					icon={<SettingsIcon className="size-icon-row shrink-0 text-current" />}
 					title={SETTINGS_TAB_TITLE}
 					digit={null}
 				/>
-				<TabClose isCurrent={isCurrent} onClose={() => place.closeSettings()} />
-			</ContextMenuTrigger>
-			<ContextMenuContent className="w-(--w-menu-sm)">
-				<MenuItem onClick={() => place.closeSettings()}>
-					<XIcon />
-					Close
-					{isCurrent ? <MenuShortcut>⌘W</MenuShortcut> : null}
-				</MenuItem>
-			</ContextMenuContent>
-		</ContextMenu>
+			}
+		/>
 	);
 };
 
@@ -420,20 +389,57 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 			digit={digit}
 		/>
 	);
-	const chip = STRIP_TAB;
 
 	if (isLeaving) {
 		return (
 			<div
 				aria-hidden
 				data-current={isCurrent ? '' : undefined}
-				className={cn(chip, 'pointer-events-none max-w-0 min-w-0 opacity-0')}
+				className={cn(STRIP_TAB, 'pointer-events-none max-w-0 min-w-0 opacity-0')}
 			>
 				{face}
 			</div>
 		);
 	}
 
+	return (
+		<TabChip
+			title={title}
+			isCurrent={isCurrent}
+			hasClose={digit == null}
+			onPointerDown={onPointerDown}
+			onSelect={onSelect}
+			onClose={() => tabs.close(tab.id)}
+			face={face}
+			menu={
+				<>
+					<MenuItem isDisabled={!hasOthers} onClick={() => tabs.closeOthers(tab.id)}>
+						<CircleXIcon />
+						Close others
+					</MenuItem>
+					<MenuItem isDisabled={isLast} onClick={() => tabs.closeToRight(tab.id)}>
+						<ArrowRightToLineIcon />
+						Close to the right
+					</MenuItem>
+					<MenuSeparator />
+					{/* Versions and Settings have one tab each */}
+					<MenuItem isDisabled={mode !== 'pages'} onClick={() => tabs.duplicate(tab.id)}>
+						<CopyIcon />
+						Duplicate
+					</MenuItem>
+					<MenuItem isDisabled={tab.path == null || mode !== 'pages'} onClick={copyPath}>
+						<ClipboardCopyIcon />
+						Copy page path
+					</MenuItem>
+				</>
+			}
+		/>
+	);
+};
+
+/** A tab of the strip with its keys, its × and the menu a right-click opens, Close first */
+const TabChip: React.FC<TTabChipProps> = (props) => {
+	const { title, isCurrent, hasClose = true, face, menu, onPointerDown, onSelect, onClose } = props;
 	return (
 		<ContextMenu>
 			<ContextMenuTrigger
@@ -451,7 +457,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 						// Middle click closes
 						onMouseUp={(e) => {
 							if (e.button === 1) {
-								tabs.close(tab.id);
+								onClose();
 							}
 						}}
 						onKeyDown={(e) => {
@@ -462,43 +468,38 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 								e.preventDefault();
 							}
 						}}
-						className={chip}
+						className={STRIP_TAB}
 					/>
 				}
 			>
 				{face}
-				{digit == null ? (
-					<TabClose isCurrent={isCurrent} onClose={() => tabs.close(tab.id)} />
-				) : null}
+				{hasClose ? <TabClose isCurrent={isCurrent} onClose={onClose} /> : null}
 			</ContextMenuTrigger>
 			<ContextMenuContent className="w-(--w-menu-sm)">
-				<MenuItem onClick={() => tabs.close(tab.id)}>
+				<MenuItem onClick={onClose}>
 					<XIcon />
 					Close
 					{isCurrent ? <MenuShortcut>⌘W</MenuShortcut> : null}
 				</MenuItem>
-				<MenuItem isDisabled={!hasOthers} onClick={() => tabs.closeOthers(tab.id)}>
-					<CircleXIcon />
-					Close others
-				</MenuItem>
-				<MenuItem isDisabled={isLast} onClick={() => tabs.closeToRight(tab.id)}>
-					<ArrowRightToLineIcon />
-					Close to the right
-				</MenuItem>
-				<MenuSeparator />
-				{/* Versions and Settings have one tab each */}
-				<MenuItem isDisabled={mode !== 'pages'} onClick={() => tabs.duplicate(tab.id)}>
-					<CopyIcon />
-					Duplicate
-				</MenuItem>
-				<MenuItem isDisabled={tab.path == null || mode !== 'pages'} onClick={copyPath}>
-					<ClipboardCopyIcon />
-					Copy page path
-				</MenuItem>
+				{menu}
 			</ContextMenuContent>
 		</ContextMenu>
 	);
 };
+
+interface TTabChipProps {
+	title: string;
+	isCurrent: boolean;
+	/** Whether its × shows on hover, not while its ⌘ digit does */
+	hasClose?: boolean;
+	face: React.ReactNode;
+	/** The menu's rows after Close */
+	menu?: React.ReactNode;
+	onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
+	/** Enter or Space on it */
+	onSelect: () => void;
+	onClose: () => void;
+}
 
 // The library's window tab, which grows in from nothing when it opens and shrinks away when it closes
 const STRIP_TAB = cn(

@@ -6,8 +6,9 @@ import { useNow } from '@/hooks';
 import { clock, cn, counted, fullTime } from '@/lib';
 import { isSameReview, useWorkspace, versionTarget } from '../../workspace';
 import { ActorMark } from '../ActorMark';
-import { versionActivity, versionAuthors, versionByline, type TAuthor } from '../authors';
-import { FileLine, VersionFileList } from '../changes/FileLine';
+import { saverOf, versionActivity, versionAuthors, versionByline } from '../authors';
+import { FileLine, VersionFileList } from '../FileLine';
+import { fileStatus } from '../review-items';
 import { onTreeKeyDown } from '../tree-keys';
 import { useVersion } from '../use-review-data';
 import { historyDays, runTimes, type THistoryDay, type THistoryRow } from './history-days';
@@ -68,7 +69,7 @@ const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 	const hidden = day.rows
 		.slice(rows.length)
 		.reduce((n, row) => n + (row.kind === 'run' ? row.versions.length : 1), 0);
-	const count = `${day.count} ${day.count === 1 ? 'version' : 'versions'}`;
+	const count = counted(day.count, 'version', 'versions');
 	return (
 		<section role="listitem" aria-label={`${day.label} · ${count}`} className="flex flex-col">
 			{/* The sidebar's color behind the band, so rows scrolling under it don't show through */}
@@ -125,9 +126,7 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 	const workspace = useWorkspace();
 	const times = runTimes(versions);
 	const label = `${versions.length} versions by ${by}`;
-	const saver = versions[0]?.author ?? by;
-	const author: TAuthor =
-		saver === workspace.info.user ? { kind: 'you', name: saver } : { kind: 'person', name: saver };
+	const author = saverOf(versions[0]?.author ?? by, workspace.info.user);
 	return (
 		<div role="listitem" aria-label={label} className="list-row">
 			<SidebarRow
@@ -280,7 +279,7 @@ const VersionFiles: React.FC<{ version: Version; level: number }> = (props) => {
 						<FileLine
 							key={file.path}
 							path={file.path}
-							status={file.from != null ? 'renamed' : file.state}
+							status={fileStatus(file)}
 							isActive={isSameReview(openReview, target)}
 							indent={indent}
 							level={level}

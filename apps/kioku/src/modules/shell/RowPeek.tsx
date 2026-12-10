@@ -93,9 +93,9 @@ const SidePeek: React.FC<TPeekProps & { card: HTMLElement | null }> = (props) =>
 		Math.min(PEEK_WIDTH_RANGE.max, Math.max(PEEK_WIDTH_RANGE.min, PEEK_WIDTH.read()))
 	);
 	// The page panel inside it, which widens it by its own width while it shows, see `sidePeekWidth`; the tab's gives
-	// it its place, see `ShellCx.showsPanel`
-	const panel = useFeatureState(shell.$pagePanel);
-	const panelWidth = target != null && shell.showsPanel('peek') ? panel.width : 0;
+	// it its place, see `PagePanelCx.isShown`
+	const panel = useFeatureState(shell.pagePanel.$state);
+	const panelWidth = target != null && shell.pagePanel.isShown('peek') ? panel.width : 0;
 	const fit = React.useCallback(
 		(cardWidth: number) => sidePeekWidth(cardWidth, { page: width, panel: panelWidth }),
 		[width, panelWidth]
