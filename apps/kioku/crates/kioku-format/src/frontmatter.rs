@@ -376,7 +376,7 @@ fn properties(text: &str) -> Option<Map<String, Value>> {
         None | Some(Yaml::Null) => Some(Map::new()),
         Some(Yaml::Hash(hash)) => Some(
             hash.into_iter()
-                .filter_map(|(k, v)| Some((yaml::key_json(k)?, yaml::value_json(v))))
+                .filter_map(|(k, v)| Some((yaml::scalar_text(&k)?, yaml::value_json(v))))
                 .collect(),
         ),
         Some(_) => None,

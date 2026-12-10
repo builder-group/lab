@@ -2,15 +2,16 @@
 //! to change, never the file's text. A rename of a property or an option touches rows and other databases too, so
 //! those are `Op::RenameProperty` and `Op::RenameOption` (`property_rename`, `option_rename`).
 //!
-//! An edit reads the file, changes what it is about (`properties` for the schema, `page` for how a row's page shows
-//! it, `views` for the views), and writes it with `lines::rewrite`, which changes only the lines of what changed and
-//! refuses a file whose text can't be changed so. Comments, the order of keys and keys Kioku doesn't read stay as
-//! written.
+//! An edit reads the file, changes what it is about (`properties` for the schema, `page` for how a row's page shows it,
+//! `views` for the views, `templates` for New's template and what repeats), and writes it with `lines::rewrite`, which
+//! changes only the lines of what changed and refuses a file whose text can't be changed so. Comments, the order of
+//! keys and keys Kioku doesn't read stay as written.
 
 mod blocks;
 mod lines;
 mod page;
 mod properties;
+mod templates;
 mod views;
 
 pub use blocks::{in_block, in_page, ViewBlockChange};
@@ -197,10 +198,10 @@ pub fn in_file(
             );
         }
         DatabaseEdit::SetDefaultTemplate { template } => {
-            properties::set_default_template(&mut doc, template.as_deref());
+            templates::set_default_template(&mut doc, template.as_deref());
         }
         DatabaseEdit::SetRepeat { template, repeat } => {
-            properties::set_repeat(&mut doc, template, repeat.as_ref());
+            templates::set_repeat(&mut doc, template, repeat.as_ref());
         }
     }
     return lines::rewrite(text, &Yaml::Hash(doc));
@@ -331,6 +332,20 @@ fn kept_order(old: Option<&Yaml>, value: Yaml) -> Yaml {
         ),
         (_, value) => value,
     };
+}
+
+/// The mapping `key` at the top of the file, such as `page:`, empty when missing
+fn section(doc: &Hash, key: &str) -> Hash {
+    return match doc.get(&string(key)) {
+        Some(Yaml::Hash(section)) => section.clone(),
+        _ => Hash::new(),
+    };
+}
+
+/// Puts the mapping `key` back, or takes it out once empty, rather than leaving `{}`
+fn put_section(doc: &mut Hash, key: &str, section: Hash) {
+    let value = (!section.is_empty()).then_some(Yaml::Hash(section));
+    set_key(doc, key, value, TOP_ORDER);
 }
 
 /// Sets `key` of `map` to `value`, or takes it out for `None`. A new key goes before the first key `order` puts after

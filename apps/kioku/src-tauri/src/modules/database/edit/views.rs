@@ -1,13 +1,14 @@
 //! The views' edits: `views:` of a `database.yaml`. A view is found by the name `read_database` gives it, and a
 //! patch writes only the settings it changes from what the file says, in the words `database.yaml` reads best in.
 
-use super::{from_json, lines, list_mut, set_key, string, word, TOP_ORDER};
+use super::{from_json, list_mut, set_key, string, word, TOP_ORDER};
 use crate::modules::database::definition::{
     self, CardSize, DatabaseView, FilterGroup, GroupSort, OpenPagesIn, ViewFilter, ViewFilterNode,
     ViewGroupBy, ViewSort, ViewType, ViewWrap,
 };
 use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::Schemas;
+use kioku_format::yaml;
 use serde::ser::SerializeMap;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
@@ -447,7 +448,7 @@ fn with_unread<T: PartialEq>(
 ) -> Option<Yaml> {
     let old: Vec<(Option<T>, &Yaml)> = old
         .iter()
-        .map(|entry| (read(&lines::json_of(entry)), entry))
+        .map(|entry| (read(&yaml::value_json(entry.clone())), entry))
         .collect();
     let mut list: Vec<Yaml> = entries
         .map(|entry| {

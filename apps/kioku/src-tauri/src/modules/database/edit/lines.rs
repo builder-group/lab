@@ -36,7 +36,7 @@ pub fn rewrite(text: &str, next: &Yaml) -> Result<String, String> {
             let mut out = base.clone();
             for (key, value) in entries {
                 out.push_str(&database::write_entry(
-                    &key_name(key).ok_or_else(refused)?,
+                    &yaml::scalar_text(key).ok_or_else(refused)?,
                     value,
                     0,
                 ));
@@ -57,7 +57,7 @@ pub fn rewrite(text: &str, next: &Yaml) -> Result<String, String> {
     } else {
         out.strip_suffix('\n').unwrap_or(&out).to_string()
     };
-    return if yaml::to_json(&out).is_ok_and(|read| read == json_of(next)) {
+    return if yaml::to_json(&out).is_ok_and(|read| read == yaml::value_json(next.clone())) {
         Ok(out)
     } else {
         Err(refused())
@@ -68,38 +68,6 @@ pub fn rewrite(text: &str, next: &Yaml) -> Result<String, String> {
 pub fn read(text: &str) -> Result<Yaml, String> {
     let docs = YamlLoader::load_from_str(text).map_err(|e| e.to_string())?;
     return Ok(docs.into_iter().next().unwrap_or(Yaml::Null));
-}
-
-/// A YAML value as JSON, as `kioku_format::yaml::to_json` reads it, to compare what was written with what was meant
-pub fn json_of(value: &Yaml) -> serde_json::Value {
-    use serde_json::Value;
-    return match value {
-        Yaml::String(s) => Value::String(s.clone()),
-        Yaml::Integer(i) => Value::from(*i),
-        Yaml::Real(s) => s
-            .parse::<f64>()
-            .ok()
-            .and_then(serde_json::Number::from_f64)
-            .map_or_else(|| Value::String(s.clone()), Value::Number),
-        Yaml::Boolean(b) => Value::Bool(*b),
-        Yaml::Array(items) => Value::Array(items.iter().map(json_of).collect()),
-        Yaml::Hash(map) => Value::Object(
-            map.iter()
-                .filter_map(|(k, v)| Some((key_name(k)?, json_of(v))))
-                .collect(),
-        ),
-        Yaml::Null | Yaml::Alias(_) | Yaml::BadValue => Value::Null,
-    };
-}
-
-/// A mapping's key as the name scalars are found by
-pub fn key_name(key: &Yaml) -> Option<String> {
-    return match key {
-        Yaml::String(s) | Yaml::Real(s) => Some(s.clone()),
-        Yaml::Integer(i) => Some(i.to_string()),
-        Yaml::Boolean(b) => Some(b.to_string()),
-        _ => None,
-    };
 }
 
 /// A change of the text: what `range` holds becomes `text`
@@ -167,7 +135,7 @@ impl File<'_> {
     ) -> Result<(), ()> {
         let mut spans = Vec::with_capacity(old.len());
         for (key, value) in old {
-            let name = key_name(key).ok_or(())?;
+            let name = yaml::scalar_text(key).ok_or(())?;
             let span = self.entry(path, &name).ok_or(())?;
             match new.get(key) {
                 None if span.is_compact => return Err(()),
@@ -204,7 +172,7 @@ impl File<'_> {
             if old.contains_key(key) {
                 continue;
             }
-            let name = key_name(key).ok_or(())?;
+            let name = yaml::scalar_text(key).ok_or(())?;
             let value = &new[*key];
             // Before the next key that stays, else after the last entry
             let before = keys[i + 1..].iter().find_map(|later| {
