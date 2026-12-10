@@ -15,23 +15,26 @@ export const PagePicker: React.FC<TPagePickerProps> = (props) => {
 		(files) => files.filter((f) => f.kind === 'page' && f.path !== path).map((f) => f.path),
 		[path]
 	);
+	const recent = useFeatureState(workspace.$recent);
 	const [query, setQuery] = React.useState('');
 	const items = React.useMemo(
 		() =>
-			matchPages(pages, query, (path) => workspace.tree.pageTitle(path), 30).map((page) => ({
-				value: page,
-				label: workspace.tree.pageTitle(page),
-				content: (
-					<>
-						<FileTextIcon className="text-faint" />
-						<span className="min-w-0 flex-1 truncate">{workspace.tree.pageTitle(page)}</span>
-						{parentPath(page) !== '' ? (
-							<span className="text-faint max-w-24 truncate text-xs">{parentPath(page)}</span>
-						) : null}
-					</>
-				)
-			})),
-		[pages, query, workspace.tree]
+			matchPages(pages, query, (path) => workspace.tree.pageTitle(path), 30, recent).map(
+				(page) => ({
+					value: page,
+					label: workspace.tree.pageTitle(page),
+					content: (
+						<>
+							<FileTextIcon className="text-faint" />
+							<span className="min-w-0 flex-1 truncate">{workspace.tree.pageTitle(page)}</span>
+							{parentPath(page) !== '' ? (
+								<span className="text-faint max-w-24 truncate text-xs">{parentPath(page)}</span>
+							) : null}
+						</>
+					)
+				})
+			),
+		[pages, query, workspace.tree, recent]
 	);
 	return (
 		<SearchList

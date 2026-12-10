@@ -6,6 +6,7 @@ export * from './key-hold';
 export * from './LinkResolver';
 export * from './tabs/open-target';
 export * from './page-file';
+export * from './page-ranking';
 export * from './page-settings';
 export * from './PageCx';
 export * from './tabs/peek';

@@ -27,7 +27,14 @@ import {
 } from '@/lib';
 import { placeAtLine, type TLinkQuery, type TLinkSearch } from '../editor';
 import { baseName, pageAncestors, PageIcon, useWorkspace, type WorkspaceCx } from '../workspace';
-import { linkOf, linkTargets, matchPages, type TLinkTree } from './page-search';
+import {
+	linkOf,
+	linkTargets,
+	matchPages,
+	targetIcon,
+	visitedTargets,
+	type TLinkTree
+} from './page-search';
 
 /**
  * The page search typing `[[` opens, and the mention menu typing `@` opens, like Notion's: Today, Tomorrow and
@@ -49,11 +56,19 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 	const query = useFeatureState(search.$query);
 	const pages = useCompute(workspace.tree.$files, (files) => linkTargets(files), []);
 	const workspaceName = useFeatureState(workspace.tree.$name);
+	const recent = useFeatureState(workspace.$recent);
 	// How many more pages "N more results" showed for a search
 	const [more, setMore] = React.useState({ needle: '', count: 0 });
 	const { needle, options, isHidden } = React.useMemo(
-		() => searchList(query, pages, { isTemplate, tree: workspace.tree, name: workspaceName, more }),
-		[query, pages, isTemplate, workspace.tree, workspaceName, more]
+		() =>
+			searchList(query, pages, {
+				isTemplate,
+				tree: workspace.tree,
+				name: workspaceName,
+				more,
+				recent
+			}),
+		[query, pages, isTemplate, workspace.tree, workspaceName, more, recent]
 	);
 	// The highlight goes back to the first row whenever the search changes
 	const listRef = React.useRef<HTMLDivElement>(null);
@@ -77,7 +92,8 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 			isTemplate,
 			tree: workspace.tree,
 			name: workspace.tree.$name.get(),
-			more
+			more,
+			recent: workspace.$recent.get()
 		});
 		if (now.isHidden) {
 			return false;
@@ -148,12 +164,7 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 						) : option.kind === 'date' ? (
 							<CalendarDaysIcon />
 						) : (
-							<PageIcon
-								path={option.path ?? ''}
-								kind={
-									workspace.tree.entry(option.path ?? '')?.kind === 'database' ? 'database' : 'page'
-								}
-							/>
+							<PageIcon {...targetIcon(workspace.tree, option.path ?? '')} />
 						)}
 						{option.where != null ? (
 							// One line, as every menu's: the title, then where it is as quiet text that gives way first
@@ -331,20 +342,23 @@ function searchList(
 		name: string;
 		/** How many more pages "N more results" showed, for its search */
 		more: { needle: string; count: number };
+		/** The pages and databases visited lately, the latest first, which rank first among equal matches */
+		recent: readonly string[];
 	}
 ): { needle: string; options: TOption[]; isHidden: boolean } {
 	const needle = foldText(query?.query.trim() ?? '');
 	if (query == null) {
 		return { needle, options: [], isHidden: false };
 	}
-	const { isTemplate, tree, name, more } = context;
+	const { isTemplate, tree, name, more, recent } = context;
 	// Where a page is, as Notion's second line says it: its parents' titles, or the workspace at the top
 	const where = (path: string): string => {
 		const ancestors = pageAncestors(path, tree);
 		return ancestors.length > 0 ? ancestors.map((a) => a.title).join(' / ') : name;
 	};
 	const moreCount = more.needle === needle ? more.count : 0;
-	const options = searchOptions(query, targets, isTemplate, tree, where, moreCount);
+	const visited = visitedTargets(recent, tree);
+	const options = searchOptions(query, targets, isTemplate, tree, where, moreCount, visited);
 	const isHidden =
 		query.trigger === '@' && !options.some((o) => o.kind !== 'new') && needle.includes(' ');
 	return { needle, options, isHidden };
@@ -360,12 +374,13 @@ function searchOptions(
 	isTemplate: boolean,
 	tree: TLinkTree,
 	where: (path: string) => string,
-	more: number
+	more: number,
+	recent: readonly string[]
 ): TOption[] {
 	const title = (path: string): string => tree.pageTitle(path);
 	const typed = query.query.trim();
 	const needle = foldText(typed);
-	const found = matchPages(pages, needle, title, Infinity);
+	const found = matchPages(pages, needle, title, Infinity, recent);
 	const matches = found.slice(0, (query.trigger === '@' ? 6 : 8) + more);
 	const hidden = found.length - matches.length;
 	const moreOption: TOption[] =

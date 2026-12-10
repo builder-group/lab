@@ -1,6 +1,5 @@
 import type { FileEntry } from '@/environment';
-import { rankMatch } from '@/lib';
-import { baseName } from '../workspace';
+import { baseName, rankPages } from '../workspace';
 
 /** What the link search reads of the file tree: titles, and each page's link */
 export interface TLinkTree {
@@ -17,26 +16,56 @@ export function linkOf(tree: TLinkTree, path: string): string {
 }
 
 /**
- * Pages whose name or title, as `title` gives it, matches `query`, best first as `rankMatch` ranks them, at most
- * `limit`. Without a query, the first pages as listed. The `[[` and `@` search and Move to list pages this way.
+ * Pages whose title, or file's name, matches `query`, best first as ⌘K ranks them (`rankPages`): the better kind of
+ * match, then the pages visited lately, the latest first, as Notion's pickers rank, at most `limit`. Without a query,
+ * the pages visited lately, then the rest as listed. The `[[` and `@` search, the link field and Move to list pages this
+ * way. ⌘K also ranks by when pages were last edited, which it asks Rust for as it opens; a picker opens with a key
+ * typed in the text and goes without it.
  */
 export function matchPages(
 	pages: readonly string[],
 	query: string,
 	title: (path: string) => string,
-	limit = 8
+	limit = 8,
+	recent: readonly string[] = []
 ): string[] {
 	if (query.trim() === '') {
-		return pages.slice(0, limit);
+		const listed = new Set(pages);
+		const visited = recent.filter((path) => listed.has(path));
+		const first = new Set(visited);
+		return [...visited, ...pages.filter((path) => !first.has(path))].slice(0, limit);
 	}
-	return pages
-		.flatMap((path) => {
-			const match = rankMatch(baseName(path), query) ?? rankMatch(title(path), query);
-			return match == null ? [] : [{ path, score: match.score }];
-		})
-		.sort((a, b) => b.score - a.score)
-		.slice(0, limit)
-		.map((found) => found.path);
+	const named = pages.map((path) => ({ path, title: title(path), name: baseName(path) }));
+	return rankPages(named, query, limit, { recent: [...recent] }).map((found) => found.path);
+}
+
+/**
+ * The pages and databases visited lately, the latest first, with the page that introduces each database beside it,
+ * since a link names that page where a visit recorded the database
+ */
+export function visitedTargets(recent: readonly string[], tree: TLinkTree): string[] {
+	return recent.flatMap((path) => {
+		const entry = tree.entry(path);
+		return entry?.kind === 'database' && entry.companion != null ? [path, entry.companion] : [path];
+	});
+}
+
+/**
+ * How a link target's icon shows: its own, else, for a page introducing a database, the database's, as the sidebar
+ * shows it, with a database's glyph
+ */
+export function targetIcon(
+	tree: TLinkTree,
+	path: string
+): { path: string; companion?: string; kind: 'page' | 'database' } {
+	const entry = tree.entry(path);
+	if (entry?.kind === 'database') {
+		return { path, kind: 'database' };
+	}
+	const companion = entry?.companion != null ? tree.entry(entry.companion) : null;
+	return companion?.kind === 'database'
+		? { path, companion: companion.path, kind: 'database' }
+		: { path, kind: 'page' };
 }
 
 /**

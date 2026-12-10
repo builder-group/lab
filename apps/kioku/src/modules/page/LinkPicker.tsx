@@ -1,4 +1,4 @@
-import { useCompute } from 'feature-react/state';
+import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
 	GlobeIcon,
@@ -11,7 +11,7 @@ import {
 import { foldText } from '@/lib';
 import type { TLinkPickerProps } from '../editor';
 import { PageIcon, parentPath, useWorkspace } from '../workspace';
-import { linkOf, linkTargets, matchPages } from './page-search';
+import { linkOf, linkTargets, matchPages, targetIcon, visitedTargets } from './page-search';
 
 /**
  * The link field of selected text, as Notion's "Paste link or search pages": a web address typed or pasted links to
@@ -22,6 +22,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 	const { current, title, onPickUrl, onPickPage, onRemove, onClose } = props;
 	const workspace = useWorkspace();
 	const pages = useCompute(workspace.tree.$files, (files) => linkTargets(files), []);
+	const recent = useFeatureState(workspace.$recent);
 	const [query, setQuery] = React.useState(current);
 	const [newTitle, setNewTitle] = React.useState(title ?? '');
 	// The title a pick takes along, only once Link title changed it
@@ -49,17 +50,15 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 			pages,
 			url != null ? '' : foldText(query.trim()),
 			(path) => workspace.tree.pageTitle(path),
-			url != null ? 0 : 8
+			url != null ? 0 : 8,
+			visitedTargets(recent, workspace.tree)
 		).map((path): TSearchListItem<string> => ({
 			value: `page:${linkOf(workspace.tree, path)}`,
 			label: workspace.tree.pageTitle(path),
 			group: 'Link to page',
 			content: (
 				<>
-					<PageIcon
-						path={path}
-						kind={workspace.tree.entry(path)?.kind === 'database' ? 'database' : 'page'}
-					/>
+					<PageIcon {...targetIcon(workspace.tree, path)} />
 					<span className="min-w-0 flex-1 truncate">{workspace.tree.pageTitle(path)}</span>
 					{parentPath(path) !== '' ? (
 						<span className="text-subtle max-w-36 shrink-0 truncate text-xs">
@@ -85,7 +84,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 					]
 				: [];
 		return [...urlItems, ...pageItems, ...removeItems];
-	}, [query, pages, onRemove, workspace]);
+	}, [query, pages, onRemove, workspace, recent]);
 
 	return (
 		<div

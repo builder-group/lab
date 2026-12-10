@@ -818,6 +818,27 @@ test.describe('blocks', () => {
 		await expect(search.getByRole('option', { name: 'More results' })).toBeHidden();
 	});
 
+	test('should offer the page visited last first among pages the [[ search finds alike, as ⌘K does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Links.md', 'Read\n');
+		await workspace.write('Garden log.md', 'Sowed.\n');
+		await workspace.write('Garden notes.md', 'Mulch.\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Garden notes' }).click();
+		await expect(editor(page).getByText('Mulch.')).toBeVisible();
+		await sidebar(page).getByRole('treeitem', { name: 'Links' }).click();
+		await editor(page).getByText('Read').click();
+		await page.keyboard.press('End');
+
+		await page.keyboard.type(' [[Garden');
+
+		const search = page.getByRole('listbox', { name: 'Link to page' });
+		await expect(search.getByRole('option').first()).toHaveAccessibleName(/^Garden notes/);
+	});
+
 	test('should offer a database in the [[ search, as Notion does, and link it by its folder', async ({
 		page,
 		workspace
