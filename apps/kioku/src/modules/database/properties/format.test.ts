@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatNumber, formatValue, isNumberRollup, readDate, readLinks, urlHost } from './format';
+import {
+	formatNumber,
+	formatValue,
+	isNumberRollup,
+	readDate,
+	readLinks,
+	urlAddress,
+	urlHost
+} from './format';
 
 describe('formatting', () => {
 	it('should write a date property in its Date format', () => {
@@ -54,6 +62,11 @@ describe('formatting', () => {
 		expect(urlHost('https://www.github.com/builder-group/lab')).toBe('github.com');
 		expect(urlHost('https://example.com/newsletter')).toBe('example.com');
 		expect(urlHost('not a link')).toBe('not a link');
+		expect(urlAddress('https://example.com/newsletter?week=2')).toBe(
+			'example.com/newsletter?week=2'
+		);
+		expect(urlAddress('http://example.com/')).toBe('example.com');
+		expect(urlAddress('not a link')).toBe('not a link');
 		expect(urlHost('mailto:ada@example.com')).toBe('mailto:ada@example.com');
 	});
 

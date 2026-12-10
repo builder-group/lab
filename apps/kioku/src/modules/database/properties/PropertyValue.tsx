@@ -36,6 +36,7 @@ import {
 	readError,
 	readLinks,
 	readList,
+	urlAddress,
 	urlHost,
 	type TLinkedRow
 } from './format';
@@ -145,7 +146,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 				return null;
 			}
 			const type = property.type;
-			const shown = type === 'url' && !isFullLink ? urlHost(text) : text;
+			const shown = type !== 'url' ? text : isFullLink ? urlAddress(text) : urlHost(text);
 			const label = (
 				<span className="text-base-content decoration-base-content/17 text-value truncate underline underline-offset-2">
 					{shown}
@@ -153,7 +154,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 			);
 			return (
 				<span className={cn('flex min-w-0 items-center gap-1', className)}>
-					{shown === text ? (
+					{shown === text || isFullLink ? (
 						label
 					) : (
 						<Tooltip content={text} className="max-w-96 break-all">
@@ -236,7 +237,7 @@ interface TPropertyValueProps {
 	 * instead.
 	 */
 	isClipped?: boolean;
-	/** Shows a link's whole address; otherwise its site, with the address on hover */
+	/** Shows a link's whole address, without its `https://`; otherwise its site, with the address on hover */
 	isFullLink?: boolean;
 	/** Makes related pages open on click, or with `isChipOpenedByModifier` on ⌘-click */
 	onOpenRow?: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
