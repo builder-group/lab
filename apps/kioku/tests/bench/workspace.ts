@@ -1,9 +1,14 @@
 /**
  * Writes the benchmark's workspace, a made-up life planner the size of a real one: about 6,700 pages, of which 2,000
  * notes in three levels of folders, ten journal pages of about 400 blocks, and four databases with relations, rollups,
- * formulas and several views each: Tasks of 2,000 rows, Projects of 150, Contacts of 1,000 and a Log of 1,500. The
- * output depends on nothing but this file, so every run times the same workspace. It is a git repository with one
- * version, as a person's workspace is.
+ * formulas and several views each: Tasks of 2,000 rows, Projects of 150, Contacts of 1,000 and a Log of 1,500, and a
+ * folder of photos. The output depends on nothing but this file, so every run times the same workspace.
+ *
+ * It is a git repository with a long history, as a workspace used for years is: a first version of nearly everything,
+ * as an import makes, the photos making it big, then thousands of versions, each of a few pages. Its objects are
+ * loose, as Kioku's versions leave them until git's gc packs them. The journal
+ * pages come after the first version, each made under another name and renamed halfway, and grow version by version,
+ * as do some hundred notes, so a page's history, its last edit and a version made now read what grows with a history.
  *
  * ```sh
  * node tests/bench/workspace.ts <folder>
@@ -28,7 +33,15 @@ export const FAVORITE_JOURNALS = 2;
 const JOURNAL_BLOCKS = 400;
 
 /** Bumped whenever the output changes, so a cached copy is made again */
-export const BENCH_WORKSPACE_VERSION = 1;
+export const BENCH_WORKSPACE_VERSION = 2;
+
+/** The versions of the history, the first of nearly everything among them */
+export const VERSIONS = 3000;
+/** The notes that grow over the history, from the first */
+const GROWN_NOTES = 300;
+/** Photos of `PHOTO_BYTES` each, which no text names, for a big pack */
+const PHOTOS = 160;
+const PHOTO_BYTES = 512 * 1024;
 
 /** The titles the benchmark opens, by what they are */
 export const BENCH_PAGES = {
@@ -76,26 +89,144 @@ export function benchFiles(): Map<string, string> {
 	return files;
 }
 
-/** Writes the workspace into `root`, an empty or missing folder, and saves it as its first version */
+/**
+ * Writes the workspace into `root`, an empty or missing folder, with its history, see the module: the files as they
+ * are now on disk, and the versions that led to them built with `git fast-import`, the last one's files the same
+ */
 export function writeBenchWorkspace(root: string): number {
 	const files = benchFiles();
-	for (const [file, text] of files) {
+	const photos = benchPhotos();
+	for (const [file, text] of [...files, ...photos]) {
 		const target = path.join(root, file);
 		fs.mkdirSync(path.dirname(target), { recursive: true });
 		fs.writeFileSync(target, text);
 	}
-	const git = (...args: string[]): void => {
-		execFileSync('git', ['-C', root, ...args], { stdio: 'ignore' });
+	const git = (args: string[], input?: Buffer): string =>
+		execFileSync('git', ['-C', root, ...args], {
+			input,
+			encoding: 'utf8',
+			maxBuffer: 64 * 1024 * 1024
+		});
+	git(['init', '-q', '-b', 'main']);
+	git(['config', 'user.name', 'Kioku Bench']);
+	git(['config', 'user.email', 'bench@kioku.localhost']);
+	git(['fast-import', '--quiet'], historyStream(files, photos));
+	// Loose, as the versions Kioku saves with git's plumbing leave their objects until git's gc packs them
+	const packs = path.join(root, '.git', 'objects', 'pack');
+	for (const name of fs.readdirSync(packs).filter((n) => n.endsWith('.pack'))) {
+		const pack = path.join(packs, name);
+		const bytes = fs.readFileSync(pack);
+		for (const kind of ['.pack', '.idx', '.rev']) {
+			fs.rmSync(pack.replace(/\.pack$/, kind), { force: true });
+		}
+		git(['unpack-objects', '-q'], bytes);
+	}
+	// Git's index as the last version, with the files' times
+	git(['reset', '-q']);
+	git(['update-index', '-q', '--refresh']);
+	const left = git(['status', '--porcelain']);
+	if (left !== '') {
+		throw new Error(`The history's last version differs from the files:\n${left}`);
+	}
+	return files.size + photos.size;
+}
+
+/** The photos, bytes that don't compress, as a camera's */
+function benchPhotos(): Map<string, Buffer> {
+	const random = randomFrom(20261210);
+	const photos = new Map<string, Buffer>();
+	for (let n = 1; n <= PHOTOS; n++) {
+		const bytes = Buffer.alloc(PHOTO_BYTES);
+		for (let i = 0; i < bytes.length; i += 4) {
+			bytes.writeUInt32LE(Math.floor(random() * 4294967296), i);
+		}
+		photos.set(`Photos/Photo ${pad(n)}.jpg`, bytes);
+	}
+	return photos;
+}
+
+/**
+ * The history as `git fast-import` reads it: a first version of everything but the journal and with the grown notes
+ * at their start, then one version after another, each a stage of one journal page or grown note, every tenth a
+ * journal page's. A page's stages give it more of its text each time, the last one all of it; a journal page starts as
+ * a draft and is renamed at its middle stage.
+ */
+function historyStream(files: Map<string, string>, photos: Map<string, Buffer>): Buffer {
+	const journals = [...files.keys()].filter((file) => file.startsWith('Journal/'));
+	const grown = Array.from({ length: GROWN_NOTES }, (_, n) => notePath(n));
+	// Each version after the first, by the page it changes
+	const plan: string[] = [];
+	for (let step = 1; step < VERSIONS; step++) {
+		const list = step % 10 === 0 ? journals : grown;
+		plan.push(list[Math.floor(step / (list === journals ? 10 : 1)) % list.length] ?? '');
+	}
+	const stages = new Map<string, number>();
+	for (const file of plan) {
+		stages.set(file, (stages.get(file) ?? 0) + 1);
+	}
+	const draft = (file: string): string => file.replace('Journal/Journal ', 'Journal/Draft ');
+
+	const chunks: Buffer[] = [];
+	const line = (text: string): void => {
+		chunks.push(Buffer.from(`${text}\n`));
 	};
-	git('init', '-q', '-b', 'main');
-	git('config', 'user.name', 'Kioku Bench');
-	git('config', 'user.email', 'bench@kioku.localhost');
-	git('add', '-A');
-	// gc.auto off, since a gc in the background would still be packing while the folder is copied; packed now, as a
-	// person's workspace is
-	git('-c', 'commit.gpgsign=false', '-c', 'gc.auto=0', 'commit', '-q', '-m', 'Create workspace');
-	git('gc', '-q');
-	return files.size;
+	const data = (bytes: Buffer): void => {
+		line(`data ${String(bytes.length)}`);
+		chunks.push(bytes, Buffer.from('\n'));
+	};
+	let time = Date.UTC(2023, 0, 2) / 1000;
+	const commit = (message: string, changes: () => void): void => {
+		time += 3600;
+		line('commit refs/heads/main');
+		line(`committer Kioku Bench <bench@kioku.localhost> ${String(time)} +0000`);
+		data(Buffer.from(message));
+		changes();
+	};
+	const put = (file: string, text: string | Buffer): void => {
+		line(`M 100644 inline ${file}`);
+		data(typeof text === 'string' ? Buffer.from(text) : text);
+	};
+
+	commit('Create workspace', () => {
+		for (const [file, text] of files) {
+			if (!file.startsWith('Journal/')) {
+				put(file, stages.has(file) ? grownText(text, 0, stages.get(file) ?? 1) : text);
+			}
+		}
+		for (const [file, bytes] of photos) {
+			put(file, bytes);
+		}
+	});
+	const done = new Map<string, number>();
+	for (const file of plan) {
+		const stage = (done.get(file) ?? 0) + 1;
+		done.set(file, stage);
+		const count = stages.get(file) ?? 1;
+		const text = grownText(files.get(file) ?? '', stage, count);
+		const isJournal = file.startsWith('Journal/');
+		const middle = Math.ceil(count / 2);
+		const at = isJournal && stage < middle ? draft(file) : file;
+		const title = path.basename(at, '.md');
+		if (isJournal && stage === 1) {
+			commit(`Created ${title}`, () => put(at, text));
+		} else if (isJournal && stage === middle) {
+			commit(`Renamed ${path.basename(draft(file), '.md')} to ${title}`, () => {
+				line(`D ${draft(file)}`);
+				put(at, text);
+			});
+		} else {
+			commit(`Edited ${title}`, () => put(at, text));
+		}
+	}
+	return Buffer.concat(chunks);
+}
+
+/** A page's text at `stage` of `stages`: its frontmatter and that share of its body's lines, all of them at the last */
+function grownText(text: string, stage: number, stages: number): string {
+	const end = text.startsWith('---\n') ? text.indexOf('\n---\n', 4) + 5 : 0;
+	const lines = text.slice(end).split('\n');
+	const kept = Math.ceil((lines.length * (stage + 1)) / (stages + 1));
+	return text.slice(0, end) + lines.slice(0, kept).join('\n') + (kept < lines.length ? '\n' : '');
 }
 
 // MARK: - Workspace and Dashboard

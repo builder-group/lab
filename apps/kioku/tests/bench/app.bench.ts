@@ -9,7 +9,7 @@ import {
 	valueOf,
 	type TScenario
 } from './support';
-import { BENCH_PAGES, TASKS } from './workspace';
+import { BENCH_PAGES, TASKS, VERSIONS } from './workspace';
 
 /*
  * `pnpm bench`: what a person waits for on a workspace the size of a real life planner, from the input event to the
@@ -129,7 +129,10 @@ test('time the day-to-day actions on a big workspace', async ({ page }) => {
 			['typing', () => typing(page)],
 			['menus', () => menus(page)],
 			['rows', () => rows(page)],
-			['startup', () => startup(page, workspace.root)]
+			['history', () => history(page)],
+			['startup', () => startup(page, workspace.root)],
+			// Last, since a version may start git's gc in the background, as after `git commit`
+			['versions', () => versions(page)]
 		];
 		for (const [name, run] of parts) {
 			if (ONLY == null || ONLY.includes(name)) {
@@ -138,7 +141,7 @@ test('time the day-to-day actions on a big workspace', async ({ page }) => {
 		}
 	} finally {
 		console.log(
-			`\nkioku bench, ${String(TASKS)}-row database and about 6,700 pages:\n${report(scenarios)}\n`
+			`\nkioku bench, ${String(TASKS)}-row database, about 6,700 pages and ${String(VERSIONS)} versions:\n${report(scenarios)}\n`
 		);
 		workspace.remove();
 	}
@@ -493,6 +496,64 @@ async function rows(page: Page): Promise<void> {
 		await settle(page, 1000);
 	}
 	record('Create a row with New', BUDGET.click, created);
+}
+
+/** A journal page's history in its panel, and each of its last versions opened in place, to its changes drawn */
+async function history(page: Page): Promise<void> {
+	await openElsewhere(page, BENCH_PAGES.journal(1));
+	await page.getByRole('button', { name: 'Page actions' }).click();
+	await page.getByRole('menuitem', { name: 'Version history' }).click();
+	const rows = page
+		.getByRole('complementary', { name: 'Page panel' })
+		.getByRole('list', { name: 'Page history' })
+		.locator('[data-tree-row]');
+	await expect(rows.nth(RUNS)).toBeVisible();
+	await settle(page);
+	const opened: number[] = [];
+	// The first row is the page as it is now
+	for (let run = 1; run <= RUNS; run++) {
+		opened.push(
+			await timeInput(
+				page,
+				() => rows.nth(run).click(),
+				`() => document.querySelector('main [role="group"][aria-label="Change"]') != null`
+			)
+		);
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('main').getByRole('group', { name: 'Change' })).toHaveCount(0);
+		await settle(page);
+	}
+	record("Open a version from a page's history", BUDGET.open, opened);
+}
+
+/** A version saved of a typed note, from Save version to Changes empty */
+async function versions(page: Page): Promise<void> {
+	const changes = sidebar(page).getByRole('tree', { name: 'Changed files' });
+	const saved: number[] = [];
+	for (let run = 0; run < 3; run++) {
+		await openElsewhere(page, BENCH_PAGES.note(run));
+		const text = page.getByRole('textbox', { name: 'Page text' });
+		await text.click();
+		await page.keyboard.press('Meta+ArrowDown');
+		await page.keyboard.type(' Saved.');
+		await settle(page, 1000);
+		await page.keyboard.press('Meta+Shift+g');
+		await expect(changes.getByRole('treeitem').first()).toBeVisible();
+		await settle(page);
+		saved.push(
+			await timeInput(
+				page,
+				() => sidebar(page).getByRole('button', { name: 'Save version' }).click(),
+				`() => document.querySelector('[role="tree"][aria-label="Changed files"] [role="treeitem"]') == null`
+			)
+		);
+		await settle(page);
+		await sidebar(page)
+			.getByRole('tablist', { name: 'Sidebar tabs' })
+			.getByRole('tab', { name: 'Pages' })
+			.click();
+	}
+	record('Save a version of a typed page', BUDGET.click, saved);
 }
 
 /** A launch of the window on the workspace, to its last page drawn */
