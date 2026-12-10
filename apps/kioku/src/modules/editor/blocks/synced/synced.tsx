@@ -180,6 +180,7 @@ export const synced = defineBlock({
 		className: 'kioku-synced',
 		header: SyncedHeader,
 		handle: { top: ':scope' },
+		isFrame: true,
 		marksCaret: true
 	}
 });

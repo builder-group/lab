@@ -31,6 +31,21 @@ describe('gutterAt function', () => {
 		});
 	});
 
+	it('should keep the gutter of a block in a frame left of the frame, unless it fits inside', async () => {
+		// Prepare: a callout's second line, and one nested deep enough that its gutter is clear of the edge
+		const doc = await read('> [!tip] Title\n>\n> Second\n>\n> - One\n>   - Two\n>     - Three\n');
+		const layout = listLayout(doc);
+		const frame = toRect(0, 0, 900, 600);
+
+		// Act
+		const at = (row: number): number | undefined =>
+			gutterAt(layout, LEFT + 300, row * ROW + 5, frame)?.left;
+
+		// Assert
+		expect([at(1), at(2), at(3)]).toEqual([LEFT, LEFT, LEFT]);
+		expect(at(4)).toBe(LEFT + 72);
+	});
+
 	it('should show no gutter for a pointer far from the text', async () => {
 		const doc = await read('One\n');
 		const frame = toRect(0, 0, 900, 600);

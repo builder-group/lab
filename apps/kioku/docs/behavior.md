@@ -117,7 +117,7 @@ At the start of a line, then a space.
 
 - **H1** Hovering a block shows `+` and ⋮⋮ left of it, centered on its first line, without moving the text: Notion's 24px `+` and 18px ⋮⋮, 10px left of the block: [block chrome › should add a block below with + and open the / menu on it](../tests/e2e/editor/blocks.e2e.ts)
 - **H1** On a block drawn as a box, such as code, a callout, an equation, an image or a database view, the handle lines up with the box's top, and on a table it is centered on the header row, as Notion's: [block chrome › should line the handle up with a box block’s top and center it on a table’s header row, as Notion does [H1]](../tests/e2e/editor/blocks.e2e.ts)
-- **H2** Nested blocks get their own handle at their indent: **untested**
+- **H2** Nested blocks get their own handle at their indent, but never across the edge of a callout, a colored block or a synced block they are in: where that edge would run through the `+` and ⋮⋮ they stand outside it, where its own are. Notion lets its `+` cross the edge: [block chrome › should keep the + and the handle of a block in a callout, a colored toggle or a synced block left of its edge [H2]](../tests/e2e/editor/blocks.e2e.ts)
 - **H3** `+` adds a line below, Option+click above, with the / menu open: [block chrome › should add a block below with + and open the / menu on it](../tests/e2e/editor/blocks.e2e.ts)
 - **H4** A click on ⋮⋮ opens the block menu, a drag moves the block; typing hides the handle until the mouse moves: [block chrome › should move a block by dragging its handle, as one undo step](../tests/e2e/editor/blocks.e2e.ts)
 - **H5** The handle's tooltips have two lines with bold verbs: **untested**
