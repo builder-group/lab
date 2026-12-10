@@ -113,6 +113,10 @@ export interface TLayoutProps {
 	reload: () => number;
 	/** Opens a row as its view says, see `useOpenRow` */
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	/** Moves the rows at `paths` to Trash */
+	onTrash: (paths: string[]) => void;
+	/** The rows the person moved to Trash last, with `onTrash` or the row menu, past which a table's keys go on */
+	trashed: readonly string[];
 	/** Opens the menu of the rows at `paths` at a point in the window, the one a right-click opens */
 	onRowMenu: (paths: string[], x: number, y: number, owner?: Element) => void;
 	/** Tells which rows are in view, `end` exclusive, so the rows around them are fetched */

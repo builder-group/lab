@@ -9,6 +9,7 @@ import {
 	openPage,
 	openPalette,
 	openRow,
+	openTrash,
 	pointAt,
 	rowHandle,
 	settled,
@@ -63,6 +64,37 @@ test.describe('popups', () => {
 		await expect
 			.poll(() => showsWholeRows(page.locator('[data-slot="popover"]').last()))
 			.toBe(true);
+	});
+
+	test('should keep the caret, or the blocks selected, where they were on a click outside a menu', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Garden', 'Beans by the fence.\n\nPeas too.\n');
+		const line = editor(page).getByText('Beans by the fence.');
+		const main = await box(page.getByRole('main'));
+		const clickBlank = (): Promise<void> =>
+			page.mouse.click(main.x + main.width / 2, main.y + main.height - 40);
+
+		await line.click();
+		await page.keyboard.press('End');
+		// Trash opens from a menu, which had focus as it opened and is gone as it closes
+		await openTrash(page);
+		await settled(page);
+		await clickBlank();
+		await expect(editor(page)).toBeFocused();
+		await page.keyboard.type(' Tall ones.');
+		await expect(editor(page).getByText('Beans by the fence. Tall ones.')).toBeVisible();
+
+		await page.keyboard.press('Meta+/');
+		const menu = page.getByRole('listbox', { name: 'Block actions' });
+		await expect(menu).toBeVisible();
+		await settled(page);
+		await clickBlank();
+		await expect(menu).toBeHidden();
+		await page.keyboard.press('Backspace');
+		await expect.poll(() => workspace.read('Garden.md')).toContain('Peas too.');
+		await expect(editor(page).getByText('Beans by the fence.')).toHaveCount(0);
 	});
 
 	test('should open and close every popup by one motion, the same on each open, showing from its first frame: a menu, the block menu, ⌘K, the / menu and the center peek', async ({

@@ -1,12 +1,12 @@
 import { useCompute, useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { flushSync } from 'react-dom';
-import { Checkbox, DROP_LINE, DROP_LINE_DOWN, useScrollEdges } from '@/components';
+import { Checkbox, DROP_LINE, DROP_LINE_DOWN, focusInPlace, useScrollEdges } from '@/components';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { writeClipboard } from '../../../editor';
-import { moveToTrash, nodeOf, openMode, useWorkspace, type TOpenPagesIn } from '../../../workspace';
+import { openMode, useWorkspace, type TOpenPagesIn } from '../../../workspace';
 import type { TDatabaseSchema, TProperty } from '../../database';
 import { RollupSetup, type TDatabaseControls } from '../../properties/PropertyMenu';
 import { GroupHeader } from '../../rows/GroupHeader';
@@ -72,6 +72,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		selected,
 		onSelectRows,
 		hasRowBoxes,
+		onTrash,
+		trashed,
 		newRow,
 		onAddRow,
 		onFocusRow,
@@ -98,17 +100,37 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		}
 	}, [hasFoot]);
 	const [grid] = React.useState(() => new TableGridCx());
+	const focusGrid = React.useCallback((): void => {
+		if (boxRef.current != null) {
+			focusInPlace(boxRef.current);
+		}
+	}, []);
+	// Once what closes now, a cell's editor or a menu, has given its focus up, unless focus went to something else
+	const focusGridNext = React.useCallback((): void => {
+		requestAnimationFrame(() => {
+			if (document.activeElement == null || document.activeElement === document.body) {
+				focusGrid();
+			}
+		});
+	}, [focusGrid]);
 	React.useEffect(
 		() =>
 			grid.mount({
-				focus: () => boxRef.current?.focus({ preventScroll: true }),
-				focusPaste: () => pasteRef.current?.focus({ preventScroll: true }),
+				focus: focusGrid,
+				focusPaste: () => pasteRef.current != null && focusInPlace(pasteRef.current),
 				copy: (text, html) => {
 					void writeClipboard(text, html).catch((error: unknown) => console.error(error));
 				}
 			}),
-		[grid]
+		[grid, focusGrid]
 	);
+	// Listened to itself, since React leaves out the focus a popup gives back as it unmounts
+	React.useEffect(() => {
+		const box = boxRef.current;
+		const onFocus = (): void => grid.focus();
+		box?.addEventListener('focus', onFocus);
+		return () => box?.removeEventListener('focus', onFocus);
+	}, [grid]);
 	// Writes several cells as one step for ⌘Z
 	const setValues = (writes: TCellWrite[]): void => {
 		void workspace.history.joined(async () => {
@@ -116,9 +138,6 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				onSetValue(row, name, value);
 			}
 		});
-	};
-	const trash = (paths: string[]): void => {
-		void moveToTrash(workspace, ...paths.map((path) => nodeOf(workspace, path)));
 	};
 	// The grid reads what this render shows, so its keys and clicks act on the rows and columns on screen
 	grid.sync({
@@ -131,7 +150,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onSetValues: setValues,
 		onRename,
 		onSelectRows,
-		onTrash: trash,
+		onTrash,
 		onOpen: (path) => onOpenRow(path),
 		canSetUp: controls != null
 	});
@@ -160,6 +179,15 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			grid.startEditing(name, null);
 		}
 	}, [grid, newRow]);
+	// Rows moved to Trash leave the keys in the table, which the menu or the bar that moved them took
+	const seenTrashedRef = React.useRef(trashed);
+	React.useLayoutEffect(() => {
+		if (trashed !== seenTrashedRef.current) {
+			seenTrashedRef.current = trashed;
+			grid.goOnPast(trashed);
+			focusGridNext();
+		}
+	}, [grid, trashed, focusGridNext]);
 	const focusedRow = editing?.path ?? cursor?.path ?? null;
 	React.useEffect(() => onFocusRow(focusedRow), [onFocusRow, focusedRow]);
 
@@ -177,10 +205,13 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	const columnCount = columns.length + 1;
 
 	const { virtualizer } = virtual;
+	const shownCursorRef = React.useRef<TCell | null>(null);
 	React.useEffect(() => {
-		if (cursor == null) {
+		// The cell the keys come back to stays where it is, see `TableGridCx.focus`
+		if (cursor == null || cursor === shownCursorRef.current) {
 			return;
 		}
+		shownCursorRef.current = cursor;
 		const cell = boxRef.current?.querySelector(
 			`[data-cell="${CSS.escape(`${grid.rowOfLine(cursorLine)?.path ?? cursor.path}:${cursor.column}`)}"]`
 		);
@@ -284,19 +315,15 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			// The editor must be gone before the table takes focus, or its blur would commit a second time
 			// eslint-disable-next-line @eslint-react/dom-no-flush-sync
 			flushSync(() => grid.stopEditing());
-			boxRef.current?.focus({ preventScroll: true });
+			focusGrid();
 			if (ending.key === 'Tab') {
 				grid.moveOn(ending.shiftKey);
 			}
 			return;
 		}
 		grid.stopEditing();
-		// Ended by a click in the table: back to it unless the click went to something else
-		requestAnimationFrame(() => {
-			if (document.activeElement == null || document.activeElement === document.body) {
-				boxRef.current?.focus({ preventScroll: true });
-			}
-		});
+		// Ended by a click: back to the table
+		focusGridNext();
 	});
 
 	// A press anywhere is outside the table, until React passes it up to the table, a press in a cell's popup too
@@ -350,11 +377,16 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					}
 					e.preventDefault();
 					grid.paste(e.clipboardData.getData('text/plain'));
-					boxRef.current?.focus({ preventScroll: true });
+					focusGrid();
 				}}
 				// Editors, also those in popovers, pass their keys up the React tree first
 				onKeyDownCapture={(e) => grid.noteKey(e)}
-				onPointerDownCapture={() => grid.notePress(true)}
+				onPointerDownCapture={(e) => {
+					grid.notePress(true);
+					if (e.currentTarget.contains(e.target as Node)) {
+						grid.forgetPlace();
+					}
+				}}
 				onBlur={(e) => {
 					if (!e.currentTarget.contains(e.relatedTarget)) {
 						grid.blur();
@@ -663,6 +695,9 @@ interface TTableViewProps {
 	query: RowQuery;
 	/** Where dragged rows land, see `useRowOrder` */
 	rowOrder: TRowOrder;
+	/** Moves rows to Trash, and the rows moved last, see `TLayoutProps.trashed` */
+	onTrash: (paths: string[]) => void;
+	trashed: readonly string[];
 	/** Opens the menu of rows at a point, the one a right-click opens */
 	onRowMenu: (paths: string[], x: number, y: number, owner?: Element) => void;
 	/** The fetched rows, those around the part in view */

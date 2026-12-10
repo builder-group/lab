@@ -1,5 +1,6 @@
 import { createState } from 'feature-state';
 import { TextSelection, type EditorState, type Transaction } from 'prosemirror-state';
+import { isPopupOpen } from '@/components';
 import { emptyBlock } from '../../model/read';
 import { blockAttrs } from '../../model/schema';
 import { lineEnd, lineStart } from '../../ops/blocks';
@@ -15,7 +16,7 @@ import type { TBlockContext } from './context';
 /**
  * Presses on the page that the editor doesn't take itself, as in Notion: ⇧click and ⌘⇧click select blocks, a drag
  * from the page's margin draws a selection rectangle, `$marquee`, that selects the blocks it touches, and a click
- * around the text puts the caret on the nearest line or below the last block. A press anywhere else lets go of the
+ * around the text puts the caret on the nearest line or below the last block, unless it closes a popup. A press anywhere else lets go of the
  * selected blocks and closes the `/` menu.
  */
 export class PagePressCx {
@@ -35,7 +36,11 @@ export class PagePressCx {
 
 	mount(): () => void {
 		const onDown = (event: PointerEvent): void => {
-			if (!this.pressToSelect(event)) {
+			const { frame } = this.attached;
+			if (frame != null && isPopupOpen() && this.pressPlace(event, frame) != null) {
+				// Only closes the popup, the caret or the blocks selected staying as they were
+				event.preventDefault();
+			} else if (!this.pressToSelect(event)) {
 				this.pressOutside(event);
 			}
 		};

@@ -140,7 +140,12 @@ export {
 	type TActionMenuProps,
 	type TPointerActionMenuProps
 } from './overlay/ActionMenu';
-export { RememberFocus, useFocusReturn, type TFocusReturn } from './overlay/focus-return';
+export {
+	isPopupOpen,
+	RememberFocus,
+	useFocusReturn,
+	type TFocusReturn
+} from './overlay/focus-return';
 export {
 	ListRow,
 	ListSubmenu,

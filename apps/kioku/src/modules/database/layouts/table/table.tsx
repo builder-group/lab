@@ -56,6 +56,8 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			}
 			openIn={view.open}
 			onOpenRow={props.onOpenRow}
+			onTrash={props.onTrash}
+			trashed={props.trashed}
 			onRowMenu={props.onRowMenu}
 			onShowRows={props.onShowRows}
 			onToggleGroup={props.onToggleGroup}
