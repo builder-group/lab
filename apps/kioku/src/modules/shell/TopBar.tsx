@@ -3,7 +3,6 @@ import React from 'react';
 import {
 	Button,
 	IconButton,
-	Input,
 	LockIcon,
 	Menu,
 	MenuContent,
@@ -25,7 +24,6 @@ import {
 	openTargetOf,
 	pageAncestors,
 	PageIcon,
-	pageName,
 	useIsReadOnly,
 	useShownTitle,
 	useTabPage,
@@ -191,14 +189,7 @@ const PageCrumb: React.FC<{ crumb: TCrumb; className: string }> = (props) => {
 	const crumbRef = React.useRef<HTMLButtonElement>(null);
 	const [isOpen, setIsOpen] = React.useState(false);
 	const isLocked = useFeatureState(useTabPage(path)?.$settings)?.isLocked === true;
-	const title = useShownTitle(path, workspace.tree.pageTitle(path));
 	const kind = workspace.tree.entry(path)?.kind;
-	const rename = (to: string): void => {
-		const next = to.trim();
-		if (next !== '' && next !== title) {
-			void tryOrTell("Couldn't rename the page", () => workspace.pages.rename(path, next));
-		}
-	};
 	return (
 		// The crumb as the opener, so a press on it doesn't leave the field, which would close it for the press to open
 		<Popover open={isOpen} opener={crumbRef} onOpenChange={setIsOpen}>
@@ -216,31 +207,12 @@ const PageCrumb: React.FC<{ crumb: TCrumb; className: string }> = (props) => {
 				}
 			/>
 			<PopoverContent align="start" aria-label="Rename" className="w-(--w-menu-lg) p-2">
-				{kind === 'database' ? (
-					// A database's title is text
-					<Input
-						autoFocus
-						defaultValue={title}
-						placeholder={pageName('')}
-						aria-label="Name"
-						onFocus={(e) => e.currentTarget.select()}
-						onBlur={(e) => rename(e.currentTarget.value)}
-						onKeyDown={(e) => {
-							// Escape keeps the name as typed too, as in every field edited in place
-							if (e.key === 'Enter' || e.key === 'Escape') {
-								e.currentTarget.blur();
-								setIsOpen(false);
-							}
-						}}
-					/>
-				) : (
-					<RenameField
-						path={path}
-						onDone={() => setIsOpen(false)}
-						// As the library's field
-						className="bg-base-100 border-separator focus-within:outline-field h-(--field-h) rounded border px-2 leading-(--field-h)"
-					/>
-				)}
+				<RenameField
+					path={path}
+					onDone={() => setIsOpen(false)}
+					// As the library's field
+					className="bg-base-100 border-separator focus-within:outline-field h-(--field-h) rounded border px-2 leading-(--field-h)"
+				/>
 			</PopoverContent>
 		</Popover>
 	);

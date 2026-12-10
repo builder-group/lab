@@ -1091,6 +1091,32 @@ fn a_database_keeps_its_own_title_and_icon_and_takes_its_pages_place_only_by_tha
 }
 
 #[test]
+fn a_databases_title_keeps_its_mentions_as_a_pages_does() {
+    let page = "10000000000000000000000000000001";
+    let top = json!({ "type": "workspace", "workspace": true });
+    let (container, mut source) = database_of(1, page, ("Log", ""), ("", ""));
+    source["title"] = json!([
+        run("Log of ", true, false, "default"),
+        { "type": "mention", "plain_text": "Garden", "mention": { "type": "page", "page": { "id": page } } },
+        run(" from ", false, false, "default"),
+        { "type": "mention", "plain_text": "2026-12-03",
+          "mention": { "type": "date", "date": { "start": "2026-12-03", "end": null } } }
+    ]);
+    let workspace = imported(made_up(
+        &[(page, "Garden", top)],
+        &[],
+        &[(container, source)],
+        &[],
+    ));
+    let path = "garden/log-of-garden-from-2026-12-03/database.yaml";
+    let database = fs::read_to_string(workspace.root().join(path)).unwrap();
+    assert!(
+        database.starts_with("title: Log of [[garden]] from @2026-12-03\n"),
+        "{database}"
+    );
+}
+
+#[test]
 fn the_report_counts_each_thing_that_isnt_as_in_notion() {
     let page = "10000000000000000000000000000001";
     let (mut container, mut source) = database_of(1, page, ("Tasks", "Tasks"), ("", ""));

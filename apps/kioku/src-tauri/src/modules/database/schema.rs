@@ -9,6 +9,7 @@ use crate::modules::files::fresh::{self, Pending, Reader};
 use crate::modules::index::folders;
 use crate::modules::index::{stamp_of, Stamp};
 use kioku_format::names::database_file;
+use kioku_format::title::{self, Days};
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
@@ -120,7 +121,10 @@ pub struct Schema {
     pub properties: Vec<Property>,
     /// The database's `icon:`, which the sidebar and links show
     pub icon: Option<String>,
-    /// `title:` of its `database.yaml`, else its folder's name
+    /// Its title as `title:` of its `database.yaml` holds it, else its folder's name
+    pub written_title: String,
+    /// Its title in words, its days as written and its links by their label or target, see `pages::shown` for the
+    /// titles of the pages they name
     pub title: String,
 }
 
@@ -192,6 +196,16 @@ impl Schemas {
         let mut folders: Vec<String> = self.databases.keys().cloned().collect();
         folders.sort();
         return folders;
+    }
+
+    /// The page links in the databases' titles, each as its database's folder and its target
+    pub fn title_links(&self) -> impl Iterator<Item = (&str, String)> {
+        return self.databases.iter().flat_map(|(folder, schema)| {
+            let targets = title::link_targets(&schema.written_title);
+            return targets
+                .into_iter()
+                .map(move |target| (folder.as_str(), target));
+        });
     }
 
     pub fn get(&self, folder: &str) -> Option<&Schema> {
@@ -345,13 +359,15 @@ fn from_definition(definition: &Definition, folder: &str) -> Schema {
             kind: kind_of(p),
         })
         .collect();
+    let written_title = definition
+        .title
+        .clone()
+        .unwrap_or_else(|| title::escaped(kioku_format::names::name_of(folder)));
     return Schema {
         properties,
         icon: definition.icon.clone(),
-        title: definition
-            .title
-            .clone()
-            .unwrap_or_else(|| kioku_format::names::name_of(folder).to_string()),
+        title: title::words_alone(&written_title, Days::Written),
+        written_title,
     };
 }
 

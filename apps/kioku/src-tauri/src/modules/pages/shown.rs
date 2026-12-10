@@ -20,7 +20,8 @@ use std::path::Path;
 pub fn titles(conn: &Connection, root: &Path) -> Result<HashMap<String, String>, String> {
     let mut titles = index::titles(conn)?;
     for (folder, schema) in Schemas::load(root)?.databases {
-        titles.insert(folder, schema.title);
+        let title = index::title_words(conn, &folder, &schema.written_title);
+        titles.insert(folder, title);
     }
     return Ok(titles);
 }
@@ -34,7 +35,8 @@ pub fn titles_in(
     let mut titles = index::titles_in(conn, folders)?;
     for (folder, schema) in Schemas::load(root)?.databases {
         if folders.contains(&kioku_format::names::parent(&folder)) {
-            titles.insert(folder, schema.title);
+            let title = index::title_words(conn, &folder, &schema.written_title);
+            titles.insert(folder, title);
         }
     }
     return Ok(titles);
@@ -47,11 +49,11 @@ pub struct PageTitles {
     /// Each title in words as they show on `today`, by path, a database's by its folder: a date mention as Today or
     /// "Dec 3, 2026", a page link as its page's title, `""` for an untitled page
     pub shown: HashMap<String, String>,
-    /// Each title as its page writes it, by path, where it isn't its words as shown
+    /// Each title as its page or database writes it, by path, where it isn't its words as shown
     pub written: HashMap<String, WrittenTitle>,
 }
 
-/// A title as its page writes it, for where it is edited and for a rename's Undo, which gives it back
+/// A title as its page or database writes it, for where it is edited and for a rename's Undo, which gives it back
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct WrittenTitle {
@@ -63,7 +65,7 @@ pub struct WrittenTitle {
 }
 
 impl PageTitles {
-    /// Takes the title of the page at `path`, `written` in its file and `shown` in words
+    /// Takes the title of the page or database at `path`, `written` in its file and `shown` in words
     fn take(&mut self, path: &str, written: String, shown: String) {
         if shown != written {
             let parts = serde_json::to_string(&title::parts(&written)).unwrap_or_default();
@@ -97,10 +99,9 @@ pub fn names_of(
     let mut names = Names::default();
     for &path in paths {
         if let Some(schema) = schemas.get(path) {
-            names
-                .titles
-                .shown
-                .insert(path.to_string(), schema.title.clone());
+            let written = schema.written_title.clone();
+            let shown = words(conn, &schemas, path, &written, Days::Shown { today });
+            names.titles.take(path, written, shown);
             if let Some(icon) = schema.icon.as_deref().and_then(Icon::read) {
                 names.icons.insert(path.to_string(), icon);
             }
@@ -129,10 +130,15 @@ pub fn page_titles(conn: &Connection, root: &Path, today: NaiveDate) -> Result<P
         let shown = words(conn, &schemas, &path, &written, Days::Shown { today });
         titles.take(&path, written, shown);
     }
+    for (folder, schema) in &schemas.databases {
+        let written = schema.written_title.clone();
+        let shown = words(conn, &schemas, folder, &written, Days::Shown { today });
+        titles.take(folder, written, shown);
+    }
     return Ok(titles);
 }
 
-/// The words of `written`, the title of the page at `from`, by `days`, its links read as the titles of the pages they
+/// The words of `written`, the title of the page or database at `from`, by `days`, its links read as the titles of the pages they
 /// name in the index, each read with its own links alone
 pub fn words(
     conn: &Connection,
@@ -150,7 +156,7 @@ pub fn words(
             return None;
         };
         if let Some(schema) = schemas.get(&path) {
-            return Some(schema.title.clone());
+            return Some(title::words_alone(&schema.written_title, days));
         }
         return index::written_title(conn, &path)
             .ok()

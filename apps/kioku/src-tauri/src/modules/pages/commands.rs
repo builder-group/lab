@@ -328,7 +328,7 @@ pub fn create_page(
     };
 }
 
-/// Makes a database in `folder` and returns its folder's path and link, named for `title` as a page is, with `-2` added when
+/// Makes a database titled the text `title` in `folder` and returns its folder's path and link, named for `title` as a page is, with `-2` added when
 /// that is taken there: a `database.yaml` with no property but the title, and one table view, see
 /// `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
 #[tauri::command(async)]
@@ -342,7 +342,7 @@ pub fn create_database(
     let root = root(&root_path)?;
     let op = Op::CreateDatabase {
         folder,
-        title,
+        title: title::escaped(&title),
         last_among,
     };
     return match apply::apply_one(&root, &Author::You, op)? {
@@ -1325,6 +1325,60 @@ mod tests {
         )
         .unwrap();
         assert!(read(&linked.path).starts_with("---\ntitle: Review of [[Pillars/Body]]\n---\n"));
+    }
+
+    #[test]
+    fn a_databases_title_holds_mentions_and_links_as_a_pages_does() {
+        let (_dir, root) = workspace();
+        let at = crate::environment::workspace::root(&root).unwrap();
+        let make = |title: &str| {
+            let made = create_database(root.clone(), "".into(), title.into(), None);
+            return made.unwrap().answer.path;
+        };
+        let content = r#"[{"type": "text", "text": "Log of "}, {"type": "wiki_link", "target": "Pillars/Health", "children": []},
+            {"type": "text", "text": " for "}, {"type": "date", "start": "2026-12-03"}]"#;
+        let title = TitleInput::Content(content.to_string());
+        let log = retitle_page(root.clone(), make(""), title)
+            .unwrap()
+            .answer
+            .path;
+        let file = |folder: &str| {
+            read_text(root.clone(), kioku_format::names::database_file(folder)).unwrap()
+        };
+
+        // Named and linked by its words, and shown with the day in words
+        assert_eq!(log, "log-of-health-for-2026-12-03");
+        let written = "Log of [[Pillars/Health]] for @2026-12-03";
+        assert!(file(&log).starts_with(&format!("title: {written}\n")));
+        let named = resolve_links(
+            root.clone(),
+            "Journal.md".into(),
+            vec!["Log of Health for 2026-12-03".into()],
+        );
+        assert_eq!(named.unwrap(), [LinkTarget::Page { path: log.clone() }]);
+        let titles = index::read(&at, index::Scope::All, |conn| {
+            let today = chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
+            shown::page_titles(conn, &at, today)
+        })
+        .unwrap();
+        assert_eq!(titles.shown[&log], "Log of Health for Today");
+        assert_eq!(titles.written[&log].title, written);
+
+        // A link in it counts and follows its page
+        let health = backlinks(root.clone(), "Pillars/Health.md".into()).unwrap();
+        assert!(health.iter().any(|b| b.path == log && b.property.is_none()));
+        rename_path(
+            root.clone(),
+            "Pillars/Health.md".into(),
+            "Pillars/Body.md".into(),
+        )
+        .unwrap();
+        assert!(file(&log).starts_with("title: Log of [[Pillars/Body]] for @2026-12-03\n"));
+
+        // Text typed where no mention shows stays text
+        let text = make("Plan @2026-12-04");
+        assert_eq!(text, "plan-2026-12-04");
+        assert!(file(&text).starts_with("title: Plan \\@2026-12-04\n"));
     }
 
     #[test]

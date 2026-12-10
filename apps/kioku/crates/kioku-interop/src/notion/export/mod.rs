@@ -175,7 +175,7 @@ struct Database {
     title_column: Option<String>,
     /// Folder in the workspace
     folder: String,
-    /// Its title, its page's, or the title of the page whose place it took
+    /// Its title in words, its page's, or the title of the page whose place it took
     title: String,
     properties: Vec<Prop>,
     views: Vec<ViewNote>,
@@ -586,6 +586,14 @@ impl<'a> Import<'a> {
         self.layout_dir(&rows_dir, &folder);
     }
 
+    /// A database's title as `title:` holds it, see [`Database::title`]
+    fn written_title(&self, database: &Database) -> String {
+        match database.wrapper.or(database.page) {
+            Some(page) => self.pages[page].written.clone(),
+            None => title::escaped(&database.title),
+        }
+    }
+
     fn layout_rows(&mut self, database: usize, dir: &str, out: &str) {
         let mut rows = self.databases[database].rows.clone();
         rows.sort_by_key(|p| (fold(&self.pages[*p].title), *p));
@@ -938,7 +946,7 @@ impl<'a> Import<'a> {
             }
             let folder = self.databases[d].folder.clone();
             if self.databases[d].has_note && !note.is_empty() {
-                let text = page_text(&self.databases[d].title, "", &note);
+                let text = page_text(&self.written_title(&self.databases[d]), "", &note);
                 files.write(&format!("{folder}.md"), text.as_bytes())?;
             }
             let yaml = self.database_yaml(d);
@@ -1240,7 +1248,7 @@ impl<'a> Import<'a> {
             }
             properties.push(Yaml::Hash(item));
         }
-        let mut out = title_line(&database.title);
+        let mut out = title_line(&self.written_title(database));
         out.push_str(&database::write_entry(
             "properties",
             &Yaml::Array(properties),

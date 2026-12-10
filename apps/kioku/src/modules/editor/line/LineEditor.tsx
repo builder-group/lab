@@ -69,7 +69,7 @@ export const LineEditor: React.FC<TLineEditorProps> = (props) => {
 	const handleTab = useEventCallback((): boolean => taken(props.onTab, trim));
 	const handleLineBreak = useEventCallback((view: EditorView | undefined): boolean => {
 		if (!hasLineBreaks) {
-			return handleEnter();
+			return handleEnter() || leaveLine(view);
 		}
 		view?.dispatch(view.state.tr.insertText('\n').scrollIntoView());
 		return true;
@@ -96,9 +96,9 @@ export const LineEditor: React.FC<TLineEditorProps> = (props) => {
 				(url) => openLink('url', url)
 			),
 			keymap({
-				'Enter': () => handleEnter(),
+				'Enter': (_state, _dispatch, view) => handleEnter() || leaveLine(view),
 				'Shift-Enter': (_state, _dispatch, view) => handleLineBreak(view),
-				'Mod-Enter': () => handleEnter(),
+				'Mod-Enter': (_state, _dispatch, view) => handleEnter() || leaveLine(view),
 				'Tab': () => handleTab(),
 				'Shift-Tab': () => handleTab(),
 				'ArrowDown': () => handleDown(),
@@ -115,12 +115,7 @@ export const LineEditor: React.FC<TLineEditorProps> = (props) => {
 					dispatch?.(state.tr.setSelection(TextSelection.create(state.doc, at)));
 					return true;
 				},
-				'Escape': (_state, _dispatch, view) => {
-					if (!handleEscape()) {
-						view?.dom.blur();
-					}
-					return true;
-				},
+				'Escape': (_state, _dispatch, view) => handleEscape() || leaveLine(view),
 				'Mod-z': undo,
 				'Mod-Shift-z': redo,
 				'Mod-y': redo
@@ -373,8 +368,8 @@ export interface TLineEditorProps {
 	onChange: (edit: TLineEdit) => void;
 	/** The line lost the caret, for good rather than to its date picker, and no longer changes */
 	onLeave: () => void;
-	onEnter: () => void;
-	/** Escape, once no menu is open; without it, Escape takes the caret away */
+	/** Enter, and Escape, each once no menu is open; without it, the key takes the caret away */
+	onEnter?: () => void;
 	onEscape?: () => void;
 	/** Tab and ⇧Tab, once no menu is open */
 	onTab?: () => void;
@@ -405,6 +400,12 @@ export interface TLineEditorHandle {
 	clear: () => void;
 	/** Shows the line as read again, as after a refused rename */
 	reset: () => void;
+}
+
+// Takes the caret out of the line
+function leaveLine(view: EditorView | undefined): boolean {
+	view?.dom.blur();
+	return true;
 }
 
 // Runs what the caller does with a key, if it does anything with it, after `before`

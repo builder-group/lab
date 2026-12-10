@@ -62,7 +62,7 @@ test.describe('blocks', () => {
 		);
 
 		// The embed's name is its heading, and ↗ opens its database
-		await expect(pillars.getByRole('textbox', { name: 'Database title' })).toHaveValue('Pillars');
+		await expect(pillars.getByRole('textbox', { name: 'Database title' })).toHaveText('Pillars');
 		await clickOnHover(pillars, pillars.getByRole('button', { name: 'Open Pillars' }));
 		await expect(page.getByRole('heading', { name: 'Pillars' })).toBeVisible();
 		expect(await playground.read('life-hub.md')).toBe(before);
@@ -596,9 +596,7 @@ test.describe('blocks', () => {
 					.evaluate((text) => text.scrollWidth <= text.clientWidth)
 			)
 			.toBe(true);
-		await expect(embed.getByRole('textbox', { name: 'Database title' })).toHaveValue(
-			'Reading list'
-		);
+		await expect(embed.getByRole('textbox', { name: 'Database title' })).toHaveText('Reading list');
 		await embed.getByRole('button', { name: 'Open Reading list' }).click();
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	});
@@ -626,11 +624,9 @@ test.describe('blocks', () => {
 		await expect(embed.getByText('Rome')).toBeVisible();
 
 		const name = embed.getByRole('textbox', { name: 'Database title' });
-		await expect(name).toHaveValue('Packing for trips');
+		await expect(name).toHaveText('Packing for trips');
 		await expect
-			.poll(() =>
-				name.evaluate((field) => (field as HTMLInputElement).scrollWidth <= field.clientWidth)
-			)
+			.poll(() => name.evaluate((field) => field.scrollWidth <= field.clientWidth))
 			.toBe(true);
 		await expect(embed.getByRole('button', { name: /^All/ })).toHaveCount(0);
 

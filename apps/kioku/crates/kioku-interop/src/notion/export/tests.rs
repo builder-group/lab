@@ -372,6 +372,17 @@ fn titles_daily_pages_with_a_mention_of_their_day_names_them_by_it_and_turns_men
                 .to_string(),
         ),
         (
+            format!("Since @Today {}.md", id(4)),
+            format!(
+                "# Since @Today\n\n[Since @Today](Since%20@Today%20{}_all.csv)\n",
+                id(4)
+            ),
+        ),
+        (
+            format!("Since @Today {}_all.csv", id(4)),
+            "Name\nTea\n".to_string(),
+        ),
+        (
             format!("Daily (DB)/@December 30, 2023 {}.md", id(2)),
             "# @December 30, 2023\n\nDate: December 30, 2023\n\nCall the bank @January 4, 2024 9:30 AM.\n"
                 .to_string(),
@@ -404,5 +415,11 @@ fn titles_daily_pages_with_a_mention_of_their_day_names_them_by_it_and_turns_men
     assert_eq!(
         read(root, "daily-db/2026-08-31.md"),
         "---\ntitle: \"@2026-08-31\"\nDate: 2026-08-31\n---\nAs on [[daily-db/2023-12-30]], back @2026-09-01.\n"
+    );
+    // So does a database's
+    let database = read(root, "since-2026-08-31/database.yaml");
+    assert!(
+        database.starts_with("title: Since @2026-08-31\n"),
+        "{database}"
     );
 }

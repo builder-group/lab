@@ -55,6 +55,7 @@ fn title_when_gone(root: &Path, group: &Group) -> String {
     if group.is_database {
         return definition::parse(&text)
             .title
+            .map(|written| title::words_alone(&written, crate::modules::pages::shown::today()))
             .unwrap_or_else(|| name_of(&group.path).to_string());
     }
     return title::read(&group.path, &text).words(crate::modules::pages::shown::today());
