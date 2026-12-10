@@ -15,6 +15,7 @@
 	"author": "@bennobuilder",
 	"type": "module",
 	"scripts": {
+		"bench": "playwright test -c playwright.bench.config.ts",
 		"build": "tauri build",
 		"check": "node scripts/check.ts",
 		"check:docs": "node scripts/check-doc-links.ts",

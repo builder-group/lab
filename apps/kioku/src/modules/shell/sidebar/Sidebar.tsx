@@ -164,7 +164,13 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const { dragging } = drag;
 	// A database's views show under it, as Notion's sidebar shows them
 	const schemas = useDatabaseSchemas();
-	const treeContext: TTreeContext = { shell, drag, schemas };
+	// The same value while nothing in it changes, since every row reads it: the sidebar renders again as the tree's
+	// scroll edges or its drag change, and a new value would render every row with it
+	const { start, wasDropped } = drag;
+	const treeContext = React.useMemo<TTreeContext>(
+		() => ({ shell, drag: { dragging, start, wasDropped }, schemas }),
+		[shell, dragging, start, wasDropped, schemas]
+	);
 
 	return (
 		<SidebarPanel frame={shell.window.sidebar}>
@@ -696,7 +702,9 @@ interface TTreeContext {
 /** Whether your edits have waited long enough for the footer to say "Not in a version yet" */
 const OverdueContext = React.createContext(false);
 
-const TreeItem: React.FC<TTreeItemProps> = (props) => {
+// Memoized, since a tree renders again as rows expand or a page opens, and a row then renders only when its own
+// props or what it reads change
+const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 	const {
 		node,
 		depth,
@@ -1017,7 +1025,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				: null}
 		</>
 	);
-};
+});
 
 const NO_VIEWS: readonly TView[] = [];
 
