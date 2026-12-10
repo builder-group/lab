@@ -16,7 +16,7 @@ import { cn, errorMessage, isoDay } from '@/lib';
 import { PAGE_TITLE, PageFrame } from '@/ui';
 import {
 	PropertyList,
-	TemplateBanner,
+	TemplateBar,
 	TemplatePicker,
 	useDatabaseSchema,
 	ViewBlockView
@@ -269,6 +269,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			) : null}
 			{/* The page stays open under a version, with its editor, typing and scroll, and shows again as it was */}
 			<div className={isPageHidden ? 'hidden' : 'contents'}>
+				{templateOf != null ? <TemplateBar path={path} database={templateOf} /> : null}
 				{bar}
 				{findBar}
 				{cover != null && !isMarkdownShown ? (
@@ -288,7 +289,6 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						// The peek's title sits close under its bar, as Notion's does, so a new row's text starts on screen
 						className={cn('pb-0', cover != null || isPeek ? 'pt-0' : 'pt-4')}
 					>
-						{templateOf != null ? <TemplateBanner database={templateOf} /> : null}
 						<PageHeader
 							owner={path}
 							icon={file.icon}

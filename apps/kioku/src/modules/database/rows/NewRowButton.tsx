@@ -9,8 +9,6 @@ import {
 	MenuGroup,
 	MenuItem,
 	MenuLabel,
-	MenuRadioGroup,
-	MenuRadioItem,
 	MenuSeparator,
 	MenuSubContent,
 	MenuSubmenu,
@@ -22,13 +20,14 @@ import {
 	StarIcon,
 	Trash2Icon
 } from '@/components';
-import { useWorkspace, type TPeriod } from '../../workspace';
+import { useWorkspace } from '../../workspace';
 import type { TDatabaseSchema } from '../database';
 import { describeRepeat } from '../templates/repeat';
-import { RepeatDialog } from '../templates/RepeatDialog';
+import { PERIOD_LABELS, RepeatRows, useRepeats } from '../templates/RepeatChoice';
 import {
 	deleteTemplate,
 	duplicateTemplate,
+	editTemplate,
 	newTemplate,
 	useTemplates
 } from '../templates/template-actions';
@@ -46,22 +45,15 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	const workspace = useWorkspace();
 	const templates = useTemplates(folder);
 	// Its own read of database.yaml, so the menu shows a new default or repeat at once, also in a view block
-	const { schema: own, editSchema } = useDatabaseSchema(folder);
+	const database = useDatabaseSchema(folder);
+	const { schema: own, editSchema } = database;
 	// A default just picked counts at once, also for New, until database.yaml is written and read again
 	const [pickedDefault, setPickedDefault] = React.useState<{ name: string | null } | null>(null);
 	// Until its own read answers, the view's schema says which is the default
 	const defaultTemplate =
 		pickedDefault != null ? pickedDefault.name : ((own ?? schema).defaultTemplate ?? null);
-	const repeats = own?.repeats ?? [];
-	// The repeat whose dialog shows, which takes the place of the menus it was opened from
-	const [shownRepeat, setShownRepeat] = React.useState<TRepeat | null>(null);
 	const [isMenuOpen, setIsMenuOpen] = React.useState(false);
-	const showRepeat = (next: TRepeat | null): void => {
-		if (next != null) {
-			setIsMenuOpen(false);
-		}
-		setShownRepeat(next);
-	};
+	const repeats = useRepeats(database, () => setIsMenuOpen(false));
 
 	// MARK: - Actions
 
@@ -70,17 +62,6 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 		setPickedDefault(picked);
 		await editSchema({ kind: 'setDefaultTemplate', template: name });
 		setPickedDefault((current) => (current === picked ? null : current));
-	};
-
-	const setRepeat = async (template: string, repeat: TRepeat | null): Promise<void> => {
-		await editSchema({ kind: 'setRepeat', template, repeat });
-		await workspace.repeats.run();
-	};
-
-	// Picking a period opens the settings for it, starting from the template's own when it has that period
-	const pickRepeat = (template: string, every: TPeriod): void => {
-		const current = repeats.find((r) => r.template === template);
-		showRepeat(current?.every === every ? current : { template, every });
 	};
 
 	// MARK: - UI
@@ -112,7 +93,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 							<MenuLabel>Templates for {workspace.tree.titleOf(folder)}</MenuLabel>
 							{templates.map((template) => {
 								const { name } = template;
-								const repeat = repeats.find((r) => r.template === name) ?? null;
+								const repeat = repeats.repeatOf(name);
 								return (
 									<TemplateRow
 										key={name}
@@ -128,7 +109,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 											<StarIcon />
 											{name === defaultTemplate ? 'Remove as default' : 'Set as default'}
 										</MenuItem>
-										<MenuItem onClick={() => workspace.tabs.open(template.path)}>
+										<MenuItem onClick={() => editTemplate(workspace, template.path)}>
 											<PencilIcon />
 											Edit
 										</MenuItem>
@@ -147,30 +128,10 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 										<MenuSubmenu>
 											<MenuSubTrigger value={repeat == null ? 'Off' : PERIOD_LABELS[repeat.every]}>
 												<RepeatIcon />
-												Repeat
+												Duplicate every…
 											</MenuSubTrigger>
 											<MenuSubContent>
-												<MenuRadioGroup
-													value={repeat?.every ?? 'off'}
-													onValueChange={(value: TPeriod | 'off') =>
-														value === 'off' ? void setRepeat(name, null) : pickRepeat(name, value)
-													}
-												>
-													<MenuRadioItem value="off">Off</MenuRadioItem>
-													{PERIODS.map((every) => (
-														<MenuRadioItem key={every} value={every}>
-															{PERIOD_LABELS[every]}
-														</MenuRadioItem>
-													))}
-												</MenuRadioGroup>
-												{repeat != null ? (
-													<>
-														<MenuSeparator />
-														<MenuItem onClick={() => showRepeat(repeat)}>
-															{describeRepeat(repeat)}…
-														</MenuItem>
-													</>
-												) : null}
+												<RepeatRows template={name} repeats={repeats} />
 											</MenuSubContent>
 										</MenuSubmenu>
 									</TemplateRow>
@@ -202,15 +163,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 			>
 				New
 			</SplitButton>
-			<RepeatDialog
-				template={shownRepeat?.template ?? null}
-				initial={shownRepeat}
-				onSave={(repeat) => {
-					showRepeat(null);
-					void setRepeat(repeat.template, repeat);
-				}}
-				onClose={() => showRepeat(null)}
-			/>
+			{repeats.dialog}
 		</>
 	);
 };
@@ -226,16 +179,6 @@ interface TNewRowButtonProps {
 	/** Makes a page from a template, by name, `null` for an empty page */
 	onNew: (template: string | null) => void;
 }
-
-const PERIODS: TPeriod[] = ['day', 'week', 'month', 'quarter', 'year'];
-
-const PERIOD_LABELS: Record<TPeriod, string> = {
-	day: 'Daily',
-	week: 'Weekly',
-	month: 'Monthly',
-	quarter: 'Quarterly',
-	year: 'Yearly'
-};
 
 /**
  * A template in the menu: picking it starts a page from it, and its ⋯ opens what can be done with it, beside the

@@ -1,35 +1,9 @@
 import React from 'react';
-import { Button, ContentRow, FileIcon, FileTextIcon, NavButton, PlusIcon } from '@/components';
+import { Button, ContentRow, FileIcon, FileTextIcon, PlusIcon } from '@/components';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import { newTemplate, useTemplates } from './template-actions';
-
-/**
- * Notion's banner on a template's page: what it is a template of, and Back to the database. The template's
- * properties under it are the presets of the rows made from it.
- */
-export const TemplateBanner: React.FC<{ database: string }> = (props) => {
-	const { database } = props;
-	const workspace = useWorkspace();
-	return (
-		<div
-			role="status"
-			// size: a banner with a button at its end, the button's height and the banner's padding
-			className="mt-3 flex min-h-10 items-center gap-3 rounded-(--radius-card) bg-[color:color-mix(in_oklab,var(--warning)_18%,transparent)] py-1.5 pr-1.5 pl-3 text-sm"
-		>
-			<p className="text-base-content min-w-0 flex-1">
-				You're editing a template in{' '}
-				<span className="font-medium">{workspace.tree.titleOf(database)}</span>
-			</p>
-			<NavButton
-				title="Back"
-				label={`Back to ${workspace.tree.titleOf(database)}`}
-				onClick={() => workspace.tabs.open(database)}
-			/>
-		</div>
-	);
-};
 
 /**
  * Notion's choice on an empty row page: continue with an empty page, or start it from one of the database's

@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import type { Locator, Page } from '@playwright/test';
 import {
 	box,
 	clickOnHover,
@@ -83,8 +84,8 @@ test.describe('templates', () => {
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await openTemplateMore(page, 'Weekly review');
 		await clickOnHover(
-			page.getByRole('menuitem', { name: /^Repeat/ }),
-			page.getByRole('menuitemradio', { name: 'Weekly' })
+			page.getByRole('menuitem', { name: /^Duplicate every…/ }),
+			page.getByRole('menuitemradio', { name: 'Week' })
 		);
 
 		const dialog = page.getByRole('dialog', { name: /^Repeat “/ });
@@ -99,7 +100,7 @@ test.describe('templates', () => {
 			);
 	});
 
-	test('should show a banner and the presets while editing a template', async ({
+	test('should edit a template in a center peek under a bar across it, with its database and how often it repeats, as Notion does', async ({
 		page,
 		playground
 	}) => {
@@ -110,15 +111,40 @@ test.describe('templates', () => {
 		await openTemplateMore(page, 'Today');
 		await page.getByRole('menuitem', { name: 'Edit' }).click();
 
-		const banner = page.getByRole('status').filter({ hasText: 'editing a template' });
-		await expect(banner).toHaveText(/You're editing a template in Daily/);
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Today');
+		const peek = page.getByRole('dialog', { name: 'Center peek' });
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Today');
 		// Stored properties are presets, a relation such as Week too; a reverse side is stored in the rows it lists
-		const presets = page.locator('.kioku-properties');
+		const presets = peek.locator('.kioku-properties');
 		await expect(presets.getByText('Archived', { exact: true })).toBeVisible();
 		await expect(presets.getByText('Week', { exact: true })).toBeVisible();
 
-		await banner.getByRole('button', { name: 'Back' }).click();
+		const bar = templateBar(page);
+		await expect(bar).toHaveText(/You're editing a template in.*Daily/);
+		const [barAt, peekAt] = [await box(bar), await box(peek)];
+		expect(Math.abs(barAt.width - peekAt.width)).toBeLessThanOrEqual(2);
+		const [words, repeat] = [
+			await box(bar.locator('p')),
+			await box(bar.getByRole('button').last())
+		];
+		expect(
+			Math.abs((words.x + repeat.x + repeat.width) / 2 - (barAt.x + barAt.width / 2))
+		).toBeLessThanOrEqual(2);
+
+		// How it repeats, the choice New's menu has
+		await bar.getByRole('button', { name: 'Every day' }).click();
+		await page.getByRole('menuitemradio', { name: 'Off' }).click();
+		await expect
+			.poll(() => playground.read('daily/database.yaml'))
+			.not.toContain('template: today');
+		await page.keyboard.press('Escape');
+		await bar.getByRole('button', { name: 'Duplicate every…' }).click();
+		await page.getByRole('menuitemradio', { name: 'Week' }).click();
+		const dialog = page.getByRole('dialog', { name: /^Repeat “/ });
+		await dialog.getByRole('button', { name: 'Save' }).click();
+		await expect(bar.getByRole('button', { name: 'Every week on Monday' })).toBeVisible();
+
+		await bar.getByRole('button', { name: 'Daily', exact: true }).click();
+		await expect(peek).toBeHidden();
 		await expect(page.getByRole('heading', { name: 'Daily' })).toBeVisible();
 	});
 
@@ -143,11 +169,7 @@ test.describe('templates', () => {
 		await page.keyboard.press('Escape');
 		await expect(week).toContainText('2026-W45');
 
-		await page
-			.getByRole('status')
-			.filter({ hasText: 'editing a template' })
-			.getByRole('button', { name: 'Back' })
-			.click();
+		await templateBar(page).getByRole('button', { name: 'Daily', exact: true }).click();
 		await page.getByRole('button', { name: 'New page in Daily' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Today');
 		await expect(week).toContainText('2026-W45');
@@ -182,11 +204,7 @@ test.describe('templates', () => {
 		await expect(days).toContainText('2026-09-08');
 		expect(await playground.read('daily/2026-09-08.md')).not.toContain('_templates');
 
-		await page
-			.getByRole('status')
-			.filter({ hasText: 'editing a template' })
-			.getByRole('button', { name: 'Back' })
-			.click();
+		await templateBar(page).getByRole('button', { name: 'Weekly reviews', exact: true }).click();
 		await page.getByRole('button', { name: 'New page in Weekly reviews' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Weekly review');
 		await expect
@@ -228,8 +246,7 @@ test.describe('templates', () => {
 
 		await sidebar(page).getByRole('treeitem', { name: 'Template links' }).click();
 		await editor(page).getByRole('link', { name: 'the daily template' }).click();
-		const banner = page.getByRole('status').filter({ hasText: 'editing a template' });
-		await expect(banner).toHaveText(/You're editing a template in Daily/);
+		await expect(templateBar(page)).toHaveText(/You're editing a template in.*Daily/);
 	});
 
 	test('should open a new row with its title empty and focused, and Enter going on in its text', async ({
@@ -465,3 +482,8 @@ test.describe('templates', () => {
 		);
 	});
 });
+
+/** The yellow bar across a template's pane */
+function templateBar(page: Page): Locator {
+	return page.getByRole('status').filter({ hasText: 'editing a template' });
+}
