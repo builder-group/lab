@@ -113,11 +113,13 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
             let mut out = Vec::new();
             if !line.is_empty() {
                 out.push(paragraph(line, color_attrs(color, &[])));
+            } else if block["has_children"].as_bool() != Some(true) {
+                cx.left_out("Empty lines, left out");
             }
             // Notion indents blocks under a paragraph, which Markdown can't; they follow it
             let children = children_of(cx, block);
             if !children.is_empty() {
-                cx.left_out("Indented blocks under text, which follow it");
+                cx.left_out("Blocks indented under text, now below it");
             }
             out.extend(children);
             return out;
@@ -184,6 +186,9 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         }
         "callout" => return vec![callout(cx, block)],
         "code" => {
+            if !plain(&content["caption"]).is_empty() {
+                cx.left_out("Captions of code, left out");
+            }
             let code = plain(&content["rich_text"]);
             let text = if code.ends_with('\n') {
                 code
@@ -237,6 +242,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
                 .collect();
             // Columns left with nothing, such as of synced blocks whose original isn't shared, are no layout
             if columns.iter().all(|(_, children)| children.is_empty()) {
+                cx.left_out("Columns with nothing in them, left out");
                 return Vec::new();
             }
             let columns = columns
@@ -291,7 +297,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
             return vec![paragraph(vec![line], None)];
         }
         "tab" => {
-            cx.left_out("Tabs, imported as a toggle for each tab");
+            cx.left_out("Tabs, now a toggle for each");
             return children_of_raw(cx, block)
                 .iter()
                 .map(|tab| {
@@ -311,25 +317,25 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
                 closed: true,
             })];
         }
-        "breadcrumb" => cx.left_out("Breadcrumbs"),
-        "template" => cx.left_out("Template buttons"),
-        "meeting_notes" | "transcription" => cx.left_out("Meeting notes"),
+        "breadcrumb" => cx.left_out("Breadcrumbs, left out"),
+        "template" => cx.left_out("Template buttons, left out"),
+        "meeting_notes" | "transcription" => cx.left_out("Meeting notes, left out"),
         "unsupported" => match content["block_type"].as_str().unwrap_or("unknown") {
             // `alias` is Notion's own name for a link to page. The API answers one as `link_to_page` when it can
             // name its target and as an unsupported `alias` without the target otherwise, such as for a page in
             // another workspace, so there is nothing to link to.
             "alias" => {
-                cx.left_out("Links to pages the API doesn't name, which it calls alias blocks")
+                cx.left_out("Links to pages Notion's API doesn't name, left out")
             }
             // Kioku has no button block, and Notion's API gives no button's label or actions
-            "button" => cx.left_out("Buttons, whose label and actions Notion's API doesn't give"),
+            "button" => cx.left_out("Buttons, left out, since Notion's API doesn't give their label and actions"),
             // Notion's API answers a Google Drive file with its kind only, no name or link to write a bookmark from
             "drive" => cx.left_out(
-                "Google Drive files, whose name and link Notion's API doesn't give, to add again as bookmarks",
+                "Google Drive files, left out, since Notion's API doesn't give their name and link: add them again as bookmarks",
             ),
-            what => cx.left_out(&format!("Blocks the API doesn't read: {what}")),
+            what => cx.left_out(&format!("Blocks Notion's API doesn't read, left out: {what}")),
         },
-        other => cx.left_out(&format!("Blocks of type {other}")),
+        other => cx.left_out(&format!("Blocks Kioku doesn't have, left out: {other}")),
     }
     Vec::new()
 }
@@ -391,7 +397,7 @@ fn synced_content(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
         .map(|original| cx.children(&id(original)))
         .unwrap_or_default();
     if from_original.is_empty() {
-        cx.left_out("Synced blocks whose original isn't shared with the integration");
+        cx.left_out("Synced blocks whose original isn't shared with the integration, left out");
         return Vec::new();
     }
     cx.left_out(SYNCED_COPY);
@@ -399,8 +405,7 @@ fn synced_content(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
 }
 
 /// What a synced block's copy the import has no place for becomes, for the report
-const SYNCED_COPY: &str =
-    "Synced blocks' copies the import had no place for, each written as its own text";
+const SYNCED_COPY: &str = "Copies of synced blocks, now text of their own";
 
 fn children_of_raw(cx: &mut dyn Cx, block: &Value) -> Vec<Value> {
     if block["has_children"].as_bool() != Some(true) {
@@ -452,7 +457,7 @@ fn callout(cx: &mut dyn Cx, block: &Value) -> EditBlock {
     let emoji = match content["icon"]["type"].as_str() {
         Some("emoji") => content["icon"]["emoji"].as_str(),
         Some(_) => {
-            cx.left_out("Callout icons that are images, shown with the callout's emoji");
+            cx.left_out("Callout icons that are images, now the callout's emoji");
             None
         }
         None => None,
@@ -688,8 +693,11 @@ fn table(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     if rows.is_empty() || width == 0 {
         return Vec::new();
     }
+    if block["table"]["has_row_header"].as_bool() == Some(true) {
+        cx.left_out("Tables' header columns, now like their other columns");
+    }
     if block["table"]["has_column_header"].as_bool() != Some(true) {
-        cx.left_out("Tables without a header row, whose first row became the header");
+        cx.left_out("Tables without a header row, whose first row is now one");
     }
     let rows = rows
         .iter()
@@ -815,6 +823,9 @@ pub fn rich_text(cx: &mut dyn Cx, rich: &Value) -> Vec<EditInline> {
                 let notion = url.and_then(notion_page);
                 let page = notion.as_deref().and_then(|p| cx.page_link(p));
                 if let Some(target) = page {
+                    if url.is_some_and(|url| url.contains('#')) {
+                        cx.left_out("Links to a block, which now open its page");
+                    }
                     // A link to a page is a page link, with its text as the label, brackets and all, when that
                     // isn't the page's name. Spaces at the text's edges stay outside the link, as text. The app
                     // shows the page's icon before the link, so the text loses a leading copy of that emoji.

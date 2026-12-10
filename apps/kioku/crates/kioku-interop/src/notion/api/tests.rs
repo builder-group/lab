@@ -837,7 +837,7 @@ fn a_title_keeps_its_date_and_page_mentions_as_the_texts_and_drops_its_formattin
     ]);
     let written = kioku_format::title::written_from(&blocks::rich_text(&mut OnePage, &rich));
     assert_eq!(written, "Review of [[garden-plan]] for @2026-12-03");
-    // A page the import doesn't have is its text, and a title that holds text alone is escaped as text
+    // A page the import doesn't have is its text, since a title holds no link to Notion, and a title that holds text alone is escaped as text
     let rich = json!([
         { "type": "mention", "plain_text": "Elsewhere",
           "mention": { "type": "page", "page": { "id": "10000000-0000-0000-0000-000000000098" } } },
@@ -1088,6 +1088,82 @@ fn a_database_keeps_its_own_title_and_icon_and_takes_its_pages_place_only_by_tha
         "{database}"
     );
     assert!(!root.join("weekly.md").exists());
+}
+
+#[test]
+fn the_report_counts_each_thing_that_isnt_as_in_notion() {
+    let page = "10000000000000000000000000000001";
+    let (mut container, mut source) = database_of(1, page, ("Tasks", "Tasks"), ("", ""));
+    container["description"] = json!([{ "plain_text": "What to do" }]);
+    let property = |id: &str, kind: &str, description: &str| json!({ "id": id, "type": kind, kind: {}, "description": description });
+    source["properties"] = json!({
+        "Task": property("title", "title", ""),
+        "Name": property("n", "rich_text", "Who it is for"),
+        "Who": property("w", "people", ""),
+        "Made by": property("m", "created_by", ""),
+        "Number": property("u", "unique_id", ""),
+        "Where": property("p", "place", ""),
+        "Stage": { "id": "s", "type": "select", "select": { "options": [{ "name": "A", "description": "First" }] } },
+    });
+    let run = |text: &str, bold: bool| json!({ "type": "text", "plain_text": text, "annotations": { "bold": bold, "color": "default" } });
+    let row = json!({ "object": "page", "id": "40000000000000000000000000000001",
+        "parent": { "type": "data_source_id", "data_source_id": source["id"] },
+        "properties": {
+            "Task": { "type": "title", "title": [run("Rake", false), { "type": "mention", "plain_text": "Garden",
+                "mention": { "type": "page", "page": { "id": "90000000000000000000000000000001" } } }] },
+            "Name": { "type": "rich_text", "rich_text": [run("Ada", true)] },
+        } });
+    let block = |kind: &str, content: Value| json!({ "object": "block", "id": "70000000000000000000000000000001", "type": kind, kind: content });
+    let blocks = json!([
+        block("code", json!({ "rich_text": [run("ls", false)], "caption": [run("Lists", false)], "language": "shell" })),
+        block("paragraph", json!({ "rich_text": [] })),
+        block("paragraph", json!({ "rich_text": [run("Rake", false)] })),
+        { "object": "block", "id": container["id"], "type": "child_database", "child_database": {} },
+    ]);
+    let workspace = imported(made_up(
+        &[(
+            page,
+            "Garden",
+            json!({ "type": "page_id", "page_id": "90000000000000000000000000000002" }),
+        )],
+        &[(page, blocks)],
+        &[(container, source)],
+        &[row],
+    ));
+    let report = fs::read_to_string(workspace.root().join(REPORT_FILE)).unwrap();
+    let changed = report
+        .split("## Changed or left out\n")
+        .nth(1)
+        .unwrap_or(&report);
+    let changed = changed.split("\nA comment above").next().unwrap();
+    assert_eq!(
+        changed,
+        "
+### Pages
+
+- Captions of code, left out: 1
+- Empty lines, left out: 1
+- Mentions in titles of pages that weren't imported, now text: 1
+- Pages and databases now at the top, since the page they are in wasn't imported: 1
+
+### Databases
+
+- Created by and Last edited by properties, now text: 1
+- Descriptions of databases, left out: 1
+- Descriptions of options, left out: 1
+- Descriptions of properties, left out: 1
+- ID properties, now text: 1
+- People properties, now a multi-select of their names: 1
+- Place properties, now text: 1
+- Properties called Name or Title beside the title, with (Notion) after it: 1
+- Title columns with a name of their own, now called Name: 1
+- Values of text properties with formatting, links or mentions, now plain text: 1
+
+### Views
+
+- Full-page databases in a page, a link in Notion and now their first view: 1
+"
+    );
 }
 
 #[test]

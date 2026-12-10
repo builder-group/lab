@@ -90,10 +90,11 @@ views:
         order: ascending
       - property: Created
         order: descending
-  # From Notion: filtered by Name starts_with "W"
   - name: Odd
     type: list
     filter:
+      - property: Name
+        starts_with: W
       - property: Due
         within: past_7_days
   - name: This week
