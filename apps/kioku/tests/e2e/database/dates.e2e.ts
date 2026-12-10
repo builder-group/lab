@@ -10,10 +10,10 @@ async function openToday(page: Page): Promise<void> {
 		.getByRole('group', { name: 'Pages' })
 		.getByRole('option', { name: /^Today Daily/ })
 		.click();
-	await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('@Today');
+	await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Today');
 }
 
-const TODAY = 'Daily/2026-11-28.md';
+const TODAY = 'Daily/today.md';
 
 test.describe('dates', () => {
 	test.beforeEach(async ({ page }) => {

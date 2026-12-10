@@ -90,7 +90,7 @@ templates:
       at: '08:00' # optional: due from this time of day
 ```
 
-Kioku makes each repeat's page for today or the current period when it is due, named by its day or period, such as 2026-11-27 or 2026-W48, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. `{{date:iso}}` in a template, in frontmatter and body, fills in as the day a page is made for, such as 2026-11-27, and `@{{date:iso}}` is a mention of that day, Notion's @Today, so each page mentions its own day; a template titled with it gives a new page that day's mention as its title. A ```kioku-view block in a template that filters on `$this` means the new page.
+Kioku makes each repeat's page for today or the current period when it is due, titled by the template, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. `{{date:iso}}` in a template, in frontmatter and body, fills in as the day a page is made for, such as 2026-11-27, and `@{{date:iso}}` is a mention of that day, Notion's @Today, so each page mentions its own day; a template titled with it gives a new page that day's mention as its title. A ```kioku-view block in a template that filters on `$this` means the new page.
 
 # Block links, embeds and synced blocks
 
@@ -2547,7 +2547,7 @@ mod tests {
         files::write(
             root,
             &all[1],
-            "---\nMood: Calm\n---\nStarted @{{date:iso}}.\n",
+            "---\ntitle: \"@{{date:iso}}\"\nMood: Calm\n---\nStarted @{{date:iso}}.\n",
         )
         .unwrap();
         trust::trust_current(root, &all).unwrap();

@@ -1354,8 +1354,8 @@ export type FromTemplate = {
 	at?: string | null,
 	/**
 	 *  The page's title, as `title:` holds it, which names its file with `-2` added when that is taken. Left out, a
-	 *  template that repeats makes its page for the day `at` names, named and dated like the repeat's; one titled with
-	 *  the day's mention, @Today, as in Notion, a page titled with that day's mention and named by it; another one an
+	 *  template that repeats makes its page for the day `at` names, titled and dated like the repeat's; one titled
+	 *  with the day's mention, @Today, as in Notion, a page with its title and that day's mention; another one an
 	 *  untitled page.
 	 */
 	title?: string | null,

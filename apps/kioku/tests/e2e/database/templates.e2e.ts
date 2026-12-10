@@ -301,30 +301,29 @@ test.describe('templates', () => {
 		await page.clock.setFixedTime(NOW);
 		await playground.open(page);
 
-		await expect.poll(() => playground.exists('daily/2026-11-28.md')).toBe(true);
-		const today = await playground.read('daily/2026-11-28.md');
-		expect(today).toMatch(
-			/^---\ntitle: "@2026-11-28"\nArchived: false\nDate: 2026-11-28\n---\n## Plan\n/
-		);
+		// Each is titled by its template, as Notion's is, and dated by its day or its week
+		await expect.poll(() => playground.exists('daily/today.md')).toBe(true);
+		const today = await playground.read('daily/today.md');
+		expect(today).toMatch(/^---\ntitle: Today\nArchived: false\nDate: 2026-11-28\n---\n## Plan\n/);
 		// The week from Monday to Sunday, not made up for the weeks before
-		await expect.poll(() => playground.exists('weekly-reviews/2026-w48.md')).toBe(true);
+		await expect.poll(() => playground.exists('weekly-reviews/weekly-review.md')).toBe(true);
 		// with the template's fixed presets, as Notion's, kept up to date by hand
-		expect(await playground.read('weekly-reviews/2026-w48.md')).toMatch(
-			/^---\ntitle: 2026-W48\nMonth: "\[\[monthly-reviews\/2026-11\]\]"\nQuarter: "\[\[quarter-reviews\/2026-q4\]\]"\nYear: "\[\[annual-reviews\/2026\]\]"\nDate: \{ start: 2026-11-23, end: 2026-11-29 \}\n---\n## Wins\n/
+		expect(await playground.read('weekly-reviews/weekly-review.md')).toMatch(
+			/^---\ntitle: Weekly review\nMonth: "\[\[monthly-reviews\/2026-11\]\]"\nQuarter: "\[\[quarter-reviews\/2026-q4\]\]"\nYear: "\[\[annual-reviews\/2026\]\]"\nDate: \{ start: 2026-11-23, end: 2026-11-29 \}\n---\n## Wins\n/
 		);
 		// Once the repeats' run is answered, which made the week's page
 		await settled(page);
-		expect(await playground.exists('weekly-reviews/2026-w47.md')).toBe(false);
+		expect(await playground.exists('weekly-reviews/weekly-review-2.md')).toBe(false);
 
 		// Opening again makes nothing new, and a page deleted after it was made stays deleted
-		await fs.rm(path.join(playground.root, 'weekly-reviews/2026-w48.md'));
+		await fs.rm(path.join(playground.root, 'weekly-reviews/weekly-review.md'));
 		// The repeats run before the sidebar shows
 		await page.reload();
 		await expect(sidebar(page)).toBeVisible();
 		const days = await fs.readdir(path.join(playground.root, 'daily'));
-		expect(days.filter((name) => name.startsWith('2026-11-28'))).toEqual(['2026-11-28.md']);
-		expect(await playground.read('daily/2026-11-28.md')).toBe(today);
-		expect(await playground.exists('weekly-reviews/2026-w48.md')).toBe(false);
+		expect(days.filter((name) => name.startsWith('today'))).toEqual(['today.md']);
+		expect(await playground.read('daily/today.md')).toBe(today);
+		expect(await playground.exists('weekly-reviews/weekly-review.md')).toBe(false);
 	});
 
 	test('should make a weekly review that lists that week’s tracking', async ({
@@ -333,12 +332,20 @@ test.describe('templates', () => {
 	}) => {
 		await page.clock.setFixedTime(new Date('2026-10-28T12:00:00'));
 		await fs.rm(path.join(playground.root, 'weekly-reviews/2026-w44.md'));
+		// The week's days link its page where the repeat makes it
+		for (const name of await fs.readdir(path.join(playground.root, 'daily-tracking'))) {
+			const file = `daily-tracking/${name}`;
+			const day = await playground.read(file);
+			if (day.includes('weekly-reviews/2026-w44')) {
+				await playground.write(file, day.replace('2026-w44', 'weekly-review'));
+			}
+		}
 		playground.commit();
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews' }).click();
-		await openRow(page, '2026-W44');
+		await openRow(page, 'Weekly review');
 
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('2026-W44');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Weekly review');
 		const tracking = page.getByRole('region', { name: 'Daily Tracking · All' });
 		// The week's seven days, the near ones in words; the view sits in the page's column, whose toolbar shows no
 		// count
@@ -346,9 +353,9 @@ test.describe('templates', () => {
 			tracking.getByRole('row').filter({ hasText: /2026-1[01]-\d\d|Yesterday|Today|Tomorrow/ })
 		).toHaveCount(7);
 		await expect(tracking.getByRole('row').filter({ hasText: '2026-10-26' })).toBeVisible();
-		const text = await playground.read('weekly-reviews/2026-w44.md');
+		const text = await playground.read('weekly-reviews/weekly-review.md');
 		expect(text).toMatch(
-			/^---\ntitle: 2026-W44\nMonth: "\[\[monthly-reviews\/2026-11\]\]"\nQuarter: "\[\[quarter-reviews\/2026-q4\]\]"\nYear: "\[\[annual-reviews\/2026\]\]"\nDate: \{ start: 2026-10-26, end: 2026-11-01 \}\n---\n## Wins\n/
+			/^---\ntitle: Weekly review\nMonth: "\[\[monthly-reviews\/2026-11\]\]"\nQuarter: "\[\[quarter-reviews\/2026-q4\]\]"\nYear: "\[\[annual-reviews\/2026\]\]"\nDate: \{ start: 2026-10-26, end: 2026-11-01 \}\n---\n## Wins\n/
 		);
 		expect(text).toContain(
 			'```kioku-view\ndatabase: daily-tracking\nfilter:\n  - property: Week\n    contains: $this\n```'
