@@ -194,10 +194,10 @@ test.describe('pages', () => {
 
 		await title.fill('Project tools');
 		await title.press('Enter');
-		await expect.poll(() => workspace.exists('project-tools.md')).toBe(true);
-		expect(await workspace.read('project-tools.md')).toBe(
-			'---\ntitle: Project tools\n---\nInstall with `make`.\n'
-		);
+		// The file takes its new name before its title is written
+		await expect
+			.poll(() => workspace.read('project-tools.md').catch(() => null))
+			.toBe('---\ntitle: Project tools\n---\nInstall with `make`.\n');
 		await expect(editor(page)).toContainText('Install with make.');
 	});
 
