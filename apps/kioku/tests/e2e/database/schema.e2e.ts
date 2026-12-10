@@ -75,6 +75,57 @@ test.describe('database schemas', () => {
 		await expect(page.getByRole('note')).toHaveCount(0);
 	});
 
+	test('should start every row of a new status at Not started, which ⌘Z takes out again', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await expect(page.getByLabel('3 pages', { exact: true })).toBeVisible();
+		const before = await workspace.read('reading-list/piranesi.md');
+		const schema = await workspace.read(SCHEMA);
+		await page.getByRole('button', { name: 'Add a property' }).click();
+		await page.getByRole('textbox', { name: 'New property name' }).fill('Stage');
+		await page.getByRole('dialog').getByRole('button', { name: 'Status', exact: true }).click();
+		await expect(page.getByRole('grid').getByText('Not started', { exact: true })).toHaveCount(3);
+		expect(await workspace.read('reading-list/piranesi.md')).toContain('Stage: Not started');
+
+		await page.keyboard.press('ControlOrMeta+z');
+		await expect.poll(() => workspace.read(SCHEMA)).toBe(schema);
+		await expect.poll(() => workspace.read('reading-list/piranesi.md')).toBe(before);
+	});
+
+	test('should ask which database a new relation links to, and name it for that one', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await expect(page.getByLabel('3 pages', { exact: true })).toBeVisible();
+		await page.getByRole('button', { name: 'Add a property' }).click();
+		await page.getByRole('button', { name: 'Relation', exact: true }).click();
+		const choices = page.getByRole('dialog').getByRole('option');
+		await expect(choices.first()).toHaveAccessibleName(/^Reading list/);
+		await page.keyboard.type('read');
+		await page.keyboard.press('Enter');
+		const name = page.getByRole('textbox', { name: 'Name the new property' });
+		await expect(name).toHaveValue('Reading list');
+		await name.fill('Like it');
+		await name.press('Enter');
+		await expect
+			.poll(() => workspace.read(SCHEMA))
+			.toContain('- name: Like it\n    type: relation\n    database: reading-list');
+
+		// Closed before a database is picked, it adds nothing
+		const text = await workspace.read(SCHEMA);
+		await page.getByRole('button', { name: 'Add a property' }).click();
+		await page.getByRole('button', { name: 'Relation', exact: true }).click();
+		await expect(choices.first()).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(choices).toHaveCount(0);
+		expect(await workspace.read(SCHEMA)).toBe(text);
+	});
+
 	test('should rename an option in the rows and the schema together, keeping a change made outside Kioku', async ({
 		page,
 		workspace

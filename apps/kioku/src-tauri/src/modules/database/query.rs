@@ -375,20 +375,20 @@ fn query_windows(
     let where_args = plan.args.len();
     let group = match &query.group_by {
         Some(group_by) => plan
-            .group_key(&group_by.property)
+            .group_key(&group_by.property, "in_group")
             .map(|key| (group_by, key)),
         None => None,
     };
     // Sub-groups only inside groups
     let sub = match (&group, &query.sub_group) {
         (Some(_), Some(sub_group)) => plan
-            .group_key(&sub_group.property)
+            .group_key(&sub_group.property, "in_sub")
             .map(|key| (sub_group, key)),
         _ => None,
     };
     let group_args = plan.args.len();
     let mut order = Vec::new();
-    for (group_by, (key, _)) in group.iter().chain(&sub) {
+    for (group_by, GroupKey { key, .. }) in group.iter().chain(&sub) {
         // Groups in option order, or by their text when the view sorts its groups
         let options = match group_by.descending {
             None => plan.options(&group_by.property),
@@ -426,6 +426,11 @@ fn query_windows(
         "pages LEFT JOIN temp.computed c ON c.id = pages.id".to_string()
     };
     drop(materializing);
+    // A row once in each group it is in
+    let grouped: String = std::iter::once(from.as_str())
+        .chain(group.iter().chain(&sub).map(|(_, key)| key.join.as_str()))
+        .collect::<Vec<_>>()
+        .join(" ");
     let counting = lap("query: counts and groups");
     let matching: u32 = conn
         .query_row(
@@ -447,12 +452,12 @@ fn query_windows(
         related_titles(conn)?
     };
     let (groups, sub_groups) = match &group {
-        Some((group_by, (key, kind))) => {
+        Some((group_by, GroupKey { key, kind, .. })) => {
             // With sub-groups, counted by group and sub-group; the second key is NULL without them
-            let sub_key = sub.as_ref().map_or("NULL", |(_, (key, _))| key.as_str());
+            let sub_key = sub.as_ref().map_or("NULL", |(_, sub)| sub.key.as_str());
             let mut statement = conn
                 .prepare(&format!(
-                    "SELECT {key}, {sub_key}, count(*) FROM {from} WHERE {where_clause} GROUP BY 1, 2
+                    "SELECT {key}, {sub_key}, count(*) FROM {grouped} WHERE {where_clause} GROUP BY 1, 2
                      ORDER BY 1 COLLATE fold, 2 COLLATE fold"
                 ))
                 .map_err(sql)?;
@@ -480,9 +485,9 @@ fn query_windows(
                 };
             };
             let mut groups = order_groups(by_group, kind.as_ref(), group_by, title_of);
-            let sub_groups = sub.as_ref().map(|(sub_group, (_, sub_kind))| {
+            let sub_groups = sub.as_ref().map(|(sub_group, sub)| {
                 let order = |counted: Vec<(Value, u32)>| {
-                    return order_groups(counted, sub_kind.as_ref(), sub_group, title_of);
+                    return order_groups(counted, sub.kind.as_ref(), sub_group, title_of);
                 };
                 for group in &mut groups {
                     let inside = counted
@@ -534,7 +539,7 @@ fn query_windows(
     args.push(Box::new(start));
     let mut statement = conn
         .prepare(&format!(
-            "SELECT pages.path, pages.title, pages.properties FROM {from} WHERE {where_clause}
+            "SELECT pages.path, pages.title, pages.properties FROM {grouped} WHERE {where_clause}
              ORDER BY {} LIMIT ?{} OFFSET ?{}",
             order.join(", "),
             args.len() - 1,
@@ -1154,7 +1159,10 @@ impl Plan<'_, '_> {
 
     fn sort_sql(&mut self, sort: &Sort) -> Vec<String> {
         // A relation sorts by its pages' titles in order
-        if let Some(key) = self.related_sql(&sort.property, "titles") {
+        if let Some(name) = self.related(&sort.property) {
+            let key = format!(
+                "(SELECT titles FROM temp.related r WHERE r.id = pages.id AND r.property = {name})"
+            );
             return self.order_by(&key, None, sort.descending);
         }
         let Some(field) = self.field(&sort.property) else {
@@ -1186,7 +1194,9 @@ impl Plan<'_, '_> {
         return vec![format!("({key} IS NULL OR {key} = '')"), order];
     }
 
-    fn group_key(&mut self, property: &Option<String>) -> Option<(String, Option<Kind>)> {
+    /// What groups rows by `property`, as Notion groups them: a row with several values, a multi-select's options or a
+    /// relation's pages, is in the group of each, so its values join the rows as `alias`
+    fn group_key(&mut self, property: &Option<String>, alias: &str) -> Option<GroupKey> {
         let mut field = self.field(property)?;
         // A text groups by its value as written, which a row dropped in the group takes
         if let Field::Json { doc, kind, .. } = &mut field {
@@ -1194,16 +1204,43 @@ impl Plan<'_, '_> {
                 *doc = "pages.properties";
             }
         }
-        // A relation groups by the first page its cell shows, whose link is a group's value, so a link to a page that
+        let kind = field.kind().cloned();
+        // A relation groups by the pages its cell shows, whose links are the groups' values, so a link to a page that
         // is gone makes no group, and one page written in two ways one
-        let key = self
-            .related_sql(property, "first_link")
-            .unwrap_or_else(|| field.key());
-        return Some((key, field.kind().cloned()));
+        if let Some(name) = self.related(property) {
+            return Some(GroupKey {
+                key: format!("{alias}.link"),
+                kind,
+                join: format!(
+                    "LEFT JOIN temp.related_rows {alias} ON {alias}.id = pages.id AND {alias}.property = {name}"
+                ),
+            });
+        }
+        if let (Field::Json { doc, path, .. }, Some(Kind::MultiSelect(_))) = (&field, &kind) {
+            let items = format!(
+                "json_each(CASE json_type({doc}, {path}) WHEN 'array' THEN json_extract({doc}, {path})
+                  ELSE json_array(json_extract({doc}, {path})) END)"
+            );
+            // An option listed twice is one
+            return Some(GroupKey {
+                key: format!("{alias}.value"),
+                kind,
+                join: format!(
+                    "LEFT JOIN {items} {alias} ON NOT EXISTS (SELECT 1 FROM {items} earlier
+                      WHERE earlier.key < {alias}.key AND fold(earlier.value) = fold({alias}.value))"
+                ),
+            });
+        }
+        return Some(GroupKey {
+            key: field.key(),
+            kind,
+            join: String::new(),
+        });
     }
 
-    /// The SQL of `column` of `temp.related` for a relation or a reverse side, `None` for any other property
-    fn related_sql(&mut self, property: &Option<String>, column: &str) -> Option<String> {
+    /// The name of `property` as bound, for a relation or a reverse side, whose pages `temp.related` and
+    /// `temp.related_rows` then hold; `None` for any other property
+    fn related(&mut self, property: &Option<String>) -> Option<String> {
         let name = property.as_ref()?;
         let kind = &self.schema.property(name)?.kind;
         if !matches!(kind, Kind::Relation { .. } | Kind::Reverse { .. }) {
@@ -1212,11 +1249,17 @@ impl Plan<'_, '_> {
         if !self.related.contains(name) {
             self.related.push(name.clone());
         }
-        let property = self.bind(name.clone());
-        return Some(format!(
-            "(SELECT {column} FROM temp.related r WHERE r.id = pages.id AND r.property = {property})"
-        ));
+        return Some(self.bind(name.clone()));
     }
+}
+
+/// What rows are grouped by
+struct GroupKey {
+    /// The SQL of a row's group
+    key: String,
+    kind: Option<Kind>,
+    /// The SQL that joins a row's values to it, each a group it is in; empty for a property with one value
+    join: String,
 }
 
 /// A filter value as the property type compares it: numbers for numbers, booleans for checkboxes
@@ -1361,7 +1404,7 @@ fn order_groups(
 /// The titles of the pages rows group by, by the links their groups have as values
 fn related_titles(conn: &Connection) -> Result<HashMap<String, String>, String> {
     let mut statement = conn
-        .prepare("SELECT DISTINCT first_link, first_title FROM temp.related")
+        .prepare("SELECT DISTINCT link, title FROM temp.related_rows")
         .map_err(sql)?;
     let titles = statement
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
@@ -2040,10 +2083,13 @@ mod tests {
     }
 
     #[test]
-    fn a_relations_group_is_the_first_page_that_exists_however_its_link_is_written() {
+    fn a_row_is_in_the_group_of_each_page_its_relation_shows_however_its_link_is_written() {
         let (dir, mut conn) = playground();
         for (name, links) in [
-            ("one", "[\"[[Gone for good]]\", \"[[Squat 100 kg]]\"]"),
+            (
+                "one",
+                "[\"[[Gone for good]]\", \"[[Squat 100 kg]]\", \"[[Save 5000]]\"]",
+            ),
             ("two", "\"[[goal-outcomes/squat-100-kg|Squat]]\""),
             ("three", "\"[[Gone for good]]\""),
         ] {
@@ -2070,17 +2116,52 @@ mod tests {
                 );
             })
             .collect();
-        let group_of = |title: &str| {
-            let group = groups.iter().find(|(_, rows)| rows.contains(&title));
-            return group.unwrap().0;
+        let groups_of = |title: &str| -> Vec<Option<&str>> {
+            let of = groups.iter().filter(|(_, rows)| rows.contains(&title));
+            return of.map(|(group, _)| *group).collect();
         };
-        assert_eq!(group_of("one"), Some("Squat 100 kg"));
-        assert_eq!(group_of("two"), Some("Squat 100 kg"));
-        assert_eq!(group_of("three"), None);
+        assert_eq!(groups_of("one"), [Some("Save 5000"), Some("Squat 100 kg")]);
+        assert_eq!(groups_of("two"), [Some("Squat 100 kg")]);
+        assert_eq!(groups_of("three"), [None]);
         let squats = groups
             .iter()
             .filter(|(title, _)| *title == Some("Squat 100 kg"));
         assert_eq!(squats.count(), 1);
+    }
+
+    #[test]
+    fn a_row_is_in_the_group_of_each_of_its_options_once() {
+        let (dir, mut conn) = playground();
+        for (name, tags) in [
+            ("one", "[Friend, Mentor, friend]"),
+            ("two", "Friend"),
+            ("three", "[]"),
+        ] {
+            let text = format!("---\ntitle: {name}\nTags: {tags}\n---\n");
+            fs::write(dir.path().join(format!("people/{name}.md")), text).unwrap();
+        }
+        let mut people = query("people", json!([]));
+        people.group_by = Some(GroupBy {
+            property: Some("Tags".into()),
+            hide_empty: true,
+            descending: None,
+        });
+        let page = run(&mut conn, dir.path(), &people);
+        let mut rows = page.rows.iter();
+        let mut groups_of: HashMap<&str, Vec<Value>> = HashMap::new();
+        for group in page.groups.iter().flatten() {
+            for row in rows.by_ref().take(group.count as usize) {
+                let groups = groups_of.entry(row.title.as_str()).or_default();
+                groups.push(group.value.clone());
+            }
+        }
+        assert!(rows.next().is_none());
+        assert_eq!(groups_of["one"].len(), 2);
+        assert!(groups_of["one"].contains(&json!("Mentor")));
+        assert_eq!(groups_of["two"], [json!("Friend")]);
+        assert_eq!(groups_of["three"], [Value::Null]);
+        // Each row counts once
+        assert_eq!(page.matching, page.total);
     }
 
     #[test]

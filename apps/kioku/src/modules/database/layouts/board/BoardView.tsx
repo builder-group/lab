@@ -28,7 +28,7 @@ import {
 	useWorkspace,
 	type TTypedTitle
 } from '../../../workspace';
-import type { TDatabaseSchema, TProperty, TView } from '../../database';
+import { isManyValued, type TDatabaseSchema, type TProperty, type TView } from '../../database';
 import { optionColor, optionStyle } from '../../properties/option-colors';
 import { OptionPopover, optionsOf, tellingEdit, type TViews } from '../../properties/PropertyMenu';
 import { GroupHeader, groupKey, GroupLabel } from '../../rows/GroupHeader';
@@ -70,6 +70,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		edits,
 		held,
 		reload,
+		onListRows,
 		onOpenRow,
 		onSetValue,
 		onRename,
@@ -94,9 +95,9 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		() => new Set((view.groupBy?.hidden ?? []).map(groupKey)),
 		[view.groupBy?.hidden]
 	);
-	// A card with several options shows in each of their columns, like Notion's, so each column asks for the rows
-	// that have its option rather than taking its window of the rows in group order
-	const isMulti = groupProperty?.type === 'multi_select' && page.groups != null;
+	// A card with several values shows in each of their columns, like Notion's. Compared, as the React compiler can't
+	// tell that a call answers a plain value
+	const isMulti = isManyValued(groupProperty?.type) === true;
 	const openGroups = React.useMemo(
 		() => groups.filter((g) => !hidden.has(g.key)),
 		[groups, hidden]
@@ -113,29 +114,14 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	// One query per shown column with rows: its window of the rows in group order, then sub-group order
 	const queries = React.useMemo(
 		() =>
-			isMulti
-				? openGroups.map((g): RowQuery => ({
-						...base,
-						filters: [
-							...(base.filters ?? []),
-							g.value == null
-								? { property: groupName, op: 'is_empty', value: null }
-								: { property: groupName, op: 'contains', value: g.value }
-						],
-						// Its own rows in sub-group order, counted by sub-group
-						groupBy: lanes == null ? null : { property: subName, hideEmpty: false },
-						subGroup: null,
-						offset: 0,
-						limit: caps.get(g.key) ?? BOARD_ROWS
-					}))
-				: openGroups
-						.filter((g) => g.count > 0)
-						.map((g): RowQuery => ({
-							...base,
-							offset: g.offset,
-							limit: Math.min(g.count, caps.get(g.key) ?? BOARD_ROWS)
-						})),
-		[base, caps, openGroups, isMulti, groupName, lanes, subName]
+			openGroups
+				.filter((g) => g.count > 0)
+				.map((g): RowQuery => ({
+					...base,
+					offset: g.offset,
+					limit: Math.min(g.count, caps.get(g.key) ?? BOARD_ROWS)
+				})),
+		[base, caps, openGroups]
 	);
 	const fetched = useRowQueries(queries, page, revision);
 	// A value changed on a card shows at once, until the columns read after its write arrive
@@ -148,28 +134,16 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		const byKey = new Map<string, RowPage>();
 		let i = 0;
 		for (const group of openGroups) {
-			const fetchedPage = isMulti || group.count > 0 ? fetched.pages?.[i++] : undefined;
+			const fetchedPage = group.count > 0 ? fetched.pages?.[i++] : undefined;
 			if (fetchedPage != null) {
 				byKey.set(group.key, withEdits(fetchedPage, shownEdits));
 			}
 		}
 		return byKey;
-	}, [openGroups, isMulti, fetched.pages, shownEdits]);
-	// Each column's count: its option's rows for a multi-select, else the index's group count
-	const counts = React.useMemo(() => {
-		const byKey = new Map<string, number>();
-		for (const g of openGroups) {
-			byKey.set(g.key, isMulti ? (pages.get(g.key)?.matching ?? g.count) : g.count);
-		}
-		return byKey;
-	}, [openGroups, isMulti, pages]);
-	const shownGroups = React.useMemo(
-		() =>
-			// Hide empty groups goes by the columns' own counts, since a card can sit in several
-			isMulti && view.groupBy?.hideEmpty === true && fetched.pages != null
-				? openGroups.filter((g) => (counts.get(g.key) ?? 0) > 0)
-				: openGroups,
-		[openGroups, isMulti, view.groupBy?.hideEmpty, fetched.pages, counts]
+	}, [openGroups, fetched.pages, shownEdits]);
+	const counts = React.useMemo(
+		() => new Map(openGroups.map((group) => [group.key, group.count])),
+		[openGroups]
 	);
 	// The places cards sit in: a column, or with sub-groups a column's cell in each sub-group's row
 	const cells = React.useMemo(() => {
@@ -178,16 +152,15 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			for (const lane of lanes ?? [null]) {
 				const key = cellKey(lane, group);
 				// A column's rows come sub-group after sub-group, as its own counts say
-				const own = isMulti ? pages.get(group.key)?.groups : group.groups;
 				const count =
 					lane == null
-						? (counts.get(group.key) ?? group.count)
-						: (own?.find((s) => groupKey(s.value) === lane.key)?.count ?? 0);
+						? group.count
+						: (group.groups?.find((s) => groupKey(s.value) === lane.key)?.count ?? 0);
 				byKey.set(key, { key, group, lane, count });
 			}
 		}
 		return byKey;
-	}, [openGroups, lanes, isMulti, pages, counts]);
+	}, [openGroups, lanes]);
 	const rowOrder = useRowOrder(view, views, base);
 	const { isSorted } = rowOrder;
 	const canOrder = !isSorted && rowOrder.canOrder;
@@ -213,7 +186,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			}
 			// The column's rows split by its sub-groups' counts, in the order the index sends them
 			let at = 0;
-			for (const sub of (isMulti ? pages.get(group.key)?.groups : group.groups) ?? []) {
+			for (const sub of group.groups ?? []) {
 				const key = cellKey({ key: groupKey(sub.value) }, group);
 				byKey.set(key, ordered(rows.slice(at, at + sub.count), order));
 				at += sub.count;
@@ -232,6 +205,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const live = React.useMemo(() => ({ cards: liveCards, counts }), [liveCards, counts]);
 	const [landed, holdLanded] = useHeld(live, answer);
 	const { cards } = landed;
+	// Column by column, as the cards read
+	React.useEffect(() => {
+		onListRows([...cells.keys()].flatMap((key) => (cards.get(key) ?? []).map((row) => row.path)));
+		return () => onListRows(null);
+	}, [cells, cards, onListRows]);
 
 	// MARK: - Moving cards
 
@@ -289,14 +267,26 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			const value = row.properties[groupName];
 			changes.push([
 				groupName,
-				movedValue(groupProperty, value, fromCell.group.value, toCell.group.value)
+				movedValue(
+					groupProperty,
+					value,
+					fromCell.group.value,
+					toCell.group.value,
+					toCell.group.title
+				)
 			]);
 		}
 		if (isOtherLane && subProperty != null) {
 			const value = row.properties[subName];
 			changes.push([
 				subName,
-				movedValue(subProperty, value, fromCell.lane?.value ?? null, toCell.lane?.value ?? null)
+				movedValue(
+					subProperty,
+					value,
+					fromCell.lane?.value ?? null,
+					toCell.lane?.value ?? null,
+					toCell.lane?.title
+				)
 			]);
 		}
 		const moved: TMove = {
@@ -314,7 +304,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		if (changes.length > 0) {
 			const names = changes.map(([name]) => name).join(' and ');
 			await tryOrTell(`Couldn't change ${names}`, () =>
-				setRowValues(workspace, row, Object.fromEntries(changes))
+				setRowValues(workspace, schema, row, Object.fromEntries(changes))
 			);
 		}
 		const until = reload();
@@ -577,7 +567,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			) : null}
 			{lanes == null ? (
 				<>
-					{shownGroups.map((group) => (
+					{openGroups.map((group) => (
 						<section
 							key={group.key}
 							role="listitem"
@@ -596,7 +586,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				<>
 					{/* The columns' headers once, over the sub-groups' rows, as Notion's sub-grouped board has them */}
 					<div className="flex w-max items-start gap-3">
-						{shownGroups.map((group) => (
+						{openGroups.map((group) => (
 							<div
 								key={group.key}
 								role="listitem"
@@ -636,7 +626,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 								/>
 								{isFolded ? null : (
 									<div className="flex items-start gap-3">
-										{shownGroups.map((group) => {
+										{openGroups.map((group) => {
 											const key = cellKey(lane, group);
 											const cell = cells.get(key) ?? { key, group, lane, count: 0 };
 											return (
@@ -689,6 +679,8 @@ interface TBoardViewProps {
 	/** Values changed on cards but not read back yet, which show over the fetched cards, see `TLayoutProps.edits` */
 	edits: readonly TPendingEdit[];
 	reload: () => number;
+	/** Says which cards it shows, see `TLayoutProps.onListRows` */
+	onListRows: (paths: readonly string[] | null) => void;
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: TTypedTitle) => void;
@@ -807,7 +799,7 @@ function withMoves(
 			row.path !== move.row.path &&
 			!(isUnwritten && key === move.to && row.title === move.row.title);
 		for (const [key, rows] of byKey) {
-			// A multi-select card stays in its other options' columns
+			// A card with several values stays in its other columns
 			if (!isMulti || key === move.from || key === move.to) {
 				byKey.set(
 					key,
@@ -841,7 +833,7 @@ function withHeldCard(
 	const { value, sub } = heldGroup(held);
 	const lane = held.subGroupBy == null ? null : { key: groupKey(sub) };
 	const column = held.groupBy == null ? 'all' : groupKey(value);
-	// A multi-select's card in each of its options' columns
+	// A card with several values in each of their columns
 	for (const key of own.length > 0 ? own : [cellKey(lane, { key: column })]) {
 		const rows = byKey.get(key);
 		if (rows != null) {

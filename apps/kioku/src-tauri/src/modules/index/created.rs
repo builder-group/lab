@@ -51,7 +51,7 @@ const NAMED_PATHS: usize = 64;
 
 /// Records when each page of `paths` the index holds and has no time for was made, by one look-up for all of them.
 /// Run after the refresh's transaction, so git runs while the index is free to write; a page dropped meanwhile gets no
-/// time.
+/// time, and one Kioku made or moved meanwhile keeps the one it was given.
 pub(super) fn fill(conn: &mut Connection, root: &Path, paths: &[&str]) -> Result<(), String> {
     let mut missing = Vec::new();
     {
@@ -81,7 +81,7 @@ pub(super) fn fill(conn: &mut Connection, root: &Path, paths: &[&str]) -> Result
     {
         let mut insert = tx
             .prepare_cached(
-                "INSERT OR REPLACE INTO created (path, at) SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM pages WHERE path = ?1)",
+                "INSERT OR IGNORE INTO created (path, at) SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM pages WHERE path = ?1)",
             )
             .map_err(sql)?;
         for path in missing {

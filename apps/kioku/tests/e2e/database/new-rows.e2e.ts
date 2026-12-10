@@ -77,6 +77,54 @@ test.describe('new rows', () => {
 			.toContain('Author: Octavia Butler');
 	});
 
+	test('should fill a table from the keyboard: names typed one after another, ⇧Enter and lines pasted each make rows, and lose nothing', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const main = page.getByRole('main');
+		await expect.poll(() => rowTitles(page)).toHaveLength(3);
+		const before = await rowTitles(page);
+
+		// Enter leaves the named cell selected, as Notion's, and typing on names the next row, where Notion's replaces
+		// the name just typed
+		await newPage(main).click();
+		for (const name of ['Kindred', 'Dawn', 'Wild Seed']) {
+			await page.keyboard.type(name);
+			await page.keyboard.press('Enter');
+		}
+		await expect.poll(() => rowTitles(page)).toEqual([...before, 'Kindred', 'Dawn', 'Wild Seed']);
+		await expect(rowName(main)).toHaveCount(0);
+
+		// ⇧Enter adds a row as Notion's does, also out of the name being typed
+		await page.keyboard.press('Shift+Enter');
+		await page.keyboard.type('Fledgling');
+		await page.keyboard.press('Shift+Enter');
+		await page.keyboard.type('Clay’s Ark');
+		await page.keyboard.press('Enter');
+		const typed = [...before, 'Kindred', 'Dawn', 'Wild Seed', 'Fledgling', 'Clay’s Ark'];
+		await expect.poll(() => rowTitles(page)).toEqual(typed);
+
+		// Lines pasted on the last row go past it, into rows of their own, all one step for ⌘Z
+		await page.keyboard.press('ArrowUp');
+		await page.keyboard.press('ArrowDown');
+		await settled(page);
+		await page.getByRole('grid', { name: 'Pages' }).evaluate((grid) => {
+			const data = new DataTransfer();
+			data.setData('text/plain', 'Mind of My Mind\nPatternmaster\nSurvivor');
+			grid.dispatchEvent(
+				new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
+			);
+		});
+		await expect
+			.poll(() => rowTitles(page))
+			.toEqual([...typed.slice(0, -1), 'Mind of My Mind', 'Patternmaster', 'Survivor']);
+		await settled(page);
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => rowTitles(page)).toEqual(typed);
+	});
+
 	test('should add a row below another with the + beside it, and keep it there, as Notion does', async ({
 		page,
 		workspace

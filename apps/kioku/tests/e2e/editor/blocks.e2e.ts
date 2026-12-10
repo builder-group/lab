@@ -21,14 +21,14 @@ import {
 const VIEW_PLACES = [
 	{
 		where: 'in a block',
-		pages: { 'Shelf.md': '```kioku.view\ndatabase: Reading list\nview: Cards\n```\n' },
+		pages: { 'Shelf.md': '```kioku.view\ndatabase: reading-list\nview: Cards\n```\n' },
 		file: 'Shelf.md'
 	},
 	{
 		where: 'in a tab of a block',
 		pages: {
 			'Shelf.md':
-				'```kioku.view\ndatabase: Reading list\ntabs:\n  - name: Cards\n    view: Cards\n  - name: Finished\n    view: Finished\n```\n'
+				'```kioku.view\ndatabase: reading-list\ntabs:\n  - name: Cards\n    view: Cards\n  - name: Finished\n    view: Finished\n```\n'
 		},
 		file: 'Shelf.md'
 	},
@@ -36,7 +36,7 @@ const VIEW_PLACES = [
 		where: 'in an embed of a block',
 		pages: {
 			'Original.md':
-				':::synced ^shelf\n\n```kioku.view\ndatabase: Reading list\nview: Cards\n```\n\n:::\n',
+				':::synced ^shelf\n\n```kioku.view\ndatabase: reading-list\nview: Cards\n```\n\n:::\n',
 			'Shelf.md': '![[Original#^shelf]]\n'
 		},
 		file: 'Original.md'
@@ -223,7 +223,7 @@ test.describe('blocks', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Books.md', 'Shelf:\n\n```kioku.view\ndatabase: Reading list\n```\n');
+		await workspace.write('Books.md', 'Shelf:\n\n```kioku.view\ndatabase: reading-list\n```\n');
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Books' }).click();
@@ -245,7 +245,7 @@ test.describe('blocks', () => {
 	}) => {
 		const block = [
 			'```kioku.view',
-			'database: Reading list',
+			'database: reading-list',
 			'tabs:',
 			'  - name: Finished',
 			'    view: Finished',
@@ -443,7 +443,7 @@ test.describe('blocks', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Shelf.md', '```kioku.view\ndatabase: Reading list\n```\n');
+		await workspace.write('Shelf.md', '```kioku.view\ndatabase: reading-list\n```\n');
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
@@ -466,7 +466,7 @@ test.describe('blocks', () => {
 		workspace
 	}) => {
 		const view =
-			'```kioku.view\ndatabase: Reading list\nfilter:\n  - property: Status\n    is: Done\n```';
+			'```kioku.view\ndatabase: reading-list\nfilter:\n  - property: Status\n    is: Done\n```';
 		await workspace.write(
 			'Shelf.md',
 			`::::columns\n:::column\n${view}\n:::\n\n:::column\nMiddle\n:::\n\n:::column\nRight\n:::\n::::\n`
@@ -571,7 +571,7 @@ test.describe('blocks', () => {
 		workspace
 	}) => {
 		const view = (name: string): string =>
-			`\`\`\`kioku.view\ndatabase: Reading list\nview: ${name}\ntype: list\n\`\`\``;
+			`\`\`\`kioku.view\ndatabase: reading-list\nview: ${name}\ntype: list\n\`\`\``;
 		await workspace.write(
 			'Focus.md',
 			`::::columns\n:::column\n${view('Finished')}\n:::\n\n:::column\n${view('All books')}\n:::\n\n:::column\nRight\n:::\n::::\n`
@@ -656,7 +656,7 @@ test.describe('blocks', () => {
 		page,
 		workspace
 	}) => {
-		const block = '```kioku.view\ndatabase: Reading list\n```';
+		const block = '```kioku.view\ndatabase: reading-list\n```';
 		await workspace.write('Shelf.md', `${block}\n`);
 		workspace.commit();
 		await workspace.open(page);
@@ -674,7 +674,7 @@ test.describe('blocks', () => {
 		await setTitleShown();
 		await expect
 			.poll(() => workspace.read('Shelf.md'))
-			.toBe('```kioku.view\ndatabase: Reading list\nshow_title: false\n```\n');
+			.toBe('```kioku.view\ndatabase: reading-list\nshow_title: false\n```\n');
 		await expect(title).toHaveCount(0);
 		await expect(embed.getByRole('button', { name: /^All books/ })).toBeVisible();
 		await expect(embed.getByRole('button', { name: 'Finished' })).toBeVisible();
@@ -689,7 +689,7 @@ test.describe('blocks', () => {
 		workspace
 	}) => {
 		const block =
-			'```kioku.view\ndatabase: Reading list\nfilter:\n  - property: Status\n    is: Done\nsort:\n  - property: Rating\n    order: descending\n```';
+			'```kioku.view\ndatabase: reading-list\nfilter:\n  - property: Status\n    is: Done\nsort:\n  - property: Rating\n    order: descending\n```';
 		await workspace.write('Books.md', `Shelf:\n\n${block}\n`);
 		workspace.commit();
 		await workspace.open(page);
@@ -718,7 +718,7 @@ test.describe('blocks', () => {
 	}) => {
 		await workspace.write(
 			'Books.md',
-			'Shelf:\n\n```kioku.view\ndatabase: Reading list\nview: All books\ncolumns: [Status, Author]\n```\n'
+			'Shelf:\n\n```kioku.view\ndatabase: reading-list\nview: All books\ncolumns: [Status, Author]\n```\n'
 		);
 		workspace.commit();
 		await workspace.open(page);

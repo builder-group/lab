@@ -21,6 +21,7 @@ import type { TCell, TEditing } from './TableGridCx';
 export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 	const {
 		line,
+		group,
 		measureRef,
 		folder,
 		row,
@@ -73,7 +74,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		if (e.shiftKey) {
 			e.preventDefault();
 		}
-		onSelect({ path: row.path, column }, e.shiftKey);
+		onSelect({ path: row.path, group, column }, e.shiftKey);
 	};
 	const keepShiftClick = (e: React.MouseEvent): void => {
 		if (e.shiftKey) {
@@ -121,7 +122,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							onClick={(e) =>
 								e.metaKey || e.ctrlKey || isReadOnly
 									? onOpen(row.path, e)
-									: onStartEditing({ path: row.path, column: 0 }, null)
+									: onStartEditing({ path: row.path, group, column: 0 }, null)
 							}
 							onMouseDown={(e) => {
 								if (e.button === 1) {
@@ -199,7 +200,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							isEditing={isEditing}
 							initialText={isEditing ? editing.initialText : null}
 							onEditingChange={(next) =>
-								next ? onStartEditing({ path: row.path, column }, null) : onStopEditing()
+								next ? onStartEditing({ path: row.path, group, column }, null) : onStopEditing()
 							}
 							onChange={(value) => onSetValue(row, property.name, value)}
 							setup={setupOf(property)}
@@ -235,6 +236,8 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 interface TTableRowProps {
 	/** The row's place among the table's lines, which the virtualizer measures it by */
 	line: number;
+	/** The key of the group it is listed in there, `null` without grouping */
+	group: string | null;
 	measureRef: (element: HTMLTableRowElement | null) => void;
 	folder: string;
 	row: Row;

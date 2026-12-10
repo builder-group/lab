@@ -15,7 +15,9 @@ export class HeldRowCx {
 	// The row the keys are on, see `focus`
 	private focused: string | null = null;
 	// The held row's writes on their way, and the revision from which on the rows read show those done
-	private landing = { writes: 0, until: 0 };
+	private landing: TLanding = { writes: 0, until: -1 };
+	// Rows waiting to be made until the one held before shows as written, see `landed`
+	private waiting: { landing: TLanding; go: () => void }[] = [];
 	// The revision of the rows read last
 	private revision = -1;
 
@@ -37,13 +39,15 @@ export class HeldRowCx {
 		return () => {
 			unlistenPeek();
 			unlistenFiles();
+			this.stopWaiting();
 		};
 	}
 
 	/**
 	 * Holds a row about to be added in the database at `folder`, and lets go of it when `make`, which makes it, says
 	 * it couldn't. `make` is given its stand-in, which leads to its file once that is there, and tells its values as
-	 * soon as they are known.
+	 * soon as they are known. A named row is made once the one named before it shows as written: names typed faster
+	 * than that would have rows take each other's untitled path, or be made out of order.
 	 */
 	async add(
 		folder: string,
@@ -55,14 +59,19 @@ export class HeldRowCx {
 		const { path } = standIn;
 		// Untitled, rather than called by its path
 		tree.knowTitle(path, '');
-		this.landing = { writes: 0, until: 0 };
+		const before = this.landing;
+		this.landing = { writes: 0, until: -1 };
 		this.$row.set({ ...row, path, properties: {} });
-		const making = make(standIn, (properties) => {
+		const onValues = (properties: TRowValues): void => {
 			const held = this.$row.get();
 			if (held?.path === path) {
 				this.$row.set({ ...held, properties });
 			}
-		});
+		};
+		const making =
+			!row.isNamed || this.isLanded(before)
+				? make(standIn, onValues)
+				: this.landed(before).then(() => make(standIn, onValues));
 		await this.write(path, making);
 		if (!(await making)) {
 			standIn.arrive(null);
@@ -77,7 +86,7 @@ export class HeldRowCx {
 	 * they show it. The held row stays until they do, so it goes where its new values put it.
 	 */
 	async write(path: string, run: Promise<unknown>): Promise<number> {
-		const landing = this.isHeld(path) ? this.landing : { writes: 0, until: 0 };
+		const landing = this.isHeld(path) ? this.landing : { writes: 0, until: -1 };
 		landing.writes++;
 		await run;
 		landing.writes--;
@@ -99,6 +108,7 @@ export class HeldRowCx {
 
 	/** Lets go of the row at once, such as when the view goes on to show other rows */
 	release(): void {
+		this.stopWaiting();
 		if (this.$row.get() != null) {
 			this.$row.set(null);
 		}
@@ -106,11 +116,29 @@ export class HeldRowCx {
 
 	// Lets go of a row left, once the rows read show it as it is
 	private settle(): void {
-		const { writes, until } = this.landing;
+		const ready = this.waiting.filter((add) => this.isLanded(add.landing));
+		this.waiting = this.waiting.filter((add) => !ready.includes(add));
+		for (const add of ready) {
+			add.go();
+		}
 		const peeked = this.workspace.$peek.get()?.path ?? null;
-		const isLanded = writes === 0 && this.revision >= until;
-		if (isLanded && !this.isHeld(this.focused) && !this.isHeld(peeked)) {
+		if (this.isLanded(this.landing) && !this.isHeld(this.focused) && !this.isHeld(peeked)) {
 			this.release();
+		}
+	}
+
+	private isLanded({ writes, until }: TLanding): boolean {
+		return writes === 0 && this.revision >= until;
+	}
+
+	// Resolves once the rows read show a row's writes, or no more rows are read here
+	private landed(landing: TLanding): Promise<void> {
+		return new Promise((go) => this.waiting.push({ landing, go }));
+	}
+
+	private stopWaiting(): void {
+		for (const add of this.waiting.splice(0)) {
+			add.go();
 		}
 	}
 
@@ -145,4 +173,10 @@ export interface THeldRow {
 	below: string | null;
 	/** Whether it takes its name in its place, rather than in the page it opens */
 	isNamed: boolean;
+}
+
+/** A row's writes on their way, and the revision from which on the rows read show those done */
+interface TLanding {
+	writes: number;
+	until: number;
 }

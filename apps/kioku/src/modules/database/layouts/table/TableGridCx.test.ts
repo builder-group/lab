@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Row, RowPage } from '@/environment';
+import type { Row, RowGroup, RowPage } from '@/environment';
 import type { TProperty } from '../../database';
 import { rowItems } from '../../rows/row-window';
+import type { TNewRowCells } from '../../rows/rows';
 import { TableGridCx, type TCellWrite, type TGridKey, type TTableGridInput } from './TableGridCx';
 
 const STATUS: TProperty = { name: 'Status', type: 'status', options: ['Todo', 'Done'] };
@@ -19,22 +20,25 @@ const ROWS = [
 	row('C', { Status: 'Todo', Notes: '', Done: false })
 ];
 
+const EMPTY_PAGE: RowPage = {
+	matching: 0,
+	offset: 0,
+	total: 0,
+	rows: [],
+	groups: null,
+	reverse: [],
+	reads: [],
+	readsVersions: false,
+	totals: []
+};
+
 /** A grid over `rows`, with every change it asks for recorded */
 function gridOver(rows: Row[] = ROWS, overrides: Partial<TTableGridInput> = {}) {
-	const page: RowPage = {
-		matching: rows.length,
-		offset: 0,
-		total: rows.length,
-		rows,
-		groups: null,
-		reverse: [],
-		reads: [],
-		readsVersions: false,
-		totals: []
-	};
+	const page: RowPage = { ...EMPTY_PAGE, matching: rows.length, total: rows.length, rows };
 	const writes: TCellWrite[][] = [];
 	const renames: [string, string][] = [];
-	const host = { focus: vi.fn(), focusPaste: vi.fn(), copy: vi.fn() };
+	const added: TNewRowCells[] = [];
+	const host = { focus: vi.fn(), focusPaste: vi.fn(), copy: vi.fn(), tellLeftOut: vi.fn() };
 	const grid = new TableGridCx();
 	grid.mount(host);
 	const input: TTableGridInput = {
@@ -46,7 +50,14 @@ function gridOver(rows: Row[] = ROWS, overrides: Partial<TTableGridInput> = {}) 
 		isReadOnly: false,
 		onSetValue: (target, name, value) => writes.push([[target, name, value]]),
 		onSetValues: (cells) => writes.push(cells),
-		onRename: (target, title) => renames.push([target.path, title.text ?? '']),
+		onPaste: (paste) => {
+			writes.push(paste.writes);
+			renames.push(
+				...paste.renames.map(([target, title]): [string, string] => [target.path, title])
+			);
+			added.push(...paste.rows);
+		},
+		onAddRow: vi.fn(),
 		onSelectRows: (paths) => {
 			input.selected = paths;
 			grid.sync(input);
@@ -56,7 +67,7 @@ function gridOver(rows: Row[] = ROWS, overrides: Partial<TTableGridInput> = {}) 
 		...overrides
 	};
 	grid.sync(input);
-	return { grid, input, host, writes, renames };
+	return { grid, input, host, writes, renames, added };
 }
 
 function key(name: string, modifiers: Partial<TGridKey> = {}): TGridKey {
@@ -109,6 +120,10 @@ describe('TableGridCx class', () => {
 
 			grid.key(key('Tab', { shiftKey: true }));
 			expect(grid.$cursor.get()).toEqual({ path: 'Tasks/A.md', column: 3 });
+
+			grid.select({ path: 'Tasks/C.md', column: 3 }, false);
+			grid.key(key('Tab'));
+			expect(grid.$cursor.get()).toEqual({ path: 'Tasks/C.md', column: 3 });
 		});
 
 		it('should span a range with Shift and an arrow', () => {
@@ -132,6 +147,48 @@ describe('TableGridCx class', () => {
 			grid.stopEditing();
 			grid.key(key('Enter'));
 			expect(grid.$editing.get()?.initialText).toBeNull();
+		});
+
+		it('should add a row below on ⇧Enter, last below the last row', () => {
+			const onAddRow = vi.fn();
+			const { grid } = gridOver(ROWS, { onAddRow });
+
+			grid.select({ path: 'Tasks/A.md', column: 1 }, false);
+			grid.key(key('Enter', { shiftKey: true }));
+			expect(onAddRow).toHaveBeenLastCalledWith(undefined, undefined, 'Tasks/A.md');
+
+			grid.select({ path: 'Tasks/C.md', column: 0 }, false);
+			grid.key(key('Enter', { shiftKey: true }));
+			expect(onAddRow).toHaveBeenLastCalledWith(undefined, undefined, null);
+			expect(grid.$editing.get()).toBeNull();
+		});
+
+		it('should name the next row with what is typed right after a new row is named, until the keys move', () => {
+			const onAddRow = vi.fn();
+			const { grid, renames, added } = gridOver(ROWS, { onAddRow });
+			const named = (): void => {
+				grid.startNaming('Tasks/C.md');
+				grid.stopEditing();
+				grid.noteNamed('Tasks/C.md');
+			};
+
+			named();
+			grid.key(key('d'));
+			expect(onAddRow).toHaveBeenCalledWith(undefined, undefined, null);
+			grid.startNaming('Tasks/C.md');
+			expect(grid.$editing.get()?.initialText).toBe('d');
+
+			named();
+			grid.paste('Dee\nEve');
+			expect(renames).toEqual([]);
+			expect(added.map((each) => each.title)).toEqual(['Dee', 'Eve']);
+
+			named();
+			grid.key(key('ArrowUp'));
+			grid.key(key('ArrowDown'));
+			grid.key(key('x'));
+			expect(onAddRow).toHaveBeenCalledTimes(1);
+			expect(grid.$editing.get()?.initialText).toBe('x');
 		});
 
 		it('should tick a checkbox with Space instead of editing it', () => {
@@ -241,16 +298,43 @@ describe('TableGridCx class', () => {
 
 	describe('paste method', () => {
 		it('should paste cells right and down from the cursor, renaming through the title column', () => {
-			const { grid, writes, renames } = gridOver();
+			const { grid, writes, renames, host } = gridOver();
 			grid.select({ path: 'Tasks/B.md', column: 0 }, false);
 
-			grid.paste('Bee\tdone\nSea\ttodo\nignored\tTodo');
+			grid.paste('Bee\tdone\nSea\ttodo');
 
 			expect(renames).toEqual([
 				['Tasks/B.md', 'Bee'],
 				['Tasks/C.md', 'Sea']
 			]);
 			expect(written(writes)).toEqual(['B.Status=Done', 'C.Status=Todo']);
+			expect(host.tellLeftOut).not.toHaveBeenCalled();
+		});
+
+		it('should add rows for the lines past the last row, with their cells', () => {
+			const { grid, renames, added, host } = gridOver();
+			grid.select({ path: 'Tasks/C.md', column: 0 }, false);
+
+			grid.paste('Sea\nDee\tdone\n\nEve');
+
+			expect(renames).toEqual([['Tasks/C.md', 'Sea']]);
+			expect(added).toEqual([
+				{ title: 'Dee', values: { Status: 'Done' } },
+				{ title: 'Eve', values: {} }
+			]);
+			expect(host.tellLeftOut).not.toHaveBeenCalled();
+		});
+
+		it('should say what it left out: values past the last column, and those not of their column’s type', () => {
+			const { grid, writes, host } = gridOver(ROWS, {
+				columns: [...COLUMNS, { name: 'Pages', type: 'number' }]
+			});
+			grid.select({ path: 'Tasks/A.md', column: 3 }, false);
+
+			grid.paste('yes\tmany\textra');
+
+			expect(written(writes)).toEqual(['A.Done=true']);
+			expect(host.tellLeftOut).toHaveBeenCalledWith(2);
 		});
 
 		it('should fill the whole range with one pasted value', () => {
@@ -271,7 +355,7 @@ describe('TableGridCx class', () => {
 			grid.select({ path: 'Tasks/B.md', column: 1 }, true);
 
 			grid.startFill();
-			grid.fillTo({ path: 'Tasks/C.md', column: 1 });
+			grid.fillTo({ line: 2, column: 1 });
 			grid.endFill();
 
 			expect(written(writes)).toEqual(['C.Status=Todo']);
@@ -388,6 +472,24 @@ describe('TableGridCx class', () => {
 			expect(grid.lineOf('Tasks/New.md')).toBe(1);
 			expect(grid.lineOf('Tasks/Older.md')).toBe(1);
 			expect(grid.lineOf('Tasks/Gone.md')).toBe(-1);
+		});
+
+		it('should tell the lines of a row in several groups apart', () => {
+			const [a, b] = ROWS as [Row, Row, Row];
+			const group = (value: string, count: number): RowGroup => ({ value, count, title: null });
+			const groups = [group('Home', 2), group('Work', 1)];
+			const rows = [a, b, a];
+			const { grid } = gridOver(ROWS, {
+				page: { ...EMPTY_PAGE, rows, groups, matching: 2 },
+				items: rowItems(groups, rows.length, new Set())
+			});
+			const lines = [...grid.rowLines];
+
+			grid.select(grid.cellOn(lines[2] ?? -1, 1) ?? { path: '', column: 0 }, false);
+			expect(grid.area()).toEqual({ top: 2, bottom: 2, left: 1, right: 1 });
+			grid.key(key('ArrowUp'));
+			grid.key(key('ArrowUp'));
+			expect(grid.area()).toEqual({ top: 0, bottom: 0, left: 1, right: 1 });
 		});
 	});
 });

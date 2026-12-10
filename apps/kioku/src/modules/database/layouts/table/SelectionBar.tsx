@@ -24,8 +24,7 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 	const { folder, rows, count, properties, onSet, onTrash, onClear } = props;
 	const [setting, setSetting] = React.useState<TProperty | null>(null);
 	const [isPicking, setIsPicking] = React.useState(false);
-	// Relations link rows one by one, so they aren't set for several here
-	const settable = properties.filter((p) => isEditable(p) && p.type !== 'relation');
+	const settable = properties.filter(isEditable);
 	const [first] = rows;
 	const shared = setting == null || first == null ? null : sharedValue(rows, setting.name);
 	return (
@@ -45,6 +44,7 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 						property={setting}
 						value={shared}
 						row={{ folder, path: first.path }}
+						paths={rows.map((row) => row.path)}
 						variant="property"
 						isEditing
 						onEditingChange={(isEditing) => !isEditing && setSetting(null)}

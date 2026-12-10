@@ -3,11 +3,14 @@
 //! and `EditDatabase` of one `database.yaml`
 
 use super::write::{check_config, check_format};
-use super::{found, refused, resolve, Author, Base, Done, Step, Touched, Wrote};
+use super::{refused, resolve, Author, Base, Done, Step, Touched, Wrote};
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::modules::changes::agent_edits;
-use crate::modules::database::edit::{self, BrokenProperty, DatabaseEdit, DatabaseEdited};
+use crate::modules::database::definition::PropertyType;
+use crate::modules::database::edit::{
+    self, BrokenProperty, DatabaseEdit, DatabaseEdited, StartedRow,
+};
 use crate::modules::database::schema::{not_a_database, Kind, Schemas};
 use crate::modules::database::{option_rename, property_rename, view_blocks};
 use crate::modules::files;
@@ -18,26 +21,73 @@ use crate::modules::pages::rename;
 use crate::modules::pages::resolve::IndexPages;
 use kioku_format::frontmatter::{self, Refusal};
 use kioku_format::links::{self as format_links, Resolved};
-use kioku_format::names::{database_file, fold, is_page, stem_of, template_folder};
+use kioku_format::names::{database_file, fold, is_page, parent, stem_of, template_folder};
 use kioku_format::template;
 use serde_json::{Map, Value};
 use std::collections::HashMap;
 use std::path::Path;
 
-/// `set` with the dates it was handed, `{ start, end }`, as the format writes them (`kioku_format::dates::written`):
-/// a range of one day as the day, and a time on both ends when either has one
-pub fn written_dates(set: Map<String, Value>) -> Map<String, Value> {
+/// `set` with the values the window hands as a view shows them as the format writes them: a date, `{ start, end }`
+/// (`kioku_format::dates::written`), a range of one day as the day and a time on both ends when either has one, and
+/// a relation's rows, `{ path, title }`, as links
+pub fn written_values(set: Map<String, Value>) -> Map<String, Value> {
     return set
         .into_iter()
         .map(|(key, value)| {
-            let value = kioku_format::dates::written(&value).unwrap_or(value);
+            let value = kioku_format::dates::written(&value)
+                .or_else(|| written_links(&value))
+                .unwrap_or(value);
             return (key, value);
         })
         .collect();
 }
 
+/// A list of rows as a view shows a relation's, each with its `path`, as the links a writer writes; `None` for any
+/// other value
+fn written_links(value: &Value) -> Option<Value> {
+    let rows = value.as_array().filter(|rows| !rows.is_empty())?;
+    return rows
+        .iter()
+        .map(|row| {
+            let target = format_links::target_for(row.get("path")?.as_str()?);
+            return Some(Value::String(format!("[[{target}]]")));
+        })
+        .collect();
+}
+
+/// The rows a view shows for the relation `property` of the row at `path`, whose value is `value`; `None` when it
+/// isn't a relation that stores its links
+pub fn related_rows(
+    root: &Path,
+    path: &str,
+    property: &str,
+    value: &Value,
+) -> Result<Option<Vec<String>>, KiokuError> {
+    let schemas = Schemas::load(root)?;
+    let kind = schemas
+        .get(parent(path))
+        .and_then(|s| s.property(property))
+        .map(|p| &p.kind);
+    let Some(Kind::Relation { database, .. }) = kind else {
+        return Ok(None);
+    };
+    let targets = format_links::in_value(value);
+    let rows = index::with_rescanned_index(root, |conn| {
+        let pages = IndexPages::new(conn, &schemas);
+        let rows = targets
+            .iter()
+            .filter_map(|target| match format_links::resolve(&pages, path, target) {
+                Resolved::Page(row) if parent(&row) == database => Some(row),
+                _ => None,
+            })
+            .collect();
+        return pages.checked(rows);
+    })?;
+    return Ok(Some(rows));
+}
+
 /// `text` with its properties changed line by line as every writer changes them, the window's and an agent's alike:
-/// `rename` first, then `set` with its dates as the format writes them (`written_dates`), `remove` and `empty` as
+/// `rename` first, then `set` with its values as the format writes them (`written_values`), `remove` and `empty` as
 /// [`frontmatter::set_with_empty`] takes them
 pub fn with_properties(
     text: &str,
@@ -50,7 +100,7 @@ pub fn with_properties(
     for (from, to) in rename {
         text = frontmatter::rename_key(&text, from, to)?;
     }
-    return frontmatter::set_with_empty(&text, &written_dates(set), remove, empty);
+    return frontmatter::set_with_empty(&text, &written_values(set), remove, empty);
 }
 
 /// What `link` did: its step, and the row it wrote in with its text before, so a create can take the link back
@@ -151,7 +201,7 @@ pub(super) fn set_properties(
             "{path} isn't a page, so it has no properties"
         )));
     }
-    let set = written_dates(set);
+    let set = written_values(set);
     agent_edits::credit_outside_at(root, std::slice::from_ref(&path))?;
     if !file.is_file() {
         return Err(refused(author, ErrorKind::DeletedSinceRead, &path));
@@ -582,7 +632,8 @@ fn in_view_blocks(
 /// `Op::EditDatabase`: `database`'s `database.yaml` changed as `edit` says (`database::edit`), checked as every write
 /// of it is. An outside change of the file is credited first and kept, since the edit is made on the file as it is,
 /// as every write keeps another's change. A removed property's readers are named, of every database
-/// (`property_rename::readers`).
+/// (`property_rename::readers`). A new status is written in the rows with it, as Notion's starts every row at its
+/// first option.
 pub(super) fn edit_database(
     root: &Path,
     author: &Author,
@@ -602,10 +653,25 @@ pub(super) fn edit_database(
         DatabaseEdit::RemoveProperty { name } => broken_by_removal(root, &schemas, database, name)?,
         _ => Vec::new(),
     };
+    let rows = match edit {
+        DatabaseEdit::AddProperty {
+            name,
+            kind: PropertyType::Status,
+            ..
+        } => rows_starting(root, author, database, name)?,
+        _ => Vec::new(),
+    };
     let done = Done::Database(DatabaseEdited {
         before: before.clone(),
         after: after.clone(),
         broken,
+        started: rows
+            .iter()
+            .map(|row| StartedRow {
+                path: row.path.clone(),
+                value: edit::STATUS_START.to_string(),
+            })
+            .collect(),
     });
     if after == before {
         return Ok(Step {
@@ -620,18 +686,35 @@ pub(super) fn edit_database(
         Some(before.as_bytes()),
         after.as_bytes(),
     )?;
-    let found = found(root, author, &path)?;
-    files::write(root, &path, &after)?;
-    return Ok(Step {
-        done,
-        touched: vec![Touched {
-            path,
-            found,
-            record: true,
-            kept: None,
-            written: Some(after.into_bytes()),
-        }],
-    });
+    let schema = NewText {
+        path,
+        before,
+        after: after.into_bytes(),
+    };
+    let Step { touched, .. } = write_whole(root, author, rows, vec![schema])?;
+    return Ok(Step { done, touched });
+}
+
+/// The rows of `database` without a value for its new status `name`, with its first option; its templates get none,
+/// since a row made from one does (`templates::made_text`)
+fn rows_starting(
+    root: &Path,
+    author: &Author,
+    database: &str,
+    name: &str,
+) -> Result<Vec<NewText>, KiokuError> {
+    let start = Value::from(edit::STATUS_START);
+    let set = Map::from_iter([(name.to_string(), start)]);
+    let templates = template_folder(database);
+    let mut started = in_rows(root, author, database, name, |text| {
+        let (values, _) = frontmatter::parse(text);
+        return match values.get(name) {
+            Some(value) if !value.is_null() => Ok(text.to_string()),
+            _ => frontmatter::set(text, &set, &[]),
+        };
+    })?;
+    started.retain(|row| parent(&row.path) != templates);
+    return Ok(started);
 }
 
 /// The rollups and formulas of every database that read the property `name` of `database`, and for a relation those

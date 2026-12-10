@@ -16,7 +16,7 @@ import { DEFAULT_VIEW, viewProblems, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { LoadMoreRow, NewRow } from './rows/FootRow';
-import { rowItems, withEdits, type TPendingEdit } from './rows/row-window';
+import { listedCount, rowItems, withEdits, type TPendingEdit } from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
 import { isFilteredOut, renameRow, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
@@ -78,13 +78,18 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		[shown, properties]
 	);
 	const groups = page?.groups;
+	// The rows of a layout that fetches them itself, see `TLayoutProps.onListRows`
+	const listedRef = React.useRef<readonly string[] | null>(null);
+	const onListRows = React.useCallback((listed: readonly string[] | null): void => {
+		listedRef.current = listed;
+	}, []);
 	// From the view as it is when the peek's mode changes, not as it was when the row opened
 	const setOpenMode = useEventCallback((open: TOpenPagesIn) =>
 		views?.updateView((v) => ({ ...v, open }))
 	);
 	const openRow = useOpenRow(
 		view,
-		() => page?.rows.map((row) => row.path) ?? [],
+		() => listedRef.current ?? page?.rows.map((row) => row.path) ?? [],
 		views == null ? undefined : setOpenMode
 	);
 	const items = React.useMemo(() => rowItems(groups, count, collapsed), [groups, count, collapsed]);
@@ -141,7 +146,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		const isOther = (e: TPendingEdit): boolean => e.path !== row.path || e.name !== name;
 		setEdits((list) => [...list.filter((e) => isOther(e) && e.until > revision), edit]);
 		const write = tryOrTell(`Couldn't change ${name}`, () =>
-			setRowValue(workspace, row, name, value)
+			setRowValue(workspace, schema, row, name, value)
 		);
 		void held.cx.write(row.path, write).then((until) => {
 			setEdits((list) => list.map((e) => (e === edit ? { ...e, until } : e)));
@@ -208,7 +213,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			) : page.matching === 0 && page.total > 0 ? (
 				<NoMatches search={search} onClearSearch={onClearSearch} />
 			) : null}
-			{page.matching > count ? <LoadMoreRow onLoad={loadMore} /> : null}
+			{listedCount(page) > count ? <LoadMoreRow onLoad={loadMore} /> : null}
 			{/* A grouped view has a "New page" in each group instead, as Notion's */}
 			{groups == null && layout.newPage === 'foot' && !isHiddenByFilters ? (
 				<NewRow onAdd={() => addRow()} />
@@ -256,6 +261,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				onSelectRows={setPicked}
 				foot={foot}
 				reload={reload}
+				onListRows={onListRows}
 				onOpenRow={openRow}
 				onTrash={onTrash}
 				trashed={trashed}
@@ -269,6 +275,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				isNewRowPlaced={held.isNewRowPlaced}
 				held={held.inPage}
 				onAddRow={addRow}
+				onAddRows={held.addRows}
 				onFocusRow={onFocusRow}
 			/>
 		</div>

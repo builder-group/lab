@@ -101,6 +101,17 @@ impl Kind {
         return matches!(self, Kind::Date | Kind::Created | Kind::Edited);
     }
 
+    /// The option a new row starts at, as Notion's: a status's first of To-do, or its first without one
+    pub fn starts_as(&self) -> Option<&str> {
+        let Kind::Status(options) = self else {
+            return None;
+        };
+        let todo = options
+            .iter()
+            .find(|(_, group)| *group == StatusGroup::Todo);
+        return todo.or(options.first()).map(|(name, _)| name.as_str());
+    }
+
     /// Option names in the order rows sort and group by
     pub fn options(&self) -> Option<Vec<String>> {
         return match self {

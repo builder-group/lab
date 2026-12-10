@@ -1,5 +1,7 @@
 import type { Row, RowGroup, RowPage } from '@/environment';
+import { readLinks } from '../properties/format';
 import { groupKey } from './GroupHeader';
+import { pageLink } from './row-order';
 
 /**
  * Rows a long table fetches beyond those in view on either side, so the rows scrolling into view are there
@@ -140,9 +142,21 @@ export function groupSpans(groups: readonly RowGroup[]): TGroupSpan[] {
 	return spans;
 }
 
+/** The rows `page`'s query lists: the matching ones, those in several groups once in each */
+export function listedCount(page: RowPage): number {
+	return page.groups?.reduce((sum, group) => sum + group.count, 0) ?? page.matching;
+}
+
 /** The row at `index` among all matching rows, when `page` holds it */
 export function rowAt(page: RowPage, index: number): Row | undefined {
 	return page.rows[index - page.offset];
+}
+
+/** The rows of `page` at `paths`, each once */
+export function rowsAt(page: RowPage, paths: ReadonlySet<string>): Row[] {
+	return page.rows.filter(
+		({ path }, i) => paths.has(path) && page.rows.findIndex((row) => row.path === path) === i
+	);
 }
 
 /** A value just set in a cell, shown until rows read after the write arrive */
@@ -279,7 +293,7 @@ export function withHeld(
 	const { row, isAt } = held;
 	const others = page.rows.filter((each) => !isAt(each.path));
 	const listed = page.rows.length - others.length;
-	const matching = page.matching - listed + 1;
+	const matching = page.matching + (listed > 0 ? 0 : 1);
 	let index = count - listed;
 	let groups = page.groups ?? null;
 	if (groups != null) {
@@ -322,7 +336,8 @@ export function withHeld(
 export function heldGroup(held: THeldInPage): { value: unknown; sub: unknown } {
 	const valueOf = (name: string): unknown => {
 		const value = held.row.properties[name];
-		return Array.isArray(value) ? value[0] : value;
+		const [linked] = readLinks(value);
+		return linked?.path != null ? pageLink(linked.path) : Array.isArray(value) ? value[0] : value;
 	};
 	return (
 		held.group ?? {
@@ -371,10 +386,23 @@ function withCount(
 	});
 }
 
-/** Where the row at `path` is among all matching rows, `-1` when `page` doesn't hold it */
-export function rowIndex(page: RowPage, path: string): number {
-	const found = page.rows.findIndex((row) => row.path === path);
-	return found < 0 ? -1 : found + page.offset;
+/**
+ * Where the row at `path` is among all matching rows, `-1` when `page` doesn't hold it. One in several groups is
+ * where it is listed in the one of `group`, a key as `groupKeyAt` gives it, else where it comes first.
+ */
+export function rowIndex(page: RowPage, path: string, group: string | null = null): number {
+	let first = -1;
+	for (const [at, row] of page.rows.entries()) {
+		const index = at + page.offset;
+		if (row.path !== path) {
+			continue;
+		}
+		if (group == null || groupKeyAt(page.groups, index) === group) {
+			return index;
+		}
+		first = first < 0 ? index : first;
+	}
+	return first;
 }
 
 /**

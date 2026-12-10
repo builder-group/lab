@@ -9,7 +9,7 @@ import { useRowQueries } from '../use-database';
 import type { TShownView } from '../views/view-query';
 import { HeldRowCx } from './HeldRowCx';
 import type { THeldInPage } from './row-window';
-import { createRow } from './rows';
+import { createRow, type TNewRowCells, type TNewRowPlace } from './rows';
 import { useOpenRow } from './use-open-row';
 
 /**
@@ -64,19 +64,8 @@ export function useHeldRow(
 			return;
 		}
 		const { group = null, sub = null, below = null, template, isOpened } = at;
-		const { view } = shown;
 		const { folder } = shown.query;
-		const { groupBy, subGroup } = view;
-		const place = {
-			view,
-			group:
-				group == null || groupBy == null
-					? null
-					: { property: groupBy.property, value: group.value },
-			subGroup:
-				sub == null || subGroup == null ? null : { property: subGroup.property, value: sub.value },
-			thisPath: shown.query.this
-		};
+		const place = placeIn(shown, group, sub);
 		const inGroup = group == null ? null : { value: group.value, sub: sub?.value };
 		void cx.add(folder, { group: inGroup, below, isNamed: !isOpened }, (standIn, onValues) =>
 			// Such as a template whose frontmatter can't be read
@@ -90,6 +79,24 @@ export function useHeldRow(
 			)
 		);
 	});
+	const addRows = useEventCallback(
+		async (cells: TNewRowCells[], group?: RowGroup | null, sub?: RowGroup | null) => {
+			if (schema == null || shown == null) {
+				return;
+			}
+			// A row held last would stay under those added
+			cx.release();
+			const { folder } = shown.query;
+			const place = placeIn(shown, group ?? null, sub ?? null);
+			await tryOrTell("Couldn't add the pages", async () => {
+				// One after another, as rows show in the order they were made
+				for (const { title, values } of cells) {
+					await createRow(workspace, folder, schema, { text: title }, place, { values });
+				}
+			});
+			reload();
+		}
+	);
 	const below = held?.below == null ? null : paths.latestPath(held.below);
 	const inPage = React.useMemo(
 		(): THeldInPage | null =>
@@ -112,7 +119,8 @@ export function useHeldRow(
 		newRow: held?.isNamed === true ? held.path : null,
 		isNewRowPlaced: held?.below != null,
 		revision,
-		addRow
+		addRow,
+		addRows
 	};
 }
 
@@ -129,6 +137,8 @@ export interface THeldRowState {
 	/** The revision of the rows read, with the held row's own read */
 	revision: number;
 	addRow: (at: TAddRow) => void;
+	/** Adds rows last in a group, with their cells filled, without holding them */
+	addRows: (rows: TNewRowCells[], group?: RowGroup | null, sub?: RowGroup | null) => Promise<void>;
 }
 
 /** A row to add in a view */
@@ -142,6 +152,20 @@ export interface TAddRow {
 	template?: string | null;
 	/** Whether it opens, as its view opens its rows, with the caret in its title, rather than take its name in place */
 	isOpened: boolean;
+}
+
+// Where a row is added in the view `shown`, in `group` and the sub-group `sub` inside it
+function placeIn(shown: TShownView, group: RowGroup | null, sub: RowGroup | null): TNewRowPlace {
+	const { view, query } = shown;
+	const { groupBy, subGroup } = view;
+	return {
+		view,
+		group:
+			group == null || groupBy == null ? null : { property: groupBy.property, value: group.value },
+		subGroup:
+			sub == null || subGroup == null ? null : { property: subGroup.property, value: sub.value },
+		thisPath: query.this
+	};
 }
 
 // The query for the row at `path` alone, whatever the view's filters and search

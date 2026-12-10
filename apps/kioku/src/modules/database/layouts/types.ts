@@ -4,6 +4,7 @@ import type { TTypedTitle } from '../../workspace';
 import type { TDatabaseSchema, TProperty, TView, TViewType } from '../database';
 import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
 import type { THeldInPage, TPendingEdit, TRowItem } from '../rows/row-window';
+import type { TNewRowCells } from '../rows/rows';
 
 /**
  * A layout a database's view shows its rows in, such as a table or a board: one folder under `layouts/`, listed in
@@ -112,6 +113,11 @@ export interface TLayoutProps {
 	foot: React.ReactNode;
 	/** Reads the rows again, returning the revision that read will have */
 	reload: () => number;
+	/**
+	 * Says which rows a layout that fetches its groups' rows itself lists, in the order it shows them, which the
+	 * peek's ↑ and ↓ move between; the others list `page`'s
+	 */
+	onListRows: (paths: readonly string[] | null) => void;
 	/** Opens a row as its view says, see `useOpenRow` */
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	/** Moves the rows at `paths` to Trash */
@@ -137,6 +143,12 @@ export interface TLayoutProps {
 	 * which shows at once and takes its name in its place (`newRow`) or opens (`TLayout.opensNewPage`), see `useHeldRow`
 	 */
 	onAddRow: (group?: RowGroup | null, sub?: RowGroup | null, below?: string | null) => void;
+	/** Adds rows last in `group` and its sub-group `sub`, with their cells filled, such as pasted ones */
+	onAddRows: (
+		rows: TNewRowCells[],
+		group?: RowGroup | null,
+		sub?: RowGroup | null
+	) => Promise<void>;
 	/**
 	 * The path the row just added was added at, which its row can have left since, see `PathFollower.latestPath`, while
 	 * the view holds it: its name takes the caret once. `null` for none, and for one that opened.

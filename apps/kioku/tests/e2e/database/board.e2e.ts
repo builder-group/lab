@@ -560,6 +560,28 @@ test.describe('board', () => {
 		await expect(card).toHaveAttribute('data-peeked', '');
 	});
 
+	test('should move the peek through a board’s cards with ↑ and ↓, column by column', async ({
+		page,
+		playground
+	}) => {
+		await withBoard(playground);
+		await playground.open(page);
+		await openDatabase(page, 'Projects');
+		await page.getByRole('button', { name: 'Pipeline' }).click();
+		await expect(column(page, 'Shipped').getByRole('link')).toHaveCount(2);
+		const titles = await page.locator('[data-row-path][role="link"]').allInnerTexts();
+		expect(titles.length).toBeGreaterThan(2);
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await page.locator('[data-row-path][role="link"]').first().click();
+		const next = peek.getByRole('button', { name: 'Next page' });
+		for (const title of titles.slice(1)) {
+			await next.click();
+			const shown = peek.getByRole('textbox', { name: 'Page title' });
+			await expect(shown).toHaveText(title.split('\n')[0] ?? '');
+		}
+		await expect(next).toBeDisabled();
+	});
+
 	test('should rename a card in place from the pencil on its hover, as Notion’s board does', async ({
 		page,
 		playground
@@ -678,6 +700,78 @@ test.describe('board', () => {
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(/property: Category\n\s+sort: descending\n\s+colors: false\n/);
+	});
+
+	test('should list a row in the group of each of its options in a table, and a card under each page its relation links', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Trips/database.yaml', 'properties: []\n');
+		await workspace.write('Trips/Lisbon.md', 'Tram\n');
+		await workspace.write('Trips/Porto.md', 'Bridge\n');
+		await workspace.write(
+			'Tasks/database.yaml',
+			`properties:
+  - name: Tags
+    type: multi_select
+    options: [travel, urgent]
+  - name: Notes
+    type: text
+  - name: Trip
+    type: relation
+    database: Trips
+views:
+  - name: By tag
+    group_by: Tags
+  - name: By trip
+    type: board
+    group_by: Trip
+`
+		);
+		await workspace.write(
+			'Tasks/Book.md',
+			'---\nTags: [travel, urgent]\nTrip: ["[[Lisbon]]", "[[Porto]]"]\n---\nSeats\n'
+		);
+		await workspace.write('Tasks/Pack.md', '---\nTags: [urgent]\nTrip: "[[Porto]]"\n---\nBag\n');
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Tasks');
+		await expect(page.locator('tr[data-row-path]')).toHaveText([/Book/, /Book/, /Pack/]);
+		await expect(page.getByLabel('2 pages', { exact: true })).toBeVisible();
+
+		// Each of its lines is its own place for the keys
+		const second = page.locator('tr[data-row-path]').nth(1);
+		await second.locator('[data-cell$=":2"]').click();
+		await page.keyboard.type('Window seat');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.read('Tasks/Book.md')).toContain('Notes: Window seat');
+		await expect(page.locator('tr[data-row-path]').first()).toContainText('Window seat');
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('Charger');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.read('Tasks/Pack.md')).toContain('Notes: Charger');
+
+		await page.getByRole('button', { name: 'By trip' }).click();
+		const card = (trip: string): Locator => column(page, trip).getByRole('link', { name: 'Book' });
+		await expect(card('Lisbon')).toBeVisible();
+		await expect(card('Porto')).toBeVisible();
+
+		// Dragged out of one, its link goes to the other column's page, and the others stay
+		await dragCard(
+			page,
+			column(page, 'Porto').getByRole('link', { name: 'Pack' }),
+			column(page, 'Lisbon')
+		);
+		await expect
+			.poll(() => workspace.read('Tasks/Pack.md'))
+			.toContain('Trip:\n  - "[[Trips/Lisbon]]"\n');
+		await dragCard(page, card('Lisbon'), column(page, 'No Trip'));
+		await expect
+			.poll(() => workspace.read('Tasks/Book.md'))
+			.toContain('Trip: ["[[Trips/Porto]]"]\n');
+		await expect(card('Lisbon')).toBeHidden();
+		await expect(card('Porto')).toBeVisible();
 	});
 
 	test('should show sub-groups as rows across the columns, a card dropped in another cell taking both values, as Notion’s sub-grouped board', async ({

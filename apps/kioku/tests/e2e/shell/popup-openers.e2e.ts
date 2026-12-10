@@ -68,7 +68,7 @@ Synced text.
 :::
 
 \`\`\`kioku.view
-database: Reading list
+database: reading-list
 view: Table
 \`\`\`
 `;

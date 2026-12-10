@@ -142,6 +142,69 @@ test.describe('table cells', () => {
 			.toContain('Organization: Imaginary Press');
 	});
 
+	test('should set a relation’s cells by pasted titles, the fill handle and Set property on selected rows, on both sides', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Projects/database.yaml', 'properties: []\n');
+		await workspace.write('Projects/Garden.md', 'Beds\n');
+		await workspace.write('Projects/Website.md', 'Pages\n');
+		await workspace.write(
+			'Tasks/database.yaml',
+			'properties:\n  - name: Project\n    type: relation\n    database: Projects\n    reverse: Tasks\n'
+		);
+		await workspace.write('Tasks/Mow.md', '---\nProject: "[[Website]]"\n---\nLawn\n');
+		await workspace.write('Tasks/Paint.md', '---\nProject: "[[Website]]"\n---\nWalls\n');
+		workspace.commit();
+		const paste = (text: string): Promise<boolean> =>
+			page.getByRole('grid', { name: 'Pages' }).evaluate((grid, pasted) => {
+				const data = new DataTransfer();
+				data.setData('text/plain', pasted);
+				return grid.dispatchEvent(
+					new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
+				);
+			}, text);
+		await workspace.open(page);
+		await openDatabase(page, 'Tasks');
+
+		// The titles pasted are the rows they name, and one that names none is told, changing nothing
+		await selectCell(page, 'Mow', 'Project');
+		await paste('garden');
+		const garden = /^---\nProject:\n {2}- "\[\[Projects\/Garden\]\]"\n---\n/;
+		await expect.poll(() => workspace.read('Tasks/Mow.md')).toMatch(garden);
+		await paste('Shed');
+		await expect(page.getByText('Project has no page “Shed”')).toBeVisible();
+
+		// Filled down over the next row, whose link is written another way, and taken back
+		const from = await box(page.locator('[data-fill-handle]'));
+		const to = await box(await cell(page, 'Paint', 'Project'));
+		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 });
+		await page.mouse.up();
+		await expect.poll(() => workspace.read('Tasks/Paint.md')).toMatch(garden);
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => workspace.read('Tasks/Paint.md')).toContain('Website');
+
+		// Set on both rows selected
+		await selectCell(page, 'Mow', 'Project');
+		await page.keyboard.press('Shift+ArrowDown');
+		await page.keyboard.press('Escape');
+		const bar = page.getByRole('toolbar', { name: 'Selected pages' });
+		await bar.getByRole('button', { name: 'Set property' }).click();
+		await page.getByRole('option', { name: 'Project' }).click();
+		await page.getByRole('option', { name: 'Garden' }).click();
+		await expect.poll(() => workspace.read('Tasks/Paint.md')).toContain('Projects/Garden');
+		await page.keyboard.press('Escape');
+
+		// Pasted on the other side, the link is written in the row that holds the relation
+		await openDatabase(page, 'Projects');
+		await selectCell(page, 'Website', 'Tasks');
+		await paste('Mow');
+		await expect.poll(() => workspace.read('Tasks/Mow.md')).toContain('Projects/Website');
+		expect(await workspace.read('Tasks/Paint.md')).not.toContain('Website');
+	});
+
 	test('should come back to the selected cell after a click outside a menu or the cell’s picker', async ({
 		page,
 		workspace

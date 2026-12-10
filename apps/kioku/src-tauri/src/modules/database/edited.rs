@@ -1,5 +1,5 @@
-//! When pages were last edited, which an `edited` property shows: by the last version that changed the file, and for a
-//! page with changes in no version yet, or in none at all, by the file itself.
+//! When pages were last edited, which an `edited` property shows: when the file was last changed, or the last version
+//! that changed it was made where that is earlier, see `edited_at`.
 //!
 //! Which version changed a file last takes a `git log` of the whole history, half a second in a workspace of three
 //! thousand versions, which a view's every read would wait for. So the workspace's times are kept while the app runs,
@@ -9,6 +9,13 @@ use crate::environment::git;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
+
+/// When a file that is as its last version has it was last edited, from when that version was made and the file was
+/// last changed: the file's own time, which saving the version leaves as it is, unless it is later than the version,
+/// as a clone, a checkout or a pull leaves it
+pub fn edited_at(version: i64, file: i64) -> i64 {
+    return version.min(file);
+}
 
 /// When the pages of one folder were last edited
 pub struct Edits {
@@ -36,9 +43,10 @@ impl Edits {
     /// When the page at `path` was last edited, in seconds since the epoch; `modified` is its file's time, in
     /// nanoseconds
     pub fn at(&self, path: &str, modified: i64) -> i64 {
+        let changed = modified / 1_000_000_000;
         return match self.versions.get(path) {
-            Some(at) if !self.changed.contains(path) => *at,
-            _ => modified / 1_000_000_000,
+            Some(at) if !self.changed.contains(path) => edited_at(*at, changed),
+            _ => changed,
         };
     }
 }
@@ -111,27 +119,31 @@ mod tests {
     use crate::modules::testing::{save_version, workspace, write_text};
 
     #[test]
-    fn a_pages_time_is_its_last_versions_until_it_changes_and_each_version_is_read_once() {
+    fn a_page_was_edited_when_its_file_changed_or_by_its_last_version_and_each_version_is_read_once(
+    ) {
         let (dir, root) = workspace();
         let write = |path: &str, text: &str| {
             write_text(root.clone(), path.into(), text.into()).unwrap();
         };
         let save = |path: &str| save_version(root.clone(), vec![path.into()], "Save".into());
-        // A file's own time no version has
-        let modified = 7_000_000_000;
-        let at = |path: &str| Edits::read(dir.path(), "Books").at(path, modified);
+        // A file's time later than any version's, as a clone leaves it
+        let modified = 9_000_000_000_000_000_000;
+        let read = |path: &str, at: i64| Edits::read(dir.path(), "Books").at(path, at);
+        let at = |path: &str| read(path, modified);
         write("Books/Dune.md", "Sand\n");
         write("Books/Ångström \"x\".md", "Light\n");
-        assert_eq!(at("Books/Dune.md"), 7);
+        assert_eq!(at("Books/Dune.md"), 9_000_000_000);
         save("Books/Dune.md").unwrap();
         let saved = at("Books/Dune.md");
-        assert!(saved > 1_600_000_000);
-        assert_eq!(at("Books/Ångström \"x\".md"), 7);
+        assert!(saved < 9_000_000_000);
+        assert_eq!(at("Books/Ångström \"x\".md"), 9_000_000_000);
+        // Saved a while after it was edited, which is when it was edited still
+        assert_eq!(read("Books/Dune.md", 7_000_000_000), 7);
 
         // A version saved since is read alone, and none again
         save("Books/Ångström \"x\".md").unwrap();
         let runs = faults::count();
-        assert!(at("Books/Ångström \"x\".md") > 1_600_000_000);
+        assert!(at("Books/Ångström \"x\".md") < 9_000_000_000);
         assert_eq!(at("Books/Dune.md"), saved);
         let logs: Vec<String> = runs
             .take()
@@ -143,7 +155,7 @@ mod tests {
 
         // Typed in since its version
         write("Books/Dune.md", "Sand and spice\n");
-        assert_eq!(at("Books/Dune.md"), 7);
+        assert_eq!(at("Books/Dune.md"), 9_000_000_000);
 
         // Back on a version from before, whose history lost the last one
         save("Books/Dune.md").unwrap();
@@ -152,7 +164,7 @@ mod tests {
                 .unwrap()
                 .ok
         );
-        assert_eq!(at("Books/Ångström \"x\".md"), 7);
+        assert_eq!(at("Books/Ångström \"x\".md"), 9_000_000_000);
         assert_eq!(at("Books/Dune.md"), saved);
     }
 }

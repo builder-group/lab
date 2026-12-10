@@ -48,7 +48,7 @@ sort:
 - (none)
   - [[books/essais]]
 
-## A list, by its first item
+## A list, in the group of each of its items
 
 ```kioku.view
 database: books
@@ -63,6 +63,7 @@ group_by:
   - [[books/mysterious-island]]
   - [[books/the-castle]]
 - Fantasy
+  - [[books/mysterious-island]]
   - [[books/moon]]
 - Essays
   - [[books/essais]]

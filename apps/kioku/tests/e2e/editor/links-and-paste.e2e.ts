@@ -246,6 +246,20 @@ test.describe('paste from other apps', () => {
 			.poll(() => workspace.read('pasted.md'))
 			.toBe(titled('Pasted', 'Intro and \\*\\*not bold\\*\\*\n'));
 	});
+
+	test('should paste plain lines as one block, as Notion does, and other apps’ bullets as a nested list', async ({
+		page,
+		workspace
+	}) => {
+		await openTitledPage(page, workspace, 'Pasted', 'Intro\n');
+		await editor(page).getByText('Intro').click();
+		await page.keyboard.press('End');
+		await paste(editor(page), { 'text/plain': ': Milk\nEggs' });
+		await paste(editor(page), { 'text/plain': 'To pack:\n• Tent\n\t◦ Pegs\n• Stove\n' });
+		await expect
+			.poll(() => workspace.read('pasted.md'))
+			.toBe(titled('Pasted', 'Intro: Milk\nEggs\n\nTo pack:\n\n- Tent\n  - Pegs\n- Stove\n'));
+	});
 });
 
 test.describe('copy', () => {

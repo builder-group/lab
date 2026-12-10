@@ -1,7 +1,14 @@
 import { useCompute, useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { flushSync } from 'react-dom';
-import { Checkbox, DROP_LINE, DROP_LINE_DOWN, focusInPlace, useScrollEdges } from '@/components';
+import {
+	Checkbox,
+	DROP_LINE,
+	DROP_LINE_DOWN,
+	focusInPlace,
+	toasts,
+	useScrollEdges
+} from '@/components';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
@@ -11,14 +18,16 @@ import {
 	useIsReadOnly,
 	useWorkspace,
 	type TOpenPagesIn,
-	type TTypedTitle
+	type TTypedTitle,
+	type WorkspaceCx
 } from '../../../workspace';
-import type { TDatabaseSchema, TProperty } from '../../database';
+import { isManyValued, type TDatabaseSchema, type TProperty } from '../../database';
 import { RollupSetup, type TDatabaseControls } from '../../properties/PropertyMenu';
 import { NewRow } from '../../rows/FootRow';
 import { GroupHeader } from '../../rows/GroupHeader';
-import { groupSpanAt, rowAt, rowIndex, type TRowItem } from '../../rows/row-window';
-import { groupLabel } from '../../rows/rows';
+import { rowsNamed } from '../../rows/related-rows';
+import { groupSpanAt, rowAt, rowsAt, type TRowItem } from '../../rows/row-window';
+import { groupLabel, type TNewRowCells } from '../../rows/rows';
 import type { TRowOrder } from '../../rows/use-row-order';
 import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
 import { useHeld } from '../../use-held';
@@ -27,7 +36,7 @@ import { CarriedRows, RowGutter, useRowDrag } from './row-drag';
 import { SelectionBar } from './SelectionBar';
 import { BODY_ROW, TABLE_FOOT_ROW } from './table-classes';
 import { TableFoot } from './TableFoot';
-import { TableGridCx, type TCell, type TCellWrite } from './TableGridCx';
+import { TableGridCx, type TCell, type TCellWrite, type TPaste } from './TableGridCx';
 import { TableHead } from './TableHead';
 import { EmptyRows, Spacer, TableRow } from './TableRow';
 import { useColumnWidths } from './use-column-widths';
@@ -83,6 +92,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		newRow,
 		isNewRowPlaced,
 		onAddRow,
+		onAddRows,
 		onFocusRow,
 		newPage,
 		foot
@@ -128,7 +138,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				focusPaste: () => pasteRef.current != null && focusInPlace(pasteRef.current),
 				copy: (text, html) => {
 					void writeClipboard(text, html).catch((error: unknown) => console.error(error));
-				}
+				},
+				tellLeftOut: (count) =>
+					tellLeftOut(count, 'Past the last column, or not a value of its column')
 			}),
 		[grid, focusGrid]
 	);
@@ -140,10 +152,38 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		return () => box?.removeEventListener('focus', onFocus);
 	}, [grid]);
 	// Writes several cells as one step for ⌘Z
-	const setValues = (writes: TCellWrite[]): void => {
-		void workspace.history.joined(async () => {
-			for (const [row, name, value] of writes) {
+	const setValues = async (writes: TCellWrite[]): Promise<void> => {
+		const found = await withRowsNamed(workspace, properties, writes);
+		await workspace.history.joined(async () => {
+			for (const [row, name, value] of found) {
 				onSetValue(row, name, value);
+			}
+		});
+	};
+	const paste = async ({ renames, writes, rows }: TPaste): Promise<void> => {
+		const found = await withRowsNamed(workspace, properties, writes);
+		const cells = await Promise.all(
+			rows.map(async ({ title, values }): Promise<TNewRowCells> => {
+				const writes = Object.entries(values).map(([name, value]): [null, string, unknown] => [
+					null,
+					name,
+					value
+				]);
+				const named = await withRowsNamed(workspace, properties, writes);
+				return { title, values: Object.fromEntries(named.map(([, name, value]) => [name, value])) };
+			})
+		);
+		await workspace.history.joined(async () => {
+			for (const [row, title] of renames) {
+				void rename(row, { text: title });
+			}
+			for (const [row, name, value] of found) {
+				onSetValue(row, name, value);
+			}
+			if (cells.length > 0) {
+				const last = items[grid.rowLines.at(-1) ?? -1];
+				const span = last?.kind === 'row' ? groupSpanAt(page.groups, last.index) : null;
+				await onAddRows(cells, span?.group, span?.sub);
 			}
 		});
 	};
@@ -155,8 +195,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		latestPath: (path) => workspace.paths.latestPath(path),
 		selected,
 		onSetValue,
-		onSetValues: setValues,
-		onRename: (row, title) => void rename(row, title),
+		onSetValues: (writes) => void setValues(writes),
+		onPaste: (pasted) => void paste(pasted),
+		onAddRow,
 		onSelectRows,
 		onTrash,
 		onOpen: (path) => onOpenRow(path),
@@ -183,9 +224,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	// A new row's name takes the caret as the row shows, so the keys typed next go into it
 	React.useLayoutEffect(() => {
 		if (newRow != null) {
-			const name = { path: newRow, column: 0 };
-			grid.select(name, false);
-			grid.startEditing(name, null);
+			grid.startNaming(newRow);
 		}
 	}, [grid, newRow]);
 	// Rows moved to Trash leave the keys in the table, which the menu or the bar that moved them took
@@ -205,12 +244,18 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	);
 	useShownRows(virtual.items, items, onShowRows);
 	const { rowLines } = grid;
+	// A row in several groups shows on a line in each
+	const isRepeated = isManyValued(groupProperty?.type) || isManyValued(subGroupProperty?.type);
+	const lineKey = (row: Row, line: number): string => {
+		const key = workspace.paths.pageKey(row.path);
+		return isRepeated ? `${key}/${grid.groupOfLine(line) ?? ''}` : key;
+	};
 
 	const isViewBlock = controls == null;
 	const columnSizes = useColumnWidths({ folder, page, columns, widths, onResizeColumn, scrollRef });
 	const shownColumns = columnSizes.shown;
-	const cursorLine = cursor == null ? -1 : grid.lineOf(cursor.path);
-	const editingLine = editing == null ? -1 : grid.lineOf(editing.path);
+	const cursorLine = cursor == null ? -1 : grid.lineOf(cursor.path, cursor.group);
+	const editingLine = editing == null ? -1 : grid.lineOf(editing.path, editing.group);
 	const columnCount = columns.length + 1;
 
 	const { virtualizer } = virtual;
@@ -222,7 +267,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		}
 		shownCursorRef.current = cursor;
 		const cell = boxRef.current?.querySelector(
-			`[data-cell="${CSS.escape(`${grid.rowOfLine(cursorLine)?.path ?? cursor.path}:${cursor.column}`)}"]`
+			`tr[data-index="${cursorLine}"] > [data-cell$=":${cursor.column}"]`
 		);
 		if (cell != null) {
 			cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -254,10 +299,11 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		const onMove = (e: PointerEvent): void => {
 			const found = document
 				.elementFromPoint(e.clientX, e.clientY)
-				?.closest<HTMLElement>('[data-cell]')?.dataset['cell'];
-			if (found != null) {
-				const split = found.lastIndexOf(':');
-				grid.fillTo({ path: found.slice(0, split), column: Number(found.slice(split + 1)) });
+				?.closest<HTMLElement>('[data-cell]');
+			const line = found?.closest<HTMLElement>('tr')?.dataset['index'];
+			if (found != null && line != null) {
+				const column = Number(found.dataset['cell']?.split(':').at(-1));
+				grid.fillTo({ line: Number(line), column });
 			}
 		};
 		const onUp = (): void => {
@@ -269,13 +315,20 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	});
 
 	// The gutter's rows, left of the table: a hovered row's ⋮⋮ and its checkbox, see `RowGutter`
-	const [hoveredRow, setHoveredRow] = React.useState<string | null>(null);
+	const [hoveredLine, setHoveredLine] = React.useState<number | null>(null);
 	const firstLine = virtual.items[0];
 	const gutterRows = virtual.items.flatMap((line) => {
 		const row = grid.rowOfLine(line.index);
 		return row == null || firstLine == null
 			? []
-			: [{ row, top: virtual.before + line.start - firstLine.start, height: line.size }];
+			: [
+					{
+						row,
+						line: line.index,
+						top: virtual.before + line.start - firstLine.start,
+						height: line.size
+					}
+				];
 	});
 	const rowsRef = React.useRef<HTMLDivElement>(null);
 	// Where a dragged column would land, in the table's box, see `TableHead`
@@ -296,7 +349,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		subGroupName,
 		rowsRef,
 		scrollRef,
-		lineOf: (path) => grid.lineOf(path),
+		lineOf: (path, group) => grid.lineOf(path, group),
 		onSetValue,
 		onSelectRows,
 		onRowMenu,
@@ -309,6 +362,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		const { history, paths } = workspace;
 		const isPlaced =
 			isNewRowPlaced && newRow != null && paths.latestPath(newRow) === paths.latestPath(row.path);
+		if (newRow != null && paths.latestPath(newRow) === paths.latestPath(row.path)) {
+			grid.noteNamed(newRow);
+		}
 		if (isPlaced) {
 			history.joinNext();
 		}
@@ -341,6 +397,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			focusGrid();
 			if (ending.key === 'Tab') {
 				grid.moveOn(ending.shiftKey);
+			} else if (ending.key === 'Enter' && ending.shiftKey) {
+				// Once the name that just ended is on its way, which the row added waits for, see `HeldRowCx.add`
+				queueMicrotask(() => grid.addBelow());
 			}
 			return;
 		}
@@ -461,7 +520,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				/>
 				<div
 					className="group/head sticky top-0 z-[2] mb-11.25 bg-(--table-fill)"
-					onPointerEnter={() => setHoveredRow(null)}
+					onPointerEnter={() => setHoveredLine(null)}
 				>
 					{hasRowBoxes ? (
 						<div
@@ -484,10 +543,10 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					{selected.size > 0 && !isReadOnly ? (
 						<SelectionBar
 							folder={folder}
-							rows={page.rows.filter((row) => selected.has(row.path))}
+							rows={rowsAt(page, selected)}
 							count={selected.size}
 							properties={properties}
-							onSet={(rows, name, value) => setValues(rows.map((row) => [row, name, value]))}
+							onSet={(rows, name, value) => void setValues(rows.map((row) => [row, name, value]))}
 							onTrash={() => grid.trashSelected()}
 							onClear={() => onSelectRows(new Set())}
 						/>
@@ -521,21 +580,23 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					onPointerOver={(e) => {
 						const tr = (e.target as Element).closest<HTMLElement>('tr[data-row-path]');
 						if (tr != null) {
-							setHoveredRow(tr.dataset['rowPath'] ?? null);
+							setHoveredLine(Number(tr.dataset['index']));
 						}
 					}}
-					onPointerLeave={() => setHoveredRow(null)}
+					onPointerLeave={() => setHoveredLine(null)}
 				>
 					<RowGutter
 						rows={gutterRows}
 						canTick={hasRowBoxes}
-						hoveredRow={hoveredRow}
-						onHover={setHoveredRow}
+						hoveredLine={hoveredLine}
+						onHover={setHoveredLine}
 						selected={selected}
 						onTick={(path, isShift) => grid.tick(path, isShift)}
 						rowDrag={rowDrag}
-						onAddBelow={(row) => {
-							const span = groupSpanAt(page.groups, rowIndex(page, row.path));
+						groupOf={(line) => grid.groupOfLine(line)}
+						onAddBelow={(row, line) => {
+							const item = items[line];
+							const span = item?.kind === 'row' ? groupSpanAt(page.groups, item.index) : null;
 							onAddRow(span?.group, span?.sub, row.path);
 						}}
 					/>
@@ -635,8 +696,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 									}
 									return (
 										<TableRow
-											key={workspace.paths.pageKey(row.path)}
+											key={lineKey(row, line.index)}
 											line={line.index}
+											group={grid.groupOfLine(line.index)}
 											measureRef={virtualizer.measureElement}
 											folder={folder}
 											row={row}
@@ -727,7 +789,9 @@ interface TTableViewProps {
 	/** Every line the table shows, see `rowItems` */
 	items: TRowItem[];
 	/** Adds a row in `group`, or outside groups, from a "New page", see `TLayoutProps.onAddRow` */
-	onAddRow: (group?: RowGroup, sub?: RowGroup | null, below?: string) => void;
+	onAddRow: (group?: RowGroup, sub?: RowGroup | null, below?: string | null) => void;
+	/** Adds rows with their cells filled, see `TLayoutProps.onAddRows` */
+	onAddRows: (rows: TNewRowCells[], group?: RowGroup, sub?: RowGroup | null) => Promise<void>;
 	/** The row just added, whose name takes the caret, see `TLayoutProps.newRow` */
 	newRow: string | null;
 	/** Whether it was added below another row, see `TLayoutProps.isNewRowPlaced` */
@@ -787,4 +851,52 @@ const QUIET_HOVER =
 
 function isInArea(at: number, area: { top: number; bottom: number }): boolean {
 	return at >= area.top && at <= area.bottom;
+}
+
+/**
+ * `writes` with a text for a relation, such as a pasted one, as the rows it names, `rowsNamed`. One naming a row that
+ * isn't there is left out and told.
+ */
+async function withRowsNamed<TTarget>(
+	workspace: WorkspaceCx,
+	properties: readonly TProperty[],
+	writes: readonly [TTarget, string, unknown][]
+): Promise<[TTarget, string, unknown][]> {
+	const texts = writes.flatMap(([, name, value], at) => {
+		const property = properties.find((p) => p.name === name);
+		return property?.type === 'relation' && typeof value === 'string'
+			? [{ at, property, text: value }]
+			: [];
+	});
+	if (texts.length === 0) {
+		return [...writes];
+	}
+	const rows = new Map<number, unknown>();
+	for (const [i, linked] of (await rowsNamed(workspace, texts)).entries()) {
+		rows.set(texts[i]?.at ?? -1, linked);
+	}
+	const left = texts.filter(({ at }) => rows.get(at) == null);
+	if (left.length > 0) {
+		const [first] = left;
+		const { text, property } = first ?? {};
+		tellLeftOut(
+			left.length,
+			`${property?.name ?? 'The relation'} has no page “${text ?? ''}”${left.length > 1 ? ', among others' : ''}`
+		);
+	}
+	return writes.flatMap(([target, name, value], at): [TTarget, string, unknown][] => {
+		if (!rows.has(at)) {
+			return [[target, name, value]];
+		}
+		const linked = rows.get(at);
+		return linked == null ? [] : [[target, name, linked]];
+	});
+}
+
+function tellLeftOut(count: number, description: string): void {
+	toasts.add({
+		title: count === 1 ? "1 value wasn't pasted" : `${count} values weren't pasted`,
+		description,
+		type: 'warning'
+	});
 }

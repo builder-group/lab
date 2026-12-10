@@ -3,6 +3,7 @@ import { closeHistory } from 'prosemirror-history';
 import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { AtSignIcon, Link2Icon, type TIcon } from '@/components';
+import { PLACED } from '../model/page-source';
 import { markType, schema } from '../model/schema';
 import { blockAround, newBlock } from '../ops/blocks';
 import { blockIcon } from '../spec/icons';
@@ -11,9 +12,9 @@ import type { TBlockDefinition } from '../spec/types';
 import { contentBounds, type TBox } from './placement';
 
 /**
- * Notion's "Paste as" menu: a web address pasted alone on an empty line goes in as a link at once, and this menu
- * opens under it. Mention, the first row, turns the link's text into the page's title; URL keeps the link; then a
- * row for each block made from an address, Bookmark and, for a site it can show, Embed. Escape, a click elsewhere or
+ * Notion's "Paste as" menu: a web address pasted goes in as a link at once, and this menu opens under it. Mention,
+ * the first row, turns the link's text into the page's title; then a row for each block made from an address,
+ * Bookmark and, for a site it can show, Embed; URL keeps the link. Escape, a click elsewhere or
  * typing on keeps the link, as URL does. The editor keeps focus, so arrow keys and Enter come through the plugin.
  */
 export class PasteMenuCx {
@@ -99,11 +100,20 @@ export class PasteMenuCx {
 					if (meta?.fetch != null) {
 						fetching.push(meta.fetch);
 					}
+					if (meta != null && 'menu' in meta) {
+						return { menu: meta.menu ?? null, fetching };
+					}
+					// The page's save, a moment after the paste, isn't the person's: the menu stays at its link
+					if (state.menu != null && tr.getMeta(PLACED) != null) {
+						const from = tr.mapping.mapResult(state.menu.from, 1);
+						const to = tr.mapping.mapResult(state.menu.to, -1);
+						const isGone = from.deleted || to.deleted;
+						const menu = isGone ? null : { ...state.menu, from: from.pos, to: to.pos };
+						return { menu, fetching };
+					}
 					// Typing on, or the caret going elsewhere, keeps the link as it is
 					const isMoved = tr.docChanged || tr.selectionSet;
-					const menu =
-						meta != null && 'menu' in meta ? (meta.menu ?? null) : isMoved ? null : state.menu;
-					return { menu, fetching };
+					return { menu: isMoved ? null : state.menu, fetching };
 				}
 			},
 			view: (view) => {
@@ -154,7 +164,7 @@ export class PasteMenuCx {
 		});
 	}
 
-	/** The menu's rows for `url`: Mention and URL, then the blocks that can be made from it */
+	/** The menu's rows for `url`, in Notion's order: Mention, the blocks that can be made from it, then URL */
 	rows(url: string): TPasteRow[] {
 		const blocks = this.registry.specs.flatMap((spec): TPasteRow[] => {
 			const label = spec.fromUrl?.label(url) ?? null;
@@ -164,8 +174,8 @@ export class PasteMenuCx {
 			...(this.linkTitle != null
 				? [{ id: 'mention', label: 'Mention', icon: AtSignIcon, spec: null }]
 				: []),
-			{ id: 'url', label: 'URL', icon: Link2Icon, spec: null },
-			...blocks
+			...blocks,
+			{ id: 'url', label: 'URL', icon: Link2Icon, spec: null }
 		];
 	}
 
@@ -230,8 +240,11 @@ export class PasteMenuCx {
 		return isStill ? link : null;
 	}
 
-	/** Puts a block made from the link in place of its line, with an empty line below it for the typing to go on */
-	private makeBlock(view: EditorView, spec: TBlockDefinition, { from, url }: TAnchor): void {
+	/**
+	 * Puts a block made from the link in place of its line, or below it when the line has more than the link, with an
+	 * empty line below it for the typing to go on
+	 */
+	private makeBlock(view: EditorView, spec: TBlockDefinition, { from, to, url }: TAnchor): void {
 		const tr = view.state.tr.setMeta(PASTE_KEY, { menu: null });
 		const line = blockAround(tr.doc, from);
 		if (line == null) {
@@ -241,11 +254,22 @@ export class PasteMenuCx {
 		const block = newBlock(spec, { src: url });
 		// Its own step, so Undo gives the link back rather than the line before the paste
 		closeHistory(tr);
-		tr.replaceWith(line.pos, line.pos + line.node.nodeSize, [
-			block,
-			newBlock(this.registry.defaultBlock)
-		]);
-		const caret = line.pos + block.nodeSize + 2;
+		const $from = tr.doc.resolve(from);
+		const isAlone = line.node.childCount === 1 && $from.parent.content.size === to - from;
+		const added = [block, newBlock(this.registry.defaultBlock)];
+		let at = line.pos;
+		if (isAlone) {
+			tr.replaceWith(at, at + line.node.nodeSize, added);
+		} else {
+			// The space before the link goes with it
+			const before = $from.parent.textBetween(0, $from.parentOffset, '', ' ');
+			const isLast = to === $from.end();
+			const space = isLast ? before.length - before.trimEnd().length : 0;
+			tr.delete(from - space, to);
+			at = tr.mapping.map(line.pos + line.node.nodeSize);
+			tr.insert(at, added);
+		}
+		const caret = at + block.nodeSize + 2;
 		view.dispatch(tr.setSelection(TextSelection.create(tr.doc, caret)).scrollIntoView());
 	}
 }

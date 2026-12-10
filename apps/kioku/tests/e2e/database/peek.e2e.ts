@@ -6,6 +6,7 @@ import {
 	deviceSettings,
 	expect,
 	expectPage,
+	openDatabase,
 	openRow,
 	overlaps,
 	pageColumn,
@@ -390,6 +391,22 @@ test.describe('row peek', () => {
 		await peek.getByRole('button', { name: 'Close' }).click();
 		await expect(peek).toBeHidden();
 		await expect.poll(async () => (await box(panel)).width).toBeGreaterThan(besidePeek);
+	});
+
+	test('should keep the shown view’s tab whole beside the peek in a narrow window, its menu listing the other views', async ({
+		page,
+		playground
+	}) => {
+		await page.setViewportSize({ width: 900, height: 700 });
+		await playground.open(page);
+		await openDatabase(page, 'Projects');
+		await openRow(page, 'Chapter outline');
+		await expect(page.getByRole('complementary', { name: 'Side peek' })).toBeVisible();
+		await expect(page.getByRole('button', { name: /more…$/ })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Doing', exact: true }).click();
+		await page.getByRole('menuitem', { name: 'Done', exact: true }).click();
+		await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Doing', exact: true })).toHaveCount(0);
 	});
 
 	test('should peek a page from a link and the sidebar with ⌥-click', async ({

@@ -78,6 +78,7 @@ import { AddPropertyPopover } from './AddProperty';
 import { DATE_FORMATS, isNumberRollup } from './format';
 import { OPTION_FILL, optionColor, optionStyle } from './option-colors';
 import { OptionBadge, PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
+import { RelatedTo } from './RelatedTo';
 
 /**
  * The views and the shown one, with what Rust works out of the shown one: the properties it shows, and a view in
@@ -335,6 +336,8 @@ const PropertyMenu: React.FC<
 	const { folder, property, properties, schemas, controls, visibility, onDone } = props;
 	const workspace = useWorkspace();
 	const { editSchema, reload } = controls;
+	// Change type to a relation asks for its database in the menu's place
+	const [isRelating, setIsRelating] = React.useState(false);
 	// A row's page has no views, so the menu leaves out what a view does with the column
 	const viewControls = 'views' in controls ? controls : null;
 	const views = viewControls?.views ?? null;
@@ -359,11 +362,7 @@ const PropertyMenu: React.FC<
 		);
 		await reload();
 	};
-	const changeType = (type: TPropertyType): void => {
-		const settings: TSettings = {};
-		if (type === 'relation') {
-			settings.database = [...schemas.keys()].find((f) => f !== folder) ?? folder;
-		}
+	const changeType = (type: TPropertyType, settings: TSettings = {}): void => {
 		void editSchema({ kind: 'setProperty', name, type, settings });
 		onDone();
 	};
@@ -413,6 +412,15 @@ const PropertyMenu: React.FC<
 	const sort = views?.view.sorts?.find((s) => s.property === name);
 	const calculation = views?.view.calculate?.[name] ?? null;
 
+	if (isRelating) {
+		return (
+			<RelatedTo
+				folder={folder}
+				folders={[...schemas.keys()]}
+				onPick={(database) => changeType('relation', { database })}
+			/>
+		);
+	}
 	return (
 		<div className="flex flex-col">
 			<div className="flex items-center gap-1 p-1">
@@ -474,7 +482,13 @@ const PropertyMenu: React.FC<
 								<PopoverItem
 									key={t.type}
 									isChecked={t.type === property.type}
-									onClick={() => changeType(t.type)}
+									onClick={() => {
+										if (t.type === 'relation' && property.type !== 'relation') {
+											setIsRelating(true);
+										} else {
+											changeType(t.type);
+										}
+									}}
 								>
 									<PropertyIcon property={{ name: t.label, type: t.type }} />
 									{t.label}
@@ -706,7 +720,7 @@ const PropertySettings: React.FC<{
 		return (
 			<>
 				<div className={row}>
-					<span className={fieldLabel}>Database</span>
+					<span className={cn(fieldLabel, 'w-24')}>Related to</span>
 					<Select
 						kind="dropdown"
 						value={target}
@@ -723,11 +737,15 @@ const PropertySettings: React.FC<{
 					/>
 				</div>
 				<div className={row}>
-					<span className={fieldLabel}>Shown as</span>
+					<span className={cn(fieldLabel, 'w-24')}>Related property</span>
 					<Input
 						defaultValue={property.reverse ?? ''}
-						placeholder={`Not on ${target != null ? workspace.tree.titleOf(target) : 'the other side'}`}
-						aria-label="Name on the related database"
+						placeholder="None"
+						aria-label={
+							target != null
+								? `Property on ${workspace.tree.titleOf(target)}`
+								: 'Property on the related database'
+						}
 						onBlur={(e) => set({ reverse: e.currentTarget.value.trim() || null })}
 						className="min-w-0 flex-1"
 					/>
@@ -1300,11 +1318,8 @@ export const AddPropertyButton: React.FC<{
 }> = (props) => {
 	const { properties, editSchema, views, schemas, folder, trigger } = props;
 
-	const add = async (name: string, type: TPropertyType): Promise<void> => {
-		const settings: TSettings = {};
-		if (type === 'relation') {
-			settings.database = [...schemas.keys()].find((f) => f !== folder) ?? folder;
-		}
+	const add = async (name: string, type: TPropertyType, database: string | null): Promise<void> => {
+		const settings: TSettings = database != null ? { database } : {};
 		await editSchema({ kind: 'addProperty', name, type, settings });
 		views?.updateView((v) => (v.columns == null ? v : { ...v, columns: [...v.columns, name] }));
 	};
@@ -1313,6 +1328,7 @@ export const AddPropertyButton: React.FC<{
 		<AddPropertyPopover
 			types={PROPERTY_TYPES.map((t) => t.type)}
 			taken={takenNames(properties)}
+			related={{ folder, folders: [...schemas.keys()] }}
 			align={trigger != null ? 'start' : 'end'}
 			trigger={
 				trigger ?? (

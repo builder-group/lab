@@ -14,6 +14,7 @@ import type { Decoration, EditorView } from 'prosemirror-view';
 import { busyUntil, fileName, scrollParent, TYPING_SAVE_MS, watchBusy } from '@/lib';
 import { copyPlugin, isPageMarkdown, ownCopy } from './clipboard/clipboard';
 import { htmlToBlocks } from './clipboard/from-html';
+import { bulletsAsMarkdown, isBullet } from './clipboard/plain-text';
 import type { TMdBlock, TMdDocument } from './markdown/ast';
 import type { TMarkdownHost } from './markdown/host';
 import { AttrsStep } from './model/attrs-step';
@@ -720,7 +721,7 @@ export class KernelEditorCx {
 	 * - cells or text copied in this window, with everything they had
 	 * - Markdown as a page's file has it, from Kioku's copied blocks or from Notion
 	 * - a web page's HTML, as blocks with its headings, lists, quotes, code, tables and formatting
-	 * - plain text with more than one line, or a block's syntax, as Markdown
+	 * - plain text with more than one line, or a block's syntax, as Markdown, whose list items other apps' bullets are too
 	 *
 	 * Markdown is read by the engine, as the file would be, and HTML by `htmlToBlocks`. Blocks go in place of an empty
 	 * line, else below the caret's block, and a single paragraph goes into the line at the caret. Any other plain text
@@ -755,10 +756,12 @@ export class KernelEditorCx {
 		const address = webAddress(text);
 		if (address != null) {
 			event.preventDefault();
-			const isEmptyLine = selection.empty && isOnlyLine(view.state, this.options.registry);
+			// Over selected text it links the text, and a table's cell holds no blocks
+			const canOffer =
+				selection.empty && isTextLine(selection.$from.parent) && parent !== 'table_cell';
 			const from = view.state.selection.from;
 			view.dispatch(pasteAddress(view.state, address).scrollIntoView());
-			if (isEmptyLine && /^https?:\/\//i.test(address)) {
+			if (canOffer && /^https?:\/\//i.test(address)) {
 				this.options.onPasteUrl?.(from, view.state.selection.from, address);
 			}
 			return true;
@@ -792,12 +795,16 @@ export class KernelEditorCx {
 		// A page link alone, such as a copied link to a block, goes in as a link, and an embed alone, a synced block's
 		// copy, as its block
 		const isBlocks =
-			text.trim().includes('\n') || BLOCK_START.test(text.trim()) || LINK_ALONE.test(text.trim());
-		if (!isBlocks && !(isPageMarkdown(data) && text !== '')) {
+			text.trim().includes('\n') ||
+			BLOCK_START.test(text.trim()) ||
+			LINK_ALONE.test(text.trim()) ||
+			isBullet(text);
+		const isMarkdown = isPageMarkdown(data);
+		if (!isBlocks && !(isMarkdown && text !== '')) {
 			return false;
 		}
 		event.preventDefault();
-		void this.pasteMarkdown(text);
+		void this.pasteMarkdown(isMarkdown ? text : bulletsAsMarkdown(text));
 		return true;
 	}
 
@@ -1409,8 +1416,8 @@ function insertBlocks(tr: Transaction, pos: number, blocks: readonly Node[]): bo
 
 /**
  * A web address pasted alone: over selected text in one line it links the text, as in Notion; elsewhere it goes in
- * as a link, written as the address itself. On an empty line the chrome's paste menu then offers a mention, a
- * bookmark or an embed, through `onPasteUrl`.
+ * as a link, written as the address itself. The chrome's paste menu then offers a mention, a bookmark or an embed,
+ * through `onPasteUrl`.
  */
 function pasteAddress(state: EditorState, address: string): Transaction {
 	const { selection } = state;
@@ -1425,19 +1432,6 @@ function pasteAddress(state: EditorState, address: string): Transaction {
 	return state.tr.replaceSelectionWith(
 		schema.text(address, [...marks, type.create({ url: address, autolink: true })]),
 		false
-	);
-}
-
-/** Whether the caret is in an empty line of a text block, which a pasted address may turn into a block of its own */
-function isOnlyLine(state: EditorState, registry: BlockRegistry): boolean {
-	const { $from } = state.selection;
-	const block = blockAround(state.doc, $from.pos);
-	return (
-		block != null &&
-		registry.isDefault(blockAttrs(block.node).kind) &&
-		isTextLine($from.parent) &&
-		$from.parent.content.size === 0 &&
-		block.node.childCount === 1
 	);
 }
 

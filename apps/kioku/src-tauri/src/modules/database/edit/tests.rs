@@ -581,6 +581,60 @@ fn templates_get_a_section_that_goes_once_empty() {
 // MARK: - As an op
 
 #[test]
+fn a_new_status_starts_every_row_without_a_value_at_its_first_option() {
+    let (dir, root) = testing::workspace();
+    let write = |path: &str, text: &str| {
+        testing::write_text(root.clone(), path.into(), text.into()).unwrap();
+    };
+    write("Books/database.yaml", BOOKS);
+    write("Books/dune.md", "---\ntitle: Dune\n---\nSand\n");
+    write("Books/emma.md", "---\nStage: Done\n---\n");
+    write("Books/_templates/novel.md", "---\ntitle: Novel\n---\n");
+    let op = Op::EditDatabase {
+        database: "Books".into(),
+        edit: Box::new(edit(
+            json!({ "kind": "addProperty", "name": "Stage", "type": "status" }),
+        )),
+    };
+    let Done::Database(edited) = apply::apply_one(dir.path(), &Author::You, op).unwrap() else {
+        panic!("not an edit");
+    };
+    let row = |path: &str| StartedRow {
+        path: path.into(),
+        value: "Not started".into(),
+    };
+    assert_eq!(edited.started, [row("Books/dune.md")]);
+    let read = |path: &str| testing::read(&dir, path);
+    assert_eq!(
+        read("Books/dune.md"),
+        "---\ntitle: Dune\nStage: Not started\n---\nSand\n"
+    );
+    assert_eq!(read("Books/emma.md"), "---\nStage: Done\n---\n");
+    assert_eq!(
+        read("Books/_templates/novel.md"),
+        "---\ntitle: Novel\n---\n"
+    );
+    // A row made later starts there too, also from a template without one
+    for (template, title) in [(None, "Ulysses"), (Some("novel"), "Middlemarch")] {
+        let made = crate::modules::templates::commands::create_from_template(
+            root.clone(),
+            crate::modules::templates::FromTemplate {
+                database: "Books".into(),
+                template: template.map(str::to_string),
+                empty: Some(template.is_none()),
+                ..Default::default()
+            },
+            Some(title.into()),
+        )
+        .unwrap();
+        assert!(
+            read(&made.path).contains("\nStage: Not started\n"),
+            "{title}"
+        );
+    }
+}
+
+#[test]
 fn an_edit_answers_the_text_before_and_after_and_keeps_an_outside_change_credited() {
     let (dir, root) = testing::workspace();
     testing::write_text(root.clone(), "Books/database.yaml".into(), BOOKS.into()).unwrap();

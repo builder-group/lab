@@ -492,9 +492,34 @@ const SEARCH_RESULTS = 50;
 const SEARCH_ROWS = 10_000;
 
 /**
- * Rows of `folder` for relation pickers, by the title a table shows them with, such as "Today" for today's
- * `2026-11-30`, newest first: by the database's first date property, else when they were edited or made. A
- * query keeps the rows whose shown title or file name it matches, the best match first, as every search field
+ * Rows of `folder` a relation can link, by the title a table shows them with, such as "Today" for today's
+ * `2026-11-30`, newest first: by the database's first date property, else when they were edited or made
+ */
+export async function readFoundRows(workspace: WorkspaceCx, folder: string): Promise<TFoundRow[]> {
+	const schema = await commands.readDatabase(workspace.root, folder).catch(() => null);
+	const byType = (type: string): TProperty | undefined =>
+		schema?.properties.find((p) => p.type === type);
+	const newest = byType('date') ?? byType('edited') ?? byType('created');
+	const page = await commands.queryRows(workspace.root, {
+		folder,
+		filters: [],
+		sorts:
+			newest != null
+				? [
+						{ property: newest.name, descending: true },
+						{ property: null, descending: true }
+					]
+				: [{ property: null, descending: false }],
+		groupBy: null,
+		limit: SEARCH_ROWS,
+		this: null,
+		today: isoDay(new Date())
+	});
+	return page.rows.map((r) => ({ path: r.path, title: workspace.tree.pageTitle(r.path) }));
+}
+
+/**
+ * Rows of `folder` for relation pickers, see `readFoundRows`. A query keeps the rows whose shown title or file name it matches, the best match first, as every search field
  * matches (`rankMatch`). `null` until the rows first arrive, so a picker never says it found nothing before it looked.
  */
 export function useRowSearch(folder: string | null, query: string): TFoundRow[] | null {
@@ -506,30 +531,9 @@ export function useRowSearch(folder: string | null, query: string): TFoundRow[] 
 		}
 		let isCurrent = true;
 		void (async () => {
-			const schema = await commands.readDatabase(workspace.root, folder).catch(() => null);
-			const byType = (type: string): TProperty | undefined =>
-				schema?.properties.find((p) => p.type === type);
-			const newest = byType('date') ?? byType('edited') ?? byType('created');
-			const page = await commands.queryRows(workspace.root, {
-				folder,
-				filters: [],
-				sorts:
-					newest != null
-						? [
-								{ property: newest.name, descending: true },
-								{ property: null, descending: true }
-							]
-						: [{ property: null, descending: false }],
-				groupBy: null,
-				limit: SEARCH_ROWS,
-				this: null,
-				today: isoDay(new Date())
-			});
+			const rows = await readFoundRows(workspace, folder);
 			if (isCurrent) {
-				setRead({
-					folder,
-					rows: page.rows.map((r) => ({ path: r.path, title: workspace.tree.pageTitle(r.path) }))
-				});
+				setRead({ folder, rows });
 			}
 		})().catch(() => {});
 		return () => {

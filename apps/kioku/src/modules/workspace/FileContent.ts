@@ -164,6 +164,35 @@ export class FileContent {
 	}
 
 	/**
+	 * Links and unlinks the rows at `paths` and others through `property` of `folder`'s database, as `linkRow` does one,
+	 * in one step for ⌘Z
+	 */
+	async relate(
+		folder: string,
+		paths: readonly string[],
+		property: string,
+		change: { link: readonly string[]; unlink: readonly string[] }
+	): Promise<void> {
+		const { link, unlink } = change;
+		const run = (async () => {
+			for (const path of paths) {
+				for (const target of unlink) {
+					await this.linkRow(folder, path, property, target, false);
+				}
+				for (const target of link) {
+					await this.linkRow(folder, path, property, target, true);
+				}
+			}
+		})();
+		this.writes.record(run, {
+			undo: () => this.relate(folder, paths, property, { link: unlink, unlink: link }),
+			redo: () => this.relate(folder, paths, property, change),
+			places: [folder, ...paths]
+		});
+		await run;
+	}
+
+	/**
 	 * Points every link in the page at `path` whose target is `value`'s at the page at `target`, written by its full
 	 * path, `[[ideas/garden-plan]]`, for an ambiguous link the person picked a page for. The open page reloads.
 	 */

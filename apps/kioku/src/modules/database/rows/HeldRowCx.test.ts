@@ -102,12 +102,34 @@ describe('HeldRowCx class', () => {
 	});
 
 	it('should let go of a row that couldn’t be made, and of one whose file is gone', async () => {
-		const { cx, add, list } = heldRow();
+		const { cx, add, list, readRows } = heldRow();
 		await add(false);
 		expect(cx.$row.get()).toBeNull();
+		readRows();
 
 		cx.focus(await add());
 		list('Books/untitled.md', false);
 		expect(cx.$row.get()).toBeNull();
+	});
+
+	it('should make a row only once the one named before it shows, though both are held from their press', async () => {
+		const { cx, add, readRows } = heldRow();
+		const make = vi.fn(() => Promise.resolve(true));
+		const row = { group: null, below: null, isNamed: true };
+		const first = await add();
+
+		const adding = cx.add('Books', row, make);
+		expect(cx.$row.get()?.path).not.toBe(first);
+		await Promise.resolve();
+		expect(make).not.toHaveBeenCalled();
+		readRows();
+		await adding;
+		expect(make).toHaveBeenCalledOnce();
+
+		// Not for a view that reads no more rows
+		const last = cx.add('Books', row, make);
+		cx.release();
+		await last;
+		expect(make).toHaveBeenCalledTimes(2);
 	});
 });
