@@ -1,9 +1,9 @@
 //! What was read from Notion, written as a workspace's files in the staging folder.
 //!
 //! - **Layout.** A page is `name.md`, named by its title's slug, its subpages, databases and files in `name/` beside
-//!   it. A database is a folder with `database.yaml` and a row per page. A page whose only child is a database
-//!   becomes that database's folder, with its own text as `name.md` beside it. A database with several data sources is a folder holding a
-//!   database for each. Templates go to the database's `_templates/`, with their subpages and databases beside them.
+//!   it. A database is a folder with `database.yaml` and a row per page. A page whose only child is a database of its
+//!   title becomes that database's folder, with its own text as `name.md` beside it. A database with several data
+//!   sources is a folder holding a database for each. Templates go to the database's `_templates/`, with their subpages and databases beside them.
 //!   A page's subpages and databases keep the order of its content, Notion's sidebar order, as its `order:` where
 //!   that isn't their order by title.
 //! - **Pages** are written through `kioku-markdown`'s writer and checked by its write guard, from the edit tree
@@ -364,6 +364,20 @@ impl<'a> Build<'a> {
         String::new()
     }
 
+    /// A database's title: its data source's, the one Notion shows, else its container's, as of several data sources
+    fn database_title(&self, database: &str) -> String {
+        let sources = self.own_sources.get(database).map(Vec::as_slice);
+        let own = match sources {
+            Some([only]) => Self::title(&self.model.data_sources[only]),
+            _ => String::new(),
+        };
+        if !own.is_empty() {
+            return own;
+        }
+        let container = self.model.databases.get(database);
+        container.map(Self::title).unwrap_or_default()
+    }
+
     /// A page's title in words, which names its file: its text, with a mention of a day as the day as written,
     /// `2026-12-03`, as Kioku names a page by its title's words (the format spec's "Titles")
     fn page_title(&self, page: &Value) -> String {
@@ -432,7 +446,10 @@ impl<'a> Build<'a> {
                     self.model.databases[database]["is_inline"].as_bool() != Some(true);
                 let is_row_or_template = self.model.templates.contains_key(&page)
                     || self.model.pages[&page]["parent"]["type"] == "data_source_id";
-                if is_full_page && !is_row_or_template {
+                // A database of another title keeps it, in a page that keeps its own
+                let is_one_title = fold(&self.page_title(&self.model.pages[&page]))
+                    == fold(&self.database_title(database));
+                if is_full_page && !is_row_or_template && is_one_title {
                     if !self.has_own_text(&page, database) {
                         self.bare_wrappers.insert(page.clone());
                     }
@@ -563,7 +580,7 @@ impl<'a> Build<'a> {
             kids.sort_by_key(|child| {
                 let (title, key) = match child {
                     Child::Page(p) => (Self::title(&self.model.pages[p]), p.clone()),
-                    Child::Database(d) => (Self::title(&self.model.databases[d]), d.clone()),
+                    Child::Database(d) => (self.database_title(d), d.clone()),
                     Child::Source(s) => (Self::title(&self.model.data_sources[s]), s.clone()),
                 };
                 let at = content.get(&key).copied().unwrap_or(usize::MAX);
@@ -596,12 +613,15 @@ impl<'a> Build<'a> {
                     titles.push(title.clone());
                     self.place(&page, &path, &title);
                     match self.wrapper.get(&page).cloned() {
-                        Some(database) => self.place_database(children, &database, &path, &title),
+                        Some(database) => {
+                            let title = self.database_title(&database);
+                            self.place_database(children, &database, &path, &title);
+                        }
                         None => self.place_children(children, &Place::Page(page), &path),
                     }
                 }
                 Child::Database(database) => {
-                    let title = Self::title(&self.model.databases[&database]);
+                    let title = self.database_title(&database);
                     let name = self.names.claim_folder(folder, &title);
                     order.push(name.clone());
                     titles.push(title.clone());
@@ -775,14 +795,15 @@ impl<'a> Build<'a> {
             .unwrap_or(Value::Null);
         let schema = self.schemas[source].clone();
         let mut out = database_head(&self.source_title[source]);
-        // The database's icon and cover, else its data source's, else those of the page it took the place of
+        // The data source's icon and cover, which Notion shows, else those its container has, which can be older, else
+        // those of the page it took the place of
         let wrapper = self
             .wrapper
             .iter()
             .find(|(_, d)| **d == database)
             .and_then(|(page, _)| model.pages.get(page));
         for slot in ["icon", "cover"] {
-            let owner = [Some(&database_object), Some(object), wrapper]
+            let owner = [Some(object), Some(&database_object), wrapper]
                 .into_iter()
                 .flatten()
                 .find(|o| !o[slot].is_null())
@@ -1669,8 +1690,7 @@ impl Cx for PageCx<'_, '_> {
     }
 
     fn database_title(&self, database: &str) -> Option<String> {
-        let object = self.build.model.databases.get(database)?;
-        Some(Build::title(object))
+        Some(self.build.database_title(database)).filter(|title| !title.is_empty())
     }
 
     fn file(&mut self, key: &str, _url: &str, name: &str) -> Option<String> {

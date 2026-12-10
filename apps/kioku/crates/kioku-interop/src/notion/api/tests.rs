@@ -978,6 +978,118 @@ fn links_and_mentions_of_pages_the_import_lacks_stay_links_to_notion() {
     );
 }
 
+/// A recording of a workspace with these pages, each `(id, title, parent)`, the blocks of each, and these databases,
+/// each a data source by its container's id, both as Notion's API answers them
+fn made_up(
+    pages: &[(&str, &str, Value)],
+    blocks: &[(&str, Value)],
+    databases: &[(Value, Value)],
+    rows: &[Value],
+) -> tempfile::TempDir {
+    let list = |results: Value| json!({ "object": "list", "results": results, "has_more": false, "next_cursor": null });
+    let get = |path: String, response: Value| json!({ "method": "GET", "path": path, "response": response });
+    let text = |text: &str| json!([{ "type": "text", "text": { "content": text }, "plain_text": text, "annotations": {} }]);
+    let page = |id: &str, title: &str, parent: &Value| {
+        json!({ "object": "page", "id": id, "parent": parent,
+                "properties": { "title": { "id": "title", "type": "title", "title": text(title) } } })
+    };
+    let mut found: Vec<Value> = pages.iter().map(|(id, t, p)| page(id, t, p)).collect();
+    found.extend(databases.iter().map(|(_, source)| source.clone()));
+    found.extend(rows.iter().cloned());
+    let mut out = vec![
+        json!({ "method": "POST", "path": "/v1/search", "body": {}, "response": list(json!(found)) }),
+    ];
+    let with_blocks = |id: &str| blocks.iter().find(|(page, _)| *page == id);
+    let row_ids = rows.iter().filter_map(|row| row["id"].as_str());
+    for id in pages.iter().map(|(id, ..)| *id).chain(row_ids) {
+        let children = with_blocks(id).map_or(json!([]), |(_, blocks)| blocks.clone());
+        out.push(get(format!("/v1/blocks/{id}/children"), list(children)));
+    }
+    for (container, source) in databases {
+        let id = container["id"].as_str().unwrap();
+        let source_id = source["id"].as_str().unwrap();
+        out.push(get(format!("/v1/databases/{id}"), container.clone()));
+        out.push(get(format!("/v1/data_sources/{source_id}"), source.clone()));
+        out.push(json!({ "method": "GET", "path": "/v1/views", "query": { "database_id": id }, "response": list(json!([])) }));
+        let of_source: Vec<&Value> = rows
+            .iter()
+            .filter(|row| row["parent"]["data_source_id"] == source["id"])
+            .collect();
+        out.push(json!({ "method": "POST", "path": format!("/v1/data_sources/{source_id}/query"),
+            "body": { "sorts": [{ "timestamp": "created_time", "direction": "ascending" }] }, "response": list(json!(of_source)) }));
+        out.push(get(
+            format!("/v1/data_sources/{source_id}/templates"),
+            json!({ "templates": [], "has_more": false }),
+        ));
+    }
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("exchanges.json"), json!(out).to_string()).unwrap();
+    dir
+}
+
+/// A workspace imported from such a recording
+fn imported(recorded: tempfile::TempDir) -> Workspace {
+    let workspace = Workspace::new();
+    let source = Source::Replay(recorded.path().to_path_buf());
+    workspace.import(source, utc(), no_stop()).unwrap();
+    workspace
+}
+
+/// A database of the page `page`, its container titled `titles.0` with the icon `icons.0`, and its data source titled
+/// `titles.1` with the icon `icons.1`
+fn database_of(n: usize, page: &str, titles: (&str, &str), icons: (&str, &str)) -> (Value, Value) {
+    let id = format!("2000000000000000000000000000000{n}");
+    let source = format!("3000000000000000000000000000000{n}");
+    let icon = |emoji: &str| match emoji {
+        "" => Value::Null,
+        emoji => json!({ "type": "emoji", "emoji": emoji }),
+    };
+    let text = |text: &str| json!([{ "type": "text", "plain_text": text }]);
+    (
+        json!({ "object": "database", "id": id, "title": text(titles.0), "icon": icon(icons.0), "is_inline": false,
+                "parent": { "type": "page_id", "page_id": page }, "data_sources": [{ "id": source }] }),
+        json!({ "object": "data_source", "id": source, "title": text(titles.1), "icon": icon(icons.1),
+                "parent": { "type": "database_id", "database_id": id },
+                "properties": { "Name": { "id": "title", "name": "Name", "type": "title", "title": {} } } }),
+    )
+}
+
+#[test]
+fn a_database_keeps_its_own_title_and_icon_and_takes_its_pages_place_only_by_that_title() {
+    let daily = "10000000000000000000000000000001";
+    let weekly = "10000000000000000000000000000002";
+    let top = json!({ "type": "workspace", "workspace": true });
+    let child = |n: usize| json!([{ "object": "block", "id": format!("2000000000000000000000000000000{n}"), "type": "child_database", "child_database": {} }]);
+    let workspace = imported(made_up(
+        &[(daily, "Daily", top.clone()), (weekly, "Weekly", top)],
+        &[(daily, child(1)), (weekly, child(2))],
+        &[
+            // As of a database renamed and given a new icon, whose container keeps what it had
+            database_of(1, daily, ("", "Daily (DB)"), ("🔋", "📅")),
+            database_of(2, weekly, ("Weekly (old)", "Weekly"), ("🌮", "")),
+        ],
+        &[],
+    ));
+    let root = workspace.root();
+    let read =
+        |path: &str| fs::read_to_string(root.join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let database = read("daily/daily-db/database.yaml");
+    assert!(
+        database.starts_with("$kioku: database@1\ntitle: Daily (DB)\nicon: 📅\n"),
+        "{database}"
+    );
+    let page = read("daily.md");
+    assert!(page.starts_with("---\ntitle: Daily\n"), "{page}");
+    assert!(page.contains("database: daily/daily-db\n"), "{page}");
+    // The page of its title is the database, which has an icon of its container's where it has none
+    let database = read("weekly/database.yaml");
+    assert!(
+        database.starts_with("$kioku: database@1\ntitle: Weekly\nicon: 🌮\n"),
+        "{database}"
+    );
+    assert!(!root.join("weekly.md").exists());
+}
+
 #[test]
 fn keeps_each_line_break_of_a_paragraph_also_before_and_inside_a_bold_run() {
     let rich = json!([
