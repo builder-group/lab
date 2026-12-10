@@ -2,7 +2,7 @@
 //! and `Add`
 
 use super::relocate::put_last;
-use super::{refused, resolve, style, Author, Base, Done, Merge, Step, Touched, Wrote};
+use super::{refused, resolve, Author, Base, Done, Merge, Step, Touched, Wrote};
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::modules::changes::agent_edits;
@@ -13,7 +13,7 @@ use crate::modules::index;
 use crate::modules::pages::shown;
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
-use kioku_format::names::{self, database_file, database_of, is_database_file};
+use kioku_format::names::{self, database_file, database_of, is_database_file, NameStyle};
 use kioku_format::title::{self, Days};
 use kioku_format::{versions, yaml};
 use serde_json::Value;
@@ -283,7 +283,7 @@ pub(super) fn add(
     name: String,
     bytes: Vec<u8>,
 ) -> Result<Step, KiokuError> {
-    let name = names::asset_name(&name, style(root));
+    let name = names::asset_name(&name, NameStyle::Slug);
     // A page or a settings file added this way would be read as one
     let extension = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase());
     if matches!(extension.as_deref(), Some("md" | "yaml" | "yml")) || name.starts_with('.') {
@@ -320,7 +320,7 @@ pub(super) fn create(
     let path = at.unwrap_or_else(|| {
         let words = shown::words_in(root, &format!("{folder}/"), title, Days::Written)
             .unwrap_or_else(|_| title::words_alone(title, Days::Written));
-        let name = format!("{}.md", names::file_name(&words, style(root)));
+        let name = format!("{}.md", names::file_name(&words, NameStyle::Slug));
         return free_path(root, folder, &name, false);
     });
     let text = title::with_title(text, title, true)
@@ -346,7 +346,12 @@ pub(super) fn create_database(
 ) -> Result<Step, KiokuError> {
     let folder = folder.trim_matches('/');
     let words = shown::words_in(root, folder, title, Days::Written)?;
-    let path = free_path(root, folder, &names::file_name(&words, style(root)), true);
+    let path = free_path(
+        root,
+        folder,
+        &names::file_name(&words, NameStyle::Slug),
+        true,
+    );
     let file = database_file(&path);
     let mut touched = write(
         root,

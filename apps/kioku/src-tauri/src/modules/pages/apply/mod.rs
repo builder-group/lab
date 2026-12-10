@@ -48,7 +48,7 @@ use crate::modules::pages::rename as pages_rename;
 use crate::modules::pages::settings::TypeChange;
 use crate::modules::trash;
 use kioku_format::frontmatter;
-use kioku_format::names::{stem_of, NameStyle};
+use kioku_format::names::stem_of;
 use kioku_markdown::Span;
 use properties::{edit_database, link, rename_option, rename_property, set_properties};
 use relocate::{
@@ -955,12 +955,6 @@ fn then(first: Vec<Touched>, second: Vec<Touched>) -> Vec<Touched> {
         .collect();
     out.extend(second);
     return out;
-}
-
-/// How the workspace names its files from titles. Kioku has the slug style alone; a workspace option would be read
-/// here.
-fn style(_root: &Path) -> NameStyle {
-    return NameStyle::Slug;
 }
 
 fn resolve(root: &Path, path: &str) -> Result<std::path::PathBuf, KiokuError> {
