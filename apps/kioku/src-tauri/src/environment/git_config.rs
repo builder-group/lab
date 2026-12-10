@@ -347,14 +347,14 @@ fn split(key: &str) -> (&str, Option<&str>, &str) {
 /// no override: reading config and where the checkout starts runs nothing it names
 fn git_output(root: &Path, args: &[&str]) -> Result<String, String> {
     let mut command: Command = crate::environment::git::plain_command();
-    let child = command
+    command
         .arg("-C")
         .arg(root)
         .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
+        .stderr(Stdio::piped());
+    let child = crate::common::process::spawn(&mut command)
         .map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
     let output = crate::common::process::wait_within(child, TIMEOUT).map_err(|e| match e {
         crate::common::process::WaitError::TimedOut => format!(

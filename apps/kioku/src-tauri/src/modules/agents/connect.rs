@@ -2,7 +2,7 @@
 //! for other apps such as the Claude desktop app. Like MidiMarble's connect flow, the app never writes
 //! another tool's config itself.
 
-use crate::common::process::{wait_within, WaitError};
+use crate::common::process::{spawn, wait_within, WaitError};
 use serde::Serialize;
 use serde_json::json;
 use std::os::unix::fs::PermissionsExt;
@@ -130,13 +130,13 @@ fn locate_claude(home: &Path) -> Option<PathBuf> {
     }
     let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
     // A login shell runs the person's profile, which may wait on something
-    let child = Command::new(shell)
+    let mut command = Command::new(shell);
+    command
         .args(["-lc", "command -v claude"])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
+        .stderr(Stdio::null());
+    let child = spawn(&mut command).ok()?;
     let output = wait_within(child, TIMEOUT).ok()?;
     return String::from_utf8_lossy(&output.stdout)
         .lines()
@@ -158,15 +158,15 @@ fn run(program: &Path, args: &[&str], home: &Path) -> Result<(bool, String), Str
         home.join(".local/bin").display(),
         std::env::var("PATH").unwrap_or_default()
     );
-    let child = Command::new(program)
+    let mut command = Command::new(program);
+    command
         .args(args)
         .current_dir(home)
         .env("PATH", path)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("Claude Code couldn't start: {e}"))?;
+        .stderr(Stdio::piped());
+    let child = spawn(&mut command).map_err(|e| format!("Claude Code couldn't start: {e}"))?;
     let output = wait_within(child, TIMEOUT).map_err(|e| match e {
         WaitError::TimedOut => "Claude Code didn't answer in time. Try again.".to_string(),
         WaitError::Io(message) => message,

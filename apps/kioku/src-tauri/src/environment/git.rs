@@ -9,7 +9,7 @@
 //! relative to the workspace: arguments are relative to the folder git runs in already, `<rev>:<path>` specs get
 //! `./`, and output that git writes from the checkout's top has `--relative` or loses the workspace's prefix.
 
-use crate::common::process::{read_all, wait_within, WaitError};
+use crate::common::process::{spawn, wait_within, Reading, WaitError, STOP_GRACE};
 use crate::environment::{git_config, workspace};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 pub struct GitOutput {
     pub ok: bool,
@@ -79,6 +79,10 @@ pub const STARTUP_TIMEOUT: Duration = Duration::from_secs(15);
 /// holding every save of every process. Long enough for the slowest local call, storing many large files at once.
 pub const CALL_TIMEOUT: Duration = Duration::from_secs(120);
 
+/// How long a transfer may say nothing before it counts as hung. Git tells how far it is every second or so, and is
+/// quiet longer only while the remote works through what it was sent.
+pub const TRANSFER_SILENCE: Duration = Duration::from_secs(5 * 60);
+
 /// Like `run`, failing when git hasn't finished within `timeout`
 fn run_within(root: &Path, args: &[&str], timeout: Duration) -> Result<GitOutput, String> {
     let output = run_bytes_within(root, args, None, timeout, &[])?;
@@ -109,9 +113,8 @@ fn run_bytes_within(
         })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let mut child = command
-        .spawn()
-        .map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
+    let mut child =
+        spawn(&mut command).map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
     // Written from a thread while the output is read, so git never waits on a full stdout while Kioku waits on a
     // full stdin, as `cat-file --batch-check` does with thousands of ids
     let writer = match (input, child.stdin.take()) {
@@ -241,11 +244,15 @@ pub const STOPPED: &str = "Stopped";
 /// Like `run_with_env`, for a long transfer such as a first backup: each progress line git writes to stderr, such
 /// as `Writing objects:  40% (4/10), 1.2 MiB`, goes to `on_progress` as it comes, and setting `stop` ends git and
 /// everything it started, failing with `STOPPED`. Pass `--progress` for git to write progress without a terminal.
+///
+/// A transfer has no deadline, but one that says nothing for `silence` is ended, and answers that it timed out as git
+/// answers it. Without `silence` only `stop` ends it.
 pub fn run_streamed(
     root: &Path,
     args: &[&str],
     env: &[(&str, &str)],
     stop: &AtomicBool,
+    silence: Option<Duration>,
     on_progress: &mut dyn FnMut(&str),
 ) -> Result<GitOutput, String> {
     #[cfg(test)]
@@ -257,30 +264,55 @@ pub fn run_streamed(
         .stderr(Stdio::piped())
         // Its own process group, so stopping it also stops the pack and transport processes git starts
         .process_group(0);
-    let mut child = command
-        .spawn()
-        .map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
-    let stdout = read_all(child.stdout.take());
+    let mut child =
+        spawn(&mut command).map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
+    let stdout = Reading::of(child.stdout.take());
     let lines = read_lines(child.stderr.take());
     let mut stderr = Vec::new();
+    let mut heard_at = Instant::now();
     let status = loop {
         if stop.load(Ordering::Relaxed) {
             stop_group(&mut child);
             return Err(STOPPED.to_string());
         }
         match lines.recv_timeout(Duration::from_millis(50)) {
-            Ok(line) if is_progress(&line) => on_progress(&line),
-            Ok(line) => stderr.push(line),
-            Err(mpsc::RecvTimeoutError::Timeout) => {}
+            Ok(line) => {
+                heard_at = Instant::now();
+                if is_progress(&line) {
+                    on_progress(&line);
+                } else {
+                    stderr.push(line);
+                }
+            }
             // Git closed stderr as it ended
             Err(mpsc::RecvTimeoutError::Disconnected) => {
                 break child.wait().map_err(|e| e.to_string())?;
             }
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                let quiet = heard_at.elapsed();
+                // Something git left running can keep stderr open after it ended
+                if quiet >= STOP_GRACE {
+                    if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
+                        break status;
+                    }
+                }
+                if silence.is_some_and(|silence| quiet >= silence) {
+                    stop_group(&mut child);
+                    return Ok(GitOutput {
+                        ok: false,
+                        stdout: String::new(),
+                        stderr: format!("`git {}` timed out", command_name(args)),
+                    });
+                }
+            }
         }
     };
+    let stdout = stdout
+        .finish(Instant::now() + STOP_GRACE)
+        .unwrap_or_default();
     return Ok(GitOutput {
         ok: status.success(),
-        stdout: String::from_utf8_lossy(&stdout.join().unwrap_or_default()).to_string(),
+        stdout: String::from_utf8_lossy(&stdout).to_string(),
         stderr: stderr.join("\n"),
     });
 }
@@ -1011,6 +1043,39 @@ mod tests {
             .custom_flags(libc::O_NONBLOCK)
             .open(&stuck);
         assert_eq!(opened.unwrap_err().raw_os_error(), Some(libc::ENXIO));
+    }
+
+    #[test]
+    fn a_transfer_that_says_nothing_is_ended_and_answers_that_it_timed_out() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let (here, remote) = (dir.path().join("here"), dir.path().join("backup.git"));
+        fs::create_dir(&here).unwrap();
+        init_if_needed(&here).unwrap();
+        fs::write(here.join("Plan.md"), "a\n").unwrap();
+        commit(&here, &["Plan.md".to_string()], "Add").unwrap();
+        let remote = remote.to_string_lossy().to_string();
+        run_ok(&here, &["init", "-q", "--bare", &remote]).unwrap();
+        // A backup that takes the upload and never answers
+        let hook = Path::new(&remote).join("hooks/pre-receive");
+        fs::create_dir_all(hook.parent().unwrap()).unwrap();
+        fs::write(&hook, "#!/bin/sh\nexec sleep 60\n").unwrap();
+        fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+        let started = Instant::now();
+
+        let pushed = run_streamed(
+            &here,
+            &["push", "--progress", &remote, "main"],
+            &[],
+            &AtomicBool::new(false),
+            Some(Duration::from_secs(3)),
+            &mut |_| {},
+        )
+        .unwrap();
+
+        assert!(!pushed.ok);
+        assert!(pushed.stderr.contains("timed out"), "{}", pushed.stderr);
+        assert!(started.elapsed() < Duration::from_secs(30));
     }
 
     #[test]

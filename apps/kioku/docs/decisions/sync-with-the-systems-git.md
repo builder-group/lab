@@ -40,7 +40,7 @@ This is the current fit.
 
 ## Decision
 
-- Fetching and pushing run the system `git` through `environment::git`, with prompts turned off: `GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=never` and SSH in batch mode. A remote that stops answering fails the call instead of holding it.
+- Fetching and pushing run the system `git` through `environment::git`, with prompts turned off: `GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=never` and SSH in batch mode. A remote that stops answering fails the call instead of holding it, and a transfer that says nothing for minutes is ended and tried again later.
 - Connecting a backup is the one call that allows Git Credential Manager's sign-in window, so a person who has it installed signs in there once.
 - Kioku stores no credentials. The remote's address is the only thing it keeps, as git's own `origin`.
 - A failure reads as one of: offline, tried again on its own; signing in, with what to do for the kind of address, such as `gh auth login` for GitHub over HTTPS, adding the SSH key, or confirming the host once with `ssh -T`; and other failures in plain words (`sync/failure.rs`). Since that reads git's own words, every git call runs in English, `LC_ALL=C`, whatever language Kioku was started in.
