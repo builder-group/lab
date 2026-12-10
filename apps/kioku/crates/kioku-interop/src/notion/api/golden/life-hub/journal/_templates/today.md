@@ -1,5 +1,5 @@
 ---
-title: "@{{date:iso}}"
+title: "@{{date}}"
 icon: ☀️
 ---
 - [ ] Plan the day

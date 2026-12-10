@@ -6,7 +6,7 @@ Archived: false
 
 - [ ] Three priorities
 
-Started @{{date:iso}}.
+Started @{{date}}.
 
 ```kioku.view
 database: daily-tracking

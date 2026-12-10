@@ -758,7 +758,7 @@ children: EditInline_Deserialize[] }) & { attrs?: never; autolink?: never; displ
 ({ type: "date"; 
 /**
  *  The day, `YYYY-MM-DD` with a time `THH:MM` or without; absent for a template's mention of the day a page is
- *  made for, `@{{date:iso}}`
+ *  made for, `@{{date}}`
  */
 start?: string | null; 
 /**  A range's last day, with a time or without */
@@ -854,7 +854,7 @@ children: EditInline_Serialize[] }) & { attrs?: never; autolink?: never; display
 ({ type: "date"; 
 /**
  *  The day, `YYYY-MM-DD` with a time `THH:MM` or without; absent for a template's mention of the day a page is
- *  made for, `@{{date:iso}}`
+ *  made for, `@{{date}}`
  */
 start?: string | null; 
 /**  A range's last day, with a time or without */
@@ -1312,7 +1312,7 @@ heading?: string | null;
 embed?: boolean; 
 /**  The label after `|`, empty without one */
 children: Inline_Deserialize[] }) & { attrs?: never; autolink?: never; display?: never; end?: never; start?: never; text?: never; title?: never; url?: never; value?: never } | 
-/**  `@2026-12-02`, `@2026-12-02T09:30`, `@2026-11-23/2026-11-29`, or a template's `@{{date:iso}}` */
+/**  `@2026-12-02`, `@2026-12-02T09:30`, `@2026-11-23/2026-11-29`, or a template's `@{{date}}` */
 ({ type: "date"; 
 /**  What follows the `@` */
 value: string; 
@@ -1410,7 +1410,7 @@ heading?: string | null;
 embed?: boolean; 
 /**  The label after `|`, empty without one */
 children: Inline_Serialize[] }) & { attrs?: never; autolink?: never; display?: never; end?: never; start?: never; text?: never; title?: never; url?: never; value?: never } | 
-/**  `@2026-12-02`, `@2026-12-02T09:30`, `@2026-11-23/2026-11-29`, or a template's `@{{date:iso}}` */
+/**  `@2026-12-02`, `@2026-12-02T09:30`, `@2026-11-23/2026-11-29`, or a template's `@{{date}}` */
 ({ type: "date"; 
 /**  What follows the `@` */
 value: string; 

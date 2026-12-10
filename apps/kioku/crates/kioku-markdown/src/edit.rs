@@ -435,7 +435,7 @@ pub enum EditInlineKind {
     /// A date mention, which the serializer writes `@start` or `@start/end`; a range whose ends are the same is the day
     Date {
         /// The day, `YYYY-MM-DD` with a time `THH:MM` or without; absent for a template's mention of the day a page is
-        /// made for, `@{{date:iso}}`
+        /// made for, `@{{date}}`
         #[serde(default, skip_serializing_if = "Option::is_none")]
         start: Option<String>,
         /// A range's last day, with a time or without

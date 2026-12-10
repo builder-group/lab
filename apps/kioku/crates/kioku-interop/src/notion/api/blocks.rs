@@ -33,7 +33,7 @@ pub trait Cx {
     fn subpage_block(&mut self, page: &str) -> Option<EditBlock>;
     /// A date or date and time in the person's time zone
     fn date(&self, text: &str) -> Option<DateValue>;
-    /// Whether the page is a template, where Notion's @Today becomes Kioku's `@{{date:iso}}`
+    /// Whether the page is a template, where Notion's @Today becomes Kioku's `@{{date}}`
     fn is_template(&self) -> bool;
     /// Counts something the format has no place for, by a short description
     fn left_out(&mut self, what: &str);

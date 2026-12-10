@@ -1,14 +1,14 @@
 //! A template's variables, by the spec's section 7.7 "Templates and repeats": `{{name}}` or `{{name:format}}`, and
-//! its frontmatter read with them in it. A variable needs no quotes in frontmatter, where `Date: {{date:iso}}` would
+//! its frontmatter read with them in it. A variable needs no quotes in frontmatter, where `Date: {{date}}` would
 //! read as a mapping, so a reader masks each variable by a plain word first ([`Masked`]) and puts it back after. What
 //! a variable fills in to is the app's.
 //!
 //! ```
 //! use kioku_format::{frontmatter, template};
 //!
-//! let template = "---\nDate: {{date:iso}}\nTerm: {{date}} review\n---\n";
+//! let template = "---\nDate: {{date}}\nTerm: {{topic}} review\n---\n";
 //! let renamed = template::with_variables_masked(template, |text| frontmatter::rename_key(text, "Term", "Span"));
-//! assert_eq!(renamed.unwrap(), "---\nDate: {{date:iso}}\nSpan: {{date}} review\n---\n");
+//! assert_eq!(renamed.unwrap(), "---\nDate: {{date}}\nSpan: {{topic}} review\n---\n");
 //! ```
 
 use crate::frontmatter::{self, Refusal};
@@ -149,21 +149,21 @@ mod tests {
 
     #[test]
     fn a_rename_reads_frontmatter_with_variables_and_keeps_them() {
-        let template = "---\nDate: {{date:iso}}\nTerm: {{date}} review # kept\n---\n{{date}}\n";
+        let template = "---\nDate: {{date}}\nTerm: {{topic}} review # kept\n---\n{{topic}}\n";
         let renamed = with_variables_masked(template, |text| {
             frontmatter::rename_key(text, "Term", "Span")
         })
         .unwrap();
         assert_eq!(
             renamed,
-            "---\nDate: {{date:iso}}\nSpan: {{date}} review # kept\n---\n{{date}}\n"
+            "---\nDate: {{date}}\nSpan: {{topic}} review # kept\n---\n{{topic}}\n"
         );
         assert!(frontmatter::rename_key(template, "Term", "Span").is_err());
     }
 
     #[test]
     fn a_mask_reads_as_plain_text_and_fills_back_in() {
-        let masked = Masked::new("Date: {{date:iso}}\nTags: [{{year}}, x]\n");
+        let masked = Masked::new("Date: {{date}}\nTags: [{{year}}, x]\n");
         assert!(!masked.text.contains("{{"));
         let filled = masked.unmask(&masked.text, &|variable| {
             variable_name(variable).to_uppercase()

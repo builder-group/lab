@@ -215,7 +215,7 @@ mod tests {
         );
         write(
             "Journal/_templates/Daily.md",
-            "---\ntitle: \"@{{date:iso}}\"\nArchived: false\n---\n## Plan for @{{date:iso}}\n",
+            "---\ntitle: \"@{{date}}\"\nArchived: false\n---\n## Plan for @{{date}}\n",
         );
         write(
             "Reviews/database.yaml",
@@ -300,7 +300,7 @@ mod tests {
         write_text(
             root.clone(),
             "Journal/_templates/Daily.md".into(),
-            "---\ntitle: \"@{{date:iso}}\"\nArchived: [open\n---\n".into(),
+            "---\ntitle: \"@{{date}}\"\nArchived: [open\n---\n".into(),
         )
         .unwrap();
         let path = Path::new(&root);
@@ -309,7 +309,7 @@ mod tests {
         write_text(
             root.clone(),
             "Journal/_templates/Daily.md".into(),
-            "---\ntitle: \"@{{date:iso}}\"\n---\nFixed\n".into(),
+            "---\ntitle: \"@{{date}}\"\n---\nFixed\n".into(),
         )
         .unwrap();
         let run = run_repeats(path, at("2026-11-28T09:05")).unwrap();

@@ -779,7 +779,7 @@ pub enum InlineKind {
         /// The label after `|`, empty without one
         children: Vec<Inline>,
     },
-    /// `@2026-12-02`, `@2026-12-02T09:30`, `@2026-11-23/2026-11-29`, or a template's `@{{date:iso}}`
+    /// `@2026-12-02`, `@2026-12-02T09:30`, `@2026-11-23/2026-11-29`, or a template's `@{{date}}`
     Date {
         /// What follows the `@`
         value: String,

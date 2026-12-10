@@ -43,7 +43,7 @@ The `specta` feature derives `serde::Serialize`, `serde::Deserialize` and `spect
 - **Views** (`views`): the layouts a database's view shows its rows in, `ViewType`, and the keys each layout reads.
 - **Dates** (`dates`): a date property's value, a day, a day and time or a range of either, as every writer writes and every reader reads it.
 - **Databases** (`database`): the words `database.yaml` takes, such as a property's type, an option's color or a repeat's period, its keys, its title, the color each option shows in, and the writer of new entries in the style people write by hand.
-- **Templates** (`template`): a template's variables, `{{date:iso}}`, and its frontmatter read and changed with them in it.
+- **Templates** (`template`): a template's variables, `{{date}}`, and its frontmatter read and changed with them in it.
 - **Layout and order** (`layout`, `order`): the names of the format's own files, and a folder's `order:` list.
 
 `schemas/` holds the JSON Schemas of `database.yaml` and `kioku.yaml`, for editors and agents. The app writes them from the types it reads those files into, and a test fails when they are stale.

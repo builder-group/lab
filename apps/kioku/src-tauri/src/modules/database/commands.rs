@@ -624,7 +624,7 @@ mod tests {
     fn renaming_a_property_or_an_option_renames_it_in_the_databases_templates() {
         let (dir, root) = workspace();
         with_term(&root);
-        let template = "---\n# preset\nTerm: Short\nStarted: {{date:iso}}\nTopic: {{title}} plan\n---\n## {{date}}\n";
+        let template = "---\n# preset\nTerm: Short\nStarted: {{date}}\nTopic: {{title}} plan\n---\n## {{topic}}\n";
         write_text(
             root.clone(),
             "Goals/_templates/Quarter.md".into(),

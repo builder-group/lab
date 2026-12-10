@@ -707,7 +707,7 @@
               678
             ],
             "type": "date",
-            "value": "{{date:iso}}"
+            "value": "{{date}}"
           },
           {
             "span": [
@@ -1046,7 +1046,7 @@
           665,
           678
         ],
-        "value": "{{date:iso}}"
+        "value": "{{date}}"
       },
       {
         "span": [

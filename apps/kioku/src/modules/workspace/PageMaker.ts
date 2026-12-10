@@ -27,7 +27,7 @@ export interface TNewRow {
 	template: string | null;
 	/** `null` lets the template title it, else "Untitled" */
 	title: string | null;
-	/** The day a template's `{{date:iso}}`, its @Today, means, `YYYY-MM-DD` */
+	/** The day a template's `{{date}}`, its @Today, means, `YYYY-MM-DD` */
 	at: string;
 	/** Its values, which win over the template's presets */
 	properties: Record<string, unknown>;

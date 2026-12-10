@@ -720,7 +720,7 @@ export const SETTINGS_FILE = "kioku.yaml" as const;
 
 export const TEMPLATE_FOLDER = "_templates" as const;
 
-export const TEMPLATE_TODAY = "{{date:iso}}" as const;
+export const TEMPLATE_TODAY = "{{date}}" as const;
 
 export const THIS_PAGE = "$this" as const;
 
@@ -2072,7 +2072,7 @@ export type StartFromTemplate = {
 	path: string,
 	/**  The page's text, its frontmatter if any */
 	text: string,
-	/**  The day the template's `{{date:iso}}` means, `YYYY-MM-DD` */
+	/**  The day the template's `{{date}}` means, `YYYY-MM-DD` */
 	at: string,
 };
 

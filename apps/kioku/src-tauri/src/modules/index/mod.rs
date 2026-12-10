@@ -845,7 +845,7 @@ impl PageEntry {
             .dates
             .iter()
             .filter_map(|date| {
-                // A template's `@{{date:iso}}` has no day until a page is made from it
+                // A template's `@{{date}}` has no day until a page is made from it
                 let start = date.start.as_deref().and_then(day_of)?;
                 let end = date.end.as_deref().and_then(day_of).unwrap_or(start);
                 return Some((start.to_string(), end.to_string()));

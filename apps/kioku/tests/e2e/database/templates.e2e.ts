@@ -378,7 +378,7 @@ test.describe('templates', () => {
 		workspace
 	}) => {
 		// A database whose @Today template repeats every day, and a log whose @Today template doesn't
-		const today = '---\ntitle: "@{{date:iso}}"\nicon: ☀️\n---\n\n- [ ] Plan the day\n';
+		const today = '---\ntitle: "@{{date}}"\nicon: ☀️\n---\n\n- [ ] Plan the day\n';
 		for (const folder of ['Journal/_templates', 'Log/_templates']) {
 			await fs.mkdir(path.join(workspace.root, folder), { recursive: true });
 		}
@@ -436,7 +436,7 @@ test.describe('templates', () => {
 		);
 		await workspace.write(
 			'Journal/_templates/@Today.md',
-			'---\ntitle: "@{{date:iso}}"\n---\n- [ ] Plan @{{date:iso}}\n'
+			'---\ntitle: "@{{date}}"\n---\n- [ ] Plan @{{date}}\n'
 		);
 		workspace.commit();
 		await page.clock.setFixedTime(NOW);

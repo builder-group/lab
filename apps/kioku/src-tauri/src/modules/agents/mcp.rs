@@ -91,7 +91,7 @@ templates:
       at: '08:00' # optional: due from this time of day
 ```
 
-Kioku makes each repeat's page for today or the current period when it is due, titled by the template, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. `{{date:iso}}` in a template, in frontmatter and body, fills in as the day a page is made for, such as 2026-11-27, and `@{{date:iso}}` is a mention of that day, Notion's @Today, so each page mentions its own day; a page made without a `title` takes its template's, with that day's mention where the template's has it. A ```kioku.view block in a template that filters on `$this` means the new page.
+Kioku makes each repeat's page for today or the current period when it is due, titled by the template, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. `{{date}}` in a template, in frontmatter and body, fills in as the day a page is made for, such as 2026-11-27, and `@{{date}}` is a mention of that day, Notion's @Today, so each page mentions its own day; a page made without a `title` takes its template's, with that day's mention where the template's has it. A ```kioku.view block in a template that filters on `$this` means the new page.
 
 # Block links, embeds and synced blocks
 
@@ -1491,12 +1491,7 @@ mod tests {
         let guide = get_guide(dir.path(), false).unwrap();
         assert!(guide.contains("edit_page"));
         assert!(guide.contains("Be kind."));
-        for taught in [
-            "templates:",
-            "@2026-12-02T09:30",
-            "@{{date:iso}}",
-            "{icon=🌱}",
-        ] {
+        for taught in ["templates:", "@2026-12-02T09:30", "@{{date}}", "{icon=🌱}"] {
             assert!(guide.contains(taught), "{taught}");
         }
         let layouts = format!("type: gallery # {}", format_words::view_types());
@@ -1542,8 +1537,8 @@ mod tests {
 
         let mut properties = Map::new();
         properties.insert("Status".to_string(), json!("{{title}}"));
-        properties.insert("Started".to_string(), json!("@{{date:iso}}"));
-        let body = "Read since @{{date:iso}}, due @2026-12-02T09:30 and away @2026-11-23/2026-11-29.\n\n> [!tip] {icon=🌱}\n> [Keep notes]{color=red} as you go {background=blue}\n\n```kioku.view\ndatabase: Reading list\nfilter:\n  - property: Name\n    contains: $this\n```\n";
+        properties.insert("Started".to_string(), json!("@{{date}}"));
+        let body = "Read since @{{date}}, due @2026-12-02T09:30 and away @2026-11-23/2026-11-29.\n\n> [!tip] {icon=🌱}\n> [Keep notes]{color=red} as you go {background=blue}\n\n```kioku.view\ndatabase: Reading list\nfilter:\n  - property: Name\n    contains: $this\n```\n";
         create_page(
             root,
             &agent(),
@@ -1562,7 +1557,7 @@ mod tests {
         assert_eq!(
             page["text"],
             json!(format!(
-                "---\nStarted: \"@{{{{date:iso}}}}\"\nStatus: \"{{{{title}}}}\"\n---\n{body}"
+                "---\nStarted: \"@{{{{date}}}}\"\nStatus: \"{{{{title}}}}\"\n---\n{body}"
             ))
         );
         assert!(read(root, "Reading list/database.yaml")["text"]
@@ -2548,7 +2543,7 @@ mod tests {
         files::write(
             root,
             &all[1],
-            "---\ntitle: \"@{{date:iso}}\"\nMood: Calm\n---\nStarted @{{date:iso}}.\n",
+            "---\ntitle: \"@{{date}}\"\nMood: Calm\n---\nStarted @{{date}}.\n",
         )
         .unwrap();
         trust::trust_current(root, &all).unwrap();
