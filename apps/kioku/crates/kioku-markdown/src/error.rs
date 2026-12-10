@@ -146,6 +146,8 @@ pub enum Unwritable {
     LeadOnHolderAndChild,
     /// A list item or quote has attributes or an anchor but no first paragraph whose line they could end
     LeadWithoutParagraph,
+    /// A node plain text has no form for, which holds only text, date mentions and page links
+    InlineInPlain,
 }
 
 impl fmt::Display for Unwritable {
@@ -219,6 +221,9 @@ impl fmt::Display for Unwritable {
             Unwritable::LeadWithoutParagraph => f.write_str(
                 "attributes on a list item or quote whose first block isn't a paragraph",
             ),
+            Unwritable::InlineInPlain => {
+                f.write_str("plain text with a node other than text, a date mention or a page link")
+            }
         }
     }
 }

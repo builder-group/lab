@@ -102,7 +102,8 @@ The body spec says where frontmatter starts and ends. A page without keys has no
   - `aliases`: other names for the page, see COMPATIBILITY
 - Any other value of `full_width` or `locked`, such as `yes`, is off.
 - `title` is always the page's own key, in a database too (section 7.2). In a database's row, a property of the database with one of the other names takes the key instead.
-- **Properties** are every other key. A row's type comes from its database (section 7.2). A page outside a database takes the type the workspace's `properties:` gives its name (section 11), else one by its value: `true` or `false` a checkbox, a number, `YYYY-MM-DD` a date, a web address a url, page links a relation, another list a multi-select, and otherwise text. Such a page has only the types that need no database: `text`, `number`, `select`, `multi_select`, `date`, `checkbox`, `url`, `email` and `phone`.
+- **Properties** are every other key. A row's type comes from its database (section 7.2). A page outside a database takes the type the workspace's `properties:` gives its name (section 11), else one by its value: `true` or `false` a checkbox, a number, `YYYY-MM-DD` a date, a web address a url, a list of page links a relation, another list a multi-select, and otherwise text. Such a page has only the types that need no database: `text`, `number`, `select`, `multi_select`, `date`, `checkbox`, `url`, `email` and `phone`.
+- **Text** holds [date mentions](../kioku-markdown/SPEC.md#71-date-mentions) and [page links](../kioku-markdown/SPEC.md#61-page-links) among its words, as a title does, written as in a body: `Note: Call [[ana]] on @2026-12-04`. Nothing else in a text value is syntax, so it reads the same in any YAML reader: `*`, `_` and `C:\temp` are themselves. A `\` right before a date mention or a page link makes it text, `\@2026-12-04`, and only there do two, `\\`, read as one. Its words are read as a title's are (section 4). Values of every other type, a select's, a number's, a url's, an email's and a phone's among them, hold no mentions.
 - **Order.** A writer writing frontmatter whole writes the page's own keys in the order above, then properties in their database's order, then other keys. A key added to existing frontmatter goes at its end.
 - **Editing.** Changing a key rewrites only that key's lines. Comments, key order, other keys and the form of unchanged values stay as written.
 
@@ -121,6 +122,18 @@ Owner:
 Note: "Plan: Q4"
 ---
 Beds go in after the last frost.
+```
+
+Writes: its title and properties, one key at a time
+
+<a id="ex-text-value"></a>
+
+```md
+---
+title: Pond
+Note: Call [[people/ana]] on @2026-12-04, *not* \@2026-12-05
+Next: "@2026-12-07 at the latest"
+---
 ```
 
 Writes: its title and properties, one key at a time
@@ -217,7 +230,7 @@ Each property is a mapping with a `name` and a `type`. The title column is the r
 
 | `type` | A row's value |
 | --- | --- |
-| `text` | a string |
+| `text` | a string, which may hold date mentions and page links (section 5) |
 | `number` | a number; `format: number`, `percent` or `currency`, with `currency: USD` |
 | `select` | a string, one of `options` |
 | `multi_select` | a list of strings; one string counts as a list of one |
@@ -305,6 +318,7 @@ Where a name doesn't say it all:
 - `dateAdd`, `dateSubtract` and `dateBetween` take `years`, `quarters`, `months`, `weeks`, `days`, `hours`, `minutes`, `seconds` and `milliseconds`. Adding months keeps the day, or takes the month's last; `dateBetween(a, b, unit)` is a minus b in whole units, counted toward zero.
 - `test`, `match` and `replace` take regular expressions, and `replace` writes groups as `$1`.
 - `formatDate` takes Moment's English tokens: `YYYY`, `YY`, `Q`, `MMMM`, `MMM`, `MM`, `M`, `DD`, `Do`, `D`, `DDDD`, `dddd`, `ddd`, `dd`, `d` (0 for Sunday), `E` (1 for Monday), `WW` and `W` (the ISO week), `ww` and `w` (weeks from Sunday), `HH`, `H`, `hh`, `h`, `A`, `a`, `mm`, `m`, `ss`, `s`, `X`, `x`, `L`, `LL`, `LLL`, `LLLL` and `LT`. Text in `[brackets]` is kept.
+- A text property reads as its words with their days as written (section 5), as the title does.
 - A property that depends on itself, directly or through other databases, and a formula that doesn't parse are errors, shown as the value, never failures of a query.
 
 ```yaml
@@ -334,8 +348,8 @@ A view is a mapping. Every layout reads:
 
 A table also reads `wrap`, the columns whose text wraps, `title` for the title, or `true` for every column; `show_vertical_lines`, `false` for no lines between its columns; `show_page_icon`, `false` for no page icon before a row's title, each shown without it and written only as `false`; `widths`, each dragged column's width in pixels; and `calculate`, a function by property, such as `Hours: sum`, over every row the view matches. `count`, `count_values`, `empty` and `not_empty` take any property, `sum`, `average`, `min` and `max` a number, and `checked`, `unchecked` and `percent_checked` a checkbox. A gallery reads `preview`, the picture on each card: `cover`, the row's `cover`; `content`, the first image in the row's body, else its first lines; `none`; or a `files` property's name, its first image; without it, the cover where a row has one and the content elsewhere. It also reads `card_size`, `small`, `medium` (without it) or `large`. A view keeps the keys of other layouts for when it switches back.
 
-- **Sorts** apply in order. Select and status sort by option order, a relation or reverse side by its pages' titles in order, comparing the whole list, so a row linking only Craft comes before one linking Craft and Garden, and empty values last in either direction. Rows they tie come in `order`, then in the order they were made, by `created:` or else the version that added them, then by title.
-- **Groups** come in order: options in their order, then other values by text, then rows without a value. `sort: ascending` or `descending` orders them by name instead, rows without a value still last. Every option is a group, also without rows, and so is the group of rows without a value, last, unless `hide_empty`. Without `hide_empty`, a table, list or gallery hides its empty groups and a board shows them as columns to drag pages into; `hide_empty: false` shows a table's, and `hide_empty: true` hides a board's. A checkbox has no such group, and a status has it only while a row has no status. A list groups by its first item. `hidden` lists the groups a view leaves out, `null` for rows without a value.
+- **Sorts** apply in order. Text sorts by its words with their days as written (section 5), as titles do. Select and status sort by option order, a relation or reverse side by its pages' titles in order, comparing the whole list, so a row linking only Craft comes before one linking Craft and Garden, and empty values last in either direction. Rows they tie come in `order`, then in the order they were made, by `created:` or else the version that added them, then by title.
+- **Groups** come in order: options in their order, then other values by text, then rows without a value. A text property groups by its value as written. `sort: ascending` or `descending` orders them by name instead, rows without a value still last. Every option is a group, also without rows, and so is the group of rows without a value, last, unless `hide_empty`. Without `hide_empty`, a table, list or gallery hides its empty groups and a board shows them as columns to drag pages into; `hide_empty: false` shows a table's, and `hide_empty: true` hides a board's. A checkbox has no such group, and a status has it only while a row has no status. A list groups by its first item. `hidden` lists the groups a view leaves out, `null` for rows without a value.
 - **Boards** show a column per group. A board without `group_by` groups by its first `status` property, else its first `select`, else shows one column. `colors: false` shows the columns without their options' colors. A row of a multi-select is in the column of each of its options.
 - **Sub-groups** come in each group in the order groups do, the same rules for empty and hidden ones applied to `sub_group`'s keys; rows order by their group, then their sub-group, then the sorts. A table or list shows each group's sub-groups nested in it; a board shows them as rows across its columns, each row a sub-group holding the cards of every column that have its value; a gallery shows none. A row of a multi-select sub-group is in the sub-group of its first option.
 
@@ -383,6 +397,7 @@ A page shows a view of any database through a view block, the [body spec's](../k
 | `in_group` | a status group, `todo`, `doing` or `done`; `todo` also matches an empty status |
 | `within` | a period relative to today: `today`, `yesterday`, `tomorrow`, `this_week`, `last_week`, `next_week`, `this_month`, `last_month`, `this_quarter`, `last_quarter`, `past_7_days`, `past_30_days`, `past_90_days`, `next_7_days`, `next_30_days`, `this_year`, `past_year`, `next_year` |
 
+- Text matches by its words with their days as written (section 5), as a title does, so `contains: Wiring` finds a row whose note holds a link to the page titled Wiring.
 - `is_not` and `does_not_contain` match empty values.
 - `is`, `is_not`, `contains` and `does_not_contain` take a list of values too: `is: [Reading, Done]` matches either, and `is_not` or `does_not_contain` with a list matches none.
 - **Days.** A date operator takes a day, `2026-12-01`, or a day relative to the reader's day: `today`, `yesterday`, `tomorrow`, `one_week_ago`, `one_week_from_now`, `one_month_ago` or `one_month_from_now`. A month ago or from now is the same day of that month, or its last day when it is shorter. A range compares by its first day, and matches `between` and `within` when it overlaps. Weeks start on Monday and quarters in January, April, July and October; "past" and "next" periods include today, `past_year` starts the day after the same day a year ago, and `next_year` ends the day before the same day a year on.
@@ -428,7 +443,7 @@ templates:
 ## 8. Links and paths
 
 - **Paths.** Page links name pages from the workspace's root. Images and files are relative to the page, as everywhere in Markdown, so GitHub and other viewers show them.
-- **Writing a link.** A writer writes a page link's target as the page's path from the workspace's root without `.md`, `[[work/meeting]]`, and a database's as its folder path, wherever it writes a link: in text and a title, and in frontmatter as a quoted value, `"[[people/ana]]"`. The body spec's section 6.1 has the link's grammar.
+- **Writing a link.** A writer writes a page link's target as the page's path from the workspace's root without `.md`, `[[work/meeting]]`, and a database's as its folder path, wherever it writes a link: in text, a title and a text value, and in frontmatter as a quoted value, `"[[people/ana]]"`. The body spec's section 6.1 has the link's grammar.
 - **Reading a link.** A link names the page at its path from the root, compared as names (section 3), whatever any other page is titled. When no page is there, it names the database whose folder is there. COMPATIBILITY gives the whole order a reader resolves a link by, which also reads other tools' forms and says when a link is ambiguous.
 - **Keeping links true.** A writer that moves, renames or retitles a page, or changes its `aliases`, rewrites by its full path, keeping its heading and label, every link to it whose reading the change would alter or break, and every link of a moved page that would name another page. Every other link stays as written, also one that a new title or name makes ambiguous. Making a page rewrites no link.
 - **Links to blocks.** A link or an embed whose heading part is `^id`, `[[van/wiring#^fuses]]` or `![[van/wiring#^fuses]]`, names the block holding that anchor in the page its target names, the first in page order, comparing ids without case (body spec, section 8.4). An embed is a link, so the rules above keep it true, with its `#^id`.

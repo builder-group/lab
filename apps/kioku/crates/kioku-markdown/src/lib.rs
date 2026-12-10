@@ -8,6 +8,8 @@
 //!   and [`search_text`] its text without syntax.
 //! - [`serialize`] writes the editor's tree, an [`EditDocument`], over the page it was read from, copying the bytes
 //!   of everything the person didn't touch, and runs the write guard, [`check`], before it returns.
+//! - [`parse_plain`] and [`serialize_plain`] read and write text whose only syntax is date mentions and page links,
+//!   such as a property's value in frontmatter.
 //! - [`anchored`], [`embeds`] and the edits beside them read and change what refers to a block: block anchors and
 //!   embed blocks, as [`with_anchor`] adds an anchor and [`wrapped_in`] makes a synced block.
 //!
@@ -81,6 +83,7 @@ mod guard;
 mod layout;
 mod outline;
 mod parse;
+mod plain;
 mod refer;
 mod registry;
 mod search;
@@ -102,6 +105,7 @@ pub use extract::{extract, DateMention, Extract, Heading, NamedBlock, PageLink};
 pub use guard::check;
 pub use outline::outline;
 pub use parse::{frontmatter, parse, parse_inline};
+pub use plain::{parse_plain, serialize_plain};
 pub use refer::{
     anchor_ids, anchor_of, anchor_words, anchored, block_at, blocks_markdown, embed_of, embeds,
     is_anchor_id, replaced_by, shown_link, takes_anchor, unwrapped, with_anchor,
