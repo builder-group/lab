@@ -17,7 +17,7 @@ import {
 	type TWithIsDisabled,
 	type TWithOpener
 } from '../internal';
-import { cn, isTypingTarget, useWholeRowLists } from '../lib';
+import { blurActive, cn, isTypingTarget, useWholeRowLists } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
 import { initialFocusIn, RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
@@ -29,12 +29,41 @@ import { useSubmenuAim, type TSubmenuAim } from './submenu-aim';
  * `PopoverTrigger`, or where the caller keeps `open`, its `opener`, see `TPopupOpener`.
  */
 export const Popover: React.FC<TPopoverProps> = (props) => {
-	const { opener, actionsRef, ...rest } = props;
+	const { opener, actionsRef, onOpenChange, ...rest } = props;
 	const ownRef = React.useRef<PopoverPrimitive.Root.Actions | null>(null);
 	const popupRef = actionsRef ?? ownRef;
 	usePopupOpener(opener, props.open === true, () => popupRef.current?.close());
-	return <PopoverPrimitive.Root {...rest} actionsRef={popupRef} />;
+	return (
+		<PopoverPrimitive.Root
+			{...rest}
+			actionsRef={popupRef}
+			onOpenChange={(isOpen, details) => {
+				const change = (): void => onOpenChange?.(isOpen, details);
+				if (!isOpen && details.reason === 'focus-out') {
+					// Base UI closes before React hears that focus left, so a popover its caller takes away at once would
+					// go with the field that was left, and what it keeps as it is left would be lost
+					window.setTimeout(change);
+					return;
+				}
+				if (!isOpen && details.reason === 'imperative-action') {
+					leaveField();
+				}
+				change();
+			}}
+		/>
+	);
 };
+
+/**
+ * Takes focus out of a popover's field as a press on its opener closes it, which keeps focus where it is, so a field
+ * that keeps what is typed as it is left, such as a date's, keeps it
+ */
+function leaveField(): void {
+	const field = document.activeElement;
+	if (isTypingTarget(field) && field?.closest('[data-slot="popover"]') != null) {
+		blurActive();
+	}
+}
 
 export type TPopoverProps = TWithOpener<PopoverPrimitive.Root.Props>;
 

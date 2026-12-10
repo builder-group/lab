@@ -4,7 +4,6 @@ import type { Row } from '@/environment';
 import { cn } from '@/lib';
 import {
 	PageIcon,
-	pageName,
 	ShownTitle,
 	useIsReadOnly,
 	useWorkspace,
@@ -12,7 +11,7 @@ import {
 } from '../../../workspace';
 import { isComputedType, TITLE, type TProperty } from '../../database';
 import { PropertyField } from '../../properties/PropertyField';
-import { NewRow } from '../../rows/NewRow';
+import { NewRow } from '../../rows/FootRow';
 import { NameEditor } from '../parts/NameEditor';
 import { BODY_ROW, CELL_LINE, NAME_CLEAR, PINNED, WRAPPED_CELL } from './table-classes';
 import type { TCell, TEditing } from './TableGridCx';
@@ -105,7 +104,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							row={row}
 							initialText={editing.initialText}
 							// The title an emptied one keeps
-							placeholder={pageName(workspace.tree.pageTitle(row.path))}
+							placeholder={workspace.tree.pageTitle(row.path)}
 							onLeave={onStopEditing}
 							onRename={(title) => onRename(row, title)}
 							className="h-(--content-table-row) flex-1"
@@ -299,7 +298,7 @@ export const EmptyRows: React.FC<{
 		<>
 			<tr className={BODY_ROW}>
 				<td colSpan={columns.length + 2} className="p-0">
-					<NewRow onAdd={onAdd} className="h-(--content-table-row)" />
+					<NewRow onAdd={onAdd} />
 				</td>
 			</tr>
 			{[0, 1].map((blank) => (

@@ -20,6 +20,33 @@ function header(page: Page, name: string): ReturnType<Page['getByRole']> {
 	return page.getByRole('columnheader', { name, exact: true }).getByRole('button');
 }
 
+test.describe('properties', () => {
+	test('should draw a status as a round pill with a dot, listed by its group', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await page
+			.getByRole('tree', { name: 'Pages' })
+			.getByRole('treeitem', { name: 'Property types', exact: true })
+			.click();
+		const status = await cell(page, 'Every size', 'Stage');
+		const pill = status.locator('[data-slot="badge"]');
+		await expect(pill.locator('[data-status-dot]')).toBeVisible();
+		const { height } = await box(pill);
+		const radius = await pill.evaluate((el) =>
+			parseFloat(getComputedStyle(el).borderTopLeftRadius)
+		);
+		expect(radius).toBeGreaterThan(height / 2);
+
+		await status.click();
+		const list = page.getByRole('listbox').or(page.getByRole('dialog')).last();
+		for (const group of ['To-do', 'In progress', 'Complete']) {
+			await expect(list.getByText(group, { exact: true }).first()).toBeVisible();
+		}
+	});
+});
+
 test.describe('property menu', () => {
 	test('should offer Edit property only for a type with settings, as Notion does, never an empty submenu', async ({
 		page,

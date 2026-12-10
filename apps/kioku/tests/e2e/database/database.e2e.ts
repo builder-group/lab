@@ -1,11 +1,14 @@
+import type { Locator } from '@playwright/test';
 import {
 	box,
 	expect,
+	openDatabase,
 	openRow,
 	recordAfterRelease,
 	rowTitles,
 	settled,
 	sidebar,
+	tableRow,
 	test
 } from '../test';
 
@@ -441,11 +444,37 @@ test.describe('databases', () => {
 		await page.keyboard.press('Enter');
 		await expect.poll(() => rowTitles(page)).toEqual(['Dune']);
 		await expect.poll(() => workspace.exists('shelf/dune.md')).toBe(true);
-		// With a row, New page is a button under the rows, out of the grid
+		// With a row, New page is a row under the rows, out of the grid
 		await expect(add).toHaveCount(0);
 		await expect(
 			page.getByRole('main').getByRole('button', { name: 'New page', exact: true })
 		).toBeVisible();
+	});
+
+	test('should draw New page as a row under the rows, its icon and words in line with theirs', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const row = tableRow(page, 'Piranesi');
+		const add = page.getByRole('main').getByRole('button', { name: 'New page', exact: true });
+
+		const wordsLeft = (text: Locator): Promise<number> =>
+			text.evaluate((el) => {
+				const range = document.createRange();
+				const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+				while (words.nextNode()?.textContent?.trim() === '');
+				range.selectNodeContents(words.currentNode);
+				return range.getBoundingClientRect().left;
+			});
+		const center = ({ x, width }: { x: number; width: number }): number => x + width / 2;
+		const icon = center(await box(row.locator('[data-row-title] svg')));
+		expect(Math.abs(center(await box(add.locator('svg'))) - icon)).toBeLessThanOrEqual(1);
+		const name = await wordsLeft(row.locator('[data-row-title]'));
+		expect(Math.abs((await wordsLeft(add)) - name)).toBeLessThanOrEqual(1);
+		// As tall, but for the line under a row
+		expect(Math.abs((await box(add)).height - (await box(row)).height)).toBeLessThanOrEqual(1);
 	});
 
 	test('should keep a row added with New page at the table’s end, where it was typed, as Notion does', async ({

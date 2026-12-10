@@ -8,6 +8,9 @@ export const CELL_LINE =
 export const BODY_ROW =
 	'group [&>td]:bg-(--table-fill) [&>td]:border-base-content/9 [&>td]:border-b';
 
+/** A table's New page and Load more are as tall as its rows, see `FootRow` */
+export const TABLE_FOOT_ROW = '[--foot-row:var(--content-table-row)]';
+
 /*
  * A cell, or a header's or a calculation's control, that the keys or focus scroll into view stops clear of the pinned
  * Name column, `--name-width` wide, rather than under it, where it would count as in view and stay hidden

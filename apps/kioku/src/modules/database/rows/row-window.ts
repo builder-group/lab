@@ -267,9 +267,9 @@ export function withLanded(
 }
 
 /**
- * `page` and its `count` of rows shown with the row a view holds, see `HeldRowCx`, once and last: after the rows
- * shown, or after those of the group it was added in, also where the view's filters leave it out. One added in no
- * group is in the group the rows read have it in, else its value's.
+ * `page` and its `count` of rows shown with the row a view holds, see `HeldRowCx`, once, below the row it was added
+ * below, else last: after the rows shown, or after those of the group it was added in, also where the view's filters
+ * leave it out. One added in no group is in the group the rows read have it in, else its value's.
  */
 export function withHeld(
 	page: RowPage,
@@ -302,7 +302,8 @@ export function withHeld(
 		);
 		index = (own?.end ?? matching) - 1;
 	}
-	const at = index - page.offset;
+	const above = others.findIndex((each) => each.path === held.below);
+	const at = above >= 0 ? above + 1 : index - page.offset;
 	// Beyond the rows fetched, its line is blank until they are
 	const isFetched = at >= 0 && at <= others.length;
 	return {
@@ -338,6 +339,8 @@ export interface THeldInPage {
 	isAt: (path: string) => boolean;
 	/** The values of the group and sub-group it was added in, `null` for one added in none */
 	group: { value: unknown; sub: unknown } | null;
+	/** The path of the row it was added below, `null` for one added last */
+	below: string | null;
 	/** The properties the view groups and sub-groups by */
 	groupBy: string | null;
 	subGroupBy: string | null;

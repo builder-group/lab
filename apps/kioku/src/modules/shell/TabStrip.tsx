@@ -34,7 +34,6 @@ import { cn } from '@/lib';
 import {
 	modeOf,
 	PageIcon,
-	pageName,
 	parseReviewPlace,
 	reviewTitle,
 	useShownTitle,
@@ -394,7 +393,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 			: review != null
 				? reviewTitle(review, (path) => workspace.tree.pageTitle(path))
 				: mode === 'pages'
-					? pageName(shownName)
+					? shownName
 					: MODE_TITLES[mode];
 
 	const copyPath = (): void => {

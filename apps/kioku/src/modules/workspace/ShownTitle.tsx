@@ -17,15 +17,12 @@ export function useShownTitle(path: string | null | undefined, title: string): s
 	if (typed == null) {
 		return title;
 	}
-	return typed.trim() === '' ? 'Untitled' : typed;
+	return pageName(typed);
 }
 
-/**
- * A page's title as text, as `useShownTitle` gives it, for rows and cards that name a page: "New page" for an untitled
- * one, as the sidebar, a tab and the breadcrumb name it and Notion's rows do
- */
+/** A page's title as text, as `useShownTitle` gives it, for rows and cards that name a page */
 export const ShownTitle: React.FC<{ path: string }> = (props) => {
 	const { path } = props;
 	const workspace = useWorkspace();
-	return pageName(useShownTitle(path, workspace.tree.pageTitle(path)));
+	return useShownTitle(path, workspace.tree.pageTitle(path));
 };

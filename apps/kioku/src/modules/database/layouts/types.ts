@@ -129,17 +129,20 @@ export interface TLayoutProps {
 	edits: readonly TPendingEdit[];
 	/** Changes a row's value, which shows at once, until the rows read after its write show it */
 	onSetValue: (row: Row, name: string, value: unknown) => void;
-	onRename: (row: Row, title: string) => void;
+	/** Renames a row's page, resolved once it is written */
+	onRename: (row: Row, title: string) => Promise<void>;
 	/**
-	 * Adds a row last, in `group` and its sub-group `sub` with their values, which shows at once and takes its name in
-	 * its place (`newRow`) or opens (`TLayout.opensNewPage`), see `useHeldRow`
+	 * Adds a row last, or below the row at the path `below`, in `group` and its sub-group `sub` with their values,
+	 * which shows at once and takes its name in its place (`newRow`) or opens (`TLayout.opensNewPage`), see `useHeldRow`
 	 */
-	onAddRow: (group?: RowGroup | null, sub?: RowGroup | null) => void;
+	onAddRow: (group?: RowGroup | null, sub?: RowGroup | null, below?: string | null) => void;
 	/**
 	 * The path the row just added was added at, which its row can have left since, see `PathFollower.latestPath`, while
 	 * the view holds it: its name takes the caret once. `null` for none, and for one that opened.
 	 */
 	newRow: string | null;
+	/** Whether the row just added was added below another, where it stays once it is named */
+	isNewRowPlaced: boolean;
 	/** The row the view holds, already in its place in `page`; a layout fetching its own rows puts it among them */
 	held: THeldInPage | null;
 	/** Tells which row the keys are on, one of its cells selected or edited or its name typed, `null` for none */

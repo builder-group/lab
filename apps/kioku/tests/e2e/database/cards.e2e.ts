@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { box, clickOnHover, expect, openDatabase, test, type TWorkspace } from '../test';
+import { box, clickOnHover, expect, openDatabase, settled, test, type TWorkspace } from '../test';
 
 // The reading list with a property of each kind the cards show, as a gallery and a board showing them all
 const SCHEMA = `title: Reading list
@@ -107,7 +107,16 @@ test.describe('card properties', () => {
 		expect(Math.floor(plate.y - around.y)).toBe(8);
 		expect(Math.floor(around.x + around.width - plate.x - plate.width)).toBe(8);
 
-		await tools.getByRole('button', { name: 'More' }).click();
+		// A press that slips off them does nothing, rather than open the card
+		const more = await box(tools.getByRole('button', { name: 'More' }));
+		await page.mouse.move(more.x + 4, more.y + 4);
+		await page.mouse.down();
+		await page.mouse.move(more.x + 4, more.y + 60);
+		await page.mouse.up();
+		await settled(page);
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveCount(0);
+
+		await clickOnHover(card('Piranesi'), tools.getByRole('button', { name: 'More' }));
 		await expect(page.getByRole('menuitem', { name: 'Move to Trash' })).toBeVisible();
 		await page.keyboard.press('Escape');
 		await clickOnHover(card('Piranesi'), tools.getByRole('button', { name: 'Rename' }));

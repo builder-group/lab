@@ -101,7 +101,7 @@ test.describe('row drag', () => {
 		const menu = page.getByRole('menu');
 		await expect(menu.getByRole('menuitem')).toHaveText([
 			'Open',
-			'Open in side peek',
+			'Open as full page',
 			'Open in new tab',
 			'Add to Favorites',
 			'Edit icon',

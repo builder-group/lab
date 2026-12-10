@@ -501,12 +501,12 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 							// In the column's color, as Notion's New page is
 							isColored &&
 								color !== 'default' &&
-								'text-[color:color-mix(in_oklab,var(--option-fg)_70%,transparent)]'
+								'text-[color:color-mix(in_oklab,var(--option-dot)_50%,var(--option-fg))]'
 						)}
 						onClick={() => setAdding(cell.key)}
 					>
 						<PlusIcon />
-						New
+						New page
 					</Button>
 				)}
 			</>
@@ -1024,11 +1024,9 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 	} = props;
 	const workspace = useWorkspace();
 	// A card not written yet has no file to name it; an untitled one reads "New page", as rows do
-	const title = pageName(
-		useShownTitle(
-			row.path,
-			row.path.startsWith(NEW_CARD) ? row.title : workspace.tree.pageTitle(row.path)
-		)
+	const title = useShownTitle(
+		row.path,
+		row.path.startsWith(NEW_CARD) ? pageName(row.title) : workspace.tree.pageTitle(row.path)
 	);
 	// The card open in the peek is tinted, as the table tints its row
 	const isPeeked = useCompute(workspace.$peek, (peek) => !isLifted && peek?.path === row.path, [

@@ -1,55 +1,63 @@
-/* A database option's tag fill and text, by the color it stores, as Notion has them; see option-colors.ts */
+/*
+ * A database option's colors, by the one it stores, Notion's: a tag's translucent fill, its text in the same hue and a
+ * status's dot, which is one color in light and dark. See option-colors.ts.
+ */
 
 :root,
 [data-theme-preview] {
 	--option-default-bg: oklch(0% 0 0 / 0.06);
 	--option-default-fg: #32302c;
-	--option-gray-bg: #e3e2e0;
-	--option-gray-fg: #32302c;
-	--option-brown-bg: #eee0da;
-	--option-brown-fg: #442a1e;
-	--option-orange-bg: #fadec9;
-	--option-orange-fg: #49290e;
-	--option-yellow-bg: #fdecc8;
-	--option-yellow-fg: #402c1b;
-	--option-green-bg: #dbeddb;
-	--option-green-fg: #1c3829;
-	--option-blue-bg: #d3e5ef;
-	--option-blue-fg: #183347;
-	--option-purple-bg: #e8deee;
-	--option-purple-fg: #412454;
-	--option-pink-bg: #f5e0e9;
-	--option-pink-fg: #4c2337;
-	--option-red-bg: #ffe2dd;
-	--option-red-fg: #5d1715;
+	--option-default-dot: var(--option-gray-dot);
+	--option-gray-bg: #1c13011c;
+	--option-gray-fg: #494846;
+	--option-gray-dot: #8e8b86;
+	--option-brown-bg: #7f330028;
+	--option-brown-fg: #584437;
+	--option-brown-dot: #b68965;
+	--option-orange-bg: #c4580034;
+	--option-orange-fg: #6a4222;
+	--option-orange-dot: #d5803b;
+	--option-yellow-bg: #d19c0048;
+	--option-yellow-fg: #655121;
+	--option-yellow-dot: #d8a32f;
+	--option-green-bg: #00602628;
+	--option-green-fg: #2a533c;
+	--option-green-dot: #46a171;
+	--option-blue-bg: #0076d934;
+	--option-blue-fg: #264a72;
+	--option-blue-dot: #2783de;
+	--option-purple-bg: #5c00a324;
+	--option-purple-fg: #553b69;
+	--option-purple-dot: #b577d6;
+	--option-pink-bg: #b7004e27;
+	--option-pink-fg: #68354e;
+	--option-pink-dot: #db6999;
+	--option-red-bg: #ce18002a;
+	--option-red-fg: #6d3531;
+	--option-red-dot: #e56458;
 }
 
-/*
- * Options keep their own fills in dark, where mixing one hue with the page collapsed brown, orange and yellow. Default
- * is a white wash instead, as in light a black one, so it stands out on a menu as on the page: Notion's #373737
- * disappeared on the lighter overlay. Their text is white at 90%, a step over Notion's 81%, which read dimmer on
- * Kioku's fills than Notion's chips do on its own.
- */
+/* Default is a white wash, as in light a black one, so it stands out on a menu as on the page */
 :root.dark,
 [data-theme-preview='dark'] {
 	--option-default-bg: oklch(100% 0 0 / 0.12);
-	--option-gray-bg: #5a5a5a;
-	--option-brown-bg: #603b2c;
-	--option-orange-bg: #854c1d;
-	--option-yellow-bg: #89632a;
-	--option-green-bg: #2b593f;
-	--option-blue-bg: #28456c;
-	--option-purple-bg: #492f64;
-	--option-pink-bg: #69314c;
-	--option-red-bg: #6e3630;
 	--option-default-fg: oklch(100% 0 0 / 0.9);
-	--option-gray-fg: var(--option-default-fg);
-	--option-brown-fg: var(--option-default-fg);
-	--option-orange-fg: var(--option-default-fg);
-	--option-yellow-fg: var(--option-default-fg);
-	--option-green-fg: var(--option-default-fg);
-	--option-blue-fg: var(--option-default-fg);
-	--option-purple-fg: var(--option-default-fg);
-	--option-pink-fg: var(--option-default-fg);
-	--option-red-fg: var(--option-default-fg);
+	--option-gray-bg: #fffceb4e;
+	--option-gray-fg: #f0efed;
+	--option-brown-bg: #ffb8845d;
+	--option-brown-fg: #f5ede9;
+	--option-orange-bg: #ff8f477b;
+	--option-orange-fg: #fbebde;
+	--option-yellow-bg: #ffbc3575;
+	--option-yellow-fg: #f9f3dc;
+	--option-green-bg: #71ffaf56;
+	--option-green-fg: #e8f1ec;
+	--option-blue-bg: #51a6ff7e;
+	--option-blue-fg: #e5f2fc;
+	--option-purple-bg: #d093ff6d;
+	--option-purple-fg: #f3ebf9;
+	--option-pink-bg: #ff85c06d;
+	--option-pink-fg: #fae9f1;
+	--option-red-bg: #ff746986;
+	--option-red-fg: #fce9e7;
 }

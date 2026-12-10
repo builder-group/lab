@@ -69,6 +69,33 @@ test.describe('dates', () => {
 		await expect.poll(() => playground.read(TODAY)).not.toContain('Date:');
 	});
 
+	test('should keep a typed day when a press elsewhere or on its value closes the picker', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openToday(page);
+		const date = page.locator('[data-property="Date"]');
+		const field = page.getByRole('textbox', { name: 'Date', exact: true });
+		const typed = async (day: string): Promise<void> => {
+			await date.click();
+			await expect(field).toBeFocused();
+			await page.keyboard.type(day);
+		};
+
+		await typed('11 Dec');
+		// Beside the page's text
+		const text = await box(editor(page));
+		await page.mouse.click(text.x + text.width - 4, text.y + 4);
+		await expect(field).toBeHidden();
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-11\n/);
+
+		await typed('12 Dec');
+		await date.click();
+		await expect(field).toBeHidden();
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-12\n/);
+	});
+
 	test("should set a weekly review's week as a range", async ({ page, playground }) => {
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews', exact: true }).click();

@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
-import { box, clickOnHover, expect, openRow, sidebar, tableRow, test } from '../test';
+import { box, clickOnHover, expect, openRow, settled, sidebar, tableRow, test } from '../test';
 
 test.describe('shell', () => {
 	test('should tick off the setup row’s steps from the workspace, and put it away and back', async ({
@@ -144,13 +144,15 @@ test.describe('shell', () => {
 		);
 		await page.keyboard.press('Escape');
 
-		// A row's menu opens it as its view does, with that place's icon, as the row's Open shows it
+		// A row's menu opens it as its view does, with that place's icon, as the row's Open shows it, and as a full page
+		// with that one's
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await tableRow(page, 'Piranesi').locator('[data-row-title]').click({ button: 'right' });
-		for (const name of ['Open', 'Open in side peek']) {
-			await expect(icon(page.getByRole('menuitem', { name, exact: true }))).toHaveClass(
-				/lucide-side-peek/
-			);
+		for (const [name, place] of [
+			['Open', /lucide-side-peek/],
+			['Open as full page', /lucide-full-page/]
+		] as const) {
+			await expect(icon(page.getByRole('menuitem', { name, exact: true }))).toHaveClass(place);
 		}
 		await page.keyboard.press('Escape');
 
@@ -212,6 +214,8 @@ test.describe('shell', () => {
 		await page.getByRole('button', { name: 'Open as full page' }).click();
 		const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
 		await expect(breadcrumb).toHaveText('Reading list/Piranesi');
+		// Once the page is in place of its peek
+		await settled(page);
 
 		const [parent, separator, current] = await Promise.all([
 			box(breadcrumb.getByRole('button', { name: 'Reading list' })),

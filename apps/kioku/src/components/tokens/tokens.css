@@ -1381,9 +1381,12 @@
  * following its radius. `PointerMenu` marks its `at.owner` with `data-context-open`, and a `ContextMenuTrigger` is
  * marked by Base UI while its menu shows. Outside the layers, so a part's own `outline-none` doesn't hide it. A `Tile`'s
  * card covers the box around it, so the card draws it, inside its own edge; an app's own element with the same
- * problem draws the ring itself from `--selected-ring`, as a database table's row does.
+ * problem draws the ring itself from `--selected-ring`, as a database table's row does. A tab has none, as Safari's:
+ * macOS rings an item of a list or a grid.
  */
-:where([data-context-open], [data-slot='context-menu-trigger'][data-popup-open]) {
+:where([data-context-open], [data-slot='context-menu-trigger'][data-popup-open]):where(
+	:not([role='tab'])
+) {
 	outline: var(--selected-ring-width) solid var(--selected-ring);
 	outline-offset: calc(-1 * var(--selected-ring-width));
 }

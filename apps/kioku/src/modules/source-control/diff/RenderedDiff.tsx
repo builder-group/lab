@@ -322,7 +322,7 @@ const PropertyChanges: React.FC<{ path: string; before: string; after: string; i
 		return null;
 	}
 	return (
-		<div className="flex flex-col gap-0.5 py-0.5 text-sm whitespace-normal">
+		<div className="mb-4 flex flex-col gap-0.5 py-0.5 text-sm whitespace-normal">
 			{changes.map((change) =>
 				change.summary != null ? (
 					<p key={change.name} className="text-muted">

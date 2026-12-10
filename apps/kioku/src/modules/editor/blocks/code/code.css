@@ -6,7 +6,6 @@
 .kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] {
 	/* The card's padding above and below its code, Notion's, or what its tools take, see `pre` below */
 	--code-inset: max(36px, 4px + var(--h-toolbar));
-	margin: 2px 0;
 	padding-block: 0;
 	border-radius: var(--radius-content-box);
 	background: var(--content-code-block-bg);

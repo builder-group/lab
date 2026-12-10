@@ -46,7 +46,7 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 - Deleting a property leaves its values in the rows' frontmatter, so adding it again brings them back. Duplicating one copies its settings and options but not the rows' values. Renaming a property leaves a formula's `prop("…")` of a related row as it is where the row may be of several databases, such as either side of an `if`, or comes from another formula.
 - A date filter's relative period is one of a fixed list, such as `this_week` or `past_30_days`, not Notion's free "past 3 weeks". Conditional colors aren't built. A view's search finds words by their start, so `arden` doesn't find Garden, and leaves out formulas and rollups.
 - A board shows a card in each of its options' columns only for a multi-select; a board grouped by a relation shows it under the first page it links.
-- A view's dragged order, a table's or a board's, names rows by title, so a row renamed outside Kioku loses its place and goes after the ordered rows.
+- A view's dragged order, a table's or a board's, names rows by their files, so a row renamed outside Kioku loses its place and goes after the ordered rows.
 - A grouped view block counts its first rows, 10 or its block's `limit`, across all groups, so a large first group can push later ones' rows behind "Load more". A gallery loads 100 cards at a time the same way.
 
 ## The browser build and imports

@@ -1,10 +1,13 @@
 import { IMPORT_REPORT, type FileEntry } from '@/environment';
+import { dateText } from '@/lib';
 import { parentPath } from '../../workspace';
 
 /** A page or database ⌘K can open, with its title as the query is matched against it */
 export interface TPalettePage {
 	path: string;
 	title: string;
+	/** The title with its dates in full, where they show as Today, Tomorrow or Yesterday, so a day's date finds it too */
+	name?: string;
 }
 
 /**
@@ -14,7 +17,7 @@ export interface TPalettePage {
  */
 export function palettePages(
 	files: FileEntry[],
-	pageTitle: (path: string) => string
+	titles: { pageTitle: (path: string) => string; writtenTitleOf: (path: string) => string }
 ): TPalettePage[] {
 	const seen = new Set<string>();
 	const pages: TPalettePage[] = [];
@@ -25,13 +28,22 @@ export function palettePages(
 		...shown.filter((f) => f.kind === 'page').map((f) => f.path)
 	];
 	for (const path of paths) {
-		const title = pageTitle(path);
+		const title = titles.pageTitle(path);
 		const key = `${parentPath(path)}/${title}`;
 		if (path === IMPORT_REPORT || seen.has(key)) {
 			continue;
 		}
 		seen.add(key);
-		pages.push({ path, title });
+		const name = datedTitle(titles.writtenTitleOf(path));
+		pages.push(name == null ? { path, title } : { path, title, name });
 	}
 	return pages;
+}
+
+// A title as written with its date mentions, such as `@2026-12-10`, in full, "Dec 10, 2026"; `null` without one
+function datedTitle(written: string): string | null {
+	const dated = written.replace(/@(\d{4}-\d{2}-\d{2})/g, (_mention, day: string) =>
+		dateText({ start: day, end: null })
+	);
+	return dated === written ? null : dated;
 }

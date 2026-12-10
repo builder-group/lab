@@ -103,7 +103,7 @@ test.describe('nested choices', () => {
 		await pointAt(edit.getByRole('textbox').first());
 		await page.keyboard.press('Escape');
 		await expect(edit).toBeHidden();
-		await expect(menu).toBeVisible();
+		await expect(stillOpen(menu)).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(menu).toBeHidden();
 
@@ -126,7 +126,7 @@ test.describe('nested choices', () => {
 		await pointAt(turn.getByRole('option', { name: 'Heading 1', exact: true }));
 		await page.keyboard.press('Escape');
 		await expect(turn).toBeHidden();
-		await expect(actions).toBeVisible();
+		await expect(stillOpen(actions)).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(actions).toBeHidden();
 
@@ -148,10 +148,10 @@ test.describe('nested choices', () => {
 		await expect(periods).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(periods).toBeHidden();
-		await expect(more).toBeVisible();
+		await expect(stillOpen(more)).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(more).toBeHidden();
-		await expect(templates).toBeVisible();
+		await expect(stillOpen(templates)).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(templates).toBeHidden();
 	});
@@ -582,4 +582,9 @@ async function aimAcross(
 			y: from.y + ((to.y - from.y) * (step + 1)) / steps
 		}))
 	]);
+}
+
+/** A popup that stays open, rather than one that shows while it fades out */
+function stillOpen(popup: Locator): Locator {
+	return popup.locator('xpath=ancestor-or-self::*[@data-open][1]');
 }

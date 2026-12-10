@@ -40,7 +40,7 @@ export const KiokuColors: React.FC = () => {
 				</Row>
 				<Row
 					label="Options"
-					rule="A database option's own fill and text, kept per hue in dark rather than mixed with the page"
+					rule="A database option's fill and text, and a status's dot, which keeps its color in dark"
 					isWide
 				>
 					<div className="flex flex-wrap gap-1.5">
@@ -51,9 +51,13 @@ export const KiokuColors: React.FC = () => {
 								return (
 									<span
 										key={token.name}
-										className="rounded-(--radius-inline) px-1.5 text-sm"
+										className="flex items-center gap-1.25 rounded-(--radius-inline) px-1.5 text-sm"
 										style={{ color: `var(--option-${hue}-fg)`, background: `var(${token.name})` }}
 									>
+										<span
+											className="size-2 rounded-full"
+											style={{ background: `var(--option-${hue}-dot)` }}
+										/>
 										{hue}
 									</span>
 								);

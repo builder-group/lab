@@ -63,7 +63,7 @@ export function useHeldRow(
 		if (schema == null || shown == null) {
 			return;
 		}
-		const { group = null, sub = null, template, isOpened } = at;
+		const { group = null, sub = null, below = null, template, isOpened } = at;
 		const { view } = shown;
 		const { folder } = shown.query;
 		const { groupBy, subGroup } = view;
@@ -78,7 +78,7 @@ export function useHeldRow(
 			thisPath: shown.query.this
 		};
 		const inGroup = group == null ? null : { value: group.value, sub: sub?.value };
-		void cx.add(folder, { group: inGroup, isNamed: !isOpened }, (standIn, onValues) =>
+		void cx.add(folder, { group: inGroup, below, isNamed: !isOpened }, (standIn, onValues) =>
 			// Such as a template whose frontmatter can't be read
 			tryOrTell("Couldn't add the page", () =>
 				createRow(workspace, folder, schema, '', place, {
@@ -90,6 +90,7 @@ export function useHeldRow(
 			)
 		);
 	});
+	const below = held?.below == null ? null : paths.latestPath(held.below);
 	const inPage = React.useMemo(
 		(): THeldInPage | null =>
 			row == null
@@ -98,16 +99,18 @@ export function useHeldRow(
 						row,
 						isAt: (at) => paths.latestPath(at) === path,
 						group: held?.group ?? null,
+						below,
 						groupBy: query?.groupBy?.property ?? null,
 						subGroupBy: query?.subGroup?.property ?? null
 					},
-		[paths, path, row, held?.group, query]
+		[paths, path, row, held?.group, below, query]
 	);
 	return {
 		cx,
 		inPage,
 		isMoving: path != null && paths.isMoving(path),
 		newRow: held?.isNamed === true ? held.path : null,
+		isNewRowPlaced: held?.below != null,
 		revision,
 		addRow
 	};
@@ -121,6 +124,8 @@ export interface THeldRowState {
 	isMoving: boolean;
 	/** The held row's path when it takes its name in its place, see `TLayoutProps.newRow` */
 	newRow: string | null;
+	/** Whether it was added below another row, see `TLayoutProps.isNewRowPlaced` */
+	isNewRowPlaced: boolean;
 	/** The revision of the rows read, with the held row's own read */
 	revision: number;
 	addRow: (at: TAddRow) => void;
@@ -131,6 +136,8 @@ export interface TAddRow {
 	/** The group it is added in, and the sub-group inside it; left out for the view as a whole */
 	group?: RowGroup | null;
 	sub?: RowGroup | null;
+	/** The path of the row it goes below, such as the one whose + adds it; left out to go last */
+	below?: string | null;
 	/** A template's name, `null` for an empty page; the database's default when left out */
 	template?: string | null;
 	/** Whether it opens, as its view opens its rows, with the caret in its title, rather than take its name in place */

@@ -3,7 +3,9 @@
 //!
 //! Git sees a rename only among staged files, and Kioku never stages, so `git status` lists the old path deleted and
 //! the new one untracked. Like git's own detection, a pair is a deleted file whose last version is the added file's
-//! text, or else close to it: at least half its lines the same, which is a rename that also rewrote a few links.
+//! text, or else close to it: at least half its lines the same, which is a rename that also rewrote a few links. Lines
+//! pages share whatever they say, blank ones and their properties' fences, are no likeness, so a tiny page deleted
+//! beside a tiny one added stay two.
 //! Only the person's changes and credited ones pair, so a page moved outside Kioku shows as a rename once credited.
 
 use super::diff::{self, Run};
@@ -61,7 +63,7 @@ pub fn renames(root: &Path, changes: &[Change]) -> Vec<Rename> {
         .map(|old| {
             let id = old.head()?;
             let text = git::read_blob(root, id).ok().flatten()?;
-            return (text.len() as u64 <= MAX_COMPARED_BYTES).then(|| lines(&text));
+            return (text.len() as u64 <= MAX_COMPARED_BYTES).then(|| told_lines(&text));
         })
         .collect();
     let news: Vec<Option<Vec<String>>> = added
@@ -72,7 +74,7 @@ pub fn renames(root: &Path, changes: &[Change]) -> Vec<Rename> {
             if size > MAX_COMPARED_BYTES {
                 return None;
             }
-            return std::fs::read_to_string(&file).ok().map(|t| lines(&t));
+            return std::fs::read_to_string(&file).ok().map(|t| told_lines(&t));
         })
         .collect();
     // Every pair close enough, most alike first, each file taken once
@@ -125,8 +127,13 @@ pub fn renamed_from(root: &Path, path: &str) -> Result<Option<String>, String> {
         .map(|rename| rename.from));
 }
 
-fn lines(text: &str) -> Vec<String> {
-    return text.lines().map(str::to_string).collect();
+/// The lines of `text` that say something: not the blank ones, nor the `---` around a page's properties
+fn told_lines(text: &str) -> Vec<String> {
+    return text
+        .lines()
+        .filter(|line| !matches!(line.trim(), "" | "---"))
+        .map(str::to_string)
+        .collect();
 }
 
 fn extension(path: &str) -> &str {
@@ -134,11 +141,11 @@ fn extension(path: &str) -> &str {
     return name.rsplit_once('.').map(|(_, ext)| ext).unwrap_or("");
 }
 
-/// How much of two texts is the same, by lines: 1 for the same text, 0 for nothing in common
+/// How much of two texts is the same, by lines: 1 for the same text, 0 for nothing in common or nothing said
 fn similarity(old: &[String], new: &[String]) -> f64 {
     let total = old.len() + new.len();
     if total == 0 {
-        return 1.0;
+        return 0.0;
     }
     let same: usize = diff::diff(old, new)
         .into_iter()
@@ -154,7 +161,7 @@ fn similarity(old: &[String], new: &[String]) -> f64 {
 fn at_most(old: &[String], new: &[String]) -> f64 {
     let total = old.len() + new.len();
     if total == 0 {
-        return 1.0;
+        return 0.0;
     }
     let mut left: HashMap<&str, usize> = HashMap::new();
     for line in old {
@@ -176,9 +183,17 @@ mod tests {
 
     #[test]
     fn similarity_counts_lines_both_sides_keep() {
-        let text = |t: &str| lines(t);
+        let text = told_lines;
         assert_eq!(similarity(&text("a\nb\nc\nd"), &text("a\nb\nc\nd")), 1.0);
         assert_eq!(similarity(&text("a\nb\nc\nd"), &text("a\nb\nx\ny")), 0.5);
         assert_eq!(similarity(&text("a\nb"), &text("x\ny")), 0.0);
+    }
+
+    #[test]
+    fn similarity_counts_no_lines_that_say_nothing() {
+        let page = |title: &str| told_lines(&format!("---\ntitle: {title}\n---\n\n"));
+        assert_eq!(similarity(&page("Soup"), &page("Van")), 0.0);
+        assert_eq!(at_most(&page("Soup"), &page("Van")), 0.0);
+        assert_eq!(similarity(&told_lines("---\n---\n"), &[]), 0.0);
     }
 }
