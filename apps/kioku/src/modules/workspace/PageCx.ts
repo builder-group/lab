@@ -6,6 +6,7 @@ import {
 	isErrorKind,
 	LOCKED_KEY,
 	type Icon,
+	type PageRead,
 	type PropertyChanges
 } from '@/environment';
 import { blurActive, busyUntil, errorMessage, isoDay, TYPING_SAVE_MS, watchBusy } from '@/lib';
@@ -109,6 +110,8 @@ export class PageCx {
 	private isReadQueued = false;
 	// The read of the file on its way to Rust, which a rename of the page waits for, see `whenRead`
 	private reading: Promise<unknown> = Promise.resolve();
+	// The body of the file as last read, with its tree as Rust parsed it in the same call, see `parsedBody`
+	private readBody: { body: string; parsed: string } | null = null;
 	// The text's first block takes the caret once the editor is there, after an Enter in the title, see `goOnInText`
 	private goOn: { rest: string; hold: KeyHold | null } | null = null;
 	// Typing a save couldn't write, with the text it was made from, `null` for a page deleted meanwhile; see
@@ -452,15 +455,18 @@ export class PageCx {
 	private async read(): Promise<void> {
 		for (let tries = 0; tries < MAX_TRIES && this.isMounted; tries++) {
 			let text: string | null;
+			let read: PageRead | null;
 			// The editor's text the file read holds: one it reports later, such as during the read, makes the read stale
 			let written: string | null;
 			do {
 				written = await this.writeTyped();
 				// A read as the page is renamed waits for the rename
 				const path = await this.workspace.paths.pathAfterMoves(this.path);
-				const reading = this.workspace.read(path).catch(() => null);
+				// The file, split and its body parsed in one call, as the page shows it and its editor reads it
+				const reading = this.workspace.readPage(path).catch(() => null);
 				this.reading = reading;
-				text = await reading;
+				read = await reading;
+				text = read?.text ?? null;
 			} while (this.pending != null && this.isMounted);
 			if (!this.isMounted) {
 				return;
@@ -475,7 +481,14 @@ export class PageCx {
 			if (text == null && this.file != null) {
 				return;
 			}
-			const parsed = text == null ? null : await commands.readPageFile(text);
+			const parsed =
+				text == null
+					? null
+					: read != null && text === read.text
+						? read.file
+						: await commands.readPageFile(text);
+			this.readBody =
+				read != null && parsed === read.file ? { body: read.file.body, parsed: read.body } : null;
 			if (this.isMarkdownMode && text != null && parsed != null) {
 				// Every text Markdown mode had is written, so its text is what this page last wrote
 				this.isEditorBehind = true;
@@ -518,6 +531,14 @@ export class PageCx {
 			this.$markdown.set(null);
 			return;
 		}
+	}
+
+	/**
+	 * `body`'s tree as Rust parsed it with the last read of the file, JSON as `parse_page` answers it, for the editor
+	 * made from that body; `null` for another body
+	 */
+	parsedBody(body: string): string | null {
+		return this.readBody?.body === body ? this.readBody.parsed : null;
 	}
 
 	private show(file: TPageFile | null): void {

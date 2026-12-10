@@ -903,6 +903,28 @@ pub fn read_page_file(text: String) -> Result<PageFile, KiokuError> {
     return Ok(page_file(&text));
 }
 
+/// A page's file as opening it needs it, in one call: its text as `read_text` reads it, split as `read_page_file`
+/// splits it, and its body as `parse_page` reads it. `NotFound` when there is no file at `path`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_page(root_path: String, path: String) -> Result<PageRead, KiokuError> {
+    let text = files::commands::read_text(root_path, path)?;
+    let file = page_file(&text);
+    let body = serde_json::to_string(&kioku_markdown::parse(&file.body))
+        .map_err(|e| KiokuError::from(e.to_string()))?;
+    return Ok(PageRead { text, file, body });
+}
+
+/// What `read_page` answers
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PageRead {
+    pub text: String,
+    pub file: PageFile,
+    /// The file's body as `parse_page` answers it, JSON of `kioku_markdown::Document`
+    pub body: String,
+}
+
 fn page_file(text: &str) -> PageFile {
     let is_heading_title =
         title::is_heading_title(&frontmatter::parse(text).0, &kioku_markdown::parse(text));
@@ -1704,6 +1726,31 @@ mod tests {
         assert_eq!(
             linked_from(&root, "Other/Health.md"),
             [("Note.md".to_string(), None)]
+        );
+    }
+
+    #[test]
+    fn a_page_reads_in_one_call_as_its_text_its_split_and_its_parsed_body() {
+        let (_dir, root) = workspace();
+        write_text(
+            root.clone(),
+            "Note.md".into(),
+            "---\nStatus: Done\n---\nBody text\n".into(),
+        )
+        .unwrap();
+        let read = read_page(root.clone(), "Note.md".into()).unwrap();
+        assert_eq!(
+            read.text,
+            read_text(root.clone(), "Note.md".into()).unwrap()
+        );
+        assert_eq!(read.file, read_page_file(read.text.clone()).unwrap());
+        assert_eq!(
+            read.body,
+            serde_json::to_string(&kioku_markdown::parse("Body text\n")).unwrap()
+        );
+        assert_eq!(
+            read_page(root, "Missing.md".into()).unwrap_err().kind,
+            ErrorKind::NotFound
         );
     }
 

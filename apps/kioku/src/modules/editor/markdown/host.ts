@@ -18,3 +18,15 @@ export const markdownHost: TMarkdownHost = {
 	serialize: async (edit, original) =>
 		JSON.parse(await commands.serializePage(JSON.stringify(edit), original)) as TMdOutput
 };
+
+/**
+ * The engine, answering `text` with `parsed`, what `parse_page` answered for it when the page was read, see
+ * `read_page`, so opening a page asks Rust once rather than again for its tree
+ */
+export function readMarkdownHost(text: string, parsed: string): TMarkdownHost {
+	return {
+		...markdownHost,
+		parse: async (asked) =>
+			asked === text ? (JSON.parse(parsed) as TMdDocument) : markdownHost.parse(asked)
+	};
+}

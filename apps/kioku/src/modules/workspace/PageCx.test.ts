@@ -56,7 +56,13 @@ function workspace(kind?: ErrorKind) {
 	const fake = {
 		openPages: { add: () => () => {} },
 		paths: { pathAfterMoves: (path: string) => Promise.resolve(path) },
-		read: () => (disk != null ? Promise.resolve(disk) : Promise.reject(new Error('No such file'))),
+		readPage: async () => {
+			if (disk == null) {
+				throw new Error('No such file');
+			}
+			const { commands } = await import('@/environment');
+			return { text: disk, file: await commands.readPageFile(disk), body: '' };
+		},
 		content: { savePage },
 		tabs: { open: vi.fn() },
 		tree: { pageTitle: (path: string) => path },

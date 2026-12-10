@@ -356,6 +356,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							{/* The editor stays mounted across reloads and renames, and takes new text as an outside change */}
 							<KernelEditor
 								initial={file.body}
+								initialParsed={page.parsedBody(file.body)}
 								path={path}
 								isHeadingTitle={file.isHeadingTitle}
 								readOnly={isLocked}

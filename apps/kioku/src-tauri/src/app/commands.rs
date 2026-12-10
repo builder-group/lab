@@ -78,6 +78,7 @@ commands![
     pages::commands::set_properties,
     pages::commands::with_properties,
     pages::commands::read_page_file,
+    pages::commands::read_page,
     pages::commands::read_settings,
     pages::commands::describe_settings_change,
     pages::commands::set_favorite,

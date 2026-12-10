@@ -4,6 +4,7 @@ import {
 	commands,
 	onFilesChanged,
 	type FilesChanged,
+	type PageRead,
 	type WorkspaceInfo,
 	type WorkspaceStart
 } from '@/environment';
@@ -321,6 +322,11 @@ export class WorkspaceCx {
 
 	read(path: string): Promise<string> {
 		return commands.readText(this.root, path);
+	}
+
+	/** A page's text, split as `read_page_file` splits it and its body parsed, in one call, for showing the page */
+	readPage(path: string): Promise<PageRead> {
+		return commands.readPage(this.root, path);
 	}
 
 	/**
