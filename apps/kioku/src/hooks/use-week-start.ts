@@ -1,6 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
-import { createState } from 'feature-state';
-import { deviceSetting, isBoolean } from '@/environment';
+import { isBoolean, settingState } from '@/environment';
 
 /*
  * Whether weeks start on Monday or Sunday on this device, which the UI library's calendar takes from `KiokuLibrary`,
@@ -10,26 +9,18 @@ import { deviceSetting, isBoolean } from '@/environment';
  * device.
  */
 
-const WEEK_STARTS_ON_MONDAY = deviceSetting({
+const WEEK_STARTS_ON_MONDAY = settingState({
 	name: 'weekStartsOnMonday',
 	is: isBoolean,
 	fallback: true
 });
 
-const $weekStartsOnMonday = createState(WEEK_STARTS_ON_MONDAY.read());
-WEEK_STARTS_ON_MONDAY.listen((isMonday) => $weekStartsOnMonday.set(isMonday));
-
 /** Whether weeks start on Monday, and how to change it, for Settings */
 export function useWeekStart(): { isMonday: boolean; set: (isMonday: boolean) => void } {
-	return { isMonday: useFeatureState($weekStartsOnMonday), set: setWeekStart };
+	return { isMonday: useFeatureState(WEEK_STARTS_ON_MONDAY.$value), set: WEEK_STARTS_ON_MONDAY.set };
 }
 
 /** The first day of a week, as a weekly repeat names it */
 export function firstWeekday(): 'monday' | 'sunday' {
-	return $weekStartsOnMonday.get() ? 'monday' : 'sunday';
-}
-
-function setWeekStart(isMonday: boolean): void {
-	$weekStartsOnMonday.set(isMonday);
-	WEEK_STARTS_ON_MONDAY.write(isMonday);
+	return WEEK_STARTS_ON_MONDAY.$value.get() ? 'monday' : 'sunday';
 }

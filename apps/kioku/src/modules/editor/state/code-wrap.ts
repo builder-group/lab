@@ -1,6 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
-import { createState } from 'feature-state';
-import { deviceSetting, isBoolean } from '@/environment';
+import { isBoolean, settingState } from '@/environment';
 
 /*
  * Whether code blocks wrap long lines: one preference for every code block on this device, Settings › Wrap code, which
@@ -9,11 +8,10 @@ import { deviceSetting, isBoolean } from '@/environment';
  * grammar holds no wrap of its own.
  */
 
-const CODE_WRAP = deviceSetting({ name: 'codeWrap', is: isBoolean, fallback: true });
+const CODE_WRAP = settingState({ name: 'codeWrap', is: isBoolean, fallback: true });
 
 /** Whether code blocks wrap long lines, for the editor's element */
-export const $codeWrap = createState(CODE_WRAP.read());
-CODE_WRAP.listen((isWrapped) => $codeWrap.set(isWrapped));
+export const $codeWrap = CODE_WRAP.$value;
 
 /** Whether code blocks wrap and how to flip it, for a block's part such as the code toolbar */
 export function useCodeWrap(): { isWrapped: boolean; toggle: () => void } {
@@ -21,7 +19,5 @@ export function useCodeWrap(): { isWrapped: boolean; toggle: () => void } {
 }
 
 function toggleCodeWrap(): void {
-	const next = !$codeWrap.get();
-	$codeWrap.set(next);
-	CODE_WRAP.write(next);
+	CODE_WRAP.set(!$codeWrap.get());
 }

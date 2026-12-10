@@ -1,13 +1,12 @@
 import { useFeatureState } from 'feature-react/state';
-import { createState } from 'feature-state';
 import {
 	commands,
 	deviceRecord,
-	deviceSetting,
 	isListOf,
 	isNullOr,
 	isOneOf,
-	isString
+	isString,
+	settingState
 } from '@/environment';
 
 /*
@@ -32,7 +31,7 @@ const RECENT_WORKSPACES = deviceRecord<string[]>({
 	is: isListOf(isString),
 	fallback: []
 });
-const OPEN_ON_START = deviceSetting<TOpenOnStart>({
+const OPEN_ON_START = settingState<TOpenOnStart>({
 	name: 'openOnStart',
 	is: isOneOf(['last', 'choose']),
 	fallback: 'last'
@@ -41,11 +40,8 @@ const OPEN_ON_START = deviceSetting<TOpenOnStart>({
 // Workspaces Home lists at most, two rows of cards in a wide window
 const RECENT_LIMIT = 8;
 
-const $openOnStart = createState<TOpenOnStart>(OPEN_ON_START.read());
-OPEN_ON_START.listen((value) => $openOnStart.set(value));
-
 export function useOpenOnStart(): { value: TOpenOnStart; set: (value: TOpenOnStart) => void } {
-	return { value: useFeatureState($openOnStart), set: setOpenOnStart };
+	return { value: useFeatureState(OPEN_ON_START.$value), set: OPEN_ON_START.set };
 }
 
 /** Remembers `path` as the last workspace and the first of the recent ones */
@@ -79,7 +75,7 @@ export function recentFolders(): string[] {
  */
 export async function startFolder(): Promise<string | null> {
 	const last = LAST_WORKSPACE.read();
-	if (last == null || $openOnStart.get() !== 'last') {
+	if (last == null || OPEN_ON_START.$value.get() !== 'last') {
 		return null;
 	}
 	if (await commands.folderExists(last)) {
@@ -87,9 +83,4 @@ export async function startFolder(): Promise<string | null> {
 	}
 	forgetFolder(last);
 	return null;
-}
-
-function setOpenOnStart(value: TOpenOnStart): void {
-	$openOnStart.set(value);
-	OPEN_ON_START.write(value);
 }
