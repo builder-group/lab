@@ -1,0 +1,148 @@
+# Why pages are written this way
+
+The [spec](SPEC.md) says what a page looks like. This says why, one entry per choice: the form, the reason, what was turned down, and what the choice costs. An entry changes when its reason stops holding.
+
+## Borrow before inventing
+
+A thing to write takes the first of these that can hold it:
+
+1. **Base Markdown,** CommonMark and GFM.
+2. **A form people know from GitHub or Obsidian,** as they write it: `> [!tip]`, `[[page]]`, `==highlight==`, `^id`, `$math$`, ` ```mermaid `.
+3. **One of three marks** (next entry).
+
+**Why.** A page outlives the app that wrote it. Base Markdown shows everywhere, a known form shows in many places, and a form of our own shows nowhere else. Borrowing as written matters as much as borrowing: `> Text {callout=tip}` would be a plain quote everywhere, while `> [!tip]` is a callout wherever callouts are known.
+
+**Turned down.**
+
+- _HTML for what Markdown lacks,_ `<details>` for toggles and `<span style>` for colors. GitHub folds the one and drops the other. Both are hard to read and edit as text, and code that runs could hide in them. Two tags are left, `<u>` and a table cell's `<br>`, where Markdown has no form and other apps read the tag.
+- _MDX or JSX components._ Reading a page would need a JavaScript toolchain, and content would become code.
+- _New syntax for each block._ Every block would change the parser, and two blocks could claim the same characters.
+
+**Cost.** The list of forms isn't the smallest there could be: `==highlight==` and `[text]{background=yellow}` say the same, so a writer has to know which one is canonical.
+
+## Three marks, one job each
+
+| Mark                       | Job                                                  |
+| -------------------------- | ---------------------------------------------------- |
+| A fence, ` ```owner.name ` | holds data a block draws, and says whose block it is |
+| Colons, `:::name`          | hold Markdown                                        |
+| Braces, `{key=value}`      | say how something looks                              |
+
+**Why.** One question picks the mark. Is it Markdown a person writes? Colons. Is it settings or data? A fence. Would the content be the same without it? Braces. A new block needs a name and no new syntax, so a parser that knows the three reads every block there will be, and keeps the ones it can't draw.
+
+**Turned down.**
+
+- _One mark for everything,_ such as generic directives for views too. A filter is a nested list, which braces and colons can't hold; YAML in a code block can, and shows as a tidy code block elsewhere.
+- _Braces that carry content,_ such as a title or a caption that has to be there. Braces can be dropped and nothing is lost: that is the test that keeps them small.
+
+**Cost.** Someone new meets three marks rather than none. GitHub shows the colons and the braces as text.
+
+## A title is always on its line
+
+`:::toggle Week 49`, and a toggle heading is `:::toggle Week 49 {heading=2}`.
+
+**Why.** The line that opens a block names it, for toggles, toggle headings and callouts alike. `heading` says how the title looks, so it is a brace.
+
+**Turned down.** _A heading as the first block inside,_ `:::toggle` and then `## Week 49`. Other apps would see the heading. But then one kind of toggle has its title inside and the others on the line, a title inside needs a blank line after it or it runs into the text, and nothing says whether the first heading in a toggle is its title or its content.
+
+**Cost.** Other apps don't see a toggle heading as a heading. Parsers of generic directives that want `:::name[Title]` read the line as text.
+
+## A bookmark is a link
+
+`[Council Tax](https://… "Bands and how to pay") {show=card}`, and `{show=embed}` for a frame.
+
+**Why.** A card and a frame are two ways to show a link. As a link it can be clicked in every app, and the title and description go where Markdown has places for them.
+
+**Turned down.** _A fence of YAML with the address in it._ The address sits in a code block everywhere else, where it isn't a link.
+
+**Cost.** Pictures and captions make a long line of braces, and a caption there is the one text that dropping the braces would lose.
+
+## A fenced block names its owner, and nothing else does
+
+Kioku's fenced blocks start with `kioku.`: `kioku.view`, `kioku.contents`. Containers and braces are bare: `:::toggle`, `{color=red}`.
+
+**Why.** The first word of a fence is a programming language, and languages are called whatever they are called, so a bare `view` could become one. A dot in the word is what tells a block from code. `:::` has no such words to keep clear of, and a page full of `kioku.` would read as an app's file rather than as text.
+
+**Turned down.**
+
+- _Bare names for fences,_ ` ```view `. It collides with languages, and a reader couldn't tell an unknown block from code.
+- _The owner on everything,_ `:::kioku.toggle`. Noise on the forms people type most.
+
+**Cost.** A language whose name has a dot between words, such as `go.mod`, or a file's name after a fence, `index.js`, needs a `~~~` fence.
+
+## Blocks from others carry their owner
+
+` ```acme.habits `, `:::acme.quiz Capitals`, and `acme.habits@2` once its format changes.
+
+**Why.** A name with its owner in it never collides. The last dot parts owner from block, so a domain works as an owner: `com.acme.habits`. Most blocks never have a second version, so the first one isn't written. Kioku's own blocks carry none at all, since the workspace they are in has one version.
+
+**Turned down.**
+
+- _A block that claims a code language, a callout kind or a pattern of text,_ such as ` ```chart ` or `BEN-12`. What a page says would depend on what is installed.
+- _`@1` on every block._ Noise on every block for the sake of the few that change.
+- _A dash,_ `acme-habits`. Names hold dashes, so nothing would say where the owner ends.
+
+**Cost.** A block's name is longer than a word.
+
+## Callouts are GitHub's and Obsidian's
+
+`> [!tip] Budget {background=green}`.
+
+**Why.** People and agents know it, and it is a quote where it isn't known. The kinds are GitHub's five, which both apps show.
+
+**Turned down.** _A container,_ `:::callout`. It would be the more regular form here, and text with colon lines everywhere else.
+
+**Cost.** GitHub draws the box only for a callout with neither a title nor braces.
+
+## A date is `@2026-12-09`
+
+The one form outside the three marks.
+
+**Why.** It is typed in the middle of a sentence, so it is short. The file holds the day, and an app shows it as Today or Dec 9, so the text stays right tomorrow.
+
+**Turned down.** _A span,_ `[Dec 9]{date=2026-12-09}`. Braces say how something looks, and a date is content; it would be there twice, and the words go stale. A color goes around a date as around any text: `[@2026-12-09]{color=red}`.
+
+**Cost.** It is no one else's form, so other apps show it as written.
+
+## Colons count
+
+A container inside another has fewer colons than the one around it, as a code fence inside another has fewer backticks.
+
+**Why.** A closing line is only colons. It closes the outermost container with as many or fewer, which is how CommonMark's fences work and how the parsers of `:::` there are work too, comrak, markdown-it's and remark's, so a container starts and ends at the same lines in each.
+
+**Turned down.** _Equal counts that nest,_ where a closing line closes the innermost container. It is what most people guess. It needs a parser of its own, and one stray `:::` then closes something different from what another parser closes.
+
+**Cost.** Two toggles of three colons, one in the other, both close at the first `:::`. An app counts for its user. Someone writing by hand, or an agent, has to know. A closing line also ends a code block inside, so a sample of colon lines needs more colons around it.
+
+## Braces come last on the line
+
+`## Plans {color=blue} ^plans`: marker, text, braces, name.
+
+**Why.** Every block reads the same way, and the text comes first. An app that doesn't know braces shows them after the text, where they disturb least. A space parts them from the text; without one they belong to what they touch, as in `[red]{color=red}`.
+
+**Turned down.** _Braces before the block,_ on a line of their own. They could drift away from their block, and a line of braces is a paragraph elsewhere.
+
+**Cost.** GitHub makes a heading's link from the whole line, braces included.
+
+## A block has a name once something points at it
+
+`^packing` at the end of its line, and a link `[[lisbon#^packing]]` or an embed `![[lisbon#^packing]]` elsewhere. Blocks meant to be shown on several pages stand in `:::synced ^packing`.
+
+**Why.** It is Obsidian's form. A name made of the block's words says what a link points at, and pages whose blocks nobody points at hold none. What an embed shows is in one page, so two copies never differ.
+
+**Turned down.**
+
+- _An id on every block._ Noise in every line, for the few that are ever linked.
+- _A copy of the text in each page,_ kept alike by the app. Any other editor would change one of them.
+
+**Cost.** Elsewhere an embed shows as its brackets, so the page doesn't hold what it shows.
+
+## An edit changes what was edited
+
+A writer keeps the bytes of everything else.
+
+**Why.** Pages live in version control and are edited by people, agents and other apps. A writer that tidies a page while saving it buries a one-word change and fights whoever wrote it another way.
+
+**Turned down.** _Writing the whole page in canonical form on each save,_ as formatters do.
+
+**Cost.** A page edited by hand may hold several spellings of one thing, all of which a reader has to accept.

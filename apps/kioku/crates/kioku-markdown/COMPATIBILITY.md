@@ -4,7 +4,7 @@ This is what a reader also accepts in a page's body beyond the canonical forms o
 
 ## 1. Reading
 
-- **Read forms** are read as the core construct each section names. A block holding one keeps its bytes while it is unchanged, and a changed block is written by the body spec's section 2.3, which keeps the forms its siblings and parent use. A writer never writes a read form where nothing around it does.
+- **Read forms** are read as the core construct each section names. A block holding one keeps its bytes while it is unchanged, and a changed block is written by the body spec's section 14.1, which keeps the forms its siblings and parent use. A writer never writes a read form where nothing around it does.
 - **Reserved forms** are kept, not yet read. A reader knows where each ends, keeps it byte for byte and shows it as its source. A writer writes none, keeps them in their form, and escapes text that would read as one (body spec, section 11). A later version may read them without giving an old form a new meaning.
 - **Leaves a writer only keeps:** an HTML block, a link reference definition, a footnote definition, a block comment and an anchor line. Like code, nothing in them is Kioku's syntax, but a line closing a container around them closes it, as for code (body spec, section 9.3).
 - **Depth.** A reader opens no container, list or item more than 100 blocks deep, counting every block around it; deeper, its line is text. A quote, callout or inline node more than 100 levels deep is kept as its source.
@@ -15,7 +15,7 @@ This is what a reader also accepts in a page's body beyond the canonical forms o
 - CommonMark's other forms: `*` and `+` bullets, `)` after numbers, `[X]`, setext headings, closing `#`s on a heading, `~~~` fences and indented code. Each reads as the item, heading or code block it is.
 - A link reference definition is a leaf a writer never changes.
 - **HTML.** An HTML block is kept byte for byte and shown as its source, and nothing in it is read. In text, only the tags are HTML: they are kept and shown as their source, and the text between them is Markdown, as in CommonMark. A writer writes no HTML but `<u>…</u>`, and `<br>` in a table cell (body spec, sections 7.3 and 7.4).
-- **Line breaks in table cells.** `<br/>` and `<br />`, and each of the three forms in any case, such as `<BR>`, read in a table cell as the line break `<br>` is. A writer keeps each as written while the edit doesn't touch it (body spec, section 2.3).
+- **Line breaks in table cells.** `<br/>` and `<br />`, and each of the three forms in any case, such as `<BR>`, read in a table cell as the line break `<br>` is. A writer keeps each as written while the edit doesn't touch it (body spec, section 14.1).
 
 <a id="read-html"></a>
 
@@ -128,13 +128,13 @@ Tree: `paragraph [text]`. A writer writes it as:
 
 ## 5. Notion's export
 
-Notion's export is plain Markdown with HTML, read by section 2: an `<aside>` callout and a `<details>` toggle stay HTML, and a date such as `@December 2, 2026` is text. A list whose blocks Notion indented four spaces under `- ` reads as CommonMark reads it, and its items keep their bytes. The Notion importer writes all of these in core forms, see [moving from Notion](../../docs/moving-from-notion.md).
+Notion's export is plain Markdown with HTML, read by section 2: an `<aside>` callout and a `<details>` toggle stay HTML, and a date such as `@December 2, 2026` is text. A list whose blocks Notion indented four spaces under `- ` reads as CommonMark reads it, and its items keep their bytes. The Notion importer writes all of these in the spec's forms.
 
 ## 6. Written by hand
 
 Kioku's own forms as people, agents and other Markdown tools write them loosely.
 
-- **Container lines.** One space between the colons and the identity, `::: toggle`, attributes right after the identity, up to three spaces before either line, and spaces after it.
+- **Container lines.** Spaces between the colons and the identity, `::: toggle`, attributes right after the identity, up to three spaces before either line, and spaces after it.
 - **Blank lines in containers.** A reader accepts containers with or without the blank lines of the body spec's section 9.5, and blank lines between any two container lines.
 - **Unclosed blocks.** A container that is never closed runs to the end of its parent. A code block, HTML block, block comment or block equation inside a container ends at the first line that closes a container around it, as the body spec's section 9.3 says.
 - **Attributes.** Single-quoted values and any spacing inside the braces.

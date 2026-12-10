@@ -551,7 +551,7 @@ impl<'d> Writer<'d> {
         Ok((placed, prev))
     }
 
-    /// The colons each of a container's children is written with, by section 9.4 of the spec: a container gets
+    /// The colons each of a container's children is written with, by sections 9.4 and 14.2 of the spec: a container gets
     /// three, or one more than the most of any container in it outside a quote or callout and of any line in it of
     /// colons alone, which would close it. A container read before keeps its count, unless something that wasn't
     /// inside it before, or that changed or had to grow, needs as many or more. A new column of a row of columns gets

@@ -1,14 +1,44 @@
 # Kioku page body
 
-This is the normative spec of a Kioku page's body: the Markdown a writer writes after a page's frontmatter, one canonical form per construct. It is for everyone who reads or writes pages, whether Kioku, another app, an agent or a person. The workspace around the body, such as files and their names, titles, frontmatter's keys, which page a link names, databases and versions, is the [workspace format](../kioku-format/SPEC.md). What a reader also accepts in a body, from Obsidian, GitHub, Notion's export and other Markdown, and the forms reserved for later, are in [COMPATIBILITY](COMPATIBILITY.md). [Appendix A](#appendix-a-a-whole-page) shows a whole page.
+The Markdown of a Kioku page: what may stand in a page's body, what each form means, and the one way to write it. It is for anyone who reads or writes pages, by hand or by program, with Kioku or without.
 
-A body is built in layers, and a construct takes the lowest layer that can hold it:
+## The idea
 
-1. CommonMark and GFM (sections 3, 4)
-2. Forms GitHub and Obsidian both render: callouts, math and diagrams (5)
-3. Obsidian's forms: page links, highlights and embeds (6)
-4. Kioku's inline forms and attributes (7, 8)
-5. Kioku's blocks, in two envelopes: containers and fenced blocks (9, 10)
+A page is Markdown. A block that is more than plain text reads the same way, whatever it is:
+
+> **marker**, **text**, **`{how it looks}`**, **`^its-name`**
+
+| Line | Marker | Text | Looks | Name |
+| --- | --- | --- | --- | --- |
+| `## Packing {color=blue} ^packing` | `##` | Packing | blue | `packing` |
+| `- [ ] Rain jacket {color=red}` | `- [ ]` | Rain jacket | red | |
+| `> [!tip] Budget {icon=💶} ^budget` | `> [!tip]` | Budget | its emoji | `budget` |
+| `:::toggle Before we leave ^todo` | `:::toggle` | Before we leave | | `todo` |
+| `A short trip. {background=gray}` | | A short trip. | gray | |
+
+The text of a longer paragraph may run over several lines; the braces and the name then end the last. Dropping the braces loses nothing a reader needs. A name is there only where something points at the block.
+
+**Where a form comes from.** Whatever a page has to say takes the first of these that can say it:
+
+1. **Base Markdown:** headings, lists, to-dos, tables, quotes, code, images and links, as CommonMark and GitHub write them.
+2. **A form known from GitHub or Obsidian,** as they write it: a callout `> [!tip] Title`, a link to a page `[[page]]`, a page shown in place `![[page]]`, a highlight `==text==`, a block's name `^name`, math `$x^2$`, a diagram ` ```mermaid `.
+3. **One of three marks:**
+   - `:::name Title` … `:::` holds Markdown, such as a toggle or columns. One inside another has fewer colons than the one around it, as code fences have fewer backticks.
+   - ` ```owner.name ` holds settings in YAML, for a block that is drawn from data
+   - `{key=value}` says how something looks
+
+One form stands outside: a date, `@2026-12-09`.
+
+**What other apps show.** The base as it is, and the forms of step 2 where they know them. The three marks show as text: GitHub and Obsidian print the colons and braces, and a fence as a block of code. So a toggle is open and doesn't fold, columns stand below each other, and the words are all there. Frontmatter shows as a table. Each section says what they show under "Elsewhere".
+
+**Levels.** An app needn't support it all. Each level stands on the ones before it:
+
+- **Core text:** sections 2 to 8, but for what the next level names
+- **Blocks:** toggles, columns, the table of contents and synced blocks (9, 10), embedded pages and blocks (6.3), and links shown as a card or a frame (4.1)
+- **Views:** 10.4, rows of a database shown as a table or a list, filtered and sorted
+- **Computed:** views whose columns are worked out, by rollups and formulas
+
+What is above an app's level it keeps as written and shows as text or code, as it does anything it doesn't know. Databases, their views and what is computed are described by the [workspace format](../kioku-format/SPEC.md), as are files, their names, titles and frontmatter. [COMPATIBILITY](COMPATIBILITY.md) lists what a reader also accepts from other Markdown and what is reserved, [DESIGN](DESIGN.md) says why the forms are what they are, and [Appendix A](#appendix-a-a-whole-page) shows a whole page.
 
 ## 1. Conformance
 
@@ -17,7 +47,7 @@ A body is built in layers, and a construct takes the lowest layer that can hold 
 - A **reader** is anything that reads a page by this spec, Kioku among them. A reader accepts every canonical form and the forms [COMPATIBILITY](COMPATIBILITY.md) names. It reads anything else as CommonMark does.
 - **Unknown things are kept.** A reader keeps what it doesn't know, such as a block, an attribute key or a key in a block's YAML, as written. A writer that changes the page MUST NOT drop it.
 - **Reserved forms** are forms other tools give a meaning that a later version may read, listed in [COMPATIBILITY](COMPATIBILITY.md#1-reading). A reader keeps them byte for byte, and a writer writes none.
-- **Unedited blocks keep their bytes,** by the rules of section 2.3.
+- **Unedited blocks keep their bytes,** by the rules of section 14.1.
 - **Examples.** Each example is a fenced `md` block after an anchor, here and in COMPATIBILITY, so a test can extract it:
   - `ex-…` marks canonical text. A reader reads it as the text around it says, and a writer writing the same blocks writes it byte for byte.
   - `read-…` marks input that only a reader accepts, or that reads differently from how it may look. The `Tree:` line after it says what it reads as: each block by kind, a title in quotes, attributes in braces, and what a block holds in brackets.
@@ -42,16 +72,6 @@ A body is built in layers, and a construct takes the lowest layer that can hold 
   - of a list, or of an item: none in a tight list, one blank line in a loose one (section 3)
   - of a table: none
   - Section 9.5 adds the rule for a container's own lines.
-
-### 2.3 Changing a page
-
-- **A changed block** is one whose own text changed: a leaf's text, or a holder's own lines, such as an item's marker, a callout's first line or a container's opening and closing lines. A holder whose blocks changed hasn't changed itself.
-- A writer that changes a page:
-  1. keeps the bytes of every unchanged block and of the separators next to it. A new block takes the separator its siblings use, and deleting a block keeps the separator before it, or after it when it is first.
-  2. moves a block with its bytes, changing only its line prefixes, such as `> ` or an item's indent. An item that moves into another list takes that list's marker.
-  3. writes a changed or new block in the forms its siblings and parent use, such as their bullet character, number delimiter and indent, and in canonical form where they don't decide. So an edited item of a `*` list stays `*`, and an edited callout of an unknown kind keeps its kind. In a changed leaf, the source of each inline construct the edit didn't touch is kept, and only new or edited ones take canonical form. An edited paragraph keeps its line breaks, and new text is one line per paragraph. A changed or new table row has no padding.
-  4. keeps numbered items' numbers as written, except as follows. The first item's number is the list's start, and a reader counts from it. A new or moved item takes one more than the item before it, or the start when it goes first. Deleting or moving the first item gives the new first item the start. In a list whose items all have one number, a new item takes it too.
-  5. rewrites a holder's own lines only when they changed, when rule 4 renumbers an item, or when something it puts inside a container needs more colons (section 9.4). It never corrects colon counts it finds.
 
 ## 3. The base: CommonMark and GFM
 
@@ -146,7 +166,7 @@ https://www.gov.uk/bank-holidays {show=card}
 
 **Elsewhere.** GitHub and Obsidian show the link, with the attributes after it as text.
 
-## 5. Forms GitHub and Obsidian both render
+## 5. Forms GitHub and Obsidian both know
 
 ### 5.1 Callouts
 
@@ -161,9 +181,9 @@ title        = ? inline Markdown up to the attributes or anchor ? ;
 - The callout's blocks follow on lines starting with `> `, and `>` alone on blank lines.
 - A writer writes one of the kinds `note`, `tip`, `important`, `warning` and `caution`, in lowercase, and no metadata or fold. COMPATIBILITY says how a reader takes other kinds, metadata and folds.
 - The title is optional. A callout without a title but with attributes is `> [!note] {background=red}`. The title and attributes are split as a container's are (section 9.3).
-- A callout takes `color`, `background` and `icon`. Without a `background` it is gray, as Notion's callouts are, and `background=default` gives it none, Notion's callout without a color.
-- The kind sets the callout's emoji unless `icon` names another, and `icon=none` gives it none, Notion's callout after Remove: `> [!note] {icon=none}`.
-- **Its own line.** A callout's own line, Notion's callout text beside its emoji, is its title, or without a title its first paragraph. A callout whose own line is empty while it holds blocks is written with a blank line, `>` alone, between its first line and its first block, so that block isn't read as its line. A writer writes that blank line only then, and a reader reads a callout without a title whose first block follows a blank line as one whose own line is empty.
+- A callout takes `color`, `background` and `icon`. Without a `background` it is gray, and `background=default` gives it none.
+- The kind sets the callout's emoji unless `icon` names another, and `icon=none` gives it none: `> [!note] {icon=none}`.
+- **Its own line.** A callout's own line, the text beside its emoji, is its title, or without a title its first paragraph. A callout whose own line is empty while it holds blocks is written with a blank line, `>` alone, between its first line and its first block, so that block isn't read as its line. A writer writes that blank line only then, and a reader reads a callout without a title whose first block follows a blank line as one whose own line is empty.
 
 <a id="ex-callout"></a>
 
@@ -248,7 +268,7 @@ info-rest = attributes | ? any other text up to the anchor, kept as written ? ;
 - The language is a [GitHub Linguist](https://github.com/github-linguist/linguist/blob/main/lib/linguist/languages.yml) name or alias, so `js` and `javascript` both work. A writer writes the language the person chose. Without a language, the code is plain text.
 - The rest of the info string is kept as written. When it reads as attributes, they are the block's, written after the language and before an anchor. A code block with attributes MUST have a language, `text` if nothing else, since braces in first place break the language on GitHub.
 - A writer makes the fence longer than any run of backticks starting a line inside, and uses `~~~` when the info string holds a backtick.
-- A ` ```mermaid ` block is a Mermaid diagram. It shows its code with the diagram below, as Notion's Split, `{show=preview}` only the diagram, as GitHub and Obsidian draw it, and `{show=code}` only its code. Which it shows is how the page is arranged for every reader, so it is the block's.
+- A ` ```mermaid ` block is a Mermaid diagram. It shows its code with the diagram below, `{show=preview}` only the diagram, as GitHub and Obsidian draw it, and `{show=code}` only its code. Which it shows is how the page is arranged for every reader, so it is the block's.
 - A fence whose first word is a block's identity, such as `kioku.view`, is a block, not code (section 9.7).
 
 <a id="ex-code"></a>
@@ -285,7 +305,7 @@ label     = ? inline Markdown ? ;
 
 - A target MUST NOT hold `]]`, `|`, `#` or a line ending. A writer writes the page's path from the workspace's root without `.md`, `[[van/wiring]]`, by the workspace format's [links](../kioku-format/SPEC.md#8-links-and-paths), which also say which page a target names.
 - A link without a target names its own page: `[[#Fuses]]`.
-- A heading part names the first heading in the page whose plain text equals it, compared as the workspace format compares names. After `#`, a part starting with `^` names the block holding that anchor, never a heading: `[[van/wiring#^fuses]]` (section 8.4). A link naming a block no page holds names its page, and a reader says the block is missing.
+- A heading part names the first heading or toggle heading in the page whose plain text equals it, compared as the workspace format compares names. After `#`, a part starting with `^` names the block holding that anchor, never a heading: `[[van/wiring#^fuses]]` (section 8.4). A link naming a block no page holds names its page, and a reader says the block is missing.
 - A writer writes a label only for text the person chose, since a link without one shows the page's title, or its target as written when it names no page. In a table cell, a page link's `|` is written `\|`.
 
 <a id="ex-page-link"></a>
@@ -376,7 +396,6 @@ span = "[" , ? inline Markdown ? , "]" , attributes ;
 
 - A span takes `color` or `background`, and a yellow background is written as a highlight (section 6.2).
 - A `[` right before `[[` opens a span, so a page link can be colored.
-- **Inline blocks,** reserved for a later version: a span whose first class is an identity (section 9.2), as in `[3 days]{.acme.due date=2026-12-09}`, is an inline block. A reader keeps one it doesn't know as written and shows its text.
 
 <a id="ex-span"></a>
 
@@ -422,7 +441,7 @@ Tree: `paragraph [text, html, text]`
 
 ## 8. Attributes
 
-Attributes are a block's or a span's presentation. **The test:** another tool could drop them and lose no content. What a block shows is content and goes in its body.
+Attributes are a block's or a span's presentation. **The test:** another tool could drop them and lose no content. A card's `caption` (4.1) is the one exception, since a link has no place for a third text. What a block shows is content and goes in its body.
 
 ### 8.1 Syntax
 
@@ -519,14 +538,11 @@ anchor    = " ^" , anchor-id ;
 anchor-id = ( letter | digit ) , { letter | digit | "-" } ;
 ```
 
-An anchor names one block, so a link or an embed can point at it by `#^id` (sections 6.1, 6.3).
+An anchor names one block, so a link or an embed can point at it by `#^id` (sections 6.1, 6.3). Someone writing a page picks any id; section 14.3 says how a program makes one.
 
-- **Where.** It ends the line the block's attributes go on (section 8.2), after them: `text {color=red} ^fuses`. That is a paragraph's last line, as Obsidian and Foam write it, a heading's line, a list item's or quote's first paragraph's last line, a callout's first line, a media or file block's, bookmark's or embed's line, a container's opening line, and the opening fence of a code block or fenced block. On a list item it names the item with its nested blocks, and on a quote, callout or container everything inside.
-- **Blocks that take none:** a table, since text after its header row breaks GFM's table, a divider, a block equation, an embed block and a whole list. A writer that points at one of them wraps it in a synced block (section 10.6) and anchors that.
-- **When.** A writer adds an anchor only when it makes a link, an embed or a synced block that refers to the block, and never to a block nothing refers to.
-- **The id** is made from the block's words, its text or title, a view's the name of its first tab or else the saved view it names (section 10.4), or for a block without them the words of the first block inside it that has some, so a synced block or columns starting with a view take the view's name: decomposed (NFD) and lowercased, keeping ASCII letters and digits, with `-` for each run of anything else and none at the ends, cut after its third word and at 40 characters. When that leaves nothing, the id is the block's kind: `paragraph`, `heading`, `item`, `quote`, `callout`, `code`, `image`, `video`, `audio`, `pdf` or `file`, `bookmark` or `embed`, the name of a container or fenced block, such as `view`, or `block` for any other.
-- **Unique in its page,** compared without case. A writer making an id the page already has adds `-2`, or `-3` and so on. When two blocks share one anyway, the first in page order holds it.
-- **Never changed.** A writer keeps an anchor with its block when the block is edited or moved within the page, moves it with the block to another page (workspace format, section 8), and gives a copy of a block, such as a duplicate or pasted text, none.
+- **Where.** It ends the line the block's attributes go on (section 8.2), after them: `text {color=red} ^fuses`. That is a paragraph's last line, as Obsidian and Foam write it, a heading's line, a list item's or quote's first paragraph's last line, a callout's first line, a media or file block's line, the line of a link shown as a card or a frame (4.1), a container's opening line, and the opening fence of a code block or fenced block. On a list item it names the item with its nested blocks, and on a quote, callout or container everything inside.
+- **Blocks that take none:** a table, since text after its header row breaks GFM's table, a divider, a block equation, an embed block (6.3) and a whole list. A writer that points at one of them wraps it in a synced block (section 10.6) and anchors that.
+- **Unique in its page,** compared without case. When two blocks share one anyway, the first in page order holds it.
 - A reader keeps an anchor and doesn't show it, as Obsidian does. Titles and info strings end before it.
 - `^id` is the one form. Other tools' forms, such as an id in attributes or an anchor on a line of its own, are in COMPATIBILITY.
 - A `^` is an anchor only there: after a space, at the very end of the line, followed by letters, digits and `-`. Anywhere else, as in `2^10` or `x ^y z`, it is text.
@@ -707,26 +723,6 @@ Tree: `toggle "Sample" [code]`
 - **Reading.** A closing line closes the outermost open container with as many colons or fewer, with everything open inside it. When none has as few, it is text.
 - **In lists and quotes.** A closing line in a list item, indented as the item's content up to three spaces past the container's own lines, closes a container around the list too. A line in a quote starts with `>`, so it closes no container around the quote.
 - **Writing.** Count from the inside out. A container gets three colons, or one more than the most of any container inside it and of any line inside it of colons alone, such as one in a code block or comment. Those inside a list item within it count, and those inside a quote or callout within it don't.
-- **Columns.** A writer writing a columns container whole gives all its columns the count of the one that needs the most. A column added later gets the most colons of the columns beside it, or more when it needs more. So an edited row of columns may hold columns of different counts, which is as valid as the even form.
-- **Adding a level.** When a container, or a line of colons alone, goes inside one that has as many colons, the writer raises that one's opening and closing lines by one colon, and every container around it that then needs more. Every other container keeps its bytes, sibling columns too. This is the only time a writer changes a count.
-
-Adding a toggle inside `ex-toggle` (section 10.1):
-
-<a id="ex-nesting-after"></a>
-
-```md
-::::toggle Questions for the landlord {color=purple}
-
-- Who services the boiler?
-- Is there a bike shed?
-
-:::toggle Answers
-
-None yet.
-
-:::
-::::
-```
 
 Columns, one of which holds a toggle:
 
@@ -827,7 +823,7 @@ fence-open = fence , identity , [ " " , attributes ] , [ anchor ] ;
 
 ### 9.7 Blocks a reader doesn't know
 
-- A backtick fence whose first word has the form of an identity is a block, whether a reader knows it or not. Any other first word is a language, and the fence is code. Code in a language whose name has that form, such as `go.mod`, goes in a `~~~` fence.
+- A backtick fence whose first word has the form of an identity is a block, whether a reader knows it or not. Any other first word is a language, and the fence is code. Code whose first word has that form, such as `go.mod` or a file's name, `index.js`, goes in a `~~~` fence.
 - A reader keeps a block it doesn't know byte for byte. It shows an unknown container as a frame labeled with its identity and title, its body rendered as Markdown, and an unknown fenced block as its source.
 - An unknown container's title and body can be edited as any Markdown. A writer then keeps its identity, attributes and anchor as written, and every line the edit didn't touch.
 
@@ -903,16 +899,16 @@ The narrow one.
 
 ### 10.4 View
 
-Rows of a database shown in a page, as Notion's linked view. It takes no attributes. Its body:
+Rows of a database shown in a page. It takes no attributes. Its body:
 
 - `database`, required: the database's folder path from the workspace's root, as the workspace format [names a database](../kioku-format/SPEC.md#7-databases-and-templates). When it is ambiguous, the block says so and shows no rows.
 - `view`: the name of one of the database's saved views. Without it, the block shows all rows, laid out as the database's first view that filters none out.
-- The keys of a saved view, except `name`, as in the workspace format's [views](../kioku-format/SPEC.md#75-views), for this block only: `filter` adds to the saved view's filter, and the others replace the saved view's, `widths` column by column. A key turns off what the saved view sets with the value a view has without it: `sort: []`, `group_by: none`, which turns sub-groups off too, `sub_group: none`, `order: []`, `wrap: false`, `show_vertical_lines: true`, `show_page_icon: true`, `open: side_peek`, `calculate: {}` and `card_size: medium`. `columns: []` hides every property. A writer writes no key with the value the saved view has.
+- What the view shows, for this block only. The ones used most are `filter`, a list of conditions, each a `property` and one operator, such as `is`, `is_not`, `contains`, `above`, `before`, `is_empty: true` or `within: this_week`; `sort`, a list of `property` and `order`, `ascending` or `descending`; `columns`, the properties shown; `type`, `table`, `list`, `board` or `gallery`; and `group_by`, a property. All of them are the keys of a saved view, except `name`, as in the workspace format's [views](../kioku-format/SPEC.md#75-views): `filter` adds to the saved view's filter, and the others replace the saved view's, `widths` column by column. A key turns off what the saved view sets with the value a view has without it: `sort: []`, `group_by: none`, which turns sub-groups off too, `sub_group: none`, `order: []`, `wrap: false`, `show_vertical_lines: true`, `show_page_icon: true`, `open: side_peek`, `calculate: {}` and `card_size: medium`. `columns: []` hides every property. A writer writes no key with the value the saved view has.
 - `limit`: how many rows show before "Load more". 10 without it.
-- `show_title`: `false` hides the database's name over the block, its tabs and toolbar staying, as Notion's "Show data source titles" turned off. The block's own, also with `tabs`. A writer writes it only as `false`.
+- `show_title`: `false` hides the database's name over the block, its tabs and toolbar staying. The block's own, also with `tabs`. A writer writes it only as `false`.
 - `tabs`: several views shown as tabs. Each tab is a mapping of `name`, its label, and the keys above but `show_title`. A tab without `database` shows the block's. With `tabs`, the block's top-level keys other than `database`, `show_title` and `tabs` apply to no tab, and a writer writes none.
 - **Order:** `database`, `view`, `type`, `filter`, `sort`, `group_by`, `sub_group`, `columns`, `order`, `wrap`, `show_vertical_lines`, `show_page_icon`, `open`, `widths`, `calculate`, `preview`, `card_size`, `limit`, `show_title`, `tabs`. In a tab, `name` comes first.
-- In a filter, the value `$this` is the page holding the block, also when an embed shows it in another page (section 6.3), as a view in Notion's synced block filters by the page holding the original. A relation to this page is `contains: $this`. The word `this` is only a word.
+- In a filter, the value `$this` is the page holding the block, also when an embed shows it in another page (section 6.3). A relation to this page is `contains: $this`. The word `this` is only a word.
 
 <a id="ex-view"></a>
 
@@ -962,11 +958,9 @@ The page's headings and toggle headings, at any depth, in page order and kept up
 
 ### 10.6 Synced block
 
-Blocks shown in other pages, as Notion's synced block: a `synced` container holding Markdown, with an anchor and no title or attributes. It is the original, and each embed of its anchor (section 6.3) is a copy, which shows the blocks inside it.
+Blocks shown in other pages: a `synced` container holding Markdown, with an anchor and no title or attributes. It is the original, and each embed of its anchor (section 6.3) is a copy, which shows the blocks inside it.
 
-- A writer wraps the blocks it turns into a synced block in one, even a single block, so a block added inside it is part of it, as in Notion. It writes one only with an anchor.
 - A synced block without an anchor is a frame around its blocks that nothing shows elsewhere.
-- A writer that stops syncing a copy writes the original's blocks in place of the embed, and one that stops syncing the original writes its blocks in place of the container, with every copy as its own blocks, as Notion's Unsync all. A writer that deletes an original that copies show either keeps their embeds, which then say the block is missing, or writes its blocks in place of each, as Notion's Delete and unsync copies.
 
 <a id="ex-synced"></a>
 
@@ -1024,7 +1018,7 @@ Where one input could read as two constructs:
 
 1. **Code, math and the leaves COMPATIBILITY lists** come first: nothing in them is Kioku's syntax, but a line closing a container around them closes it (9.3).
 2. **Frontmatter against a divider:** a first line `---` with another `---` line later starts frontmatter, so a divider that is the first block of a page without frontmatter is `***`.
-3. **Attributes against Markdown:** braces ending a lead text are read first, so nothing in them is Markdown (8.1).
+3. **Attributes against Markdown:** braces ending a lead text are read first, so nothing in them is Markdown (8.1), unless a mark that starts before them ends inside them (8.2).
 4. **Span, link and page link:** `[[` opens a page link, but a `[` right before it opens a span (6.1, 7.2).
 5. The others are stated where their constructs are: media and inline in 4, callout and quote in 5.1, `$` and currency in 5.2, an embed and a media block in 6.3, attributes and braces in 8, `^` and anchors in 8.4, container lines and text in 9.3 and 9.4, title and attributes in 9.3, and block fences and code in 9.7.
 
@@ -1046,20 +1040,59 @@ The workspace format reserves the names of files, folders and frontmatter keys. 
 - **Owners:** `kioku`, in use `kioku.view` and `kioku.contents`.
 - **Attribute keys:** every key without a `.`, owned by the registry of section 8.3.
 - **Callout kinds:** `note`, `tip`, `important`, `warning` and `caution`.
-- **Span classes:** a first class that is an identity, for inline blocks.
 - **Filter values:** `$this`.
 - **Anchors:** `^id` at the end of a block's line, and `#^` in a link or embed (section 8.4).
 - **Forms kept, not yet read:** the reserved forms of COMPATIBILITY.
+- **Blocks of others:** names with an identity of their own (9.2), which nothing above will ever take: a fence, a container, a key starting with their owner and a `.`, or a span whose first class is their identity, `[3 days]{.acme.due}`.
 
-## 14. Blocks from others
+## 14. Editing a page
 
-Kioku has no blocks from others yet. When it does, they follow this pattern, so no name they take can clash with Kioku's:
+For programs that change pages. Reading or writing a page takes none of it.
 
-- **Identity:** their own (section 9.2), as ` ```acme.habits ` or `:::acme.quiz Title`. The owner is a name they hold, such as their domain's or package's, and MUST NOT be `kioku`.
-- **Envelope:** by the rule of section 9.1. A container's body is Markdown, and a fenced block's body is YAML, whose schema the owner holds.
-- **Attributes:** the registry's keys, and keys starting with the owner and a `.` for a block's own settings: `:::acme.quiz Capitals {acme.shuffle=true}`.
-- **Inline blocks** are spans whose first class is the identity (section 7.2).
-- A reader without the block keeps and shows it as section 9.7 says.
+### 14.1 What an edit keeps
+
+- **A changed block** is one whose own text changed: a leaf's text, or a holder's own lines, such as an item's marker, a callout's first line or a container's opening and closing lines. A holder whose blocks changed hasn't changed itself.
+- A writer that changes a page:
+  1. keeps the bytes of every unchanged block and of the separators next to it. A new block takes the separator its siblings use, and deleting a block keeps the separator before it, or after it when it is first.
+  2. moves a block with its bytes, changing only its line prefixes, such as `> ` or an item's indent. An item that moves into another list takes that list's marker.
+  3. writes a changed or new block in the forms its siblings and parent use, such as their bullet character, number delimiter and indent, and in canonical form where they don't decide. So an edited item of a `*` list stays `*`, and an edited callout of an unknown kind keeps its kind. In a changed leaf, the source of each inline construct the edit didn't touch is kept, and only new or edited ones take canonical form. An edited paragraph keeps its line breaks, and new text is one line per paragraph. A changed or new table row has no padding.
+  4. keeps numbered items' numbers as written, except as follows. The first item's number is the list's start, and a reader counts from it. A new or moved item takes one more than the item before it, or the start when it goes first. Deleting or moving the first item gives the new first item the start. In a list whose items all have one number, a new item takes it too.
+  5. rewrites a holder's own lines only when they changed, when rule 4 renumbers an item, or when something it puts inside a container needs more colons (14.2). It never corrects colon counts it finds.
+
+### 14.2 Colons
+
+- **Columns.** A writer writing a columns container whole gives all its columns the count of the one that needs the most. A column added later gets the most colons of the columns beside it, or more when it needs more. So an edited row of columns may hold columns of different counts, which is as valid as the even form.
+- **Adding a level.** When a container, or a line of colons alone, goes inside one that has as many colons, the writer raises that one's opening and closing lines by one colon, and every container around it that then needs more. Every other container keeps its bytes, sibling columns too. This is the only time a writer changes a count.
+
+Adding a toggle inside `ex-toggle` (section 10.1) makes it:
+
+<a id="ex-nesting-after"></a>
+
+```md
+::::toggle Questions for the landlord {color=purple}
+
+- Who services the boiler?
+- Is there a bike shed?
+
+:::toggle Answers
+
+None yet.
+
+:::
+::::
+```
+
+### 14.3 Naming a block
+
+- **When.** A writer adds an anchor only when it makes a link, an embed or a synced block that refers to the block, and never to a block nothing refers to.
+- **The id** is made from the block's words, its text or title, a view's the name of its first tab or else the saved view it names (section 10.4), or for a block without them the words of the first block inside it that has some, so a synced block or columns starting with a view take the view's name: decomposed (NFD) and lowercased, keeping ASCII letters and digits, with `-` for each run of anything else and none at the ends, cut after its third word and at 40 characters. When that leaves nothing, the id is the block's kind: `paragraph`, `heading`, `item`, `quote`, `callout`, `code`, `image`, `video`, `audio`, `pdf` or `file`, `bookmark` or `embed`, the name of a container or fenced block, such as `view`, or `block` for any other.
+- **A name taken.** An id the page already has gets `-2`, or `-3` and so on.
+- **Never changed.** A writer keeps an anchor with its block when the block is edited or moved within the page, moves it with the block to another page (workspace format, section 8), and gives a copy of a block, such as a duplicate or pasted text, none.
+
+### 14.4 Synced blocks
+
+- A writer wraps the blocks it turns into a synced block in one, even a single block, so a block added inside it is part of it. It writes one only with an anchor.
+- A writer that stops syncing a copy writes the original's blocks in place of the embed, and one that stops syncing the original writes its blocks in place of the container, with every copy as its own blocks. A writer that deletes an original that copies show either keeps their embeds, which then say the block is missing, or writes its blocks in place of each.
 
 ## Appendix A. A whole page
 

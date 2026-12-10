@@ -6,7 +6,7 @@ Status: accepted
 
 ## Context
 
-Notion's table of contents block lists the page's headings as links and follows them as they change. Dashboards and long reference pages use it often. Kioku's page panel has Contents, but a page had no block for it. Under [a fixed grammar](fixed-grammar.md), a block picks a directive, for a block holding Markdown, or a fence, for a block drawn from data.
+Notion's table of contents block lists the page's headings as links and follows them as they change. Dashboards and long reference pages use it often. Kioku's page panel has Contents, but a page had no block for it. By [why pages are written this way](../../crates/kioku-markdown/DESIGN.md#three-marks-one-job-each), a block is colons, for one holding Markdown, or a fence, for one drawn from data.
 
 ## Options Considered
 

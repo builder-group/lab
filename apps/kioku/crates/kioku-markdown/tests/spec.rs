@@ -1,4 +1,4 @@
-//! The page body's examples, taken from `SPEC.md` and `COMPATIBILITY.md` by their anchors:
+//! The page body's examples, taken from `SPEC.md`, `COMPATIBILITY.md` and `README.md` by their anchors:
 //!
 //! - `ex-…` is canonical text: it reads back byte for byte kept, written out with origins, and written from its
 //!   tree alone as a writer writes new blocks
@@ -30,10 +30,10 @@ struct Example {
     after: String,
 }
 
-/// The examples of both documents, each document's in its order, so "A writer writes it as" finds the next of its own
+/// The examples of the documents, each document's in its order, so "A writer writes it as" finds the next of its own
 fn examples() -> Vec<Example> {
     let mut out = Vec::new();
-    for document in ["SPEC.md", "COMPATIBILITY.md"] {
+    for document in ["SPEC.md", "COMPATIBILITY.md", "README.md"] {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(document);
         let text = fs::read_to_string(path).expect(document);
         out.extend(examples_in(&text));

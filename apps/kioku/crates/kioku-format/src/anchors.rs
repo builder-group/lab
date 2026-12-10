@@ -1,4 +1,4 @@
-//! Block anchors' ids by the body spec's section 8.4, the one place a new id is made: for the app's ops, the importers
+//! Block anchors' ids by the body spec's section 14.3, the one place a new id is made: for the app's ops, the importers
 //! and agents' checks alike. An id comes from a block's words, `^read-my-commitment`, is unique in its page compared
 //! without case, and never changes once written, so a link or an embed naming it, `[[life/commitment#^read-my-commitment]]`,
 //! keeps naming its block. Which block holds an id is `kioku_markdown::anchored`'s.

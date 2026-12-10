@@ -177,7 +177,7 @@ An inline node is written as read while its fields are the same, so `[[Page|labe
 
 A built-in block takes these, and nothing in `kioku-markdown`, the kernel, the chrome or `kioku mcp`:
 
-1. **Its form.** Prefer a CommonMark or GFM form. A block with Markdown inside is a container, `:::name`; a block drawn from data is a fence, ` ```kioku.name `. The grammar is fixed: a block extends it by name, never by syntax, and never claims a code language, a callout kind or a pattern of text, see [custom blocks](decisions/custom-blocks.md).
+1. **Its form.** Prefer a CommonMark or GFM form. A block with Markdown inside is a container, `:::name`; a block drawn from data is a fence, ` ```kioku.name `. The grammar is fixed: a block extends it by name, never by syntax, and never claims a code language, a callout kind or a pattern of text, see [why pages are written this way](../crates/kioku-markdown/DESIGN.md).
 2. **Its folder,** `src/modules/editor/blocks/<name>/`: the spec, written with `defineBlock`, with its description, examples, icon by name, options and the `traits` of the behavior it shares with a built-in, such as `open` for a block that folds, and its parts, importing the editor only from `../../spec` (see [what a block may import](#what-a-block-may-import)). An icon the set lacks is added to `spec/icons.ts`.
 3. **The list,** `BUILT_IN_BLOCKS` in `blocks/index.ts`, in the order the menus show it.
 4. **Its look,** a CSS file in its folder, by its `data-kind` or its `view.className`, imported in `kernel.css` among the blocks. The block view sets `data-kind`, `data-type`, `data-level`, `data-color`, `data-background`, `data-checked`, `data-empty` (no nested blocks) and `data-open`, and `data-editing` while the caret is in a block with a preview.
@@ -189,7 +189,7 @@ A built-in block takes these, and nothing in `kioku-markdown`, the kernel, the c
 
 ### What a custom block will get
 
-A custom block, `owner.name@N`, follows the same contract and gets the same derivation: its spec as data, with its owner and version on its form, its description, examples, options and icons by name, read, written, keyed, menued and nested by the kernel as a built-in is, a frame or source block where a device lacks it, and the host's capabilities it declares. It doesn't get what only a built-in has: a native Markdown form, a place in `kernel.css`'s order or a React part in the window's process; how its view runs is decided with the first one, see [custom blocks](decisions/custom-blocks.md).
+A custom block, `owner.name`, follows the same contract and gets the same derivation: its spec as data, with its owner and version on its form, its description, examples, options and icons by name, read, written, keyed, menued and nested by the kernel as a built-in is, a frame or source block where a device lacks it, and the host's capabilities it declares. It doesn't get what only a built-in has: a native Markdown form, a place in `kernel.css`'s order or a React part in the window's process; how its view runs is decided with the first one, see [custom blocks](decisions/custom-blocks.md).
 
 `blocks/frame.test.ts` declares a directive and a fence that aren't built in and checks the same round trip for them, so the kernel's derivation is tested apart from any built-in.
 
