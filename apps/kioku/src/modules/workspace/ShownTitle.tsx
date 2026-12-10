@@ -39,3 +39,14 @@ export function useTitleLine(path: string): TLine {
 	// eslint-disable-next-line react-hooks/exhaustive-deps -- read again as either changes
 	return React.useMemo(() => workspace.titleLine(path), [workspace, path, typed, read]);
 }
+
+/**
+ * The title of the page or database at `path` as its file holds it, with its mentions and links, for a field that
+ * keeps what is typed in it until it renames
+ */
+export function useWrittenTitle(path: string): TLine {
+	const workspace = useWorkspace();
+	const read = useFeatureState(workspace.tree.$fileTitles);
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- read again as the files' titles are
+	return React.useMemo(() => workspace.tree.titleLine(path), [workspace, path, read]);
+}

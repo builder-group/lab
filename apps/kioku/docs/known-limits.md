@@ -34,7 +34,6 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 - Code blocks have no in-block search and no line numbers.
 - A synced block's copy is read-only: its original edits in its own page, which a click in the copy opens in the side peek.
 - Turn into Page makes the page and leaves a link at once. The new page's title is the block's text without its formatting, its mentions and links included.
-- A database's title is text: `@` and `[[` open nothing in it.
 - The icon picker has emoji and uploads but no icon set of its own.
 - Typing in Markdown mode isn't in the page's undo history once the mode is left, and its own history is gone then. Its highlighting is CodeMirror's grammar, so it can differ in places from a Markdown code block's.
 

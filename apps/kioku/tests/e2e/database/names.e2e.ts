@@ -1,8 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
 import {
 	clickOnHover,
+	editor,
 	expect,
 	openDatabase,
+	openPalette,
 	sidebar,
 	tableRow,
 	test,
@@ -176,5 +178,101 @@ test.describe('names typed in a database and the sidebar', () => {
 		await expect
 			.poll(() => workspace.read('reading-list/read-by-2026-12-04.md').catch(() => ''))
 			.toContain('title: Read by @2026-12-04\n');
+	});
+
+	test('should mention a day and a page in a database’s own title, wherever it is typed, as in a page’s', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'shelf.md',
+			'---\ntitle: Shelf\n---\n```kioku.view\ndatabase: reading-list\n```\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const title = page.getByRole('textbox', { name: 'Database title' });
+		const yaml = (folder: string): Promise<string> =>
+			workspace.read(`${folder}/database.yaml`).catch(() => '');
+
+		// On its page: Escape closes the menu, and Enter picks in it, then renames the database
+		await title.click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' of @tod');
+		await expect(mentions(page).getByRole('option', { name: 'Today' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(title).toBeFocused();
+		for (let i = 0; i < '@tod'.length; i++) {
+			await page.keyboard.press('Backspace');
+		}
+		await page.keyboard.type('@tod');
+		await expect(mentions(page)).toBeVisible();
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('and [[garden');
+		await page
+			.getByRole('listbox', { name: 'Link to page' })
+			.getByRole('option', { name: 'Garden plan' })
+			.click();
+		await expect(title).toHaveText('Reading list of @Today and Garden plan ');
+		await page.keyboard.press('Enter');
+		const folder = `reading-list-of-${isoToday()}-and-garden-plan`;
+		await expect
+			.poll(() => yaml(folder))
+			.toContain(`title: Reading list of @${isoToday()} and [[garden-plan]]\n`);
+
+		// It reads so wherever the database is named
+		const words = 'Reading list of Today and Garden plan';
+		const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+		await expect(page.getByRole('heading', { name: words })).toBeVisible();
+		await expect(sidebar(page).getByRole('treeitem', { name: words })).toBeVisible();
+		await expect(page.getByRole('tab', { name: words })).toBeVisible();
+		const palette = await openPalette(page, 'list of today');
+		await expect(palette.getByRole('option', { name: words, exact: true })).toBeVisible();
+		await page.keyboard.press('Escape');
+
+		// From its crumb, with nothing of it lost
+		await breadcrumb.getByRole('button', { name: words }).click();
+		const field = page.getByRole('dialog').getByRole('textbox', { name: 'Name' });
+		await expect(field).toHaveText('Reading list of @Today and Garden plan');
+		await expect(field).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.type('!');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => yaml(folder))
+			.toContain(`title: Reading list of @${isoToday()} and [[garden-plan]]!\n`);
+
+		// Over its view in a page, whose block follows it
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+		const block = editor(page).getByRole('textbox', { name: 'Database title' });
+		await expect(block).toHaveText('Reading list of @Today and Garden plan!');
+		// On its text, beside its link, which a click opens
+		await block.click({ position: { x: 8, y: 8 } });
+		await page.keyboard.press('End');
+		await page.keyboard.type('!');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => yaml(folder))
+			.toContain(`title: Reading list of @${isoToday()} and [[garden-plan]]!!\n`);
+		await expect.poll(() => workspace.read('shelf.md')).toContain(`database: ${folder}\n`);
+
+		// The page it links says so, and the link follows the page's rename
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
+		await page.keyboard.press('Meta+Shift+i');
+		await expect(
+			page
+				.getByRole('region', { name: 'Linked from' })
+				.getByRole('listitem', { name: `${words}!!` })
+		).toBeVisible();
+		await page.getByRole('textbox', { name: 'Page title' }).click();
+		await page.keyboard.press('End');
+		await page.keyboard.type('s');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => yaml(folder))
+			.toContain(`title: Reading list of @${isoToday()} and [[garden-plans]]!!\n`);
+		await expect(
+			sidebar(page).getByRole('treeitem', { name: 'Reading list of Today and Garden plans!!' })
+		).toBeVisible();
 	});
 });

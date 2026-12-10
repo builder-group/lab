@@ -323,9 +323,9 @@ pub const REPEAT_KEYS: &[&str] = &["template", "every", "on", "at"];
 
 // MARK: - Title
 
-/// A database's title, `title:` of its `database.yaml` read as `doc`, by the spec's "Titles": a number or `true` as
-/// written, so `title: 2026` is "2026", and an empty `title:` an empty title. `None` without the key or with a list
-/// or mapping there, which a reader names by the database's folder.
+/// A database's title as `title:` of its `database.yaml`, read as `doc`, holds it, a title as a page's is
+/// ([`crate::title`]): a number or `true` as written, so `title: 2026` is "2026", and an empty `title:` an empty
+/// title. `None` without the key or with a list or mapping there, which a reader names by the database's folder.
 ///
 /// ```
 /// use kioku_format::yaml::{Hash, Yaml};

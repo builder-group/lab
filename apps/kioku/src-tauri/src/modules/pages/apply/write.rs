@@ -345,7 +345,8 @@ pub(super) fn create_database(
     last_among: Option<Vec<String>>,
 ) -> Result<Step, KiokuError> {
     let folder = folder.trim_matches('/');
-    let path = free_path(root, folder, &names::file_name(title, style(root)), true);
+    let words = shown::words_in(root, folder, title, Days::Written)?;
+    let path = free_path(root, folder, &names::file_name(&words, style(root)), true);
     let file = database_file(&path);
     let mut touched = write(
         root,

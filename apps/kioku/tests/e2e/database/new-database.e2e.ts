@@ -127,7 +127,7 @@ test.describe('new databases', () => {
 
 		const title = page.getByRole('textbox', { name: 'Database title' });
 		await expect(title).toBeFocused();
-		await expect(title).toHaveAttribute('placeholder', 'New database');
+		await expect(title).toHaveAttribute('data-placeholder', 'New database');
 		await page.keyboard.type('Trips');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('welcome/trips/database.yaml')).toBe(true);

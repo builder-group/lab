@@ -93,6 +93,7 @@ pub fn children(root: &Path, folder: &str) -> Vec<Child> {
             fs::read_to_string(root.join(database_file(&path)))
                 .ok()
                 .and_then(|text| definition::parse(&text).title)
+                .map(|written| title::words_alone(&written, title::Days::Written))
         } else {
             fs::read_to_string(root.join(&path))
                 .ok()

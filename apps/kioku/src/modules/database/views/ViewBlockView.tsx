@@ -20,7 +20,9 @@ import {
 import { useWhileShown } from '@/hooks';
 import { cn, foldText, rankMatch } from '@/lib';
 import { PLACE_ICONS } from '@/ui';
-import { PageIcon, usePageIcon, useWorkspace } from '../../workspace';
+import type { TLineEditorHandle } from '../../editor';
+import { LineText, TitleField } from '../../links';
+import { PageIcon, usePageIcon, useWorkspace, useWrittenTitle } from '../../workspace';
 import { databaseChoices, DEFAULT_VIEW, type TDatabaseChoice, type TView } from '../database';
 import { DatabaseContent } from '../DatabaseContent';
 import { openFilterChip, openFilters, useChipBar } from '../filters/FilterBar';
@@ -393,45 +395,23 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 };
 
 /**
- * The database's name over its view, a heading as Notion's linked view has, which renames the database's folder as
- * the title of its page does. One just made here takes the caret. Enter and Esc leave it, keeping what was typed; a
- * refused rename keeps the old name and says why.
+ * The database's title over its view, a heading as Notion's linked view has, typed as on the database's own page. One
+ * just made here takes the caret.
  */
 const ViewBlockTitle: React.FC<TViewBlockTitleProps> = (props) => {
 	const { folder, readOnly, isNaming, onNamed } = props;
 	const workspace = useWorkspace();
 	const hasIcon = usePageIcon(folder) != null;
-	const inputRef = React.useRef<HTMLInputElement>(null);
+	const editorRef = React.useRef<TLineEditorHandle>(null);
+	const line = useWrittenTitle(folder);
 	const title = workspace.tree.titleOf(folder);
-	const [draft, setDraft] = React.useState(title);
-	const [draftFor, setDraftFor] = React.useState(title);
-	if (draftFor !== title) {
-		setDraftFor(title);
-		setDraft(title);
-	}
 
 	React.useEffect(() => {
-		const input = inputRef.current;
-		if (isNaming && input != null) {
-			input.focus();
-			input.setSelectionRange(input.value.length, input.value.length);
+		if (isNaming && editorRef.current != null) {
+			editorRef.current.focusEnd();
 			onNamed();
 		}
 	}, [isNaming, onNamed]);
-
-	const commit = (next: string): void => {
-		if (next.trim() === title || next.trim() === '') {
-			setDraft(title);
-			return;
-		}
-		void tryOrTell("Couldn't rename the database", () => workspace.pages.rename(folder, next)).then(
-			(isRenamed) => {
-				if (!isRenamed) {
-					setDraft(title);
-				}
-			}
-		);
-	};
 
 	const shown = title === '' ? 'New database' : title;
 	return (
@@ -439,23 +419,18 @@ const ViewBlockTitle: React.FC<TViewBlockTitleProps> = (props) => {
 			{/* Only its own, as Notion's: without one the name starts at the text's edge */}
 			{hasIcon ? <PageIcon path={folder} size="inline" className="shrink-0" /> : null}
 			{readOnly ? (
-				<h3 className={cn(VIEW_BLOCK_TITLE, 'truncate')}>{shown}</h3>
+				<h3 className={cn(VIEW_BLOCK_TITLE, 'truncate')}>
+					{title === '' ? shown : <LineText line={line} path={folder} linkOpens="click" />}
+				</h3>
 			) : (
 				<h3 aria-label={shown} className="min-w-0 flex-1">
-					<input
-						ref={inputRef}
-						value={draft}
-						onChange={(e) => setDraft(e.target.value)}
-						onBlur={(e) => commit(e.currentTarget.value)}
-						onKeyDown={(e) => {
-							if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'Escape') {
-								e.preventDefault();
-								e.currentTarget.blur();
-							}
-						}}
+					<TitleField
+						line={line}
+						path={folder}
 						placeholder="New database"
-						aria-label="Database title"
-						className={cn(VIEW_BLOCK_TITLE, 'w-full')}
+						label="Database title"
+						className={cn(VIEW_BLOCK_TITLE, 'kioku-line-single w-full')}
+						handleRef={editorRef}
 					/>
 				</h3>
 			)}

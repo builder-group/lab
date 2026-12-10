@@ -118,7 +118,7 @@ test.describe('undo in databases', () => {
 		await page.keyboard.press('End');
 		await page.keyboard.type('!');
 		await page.keyboard.press('Meta+z');
-		await expect(page.getByRole('textbox', { name: 'Database title' })).toHaveValue('People');
+		await expect(page.getByRole('textbox', { name: 'Database title' })).toHaveText('People');
 		expect(await playground.read('people/ada-example.md')).toContain('Organization: Zeta');
 	});
 

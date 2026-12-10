@@ -102,7 +102,7 @@ export const commands = {
 	 */
 	refusesFrames: (url: string) => typedError<boolean, KiokuError>(__TAURI_INVOKE("refuses_frames", { url })),
 	/**
-	 *  Makes a database in `folder` and returns its folder's path and link, named for `title` as a page is, with `-2` added when
+	 *  Makes a database titled the text `title` in `folder` and returns its folder's path and link, named for `title` as a page is, with `-2` added when
 	 *  that is taken there: a `database.yaml` with no property but the title, and one table view, see
 	 *  `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
 	 */
@@ -787,10 +787,10 @@ export type AppClosing = number;
 /**  An app menu item that acts in the window, sent to it as an `app-menu` event */
 export type AppMenu = "new_page" | "new_tab" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_markdown_mode" | "next_tab" | "previous_tab" | "open_settings" | "close_workspace" | "find" | "show_shortcuts";
 
-/**  A page that links to another, once however many links it has */
+/**  A page, or a database in its title, that links to another, once however many links it has */
 export type Backlink = {
 	path: string,
-	/**  The property its link is in, such as a relation, `None` for a link in the page's text */
+	/**  The property its link is in, such as a relation, `None` for a link in the page's text or its title */
 	property: string | null,
 };
 
@@ -1711,7 +1711,7 @@ export type PageTitles = {
 	 *  "Dec 3, 2026", a page link as its page's title, `""` for an untitled page
 	 */
 	shown: { [key in string]: string },
-	/**  Each title as its page writes it, by path, where it isn't its words as shown */
+	/**  Each title as its page or database writes it, by path, where it isn't its words as shown */
 	written: { [key in string]: WrittenTitle },
 };
 
@@ -2489,7 +2489,7 @@ export type WorkspaceStart =
 /**  `kioku.yaml` and `AGENTS.md` alone, for a workspace an import fills */
 "bare";
 
-/**  A title as its page writes it, for where it is edited and for a rename's Undo, which gives it back */
+/**  A title as its page or database writes it, for where it is edited and for a rename's Undo, which gives it back */
 export type WrittenTitle = {
 	/**  What `title:` holds */
 	title: string,
