@@ -188,6 +188,7 @@ const PageCrumb: React.FC<{ crumb: TCrumb; className: string }> = (props) => {
 	const { crumb, className } = props;
 	const { folder: path } = crumb;
 	const workspace = useWorkspace();
+	const crumbRef = React.useRef<HTMLButtonElement>(null);
 	const [isOpen, setIsOpen] = React.useState(false);
 	const isLocked = useFeatureState(useTabPage(path)?.$settings)?.isLocked === true;
 	const title = useShownTitle(path, workspace.tree.pageTitle(path));
@@ -199,8 +200,10 @@ const PageCrumb: React.FC<{ crumb: TCrumb; className: string }> = (props) => {
 		}
 	};
 	return (
-		<Popover open={isOpen} opener="trigger" onOpenChange={setIsOpen}>
+		// The crumb as the opener, so a press on it doesn't leave the field, which would close it for the press to open
+		<Popover open={isOpen} opener={crumbRef} onOpenChange={setIsOpen}>
 			<PopoverTrigger
+				ref={crumbRef}
 				isDisabled={kind === 'folder' || isLocked}
 				render={
 					<Button

@@ -565,7 +565,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			aria-label="Board"
 			style={breakOut}
 			className={cn(
-				'scrollbar-x flex overflow-x-auto py-3 transition-opacity',
+				'scrollbar-x flex overflow-x-auto overflow-y-hidden py-3 transition-opacity',
 				lanes == null ? 'items-start gap-3' : 'flex-col gap-1',
 				fetched.isStale && 'opacity-70'
 			)}

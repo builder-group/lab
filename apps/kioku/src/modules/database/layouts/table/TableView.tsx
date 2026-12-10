@@ -565,7 +565,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						// Columns past the right edge are cut there without a fade, as a board's are, Notion's and a native
 						// scroll view's; the pinned Name column covers the start. In a page the scroll bar shows on hover, like
 						// Notion's.
-						className={cn('overflow-x-auto', isViewBlock && 'scrollbar-x')}
+						className={cn('overflow-x-auto overflow-y-hidden', isViewBlock && 'scrollbar-x')}
 					>
 						<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
 							{colgroup}

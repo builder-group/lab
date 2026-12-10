@@ -43,7 +43,10 @@ test.describe('names typed in a database and the sidebar', () => {
 		await grid.locator('[data-row-title]', { hasText: 'Piranesi' }).click();
 
 		// `@` opens the menu; Escape closes it and leaves the name being typed, with the text as it is
-		await page.keyboard.type(' @tod');
+		await page.keyboard.type(' @');
+		// Whole, past the table's end
+		await expect(mentions(page).getByRole('option', { name: 'Garden plan' })).toBeInViewport();
+		await page.keyboard.type('tod');
 		await expect(mentions(page).getByRole('option', { name: 'Today' })).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(mentions(page)).toBeHidden();
@@ -136,11 +139,14 @@ test.describe('names typed in a database and the sidebar', () => {
 			.click();
 		await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Name' })).toBeFocused();
 		await page.keyboard.press('ArrowRight');
+		await page.keyboard.type(' @');
+		// The menu goes past the field's popover, and a press in it leaves the name being typed
+		await mentions(page).getByRole('option', { name: 'Tomorrow' }).click();
 		await page.keyboard.type('!');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => workspace.read('shelf-of-2026-12-03-too.md').catch(() => ''))
-			.toContain('title: Shelf of @2026-12-03 too!\n');
+			.poll(() => workspace.read('shelf-of-2026-12-03-too-2026-12-04.md').catch(() => ''))
+			.toContain('title: Shelf of @2026-12-03 too @2026-12-04 !\n');
 
 		// A card
 		const card = page.getByRole('link', { name: 'Piranesi Today and Garden plan' });
