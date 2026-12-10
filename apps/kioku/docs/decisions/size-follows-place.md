@@ -1,7 +1,7 @@
 # Size Follows Place, and Choosing Among a Few Is One Look
 
 Date: 2026-12-08
-Last reviewed: 2026-12-09
+Last reviewed: 2026-12-10
 Status: accepted
 
 ## Context
@@ -16,7 +16,8 @@ The library also drew the current one of a set two ways, a rule from the third r
 - **A React context for the size.** SwiftUI's `controlSize` environment, but a popup in a portal would take the size of what opened it, and every sizing part would need a hook.
 - **CSS custom properties that inherit, set by regions.** A popup's surface is its own place, as native's menus are; no part re-renders; a size prop stays as an override that sets the same properties. Chosen.
 - **Two looks for the current one of a set.** Kept the distinction between a value and a view visible, at the cost of the accent where nothing is on and of two recipes for one gesture.
-- **One look, a track with the current option raised.** What macOS 27's segmented control and Safari's tab bar without glass both draw. Chosen; roles and keys still tell a value from a view.
+- **One look, a track with the current option raised.** What Safari's tab bar without glass draws, and what was taken for macOS 27's segmented control too. Chosen for navigation; measured, the segmented control of a macOS 27 form is not this look, see below.
+- **The raised track for navigation, the accent segmented control in a form.** System Settings' Appearance, measured in a grouped form at 27.2, fills the chosen segment with the accent at the control's full height, a white label on it and a hairline between two unchosen segments, and draws no raised plate. Chosen for a setting's value.
 
 ## Decision
 
@@ -26,7 +27,7 @@ The library also drew the current one of a set two ways, a rule from the third r
 - **Glyphs follow their role, the stroke with the glyph.** An icon-only button draws one of four recipes, the window's bar glyph, a content toolbar's tool, an action of a row, a card, a popover or a pane, and a disclosure, each a size, the stroke that goes with that size and a color at rest, as one utility a control size or a part takes. A size from one place and a stroke from another drew a heavy ⋯ in the sidebar's rows, and a ⋯ came in six looks.
 - **A plate in a group is concentric with it.** Inside a visible capsule, track or toolbar, a button's fills sit `--group-inset` inside its box with the group's corner less the inset, as macOS 27's grouped toolbar items, and its box keeps its size, so nothing moves and the boxes meet with no gap for the pointer to fall into. A toolbar padded its plates in its own edge first, 2px apart, a third way to draw the same inset; it now draws them as a capsule does, 4px apart. The inset is one token for every size, `--group-inset`, rather than macOS's, which grows with the capsule: one rule is visible everywhere, and it shows the track all round the plate, where a hairline inset read cramped against a light window tab. It was a value per control size first, which a segmented control took from whichever ancestor set a size; one token on `:root` leaves nothing to inherit. A lone button, menu rows, the sidebar's and a list's rows and the emoji grid aren't plates in a group and keep their own fills.
 - **One bar of tools, on a plate only over content.** Every row of tools is `Toolbar`, the floating bar at a page's foot included, which drew 24px buttons with muted 14px glyphs on a 40px bar of its own, so a person saw two bars within a minute. It sits on a plate where something busy is under it, an image, an embed, a PDF or selected text, and is bare and muted in a block's own empty padding, code's, a diagram's and a file row's, as Notion's: the padding already keeps the tools off the content, so a plate there was only noise.
-- **Choosing among a few is one look.** A track on the control fill, a capsule in a bar, with the current option raised on its own fill and no accent: `SegmentedControl` for a value, `Tab` on a `TabTrack` for what a pane shows, the window's tabs with New tab on the band's. A database's views keep Notion's text tabs: they are page content, many and scrolling, and a track around them would be heavy. This retires the rule that drew a value and a view two ways.
+- **Navigating among a few is one look, a form's choice is macOS's.** A track on the control fill, a capsule in a bar, with the current option raised on its own fill and no accent, for what changes what a pane or a sheet shows: `Tab` on a `TabTrack`, the window's tabs with New tab on the band's, and a `SegmentedControl` that switches a sheet's panes. A database's views keep Notion's text tabs: they are page content, many and scrolling, and a track around them would be heavy. A value set in a settings row, such as Theme, is `SegmentedControl`'s `form` variant, macOS 27's form control as measured: the chosen segment on the accent at full height, hairlines between the others. The raised plate there read as a tab, a switch of views, in a row of System Settings' controls, and a review scored it below the bar beside the native form; the accent in a form is native's, while blue stays off the navigation tracks.
 
 ## Consequences
 
@@ -34,4 +35,4 @@ The library also drew the current one of a set two ways, a rule from the third r
 - A new part sized by its place needs no size prop, and a frame that is a new kind of place adds a region to `tokens.css`, which a unit test holds to the same set of sizes as the others. Two places that would declare the same sizes are one region, as a dialog is a popup.
 - A size with no role yet costs a token in `tokens.css` before a part can use it, which is the point: the token names what the size is.
 - The size a part takes is not visible at its call site; Settings › Components shows the same parts in each region.
-- Blue is left for on, checked, focused and selected, so a segmented control no longer stands out in its row.
+- Blue is left for on, checked, focused, selected and a form's chosen segment, as System Settings draws it; navigation tracks have none.

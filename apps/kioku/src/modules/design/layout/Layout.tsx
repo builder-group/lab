@@ -632,6 +632,7 @@ const Layout: React.FC = () => (
 				description="Two or three short words side by side, the one people flip"
 			>
 				<SegmentedControl<string>
+					variant="form"
 					value="system"
 					onValueChange={() => undefined}
 					options={[
@@ -683,6 +684,7 @@ const Layout: React.FC = () => (
 					<SettingsGroup>
 						<SettingRow label="Theme" description="Light, dark, or as macOS is set">
 							<SegmentedControl<string>
+								variant="form"
 								value="system"
 								onValueChange={() => undefined}
 								options={[

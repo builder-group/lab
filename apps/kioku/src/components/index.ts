@@ -91,7 +91,12 @@ export {
 	type TNavDirection
 } from './input/NavButton';
 export { SearchList, type TSearchListItem, type TSearchListProps } from './input/SearchList';
-export { SegmentedControl, type TSegmentedControlProps } from './input/SegmentedControl';
+export {
+	SEGMENTED_CONTROL_VARIANTS,
+	SegmentedControl,
+	type TSegmentedControlProps,
+	type TSegmentedControlVariant
+} from './input/SegmentedControl';
 export {
 	Select,
 	SELECT_KINDS,

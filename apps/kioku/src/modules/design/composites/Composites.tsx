@@ -236,7 +236,12 @@ const Composites: React.FC = () => (
 					<Region density="pane" className="p-4">
 						<SettingsGroup title="Appearance">
 							<SettingRow label="Theme">
-								<SegmentedControl value="system" onValueChange={() => undefined} options={THEMES} />
+								<SegmentedControl
+									variant="form"
+									value="system"
+									onValueChange={() => undefined}
+									options={THEMES}
+								/>
 							</SettingRow>
 							<SettingRow label="Full width by default" description="New pages span the window">
 								<Switch checked onCheckedChange={() => undefined} />
