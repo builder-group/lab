@@ -19,10 +19,13 @@ const NOT_SHOWN = new Set<unknown>([
 	library.ErrorBoundary
 ]);
 
+// Loaded with the file, as its other imports: every category and all it shows, which takes seconds on a busy Mac that a
+// test's own time has no room for
+const contents = await Promise.all(DESIGN_CATEGORIES.map((category) => category.load()));
+
 describe('Settings › Components', () => {
-	it('should show every component the library exports in a category', async () => {
+	it('should show every component the library exports in a category', () => {
 		// Prepare
-		const contents = await Promise.all(DESIGN_CATEGORIES.map((category) => category.load()));
 		const covered = new Set(contents.flatMap((content) => content.covers));
 
 		// Act
