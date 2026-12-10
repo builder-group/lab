@@ -498,12 +498,12 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 							// In the column's color, as Notion's New page is
 							isColored &&
 								color !== 'default' &&
-								'text-[color:color-mix(in_oklab,var(--option-fg)_70%,transparent)]'
+								'text-[color:color-mix(in_oklab,var(--option-dot)_50%,var(--option-fg))]'
 						)}
 						onClick={() => setAdding(cell.key)}
 					>
 						<PlusIcon />
-						New
+						New page
 					</Button>
 				)}
 			</>
