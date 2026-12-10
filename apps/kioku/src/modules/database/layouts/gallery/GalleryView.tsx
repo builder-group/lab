@@ -4,7 +4,7 @@ import { Button, PlusIcon } from '@/components';
 import { commands, type CardPreview, type CardSize, type Row, type RowGroup } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
-import { coverStyle, ShownTitle, useWorkspace } from '../../../workspace';
+import { coverStyle, ShownTitle, useIsReadOnly, useWorkspace } from '../../../workspace';
 import type { TProperty } from '../../database';
 import { isImageFile } from '../../properties/FilesField';
 import { readList } from '../../properties/format';
@@ -190,6 +190,9 @@ interface TGalleryCardProps {
 /** Notion's "New page" card at the end of a gallery, which opens the new page */
 const NewPageCard: React.FC<{ onAdd: () => void }> = (props) => {
 	const { onAdd } = props;
+	if (useIsReadOnly()) {
+		return null;
+	}
 	return (
 		<Button
 			variant="bare"

@@ -17,7 +17,7 @@ use crate::environment::workspace;
 use crate::modules::files::{self, trust};
 use crate::modules::history;
 use kioku_format::names::{database_file, database_of};
-use kioku_format::versions::Family;
+use kioku_format::versions;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -204,10 +204,7 @@ fn seed(root: &Path, start: WorkspaceStart) -> Result<Vec<String>, String> {
 "
                     .to_string(),
                 ),
-                (
-                    "kioku.yaml",
-                    format!("{}{PAGES_NOTE}", Family::Workspace.tag_line()),
-                ),
+                ("kioku.yaml", format!("{}{PAGES_NOTE}", versions::line())),
             ],
             &[],
         ),
@@ -344,7 +341,7 @@ mod tests {
         assert_eq!(versions(root), ["Create workspace"]);
         assert_eq!(
             fs::read_to_string(root.join("kioku.yaml")).unwrap(),
-            format!("{}{PAGES_NOTE}", Family::Workspace.tag_line())
+            format!("{}{PAGES_NOTE}", versions::line())
         );
         assert!(!root.join("welcome-to-kioku.md").exists());
         assert_eq!(own_pages(root).unwrap(), 0);

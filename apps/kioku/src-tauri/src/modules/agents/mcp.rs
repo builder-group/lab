@@ -17,6 +17,7 @@ use crate::modules::database::schema::Schemas;
 use crate::modules::database::view_query::{self, ViewDatabase, ViewSource};
 use crate::modules::files::names::free_path;
 use crate::modules::files::names::is_database;
+use crate::modules::files::version;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
 use crate::modules::pages::blocks::{self as page_blocks, EmbedTarget};
 use crate::modules::templates::{self, repeats};
@@ -24,7 +25,7 @@ use crate::modules::{files, index};
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::{self, database_of, is_database_file, is_page, NameStyle};
 use kioku_format::title;
-use kioku_format::versions::{Family, TAG_KEY};
+use kioku_format::versions;
 use kioku_format::views::VIEW_BLOCK;
 use kioku_format::{frontmatter, yaml};
 use kioku_markdown::{walk, BlockKind};
@@ -49,6 +50,10 @@ const READ_ONLY: &str =
     "This connection is read-only: Kioku offers only the tools that read, and changes nothing. \
 When a task needs a change, tell the person; they connect Kioku without Read only for that.";
 
+const NEWER: &str =
+    "A newer Kioku saved this workspace, so Kioku offers only the tools that read, and changes nothing. \
+When a task needs a change, tell the person to update Kioku first.";
+
 const RULES: &str = "# Working in Kioku
 
 - Read with list_pages, read_page, search and query_database.
@@ -61,7 +66,7 @@ const RULES: &str = "# Working in Kioku
 - create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
 - Views you add or change in a database.yaml or a ```kioku.view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
 - An embed you add, `![[page]]` or `![[page#^id]]` on a line of its own, must show something, and an anchor `^id` may be on one block of a page only; edit_page refuses either with what to fix.
-- read_page of a database.yaml adds `diagnostics`: what Kioku reads differently from what the file says, such as keys it doesn't know, which stay as written, or a view naming a property the database doesn't have. A new database.yaml or kioku.yaml starts with `$kioku: database@1` or `$kioku: workspace@1`, its format; keep that line.
+- read_page of a database.yaml adds `diagnostics`: what Kioku reads differently from what the file says, such as keys it doesn't know, which stay as written, or a view naming a property the database doesn't have. kioku.yaml starts with the version of the workspace's format, `format: 1`; keep that line.
 - Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it.
 - A page write that breaks its Markdown is refused with the line: a `:::` container left open, a `:::` line that closes nothing, a code fence left open, or frontmatter that doesn't read as YAML. Problems the page already had don't count.
 - A whole text for edit_page that would remove half or more of the page's text is refused unless you pass `allow_removing: true`. Pass it only when the person asked for that removal; otherwise change the page with edits.
@@ -417,13 +422,12 @@ fn guide_rules() -> String {
         .replace("{blocks}", &guide_blocks());
 }
 
-pub fn get_guide(root: &Path, is_read_only: bool) -> Result<String, String> {
+/// The guide to the workspace, `read_only` saying why nothing can be changed, `None` where everything can
+pub fn get_guide(root: &Path, read_only: Option<&str>) -> Result<String, String> {
     let agents = std::fs::read_to_string(root.join("AGENTS.md")).unwrap_or_default();
-    let read_only = if is_read_only {
-        format!("{READ_ONLY}\n\n")
-    } else {
-        String::new()
-    };
+    let read_only = read_only
+        .map(|why| format!("{why}\n\n"))
+        .unwrap_or_default();
     let rules = guide_rules();
     return Ok(format!(
         "{read_only}{rules}\nWorkspace: {}\n\n{agents}",
@@ -888,19 +892,13 @@ fn check_embeds(root: &Path, path: &str, base: &str, text: &str) -> Result<(), S
     return Ok(());
 }
 
-/// A new `database.yaml` or `kioku.yaml` starts with its format's tag, as the app writes them, unless the agent
-/// wrote one
-fn with_format_tag(path: &str, body: String) -> String {
-    let family = if is_database_file(path) {
-        Family::Database
-    } else {
-        Family::Workspace
-    };
-    let is_tagged = yaml_json(&body).is_some_and(|doc| doc.get(TAG_KEY).is_some());
-    return if is_tagged {
+/// A new `kioku.yaml` starts with its format's version, as the app writes it, unless the agent wrote one
+fn with_version(body: String) -> String {
+    let has_version = yaml_json(&body).is_some_and(|doc| doc.get(versions::KEY).is_some());
+    return if has_version {
         body
     } else {
-        format!("{}{body}", family.tag_line())
+        format!("{}{body}", versions::line())
     };
 }
 
@@ -980,7 +978,8 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
     let text = match &args.properties {
         Some(properties) => with_properties(&path, &body, properties)?,
         None if is_page => body,
-        None => with_format_tag(&path, body),
+        None if path == SETTINGS_FILE => with_version(body),
+        None => body,
     };
     // A page made for a title has it as `title:`, its first key
     let text = match (&args.path, &args.title) {
@@ -1118,19 +1117,20 @@ pub struct KiokuServer {
     repeated: Arc<Mutex<Option<Instant>>>,
     /// Whether this session noted its agent in this Mac's records, see `seen`
     is_noted: Arc<Mutex<bool>>,
-    /// `kioku mcp --read-only`: only the tools marked read-only are offered, and nothing writes the workspace
-    is_read_only: bool,
+    /// Why only the tools marked read-only are offered and nothing writes the workspace, as agents read it:
+    /// `kioku mcp --read-only`, or a workspace a newer Kioku saved
+    read_only: Option<&'static str>,
     tool_router: ToolRouter<Self>,
 }
 
 impl KiokuServer {
-    fn new(is_read_only: bool) -> Self {
+    fn new(read_only: Option<&'static str>) -> Self {
         let started = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_secs())
             .unwrap_or(0);
         let mut tool_router = Self::tool_router();
-        if is_read_only {
+        if read_only.is_some() {
             // The annotations decide, so a new tool is left out unless it says it only reads
             for tool in tool_router.list_all() {
                 if tool.annotations.and_then(|a| a.read_only_hint) != Some(true) {
@@ -1143,7 +1143,7 @@ impl KiokuServer {
             agent: Arc::new(Mutex::new(None)),
             repeated: Arc::new(Mutex::new(None)),
             is_noted: Arc::new(Mutex::new(false)),
-            is_read_only,
+            read_only,
             tool_router,
         };
     }
@@ -1198,7 +1198,7 @@ impl KiokuServer {
         let server = self.clone();
         let blocking = tokio::task::spawn_blocking(move || {
             let root = workspace()?;
-            if !server.is_read_only {
+            if server.read_only.is_none() {
                 server.run_repeats(&root);
             }
             let result = work(&root, &agent);
@@ -1223,9 +1223,9 @@ impl KiokuServer {
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn get_guide(&self, context: RequestContext<RoleServer>) -> CallToolResult {
-        let is_read_only = self.is_read_only;
+        let read_only = self.read_only;
         return self
-            .run(&context, move |root, _| get_guide(root, is_read_only))
+            .run(&context, move |root, _| get_guide(root, read_only))
             .await;
     }
 
@@ -1405,23 +1405,29 @@ impl ServerHandler for KiokuServer {
     fn get_info(&self) -> ServerConfig {
         return ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("kioku", env!("CARGO_PKG_VERSION")))
-            .with_instructions(if self.is_read_only {
-                format!("{INSTRUCTIONS} {READ_ONLY}")
-            } else {
-                INSTRUCTIONS.to_string()
+            .with_instructions(match self.read_only {
+                Some(why) => format!("{INSTRUCTIONS} {why}"),
+                None => INSTRUCTIONS.to_string(),
             });
     }
 }
 
-/// Serves MCP on stdin and stdout until stdin closes, offering only the tools that read when `is_read_only`. See
-/// `cli::mcp` for its arguments.
+/// Serves MCP on stdin and stdout until stdin closes, offering only the tools that read when `is_read_only`, or when
+/// a newer Kioku saved the workspace. See `cli::mcp` for its arguments.
 pub fn serve(is_read_only: bool) -> Result<(), String> {
+    let read_only = if is_read_only {
+        Some(READ_ONLY)
+    } else if workspace().is_ok_and(|root| version::is_newer(&root)) {
+        Some(NEWER)
+    } else {
+        None
+    };
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .map_err(|e| e.to_string())?;
     return runtime.block_on(async {
-        let service = KiokuServer::new(is_read_only)
+        let service = KiokuServer::new(read_only)
             .serve(rmcp::transport::stdio())
             .await
             .map_err(|e| e.to_string())?;
@@ -1488,7 +1494,7 @@ mod tests {
     #[test]
     fn guide_includes_the_workspace_agents_file() {
         let dir = guided_workspace();
-        let guide = get_guide(dir.path(), false).unwrap();
+        let guide = get_guide(dir.path(), None).unwrap();
         assert!(guide.contains("edit_page"));
         assert!(guide.contains("Be kind."));
         for taught in ["templates:", "@2026-12-02T09:30", "@{{date}}", "{icon=🌱}"] {
@@ -2240,7 +2246,7 @@ mod tests {
 
     #[test]
     fn every_tool_says_whether_it_writes_and_read_only_offers_only_the_readers() {
-        let tools = KiokuServer::new(false).tool_router.list_all();
+        let tools = KiokuServer::new(None).tool_router.list_all();
         let writes: Vec<&str> = tools
             .iter()
             .filter(|t| t.annotations.as_ref().unwrap().read_only_hint == Some(false))
@@ -2265,7 +2271,7 @@ mod tests {
         assert_eq!(destructive("create_page"), Some(false));
         assert_eq!(destructive("delete_page"), Some(true));
 
-        let server = KiokuServer::new(true);
+        let server = KiokuServer::new(Some(READ_ONLY));
         let offered: Vec<String> = server
             .tool_router
             .list_all()
@@ -2487,11 +2493,8 @@ mod tests {
             assert!(root.join(path).is_file(), "{path}");
         }
         // Like the app, a new settings or database file starts with its format's tag
-        assert_eq!(
-            fs_read(root, "kioku.yaml"),
-            "$kioku: workspace@1\njournal: Journal\n"
-        );
-        assert!(fs_read(root, "Films/database.yaml").starts_with("$kioku: database@1\nproperties:"));
+        assert_eq!(fs_read(root, "kioku.yaml"), "format: 1\njournal: Journal\n");
+        assert!(fs_read(root, "Films/database.yaml").starts_with("properties:"));
     }
 
     #[test]

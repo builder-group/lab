@@ -7,7 +7,7 @@ use crate::modules::pages::settings::{self, TypeChange};
 use kioku_format::database::PropertyType;
 use kioku_format::frontmatter::Refusal;
 use kioku_format::layout::SETTINGS_FILE;
-use kioku_format::versions::Family;
+use kioku_format::versions;
 use serde_json::{Map, Value};
 use std::path::Path;
 
@@ -28,10 +28,8 @@ pub(super) fn set_favorite(
     } else {
         None
     };
-    // A new kioku.yaml starts with its format's tag, see "Versions" in crates/kioku-format/SPEC.md
-    let text = current
-        .clone()
-        .unwrap_or_else(|| Family::Workspace.tag_line());
+    // A new kioku.yaml starts with its format's version, see "Versions" in crates/kioku-format/SPEC.md
+    let text = current.clone().unwrap_or_else(versions::line);
     let unreadable = |_| {
         return KiokuError::invalid(
             "Favorites can't be changed, since kioku.yaml doesn't read as settings. Fix its YAML first.",
@@ -103,9 +101,7 @@ fn change_settings(
         None
     };
     // See "Versions" in crates/kioku-format/SPEC.md
-    let text = current
-        .clone()
-        .unwrap_or_else(|| Family::Workspace.tag_line());
+    let text = current.clone().unwrap_or_else(versions::line);
     let next = change(&text).map_err(|_| {
         return KiokuError::invalid(format!(
             "{what} can't be changed, since kioku.yaml doesn't read as settings. Fix its YAML first."

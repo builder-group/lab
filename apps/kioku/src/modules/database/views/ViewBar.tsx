@@ -45,7 +45,7 @@ import {
 } from '@/components';
 import type { GroupSort } from '@/environment';
 import { cn } from '@/lib';
-import { OPEN_MODES, type TOpenPagesIn } from '../../workspace';
+import { OPEN_MODES, useIsReadOnly, type TOpenPagesIn } from '../../workspace';
 import {
 	columnsOf,
 	DEFAULT_VIEW,
@@ -98,6 +98,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		onSearch,
 		toolbarOf
 	} = props;
+	const isReadOnly = useIsReadOnly();
 	const barRef = React.useRef<HTMLDivElement>(null);
 	const width = useBoxWidth(barRef);
 	// A database's own bar has its whole page: it drops Filter, Sort and Search only in a narrow window, such as
@@ -129,7 +130,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 				{isTitleRow ? (
 					<div className="flex min-w-0 flex-1 items-center">{title}</div>
 				) : hasTabs ? (
-					<ViewTabs views={views} canEdit={canEditViews} toolbarOf={toolbarOf} />
+					<ViewTabs views={views} canEdit={canEditViews && !isReadOnly} toolbarOf={toolbarOf} />
 				) : (
 					<span className="flex-1" />
 				)}
@@ -138,7 +139,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 					{count}
 				</span>
 				<div className="flex shrink-0 items-center gap-1">
-					{isFolded ? null : (
+					{isFolded || isReadOnly ? null : (
 						<FilterSortButtons
 							views={views}
 							properties={properties}
@@ -149,21 +150,23 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 					{/* A search being typed stays, since its words still filter the rows */}
 					{isFolded && search === '' ? null : <ViewSearch search={search} onSearch={onSearch} />}
 					{open}
-					<ViewSettings
-						views={views}
-						properties={properties}
-						chips={chips}
-						titleSwitch={titleSwitch}
-						loadLimit={loadLimit}
-						isFolded={isFolded}
-						toolbarOf={toolbarOf}
-					/>
+					{isReadOnly ? null : (
+						<ViewSettings
+							views={views}
+							properties={properties}
+							chips={chips}
+							titleSwitch={titleSwitch}
+							loadLimit={loadLimit}
+							isFolded={isFolded}
+							toolbarOf={toolbarOf}
+						/>
+					)}
 					{trailing != null ? (
 						<div className="ml-1 flex shrink-0 items-center gap-1">{trailing(isNarrow)}</div>
 					) : null}
 				</div>
 			</div>
-			<ChipRow views={views} properties={properties} chips={chips} />
+			{isReadOnly ? null : <ChipRow views={views} properties={properties} chips={chips} />}
 		</>
 	);
 };

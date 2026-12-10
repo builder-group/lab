@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button, ContentRow, PlusIcon } from '@/components';
 import { cn } from '@/lib';
+import { useIsReadOnly } from '../../workspace';
 
 /**
  * Notion's "+ New page" at a view's end, or a group's, a button that adds a row there with the caret in its name. As
@@ -15,6 +16,9 @@ export const NewRow: React.FC<{
 	className?: string;
 }> = (props) => {
 	const { onAdd, label = 'New page', variant = 'row', className } = props;
+	if (useIsReadOnly()) {
+		return null;
+	}
 	const content = (
 		<>
 			<PlusIcon className="size-icon-sm shrink-0" />

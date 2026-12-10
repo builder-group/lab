@@ -2134,7 +2134,7 @@ mod tests {
         fs::create_dir_all(root.join("trips")).unwrap();
         fs::write(
             root.join("trips/database.yaml"),
-            "$kioku: database@1\ntitle: Trips\nproperties:\n  - name: Made\n    type: created\n",
+            "title: Trips\nproperties:\n  - name: Made\n    type: created\n",
         )
         .unwrap();
         let page = |name: &str, created: &str| {

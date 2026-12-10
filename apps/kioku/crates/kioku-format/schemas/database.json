@@ -1,17 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Kioku database.yaml",
-  "description": "A database's `database.yaml`: its version, title, properties, views and templates",
+  "description": "A database's `database.yaml`: its title, properties, views and templates",
   "type": "object",
   "properties": {
-    "$kioku": {
-      "description": "The format's version, `database@1`",
-      "type": [
-        "string",
-        "null"
-      ],
-      "pattern": "^database@[0-9]+$"
-    },
     "cover": {
       "description": "A built-in cover's name, an image's path relative to the folder, or an `https:` address",
       "type": [

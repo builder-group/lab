@@ -123,8 +123,7 @@ export function pageProperties(schema: TDatabaseSchema): TPageProperty[] {
 /** What Rust found in the shown view and the file as a whole that changes what the view shows */
 export function viewProblems(schema: TDatabaseSchema, view: string): string[] {
 	return schema.diagnostics.flatMap((d) => {
-		const isFile = d.kind === 'syntax' || d.kind === 'format';
-		return (d.kind === 'view' && d.view === view) || isFile ? [d.message] : [];
+		return (d.kind === 'view' && d.view === view) || d.kind === 'syntax' ? [d.message] : [];
 	});
 }
 

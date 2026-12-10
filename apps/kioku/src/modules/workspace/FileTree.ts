@@ -62,6 +62,11 @@ export class FileTree {
 	readonly $favorites = createState<string[]>([]);
 	/** The workspace's types of the properties of pages outside a database, from kioku.yaml, as Rust reads them */
 	readonly $plainTypes = createState<DatabaseProperty[]>([]);
+	/**
+	 * Whether the workspace's files are in a newer format than this Kioku's, as kioku.yaml says, so nothing here
+	 * changes them, see `useIsReadOnly`
+	 */
+	readonly $isReadOnly = createState(false);
 	/** The workspace's name: `name:` in kioku.yaml, else its folder's name */
 	readonly $name: ReturnType<typeof createState<string>>;
 
@@ -239,7 +244,8 @@ export class FileTree {
 		if (settings == null) {
 			return;
 		}
-		const { favorites, propertyTypes, name } = settings;
+		const { favorites, propertyTypes, name, isNewer } = settings;
+		this.$isReadOnly.set(isNewer);
 		if (JSON.stringify(propertyTypes) !== JSON.stringify(this.$plainTypes.get())) {
 			this.$plainTypes.set(propertyTypes);
 		}

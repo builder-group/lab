@@ -1,5 +1,0 @@
-properties:
-  - name: Date
-    type: date
-templates:
-  default: Daily

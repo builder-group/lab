@@ -21,6 +21,7 @@ export * from './templates';
 export * from './trash-actions';
 export * from './tree';
 export * from './use-files-changed';
+export * from './use-is-read-only';
 export * from './use-page-file';
 export * from './tabs/use-tab-page';
 export * from './VersionsCx';

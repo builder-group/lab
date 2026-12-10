@@ -1,4 +1,3 @@
-$kioku: database@1
 title: Journal
 properties:
   - name: Date

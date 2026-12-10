@@ -1011,12 +1011,12 @@ mod tests {
         assert_eq!(star("Garden.md", true).unwrap(), ["Garden.md"]);
         assert_eq!(
             read(&dir, "kioku.yaml"),
-            "$kioku: workspace@1\nfavorites:\n  - Garden.md\n"
+            "format: 1\nfavorites:\n  - Garden.md\n"
         );
         assert_eq!(star("Books", true).unwrap(), ["Garden.md", "Books"]);
         assert_eq!(star("Garden.md", false).unwrap(), ["Books"]);
         assert_eq!(star("Books", false).unwrap(), Vec::<String>::new());
-        assert_eq!(read(&dir, "kioku.yaml"), "$kioku: workspace@1\n");
+        assert_eq!(read(&dir, "kioku.yaml"), "format: 1\n");
         assert_eq!(origin_of(&root, "kioku.yaml"), Some(trust::Origin::You));
 
         // Written by hand, half done

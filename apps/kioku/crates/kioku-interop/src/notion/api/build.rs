@@ -20,8 +20,8 @@ use super::views::{self, Scope};
 use super::Rules;
 use crate::notion::values::{yaml_date, DateValue};
 use crate::stage::{
-    database_head, page_text, relative_path, relative_url, title_line, write_manifest, Files,
-    Names, Progress, Summary, REPORT_TITLE,
+    page_text, relative_path, relative_url, title_line, write_manifest, Files, Names, Progress,
+    Summary, REPORT_TITLE,
 };
 use crate::{ImportError, Phase};
 use kioku_format::anchors;
@@ -831,7 +831,7 @@ impl<'a> Build<'a> {
             .unwrap_or(Value::Null);
         let schema = self.schemas[source].clone();
         self.count_database_changes(&schema, [object, &database_object]);
-        let mut out = database_head(&self.source_title[source]);
+        let mut out = title_line(&self.source_title[source]);
         // The data source's icon and cover, which Notion shows, else those its container has, which can be older, else
         // those of the page it took the place of
         let wrapper = self

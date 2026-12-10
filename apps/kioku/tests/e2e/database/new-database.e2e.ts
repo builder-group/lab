@@ -25,7 +25,7 @@ test.describe('new databases', () => {
 		// Its folder is named for the title, which its file keeps, and the view names it by its folder
 		await expect.poll(() => workspace.exists('welcome/pantry/database.yaml')).toBe(true);
 		expect(await workspace.read('welcome/pantry/database.yaml')).toBe(
-			'$kioku: database@1\ntitle: Pantry\nviews:\n  - name: Table\n    type: table\n'
+			'title: Pantry\nviews:\n  - name: Table\n    type: table\n'
 		);
 		await expect(page.getByRole('region', { name: /^Pantry · / })).toBeVisible();
 		await expect

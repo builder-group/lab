@@ -26,7 +26,6 @@ def fibonacci(n: int) -> list[int]:
 ```
 
 ```yaml
-$kioku: database@1
 properties:
   - name: Status
     type: status

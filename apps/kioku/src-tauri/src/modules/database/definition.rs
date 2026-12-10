@@ -18,7 +18,6 @@ use kioku_format::database::{
 use kioku_format::layout::DATABASE_FILE;
 use kioku_format::media;
 use kioku_format::title::TITLE_KEY;
-use kioku_format::versions::{Family, Tag};
 use kioku_format::views::is_other_layout;
 pub use kioku_format::views::ViewType;
 use kioku_format::yaml;
@@ -58,10 +57,6 @@ pub struct Database {
     /// Where the cover's image is cut, from 0 for its top to 1 for its bottom, from `cover_position:`
     #[specta(optional)]
     pub cover_position: Option<f64>,
-    /// The format version from `$kioku: database@N`, the current one without a tag
-    pub version: u32,
-    /// A newer format than this build reads: shown, never written
-    pub is_read_only: bool,
     /// Keys left out or kept unread and views that don't fit, in file order
     pub diagnostics: Vec<Diagnostic>,
 }
@@ -375,8 +370,6 @@ pub struct Diagnostic {
 pub enum DiagnosticKind {
     /// The file doesn't read as a YAML mapping, so it reads as an empty database
     Syntax,
-    /// The `$kioku:` tag names another kind of file, or a version this build doesn't write
-    Format,
     /// A key Kioku doesn't read, kept in the file as written
     UnknownKey,
     /// A property left out or read as text
@@ -445,8 +438,6 @@ pub struct Definition {
     pub icon: Option<String>,
     pub cover: Option<String>,
     pub cover_position: Option<f64>,
-    pub version: u32,
-    pub is_read_only: bool,
     /// What reading this file alone found; views are checked against the workspace in `database`
     pub diagnostics: Vec<Diagnostic>,
 }
@@ -459,10 +450,7 @@ fn view_keys() -> Vec<&'static str> {
 
 /// Reads a `database.yaml`'s text
 pub fn parse(text: &str) -> Definition {
-    let mut out = Definition {
-        version: 1,
-        ..Definition::default()
-    };
+    let mut out = Definition::default();
     let doc = match YamlLoader::load_from_str(text) {
         Ok(docs) => docs.into_iter().next().unwrap_or(Yaml::Null),
         Err(error) => {
@@ -485,28 +473,8 @@ pub fn parse(text: &str) -> Definition {
         out.views.push(DatabaseView::all());
         return out;
     };
-    // The text read as YAML just now, so its tag reads too
-    let tag = Tag::read(text, Family::Database).unwrap_or(Tag {
-        family: Family::Database,
-        version: Family::Database.current(),
-        problem: None,
-    });
     // The same text as JSON, as the crate reads YAML
     let json = yaml::to_json(text).unwrap_or(Value::Null);
-    out.version = tag.version;
-    out.is_read_only = tag.is_newer();
-    if tag.is_newer() {
-        out.diagnostics.push(problem(
-            DiagnosticKind::Format,
-            format_words::newer("This database", Family::Database, tag.version),
-        ));
-    }
-    if let Some(tag_problem) = &tag.problem {
-        out.diagnostics.push(problem(
-            DiagnosticKind::Format,
-            format_words::tag_problem(tag_problem, Family::Database),
-        ));
-    }
     unknown_keys(top, TOP_KEYS, "database.yaml", &mut out.diagnostics);
 
     match &doc["properties"] {
@@ -1135,8 +1103,6 @@ pub fn database(folder: &str, definition: &Definition, schemas: &Schemas) -> Dat
         icon: definition.icon.as_deref().and_then(media::Icon::read),
         cover: definition.cover.clone(),
         cover_position: definition.cover_position,
-        version: definition.version,
-        is_read_only: definition.is_read_only,
         diagnostics,
     };
 }
@@ -1189,8 +1155,7 @@ fn reverse_sides(schema: &Schema) -> Vec<DatabaseProperty> {
 
 /// What a write of `text` as `folder`'s database.yaml would add that the file as it is (`current`) doesn't have:
 /// the problems its reader would find, so a write that leaves a hand-written problem where it was adds none, and
-/// a new view with the same mistake does. `Err` when the reader can't take the text at all; a newer format is
-/// `kioku_format::versions::check_write`'s to refuse.
+/// a new view with the same mistake does. `Err` when the reader can't take the text at all.
 pub fn check(
     root: &std::path::Path,
     folder: &str,
@@ -1358,9 +1323,6 @@ mod tests {
             "unknown-keys" => include_str!("corpus/unknown-keys.yaml"),
             "bad-filter" => include_str!("corpus/bad-filter.yaml"),
             "bad-view-type" => include_str!("corpus/bad-view-type.yaml"),
-            "missing-tag" => include_str!("corpus/missing-tag.yaml"),
-            "newer-tag" => include_str!("corpus/newer-tag.yaml"),
-
             "bad-layouts" => include_str!("corpus/bad-layouts.yaml"),
             _ => unreachable!(),
         };
@@ -1428,7 +1390,6 @@ mod tests {
     fn a_good_file_reads_whole_and_finds_nothing() {
         let films = corpus("good");
         assert_eq!(films.diagnostics, []);
-        assert_eq!((films.version, films.is_read_only), (1, false));
         assert_eq!(films.icon, media::Icon::read("🎬"));
         let status = &films.properties[0];
         assert_eq!(status.kind, PropertyType::Status);
@@ -1627,23 +1588,6 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_tag_is_the_current_version_and_a_newer_one_is_read_only() {
-        let missing = corpus("missing-tag");
-        assert_eq!((missing.version, missing.is_read_only), (1, false));
-        assert_eq!(missing.diagnostics, []);
-        assert_eq!(missing.default_template.as_deref(), Some("Daily"));
-
-        let newer = corpus("newer-tag");
-        assert_eq!((newer.version, newer.is_read_only), (2, true));
-        // Still read as well as this build can
-        assert_eq!(newer.properties[0].kind, PropertyType::Date);
-        assert_eq!(
-            messages(&newer, DiagnosticKind::Format),
-            [(None, "This database is in a newer format, database@2, than this version of Kioku reads, so it can't be changed here. Update Kioku to change it.")]
-        );
-    }
-
-    #[test]
     fn writes_keep_the_file_readable_and_agents_add_no_problem() {
         let (dir, root) = testing::workspace();
         let path = "Goals/database.yaml";
@@ -1678,7 +1622,7 @@ mod tests {
         let refused = as_agent(&again).unwrap_err().message;
         assert!(refused.contains("view “Later”"), "{refused}");
 
-        // Nobody writes YAML that doesn't read, a newer format, or into one
+        // Nobody writes YAML that doesn't read, or a version of the format Kioku doesn't know
         let write =
             |path: &str, text: &str| testing::write_text(root.clone(), path.into(), text.into());
         let broken = write(path, "views: [\n").unwrap_err();
@@ -1687,25 +1631,9 @@ mod tests {
             "{}",
             broken.message
         );
-        let newer = write(path, "$kioku: database@9\n").unwrap_err();
-        assert!(newer.message.contains("database@9"), "{}", newer.message);
-        std::fs::write(
-            dir.path().join(path),
-            "$kioku: database@2\nproperties: []\n",
-        )
-        .unwrap();
-        crate::modules::files::trust::trust_current(dir.path(), &[path.into()]).unwrap();
-        assert_eq!(
-            write(path, "properties: []\n").unwrap_err().message,
-            "Goals/database.yaml is in a newer format, database@2, than this version of Kioku reads, so it can't be changed here. Update Kioku to change it."
-        );
-        let settings = write("kioku.yaml", "$kioku: workspace@2\n").unwrap_err();
-        assert!(
-            settings.message.contains("workspace@2"),
-            "{}",
-            settings.message
-        );
-        write("kioku.yaml", "$kioku: workspace@1\nfavorites: [Goals]\n").unwrap();
+        let newer = write("kioku.yaml", "format: 2\n").unwrap_err();
+        assert!(newer.message.contains("`format:`"), "{}", newer.message);
+        write("kioku.yaml", "format: 1\nfavorites: [Goals]\n").unwrap();
     }
 
     #[test]

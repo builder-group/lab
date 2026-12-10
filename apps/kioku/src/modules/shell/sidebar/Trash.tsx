@@ -18,7 +18,13 @@ import {
 import { commands, DATABASE_FILE, type TrashItem } from '@/environment';
 import { useNow } from '@/hooks';
 import { rankMatch, relativeTime } from '@/lib';
-import { pageAncestors, titleOrUntitled, useWorkspace, type TAncestorFiles } from '../../workspace';
+import {
+	pageAncestors,
+	titleOrUntitled,
+	useIsReadOnly,
+	useWorkspace,
+	type TAncestorFiles
+} from '../../workspace';
 import type { ShellCx } from '../ShellCx';
 
 /**
@@ -181,6 +187,7 @@ const TrashList: React.FC<{ initialQuery: string; onClose: () => void }> = (prop
 const TrashRow: React.FC<TTrashRowProps> = (props) => {
 	const { item, now, isConfirming, onOpen, onRestore, onDelete, onConfirm, onCancel } = props;
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const title = titleOf(item);
 	const Icon = item.isDatabase ? Table2Icon : FileTextIcon;
 	if (isConfirming) {
@@ -222,12 +229,16 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 					</span>
 				</span>
 			</Button>
-			<IconButton label="Restore" onClick={onRestore}>
-				<Undo2Icon />
-			</IconButton>
-			<IconButton label="Delete forever" onClick={onDelete}>
-				<Trash2Icon />
-			</IconButton>
+			{isReadOnly ? null : (
+				<>
+					<IconButton label="Restore" onClick={onRestore}>
+						<Undo2Icon />
+					</IconButton>
+					<IconButton label="Delete forever" onClick={onDelete}>
+						<Trash2Icon />
+					</IconButton>
+				</>
+			)}
 		</div>
 	);
 };

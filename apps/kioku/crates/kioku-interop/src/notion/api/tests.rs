@@ -1075,7 +1075,7 @@ fn a_database_keeps_its_own_title_and_icon_and_takes_its_pages_place_only_by_tha
         |path: &str| fs::read_to_string(root.join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
     let database = read("daily/daily-db/database.yaml");
     assert!(
-        database.starts_with("$kioku: database@1\ntitle: Daily (DB)\nicon: 📅\n"),
+        database.starts_with("title: Daily (DB)\nicon: 📅\n"),
         "{database}"
     );
     let page = read("daily.md");
@@ -1084,7 +1084,7 @@ fn a_database_keeps_its_own_title_and_icon_and_takes_its_pages_place_only_by_tha
     // The page of its title is the database, which has an icon of its container's where it has none
     let database = read("weekly/database.yaml");
     assert!(
-        database.starts_with("$kioku: database@1\ntitle: Weekly\nicon: 🌮\n"),
+        database.starts_with("title: Weekly\nicon: 🌮\n"),
         "{database}"
     );
     assert!(!root.join("weekly.md").exists());

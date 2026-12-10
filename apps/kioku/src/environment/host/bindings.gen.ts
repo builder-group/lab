@@ -975,10 +975,6 @@ export type Database = {
 	cover?: string | null,
 	/**  Where the cover's image is cut, from 0 for its top to 1 for its bottom, from `cover_position:` */
 	coverPosition?: number | null,
-	/**  The format version from `$kioku: database@N`, the current one without a tag */
-	version: number,
-	/**  A newer format than this build reads: shown, never written */
-	isReadOnly: boolean,
 	/**  Keys left out or kept unread and views that don't fit, in file order */
 	diagnostics: Diagnostic[],
 };
@@ -1143,8 +1139,6 @@ export type Diagnostic = {
 export type DiagnosticKind = 
 /**  The file doesn't read as a YAML mapping, so it reads as an empty database */
 "syntax" | 
-/**  The `$kioku:` tag names another kind of file, or a version this build doesn't write */
-"format" | 
 /**  A key Kioku doesn't read, kept in the file as written */
 "unknownKey" | 
 /**  A property left out or read as text */
@@ -2474,6 +2468,8 @@ export type WorkspaceSettings = {
 	favorites: string[],
 	/**  `properties:`, the types of the properties of pages outside a database, see `definition::plain_types` */
 	propertyTypes: DatabaseProperty[],
+	/**  A newer Kioku saved the workspace, so the window shows it and changes nothing, see `files::version` */
+	isNewer: boolean,
 };
 
 /**  What an empty folder starts with when it is opened as a workspace */

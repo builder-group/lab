@@ -12,7 +12,7 @@ This is the normative spec of a Kioku workspace: a folder of pages and databases
 
 ## 2. Files and folders
 
-- A workspace is a folder, usually a git repository. Its `kioku.yaml` at the root is the workspace's manifest: its format version (section 9) and the settings its people share (section 11). A workspace without one reads as the current version without settings.
+- A workspace is a folder, usually a git repository. Its `kioku.yaml` at the root is the workspace's manifest: its format's version (section 9) and the settings its people share (section 11). A workspace without one is in version 1 and has no settings.
 - A page is a UTF-8 file whose name ends in `.md`, in any letter case. Its body is by the body spec.
 - A file or folder whose name starts with `.` isn't part of the workspace.
 - The root folder `.kioku/` is reserved for files a later version shares with the workspace, such as plugins and themes, never one person's state. Kioku creates nothing there yet.
@@ -98,7 +98,6 @@ The body spec says where frontmatter starts and ends. A page without keys has no
 - Any other value of `full_width` or `locked`, such as `yes`, is off.
 - `title` is always the page's own key, in a database too (section 7.2). In a database's row, a property of the database with one of the other names takes the key instead.
 - **Properties** are every other key. A row's type comes from its database (section 7.2). A page outside a database takes the type the workspace's `properties:` gives its name (section 11), else one by its value: `true` or `false` a checkbox, a number, `YYYY-MM-DD` a date, a web address a url, page links a relation, another list a multi-select, and otherwise text. Such a page has only the types that need no database: `text`, `number`, `select`, `multi_select`, `date`, `checkbox`, `url`, `email` and `phone`.
-- `$kioku` is reserved and a page has none, since pages carry no version (section 9). A reader keeps a `$kioku` key in a page and reads nothing from it.
 - **Order.** A writer writing frontmatter whole writes the page's own keys in the order above, then properties in their database's order, then other keys. A key added to existing frontmatter goes at its end.
 - **Editing.** Changing a key rewrites only that key's lines. Comments, key order, other keys and the form of unchanged values stay as written.
 
@@ -173,7 +172,6 @@ Writes: its title and properties, one key at a time
 
 `database.yaml` is a YAML mapping, written by section 6. Its keys:
 
-- `$kioku`: `database@N`, the file's version (section 9)
 - `title`: the database's title (section 4)
 - `icon`, `cover` and `cover_position`: as a page's own keys (section 5), with paths relative to the database's folder
 - `properties`: its properties in order (section 7.2)
@@ -181,10 +179,9 @@ Writes: its title and properties, one key at a time
 - `views`: its views in order (section 7.5)
 - `templates`: its default template and its repeats (section 7.7)
 
-A new database holds its tag, its title and one table view, so its only column is the Name:
+A new database holds its title and one table view, so its only column is the title:
 
 ```yaml
-$kioku: database@1
 title: Reading list
 views:
   - name: Table
@@ -445,17 +442,12 @@ Writes: links to `ana.md`, `van/wiring.md` and `q1-plan.md`
 
 ## 9. Versions
 
-- **Pages carry no version.** The workspace's `kioku.yaml` holds `$kioku: workspace@N` as its first key, and that version covers every page: its frontmatter, its Markdown and its containers. This spec is `workspace@1`. A `database.yaml` carries its own, `$kioku: database@N`, and a fenced block its own `@N`, since their contents change on their own.
-- **The family registry.** The families are `workspace`, `database` and the fenced blocks' `view`, `embed`, `bookmark` and `contents`, each at version 1, with its chain of migrations in `kioku_format::versions`, which owns every family's current version.
-- **Untagged is current.** A workspace without `kioku.yaml` or without the key, and a file or fence without its version, read as the current version.
-- **Adding never changes a version.** A new key, attribute, block or form is read by newer readers and kept by older ones.
-- **Removing or renaming does,** and the update step rewrites the old form. If a view's `limit` were renamed `page_size`, views would become `view@2`, and the update step would rewrite `limit` in every `view@1` block.
-- **Old names keep their meaning.** A key or form never gets a new meaning. So a page out of its workspace or an untagged fence is never misread: at worst a removed form shows as unknown, kept as written.
-- **Before the first release.** Until Kioku's first release, version 1 of every family isn't frozen: a key or form may still change its meaning, such as a default, without a new version, a migration or an update step, and a workspace an earlier build wrote may read differently. The rules above hold from the first release on, which freezes each family's version 1 as this spec has it then.
-- **Written on create.** A writer writes the tag as the first key of a `kioku.yaml` or `database.yaml` it makes, and keeps a tag the text has.
-- **A tag that doesn't fit,** one naming another kind of file or without a version, reads as the current version, and a reader says so.
-- **Newer versions.** A file in a version newer than the reader knows is read as well as it can be and never written, by anyone writing through that reader. A `kioku.yaml` in a newer version holds every file of the workspace so.
-- **The update step.** A file in an older version is read-only until an explicit update step, which a person runs, moves it through its family's migrations. A reader never rewrites a file on its own.
+- **One version.** `format: N`, the first key of `kioku.yaml`, is the version of every file of the workspace: its pages, its databases and what they hold. This spec is version 1. A workspace without `kioku.yaml` or without the key is in version 1.
+- **When it changes.** Only when an older reader would misread or lose something: a key or form removed or renamed. An old name never gets a new meaning, so at worst a removed form shows as unknown, kept as written.
+- **Adding never changes it.** A new key, attribute, block or form is read by newer readers and kept by older ones.
+- **Newer than the reader.** A reader shows a workspace in a version it doesn't know as well as it can, says so, and MUST NOT write any file of it, nor merge other versions of its files in from another device. A `format` that isn't a whole number from 1 reads as a version it doesn't know.
+- **Older than the reader.** A reader upgrades an older workspace as it opens it: all its files or none, as one change of its own that can be undone. It MUST NOT change a folder without `kioku.yaml` for being opened, since such a folder may be another tool's. There is no version before this one.
+- **Written on create.** A writer writes the key first in a `kioku.yaml` it makes, and keeps one the file has.
 
 ## 10. Reserved names
 
@@ -465,20 +457,19 @@ The body spec reserves the names inside a body. In the workspace:
 - **Folders:** `.kioku/` at the root (section 2), and `_templates` in a database's folder.
 - **Names starting with `_`,** of any file or folder: a slug never starts with one, so a name a later version gives a file of its own clashes with no page.
 - **Frontmatter:** the page's own keys `title`, `icon`, `cover`, `cover_position`, `order`, `created`, `full_width`, `locked` and `aliases`, and every key starting with `$`, with which a later version's new keys start, so no property's name does.
-- **Kioku's YAML files:** `$kioku`, with the families `workspace` and `database`.
 
 ## 11. Settings
 
 `kioku.yaml` holds the settings everyone working in the workspace shares. The settings of one person on one device, such as the theme, never go here. Its keys:
 
-- `$kioku`: `workspace@N` (section 9)
+- `format`: the format's version (section 9)
 - `name`: the workspace's name, shown in place of its folder's
 - `favorites`: the pages and databases people marked, in order: pages by path with `.md`, databases by folder path. A move or rename rewrites only the entries it moves (section 2).
 - `order`: the names at the top level in the order a sidebar shows them, read as a page's `order` (section 5)
 - `properties`: the types of the properties of pages outside a database, by name. An entry is a type, or for a `select` or `multi_select` a mapping of `type` and `options`, each option as in a database (section 7.2).
 
 ```yaml
-$kioku: workspace@1
+format: 1
 name: Garden notes
 favorites:
   - garden-plan.md

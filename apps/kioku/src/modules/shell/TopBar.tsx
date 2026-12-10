@@ -22,6 +22,7 @@ import {
 	pageAncestors,
 	PageIcon,
 	pageName,
+	useIsReadOnly,
 	useShownTitle,
 	useTabPage,
 	useWorkspace
@@ -224,11 +225,12 @@ export const PageActions: React.FC<{
 }> = (props) => {
 	const { path, shell, isPeek = false } = props;
 	const panel = usePanePanel();
+	const isReadOnly = useIsReadOnly();
 	return (
 		<div className="flex items-center">
 			<LastEdited path={path} shell={shell} />
 			<ToolbarCapsule aria-label="Page">
-				<FavoriteButton path={path} />
+				{isReadOnly ? null : <FavoriteButton path={path} />}
 				{panel.isOffered ? (
 					<IconButton
 						label="Page info"
@@ -311,8 +313,9 @@ const FavoriteButton: React.FC<{ path: string }> = (props) => {
 export const LockedBadge: React.FC<{ path: string }> = (props) => {
 	const { path } = props;
 	const page = useTabPage(path);
+	const isReadOnly = useIsReadOnly();
 	const isLocked = useFeatureState(page?.$settings)?.isLocked === true;
-	if (page == null || !isLocked) {
+	if (page == null || !isLocked || isReadOnly) {
 		return null;
 	}
 	return (

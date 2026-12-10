@@ -879,7 +879,7 @@ mod tests {
                 ),
                 (
                     "kioku.yaml",
-                    "$kioku: workspace@1\n# pinned\nfavorites:\n  - Trips/Lisbon.md # first\n  - \"Trips/Lisbon/Day 1.md\"\n  - Plans.md\n",
+                    "format: 1\n# pinned\nfavorites:\n  - Trips/Lisbon.md # first\n  - \"Trips/Lisbon/Day 1.md\"\n  - Plans.md\n",
                 ),
             ],
         );
@@ -948,7 +948,7 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "kioku.yaml"),
-            "$kioku: workspace@1\n# pinned\nfavorites:\n  - Trips/Porto.md # first\n  - \"Trips/Porto/Day 1.md\"\n  - Plans.md\n"
+            "format: 1\n# pinned\nfavorites:\n  - Trips/Porto.md # first\n  - \"Trips/Porto/Day 1.md\"\n  - Plans.md\n"
         );
         assert_eq!(relocated.rewritten, ["Plans.md", "kioku.yaml"]);
         assert_eq!(origin_of(&root, "kioku.yaml"), Some(trust::Origin::You));
@@ -1084,10 +1084,7 @@ mod tests {
             Some(1),
         )
         .unwrap();
-        assert_eq!(
-            read(&dir, "kioku.yaml"),
-            "$kioku: workspace@1\norder:\n  - Trips\n"
-        );
+        assert_eq!(read(&dir, "kioku.yaml"), "format: 1\norder:\n  - Trips\n");
         assert_eq!(
             crate::modules::pages::order::all(dir.path())
                 .get("Trips")
@@ -1236,7 +1233,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             read(&dir, "kioku.yaml"),
-            "$kioku: workspace@1\norder:\n  - Notes\n  - Trips\n  - ideas\n"
+            "format: 1\norder:\n  - Notes\n  - Trips\n  - ideas\n"
         );
 
         // A plain folder has nowhere to keep an order, so its pages list by title
@@ -1712,7 +1709,7 @@ mod tests {
         assert_eq!(made, "reading-list");
         assert_eq!(
             read(&dir, "reading-list/database.yaml"),
-            "$kioku: database@1\ntitle: Reading list\nviews:\n  - name: Table\n    type: table\n"
+            "title: Reading list\nviews:\n  - name: Table\n    type: table\n"
         );
         std::fs::create_dir_all(dir.path().join("reading-list/_templates")).unwrap();
         saved(
@@ -1737,7 +1734,7 @@ mod tests {
 
         let relocated = retitle_page(root.clone(), made, "Books".into()).unwrap();
         assert_eq!(relocated.path, "books");
-        assert!(read(&dir, "books/database.yaml").contains("\ntitle: Books\n"));
+        assert!(read(&dir, "books/database.yaml").starts_with("title: Books\n"));
         assert!(exists(&dir, "books/_templates/review.md"));
         assert_eq!(
             read(&dir, "Home.md"),

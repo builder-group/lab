@@ -31,7 +31,6 @@
 //! ```
 
 use crate::title::TITLE_KEY;
-use crate::versions::{Family, TAG_KEY};
 use crate::views::{ViewType, VIEW_BLOCK};
 use crate::yaml::{self, Hash, Yaml};
 use std::collections::BTreeMap;
@@ -279,7 +278,6 @@ pub const COVER_POSITION_KEY: &str = "cover_position";
 
 /// The file's top-level keys, in the order a writer puts them
 pub const TOP_KEYS: &[&str] = &[
-    TAG_KEY,
     TITLE_KEY,
     "icon",
     "cover",
@@ -419,13 +417,12 @@ pub fn is_title_name(name: &str) -> bool {
 /// written one item per line, so a later change of one item is one line
 const FLOW_KEYS: &[&str] = &["options", "on"];
 
-/// A new database's `database.yaml` by section 7.1: its tag, its title and one table view, so its only column is
-/// the Name
+/// A new database's `database.yaml` by section 7.1: its title and one table view, so its only column is the title
 ///
 /// ```
 /// assert_eq!(
 ///     kioku_format::database::new_file("Reading list"),
-///     "$kioku: database@1\ntitle: Reading list\nviews:\n  - name: Table\n    type: table\n"
+///     "title: Reading list\nviews:\n  - name: Table\n    type: table\n"
 /// );
 /// ```
 #[must_use]
@@ -440,7 +437,7 @@ pub fn new_file(title: &str) -> String {
 /// ```
 /// assert_eq!(
 ///     kioku_format::database::new_file_with("", &["Crop".into()], &["north".into(), "south".into()]),
-///     "$kioku: database@1\ntitle: \"\"\nproperties:\n  - name: Crop\n    type: text\nviews:\n  - name: Table\n    type: table\n    order:\n      - north\n      - south\n"
+///     "title: \"\"\nproperties:\n  - name: Crop\n    type: text\nviews:\n  - name: Table\n    type: table\n    order:\n      - north\n      - south\n"
 /// );
 /// ```
 #[must_use]
@@ -456,10 +453,6 @@ pub fn new_file_with(title: &str, properties: &[String], order: &[String]) -> St
         );
     }
     let mut file = Hash::new();
-    file.insert(
-        text(TAG_KEY),
-        text(&Family::Database.tag(Family::Database.current())),
-    );
     file.insert(text(TITLE_KEY), text(title));
     if !properties.is_empty() {
         let properties = properties
@@ -732,7 +725,6 @@ mod tests {
             ),
         ]);
         let Yaml::Hash(file) = map(&[
-            ("$kioku", s("database@1")),
             ("title", s("true")),
             ("properties", Yaml::Array(vec![status])),
             ("views", Yaml::Array(vec![view])),
@@ -742,7 +734,7 @@ mod tests {
         let text = write(&file);
         assert_eq!(
             text,
-            "$kioku: database@1\ntitle: \"true\"\nproperties:\n  - name: Status\n    type: status\n    options:\n      - { name: Not started, group: todo }\n      - Done\nviews:\n  - name: Due soon\n    columns:\n      - Status\n      - Due\n    filter:\n      - property: Due\n        on_or_after: \"2026-12-04\"\n"
+            "title: \"true\"\nproperties:\n  - name: Status\n    type: status\n    options:\n      - { name: Not started, group: todo }\n      - Done\nviews:\n  - name: Due soon\n    columns:\n      - Status\n      - Due\n    filter:\n      - property: Due\n        on_or_after: \"2026-12-04\"\n"
         );
         assert_eq!(
             yaml::to_json(&text).unwrap()["title"],

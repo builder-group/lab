@@ -97,7 +97,7 @@ fn imports_a_zipped_export_with_its_parts() {
     assert!(home.contains(
         "```kioku.view\ndatabase: life-hub/goals\nsort:\n  - property: Due\n    order: ascending\n"
     ));
-    assert_eq!(read(root, "kioku.yaml"), "$kioku: workspace@1\n");
+    assert_eq!(read(root, "kioku.yaml"), "format: 1\n");
     // Links in code stay as written
     assert!(home.contains("```\n[Health](Life%20Hub/Pillars/Pillars%20(DB)/Health%201a000000000000000000000000000006.md)\n```"));
     // A callout's `<aside>`, with Notion's default emoji as a note's, and one without an emoji as a callout without
@@ -128,7 +128,7 @@ fn imports_a_zipped_export_with_its_parts() {
     let goals = read(root, "life-hub/goals/database.yaml");
     assert_eq!(
         goals,
-        "$kioku: database@1\ntitle: Goals\nproperties:\n  - name: Status\n    type: select\n    options: [Active, Done]\n  - name: Due\n    type: date\n  - name: Done\n    type: checkbox\n  - name: Tags\n    type: multi_select\n    options: [Outdoor, Reading, Sport, Work]\n  - name: Budget\n    type: number\n    format: currency\n    currency: USD\n  - name: Pillar (DB)\n    type: relation\n    database: life-hub/pillars\n    reverse: Goals (DB)\n  - name: Notes\n    type: text\n\nviews:\n  - name: From Notion\n    sort:\n      - property: Due\n        order: descending\n"
+        "title: Goals\nproperties:\n  - name: Status\n    type: select\n    options: [Active, Done]\n  - name: Due\n    type: date\n  - name: Done\n    type: checkbox\n  - name: Tags\n    type: multi_select\n    options: [Outdoor, Reading, Sport, Work]\n  - name: Budget\n    type: number\n    format: currency\n    currency: USD\n  - name: Pillar (DB)\n    type: relation\n    database: life-hub/pillars\n    reverse: Goals (DB)\n  - name: Notes\n    type: text\n\nviews:\n  - name: From Notion\n    sort:\n      - property: Due\n        order: descending\n"
     );
     assert_eq!(
         read(root, "life-hub/goals/run-a-marathon.md"),
@@ -226,7 +226,7 @@ fn keeps_values_that_yaml_or_numbers_would_change() {
     let (_dir, root, _) = import_into(export.path());
     let root = root.as_path();
     let schema = read(root, "codes-db/database.yaml");
-    assert!(schema.starts_with("$kioku: database@1\ntitle: Codes (DB)\n"));
+    assert!(schema.starts_with("title: Codes (DB)\n"));
     assert!(!schema.contains("type: number"), "{schema}");
     assert_eq!(
         read(root, "codes-db/a.md"),

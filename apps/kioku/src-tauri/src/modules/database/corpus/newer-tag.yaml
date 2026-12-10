@@ -1,5 +1,0 @@
-$kioku: database@2
-properties:
-  - name: Date
-    type: date
-    precision: minute

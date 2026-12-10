@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { ActionRow, FileInputIcon, FilePlusIcon, Row, SearchIcon } from '@/components';
-import { openTargetOf, pageAncestors, PageIcon, useWorkspace } from '../workspace';
+import { openTargetOf, pageAncestors, PageIcon, useIsReadOnly, useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
 /**
@@ -13,6 +13,7 @@ import type { ShellCx } from './ShellCx';
 export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const recent = useFeatureState(workspace.$recent);
 	const files = useFeatureState(workspace.tree.$files);
 	// The breadcrumbs under each page follow the tree
@@ -34,13 +35,15 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 					// The rows' plates line up with the list below, as Home's with its mark
 					className="-mx-2.5 flex flex-col gap-0.5"
 				>
-					<ActionRow
-						icon={FilePlusIcon}
-						title="New page"
-						detail="Start a page in this tab"
-						shortcut="⌘N"
-						onClick={() => void workspace.maker.createPage('')}
-					/>
+					{isReadOnly ? null : (
+						<ActionRow
+							icon={FilePlusIcon}
+							title="New page"
+							detail="Start a page in this tab"
+							shortcut="⌘N"
+							onClick={() => void workspace.maker.createPage('')}
+						/>
+					)}
 					<ActionRow
 						icon={SearchIcon}
 						title="Search"
@@ -48,12 +51,14 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 						shortcut="⌘K"
 						onClick={() => shell.window.$isPaletteOpen.set(true)}
 					/>
-					<ActionRow
-						icon={FileInputIcon}
-						title="Import from Notion…"
-						detail="Bring over pages and databases"
-						onClick={() => shell.$isImportOpen.set(true)}
-					/>
+					{isReadOnly ? null : (
+						<ActionRow
+							icon={FileInputIcon}
+							title="Import from Notion…"
+							detail="Bring over pages and databases"
+							onClick={() => shell.$isImportOpen.set(true)}
+						/>
+					)}
 				</div>
 				<section aria-label="Recently visited" className="mt-10">
 					<h2 className="text-subtle flex h-(--section-label-h) items-center text-xs font-semibold">

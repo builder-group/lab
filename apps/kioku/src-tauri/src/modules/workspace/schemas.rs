@@ -1,5 +1,5 @@
 //! JSON Schemas of the format's own YAML files, `database.yaml` and `kioku.yaml`, made from the types below and
-//! committed in `crates/kioku-format/schemas/` as `database@1.json` and `workspace@1.json`, for editors and agents.
+//! committed in `crates/kioku-format/schemas/` as `database.json` and `workspace.json`, for editors and agents.
 //! They describe what Kioku writes, strictly; Kioku's readers (`database::definition`, the settings readers) stay
 //! tolerant and the authority on what a file means. A test writes them again and fails when they were stale, as the
 //! bindings' does, and reads the tour's and the playground's files against them.
@@ -13,15 +13,11 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
-/// A database's `database.yaml`: its version, title, properties, views and templates
+/// A database's `database.yaml`: its title, properties, views and templates
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(title = "Kioku database.yaml")]
 pub struct DatabaseFile {
-    /// The format's version, `database@1`
-    #[serde(rename = "$kioku")]
-    #[schemars(regex(pattern = r"^database@[0-9]+$"))]
-    kioku: Option<String>,
     /// The database's title, which its folder's name, a slug, follows
     title: Option<String>,
     /// An emoji, or an image's path relative to the database's folder
@@ -204,10 +200,9 @@ enum Every {
 #[serde(deny_unknown_fields)]
 #[schemars(title = "Kioku kioku.yaml")]
 pub struct SettingsFile {
-    /// The format's version, `workspace@1`, which covers every page
-    #[serde(rename = "$kioku")]
-    #[schemars(regex(pattern = r"^workspace@[0-9]+$"))]
-    kioku: Option<String>,
+    /// The format's version, which covers every file of the workspace
+    #[schemars(range(min = 1))]
+    format: Option<u32>,
     /// The workspace's name, in place of its folder's
     name: Option<String>,
     /// Pages by file path and databases by folder, in the sidebar's order
@@ -239,11 +234,8 @@ fn schemas() -> Vec<(&'static str, String)> {
         );
     };
     return vec![
-        ("database@1.json", json(schemars::schema_for!(DatabaseFile))),
-        (
-            "workspace@1.json",
-            json(schemars::schema_for!(SettingsFile)),
-        ),
+        ("database.json", json(schemars::schema_for!(DatabaseFile))),
+        ("workspace.json", json(schemars::schema_for!(SettingsFile))),
     ];
 }
 

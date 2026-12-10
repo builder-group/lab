@@ -18,7 +18,7 @@ Try changes on a copy of a workspace, or on a new folder, never on notes you can
 
 - Read the topic doc for the area you touch, listed in the [README](README.md#docs), and the [decision](docs/decisions/README.md) behind it. A change that goes against a decision starts by updating the decision.
 - Behavior that copies Notion is checked against Notion itself, not from memory, and goes into [behavior](docs/behavior.md) with its test.
-- Files are the contract. A change to what Kioku writes updates the [specs](docs/workspace-format.md) first, and never rewrites people's files on its own, see [format versions](docs/decisions/format-versions.md).
+- Files are the contract. A change to what Kioku writes updates the [specs](docs/workspace-format.md) first, and one an older reader would misread brings a new version of the format, see [format versions](docs/decisions/format-versions.md).
 
 ## Checks and tests
 

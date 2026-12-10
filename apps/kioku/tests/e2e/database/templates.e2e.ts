@@ -384,12 +384,12 @@ test.describe('templates', () => {
 		}
 		await workspace.write(
 			'Journal/database.yaml',
-			'$kioku: database@1\nproperties:\n  - name: Date\n    type: date\n\ntemplates:\n  default: "@Today"\n  repeat:\n    - template: "@Today"\n      every: day\n'
+			'properties:\n  - name: Date\n    type: date\n\ntemplates:\n  default: "@Today"\n  repeat:\n    - template: "@Today"\n      every: day\n'
 		);
 		await workspace.write('Journal/_templates/@Today.md', today);
 		await workspace.write(
 			'Log/database.yaml',
-			'$kioku: database@1\nproperties:\n  - name: Logged\n    type: date\n\ntemplates:\n  default: "@Today"\n'
+			'properties:\n  - name: Logged\n    type: date\n\ntemplates:\n  default: "@Today"\n'
 		);
 		await workspace.write('Log/_templates/@Today.md', today);
 		workspace.commit();
@@ -432,7 +432,7 @@ test.describe('templates', () => {
 		await fs.mkdir(path.join(workspace.root, 'Journal/_templates'), { recursive: true });
 		await workspace.write(
 			'Journal/database.yaml',
-			'$kioku: database@1\nproperties:\n  - name: Date\n    type: date\n\ntemplates:\n  default: "@Today"\n  repeat:\n    - template: "@Today"\n      every: day\n'
+			'properties:\n  - name: Date\n    type: date\n\ntemplates:\n  default: "@Today"\n  repeat:\n    - template: "@Today"\n      every: day\n'
 		);
 		await workspace.write(
 			'Journal/_templates/@Today.md',

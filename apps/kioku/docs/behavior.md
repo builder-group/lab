@@ -347,6 +347,8 @@ The editor's dry run (`src/modules/editor/testing/dry-run.test.ts`) holds the sa
 - The engine refuses a save whose answer the next save would refuse, at the save given: [a block naming the origin of the block it is in is refused before anything is written](../crates/kioku-markdown/tests/serialize_rules.rs), [a place the output reads otherwise is refused](../crates/kioku-markdown/src/serialize/places.rs)
 - Typing a write couldn't land, whatever refused it, stays on the page, which a read of the file leaves as typed, and waits in a toast, "Couldn't save your typing in “Page”", whose Write it again writes it from the text it was made from: [PageCx class › a failed save › should keep the typing on the page and write it again from its base, refused with %s](../src/modules/workspace/PageCx.test.ts)
 
+- A workspace a newer Kioku saved opens to read: a bar at the window's bottom says so and what to do, and stays; typing, New, drags and every menu entry that changes something are off from the start, and the workspace edits again as soon as its files are in a version Kioku knows: [a newer workspace › should show everything and change nothing, saying why](../tests/e2e/shell/newer-workspace.e2e.ts)
+
 ## Page look
 
 Page text reads as rendered Markdown with Notion's type scale, set once as `--content-*` variables in `src/styles.css` and read by the editor, the read-only parts of review and history, and a row page's properties.

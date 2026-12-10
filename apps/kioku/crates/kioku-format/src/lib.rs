@@ -14,7 +14,7 @@
 //! - [`frontmatter`]: a page's properties, read and changed line by line
 //! - [`yaml`]: YAML values as JSON, and strings written as YAML
 //! - [`yaml_merge`]: the three-way merge of YAML entry by entry
-//! - [`versions`]: the format's families, the `$kioku:` tag and the migrations between versions
+//! - [`versions`]: the format's version, `format:` in `kioku.yaml`
 //! - [`views`]: the layouts a database's view shows its rows in, and the block that shows one in a page
 //! - [`database`]: `database.yaml`'s words and keys, option colors, and the writer of new entries
 //! - [`dates`]: a date property's value as a row stores it

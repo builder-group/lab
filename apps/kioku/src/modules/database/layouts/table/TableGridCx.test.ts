@@ -43,6 +43,7 @@ function gridOver(rows: Row[] = ROWS, overrides: Partial<TTableGridInput> = {}) 
 		columns: COLUMNS,
 		latestPath: (path) => path,
 		selected: new Set(),
+		isReadOnly: false,
 		onSetValue: (target, name, value) => writes.push([[target, name, value]]),
 		onSetValues: (cells) => writes.push(cells),
 		onRename: (target, title) => renames.push([target.path, title]),

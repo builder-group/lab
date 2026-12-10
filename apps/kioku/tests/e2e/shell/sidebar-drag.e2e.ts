@@ -278,7 +278,7 @@ test.describe('sidebar drag', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('kioku.yaml', '$kioku: workspace@1\nfavorites:\n  - garden-plan.md\n');
+		await workspace.write('kioku.yaml', 'format: 1\nfavorites:\n  - garden-plan.md\n');
 		workspace.commit('Pin the garden');
 		await workspace.open(page);
 		const favorites = sidebar(page).getByRole('tree', { name: 'Favorites' });
@@ -287,7 +287,7 @@ test.describe('sidebar drag', () => {
 		await expect.poll(() => titles(favorites)).toEqual(['Welcome', 'Garden plan']);
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
-			.toBe('$kioku: workspace@1\nfavorites:\n  - welcome.md\n  - garden-plan.md\n');
+			.toBe('format: 1\nfavorites:\n  - welcome.md\n  - garden-plan.md\n');
 		// The page stays where it is
 		await expect(row(pages(page), 'Welcome')).toBeVisible();
 

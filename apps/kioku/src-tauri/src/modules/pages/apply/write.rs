@@ -15,8 +15,8 @@ use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::{self, database_file, database_of, is_database_file};
 use kioku_format::title::{self, Days};
-use kioku_format::versions::{self, Family};
-use kioku_format::yaml;
+use kioku_format::{versions, yaml};
+use serde_json::Value;
 use std::path::Path;
 
 pub(super) fn write(
@@ -119,8 +119,7 @@ pub(super) fn plan_write(
     });
 }
 
-/// Keeps the YAML files Kioku reads readable. A `database.yaml` or `kioku.yaml` in a newer format than this build
-/// is never written, nor one that doesn't read as YAML. A `database.yaml` an agent writes must also add no problem
+/// Keeps the YAML files Kioku reads readable, see `check_format`. A `database.yaml` an agent writes must also add no problem
 /// its reader would list, such as a view naming a property the database doesn't have, which it is refused with so
 /// it can fix it. The person's editors make a view stale only through another change, such as a property's new
 /// type, and the view then says so in its place.
@@ -133,7 +132,7 @@ pub(super) fn check_config(
 ) -> Result<(), KiokuError> {
     let current = current.map(String::from_utf8_lossy);
     let text = String::from_utf8_lossy(content);
-    check_format(path, current.as_deref(), &text)?;
+    check_format(path, &text)?;
     let Some(folder) = database_of(path) else {
         return Ok(());
     };
@@ -145,24 +144,30 @@ pub(super) fn check_config(
     return Ok(());
 }
 
-/// The format check of `check_config` alone: a `database.yaml` or `kioku.yaml` in a newer format than this build is
-/// never written, nor one that doesn't read as YAML. A rename's rewrites are checked only so, since they change
-/// names of folders that don't exist yet while it is worked out.
-pub(super) fn check_format(
-    path: &str,
-    current: Option<&str>,
-    text: &str,
-) -> Result<(), KiokuError> {
-    let family = if is_database_file(path) {
-        Family::Database
-    } else if path == SETTINGS_FILE {
-        Family::Workspace
-    } else {
+/// The check of `check_config` that needs the text alone: a `database.yaml` or `kioku.yaml` that doesn't read as YAML
+/// is never written, nor a version this build doesn't know into `kioku.yaml`. A rename's rewrites are checked only
+/// so, since they change names of folders that don't exist yet while it is worked out.
+pub(super) fn check_format(path: &str, text: &str) -> Result<(), KiokuError> {
+    if !is_database_file(path) && path != SETTINGS_FILE {
         return Ok(());
-    };
-    return versions::check_write(family, current, text).map_err(|error| {
-        return KiokuError::invalid(format_words::write_refusal(path, family, &error));
-    });
+    }
+    let holds = yaml::to_json(text).map_err(|error| {
+        return KiokuError::invalid(format!(
+            "{path} doesn't read as YAML ({error}), so it was not written. Check its indentation and quotes."
+        ));
+    })?;
+    if !matches!(holds, Value::Object(_) | Value::Null) {
+        return Err(KiokuError::invalid(format!(
+            "{path} holds keys such as `title:`, and this text has none, so it was not written"
+        )));
+    }
+    if path == SETTINGS_FILE && versions::is_newer(text) {
+        return Err(KiokuError::invalid(format!(
+            "{path} names a version of the format, `{}:`, that this Kioku doesn't know, so it was not written",
+            versions::KEY
+        )));
+    }
+    return Ok(());
 }
 
 /// `text`, made from `base`, merged three ways with `current`, the file as it is now
@@ -432,7 +437,7 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "Journal/untitled/database.yaml"),
-            "$kioku: database@1\ntitle: \"\"\nviews:\n  - name: Table\n    type: table\n"
+            "title: \"\"\nviews:\n  - name: Table\n    type: table\n"
         );
         // Its title goes into its file and renames the folder and the link line that names it, and the title it has
         // leaves it as it is
@@ -452,7 +457,7 @@ mod tests {
             format!("{journal}\n[[Journal/reading-list]]\n")
         );
         assert!(
-            read(&dir, "Journal/reading-list/database.yaml").contains("\ntitle: Reading list\n")
+            read(&dir, "Journal/reading-list/database.yaml").starts_with("title: Reading list\n")
         );
         let moved = read_database(root.clone(), renamed.answer.path).unwrap();
         assert_eq!(moved.views[0].name, "Table");

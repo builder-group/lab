@@ -1,4 +1,3 @@
-$kioku: database@1
 # Films and series. Renaming Director to Directed by gives rename-after.yaml.
 properties:
   - name: Directed by

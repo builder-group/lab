@@ -9,6 +9,7 @@ use crate::modules::changes::agent_edits;
 use crate::modules::changes::renames;
 use crate::modules::files;
 use crate::modules::files::trust::{self, Change};
+use crate::modules::files::version;
 use crate::modules::history;
 use crate::modules::history::git::Version;
 use crate::modules::history::versions;
@@ -60,6 +61,7 @@ pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, Ki
 
 /// Git's failures are `git`; a record that doesn't read, or anything else, keeps its own kind
 fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, KiokuError> {
+    version::check(root)?;
     let listing = lap("version: changes");
     let listed = agent_edits::credited_changes(root)?;
     let mut changed: HashSet<String> = listed.iter().map(|c| c.path.clone()).collect();
@@ -271,7 +273,8 @@ struct VersionOnClose(AtomicBool);
 pub fn close_version() {
     let watched = workspace::all()
         .into_iter()
-        .filter(|w| w.state::<VersionOnClose>().0.load(Ordering::SeqCst));
+        .filter(|w| w.state::<VersionOnClose>().0.load(Ordering::SeqCst))
+        .filter(|w| !version::is_newer(&w.root));
     for workspace in watched {
         let root_path = workspace.root.to_string_lossy().to_string();
         if let Err(error) = make_version(root_path, None) {

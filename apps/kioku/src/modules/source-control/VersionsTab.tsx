@@ -18,7 +18,7 @@ import {
 	SidebarSection
 } from '@/components';
 import { cn } from '@/lib';
-import { useWorkspace } from '../workspace';
+import { useIsReadOnly, useWorkspace } from '../workspace';
 import { ChangesView, SaveVersion } from './changes/ChangesView';
 import { discardAll, discardAllWarning } from './changes/review-actions';
 import { HistoryView } from './history/HistoryView';
@@ -45,6 +45,7 @@ export const VersionsTab: React.FC<TVersionsTabProps> = (props) => {
 	} = props;
 	const items = useReviewItems();
 	const history = useHistory();
+	const isReadOnly = useIsReadOnly();
 	const boxRef = React.useRef<HTMLDivElement>(null);
 	const changesRef = React.useRef<HTMLElement>(null);
 	const [boxHeight, setBoxHeight] = React.useState(0);
@@ -92,7 +93,7 @@ export const VersionsTab: React.FC<TVersionsTabProps> = (props) => {
 					count={hasChanges ? items.length : undefined}
 					isOpen={isChangesOpen}
 					onToggle={onChangesOpenChange}
-					action={hasChanges ? <ChangesMenu items={items} /> : undefined}
+					action={hasChanges && !isReadOnly ? <ChangesMenu items={items} /> : undefined}
 					className="mx-2.5"
 				/>
 				{isChangesOpen ? (
@@ -108,7 +109,7 @@ export const VersionsTab: React.FC<TVersionsTabProps> = (props) => {
 				) : null}
 				{/* Under the list, which scrolls above it, so it stays in view however many changes wait */}
 				<div className="shrink-0 px-2.5 pt-2 pb-1">
-					<SaveVersion isDisabled={!hasChanges} />
+					<SaveVersion isDisabled={!hasChanges || isReadOnly} />
 				</div>
 				{isSplit ? (
 					<ResizeRail

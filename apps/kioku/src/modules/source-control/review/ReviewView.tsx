@@ -10,7 +10,7 @@ import {
 } from '@/components';
 import type { Version, VersionFile } from '@/environment';
 import { fullTime, recentTime, relativeTime } from '@/lib';
-import { isSameReview, useWorkspace, type TReviewTarget } from '../../workspace';
+import { isSameReview, useIsReadOnly, useWorkspace, type TReviewTarget } from '../../workspace';
 import {
 	authorWords,
 	changeVerb,
@@ -79,12 +79,14 @@ export const ReviewView: React.FC<{ target: TReviewTarget }> = (props) => {
 const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 	const { item, settings } = props;
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const change = useChangeParts(isText(item.path) ? item.path : null, item.revision);
 	const parts = change?.parts ?? NO_PARTS;
 	const before = item.before == null ? null : partsText(parts, 'before');
 	const after = item.after == null ? null : partsText(parts, 'after');
 	const isFullWidth = useIsFullWidth(after ?? before);
-	const canDiscardParts = item.status === 'modified' && isText(item.path) && changeCount(parts) > 1;
+	const canDiscardParts =
+		!isReadOnly && item.status === 'modified' && isText(item.path) && changeCount(parts) > 1;
 
 	// Your own edits stay when only a credited change goes, so the review stays on them
 	const discard = (): void => {
@@ -106,6 +108,9 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 		});
 	};
 	useReviewKeys((changes) => {
+		if (isReadOnly) {
+			return;
+		}
 		if (changes != null && canDiscardParts) {
 			discardParts(changes);
 		} else {
@@ -122,9 +127,11 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 			settings={settings}
 			isFullWidth={isFullWidth}
 			tools={
-				<IconButton label={discardLabel(item)} shortcut="⌘⌫" onClick={discard}>
-					<Undo2Icon />
-				</IconButton>
+				isReadOnly ? null : (
+					<IconButton label={discardLabel(item)} shortcut="⌘⌫" onClick={discard}>
+						<Undo2Icon />
+					</IconButton>
+				)
 			}
 		>
 			{change !== undefined ? (

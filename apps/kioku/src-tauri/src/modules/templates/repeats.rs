@@ -118,6 +118,12 @@ fn due_of(
 /// Makes every repeat's page due at `now` once, see the module's documentation. A page whose template can't be
 /// made into one, such as one with frontmatter that doesn't read, is tried again next time.
 pub fn run_repeats(root: &Path, now: NaiveDateTime) -> Result<RepeatsRun, KiokuError> {
+    if version::is_newer(root) {
+        return Ok(RepeatsRun {
+            made: Vec::new(),
+            next_due: None,
+        });
+    }
     let mut made = Vec::new();
     let entries = repeats(root)?;
     for due in due_of(root, &entries, now)? {

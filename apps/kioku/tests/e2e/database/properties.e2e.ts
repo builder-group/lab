@@ -341,10 +341,7 @@ test.describe('property menu', () => {
 			SCHEMA,
 			schema.replace('properties:\n', 'properties:\n  - name: Related\n    type: relation\n')
 		);
-		await workspace.write(
-			'archive/old-books/database.yaml',
-			'$kioku: database@1\ntitle: Reading list\n'
-		);
+		await workspace.write('archive/old-books/database.yaml', 'title: Reading list\n');
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).first().click();

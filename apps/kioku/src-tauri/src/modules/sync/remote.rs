@@ -11,6 +11,8 @@ use crate::modules::changes::agent_edits;
 use crate::modules::history::git::identity_args;
 use crate::modules::sync::failure::{self, Failure};
 use crate::modules::sync::merge;
+use kioku_format::layout::SETTINGS_FILE;
+use kioku_format::versions;
 use serde::Serialize;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
@@ -298,6 +300,17 @@ pub enum Pull {
     Push { pulled: bool },
 }
 
+/// What a sync says where either side is in a version of the format this build doesn't know
+pub const NEWER: &str =
+    "A newer Kioku saved this workspace on another device. Update Kioku on this one to sync.";
+
+/// Whether the workspace as of the commit `id` is in a version of the format this build doesn't know
+fn is_newer_at(root: &Path, id: &str) -> Result<bool, String> {
+    let prefix = workspace::get(root).prefix()?;
+    let settings = run(root, &["show", &format!("{id}:{prefix}{SETTINGS_FILE}")])?;
+    return Ok(settings.ok && versions::is_newer(&settings.stdout));
+}
+
 /// Brings the fetched versions in: a fast-forward when only the other device saved versions, else a merge with
 /// both devices' versions as its parents. Files change only when every conflict is resolved and no edit here that
 /// isn't in a version yet is in a file the merge changes. Only local steps, no network.
@@ -307,6 +320,12 @@ pub fn pull(root: &Path) -> Result<Pull, String> {
     let Some(theirs) = commit_of(root, &remote_ref)? else {
         return Ok(Pull::Push { pulled: false });
     };
+    // Also where it would only add versions: a folder in a version this build doesn't know is never written
+    if is_newer_at(root, &theirs)? {
+        return Ok(Pull::Done(SyncResult::Failed {
+            message: NEWER.to_string(),
+        }));
+    }
     // Only a branch that surely has no versions may take the remote's: one whose versions git didn't list in time
     // would lose them from the branch
     if !try_has_commits(root)? {

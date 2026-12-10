@@ -3,6 +3,7 @@ pub mod fresh;
 pub mod media;
 pub mod names;
 pub mod trust;
+pub mod version;
 pub mod watcher;
 
 pub use media::{is_image, read_media, Media, Part};

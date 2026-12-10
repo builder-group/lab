@@ -10,9 +10,8 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 ## Files and history
 
 - [Files are the truth](files-are-the-truth.md): Markdown with frontmatter, a database as a folder with `database.yaml`, computed values only in the index
-- [Format versions](format-versions.md): `$kioku:` tags in `kioku.yaml` and `database.yaml`, untagged is current, newer read-only, migrations in `kioku-format` and an update step with the first breaking change
-- [A fixed grammar, extended by name](fixed-grammar.md): directives, `kioku.` fences and attributes instead of HTML or new syntax
-- [Custom blocks take the envelopes, and every block follows one contract](custom-blocks.md): `owner.name@N` fences first, containers with chrome only, spans later, no standard forms claimed; identity, versions, options, body, inline, examples
+- [Format versions](format-versions.md): one version for the workspace, `format:` in `kioku.yaml`; a newer workspace is shown and never written, an older one upgrades itself as it opens, as one version Restore takes back
+- [Every block follows one contract](custom-blocks.md), built-in or custom: identity, versions, options, body, inline, examples
 - [Versions are git commits](versions-are-git-commits.md): the system `git` CLI, and Kioku's records in the checkout's git folder
 - [Media in plain git](media-in-plain-git.md): files beside their pages, linked by relative path, with no store named in the format
 - [Sync signs in with the system's git](sync-with-the-systems-git.md): the person's own credentials, no OAuth app and no secrets in Kioku

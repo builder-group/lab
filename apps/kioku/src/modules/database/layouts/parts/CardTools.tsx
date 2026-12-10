@@ -1,6 +1,7 @@
 import React from 'react';
 import { EllipsisIcon, PencilIcon, Toolbar, ToolbarButton } from '@/components';
 import { cn } from '@/lib';
+import { useIsReadOnly } from '../../../workspace';
 
 /**
  * What a row shown as a card or a list line offers under the pointer, as Notion's: the pencil, which turns its title
@@ -10,6 +11,9 @@ import { cn } from '@/lib';
  */
 export const CardTools: React.FC<TCardToolsProps> = (props) => {
 	const { place, onRename, onMenu } = props;
+	if (useIsReadOnly()) {
+		return null;
+	}
 	return (
 		<Toolbar
 			variant="card"

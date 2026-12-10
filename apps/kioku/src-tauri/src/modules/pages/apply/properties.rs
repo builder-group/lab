@@ -267,7 +267,7 @@ fn links_kept(
         let text = files::read(root, &source)?;
         let next = pages_links::rewrite(&text, |target| targets.get(&fold(target)).cloned());
         if let Some(next) = next {
-            check_format(&source, Some(&text), &next)?;
+            check_format(&source, &next)?;
             out.push((source, text, next));
         }
     }

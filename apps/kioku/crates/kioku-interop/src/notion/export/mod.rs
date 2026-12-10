@@ -33,8 +33,8 @@ use super::ids as names;
 use super::{mentions, property_name, values};
 use crate::stage::names::dangling;
 use crate::stage::{
-    database_head, page_text, relative_url, write_manifest, Files, Names, Progress, Staged,
-    Summary, REPORT_TITLE,
+    page_text, relative_url, title_line, write_manifest, Files, Names, Progress, Staged, Summary,
+    REPORT_TITLE,
 };
 use crate::{ImportError, Phase};
 use kioku_format::database::{self, NumberFormat, PropertyType};
@@ -1239,7 +1239,7 @@ impl<'a> Import<'a> {
             }
             properties.push(Yaml::Hash(item));
         }
-        let mut out = database_head(&database.title);
+        let mut out = title_line(&database.title);
         out.push_str(&database::write_entry(
             "properties",
             &Yaml::Array(properties),
