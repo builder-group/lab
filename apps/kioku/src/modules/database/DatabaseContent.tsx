@@ -1,20 +1,13 @@
 import { useCompute, useEventCallback } from 'feature-react/state';
 import React from 'react';
-import {
-	ArrowDownIcon,
-	Button,
-	ListFilterIcon,
-	PlusIcon,
-	TriangleAlertIcon,
-	tryOrTell
-} from '@/components';
+import { Button, ListFilterIcon, PlusIcon, TriangleAlertIcon, tryOrTell } from '@/components';
 import type { Row, RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import { moveToTrash, nodeOf, openMode, useWorkspace, type TOpenPagesIn } from '../workspace';
 import { DEFAULT_VIEW, viewProblems, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
-import { NewRow } from './rows/NewRow';
+import { LoadMoreRow, NewRow } from './rows/FootRow';
 import { rowItems, withEdits, type TPendingEdit } from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
 import { isFilteredOut, renameRow, setRowValue } from './rows/rows';
@@ -200,14 +193,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			) : page.matching === 0 && page.total > 0 ? (
 				<NoMatches search={search} onClearSearch={onClearSearch} />
 			) : null}
-			{page.matching > count ? (
-				<div className="flex h-(--row-h) items-center gap-0.5 px-1">
-					<Button variant="ghost" onClick={loadMore} className="text-muted">
-						<ArrowDownIcon />
-						Load more
-					</Button>
-				</div>
-			) : null}
+			{page.matching > count ? <LoadMoreRow onLoad={loadMore} /> : null}
 			{/* A grouped view has a "New page" in each group instead, as Notion's */}
 			{groups == null && layout.newPage === 'foot' && !isHiddenByFilters ? (
 				<NewRow onAdd={() => addRow()} />

@@ -9,9 +9,9 @@ import { writeClipboard } from '../../../editor';
 import { openMode, useWorkspace, type TOpenPagesIn } from '../../../workspace';
 import type { TDatabaseSchema, TProperty } from '../../database';
 import { RollupSetup, type TDatabaseControls } from '../../properties/PropertyMenu';
+import { NewRow } from '../../rows/FootRow';
 import { GroupHeader } from '../../rows/GroupHeader';
-import { NewRow } from '../../rows/NewRow';
-import { rowAt, type TRowItem } from '../../rows/row-window';
+import { groupSpanAt, rowAt, rowIndex, type TRowItem } from '../../rows/row-window';
 import { groupLabel } from '../../rows/rows';
 import type { TRowOrder } from '../../rows/use-row-order';
 import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
@@ -19,7 +19,7 @@ import { useHeld } from '../../use-held';
 import { ROW_TEXT } from '../parts/row-text';
 import { CarriedRows, RowGutter, useRowDrag } from './row-drag';
 import { SelectionBar } from './SelectionBar';
-import { BODY_ROW } from './table-classes';
+import { BODY_ROW, TABLE_FOOT_ROW } from './table-classes';
 import { TableFoot } from './TableFoot';
 import { TableGridCx, type TCell, type TCellWrite } from './TableGridCx';
 import { TableHead } from './TableHead';
@@ -420,6 +420,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				{columnLine != null ? (
 					// Where a dragged column lands, from the header down through the last row, as Notion's
 					<div
+					TABLE_FOOT_ROW,
 						aria-hidden
 						data-drop-line=""
 						style={{ left: columnLine }}
@@ -583,13 +584,10 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 										return (
 											<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
 												<td colSpan={columnCount + 1} className="p-0">
-													<div className="flex h-(--content-table-row) items-center px-2">
-														<NewRow
-															variant="button"
-															label={`New page in ${label}`}
-															onAdd={() => onAddRow(item.group, item.sub)}
-														/>
-													</div>
+													<NewRow
+														label={`New page in ${label}`}
+														onAdd={() => onAddRow(item.group, item.sub)}
+													/>
 												</td>
 											</tr>
 										);
@@ -665,15 +663,10 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				// Its Name cell shows the pinned column's shadow too while the rows are scrolled sideways
 				data-scrolled={edges['data-overflow-start']}
 				style={nameWidth}
-				className={cn('group/grid', TABLE_FILL, ROW_TEXT)}
+				className={cn('group/grid', TABLE_FILL, ROW_TEXT, TABLE_FOOT_ROW)}
 			>
 				{foot}
-				{newPage === 'button' ? (
-					// Notion's small button in a row's height, with no line under it
-					<div className="flex h-(--content-table-row) items-center px-2">
-						<NewRow variant="button" onAdd={() => onAddRow()} />
-					</div>
-				) : null}
+				{newPage === 'foot' ? <NewRow onAdd={() => onAddRow()} /> : null}
 				<TableFoot
 					scrollRef={calcRef}
 					onWheel={forwardWheel}
@@ -716,7 +709,7 @@ interface TTableViewProps {
 	 * The table's own "New page" for its rows outside groups: `first-row` across an empty table's first row, `button`
 	 * under its rows, `null` for none, where each group has its own or the filters hide every row
 	 */
-	newPage: 'first-row' | 'button' | null;
+	newPage: 'first-row' | 'foot' | null;
 	/** The shown properties, in order */
 	columns: TProperty[];
 	/** Every property, for the header menus */

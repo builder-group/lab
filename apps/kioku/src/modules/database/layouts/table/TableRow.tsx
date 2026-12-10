@@ -5,7 +5,7 @@ import { cn } from '@/lib';
 import { PageIcon, pageName, ShownTitle, useWorkspace, type TOpenMode } from '../../../workspace';
 import { isComputedType, TITLE, type TProperty } from '../../database';
 import { PropertyField } from '../../properties/PropertyField';
-import { NewRow } from '../../rows/NewRow';
+import { NewRow } from '../../rows/FootRow';
 import { NameEditor } from '../parts/NameEditor';
 import { BODY_ROW, CELL_LINE, NAME_CLEAR, PINNED, WRAPPED_CELL } from './table-classes';
 import type { TCell, TEditing } from './TableGridCx';
@@ -290,7 +290,7 @@ export const EmptyRows: React.FC<{
 		<>
 			<tr className={BODY_ROW}>
 				<td colSpan={columns.length + 2} className="p-0">
-					<NewRow onAdd={onAdd} className="h-(--content-table-row)" />
+					<NewRow onAdd={onAdd} />
 				</td>
 			</tr>
 			{[0, 1].map((blank) => (

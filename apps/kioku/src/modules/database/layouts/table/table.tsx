@@ -75,7 +75,7 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 					? 'first-row'
 					: page.groups != null || isFilteredOut(page, props.search)
 						? null
-						: 'button'
+						: 'foot'
 			}
 			foot={foot}
 		/>
