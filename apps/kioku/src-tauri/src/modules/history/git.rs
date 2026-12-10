@@ -3,6 +3,7 @@
 //!
 //! Paths in and out are relative to the workspace, as in `environment::git`.
 
+use crate::common::timing::lap;
 use crate::environment::git::{
     self, run, run_ok, run_with_env, run_with_input, try_has_commits, FileState, IndexFile,
 };
@@ -41,6 +42,7 @@ pub fn commit_with(
         }
         return Ok(output.stdout);
     };
+    let reading = lap("commit: tree");
     if parent.is_some() {
         in_index(&["read-tree", "HEAD"], None)?;
     }
@@ -81,6 +83,7 @@ pub fn commit_with(
         in_index(&["update-index", "-z", "--index-info"], Some(&info))?;
     }
     let tree = in_index(&["write-tree"], None)?.trim().to_string();
+    drop(reading);
     let unchanged = match &parent {
         Some(_) => git::rev(root, "HEAD^{tree}")?,
         None => Some(
@@ -107,6 +110,7 @@ pub fn commit_with(
     // Moves the branch only from the version the tree was built on, so a version saved meanwhile is never lost
     let old = parent.unwrap_or_default();
     run_ok(root, &["update-ref", "-m", &reflog, "HEAD", &commit, &old])?;
+    let resetting = lap("commit: git's index");
     let mut reset = vec!["reset", "-q"];
     reset.extend(from_stdin);
     let output = run_with_input(root, &reset, Some(&list(&all)))?;
@@ -119,6 +123,7 @@ pub fn commit_with(
     // So `status` doesn't read the files again each time, as the reset kept no file times; a git that holds the
     // index meanwhile only costs that
     let _ = run(root, &["update-index", "-q", "--refresh"]);
+    drop(resetting);
     return Ok(());
 }
 
