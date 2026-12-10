@@ -30,12 +30,17 @@
 	--agent-fill-lc: 88% 0.06;
 	--agent-ink-lc: 40% 0.1;
 	/*
-	 * Notion's blue on selected blocks, and on a table's selected row: a content color, which stays Notion's whatever
-	 * the system's accent, stronger in dark where a light tint disappears
+	 * What is selected in a page, in Notion's blue: blocks and a table's rows in its tint, text a step stronger, both
+	 * stronger in dark where a light tint disappears. Content colors, which stay Notion's whatever the system's accent.
 	 */
+	--selection-blue: #2383e2;
 	--block-selected: light-dark(
-		color-mix(in oklab, var(--blue-500) 14%, transparent),
-		color-mix(in oklab, var(--blue-450) 20%, transparent)
+		rgb(from var(--selection-blue) r g b / 0.14),
+		rgb(from var(--selection-blue) r g b / 0.2)
+	);
+	--content-selected: light-dark(
+		rgb(from var(--selection-blue) r g b / 0.25),
+		rgb(from var(--selection-blue) r g b / 0.42)
 	);
 	/*
 	 * The tint blocks an outside change just brought take for a moment in the open page, see arrivals.ts in the editor
@@ -217,12 +222,8 @@
 		cursor: pointer;
 	}
 
-	/* Page content's selection, Notion's: a blue behind the text, stronger in dark where a light tint disappears */
 	.kioku-kernel ::selection {
-		background: light-dark(
-			color-mix(in oklab, var(--blue-500) 20%, transparent),
-			color-mix(in oklab, var(--blue-450) 42%, transparent)
-		);
+		background: var(--content-selected);
 	}
 }
 

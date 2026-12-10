@@ -85,13 +85,6 @@
 	padding: 0;
 }
 
-.kioku-kernel .ProseMirror ::selection {
-	background: light-dark(
-		color-mix(in oklab, var(--primary) 20%, transparent),
-		color-mix(in oklab, var(--primary) 42%, transparent)
-	);
-}
-
 /*
  * Rhythm: paragraphs in blocks' parts, such as a diagram's error or a database view's empty state, keep Notion's
  * compact gap. The first block sits at the top and a cell's last child ends it.
