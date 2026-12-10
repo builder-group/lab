@@ -21,8 +21,8 @@ import { propertyChange, useWorkspace, type TOpenMode } from '../../workspace';
 
 /**
  * A row's or a card's menu, opened by right-clicking it or a click on a table row's handle, as Notion's: open it as
- * its view does, with that place's icon as the row's Open shows it, in the side peek or in a new tab, add it to
- * Favorites, edit its icon, copy its link, duplicate it, move it to another page or database, as the page menu's Move
+ * its view does, with that place's icon as the row's Open shows it, in the side peek, or as a full page where its
+ * view opens the side peek, or in a new tab, add it to Favorites, edit its icon, copy its link, duplicate it, move it to another page or database, as the page menu's Move
  * to… does, and move it to Trash. On a row among selected rows it acts on all of them, offering what fits several.
  * Notion's Edit property and Comment stay out: a row's values are edited in its cells, and one person has no comments.
  * It is an `ActionMenu`, the page menu's, its search first, as every handle's menu is.
@@ -44,12 +44,19 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 		isOne
 			? [
 					{ id: 'open', label: 'Open', icon: openAs.icon, run: () => onOpen(first) },
-					{
-						id: 'peek',
-						label: 'Open in side peek',
-						icon: PLACE_ICONS.side_peek,
-						run: () => workspace.peekPage(first)
-					},
+					openAs.mode === 'side_peek'
+						? {
+								id: 'full-page',
+								label: 'Open as full page',
+								icon: PLACE_ICONS.full_page,
+								run: () => workspace.tabs.open(first)
+							}
+						: {
+								id: 'peek',
+								label: 'Open in side peek',
+								icon: PLACE_ICONS.side_peek,
+								run: () => workspace.peekPage(first)
+							},
 					{
 						id: 'new-tab',
 						label: 'Open in new tab',

@@ -144,13 +144,15 @@ test.describe('shell', () => {
 		);
 		await page.keyboard.press('Escape');
 
-		// A row's menu opens it as its view does, with that place's icon, as the row's Open shows it
+		// A row's menu opens it as its view does, with that place's icon, as the row's Open shows it, and as a full page
+		// with that one's
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await tableRow(page, 'Piranesi').locator('[data-row-title]').click({ button: 'right' });
-		for (const name of ['Open', 'Open in side peek']) {
-			await expect(icon(page.getByRole('menuitem', { name, exact: true }))).toHaveClass(
-				/lucide-side-peek/
-			);
+		for (const [name, place] of [
+			['Open', /lucide-side-peek/],
+			['Open as full page', /lucide-full-page/]
+		] as const) {
+			await expect(icon(page.getByRole('menuitem', { name, exact: true }))).toHaveClass(place);
 		}
 		await page.keyboard.press('Escape');
 
