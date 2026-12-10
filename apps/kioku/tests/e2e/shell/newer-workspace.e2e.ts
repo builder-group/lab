@@ -18,7 +18,10 @@ test.describe('a newer workspace', () => {
 		const row = sidebar(page).getByRole('treeitem', { name: 'Garden plan' });
 		await row.click();
 		await expect(editor(page)).toHaveAttribute('contenteditable', 'false');
-		await expect(page.getByRole('textbox', { name: 'Page title' })).not.toBeEditable();
+		await expect(
+			shownPane(page).getByRole('heading', { name: 'Garden plan', level: 1 })
+		).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveCount(0);
 
 		// Its menu keeps what reads, and the sidebar offers no new page
 		await row.click({ button: 'right' });
