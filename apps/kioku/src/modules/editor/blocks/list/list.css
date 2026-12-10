@@ -125,7 +125,7 @@
 /*
  * To-dos: the library's check box, `CHECKBOX_BOX`, in the macOS shape, radius 4, the accent with a bold check when
  * done, sized for the text it sits beside: Notion's 16px at the body's 16px, following Page text size as the line
- * does, whole pixels so its edge stays sharp. Empty, its edge is page content's `--content-todo-edge`, which reads at
+ * does, whole pixels so its edge stays sharp. Empty, it shows the block's color through, as Notion's, and its edge is page content's `--content-todo-edge`, which reads at
  * 3:1 on the page where the chrome's strong separator would be too faint for a thing to tick
  */
 .kioku-kernel [data-kind='todo'] > .kk-lead {
@@ -140,7 +140,6 @@
 	height: var(--todo-box);
 	border: 1px solid var(--content-todo-edge);
 	border-radius: var(--radius-handle);
-	background: var(--base-100);
 	transition:
 		background-color 100ms,
 		border-color 100ms;
