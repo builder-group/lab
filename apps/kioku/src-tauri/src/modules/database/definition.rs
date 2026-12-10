@@ -433,7 +433,7 @@ pub struct Definition {
     pub written_views: Vec<(String, Value)>,
     pub default_template: Option<String>,
     pub repeats: Vec<Repeat>,
-    /// `title:`, the database's title, which its folder's name follows
+    /// `title:` as written, the database's title, whose words its folder's name follows
     pub title: Option<String>,
     pub icon: Option<String>,
     pub cover: Option<String>,

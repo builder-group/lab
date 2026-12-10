@@ -226,7 +226,13 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 					typed={typed}
 					path={rowPath ?? ''}
 					linkOpens={isChipOpenedByModifier ? 'modifier' : 'click'}
-					className={cn('text-base-content text-value', clip, className)}
+					className={cn(
+						'text-base-content text-value',
+						clip,
+						// Its line breaks show
+						isWrapped && 'whitespace-pre-wrap',
+						className
+					)}
 				/>
 			);
 	}

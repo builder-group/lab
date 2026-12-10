@@ -536,7 +536,7 @@ pub fn value(
         if text.is_empty() {
             return Stored::None;
         }
-        Stored::Yaml(yaml::string_scalar(&text, false))
+        Stored::Yaml(yaml::text_scalar(&text))
     };
     match kind {
         "rich_text" => Stored::Text(inner.clone()),

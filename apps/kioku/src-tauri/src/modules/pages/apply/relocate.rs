@@ -705,11 +705,6 @@ pub(super) fn retitle(
     from: String,
     title: String,
 ) -> Result<Step, KiokuError> {
-    // A database's title is plain text: the words of the title given
-    let title = match is_database(root, &from) {
-        true => title::words_alone(&title, Days::Written),
-        false => title,
-    };
     return retitle_as(root, author, from, title, true);
 }
 
@@ -743,7 +738,7 @@ fn retitle_path(root: &Path, from: &str, title: &str) -> Result<Option<String>, 
     let current = if is_database {
         Schemas::load(root)?
             .get(from)
-            .map(|schema| schema.title.clone())
+            .map(|schema| schema.written_title.clone())
     } else {
         files::read(root, from)
             .ok()
@@ -752,11 +747,8 @@ fn retitle_path(root: &Path, from: &str, title: &str) -> Result<Option<String>, 
     if current.as_deref() == Some(title) {
         return Ok(None);
     }
-    // A page is named by its title's words with its days as written, a database by its plain title
-    let words = match is_database {
-        true => title.to_string(),
-        false => shown::words_in(root, from, title, Days::Written)?,
-    };
+    // Named by its title's words with its days as written
+    let words = shown::words_in(root, from, title, Days::Written)?;
     let name = names::file_name(&words, style(root));
     if names::same(&name, stem_of(from)) {
         return Ok(Some(from.to_string()));

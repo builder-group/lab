@@ -61,7 +61,7 @@ Every file and folder a writer names is a slug, and the names people see are dat
 - A reader takes `title:` when the key is present, even if it is empty. A page without the key is another tool's, and COMPATIBILITY says where its title comes from.
 - **The title isn't a block.** Changing it rewrites only the `title:` line, and every block of the body keeps its bytes.
 - **Its words** are how a title reads as text, in a list, a tab, a file name, a link by title and a version's message: its text, a page link as its label, else as the words of the title of the page it names, whose own links read as their label or target, else as its target as written, and a date mention as its date. A reader shows the date in its words, as the body's mentions show, so on December 1, 2026 `@2026-12-01` shows as "Today". A file name, a link by title and the title order take the date as written, `2026-12-01`, a range's ends joined by ` → `, so they don't change as the days pass. A template's mention of the day a page is made from it, `@{{date}}`, reads as "Today".
-- A database's title is `title:` in its `database.yaml`, plain text without inline syntax.
+- **A database's title** is `title:` in its `database.yaml`, and all of this holds for it too. Without the key it is the folder's name, as text.
 
 <a id="ex-title-mentions"></a>
 
@@ -170,6 +170,10 @@ Done: true
 Answer: "yes"
 Start: "10:30"
 Note: "Plan: Q4"
+Steps: |-
+  Sand it
+
+  Varnish it: twice
 Tags: [garden, "b, c"]
 Owner:
   - "[[people/ana]]"
@@ -181,7 +185,7 @@ Writes: its title and properties, one key at a time
 
 ## 7. Databases and templates
 
-- A database is a folder named by the slug of its title, holding a `database.yaml` (section 7.1). Its rows are the pages directly inside it, each a page whose properties are in its frontmatter. Its folder follows its `title:` as a page's file does (section 3).
+- A database is a folder named by the slug of its title, holding a `database.yaml` (section 7.1). Its rows are the pages directly inside it, each a page whose properties are in its frontmatter. Its folder follows its title as a page's file does (section 3).
 - Its templates are pages in the `_templates/` folder inside it: `trip/packing/_templates/daily.md`. No slug starts with `_`, so the folder never clashes with a row, and it moves with the database.
 - **Naming a database,** as a view's `database:` does, uses its folder path from the workspace's root, `trip/packing`, or its folder's name when only one database has it.
 - **Rows.** A row's Name is its `title:`, and two rows may have the same one, since their file names differ (section 3). A row's frontmatter keys that its database doesn't name, such as those a page had before it moved in, are kept and aren't its properties.
@@ -190,7 +194,7 @@ Writes: its title and properties, one key at a time
 
 `database.yaml` is a YAML mapping, written by section 6. Its keys:
 
-- `title`: the database's title (section 4)
+- `title`: the database's title, read and written as a page's (section 4)
 - `icon`, `cover` and `cover_position`: as a page's own keys (section 5), with paths relative to the database's folder
 - `properties`: its properties in order (section 7.2)
 - `page`: how a row's page shows them (below)
@@ -230,7 +234,7 @@ Each property is a mapping with a `name` and a `type`. The title column is the r
 
 | `type` | A row's value |
 | --- | --- |
-| `text` | a string, which may hold date mentions and page links (section 5) |
+| `text` | a string, which may hold date mentions, page links (section 5) and line breaks |
 | `number` | a number; `format: number`, `percent` or `currency`, with `currency: USD` |
 | `select` | a string, one of `options` |
 | `multi_select` | a list of strings; one string counts as a list of one |
@@ -445,7 +449,7 @@ templates:
 - **Paths.** Page links name pages from the workspace's root. Images and files are relative to the page, as everywhere in Markdown, so GitHub and other viewers show them.
 - **Writing a link.** A writer writes a page link's target as the page's path from the workspace's root without `.md`, `[[work/meeting]]`, and a database's as its folder path, wherever it writes a link: in text, a title and a text value, and in frontmatter as a quoted value, `"[[people/ana]]"`. The body spec's section 6.1 has the link's grammar.
 - **Reading a link.** A link names the page at its path from the root, compared as names (section 3), whatever any other page is titled. When no page is there, it names the database whose folder is there. COMPATIBILITY gives the whole order a reader resolves a link by, which also reads other tools' forms and says when a link is ambiguous.
-- **Keeping links true.** A writer that moves, renames or retitles a page, or changes its `aliases`, rewrites by its full path, keeping its heading and label, every link to it whose reading the change would alter or break, and every link of a moved page that would name another page. Every other link stays as written, also one that a new title or name makes ambiguous. Making a page rewrites no link.
+- **Keeping links true.** A writer that moves, renames or retitles a page or database, or changes a page's `aliases`, rewrites by its full path, keeping its heading and label, every link to it, in titles too, whose reading the change would alter or break, and every link of a moved page that would name another page. Every other link stays as written, also one that a new title or name makes ambiguous. Making a page rewrites no link.
 - **Links to blocks.** A link or an embed whose heading part is `^id`, `[[van/wiring#^fuses]]` or `![[van/wiring#^fuses]]`, names the block holding that anchor in the page its target names, the first in page order, comparing ids without case (body spec, section 8.4). An embed is a link, so the rules above keep it true, with its `#^id`.
   - A writer that moves an anchored block to another page moves its anchor with it, adding `-2` or more when that page has its id, and in the same change rewrites by that page's full path every link and embed naming the block.
   - A link naming an id that no block of its page holds names the page, and a reader says the block is missing. When one other page holds the id, a reader may offer to point the link there.

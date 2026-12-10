@@ -4,11 +4,29 @@
 //! the one frontmatter property, so the rest of a file stays byte-identical. Page text is read through
 //! `kioku_markdown`, so a link in code is text, here as in the index.
 
+use crate::modules::database::definition;
+use crate::modules::pages::settings;
 use kioku_format::links;
-use kioku_format::names::fold;
+use kioku_format::names::{fold, is_page};
+use kioku_format::title::TITLE_KEY;
 use kioku_format::views::VIEW_BLOCK;
 use kioku_format::yaml::{self, Quote};
 use kioku_markdown::{walk, Block, BlockKind, Inline, InlineKind, Span};
+use serde_json::{Map, Value};
+
+/// [`rewrite`] of the links in the file at `path`: a page's, or those in a `database.yaml`'s title
+pub fn rewrite_in(
+    path: &str,
+    text: &str,
+    rename: impl Fn(&str) -> Option<String>,
+) -> Option<String> {
+    if is_page(path) {
+        return rewrite(text, rename);
+    }
+    let title = rewrite(&definition::parse(text).title?, rename)?;
+    let set = Map::from_iter([(TITLE_KEY.to_string(), Value::String(title))]);
+    return settings::with_keys(text, &set).ok();
+}
 
 /// Rewrites every link whose target `rename` maps to a new one, keeping its `#heading` and `|label`. Links in the
 /// frontmatter's values count, and in the body those `kioku_markdown` reads, so links in code, math and HTML stay

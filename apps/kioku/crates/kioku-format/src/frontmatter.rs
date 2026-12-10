@@ -630,7 +630,9 @@ impl<'a> Doc<'a> {
         let eol = eol_of(line, self.newline);
         let lines = &self.lines[entry.start..entry.end];
         let dates = dates_of(&entry.key.name);
+        let is_block = value.as_str().and_then(yaml::block_scalar).is_some();
         match (form_of(lines, entry), value) {
+            _ if is_block => fresh(&line[..entry.key.end], value, eol, dates),
             (
                 Form::Scalar {
                     before,
@@ -829,13 +831,20 @@ fn block_items(
     out
 }
 
-/// A property written new: a list of links one per line, so each shows as its own line in a diff, and other
-/// values on the key's line
+/// A property written new: a list of links one per line and text with line endings as a block scalar, so each line
+/// shows as its own in a diff, and other values on the key's line
 fn fresh(key: &str, value: &Value, eol: &str, dates: Dates) -> Vec<String> {
     let is_link = |item: &Value| {
         item.as_str()
             .is_some_and(|s| s.starts_with("[[") && s.ends_with("]]"))
     };
+    if let Some(written) = value.as_str().and_then(yaml::block_scalar) {
+        let lines = format!("{key}: {written}");
+        return lines
+            .split('\n')
+            .map(|line| line.to_string() + eol)
+            .collect();
+    }
     match value {
         Value::Array(items) if !items.is_empty() && items.iter().all(is_link) => {
             block_list(key, items, eol, dates)
@@ -1192,7 +1201,7 @@ mod tests {
             (json!("10:30"), "\"10:30\""),
             (json!("2026-11-27"), "2026-11-27"),
             (json!("[[Health]]"), "\"[[Health]]\""),
-            (json!("Two\nlines"), "\"Two\\nlines\""),
+            (json!("Two\nlines"), "|-\n  Two\n  lines"),
             (json!(true), "true"),
             (json!(2.5), "2.5"),
             (
@@ -1535,6 +1544,27 @@ mod tests {
         );
         assert_eq!(body, "Text\n");
         assert!(parse("---\n---\nNot frontmatter\n").0.is_empty());
+    }
+
+    #[test]
+    fn text_with_line_endings_is_written_one_line_per_line_and_back() {
+        let page = "---\nNote: \"a: b\"\nDone: true\n---\nText\n";
+        let two = set_one(page, "Note", json!("First @2026-12-03\n\nthird: # line"));
+        assert_eq!(
+            two,
+            "---\nNote: |-\n  First @2026-12-03\n\n  third: # line\nDone: true\n---\nText\n"
+        );
+        assert_eq!(
+            set_one(&two, "Done", json!(false)).replace("false", "true"),
+            two
+        );
+        assert_eq!(set_one(&two, "Note", json!("a: b")), page);
+        assert_eq!(removed(&two, "Note"), "---\nDone: true\n---\nText\n");
+        // In the file's own line endings, which YAML reads as `\n`
+        assert_eq!(
+            set_one("---\r\nA: 1\r\n---\r\n", "Note", json!("a\nb")),
+            "---\r\nA: 1\r\nNote: |-\r\n  a\r\n  b\r\n---\r\n"
+        );
     }
 
     #[test]

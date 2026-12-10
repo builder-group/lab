@@ -463,8 +463,8 @@ fn keep_links(
     // `None` for a page whose thread failed, which refuses the change rather than leave its links behind
     let rewritten = parallel::map(
         &inputs,
-        |(_, text, targets)| {
-            Some(links::rewrite(text, |target| {
+        |(source, text, targets)| {
+            Some(links::rewrite_in(source, text, |target| {
                 targets.get(&fold(target)).cloned()
             }))
         },
@@ -506,6 +506,11 @@ pub fn links_to_keep(
     return index::with_rescanned_index(root, |conn| {
         drop(refreshing);
         let base = IndexPages::new(conn, schemas);
+        // A link names a page or database by its title's words
+        let new_title = change
+            .title
+            .as_ref()
+            .map(|(path, title)| (path, index::title_words(conn, path, title)));
         let mut entries: Vec<(String, String)> = change.pages.to_vec();
         let retitled = change.title.as_ref().filter(|(path, _)| is_page(path));
         for page in retitled
@@ -527,8 +532,8 @@ pub fn links_to_keep(
             // A page without `title:` takes its title from its file name, which the move may change
             let is_from_name = files::read(root, from)
                 .is_ok_and(|text| title::read(from, &text).source == Source::FileName);
-            let title_after = match &change.title {
-                Some((page, title)) if page == from => title.clone(),
+            let title_after = match &new_title {
+                Some((page, title)) if *page == from => title.clone(),
                 _ if is_from_name => stem_of(to).to_string(),
                 _ => title.clone(),
             };
@@ -553,15 +558,15 @@ pub fn links_to_keep(
             names.extend([name_of(from).to_string(), name_of(to).to_string()]);
             keys.extend([from.clone(), to.clone()]);
             if let Some(schema) = schemas.get(from) {
-                keys.push(schema.title.clone());
+                keys.push(index::title_words(conn, from, &schema.written_title));
             }
         }
-        if let Some((folder, title)) = change.title.as_ref().filter(|(path, _)| !is_page(path)) {
-            let after = new_path(change.moves, folder).unwrap_or_else(|| folder.clone());
+        if let Some((folder, title)) = new_title.as_ref().filter(|(path, _)| !is_page(path)) {
+            let after = new_path(change.moves, folder).unwrap_or_else(|| folder.to_string());
             names.push(name_of(folder).to_string());
-            keys.extend([folder.clone(), title.clone()]);
+            keys.extend([folder.to_string(), title.clone()]);
             if let Some(schema) = schemas.get(folder) {
-                keys.push(schema.title.clone());
+                keys.push(index::title_words(conn, folder, &schema.written_title));
             }
             database_titles.push((after, title.clone()));
         }
@@ -584,13 +589,21 @@ pub fn links_to_keep(
         if let Some((folder, _)) = change.title.as_ref().filter(|(path, _)| !is_page(path)) {
             changed.insert(folder.clone());
         }
-        let moved: HashSet<&String> = change.pages.iter().map(|(from, _)| from).collect();
+        let moved: HashSet<&String> = change
+            .pages
+            .iter()
+            .chain(&moved_databases)
+            .map(|(from, _)| from)
+            .collect();
         let mut candidates = index::links_to(conn, &names, &keys)?;
         // The moved pages' own links, which may name a row of their database by its file name
         for (from, _) in change.pages {
             for (property, target) in index::links_in(conn, from)? {
                 candidates.push((from.clone(), property, target));
             }
+        }
+        for (folder, target) in schemas.title_links() {
+            candidates.push((folder.to_string(), None, target));
         }
         let mut rewrites: BTreeMap<String, HashMap<String, String>> = BTreeMap::new();
         for (source, property, target) in candidates {
@@ -618,8 +631,13 @@ pub fn links_to_keep(
                 continue;
             }
             let form = target_for(&expected);
+            let file = if is_page(&source) {
+                source
+            } else {
+                database_file(&source)
+            };
             rewrites
-                .entry(source)
+                .entry(file)
                 .or_default()
                 .insert(fold(&target), form);
         }

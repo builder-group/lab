@@ -34,6 +34,7 @@ export const LineEditor: React.FC<TLineEditorProps> = (props) => {
 		path,
 		readOnly = false,
 		isTemplate = false,
+		hasLineBreaks = false,
 		placeholder = '',
 		label,
 		className,
@@ -66,6 +67,13 @@ export const LineEditor: React.FC<TLineEditorProps> = (props) => {
 	const handleEnter = useEventCallback((): boolean => taken(props.onEnter, trim));
 	const handleEscape = useEventCallback((): boolean => taken(props.onEscape, trim));
 	const handleTab = useEventCallback((): boolean => taken(props.onTab, trim));
+	const handleLineBreak = useEventCallback((view: EditorView | undefined): boolean => {
+		if (!hasLineBreaks) {
+			return handleEnter() || leaveLine(view);
+		}
+		view?.dispatch(view.state.tr.insertText('\n').scrollIntoView());
+		return true;
+	});
 	const handleOpenLink = useEventCallback(props.openLink);
 	const handleWatchLinkIcon = useEventCallback(props.watchLinkIcon);
 	const [linkSearch] = React.useState(() => new LinkSearch());
@@ -88,9 +96,9 @@ export const LineEditor: React.FC<TLineEditorProps> = (props) => {
 				(url) => openLink('url', url)
 			),
 			keymap({
-				'Enter': () => handleEnter(),
-				'Shift-Enter': () => handleEnter(),
-				'Mod-Enter': () => handleEnter(),
+				'Enter': (_state, _dispatch, view) => handleEnter() || leaveLine(view),
+				'Shift-Enter': (_state, _dispatch, view) => handleLineBreak(view),
+				'Mod-Enter': (_state, _dispatch, view) => handleEnter() || leaveLine(view),
 				'Tab': () => handleTab(),
 				'Shift-Tab': () => handleTab(),
 				'ArrowDown': () => handleDown(),
@@ -98,21 +106,16 @@ export const LineEditor: React.FC<TLineEditorProps> = (props) => {
 					selection.empty && selection.from === doc.content.size && handleDown(),
 				// Home and End go to the line's start and end, as in the text
 				'Home': (state, dispatch) => {
-					dispatch?.(state.tr.setSelection(TextSelection.create(state.doc, 0)));
+					const at = lineAround(state).start;
+					dispatch?.(state.tr.setSelection(TextSelection.create(state.doc, at)));
 					return true;
 				},
 				'End': (state, dispatch) => {
-					dispatch?.(
-						state.tr.setSelection(TextSelection.create(state.doc, state.doc.content.size))
-					);
+					const at = lineAround(state).end;
+					dispatch?.(state.tr.setSelection(TextSelection.create(state.doc, at)));
 					return true;
 				},
-				'Escape': (_state, _dispatch, view) => {
-					if (!handleEscape()) {
-						view?.dom.blur();
-					}
-					return true;
-				},
+				'Escape': (_state, _dispatch, view) => handleEscape() || leaveLine(view),
 				'Mod-z': undo,
 				'Mod-Shift-z': redo,
 				'Mod-y': redo
@@ -187,10 +190,13 @@ export const LineEditor: React.FC<TLineEditorProps> = (props) => {
 					return false;
 				}
 			},
-			// One line: pasted text goes in as text, its line endings as spaces
+			// Pasted text goes in as text, its line endings as spaces where the line holds none
 			handlePaste: (pasted, event) => {
 				const plain = event.clipboardData?.getData('text/plain') ?? '';
-				pasted.dispatch(pasted.state.tr.insertText(plain.replace(/\s*[\r\n]+\s*/g, ' ')));
+				const text = hasLineBreaks
+					? plain.replace(/\r\n?/g, '\n')
+					: plain.replace(/\s*[\r\n]+\s*/g, ' ');
+				pasted.dispatch(pasted.state.tr.insertText(text));
 				return true;
 			}
 		});
@@ -346,6 +352,8 @@ export interface TLineEditorProps {
 	readOnly?: boolean;
 	/** A template's line, whose `@` menu offers the day a page is made from it */
 	isTemplate?: boolean;
+	/** Whether ⇧Enter breaks the line and pasted text keeps its line endings, as a text property's value */
+	hasLineBreaks?: boolean;
 	placeholder?: string;
 	label: string;
 	className?: string;
@@ -360,8 +368,8 @@ export interface TLineEditorProps {
 	onChange: (edit: TLineEdit) => void;
 	/** The line lost the caret, for good rather than to its date picker, and no longer changes */
 	onLeave: () => void;
-	onEnter: () => void;
-	/** Escape, once no menu is open; without it, Escape takes the caret away */
+	/** Enter, and Escape, each once no menu is open; without it, the key takes the caret away */
+	onEnter?: () => void;
 	onEscape?: () => void;
 	/** Tab and ⇧Tab, once no menu is open */
 	onTab?: () => void;
@@ -394,6 +402,12 @@ export interface TLineEditorHandle {
 	reset: () => void;
 }
 
+// Takes the caret out of the line
+function leaveLine(view: EditorView | undefined): boolean {
+	view?.dom.blur();
+	return true;
+}
+
 // Runs what the caller does with a key, if it does anything with it, after `before`
 function taken(onKey: (() => void) | undefined, before?: () => void): boolean {
 	if (onKey == null) {
@@ -417,6 +431,17 @@ function focusLine(view: EditorView, caret: 'end' | 'all'): void {
 	const { doc, tr } = view.state;
 	const { size } = doc.content;
 	view.dispatch(tr.setSelection(TextSelection.create(doc, caret === 'all' ? 0 : size, size)));
+}
+
+/** The start and end of the line the caret is in, between the line breaks around it */
+function lineAround({ doc, selection }: EditorState): { start: number; end: number } {
+	// A mention or a link counts as the one position it is
+	const text = doc.textBetween(0, doc.content.size, '', '\ufffc');
+	const end = text.indexOf('\n', selection.head);
+	return {
+		start: text.slice(0, selection.head).lastIndexOf('\n') + 1,
+		end: end === -1 ? text.length : end
+	};
 }
 
 function trimEnds(view: EditorView): void {

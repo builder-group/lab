@@ -277,7 +277,8 @@ export const schema = new Schema({
  */
 export const lineSchema = new Schema({
 	nodes: {
-		doc: { content: 'inline*' },
+		// Its line breaks, where it holds any, are the text's own
+		doc: { content: 'inline*', whitespace: 'pre' },
 		text: nodeSpec('text'),
 		date: nodeSpec('date'),
 		wiki_link: nodeSpec('wiki_link')

@@ -368,43 +368,10 @@ impl<'a> Build<'a> {
 
     // MARK: - Layout
 
+    /// A page's, database's or data source's title in words, which names its file: its text, with a mention of a day as
+    /// the day as written, `2026-12-03`, as Kioku names each by its title's words (the format spec's "Titles")
     fn title(object: &Value) -> String {
-        if let Some(title) = object["title"].as_array() {
-            return blocks::plain(&Value::Array(title.clone()))
-                .trim()
-                .to_string();
-        }
-        for property in object["properties"]
-            .as_object()
-            .into_iter()
-            .flatten()
-            .map(|(_, p)| p)
-        {
-            if property["type"] == "title" {
-                return blocks::plain(&property["title"]).trim().to_string();
-            }
-        }
-        String::new()
-    }
-
-    /// A database's title: its data source's, the one Notion shows, else its container's, as of several data sources
-    fn database_title(&self, database: &str) -> String {
-        let sources = self.own_sources.get(database).map(Vec::as_slice);
-        let own = match sources {
-            Some([only]) => Self::title(&self.model.data_sources[only]),
-            _ => String::new(),
-        };
-        if !own.is_empty() {
-            return own;
-        }
-        let container = self.model.databases.get(database);
-        container.map(Self::title).unwrap_or_default()
-    }
-
-    /// A page's title in words, which names its file: its text, with a mention of a day as the day as written,
-    /// `2026-12-03`, as Kioku names a page by its title's words (the format spec's "Titles")
-    fn page_title(&self, page: &Value) -> String {
-        let words: String = Self::title_rich(page)
+        let words: String = Self::title_rich(object)
             .as_array()
             .into_iter()
             .flatten()
@@ -419,6 +386,20 @@ impl<'a> Build<'a> {
             })
             .collect();
         words.trim().to_string()
+    }
+
+    /// A database's title: its data source's, the one Notion shows, else its container's, as of several data sources
+    fn database_title(&self, database: &str) -> String {
+        let sources = self.own_sources.get(database).map(Vec::as_slice);
+        let own = match sources {
+            Some([only]) => Self::title(&self.model.data_sources[only]),
+            _ => String::new(),
+        };
+        if !own.is_empty() {
+            return own;
+        }
+        let container = self.model.databases.get(database);
+        container.map(Self::title).unwrap_or_default()
     }
 
     /// A page's or database's title as Notion's rich text
@@ -470,7 +451,7 @@ impl<'a> Build<'a> {
                 let is_row_or_template = self.model.templates.contains_key(&page)
                     || self.model.pages[&page]["parent"]["type"] == "data_source_id";
                 // A database of another title keeps it, in a page that keeps its own
-                let is_one_title = fold(&self.page_title(&self.model.pages[&page]))
+                let is_one_title = fold(&Self::title(&self.model.pages[&page]))
                     == fold(&self.database_title(database));
                 if is_full_page && !is_row_or_template && is_one_title {
                     if !self.has_own_text(&page, database) {
@@ -643,7 +624,7 @@ impl<'a> Build<'a> {
         for child in children.get(place).cloned().unwrap_or_default() {
             match child {
                 Child::Page(page) => {
-                    let title = self.page_title(&self.model.pages[&page]);
+                    let title = Self::title(&self.model.pages[&page]);
                     let name = self.names.claim_page(folder, &title);
                     let path = join(folder, &name);
                     order.push(name.clone());
@@ -737,7 +718,7 @@ impl<'a> Build<'a> {
             .collect();
         rows.sort_by_key(|r| (fold(&Self::title(&self.model.pages[r])), r.clone()));
         for row in rows {
-            let title = self.page_title(&self.model.pages[&row]);
+            let title = Self::title(&self.model.pages[&row]);
             let name = self.names.claim_page(folder, &title);
             let path = join(folder, &name);
             self.place(&row, &path, &title);
@@ -832,7 +813,16 @@ impl<'a> Build<'a> {
             .unwrap_or(Value::Null);
         let schema = self.schemas[source].clone();
         self.count_database_changes(&schema, [object, &database_object]);
-        let mut out = title_line(&self.source_title[source]);
+        // Titled by the data source, else by the database, as `database_title`
+        let words = self.source_title[source].clone();
+        let titled = [object, &database_object]
+            .into_iter()
+            .find(|o| !words.is_empty() && Self::title(o) == words);
+        let title = match titled {
+            Some(titled) => self.written_title(titled, source, &folder),
+            None => title::escaped(&words),
+        };
+        let mut out = title_line(&title);
         // The data source's icon and cover, which Notion shows, else those its container has, which can be older, else
         // those of the page it took the place of
         let wrapper = self
@@ -997,23 +987,9 @@ impl<'a> Build<'a> {
         let template_source = self.model.templates.get(page).cloned();
         let page_folder = parent(&path).to_string();
 
-        // The title as Kioku writes it: its date mentions and links to pages as the text's, `@2026-12-03` and
-        // `[[garden-plan]]`, and Notion's @Today in a template as the day a page is made from it
-        let title = {
-            let rich = Self::title_rich(object);
-            let mut cx = PageCx {
-                build: self,
-                page: page.to_string(),
-                path: path.clone(),
-                is_template,
-                wrapped: wrapped.clone(),
-                is_line: true,
-            };
-            let written = title::written_from(&blocks::rich_text(&mut cx, &rich));
-            match written.is_empty() {
-                true => title::escaped(&self.titles[page]),
-                false => written,
-            }
+        let title = match self.written_title(object, page, &path) {
+            written if written.is_empty() => title::escaped(&self.titles[page]),
+            written => written,
         };
         let mut frontmatter = title_line(&title);
         if wrapped.is_none() {
@@ -1203,7 +1179,7 @@ impl<'a> Build<'a> {
                 Stored::Text(rich) => {
                     let text = self.property_text(page, path, &rich);
                     if !text.is_empty() {
-                        let yaml = yaml::string_scalar(&text, false);
+                        let yaml = yaml::text_scalar(&text);
                         out.push_str(&format!("{key}: {yaml}\n"));
                     }
                 }
@@ -1256,6 +1232,23 @@ impl<'a> Build<'a> {
             }
         }
         Ok(out)
+    }
+
+    /// The title of a page, database or data source, `object`, of the id `id`, as Kioku writes it at `path`: its date
+    /// mentions and links to pages as the text's, `@2026-12-03` and `[[garden-plan]]`, and Notion's @Today in a
+    /// template as the day a page is made from it
+    fn written_title(&mut self, object: &Value, id: &str, path: &str) -> String {
+        let is_template = self.model.templates.contains_key(id);
+        let wrapped = self.wrapper.get(id).cloned();
+        let mut cx = PageCx {
+            build: self,
+            page: id.to_string(),
+            path: path.to_string(),
+            is_template,
+            wrapped,
+            is_line: true,
+        };
+        title::written_from(&blocks::rich_text(&mut cx, &Self::title_rich(object)))
     }
 
     /// A text property's value, its date mentions and links to pages as Kioku writes them, see

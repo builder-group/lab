@@ -242,7 +242,9 @@ fn title_at(root: &Path, path: &str) -> Option<String> {
             .ok()?
             .into_iter()
             .next()?;
-        return kioku_format::database::title(&doc);
+        return kioku_format::database::title(&doc).map(|written| {
+            kioku_format::title::words_alone(&written, crate::modules::pages::shown::today())
+        });
     }
     return None;
 }

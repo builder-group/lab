@@ -59,7 +59,7 @@ Other tools write a link's target by a file name alone, by the end of a path, or
 4. a page whose title's words (format spec, section 4), or one of whose `aliases`, is the target, where a template counts only when no other page does
 
 - The link is **ambiguous** when the deciding step finds more than one page, or when step 2 or 3 finds one page and step 4 another. A reader says so and doesn't pick one.
-- When no page matches, the same steps find a database by its folder path, its folder's name or its title, when only one database has it.
+- When no page matches, the same steps find a database by its folder path, its folder's name or its title's words, when only one database has it.
 - A Markdown link to a `.md` file, `[Wiring](van/wiring.md)` or `[Fuses](van/wiring.md#fuses)`, its path relative to the page and percent-decoded, is a page link to that page, kept in its form.
 - A writer rewrites a link in these forms only by the format spec's "Keeping links true", and then by its full path.
 

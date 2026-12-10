@@ -6,7 +6,7 @@
 //! - Writing: a string on one line, plain where every YAML 1.1 and 1.2 reader reads it back as the same string, else
 //!   in double quotes ([`string_scalar`]), or in the quotes of the value it replaces ([`string_scalar_in`]). Every
 //!   Rust writer of a YAML scalar in Kioku asks these, so a string is never written plain where it reads as a number,
-//!   a bool or null.
+//!   a bool or null. A property's text with line endings is a block scalar ([`text_scalar`]).
 //!
 //! ```
 //! use kioku_format::yaml;
@@ -163,6 +163,49 @@ pub fn string_scalar_in(text: &str, quote: Quote, in_flow: bool) -> String {
         in_flow,
         Dates::Quoted,
     )
+}
+
+/// A property's text as what follows its key and a space: with line endings a block scalar by the format spec's "YAML
+/// values", whose lines go on below, indented but for the empty ones, else as [`string_scalar`]. Text a block scalar
+/// can't hold, such as with a control character, is in double quotes.
+///
+/// ```
+/// use kioku_format::yaml::text_scalar;
+///
+/// assert_eq!(text_scalar("Plan\n\nQ4"), "|-\n  Plan\n\n  Q4");
+/// assert_eq!(text_scalar("Plan: Q4"), "\"Plan: Q4\"");
+/// ```
+#[must_use]
+pub fn text_scalar(text: &str) -> String {
+    block_scalar(text).unwrap_or_else(|| string_scalar(text, false))
+}
+
+/// [`text_scalar`] of text with line endings, `None` for other text or text a block scalar can't hold
+pub(crate) fn block_scalar(text: &str) -> Option<String> {
+    let is_held = |c: char| c == '\n' || !c.is_control() && !matches!(c, '\u{2028}' | '\u{2029}');
+    if !text.contains('\n') || !text.chars().all(is_held) {
+        return None;
+    }
+    let body = text.trim_end_matches('\n');
+    let indent = match body.trim_start_matches('\n').starts_with(' ') {
+        true => "2",
+        false => "",
+    };
+    let chomp = match text.len() - body.len() {
+        0 => "-",
+        1 => "",
+        _ => "+",
+    };
+    let mut written = format!("|{indent}{chomp}");
+    for line in text.strip_suffix('\n').unwrap_or(text).split('\n') {
+        written.push('\n');
+        if !line.is_empty() {
+            written.push_str("  ");
+            written.push_str(line);
+        }
+    }
+    let read = to_json(&format!("text: {written}\n")).ok()?;
+    (read["text"].as_str() == Some(text)).then_some(written)
 }
 
 /// How a scalar is written: plain, in single quotes or in double quotes
@@ -446,6 +489,28 @@ mod tests {
             scalar(&json!(["a", "b, c"]), Quote::Plain, false, Dates::Quoted),
             "[a, \"b, c\"]"
         );
+    }
+
+    #[test]
+    fn text_with_line_endings_is_a_block_scalar_that_reads_back_or_else_quoted() {
+        for (text, head) in [
+            ("a\nb", "|-"),
+            ("a\n\n  b: c # d\n---", "|-"),
+            ("a\n", "|"),
+            ("a\nb\n\n", "|+"),
+            ("  a\nb", "|2-"),
+            ("\n a", "|2-"),
+        ] {
+            let written = text_scalar(text);
+            assert_eq!(written.lines().next(), Some(head), "{text:?}");
+            assert_eq!(
+                to_json(&format!("text: {written}\n")).unwrap(),
+                json!({ "text": text })
+            );
+        }
+        for text in ["a", "", "a\r\nb", "a\u{85}\nb", "\u{2028}\n", "a\n\tb\u{7}"] {
+            assert_eq!(block_scalar(text), None, "{text:?}");
+        }
     }
 
     #[test]

@@ -112,7 +112,7 @@ fn latest_page(folder: &Path) -> Result<Option<(String, Option<f64>)>, String> {
 /// The card of the page or database at `path`, `None` when it isn't there
 fn card(folder: &Path, path: &str, days: Days) -> Option<PageCard> {
     let crumbs = names_above(folder, path, days);
-    if let Some((title, icon)) = database(folder, path) {
+    if let Some((title, icon)) = database(folder, path, days) {
         return Some(PageCard {
             path: path.to_string(),
             is_database: true,
@@ -126,7 +126,8 @@ fn card(folder: &Path, path: &str, days: Days) -> Option<PageCard> {
         return None;
     }
     let text = read(folder, path)?;
-    let introduced = beside(path, false).and_then(|database_at| database(folder, &database_at));
+    let introduced =
+        beside(path, false).and_then(|database_at| database(folder, &database_at, days));
     return Some(PageCard {
         path: path.to_string(),
         is_database: introduced.is_some(),
@@ -144,7 +145,7 @@ fn names_above(folder: &Path, path: &str, days: Days) -> Vec<String> {
     return (1..parts.len())
         .map(|end| {
             let above = parts[..end].join("/");
-            if let Some((title, _)) = database(folder, &above) {
+            if let Some((title, _)) = database(folder, &above, days) {
                 return title;
             }
             let page = format!("{above}.md");
@@ -170,12 +171,13 @@ fn page_icon(text: &str) -> Option<Icon> {
         .and_then(Icon::read);
 }
 
-/// The title and icon of the database in the folder `path`, `None` when it holds none
-fn database(folder: &Path, path: &str) -> Option<(String, Option<Icon>)> {
+/// The title in words by `days` and the icon of the database in the folder `path`, `None` when it holds none
+fn database(folder: &Path, path: &str, days: Days) -> Option<(String, Option<Icon>)> {
     let text = read(folder, &database_file(path))?;
     let definition = definition::parse(&text);
     let title = definition
         .title
+        .map(|written| title::words_alone(&written, days))
         .filter(|title| !title.trim().is_empty())
         .unwrap_or_else(|| names::name_of(path).to_string());
     return Some((title, definition.icon.as_deref().and_then(Icon::read)));

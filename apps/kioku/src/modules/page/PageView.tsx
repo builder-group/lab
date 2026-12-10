@@ -12,7 +12,7 @@ import {
 	type Version
 } from '@/environment';
 import { useWhileShown } from '@/hooks';
-import { cn, errorMessage } from '@/lib';
+import { cn } from '@/lib';
 import { PAGE_TITLE, PageFrame } from '@/ui';
 import {
 	PropertyList,
@@ -28,11 +28,10 @@ import {
 	type TDatabaseViewProps,
 	type TKernelEditorHandle,
 	type TLine,
-	type TLineEdit,
 	type TLineEditorHandle,
 	type TMdInline
 } from '../editor';
-import { LineField, linkIcon, LinkSearchPopup, linkTitle } from '../links';
+import { linkIcon, LinkSearchPopup, linkTitle, TitleField } from '../links';
 import {
 	PageConflictBar,
 	pageMarkDecorations,
@@ -48,7 +47,6 @@ import {
 	parentPath,
 	propertyChange,
 	splitBlockLink,
-	titleInput,
 	useIsReadOnly,
 	useWorkspace,
 	type PageCx,
@@ -684,9 +682,6 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 		(): TLine => (parts != null ? { parts: JSON.parse(parts) as TMdInline[] } : { text: title }),
 		[parts, title]
 	);
-	const [refusal, setRefusal] = React.useState<string | null>(null);
-	// The title typed since it was read, which leaving it renames the page to
-	const editRef = React.useRef<TLineEdit | null>(null);
 
 	// A page just made takes the keys typed since it was asked for: the title's, then after an Enter the text's
 	React.useEffect(() => {
@@ -719,52 +714,23 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 		};
 	}, [focusRef, readOnly]);
 
-	const commit = (): void => {
-		const edit = editRef.current;
-		editRef.current = null;
-		if (edit == null || !edit.isChanged) {
-			return;
-		}
-		void workspace.pages.rename(path, titleInput(edit)).catch((error: unknown) => {
-			workspace.showTitle(path, null);
-			editorRef.current?.reset();
-			setRefusal(errorMessage(error));
-		});
-	};
-
 	// Notion's peek titles are 32px against a page's 40px. The title starts where the text below does, whose lines
 	// sit 2px inside the editor.
 	const className = cn(PAGE_TITLE, 'pl-0.5', isSmall && 'text-(length:--content-title-sm)');
 	return (
-		<>
-			<LineField
-				line={line}
-				path={path}
-				readOnly={readOnly}
-				placeholder="New page"
-				label="Page title"
-				className={className}
-				ariaInvalid={refusal != null}
-				ariaDescribedBy={refusal != null ? 'page-title-refusal' : undefined}
-				handleRef={editorRef}
-				onChange={(edit) => {
-					editRef.current = edit;
-					setRefusal(null);
-					// The tab, the sidebar and a database's rows show the title as it is typed, before the rename writes it
-					workspace.showTitle(path, edit.isChanged ? edit : null);
-				}}
-				onLeave={commit}
-				// Like Notion, the text's first block takes the caret with the title after it, and the title's blur
-				// renames the page
-				onEnter={() => page.goOnInText(editorRef.current?.takeRest() ?? '')}
-				onDown={onDown}
-			/>
-			{refusal != null ? (
-				<p id="page-title-refusal" role="alert" className="text-error-ink mt-1 text-sm">
-					{refusal}
-				</p>
-			) : null}
-		</>
+		<TitleField
+			line={line}
+			path={path}
+			readOnly={readOnly}
+			placeholder="New page"
+			label="Page title"
+			className={className}
+			handleRef={editorRef}
+			// Like Notion, the text's first block takes the caret with the title after it, and the title's blur renames
+			// the page
+			onEnter={() => page.goOnInText(editorRef.current?.takeRest() ?? '')}
+			onDown={onDown}
+		/>
 	);
 };
 

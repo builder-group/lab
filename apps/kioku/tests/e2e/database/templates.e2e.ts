@@ -8,6 +8,7 @@ import {
 	expect,
 	expectPage,
 	holdCalls,
+	openDatabase,
 	openRow,
 	openTemplateMore,
 	settled,
@@ -439,6 +440,49 @@ test.describe('templates', () => {
 			body: '\n- [ ] Plan the day\n'
 		});
 		expect(await workspace.exists('Log/untitled.md')).toBe(false);
+	});
+
+	test('should fill in the day a page is made in a template’s text property, as in its title', async ({
+		page,
+		workspace
+	}) => {
+		const template = 'reading-list/_templates/novel.md';
+		await fs.mkdir(path.join(workspace.root, path.dirname(template)), { recursive: true });
+		await workspace.write(template, '---\ntitle: Novel\n---\n');
+		await workspace.write(
+			'reading-list/database.yaml',
+			`${await workspace.read('reading-list/database.yaml')}\ntemplates:\n  default: novel\n`
+		);
+		workspace.commit();
+		await page.clock.setFixedTime(NOW);
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		await page.getByRole('button', { name: 'Choose a template' }).click();
+		await openTemplateMore(page, 'Novel');
+		await page.getByRole('menuitem', { name: 'Edit' }).click();
+
+		// Today in a template's text is the day a page is made from it, beside other text
+		const author = page.locator('.kioku-properties [data-property="Author"]');
+		await author.click();
+		await page.keyboard.type('Found @tod');
+		await expect(
+			page.getByRole('listbox', { name: 'Mention' }).getByRole('option', { name: 'Today' })
+		).toBeVisible();
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('in a shop');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read(template))
+			.toBe('---\ntitle: Novel\nAuthor: Found @{{date}} in a shop\n---\n');
+		await expect(author).toHaveText('Found @Today in a shop');
+
+		await templateBar(page).getByRole('button', { name: 'Reading list', exact: true }).click();
+		await page.getByRole('button', { name: 'New page in Reading list' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Novel');
+		await expect
+			.poll(() => workspace.read('reading-list/novel.md').catch(() => ''))
+			.toBe('---\ntitle: Novel\nAuthor: Found @2026-11-28 in a shop\n---\n');
+		await expect(author).toHaveText('Found @Today in a shop');
 	});
 
 	test('should make a second page for the day with New once its repeat made one, as Notion does', async ({
