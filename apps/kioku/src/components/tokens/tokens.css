@@ -925,6 +925,17 @@
 }
 
 /*
+ * A card's or a content row's: a block's in a bar the regular control high, 24, Notion's, so its plates are the small
+ * control's, as everything in a row is, on a corner a step tighter
+ */
+@utility controls-toolbar-card {
+	@apply control-small;
+	@apply glyph-block;
+	--h-toolbar: var(--step-control-regular);
+	--radius-toolbar: calc(var(--radius-handle) + var(--group-inset));
+}
+
+/*
  * The rows of a list by place: a menu's, AppKit's 24 with 16px icons, and the sidebar's, macOS's source list at its
  * default size, 32 with 18px icons, which the page panel's lists and a pane's lists share; a two-line row of each; and
  * the label over a group of rows, a menu's row high in a popup, as AppKit's section header, and Notion's 28px line

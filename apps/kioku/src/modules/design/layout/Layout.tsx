@@ -28,6 +28,7 @@ import {
 	ItalicIcon,
 	ListIcon,
 	PanelRightIcon,
+	PencilIcon,
 	PlusIcon,
 	Region,
 	ResizeRail,
@@ -493,13 +494,26 @@ const Layout: React.FC = () => (
 			</Row>
 			<Row
 				label="Over a block"
-				rule="A hovered block's tools, an image's, an embed's or a card's: 14px glyphs in the secondary tone, as Notion's, with no hairlines, ⋯ for the block menu last"
+				rule="A hovered block's tools, an image's or an embed's: 14px glyphs in the secondary tone, as Notion's, with no hairlines, ⋯ for the block menu last"
 			>
 				<Toolbar variant="block" aria-label="Block tools">
 					<ToolbarButton label="Caption">
 						<CaptionsIcon />
 					</ToolbarButton>
 					<ToolbarButton label="More actions">
+						<EllipsisIcon />
+					</ToolbarButton>
+				</Toolbar>
+			</Row>
+			<Row
+				label="On a card"
+				rule="A database's card or list line under the pointer: a block's tools in a bar a control high, so it fits either"
+			>
+				<Toolbar variant="card" aria-label="Card tools">
+					<ToolbarButton label="Rename">
+						<PencilIcon />
+					</ToolbarButton>
+					<ToolbarButton label="More">
 						<EllipsisIcon />
 					</ToolbarButton>
 				</Toolbar>

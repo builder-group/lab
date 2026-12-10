@@ -11,6 +11,7 @@ import { readList } from '../../properties/format';
 import { GroupHeader, groupKey } from '../../rows/GroupHeader';
 import type { TRowSection } from '../../use-database';
 import { CardTitle } from '../parts/CardTitle';
+import { CardTools } from '../parts/CardTools';
 import { RowProperties } from '../parts/RowProperties';
 import { CardContentContext, type TCardContentRender } from './card-content';
 
@@ -35,6 +36,8 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 		onToggleGroup,
 		onOpenRow,
 		onSetValue,
+		onRename,
+		onRowMenu,
 		onAddRow
 	} = props;
 	const workspace = useWorkspace();
@@ -71,43 +74,26 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 						{isCollapsed ? null : (
 							<div role="list" aria-label="Pages" className={cn('grid gap-3', size.grid)}>
 								{section.rows.map((row) => (
-									<div
+									<GalleryCard
 										key={workspace.paths.pageKey(row.path)}
-										data-row-path={row.path}
-										// Not a button: url properties inside have their own open button
-										role="link"
-										tabIndex={0}
-										aria-label={workspace.tree.pageTitle(row.path)}
-										onClick={(e) => onOpenRow(row.path, e)}
-										onKeyDown={(e) => {
-											if (e.key === 'Enter') {
-												onOpenRow(row.path);
-											}
-										}}
-										className="bg-base-100 shadow-card hover:bg-surface-hover flex min-h-20 flex-col items-stretch overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-edge) text-left transition-colors duration-100"
-									>
-										<CardPicture
-											row={row}
-											mode={preview}
-											filesProperty={filesProperty}
-											preview={previews.get(row.path)}
-											height={size.height}
-										/>
-										{/* The title and properties spaced as a board's card, as Notion's are */}
-										<div className="flex flex-col items-start gap-2.5 px-2.5 py-2">
-											<CardTitle path={row.path} lines={2}>
-												<ShownTitle path={row.path} />
-											</CardTitle>
-											<RowProperties
-												folder={folder}
+										folder={folder}
+										row={row}
+										// The group already says it
+										columns={columns.filter((p) => p !== groupProperty)}
+										picture={
+											<CardPicture
 												row={row}
-												// The group already says it
-												columns={columns.filter((p) => p !== groupProperty)}
-												isStacked
-												onSetValue={onSetValue}
+												mode={preview}
+												filesProperty={filesProperty}
+												preview={previews.get(row.path)}
+												height={size.height}
 											/>
-										</div>
-									</div>
+										}
+										onOpen={onOpenRow}
+										onSetValue={onSetValue}
+										onRename={onRename}
+										onMenu={(x, y, owner) => onRowMenu([row.path], x, y, owner)}
+									/>
 								))}
 								<NewPageCard onAdd={() => onAddRow(section.group)} />
 							</div>
@@ -135,8 +121,70 @@ interface TGalleryViewProps {
 	onToggleGroup: (key: string) => void;
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
+	onRename: (row: Row, title: string) => void;
+	/** Opens a row's menu at a point, see `TLayoutProps.onRowMenu` */
+	onRowMenu: (paths: string[], x: number, y: number, owner?: Element) => void;
 	/** Adds a row in a section's group, from its "New page" card, see `TLayoutProps.onAddRow` */
 	onAddRow: (group: RowGroup | null) => void;
+}
+
+/** A row as a card, which a click or Enter opens, with Notion's pencil and ⋯ in its corner on hover */
+const GalleryCard: React.FC<TGalleryCardProps> = (props) => {
+	const { folder, row, columns, picture, onOpen, onSetValue, onRename, onMenu } = props;
+	const workspace = useWorkspace();
+	const [isRenaming, setIsRenaming] = React.useState(false);
+	return (
+		<div
+			data-row-path={row.path}
+			// Not a button: url properties inside have their own open button
+			role="link"
+			tabIndex={0}
+			aria-label={workspace.tree.pageTitle(row.path)}
+			onClick={(e) => isRenaming || onOpen(row.path, e)}
+			onKeyDown={(e) => {
+				if (e.key === 'Enter' && !isRenaming) {
+					onOpen(row.path);
+				}
+			}}
+			className="group/card bg-base-100 shadow-card hover:bg-surface-hover relative flex min-h-20 flex-col items-stretch overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-edge) text-left transition-colors duration-100"
+		>
+			{picture}
+			{/* The title and properties spaced as a board's card, as Notion's are */}
+			<div className="flex flex-col items-start gap-2.5 px-2.5 py-2">
+				<CardTitle
+					row={row}
+					lines={2}
+					isRenaming={isRenaming}
+					onRename={onRename}
+					onRenamed={() => setIsRenaming(false)}
+				>
+					<ShownTitle path={row.path} />
+				</CardTitle>
+				<RowProperties
+					folder={folder}
+					row={row}
+					columns={columns}
+					isStacked
+					onSetValue={onSetValue}
+				/>
+			</div>
+			{isRenaming ? null : (
+				<CardTools place="corner" onRename={() => setIsRenaming(true)} onMenu={onMenu} />
+			)}
+		</div>
+	);
+};
+
+interface TGalleryCardProps {
+	folder: string;
+	row: Row;
+	columns: TProperty[];
+	/** The card's preview, see `CardPicture` */
+	picture: React.ReactNode;
+	onOpen: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onSetValue: (row: Row, name: string, value: unknown) => void;
+	onRename: (row: Row, title: string) => void;
+	onMenu: (x: number, y: number, owner: Element) => void;
 }
 
 /** Notion's "New page" card at the end of a gallery, which opens the new page */

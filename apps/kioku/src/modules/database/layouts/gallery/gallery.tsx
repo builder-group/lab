@@ -22,6 +22,8 @@ const GalleryLayout: React.FC<TLayoutProps> = (props) => (
 			onToggleGroup={props.onToggleGroup}
 			onOpenRow={props.onOpenRow}
 			onSetValue={props.onSetValue}
+			onRename={props.onRename}
+			onRowMenu={props.onRowMenu}
 			onAddRow={props.onAddRow}
 		/>
 		<div>{props.foot}</div>

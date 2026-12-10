@@ -10,6 +10,7 @@ import { NewRow } from '../../rows/NewRow';
 import { rowAt, type TRowItem } from '../../rows/row-window';
 import { groupLabel } from '../../rows/rows';
 import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
+import { CardTools } from '../parts/CardTools';
 import { NameEditor } from '../parts/NameEditor';
 import { ROW_TEXT } from '../parts/row-text';
 import { RowProperties } from '../parts/RowProperties';
@@ -124,7 +125,7 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 							folder={folder}
 							row={row}
 							columns={shown}
-							isNaming={naming != null && naming === paths.latestPath(row.path)}
+							isNew={naming != null && naming === paths.latestPath(row.path)}
 							openAs={openAs}
 							onNamed={onNamed}
 							onRename={onRename}
@@ -197,7 +198,7 @@ const GROUP_HEIGHT = 40;
 
 /**
  * A row, which a click or Enter opens. One just added takes its name in its place first, as Notion's list does, with
- * a button beside it that opens it.
+ * a button beside it that opens it, and so does one whose pencil is pressed.
  */
 const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 	const {
@@ -206,7 +207,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 		folder,
 		row,
 		columns,
-		isNaming,
+		isNew,
 		openAs,
 		onNamed,
 		onRename,
@@ -216,6 +217,8 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 		onSetValue
 	} = props;
 	const workspace = useWorkspace();
+	const [isRenaming, setIsRenaming] = React.useState(false);
+	const isNaming = isNew || isRenaming;
 	const rowRef = React.useRef<HTMLDivElement>(null);
 	const ref = React.useCallback(
 		(element: HTMLDivElement | null) => {
@@ -241,6 +244,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 			}}
 			onFocus={() => onFocus(row.path)}
 			onBlur={onBlur}
+			className="group/card"
 		>
 			{/* The row's own icon, or the page glyph without one, as in Notion's lists */}
 			<PageIcon path={row.path} className="shrink-0" />
@@ -253,7 +257,10 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 							if (by === 'key') {
 								rowRef.current?.focus({ preventScroll: true });
 							}
-							onNamed();
+							setIsRenaming(false);
+							if (isNew) {
+								onNamed();
+							}
 						}}
 						onRename={(title) => onRename(row, title)}
 						className="flex-1"
@@ -268,8 +275,11 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 					</IconButton>
 				</>
 			) : (
-				<span className="text-base-content label-fade flex-1 font-medium">
-					<ShownTitle path={row.path} />
+				<span className="flex min-w-0 flex-1 items-center gap-2">
+					<span className="text-base-content label-fade font-medium">
+						<ShownTitle path={row.path} />
+					</span>
+					<CardTools place="line" onRename={() => setIsRenaming(true)} />
 				</span>
 			)}
 			<RowProperties
@@ -290,8 +300,8 @@ interface TListRowProps {
 	folder: string;
 	row: Row;
 	columns: TProperty[];
-	/** Whether it takes its name in its place, just added */
-	isNaming: boolean;
+	/** Whether it was just added, so it takes its name in its place */
+	isNew: boolean;
 	/** Where Open opens the row, whose icon it shows */
 	openAs: TOpenMode;
 	/** Its name is typed, or left as it is */
