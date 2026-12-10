@@ -1,10 +1,13 @@
 //! What Home shows of a workspace this device remembers, open or not: its name, when it was last edited, and pages
-//! as cards show them. It reads the folder's files and nothing else: no index, no lock and no git, and it writes
-//! nothing, so reading a workspace never sets it up or marks it opened (`environment::workspace::opened`). Paths
-//! resolve inside the folder and never into hidden files, as every read the window names does.
+//! as cards show them. It reads the folder's files and git's record of its versions, no index and no lock, and it
+//! writes nothing, so reading a workspace never sets it up or marks it opened (`environment::workspace::opened`).
+//! When something was edited is the page header's rule, `history::commands::last_edit_in`, so Home and the page say
+//! the same, a copy or a pull that resets files' times included; a folder git can't read counts by its files' times.
+//! Paths resolve inside the folder and never into hidden files, as every read the window names does.
 
 use crate::modules::database::definition;
 use crate::modules::files::{self, FileKind};
+use crate::modules::history::commands::last_edit_in;
 use crate::modules::pages::settings;
 use chrono::NaiveDate;
 use kioku_format::frontmatter;
@@ -23,7 +26,7 @@ use std::time::UNIX_EPOCH;
 pub struct WorkspaceGlimpse {
     /// `name:` in its `kioku.yaml`, else its folder's name
     pub name: String,
-    /// When a page or database in it last changed, in milliseconds since 1970, `None` without one
+    /// When it was last edited, as the page header says it, in milliseconds since 1970, `None` without a page
     pub edited: Option<f64>,
     /// The pages asked for that are there, in the order asked
     pub pages: Vec<PageCard>,
@@ -43,7 +46,7 @@ pub struct PageCard {
     pub icon: Option<Icon>,
     /// The titles of the pages, databases and folders above it, outermost first
     pub crumbs: Vec<String>,
-    /// When its file last changed, in milliseconds since 1970
+    /// When it was last edited, as the page header says it, in milliseconds since 1970
     pub edited: Option<f64>,
 }
 
@@ -60,9 +63,11 @@ pub fn glimpse(
         .collect();
     let _latest = crate::common::timing::lap("glimpse: latest page");
     let latest = latest_page(folder)?;
+    // The workspace's own last edit, the newest change not in a version yet, else its last version
+    let edited = last_edited(folder, ".").or_else(|| latest.as_ref().and_then(|(_, time)| *time));
     return Ok(WorkspaceGlimpse {
         name: name(folder),
-        edited: latest.as_ref().and_then(|(_, time)| *time),
+        edited,
         pages: cards,
         latest: latest.and_then(|(path, _)| card(folder, &path, days)),
     });
@@ -112,7 +117,7 @@ fn card(folder: &Path, path: &str, days: Days) -> Option<PageCard> {
             title,
             icon,
             crumbs,
-            edited: edited(folder, &database_file(path)),
+            edited: last_edited(folder, path).or_else(|| edited(folder, &database_file(path))),
         });
     }
     if !names::is_page(path) {
@@ -129,7 +134,7 @@ fn card(folder: &Path, path: &str, days: Days) -> Option<PageCard> {
             .and_then(|value| value.as_str())
             .and_then(Icon::read),
         crumbs,
-        edited: edited(folder, path),
+        edited: last_edited(folder, path).or_else(|| edited(folder, path)),
     });
 }
 
@@ -166,6 +171,13 @@ fn database(folder: &Path, path: &str) -> Option<(String, Option<Icon>)> {
 fn read(folder: &Path, path: &str) -> Option<String> {
     let full = files::resolve_shown(folder, path).ok()?;
     return fs::read_to_string(full).ok();
+}
+
+/// When `path`, or the whole folder for `.`, was last edited as the page header says it, in milliseconds since 1970,
+/// `None` where git can't say, such as in a folder that isn't a repository
+fn last_edited(folder: &Path, path: &str) -> Option<f64> {
+    let edit = last_edit_in(folder, path).ok()??;
+    return Some(edit.time as f64 * 1000.0);
 }
 
 /// When the file at `path` last changed, in milliseconds since 1970
@@ -264,6 +276,27 @@ mod tests {
         let latest = glimpse.latest.unwrap();
         assert_eq!(latest.path, "Newer.md");
         assert_eq!(glimpse.edited, latest.edited);
+    }
+
+    #[test]
+    fn a_card_says_when_its_page_was_edited_as_the_page_header_does_whatever_its_files_time() {
+        use crate::modules::history::commands::last_edit;
+        use crate::modules::testing::{save_version, workspace};
+        let (dir, root) = workspace();
+        save_version(root.clone(), vec!["Journal.md".into()], "Journal".into()).unwrap();
+        // A copy of the folder, a checkout or a pull, which gives the file a new time without editing it
+        let journal = fs::File::options()
+            .write(true)
+            .open(dir.path().join("Journal.md"))
+            .unwrap();
+        journal
+            .set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(3600))
+            .unwrap();
+
+        let glimpse = glimpse(dir.path(), &["Journal.md".to_string()], today()).unwrap();
+
+        let header = last_edit(root, "Journal.md".into()).unwrap().unwrap();
+        assert_eq!(glimpse.pages[0].edited, Some(header.time as f64 * 1000.0));
     }
 
     #[test]

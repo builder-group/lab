@@ -351,8 +351,13 @@ pub struct LastEdit {
 pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, KiokuError> {
     let root = root(&root_path)?;
     files::resolve(&root, &path).map_err(KiokuError::invalid)?;
-    let unsaved: Vec<String> = git::status_of(&root, std::slice::from_ref(&path))
-        .map_err(KiokuError::git)?
+    return last_edit_in(&root, &path).map_err(KiokuError::git);
+}
+
+/// The last edit of `path` in the workspace at `root` by the rule `last_edit` answers with, the one source of every
+/// "Edited" the app shows, Home's cards too: it reads git and the credits, and writes nothing
+pub fn last_edit_in(root: &Path, path: &str) -> Result<Option<LastEdit>, String> {
+    let unsaved: Vec<String> = git::status_of(root, &[path.to_string()])?
         .into_iter()
         .map(|entry| entry.path)
         .collect();
@@ -370,7 +375,7 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, Ki
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs() as i64)
             .unwrap_or(0);
-        let credited = agent_edits::credited(&root, &unsaved)?;
+        let credited = agent_edits::credited(root, &unsaved)?;
         return Ok(Some(LastEdit {
             time,
             agents: credited.agents,
@@ -379,11 +384,10 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, Ki
             is_unsaved: true,
         }));
     }
-    let version = history::git::log(&root, Some(&path), None, 1)
-        .map_err(KiokuError::git)?
+    let version = history::git::log(root, Some(path), None, 1)?
         .into_iter()
         .next();
-    return Ok(version.map(|v| saved_edit(v, &path)));
+    return Ok(version.map(|v| saved_edit(v, path)));
 }
 
 /// A version as the last edit of the page or database folder at `path`, as that version named it
