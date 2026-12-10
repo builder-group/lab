@@ -80,6 +80,7 @@ import { BackupBadge, BranchChip, STATE_DOT } from '../backup/BackupBadge';
 import { useSyncView } from '../backup/use-sync-view';
 import { pageActions, type TPageAction } from '../page-menu/page-actions';
 import { LastEditedFooter } from '../page-menu/PageMenu';
+import { RenameField } from '../RenameField';
 import { WorkspaceSettingsNav } from '../settings/WorkspaceSettings';
 import { SetupCard } from '../setup/SetupCard';
 import type { ShellCx } from '../ShellCx';
@@ -975,16 +976,11 @@ const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 				)}
 			>
 				{isRenaming ? (
-					<RenameInput
-						initial={node.title}
-						onDone={(title) => {
-							setIsRenaming(false);
-							if (title != null) {
-								void tryOrTell("Couldn't rename the page", () =>
-									workspace.pages.rename(node.path, title)
-								);
-							}
-						}}
+					<RenameField
+						path={node.path}
+						onDone={() => setIsRenaming(false)}
+						// size: a name field inside the row, a regular control's height in the row's 32
+						className="control-regular bg-base-100 shadow-card -ml-1 h-(--control-h) flex-1 rounded px-1 leading-(--control-h)"
 					/>
 				) : (
 					<span className="label-fade flex-1">{title}</span>
@@ -1177,33 +1173,6 @@ const TreeActionRows: React.FC<{ actions: TPageAction[][] }> = (props) =>
 			))}
 		</React.Fragment>
 	));
-
-const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) => void }> = (
-	props
-) => {
-	const { initial, onDone } = props;
-	return (
-		<input
-			autoFocus
-			defaultValue={initial}
-			onFocus={(e) => e.currentTarget.select()}
-			onClick={(e) => e.stopPropagation()}
-			onBlur={(e) => {
-				const title = e.currentTarget.value.trim();
-				onDone(title === '' || title === initial ? null : title);
-			}}
-			onKeyDown={(e) => {
-				e.stopPropagation();
-				// Escape keeps the name as typed, as Enter does and as Notion's rename does
-				if (e.key === 'Enter' || e.key === 'Escape') {
-					e.currentTarget.blur();
-				}
-			}}
-			// size: a name field inside the row, a regular control's height in the row's 32
-			className="control-regular text-base-content bg-base-100 shadow-card -ml-1 h-(--control-h) min-w-0 flex-1 rounded px-1 text-sm outline-none"
-		/>
-	);
-};
 
 /*
  * Rows keyed by who their page is, so a row and its open menu stay as the page is renamed. A page's old path keeps

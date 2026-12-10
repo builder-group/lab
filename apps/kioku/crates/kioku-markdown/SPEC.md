@@ -24,7 +24,7 @@ The text of a longer paragraph may run over several lines; the braces and the na
 2. **A form known from GitHub or Obsidian,** as they write it: a callout `> [!tip] Title`, a link to a page `[[page]]`, a page shown in place `![[page]]`, a highlight `==text==`, a block's name `^name`, math `$x^2$`, a diagram ` ```mermaid `.
 3. **One of three marks:**
    - `:::name Title` … `:::` holds Markdown, such as a toggle or columns. One inside another has fewer colons than the one around it, as code fences have fewer backticks.
-   - ` ```owner.name ` holds settings in YAML, for a block that is drawn from data
+   - ` ```kioku.name ` holds settings in YAML, for a block that is drawn from data
    - `{key=value}` says how something looks
 
 One form stands outside: a date, `@2026-12-09`.
@@ -269,7 +269,15 @@ info-rest = attributes | ? any other text up to the anchor, kept as written ? ;
 - The rest of the info string is kept as written. When it reads as attributes, they are the block's, written after the language and before an anchor. A code block with attributes MUST have a language, `text` if nothing else, since braces in first place break the language on GitHub.
 - A writer makes the fence longer than any run of backticks starting a line inside, and uses `~~~` when the info string holds a backtick.
 - A ` ```mermaid ` block is a Mermaid diagram. It shows its code with the diagram below, `{show=preview}` only the diagram, as GitHub and Obsidian draw it, and `{show=code}` only its code. Which it shows is how the page is arranged for every reader, so it is the block's.
-- A fence whose first word is a block's identity, such as `kioku.view`, is a block, not code (section 9.7).
+- A backtick fence whose first word starts with `kioku.`, such as `kioku.view`, is a block, not code (section 9.6). Any other word is a language, also one with a dot: `go.mod`, or a file's name, `index.js`.
+
+<a id="ex-code-dotted"></a>
+
+````md
+```go.mod
+module example.com/garden
+```
+````
 
 <a id="ex-code"></a>
 
@@ -619,7 +627,7 @@ version  = ? a digit from 1 to 9 ? , { digit } ;
 | View | fenced block | `kioku.view` |
 | Table of contents | fenced block | `kioku.contents` |
 
-- A fenced block's identity always names its owner, since a word alone is a code language. Kioku's own start with `kioku.`.
+- A fenced block's identity always names its owner, since a word alone is a code language. Kioku's own start with `kioku.`, and only they are blocks to every reader (section 9.6).
 - A container's name alone is Kioku's. Another owner's has the identity: `:::acme.quiz Capitals`.
 - The last dot parts the owner from the name, so an owner may be a domain: `com.acme.habits`.
 - `@N` is the version of the block's own format. Without one it is version 1, and `acme.habits@2` is its second. Kioku's blocks carry none: the workspace's version covers them, as it covers the rest of the page.
@@ -812,10 +820,11 @@ Tree: `paragraph`
 ### 9.6 Fenced blocks
 
 ```ebnf
-fence-open = fence , identity , [ " " , attributes ] , [ anchor ] ;
+fence-open = fence , "kioku." , name , [ "@" , version ] , [ " " , attributes ] , [ anchor ] ;
 ```
 
-- A fenced block's fence is backticks, made longer than any run of backticks starting a line inside, as for code. A `~~~` fence is always code.
+- A fenced block's fence is backticks, made longer than any run of backticks starting a line inside, as for code. A `~~~` fence is always code, so code whose language starts with `kioku.` goes in one.
+- **Another owner's** is code whose language is its identity, ` ```acme.habits `, and an edit keeps it as it does any code. A reader that has the block MAY draw it in the code's place.
 - The body is a YAML mapping, written by the workspace format's [YAML values](../kioku-format/SPEC.md#6-yaml-values), or empty.
 - A block with an empty body is written with its closing fence on the next line, with no blank line inside.
 - A writer writing a body whole writes its keys in the order the block lists them (section 10), then other keys. Editing a body changes only the lines of what changed, as for frontmatter.
@@ -823,8 +832,7 @@ fence-open = fence , identity , [ " " , attributes ] , [ anchor ] ;
 
 ### 9.7 Blocks a reader doesn't know
 
-- A backtick fence whose first word has the form of an identity is a block, whether a reader knows it or not. Any other first word is a language, and the fence is code. Code whose first word has that form, such as `go.mod` or a file's name, `index.js`, goes in a `~~~` fence.
-- A reader keeps a block it doesn't know byte for byte. It shows an unknown container as a frame labeled with its identity and title, its body rendered as Markdown, and an unknown fenced block as its source.
+- A reader keeps a block it doesn't know byte for byte. It shows an unknown container as a frame labeled with its identity and title, its body rendered as Markdown, and an unknown fenced block, `kioku.` and a name it doesn't know, as its source.
 - An unknown container's title and body can be edited as any Markdown. A writer then keeps its identity, attributes and anchor as written, and every line the edit didn't touch.
 
 **Elsewhere,** for every Kioku block:
@@ -1020,7 +1028,7 @@ Where one input could read as two constructs:
 2. **Frontmatter against a divider:** a first line `---` with another `---` line later starts frontmatter, so a divider that is the first block of a page without frontmatter is `***`.
 3. **Attributes against Markdown:** braces ending a lead text are read first, so nothing in them is Markdown (8.1), unless a mark that starts before them ends inside them (8.2).
 4. **Span, link and page link:** `[[` opens a page link, but a `[` right before it opens a span (6.1, 7.2).
-5. The others are stated where their constructs are: media and inline in 4, callout and quote in 5.1, `$` and currency in 5.2, an embed and a media block in 6.3, attributes and braces in 8, `^` and anchors in 8.4, container lines and text in 9.3 and 9.4, title and attributes in 9.3, and block fences and code in 9.7.
+5. The others are stated where their constructs are: media and inline in 4, callout and quote in 5.1, `$` and currency in 5.2, an embed and a media block in 6.3, attributes and braces in 8, `^` and anchors in 8.4, container lines and text in 9.3 and 9.4, title and attributes in 9.3, and block fences and code in 9.6.
 
 In a page without frontmatter:
 

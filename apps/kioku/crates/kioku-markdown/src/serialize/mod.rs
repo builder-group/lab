@@ -1699,9 +1699,9 @@ impl<'d> Writer<'d> {
         }
         let original = self.text();
         // A fence longer than any run of its character that starts a line inside
-        // A backtick fence whose first word has a block's form would read as that block, so code takes tildes
+        // A backtick fence whose first word is a block's would read as that block, so code takes tildes
         let first_word = info.split_whitespace().next().unwrap_or("");
-        let is_block = crate::syntax::is_identity(first_word);
+        let is_block = crate::syntax::is_fenced_block(first_word);
         let fence_char = if info.contains('`') || (is_block && is_code) {
             '~'
         } else {
@@ -1978,7 +1978,7 @@ fn block_anchor(block: &Block) -> Option<String> {
 }
 
 /// A fenced block's info string: its origin's when the identity, attributes and anchor are the same, else
-/// `owner.name {attrs} ^anchor`
+/// `kioku.name {attrs} ^anchor`
 fn fence_info(
     name: &str,
     attrs: Option<&EditAttrs>,
@@ -2006,7 +2006,7 @@ fn fence_info(
             return Ok(info.clone());
         }
     }
-    if !crate::syntax::is_identity(name) {
+    if !crate::syntax::is_fenced_block(name) {
         return Err(Unwritable::FencedBlockName {
             name: name.to_string(),
         }

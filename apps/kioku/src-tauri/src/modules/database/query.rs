@@ -10,7 +10,7 @@ use crate::modules::database::schema::{Kind, RollupFunction, Schema, Schemas, St
 use crate::modules::index::{self, created, sql};
 use chrono::{Local, NaiveDate};
 use kioku_format::names::fold;
-use kioku_format::title::TITLE_KEY;
+use kioku_format::title::{Days, TITLE_KEY};
 use kioku_format::views::THIS_PAGE;
 use rusqlite::types::{ToSql, ValueRef};
 use rusqlite::{params, params_from_iter, Connection};
@@ -196,8 +196,8 @@ pub struct RowGroup {
     /// The group's value, `null` for rows without one
     #[specta(type = specta_typescript::Unknown)]
     pub value: Value,
-    /// How a relation's group shows, whose value is the link of its page: by that page's title.
-    /// `None` for other groups, which show their value.
+    /// How a relation's group shows, whose value is the link of its page: by that page's title; and a text's that
+    /// holds mentions or links: in words. `None` for other groups, which show their value.
     pub title: Option<String>,
     pub count: u32,
     /// Its sub-groups in order, of which the group's rows come group after group, when the query sub-groups
@@ -468,10 +468,21 @@ fn query_windows(
                 .collect::<Result<Vec<_>, _>>()
                 .map_err(sql)?;
             let by_group = summed(counted.iter().map(|(g, _, c)| (g.clone(), *c)));
-            let mut groups = order_groups(by_group, kind.as_ref(), group_by, &related_titles);
+            let title_of = |kind: Option<&Kind>, value: &Value| -> Option<String> {
+                let written = value.as_str()?;
+                return match kind? {
+                    Kind::Relation { .. } | Kind::Reverse { .. } => {
+                        related_titles.get(written).cloned()
+                    }
+                    Kind::Text => Some(index::text_words(conn, written, Days::Shown { today }))
+                        .filter(|words| words != written),
+                    _ => None,
+                };
+            };
+            let mut groups = order_groups(by_group, kind.as_ref(), group_by, title_of);
             let sub_groups = sub.as_ref().map(|(sub_group, (_, sub_kind))| {
                 let order = |counted: Vec<(Value, u32)>| {
-                    return order_groups(counted, sub_kind.as_ref(), sub_group, &related_titles);
+                    return order_groups(counted, sub_kind.as_ref(), sub_group, title_of);
                 };
                 for group in &mut groups {
                     let inside = counted
@@ -688,6 +699,9 @@ impl Linked {
     }
 }
 
+/// The frontmatter JSON with its texts in words, which a text property reads as, see the index's `words`
+const WORDS: &str = "coalesce(pages.words, pages.properties)";
+
 /// A value SQL reads: the title, or a property from the frontmatter JSON or from `temp.computed`
 enum Field {
     Title,
@@ -796,6 +810,7 @@ impl Plan<'_, '_> {
                 }
                 "c.data"
             }
+            Some(Kind::Text) => WORDS,
             _ => "pages.properties",
         };
         let path = self.bind(key);
@@ -1172,7 +1187,13 @@ impl Plan<'_, '_> {
     }
 
     fn group_key(&mut self, property: &Option<String>) -> Option<(String, Option<Kind>)> {
-        let field = self.field(property)?;
+        let mut field = self.field(property)?;
+        // A text groups by its value as written, which a row dropped in the group takes
+        if let Field::Json { doc, kind, .. } = &mut field {
+            if matches!(kind, Some(Kind::Text)) {
+                *doc = "pages.properties";
+            }
+        }
         // A relation groups by the first page its cell shows, whose link is a group's value, so a link to a page that
         // is gone makes no group, and one page written in two ways one
         let key = self
@@ -1268,16 +1289,9 @@ fn order_groups(
     counted: Vec<(Value, u32)>,
     kind: Option<&Kind>,
     by: &GroupBy,
-    related_titles: &HashMap<String, String>,
+    title_of: impl Fn(Option<&Kind>, &Value) -> Option<String>,
 ) -> Vec<RowGroup> {
     let hide_empty = by.hide_empty;
-    let is_related = matches!(kind, Some(Kind::Relation { .. } | Kind::Reverse { .. }));
-    let title_of = |value: &Value| -> Option<String> {
-        return value
-            .as_str()
-            .filter(|_| is_related)
-            .and_then(|link| related_titles.get(link).cloned());
-    };
     let mut groups = Vec::new();
     let mut rest: Vec<(Value, u32)> = Vec::new();
     let mut empty = 0;
@@ -1312,7 +1326,7 @@ fn order_groups(
         }
     }
     groups.extend(rest.into_iter().map(|(value, count)| RowGroup {
-        title: title_of(&value),
+        title: title_of(kind, &value),
         value,
         count,
         groups: None,
@@ -1344,7 +1358,7 @@ fn order_groups(
     return groups;
 }
 
-/// The titles of the pages rows group by, by the links their groups have as values, see `RowGroup::title`
+/// The titles of the pages rows group by, by the links their groups have as values
 fn related_titles(conn: &Connection) -> Result<HashMap<String, String>, String> {
     let mut statement = conn
         .prepare("SELECT DISTINCT first_link, first_title FROM temp.related")
@@ -2415,6 +2429,89 @@ mod tests {
         let page = run(&mut conn, dir.path(), &query("people", filter));
         assert_eq!(titles(&page), ["Ada"]);
         assert_eq!(json_key("a.\"b"), None);
+    }
+
+    #[test]
+    fn a_text_with_mentions_and_links_filters_sorts_and_computes_by_its_words() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join(".git")).unwrap();
+        fs::create_dir_all(dir.path().join("log")).unwrap();
+        let write = |path: &str, text: &str| fs::write(dir.path().join(path), text).unwrap();
+        write(
+            "log/database.yaml",
+            "properties:\n  - name: Note\n    type: text\n  - name: Loud\n    type: formula\n    formula: upper(prop(\"Note\"))\n  - name: Mail\n    type: email\n",
+        );
+        write("ana.md", "---\ntitle: Zoe Example\n---\n");
+        write("log/a.md", "---\ntitle: A\nNote: \"[[ana]] calls\"\n---\n");
+        write(
+            "log/b.md",
+            "---\ntitle: B\nNote: Call by @2026-10-14\n---\n",
+        );
+        // Text as it ever was: an address, a word after `@`, brackets that close no link
+        write(
+            "log/c.md",
+            "---\ntitle: C\nNote: \"@home, ana@example.com [[\"\nMail: ana@example.com\n---\n",
+        );
+        let mut conn = open(dir.path()).unwrap();
+        index::refresh(&mut conn, dir.path(), None).unwrap();
+        let mut found = |filters: Value| -> Vec<String> {
+            let page = run(&mut conn, dir.path(), &query("log", filters));
+            return titles(&page).into_iter().map(String::from).collect();
+        };
+
+        assert_eq!(
+            found(json!([{"property": "Note", "op": "contains", "value": "zoe"}])),
+            ["A"]
+        );
+        assert!(
+            found(json!([{"property": "Note", "op": "contains", "value": "ana]]"}])).is_empty()
+        );
+        assert_eq!(
+            found(json!([{"property": "Note", "op": "ends_with", "value": "by 2026-10-14"}])),
+            ["B"]
+        );
+        assert_eq!(
+            found(json!([{"property": "Note", "op": "is", "value": "@home, ana@example.com [["}])),
+            ["C"]
+        );
+
+        let mut all = query("log", json!([]));
+        all.sorts = vec![Sort {
+            property: Some("Note".into()),
+            descending: true,
+        }];
+        all.group_by = None;
+        let page = run(&mut conn, dir.path(), &all);
+        assert_eq!(titles(&page), ["A", "B", "C"]);
+        assert_eq!(row(&page, "A")["Loud"], "ZOE EXAMPLE CALLS");
+        assert_eq!(row(&page, "B")["Loud"], "CALL BY 2026-10-14");
+        // The value itself is as the file holds it
+        assert_eq!(row(&page, "A")["Note"], "[[ana]] calls");
+
+        all.group_by = Some(GroupBy {
+            property: Some("Note".into()),
+            hide_empty: true,
+            descending: None,
+        });
+        let groups: Vec<(Value, Option<String>)> = run(&mut conn, dir.path(), &all)
+            .groups
+            .unwrap()
+            .into_iter()
+            .map(|group| (group.value, group.title))
+            .collect();
+        assert!(groups.contains(&(json!("[[ana]] calls"), Some("Zoe Example calls".into()))));
+        assert!(groups.contains(&(json!("Call by @2026-10-14"), Some("Call by Today".into()))));
+        assert!(groups.contains(&(json!("@home, ana@example.com [["), None)));
+
+        // Search reads the words, and a link's new title as soon as its page has it
+        let mut search = query("log", json!([]));
+        search.search = Some("zoe".into());
+        assert_eq!(titles(&run(&mut conn, dir.path(), &search)), ["A"]);
+        write("ana.md", "---\ntitle: Yara Example\n---\n");
+        index::refresh(&mut conn, dir.path(), None).unwrap();
+        assert!(run(&mut conn, dir.path(), &search).rows.is_empty());
+        search.search = Some("yara".into());
+        assert_eq!(titles(&run(&mut conn, dir.path(), &search)), ["A"]);
     }
 
     #[test]

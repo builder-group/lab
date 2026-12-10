@@ -16,13 +16,14 @@
 //! ```
 
 use crate::frontmatter::{self, Refusal};
+use crate::inline;
 use crate::names;
-use chrono::{Datelike, Days as DayCount, NaiveDate};
 use kioku_markdown::{
-    parse_inline, plain_text, serialize_inline, Document, EditInline, EditInlineKind,
-    EditInlineNode, Inline, InlineKind, Span,
+    parse_inline, serialize_inline, Document, EditInline, EditInlineKind, Inline, InlineKind, Span,
 };
 use serde_json::{Map, Value};
+
+pub use crate::inline::Days;
 
 /// The page's own key that holds its title, and a database's in its `database.yaml`
 pub const TITLE_KEY: &str = "title";
@@ -193,7 +194,7 @@ pub fn parts(written: &str) -> Vec<Inline> {
 /// # Errors
 ///
 /// [`Refusal::Unsafe`] for a node a title doesn't hold, such as emphasis, or one that can't be written so that it
-/// reads back as itself.
+/// reads back as itself. A mention right beside a letter isn't one: a space goes between them.
 pub fn write(content: &[EditInline]) -> Result<String, Refusal> {
     let is_title = content.iter().all(|node| match node {
         EditInline::Keep(_) => false,
@@ -207,7 +208,7 @@ pub fn write(content: &[EditInline]) -> Result<String, Refusal> {
     if !is_title {
         return Err(Refusal::Unsafe);
     }
-    let written = serialize_inline(content).map_err(|_| Refusal::Unsafe)?;
+    let written = inline::write(content, serialize_inline, parts)?;
     Ok(written.trim().to_string())
 }
 
@@ -226,48 +227,7 @@ pub fn write(content: &[EditInline]) -> Result<String, Refusal> {
 /// ```
 #[must_use]
 pub fn written_from(content: &[EditInline]) -> String {
-    let mut kept = Vec::new();
-    flatten(content, &mut kept);
-    write(&kept).unwrap_or_default()
-}
-
-/// `content`'s nodes a title holds, and the text of the others
-fn flatten(content: &[EditInline], out: &mut Vec<EditInline>) {
-    let text = |text: &str| {
-        EditInline::Node(Box::new(EditInlineNode {
-            span: None,
-            kind: EditInlineKind::Text {
-                text: text.to_string(),
-            },
-        }))
-    };
-    for node in content {
-        let EditInline::Node(node) = node else {
-            continue;
-        };
-        match &node.kind {
-            EditInlineKind::Text { .. }
-            | EditInlineKind::Date { .. }
-            | EditInlineKind::WikiLink { embed: false, .. } => {
-                out.push(EditInline::Node(Box::new(EditInlineNode {
-                    span: None,
-                    kind: node.kind.clone(),
-                })));
-            }
-            EditInlineKind::Code { text: code } | EditInlineKind::Math { text: code, .. } => {
-                out.push(text(code));
-            }
-            EditInlineKind::SoftBreak | EditInlineKind::LineBreak => out.push(text(" ")),
-            EditInlineKind::Emph { children }
-            | EditInlineKind::Strong { children }
-            | EditInlineKind::Strike { children }
-            | EditInlineKind::Underline { children }
-            | EditInlineKind::Highlight { children }
-            | EditInlineKind::Link { children, .. }
-            | EditInlineKind::Span { children, .. } => flatten(children, out),
-            _ => {}
-        }
-    }
+    write(&inline::held(content, " ")).unwrap_or_default()
 }
 
 /// The title holding `text` as it is, escaped where it would read as a mention, a link or other syntax, as a title
@@ -282,30 +242,10 @@ fn flatten(content: &[EditInline], out: &mut Vec<EditInline>) {
 #[must_use]
 pub fn escaped(text: &str) -> String {
     let text = text.trim();
-    let content = [EditInline::Node(Box::new(EditInlineNode {
-        span: None,
-        kind: EditInlineKind::Text {
-            text: text.to_string(),
-        },
-    }))];
-    serialize_inline(&content).unwrap_or_else(|_| text.to_string())
+    serialize_inline(&[inline::text(text)]).unwrap_or_else(|_| text.to_string())
 }
 
 // MARK: - Words
-
-/// How [`words`] says a title's dates
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Days {
-    /// As written, `2026-12-03`, a range's ends joined by ` → `: for a file name, a link by title and the title
-    /// order, which stay the same as the days pass
-    Written,
-    /// In words, as the body's mentions show them: Today, Tomorrow or Yesterday near `today`, else "Dec 3, 2026", with
-    /// a time "09:30"
-    Shown {
-        /// The reader's day
-        today: NaiveDate,
-    },
-}
 
 /// What the title `written` reads as in text, by the format spec's "Titles": its text, a date mention as its date by
 /// `days`, and a page link as its label, else as the words of the title of the page it names, which `link_title`
@@ -326,29 +266,7 @@ pub enum Days {
 /// );
 /// ```
 pub fn words(written: &str, days: Days, link_title: impl Fn(&str) -> Option<String>) -> String {
-    let mut out = String::with_capacity(written.len());
-    for part in parts(written) {
-        match &part.kind {
-            InlineKind::Text { text } => out.push_str(text),
-            InlineKind::Date { start, end, .. } => {
-                out.push_str(&date_words(start.as_deref(), end.as_deref(), days));
-            }
-            InlineKind::WikiLink {
-                target, children, ..
-            } => {
-                let label = plain_text(children);
-                if !label.trim().is_empty() {
-                    out.push_str(&label);
-                } else if let Some(title) = link_title(target) {
-                    out.push_str(&title);
-                } else {
-                    out.push_str(&plain_text(std::slice::from_ref(&part)));
-                }
-            }
-            _ => {}
-        }
-    }
-    out.trim().to_string()
+    inline::words(&parts(written), days, link_title)
 }
 
 /// [`words`] without the pages links name: a link reads as its label or target, as a linked page's title does inside
@@ -361,73 +279,7 @@ pub fn words_alone(written: &str, days: Days) -> String {
 /// The targets of the page links in the title `written`, which are links of its page, and whose titles its words read
 #[must_use]
 pub fn link_targets(written: &str) -> Vec<String> {
-    if !written.contains("[[") {
-        return Vec::new();
-    }
-    parts(written)
-        .into_iter()
-        .filter_map(|part| match part.kind {
-            InlineKind::WikiLink { target, .. } => Some(target),
-            _ => None,
-        })
-        .collect()
-}
-
-const MONTHS: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
-
-/// A date mention's words: a template's mention of its day as "Today", else by `days`. Shown, they are the words of
-/// the body's mention chip, `dateText` in the relative style in the window's `src/lib/wording.ts`.
-fn date_words(start: Option<&str>, end: Option<&str>, days: Days) -> String {
-    let Some(start) = start else {
-        return "Today".to_string();
-    };
-    let end = end.filter(|end| *end != start);
-    let Days::Shown { today } = days else {
-        return match end {
-            Some(end) => format!("{start} → {end}"),
-            None => start.to_string(),
-        };
-    };
-    match end {
-        None => moment_words(start, true, today),
-        Some(end) => {
-            let is_same_year = start.get(..4) == end.get(..4);
-            format!(
-                "{} → {}",
-                moment_words(start, !is_same_year, today),
-                moment_words(end, true, today)
-            )
-        }
-    }
-}
-
-/// `2026-12-03T09:30` as "Today 09:30" on that day, else "Dec 3, 2026 09:30", with the year only `with_year`
-fn moment_words(value: &str, with_year: bool, today: NaiveDate) -> String {
-    let (day, time) = value.split_once('T').unwrap_or((value, ""));
-    let Ok(date) = NaiveDate::parse_from_str(day, "%Y-%m-%d") else {
-        return value.to_string();
-    };
-    let near = [
-        (Some(today), "Today"),
-        (today.checked_add_days(DayCount::new(1)), "Tomorrow"),
-        (today.checked_sub_days(DayCount::new(1)), "Yesterday"),
-    ]
-    .into_iter()
-    .find(|(near, _)| *near == Some(date))
-    .map(|(_, words)| words.to_string());
-    let words = near.unwrap_or_else(|| {
-        let month = MONTHS[date.month0() as usize];
-        match with_year {
-            true => format!("{month} {}, {}", date.day(), date.year()),
-            false => format!("{month} {}", date.day()),
-        }
-    });
-    match time {
-        "" => words,
-        time => format!("{words} {time}"),
-    }
+    inline::link_targets(&parts(written))
 }
 
 // MARK: - Writing
@@ -485,6 +337,7 @@ fn with_key(text: &str, title: &str, is_new: bool) -> Result<String, Refusal> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::NaiveDate;
 
     fn properties(text: &str) -> Map<String, Value> {
         frontmatter::read(text).unwrap()
@@ -636,10 +489,27 @@ mod tests {
                             .unwrap();
                         }
                     };
-                    EditInline::Node(Box::new(EditInlineNode { span: None, kind }))
+                    EditInline::Node(Box::new(kioku_markdown::EditInlineNode { span: None, kind }))
                 })
                 .collect();
             assert_eq!(write(&edits).unwrap(), written);
+        }
+    }
+
+    #[test]
+    fn a_mention_beside_a_letter_gets_a_space() {
+        let date = r#"{"type": "date", "start": "2026-12-03", "end": null}"#;
+        let text = |text: &str| format!(r#"{{"type": "text", "text": "{text}"}}"#);
+        for (line, written) in [
+            (format!("[{}, {date}]", text("On")), "On @2026-12-03"),
+            (format!("[{date}, {}]", text("s")), "@2026-12-03 s"),
+            (format!("[{date}, {date}]"), "@2026-12-03 @2026-12-03"),
+            (
+                format!("[{}, {date}, {}]", text("("), text(").")),
+                "(@2026-12-03).",
+            ),
+        ] {
+            assert_eq!(write(&content(&line)).unwrap(), written);
         }
     }
 

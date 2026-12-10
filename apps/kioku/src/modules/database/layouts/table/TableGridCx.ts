@@ -1,5 +1,6 @@
 import { createState } from 'feature-state';
 import type { Row, RowPage } from '@/environment';
+import type { TTypedTitle } from '../../../workspace';
 import type { TProperty } from '../../database';
 import { isEditable, isTextType } from '../../properties/PropertyField';
 import { rowAt, rowIndex, type TRowItem } from '../../rows/row-window';
@@ -358,7 +359,7 @@ export class TableGridCx {
 				if (property == null) {
 					const title = pasted.trim();
 					if (title !== '' && title !== row.title) {
-						this.input.onRename(row, title);
+						this.input.onRename(row, { text: title });
 					}
 				} else if (isEditable(property)) {
 					writes.push([row, property.name, pastedValue(pasted, property)]);
@@ -640,7 +641,7 @@ export interface TTableGridInput {
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	/** Writes several cells as one step for ⌘Z */
 	onSetValues: (writes: TCellWrite[]) => void;
-	onRename: (row: Row, title: string) => void;
+	onRename: (row: Row, title: TTypedTitle) => void;
 	onSelectRows: (paths: ReadonlySet<string>) => void;
 	onTrash: (paths: string[]) => void;
 	/** Opens a row as a click on its Open does */

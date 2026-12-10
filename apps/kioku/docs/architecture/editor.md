@@ -11,7 +11,7 @@ Pages are edited by the editor kernel, `src/modules/editor`, Kioku's own layer s
 - `chrome/`: the block chrome, the `/` menu, the selection toolbar, link cards and page search
 - `clipboard/`: what a copy writes and how a paste reads other apps' HTML
 - `markdown/` and `markdown-text/`: the engine's shapes and calls, and a page's file as text for Markdown mode
-- `title/`: a page's title on the kernel's inline nodes
+- `line/`: one line of text on the kernel's inline nodes, such as a page's title
 
 ## The document
 
@@ -19,9 +19,9 @@ One `block` node serves every kind of block, holding its first line (`line`, ric
 
 A block the kernel has no spec for, such as raw HTML, is a `source` block: it shows its bytes, moves like any block and is written back as it was. Page links, date mentions and inline equations are inline nodes, Notion's colors and highlights are marks, and inline forms the kernel doesn't edit are atoms kept as written. A page link holds its target, heading and label, and a date mention its first and last day, as the engine read them, and the engine writes them back, so the window never splits or joins their text; `[[…]]` typed by hand becomes a link once the engine has read it. Blocks with React parts render them through `BlockPortals` once they come within a screen of the visible part of the page, see [parts](../blocks.md#parts).
 
-## The title
+## A line
 
-A page's title is the same kernel on a schema of one line, `titleSchema`: text, date mentions and page links, the nodes the workspace format's [titles](../../crates/kioku-format/SPEC.md#4-titles) hold, with the text's node views, `@` and `[[` menu and typed links, and no marks. `title/TitleEditor` reads the title's inline nodes as Rust parsed them (`read_page_file`'s `title`), and a rename sends them back as the edit tree's, which Rust writes into `title:` and names the file by (`retitle_page`). Where a title shows as text, in the sidebar, tabs, search and links, the window shows its words as Rust gives them (`page_titles`), so it never reads a title's syntax.
+A page's title is the same kernel on a schema of one line, `lineSchema`: text, date mentions and page links, the nodes the workspace format's [titles](../../crates/kioku-format/SPEC.md#4-titles) hold, with the text's node views, `@` and `[[` menu and typed links, and no marks. A [text property's value](../../crates/kioku-format/SPEC.md#5-frontmatter) is such a line too. `line/LineEditor` is its one editor, wherever a line is typed: a page's title, its name in a table's Name cell, on a card or a list's row, for a new card, in the sidebar's rename and under the page's crumb, and a text property. The modules use it through `links`: `LineField` gives it the workspace's pages to link, `TypedLine` is one typed in place, which ends once, by a key or by leaving it, and `LineText` draws one that isn't typed, from the same pieces (`line/line-pieces`). It reads the line's inline nodes as Rust parsed them (`read_page_file`'s `title`, and `page_titles`' `written` for a page that isn't open), and a rename sends them back as the edit tree's, which Rust writes into `title:` and names the file by (`retitle_page`). A text property's line is read and written by `read_property_texts` and `write_property_text`, through the workspace's `PropertyTexts`, which asks Rust for every value on screen at once and only for those with an `@` or `[[`. Where a title shows as text, in the sidebar, tabs, search and links, the window shows its words as Rust gives them (`page_titles`), so it never reads a title's syntax.
 
 ## Reading and saving
 

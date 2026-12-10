@@ -26,7 +26,9 @@ import {
 } from '@/components';
 import { openLink } from '@/environment';
 import { cn, dateText } from '@/lib';
-import { PageIcon, useWorkspace } from '../../workspace';
+import type { TLine } from '../../editor';
+import { LineText } from '../../links';
+import { PageIcon, useTextLine, useWorkspace } from '../../workspace';
 import type { TProperty, TPropertyType } from '../database';
 import { FilesValue } from './FilesField';
 import {
@@ -57,6 +59,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		isChipOpenedByModifier = false,
 		onToggle,
 		rowPath,
+		typed = null,
 		className
 	} = props;
 	const wrap = isWrapped ? 'flex-wrap' : isClipped ? 'overflow-hidden' : '';
@@ -217,10 +220,14 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 				<span className={cn('text-base-content text-value', clip, className)}>{String(value)}</span>
 			);
 		case 'text':
-			return value == null || value === '' ? null : (
-				<span className={cn('text-base-content text-value', clip, className)}>
-					{formatValue(value)}
-				</span>
+			return value == null && typed == null ? null : (
+				<TextValue
+					text={formatValue(value)}
+					typed={typed}
+					path={rowPath ?? ''}
+					linkOpens={isChipOpenedByModifier ? 'modifier' : 'click'}
+					className={cn('text-base-content text-value', clip, className)}
+				/>
 			);
 	}
 };
@@ -243,9 +250,24 @@ interface TPropertyValueProps {
 	onOpenRow?: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	/** A table cell's chips, which leave a click to the cell and open only on ⌘-click or a middle click */
 	isChipOpenedByModifier?: boolean;
+	/** What was typed in a text, shown until it is the value */
+	typed?: TLine | null;
 	/** Makes a checkbox toggle in place */
 	onToggle?: (checked: boolean) => void;
 	className?: string;
+}
+
+/** A text property's value with its date mentions and page links, nothing until Rust has read one that may hold some */
+const TextValue: React.FC<TTextValueProps> = (props) => {
+	const { text, typed, ...rest } = props;
+	const read = useTextLine(text);
+	const line = typed ?? read;
+	return line == null ? null : <LineText line={line} {...rest} />;
+};
+
+interface TTextValueProps extends Omit<React.ComponentProps<typeof LineText>, 'line'> {
+	text: string;
+	typed: TLine | null;
 }
 
 /** A rollup of checkboxes as a share is a percentage, like in Notion */

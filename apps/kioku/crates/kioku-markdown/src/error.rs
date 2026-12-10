@@ -111,7 +111,7 @@ pub enum Unwritable {
         /// The name as given
         name: String,
     },
-    /// A fenced block's name isn't an identity, see the spec's section 9.2
+    /// A fenced block's name isn't one of Kioku's identities, see the spec's section 9.6
     FencedBlockName {
         /// The name as given
         name: String,
@@ -146,6 +146,8 @@ pub enum Unwritable {
     LeadOnHolderAndChild,
     /// A list item or quote has attributes or an anchor but no first paragraph whose line they could end
     LeadWithoutParagraph,
+    /// A node plain text has no form for, which holds only text, date mentions and page links
+    InlineInPlain,
 }
 
 impl fmt::Display for Unwritable {
@@ -186,7 +188,7 @@ impl fmt::Display for Unwritable {
                 write!(f, "a container named {name:?}, which isn't an identity")
             }
             Unwritable::FencedBlockName { name } => {
-                write!(f, "a fenced block named {name:?}, which isn't an identity")
+                write!(f, "a fenced block named {name:?}, which would read as code")
             }
             Unwritable::TableWithoutHeader => {
                 f.write_str("a table without a header row or a column")
@@ -219,6 +221,9 @@ impl fmt::Display for Unwritable {
             Unwritable::LeadWithoutParagraph => f.write_str(
                 "attributes on a list item or quote whose first block isn't a paragraph",
             ),
+            Unwritable::InlineInPlain => {
+                f.write_str("plain text with a node other than text, a date mention or a page link")
+            }
         }
     }
 }

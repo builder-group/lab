@@ -46,7 +46,7 @@ function gridOver(rows: Row[] = ROWS, overrides: Partial<TTableGridInput> = {}) 
 		isReadOnly: false,
 		onSetValue: (target, name, value) => writes.push([[target, name, value]]),
 		onSetValues: (cells) => writes.push(cells),
-		onRename: (target, title) => renames.push([target.path, title]),
+		onRename: (target, title) => renames.push([target.path, title.text ?? '']),
 		onSelectRows: (paths) => {
 			input.selected = paths;
 			grid.sync(input);

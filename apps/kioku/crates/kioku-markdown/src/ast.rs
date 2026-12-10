@@ -362,9 +362,9 @@ pub enum BlockKind {
         /// The code without fences and container prefixes
         text: String,
     },
-    /// A fenced block, ```` ```owner.name ```` with YAML inside: data a block draws
+    /// A fenced block, ```` ```kioku.name ```` with YAML inside: data a block draws
     FencedBlock {
-        /// The identity as written: `kioku.view`, or another owner's `acme.habits@2`
+        /// The identity as written, `kioku.view`
         name: String,
         /// The attributes after the identity on the opening line
         #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -101,10 +101,11 @@ export interface TBlockFiles {
 
 /**
  * Which node of the Markdown tree the block is. `native` names a CommonMark or GFM form, `image` a paragraph holding
- * only an image, `embed` one holding only `![[page]]` or `![[page#^id]]`, `link` one holding only a web address with `{show=…}`, `directive` a `:::name Title {attrs}` … `:::` container, `fence` a
- * ```` ```kioku.name ```` block of data, `code` a code fence by its language, `*` for any language not claimed by
- * another block. Another owner's directive or fence names its `owner` and the `version` of its format, `:::acme.quiz`
- * and ```` ```acme.chart@2 ````; Kioku's own leave both out, see `spec/identity.ts`.
+ * only an image, `embed` one holding only `![[page]]` or `![[page#^id]]`, `link` one holding only a web address with
+ * `{show=…}`, `directive` a `:::name Title {attrs}` … `:::` container, `fence` a ```` ```kioku.name ```` block of data,
+ * Kioku's alone, since another owner's fence reads as code, `code` a code fence by its language, `*` for any language
+ * not claimed by another block. Another owner's directive names its `owner` and the `version` of its format,
+ * `:::acme.quiz@2`; Kioku's own leave both out, see `spec/identity.ts`.
  */
 export type TBlockMarkdown =
 	| {
@@ -127,10 +128,10 @@ export type TBlockMarkdown =
 	| { native: 'item'; list: 'bullet' | 'ordered' | 'todo' }
 	| { native: 'link'; show: 'card' | 'embed' }
 	| ({ directive: string } & TBlockOwner)
-	| ({ fence: string } & TBlockOwner)
+	| { fence: string }
 	| { code: string };
 
-/** Who owns a directive or a fence, and the newest version of it the spec reads; Kioku's own leave both out */
+/** Who owns a directive, and the newest version of it the spec reads; Kioku's own leave both out */
 export interface TBlockOwner {
 	/** Another owner's name, such as `acme` or `com.acme`; never `kioku` */
 	owner?: string;

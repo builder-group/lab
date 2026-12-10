@@ -162,9 +162,9 @@ closed?: boolean;
 source: Span; 
 /**  The code without fences and container prefixes */
 text: string }) & { align?: never; children?: never; content?: never; fence?: never; fold?: never; id?: never; indent?: never; kind?: never; label?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
-/**  A fenced block, ```` ```owner.name ```` with YAML inside: data a block draws */
+/**  A fenced block, ```` ```kioku.name ```` with YAML inside: data a block draws */
 ({ type: "fenced_block"; 
-/**  The identity as written: `kioku.view`, or another owner's `acme.habits@2` */
+/**  The identity as written, `kioku.view` */
 name: string; 
 /**  The attributes after the identity on the opening line */
 attrs?: Attrs | null; 
@@ -333,9 +333,9 @@ closed?: boolean;
 source: Span; 
 /**  The code without fences and container prefixes */
 text: string }) & { align?: never; children?: never; content?: never; fence?: never; fold?: never; id?: never; indent?: never; kind?: never; label?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
-/**  A fenced block, ```` ```owner.name ```` with YAML inside: data a block draws */
+/**  A fenced block, ```` ```kioku.name ```` with YAML inside: data a block draws */
 ({ type: "fenced_block"; 
-/**  The identity as written: `kioku.view`, or another owner's `acme.habits@2` */
+/**  The identity as written, `kioku.view` */
 name: string; 
 /**  The attributes after the identity on the opening line */
 attrs?: Attrs | null; 
@@ -1003,9 +1003,9 @@ attrs?: EditAttrs_Deserialize | null;
 text: string; 
 /**  `false` leaves it without a closing fence, when it's the last block in its container */
 closed?: boolean }) & { align?: never; anchor?: never; children?: never; content?: never; fold?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
-/**  A fenced block, ```` ```owner.name {attrs} ```` and its YAML */
+/**  A fenced block, ```` ```kioku.name {attrs} ```` and its YAML */
 ({ type: "fenced_block"; 
-/**  The identity, `kioku.view` or another owner's `acme.habits@2` */
+/**  The identity, `kioku.view` */
 name: string; 
 /**  The attributes after the identity on the opening line */
 attrs?: EditAttrs_Deserialize | null; 
@@ -1140,9 +1140,9 @@ attrs?: EditAttrs_Serialize | null;
 text: string; 
 /**  `false` leaves it without a closing fence, when it's the last block in its container */
 closed?: boolean }) & { align?: never; anchor?: never; children?: never; content?: never; fold?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
-/**  A fenced block, ```` ```owner.name {attrs} ```` and its YAML */
+/**  A fenced block, ```` ```kioku.name {attrs} ```` and its YAML */
 ({ type: "fenced_block"; 
-/**  The identity, `kioku.view` or another owner's `acme.habits@2` */
+/**  The identity, `kioku.view` */
 name: string; 
 /**  The attributes after the identity on the opening line */
 attrs?: EditAttrs_Serialize | null; 

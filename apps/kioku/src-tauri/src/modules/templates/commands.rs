@@ -7,24 +7,26 @@ use crate::environment::workspace::root;
 use crate::modules::database::new_row::RowLink;
 use crate::modules::database::schema::Schemas;
 use crate::modules::pages::apply::Author;
+use crate::modules::pages::commands::TitleInput;
 use crate::modules::pages::listing::Listed;
 use crate::modules::templates::repeats::{self, RepeatsRun};
 use crate::modules::templates::{self, render, FromTemplate, Made, Template};
 use chrono::{Local, NaiveDate, NaiveDateTime};
 use serde::{Deserialize, Serialize};
 
-/// Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`. A title the
-/// window gives is text as typed, which a mention or link in it doesn't start.
+/// Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`, titled `title`,
+/// the title as the person typed it
 #[tauri::command(async)]
 #[specta::specta]
 pub fn create_from_template(
     root_path: String,
     args: FromTemplate,
+    title: Option<TitleInput>,
 ) -> Result<Listed<Made>, KiokuError> {
     let root = root(&root_path)?;
     let today = Local::now().date_naive();
     let args = FromTemplate {
-        title: args.title.as_deref().map(kioku_format::title::escaped),
+        title: title.map(|title| title.written()).transpose()?,
         ..args
     };
     let made = templates::create_from_template(&root, &Author::You, args, today)?;

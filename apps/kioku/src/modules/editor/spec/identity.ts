@@ -4,7 +4,7 @@ import type { TBlockDefinition } from './types';
 /*
  * A block's identity in the file, by the body spec's "Identities": who owns it, its name and the version of its format.
  * Kioku's fenced blocks are ` ```kioku.view `, and its containers bare names, `:::toggle`, both versioned with the
- * workspace; another owner's are `owner.name@N` in either envelope. A spec claims its identity up to the version it
+ * workspace; another owner's containers are `:::owner.name@N`, and its fences read as code. A spec claims its identity up to the version it
  * knows, so a block a newer version wrote is never read and rewritten by an older spec.
  */
 
@@ -57,7 +57,10 @@ export function specIdentity(spec: TBlockDefinition): TBlockIdentity | null {
 	if (!('fence' in form) && !('directive' in form)) {
 		return null;
 	}
-	const name = 'fence' in form ? form.fence : form.directive;
+	if ('fence' in form) {
+		return { owner: KIOKU_OWNER, name: form.fence, version: 1 };
+	}
+	const name = form.directive;
 	return name !== '*'
 		? { owner: form.owner ?? KIOKU_OWNER, name, version: form.version ?? 1 }
 		: null;

@@ -2,8 +2,8 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { FileTextIcon, SearchList } from '@/components';
 import type { TPagePickerProps } from '../editor';
+import { matchPages } from '../links';
 import { folderTitle, parentPath, useWorkspace } from '../workspace';
-import { matchPages } from './page-search';
 
 /** Move to's page search: pages by title as the `[[` search finds them, except the open page the blocks are on */
 export const PagePicker: React.FC<TPagePickerProps> = (props) => {

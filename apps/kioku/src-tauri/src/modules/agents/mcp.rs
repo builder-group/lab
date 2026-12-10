@@ -78,7 +78,7 @@ const RULES: &str = "# Working in Kioku
 
 # Dates
 
-A date in text is a mention, like Notion's @Today: `@` and an ISO date. A day `@2026-12-02`, a day and time `@2026-12-02T09:30`, or a range `@2026-11-23/2026-11-29`, each end with or without a time. The app shows it as Today, Tomorrow, Yesterday or the day, so write the date, never the words. Dates are in the person's time zone. The `@` starts a word: `me@2026-12-02.com` stays text, as does anything in code. A page mention is a page link, `[[Page]]`.
+A date in text is a mention, like Notion's @Today: `@` and an ISO date. A day `@2026-12-02`, a day and time `@2026-12-02T09:30`, or a range `@2026-11-23/2026-11-29`, each end with or without a time. The app shows it as Today, Tomorrow, Yesterday or the day, so write the date, never the words. Dates are in the person's time zone. The `@` starts a word: `me@2026-12-02.com` stays text, as does anything in code. A page mention is a page link, `[[Page]]`. A text property holds both too, such as `Note: Call [[people/ana]] on @2026-12-02`.
 
 # Templates
 
@@ -108,7 +108,7 @@ A block is named by an anchor, ` ^id` at the end of the line its attributes go o
 
 # Blocks
 
-Write each block as its example shows, never as HTML such as `<details>`, which pages show as raw HTML. A container, `:::name Title` on a line, its blocks, then `:::`, holds Markdown; the outer of nested containers takes the longer fence: `::::toggle Outer` around `:::toggle Inner`, and one holding a line of colons, as in a code sample, takes more colons than that line. A fence whose name has a dot, such as ```kioku.view, holds data a block draws, as YAML. Keep a block you don't know, such as another app's ```acme.chart or `:::acme.quiz`, as it is.
+Write each block as its example shows, never as HTML such as `<details>`, which pages show as raw HTML. A container, `:::name Title` on a line, its blocks, then `:::`, holds Markdown; the outer of nested containers takes the longer fence: `::::toggle Outer` around `:::toggle Inner`, and one holding a line of colons, as in a code sample, takes more colons than that line. A fence whose name starts with `kioku.`, such as ```kioku.view, holds data a block draws, as YAML. Keep a block you don't know, such as another app's `:::acme.quiz` or ```acme.chart, which reads as code here, as it is.
 
 {blocks}
 

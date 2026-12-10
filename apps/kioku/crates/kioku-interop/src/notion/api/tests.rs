@@ -1143,7 +1143,7 @@ fn the_report_counts_each_thing_that_isnt_as_in_notion() {
 
 - Captions of code, left out: 1
 - Empty lines, left out: 1
-- Mentions in titles of pages that weren't imported, now text: 1
+- Mentions in titles and text properties of pages that weren't imported, now text: 1
 - Pages and databases now at the top, since the page they are in wasn't imported: 1
 
 ### Databases
@@ -1157,12 +1157,53 @@ fn the_report_counts_each_thing_that_isnt_as_in_notion() {
 - Place properties, now text: 1
 - Properties called Name or Title beside the title, with (Notion) after it: 1
 - Title columns with a name of their own, now called Name: 1
-- Values of text properties with formatting, links or mentions, now plain text: 1
+- Values of text properties with formatting or links to the web, now plain text: 1
 
 ### Views
 
 - Full-page databases in a page, a link in Notion and now their first view: 1
 "
+    );
+}
+
+#[test]
+fn a_text_property_keeps_its_date_and_page_mentions_and_everything_else_as_text() {
+    let page = "10000000000000000000000000000001";
+    let (container, mut source) = database_of(1, page, ("Tasks", "Tasks"), ("", ""));
+    source["properties"] = json!({
+        "Task": { "id": "title", "type": "title", "title": {} },
+        "Note": { "id": "n", "type": "rich_text", "rich_text": {} },
+    });
+    let mention = |text: &str, mention: Value| json!({ "type": "mention", "plain_text": text, "mention": mention });
+    let row = json!({ "object": "page", "id": "40000000000000000000000000000001",
+        "parent": { "type": "data_source_id", "data_source_id": source["id"] },
+        "properties": {
+            "Task": { "type": "title", "title": [run("Rake", false, false, "default")] },
+            "Note": { "type": "rich_text", "rich_text": [
+                run("Not [[x]] *but*", true, false, "default"),
+                mention("Garden", json!({ "type": "page", "page": { "id": page } })),
+                run(" on\n", false, false, "default"),
+                mention("2026-12-03", json!({ "type": "date", "date": { "start": "2026-12-03", "end": null } })),
+            ] },
+        } });
+    let workspace = imported(made_up(
+        &[(
+            page,
+            "Garden",
+            json!({ "type": "workspace", "workspace": true }),
+        )],
+        &[(
+            page,
+            json!([{ "object": "block", "id": container["id"], "type": "child_database", "child_database": {} }]),
+        )],
+        &[(container, source)],
+        &[row],
+    ));
+    let row = fs::read_to_string(workspace.root().join("garden/tasks/rake.md")).unwrap();
+    let (properties, _) = kioku_format::frontmatter::parse(&row);
+    assert_eq!(
+        properties["Note"],
+        "Not \\[[x]] *but*[[garden]] on\n@2026-12-03"
     );
 }
 

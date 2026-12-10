@@ -272,10 +272,10 @@ export const schema = new Schema({
 });
 
 /**
- * A page's title: one line of the text's inline nodes a title holds, text, date mentions and page links, without
- * marks, as the workspace format's "Titles" says. The nodes are the kernel's own, so they draw and edit alike.
+ * One line, such as a page's title or a text property's value: text, date mentions and page links, without marks, as
+ * the workspace format's "Titles" says. The nodes are the kernel's own, so they draw and edit alike.
  */
-export const titleSchema = new Schema({
+export const lineSchema = new Schema({
 	nodes: {
 		doc: { content: 'inline*' },
 		text: nodeSpec('text'),

@@ -33,12 +33,15 @@ export type { TFrameLoading } from './spec';
 export { useSmartQuotes } from './state/smart-quotes';
 export { writeClipboard } from './clipboard/clipboard';
 export { editorShortcuts } from './shortcuts';
+export { wikiLinkLabel } from './inline/link-icon';
+export { mentionWords } from './model/schema';
+export { linePieces, type TLine, type TLinePiece } from './line/line-pieces';
 export {
-	TitleEditor,
-	type TTitleEdit,
-	type TTitleEditorHandle,
-	type TTitleEditorProps
-} from './title/TitleEditor';
+	LineEditor,
+	type TLineEdit,
+	type TLineEditorHandle,
+	type TLineEditorProps
+} from './line/LineEditor';
 export type { TMdInline } from './markdown/ast';
 export { COLOR_ROWS, COLOR_SECTIONS, ColorSwatch } from './chrome/ColorSwatch';
 export { SlashMenuPreview } from './chrome/SlashMenu';

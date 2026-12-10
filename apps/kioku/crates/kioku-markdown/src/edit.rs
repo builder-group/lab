@@ -227,9 +227,9 @@ pub enum EditKind {
         #[serde(default = "yes", skip_serializing_if = "is_true")]
         closed: bool,
     },
-    /// A fenced block, ```` ```owner.name {attrs} ```` and its YAML
+    /// A fenced block, ```` ```kioku.name {attrs} ```` and its YAML
     FencedBlock {
-        /// The identity, `kioku.view` or another owner's `acme.habits@2`
+        /// The identity, `kioku.view`
         name: String,
         /// The attributes after the identity on the opening line
         #[serde(default, skip_serializing_if = "Option::is_none")]

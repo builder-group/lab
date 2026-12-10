@@ -33,6 +33,9 @@ function page(path: string): FileEntry {
 	};
 }
 
+// A title's inline nodes as Rust reads them
+const TODAY = [{ type: 'date', start: '2026-12-03', span: { start: 0, end: 11 } }];
+
 describe('FileTree class', () => {
 	beforeEach(() => {
 		vi.mocked(commands.pageIcons).mockResolvedValue({});
@@ -117,7 +120,7 @@ describe('FileTree class', () => {
 			.mockResolvedValueOnce({ shown: { 'garden-plan.md': 'Garden plan' }, written: {} })
 			.mockResolvedValueOnce({
 				shown: { 'ideas/garden-plan.md': 'Garden plan', 'Journal/today.md': 'Today' },
-				written: { 'Journal/today.md': '@2026-12-03' }
+				written: { 'Journal/today.md': { title: '@2026-12-03', parts: JSON.stringify(TODAY) } }
 			});
 		await tree.refresh();
 
@@ -129,10 +132,22 @@ describe('FileTree class', () => {
 		expect(tree.titleOf('garden-plan.md')).toBe('Garden plan');
 		expect(tree.pageTitle('Journal/2026-11-27')).toBe('2026-11-27');
 		expect(tree.titleOf('ideas')).toBe('ideas');
-		// A title shows in words, and keeps how `title:` holds it for an Undo
+		// A title shows in words, and keeps how `title:` holds it for an Undo and for where it is edited
 		expect(tree.pageTitle('Journal/today.md')).toBe('Today');
 		expect(tree.writtenTitleOf('Journal/today.md')).toBe('@2026-12-03');
+		expect(tree.titleLine('Journal/today.md')).toEqual({ parts: TODAY });
 		expect(tree.writtenTitleOf('ideas/garden-plan.md')).toBe('Garden plan');
+		expect(tree.titleLine('ideas/garden-plan.md')).toEqual({ text: 'Garden plan' });
+
+		// Act: a rename of the same file answers a title that is its words
+		tree.take({
+			gone: [],
+			entries: [],
+			names: { titles: { shown: { 'Journal/today.md': 'A day' }, written: {} }, icons: {} }
+		});
+
+		// Assert
+		expect(tree.titleLine('Journal/today.md')).toEqual({ text: 'A day' });
 	});
 
 	it("should list a write's change at once, with titles following moves, and drop a read asked before it", async () => {

@@ -17,7 +17,17 @@ import {
 } from '@/components';
 import { cn, rankMatch } from '@/lib';
 import { PLACE_ICONS } from '@/ui';
-import { baseName, openTargetOf, PageIcon, useIsReadOnly, useWorkspace } from '../../workspace';
+import type { TLine, TLineEdit } from '../../editor';
+import { TypedLine } from '../../links';
+import {
+	baseName,
+	hasNoSyntax,
+	openTargetOf,
+	PageIcon,
+	useIsReadOnly,
+	useTextLine,
+	useWorkspace
+} from '../../workspace';
 import {
 	isComputedType,
 	parseInput,
@@ -69,6 +79,18 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 	const canEdit = !readOnly && !isReadOnly && (isEditable(property) || setup != null);
 	const editing = isEditing && canEdit;
 	const close = (): void => onEditingChange(false);
+	// A text typed with mentions or links, until Rust has written it as a value
+	const [typed, setTyped] = React.useState<TLine | null>(null);
+	const commitLine = (edit: TLineEdit): void => {
+		if (edit.text != null && hasNoSyntax(edit.text)) {
+			onChange(parseInput('text', edit.text));
+			return;
+		}
+		setTyped(edit);
+		void tryOrTell(`Couldn't change ${property.name}`, async () =>
+			onChange(await workspace.texts.write(edit.content))
+		).finally(() => setTyped(null));
+	};
 
 	const display = (
 		<PropertyValue
@@ -86,25 +108,41 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 			isChipOpenedByModifier={variant === 'cell' || (variant === 'card' && canEdit)}
 			onToggle={canEdit ? (checked) => onChange(checked) : undefined}
 			rowPath={row.path}
+			typed={typed}
 		/>
 	);
-	const isEmpty = !hasValue(property, value);
+	const isEmpty = !hasValue(property, value) && typed == null;
 
 	const isOptionEditor = ['select', 'multi_select', 'status'].includes(property.type);
-	const textEditor = (isWrapping: boolean): React.ReactNode => (
-		<TextEditor
-			property={property}
-			value={value}
-			initialText={initialText}
-			isWrapping={isWrapping}
-			onCommit={(next) => {
-				close();
-				if (next !== undefined) {
-					onChange(next);
-				}
-			}}
-		/>
-	);
+	const textEditor = (isWrapping: boolean): React.ReactNode =>
+		property.type === 'text' ? (
+			<TextLineEditor
+				label={property.name}
+				text={value == null ? '' : String(value)}
+				path={row.path}
+				initialText={initialText}
+				isPageProperty={variant === 'property'}
+				onEnd={(edit) => {
+					close();
+					if (edit != null) {
+						commitLine(edit);
+					}
+				}}
+			/>
+		) : (
+			<TextEditor
+				property={property}
+				value={value}
+				initialText={initialText}
+				isWrapping={isWrapping}
+				onCommit={(next) => {
+					close();
+					if (next !== undefined) {
+						onChange(next);
+					}
+				}}
+			/>
+		);
 	let editor: React.ReactNode = null;
 	if (editing && setup != null) {
 		// A worked-out value's setup under its cell, as Notion's rollup cell opens it
@@ -248,9 +286,31 @@ export interface TPropertyFieldProps {
 	className?: string;
 }
 
+/** A text property typed in place, with the `@` and `[[` menu of a page's text, once what it holds is read */
+const TextLineEditor: React.FC<{
+	label: string;
+	text: string;
+	path: string;
+	initialText: string | null;
+	/** Among a page's properties, where it keeps the lines it shows in and Tab goes on to the next field */
+	isPageProperty: boolean;
+	onEnd: (typed: TLineEdit | null) => void;
+}> = (props) => {
+	const { text, isPageProperty, ...rest } = props;
+	const line = useTextLine(text);
+	return line == null ? null : (
+		<TypedLine
+			line={line}
+			{...rest}
+			hasTab={!isPageProperty}
+			className={cn('w-full break-words', isPageProperty ? 'text-value' : 'leading-5')}
+		/>
+	);
+};
+
 /**
- * Text, numbers and links typed in place, on one line or wrapping as a cell's box does. Enter, Escape and leaving
- * the field save what was typed, as Notion's do.
+ * Numbers, web addresses, emails and phones typed in place, on one line or wrapping as a cell's box does. Enter,
+ * Escape and leaving the field save what was typed, as Notion's do.
  */
 const TextEditor: React.FC<{
 	property: TProperty;

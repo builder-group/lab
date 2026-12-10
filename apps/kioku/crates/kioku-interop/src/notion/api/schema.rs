@@ -508,6 +508,8 @@ pub fn declaration(
 /// What a row's property holds, as YAML for its frontmatter
 pub enum Stored {
     Yaml(String),
+    /// A text, as Notion's rich text
+    Text(Value),
     /// Page ids a relation links
     Links(Vec<String>),
     /// Files by their key, URL and name; a file elsewhere, linked rather than held by Notion, has no key
@@ -537,7 +539,7 @@ pub fn value(
         Stored::Yaml(yaml::string_scalar(&text, false))
     };
     match kind {
-        "rich_text" => text(super::blocks::plain(inner)),
+        "rich_text" => Stored::Text(inner.clone()),
         "number" => inner
             .as_f64()
             .map(|n| Stored::Yaml(yaml_number(n)))

@@ -6,7 +6,13 @@ import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { writeClipboard } from '../../../editor';
-import { openMode, useIsReadOnly, useWorkspace, type TOpenPagesIn } from '../../../workspace';
+import {
+	openMode,
+	useIsReadOnly,
+	useWorkspace,
+	type TOpenPagesIn,
+	type TTypedTitle
+} from '../../../workspace';
 import type { TDatabaseSchema, TProperty } from '../../database';
 import { RollupSetup, type TDatabaseControls } from '../../properties/PropertyMenu';
 import { NewRow } from '../../rows/FootRow';
@@ -299,7 +305,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	const { drag } = rowDrag;
 	const keepPlace = useEventCallback(rowDrag.keepPlace);
 	// A row added below another stays there once it is named, its name and its place undone as one
-	const rename = useEventCallback(async (row: Row, title: string): Promise<void> => {
+	const rename = useEventCallback(async (row: Row, title: TTypedTitle): Promise<void> => {
 		const { history, paths } = workspace;
 		const isPlaced =
 			isNewRowPlaced && newRow != null && paths.latestPath(newRow) === paths.latestPath(row.path);
@@ -559,7 +565,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						// Columns past the right edge are cut there without a fade, as a board's are, Notion's and a native
 						// scroll view's; the pinned Name column covers the start. In a page the scroll bar shows on hover, like
 						// Notion's.
-						className={cn('overflow-x-auto', isViewBlock && 'scrollbar-x')}
+						className={cn('overflow-x-auto overflow-y-hidden', isViewBlock && 'scrollbar-x')}
 					>
 						<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
 							{colgroup}
@@ -761,7 +767,7 @@ interface TTableViewProps {
 	/** Opens a row as its view says, see `useOpenRow` */
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
-	onRename: (row: Row, title: string) => Promise<void>;
+	onRename: (row: Row, title: TTypedTitle) => Promise<void>;
 	/** Rows selected from a range, which the selection bar acts on */
 	selected: ReadonlySet<string>;
 	onSelectRows: (paths: ReadonlySet<string>) => void;
