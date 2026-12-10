@@ -221,6 +221,8 @@ test.describe('sizes by place', () => {
 		page,
 		workspace
 	}) => {
+		// Wide enough for the sidebar beside a page and the side peek
+		await page.setViewportSize({ width: 1800, height: 900 });
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await openRow(page, 'Piranesi');
@@ -518,8 +520,6 @@ test.describe('glyph recipes', () => {
 		expect(off).toEqual([]);
 	});
 
-	test('should draw a page’s icon one size in its crumb and its tab', async ({
-		page,
 	test('should draw a split button’s arrow in the middle of its part, as Notion’s', async ({
 		page,
 		workspace
@@ -534,6 +534,8 @@ test.describe('glyph recipes', () => {
 		expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
 	});
 
+	test('should draw a page’s icon one size in its crumb and its tab', async ({
+		page,
 		workspace
 	}) => {
 		await openPage(page, workspace, 'Garden', '---\nicon: 🌱\n---\n\nBeds and paths.\n');
@@ -706,8 +708,6 @@ test.describe('one bar', () => {
 		// A button's box is as wide as the bar is tall
 		expect((await box(copy)).width).toBe(height);
 
-		// The rows' floating bar at the page's foot
-		await openDatabase(page, 'People');
 		// A cover's
 		await page.locator('[data-page-cover]').hover();
 		const cover = page.getByRole('toolbar', { name: 'Cover' });
@@ -715,6 +715,8 @@ test.describe('one bar', () => {
 		const coverBar = await barShape(cover, cover.getByRole('button', { name: 'Change cover' }));
 		expect(coverBar).toMatchObject(expected);
 
+		// The rows' floating bar at the page's foot
+		await openDatabase(page, 'People');
 		await (await cell(page, 'Ada Example', 'Organization')).click();
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('grid', { name: 'Pages' })).toBeFocused();
