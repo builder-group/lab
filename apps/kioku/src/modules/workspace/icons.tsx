@@ -55,8 +55,8 @@ export type TPageIcon = Icon;
 
 /**
  * An `icon:` as Rust reads it: an emoji, or an image file relative to `owner`, the page or database folder whose icon
- * it is. Both scale from the box `size` gives, see `icon-glyph` in the library's tokens.css. An image that doesn't load, such as a
- * file that is gone or one the window can't decode, shows the page glyph, never its path.
+ * it is. Both scale from the box `size` gives, see `icon-glyph` in the library's tokens.css. An image that doesn't
+ * load, such as a file that is gone or one the window can't decode, shows the page glyph, never its path.
  */
 export const IconGlyph: React.FC<TIconGlyphProps> = (props) => {
 	const { icon, owner, size = 'row', className } = props;

@@ -8,10 +8,9 @@ import { TableSettings } from './TableSettings';
 import { TableView } from './TableView';
 
 /**
- * A table from what every layout gets: its view's wraps, lines, page icons and widths, where its rows are dragged to (`useRowOrder`), its
- * own "New page", and the foot under its rows.
- * "New page" fills an empty table's first row, is a button under the rows, and leaves where each group has its own or
- * where the filters hide every row, as Notion's.
+ * A table from what every layout gets: its view's wraps, lines, page icons and widths, where its rows are dragged to
+ * (`useRowOrder`), its own "New page", and the foot under its rows. "New page" fills an empty table's first row, is a
+ * button under the rows, and leaves where each group has its own or where the filters hide every row, as Notion's.
  */
 const TableLayout: React.FC<TLayoutProps> = (props) => {
 	const { view, page, controls, views, isInPage, foot } = props;

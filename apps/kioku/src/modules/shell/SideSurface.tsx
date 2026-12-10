@@ -5,13 +5,13 @@ import { cn, focusInPlace, isTypingTarget } from '@/lib';
 /**
  * A side surface, the page panel or the side peek: its frame, a rail on its left edge that resizes it, and its keys. It
  * always docks, as Notion's do, in one frame: part of the card it opens from behind a separator line, the panel in its
- * page's pane and the peek in the tab's card, both temporary and both about what the card shows. Separate cards are
- * for panes of their own, equal and independent. It stays open until it is closed, with the × of its
- * `SideSurfaceBar`, Escape while the keys are in it (the side peek's anywhere nothing else takes it), or its own
- * shortcut, never by a click elsewhere, so the person can
- * go on editing the page beside it. Closing it gives the keys back to where they were before they came into it. Its width eases open from
- * nothing and shut, its content fading in from the right, so the page beside it makes room as it comes; under Reduce
- * Motion it only fades. The panel and the peek give only their content, their bar's controls and where it sits.
+ * page's pane and the peek in the tab's card, both temporary and both about what the card shows. Separate cards are for
+ * panes of their own, equal and independent. It stays open until it is closed, with the × of its `SideSurfaceBar`,
+ * Escape while the keys are in it (the side peek's anywhere nothing else takes it), or its own shortcut, never by a
+ * click elsewhere, so the person can go on editing the page beside it. Closing it gives the keys back to where they
+ * were before they came into it. Its width eases open from nothing and shut, its content fading in from the right, so
+ * the page beside it makes room as it comes; under Reduce Motion it only fades. The panel and the peek give only their
+ * content, their bar's controls and where it sits.
  */
 export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
 	const {

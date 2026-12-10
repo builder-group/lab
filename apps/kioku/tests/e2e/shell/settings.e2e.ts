@@ -21,9 +21,10 @@ import {
 
 /*
  * Settings in two scopes, each one place. Kioku settings, the app's on this Mac, is the window's own tab beside the
- * house, opened by ⌘,, the app menu, Home's Kioku settings row and ⌘K, and left as any tab or by the house. A workspace's settings are the sidebar's Workspace settings mode, its sections in the sidebar and one in
- * its tab. The theme is a setting of the person's, kept by Rust in the settings file on this device; the workspace's
- * name goes into kioku.yaml.
+ * house, opened by ⌘,, the app menu, Home's Kioku settings row and ⌘K, and left as any tab or by the house. A
+ * workspace's settings are the sidebar's Workspace settings mode, its sections in the sidebar and one in its tab. The
+ * theme is a setting of the person's, kept by Rust in the settings file on this device; the workspace's name goes into
+ * kioku.yaml.
  */
 test.describe('settings', () => {
 	test('should open Kioku settings as a tab beside the house, leave it as any tab, and keep the theme on this device @smoke', async ({

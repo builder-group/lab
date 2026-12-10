@@ -102,8 +102,8 @@ export const commands = {
 	 */
 	refusesFrames: (url: string) => typedError<boolean, KiokuError>(__TAURI_INVOKE("refuses_frames", { url })),
 	/**
-	 *  Makes a database in `folder` and returns its folder's path and link, named for `title` as a page is, with `-2` added when
-	 *  that is taken there: a `database.yaml` with no property but the title, and one table view, see
+	 *  Makes a database in `folder` and returns its folder's path and link, named for `title` as a page is, with `-2` added
+	 *  when that is taken there: a `database.yaml` with no property but the title, and one table view, see
 	 *  `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
 	 */
 	createDatabase: (rootPath: string, folder: string, title: string, lastAmong: string[] | null) => typedError<Listed<Created>, KiokuError>(__TAURI_INVOKE("create_database", { rootPath, folder, title, lastAmong })),
@@ -265,10 +265,10 @@ export const commands = {
 	 */
 	bringBack: (rootPath: string, paths: string[]) => typedError<Listed<Brought>, KiokuError>(__TAURI_INVOKE("bring_back", { rootPath, paths })),
 	/**
-	 *  Discards a file's change not in a version yet. In a file with credits, agents' writes or outside changes, only
-	 *  their change goes: it is taken out of the file by a three-way merge, keeping the person's edits before, between
-	 *  and after them, see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file only
-	 *  the person changed goes back to its last version, like `revert_change`, and like it acts only while the file is
+	 *  Discards a file's change not in a version yet. In a file with credits, agents' writes or outside changes, only their
+	 *  change goes: it is taken out of the file by a three-way merge, keeping the person's edits before, between and after
+	 *  them, see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file
+	 *  only the person changed goes back to its last version, like `revert_change`, and like it acts only while the file is
 	 *  `seen`.
 	 */
 	discardChange: (rootPath: string, path: string, seen: string | null) => typedError<Discarded, KiokuError>(__TAURI_INVOKE("discard_change", { rootPath, path, seen })),
@@ -1095,8 +1095,8 @@ export type DatabaseView = {
 	/**  Shown properties in order, on each card in a board or gallery; all when missing */
 	columns?: string[] | null,
 	/**
-	 *  Rows' file names in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and the
-	 *  order of rows its sorts tie
+	 *  Rows' file names in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and
+	 *  the order of rows its sorts tie
 	 */
 	order?: string[] | null,
 	/**  The columns whose cells wrap their text onto more lines, `wrap:`, or every column, Notion's Wrap all content */

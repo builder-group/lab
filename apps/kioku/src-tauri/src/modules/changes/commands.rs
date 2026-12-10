@@ -278,10 +278,10 @@ pub fn bring_back(root_path: String, paths: Vec<String>) -> Result<Listed<Brough
     return Ok(Listed::at(&root, Brought { files }, &at));
 }
 
-/// Discards a file's change not in a version yet. In a file with credits, agents' writes or outside changes, only
-/// their change goes: it is taken out of the file by a three-way merge, keeping the person's edits before, between
-/// and after them, see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file only
-/// the person changed goes back to its last version, like `revert_change`, and like it acts only while the file is
+/// Discards a file's change not in a version yet. In a file with credits, agents' writes or outside changes, only their
+/// change goes: it is taken out of the file by a three-way merge, keeping the person's edits before, between and after
+/// them, see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file
+/// only the person changed goes back to its last version, like `revert_change`, and like it acts only while the file is
 /// `seen`.
 #[tauri::command(async)]
 #[specta::specta]

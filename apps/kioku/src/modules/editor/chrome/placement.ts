@@ -49,9 +49,9 @@ function areaBounds(area: Element | null): TBox {
 }
 
 /**
- * The content area around `element`, for Base UI's `collisionBoundary`, none for what is in a popover, such as a
- * table cell's field, which is over the content rather than in it. What scrolls only sideways, such as a table, isn't one, and says
- * `overflow-y: hidden`, as a browser reads `auto` for it otherwise.
+ * The content area around `element`, for Base UI's `collisionBoundary`, none for what is in a popover, such as a table
+ * cell's field, which is over the content rather than in it. What scrolls only sideways, such as a table, isn't one,
+ * and says `overflow-y: hidden`, as a browser reads `auto` for it otherwise.
  */
 export function contentArea(element: Element | null): HTMLElement | null {
 	let node = element?.parentElement ?? null;

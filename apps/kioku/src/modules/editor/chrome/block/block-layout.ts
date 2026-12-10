@@ -291,10 +291,10 @@ function isSideBySide(boxes: TRect[]): boolean {
 }
 
 /**
- * The runs a rectangle touching `block` selects in it: the block itself, or the touched ones among its nested blocks.
- * A column, a block in a row of siblings, draws only its nested blocks, so a rectangle covering it or reaching its
- * blocks from its padding above them selects those blocks, as Escape does, never the column, so a selection draws one plate from
- * the blocks' own boxes, without the column's padding.
+ * The runs a rectangle touching `block` selects in it: the block itself, or the touched ones among its nested blocks. A
+ * column, a block in a row of siblings, draws only its nested blocks, so a rectangle covering it or reaching its blocks
+ * from its padding above them selects those blocks, as Escape does, never the column, so a selection draws one plate
+ * from the blocks' own boxes, without the column's padding.
  */
 function touchedIn(
 	layout: TBlockLayout,

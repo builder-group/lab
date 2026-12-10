@@ -97,8 +97,8 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 					<SelectPrimitive.Icon
 						className={cn(
 							'flex shrink-0 items-center justify-center rounded-full',
-							// macOS 27's form pop-up: SF's semibold glyph on a round plate of the control fill, a plate in a group, inset
-							// `--group-inset` in the control, 20 on a regular one
+							// macOS 27's form pop-up: SF's semibold glyph on a round plate of the control fill, a plate in a group,
+							// inset `--group-inset` in the control, 20 on a regular one
 							variant === 'ghost'
 								? 'bg-fill-control text-base-content size-[calc(var(--control-h)-2*var(--group-inset))] group-hover/select:bg-transparent group-active/select:bg-transparent group-data-popup-open/select:bg-transparent'
 								: 'text-muted size-icon-base'
@@ -190,7 +190,10 @@ export interface TSelectProps<GValue extends string> {
 	placeholder?: string;
 	/** `popup` in Settings and a dialog's form, `dropdown` inside a popover */
 	kind?: TSelectKind;
-	/** `default` as a field, `ghost` as a Settings row's pop-up or a popover line's quiet text, `bare` for a chip's segment */
+	/**
+	 * `default` as a field, `ghost` as a Settings row's pop-up or a popover line's quiet text, `bare` for a chip's
+	 * segment
+	 */
 	variant?: TSelectVariant;
 	/** Another size than the place's, for a different role */
 	size?: 'small' | 'regular' | 'large';

@@ -76,8 +76,9 @@ export type TPopoverTriggerProps = TWithIsDisabled<PopoverPrimitive.Trigger.Prop
 
 /**
  * A popover: the menu surface with a panel's 10px inset, at most 60% of the window high. A popover of rows, like a
- * menu, passes `p-(--menu-inset)`, a menu's 5px; ↑ and ↓ move through its rows as a menu's keys do, from a text field above them too, such as a
- * column menu's name, see `moveAmongRows`. Closing gives focus back to what had it, see `useFocusReturn`.
+ * menu, passes `p-(--menu-inset)`, a menu's 5px; ↑ and ↓ move through its rows as a menu's keys do, from a text field
+ * above them too, such as a column menu's name, see `moveAmongRows`. Closing gives focus back to what had it, see
+ * `useFocusReturn`.
  */
 export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 	const {
@@ -436,9 +437,10 @@ function useSubmenu(): TSubmenu {
 /**
  * A row of a popover that opens more choices beside it, as `MenuSubmenu` does in a `Menu`, for a popover of rows that
  * holds fields, such as a column's menu. It opens on a short hover without taking the keys, or on a click, Enter or →
- * with the keys in it; it sits beside the popover, flips to its other side where there is no room and slides to stay
- * in the window. ←, Escape, a click elsewhere in the popover or resting on another row close it, and the popover
- * stays; a row crossed on the way to the submenu leaves it open, see `useSubmenuAim`. Compose it as `<PopoverSubmenu><PopoverSubTrigger value="Table">Layout</PopoverSubTrigger>
+ * with the keys in it; it sits beside the popover, flips to its other side where there is no room and slides to stay in
+ * the window. ←, Escape, a click elsewhere in the popover or resting on another row close it, and the popover stays; a
+ * row crossed on the way to the submenu leaves it open, see `useSubmenuAim`. Compose it as
+ * `<PopoverSubmenu><PopoverSubTrigger value="Table">Layout</PopoverSubTrigger>
  * <PopoverSubContent>…</PopoverSubContent></PopoverSubmenu>` inside a `PopoverContent`.
  */
 export const PopoverSubmenu: React.FC<{ children: React.ReactNode }> = (props) => {

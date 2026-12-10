@@ -32,7 +32,9 @@ export function parentPath(path: string): string {
 	return parts.join('/');
 }
 
-/** The page or database a file stands for, as titles and breadcrumbs name it: a database's `database.yaml` is its folder */
+/**
+ * The page or database a file stands for, as titles and breadcrumbs name it: a database's `database.yaml` is its folder
+ */
 export function ownerPath(path: string): string {
 	return path === DATABASE_FILE || path.endsWith(`/${DATABASE_FILE}`) ? parentPath(path) : path;
 }

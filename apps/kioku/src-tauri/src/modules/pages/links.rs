@@ -1,6 +1,6 @@
 //! Page links: `[[garden-plan]]`, `[[ideas/garden-plan]]` or `[[Garden plan]]`, with an optional `#heading` or
-//! `|label`. Relations store them in frontmatter and pages write them in text. A link's target and which page it
-//! names are `kioku_format::links`'s; this module finds and rewrites links in a file. Edits here change only the link text or
+//! `|label`. Relations store them in frontmatter and pages write them in text. A link's target and which page it names
+//! are `kioku_format::links`'s; this module finds and rewrites links in a file. Edits here change only the link text or
 //! the one frontmatter property, so the rest of a file stays byte-identical. Page text is read through
 //! `kioku_markdown`, so a link in code is text, here as in the index.
 
@@ -78,9 +78,9 @@ pub fn rewrite_with_heading(
 }
 
 /// `text` of the page at `page` with every link written as what it names, so two texts that differ only in how their
-/// links name the same pages read the same: a page link's target as `named` gives it, and a link's or image's
-/// relative destination, such as `[label](../plan.md)`, as the workspace path it reads as (`kioku_format::media::resolve`). Links
-/// are read as `rewrite` reads them, so links in code, math and HTML stay text.
+/// links name the same pages read the same: a page link's target as `named` gives it, and a link's or image's relative
+/// destination, such as `[label](../plan.md)`, as the workspace path it reads as (`kioku_format::media::resolve`).
+/// Links are read as `rewrite` reads them, so links in code, math and HTML stay text.
 pub fn as_named(text: &str, page: &str, named: impl Fn(&str) -> String) -> String {
     let document = kioku_markdown::parse(text);
     let mut found: Vec<(usize, usize, String)> = Vec::new();

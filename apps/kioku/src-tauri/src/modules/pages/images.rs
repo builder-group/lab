@@ -1,6 +1,6 @@
 //! Files a page links by relative path: images and attachments in its text, the pictures of its bookmarks and embeds,
-//! and an image `icon` or `cover` in its frontmatter, read by `kioku_format::media`. When pages move, `follow` points them at their files' new places,
-//! keeping how each segment was written.
+//! and an image `icon` or `cover` in its frontmatter, read by `kioku_format::media`. When pages move, `follow` points
+//! them at their files' new places, keeping how each segment was written.
 
 use kioku_format::frontmatter::{self, Refusal};
 use kioku_format::media::{self, LinkForm};

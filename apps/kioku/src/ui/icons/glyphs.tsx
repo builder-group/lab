@@ -55,7 +55,10 @@ export const CenterPeekIcon = createLucideIcon('center-peek', [
 	['rect', { x: '8', y: '8.5', width: '8', height: '7', rx: '1', ...FILLED, key: 'page' }]
 ]);
 
-/** Opens a page as a full page: the page filling the window, tinted, since as much solid fill would outweigh every other glyph */
+/**
+ * Opens a page as a full page: the page filling the window, tinted, since as much solid fill would outweigh every other
+ * glyph
+ */
 export const FullPageIcon = createLucideIcon('full-page', [
 	[...WINDOW],
 	[

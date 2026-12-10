@@ -169,9 +169,10 @@ function useScrollBarsRedrawn(scroller: HTMLElement | null, style: unknown): voi
  * normal page's width, `--w-page-column`, its column with its padding, and below that the page's one scroll area
  * scrolls sideways as well as down, as Notion's does, under a scroll bar that keeps its room and shows under the
  * pointer, as a wide board's does, so the part cut at the peek's edge can be reached, with the bar down its side at the
- * edge in view. A full-width page keeps that width too, where Notion keeps its whole width hidden behind the
- * peek. Its columns, tables and callouts then never squash. A database's own page narrows as it does elsewhere, since its views scroll sideways
- * themselves, one scroll for each thing; the page panel, a narrow window and the peeks' own pages narrow as Notion's do.
+ * edge in view. A full-width page keeps that width too, where Notion keeps its whole width hidden behind the peek. Its
+ * columns, tables and callouts then never squash. A database's own page narrows as it does elsewhere, since its views
+ * scroll sideways themselves, one scroll for each thing; the page panel, a narrow window and the peeks' own pages
+ * narrow as Notion's do.
  */
 const BESIDE_PEEK_LAYOUT = 'min-w-(--w-page-column)';
 

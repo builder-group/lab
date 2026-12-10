@@ -38,12 +38,12 @@ import {
 } from './SelectionToolbarCx';
 
 /**
- * Notion's toolbar over selected text, the library's `Toolbar` at the regular size a block's toolbar has, since it is
- * a toolbar in content like theirs and every control in a page is AppKit's regular: Turn into, then bold, italic, underline,
- * strikethrough and code, a link, clear formatting, and Color with the color picked last and Notion's text colors and
- * backgrounds. It sits above the selection, over the page's top bar near it as a Mac's popover may, or below it when
- * the window has no room above. The link button and ⌘K show the link field in its place, which links a web address or
- * a page.
+ * Notion's toolbar over selected text, the library's `Toolbar` at the regular size a block's toolbar has, since it is a
+ * toolbar in content like theirs and every control in a page is AppKit's regular: Turn into, then bold, italic,
+ * underline, strikethrough and code, a link, clear formatting, and Color with the color picked last and Notion's text
+ * colors and backgrounds. It sits above the selection, over the page's top bar near it as a Mac's popover may, or below
+ * it when the window has no room above. The link button and ⌘K show the link field in its place, which links a web
+ * address or a page.
  */
 export const SelectionToolbar: React.FC<TSelectionToolbarProps> = (props) => {
 	const { toolbar, LinkPicker } = props;

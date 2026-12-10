@@ -119,8 +119,8 @@ export const buttonVariants = cva(
  * size, stroke and color as one, see the glyph recipes in tokens.css: a row action's in a row, a popup, a pane or
  * content, a bar glyph in every top bar of the window, a content tool's in a `Toolbar`. `size` sets another for a
  * different role. A `default` one without an intent keeps its recipe's color on its plate, so a ⋯ over a card's preview
- * reads as quiet as one beside a row. `shape="round"` is a lone top-bar button on its own plate, macOS 27's toolbar item with glass off;
- * buttons that belong together share a `ToolbarCapsule` instead.
+ * reads as quiet as one beside a row. `shape="round"` is a lone top-bar button on its own plate, macOS 27's toolbar
+ * item with glass off; buttons that belong together share a `ToolbarCapsule` instead.
  */
 export const IconButton: React.FC<TIconButtonProps> = (props) => {
 	const {

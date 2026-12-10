@@ -75,7 +75,10 @@ export class ShellCx {
 	readonly $isChangesOpen = createState(CHANGES_OPEN.read());
 	/** Whether the Versions sidebar's History section is expanded, kept per device */
 	readonly $isHistoryOpen = createState(HISTORY_OPEN.read());
-	/** Whether the Pages mode's Pages and Favorites sections show their rows, folded from their headings and kept per device */
+	/**
+	 * Whether the Pages mode's Pages and Favorites sections show their rows, folded from their headings and kept per
+	 * device
+	 */
 	readonly $isPagesOpen = createState(PAGES_OPEN.read());
 	readonly $isFavoritesOpen = createState(FAVORITES_OPEN.read());
 	/**

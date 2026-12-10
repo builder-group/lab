@@ -28,15 +28,15 @@ import { PageModeTabs } from './PageModeTabs';
 import type { TReviewSettings } from './use-review-settings';
 
 /**
- * A review reads as the page with its changes marked, under one header row as Notion's and Google Docs' version
- * history have it: on the left who did what and when, "[mark] Claude Code edited Life Hub · Today at 09:24", the page's
- * name opening it, and the who, when and why in full on hovering the author; on the right `controls`, ⌄ choices such
- * as Compared with drawn as text the way a bar's ⌄ buttons are, then Page or Markdown, `PageModeTabs`, then the `tools`
+ * A review reads as the page with its changes marked, under one header row as Notion's and Google Docs' version history
+ * have it: on the left who did what and when, "[mark] Claude Code edited Life Hub · Today at 09:24", the page's name
+ * opening it, and the who, when and why in full on hovering the author; on the right `controls`, ⌄ choices such as
+ * Compared with drawn as text the way a bar's ⌄ buttons are, then Page or Markdown, `PageModeTabs`, then the `tools`
  * and a ⋯ menu for the rest on one plate, as a page's bar has its buttons: a change's Discard and a version's Restore
  * alike, one header for both. The two segmented groups sit together at the end, so a choice's text growing to their
  * left never moves them, and the ⋯ shows in both modes, its Side by side only for Markdown, so switching never moves
- * the switch. Markdown shows across the content's whole width. There is no close button: the tab closes it, as any tab. Its marks take the colors of
- * what happened, see `change-colors.ts`.
+ * the switch. Markdown shows across the content's whole width. There is no close button: the tab closes it, as any tab.
+ * Its marks take the colors of what happened, see `change-colors.ts`.
  */
 export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 	const {

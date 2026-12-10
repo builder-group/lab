@@ -14,10 +14,10 @@ import { setBlockSelection, type BlockSelection } from './BlockSelection';
 import type { TBlockContext } from './context';
 
 /**
- * Presses on the page that the editor doesn't take itself, as in Notion: ⇧click and ⌘⇧click select blocks, a drag
- * from the page's margin draws a selection rectangle, `$marquee`, that selects the blocks it touches, and a click
- * around the text puts the caret on the nearest line or below the last block, unless it closes a popup. A press anywhere else lets go of the
- * selected blocks and closes the `/` menu.
+ * Presses on the page that the editor doesn't take itself, as in Notion: ⇧click and ⌘⇧click select blocks, a drag from
+ * the page's margin draws a selection rectangle, `$marquee`, that selects the blocks it touches, and a click around the
+ * text puts the caret on the nearest line or below the last block, unless it closes a popup. A press anywhere else lets
+ * go of the selected blocks and closes the `/` menu.
  */
 export class PagePressCx {
 	/** The selection rectangle while it is dragged, in viewport coordinates */

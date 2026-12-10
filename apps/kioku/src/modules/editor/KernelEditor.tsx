@@ -550,7 +550,10 @@ class EditorLink {
 		}
 	}
 
-	/** Asks for a change Rust writes in the page and takes it as a step of the editor's history, see `BlockHistory.takeFrom` */
+	/**
+	 * Asks for a change Rust writes in the page and takes it as a step of the editor's history, see
+	 * `BlockHistory.takeFrom`
+	 */
 	take(change: () => Promise<TPageChange>, what: string): Promise<TPageChange> {
 		return this.chrome?.history.takeFrom(change, () => ({ what })) ?? change();
 	}

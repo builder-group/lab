@@ -1,5 +1,5 @@
-//! Versions in git: saving them, listing them, blame and branches. Sync with a remote is `modules::sync`. Running git, status and blobs
-//! are `environment::git`.
+//! Versions in git: saving them, listing them, blame and branches. Sync with a remote is `modules::sync`. Running git,
+//! status and blobs are `environment::git`.
 //!
 //! Paths in and out are relative to the workspace, as in `environment::git`.
 
@@ -223,8 +223,8 @@ const LISTED_FILES: usize = 100;
 const LOG_FORMAT: &str =
     "--format=%x1e%H%x1f%an%x1f%at%x1f%s%x1f%(trailers:key=Kioku-Agent,valueonly,separator=%x1d)%x1f%(trailers:key=Kioku-Outside,valueonly,separator=%x1d)%x1f";
 
-/// Options that name versions after the app, `GIT_NAME`, where git has no `user.name`, and give an email where it has none, for
-/// git commands that make a commit
+/// Options that name versions after the app, `GIT_NAME`, where git has no `user.name`, and give an email where it has
+/// none, for git commands that make a commit
 pub fn identity_args(root: &Path) -> Vec<&'static str> {
     let mut args = Vec::new();
     if configured_user(root).is_none() {

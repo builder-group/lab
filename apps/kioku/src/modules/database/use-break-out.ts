@@ -4,9 +4,9 @@ import { isNestedInBlock } from '../editor';
 /**
  * A wide view runs past the text column to the right edge of the page's layout, else of the area that scrolls, as
  * Notion's do, so more of its columns show while its first stays in line with the text: a table or a board at a page's
- * top level, and a full-page database's table. One inside another block of a page, such as a callout, a toggle or a column, stays
- * inside it and scrolls sideways there, as Notion's does. `end` is the room it leaves at the edge: a board's last
- * column gets some, and a table meets the edge, open there as Notion's is. Answers the view's style.
+ * top level, and a full-page database's table. One inside another block of a page, such as a callout, a toggle or a
+ * column, stays inside it and scrolls sideways there, as Notion's does. `end` is the room it leaves at the edge: a
+ * board's last column gets some, and a table meets the edge, open there as Notion's is. Answers the view's style.
  */
 export function useBreakOut(
 	ref: React.RefObject<HTMLElement | null>,

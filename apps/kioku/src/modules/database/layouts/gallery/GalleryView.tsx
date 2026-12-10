@@ -23,11 +23,11 @@ import { CardContentContext, type TCardContentRender } from './card-content';
 
 /**
  * Rows as cards with a preview, the title and the shown properties, like Notion's gallery. The preview is the view's
- * Card preview: the page's content, its first image or else its start drawn as the page draws it, the page's cover, the first image of a
- * files property, or none; without one, the cover where a row has one and its content where not. As in Notion, every
- * card has the preview's band unless it is None, empty where a row has nothing to show, so the titles of a row line
- * up. Card size sets how wide the cards are at least and how tall their preview; where less room is left, such as in a
- * narrow column, one card takes the width there is, never wider. Each section ends in a "New page" card.
+ * Card preview: the page's content, its first image or else its start drawn as the page draws it, the page's cover, the
+ * first image of a files property, or none; without one, the cover where a row has one and its content where not. As in
+ * Notion, every card has the preview's band unless it is None, empty where a row has nothing to show, so the titles of
+ * a row line up. Card size sets how wide the cards are at least and how tall their preview; where less room is left,
+ * such as in a narrow column, one card takes the width there is, never wider. Each section ends in a "New page" card.
  */
 export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 	const {

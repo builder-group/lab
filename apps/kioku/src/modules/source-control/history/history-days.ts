@@ -22,10 +22,11 @@ export type THistoryRow =
 	| { kind: 'run'; versions: Version[]; by: string };
 
 /**
- * Versions grouped by the local day they were made, newest first. Within a day, versions saved one after another by
- * the same person with no agent's writes, such as versions saved after a pause, fold into "4 versions by you" from
- * `RUN_MIN` on, so many small versions don't bury the others. A version someone named shows on its own, its name
- * being what it is found by, and so does the newest, since it carries the branch. `user` is the name your versions are saved under.
+ * Versions grouped by the local day they were made, newest first. Within a day, versions saved one after another by the
+ * same person with no agent's writes, such as versions saved after a pause, fold into "4 versions by you" from
+ * `RUN_MIN` on, so many small versions don't bury the others. A version someone named shows on its own, its name being
+ * what it is found by, and so does the newest, since it carries the branch. `user` is the name your versions are saved
+ * under.
  */
 export function historyDays(versions: Version[], user: string, now = Date.now()): THistoryDay[] {
 	const days: THistoryDay[] = [];

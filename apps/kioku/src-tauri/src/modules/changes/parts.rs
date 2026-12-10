@@ -10,9 +10,9 @@
 //! while other parts are discarded or kept around it. Acting on parts by id is checked against the file as it was
 //! split, see `commands::discard_parts`.
 //!
-//! `credit` names who made each part, along the texts the file went through: the last version, the file without
-//! the credited writes (`Attribution::before`), as the newest agent or outside change wrote it and as it is now. A line is the author's
-//! of the step that brought it in, and a removed line of the step that took it out.
+//! `credit` names who made each part, along the texts the file went through: the last version, the file without the
+//! credited writes (`Attribution::before`), as the newest agent or outside change wrote it and as it is now. A line is
+//! the author's of the step that brought it in, and a removed line of the step that took it out.
 
 use super::diff::{diff, Run};
 use crate::modules::database::view_blocks::{self, ViewBlock};

@@ -3,8 +3,8 @@ import type { TIconProps } from '@/components';
 
 /*
  * Marks of the products an author can be, agents connected through `kioku mcp` and Notion for an import, and of the
- * sites an embed shows. Each names where its artwork comes from. They identify the product and nothing more; their trademarks need checking against
- * each brand's guidelines before Kioku is published, see docs/decisions/icons.md.
+ * sites an embed shows. Each names where its artwork comes from. They identify the product and nothing more; their
+ * trademarks need checking against each brand's guidelines before Kioku is published, see docs/decisions/icons.md.
  */
 
 /**

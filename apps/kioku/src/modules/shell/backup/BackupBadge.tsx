@@ -20,9 +20,9 @@ import { useSyncView } from './use-sync-view';
 
 /**
  * How the backup stands, on the right of History's header: a cloud and how long ago the last version was backed up,
- * "2m", with the details on hover. Its icon changes while syncing and offline, and turns red when the backup needs
- * the person. A click opens Settings › Versions and backup, where its action is. Without a backup there is no badge: the setup
- * card, the workspace menu and Settings › Versions and backup offer one.
+ * "2m", with the details on hover. Its icon changes while syncing and offline, and turns red when the backup needs the
+ * person. A click opens Settings › Versions and backup, where its action is. Without a backup there is no badge: the
+ * setup card, the workspace menu and Settings › Versions and backup offer one.
  */
 export const BackupBadge: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;

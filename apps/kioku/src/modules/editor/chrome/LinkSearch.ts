@@ -5,9 +5,9 @@ import { linkTo } from '../model/schema';
 import { findLinkQuery, type TLinkQuery, type TLinkSearch } from './link-query';
 
 /**
- * The page search typing `[[` opens, the mention menu typing `@` opens, and the emoji typing `:` and a name suggest. The page's popup lists pages and dates
- * through `TLinkSearch`; picking one replaces the typed text with a page link or a date mention. Arrow keys, Enter and
- * Escape reach the popup while it shows.
+ * The page search typing `[[` opens, the mention menu typing `@` opens, and the emoji typing `:` and a name suggest.
+ * The page's popup lists pages and dates through `TLinkSearch`; picking one replaces the typed text with a page link or
+ * a date mention. Arrow keys, Enter and Escape reach the popup while it shows.
  */
 export class LinkSearch implements TLinkSearch {
 	readonly $query = createState<TLinkQuery | null>(null);

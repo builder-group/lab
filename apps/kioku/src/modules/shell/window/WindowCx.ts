@@ -18,7 +18,10 @@ import { SidebarFrameCx } from '../sidebar/SidebarFrameCx';
 export class WindowCx {
 	/** What the window shows. Not kept, so the app opens on the workspace, or on Home without one. */
 	readonly $place = createState<TWindowPlace>('home');
-	/** The Kioku settings tab, `null` while it isn't open: the section it shows, and its part, such as a category of Components */
+	/**
+	 * The Kioku settings tab, `null` while it isn't open: the section it shows, and its part, such as a category of
+	 * Components
+	 */
 	readonly $settings = createState<TKiokuSettingsTab | null>(null);
 	/** The setting a link landed on in Kioku settings, which it brings into view and highlights for a moment */
 	readonly $settingsFocus = createState<TSettingFocus | null>(null);
@@ -196,7 +199,10 @@ export class WindowCx {
 		}
 	}
 
-	/** Shows the next tab of the strip, or the previous one with `-1`, going round at the ends; from Home the first or last */
+	/**
+	 * Shows the next tab of the strip, or the previous one with `-1`, going round at the ends; from Home the first or
+	 * last
+	 */
 	private showNext(step: 1 | -1): void {
 		const strip = this.stripTabs();
 		if (!strip.length) {
@@ -309,7 +315,9 @@ export interface TKiokuSettingsTab {
 	part: string | null;
 }
 
-/** The open workspace as the window drives it: its shell, which runs the commands that aren't the window's, and its tabs */
+/**
+ * The open workspace as the window drives it: its shell, which runs the commands that aren't the window's, and its tabs
+ */
 export interface TAttachedWorkspace {
 	run: (command: TShellCommand) => void;
 	tabs: TabsCx;

@@ -304,9 +304,9 @@ const ChangeContent: React.FC<{ path: string; part: TChangePart; isNew: boolean 
 };
 
 /**
- * Each property the change sets, adds or removes as a row of the page's properties, its icon and name in their name column and
- * "Reading → Done" beside it, so a change reads as the property it is rather than as text. A new page's properties
- * are its values, unmarked, without its title, which its header shows.
+ * Each property the change sets, adds or removes as a row of the page's properties, its icon and name in their name
+ * column and "Reading → Done" beside it, so a change reads as the property it is rather than as text. A new page's
+ * properties are its values, unmarked, without its title, which its header shows.
  */
 const PropertyChanges: React.FC<{ path: string; before: string; after: string; isNew: boolean }> = (
 	props

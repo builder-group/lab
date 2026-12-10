@@ -31,8 +31,8 @@ const TRAILING_EMOJI = /\p{Extended_Pictographic}\uFE0F?\s*$/u;
 /**
  * Shows a page's icon in a link's icon element: its emoji or image, or the page glyph when it has none or its image
  * doesn't load, the table glyph for `{ database }`, a database without an icon, as Notion's links always show one, or
- * nothing when the link's text brings its own, see `hasWrittenIcon`. A link that more than one page fits gets a muted chip after its label, `2 pages`, and
- * `data-ambiguous` on the link, which the page reads to ask which one is meant.
+ * nothing when the link's text brings its own, see `hasWrittenIcon`. A link that more than one page fits gets a muted
+ * chip after its label, `2 pages`, and `data-ambiguous` on the link, which the page reads to ask which one is meant.
  */
 export function paintLinkIcon(icon: HTMLElement, next: TLinkIcon | null, isWritten = false): void {
 	const link = icon.parentElement;
