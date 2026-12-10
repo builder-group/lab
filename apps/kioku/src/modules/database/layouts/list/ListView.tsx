@@ -275,7 +275,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 					</IconButton>
 				</>
 			) : (
-				<span className="flex min-w-0 flex-1 items-center gap-2">
+				<span className="flex min-w-0 flex-1 items-center">
 					<span className="text-base-content label-fade font-medium">
 						<ShownTitle path={row.path} />
 					</span>
