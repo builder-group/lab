@@ -309,7 +309,6 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								path={path}
 								parts={file.title}
 								isSmall={isPeek}
-								isTemplate={templateOf != null}
 								// The title is the file's name, which isn't in the text; renaming stays in the page
 								readOnly={isMarkdownShown || isLocked}
 								focusRef={titleFocusRef}
@@ -684,16 +683,7 @@ const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
  * until the title is edited again.
  */
 const PageTitle: React.FC<TPageTitleProps> = (props) => {
-	const {
-		page,
-		path,
-		parts,
-		readOnly = false,
-		isSmall = false,
-		isTemplate = false,
-		focusRef,
-		onDown
-	} = props;
+	const { page, path, parts, readOnly = false, isSmall = false, focusRef, onDown } = props;
 	const workspace = useWorkspace();
 	const editorRef = React.useRef<TLineEditorHandle>(null);
 	// The title in words, which a title without `title:` edits as its text, such as one read from a file name
@@ -759,7 +749,6 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 				line={line}
 				path={path}
 				readOnly={readOnly}
-				isTemplate={isTemplate}
 				placeholder="New page"
 				label="Page title"
 				className={className}
@@ -796,8 +785,6 @@ interface TPageTitleProps {
 	readOnly?: boolean;
 	/** The peek's smaller title */
 	isSmall?: boolean;
-	/** A template's title, whose `@` menu offers the day a page is made from it, Notion's @Today */
-	isTemplate?: boolean;
 	/** Set to what puts the caret at the title's end while the title can take it */
 	focusRef: React.RefObject<(() => void) | null>;
 	/** ↓, or → at the title's end: the caret goes to the start of the first block */

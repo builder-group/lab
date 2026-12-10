@@ -313,7 +313,7 @@ const PlainValue: React.FC<TPlainValueProps> = (props) => {
 				onDone={(text) => {
 					onEditingChange(false);
 					if (text != null) {
-						onChange(plainListValue(text, Array.isArray(value)));
+						onChange(plainListValue(text));
 					}
 				}}
 			/>

@@ -33,9 +33,11 @@ export type { TFrameLoading } from './spec';
 export { useSmartQuotes } from './state/smart-quotes';
 export { writeClipboard } from './clipboard/clipboard';
 export { editorShortcuts } from './shortcuts';
+export { wikiLinkLabel } from './inline/link-icon';
+export { mentionWords } from './model/schema';
+export { linePieces, type TLine, type TLinePiece } from './line/line-pieces';
 export {
 	LineEditor,
-	type TLine,
 	type TLineEdit,
 	type TLineEditorHandle,
 	type TLineEditorProps

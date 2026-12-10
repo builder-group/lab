@@ -147,6 +147,8 @@ commands![
     index::commands::pages_by_edit,
     markdown::commands::parse_page,
     markdown::commands::serialize_page,
+    markdown::commands::read_property_texts,
+    markdown::commands::write_property_text,
     agents::commands::connect_agent,
     agents::commands::agent_setup,
     agents::commands::agents_seen,

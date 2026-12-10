@@ -22,7 +22,7 @@ editor ← workspace ← links ← database ← source-control ← page ← shel
 
 - **`workspace`** is one open folder: its files, pages, tabs, versions and backup.
 - **`editor`** is the page editor, depending on no module at runtime.
-- **`links`** is the `@` and `[[` menu's search of the workspace's pages, and the line editor that has it, for a name typed anywhere.
+- **`links`** is the `@` and `[[` menu's search of the workspace's pages, and the line editor that has it, for a name or a text property typed anywhere, and shown.
 - **`database`** draws views, rows and property editors, see [databases](databases.md#views-in-the-window).
 - **`source-control`** is Changes, History and review, see [source control](source-control.md). It can't use `page`, which shows its review bars, so a review gets the page's renderer through `PageRenderContext`, which the shell fills.
 - **`page`** owns what a tab shows for a path: a page or a database's page, each with its cover, icon and title.
@@ -35,6 +35,7 @@ editor ← workspace ← links ← database ← source-control ← page ← shel
 
 - `FileTree`, `workspace.tree`, holds the files as Rust lists them, in the sidebar's order, with their titles, icons and `kioku.yaml`. It is the window's one answer to what is at a path and what it is (`has`, `entry`, `isPage`). A write that makes, moves, places or deletes pages and folders answers how it changed the list (`pages::listing`): the paths gone, and the entries there, each placed after the one before it in its folder, with their titles and icons; a page placed among its siblings is one of them, so the list never shows it back in its old place while it is read. The tree takes that at once, its titles and icons following the moves, so what the write did shows without reading the list again, about 200 ms and megabytes of JSON in a big workspace, and a read asked before it is dropped as older. A rename or move then reads only the titles, icons and `kioku.yaml` again, for titles that link a renamed page and favorites. It is the window's one source of titles too: Rust's for every page and database, the last one read for a path gone since, and a plain folder's name.
 - `PathFollower`, `workspace.paths`, follows pages through renames and moves: who a page is, where a page asked for by an old path is now, and the old paths lists still show.
+- `PropertyTexts`, `workspace.texts`, keeps what text properties hold as Rust reads it, see [a line](editor.md#a-line).
 - `LinkResolver`, `workspace.links`, keeps what links name, see [resolving links](writing-files.md#resolving-links).
 - `OpenPages` holds the open pages, one `PageCx` each, which own a page's text, its typing on the way to disk and its reads: it writes their typing before a command, and has those a write changed read again.
 - `ScreenPlaces` says which places a data change shows in and which are on screen, for undo.

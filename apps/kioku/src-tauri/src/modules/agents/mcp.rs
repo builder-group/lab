@@ -78,7 +78,7 @@ const RULES: &str = "# Working in Kioku
 
 # Dates
 
-A date in text is a mention, like Notion's @Today: `@` and an ISO date. A day `@2026-12-02`, a day and time `@2026-12-02T09:30`, or a range `@2026-11-23/2026-11-29`, each end with or without a time. The app shows it as Today, Tomorrow, Yesterday or the day, so write the date, never the words. Dates are in the person's time zone. The `@` starts a word: `me@2026-12-02.com` stays text, as does anything in code. A page mention is a page link, `[[Page]]`.
+A date in text is a mention, like Notion's @Today: `@` and an ISO date. A day `@2026-12-02`, a day and time `@2026-12-02T09:30`, or a range `@2026-11-23/2026-11-29`, each end with or without a time. The app shows it as Today, Tomorrow, Yesterday or the day, so write the date, never the words. Dates are in the person's time zone. The `@` starts a word: `me@2026-12-02.com` stays text, as does anything in code. A page mention is a page link, `[[Page]]`. A text property holds both too, such as `Note: Call [[people/ana]] on @2026-12-02`.
 
 # Templates
 

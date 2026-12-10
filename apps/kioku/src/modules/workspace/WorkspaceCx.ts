@@ -25,6 +25,7 @@ import { PageCx, type TPageOptions } from './PageCx';
 import { PageFiles } from './PageFiles';
 import { PageMaker } from './PageMaker';
 import { PathFollower } from './PathFollower';
+import { PropertyTexts } from './PropertyTexts';
 import { recentPagesIn, visitPage } from './recent-pages';
 import { RepeatsCx } from './RepeatsCx';
 import { ScreenPlaces } from './ScreenPlaces';
@@ -62,6 +63,8 @@ export class WorkspaceCx {
 
 	/** What `[[links]]` name, kept until pages or databases come, go or move, see `LinkResolver` */
 	readonly links: LinkResolver;
+	/** Text properties' values with the mentions and links in them, see `PropertyTexts` */
+	readonly texts = new PropertyTexts();
 	/** Follows pages through renames and moves in this window: who each page is and where it went, see `PathFollower` */
 	readonly paths = new PathFollower(
 		(path) => this.tree.has(path),

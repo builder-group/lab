@@ -10,15 +10,15 @@ import { openLink } from '@/environment';
 import { cn } from '@/lib';
 import type { TLinkSearch } from '../chrome/link-query';
 import { LinkSearch } from '../chrome/LinkSearch';
-import type { TMdInline } from '../markdown/ast';
 import { markdownHost } from '../markdown/host';
-import { editInlines, labelText } from '../model/inline';
+import { editInlines } from '../model/inline';
 import { lineSchema, mentionText } from '../model/schema';
 import type { TBlockHost } from '../spec/host';
 import { BlockPortalOutlet, BlockPortals } from '../view/BlockPortals';
 import { inlineViews, linkClicks, typedLinks } from '../view/inline-views';
 import { PageEditorView } from '../view/PageEditorView';
 import { WRITING_ATTRIBUTES } from '../view/writing-attributes';
+import { linePieces, type TLine } from './line-pieces';
 import { lineKey, LineReading } from './line-reading';
 
 /**
@@ -372,9 +372,6 @@ export interface TLineEditorProps {
 	LinkSearchPopup: React.FC<{ search: TLinkSearch; isTemplate: boolean }>;
 }
 
-/** A line as text, as the engine's inline nodes read from a file, or as the edit tree's, JSON, as it was typed */
-export type TLine = { text: string } | { parts: readonly TMdInline[] } | Pick<TLineEdit, 'content'>;
-
 /** The line as typed */
 export interface TLineEdit {
 	/** As the edit tree's inline nodes, JSON, which Rust writes */
@@ -396,8 +393,6 @@ export interface TLineEditorHandle {
 	/** Shows the line as read again, as after a refused rename */
 	reset: () => void;
 }
-
-type TEditLineNode = ReturnType<typeof editInlines>[number];
 
 // Runs what the caller does with a key, if it does anything with it, after `before`
 function taken(onKey: (() => void) | undefined, before?: () => void): boolean {
@@ -438,62 +433,20 @@ function trimEnds(view: EditorView): void {
 }
 
 function lineNodes(line: TLine): Node[] {
-	if ('parts' in line) {
-		return line.parts.flatMap(nodeOfPart);
-	}
-	return 'content' in line
-		? (JSON.parse(line.content) as TEditLineNode[]).flatMap(nodeOfEdit)
-		: textNodes(line.text);
-}
-
-/** The engine's inline node of a line, text, a date mention or a page link, as the line's node */
-function nodeOfPart(part: TMdInline): Node[] {
-	switch (part.type) {
-		case 'text':
-			return textNodes(part.text);
-		case 'date':
-			return [
-				lineSchema.node('date', { start: part.start ?? null, end: part.end ?? null, md: part })
-			];
-		case 'wiki_link':
-			return [
-				lineSchema.node('wiki_link', {
-					target: part.target,
-					heading: part.heading ?? null,
-					label: part.children.length > 0 ? labelText(part.children) : null,
-					md: part
-				})
-			];
-		default:
-			return [];
-	}
-}
-
-/** The edit tree's inline node of a line as the line's node again, as it was typed */
-function nodeOfEdit(node: TEditLineNode): Node[] {
-	switch (node.type) {
-		case 'text':
-			return textNodes(node.text);
-		case 'date':
-			return [lineSchema.node('date', { start: node.start ?? null, end: node.end ?? null })];
-		case 'wiki_link':
-			return [
-				lineSchema.node('wiki_link', {
-					target: node.target,
-					heading: node.heading ?? null,
-					label:
-						node.children.length > 0
-							? node.children.map((child) => ('text' in child ? child.text : '')).join('')
-							: null
-				})
-			];
-		default:
-			return [];
-	}
-}
-
-function textNodes(text: string): Node[] {
-	return text !== '' ? [lineSchema.text(text)] : [];
+	return linePieces(line).flatMap((piece) => {
+		switch (piece.type) {
+			case 'text':
+				return piece.text !== '' ? [lineSchema.text(piece.text)] : [];
+			case 'date':
+				return [
+					lineSchema.node('date', { start: piece.start, end: piece.end, md: piece.md ?? null })
+				];
+			case 'link': {
+				const { target, heading, label, md = null } = piece;
+				return [lineSchema.node('wiki_link', { target, heading, label, md })];
+			}
+		}
+	});
 }
 
 /** The line as the edit tree's inline nodes, JSON */

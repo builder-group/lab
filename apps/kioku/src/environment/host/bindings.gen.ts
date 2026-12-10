@@ -627,6 +627,16 @@ export const commands = {
 	 *  serializer bug that would change a block the person didn't touch is refused before anything reaches the file.
 	 */
 	serializePage: (edit: string, original: string) => typedError<string, KiokuError>(__TAURI_INVOKE("serialize_page", { edit, original })),
+	/**
+	 *  The text, date mentions and page links in each of `values`, a text property's values, as JSON of
+	 *  `kioku_markdown::Inline`s, see `kioku_format::property_text::parts`
+	 */
+	readPropertyTexts: (values: string[]) => typedError<string[], KiokuError>(__TAURI_INVOKE("read_property_texts", { values })),
+	/**
+	 *  The value of a text property that holds `content`, the editor's inline nodes as JSON of
+	 *  `kioku_markdown::EditInline`s
+	 */
+	writePropertyText: (content: string) => typedError<string, KiokuError>(__TAURI_INVOKE("write_property_text", { content })),
 	connectAgent: (rootPath: string, readOnly: boolean) => typedError<ConnectResult, KiokuError>(__TAURI_INVOKE("connect_agent", { rootPath, readOnly })),
 	agentSetup: (rootPath: string, readOnly: boolean) => typedError<AgentSetup, KiokuError>(__TAURI_INVOKE("agent_setup", { rootPath, readOnly })),
 	/**  The agents that have used the workspace through `kioku mcp`, by name, from this Mac's records */
@@ -1904,8 +1914,8 @@ export type RowGroup = {
 	/**  The group's value, `null` for rows without one */
 	value: unknown,
 	/**
-	 *  How a relation's group shows, whose value is the link of its page: by that page's title.
-	 *  `None` for other groups, which show their value.
+	 *  How a relation's group shows, whose value is the link of its page: by that page's title; and a text's that
+	 *  holds mentions or links: in words. `None` for other groups, which show their value.
 	 */
 	title: string | null,
 	count: number,

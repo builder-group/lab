@@ -15,6 +15,7 @@ export const LineField: React.FC<TLineFieldProps> = (props) => {
 	return (
 		<LineEditor
 			{...props}
+			isTemplate={workspace.tree.entry(path)?.templateOf != null}
 			openLink={(target) => void workspace.openLink(target, 'current-tab', path)}
 			watchLinkIcon={(target, onIcon) =>
 				workspace.links.watch(path, target, (link) =>
@@ -28,5 +29,5 @@ export const LineField: React.FC<TLineFieldProps> = (props) => {
 
 export type TLineFieldProps = Omit<
 	TLineEditorProps,
-	'openLink' | 'watchLinkIcon' | 'LinkSearchPopup'
+	'isTemplate' | 'openLink' | 'watchLinkIcon' | 'LinkSearchPopup'
 >;
