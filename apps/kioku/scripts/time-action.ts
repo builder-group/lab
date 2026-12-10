@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -593,7 +593,12 @@ try {
 	});
 } finally {
 	bridge?.kill();
-	rmSync(scratch, { recursive: true, force: true });
+	// A version may have started git's gc in the copy, in a process of its own that still writes there
+	const deadline = Date.now() + 120_000;
+	while (existsSync(path.join(copy, '.git', 'gc.pid')) && Date.now() < deadline) {
+		await new Promise((resolve) => setTimeout(resolve, 200));
+	}
+	rmSync(scratch, { recursive: true, force: true, maxRetries: 5 });
 	rmSync(stateDir, { recursive: true, force: true });
 }
 
