@@ -21,6 +21,7 @@ use kioku_format::frontmatter;
 use kioku_format::links::{self, Pages, Resolved};
 use kioku_format::media::Icon;
 use kioku_format::names::{self, fold, is_page, stem_of};
+use kioku_format::property_text;
 use kioku_format::text;
 use kioku_format::title;
 use kioku_format::title::{aliases, Days};
@@ -38,7 +39,7 @@ use std::sync::Mutex;
 use std::time::{Duration, UNIX_EPOCH};
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
-const VERSION: i64 = 14;
+const VERSION: i64 = 15;
 
 // Marks around matched words in search snippets, characters no page contains
 const MATCH_START: &str = "\u{2}";
@@ -228,6 +229,9 @@ pub fn open(root: &Path) -> Result<Connection, String> {
                  -- The file name without `.md` as names compare, which links name pages by first
                  name TEXT NOT NULL,
                  properties TEXT NOT NULL,
+                 -- The properties with each text in words, as the title's are, its days as written and its links as
+                 -- their pages' titles, NULL where that changes none (`kioku_format::property_text::words`)
+                 words TEXT,
                  -- When the page's `created:` says it was made, in nanoseconds since the epoch, which wins over the
                  -- `created` table's time (`created::recorded`)
                  created INTEGER,
@@ -423,7 +427,7 @@ fn refresh_paths(
             }
         }
     }
-    relink_titles(&tx)?;
+    relink(&tx)?;
     tx.commit().map_err(sql)?;
     let written: Vec<&str> = written.iter().map(String::as_str).collect();
     return created::fill(conn, root, &written);
@@ -532,16 +536,73 @@ fn refresh_by_stamps(
     }
     let is_changed = !stale.is_empty() || indexed.keys().any(|p| !seen.contains(p));
     if is_changed {
-        relink_titles(&tx)?;
+        relink(&tx)?;
     }
     tx.commit().map_err(sql)?;
     let read: Vec<&str> = stale.iter().map(|(path, _)| *path).collect();
     return created::fill(conn, root, &read);
 }
 
-/// Reads the titles that link pages again with their links as the titles of the pages they name, as the index has
-/// them now, so a link by title and the title order go by the words a title shows. A linked page's title reads with
-/// its own links alone, so titles that link each other read once.
+/// Reads the titles and property texts that link pages again with their links as the titles of the pages they name,
+/// as the index has them now, so a link by title, search and a view's order go by the words they show. A linked
+/// page's title reads with its own links alone, so titles that link each other read once.
+fn relink(conn: &Connection) -> Result<(), String> {
+    relink_titles(conn)?;
+    return relink_properties(conn);
+}
+
+fn relink_properties(conn: &Connection) -> Result<(), String> {
+    let linked: Vec<(i64, String, String, String)> = {
+        let mut statement = conn
+            .prepare_cached(
+                "SELECT id, path, properties, words FROM pages
+                 WHERE words IS NOT NULL AND instr(properties, '[[') > 0",
+            )
+            .map_err(sql)?;
+        let rows = statement
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
+            .map_err(sql)?;
+        rows.collect::<Result<_, _>>().map_err(sql)?
+    };
+    for (id, path, properties, before) in linked {
+        let properties = serde_json::from_str(&properties).unwrap_or_default();
+        let Some(words) = in_words(&properties, |target| linked_title(conn, &path, target)) else {
+            continue;
+        };
+        let text = property_text(&words);
+        let words = Value::Object(words).to_string();
+        if words == before {
+            continue;
+        }
+        conn.prepare_cached("UPDATE pages SET words = ?2 WHERE id = ?1")
+            .and_then(|mut s| s.execute(params![id, words]))
+            .map_err(sql)?;
+        conn.prepare_cached("UPDATE page_text SET properties = ?2 WHERE rowid = ?1")
+            .and_then(|mut s| s.execute(params![id, text]))
+            .map_err(sql)?;
+    }
+    return Ok(());
+}
+
+/// `properties` with each text in words, see `kioku_format::property_text::words`, its days as written and its links
+/// as `link_title` gives their pages' titles; `None` when that changes none. The index doesn't know a value's type,
+/// so any string counts, and a query reads the words only of one whose type is text.
+fn in_words(
+    properties: &Map<String, Value>,
+    link_title: impl Fn(&str) -> Option<String>,
+) -> Option<Map<String, Value>> {
+    let mut out = properties.clone();
+    for (name, value) in &mut out {
+        let Value::String(text) = value else {
+            continue;
+        };
+        if name != title::TITLE_KEY && (text.contains('@') || text.contains("[[")) {
+            *text = property_text::words(text, Days::Written, &link_title);
+        }
+    }
+    return (out != *properties).then_some(out);
+}
+
 fn relink_titles(conn: &Connection) -> Result<(), String> {
     let linked: Vec<(i64, String, String, String)> = {
         let mut statement = conn
@@ -573,14 +634,24 @@ fn relink_titles(conn: &Connection) -> Result<(), String> {
 /// its links as the titles of the pages they name
 pub fn title_words(conn: &Connection, path: &str, written: &str) -> String {
     return title::words(written, Days::Written, |target| {
-        let Resolved::Page(linked) = links::resolve(&IndexOnly(conn), path, target) else {
-            return None;
-        };
-        return written_title(conn, &linked)
-            .ok()
-            .flatten()
-            .map(|title| title::words_alone(&title, Days::Written));
+        linked_title(conn, path, target)
     });
+}
+
+/// The words of a text property's value `written`, by `days`, its links as the titles of the pages they name
+pub fn text_words(conn: &Connection, written: &str, days: Days) -> String {
+    return property_text::words(written, days, |target| linked_title(conn, "", target));
+}
+
+/// The title of the page a link to `target` on the page at `path` names, its own links read alone
+fn linked_title(conn: &Connection, path: &str, target: &str) -> Option<String> {
+    let Resolved::Page(linked) = links::resolve(&IndexOnly(conn), path, target) else {
+        return None;
+    };
+    return written_title(conn, &linked)
+        .ok()
+        .flatten()
+        .map(|title| title::words_alone(&title, Days::Written));
 }
 
 /// The index's pages, which a title's links name while the index reads them; a database a link names reads as its
@@ -749,7 +820,7 @@ struct PageEntry {
     path: String,
     stamp: Stamp,
     folder: String,
-    /// The title's words, its links read alone until `relink_titles` reads them as their pages' titles
+    /// The title's words, its links read alone until `relink` reads them as their pages' titles
     title: String,
     /// The title as `title:` holds it
     written: String,
@@ -758,6 +829,9 @@ struct PageEntry {
     aliases: Vec<String>,
     /// The frontmatter as JSON
     properties: String,
+    /// The frontmatter as JSON with its texts in words, see `in_words`, their links read alone until `relink` reads
+    /// them as their pages' titles
+    words: Option<String>,
     /// When its `created:` says it was made, in nanoseconds
     created: Option<i64>,
     property_text: String,
@@ -799,6 +873,7 @@ impl PageEntry {
             name: fold(stem_of(path)),
             aliases: Vec::new(),
             properties: "{}".to_string(),
+            words: None,
             created: None,
             property_text: String::new(),
             headings: Vec::new(),
@@ -827,7 +902,15 @@ impl PageEntry {
             if name == title::TITLE_KEY {
                 continue;
             }
-            for target in links::in_value(value) {
+            // Among a text's words or alone, and as a list's items
+            let targets = match value {
+                Value::String(text) => property_text::link_targets(text)
+                    .iter()
+                    .map(|target| links::target(target).to_string())
+                    .collect(),
+                _ => links::in_value(value),
+            };
+            for target in targets {
                 page_links.push((Some(name.clone()), target));
             }
         }
@@ -851,6 +934,7 @@ impl PageEntry {
                 return Some((start.to_string(), end.to_string()));
             })
             .collect();
+        let words = in_words(&properties, |_| None);
         return PageEntry {
             path: path.to_string(),
             stamp,
@@ -863,7 +947,8 @@ impl PageEntry {
                 .collect(),
             title,
             written,
-            property_text: property_text(&properties),
+            property_text: property_text(words.as_ref().unwrap_or(&properties)),
+            words: words.map(|words| Value::Object(words).to_string()),
             created: created::recorded(&properties),
             properties: Value::Object(properties).to_string(),
             headings: kioku_markdown::outline(&document)
@@ -911,6 +996,7 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
         key,
         name,
         properties: json,
+        words,
         created,
         ..
     } = page;
@@ -922,11 +1008,11 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
         Some(id) => {
             conn.prepare_cached(
                 "UPDATE pages SET folder = ?2, title = ?3, properties = ?4, modified = ?5, changed = ?6,
-                 size = ?7, key = ?8, name = ?9, written = ?10, created = ?11 WHERE id = ?1",
+                 size = ?7, key = ?8, name = ?9, written = ?10, created = ?11, words = ?12 WHERE id = ?1",
             )
             .and_then(|mut s| {
                 s.execute(params![
-                    id, folder, title, json, stamp.0, stamp.1, stamp.2, key, name, written, created
+                    id, folder, title, json, stamp.0, stamp.1, stamp.2, key, name, written, created, words
                 ])
             })
             .map_err(sql)?;
@@ -938,12 +1024,12 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
         }
         None => {
             conn.prepare_cached(
-                "INSERT INTO pages (path, folder, title, properties, modified, changed, size, key, name, written, created)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                "INSERT INTO pages (path, folder, title, properties, modified, changed, size, key, name, written, created, words)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
             )
             .and_then(|mut s| {
                 s.execute(params![
-                    path, folder, title, json, stamp.0, stamp.1, stamp.2, key, name, written, created
+                    path, folder, title, json, stamp.0, stamp.1, stamp.2, key, name, written, created, words
                 ])
             })
             .map_err(sql)?;
@@ -1055,8 +1141,8 @@ fn delete_page(conn: &Connection, path: &str) -> Result<(), String> {
     return Ok(());
 }
 
-/// Property values as words, so searching for an author finds the row
-/// Property values as words for search and its snippets: lists by item, page links by their text
+/// Property values as words for search and its snippets: lists by item, page links by their text. `properties` has its
+/// texts in words, see `in_words`.
 fn property_text(properties: &Map<String, Value>) -> String {
     let mut words = Vec::new();
     for value in properties.values() {

@@ -1328,6 +1328,31 @@ mod tests {
     }
 
     #[test]
+    fn a_link_in_a_texts_words_counts_as_a_link_and_follows_its_page() {
+        let (_dir, root) = workspace();
+        let text = "---\nNote: See [[Pillars/Health]] or \\[[Health]]\nMail: a@b.c\n---\n";
+        write_text(root.clone(), "Call.md".into(), text.into()).unwrap();
+        let listed = index::read(
+            &crate::environment::workspace::root(&root).unwrap(),
+            index::Scope::All,
+            |conn| index::links_in(conn, "Call.md"),
+        )
+        .unwrap();
+        assert_eq!(listed, [(Some("Note".into()), "Pillars/Health".into())]);
+
+        rename_path(
+            root.clone(),
+            "Pillars/Health.md".into(),
+            "Pillars/Body.md".into(),
+        )
+        .unwrap();
+        assert_eq!(
+            read_text(root.clone(), "Call.md".into()).unwrap(),
+            "---\nNote: See [[Pillars/Body]] or \\[[Health]]\nMail: a@b.c\n---\n"
+        );
+    }
+
+    #[test]
     fn a_title_two_pages_share_keeps_links_by_title_outside_relations() {
         let (_dir, root) = workspace();
         write_text(
