@@ -628,6 +628,22 @@ async function glyphOf(button: Locator): Promise<{ size: number; color: string }
 	}));
 }
 
+test.describe('menu glyphs', () => {
+	test('should draw a menu’s glyphs in the secondary color, as a content toolbar’s', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Note', 'Water the tomatoes.\n');
+		await editor(page).getByText('Water the tomatoes').click();
+		await page.keyboard.press('Meta+/');
+		const row = page.getByRole('option', { name: 'Duplicate' });
+		await expect(row.locator('svg').first()).toHaveCSS(
+			'color',
+			await roleColor(page.locator('html'), '--muted')
+		);
+	});
+});
+
 test.describe('one bar', () => {
 	test('should draw the selection bar, a block’s tools and the rows’ floating bar as one bar, a regular control’s: one height, corner and plate, a block’s tools smaller and quieter', async ({
 		page,

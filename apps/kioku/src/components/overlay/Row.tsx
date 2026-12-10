@@ -61,7 +61,7 @@ export const rowVariants = cva(
 		'disabled:pointer-events-none data-disabled:pointer-events-none',
 		'data-disabled:text-disabled data-disabled:[--base-content:var(--disabled)] data-disabled:[--faint:var(--disabled)] data-disabled:[--muted:var(--disabled)]',
 		'disabled:text-disabled disabled:[--base-content:var(--disabled)] disabled:[--faint:var(--disabled)] disabled:[--muted:var(--disabled)]',
-		"[&>svg:not([class*='text-'])]:text-faint [&_svg]:pointer-events-none [&_svg]:shrink-0"
+		"[&>svg:not([class*='text-'])]:text-muted [&_svg]:pointer-events-none [&_svg]:shrink-0"
 	],
 	{
 		variants: {
