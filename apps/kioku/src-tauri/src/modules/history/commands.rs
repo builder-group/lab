@@ -15,6 +15,7 @@ use crate::modules::history::versions;
 use crate::modules::index::created;
 use kioku_format::frontmatter;
 use serde::Serialize;
+use std::collections::HashSet;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -60,7 +61,9 @@ pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, Ki
 /// Git's failures are `git`; a record that doesn't read, or anything else, keeps its own kind
 fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, KiokuError> {
     let listing = lap("version: changes");
-    let (own, kept) = pending_versions(root, agent_edits::credited_changes(root)?)?;
+    let listed = agent_edits::credited_changes(root)?;
+    let mut changed: HashSet<String> = listed.iter().map(|c| c.path.clone()).collect();
+    let (own, kept) = pending_versions(root, listed)?;
     drop(listing);
     if own.is_empty() && kept.is_empty() {
         return Ok(0);
@@ -121,10 +124,16 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Kioku
             .map_err(KiokuError::git)?;
         saved += 1;
     }
+    // The versions hold each saved file as the list read it, so what is left changed is the rest of the list, and
+    // git's status isn't read again. A file an app outside Kioku writes meanwhile counts as saved here, and its
+    // change shows as an outside one either way.
     let _records = lap("version: records");
-    trust::prune_clean_locked(root)?;
+    for path in own.iter().map(|c| &c.path).chain(&credited) {
+        changed.remove(path);
+    }
+    trust::prune_clean_but_locked(root, &changed)?;
     agent_edits::forget_versioned_locked(root, &credited)?;
-    agent_edits::prune_attribution_locked(root)?;
+    agent_edits::prune_attribution_but_locked(root, &changed)?;
     return Ok(saved);
 }
 
