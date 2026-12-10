@@ -143,6 +143,12 @@ pub struct Schemas {
     definitions: HashMap<String, Arc<Definition>>,
 }
 
+/// The one folder of `found`, `None` for none or several
+fn only<'a>(mut found: impl Iterator<Item = &'a String>) -> Option<String> {
+    let first = found.next()?;
+    return found.next().is_none().then(|| first.clone());
+}
+
 /// The refusal of a database by the name it was asked for
 pub fn not_a_database(name: &str) -> KiokuError {
     let name = name.trim_matches('/');
@@ -224,23 +230,25 @@ impl Schemas {
         return self.get(folder).ok_or_else(|| not_a_database(folder));
     }
 
-    /// A database named by its folder's path, as a view's `database:` names it, or by its folder's name or its title
-    /// when only one database has it, compared as names (`kioku_format::links`)
+    /// A database named by its folder's path, as a view's `database:` names it, or by its folder's name when only one
+    /// database has it, compared as names (`kioku_format::links`)
     pub fn find_folder(&self, name: &str) -> Option<String> {
         use kioku_format::names::{name_of, same};
         let name = name.trim_matches('/');
         if let Some(folder) = self.databases.keys().find(|folder| same(folder, name)) {
             return Some(folder.clone());
         }
-        let mut matches = self.databases.iter().filter_map(|(folder, schema)| {
-            return (same(name_of(folder), name) || same(&schema.title, name)).then_some(folder);
+        return only(self.databases.keys().filter(|f| same(name_of(f), name)));
+    }
+
+    /// `find_folder`, or the one database titled `name`, for an agent's question. Files name a database by its folder
+    /// alone, which a rename follows.
+    pub fn find_asked(&self, name: &str) -> Option<String> {
+        return self.find_folder(name).or_else(|| {
+            let titled = self.databases.iter();
+            let titled = titled.filter(|(_, s)| kioku_format::names::same(&s.title, name));
+            return only(titled.map(|(folder, _)| folder));
         });
-        let first = matches.next()?;
-        return if matches.next().is_none() {
-            Some(first.clone())
-        } else {
-            None
-        };
     }
 
     /// Points relations at database folders and adds each `reverse:` to the target database

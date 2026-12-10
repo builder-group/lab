@@ -318,7 +318,7 @@ pub fn search(root: &Path, args: SearchArgs) -> Result<String, String> {
 
 pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, String> {
     let schemas = Schemas::load(root)?;
-    let Some(folder) = schemas.find_folder(&args.database) else {
+    let Some(folder) = schemas.find_asked(&args.database) else {
         return Err(format!(
             "{} isn't a database. list_pages lists them.",
             args.database.trim_matches('/')

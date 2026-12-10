@@ -194,7 +194,7 @@ test.describe('board', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Project board', exact: true }).click();
 		const board = page.getByRole('list', { name: 'Board' });
 		await expect(board.locator('[data-board-column]').first()).toBeVisible();
-		const text = await box(page.locator('.kioku-kernel:not(.kioku-line) .ProseMirror'));
+		const text = await box(page.getByRole('textbox', { name: 'Page text' }));
 		const shown = await box(board);
 		const first = await box(board.locator('[data-board-column]').first());
 		expect(shown.x + shown.width).toBeGreaterThan(text.x + text.width + 40);

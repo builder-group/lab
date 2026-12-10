@@ -515,8 +515,8 @@ export const commands = {
 	readDatabases: (rootPath: string) => typedError<Database[], KiokuError>(__TAURI_INVOKE("read_databases", { rootPath })),
 	/**
 	 *  The folder of the database each of `names` names, as a view's `database:` names it: its folder's path, or its
-	 *  folder's name or its title when only one database has it, compared as names (`Schemas::find_folder`). `None`
-	 *  where no database or more than one fits.
+	 *  folder's name when only one database has it, compared as names (`Schemas::find_folder`). `None` where no database
+	 *  or more than one fits.
 	 */
 	findDatabases: (rootPath: string, names: string[]) => typedError<(string | null)[], KiokuError>(__TAURI_INVOKE("find_databases", { rootPath, names })),
 	/**

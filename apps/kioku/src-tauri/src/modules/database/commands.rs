@@ -38,8 +38,8 @@ pub fn read_database(root_path: String, database: String) -> Result<Database, Ki
 }
 
 /// The folder of the database each of `names` names, as a view's `database:` names it: its folder's path, or its
-/// folder's name or its title when only one database has it, compared as names (`Schemas::find_folder`). `None`
-/// where no database or more than one fits.
+/// folder's name when only one database has it, compared as names (`Schemas::find_folder`). `None` where no database
+/// or more than one fits.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn find_databases(
@@ -598,21 +598,24 @@ mod tests {
     }
 
     #[test]
-    fn a_database_is_found_by_its_title_or_folder_without_case() {
+    fn a_view_names_a_database_by_its_folder_without_case() {
         let (_dir, root) = workspace();
         write_text(
             root.clone(),
-            "timings/database.yaml".into(),
+            "trip/timings/database.yaml".into(),
             "title: Lap times\n".into(),
         )
         .unwrap();
-        // How names compare beyond ASCII is `kioku_format::names`'
+        // Not by its title, as a view wouldn't follow it. How names compare beyond ASCII is `kioku_format::names`'
         let found = find_databases(
             root,
-            vec!["LAP TIMES".into(), "/Goals/".into(), "Nothing".into()],
+            vec!["TIMINGS".into(), "/Goals/".into(), "Lap times".into()],
         )
         .unwrap();
-        assert_eq!(found, [Some("timings".into()), Some("Goals".into()), None]);
+        assert_eq!(
+            found,
+            [Some("trip/timings".into()), Some("Goals".into()), None]
+        );
     }
 
     #[test]
