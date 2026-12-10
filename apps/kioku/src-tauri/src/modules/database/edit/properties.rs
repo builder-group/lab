@@ -92,6 +92,7 @@ pub fn duplicate(doc: &mut Hash, title: &str, name: &str, copy: &str) -> Result<
     set_key(&mut item, "name", Some(string(copy)), PROPERTY_KEYS);
     item.remove(&string("reverse"));
     properties.insert(at + 1, Yaml::Hash(item));
+    super::page::list_after(doc, name, copy);
     return Ok(());
 }
 
@@ -122,10 +123,11 @@ pub fn set(
     return Ok(());
 }
 
-/// Takes the property out, and out of every view naming it
+/// Takes the property out, and out of `page:` and every view naming it
 pub fn remove(doc: &mut Hash, title: &str, name: &str) -> Result<(), String> {
     let at = index(doc, title, name)?;
     list_mut(doc, "properties", TOP_ORDER).remove(at);
+    super::page::forget_property(doc, name);
     if let Some(Yaml::Array(views)) = doc.get_mut(&string("views")) {
         for view in views.iter_mut() {
             if let Yaml::Hash(view) = view {

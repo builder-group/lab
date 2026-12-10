@@ -13,7 +13,7 @@ pub use kioku_format::database::{
     PropertyType, Weekday, COVER_POSITION_KEY,
 };
 use kioku_format::database::{
-    OPTION_KEYS, PROPERTY_KEYS, REPEAT_KEYS, TEMPLATE_KEYS, TOP_KEYS, VIEW_KEYS,
+    OPTION_KEYS, PAGE_KEYS, PROPERTY_KEYS, REPEAT_KEYS, TEMPLATE_KEYS, TOP_KEYS, VIEW_KEYS,
 };
 use kioku_format::layout::DATABASE_FILE;
 use kioku_format::media;
@@ -36,6 +36,8 @@ pub struct Database {
     pub properties: Vec<DatabaseProperty>,
     /// The reverse sides other databases add with `reverse:`, after a property of this name the file declares
     pub reverse: Vec<DatabaseProperty>,
+    /// Every one of those as a row's page lists them, by `page:`
+    pub page: Vec<PageProperty>,
     /// Never empty: a database without saved views has one, All, that shows every row
     pub views: Vec<DatabaseView>,
     /// `title:` of its `database.yaml`, else its folder's name
@@ -60,6 +62,22 @@ pub struct Database {
     pub is_read_only: bool,
     /// Keys left out or kept unread and views that don't fit, in file order
     pub diagnostics: Vec<Diagnostic>,
+}
+
+/// A property in the list on a row's page
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct PageProperty {
+    pub name: String,
+    pub visibility: PropertyVisibility,
+}
+
+/// When a row's page shows a property, Notion's Property visibility
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum PropertyVisibility {
+    Show,
+    HideWhenEmpty,
+    Hide,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
@@ -376,10 +394,45 @@ impl DiagnosticKind {
 
 // MARK: - Reading one file
 
+/// `page:` as written: how a row's page shows the properties it names
+#[derive(Debug, Clone, Default)]
+pub struct PageSection {
+    order: Vec<String>,
+    hide_when_empty: Vec<String>,
+    hide: Vec<String>,
+}
+
+impl PageSection {
+    /// `names`, a database's properties, as a row's page lists them: those `order` names first, in its order
+    fn list<'a>(&self, names: impl Iterator<Item = &'a String>) -> Vec<PageProperty> {
+        let mut names: Vec<&String> = names.collect();
+        names.sort_by_key(|name| {
+            self.order
+                .iter()
+                .position(|listed| listed == *name)
+                .unwrap_or(usize::MAX)
+        });
+        return names
+            .into_iter()
+            .map(|name| PageProperty {
+                name: name.clone(),
+                visibility: if self.hide.contains(name) {
+                    PropertyVisibility::Hide
+                } else if self.hide_when_empty.contains(name) {
+                    PropertyVisibility::HideWhenEmpty
+                } else {
+                    PropertyVisibility::Show
+                },
+            })
+            .collect();
+    }
+}
+
 /// One `database.yaml` read on its own, before other databases add their reverse sides
 #[derive(Debug, Clone, Default)]
 pub struct Definition {
     pub properties: Vec<DatabaseProperty>,
+    pub page: PageSection,
     pub views: Vec<DatabaseView>,
     /// Each saved view as written, by the name it shows under, for `check_views`
     pub written_views: Vec<(String, Value)>,
@@ -468,6 +521,8 @@ pub fn parse(text: &str) -> Definition {
             "`properties:` is a list such as `- name: Status`, so it is left out".to_string(),
         )),
     }
+
+    out.page = read_page(&doc["page"], &mut out.diagnostics);
 
     match &doc["views"] {
         Yaml::Array(items) => {
@@ -962,6 +1017,30 @@ fn read_repeat(item: &Yaml) -> Result<Repeat, String> {
     return Ok(repeat);
 }
 
+fn read_page(value: &Yaml, diagnostics: &mut Vec<Diagnostic>) -> PageSection {
+    let hash = match value {
+        Yaml::Hash(hash) => hash,
+        Yaml::BadValue | Yaml::Null => return PageSection::default(),
+        _ => {
+            diagnostics.push(problem(
+                DiagnosticKind::Property,
+                "`page:` isn't a mapping such as `hide: [Archived]`, so it is left out".to_string(),
+            ));
+            return PageSection::default();
+        }
+    };
+    unknown_keys(hash, PAGE_KEYS, "`page:`", diagnostics);
+    let names = |key: &str| {
+        let items = value[key].as_vec().map_or(&[][..], Vec::as_slice);
+        return items.iter().filter_map(scalar_text).collect();
+    };
+    return PageSection {
+        order: names("order"),
+        hide_when_empty: names("hide_when_empty"),
+        hide: names("hide"),
+    };
+}
+
 /// A scalar read as text, so a name written plain as a number, `database: 2026`, is that name
 fn scalar_text(value: &Yaml) -> Option<String> {
     return match value {
@@ -1004,7 +1083,7 @@ pub fn database(folder: &str, definition: &Definition, schemas: &Schemas) -> Dat
     let schema = schemas.get(folder).cloned().unwrap_or_default();
     let mut diagnostics = definition.diagnostics.clone();
     diagnostics.extend(check_views(folder, definition, &schema));
-    let properties = definition
+    let properties: Vec<DatabaseProperty> = definition
         .properties
         .iter()
         .map(|property| {
@@ -1018,10 +1097,13 @@ pub fn database(folder: &str, definition: &Definition, schemas: &Schemas) -> Dat
             return property;
         })
         .collect();
+    let reverse = reverse_sides(&schema);
+    let names = properties.iter().chain(&reverse).map(|p| &p.name);
     return Database {
         folder: folder.to_string(),
+        page: definition.page.list(names),
         properties,
-        reverse: reverse_sides(&schema),
+        reverse,
         views: definition.views.clone(),
         title: schema.title.clone(),
         default_template: definition.default_template.clone(),
@@ -1269,6 +1351,43 @@ mod tests {
             .filter(|d| d.kind == kind)
             .map(|d| (d.view.as_deref(), d.message.as_str()))
             .collect();
+    }
+
+    #[test]
+    fn a_rows_page_lists_every_property_and_reverse_side_as_its_page_section_says() {
+        let (_dir, root) = testing::workspace();
+        for (path, text) in [
+            (
+                "Films/database.yaml",
+                "properties:\n  - name: Status\n  - name: Due\n  - name: Area\npage:\n  order: [Cast, Gone, Area]\n  hide_when_empty: [Due, Area]\n  hide: [Area]\n  later: [Due]\n",
+            ),
+            (
+                "People/database.yaml",
+                "properties:\n  - name: Film\n    type: relation\n    database: Films\n    reverse: Cast\n",
+            ),
+        ] {
+            testing::write_text(root.clone(), path.into(), text.into()).unwrap();
+        }
+
+        let films = read_database(root, "Films".into()).unwrap();
+
+        let page = films.page.iter().map(|p| (p.name.as_str(), p.visibility));
+        assert_eq!(
+            page.collect::<Vec<_>>(),
+            [
+                ("Cast", PropertyVisibility::Show),
+                ("Area", PropertyVisibility::Hide),
+                ("Status", PropertyVisibility::Show),
+                ("Due", PropertyVisibility::HideWhenEmpty),
+            ]
+        );
+        assert_eq!(
+            messages(&films, DiagnosticKind::UnknownKey),
+            [(
+                None,
+                "Kioku doesn't read the key `later` in `page:`; it stays as written"
+            )]
+        );
     }
 
     #[test]

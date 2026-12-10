@@ -177,6 +177,7 @@ Writes: its title and properties, one key at a time
 - `title`: the database's title (section 4)
 - `icon`, `cover` and `cover_position`: as a page's own keys (section 5), with paths relative to the database's folder
 - `properties`: its properties in order (section 7.2)
+- `page`: how a row's page shows them (below)
 - `views`: its views in order (section 7.5)
 - `templates`: its default template and its repeats (section 7.7)
 
@@ -190,9 +191,18 @@ views:
     type: table
 ```
 
+- **A row's page** lists every property of its database, reverse sides (section 7.3) last, unless `page` says otherwise. Its three keys are lists of properties by name: `order`, the first properties on the page, the others after them; `hide_when_empty`, properties the page leaves out while the row has no value; and `hide`, properties it always leaves out, also when both name one. A name no property has is skipped. Views have their own `columns` and read none of it.
+
+  ```yaml
+  page:
+    order: [Status, Due, Area]
+    hide_when_empty: [Due]
+    hide: [Area]
+  ```
+
 - **Editing.** A writer changes only the lines of what changes: a new filter is its own few lines, and every other line, comments, key order, quotes and list style included, stays as written. A new list is written one item per line.
 - **Reading what doesn't fit.** A reader reads the file tolerantly and says what doesn't fit, so a person can fix it:
-  - a key it doesn't know, at the top, in a property, an option, a view or `templates`, is kept as written
+  - a key it doesn't know, at the top, in a property, an option, `page`, a view or `templates`, is kept as written
   - a property without `name` is left out; an unknown `type` reads as `text`, an unknown number `format` as a plain number, and a status option with an unknown `group` is in `todo`
   - a view that names a property the database doesn't have, an operator it doesn't know, a value its operator doesn't take, such as `within: next_decade`, or an unknown `type` shows without that part
   - a repeat without `template` or a known `every` is left out

@@ -285,6 +285,7 @@ pub const TOP_KEYS: &[&str] = &[
     "cover",
     COVER_POSITION_KEY,
     "properties",
+    "page",
     "views",
     "templates",
 ];
@@ -297,6 +298,9 @@ pub const PROPERTY_KEYS: &[&str] = &[
 
 /// An option's keys, in the order a writer puts them
 pub const OPTION_KEYS: &[&str] = &["name", "group", "color"];
+
+/// `page:`'s keys, how a row's page shows the properties, in the order a writer puts them
+pub const PAGE_KEYS: &[&str] = &["order", "hide_when_empty", "hide"];
 
 /// The keys every view has; each layout adds its own, `ViewType::keys`
 pub const VIEW_KEYS: &[&str] = &[

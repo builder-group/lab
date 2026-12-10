@@ -964,6 +964,8 @@ export type Database = {
 	properties: DatabaseProperty[],
 	/**  The reverse sides other databases add with `reverse:`, after a property of this name the file declares */
 	reverse: DatabaseProperty[],
+	/**  Every one of those as a row's page lists them, by `page:` */
+	page: PageProperty[],
 	/**  Never empty: a database without saved views has one, All, that shows every row */
 	views: DatabaseView[],
 	/**  `title:` of its `database.yaml`, else its folder's name */
@@ -1002,11 +1004,15 @@ export type DatabaseEdit =
  */
 { kind: "setProperty"; name: string; type?: PropertyType | null; settings?: Partial<{ [key in Setting]: string | null }>; options?: PropertyOption[] | null } | 
 /**
- *  Takes a property out, and out of its views' columns, sorts, grouping, filters, widths and calculations. Rows
- *  keep their values. Rollups and formulas reading it, of any database, are left as they are and named in
- *  `DatabaseEdited::broken`, as Notion leaves them broken.
+ *  Takes a property out, and out of `page:` and its views' columns, sorts, grouping, filters, widths and
+ *  calculations. Rows keep their values. Rollups and formulas reading it, of any database, are left as they are
+ *  and named in `DatabaseEdited::broken`, as Notion leaves them broken.
  */
 { kind: "removeProperty"; name: string } | 
+/**  The order a row's page lists its properties in, reverse sides included */
+{ kind: "setPageOrder"; order: string[] } | 
+/**  When a row's page shows a property, its own or a reverse side */
+{ kind: "setVisibility"; name: string; visibility: PropertyVisibility } | 
 /**  A new view at the end named `name`: a copy of the view `like` when given, with `patch` set */
 { kind: "addView"; name: string; like?: string | null; patch?: ViewPatch } | 
 /**  Sets what `patch` has of a view, its name included, leaving the rest as written */
@@ -1683,6 +1689,12 @@ export type PagePreview = {
 	files: string[],
 };
 
+/**  A property in the list on a row's page */
+export type PageProperty = {
+	name: string,
+	visibility: PropertyVisibility,
+};
+
 /**  What `read_page` answers */
 export type PageRead = {
 	text: string,
@@ -1810,6 +1822,9 @@ export type PropertyType =
 "rollup" | 
 /**  A formula over the row's values, section 7.4 */
 "formula";
+
+/**  When a row's page shows a property, Notion's Property visibility */
+export type PropertyVisibility = "show" | "hide_when_empty" | "hide";
 
 /**  Where a rename or move put a page or folder, and what moved and changed with it */
 export type Relocated = {
