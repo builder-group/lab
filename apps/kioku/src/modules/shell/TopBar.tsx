@@ -172,9 +172,13 @@ interface TCrumb {
  */
 const CRUMB = 'px-(--menu-button-px) text-sm';
 
-/** Notion's muted "/" between the crumbs, in the text's size, with no room of its own beside the crumbs' plates */
+/**
+ * Notion's "/" between the crumbs, in the text's size, with no room of its own beside the crumbs' plates. It divides,
+ * so it takes a separator's tone, a step under the faint text of an icon or a placeholder, as Notion's slash is
+ * nearly a hairline's gray beside its crumbs' text.
+ */
 const Separator: React.FC = () => (
-	<span aria-hidden className="text-faint shrink-0 text-sm select-none">
+	<span aria-hidden className="text-separator-strong shrink-0 text-sm select-none">
 		/
 	</span>
 );
