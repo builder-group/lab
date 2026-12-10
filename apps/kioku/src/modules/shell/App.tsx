@@ -2,7 +2,7 @@ import { open, save } from '@tauri-apps/plugin-dialog';
 import React from 'react';
 import { ErrorBoundary, tellError, toasts } from '@/components';
 import { commands, onAppClosing, type WorkspaceStart } from '@/environment';
-import { errorMessage } from '@/lib';
+import { blurActive, errorMessage } from '@/lib';
 import { WorkspaceCx, WorkspaceProvider } from '../workspace';
 import type { THomeActions } from './home/Home';
 import { HomeWindow } from './home/HomeWindow';
@@ -39,9 +39,14 @@ export const App: React.FC = () => {
 		workspaceRef.current = workspace;
 	}, [workspace]);
 	React.useEffect(() => followSidebarSize(), []);
-	// Closing the window or quitting writes the open pages' typing first, also without a workspace open
+	// Closing the window or quitting leaves the field being typed in, which keeps what it was given as it is left, and
+	// writes the open pages' typing first, also without a workspace open
 	React.useEffect(
-		() => onAppClosing(async () => workspaceRef.current?.openPages.flushBelow('')),
+		() =>
+			onAppClosing(async () => {
+				blurActive();
+				await workspaceRef.current?.openPages.flushBelow('');
+			}),
 		[]
 	);
 
