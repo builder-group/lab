@@ -4,7 +4,13 @@ import { Button, PlusIcon } from '@/components';
 import { commands, type CardPreview, type CardSize, type Row, type RowGroup } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
-import { coverStyle, ShownTitle, useIsReadOnly, useWorkspace } from '../../../workspace';
+import {
+	coverStyle,
+	ShownTitle,
+	useIsReadOnly,
+	useWorkspace,
+	type TTypedTitle
+} from '../../../workspace';
 import type { TProperty } from '../../database';
 import { isImageFile } from '../../properties/FilesField';
 import { readList } from '../../properties/format';
@@ -121,7 +127,7 @@ interface TGalleryViewProps {
 	onToggleGroup: (key: string) => void;
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
-	onRename: (row: Row, title: string) => void;
+	onRename: (row: Row, title: TTypedTitle) => void;
 	/** Opens a row's menu at a point, see `TLayoutProps.onRowMenu` */
 	onRowMenu: (paths: string[], x: number, y: number, owner: Element) => void;
 	/** Adds a row in a section's group, from its "New page" card, see `TLayoutProps.onAddRow` */
@@ -183,7 +189,7 @@ interface TGalleryCardProps {
 	picture: React.ReactNode;
 	onOpen: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
-	onRename: (row: Row, title: string) => void;
+	onRename: (row: Row, title: TTypedTitle) => void;
 	onMenu: (x: number, y: number, owner: Element) => void;
 }
 

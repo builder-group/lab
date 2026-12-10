@@ -40,6 +40,9 @@ pub struct TableRow {
     /// Frontmatter as JSON, parsed on first use: a query showing 100 of 10,000 rows reads only those
     json: String,
     parsed: OnceCell<Map<String, Value>>,
+    /// The frontmatter as JSON with its texts in words, where they differ
+    words: Option<String>,
+    worded: OnceCell<Map<String, Value>>,
     /// File modification time in nanoseconds
     modified: i64,
 }
@@ -49,6 +52,16 @@ impl TableRow {
         return self
             .parsed
             .get_or_init(|| serde_json::from_str(&self.json).unwrap_or_default());
+    }
+
+    /// The frontmatter with its texts in words, as the index has them
+    fn properties_in_words(&self) -> &Map<String, Value> {
+        let Some(words) = &self.words else {
+            return self.properties();
+        };
+        return self
+            .worded
+            .get_or_init(|| serde_json::from_str(words).unwrap_or_default());
     }
 }
 
@@ -125,7 +138,7 @@ impl<'a> Engine<'a> {
             .conn
             .prepare_cached(
                 // Unsorted: sorting by the `fold` collation would fold titles on every comparison
-                "SELECT id, path, title, properties, modified FROM pages WHERE folder = ?1",
+                "SELECT id, path, title, properties, modified, words FROM pages WHERE folder = ?1",
             )
             .map_err(sql)?;
         let rows = statement
@@ -138,6 +151,8 @@ impl<'a> Engine<'a> {
                     json: r.get(3)?,
                     parsed: OnceCell::new(),
                     modified: r.get(4)?,
+                    words: r.get(5)?,
+                    worded: OnceCell::new(),
                 });
             })
             .map_err(sql)?
@@ -178,7 +193,13 @@ impl<'a> Engine<'a> {
         let kind = match kind {
             Some(kind) if kind.is_computed() => kind,
             None if name == TITLE_KEY => return Ok(Val::Text(page.title.clone())),
-            other => return Ok(stored(other.as_ref(), page.properties().get(name))),
+            other => {
+                let properties = match other {
+                    Some(Kind::Text) => page.properties_in_words(),
+                    _ => page.properties(),
+                };
+                return Ok(stored(other.as_ref(), properties.get(name)));
+            }
         };
         let key = (folder.to_string(), name.to_string());
         if let Some(Some(value)) = self.values.get(&key).and_then(|v| v.get(row)) {

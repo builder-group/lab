@@ -1,5 +1,6 @@
 import type React from 'react';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
+import type { TTypedTitle } from '../../workspace';
 import type { TDatabaseSchema, TProperty, TView, TViewType } from '../database';
 import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
 import type { THeldInPage, TPendingEdit, TRowItem } from '../rows/row-window';
@@ -130,7 +131,7 @@ export interface TLayoutProps {
 	/** Changes a row's value, which shows at once, until the rows read after its write show it */
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	/** Renames a row's page, resolved once it is written */
-	onRename: (row: Row, title: string) => Promise<void>;
+	onRename: (row: Row, title: TTypedTitle) => Promise<void>;
 	/**
 	 * Adds a row last, or below the row at the path `below`, in `group` and its sub-group `sub` with their values,
 	 * which shows at once and takes its name in its place (`newRow`) or opens (`TLayout.opensNewPage`), see `useHeldRow`

@@ -11,6 +11,7 @@ import {
 } from '@/environment';
 import type { TStandIn } from './PathFollower';
 import { findHolder, findNode, orderName } from './tree';
+import { titleInput, type TTypedTitle } from './typed-title';
 import type { WorkspaceCx } from './WorkspaceCx';
 import type { WriteGateway } from './WriteGateway';
 
@@ -26,7 +27,7 @@ export interface TNewRow {
 	/** The template it starts from, by name, `null` for an empty row */
 	template: string | null;
 	/** `null` lets the template title it, else "Untitled" */
-	title: string | null;
+	title: TTypedTitle | null;
 	/** The day a template's `{{date}}`, its @Today, means, `YYYY-MM-DD` */
 	at: string;
 	/** Its values, which win over the template's presets */
@@ -131,13 +132,13 @@ export class PageMaker {
 			{
 				database: row.folder,
 				...(row.template != null ? { template: row.template } : { empty: true }),
-				title: row.title ?? undefined,
 				properties: row.properties,
 				at: row.at,
 				// New always makes a page, as Notion's does, also once a repeat made the day's
 				alwaysNew: true,
 				...(links != null ? { links } : {})
 			},
+			row.title,
 			open,
 			standIn
 		);
@@ -150,6 +151,7 @@ export class PageMaker {
 	 */
 	private async makeFromTemplate(
 		args: FromTemplate,
+		title: TTypedTitle | null,
 		open: TOpenMade,
 		standIn: TStandIn | null
 	): Promise<Listed<Made>> {
@@ -157,7 +159,9 @@ export class PageMaker {
 		if (open !== false) {
 			newPageHold.hold();
 		}
-		const made = await newPageHold.dropOnError(commands.createFromTemplate(root, args));
+		const made = await newPageHold.dropOnError(
+			commands.createFromTemplate(root, args, title == null ? null : titleInput(title))
+		);
 		await this.afterMade(made, open, null, made.linked, standIn);
 		return made;
 	}

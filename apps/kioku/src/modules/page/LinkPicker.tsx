@@ -10,8 +10,8 @@ import {
 } from '@/components';
 import { foldText } from '@/lib';
 import type { TLinkPickerProps } from '../editor';
+import { linkOf, linkTargets, matchPages, visitedTargets } from '../links';
 import { folderTitle, PageIcon, parentPath, useWorkspace } from '../workspace';
-import { linkOf, linkTargets, matchPages, visitedTargets } from './page-search';
 
 /**
  * The link field of selected text, as Notion's "Paste link or search pages": a web address typed or pasted links to

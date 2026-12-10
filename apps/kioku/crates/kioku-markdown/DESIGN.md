@@ -22,11 +22,11 @@ A thing to write takes the first of these that can hold it:
 
 ## Three marks, one job each
 
-| Mark                       | Job                                                  |
-| -------------------------- | ---------------------------------------------------- |
-| A fence, ` ```owner.name ` | holds data a block draws, and says whose block it is |
-| Colons, `:::name`          | hold Markdown                                        |
-| Braces, `{key=value}`      | say how something looks                              |
+| Mark                       | Job                      |
+| -------------------------- | ------------------------ |
+| A fence, ` ```kioku.name ` | holds data a block draws |
+| Colons, `:::name`          | hold Markdown            |
+| Braces, `{key=value}`      | say how something looks  |
 
 **Why.** One question picks the mark. Is it Markdown a person writes? Colons. Is it settings or data? A fence. Would the content be the same without it? Braces. A new block needs a name and no new syntax, so a parser that knows the three reads every block there will be, and keeps the ones it can't draw.
 
@@ -61,20 +61,21 @@ A thing to write takes the first of these that can hold it:
 
 Kioku's fenced blocks start with `kioku.`: `kioku.view`, `kioku.contents`. Containers and braces are bare: `:::toggle`, `{color=red}`.
 
-**Why.** The first word of a fence is a programming language, and languages are called whatever they are called, so a bare `view` could become one. A dot in the word is what tells a block from code. `:::` has no such words to keep clear of, and a page full of `kioku.` would read as an app's file rather than as text.
+**Why.** The first word of a fence is a programming language, and languages are called whatever they are called, so a bare `view` could become one. The `kioku.` is what tells a block from code, and every other word stays a language, also `go.mod` or a file's name, `index.js`: code is base Markdown, and no form of ours may break it. `:::` has no such words to keep clear of, and a page full of `kioku.` would read as an app's file rather than as text.
 
 **Turned down.**
 
-- _Bare names for fences,_ ` ```view `. It collides with languages, and a reader couldn't tell an unknown block from code.
+- _Bare names for fences,_ ` ```view `. It collides with languages.
+- _Any word with a dot is a block._ It reads another owner's block as one before anyone has it, and takes `go.mod` and `index.js` from code.
 - _The owner on everything,_ `:::kioku.toggle`. Noise on the forms people type most.
 
-**Cost.** A language whose name has a dot between words, such as `go.mod`, or a file's name after a fence, `index.js`, needs a `~~~` fence.
+**Cost.** A fence says whose block it is only for Kioku's: another owner's is code until a reader has that block (next entry).
 
 ## Blocks from others carry their owner
 
 ` ```acme.habits `, `:::acme.quiz Capitals`, and `acme.habits@2` once its format changes.
 
-**Why.** A name with its owner in it never collides. The last dot parts owner from block, so a domain works as an owner: `com.acme.habits`. Most blocks never have a second version, so the first one isn't written. Kioku's own blocks carry none at all, since the workspace they are in has one version.
+**Why.** A name with its owner in it never collides. The last dot parts owner from block, so a domain works as an owner: `com.acme.habits`. Most blocks never have a second version, so the first one isn't written. Kioku's own blocks carry none at all, since the workspace they are in has one version. To a reader without the block, the fence is code in a language it doesn't know, which can be read and edited as it can in any other app, and the container a frame of its Markdown.
 
 **Turned down.**
 
@@ -82,7 +83,7 @@ Kioku's fenced blocks start with `kioku.`: `kioku.view`, `kioku.contents`. Conta
 - _`@1` on every block._ Noise on every block for the sake of the few that change.
 - _A dash,_ `acme-habits`. Names hold dashes, so nothing would say where the owner ends.
 
-**Cost.** A block's name is longer than a word.
+**Cost.** A block's name is longer than a word. A reader can't say that a fence is a block it lacks, and someone who installs a block named as a language of their code, `go.mod`, gets the block for it.
 
 ## Callouts are GitHub's and Obsidian's
 

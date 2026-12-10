@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Row } from '@/environment';
 import { cn } from '@/lib';
-import { PageIcon } from '../../../workspace';
+import { PageIcon, type TTypedTitle } from '../../../workspace';
 import { NameEditor } from './NameEditor';
 
 /**
@@ -15,13 +15,19 @@ export const CardTitle: React.FC<TCardTitleProps> = (props) => {
 			<span className="flex h-(--content-card-title-line) shrink-0 items-center">
 				<PageIcon path={row.path} />
 			</span>
-			<span className={cn('min-w-0 break-words', lines === 2 ? 'line-clamp-2' : 'line-clamp-3')}>
+			<span
+				className={cn(
+					'min-w-0 break-words',
+					isRenaming ? 'flex-1' : lines === 2 ? 'line-clamp-2' : 'line-clamp-3'
+				)}
+			>
 				{isRenaming ? (
 					<NameEditor
 						row={row}
 						placeholder="Type a name…"
 						onLeave={() => onRenamed?.()}
 						onRename={(title) => onRename?.(row, title)}
+						isWrapped
 						className="w-full"
 					/>
 				) : (
@@ -37,7 +43,7 @@ interface TCardTitleProps {
 	lines: 2 | 3;
 	/** Whether it is a field, from the card's pencil */
 	isRenaming?: boolean;
-	onRename?: (row: Row, title: string) => void;
+	onRename?: (row: Row, title: TTypedTitle) => void;
 	/** The field is done, renamed or not */
 	onRenamed?: () => void;
 	children: React.ReactNode;

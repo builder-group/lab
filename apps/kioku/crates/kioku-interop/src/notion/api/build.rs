@@ -31,6 +31,7 @@ use kioku_format::layout::DATABASE_FILE;
 use kioku_format::links::target_for;
 use kioku_format::names::{self, fold, join, parent};
 use kioku_format::order;
+use kioku_format::property_text;
 use kioku_format::title;
 use kioku_format::views::VIEW_BLOCK;
 use kioku_format::yaml::{self, Hash, Yaml};
@@ -1006,7 +1007,7 @@ impl<'a> Build<'a> {
                 path: path.clone(),
                 is_template,
                 wrapped: wrapped.clone(),
-                is_title: true,
+                is_line: true,
             };
             let written = title::written_from(&blocks::rich_text(&mut cx, &rich));
             match written.is_empty() {
@@ -1052,7 +1053,7 @@ impl<'a> Build<'a> {
             path: path.clone(),
             is_template,
             wrapped: wrapped.clone(),
-            is_title: false,
+            is_line: false,
         };
         let body = blocks::blocks(&mut cx, &list);
         let text = self.serialize(&frontmatter, body, &path)?;
@@ -1194,11 +1195,18 @@ impl<'a> Build<'a> {
             {
                 self.changed(
                     Area::Databases,
-                    "Values of text properties with formatting, links or mentions, now plain text",
+                    "Values of text properties with formatting or links to the web, now plain text",
                 );
             }
             match schema::value(prop, value, page, &date) {
                 Stored::Yaml(yaml) => out.push_str(&format!("{key}: {yaml}\n")),
+                Stored::Text(rich) => {
+                    let text = self.property_text(page, path, &rich);
+                    if !text.is_empty() {
+                        let yaml = yaml::string_scalar(&text, false);
+                        out.push_str(&format!("{key}: {yaml}\n"));
+                    }
+                }
                 Stored::Links(mut links) => {
                     if let Some(more) = model.relations.get(&(page.to_string(), prop.id.clone())) {
                         links = more.clone();
@@ -1248,6 +1256,22 @@ impl<'a> Build<'a> {
             }
         }
         Ok(out)
+    }
+
+    /// A text property's value, its date mentions and links to pages as Kioku writes them, see
+    /// [`kioku_format::property_text`]
+    fn property_text(&mut self, page: &str, path: &str, rich: &Value) -> String {
+        let is_template = self.model.templates.contains_key(page);
+        let mut cx = PageCx {
+            build: self,
+            page: page.to_string(),
+            path: path.to_string(),
+            is_template,
+            wrapped: None,
+            is_line: true,
+        };
+        property_text::written_from(&blocks::rich_text(&mut cx, rich))
+            .unwrap_or_else(|_| property_text::escaped(&blocks::plain(rich)))
     }
 
     /// `icon:` or `cover:` of a page or database: an emoji, or an image copied into `folder`, linked from `from`
@@ -1627,11 +1651,18 @@ impl<'a> Build<'a> {
     }
 }
 
-/// Whether a run of rich text is more than its words: formatted, colored, a link or a mention
+/// Whether a run of a text property's rich text is more than the property keeps: formatted, colored, or a link to the
+/// web or a mention of one or of a person, where mentions of dates and pages and links to pages stay
 fn is_formatted(run: &Value) -> bool {
     let mut annotations = run["annotations"].as_object().into_iter().flatten();
     let is_styled = annotations.any(|(_, v)| *v != Value::Bool(false) && *v != "default");
-    is_styled || run["type"] == "mention" || !run["href"].is_null()
+    let is_kept = match run["mention"]["type"].as_str() {
+        Some(mention) => matches!(mention, "date" | "page" | "database"),
+        None => run["href"]
+            .as_str()
+            .is_none_or(|url| blocks::notion_page(url).is_some()),
+    };
+    is_styled || !is_kept
 }
 
 /// A ` ```kioku.view ` block of this YAML
@@ -1794,8 +1825,8 @@ struct PageCx<'b, 'a> {
     path: String,
     is_template: bool,
     wrapped: Option<String>,
-    /// Whether the page's title is being written, which holds no link to Notion
-    is_title: bool,
+    /// Whether the page's title or a text property is being written, which holds no link to Notion
+    is_line: bool,
 }
 
 impl Cx for PageCx<'_, '_> {
@@ -1861,8 +1892,10 @@ impl Cx for PageCx<'_, '_> {
     }
 
     fn link_kept(&mut self) {
-        match self.is_title {
-            true => self.left_out("Mentions in titles of pages that weren't imported, now text"),
+        match self.is_line {
+            true => self.left_out(
+                "Mentions in titles and text properties of pages that weren't imported, now text",
+            ),
             false => self.build.summary.unresolved_page_links += 1,
         }
     }

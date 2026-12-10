@@ -33,8 +33,8 @@ export function plainNames(values: Record<string, unknown>): string[] {
 }
 
 /**
- * How a property shows and edits: as its workspace type says, else by its YAML value: page links when Rust reads
- * only page links in it (`PageFile.links`), `true` or `false` a checkbox, a number a number, `YYYY-MM-DD` a date, a
+ * How a property shows and edits: as its workspace type says, else by its YAML value: page links for a list in which Rust
+ * reads only page links (`PageFile.links`), `true` or `false` a checkbox, a number a number, `YYYY-MM-DD` a date, a
  * web address a link, another list its items, and anything else text. Values that are none of these, such as a map,
  * only show.
  */
@@ -48,7 +48,7 @@ export function plainProperty(
 	if (typed != null) {
 		return { kind: 'field', property: typed };
 	}
-	if (links != null) {
+	if (links != null && Array.isArray(value)) {
 		return { kind: 'links', links };
 	}
 	const field = (type: TPropertyType): TPlainProperty => ({
@@ -77,15 +77,12 @@ export function plainProperty(
 // MARK: - Values
 
 /**
- * A list's or links' value from the text it is edited as, its items as `listItems` splits them: one item stays a
- * plain value as it was, more become a list, none leaves the property empty
+ * A list's or links' value from the text it is edited as, its items as `listItems` splits them; none leaves the
+ * property empty
  */
-export function plainListValue(text: string, wasList: boolean): unknown {
+export function plainListValue(text: string): unknown {
 	const items = listItems(text);
-	if (!items.length) {
-		return null;
-	}
-	return items.length === 1 && !wasList ? items[0] : items;
+	return items.length > 0 ? items : null;
 }
 
 /** The text a list's or links' items are edited as */

@@ -1,6 +1,12 @@
 import { commands, type NewRowValues, type Row, type RowPage } from '@/environment';
 import { isoDay } from '@/lib';
-import { propertyChange, type TStandIn, type WorkspaceCx } from '../../workspace';
+import {
+	propertyChange,
+	titleInput,
+	type TStandIn,
+	type TTypedTitle,
+	type WorkspaceCx
+} from '../../workspace';
 import type { TDatabaseSchema, TView } from '../database';
 import { templateNamed } from '../templates/template-actions';
 import { shownViews, viewRequest } from '../views/view-query';
@@ -12,7 +18,7 @@ import { shownViews, viewRequest } from '../views/view-query';
  * `_templates/`: `template` by name, or the database's default when it is `undefined`, or none when `null` or when
  * its file is gone. Rust makes it from the template, its @Today filled in for `date` and its presets set, which the
  * view's values override, with its links in the same write; see `templates::create_from_template` in src-tauri. With
- * an empty title it takes its template's, as Notion's does, and is untitled from an untitled template or none. It goes
+ * no title it takes its template's, as Notion's does, and is untitled from an untitled template or none. It goes
  * last in a view without a sort, by the time it was made. The row and its links are one step for ⌘Z
  * (`PageMaker.createRow`).
  */
@@ -20,7 +26,7 @@ export async function createRow(
 	workspace: WorkspaceCx,
 	folder: string,
 	schema: TDatabaseSchema,
-	title: string,
+	title: TTypedTitle | null,
 	place: TNewRowPlace | null,
 	options: TCreateRowOptions = {}
 ): Promise<string> {
@@ -38,11 +44,11 @@ export async function createRow(
 	const named = options.template === undefined ? schema.defaultTemplate : options.template;
 	const template =
 		named == null ? null : await newPageHold.dropOnError(templateNamed(workspace, folder, named));
-	const isTitledByTemplate = title === '' && template?.isTitled === true;
+	const isTitledByTemplate = title == null && template?.isTitled === true;
 	const row = {
 		folder,
 		template: template?.name ?? null,
-		title: isTitledByTemplate ? null : title,
+		title: isTitledByTemplate ? null : (title ?? { text: '' }),
 		at: isoDay(date),
 		properties,
 		links,
@@ -60,7 +66,7 @@ export async function newRowInTab(workspace: WorkspaceCx, folder: string): Promi
 	const schema: TDatabaseSchema = await workspace.newPageHold.dropOnError(
 		commands.readDatabase(workspace.root, folder)
 	);
-	return createRow(workspace, folder, schema, '', null, {
+	return createRow(workspace, folder, schema, null, null, {
 		open: (path) => workspace.tabs.open(path)
 	});
 }
@@ -146,14 +152,18 @@ export async function setRowValues(
 /**
  * Renames a row's page, whose new title shows at once. A row just added is renamed once its file is there.
  */
-export async function renameRow(workspace: WorkspaceCx, row: Row, title: string): Promise<void> {
+export async function renameRow(
+	workspace: WorkspaceCx,
+	row: Row,
+	title: TTypedTitle
+): Promise<void> {
 	const { pages, paths } = workspace;
 	workspace.showTitle(row.path, title);
 	const path = await paths.pathAfterMoves(row.path);
 	workspace.showTitle(path, title);
 	let renamed = path;
 	try {
-		renamed = await pages.rename(path, title);
+		renamed = await pages.rename(path, titleInput(title));
 	} finally {
 		// A page that moved keeps the title at its old path until the rows read show its new one
 		if (renamed === path) {

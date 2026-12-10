@@ -1,7 +1,10 @@
-/* The inline nodes in text, see view/inline-views.ts and this folder's parts */
+/*
+ * The inline nodes in text, see view/inline-views.ts and this folder's parts, and in a line of text where it only shows,
+ * `.kioku-line-text` (links/LineText)
+ */
 
 /* `[[Page]]` links in text read like Notion's page mentions: the page's emoji, then its title underlined in the text color */
-.kioku-kernel .ProseMirror a.kioku-wikilink {
+:is(.kioku-kernel .ProseMirror, .kioku-line-text) a.kioku-wikilink {
 	color: var(--base-content);
 	font-weight: var(--font-weight-medium);
 	text-decoration: underline;
@@ -10,7 +13,7 @@
 	text-underline-offset: 3px;
 }
 
-.kioku-kernel .ProseMirror a.kioku-wikilink:hover {
+:is(.kioku-kernel .ProseMirror, .kioku-line-text) a.kioku-wikilink:hover {
 	text-decoration-color: var(--base-content);
 }
 
@@ -57,7 +60,7 @@
  * Centered on the text: its top on the top of the line's font box, which is about 0.08em taller than the icon. Notion's
  * ↗ over its bottom-right corner says it links to a page rather than holding it.
  */
-.kioku-kernel .ProseMirror .kioku-wikilink-icon {
+:is(.kioku-kernel .ProseMirror, .kioku-line-text) .kioku-wikilink-icon {
 	position: relative;
 	width: var(--icon-inline);
 	height: var(--icon-inline);
@@ -71,16 +74,16 @@
 	margin-left: 0.15em;
 }
 
-.kioku-kernel .ProseMirror .kioku-wikilink-icon[hidden] {
+:is(.kioku-kernel .ProseMirror, .kioku-line-text) .kioku-wikilink-icon[hidden] {
 	display: none;
 }
 
-.kioku-kernel .ProseMirror .kioku-wikilink-icon[data-glyph] svg {
+:is(.kioku-kernel .ProseMirror, .kioku-line-text) .kioku-wikilink-icon[data-glyph] svg {
 	color: var(--faint);
 }
 
-.kioku-kernel .ProseMirror .kioku-wikilink-icon::before,
-.kioku-kernel .ProseMirror .kioku-wikilink-icon::after {
+:is(.kioku-kernel .ProseMirror, .kioku-line-text) .kioku-wikilink-icon::before,
+:is(.kioku-kernel .ProseMirror, .kioku-line-text) .kioku-wikilink-icon::after {
 	content: '';
 	position: absolute;
 	right: -0.15em;
@@ -95,12 +98,10 @@
  * The ↗ shows where the link is about to be followed: under the pointer, on its row's hover and while the keys select
  * it. At rest a link reads as its icon and title, so a page of links isn't dotted with arrows.
  */
-.kioku-kernel
-	.ProseMirror
+:is(.kioku-kernel .ProseMirror, .kioku-line-text)
 	a.kioku-wikilink:is(:hover, :focus-visible, .ProseMirror-selectednode)
 	.kioku-wikilink-icon::before,
-.kioku-kernel
-	.ProseMirror
+:is(.kioku-kernel .ProseMirror, .kioku-line-text)
 	a.kioku-wikilink:is(:hover, :focus-visible, .ProseMirror-selectednode)
 	.kioku-wikilink-icon::after,
 .kioku-kernel .ProseMirror .kk-line.kioku-link-row:hover .kioku-wikilink-icon::before,
@@ -108,12 +109,12 @@
 	opacity: 1;
 }
 
-.kioku-kernel .ProseMirror .kioku-wikilink-icon::before {
+:is(.kioku-kernel .ProseMirror, .kioku-line-text) .kioku-wikilink-icon::before {
 	border-radius: var(--radius-inner);
 	background: var(--base-300);
 }
 
-.kioku-kernel .ProseMirror .kioku-wikilink-icon::after {
+:is(.kioku-kernel .ProseMirror, .kioku-line-text) .kioku-wikilink-icon::after {
 	background: var(--base-content);
 	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 7.5l5-5M3.5 2.5h4v4' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
 		center / 100% no-repeat;
@@ -139,7 +140,7 @@
 }
 
 /* A date mention reads like Notion's: muted text after a fainter @, a quiet fill on hover */
-.kioku-kernel .ProseMirror .kioku-date-mention-chip {
+:is(.kioku-kernel .ProseMirror, .kioku-line-text) .kioku-date-mention-chip {
 	padding: 0 1px;
 	border-radius: var(--radius-inline);
 	color: var(--muted);
@@ -151,7 +152,7 @@
 	background: color-mix(in oklab, var(--base-content) 7%, transparent);
 }
 
-.kioku-kernel .ProseMirror .kioku-date-mention-at {
+:is(.kioku-kernel .ProseMirror, .kioku-line-text) .kioku-date-mention-at {
 	color: var(--faint);
 }
 

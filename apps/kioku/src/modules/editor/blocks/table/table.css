@@ -14,7 +14,7 @@
 }
 
 .kioku-kernel .kioku-table {
-	overflow-x: auto;
+	overflow: auto hidden;
 	margin: 4px 0 var(--block-gap);
 }
 

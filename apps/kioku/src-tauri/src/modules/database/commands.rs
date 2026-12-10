@@ -558,10 +558,10 @@ mod tests {
             FromTemplate {
                 database: "Pillars".into(),
                 template: Some("area".into()),
-                title: Some("Mind".into()),
                 links: Some(values.links.clone()),
                 ..FromTemplate::default()
             },
+            Some("Mind".into()),
         )
         .unwrap();
         assert_eq!(made.path, "Pillars/mind.md");

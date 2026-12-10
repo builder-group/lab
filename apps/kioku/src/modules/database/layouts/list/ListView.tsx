@@ -3,7 +3,13 @@ import React from 'react';
 import { ContentRow, IconButton } from '@/components';
 import type { Row, RowGroup, RowPage } from '@/environment';
 import { cn } from '@/lib';
-import { PageIcon, ShownTitle, useWorkspace, type TOpenMode } from '../../../workspace';
+import {
+	PageIcon,
+	ShownTitle,
+	useWorkspace,
+	type TOpenMode,
+	type TTypedTitle
+} from '../../../workspace';
 import type { TProperty } from '../../database';
 import { NewRow } from '../../rows/FootRow';
 import { GroupHeader } from '../../rows/GroupHeader';
@@ -164,7 +170,7 @@ interface TListViewProps {
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	/** Where the view opens its rows, whose icon a new row's Open shows */
 	openAs: TOpenMode;
-	onRename: (row: Row, title: string) => void;
+	onRename: (row: Row, title: TTypedTitle) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 }
 
@@ -306,7 +312,7 @@ interface TListRowProps {
 	openAs: TOpenMode;
 	/** Its name is typed, or left as it is */
 	onNamed: () => void;
-	onRename: (row: Row, title: string) => void;
+	onRename: (row: Row, title: TTypedTitle) => void;
 	/** The row, or something in it, has the focus, and it left it */
 	onFocus: (path: string) => void;
 	onBlur: () => void;

@@ -971,7 +971,7 @@ fn notion_url(path: &str) -> String {
 }
 
 /// The id of a Notion page a link points to, such as `/1a2b…` or `https://www.notion.so/Plans-1a2b…`
-fn notion_page(url: &str) -> Option<String> {
+pub(super) fn notion_page(url: &str) -> Option<String> {
     let is_notion = url.starts_with('/')
         || url.contains("notion.so/")
         || url.contains("notion.site/")

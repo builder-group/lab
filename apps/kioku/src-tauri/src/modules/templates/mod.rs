@@ -53,9 +53,10 @@ pub struct FromTemplate {
     pub at: Option<String>,
     /// The page's title, as `title:` holds it, which names its file with `-2` added when that is taken. Left out, the
     /// page takes the template's, as in Notion, its @Today filled in, and a template that repeats makes its page for
-    /// the day `at` names, dated like the repeat's. A page without a template is untitled.
-    #[serde(default)]
-    #[specta(optional)]
+    /// the day `at` names, dated like the repeat's. A page without a template is untitled. The window gives a title as
+    /// typed instead, see `create_from_template`.
+    #[serde(skip)]
+    #[specta(skip)]
     pub title: Option<String>,
     /// As New in the app, always a new page, as Notion's New makes one: a template that repeats doesn't look for its
     /// period's page, so one titled @Today makes a second page for the day once the day has one. Without it, a

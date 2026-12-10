@@ -51,7 +51,7 @@ pub fn page_titles(root_path: String, today: String) -> Result<shown::PageTitles
 #[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum TitleInput {
-    /// Text as it is, such as one typed in the sidebar's rename field, which a mention or link in it doesn't start
+    /// Text as it is, such as one pasted in a table's Name cell, which a mention or link in it doesn't start
     Text(String),
     /// The editor's inline nodes as JSON of `kioku_markdown::EditInline`s: text, date mentions and page links
     Content(String),
@@ -1288,7 +1288,8 @@ mod tests {
             ]
         );
 
-        // The window shows the date in words for the day, and keeps each title as written for Undo
+        // The window shows the date in words for the day, and has each title as written, for where it is edited and for
+        // Undo
         let titles = index::read(
             &crate::environment::workspace::root(&root).unwrap(),
             index::Scope::All,
@@ -1303,7 +1304,11 @@ mod tests {
         .unwrap();
         assert_eq!(titles.shown[&dated.path], "Notes for Today");
         assert_eq!(titles.shown[&linked.path], "Review of Health");
-        assert_eq!(titles.written[&dated.path], "Notes for @2026-12-03");
+        assert_eq!(titles.written[&dated.path].title, "Notes for @2026-12-03");
+        assert_eq!(
+            titles.written[&dated.path].parts,
+            serde_json::to_string(&title::parts("Notes for @2026-12-03")).unwrap()
+        );
         assert!(!titles.written.contains_key("Journal.md"));
 
         // A day written as text stays text, and the link in a title follows its page when it is renamed
@@ -1320,6 +1325,31 @@ mod tests {
         )
         .unwrap();
         assert!(read(&linked.path).starts_with("---\ntitle: Review of [[Pillars/Body]]\n---\n"));
+    }
+
+    #[test]
+    fn a_link_in_a_texts_words_counts_as_a_link_and_follows_its_page() {
+        let (_dir, root) = workspace();
+        let text = "---\nNote: See [[Pillars/Health]] or \\[[Health]]\nMail: a@b.c\n---\n";
+        write_text(root.clone(), "Call.md".into(), text.into()).unwrap();
+        let listed = index::read(
+            &crate::environment::workspace::root(&root).unwrap(),
+            index::Scope::All,
+            |conn| index::links_in(conn, "Call.md"),
+        )
+        .unwrap();
+        assert_eq!(listed, [(Some("Note".into()), "Pillars/Health".into())]);
+
+        rename_path(
+            root.clone(),
+            "Pillars/Health.md".into(),
+            "Pillars/Body.md".into(),
+        )
+        .unwrap();
+        assert_eq!(
+            read_text(root.clone(), "Call.md".into()).unwrap(),
+            "---\nNote: See [[Pillars/Body]] or \\[[Health]]\nMail: a@b.c\n---\n"
+        );
     }
 
     #[test]

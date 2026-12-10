@@ -115,6 +115,8 @@ The crate turns on comrak's opt-in option `block_directive_require_name`, so a c
 
 Beside it, the edits of blocks that refer to blocks write through `serialize` too, so every other block keeps its bytes: `with_anchor` adds an anchor where the block's attributes go, `wrapped_in` and `unwrapped` put sibling blocks into a container such as a synced block and take them out, `blocks_markdown` gives blocks as Markdown of their own without their prefixes, `without_anchors` and `with_anchors_renamed` change their anchors, and `replaced_by` puts such Markdown in place of a block at any depth. `anchored`, `embeds` and `anchor_words` read what they need.
 
+`parse_plain` and `serialize_plain` read and write text whose only syntax is date mentions and page links, such as a property's value in frontmatter.
+
 Errors are typed, `SerializeError` with an `Unwritable` and `GuardError` with a `GuardErrorKind`, with a neutral `Display`; the words a person reads belong to the caller.
 
 ## What it isn't

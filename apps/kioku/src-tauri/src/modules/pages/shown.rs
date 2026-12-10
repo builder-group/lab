@@ -47,8 +47,34 @@ pub struct PageTitles {
     /// Each title in words as they show on `today`, by path, a database's by its folder: a date mention as Today or
     /// "Dec 3, 2026", a page link as its page's title, `""` for an untitled page
     pub shown: HashMap<String, String>,
-    /// Each title as `title:` holds it, by path, where it isn't its words as shown, which a rename's Undo gives back
-    pub written: HashMap<String, String>,
+    /// Each title as its page writes it, by path, where it isn't its words as shown
+    pub written: HashMap<String, WrittenTitle>,
+}
+
+/// A title as its page writes it, for where it is edited and for a rename's Undo, which gives it back
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct WrittenTitle {
+    /// What `title:` holds
+    pub title: String,
+    /// Its inline nodes, text, date mentions and page links, as JSON of `kioku_markdown::Inline`s, see
+    /// `kioku_format::title::parts`
+    pub parts: String,
+}
+
+impl PageTitles {
+    /// Takes the title of the page at `path`, `written` in its file and `shown` in words
+    fn take(&mut self, path: &str, written: String, shown: String) {
+        if shown != written {
+            let parts = serde_json::to_string(&title::parts(&written)).unwrap_or_default();
+            let title = WrittenTitle {
+                title: written,
+                parts,
+            };
+            self.written.insert(path.to_string(), title);
+        }
+        self.shown.insert(path.to_string(), shown);
+    }
 }
 
 /// The titles and icons of some pages and databases, as `PageTitles` and `icons` give them, such as those a write
@@ -84,10 +110,7 @@ pub fn names_of(
             continue;
         };
         let shown = words(conn, &schemas, path, &written, Days::Shown { today });
-        if shown != written {
-            names.titles.written.insert(path.to_string(), written);
-        }
-        names.titles.shown.insert(path.to_string(), shown);
+        names.titles.take(path, written, shown);
         if let Some(icon) = icon.as_deref().and_then(Icon::read) {
             names.icons.insert(path.to_string(), icon);
         }
@@ -97,17 +120,16 @@ pub fn names_of(
 
 /// Every page's and database's title, see `PageTitles`
 pub fn page_titles(conn: &Connection, root: &Path, today: NaiveDate) -> Result<PageTitles, String> {
-    let mut shown = titles(conn, root)?;
+    let mut titles = PageTitles {
+        shown: titles(conn, root)?,
+        written: HashMap::new(),
+    };
     let schemas = Schemas::load(root)?;
-    let mut written = HashMap::new();
-    for (path, title) in index::written_titles(conn)? {
-        let words = words(conn, &schemas, &path, &title, Days::Shown { today });
-        if words != title {
-            written.insert(path.clone(), title);
-        }
-        shown.insert(path, words);
+    for (path, written) in index::written_titles(conn)? {
+        let shown = words(conn, &schemas, &path, &written, Days::Shown { today });
+        titles.take(&path, written, shown);
     }
-    return Ok(PageTitles { shown, written });
+    return Ok(titles);
 }
 
 /// The words of `written`, the title of the page at `from`, by `days`, its links read as the titles of the pages they

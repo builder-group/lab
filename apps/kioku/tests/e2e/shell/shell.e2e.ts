@@ -239,7 +239,7 @@ test.describe('shell', () => {
 
 		await breadcrumb.getByRole('button', { name: 'Garden plan' }).click();
 		await expect(field).toBeFocused();
-		await expect(field).toHaveValue('Garden plan');
+		await expect(field).toHaveText('Garden plan');
 		// Its name is selected, so typing replaces it
 		await page.keyboard.type('Summer garden');
 		await page.keyboard.press('Enter');
