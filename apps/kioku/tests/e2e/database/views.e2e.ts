@@ -1,6 +1,17 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { box, cell, expect, holdCalls, openDatabase, pick, settled, test } from '../test';
+import type { Locator } from '@playwright/test';
+import {
+	box,
+	cell,
+	expect,
+	expectStill,
+	holdCalls,
+	openDatabase,
+	pick,
+	settled,
+	test
+} from '../test';
 
 test.describe('database views', () => {
 	test('should give each group of a table its own New page, hiding empty groups as Notion does', async ({
@@ -526,5 +537,52 @@ test.describe('database views', () => {
 		await expect(firstRow.getByRole('textbox', { name: 'Page title' })).toBeFocused();
 		await page.keyboard.press('Escape');
 		expect(await scrollTop()).toBe(top);
+	});
+
+	test('should keep a view near a page’s end in place as it shows another layout, the page no shorter than what shows', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'Tasks/database.yaml',
+			`properties:
+  - name: Status
+    type: select
+    options: [Todo, Done]
+views:
+  - name: Cards
+    type: board
+    group_by: Status
+    columns: [Status]
+  - name: Rows
+`
+		);
+		for (const name of ['Oats', 'Pears', 'Rice', 'Salt', 'Tea', 'Yeast']) {
+			await workspace.write(`Tasks/${name}.md`, '---\nStatus: Todo\n---\n');
+		}
+		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i}`).join('\n\n');
+		await workspace.write(
+			'Plan.md',
+			`${lines}\n\n\`\`\`kioku.view\ndatabase: Tasks\nview: Cards\n\`\`\`\n`
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await page.getByRole('treeitem', { name: 'Plan', exact: true }).click();
+		const main = page.getByRole('main');
+		const tab = (name: string): Locator => main.getByRole('button', { name, exact: true });
+		await main.getByText('Line 2', { exact: true }).hover();
+		// A view near the window only shows, so the page grows as it is scrolled
+		await expect(async () => {
+			await page.mouse.wheel(0, 5000);
+			await expect(main.getByText('Yeast')).toBeInViewport({ timeout: 500 });
+		}).toPass();
+		await settled(page);
+		await expectStill(page, { text: main.getByText('Line 29', { exact: true }) }, async () => {
+			// At a point, as a click on the tab itself can scroll the page
+			const place = await box(tab('Rows'));
+			await page.mouse.click(place.x + place.width / 2, place.y + place.height / 2);
+			await expect(main.getByRole('grid')).toBeVisible();
+			await settled(page);
+		});
 	});
 });
