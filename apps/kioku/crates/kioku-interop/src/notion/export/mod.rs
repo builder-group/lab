@@ -40,6 +40,7 @@ use crate::{ImportError, Phase};
 use kioku_format::database::{self, NumberFormat, PropertyType};
 use kioku_format::links::target_for;
 use kioku_format::names::{database_file, fold, join, name_of, parent};
+use kioku_format::property_text;
 use kioku_format::title::TITLE_KEY;
 use kioku_format::title::{self, Days};
 use kioku_format::views::THIS_PAGE;
@@ -1306,6 +1307,9 @@ impl<'a> Import<'a> {
                                 .map(|i| yaml::string_scalar(i.trim(), true))
                                 .collect();
                             format!("[{}]", items.join(", "))
+                        }
+                        Inferred::Text => {
+                            yaml::string_scalar(&property_text::escaped(value), false)
                         }
                         _ => yaml::string_scalar(value, false),
                     };
