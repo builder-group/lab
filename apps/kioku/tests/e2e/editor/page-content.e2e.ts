@@ -6,6 +6,7 @@ import {
 	expectPage,
 	openRow,
 	openTitledPage,
+	settled,
 	sidebar,
 	test,
 	titled,
@@ -559,7 +560,7 @@ test.describe('text formatting', () => {
 		).toBeVisible();
 	});
 
-	test('should keep the toolbar off the selected text, under a wrapped line rather than over its next line', async ({
+	test('should keep the toolbar off the selected text, above it over the top bar, and under its last line where the window has no room', async ({
 		page,
 		workspace
 	}) => {
@@ -568,18 +569,25 @@ test.describe('text formatting', () => {
 		await openTitledPage(page, workspace, 'Content', `Intro\n\n${long}\n\n${filler}\n`);
 		const paragraph = editor(page).locator('.kk-block', { hasText: 'Plant the seedlings' });
 		const text = paragraph.locator('.kk-line');
-		// At the top of the page's scroll, so there is no room above it
+		// At the top of the page's scroll, its content area has no room above it and the window has
 		await paragraph.evaluate((element) => element.scrollIntoView({ block: 'start' }));
-		await text.dblclick({ position: { x: 10, y: 10 } });
 		const toolbar = page.getByRole('toolbar', { name: 'Format text' });
+		const place = async (): Promise<string> => {
+			const bar = await box(toolbar);
+			const lines = await box(text);
+			const isBelow = bar.y >= lines.y + lines.height - 1;
+			return bar.y + bar.height <= lines.y + 1 ? 'above' : isBelow ? 'below' : 'over';
+		};
+		await text.dblclick({ position: { x: 10, y: 10 } });
 		await expect(toolbar).toBeVisible();
-		await expect
-			.poll(async () => {
-				const bar = await toolbar.boundingBox();
-				const lines = await text.boundingBox();
-				return bar != null && lines != null && bar.y >= lines.y + lines.height - 1;
-			})
-			.toBe(true);
+		await expect.poll(place).toBe('above');
+
+		// With the whole paragraph selected and its first line near the window's top, below its last line
+		await page.mouse.wheel(0, 60);
+		await settled(page);
+		const { height } = await box(text);
+		await text.click({ clickCount: 3, position: { x: 10, y: height - 10 } });
+		await expect.poll(place).toBe('below');
 	});
 
 	test('should turn a toggle into a page holding its blocks, leaving a link, with Undo @smoke', async ({
