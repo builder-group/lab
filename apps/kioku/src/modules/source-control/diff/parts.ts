@@ -190,9 +190,9 @@ function itemText(item: unknown): string {
 	if (item == null) {
 		return '';
 	}
-	if (typeof item === 'object') {
-		return JSON.stringify(item);
-	}
 	const date = readDate(item);
-	return date != null ? dateText(date) : String(item);
+	if (date != null) {
+		return dateText(date);
+	}
+	return typeof item === 'object' ? JSON.stringify(item) : String(item);
 }
