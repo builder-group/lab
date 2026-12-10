@@ -1,6 +1,7 @@
 //! A page's ` ```kioku-view ` blocks, each a view of a database shown in the page: how the page reads one
-//! (`read`), and the database's renames: a property's new name and an option's follow into every block that shows
-//! the database, as they follow into its `database.yaml`'s views (`property_rename`, `option_rename`).
+//! (`read`), and the database's renames: a property's new name, an option's and a row's follow into every block that
+//! shows the database, as they follow into its `database.yaml`'s views (`property_rename`, `option_rename`,
+//! `row_rename`).
 //!
 //! A block is the view at its top level, or with `tabs:`, each tab is one, of its own `database:` or the block's.
 //! Blocks are found by `kioku_markdown`, also inside lists and quotes, and only the lines of the names renamed
@@ -10,6 +11,7 @@ use super::definition;
 use super::edit::ViewPatch;
 use super::option_rename;
 use super::property_rename;
+use super::row_rename::{self, RowRename};
 use super::scalars::{self, Scalar, Seg};
 use super::schema::Schemas;
 use kioku_format::yaml;
@@ -207,6 +209,20 @@ pub fn rename_option(
             .collect::<Vec<(Scalar, String)>>();
         return Ok(edits);
     });
+}
+
+/// The page's text with the row `rename` renames renamed in the dragged orders of its view blocks, `None` where none
+/// names it
+pub fn rename_row(text: &str, schemas: &Schemas, rename: &RowRename) -> Option<String> {
+    let edited = edit_blocks(text, |yaml, doc| {
+        let in_orders = scalars::scalars(yaml)?.into_iter().filter(|scalar| {
+            return shown_view(doc, schemas, &scalar.path).is_some_and(|(folder, view)| {
+                folder == rename.database && row_rename::is_order_entry(view)
+            });
+        });
+        return Ok(rename.edits(in_orders));
+    });
+    return edited.ok().flatten();
 }
 
 /// Whether the page has a view block, cheaply, before it is read for one

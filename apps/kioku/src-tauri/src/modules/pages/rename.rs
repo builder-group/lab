@@ -12,6 +12,7 @@
 //! - what the moved pages link by relative path, images and attachments, and an image `icon` or `cover`;
 //! - `database:` in `database.yaml` files and ` ```kioku-view ` blocks, for the databases that moved;
 //! - a renamed template's name in its database's `templates:`;
+//! - a retitled row's title in the `order:` of its database's views and of view blocks (`database::row_rename`);
 //! - `favorites:` in `kioku.yaml`;
 //! - the `order:` of the parent it leaves or is renamed in (`pages::order`).
 //!
@@ -21,7 +22,9 @@
 
 use crate::common::timing::lap;
 use crate::common::{format_words, parallel, KiokuError};
+use crate::modules::database::row_rename::RowRename;
 use crate::modules::database::schema::{Kind, Schemas};
+use crate::modules::database::view_blocks;
 use crate::modules::files;
 use crate::modules::index;
 use crate::modules::pages::resolve::IndexPages;
@@ -161,6 +164,9 @@ fn plan_as(
     let naming = lap("plan: database names");
     rewrite_database_names(root, &mut texts, &moves, &schemas)?;
     drop(naming);
+    if !is_copy {
+        rewrite_row_orders(root, &mut texts, from, to, title, &schemas)?;
+    }
     rewrite_template_settings(&mut texts, from, to)?;
     rewrite_favorites(&mut texts, &moves)?;
     rewrite_orders(root, &mut texts, &moves)?;
@@ -743,6 +749,58 @@ fn rewrite_template_settings(texts: &mut Texts, from: &str, to: &str) -> Result<
     });
 }
 
+/// A row that keeps its database and gets a new title, its own or its file's name, keeps its place in the orders of
+/// rows that name it by its title: its database's views' and view blocks'
+fn rewrite_row_orders(
+    root: &Path,
+    texts: &mut Texts,
+    from: &str,
+    to: &str,
+    title: Option<NewTitle<'_>>,
+    schemas: &Schemas,
+) -> Result<(), KiokuError> {
+    let database = parent(from);
+    if !is_page(from) || parent(to) != database || schemas.get(database).is_none() {
+        return Ok(());
+    }
+    let is_from_name = title.is_none()
+        && files::read(root, from)
+            .is_ok_and(|text| title::read(from, &text).source == Source::FileName);
+    let found = index::with_rescanned_index(root, |conn| {
+        let mut titles = index::titles_in(conn, &[database])?;
+        let Some(before) = titles.remove(from) else {
+            return Ok(None);
+        };
+        let after = match title {
+            Some(title) => index::title_words(conn, from, title.text),
+            None if is_from_name => stem_of(to).to_string(),
+            None => before.clone(),
+        };
+        if after == before {
+            return Ok(None);
+        }
+        let others = titles.values().filter(|other| **other == before).count();
+        let pages = index::pages_viewing(conn, &[database.to_string()])?;
+        return Ok(Some((before, after, others, pages)));
+    })?;
+    let Some((before, after, others, pages)) = found else {
+        return Ok(());
+    };
+    let rename = RowRename {
+        database,
+        from: &before,
+        to: &after,
+        others,
+    };
+    texts.edit(&database_file(database), |text| Ok(rename.in_file(text)))?;
+    for page in pages {
+        texts.edit(&page, |text| {
+            return Ok(view_blocks::rename_row(text, schemas, &rename));
+        })?;
+    }
+    return Ok(());
+}
+
 /// Favorites follow what moved, also those inside a moved folder. `favorites:` changes only in the lines of the
 /// moved entries, through the frontmatter writer, which keeps the file's comments, order and quotes.
 fn rewrite_favorites(texts: &mut Texts, moves: &[(String, String)]) -> Result<(), KiokuError> {
@@ -919,6 +977,46 @@ mod tests {
             origin_of(&root, "Trips/Porto/Day 1.md"),
             Some(trust::Origin::You)
         );
+    }
+
+    #[test]
+    fn a_renamed_row_keeps_its_place_in_the_orders_it_was_dragged_into() {
+        let (dir, root) = workspace();
+        let films = |row: &str, file: &str| {
+            format!("views:\n  - name: All\n    order: [{row}, Alien, {file}]\n  - name: Board\n    type: board\n    order:\n      - {row}\n")
+        };
+        let week = |row: &str| {
+            format!("Dune tonight\n\n```kioku-view\ndatabase: Films\norder: [{row}]\n```\n\n```kioku-view\ndatabase: Books\norder: [Dune]\n```\n")
+        };
+        saved(
+            &root,
+            &[
+                ("Films/database.yaml", &films("Dune", "heat")),
+                ("Films/dune.md", "---\ntitle: Dune\n---\n"),
+                ("Films/heat.md", ""),
+                ("Films/alien.md", "---\ntitle: Alien\n---\n"),
+                ("Books/database.yaml", "views:\n  - name: All\n"),
+                ("Week.md", &week("Dune")),
+            ],
+        );
+        let retitle = |path: &str, title: &str| {
+            return retitle_page(root.clone(), path.into(), title.into()).unwrap();
+        };
+
+        let relocated = retitle("Films/dune.md", "Dune two");
+        assert_eq!(read(&dir, "Films/database.yaml"), films("Dune two", "heat"));
+        // A view block of another database stays, also where it names a row of the same title
+        assert_eq!(read(&dir, "Week.md"), week("Dune two"));
+        assert_eq!(relocated.rewritten, ["Films/database.yaml", "Week.md"]);
+
+        // Back, as ⌘Z renames it
+        retitle(&relocated.path, "Dune");
+        assert_eq!(read(&dir, "Films/database.yaml"), films("Dune", "heat"));
+        assert_eq!(read(&dir, "Week.md"), week("Dune"));
+
+        // A row titled by its file's name
+        rename_path(root.clone(), "Films/heat.md".into(), "Films/cold.md".into()).unwrap();
+        assert_eq!(read(&dir, "Films/database.yaml"), films("Dune", "cold"));
     }
 
     #[test]

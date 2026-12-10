@@ -553,17 +553,8 @@ fn relink_titles(conn: &Connection) -> Result<(), String> {
             .map_err(sql)?;
         rows.collect::<Result<_, _>>().map_err(sql)?
     };
-    let pages = IndexOnly(conn);
     for (id, path, before, written) in linked {
-        let words = title::words(&written, Days::Written, |target| {
-            let Resolved::Page(linked) = links::resolve(&pages, &path, target) else {
-                return None;
-            };
-            return written_title(conn, &linked)
-                .ok()
-                .flatten()
-                .map(|title| title::words_alone(&title, Days::Written));
-        });
+        let words = title_words(conn, &path, &written);
         if words == before {
             continue;
         }
@@ -575,6 +566,20 @@ fn relink_titles(conn: &Connection) -> Result<(), String> {
             .map_err(sql)?;
     }
     return Ok(());
+}
+
+/// The words the index has as the title of the page at `path`, `written` as `title:` holds it: its days as written,
+/// its links as the titles of the pages they name
+pub fn title_words(conn: &Connection, path: &str, written: &str) -> String {
+    return title::words(written, Days::Written, |target| {
+        let Resolved::Page(linked) = links::resolve(&IndexOnly(conn), path, target) else {
+            return None;
+        };
+        return written_title(conn, &linked)
+            .ok()
+            .flatten()
+            .map(|title| title::words_alone(&title, Days::Written));
+    });
 }
 
 /// The index's pages, which a title's links name while the index reads them; a database a link names reads as its
