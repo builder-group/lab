@@ -20,7 +20,8 @@ import { CardContentContext, type TCardContentRender } from './card-content';
  * Card preview: the page's content, its first image or else its start drawn as the page draws it, the page's cover, the first image of a
  * files property, or none; without one, the cover where a row has one and its content where not. As in Notion, every
  * card has the preview's band unless it is None, empty where a row has nothing to show, so the titles of a row line
- * up. Card size sets how wide the cards are and how tall their preview. Each section ends in a "New page" card.
+ * up. Card size sets how wide the cards are at least and how tall their preview; where less room is left, such as in a
+ * narrow column, one card takes the width there is, never wider. Each section ends in a "New page" card.
  */
 export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 	const {
@@ -169,15 +170,15 @@ const PAGE_PREVIEWS = new Set([AUTO, 'cover', 'content', 'none']);
 
 const SIZES: Record<CardSize, { grid: string; height: string }> = {
 	small: {
-		grid: 'grid-cols-[repeat(auto-fill,minmax(var(--w-card-sm),1fr))]',
+		grid: 'grid-cols-[repeat(auto-fill,minmax(min(var(--w-card-sm),100%),1fr))]',
 		height: 'h-(--h-card-preview-sm)'
 	},
 	medium: {
-		grid: 'grid-cols-[repeat(auto-fill,minmax(var(--w-card),1fr))]',
+		grid: 'grid-cols-[repeat(auto-fill,minmax(min(var(--w-card),100%),1fr))]',
 		height: 'h-(--h-card-preview)'
 	},
 	large: {
-		grid: 'grid-cols-[repeat(auto-fill,minmax(var(--w-card-lg),1fr))]',
+		grid: 'grid-cols-[repeat(auto-fill,minmax(min(var(--w-card-lg),100%),1fr))]',
 		height: 'h-(--h-card-preview-lg)'
 	}
 };

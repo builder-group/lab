@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { expect, settled, sidebar, test } from '../test';
+import { box, expect, openPage, settled, sidebar, test } from '../test';
 
 // A 1×1 PNG
 const PNG = Buffer.from(
@@ -93,6 +93,26 @@ test.describe('gallery', () => {
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('reading-list/middlemarch.md')).toBe(true);
 		await expect(page.getByRole('link', { name: 'Middlemarch', exact: true })).toBeVisible();
+	});
+
+	test('should fit its cards to a column narrower than a card, as Notion’s do', async ({
+		page,
+		playground
+	}) => {
+		const gallery = '```kioku-view\ndatabase: Recipes\ntype: gallery\n```';
+		await openPage(
+			page,
+			playground,
+			'Narrow',
+			`::::columns\n:::column\nOne\n:::\n\n:::column\n${gallery}\n:::\n\n:::column\nThree\n:::\n\n:::column\nFour\n:::\n::::\n`
+		);
+		const card = page.getByRole('link', { name: 'Pancakes', exact: true });
+		await expect(card).toBeVisible();
+		// Each card within the column holding the view, never running under the next one
+		const next = page.getByText('Three', { exact: true });
+		await expect
+			.poll(async () => (await box(card)).x + (await box(card)).width <= (await box(next)).x)
+			.toBe(true);
 	});
 
 	test('should start a card’s preview with the page’s first heading, unless that heading is the title of a page without one', async ({
