@@ -2,8 +2,8 @@
   "document": {
     "blocks": [
       {
-        "info": "kioku-view",
-        "name": "view",
+        "info": "kioku.view",
+        "name": "kioku.view",
         "source": [
           14,
           57
@@ -28,8 +28,8 @@
             89
           ]
         },
-        "info": "kioku-chart {height=200}",
-        "name": "chart",
+        "info": "kioku.chart {height=200}",
+        "name": "kioku.chart",
         "source": [
           90,
           105
@@ -129,8 +129,8 @@
             "type": "paragraph"
           },
           {
-            "info": "kioku-view",
-            "name": "view",
+            "info": "kioku.view",
+            "name": "kioku.view",
             "source": [
               328,
               346
@@ -237,21 +237,21 @@
     "dates": [],
     "fences": [
       {
-        "name": "view",
+        "name": "kioku.view",
         "span": [
           0,
           60
         ]
       },
       {
-        "name": "chart",
+        "name": "kioku.chart",
         "span": [
           62,
           108
         ]
       },
       {
-        "name": "view",
+        "name": "kioku.view",
         "span": [
           314,
           351

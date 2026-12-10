@@ -1081,14 +1081,13 @@ impl<'d> Writer<'d> {
             }
             EditKind::FencedBlock {
                 name,
-                version,
                 attrs,
                 anchor,
                 text,
                 closed,
             } => {
                 let anchor = anchor.clone().or(own_anchor);
-                let info = fence_info(name, *version, attrs.as_ref(), anchor.as_deref(), block)?;
+                let info = fence_info(name, attrs.as_ref(), anchor.as_deref(), block)?;
                 self.code(&info, text, *closed, false, block, &ctx)?;
                 Vec::new()
             }
@@ -1702,10 +1701,7 @@ impl<'d> Writer<'d> {
         // A fence longer than any run of its character that starts a line inside
         // A backtick fence whose first word has a block's form would read as that block, so code takes tildes
         let first_word = info.split_whitespace().next().unwrap_or("");
-        let is_block = !matches!(
-            crate::syntax::fence_word(first_word),
-            crate::syntax::FenceWord::Code
-        );
+        let is_block = crate::syntax::is_identity(first_word);
         let fence_char = if info.contains('`') || (is_block && is_code) {
             '~'
         } else {
@@ -1982,10 +1978,9 @@ fn block_anchor(block: &Block) -> Option<String> {
 }
 
 /// A fenced block's info string: its origin's when the identity, attributes and anchor are the same, else
-/// `kioku-name@N {attrs} ^anchor`, with the family's current version when none is given
+/// `owner.name {attrs} ^anchor`
 fn fence_info(
     name: &str,
-    version: Option<u32>,
     attrs: Option<&EditAttrs>,
     anchor: Option<&str>,
     origin: Option<&Block>,
@@ -1994,7 +1989,6 @@ fn fence_info(
         kind:
             BlockKind::FencedBlock {
                 name: n,
-                version: v,
                 attrs: a,
                 anchor: x,
                 info,
@@ -2008,34 +2002,20 @@ fn fence_info(
             (Some(e), Some(a)) => e.entries == a.entries,
             _ => false,
         };
-        // A fence read without a version is the current one, so it keeps its line unless something else changes
-        let same_version = version.is_none() || v.is_none() || version == *v;
-        if n == name && same_version && same_attrs && x.as_ref().map(|x| x.id.as_str()) == anchor {
+        if n == name && same_attrs && x.as_ref().map(|x| x.id.as_str()) == anchor {
             return Ok(info.clone());
         }
     }
-    let identity = if crate::syntax::is_party_identity(name) {
-        name.to_string()
-    } else if name.is_empty() {
-        "kioku".to_string()
-    } else {
-        if !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-            || !name.as_bytes()[0].is_ascii_alphabetic()
-        {
-            return Err(Unwritable::FencedBlockName {
-                name: name.to_string(),
-            }
-            .into());
+    if !crate::syntax::is_identity(name) {
+        return Err(Unwritable::FencedBlockName {
+            name: name.to_string(),
         }
-        match version {
-            Some(v) => format!("kioku-{name}@{v}"),
-            None => format!("kioku-{name}"),
-        }
-    };
-    let mut info = identity;
+        .into());
+    }
+    let mut info = name.to_string();
     if let Some(attrs) = attrs.filter(|a| !a.entries.is_empty()) {
         info.push(' ');
-        info.push_str(&attrs_text(&attrs.entries)?);
+        info.push_str(&attributes_text(&attrs.entries)?);
     }
     if let Some(anchor) = anchor {
         info.push_str(" ^");
@@ -2087,7 +2067,7 @@ fn code_info(info: &str, attrs: &EditAttrs) -> Result<String> {
     };
     if !attrs.entries.is_empty() {
         out.push(' ');
-        out.push_str(&attrs_text(&attrs.entries)?);
+        out.push_str(&attributes_text(&attrs.entries)?);
     }
     if let Some(anchor) = anchor {
         if !out.is_empty() {
@@ -2219,13 +2199,13 @@ fn changes(runs: &[Run], original_len: usize, output_len: usize) -> Vec<Change> 
     out
 }
 
-/// Attributes as a writer writes them, in the registry's order, see [`canonical_entries`](crate::canonical_entries)
-pub(crate) fn attrs_text(entries: &[Attr]) -> Result<String> {
-    let identifier = |s: &str| {
-        s.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
-            && s.chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
-    };
+/// Attributes as a writer writes them, `{key=value …}`, in the registry's order, see
+/// [`canonical_entries`](crate::canonical_entries)
+///
+/// # Errors
+///
+/// When there are none, or one can't be written, such as a value holding a line ending.
+pub fn attributes_text(entries: &[Attr]) -> Result<String> {
     let sorted = crate::registry::canonical_entries(entries);
     if sorted.is_empty() {
         return Err(Unwritable::EmptyAttributes.into());
@@ -2234,14 +2214,16 @@ pub(crate) fn attrs_text(entries: &[Attr]) -> Result<String> {
     for entry in &sorted {
         parts.push(match entry {
             Attr::Pair { key, value } => {
-                if !identifier(key) {
+                if !crate::attrs::is_key(key) {
                     return Err(Unwritable::AttributeKey { key: key.clone() }.into());
                 }
-                if value.contains(['{', '}', '\n', '\r']) {
+                if layout::has_ending(value) {
                     return Err(Unwritable::AttributeValue { key: key.clone() }.into());
                 }
                 let bare = !value.is_empty()
-                    && !value.contains(|c: char| c.is_whitespace() || matches!(c, '"' | '\''));
+                    && !value.contains(|c: char| {
+                        c.is_whitespace() || matches!(c, '"' | '\'' | '{' | '}')
+                    });
                 if bare {
                     format!("{key}={value}")
                 } else {
@@ -2249,8 +2231,8 @@ pub(crate) fn attrs_text(entries: &[Attr]) -> Result<String> {
                     format!("{key}=\"{quoted}\"")
                 }
             }
-            Attr::Id { id } if identifier(id) => format!("#{id}"),
-            Attr::Class { class } if identifier(class) => format!(".{class}"),
+            Attr::Id { id } if crate::attrs::is_identifier(id) => format!("#{id}"),
+            Attr::Class { class } if crate::attrs::is_class(class) => format!(".{class}"),
             Attr::Id { id: name } | Attr::Class { class: name } => {
                 return Err(Unwritable::AttributeName { name: name.clone() }.into())
             }
@@ -2266,7 +2248,7 @@ pub(crate) fn attrs_out(attrs: &EditAttrs, original: Option<&Attrs>, text: &str)
             return Ok(span.of(text).to_string());
         }
     }
-    attrs_text(&attrs.entries)
+    attributes_text(&attrs.entries)
 }
 
 impl Writer<'_> {

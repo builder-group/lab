@@ -1,10 +1,10 @@
-```kioku-view
+```kioku.view
 database: Projects
 views:
   - name: Active
 ```
 
-```kioku-chart {height=200}
+```kioku.chart {height=200}
 source: Habits
 ```
 
@@ -31,7 +31,7 @@ $$
 
 - In a list:
 
-  ```kioku-view
+  ```kioku.view
   database: Tasks
   ```
 

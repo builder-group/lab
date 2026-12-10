@@ -3,7 +3,7 @@
 //!
 //! `split` cuts the change from the text before to the text now into pieces: unchanged stretches and changed
 //! parts. A frontmatter change is one part, shown as property changes, and the body splits by lines, with each
-//! ` ```kioku-view ` block a part of its own so the review can say what the view becomes. Joining every piece's
+//! ` ```kioku.view ` block a part of its own so the review can say what the view becomes. Joining every piece's
 //! text before gives the old text, and its text now the new one.
 //!
 //! A part's id is made from its two texts, so the same change has the same id on every read, and a part keeps its id
@@ -18,6 +18,7 @@ use super::diff::{diff, Run};
 use crate::modules::database::view_blocks::{self, ViewBlock};
 use crate::modules::files;
 use kioku_format::frontmatter;
+use kioku_format::views::VIEW_BLOCK;
 use kioku_markdown::BlockKind;
 use serde::Serialize;
 
@@ -64,14 +65,14 @@ pub struct ChangePart {
     pub after: String,
     /// The frontmatter's change, which the review shows as property changes
     pub is_properties: bool,
-    /// A ` ```kioku-view ` block's change, which the review says in words
+    /// A ` ```kioku.view ` block's change, which the review says in words
     pub view: Option<ViewPart>,
     pub kind: PartKind,
     /// Agents first, in the order they last wrote, then you
     pub authors: Vec<PartAuthor>,
 }
 
-/// A ` ```kioku-view ` block's change, the block before and now as the page reads it (`view_blocks::read`), `None`
+/// A ` ```kioku.view ` block's change, the block before and now as the page reads it (`view_blocks::read`), `None`
 /// where it is new or removed
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 pub struct ViewPart {
@@ -232,7 +233,7 @@ fn split_body(out: &mut Out, before: &str, after: &str) {
     end_run(out, &mut run);
 }
 
-/// Lines with their line endings, with each ` ```kioku-view ` block as one piece
+/// Lines with their line endings, with each ` ```kioku.view ` block as one piece
 fn pieces(text: &str) -> Vec<&str> {
     let mut result: Vec<&str> = Vec::new();
     let mut view: Option<usize> = None;
@@ -262,20 +263,21 @@ fn view_of(piece: &str) -> Option<ViewBlock> {
         .blocks
         .iter()
         .find_map(|block| match &block.kind {
-            BlockKind::FencedBlock { name, text, .. } if name == "view" => {
+            BlockKind::FencedBlock { name, text, .. } if name == VIEW_BLOCK => {
                 Some(view_blocks::read(text))
             }
             _ => None,
         });
 }
 
-/// Whether a piece of a page starts a ` ```kioku-view ` block
+/// Whether a piece of a page starts a ` ```kioku.view ` block
 fn is_view_block(text: &str) -> bool {
     let first = text.split('\n').next().unwrap_or("");
     let first = first.strip_suffix('\r').unwrap_or(first);
     return first
-        .strip_prefix("```kioku-view")
-        .is_some_and(|rest| rest.chars().all(|c| c == ' ' || c == '\t'));
+        .strip_prefix("```")
+        .and_then(|rest| rest.strip_prefix(VIEW_BLOCK))
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '\t']));
 }
 
 /// A changed run split so each view block is a change of its own. Both sides keep their order, so the parts' texts
@@ -661,7 +663,7 @@ mod tests {
 
     #[test]
     fn a_view_block_is_a_part_of_its_own() {
-        let view = |filter: &str| format!("```kioku-view\ndatabase: Books\n{filter}```\n");
+        let view = |filter: &str| format!("```kioku.view\ndatabase: Books\n{filter}```\n");
         let before = format!("Intro\n{}Outro\n", view(""));
         let after = format!("Intro changed\n{}Outro\n", view("filter: Done\n"));
         let pieces = split(&before, &after);

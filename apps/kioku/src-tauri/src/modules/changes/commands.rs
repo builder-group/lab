@@ -1094,7 +1094,7 @@ mod tests {
 
     #[test]
     fn split_texts_gives_the_pieces_change_parts_gives() {
-        let view = |filter: &str| format!("```kioku-view\ndatabase: Books\n{filter}```\n");
+        let view = |filter: &str| format!("```kioku.view\ndatabase: Books\n{filter}```\n");
         let fixtures = [
             (
                 "---\nStatus: Reading\n---\nOne\n\nTwo\n\nThree\n".to_string(),

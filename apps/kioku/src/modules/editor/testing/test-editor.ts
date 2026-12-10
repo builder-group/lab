@@ -174,12 +174,7 @@ interface TPart {
 const INLINE_CLASSES = { date: '.kioku-date-mention', math: '.kioku-math-inline' };
 
 const BLOCK_HOST: TBlockHost = {
-	links: { openPage: () => undefined, openUrl: () => undefined, watchIcon: () => () => undefined },
-	// Only parts read and write a block's settings, and nothing renders them here
-	settings: {
-		read: () => Promise.reject(new Error('No block settings in unit tests')),
-		write: () => Promise.reject(new Error('No block settings in unit tests'))
-	}
+	links: { openPage: () => undefined, openUrl: () => undefined, watchIcon: () => () => undefined }
 };
 
 // Key codes for the keys whose `key` a modifier changes on macOS, which keymaps then read by their code

@@ -634,7 +634,7 @@ mod tests {
         assert_eq!(database, "garden/untitled");
         assert_eq!(
             read(&dir, "garden.md"),
-            "---\ntitle: Garden\n---\nBeds:\n\n```kioku-view@1\ndatabase: garden/untitled\n```\n\nAfter\n"
+            "---\ntitle: Garden\n---\nBeds:\n\n```kioku.view\ndatabase: garden/untitled\n```\n\nAfter\n"
         );
         // The first column is the Name, the others text properties by the header, an empty or taken name made unique,
         // and the rows keep the table's order
@@ -706,7 +706,7 @@ mod tests {
         write_text(
             root.clone(),
             "notes.md".into(),
-            "# Notes\n\nFirst **line**.\n\n```kioku-view\ndatabase: x\n```\n".into(),
+            "# Notes\n\nFirst **line**.\n\n```kioku.view\ndatabase: x\n```\n".into(),
         )
         .unwrap();
         let glimpse = |link: &str| {
@@ -1143,7 +1143,7 @@ mod tests {
             "properties: []\n".into(),
         )
         .unwrap();
-        let text = ":::synced ^shelf\n\n```kioku-view@1\ndatabase: Books\n```\n\n:::\n";
+        let text = ":::synced ^shelf\n\n```kioku.view\ndatabase: Books\n```\n\n:::\n";
         write_text(root.clone(), "shelf.md".into(), text.into()).unwrap();
         let change = ViewBlockChange {
             limit: Some(Some(5)),
@@ -1162,12 +1162,11 @@ mod tests {
         };
 
         edit(text).unwrap();
-        let limited =
-            ":::synced ^shelf\n\n```kioku-view@1\ndatabase: Books\nlimit: 5\n```\n\n:::\n";
+        let limited = ":::synced ^shelf\n\n```kioku.view\ndatabase: Books\nlimit: 5\n```\n\n:::\n";
         assert_eq!(read(&dir, "shelf.md"), limited);
 
         // A view put before it since is no reason to change that one: the embed's text names the view it showed
-        let before = format!("```kioku-view@1\ndatabase: Books\nview: Mine\n```\n\n{limited}");
+        let before = format!("```kioku.view\ndatabase: Books\nview: Mine\n```\n\n{limited}");
         write_text(root.clone(), "shelf.md".into(), before.clone()).unwrap();
         let change = ViewBlockChange {
             limit: Some(Some(9)),

@@ -10,7 +10,7 @@
 //! - every link that named a page that moved or was retitled and would no longer name it, and the moved pages' own
 //!   links that would name another page, rewritten by their full path (`keep_links`);
 //! - what the moved pages link by relative path, images and attachments, and an image `icon` or `cover`;
-//! - `database:` in `database.yaml` files and ` ```kioku-view ` blocks, for the databases that moved;
+//! - `database:` in `database.yaml` files and ` ```kioku.view ` blocks, for the databases that moved;
 //! - a renamed template's name in its database's `templates:`;
 //! - a retitled row's title in the `order:` of its database's views and of view blocks (`database::row_rename`);
 //! - `favorites:` in `kioku.yaml`;
@@ -675,7 +675,7 @@ impl<P: Pages> Rows for RowsIn<'_, P> {
     }
 }
 
-/// Points `database:` in `database.yaml` files and ` ```kioku-view ` blocks at the databases that moved, by their
+/// Points `database:` in `database.yaml` files and ` ```kioku.view ` blocks at the databases that moved, by their
 /// folder's path, as writers name a database. A value that still names its database stays as written.
 fn rewrite_database_names(
     root: &Path,
@@ -986,7 +986,7 @@ mod tests {
             format!("views:\n  - name: All\n    order: [{row}, Alien, {file}]\n  - name: Board\n    type: board\n    order:\n      - {row}\n")
         };
         let week = |row: &str| {
-            format!("Dune tonight\n\n```kioku-view\ndatabase: Films\norder: [{row}]\n```\n\n```kioku-view\ndatabase: Books\norder: [Dune]\n```\n")
+            format!("Dune tonight\n\n```kioku.view\ndatabase: Films\norder: [{row}]\n```\n\n```kioku.view\ndatabase: Books\norder: [Dune]\n```\n")
         };
         saved(
             &root,
@@ -1743,7 +1743,7 @@ mod tests {
                 ("reading-list/dune.md", "---\ntitle: Dune\n---\n"),
                 (
                     "Home.md",
-                    "```kioku-view\ndatabase: reading-list\n```\n\nSee [[Reading list]] and [[dune]].\n",
+                    "```kioku.view\ndatabase: reading-list\n```\n\nSee [[Reading list]] and [[dune]].\n",
                 ),
             ],
         );
@@ -1762,7 +1762,7 @@ mod tests {
         assert!(exists(&dir, "books/_templates/review.md"));
         assert_eq!(
             read(&dir, "Home.md"),
-            "```kioku-view\ndatabase: books\n```\n\nSee [[books]] and [[dune]].\n"
+            "```kioku.view\ndatabase: books\n```\n\nSee [[books]] and [[dune]].\n"
         );
     }
 
@@ -1781,7 +1781,7 @@ mod tests {
                     "Goals/database.yaml",
                     "properties:\n  - name: Year\n    type: relation\n    database: year-plan\n  - name: Also\n    type: relation\n    database: 'year-plan'\n",
                 ),
-                ("Home.md", "```kioku-view\ndatabase: year-plan\n```\n"),
+                ("Home.md", "```kioku.view\ndatabase: year-plan\n```\n"),
             ],
         );
 
@@ -1803,7 +1803,7 @@ mod tests {
         let block = "database: \"2026\"\n";
         assert_eq!(
             read(&dir, "Home.md"),
-            format!("```kioku-view\n{block}```\n")
+            format!("```kioku.view\n{block}```\n")
         );
         let schemas = Schemas::load(dir.path()).unwrap();
         assert_eq!(check_block(&schemas, block), Ok(()));

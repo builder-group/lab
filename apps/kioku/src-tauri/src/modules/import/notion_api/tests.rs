@@ -214,7 +214,7 @@ fn imports_a_real_recording_the_app_reads_without_problems() {
             continue;
         }
         *counts.entry("pages").or_default() += 1;
-        for (n, block) in text.split("```kioku-view\n").enumerate().skip(1) {
+        for (n, block) in text.split("```kioku.view\n").enumerate().skip(1) {
             // Inside a callout or a quote, its lines start with `>`
             let yaml: String = block
                 .split("```")

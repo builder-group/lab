@@ -1710,7 +1710,7 @@ mod tests {
         );
     }
 
-    /// The rows a ` ```kioku-view ` block with `yaml` shows on the page at `this`, composed as the window and agents
+    /// The rows a ` ```kioku.view ` block with `yaml` shows on the page at `this`, composed as the window and agents
     /// compose it (`view_query`)
     fn block_rows(conn: &mut Connection, root: &Path, yaml: &str, this: &str) -> Vec<String> {
         use crate::modules::database::definition;

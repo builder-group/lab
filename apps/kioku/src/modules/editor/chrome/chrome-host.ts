@@ -1,12 +1,7 @@
 import type { Transaction } from 'prosemirror-state';
 import type React from 'react';
 import type { TBlock } from '../ops/blocks';
-import type {
-	TBlockHost,
-	TChangeElsewhere,
-	TPageChange,
-	TReferencesCapability
-} from '../spec/host';
+import type { TChangeElsewhere, TPageChange, TReferencesCapability } from '../spec/host';
 import type { TBlockPlaces } from '../spec/types';
 
 /** What the block chrome asks of the page it edits: opening and making page links, and moving blocks to another page */
@@ -57,8 +52,6 @@ export interface TBlockChromeEnv {
 	lastEdit: (blocks: readonly TBlock[]) => Promise<TBlockEdit | null>;
 	/** Whether files dropped on the page are saved beside it, so a drag of files shows where they land */
 	acceptsFiles: () => boolean;
-	/** A fence's settings as the format reads and changes them, for the block menu's options stored there */
-	settings: TBlockHost['settings'];
 	/** Where `blocks` are in the page's text once every change is saved, `null` once one is gone */
 	places: (blocks: readonly TBlock[]) => TBlockPlaces;
 	/**

@@ -118,7 +118,7 @@ export function describeView(view: TView, properties: TProperty[]): string {
 }
 
 /**
- * A ` ```kioku-view ` block in words: its database and view, then what the block sets itself, such as
+ * A ` ```kioku.view ` block in words: its database and view, then what the block sets itself, such as
  * "Media › To consume · Gallery · Status is Not started". `tab` names a tab of a block with tabs, in place of its view.
  */
 export function describeViewBlock(

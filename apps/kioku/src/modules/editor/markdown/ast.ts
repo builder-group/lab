@@ -164,7 +164,6 @@ export function blockToEdit(block: TMdBlock): TEditNode {
 			return {
 				type: 'fenced_block',
 				name: block.name,
-				version: block.version,
 				attrs: attrs(block.attrs),
 				text: block.text,
 				closed: block.closed

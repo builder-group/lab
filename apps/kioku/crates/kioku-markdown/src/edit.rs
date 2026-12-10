@@ -195,7 +195,7 @@ pub enum EditKind {
     },
     /// A container, `:::name Title {attrs}` … `:::`, its colons counted by section 9.4 of the spec
     Container {
-        /// The identity, `toggle` or a third party's `acme-quiz@1`
+        /// The identity, `toggle` or another owner's `acme.quiz`
         name: String,
         /// The text after the identity on the opening line
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -227,15 +227,10 @@ pub enum EditKind {
         #[serde(default = "yes", skip_serializing_if = "is_true")]
         closed: bool,
     },
-    /// A fenced block, ```` ```kioku-name@1 {attrs} ```` and its YAML
+    /// A fenced block, ```` ```owner.name {attrs} ```` and its YAML
     FencedBlock {
-        /// The family after `kioku-`, empty for a bare `kioku`, or a third party's whole identity
+        /// The identity, `kioku.view` or another owner's `acme.habits@2`
         name: String,
-        /// The `@N` to write; without one, the bare identity, which reads as the current version. A writer names the
-        /// version `kioku_format::versions::Family::current` gives; a fence read without one keeps its line until the
-        /// line itself changes.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        version: Option<u32>,
         /// The attributes after the identity on the opening line
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<EditAttrs>,
@@ -686,7 +681,6 @@ impl EditNode {
             },
             BlockKind::FencedBlock {
                 name,
-                version,
                 attrs: a,
                 anchor: n,
                 text,
@@ -694,7 +688,6 @@ impl EditNode {
                 ..
             } => EditKind::FencedBlock {
                 name: name.clone(),
-                version: *version,
                 attrs: attrs(a),
                 anchor: anchor(n),
                 text: text.clone(),

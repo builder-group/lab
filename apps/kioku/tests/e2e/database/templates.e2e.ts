@@ -369,7 +369,7 @@ test.describe('templates', () => {
 			/^---\ntitle: Weekly review\nMonth: "\[\[monthly-reviews\/2026-11\]\]"\nQuarter: "\[\[quarter-reviews\/2026-q4\]\]"\nYear: "\[\[annual-reviews\/2026\]\]"\nDate: \{ start: 2026-10-26, end: 2026-11-01 \}\n---\n## Wins\n/
 		);
 		expect(text).toContain(
-			'```kioku-view\ndatabase: daily-tracking\nfilter:\n  - property: Week\n    contains: $this\n```'
+			'```kioku.view\ndatabase: daily-tracking\nfilter:\n  - property: Week\n    contains: $this\n```'
 		);
 	});
 

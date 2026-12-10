@@ -37,7 +37,7 @@ As Jupyter does. It puts format changes into the person's own versions file by f
 
 ## Decision
 
-- **Tags.** `kioku.yaml` holds `$kioku: workspace@N` as its first key, and every `database.yaml` `$kioku: database@N`; Kioku writes them when it makes the file. `$` marks a key about the file rather than the page; no other key takes it. A ` ```kioku-view ` block's version belongs to its fence.
+- **Tags.** `kioku.yaml` holds `$kioku: workspace@N` as its first key, and every `database.yaml` `$kioku: database@N`; Kioku writes them when it makes the file. `$` marks a key about the file rather than the page; no other key takes it. A ` ```kioku.view ` block's version belongs to its fence.
 - **Untagged is current.** A file without a tag, and a workspace without `kioku.yaml`, read as the current version.
 - **Newer is read-only.** A file in a newer version than this build knows is read as well as it can be and never written, with a notice that says to update Kioku; a newer `kioku.yaml` refuses every write in the workspace. An older file is read-only too, until the update step moves it on.
 - **The spec holds the rules.** [Versions](../../crates/kioku-format/SPEC.md#9-versions) in the workspace spec is the normative statement of tags, families and what changes a version; this decision holds the reasons.

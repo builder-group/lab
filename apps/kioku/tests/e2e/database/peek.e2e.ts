@@ -438,7 +438,7 @@ test.describe('row peek', () => {
 	}) => {
 		await workspace.write(
 			'shelf.md',
-			'---\ntitle: Shelf\n---\nBooks\n\n```kioku-view\ndatabase: reading-list\n```\n'
+			'---\ntitle: Shelf\n---\nBooks\n\n```kioku.view\ndatabase: reading-list\n```\n'
 		);
 		workspace.commit();
 		await workspace.open(page);

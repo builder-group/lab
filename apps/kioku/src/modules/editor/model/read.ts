@@ -9,12 +9,11 @@ import type {
 	TMdRow,
 	TSpan
 } from '../markdown/ast';
-import { readIdentity } from '../spec/identity';
 import {
 	attrsSig,
 	entryAttrs,
-	isAnyDirective,
 	nativeOf,
+	SHOW_KEY,
 	withDefaults,
 	type BlockRegistry
 } from '../spec/registry';
@@ -84,11 +83,14 @@ export function readBlock(
 		};
 		return make(attrsOf(spec, native, block.attrs), nodeType('atom').create(), []);
 	}
-	if (nativeOf(spec) === 'file' && block.type === 'paragraph') {
+	const isLink = nativeOf(spec) === 'link';
+	if ((isLink || nativeOf(spec) === 'file') && block.type === 'paragraph') {
 		const link = block.content.find((node) => node.type === 'link');
+		const name = link?.type === 'link' ? plainText(link.children) : '';
 		const native = {
 			src: link?.type === 'link' ? link.url : '',
-			name: link?.type === 'link' ? plainText(link.children) : '',
+			// A bare address says no name of its own
+			name: isLink && link?.type === 'link' && name === link.url ? '' : name,
 			title: link?.type === 'link' ? (link.title ?? '') : ''
 		};
 		return make(attrsOf(spec, native, block.attrs), nodeType('atom').create(), []);
@@ -147,12 +149,8 @@ export function readBlock(
 			return make(
 				{
 					...attrsOf(spec, {}, block.attrs),
-					// A block claiming every directive keeps the name it was read with, to write it back
-					form: {
-						closed: block.closed,
-						name: isAnyDirective(spec) ? block.name : undefined,
-						version: readIdentity(block)?.version ?? undefined
-					},
+					// The name it was read with is written back, see `nameWritten`
+					form: { closed: block.closed, name: block.name },
 					lineFrom: 'title'
 				},
 				block.title != null ? titleLine(block.title) : emptyLine(),
@@ -188,7 +186,7 @@ export function readBlock(
 		}
 		case 'fenced_block':
 			return make(
-				{ ...attrsOf(spec, {}, block.attrs), form: { version: readIdentity(block)?.version } },
+				{ ...attrsOf(spec, {}, block.attrs), form: { name: block.name } },
 				nodeType('atom').create({ text: block.text }),
 				[]
 			);
@@ -335,6 +333,10 @@ function splitEntries(
 	const extra: TMdAttr[] = [];
 	for (const entry of entries) {
 		const { key, value } = entry;
+		if (key === SHOW_KEY && nativeOf(spec) === 'link') {
+			// The block's kind, which the writer gives back
+			continue;
+		}
 		if (key != null && value != null && known.includes(key)) {
 			const type = spec.attrs?.[key]?.type;
 			data[key] = type === 'number' ? Number(value) : type === 'boolean' ? value === 'true' : value;

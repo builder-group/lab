@@ -20,7 +20,7 @@
 
 use std::fmt;
 
-use crate::ast::{plain_text, walk, Anchor, Block, BlockKind, Document, InlineKind, Span};
+use crate::ast::{plain_text, walk, Anchor, Block, BlockKind, Document, Inline, InlineKind, Span};
 use crate::edit::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode, Keep};
 use crate::error::SaveError;
 
@@ -154,7 +154,7 @@ pub fn embeds(document: &Document) -> Vec<Embed> {
 
 /// What a new anchor of the block is made from: the block's words, its text or title, or for a block without them
 /// the words of the first block inside it that has some, and its kind, which names it when it has no words. A fenced
-/// block's words are what `settings` reads from its family and YAML, such as a view's name, since this crate reads
+/// block's words are what `settings` reads from its identity and YAML, such as a view's name, since this crate reads
 /// no YAML: `kioku_format::anchors::words_of` passes the format's.
 #[must_use]
 pub fn anchor_words(
@@ -169,7 +169,9 @@ pub fn anchor_words(
 
 fn words_of(block: &Block, settings: &dyn Fn(&str, &str) -> Option<String>) -> Option<String> {
     let own = match &block.kind {
-        BlockKind::Paragraph { content, .. } if !is_media(block) => Some(plain_text(content)),
+        BlockKind::Paragraph { content, .. } if !is_media(block) && !is_address(content) => {
+            Some(plain_text(content))
+        }
         BlockKind::Heading { content, .. } => Some(plain_text(content)),
         BlockKind::Callout { title, .. } | BlockKind::Container { title, .. } => {
             title.as_ref().map(|t| plain_text(&t.content))
@@ -189,12 +191,57 @@ fn words_of(block: &Block, settings: &dyn Fn(&str, &str) -> Option<String>) -> O
     }
 }
 
-/// Whether a paragraph is a media or file block, one image or link alone
+/// Whether a paragraph is a media or file block, one image or link alone, whose text is an alt text or a file's name
 fn is_media(block: &Block) -> bool {
-    media_kind(block).is_some()
+    media_kind(block).is_some() && shown_link(block).is_none()
+}
+
+/// Whether a paragraph is a web address alone, whose words are no one's
+fn is_address(content: &[Inline]) -> bool {
+    matches!(content, [node] if matches!(node.kind, InlineKind::Link { autolink: true, .. }))
+}
+
+/// The block a paragraph holding only a web address is by its attribute `show` (the spec's section 4.1): `bookmark`,
+/// `embed`, or `None`
+///
+/// ```
+/// use kioku_markdown::{parse, shown_link};
+///
+/// let page = parse("[Tides](https://example.com/tides) {show=card}\n\n[Tides](https://example.com/tides)\n");
+/// assert_eq!(shown_link(&page.blocks[0]), Some("bookmark"));
+/// assert_eq!(shown_link(&page.blocks[1]), None);
+/// ```
+#[must_use]
+pub fn shown_link(block: &Block) -> Option<&'static str> {
+    let BlockKind::Paragraph {
+        content,
+        attrs: Some(attrs),
+        ..
+    } = &block.kind
+    else {
+        return None;
+    };
+    let [Inline {
+        kind: InlineKind::Link { url, .. },
+        ..
+    }] = content.as_slice()
+    else {
+        return None;
+    };
+    if !url.is_empty() && !url.contains("://") {
+        return None;
+    }
+    match attrs.get("show")? {
+        "card" => Some("bookmark"),
+        "embed" => Some("embed"),
+        _ => None,
+    }
 }
 
 fn media_kind(block: &Block) -> Option<&'static str> {
+    if let Some(kind) = shown_link(block) {
+        return Some(kind);
+    }
     let BlockKind::Paragraph { content, .. } = &block.kind else {
         return None;
     };
@@ -227,7 +274,8 @@ fn media_kind(block: &Block) -> Option<&'static str> {
 }
 
 fn kind_of(block: &Block) -> String {
-    let plain = |name: &str| {
+    let plain = |identity: &str| {
+        let (_, name) = identity.rsplit_once('.').unwrap_or(("", identity));
         if is_anchor_id(name) && name.bytes().all(|b| b.is_ascii_lowercase()) {
             name.to_string()
         } else {
@@ -632,9 +680,9 @@ mod tests {
             ),
             ("```\nls\n```\n", "```\nls\n```", "```text ^a\nls\n```\n"),
             (
-                "```kioku-view@1\ndatabase: parts\n```\n",
-                "```kioku-view@1\ndatabase: parts\n```",
-                "```kioku-view@1 ^a\ndatabase: parts\n```\n",
+                "```kioku.view\ndatabase: parts\n```\n",
+                "```kioku.view\ndatabase: parts\n```",
+                "```kioku.view ^a\ndatabase: parts\n```\n",
             ),
             (
                 "![Box](box.png)\n",
@@ -714,14 +762,14 @@ mod tests {
     #[test]
     fn words_come_from_the_block_or_the_first_block_inside_it() {
         // A stand-in for the format's reading of a view's YAML
-        let named = |family: &str, yaml: &str| {
+        let named = |identity: &str, yaml: &str| {
             let name = yaml.strip_prefix("name: ")?.trim();
-            (family == "view").then(|| name.to_string())
+            (identity == "kioku.view").then(|| name.to_string())
         };
         let words = |text: &str| anchor_words(&parse(text).blocks[0], &named);
         assert_eq!(words("Read *my* commitment\n").0, "Read my commitment");
         assert_eq!(
-            words(":::synced\n\n```kioku-view@1\nname: Inbox\n```\n\n:::\n").0,
+            words(":::synced\n\n```kioku.view\nname: Inbox\n```\n\n:::\n").0,
             "Inbox"
         );
         assert_eq!(
@@ -739,7 +787,7 @@ mod tests {
             (String::new(), "file".into())
         );
         assert_eq!(
-            words("```kioku-view@1\ndatabase: x\n```\n"),
+            words("```kioku.view\ndatabase: x\n```\n"),
             (String::new(), "view".into())
         );
     }
@@ -826,11 +874,11 @@ mod tests {
             without_block(text, span_of(text, "Two")).unwrap(),
             "One\n\nThree\n"
         );
-        let text = "> ```kioku-view@1 ^v\n> database: a\n> ```\n";
-        let fence = span_of(text, "```kioku-view@1 ^v\n> database: a\n> ```");
+        let text = "> ```kioku.view ^v\n> database: a\n> ```\n";
+        let fence = span_of(text, "```kioku.view ^v\n> database: a\n> ```");
         assert_eq!(
             with_fenced_text(text, fence, "database: a\nview: All").unwrap(),
-            "> ```kioku-view@1 ^v\n> database: a\n> view: All\n> ```\n"
+            "> ```kioku.view ^v\n> database: a\n> view: All\n> ```\n"
         );
     }
 }

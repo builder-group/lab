@@ -24,6 +24,7 @@ use kioku_format::names::{self, fold, is_page, stem_of};
 use kioku_format::text;
 use kioku_format::title;
 use kioku_format::title::{aliases, Days};
+use kioku_format::views::VIEW_BLOCK;
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::ValueRef;
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension, TransactionBehavior};
@@ -266,7 +267,7 @@ pub fn open(root: &Path) -> Result<Connection, String> {
              CREATE INDEX anchors_key ON anchors(key);
              -- Embed blocks, `![[target#^id]]`, with their target as `links` keeps it and the anchor lowercased,
              -- NULL for a whole page
-             -- The databases ` ```kioku-view ` blocks name, by `database:` as names compare, whose move rewrites them
+             -- The databases ` ```kioku.view ` blocks name, by `database:` as names compare, whose move rewrites them
              CREATE TABLE views (
                  source INTEGER NOT NULL,
                  key TEXT NOT NULL
@@ -886,7 +887,9 @@ impl PageEntry {
                 .collect(),
             views: kioku_markdown::walk(&document.blocks)
                 .filter_map(|block| match &block.kind {
-                    kioku_markdown::BlockKind::FencedBlock { name, text, .. } if name == "view" => {
+                    kioku_markdown::BlockKind::FencedBlock { name, text, .. }
+                        if name == VIEW_BLOCK =>
+                    {
                         Some(database::view_block_databases(text))
                     }
                     _ => None,
@@ -1136,7 +1139,7 @@ pub fn links_in(conn: &Connection, path: &str) -> Result<Vec<(Option<String>, St
     return Ok(targets);
 }
 
-/// The pages whose ` ```kioku-view ` blocks may show one of the databases at `folders`: those naming one by its
+/// The pages whose ` ```kioku.view ` blocks may show one of the databases at `folders`: those naming one by its
 /// folder or by its folder's name, sorted by path. Run `refresh` first.
 pub fn pages_viewing(conn: &Connection, folders: &[String]) -> Result<Vec<String>, String> {
     let keys: HashSet<String> = folders
@@ -1644,25 +1647,25 @@ mod tests {
         write(
             root,
             "By path.md",
-            "```kioku-view@1\ndatabase: garden/beds\n```\n",
+            "```kioku.view\ndatabase: garden/beds\n```\n",
         );
         write(
             root,
             "By name.md",
-            "- Beds\n\n  ```kioku-view\n  database: Beds\n  ```\n",
+            "- Beds\n\n  ```kioku.view\n  database: Beds\n  ```\n",
         );
         write(
             root,
             "In a tab.md",
-            "```kioku-view@1\ndatabase: tools\ntabs:\n  - view: All\n  - database: garden/beds/\n```\n",
+            "```kioku.view\ndatabase: tools\ntabs:\n  - view: All\n  - database: garden/beds/\n```\n",
         );
-        write(root, "Other.md", "```kioku-view@1\ndatabase: tools\n```\n");
+        write(root, "Other.md", "```kioku.view\ndatabase: tools\n```\n");
         write(
             root,
             "Code.md",
-            "````md\n```kioku-view@1\ndatabase: garden/beds\n```\n````\n",
+            "````md\n```kioku.view\ndatabase: garden/beds\n```\n````\n",
         );
-        write(root, "Years.md", "```kioku-view@1\ndatabase: 2026\n```\n");
+        write(root, "Years.md", "```kioku.view\ndatabase: 2026\n```\n");
         let viewing = |folder: &str| -> Vec<String> {
             return with_index(root, |conn| {
                 refresh(conn, root, None)?;
@@ -1862,7 +1865,7 @@ mod tests {
         write(
             dir.path(),
             "Trip.md",
-            "---\nWith: \"[[Ada]]\"\n---\n# Lisbon\n\nSee [[Packing#Tent]] on @2026-12-02, back @2026-12-05/2026-12-09T18:00.\n\n::::toggle Plans {level=2}\n:::toggle Day 1\nArrive\n:::\n::::\n\nNot `[[Code]]` or `@2026-01-01`:\n\n```\n[[Fenced]] @2026-01-02\n# Not a heading\n```\n",
+            "---\nWith: \"[[Ada]]\"\n---\n# Lisbon\n\nSee [[Packing#Tent]] on @2026-12-02, back @2026-12-05/2026-12-09T18:00.\n\n::::toggle Plans {heading=2}\n:::toggle Day 1\nArrive\n:::\n::::\n\nNot `[[Code]]` or `@2026-01-01`:\n\n```\n[[Fenced]] @2026-01-02\n# Not a heading\n```\n",
         );
         refresh(&mut conn, dir.path(), None).unwrap();
         let rows = |sql: &str| -> Vec<String> {

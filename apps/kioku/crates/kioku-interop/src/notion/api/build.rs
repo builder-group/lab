@@ -8,7 +8,7 @@
 //!   sidebar order, as its `order:` where that isn't their order by title.
 //! - **Pages** are written through `kioku-markdown`'s writer and checked by its write guard, from the edit tree
 //!   `blocks.rs` makes.
-//! - **Linked views** of a database, in the page that had them, are ` ```kioku-view ` blocks with the view's
+//! - **Linked views** of a database, in the page that had them, are ` ```kioku.view ` blocks with the view's
 //!   layout, filters, sorts, grouping and shown properties.
 
 use super::blocks::{self, Cx, SyncedAs};
@@ -32,7 +32,7 @@ use kioku_format::links::target_for;
 use kioku_format::names::{self, fold, join, parent};
 use kioku_format::order;
 use kioku_format::title;
-use kioku_format::versions::Family;
+use kioku_format::views::VIEW_BLOCK;
 use kioku_format::yaml::{self, Hash, Yaml};
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
 use serde_json::Value;
@@ -1634,13 +1634,12 @@ fn is_formatted(run: &Value) -> bool {
     is_styled || run["type"] == "mention" || !run["href"].is_null()
 }
 
-/// A ` ```kioku-view ` block of this YAML
+/// A ` ```kioku.view ` block of this YAML
 fn view_fence(yaml: String) -> EditBlock {
     EditBlock::Node(Box::new(EditNode {
         span: None,
         kind: EditKind::FencedBlock {
-            name: "view".to_string(),
-            version: Some(Family::View.current()),
+            name: VIEW_BLOCK.to_string(),
             attrs: None,
             anchor: None,
             text: yaml,

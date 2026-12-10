@@ -2,7 +2,7 @@
 //! Kioku's form. What the format has no place for is counted for the report instead.
 //!
 //! - Text colors and backgrounds become `[text]{color=red}`, block colors `{color=…}` at the end of a block's
-//!   first line, callout icons `{icon=…}` and `{icon=none}` without one, and toggle headings `:::toggle Title {level=2}`.
+//!   first line, callout icons `{icon=…}` and `{icon=none}` without one, and toggle headings `:::toggle Title {heading=2}`.
 //! - Page mentions and links to pages become `[[links]]`, date mentions `@2026-12-02`. Those to pages the import doesn't
 //!   have become links to Notion.
 //! - Columns become `:::columns` with a `:::column` for each, tabs a toggle for each.
@@ -11,8 +11,6 @@
 
 use super::fetch::id;
 use crate::notion::values::{date_range, mention_ends, DateValue};
-use kioku_format::block_settings;
-use kioku_format::versions::Family;
 use kioku_markdown::{
     Align, Attr, EditAttrs, EditBlock, EditCell, EditInline, EditInlineKind, EditInlineNode,
     EditKind, EditNode, EditRow, ListKind,
@@ -29,7 +27,7 @@ pub trait Cx {
     fn database_title(&self, database: &str) -> Option<String>;
     /// The page's copy of a downloaded file, as a link from the page; `None` when it wasn't downloaded
     fn file(&mut self, key: &str, url: &str, name: &str) -> Option<String>;
-    /// The block for a database in the page: a ` ```kioku-view `, or `None` where it has no place
+    /// The block for a database in the page: a ` ```kioku.view `, or `None` where it has no place
     fn database_block(&mut self, database: &str) -> Option<EditBlock>;
     /// The block for a subpage that is no page of its own, a database's wrapper: its database's view
     fn subpage_block(&mut self, page: &str) -> Option<EditBlock>;
@@ -129,7 +127,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
             let title = text(cx);
             if content["is_toggleable"].as_bool() == Some(true) {
                 let level = Attr::Pair {
-                    key: "level".to_string(),
+                    key: "heading".to_string(),
                     value: level.to_string(),
                 };
                 let attrs = color_attrs(color, &[level]);
@@ -227,11 +225,11 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         // A link preview is Notion's card of a link to an app it connects to, which is a bookmark here
         "bookmark" | "link_preview" => {
             let url = content["url"].as_str().unwrap_or_default();
-            return web_block(block_settings::BOOKMARK, url, &plain(&content["caption"]));
+            return web_block("card", url, &plain(&content["caption"]));
         }
         "embed" => {
             let url = content["url"].as_str().unwrap_or_default();
-            return web_block(block_settings::EMBED, url, &plain(&content["caption"]));
+            return web_block("embed", url, &plain(&content["caption"]));
         }
         "column_list" => {
             let raw = children_of_raw(cx, block);
@@ -309,8 +307,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         // Kioku's table of contents lists the page's headings itself, so it holds nothing; Notion's color is left
         "table_of_contents" => {
             return vec![node(EditKind::FencedBlock {
-                name: "contents".to_string(),
-                version: Some(Family::Contents.current()),
+                name: "kioku.contents".to_string(),
                 attrs: None,
                 anchor: None,
                 text: String::new(),
@@ -585,7 +582,7 @@ fn shown_file(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     let is_external = content["type"] == "external";
     let external = content["external"]["url"].as_str().unwrap_or_default();
     if kind == "video" && is_external && !has_extension(external, VIDEO_EXTENSIONS) {
-        return web_block(block_settings::EMBED, external, &caption);
+        return web_block("embed", external, &caption);
     }
     let Some(url) = source_url(cx, block, kind) else {
         return Vec::new();
@@ -629,28 +626,36 @@ fn attachment_name(content: &Value) -> String {
         .unwrap_or_else(|| file_name_of(content_url(content).unwrap_or_default()))
 }
 
-/// A bookmark's or an embed's fence, ` ```kioku-bookmark ` or ` ```kioku-embed `, holding its link and caption. The
-/// import fetches no previews, so its cards show their links' hosts until a person refreshes them in Kioku.
-fn web_block(name: &str, url: &str, caption: &str) -> Vec<EditBlock> {
-    if url.trim().is_empty() {
+/// A link shown as a bookmark's `card` or an `embed`, with its caption. The import fetches no previews, so its cards
+/// show their links' hosts until a person refreshes them in Kioku.
+fn web_block(show: &str, url: &str, caption: &str) -> Vec<EditBlock> {
+    let url = url.trim();
+    if url.is_empty() {
         return Vec::new();
     }
-    let settings = [
-        (block_settings::URL_KEY, Some(url.trim())),
-        (block_settings::CAPTION_KEY, Some(caption.trim())),
-    ];
-    // A new body of one-line strings always reads back as written
-    let Ok(yaml) = block_settings::with("", name, &settings) else {
-        return Vec::new();
+    let attr = |key: &str, value: &str| Attr::Pair {
+        key: key.to_string(),
+        value: value.to_string(),
     };
-    vec![node(EditKind::FencedBlock {
-        name: name.to_string(),
-        version: Family::of_fence(name).map(Family::current),
-        attrs: None,
-        anchor: None,
-        text: yaml,
-        closed: true,
-    })]
+    let mut entries = vec![attr("show", show)];
+    // A caption is one line, as an attribute's value is
+    let caption = caption.split_whitespace().collect::<Vec<_>>().join(" ");
+    if !caption.is_empty() {
+        entries.push(attr("caption", &caption));
+    }
+    let address = inline(EditInlineKind::Link {
+        url: url.to_string(),
+        title: String::new(),
+        autolink: true,
+        children: vec![text_node(url)],
+    });
+    vec![paragraph(
+        vec![address],
+        Some(EditAttrs {
+            span: None,
+            entries,
+        }),
+    )]
 }
 
 fn content_url(content: &Value) -> Option<&str> {
@@ -1151,40 +1156,29 @@ fn leaf(leaf: &Leaf, out: &mut Vec<EditInline>) {
 mod tests {
     use super::*;
 
-    fn fence_text(blocks: Vec<EditBlock>) -> String {
-        let [EditBlock::Node(node)] = blocks.as_slice() else {
-            panic!("one block");
-        };
-        let EditKind::FencedBlock { name, text, .. } = &node.kind else {
-            panic!("a fence");
-        };
-        format!("{name}\n{text}")
-    }
-
     #[test]
-    fn writes_a_bookmark_and_an_embed_with_safe_yaml() {
+    fn writes_a_bookmark_and_an_embed_as_links_with_their_captions() {
+        let text = |show: &str, url: &str, caption: &str| {
+            let edit = kioku_markdown::EditDocument {
+                frontmatter: None,
+                blocks: web_block(show, url, caption),
+            };
+            kioku_markdown::serialize(&edit, "").unwrap().text
+        };
         assert_eq!(
-            fence_text(web_block("bookmark", " https://example.com/a?b=1#c ", "")),
-            "bookmark\nurl: https://example.com/a?b=1#c\n"
+            text("card", " https://example.com/a?b=1#c ", ""),
+            "https://example.com/a?b=1#c {show=card}\n"
         );
+        // A caption is one line, and may hold anything
         assert_eq!(
-            fence_text(web_block(
+            text(
                 "embed",
                 "https://example.com/w",
-                "Weather: today #1"
-            )),
-            "embed\nurl: https://example.com/w\ncaption: \"Weather: today #1\"\n"
+                "Weather: *today* {#1}\n\"and\" tomorrow"
+            ),
+            "https://example.com/w {show=embed caption=\"Weather: *today* {#1} \\\"and\\\" tomorrow\"}\n"
         );
-        // A caption of two lines stays one line of YAML
-        assert_eq!(
-            fence_text(web_block(
-                "bookmark",
-                "https://example.com",
-                "Tides\nand moons"
-            )),
-            "bookmark\nurl: https://example.com\ncaption: \"Tides\\nand moons\"\n"
-        );
-        assert!(web_block("bookmark", " ", "x").is_empty());
+        assert!(web_block("card", " ", "x").is_empty());
     }
 
     #[test]

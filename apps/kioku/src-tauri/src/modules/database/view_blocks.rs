@@ -1,4 +1,4 @@
-//! A page's ` ```kioku-view ` blocks, each a view of a database shown in the page: how the page reads one
+//! A page's ` ```kioku.view ` blocks, each a view of a database shown in the page: how the page reads one
 //! (`read`), and the database's renames: a property's new name, an option's and a row's follow into every block that
 //! shows the database, as they follow into its `database.yaml`'s views (`property_rename`, `option_rename`,
 //! `row_rename`).
@@ -14,6 +14,7 @@ use super::property_rename;
 use super::row_rename::{self, RowRename};
 use super::scalars::{self, Scalar, Seg};
 use super::schema::Schemas;
+use kioku_format::views::VIEW_BLOCK;
 use kioku_format::yaml;
 use kioku_markdown::{walk, BlockKind};
 use serde::{Deserialize, Serialize};
@@ -227,7 +228,7 @@ pub fn rename_row(text: &str, schemas: &Schemas, rename: &RowRename) -> Option<S
 
 /// Whether the page has a view block, cheaply, before it is read for one
 pub fn has_view_blocks(text: &str) -> bool {
-    return text.contains("kioku-view");
+    return text.contains(VIEW_BLOCK);
 }
 
 /// The database a scalar at `path` of a block's YAML, `doc`, is in the view of, by its folder, with its path from
@@ -271,7 +272,7 @@ fn edit_blocks(
         else {
             continue;
         };
-        if name != "view" {
+        if name != VIEW_BLOCK {
             continue;
         }
         let Ok(doc) = yaml::to_json(yaml) else {
@@ -456,7 +457,7 @@ mod tests {
             .unwrap();
         assert_eq!(tabs[0].name, "2028");
         assert_eq!(definition::check_block(&schemas, block), Ok(()));
-        let page = format!("```kioku-view\n{block}```\n");
+        let page = format!("```kioku.view\n{block}```\n");
         let renamed = rename_property(&page, &schemas, "2026", "Rating", "Stars")
             .unwrap()
             .unwrap();
@@ -465,7 +466,7 @@ mod tests {
 
     #[test]
     fn a_renamed_property_follows_into_the_blocks_that_show_its_database_and_no_others() {
-        let page = "# Books\n\n> ```kioku-view\n> database: Reading list\n> sort:\n>   - { property: Rating, order: descending } # best first\n> ```\n\n```kioku-view\ndatabase: Elsewhere\ncolumns: [Rating]\n```\n";
+        let page = "# Books\n\n> ```kioku.view\n> database: Reading list\n> sort:\n>   - { property: Rating, order: descending } # best first\n> ```\n\n```kioku.view\ndatabase: Elsewhere\ncolumns: [Rating]\n```\n";
 
         let (_dir, schemas) = schemas();
         let renamed = rename_property(page, &schemas, "Reading list", "Rating", "Stars")
@@ -480,7 +481,7 @@ mod tests {
 
     #[test]
     fn a_renamed_option_follows_into_a_tabs_filters_and_hidden_groups() {
-        let page = "```kioku-view\ndatabase: Reading list\ntabs:\n  - name: Open\n    filter:\n      - { property: Status, is: Reading }\n    group_by: { property: Status, hidden: [Reading] }\n```\n";
+        let page = "```kioku.view\ndatabase: Reading list\ntabs:\n  - name: Open\n    filter:\n      - { property: Status, is: Reading }\n    group_by: { property: Status, hidden: [Reading] }\n```\n";
 
         let (_dir, schemas) = schemas();
         let renamed = rename_option(

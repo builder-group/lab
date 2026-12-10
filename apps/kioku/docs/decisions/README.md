@@ -11,8 +11,8 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 
 - [Files are the truth](files-are-the-truth.md): Markdown with frontmatter, a database as a folder with `database.yaml`, computed values only in the index
 - [Format versions](format-versions.md): `$kioku:` tags in `kioku.yaml` and `database.yaml`, untagged is current, newer read-only, migrations in `kioku-format` and an update step with the first breaking change
-- [A fixed grammar, extended by name](fixed-grammar.md): directives, `kioku-` fences and attributes instead of HTML or new syntax
-- [Custom blocks take the envelopes, and every block follows one contract](custom-blocks.md): `owner-name@N` fences first, containers with chrome only, spans later, no standard forms claimed; identity, versions, options, body, inline, examples
+- [A fixed grammar, extended by name](fixed-grammar.md): directives, `kioku.` fences and attributes instead of HTML or new syntax
+- [Custom blocks take the envelopes, and every block follows one contract](custom-blocks.md): `owner.name@N` fences first, containers with chrome only, spans later, no standard forms claimed; identity, versions, options, body, inline, examples
 - [Versions are git commits](versions-are-git-commits.md): the system `git` CLI, and Kioku's records in the checkout's git folder
 - [Media in plain git](media-in-plain-git.md): files beside their pages, linked by relative path, with no store named in the format
 - [Sync signs in with the system's git](sync-with-the-systems-git.md): the person's own credentials, no OAuth app and no secrets in Kioku
@@ -20,14 +20,14 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [Large backups go up in parts](large-backups-in-parts.md): parts under GitHub's push limit on a branch of their own, no LFS yet
 - [Pages outside a database have properties, typed by name](plain-page-properties.md): values in the page, one type per name in `kioku.yaml` as in Obsidian, shown in the page panel
 - [Personal state stays on the device](personal-state-stays-on-the-device.md): views, tabs and settings never go into the workspace; settings in `settings.json` that Rust owns, the view in the window's storage as versioned device records
-- [A view block's tabs live in its block](view-tabs-in-the-block.md): `tabs:` in a ` ```kioku-view `, each a view of its own
-- [A table of contents is an empty fence](table-of-contents-fence.md): ` ```kioku-contents `, its headings read from the page
+- [A view block's tabs live in its block](view-tabs-in-the-block.md): `tabs:` in a ` ```kioku.view `, each a view of its own
+- [A table of contents is an empty fence](table-of-contents-fence.md): ` ```kioku.contents `, its headings read from the page
 - [Formulas are Notion's](notion-formulas.md): Notion's formulas 2.0 with Notion's semantics, computed in Rust
 - [An import keeps when a page was made](created-from-the-source.md): `created:` in the frontmatter from Notion's record, not a version per page
 - [A page's subpages keep their order in the page](order-in-the-parent.md): `order:` in the parent page or `kioku.yaml`, absent until someone reorders
 - [Trash is read from history](trash-from-history.md): no trash folder, restore through `pages::apply`, Delete forever hides on this device
 - [A subpage is a link line in its parent](subpage-is-a-link-line.md): `/page` writes `[[Parent/Untitled]]` and makes the page in the parent's folder of subpages
-- [Bookmarks and embeds are fetched once, and YouTube and refused PDFs show through a local server](embeds-and-link-previews.md): fences with what the page said, previews kept beside the page, embeds loading as they come into view or on a click, a `127.0.0.1` page for YouTube's Referer, and PDFs whose sites refuse frames served from there
+- [Bookmarks and embeds are fetched once, and YouTube and refused PDFs show through a local server](embeds-and-link-previews.md): links with what the page said, previews kept beside the page, embeds loading as they come into view or on a click, a `127.0.0.1` page for YouTube's Referer, and PDFs whose sites refuse frames served from there
 - [Block ids are lazy anchors, and a synced block's copy is an embed](synced-blocks-are-embeds.md): `^id` written only where something refers, readable and unique per page; `![[page#^id]]` holds no copy of its original, a `:::synced ^id` container
 - [Copy link copies the page's file URL](copy-link-is-a-file-url.md): `file://`, which pastes back as a page link, until the app takes `kioku://` links
 

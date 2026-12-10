@@ -58,7 +58,7 @@ interface TBlockToolbarProps {
  */
 export const ToolbarOption: React.FC<TToolbarOptionProps> = (props) => {
 	const { option, attrs, setAttrs } = props;
-	const value = optionValue(option, attrs, null);
+	const value = optionValue(option, attrs);
 	const current = option.choices.find((choice) => choice.value === value);
 	const icon = current?.icon ?? option.icon;
 	return (

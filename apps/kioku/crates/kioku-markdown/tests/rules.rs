@@ -6,7 +6,7 @@ use kioku_markdown::{
 
 #[test]
 fn the_outline_holds_headings_and_toggle_headings_in_page_order() {
-    let text = "# Trip\n\n::::toggle Plans {level=2}\n### Day 1: [[Lisbon]]\n:::toggle Not a heading\nText\n:::\n::::\n\n- :::toggle *Packing* {level=3}\n  Tent\n  :::\n\n:::toggle Too deep {level=7}\n:::\n\n```\n# Code\n```\n";
+    let text = "# Trip\n\n::::toggle Plans {heading=2}\n### Day 1: [[Lisbon]]\n:::toggle Not a heading\nText\n:::\n::::\n\n- :::toggle *Packing* {heading=3}\n  Tent\n  :::\n\n:::toggle Too deep {heading=7}\n:::\n\n```\n# Code\n```\n";
     let headings: Vec<_> = outline(&parse(text))
         .into_iter()
         .map(|heading| (heading.level, heading.text))
@@ -24,7 +24,7 @@ fn the_outline_holds_headings_and_toggle_headings_in_page_order() {
 
 #[test]
 fn search_text_is_what_a_reader_sees() {
-    let text = "---\nTags: [a]\n---\n# **Bold** [[Folder/Page|label]]\n\n> [!note] Callout title\n> Body @2026-12-02\n\n| a | `b` |\n|---|---|\n\n```sh\nmake build\n```\n\n```kioku-view\ndatabase: Tasks\n```\n\n<details><summary>More</summary>\n";
+    let text = "---\nTags: [a]\n---\n# **Bold** [[Folder/Page|label]]\n\n> [!note] Callout title\n> Body @2026-12-02\n\n| a | `b` |\n|---|---|\n\n```sh\nmake build\n```\n\n```kioku.view\ndatabase: Tasks\n```\n\n<details><summary>More</summary>\n";
     assert_eq!(
         search_text(&parse(text)),
         "Bold label\nCallout title\nBody @2026-12-02\na b\nmake build\nMore\n"
@@ -91,7 +91,7 @@ fn spans_are_bytes_in_the_original_text() {
 
 #[test]
 fn a_directive_title_is_inline_markdown_with_colons() {
-    let text = ":::toggle Day 1: **Arrival** {level=2}\nBody\n:::\n";
+    let text = ":::toggle Day 1: **Arrival** {heading=2}\nBody\n:::\n";
     let BlockKind::Container {
         name,
         title,
@@ -105,7 +105,7 @@ fn a_directive_title_is_inline_markdown_with_colons() {
     };
     assert_eq!(name, "toggle");
     assert!(*closed);
-    assert_eq!(attrs.as_ref().and_then(|a| a.get("level")), Some("2"));
+    assert_eq!(attrs.as_ref().and_then(|a| a.get("heading")), Some("2"));
     let title = title.as_ref().expect("a title");
     assert_eq!(
         &text[title.span.start..title.span.end],

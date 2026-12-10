@@ -25,6 +25,7 @@ use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::{self, database_of, is_database_file, is_page, NameStyle};
 use kioku_format::title;
 use kioku_format::versions::{Family, TAG_KEY};
+use kioku_format::views::VIEW_BLOCK;
 use kioku_format::{frontmatter, yaml};
 use kioku_markdown::{walk, BlockKind};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
@@ -58,7 +59,7 @@ const RULES: &str = "# Working in Kioku
 - Link to a page by its path from the workspace's root without `.md`: `[[ideas/garden-plan]]`, also in properties. A link names the page at that path. Links other tools wrote by a file name, a path's end, a title or an alias still name their page, but write the full path. A view's `database:` names a database by its folder's path.
 - Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighboring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
 - create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
-- Views you add or change in a database.yaml or a ```kioku-view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
+- Views you add or change in a database.yaml or a ```kioku.view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
 - An embed you add, `![[page]]` or `![[page#^id]]` on a line of its own, must show something, and an anchor `^id` may be on one block of a page only; edit_page refuses either with what to fix.
 - read_page of a database.yaml adds `diagnostics`: what Kioku reads differently from what the file says, such as keys it doesn't know, which stay as written, or a view naming a property the database doesn't have. A new database.yaml or kioku.yaml starts with `$kioku: database@1` or `$kioku: workspace@1`, its format; keep that line.
 - Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it.
@@ -90,7 +91,7 @@ templates:
       at: '08:00' # optional: due from this time of day
 ```
 
-Kioku makes each repeat's page for today or the current period when it is due, titled by the template, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. `{{date:iso}}` in a template, in frontmatter and body, fills in as the day a page is made for, such as 2026-11-27, and `@{{date:iso}}` is a mention of that day, Notion's @Today, so each page mentions its own day; a page made without a `title` takes its template's, with that day's mention where the template's has it. A ```kioku-view block in a template that filters on `$this` means the new page.
+Kioku makes each repeat's page for today or the current period when it is due, titled by the template, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. `{{date:iso}}` in a template, in frontmatter and body, fills in as the day a page is made for, such as 2026-11-27, and `@{{date:iso}}` is a mention of that day, Notion's @Today, so each page mentions its own day; a page made without a `title` takes its template's, with that day's mention where the template's has it. A ```kioku.view block in a template that filters on `$this` means the new page.
 
 # Block links, embeds and synced blocks
 
@@ -102,7 +103,7 @@ A block is named by an anchor, ` ^id` at the end of the line its attributes go o
 
 # Blocks
 
-Write each block as its example shows, never as HTML such as `<details>`, which pages show as raw HTML. A container, `:::name Title` on a line, its blocks, then `:::`, holds Markdown; the outer of nested containers takes the longer fence: `::::toggle Outer` around `:::toggle Inner`, and one holding a line of colons, as in a code sample, takes more colons than that line. A fence such as ```kioku-view@1 holds YAML; keep its `@1`. A block written by a newer Kioku, with a higher `@N`, is kept as it is: never rewrite one.
+Write each block as its example shows, never as HTML such as `<details>`, which pages show as raw HTML. A container, `:::name Title` on a line, its blocks, then `:::`, holds Markdown; the outer of nested containers takes the longer fence: `::::toggle Outer` around `:::toggle Inner`, and one holding a line of colons, as in a code sample, takes more colons than that line. A fence whose name has a dot, such as ```kioku.view, holds data a block draws, as YAML. Keep a block you don't know, such as another app's ```acme.chart or `:::acme.quiz`, as it is.
 
 {blocks}
 
@@ -118,7 +119,7 @@ Colors: {colors}. A block or text has a color or a background, not both. Quote v
 
 # Views
 
-Views live in a database's database.yaml under `views:`, and a page shows one with a ```kioku-view block. Both read like sentences:
+Views live in a database's database.yaml under `views:`, and a page shows one with a ```kioku.view block. Both read like sentences:
 
 ```yaml
 views:
@@ -145,7 +146,7 @@ views:
     sub_group: Area # a row of columns per value; a table or list nests it in each group
 ```
 
-A ```kioku-view block takes `database:` (its folder) and `view:` (a saved view's name), and the same `type`, `filter`, `sort`, `group_by` and `columns`: its filter adds to the view's, the others replace the view's for that block. `group_by: none` turns a view's grouping off. `$this` in a filter is the page showing the block, as in `contains: $this`. `limit` is how many rows it shows before Load more, 10 when left out. A block with tabs, like a Notion linked view's, has `tabs:`, a list of views with these keys and a `name:` each, its label; a tab without `database:` shows the block's.
+A ```kioku.view block takes `database:` (its folder) and `view:` (a saved view's name), and the same `type`, `filter`, `sort`, `group_by` and `columns`: its filter adds to the view's, the others replace the view's for that block. `group_by: none` turns a view's grouping off. `$this` in a filter is the page showing the block, as in `contains: $this`. `limit` is how many rows it shows before Load more, 10 when left out. A block with tabs, like a Notion linked view's, has `tabs:`, a list of views with these keys and a `name:` each, its label; a tab without `database:` shows the block's.
 
 Filter operators: {operators}. at_least and at_most take numbers; after, before, on_or_after and on_or_before take dates: YYYY-MM-DD, {days}; between takes dates as { start, end }; within takes {windows}; in_group takes a status group, {groups}; is_empty takes true or false. is, is_not, contains and does_not_contain take a list for any or none of several values. `Name` is the title. query_database takes the same filters.
 ";
@@ -801,18 +802,18 @@ fn yaml_json(text: &str) -> Option<Value> {
     return yaml::to_json(text).ok();
 }
 
-/// The YAML inside each ```kioku-view block of a page, at any depth, as `kioku_markdown` reads them
+/// The YAML inside each ```kioku.view block of a page, at any depth, as `kioku_markdown` reads them
 fn view_blocks(text: &str) -> Vec<String> {
     let document = kioku_markdown::parse(text);
     return walk(&document.blocks)
         .filter_map(|block| match &block.kind {
-            BlockKind::FencedBlock { name, text, .. } if name == "view" => Some(text.clone()),
+            BlockKind::FencedBlock { name, text, .. } if name == VIEW_BLOCK => Some(text.clone()),
             _ => None,
         })
         .collect();
 }
 
-/// Checks the ```kioku-view blocks a page's write adds or changes, like query_database checks filters, with the
+/// Checks the ```kioku.view blocks a page's write adds or changes, like query_database checks filters, with the
 /// check the app shows a block's problem by. Blocks the base already had are left alone, since they aren't the
 /// agent's. A database.yaml's views are checked by `pages::apply`, for every writer.
 fn check_views(root: &Path, path: &str, base: &str, text: &str) -> Result<(), String> {
@@ -1542,7 +1543,7 @@ mod tests {
         let mut properties = Map::new();
         properties.insert("Status".to_string(), json!("{{title}}"));
         properties.insert("Started".to_string(), json!("@{{date:iso}}"));
-        let body = "Read since @{{date:iso}}, due @2026-12-02T09:30 and away @2026-11-23/2026-11-29.\n\n> [!tip] {icon=🌱}\n> [Keep notes]{color=red} as you go {background=blue}\n\n```kioku-view\ndatabase: Reading list\nfilter:\n  - property: Name\n    contains: $this\n```\n";
+        let body = "Read since @{{date:iso}}, due @2026-12-02T09:30 and away @2026-11-23/2026-11-29.\n\n> [!tip] {icon=🌱}\n> [Keep notes]{color=red} as you go {background=blue}\n\n```kioku.view\ndatabase: Reading list\nfilter:\n  - property: Name\n    contains: $this\n```\n";
         create_page(
             root,
             &agent(),
@@ -2356,14 +2357,14 @@ mod tests {
         );
         schema_edit(root, &agent(), &base, &added).unwrap();
 
-        // A kioku-view block in a page, checked against the database as written
+        // A kioku.view block in a page, checked against the database as written
         let page = read(root, "Garden.md");
         let block = |yaml: &str| EditPageArgs {
             path: "Garden.md".to_string(),
             base_id: page["base_id"].as_str().unwrap().to_string(),
             edits: None,
             allow_removing: None,
-            text: Some(format!("Tomatoes.\n\n```kioku-view\n{yaml}```\n")),
+            text: Some(format!("Tomatoes.\n\n```kioku.view\n{yaml}```\n")),
             properties: None,
             reason: "Show the books".to_string(),
             summary: None,

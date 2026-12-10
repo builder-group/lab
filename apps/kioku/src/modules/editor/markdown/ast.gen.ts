@@ -62,7 +62,7 @@ content: Inline_Deserialize[];
  */
 attrs?: Attrs | null; 
 /**  The block anchor ` ^id` ending its lead text, see the spec's section 8.4 */
-anchor?: Anchor | null }) & { align?: never; children?: never; closed?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never; title?: never; version?: never } | 
+anchor?: Anchor | null }) & { align?: never; children?: never; closed?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never; title?: never } | 
 /**  An ATX heading, `# Title`, or a setext heading underlined with `===` or `---` */
 ({ type: "heading"; 
 /**  From 1 to 6 */
@@ -74,7 +74,7 @@ content: Inline_Deserialize[];
 /**  The attributes ending the heading */
 attrs?: Attrs | null; 
 /**  The block anchor ` ^id` ending its lead text, see the spec's section 8.4 */
-anchor?: Anchor | null }) & { align?: never; children?: never; closed?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; source?: never; task?: never; text?: never; title?: never; version?: never } | 
+anchor?: Anchor | null }) & { align?: never; children?: never; closed?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; source?: never; task?: never; text?: never; title?: never } | 
 /**
  *  A list item. Lists exist only through their items: consecutive items with the same `list.span` form one list.
  *  The item's first line, if it has one, is its first child block.
@@ -103,7 +103,7 @@ attrs?: Attrs | null;
 /**  The block anchor ` ^id` ending its lead text, see the spec's section 8.4 */
 anchor?: Anchor | null; 
 /**  The blocks it holds */
-children: Block_Deserialize[] }) & { align?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; info?: never; kind?: never; label?: never; lang?: never; level?: never; metadata?: never; name?: never; rows?: never; setext?: never; source?: never; text?: never; title?: never; version?: never } | 
+children: Block_Deserialize[] }) & { align?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; info?: never; kind?: never; label?: never; lang?: never; level?: never; metadata?: never; name?: never; rows?: never; setext?: never; source?: never; text?: never; title?: never } | 
 /**  A block quote, `> …`, that isn't a callout */
 ({ type: "quote"; 
 /**  The attributes ending its first paragraph's last line */
@@ -111,7 +111,7 @@ attrs?: Attrs | null;
 /**  The block anchor ` ^id` ending its lead text, see the spec's section 8.4 */
 anchor?: Anchor | null; 
 /**  The blocks it holds */
-children: Block_Deserialize[] }) & { align?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never; title?: never; version?: never } | 
+children: Block_Deserialize[] }) & { align?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never; title?: never } | 
 /**  `> [!kind|metadata]± Title {attrs}`, GitHub's alerts and Obsidian's callouts */
 ({ type: "callout"; 
 /**  Lowercased, as `note` for `[!NOTE]` */
@@ -127,10 +127,10 @@ attrs?: Attrs | null;
 /**  The block anchor ` ^id` ending its lead text, see the spec's section 8.4 */
 anchor?: Anchor | null; 
 /**  The blocks it holds */
-children: Block_Deserialize[] }) & { align?: never; closed?: never; content?: never; fence?: never; fenced?: never; id?: never; indent?: never; info?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never; version?: never } | 
+children: Block_Deserialize[] }) & { align?: never; closed?: never; content?: never; fence?: never; fenced?: never; id?: never; indent?: never; info?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never } | 
 /**  A container, `:::name Title {attrs}` … `:::`: a block holding Markdown */
 ({ type: "container"; 
-/**  The identity as written: `toggle`, or a third party's `acme-quiz@1` */
+/**  The identity as written: `toggle`, or another owner's `acme.quiz` */
 name: string; 
 /**  The number of colons on the opening line */
 fence: number; 
@@ -143,7 +143,7 @@ anchor?: Anchor | null;
 /**  Whether a closing line ends it; an unclosed container runs to the end of its parent */
 closed: boolean; 
 /**  The blocks it holds */
-children: Block_Deserialize[] }) & { align?: never; content?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never; version?: never } | 
+children: Block_Deserialize[] }) & { align?: never; content?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never } | 
 /**  Fenced or indented code. A ```` ```mermaid ```` fence is code with `lang` `mermaid`. */
 ({ type: "code"; 
 /**  The whole info string after the opening fence, as written */
@@ -161,16 +161,11 @@ closed?: boolean;
 /**  The lines between the fences, with any container prefixes */
 source: Span; 
 /**  The code without fences and container prefixes */
-text: string }) & { align?: never; children?: never; content?: never; fence?: never; fold?: never; id?: never; indent?: never; kind?: never; label?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
-/**  A fenced block, ```` ```kioku-name@1 ```` with YAML inside: a block configured by settings only */
+text: string }) & { align?: never; children?: never; content?: never; fence?: never; fold?: never; id?: never; indent?: never; kind?: never; label?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
+/**  A fenced block, ```` ```owner.name ```` with YAML inside: data a block draws */
 ({ type: "fenced_block"; 
-/**
- *  The family after `kioku-`, such as `view`, empty for a bare `kioku`; a third party's whole identity, such
- *  as `acme-chart@2`
- */
+/**  The identity as written: `kioku.view`, or another owner's `acme.habits@2` */
 name: string; 
-/**  The `@N` written after a Kioku family; without one it reads as the current version */
-version?: number | null; 
 /**  The attributes after the identity on the opening line */
 attrs?: Attrs | null; 
 /**  The block anchor ` ^id` ending its lead text, see the spec's section 8.4 */
@@ -190,41 +185,41 @@ closed?: boolean;
 /**  The lines between the `$$` lines, with any container prefixes */
 source: Span; 
 /**  The LaTeX without the `$$` lines and container prefixes */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
 /**  A GFM table */
 ({ type: "table"; 
 /**  Each column's alignment, from the delimiter row */
 align: Align[]; 
 /**  The rows, the header first */
-rows: Row_Deserialize[] }) & { anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; setext?: never; source?: never; task?: never; text?: never; title?: never; version?: never } | 
+rows: Row_Deserialize[] }) & { anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; setext?: never; source?: never; task?: never; text?: never; title?: never } | 
 /**  A thematic break, `---`, `***` or `___`, a divider */
-({ type: "rule" }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never; title?: never; version?: never } | 
+({ type: "rule" }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never; title?: never } | 
 /**  Raw HTML, kept as written */
 ({ type: "html"; 
 /**  The HTML's lines without container prefixes */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never; version?: never } | 
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never } | 
 /**  A block comment, from a line starting with `%%` to the next `%%`: reserved, kept as written */
 ({ type: "comment"; 
 /**  Its lines without container prefixes */
 text: string; 
 /**  Whether a `%%` ends it; an unclosed one runs to the end of its container */
-closed?: boolean }) & { align?: never; anchor?: never; attrs?: never; children?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never; version?: never } | 
+closed?: boolean }) & { align?: never; anchor?: never; attrs?: never; children?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never } | 
 /**  A footnote definition, `[^1]: …` with its lines indented four spaces: reserved, kept as written */
 ({ type: "footnote"; 
 /**  The label between `[^` and `]:` */
 label: string; 
 /**  Its lines without container prefixes */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never; version?: never } | 
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never } | 
 /**  A link reference definition, `[label]: url`, which Kioku never changes */
 ({ type: "definition"; 
 /**  Its lines without container prefixes */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never; version?: never } | 
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never } | 
 /**  A line holding only `^id` after a blank line: reserved, kept as written */
 ({ type: "anchor_line"; 
 /**  The id after `^` */
 id: string; 
 /**  The line as written */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never; version?: never };
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never };
 
 /**  What a block is. In JSON the variant is the block's `type`, in snake case, and its fields sit beside it. */
 export type BlockKind_Serialize = 
@@ -238,7 +233,7 @@ content: Inline_Serialize[];
  */
 attrs?: Attrs | null; 
 /**  The block anchor ` ^id` ending its lead text, see the spec's section 8.4 */
-anchor?: Anchor | null }) & { align?: never; children?: never; closed?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never; title?: never; version?: never } | 
+anchor?: Anchor | null }) & { align?: never; children?: never; closed?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never; title?: never } | 
 /**  An ATX heading, `# Title`, or a setext heading underlined with `===` or `---` */
 ({ type: "heading"; 
 /**  From 1 to 6 */
@@ -250,7 +245,7 @@ content: Inline_Serialize[];
 /**  The attributes ending the heading */
 attrs?: Attrs | null; 
 /**  The block anchor ` ^id` ending its lead text, see the spec's section 8.4 */
-anchor?: Anchor | null }) & { align?: never; children?: never; closed?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; source?: never; task?: never; text?: never; title?: never; version?: never } | 
+anchor?: Anchor | null }) & { align?: never; children?: never; closed?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; source?: never; task?: never; text?: never; title?: never } | 
 /**
  *  A list item. Lists exist only through their items: consecutive items with the same `list.span` form one list.
  *  The item's first line, if it has one, is its first child block.
@@ -279,7 +274,7 @@ attrs?: Attrs | null;
 /**  The block anchor ` ^id` ending its lead text, see the spec's section 8.4 */
 anchor?: Anchor | null; 
 /**  The blocks it holds */
-children: Block_Serialize[] }) & { align?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; info?: never; kind?: never; label?: never; lang?: never; level?: never; metadata?: never; name?: never; rows?: never; setext?: never; source?: never; text?: never; title?: never; version?: never } | 
+children: Block_Serialize[] }) & { align?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; info?: never; kind?: never; label?: never; lang?: never; level?: never; metadata?: never; name?: never; rows?: never; setext?: never; source?: never; text?: never; title?: never } | 
 /**  A block quote, `> …`, that isn't a callout */
 ({ type: "quote"; 
 /**  The attributes ending its first paragraph's last line */
@@ -287,7 +282,7 @@ attrs?: Attrs | null;
 /**  The block anchor ` ^id` ending its lead text, see the spec's section 8.4 */
 anchor?: Anchor | null; 
 /**  The blocks it holds */
-children: Block_Serialize[] }) & { align?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never; title?: never; version?: never } | 
+children: Block_Serialize[] }) & { align?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never; title?: never } | 
 /**  `> [!kind|metadata]± Title {attrs}`, GitHub's alerts and Obsidian's callouts */
 ({ type: "callout"; 
 /**  Lowercased, as `note` for `[!NOTE]` */
@@ -303,10 +298,10 @@ attrs?: Attrs | null;
 /**  The block anchor ` ^id` ending its lead text, see the spec's section 8.4 */
 anchor?: Anchor | null; 
 /**  The blocks it holds */
-children: Block_Serialize[] }) & { align?: never; closed?: never; content?: never; fence?: never; fenced?: never; id?: never; indent?: never; info?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never; version?: never } | 
+children: Block_Serialize[] }) & { align?: never; closed?: never; content?: never; fence?: never; fenced?: never; id?: never; indent?: never; info?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never } | 
 /**  A container, `:::name Title {attrs}` … `:::`: a block holding Markdown */
 ({ type: "container"; 
-/**  The identity as written: `toggle`, or a third party's `acme-quiz@1` */
+/**  The identity as written: `toggle`, or another owner's `acme.quiz` */
 name: string; 
 /**  The number of colons on the opening line */
 fence: number; 
@@ -319,7 +314,7 @@ anchor?: Anchor | null;
 /**  Whether a closing line ends it; an unclosed container runs to the end of its parent */
 closed: boolean; 
 /**  The blocks it holds */
-children: Block_Serialize[] }) & { align?: never; content?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never; version?: never } | 
+children: Block_Serialize[] }) & { align?: never; content?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never } | 
 /**  Fenced or indented code. A ```` ```mermaid ```` fence is code with `lang` `mermaid`. */
 ({ type: "code"; 
 /**  The whole info string after the opening fence, as written */
@@ -337,16 +332,11 @@ closed?: boolean;
 /**  The lines between the fences, with any container prefixes */
 source: Span; 
 /**  The code without fences and container prefixes */
-text: string }) & { align?: never; children?: never; content?: never; fence?: never; fold?: never; id?: never; indent?: never; kind?: never; label?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
-/**  A fenced block, ```` ```kioku-name@1 ```` with YAML inside: a block configured by settings only */
+text: string }) & { align?: never; children?: never; content?: never; fence?: never; fold?: never; id?: never; indent?: never; kind?: never; label?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
+/**  A fenced block, ```` ```owner.name ```` with YAML inside: data a block draws */
 ({ type: "fenced_block"; 
-/**
- *  The family after `kioku-`, such as `view`, empty for a bare `kioku`; a third party's whole identity, such
- *  as `acme-chart@2`
- */
+/**  The identity as written: `kioku.view`, or another owner's `acme.habits@2` */
 name: string; 
-/**  The `@N` written after a Kioku family; without one it reads as the current version */
-version?: number | null; 
 /**  The attributes after the identity on the opening line */
 attrs?: Attrs | null; 
 /**  The block anchor ` ^id` ending its lead text, see the spec's section 8.4 */
@@ -366,41 +356,41 @@ closed?: boolean;
 /**  The lines between the `$$` lines, with any container prefixes */
 source: Span; 
 /**  The LaTeX without the `$$` lines and container prefixes */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
 /**  A GFM table */
 ({ type: "table"; 
 /**  Each column's alignment, from the delimiter row */
 align: Align[]; 
 /**  The rows, the header first */
-rows: Row_Serialize[] }) & { anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; setext?: never; source?: never; task?: never; text?: never; title?: never; version?: never } | 
+rows: Row_Serialize[] }) & { anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; setext?: never; source?: never; task?: never; text?: never; title?: never } | 
 /**  A thematic break, `---`, `***` or `___`, a divider */
-({ type: "rule" }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never; title?: never; version?: never } | 
+({ type: "rule" }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; text?: never; title?: never } | 
 /**  Raw HTML, kept as written */
 ({ type: "html"; 
 /**  The HTML's lines without container prefixes */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never; version?: never } | 
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never } | 
 /**  A block comment, from a line starting with `%%` to the next `%%`: reserved, kept as written */
 ({ type: "comment"; 
 /**  Its lines without container prefixes */
 text: string; 
 /**  Whether a `%%` ends it; an unclosed one runs to the end of its container */
-closed?: boolean }) & { align?: never; anchor?: never; attrs?: never; children?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never; version?: never } | 
+closed?: boolean }) & { align?: never; anchor?: never; attrs?: never; children?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never } | 
 /**  A footnote definition, `[^1]: …` with its lines indented four spaces: reserved, kept as written */
 ({ type: "footnote"; 
 /**  The label between `[^` and `]:` */
 label: string; 
 /**  Its lines without container prefixes */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never; version?: never } | 
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never } | 
 /**  A link reference definition, `[label]: url`, which Kioku never changes */
 ({ type: "definition"; 
 /**  Its lines without container prefixes */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never; version?: never } | 
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; id?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never } | 
 /**  A line holding only `^id` after a blank line: reserved, kept as written */
 ({ type: "anchor_line"; 
 /**  The id after `^` */
 id: string; 
 /**  The line as written */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never; version?: never };
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fence?: never; fenced?: never; fold?: never; indent?: never; info?: never; kind?: never; label?: never; lang?: never; lead?: never; level?: never; list?: never; marker?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; source?: never; task?: never; title?: never };
 
 /**  A block of the body: where it is, and what it is */
 export type Block_Deserialize = {
@@ -935,7 +925,7 @@ content: EditInline_Deserialize[];
 /**  The attributes `{…}` ending its lead text, see the spec's section 8.2 */
 attrs?: EditAttrs_Deserialize | null; 
 /**  The block anchor's id; without one, a node with an origin keeps its origin's */
-anchor?: string | null }) & { align?: never; children?: never; closed?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never; title?: never; version?: never } | 
+anchor?: string | null }) & { align?: never; children?: never; closed?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never; title?: never } | 
 /**  A heading */
 ({ type: "heading"; 
 /**  From 1 to 6; another level isn't written */
@@ -947,7 +937,7 @@ content: EditInline_Deserialize[];
 /**  The attributes ending the heading */
 attrs?: EditAttrs_Deserialize | null; 
 /**  The block anchor's id; without one, a node with an origin keeps its origin's */
-anchor?: string | null }) & { align?: never; children?: never; closed?: never; fold?: never; info?: never; kind?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; task?: never; text?: never; title?: never; version?: never } | 
+anchor?: string | null }) & { align?: never; children?: never; closed?: never; fold?: never; info?: never; kind?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; task?: never; text?: never; title?: never } | 
 /**  A list item. Consecutive items of the same kind form one list, with the marker of the items around them. */
 ({ type: "item"; 
 /**  Bullets or numbers */
@@ -961,7 +951,7 @@ attrs?: EditAttrs_Deserialize | null;
 /**  The block anchor's id; without one, a node with an origin keeps its origin's */
 anchor?: string | null; 
 /**  The blocks it holds */
-children: EditBlock_Deserialize[] }) & { align?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; metadata?: never; name?: never; rows?: never; setext?: never; text?: never; title?: never; version?: never } | 
+children: EditBlock_Deserialize[] }) & { align?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; metadata?: never; name?: never; rows?: never; setext?: never; text?: never; title?: never } | 
 /**  A block quote */
 ({ type: "quote"; 
 /**  Written at the end of its first paragraph */
@@ -969,7 +959,7 @@ attrs?: EditAttrs_Deserialize | null;
 /**  The block anchor's id; without one, a node with an origin keeps its origin's */
 anchor?: string | null; 
 /**  The blocks it holds */
-children: EditBlock_Deserialize[] }) & { align?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never; title?: never; version?: never } | 
+children: EditBlock_Deserialize[] }) & { align?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never; title?: never } | 
 /**  A callout, `> [!kind|metadata]± Title {attrs}` */
 ({ type: "callout"; 
 /**  The kind between `[!` and `]`, such as `note` */
@@ -985,10 +975,10 @@ attrs?: EditAttrs_Deserialize | null;
 /**  The block anchor's id; without one, a node with an origin keeps its origin's */
 anchor?: string | null; 
 /**  The blocks it holds */
-children: EditBlock_Deserialize[] }) & { align?: never; closed?: never; content?: never; info?: never; level?: never; list?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never; version?: never } | 
+children: EditBlock_Deserialize[] }) & { align?: never; closed?: never; content?: never; info?: never; level?: never; list?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never } | 
 /**  A container, `:::name Title {attrs}` … `:::`, its colons counted by section 9.4 of the spec */
 ({ type: "container"; 
-/**  The identity, `toggle` or a third party's `acme-quiz@1` */
+/**  The identity, `toggle` or another owner's `acme.quiz` */
 name: string; 
 /**  The text after the identity on the opening line */
 title?: EditInline_Deserialize[] | null; 
@@ -999,7 +989,7 @@ anchor?: string | null;
 /**  `false` leaves it without a closing line, when it's the last block in its container */
 closed?: boolean; 
 /**  The blocks it holds */
-children: EditBlock_Deserialize[] }) & { align?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never; version?: never } | 
+children: EditBlock_Deserialize[] }) & { align?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never } | 
 /**  Fenced code; code kept as indented code stays indented while its text is unchanged */
 ({ type: "code"; 
 /**  The info string after the opening fence, as the language and anything after it */
@@ -1012,17 +1002,11 @@ attrs?: EditAttrs_Deserialize | null;
 /**  The code, each line ending with a line ending */
 text: string; 
 /**  `false` leaves it without a closing fence, when it's the last block in its container */
-closed?: boolean }) & { align?: never; anchor?: never; children?: never; content?: never; fold?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
-/**  A fenced block, ```` ```kioku-name@1 {attrs} ```` and its YAML */
+closed?: boolean }) & { align?: never; anchor?: never; children?: never; content?: never; fold?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
+/**  A fenced block, ```` ```owner.name {attrs} ```` and its YAML */
 ({ type: "fenced_block"; 
-/**  The family after `kioku-`, empty for a bare `kioku`, or a third party's whole identity */
+/**  The identity, `kioku.view` or another owner's `acme.habits@2` */
 name: string; 
-/**
- *  The `@N` to write; without one, the bare identity, which reads as the current version. A writer names the
- *  version `kioku_format::versions::Family::current` gives; a fence read without one keeps its line until the
- *  line itself changes.
- */
-version?: number | null; 
 /**  The attributes after the identity on the opening line */
 attrs?: EditAttrs_Deserialize | null; 
 /**  The block anchor's id; without one, a node with an origin keeps its origin's */
@@ -1036,38 +1020,38 @@ closed?: boolean }) & { align?: never; children?: never; content?: never; fold?:
 /**  The LaTeX, each line ending with a line ending */
 text: string; 
 /**  `false` leaves it without a closing `$$`, when it's the last block in its container */
-closed?: boolean }) & { align?: never; anchor?: never; attrs?: never; children?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
+closed?: boolean }) & { align?: never; anchor?: never; attrs?: never; children?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
 /**  A GFM table */
 ({ type: "table"; 
 /**  Each column's alignment */
 align: Align[]; 
 /**  The header row first */
-rows: EditRow_Deserialize[] }) & { anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; setext?: never; task?: never; text?: never; title?: never; version?: never } | 
+rows: EditRow_Deserialize[] }) & { anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; setext?: never; task?: never; text?: never; title?: never } | 
 /**  A divider */
-({ type: "rule" }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never; title?: never; version?: never } | 
+({ type: "rule" }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never; title?: never } | 
 /**  An HTML block, written as its lines */
 ({ type: "html"; 
 /**  The HTML's lines */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
 /**
  *  The reserved blocks, written as their lines: a block comment, a footnote definition, a link reference
  *  definition and an anchor line
  */
 ({ type: "comment"; 
 /**  Its lines, `%%` included */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
 /**  A footnote definition, written as its lines */
 ({ type: "footnote"; 
 /**  Its lines */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
 /**  A link reference definition, written as its lines */
 ({ type: "definition"; 
 /**  Its lines */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
 /**  An anchor line, `^id`, written as its line */
 ({ type: "anchor_line"; 
 /**  The line */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never };
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never };
 
 /**  What a written block is. In JSON the variant is the block's `type`, as in [`BlockKind`]. */
 export type EditKind_Serialize = 
@@ -1078,7 +1062,7 @@ content: EditInline_Serialize[];
 /**  The attributes `{…}` ending its lead text, see the spec's section 8.2 */
 attrs?: EditAttrs_Serialize | null; 
 /**  The block anchor's id; without one, a node with an origin keeps its origin's */
-anchor?: string | null }) & { align?: never; children?: never; closed?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never; title?: never; version?: never } | 
+anchor?: string | null }) & { align?: never; children?: never; closed?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never; title?: never } | 
 /**  A heading */
 ({ type: "heading"; 
 /**  From 1 to 6; another level isn't written */
@@ -1090,7 +1074,7 @@ content: EditInline_Serialize[];
 /**  The attributes ending the heading */
 attrs?: EditAttrs_Serialize | null; 
 /**  The block anchor's id; without one, a node with an origin keeps its origin's */
-anchor?: string | null }) & { align?: never; children?: never; closed?: never; fold?: never; info?: never; kind?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; task?: never; text?: never; title?: never; version?: never } | 
+anchor?: string | null }) & { align?: never; children?: never; closed?: never; fold?: never; info?: never; kind?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; task?: never; text?: never; title?: never } | 
 /**  A list item. Consecutive items of the same kind form one list, with the marker of the items around them. */
 ({ type: "item"; 
 /**  Bullets or numbers */
@@ -1104,7 +1088,7 @@ attrs?: EditAttrs_Serialize | null;
 /**  The block anchor's id; without one, a node with an origin keeps its origin's */
 anchor?: string | null; 
 /**  The blocks it holds */
-children: EditBlock_Serialize[] }) & { align?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; metadata?: never; name?: never; rows?: never; setext?: never; text?: never; title?: never; version?: never } | 
+children: EditBlock_Serialize[] }) & { align?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; metadata?: never; name?: never; rows?: never; setext?: never; text?: never; title?: never } | 
 /**  A block quote */
 ({ type: "quote"; 
 /**  Written at the end of its first paragraph */
@@ -1112,7 +1096,7 @@ attrs?: EditAttrs_Serialize | null;
 /**  The block anchor's id; without one, a node with an origin keeps its origin's */
 anchor?: string | null; 
 /**  The blocks it holds */
-children: EditBlock_Serialize[] }) & { align?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never; title?: never; version?: never } | 
+children: EditBlock_Serialize[] }) & { align?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never; title?: never } | 
 /**  A callout, `> [!kind|metadata]± Title {attrs}` */
 ({ type: "callout"; 
 /**  The kind between `[!` and `]`, such as `note` */
@@ -1128,10 +1112,10 @@ attrs?: EditAttrs_Serialize | null;
 /**  The block anchor's id; without one, a node with an origin keeps its origin's */
 anchor?: string | null; 
 /**  The blocks it holds */
-children: EditBlock_Serialize[] }) & { align?: never; closed?: never; content?: never; info?: never; level?: never; list?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never; version?: never } | 
+children: EditBlock_Serialize[] }) & { align?: never; closed?: never; content?: never; info?: never; level?: never; list?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never } | 
 /**  A container, `:::name Title {attrs}` … `:::`, its colons counted by section 9.4 of the spec */
 ({ type: "container"; 
-/**  The identity, `toggle` or a third party's `acme-quiz@1` */
+/**  The identity, `toggle` or another owner's `acme.quiz` */
 name: string; 
 /**  The text after the identity on the opening line */
 title?: EditInline_Serialize[] | null; 
@@ -1142,7 +1126,7 @@ anchor?: string | null;
 /**  `false` leaves it without a closing line, when it's the last block in its container */
 closed?: boolean; 
 /**  The blocks it holds */
-children: EditBlock_Serialize[] }) & { align?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never; version?: never } | 
+children: EditBlock_Serialize[] }) & { align?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never } | 
 /**  Fenced code; code kept as indented code stays indented while its text is unchanged */
 ({ type: "code"; 
 /**  The info string after the opening fence, as the language and anything after it */
@@ -1155,17 +1139,11 @@ attrs?: EditAttrs_Serialize | null;
 /**  The code, each line ending with a line ending */
 text: string; 
 /**  `false` leaves it without a closing fence, when it's the last block in its container */
-closed?: boolean }) & { align?: never; anchor?: never; children?: never; content?: never; fold?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
-/**  A fenced block, ```` ```kioku-name@1 {attrs} ```` and its YAML */
+closed?: boolean }) & { align?: never; anchor?: never; children?: never; content?: never; fold?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
+/**  A fenced block, ```` ```owner.name {attrs} ```` and its YAML */
 ({ type: "fenced_block"; 
-/**  The family after `kioku-`, empty for a bare `kioku`, or a third party's whole identity */
+/**  The identity, `kioku.view` or another owner's `acme.habits@2` */
 name: string; 
-/**
- *  The `@N` to write; without one, the bare identity, which reads as the current version. A writer names the
- *  version `kioku_format::versions::Family::current` gives; a fence read without one keeps its line until the
- *  line itself changes.
- */
-version?: number | null; 
 /**  The attributes after the identity on the opening line */
 attrs?: EditAttrs_Serialize | null; 
 /**  The block anchor's id; without one, a node with an origin keeps its origin's */
@@ -1179,38 +1157,38 @@ closed?: boolean }) & { align?: never; children?: never; content?: never; fold?:
 /**  The LaTeX, each line ending with a line ending */
 text: string; 
 /**  `false` leaves it without a closing `$$`, when it's the last block in its container */
-closed?: boolean }) & { align?: never; anchor?: never; attrs?: never; children?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
+closed?: boolean }) & { align?: never; anchor?: never; attrs?: never; children?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
 /**  A GFM table */
 ({ type: "table"; 
 /**  Each column's alignment */
 align: Align[]; 
 /**  The header row first */
-rows: EditRow_Serialize[] }) & { anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; setext?: never; task?: never; text?: never; title?: never; version?: never } | 
+rows: EditRow_Serialize[] }) & { anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; setext?: never; task?: never; text?: never; title?: never } | 
 /**  A divider */
-({ type: "rule" }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never; title?: never; version?: never } | 
+({ type: "rule" }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; text?: never; title?: never } | 
 /**  An HTML block, written as its lines */
 ({ type: "html"; 
 /**  The HTML's lines */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
 /**
  *  The reserved blocks, written as their lines: a block comment, a footnote definition, a link reference
  *  definition and an anchor line
  */
 ({ type: "comment"; 
 /**  Its lines, `%%` included */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
 /**  A footnote definition, written as its lines */
 ({ type: "footnote"; 
 /**  Its lines */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
 /**  A link reference definition, written as its lines */
 ({ type: "definition"; 
 /**  Its lines */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never } | 
 /**  An anchor line, `^id`, written as its line */
 ({ type: "anchor_line"; 
 /**  The line */
-text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never };
+text: string }) & { align?: never; anchor?: never; attrs?: never; children?: never; closed?: never; content?: never; fold?: never; info?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never };
 
 /**  A changed or new block */
 export type EditNode = EditNode_Serialize | EditNode_Deserialize;

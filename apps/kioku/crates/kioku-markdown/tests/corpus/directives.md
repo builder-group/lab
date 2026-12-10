@@ -3,7 +3,7 @@
 - Stove
 :::
 
-:::toggle Plans {level=2}
+:::toggle Plans {heading=2}
 Body of the toggle heading
 :::
 
@@ -14,7 +14,7 @@ Body of the toggle heading
 Body
 :::
 
-:::toggle {level=3}
+:::toggle {heading=3}
 A toggle heading without a title
 :::
 

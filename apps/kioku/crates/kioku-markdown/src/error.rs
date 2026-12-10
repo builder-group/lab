@@ -111,7 +111,7 @@ pub enum Unwritable {
         /// The name as given
         name: String,
     },
-    /// A fenced block's name isn't a family or a third party's identity
+    /// A fenced block's name isn't an identity, see the spec's section 9.2
     FencedBlockName {
         /// The name as given
         name: String,
@@ -132,7 +132,7 @@ pub enum Unwritable {
         /// The key as given
         key: String,
     },
-    /// An attribute value holding a brace or a line ending
+    /// An attribute value holding a line ending
     AttributeValue {
         /// The value's key
         key: String,
@@ -186,10 +186,7 @@ impl fmt::Display for Unwritable {
                 write!(f, "a container named {name:?}, which isn't an identity")
             }
             Unwritable::FencedBlockName { name } => {
-                write!(
-                    f,
-                    "a fenced block named {name:?}, which isn't a block's family"
-                )
+                write!(f, "a fenced block named {name:?}, which isn't an identity")
             }
             Unwritable::TableWithoutHeader => {
                 f.write_str("a table without a header row or a column")
@@ -207,7 +204,7 @@ impl fmt::Display for Unwritable {
             Unwritable::AttributeValue { key } => {
                 write!(
                     f,
-                    "the value of the attribute {key}, which holds a brace or a line ending"
+                    "the value of the attribute {key}, which holds a line ending"
                 )
             }
             Unwritable::AttributeName { name } => {

@@ -32,7 +32,7 @@
 
 use crate::title::TITLE_KEY;
 use crate::versions::{Family, TAG_KEY};
-use crate::views::ViewType;
+use crate::views::{ViewType, VIEW_BLOCK};
 use crate::yaml::{self, Hash, Yaml};
 use std::collections::BTreeMap;
 
@@ -461,13 +461,12 @@ pub fn new_file_with(title: &str, properties: &[String], order: &[String]) -> St
     write(&file)
 }
 
-/// A ` ```kioku-view ` block showing the database at `database`, its folder path, in the version this build writes,
-/// as Markdown of its own for a page
+/// A ` ```kioku.view ` block showing the database at `database`, its folder path, as Markdown of its own for a page
 ///
 /// ```
 /// assert_eq!(
 ///     kioku_format::database::view_block("garden/beds"),
-///     "```kioku-view@1\ndatabase: garden/beds\n```\n"
+///     "```kioku.view\ndatabase: garden/beds\n```\n"
 /// );
 /// ```
 #[must_use]
@@ -477,14 +476,10 @@ pub fn view_block(database: &str) -> String {
         Yaml::String("database".to_string()),
         Yaml::String(database.to_string()),
     );
-    format!(
-        "```kioku-{}\n{}```\n",
-        Family::View.tag(Family::View.current()),
-        write(&settings)
-    )
+    format!("```{VIEW_BLOCK}\n{}```\n", write(&settings))
 }
 
-/// The databases a ` ```kioku-view ` block's YAML names, as written: its own `database:` and each tab's, a number or
+/// The databases a ` ```kioku.view ` block's YAML names, as written: its own `database:` and each tab's, a number or
 /// a boolean read as its words. A name is a database's folder, or its folder's name when only one database has it. Empty for YAML
 /// that doesn't read as a mapping.
 ///
@@ -517,7 +512,7 @@ pub fn view_block_databases(source: &str) -> Vec<String> {
         .collect()
 }
 
-/// A new `database.yaml`, or a ` ```kioku-view ` block's YAML, from its content, in the style of [`write_entry`]
+/// A new `database.yaml`, or a ` ```kioku.view ` block's YAML, from its content, in the style of [`write_entry`]
 #[must_use]
 pub fn write(doc: &Hash) -> String {
     doc.iter()

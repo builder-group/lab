@@ -3,7 +3,7 @@
 //! This module turns comrak's tree into Kioku's tree with byte spans, and only interprets nodes comrak made:
 //!
 //! - a container's opening line: its identity, title, attributes and anchor, read from the line as written
-//! - a fence's info string: a Kioku or third-party block's identity and version, or code's language
+//! - a fence's info string: a block's identity, or code's language
 //! - attributes `{…}` and anchors `^id` ending a block's lead text, and anchor lines
 //! - the inline forms comrak doesn't know, in `inline.rs`, and the reserved forms and the leading title heading, in
 //!   `compat.rs`
@@ -26,7 +26,7 @@ use crate::ast::{
 };
 use crate::attrs;
 use crate::layout::{self, content_end, line_starts, Chain, Seg};
-use crate::syntax::{self, colon_line, fence_word, is_anchor_id, ColonLine, FenceWord};
+use crate::syntax::{self, colon_line, is_anchor_id, ColonLine};
 
 /// How deep Kioku's tree nests, in blocks and, within a block, in inline nodes. A block or inline node deeper than
 /// this is kept as its source, so no walk over the tree can run out of stack on a page nested thousands deep. comrak
@@ -545,40 +545,24 @@ impl<'t> Ctx<'t> {
         start: usize,
         end: usize,
     ) -> (Option<Line>, Option<Attrs>, Option<Anchor>) {
-        let tail = &self.text[start..end];
-        let (cut, anchor) = match syntax::trailing_anchor(tail) {
-            Some((caret, id_end, text_end)) => (
-                text_end,
-                Some(Anchor {
-                    span: Span::new(start + caret, start + id_end),
-                    id: tail[caret + 1..id_end].to_string(),
-                }),
-            ),
-            None => (tail.trim_end_matches([' ', '\t']).len(), None),
-        };
-        let rest = &tail[..cut];
-        let mut attrs = None;
-        let mut title_end = rest.len();
-        if rest.starts_with('{') {
-            if let Some((found, e)) = attrs::parse_braced(rest, 0) {
-                if e == rest.len() {
-                    attrs = Some(shift_attrs(found, start));
-                    title_end = 0;
-                }
-            }
-        } else if let Some((found, text_end)) = attrs::split_trailing(rest) {
-            attrs = Some(shift_attrs(found, start));
-            title_end = text_end;
-        }
-        let lead = rest[..title_end].len() - rest[..title_end].trim_start().len();
-        let title = (lead < title_end).then(|| {
-            let span = Span::new(start + lead, start + title_end);
+        let source = &self.text[start..end];
+        let tail = syntax::tail(source, true);
+        let title = source[..tail.text_end].trim_start();
+        let title = (!title.is_empty()).then(|| {
+            let span = Span::new(start + tail.text_end - title.len(), start + tail.text_end);
             Line {
                 span,
                 content: inline::line(self.text, span),
             }
         });
-        (title, attrs, anchor)
+        (
+            title,
+            tail.attrs.map(|attrs| shift_attrs(attrs, start)),
+            tail.anchor.map(|anchor| Anchor {
+                span: Span::new(anchor.span.start + start, anchor.span.end + start),
+                ..anchor
+            }),
+        )
     }
 
     fn item<'a>(&self, node: &'a AstNode<'a>, list: &List, chain: &Chain) -> Block {
@@ -803,7 +787,7 @@ impl<'t> Ctx<'t> {
         &self.text[self.lines[line]..self.content_end(line)]
     }
 
-    /// A fenced code block's kind by its first word: a Kioku or third-party block, or code with its language. Its
+    /// A fenced code block's kind by its first word: a block by its identity, or code with its language. Its
     /// attributes and anchor are read from the opening line as written.
     fn fenced(
         &self,
@@ -856,43 +840,27 @@ impl<'t> Ctx<'t> {
         let attrs = attrs::parse_braced(inner, lead)
             .filter(|(_, end)| *end == inner.len())
             .map(|(found, _)| shift_attrs(found, rest_start));
-        let word_kind = if fence_char == '`' {
-            fence_word(word)
-        } else {
-            FenceWord::Code
-        };
-        match word_kind {
-            FenceWord::Kioku { name, version } => BlockKind::FencedBlock {
-                name,
-                version,
+        if fence_char == '`' && syntax::is_identity(word) {
+            return BlockKind::FencedBlock {
+                name: word.to_string(),
                 attrs,
                 anchor,
                 info,
                 closed,
                 source,
                 text,
-            },
-            FenceWord::Party(identity) => BlockKind::FencedBlock {
-                name: identity,
-                version: None,
-                attrs,
-                anchor,
-                info,
-                closed,
-                source,
-                text,
-            },
-            FenceWord::Code => BlockKind::Code {
-                lang: (!word.is_empty())
-                    .then(|| info.split_whitespace().next().unwrap_or(word).to_string()),
-                info,
-                attrs,
-                anchor,
-                fenced: true,
-                closed,
-                source,
-                text,
-            },
+            };
+        }
+        BlockKind::Code {
+            lang: (!word.is_empty())
+                .then(|| info.split_whitespace().next().unwrap_or(word).to_string()),
+            info,
+            attrs,
+            anchor,
+            fenced: true,
+            closed,
+            source,
+            text,
         }
     }
 

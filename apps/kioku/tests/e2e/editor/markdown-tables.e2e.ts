@@ -213,7 +213,7 @@ test.describe('markdown tables', () => {
 			.toBe(
 				PAGE.replace(
 					/\| Item[^]*\| Stove {2}\| {3}2 \|\n/,
-					'```kioku-view@1\ndatabase: Trip/untitled\n```\n'
+					'```kioku.view\ndatabase: Trip/untitled\n```\n'
 				)
 			);
 		// The first column is the rows' Name and the others text properties, the rows in the table's order
@@ -228,7 +228,7 @@ test.describe('markdown tables', () => {
 
 		await page.keyboard.press('Meta+z');
 		await expect(cell(page, 'Tent')).toBeVisible();
-		await expect.poll(() => workspace.read('Trip.md')).not.toContain('kioku-view');
+		await expect.poll(() => workspace.read('Trip.md')).not.toContain('kioku.view');
 		expect(await workspace.read('Trip.md')).toMatch(/\| Tent +\| +1 \|/);
 		await expect.poll(() => workspace.exists('Trip/untitled')).toBe(false);
 	});

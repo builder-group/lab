@@ -80,7 +80,7 @@ pub struct Summary {
     pub page_links: usize,
     /// Links in text whose page the source doesn't have
     pub unresolved_page_links: usize,
-    /// Linked views written as ` ```kioku-view ` blocks
+    /// Linked views written as ` ```kioku.view ` blocks
     pub views: usize,
     /// Linked views of databases the source doesn't have, left out
     pub missing_views: usize,

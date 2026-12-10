@@ -1,12 +1,10 @@
 import { createState } from 'feature-state';
 import { closeHistory } from 'prosemirror-history';
-import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { AtSignIcon, Link2Icon, tellError, type TIcon } from '@/components';
+import { AtSignIcon, Link2Icon, type TIcon } from '@/components';
 import { markType, schema } from '../model/schema';
-import { blockAround, blockFromUrl, newBlock } from '../ops/blocks';
-import type { TBlockHost } from '../spec/host';
+import { blockAround, newBlock } from '../ops/blocks';
 import { blockIcon } from '../spec/icons';
 import type { BlockRegistry } from '../spec/registry';
 import type { TBlockDefinition } from '../spec/types';
@@ -25,8 +23,6 @@ export class PasteMenuCx {
 
 	constructor(
 		private readonly registry: BlockRegistry,
-		/** Writes a new block's settings */
-		private readonly settings: TBlockHost['settings'],
 		/** The page's title at `url`, `null` when it says none; left out, there is no Mention */
 		private readonly linkTitle?: (url: string) => Promise<string | null>
 	) {}
@@ -72,15 +68,15 @@ export class PasteMenuCx {
 		if (view == null || anchor == null || row == null) {
 			return;
 		}
-		if (row.id === 'url') {
+		if (row.spec != null) {
+			this.makeBlock(view, row.spec, anchor);
+		} else if (row.id === 'url') {
 			view.dispatch(view.state.tr.setMeta(PASTE_KEY, { menu: null }));
 		} else {
-			// The link moves with edits made while its title or its block's settings are on their way
+			// The link moves with edits made while its title is on its way
 			const id = ++this.fetches;
 			view.dispatch(view.state.tr.setMeta(PASTE_KEY, { menu: null, fetch: { ...anchor, id } }));
-			void (row.spec != null
-				? this.makeBlock(row.spec, anchor.url, id)
-				: this.mention(anchor.url, id));
+			void this.mention(anchor.url, id);
 		}
 		view.focus();
 	}
@@ -234,32 +230,21 @@ export class PasteMenuCx {
 		return isStill ? link : null;
 	}
 
-	/**
-	 * Puts a block made from the link in place of its line once its settings are written, with an empty line below it
-	 * for the typing to go on; nothing changes when the link went meanwhile
-	 */
-	private async makeBlock(spec: TBlockDefinition, url: string, id: number): Promise<void> {
-		let block: Node | null = null;
-		try {
-			block = await blockFromUrl(spec, url, this.settings);
-		} catch (error) {
-			tellError("Couldn't make the block", error);
-		}
-		const view = this.editor;
-		const link = view != null ? this.fetched(view, id, url) : null;
-		if (view == null) {
-			return;
-		}
-		const tr = view.state.tr.setMeta(PASTE_KEY, { done: id });
-		const line = link != null && block != null ? blockAround(tr.doc, link.from) : null;
-		if (line == null || block == null) {
+	/** Puts a block made from the link in place of its line, with an empty line below it for the typing to go on */
+	private makeBlock(view: EditorView, spec: TBlockDefinition, { from, url }: TAnchor): void {
+		const tr = view.state.tr.setMeta(PASTE_KEY, { menu: null });
+		const line = blockAround(tr.doc, from);
+		if (line == null) {
 			view.dispatch(tr);
 			return;
 		}
-		const after = line.pos + line.node.nodeSize;
+		const block = newBlock(spec, { src: url });
 		// Its own step, so Undo gives the link back rather than the line before the paste
 		closeHistory(tr);
-		tr.replaceWith(line.pos, after, [block, newBlock(this.registry.defaultBlock)]);
+		tr.replaceWith(line.pos, line.pos + line.node.nodeSize, [
+			block,
+			newBlock(this.registry.defaultBlock)
+		]);
 		const caret = line.pos + block.nodeSize + 2;
 		view.dispatch(tr.setSelection(TextSelection.create(tr.doc, caret)).scrollIntoView());
 	}
@@ -294,7 +279,7 @@ interface TAnchor {
 
 interface TPasteState {
 	menu: TAnchor | null;
-	/** Links picked as a mention or a block, while its title or its settings are on their way */
+	/** Links picked as a mention, while their titles are on their way */
 	fetching: TFetching[];
 }
 
@@ -308,7 +293,7 @@ interface TFetching {
 interface TPasteMeta {
 	menu?: TAnchor | null;
 	fetch?: TFetching;
-	/** The picked link whose title or settings arrived */
+	/** The picked link whose title arrived */
 	done?: number;
 }
 

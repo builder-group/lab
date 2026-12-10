@@ -188,7 +188,7 @@ pub fn edit_database(
     };
 }
 
-/// `source`, a page's ` ```kioku-view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
+/// `source`, a page's ` ```kioku.view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
 /// changing only the lines of what changes. The page's editor writes it into the block, as typing; see
 /// `edit::in_block`.
 #[tauri::command(async)]
@@ -231,7 +231,7 @@ pub fn edit_embedded_view(
     return Ok(());
 }
 
-/// Pages' ` ```kioku-view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read`
+/// Pages' ` ```kioku.view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read`
 #[tauri::command(async)]
 #[specta::specta]
 pub fn read_view_blocks(sources: Vec<String>) -> Result<Vec<ViewBlock>, KiokuError> {

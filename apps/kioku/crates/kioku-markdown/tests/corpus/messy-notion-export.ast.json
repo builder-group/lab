@@ -36,8 +36,8 @@
         "type": "rule"
       },
       {
-        "info": "kioku-view",
-        "name": "view",
+        "info": "kioku.view",
+        "name": "kioku.view",
         "source": [
           135,
           161
@@ -69,8 +69,8 @@
             "type": "paragraph"
           },
           {
-            "info": "kioku-view",
-            "name": "view",
+            "info": "kioku.view",
+            "name": "kioku.view",
             "source": [
               215,
               295
@@ -1044,14 +1044,14 @@
     "dates": [],
     "fences": [
       {
-        "name": "view",
+        "name": "kioku.view",
         "span": [
           121,
           164
         ]
       },
       {
-        "name": "view",
+        "name": "kioku.view",
         "span": [
           201,
           302

@@ -1,7 +1,7 @@
 # Bookmarks and Embeds Are Fetched Once, and YouTube and Refused PDFs Show Through a Local Server
 
 Date: 2026-12-01
-Last reviewed: 2026-12-04
+Last reviewed: 2026-12-10
 Status: accepted
 
 ## Context
@@ -23,6 +23,10 @@ Always current, but every open contacts every linked site, and an offline page s
 
 Reads better on GitHub, but a directive's blocks belong to the editor and stay editable as blocks, where a card is one thing. Not chosen.
 
+### A fence of YAML, ` ```kioku-bookmark `
+
+Holds every field by its name, but a link then is data that GitHub and Obsidian show as a code block nobody can click, in a page whose other links are links. Not chosen.
+
 ### The whole window on an http origin
 
 Serving the frontend from a loopback server, as `tauri-plugin-localhost` does, gives every frame a Referer. It moves the window's storage to a port that must never change, opens IPC to a remote origin, and gives up Tauri's asset handler. Too much for one block. Not chosen.
@@ -33,7 +37,7 @@ AFFiNE, an Electron app, adds a made-up `Referer` in `onBeforeSendHeaders`. WKWe
 
 ## Decision
 
-- **Fences, fetched once.** A bookmark is a ` ```kioku-bookmark ` and an embed a ` ```kioku-embed `, YAML with the link as pasted and what its page said when the block was made: title, description, an image and an icon. Rust fetches the page once, in `link_previews::preview`, when the block is made from a link or its link changes, and on Refresh preview, and keeps the image and icon as files beside the page through `pages::apply`. Opening a page never fetches.
+- **Links, fetched once.** A bookmark is a link alone in its paragraph with `{show=card}` and an embed one with `{show=embed}`, see [links shown as a card or a frame](../../crates/kioku-markdown/SPEC.md#41-links-shown-as-a-card-or-a-frame): the link as pasted, with what its page said when the block was made, its title as the link's text, its description as the link's title, and an image and an icon as attributes. Elsewhere it is the link. Rust fetches the page once, in `link_previews::preview`, when the block is made from a link or its link changes, and on Refresh preview, and keeps the image and icon as files beside the page through `pages::apply`. Opening a page never fetches.
 - **An embed keeps the link, not the frame.** The window works out the frame from the link for the sites it knows, YouTube, Vimeo, Loom, Spotify, Google Maps and Figma, and `/embed` frames any `https` page as it is. The paste menu offers Embed only for the sites Kioku knows. Every frame is sandboxed, popups go to the browser, and nothing navigates the window.
 - **Embeds load as Notion's do, or on a click.** Every embed, a video included, loads its frame as it comes into view, and a video is the site's own player, which waits for its own play button. Kioku settings › General › Load embeds, a setting of this Mac, can make every embed wait for a click instead, so opening a page contacts no other site; a video then shows its stored poster, and the click plays it at once. An embed that waits, on click, offline or for a site that can't play here, says why and what to do in the same placeholder for every kind.
 - **A site that refuses frames says so.** As a frame of any page or a PDF on the web would load, Rust's `link_previews::refuses_frames` asks the site once per address while the window runs and reads its answer's `frame-ancestors`, or without one its `X-Frame-Options`. A site that refuses gets the same placeholder with Open in browser in the frame's place, never a blank frame. The sites Kioku knows are framed as they allow and aren't asked. The question contacts only the site the frame would load anyway, and only on the public internet: an address on this Mac or its network, also one a redirect leads to, is never asked, so a link can't have Kioku reach a device a web page couldn't.

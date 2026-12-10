@@ -1,8 +1,5 @@
 //! The attribute registry the body spec fixes in section 8.3, its keys and colors. Callers ask here rather than keep
 //! their own lists.
-//!
-//! The versions of Kioku's fenced blocks (section 9.2) aren't here: they move only with a migration of the workspace
-//! format, so `kioku-format`'s version registry owns them, and this crate writes a fence's `@N` as an edit names it.
 
 use crate::ast::Attr;
 
@@ -11,13 +8,15 @@ use crate::ast::Attr;
 pub const ATTRIBUTE_KEYS: &[&str] = &[
     "color",
     "background",
-    "icon",
-    "level",
+    "heading",
     "ratio",
+    "show",
+    "image",
+    "icon",
+    "caption",
     "align",
     "width",
     "height",
-    "show",
 ];
 
 /// The colors the attributes `color` and `background` take. A database option's colors are the workspace format's.
@@ -86,6 +85,7 @@ mod tests {
             Attr::Id { id: "intro".into() },
             pair("width", "420"),
             pair("align", "left"),
+            pair("show", "card"),
             pair("icon", "🌱"),
             pair("color", "red"),
         ];
@@ -93,6 +93,7 @@ mod tests {
             canonical_entries(&entries),
             vec![
                 pair("color", "red"),
+                pair("show", "card"),
                 pair("icon", "🌱"),
                 pair("align", "left"),
                 pair("width", "420"),

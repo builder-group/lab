@@ -154,7 +154,7 @@ test.describe('new rows', () => {
 		);
 		await workspace.write(
 			'days/monday.md',
-			'---\ntitle: Monday\n---\n```kioku-view\ndatabase: reading-list\nfilter:\n  - property: Author\n    is: Nobody\n```\n'
+			'---\ntitle: Monday\n---\n```kioku.view\ndatabase: reading-list\nfilter:\n  - property: Author\n    is: Nobody\n```\n'
 		);
 		workspace.commit();
 		await workspace.open(page);
@@ -188,7 +188,7 @@ test.describe('new rows', () => {
 			page,
 			workspace,
 			'Shelf',
-			'```kioku-view\ndatabase: reading-list\ntype: list\ngroup_by: Status\nsort:\n  - property: Name\n    order: ascending\n```\n'
+			'```kioku.view\ndatabase: reading-list\ntype: list\ngroup_by: Status\nsort:\n  - property: Name\n    order: ascending\n```\n'
 		);
 		const view = page.getByRole('region', { name: /^Reading list/ });
 		await view.getByRole('button', { name: 'New page in Done' }).click();

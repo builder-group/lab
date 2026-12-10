@@ -4,7 +4,7 @@ Servings: 2
 ---
 ## Ingredients
 
-```kioku-view
+```kioku.view
 database: ingredients
 view: All ingredients
 filter:

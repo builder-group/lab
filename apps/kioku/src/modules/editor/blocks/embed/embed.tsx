@@ -48,13 +48,12 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 	const [isEditing, setIsEditing] = React.useState(false);
 	const [isCaptioning, setIsCaptioning] = React.useState(false);
 	const preview = useLinkPreview(props, 'embed');
-	const { settings, url } = preview;
+	const { url } = preview;
 	const target = React.useMemo(() => anyEmbed(url), [url]);
-	const text = (key: string): string => settings?.[key] ?? '';
-	const caption = text('caption');
+	const caption = String(attrs['caption'] ?? '');
+	const poster = String(attrs['image'] ?? '');
 	const boxRef = React.useRef<HTMLDivElement>(null);
-	// Narrower than the page when dragged so, centered as Notion's. The frame's size is presentation, so it is the
-	// block's `{width=… height=…}`, not its settings.
+	// Narrower than the page when dragged so, centered as Notion's
 	const drag = useWidthDrag(boxRef, true, MIN_WIDTH, (next) => setAttrs({ width: next }));
 	const width = drag.width ?? (typeof attrs['width'] === 'number' ? attrs['width'] : null);
 	const handles = readOnly ? null : <WidthHandles onPointerDown={drag.start} />;
@@ -82,11 +81,6 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 				return false;
 		}
 	});
-
-	// Nothing until the fence's settings are read, so a block with a link never shows its empty state
-	if (settings == null) {
-		return <div ref={rootRef} className="kioku-media" />;
-	}
 
 	if (url === '' || isEditing) {
 		return (
@@ -142,8 +136,8 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 						key={url}
 						target={target}
 						url={url}
-						title={text('title')}
-						poster={text('image') !== '' ? imageUrl(text('image')) : ''}
+						title={String(attrs['name'] ?? '')}
+						poster={poster !== '' ? imageUrl(poster) : ''}
 						height={typeof attrs['height'] === 'number' ? attrs['height'] : null}
 						host={host}
 						readOnly={readOnly}
@@ -160,7 +154,7 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 					onDone={(next) => {
 						setIsCaptioning(false);
 						if (next !== caption) {
-							preview.set({ caption: next });
+							setAttrs({ caption: next });
 						}
 					}}
 					onEscape={select}
@@ -468,9 +462,9 @@ const EMBED_KIND: TMediaKind = {
 };
 
 /**
- * Embed: a ```` ```kioku-embed@1 ```` fence with the link's `url:` as pasted, from which the frame is worked out, and
- * what was fetched as it was made, `title:` and a video's poster as `image:`, a file beside the page, and `caption:`.
- * Its attributes are `width` when narrower than the page and, for a frame without a fixed shape, `height`.
+ * Embed: a link alone in its paragraph with `{show=embed}`, its address as pasted, from which the frame is worked out.
+ * The link's text is the page's title and `image` a video's poster, a file beside the page, both fetched as the embed
+ * was made; `width` is there when it's narrower than the page and, for a frame without a fixed shape, `height`.
  */
 export const embed = defineBlock({
 	id: 'embed',
@@ -478,12 +472,21 @@ export const embed = defineBlock({
 	description:
 		"Another site's page, such as a video or a map, in a frame that loads as it comes into view or on a click.",
 	examples: [
-		'```kioku-embed@1 {align=left width=560 height=315}\nurl: https://www.youtube.com/watch?v=aqz-KE-bpKQ\ncaption: The opening scene\n```\n'
+		'[Big Buck Bunny](https://www.youtube.com/watch?v=aqz-KE-bpKQ) {show=embed caption="The opening scene" align=left width=560 height=315}\n'
 	],
 	icon: 'app-window',
-	markdown: { fence: 'embed' },
+	markdown: { native: 'link', show: 'embed' },
 	content: 'none',
-	attrs: { align: { type: 'string' }, width: { type: 'number' }, height: { type: 'number' } },
+	attrs: {
+		src: { type: 'string' },
+		name: { type: 'string' },
+		title: { type: 'string' },
+		image: { type: 'string' },
+		caption: { type: 'string' },
+		align: { type: 'string' },
+		width: { type: 'number' },
+		height: { type: 'number' }
+	},
 	group: 'Media',
 	slash: [
 		{

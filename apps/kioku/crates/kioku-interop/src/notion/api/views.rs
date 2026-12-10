@@ -773,7 +773,7 @@ pub fn saved_view_lines(view: &View) -> Vec<String> {
     out
 }
 
-/// A ` ```kioku-view ` block with a tab for each view, as a Notion linked view with tabs. `database:` at the top
+/// A ` ```kioku.view ` block with a tab for each view, as a Notion linked view with tabs. `database:` at the top
 /// is the first tab's, and a tab of another database names its own.
 pub fn tabs_yaml(tabs: &[(String, View)]) -> String {
     let mut out = String::new();
@@ -806,7 +806,7 @@ pub fn tabs_yaml(tabs: &[(String, View)]) -> String {
     out
 }
 
-/// A ` ```kioku-view ` block's YAML: the database, its saved view or the view itself, with its notes as comments
+/// A ` ```kioku.view ` block's YAML: the database, its saved view or the view itself, with its notes as comments
 pub fn block_yaml(folder: &str, saved: Option<&str>, view: Option<&View>) -> String {
     let mut out = String::new();
     for comment in view.into_iter().flat_map(View::comments) {

@@ -13,12 +13,12 @@ import {
 	type TMdBlock,
 	type TSpan
 } from '../markdown/ast';
-import { fenceWritten } from '../spec/identity';
 import {
 	attrsSig,
-	directiveName,
 	givenAttrs,
+	nameWritten,
 	nativeOf,
+	SHOW_KEY,
 	type BlockRegistry
 } from '../spec/registry';
 import type { TBlockDefinition } from '../spec/types';
@@ -251,7 +251,7 @@ function writeBlock(
 	} else {
 		edit = {
 			type: 'container',
-			name: directiveName(spec, attrs.form) ?? spec.id,
+			name: nameWritten(spec, attrs.form) ?? spec.id,
 			title: line.content.size > 0 ? pieces() : undefined,
 			attrs: blockAttrsEdit,
 			closed: attrs.form['closed'] === false ? false : undefined,
@@ -329,14 +329,9 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 		return { type: 'code', info: info || undefined, attrs: entries, text: lines };
 	}
 	if ('fence' in form) {
-		// The version it was read with, else the spec's. The crate keeps a line read without a version as it is unless
-		// the line changes.
-		const read = attrs.form['version'];
-		const written = fenceWritten(spec, typeof read === 'number' ? read : null);
 		return {
 			type: 'fenced_block',
-			name: written?.name ?? form.fence,
-			version: written?.version,
+			name: nameWritten(spec, attrs.form) ?? form.fence,
 			attrs: writeAttrs(spec, node, isCurrent),
 			text: String(node.firstChild?.attrs['text'] ?? '')
 		};
@@ -376,6 +371,26 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 					url: String(attrs.data['src'] ?? ''),
 					title: title !== '' ? title : undefined,
 					children: name !== '' ? [{ type: 'text', text: name }] : []
+				}
+			],
+			attrs: writeAttrs(spec, node, isCurrent)
+		};
+	}
+	if ('native' in form && form.native === 'link') {
+		const src = String(attrs.data['src'] ?? '');
+		const name = String(attrs.data['name'] ?? '');
+		const title = String(attrs.data['title'] ?? '');
+		const text = name !== '' ? name : src;
+		return {
+			type: 'paragraph',
+			content: [
+				{
+					type: 'link',
+					url: src,
+					title: title !== '' ? title : undefined,
+					// Without a name or a description, the bare address
+					autolink: name === '' && title === '' && src !== '',
+					children: text !== '' ? [{ type: 'text', text }] : []
 				}
 			],
 			attrs: writeAttrs(spec, node, isCurrent)
@@ -422,7 +437,11 @@ function writeAttrs(
 	if (origin != null && origin.sig === attrsSig(spec, attrs.data, attrs.extra)) {
 		return { span: origin.span, entries: origin.entries as TMdAttr[] };
 	}
+	const form = spec.markdown;
+	const shown =
+		'native' in form && form.native === 'link' ? [{ key: SHOW_KEY, value: form.show }] : [];
 	const entries: TMdAttr[] = [
+		...shown,
 		...Object.entries(givenAttrs(spec, attrs.data)).map(([key, value]) => ({
 			key,
 			value: String(value)

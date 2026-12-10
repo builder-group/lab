@@ -79,7 +79,7 @@ Tree: `toggle "Plan" [html, paragraph]`
 - **Callouts.** A kind a reader doesn't know shows as `note`, kept as written. Metadata, `[!note|red]`, and a fold, `[!note]-`, are kept and mean nothing.
 - **Embedded headings and embeds in a line of text,** reserved: `![[Page#Heading]]` on a line of its own, and `see ![[Page]] here`. An embed of a page or a block on a line of its own is canonical (body spec, section 6.3).
 - **Comments,** reserved, as Obsidian reads them: in a line, from `%%` to the next `%%` on it, and an unpaired `%%` is text. As a block, from a line starting with `%%` and holding no other `%`, to the next `%%` on a later line, wherever on it that stands; the rest of that line is read as usual. A block comment that is never closed runs to the end of its container or the page.
-- **Anchor lines,** reserved: a line holding only `^` and an anchor id after a blank line, which names the list, quote or table before it. A writer wraps such a block in a synced block to anchor it (body spec, sections 8.4 and 10.8).
+- **Anchor lines,** reserved: a line holding only `^` and an anchor id after a blank line, which names the list, quote or table before it. A writer wraps such a block in a synced block to anchor it (body spec, sections 8.4 and 10.6).
 - **Tags,** reserved: `#` directly followed by a word of letters, digits, `_`, `-` and `/`, at least one of them not a digit, as Obsidian reads a tag. A `#` after a letter or digit, as in `C#`, isn't one, and neither is `#` before a space, which starts a heading at a line's start. A writer keeps a tag exactly as typed and never escapes it, so a later version can read it as a tag.
 
 An Obsidian comment holding a colon line stays a comment inside a toggle with more colons:
@@ -137,7 +137,6 @@ Kioku's own forms as people, agents and other Markdown tools write them loosely.
 - **Container lines.** One space between the colons and the identity, `::: toggle`, attributes right after the identity, up to three spaces before either line, and spaces after it.
 - **Blank lines in containers.** A reader accepts containers with or without the blank lines of the body spec's section 9.5, and blank lines between any two container lines.
 - **Unclosed blocks.** A container that is never closed runs to the end of its parent. A code block, HTML block, block comment or block equation inside a container ends at the first line that closes a container around it, as the body spec's section 9.3 says.
-- **Fences without a version.** A Kioku fence without `@N`, ` ```kioku-view `, reads as the current version.
 - **Attributes.** Single-quoted values and any spacing inside the braces.
 - **Ids,** reserved: Pandoc's `{#id}` in attributes is kept, not shown, and means nothing yet. It isn't an anchor.
 

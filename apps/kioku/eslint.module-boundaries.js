@@ -162,7 +162,7 @@ const BLOCK_APP_IMPORTS = [
 const BLOCK_PACKAGES = ['react', 'lucide-react'];
 
 /** The render libraries a block folder brings for itself, by folder */
-const BLOCK_LIBRARIES = { math: ['katex'], mermaid: ['mermaid'], media: ['yaml'] };
+const BLOCK_LIBRARIES = { math: ['katex'], mermaid: ['mermaid'] };
 
 /**
  * `kioku/block-imports`: a block folder under `editor/blocks/` builds only on the block core, `editor/spec`'s

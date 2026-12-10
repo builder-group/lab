@@ -6,8 +6,8 @@
 
 use super::index::Carried;
 use super::{
-    attrs_out, attrs_text, edges, escape, BlockCtx, Lead, NodeKind, Placed, Result, Unwritable,
-    Writer,
+    attributes_text, attrs_out, edges, escape, BlockCtx, Lead, NodeKind, Placed, Result,
+    Unwritable, Writer,
 };
 use crate::ast::{Align, Attrs, Block, BlockKind, Inline, InlineKind, Span, CELL_BREAK, UNDERLINE};
 use crate::date;
@@ -439,7 +439,7 @@ impl<'d> Writer<'d> {
                         self.copy(span.start, span.end)
                     }
                     _ => {
-                        let text = attrs_text(&attrs.entries)?;
+                        let text = attributes_text(&attrs.entries)?;
                         self.push(&text);
                     }
                 },
@@ -490,8 +490,8 @@ impl<'d> Writer<'d> {
     /// The first character a piece is written with, as far as it can be known before writing it
     fn first_char(&self, piece: &Piece) -> Option<char> {
         let node = match piece {
-            Piece::Attrs(_) => return Some('{'),
-            Piece::Anchor(..) => return Some('^'),
+            // Each after a space
+            Piece::Attrs(_) | Piece::Anchor(..) => return Some(' '),
             Piece::Inline(EditInline::Keep(keep)) => {
                 return self.ix.text.get(keep.span.start..)?.chars().next()
             }

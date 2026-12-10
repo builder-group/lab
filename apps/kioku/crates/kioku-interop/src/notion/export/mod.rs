@@ -13,7 +13,7 @@
 //! - **Relations** are wikilinks to row titles, resolved by Notion's ids. Notion exports both sides of a
 //!   two-way relation; the side with fewer links per row is stored, with the other one as its `reverse:`.
 //! - **Links** between pages become wikilinks, attachments are copied, and database links on their own
-//!   line, how Notion exports inline databases and linked views, become ` ```kioku-view ` blocks.
+//!   line, how Notion exports inline databases and linked views, become ` ```kioku.view ` blocks.
 //! - **Date mentions** become `@2026-12-02`, and pages titled with only a mention of their day are named by
 //!   it, see `mentions.rs`. Callouts keep their emoji, see `callouts.rs`.
 //! - **Toggles** become `:::toggle`, where the export tells them from bullets, see `toggles.rs`.

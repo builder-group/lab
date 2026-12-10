@@ -569,7 +569,7 @@ export const commands = {
 	 */
 	editDatabase: (rootPath: string, database: string, edit: DatabaseEdit) => typedError<DatabaseEdited, KiokuError>(__TAURI_INVOKE("edit_database", { rootPath, database, edit })),
 	/**
-	 *  `source`, a page's ` ```kioku-view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
+	 *  `source`, a page's ` ```kioku.view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
 	 *  changing only the lines of what changes. The page's editor writes it into the block, as typing; see
 	 *  `edit::in_block`.
 	 */
@@ -581,7 +581,7 @@ export const commands = {
 	 *  the change shows in every page showing it, and in Changes as that page's; see `Op::EditEmbeddedView`.
 	 */
 	editEmbeddedView: (rootPath: string, path: string, anchor: string | null, view: number, tab: number | null, base: string, change: ViewBlockChange) => typedError<null, KiokuError>(__TAURI_INVOKE("edit_embedded_view", { rootPath, path, anchor, view, tab, base, change })),
-	/**  Pages' ` ```kioku-view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read` */
+	/**  Pages' ` ```kioku.view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read` */
 	readViewBlocks: (sources: string[]) => typedError<ViewBlock[], KiokuError>(__TAURI_INVOKE("read_view_blocks", { sources })),
 	/**
 	 *  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`. A title the
@@ -621,13 +621,6 @@ export const commands = {
 	 *  serializer bug that would change a block the person didn't touch is refused before anything reaches the file.
 	 */
 	serializePage: (edit: string, original: string) => typedError<string, KiokuError>(__TAURI_INVOKE("serialize_page", { edit, original })),
-	/**  The settings of a fenced block such as a bookmark, `body` its YAML, as their text; see `kioku_format::block_settings` */
-	blockSettings: (body: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("block_settings", { body })),
-	/**
-	 *  `body`, the YAML of the fenced block `name`, such as `bookmark`, with `change` made line by line: a key with
-	 *  text set, one with `null` or `""` removed. The page's editor writes it into the block, as typing.
-	 */
-	withBlockSettings: (name: string, body: string, change: { [key in string]: string | null }) => typedError<string, KiokuError>(__TAURI_INVOKE("with_block_settings", { name, body, change })),
 	connectAgent: (rootPath: string, readOnly: boolean) => typedError<ConnectResult, KiokuError>(__TAURI_INVOKE("connect_agent", { rootPath, readOnly })),
 	agentSetup: (rootPath: string, readOnly: boolean) => typedError<AgentSetup, KiokuError>(__TAURI_INVOKE("agent_setup", { rootPath, readOnly })),
 	/**  The agents that have used the workspace through `kioku mcp`, by name, from this Mac's records */
@@ -702,8 +695,6 @@ export const events = {
 
 /* Constants */
 export const DATABASE_FILE = "database.yaml" as const;
-
-export const FENCE_VERSIONS = {"bookmark":1,"contents":1,"embed":1,"view":1} as const;
 
 export const FULL_WIDTH_KEY = "full_width" as const;
 
@@ -891,7 +882,7 @@ export type ChangePart = {
 	after: string,
 	/**  The frontmatter's change, which the review shows as property changes */
 	isProperties: boolean,
-	/**  A ` ```kioku-view ` block's change, which the review says in words */
+	/**  A ` ```kioku.view ` block's change, which the review says in words */
 	view: ViewPart | null,
 	kind: PartKind,
 	/**  Agents first, in the order they last wrote, then you */
@@ -1471,8 +1462,11 @@ export type LinkForm =
  *  spaces stays one link
  */
 "markdown" | 
-/**  A YAML value, such as an `icon:` or a bookmark's `image:`: only `%` escaped, so the name reads as written */
-"yaml";
+/**
+ *  A value, such as a frontmatter's `icon:` or a bookmark's attribute `image`: only `%` escaped, so the name reads
+ *  as written
+ */
+"value";
 
 /**  A relation link between two rows to add or remove, see `link_row` */
 export type LinkRow = {
@@ -2333,7 +2327,7 @@ export type ViewGroupBy = {
 };
 
 /**
- *  A ` ```kioku-view ` block's change, the block before and now as the page reads it (`view_blocks::read`), `None`
+ *  A ` ```kioku.view ` block's change, the block before and now as the page reads it (`view_blocks::read`), `None`
  *  where it is new or removed
  */
 export type ViewPart = {
@@ -2410,7 +2404,7 @@ export type ViewSource =
 { kind: "saved"; name: string | null } | 
 /**  A view as the window shows it, with changes not written yet */
 { kind: "shown"; view: DatabaseView } | 
-/**  One view of a ` ```kioku-view ` block, with the saved view it names */
+/**  One view of a ` ```kioku.view ` block, with the saved view it names */
 { kind: "block"; block: BlockView };
 
 /**  A view's layout */

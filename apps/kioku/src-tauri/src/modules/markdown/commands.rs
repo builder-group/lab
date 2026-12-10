@@ -3,7 +3,6 @@
 
 use crate::common::KiokuError;
 use kioku_markdown::{EditDocument, Output, SaveError};
-use std::collections::BTreeMap;
 
 /// The text as `kioku_markdown::Document`, as JSON: frontmatter, then blocks and inline nodes with their byte spans
 #[tauri::command(async)]
@@ -25,30 +24,6 @@ pub fn serialize_page(edit: String, original: String) -> Result<String, KiokuErr
         let output = serialize(&edit, &original)?;
         return serde_json::to_string(&output).map_err(|e| KiokuError::from(e.to_string()));
     });
-}
-
-/// The settings of a fenced block such as a bookmark, `body` its YAML, as their text; see `kioku_format::block_settings`
-#[tauri::command(async)]
-#[specta::specta]
-pub fn block_settings(body: String) -> Result<BTreeMap<String, String>, KiokuError> {
-    return Ok(kioku_format::block_settings::read(&body));
-}
-
-/// `body`, the YAML of the fenced block `name`, such as `bookmark`, with `change` made line by line: a key with
-/// text set, one with `null` or `""` removed. The page's editor writes it into the block, as typing.
-#[tauri::command(async)]
-#[specta::specta]
-pub fn with_block_settings(
-    name: String,
-    body: String,
-    change: BTreeMap<String, Option<String>>,
-) -> Result<String, KiokuError> {
-    let change: Vec<(&str, Option<&str>)> = change
-        .iter()
-        .map(|(key, value)| (key.as_str(), value.as_deref()))
-        .collect();
-    return kioku_format::block_settings::with(&body, &name, &change)
-        .map_err(|e| KiokuError::invalid(format!("The block's settings can't change: {e}")));
 }
 
 /// A panic in the crate answered as an `Invalid` error, so a bug in it refuses the call instead of leaving the

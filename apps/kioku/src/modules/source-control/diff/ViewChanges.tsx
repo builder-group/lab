@@ -17,7 +17,7 @@ import { parentPath, useWorkspace } from '../../workspace';
 import { DiffView } from './DiffView';
 
 /**
- * A changed ` ```kioku-view ` block in words, "Media › Inbox · Gallery · Date is within next 7 days" before and
+ * A changed ` ```kioku.view ` block in words, "Media › Inbox · Gallery · Date is within next 7 days" before and
  * after, with its YAML behind Show YAML
  */
 export const ViewBlockChange: React.FC<TViewBlockChangeProps> = (props) => {

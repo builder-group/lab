@@ -549,7 +549,7 @@ pub(super) fn rename_option(
     return write_whole(root, author, pages, schema_texts);
 }
 
-/// `pages`, the new texts of a rename's rows, with every page whose ` ```kioku-view ` blocks of `database` `change`
+/// `pages`, the new texts of a rename's rows, with every page whose ` ```kioku.view ` blocks of `database` `change`
 /// changes, a row among them changed further, all read under the lock and checked before any is written, for
 /// `write_whole`
 fn in_view_blocks(

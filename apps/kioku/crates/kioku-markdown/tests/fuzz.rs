@@ -516,7 +516,7 @@ fn arbitrary(seed: u64) -> String {
         ":::toggle_x",
         "```",
         "~~~",
-        "```kioku-view@1",
+        "```kioku.view",
         "$$",
         "$",
         "%%",
@@ -653,6 +653,8 @@ const INLINE: &[&str] = &[
     "[^1]",
     "<span>raw</span>",
     "{5}",
+    "{name}",
+    "{a=\"b",
     "2^10",
     "\\*",
 ];
@@ -662,9 +664,12 @@ const ATTRS: &[&str] = &[
     "{background=gray}",
     "{color=blue #intro}",
     "{ratio=2}",
-    "{level=2}",
+    "{heading=2}",
     "{.wide}",
-    "{acme-x=1}",
+    "{acme.x=1}",
+    "{.acme.due@2}",
+    "{caption=\"a *b* [c](d) {e=f}\"}",
+    "{caption=\"a \\\"b\\\" `c\"}",
 ];
 
 impl Page {
@@ -750,12 +755,12 @@ impl Page {
                     "js",
                     "text {.x}",
                     "md",
-                    "kioku-view@1",
-                    "kioku-embed {width=420}",
-                    "acme-chart@2",
-                    "kioku-contents",
+                    "kioku.view",
+                    "acme.map {width=420}",
+                    "acme.chart@2",
+                    "kioku.contents",
                     "bash ^setup",
-                    "kioku-view@1 ^view",
+                    "kioku.view ^view",
                 ]);
                 lines.push(format!("{fence}{info}"));
                 for _ in 0..self.rng.below(3) {
@@ -892,8 +897,8 @@ impl Page {
             "column",
             "synced",
             "Toggle",
-            "acme-quiz@1",
-            "toggle@1",
+            "acme.quiz",
+            "acme.quiz@2",
         ]);
         let space = if self.rng.chance(10) { " " } else { "" };
         let title = if self.rng.chance(50) {

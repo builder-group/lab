@@ -1,7 +1,7 @@
 //! Notion's Markdown: the title line, the property block of a row page, and links. Links between
 //! exported pages become wikilinks, links to attachments point at their copies, and a database link on
 //! its own line, which is how Notion exports inline databases and linked views, becomes a
-//! ` ```kioku-view ` block. Everything else is kept as written.
+//! ` ```kioku.view ` block. Everything else is kept as written.
 
 use std::collections::HashSet;
 
@@ -181,7 +181,7 @@ impl Rewriter<'_> {
                     i += 1 + used;
                     continue;
                 }
-                out.push(format!("{indent}```kioku-view"));
+                out.push(format!("{indent}```kioku.view"));
                 out.extend(yaml.iter().map(|l| format!("{indent}{l}")));
                 out.push(format!("{indent}```"));
                 self.stats.views += 1;
@@ -581,7 +581,7 @@ mod tests {
         let out = rewriter.rewrite(body);
         assert_eq!(
             out,
-            "Intro [[Health]], [[Health|me]] and [[Old 9f|Gone]].\n\n![](Intro/Untitled.png)\n\n    ```kioku-view\n    database: Goals\n    ```\n\n```\n[Health](Pillars%20(DB)/Health%201a2b.md)\n```\n`[x](Pillars%20(DB)/Health%201a2b.md)`"
+            "Intro [[Health]], [[Health|me]] and [[Old 9f|Gone]].\n\n![](Intro/Untitled.png)\n\n    ```kioku.view\n    database: Goals\n    ```\n\n```\n[Health](Pillars%20(DB)/Health%201a2b.md)\n```\n`[x](Pillars%20(DB)/Health%201a2b.md)`"
         );
         assert_eq!(rewriter.stats.links, 2);
         assert_eq!(rewriter.stats.missing, 1);

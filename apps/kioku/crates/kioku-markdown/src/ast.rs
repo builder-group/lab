@@ -319,7 +319,7 @@ pub enum BlockKind {
     },
     /// A container, `:::name Title {attrs}` … `:::`: a block holding Markdown
     Container {
-        /// The identity as written: `toggle`, or a third party's `acme-quiz@1`
+        /// The identity as written: `toggle`, or another owner's `acme.quiz`
         name: String,
         /// The number of colons on the opening line
         #[cfg_attr(feature = "specta", specta(type = u32))]
@@ -362,14 +362,10 @@ pub enum BlockKind {
         /// The code without fences and container prefixes
         text: String,
     },
-    /// A fenced block, ```` ```kioku-name@1 ```` with YAML inside: a block configured by settings only
+    /// A fenced block, ```` ```owner.name ```` with YAML inside: data a block draws
     FencedBlock {
-        /// The family after `kioku-`, such as `view`, empty for a bare `kioku`; a third party's whole identity, such
-        /// as `acme-chart@2`
+        /// The identity as written: `kioku.view`, or another owner's `acme.habits@2`
         name: String,
-        /// The `@N` written after a Kioku family; without one it reads as the current version
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        version: Option<u32>,
         /// The attributes after the identity on the opening line
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<Attrs>,

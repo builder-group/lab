@@ -1382,7 +1382,7 @@ mod tests {
     fn renaming_a_database_folder_rewrites_what_names_it() {
         let (_dir, root) = workspace();
         let dashboard =
-            "# Home\n\n```kioku-view\ndatabase: Pillars # all of them\nview: All\n```\n";
+            "# Home\n\n```kioku.view\ndatabase: Pillars # all of them\nview: All\n```\n";
         write_text(root.clone(), "Home.md".into(), dashboard.into()).unwrap();
 
         rename_path(root.clone(), "Pillars".into(), "Life/Areas".into()).unwrap();
@@ -1392,7 +1392,7 @@ mod tests {
         assert!(read("Goals/database.yaml").contains("    database: Life/Areas\n"));
         assert_eq!(
             read("Home.md"),
-            "# Home\n\n```kioku-view\ndatabase: Life/Areas # all of them\nview: All\n```\n"
+            "# Home\n\n```kioku.view\ndatabase: Life/Areas # all of them\nview: All\n```\n"
         );
         assert_eq!(
             read("Journal.md"),
@@ -1494,7 +1494,7 @@ mod tests {
         let add = |page: &str, name: &str, bytes: &[u8], form: media::LinkForm| {
             add_file(root.clone(), page.into(), name.into(), bytes.to_vec(), form)
         };
-        let first = add("Trip.md", "pho/to.PNG", b"a", media::LinkForm::Yaml).unwrap();
+        let first = add("Trip.md", "pho/to.PNG", b"a", media::LinkForm::Value).unwrap();
         assert_eq!(
             (first.path.as_str(), first.link.as_str()),
             ("Trip/pho-to.png", "Trip/pho-to.png")
@@ -1524,7 +1524,7 @@ mod tests {
             "Books/database.yaml",
             "cover 1.png",
             b"x",
-            media::LinkForm::Yaml,
+            media::LinkForm::Value,
         )
         .unwrap();
         assert_eq!(
@@ -1532,9 +1532,9 @@ mod tests {
             ("Books/cover-1.png", "cover-1.png")
         );
         // But never a page or settings, which would be read as one
-        assert!(add("", "notes.md", b"x", media::LinkForm::Yaml).is_err());
-        assert!(add("Trip.md", "database.yaml", b"x", media::LinkForm::Yaml).is_err());
-        assert!(add("../out.md", "a.png", b"x", media::LinkForm::Yaml).is_err());
+        assert!(add("", "notes.md", b"x", media::LinkForm::Value).is_err());
+        assert!(add("Trip.md", "database.yaml", b"x", media::LinkForm::Value).is_err());
+        assert!(add("../out.md", "a.png", b"x", media::LinkForm::Value).is_err());
     }
 
     #[test]

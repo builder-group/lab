@@ -471,7 +471,7 @@ fn named_elsewhere(root: &Path, page: &str, path: &str) -> bool {
         return true;
     };
     let name = path.rsplit('/').next().unwrap_or(path);
-    let written = kioku_format::media::encode(name, kioku_format::media::LinkForm::Yaml);
+    let written = kioku_format::media::encode(name, kioku_format::media::LinkForm::Value);
     let mut count = text.matches(&written).count();
     if written != name {
         count += text.matches(name).count();

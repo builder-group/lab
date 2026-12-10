@@ -41,19 +41,19 @@ The grammar is fixed, see the crate's [grammar](../../crates/kioku-markdown/READ
 
 - CommonMark and GFM, `$` and `$$` math, YAML frontmatter
 - callouts as GitHub's and Obsidian's alerts, `> [!note] Title`
-- directives, `:::name Title {attrs}` … `:::`, for blocks holding Markdown: a toggle is `:::toggle Title`, a toggle heading `:::toggle Title {level=2}`, columns `::::columns` holding `:::column`
-- fences, ` ```kioku-name ` with YAML inside, for blocks configured only by settings, such as ` ```kioku-view `
+- directives, `:::name Title {attrs}` … `:::`, for blocks holding Markdown: a toggle is `:::toggle Title`, a toggle heading `:::toggle Title {heading=2}`, columns `::::columns` holding `:::column`
+- fences, ` ```kioku.name ` with YAML inside, for blocks drawn from data, such as ` ```kioku.view `
 - inline: `[[Page#Heading|label]]`, date mentions `@2026-12-02`, `[text]{attrs}` and `==highlight==`
 - Pandoc's attributes, `{key=value .class #id}`, at the end of a block's first line, for Notion's colors and a block's settings
 
 Blocks extend the grammar by name, never by syntax. A block's spec declares which form it is, see [blocks](../blocks.md). Kioku writes HTML in two places only, each where Markdown has no form and other tools read the tag: [`<u>`](../../crates/kioku-markdown/SPEC.md#73-underline) for underlined text, which Notion has and Markdown lacks, and [`<br>`](../../crates/kioku-markdown/SPEC.md#74-line-breaks-in-table-cells) for a line break in a table cell, since a GFM cell is one line. Other HTML read from a file is kept as written and shows as its source. Keys and classes no block reads are kept. A block nobody declares stays a source block that keeps its bytes.
 
-Inline blocks are reserved as [spans](../../crates/kioku-markdown/SPEC.md#72-spans) whose first class is an identity, `.kioku-<name>` or `.<owner>-<name>@N`, such as `[3 days]{.acme-due@1 date=2026-12-09}`. Any other class stays a class, since a class never gets a new meaning. What custom blocks may claim is [custom blocks](custom-blocks.md).
+Inline blocks are reserved as [spans](../../crates/kioku-markdown/SPEC.md#72-spans) whose first class is an identity, `.owner.name`, such as `[3 days]{.acme.due date=2026-12-09}`. Any other class stays a class, since a class never gets a new meaning. What custom blocks may claim is [custom blocks](custom-blocks.md).
 
 ## Consequences
 
 - A new block needs a spec and a view, and no change in `kioku-markdown`.
-- Files stay readable everywhere. GitHub renders callouts, tables, to-dos and math; directives and `kioku-` fences show as text or code, so a toggle is readable but doesn't fold there.
+- Files stay readable everywhere. GitHub renders callouts, tables, to-dos and math; directives and `kioku.` fences show as text or code, so a toggle is readable but doesn't fold there.
 - Directives nest like code fences: each outer fence is longer than the ones inside it. Kioku writes them so; hand-written fences of the same length don't nest.
 - Colors read the same in Pandoc and Quarto. Attributes after a link stay text.
 - Toggles written as `<details>` by other tools show as HTML source until converted.

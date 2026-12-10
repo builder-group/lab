@@ -298,60 +298,45 @@ impl Ctx<'_> {
     /// Takes the attributes and anchor off the end of a lead text, its last line: `text {attrs} ^id`, after a
     /// space each. A lead text that is only attributes is empty text with those attributes.
     pub(crate) fn lead_tail(&self, content: &mut Vec<Inline>) -> (Option<Attrs>, Option<Anchor>) {
-        let Some(index) = content.len().checked_sub(1) else {
+        // The last line starts after the last break; a break within a mark leaves the mark in the line
+        let first = content
+            .iter()
+            .rposition(|node| matches!(node.kind, InlineKind::SoftBreak | InlineKind::LineBreak))
+            .map_or(0, |at| at + 1);
+        let (Some(start), Some(end)) = (
+            content.get(first).map(|node| node.span.start),
+            content.last().map(|node| node.span.end),
+        ) else {
             return (None, None);
         };
-        let node = &content[index];
-        let InlineKind::Text { text } = &node.kind else {
+        let tail = syntax::tail(&self.text[start..end], first == 0);
+        if tail.attrs.is_none() && tail.anchor.is_none() {
             return (None, None);
+        }
+        // They end the line's text, so a mark they would start in, as in `*a {b=c}*`, keeps them
+        let text_end = start + tail.text_end;
+        let kept = content.partition_point(|node| node.span.end <= text_end);
+        let rest = match content.get(kept) {
+            Some(node) if node.span.start < text_end => {
+                let Some(map) = self.map(node) else {
+                    return (None, None);
+                };
+                let Some(to) = map.iter().position(|at| node.span.start + at == text_end) else {
+                    return (None, None);
+                };
+                piece(node, &map, 0, to)
+            }
+            _ => None,
         };
-        let Some(map) = self.map(node) else {
-            return (None, None);
-        };
-        let base = node.span.start;
-        let at = |k: usize| base + map[k];
-        let mut cut = text.len();
-        let mut anchor = None;
-        if let Some((caret, id_end, text_end)) = syntax::trailing_anchor(text) {
-            if literal(&map, caret, id_end) {
-                anchor = Some(Anchor {
-                    span: Span::new(at(caret), at(id_end)),
-                    id: text[caret + 1..id_end].to_string(),
-                });
-                cut = text_end;
-            }
-        }
-        let head = &text[..cut];
-        let mut attrs = None;
-        if let Some((found, text_end)) = attrs::split_trailing(head) {
-            if literal(&map, text_end, found.span.end) {
-                attrs = Some(Attrs {
-                    span: Span::new(at(found.span.start), at(found.span.end)),
-                    ..found
-                });
-                cut = text_end;
-            }
-        } else if index == 0 {
-            let lead = head.len() - head.trim_start_matches([' ', '\t']).len();
-            if let Some((found, end)) = attrs::parse_braced(head, lead) {
-                if end == head.trim_end_matches([' ', '\t']).len() && literal(&map, lead, end) {
-                    attrs = Some(Attrs {
-                        span: Span::new(at(found.span.start), at(found.span.end)),
-                        ..found
-                    });
-                    cut = 0;
-                }
-            }
-        }
-        if attrs.is_some() || anchor.is_some() {
-            match piece(node, &map, 0, cut) {
-                Some(rest) if !rest_is_blank(&rest) => content[index] = rest,
-                _ => {
-                    content.remove(index);
-                }
-            }
-        }
-        (attrs, anchor)
+        content.truncate(kept);
+        content.extend(rest);
+        (
+            tail.attrs.map(|attrs| super::shift_attrs(attrs, start)),
+            tail.anchor.map(|anchor| Anchor {
+                span: Span::new(anchor.span.start + start, anchor.span.end + start),
+                ..anchor
+            }),
+        )
     }
 
     /// A text node's alignment with its source in the original text
@@ -563,11 +548,6 @@ fn parse_line(source: &str) -> Option<Vec<Inline>> {
         return None;
     }
     Some(Ctx::new(source).inlines(paragraph))
-}
-
-/// Whether a text node is only spaces, as the space before a block's attributes is
-fn rest_is_blank(node: &Inline) -> bool {
-    matches!(&node.kind, InlineKind::Text { text } if text.trim().is_empty())
 }
 
 fn shift(nodes: &mut [Inline], f: &dyn Fn(usize) -> usize) {

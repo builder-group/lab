@@ -3,7 +3,7 @@ import type { Node as ProseNode } from 'prosemirror-model';
 import type { Decoration } from 'prosemirror-view';
 import React from 'react';
 import { tellError } from '@/components';
-import { commands, openLink, type PreviewFor } from '@/environment';
+import { openLink, type PreviewFor } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { BUILT_IN_REGISTRY } from './built-in';
@@ -165,10 +165,6 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			openUrl: (url) => openLink('url', url),
 			watchIcon: (value, onIcon) => handleWatchLinkIcon(value, onIcon)
 		},
-		settings: {
-			read: (body) => commands.blockSettings(body),
-			write: (name, body, change) => commands.withBlockSettings(name, body, change)
-		},
 		files: {
 			add: addFile != null ? (file) => handleAddFile(file) : undefined,
 			reveal: revealFile != null ? (src) => handleRevealFile(src) : undefined,
@@ -239,7 +235,6 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 						return lines != null ? handleLastEdit(lines.text, lines.from, lines.to) : null;
 					},
 					acceptsFiles: () => addFile != null && !link.isReadOnly,
-					settings: host.settings,
 					places: (blocks) => async () => {
 						const places = await link.editor?.placesAt(blocks.map((b) => b.pos));
 						return places?.every((place) => place != null) === true ? places : null;
@@ -258,7 +253,6 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		() =>
 			new PasteMenuCx(
 				registry,
-				host.settings,
 				linkPreview != null
 					? async (url) => (await handleLinkPreview(url, 'mention')).title
 					: undefined

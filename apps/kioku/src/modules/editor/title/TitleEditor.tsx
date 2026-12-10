@@ -6,7 +6,7 @@ import type { Node } from 'prosemirror-model';
 import { EditorState, TextSelection, type Plugin } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import React from 'react';
-import { commands, openLink } from '@/environment';
+import { openLink } from '@/environment';
 import { cn } from '@/lib';
 import type { TLinkSearch } from '../chrome/link-query';
 import { LinkSearch } from '../chrome/LinkSearch';
@@ -61,10 +61,6 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 			openPage: (target) => handleOpenLink(target),
 			openUrl: (url) => openLink('url', url),
 			watchIcon: (target, onIcon) => handleWatchLinkIcon(target, onIcon)
-		},
-		settings: {
-			read: (body) => commands.blockSettings(body),
-			write: (name, body, change) => commands.withBlockSettings(name, body, change)
 		}
 	}));
 	// The title's keys and menus; the `@` and `[[` menu takes keys first while it shows

@@ -70,7 +70,7 @@ pub enum ViewSource {
     Saved { name: Option<String> },
     /// A view as the window shows it, with changes not written yet
     Shown { view: DatabaseView },
-    /// One view of a ` ```kioku-view ` block, with the saved view it names
+    /// One view of a ` ```kioku.view ` block, with the saved view it names
     Block { block: BlockView },
 }
 

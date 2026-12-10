@@ -1,4 +1,4 @@
-//! The layouts a database's view shows its rows in, as a view's `type:` in `database.yaml` or a ` ```kioku-view `
+//! The layouts a database's view shows its rows in, as a view's `type:` in `database.yaml` or a ` ```kioku.view `
 //! block names them. A view without `type:` is a table. Everything that names a layout asks [`ViewType`], so a
 //! reader, a writer and a checker never disagree on the list.
 //!
@@ -16,6 +16,9 @@
 //! ```
 
 use std::fmt;
+
+/// The fenced block that shows a view in a page, ` ```kioku.view `
+pub const VIEW_BLOCK: &str = "kioku.view";
 
 /// A filter's value for the page showing the view, `contains: $this` for a relation to it. The word `this` is only a
 /// word.

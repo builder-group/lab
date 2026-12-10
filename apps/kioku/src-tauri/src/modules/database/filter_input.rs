@@ -263,7 +263,7 @@ fn property_list(schema: &Schema) -> String {
     return format!("Its properties are Name (the title){others}.");
 }
 
-/// Checks a view in database.yaml or a ```kioku-view block as written there: its type, and the properties its
+/// Checks a view in database.yaml or a ```kioku.view block as written there: its type, and the properties its
 /// filter, sort, group_by and columns name
 pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
     let Some(view) = view.as_object() else {

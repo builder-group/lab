@@ -753,7 +753,7 @@ fn read_property(
     return Some(property);
 }
 
-/// A view in database.yaml's form, or a ```kioku-view block's, from its YAML as JSON. What doesn't fit is
+/// A view in database.yaml's form, or a ```kioku.view block's, from its YAML as JSON. What doesn't fit is
 /// left out; `filter_input::view` says what.
 pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
     let mut view = DatabaseView::all();
@@ -1202,13 +1202,13 @@ pub fn refusal(path: &str, diagnostic: &Diagnostic) -> String {
     };
 }
 
-/// Checks a ```kioku-view block's YAML: its database, its saved view and the properties its filter, sort,
+/// Checks a ```kioku.view block's YAML: its database, its saved view and the properties its filter, sort,
 /// group_by and columns name. `kioku mcp` refuses a block that doesn't fit with this message.
 pub fn check_block(schemas: &Schemas, block: &str) -> Result<(), String> {
     let spec = yaml::to_json(block).ok().filter(Value::is_object);
     let Some(spec) = spec else {
         return Err(
-            "A ```kioku-view block holds YAML such as `database: Media` and `view: Upcoming`"
+            "A ```kioku.view block holds YAML such as `database: Media` and `view: Upcoming`"
                 .to_string(),
         );
     };
@@ -1226,18 +1226,18 @@ pub fn check_block(schemas: &Schemas, block: &str) -> Result<(), String> {
     };
     // A block with tabs: each tab is a view of its own, with the block's database unless it names one
     let Some(tabs) = tabs.as_array().filter(|t| !t.is_empty()) else {
-        return Err("A ```kioku-view block's `tabs:` is a list of views, each with the keys of a block of one view and a `name:`".to_string());
+        return Err("A ```kioku.view block's `tabs:` is a list of views, each with the keys of a block of one view and a `name:`".to_string());
     };
     for (n, tab) in tabs.iter().enumerate() {
         let Some(tab) = tab.as_object() else {
             return Err(format!(
-                "Tab {} of a ```kioku-view block is a mapping of a view's keys",
+                "Tab {} of a ```kioku.view block is a mapping of a view's keys",
                 n + 1
             ));
         };
         if tab.contains_key("show_title") {
             return Err(format!(
-                "Tab {} of a ```kioku-view block takes no `show_title:`, which is the block's own",
+                "Tab {} of a ```kioku.view block takes no `show_title:`, which is the block's own",
                 n + 1
             ));
         }
@@ -1245,7 +1245,7 @@ pub fn check_block(schemas: &Schemas, block: &str) -> Result<(), String> {
         if let Some(name) = view.remove("name") {
             if !name.is_string() {
                 return Err(format!(
-                    "Tab {} of a ```kioku-view block has a `name:` that isn't text",
+                    "Tab {} of a ```kioku.view block has a `name:` that isn't text",
                     n + 1
                 ));
             }
@@ -1260,14 +1260,14 @@ pub fn check_block(schemas: &Schemas, block: &str) -> Result<(), String> {
     return Ok(());
 }
 
-/// Checks one view of a ```kioku-view block: a block of one view, or a tab
+/// Checks one view of a ```kioku.view block: a block of one view, or a tab
 fn check_view_spec(schemas: &Schemas, spec: &Value) -> Result<(), String> {
     let Some(database) = spec.get("database").and_then(json_text) else {
-        return Err("A ```kioku-view block needs `database:`, the database's folder. list_pages lists databases.".to_string());
+        return Err("A ```kioku.view block needs `database:`, the database's folder. list_pages lists databases.".to_string());
     };
     let Some(folder) = schemas.find_folder(&database) else {
         return Err(format!(
-            "A ```kioku-view block names {database:?}, which is no database, or the name of more than one. list_pages lists them by folder."
+            "A ```kioku.view block names {database:?}, which is no database, or the name of more than one. list_pages lists them by folder."
         ));
     };
     if let Some(view) = spec.get("view").and_then(json_text) {
@@ -1306,7 +1306,7 @@ fn check_view_spec(schemas: &Schemas, spec: &Value) -> Result<(), String> {
     view.remove("limit");
     view.remove("show_title");
     return filter_input::view(&schema, &folder, &Value::Object(view))
-        .map_err(|e| format!("In the ```kioku-view block for {folder}: {e}"));
+        .map_err(|e| format!("In the ```kioku.view block for {folder}: {e}"));
 }
 
 #[cfg(test)]

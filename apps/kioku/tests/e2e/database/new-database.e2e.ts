@@ -30,7 +30,7 @@ test.describe('new databases', () => {
 		await expect(page.getByRole('region', { name: /^Pantry · / })).toBeVisible();
 		await expect
 			.poll(() => workspace.read('welcome.md'))
-			.toContain('```kioku-view@1\ndatabase: welcome/pantry\n```');
+			.toContain('```kioku.view\ndatabase: welcome/pantry\n```');
 	});
 
 	test('should name a database made in the page in its title, with its + and no tab repeating its view, as Notion does', async ({
@@ -61,7 +61,7 @@ test.describe('new databases', () => {
 		await expect.poll(() => workspace.exists('welcome/untitled')).toBe(false);
 		await expect
 			.poll(() => workspace.read('welcome.md'))
-			.toContain('```kioku-view@1\ndatabase: welcome/trips\n```');
+			.toContain('```kioku.view\ndatabase: welcome/trips\n```');
 		// The title lands just after the link that names the database's folder
 		await expect
 			.poll(() => workspace.read('welcome/trips/database.yaml'))
@@ -95,7 +95,7 @@ test.describe('new databases', () => {
 	}) => {
 		await workspace.write(
 			'shelf.md',
-			'---\ntitle: Shelf\n---\nBooks\n\n```kioku-view\ndatabase: reading-list\n```\n'
+			'---\ntitle: Shelf\n---\nBooks\n\n```kioku.view\ndatabase: reading-list\n```\n'
 		);
 		workspace.commit();
 		await workspace.open(page);

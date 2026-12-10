@@ -5,14 +5,6 @@
 //! read tolerantly ([`Tag::read`]): an untagged file is the current version, and one in a newer version is read but
 //! never written ([`check_write`]).
 //!
-//! Each family's current version follows from its chain of migrations, and [`migrate`] moves a text of an older
-//! version to the current one a step at a time, checking each step's output. Every family is at version 1, so every
-//! chain is empty.
-//!
-//! Kioku's fenced blocks, ` ```kioku-view@1 `, carry their family's version too ([`Family::FENCES`]). This crate owns
-//! those versions with the rest, since a version moves only with a migration here; `kioku-markdown` reads and writes
-//! a fence's `@N` as grammar and knows no numbers, so a writer of a new block names [`Family::current`].
-//!
 //! ```
 //! use kioku_format::versions::{check_write, Family, Tag, WriteError};
 //!
@@ -41,51 +33,22 @@ pub enum Family {
     Workspace,
     /// A `database.yaml`
     Database,
-    /// A ` ```kioku-view ` block's YAML
-    View,
-    /// A ` ```kioku-embed ` block's YAML
-    Embed,
-    /// A ` ```kioku-bookmark ` block's YAML
-    Bookmark,
-    /// A ` ```kioku-contents ` block's YAML
-    Contents,
 }
 
 impl Family {
-    /// The families of Kioku's fenced blocks, each named after `kioku-` in its fence
-    pub const FENCES: &'static [Family] = &[
-        Family::View,
-        Family::Embed,
-        Family::Bookmark,
-        Family::Contents,
-    ];
-
-    /// The family's name in a tag, `database`, and a fenced block's after `kioku-`, `view`
+    /// The family's name in a tag, `database`
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {
             Family::Workspace => "workspace",
             Family::Database => "database",
-            Family::View => "view",
-            Family::Embed => "embed",
-            Family::Bookmark => "bookmark",
-            Family::Contents => "contents",
         }
     }
 
-    /// The family of the fenced block `kioku-<name>`, `None` for a name Kioku has no block of
-    #[must_use]
-    pub fn of_fence(name: &str) -> Option<Family> {
-        Family::FENCES
-            .iter()
-            .copied()
-            .find(|family| family.name() == name)
-    }
-
-    /// The version this build reads and writes: 1, and one more for each of the family's migrations
+    /// The version this build reads and writes
     #[must_use]
     pub fn current(self) -> u32 {
-        current(MIGRATIONS, self)
+        1
     }
 
     /// The tag of `version`, `database@1`
@@ -275,133 +238,6 @@ pub fn check_write(family: Family, current: Option<&str>, text: &str) -> Result<
     Ok(())
 }
 
-// MARK: - Migrations
-
-/// One step: a text of `family` at version `from` moved to `from + 1`
-#[derive(Debug, Clone, Copy)]
-struct Migration {
-    family: Family,
-    from: u32,
-    /// The text at the next version. Pure, so every device writes the same bytes.
-    run: fn(&str) -> Result<String, StepError>,
-    /// Whether a text reads as the next version, which every step's output must
-    check: fn(&str) -> Result<(), StepError>,
-}
-
-/// Why a step of a migration failed, in the step's own words
-type StepError = Box<dyn Error + Send + Sync>;
-
-/// This build's migrations, oldest first
-const MIGRATIONS: &[Migration] = &[];
-
-/// Why a text can't be moved to the current version
-#[derive(Debug)]
-#[non_exhaustive]
-pub enum MigrateError {
-    /// The text's version is newer than this build reads
-    Newer {
-        /// The text's version
-        from: u32,
-        /// This build's version of the family
-        current: u32,
-    },
-    /// The chain has no step from a version, a bug of this build
-    MissingStep {
-        /// The version without a step
-        from: u32,
-    },
-    /// A step refused the text
-    Step {
-        /// The version the step starts from
-        from: u32,
-        /// The step's reason
-        source: StepError,
-    },
-    /// A step's output doesn't read as the next version, a bug of the step
-    Check {
-        /// The version the step should have reached
-        to: u32,
-        /// The check's reason
-        source: StepError,
-    },
-}
-
-impl fmt::Display for MigrateError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            MigrateError::Newer { from, current } => {
-                write!(f, "version {from} is newer than this build's {current}")
-            }
-            MigrateError::MissingStep { from } => write!(f, "no step from version {from}"),
-            MigrateError::Step { from, source } => {
-                write!(f, "the step from version {from} failed: {source}")
-            }
-            MigrateError::Check { to, source } => {
-                write!(
-                    f,
-                    "the step's output doesn't read as version {to}: {source}"
-                )
-            }
-        }
-    }
-}
-
-impl Error for MigrateError {
-    fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match self {
-            MigrateError::Step { source, .. } | MigrateError::Check { source, .. } => {
-                Some(source.as_ref())
-            }
-            _ => None,
-        }
-    }
-}
-
-/// `text`, of `family` at version `from`, moved to the current version by each migration from `from` on, each
-/// output checked before the next step runs. An untagged text is the current version and needs no step.
-///
-/// # Errors
-///
-/// [`MigrateError::Newer`] for a version newer than this build reads, and the others when a step fails.
-pub fn migrate(family: Family, from: u32, text: &str) -> Result<String, MigrateError> {
-    migrate_in(MIGRATIONS, family, from, text)
-}
-
-/// The version of `family` that `migrations` reach
-fn current(migrations: &[Migration], family: Family) -> u32 {
-    let steps = migrations.iter().filter(|m| m.family == family).count();
-    1 + u32::try_from(steps).unwrap_or(u32::MAX - 1)
-}
-
-/// [`migrate`] over `migrations`
-fn migrate_in(
-    migrations: &[Migration],
-    family: Family,
-    from: u32,
-    text: &str,
-) -> Result<String, MigrateError> {
-    let current = current(migrations, family);
-    if from > current {
-        return Err(MigrateError::Newer { from, current });
-    }
-    let mut now = text.to_string();
-    for version in from.max(1)..current {
-        let step = migrations
-            .iter()
-            .find(|m| m.family == family && m.from == version)
-            .ok_or(MigrateError::MissingStep { from: version })?;
-        now = (step.run)(&now).map_err(|source| MigrateError::Step {
-            from: version,
-            source,
-        })?;
-        (step.check)(&now).map_err(|source| MigrateError::Check {
-            to: version + 1,
-            source,
-        })?;
-    }
-    Ok(now)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -448,74 +284,5 @@ mod tests {
         let newer = Some("$kioku: database@2\n");
         assert!(check_write(Family::Database, newer, "properties: []\n").is_err());
         assert!(check_write(Family::Database, Some("a: [b"), "properties: []\n").is_ok());
-    }
-
-    /// A made-up step of `view`, the format spec's example: `limit` renamed `page_size`
-    fn page_size(text: &str) -> Result<String, StepError> {
-        Ok(text.replace("limit:", "page_size:"))
-    }
-
-    fn has_no_limit(text: &str) -> Result<(), StepError> {
-        match text.contains("limit:") {
-            true => Err("`limit` is gone in this version".into()),
-            false => Ok(()),
-        }
-    }
-
-    /// A made-up step that leaves the old form, which its check catches
-    fn forgets(text: &str) -> Result<String, StepError> {
-        Ok(text.to_string())
-    }
-
-    #[test]
-    fn this_build_is_at_version_one_of_every_family() {
-        for family in [Family::Workspace, Family::Database]
-            .iter()
-            .chain(Family::FENCES)
-        {
-            let family = *family;
-            assert_eq!(family.current(), 1);
-            assert_eq!(migrate(family, 1, "a: 1\n").unwrap(), "a: 1\n");
-        }
-    }
-
-    #[test]
-    fn the_chain_runs_each_step_from_the_texts_version_and_checks_it() {
-        let chain = [Migration {
-            family: Family::View,
-            from: 1,
-            run: page_size,
-            check: has_no_limit,
-        }];
-        assert_eq!(current(&chain, Family::View), 2);
-        assert_eq!(current(&chain, Family::Database), 1);
-        assert_eq!(
-            migrate_in(&chain, Family::View, 1, "database: books\nlimit: 10\n").unwrap(),
-            "database: books\npage_size: 10\n"
-        );
-        // A text at the current version runs no step, and a newer one is refused
-        assert_eq!(
-            migrate_in(&chain, Family::View, 2, "limit: 3\n").unwrap(),
-            "limit: 3\n"
-        );
-        assert!(matches!(
-            migrate_in(&chain, Family::View, 3, ""),
-            Err(MigrateError::Newer {
-                from: 3,
-                current: 2
-            })
-        ));
-
-        let broken = [Migration {
-            family: Family::View,
-            from: 1,
-            run: forgets,
-            check: has_no_limit,
-        }];
-        let error = migrate_in(&broken, Family::View, 1, "limit: 10\n").unwrap_err();
-        assert!(
-            matches!(error, MigrateError::Check { to: 2, .. }),
-            "{error}"
-        );
     }
 }

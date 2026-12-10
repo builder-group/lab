@@ -117,6 +117,35 @@ media-line = "![" , alt , "](" , path , [ " " , '"' , caption , '"' ] , ")" , [ 
 
 **Elsewhere.** GitHub and Obsidian show images, with the attributes after them as text, and file blocks as links. What they show for video, audio and PDFs wasn't checked.
 
+### 4.1 Links shown as a card or a frame
+
+A paragraph holding only a link to a web address, and attributes with `show=card`, is a **bookmark**: a card with the link's title, description and picture. With `show=embed` it is an **embed**: the linked page, video or map in a frame. Without `show` it is a link.
+
+```ebnf
+link-block = ( "[" , [ title ] , "](" , address , [ " " , '"' , description , '"' ] , ")" | bare-address ) , " " , attributes , [ anchor ] ;
+```
+
+- The link's text is the title, what the linked page calls itself, and the link's title is its description. One without either is the address itself, as any link without a text of its own is written (section 3).
+- A bookmark takes `image`, the card's picture, `icon`, the site's, and `caption`. An embed takes `image`, a picture shown until the frame loads, `caption`, `align`, `width` and `height`. A picture is a file beside the page, its path relative to the page, as a frontmatter's `icon` is written. A web address there is kept and not shown.
+- What the linked page says is written once, when a writer makes the block or changes its link, so a page reads the same offline.
+- An empty bookmark is `[]() {show=card}`, and an empty embed `[]() {show=embed}`.
+
+<a id="ex-bookmark"></a>
+
+```md
+[Council Tax](https://www.gov.uk/council-tax "Bands and how to pay") {show=card image="lisbon/gov.uk council-tax.png" caption="For the new flat"}
+
+https://www.gov.uk/bank-holidays {show=card}
+```
+
+<a id="ex-embed"></a>
+
+```md
+[Big Buck Bunny](https://www.youtube.com/watch?v=aqz-KE-bpKQ) {show=embed caption="The opening scene" align=left width=560 height=315}
+```
+
+**Elsewhere.** GitHub and Obsidian show the link, with the attributes after it as text.
+
 ## 5. Forms GitHub and Obsidian both render
 
 ### 5.1 Callouts
@@ -220,7 +249,7 @@ info-rest = attributes | ? any other text up to the anchor, kept as written ? ;
 - The rest of the info string is kept as written. When it reads as attributes, they are the block's, written after the language and before an anchor. A code block with attributes MUST have a language, `text` if nothing else, since braces in first place break the language on GitHub.
 - A writer makes the fence longer than any run of backticks starting a line inside, and uses `~~~` when the info string holds a backtick.
 - A ` ```mermaid ` block is a Mermaid diagram. It shows its code with the diagram below, as Notion's Split, `{show=preview}` only the diagram, as GitHub and Obsidian draw it, and `{show=code}` only its code. Which it shows is how the page is arranged for every reader, so it is the block's.
-- A fence whose first word is a block's identity, such as `kioku-view@1`, is a block, not code (section 9.7).
+- A fence whose first word is a block's identity, such as `kioku.view`, is a block, not code (section 9.7).
 
 <a id="ex-code"></a>
 
@@ -304,7 +333,7 @@ embed = "!" , page-link ;
 ![[van/wiring#^fuses]]
 ```
 
-**Elsewhere.** Obsidian shows the page or the block, and of a synced block (section 10.8) only its opening line. GitHub shows the text.
+**Elsewhere.** Obsidian shows the page or the block, and of a synced block (section 10.6) only its opening line. GitHub shows the text.
 
 ## 7. Kioku's inline forms
 
@@ -316,10 +345,10 @@ moment  = day , [ "T" , hour , ":" , minute ] ;
 day     = digit , digit , digit , digit , "-" , digit , digit , "-" , digit , digit ;
 ```
 
-- A mention is a day, `@2026-12-02`, a day and time, `@2026-12-02T09:30`, or a range, `@2026-11-23/2026-11-29`, whose ends MAY have times. The hour is 00 to 23 and the minute 00 to 59, and a day that doesn't exist, such as `@2026-02-30`, is text. Times are in the reader's time zone.
+- A mention is a day, `@2026-12-02`, a day and time, `@2026-12-02T09:30`, or a range, `@2026-11-23/2026-11-29`, whose ends MAY have times. The hour is 00 to 23 and the minute 00 to 59, and a day that doesn't exist, such as `@2026-02-30`, is text. A time has no time zone: it is what a clock shows where the page is read.
 - The `@` starts a word: after a letter or digit of any script, `_`, `@`, `.`, `/`, `-` or `\` it is text. The mention ends a word: followed by a letter or digit, `_`, `/`, `-`, a `.` and a letter or digit, or a `:` after a time or before a digit, it is text. So `me@2026-12-02.com` is an email address, and `@2026-12-02: bring the plan` is a mention.
 - A reader shows a mention as a date in its own words, such as "Today" or "Dec 2, 2026", so the file stays the same while the words follow the calendar. A mention has no label.
-- In a database's template, `@{{date:iso}}` is a mention of the day a page is made for.
+- In a database's template, `@{{date}}` is a mention of the day a page is made for.
 
 <a id="ex-date-mentions"></a>
 
@@ -347,7 +376,7 @@ span = "[" , ? inline Markdown ? , "]" , attributes ;
 
 - A span takes `color` or `background`, and a yellow background is written as a highlight (section 6.2).
 - A `[` right before `[[` opens a span, so a page link can be colored.
-- **Inline blocks,** reserved for a later version: a span whose first class is an identity, `.kioku-<name>` or `.<owner>-<name>@N` (section 14), is an inline block. A reader keeps one it doesn't know as written and shows its text.
+- **Inline blocks,** reserved for a later version: a span whose first class is an identity (section 9.2), as in `[3 days]{.acme.due date=2026-12-09}`, is an inline block. A reader keeps one it doesn't know as written and shows its text.
 
 <a id="ex-span"></a>
 
@@ -399,20 +428,21 @@ Attributes are a block's or a span's presentation. **The test:** another tool co
 
 ```ebnf
 attributes = "{" , [ ws ] , entry , { ws , entry } , [ ws ] , "}" ;
-entry      = key , "=" , value | "." , identifier , [ "@" , version ] | "#" , identifier ;
-key        = identifier ;
+entry      = key , "=" , value | "." , class | "#" , identifier ;
+key        = identifier , { "." , identifier } ;
+class      = identifier | identity ;
 identifier = ( letter | "_" ) , { letter | digit | "_" | "-" } ;
 value      = bare | double | single ;
 bare       = ? one or more characters, except whitespace, quotes and braces ? ;
-double     = '"' , { ? any character except '"', "\", braces and line endings ? | '\"' | "\\" } , '"' ;
-single     = "'" , { ? any character except "'", braces and line endings ? } , "'" ;
+double     = '"' , { ? any character except '"', "\" and line endings ? | '\"' | "\\" } , '"' ;
+single     = "'" , { ? any character except "'" and line endings ? } , "'" ;
 ws         = ? spaces or tabs ? ;
 ```
 
 - A writer writes a value bare when it can, else in double quotes, with one space between entries and no `ws` inside the braces: `{color=red icon=🌱}`. Single quotes and other spacing are read only, see COMPATIBILITY.
-- A value can't hold braces or a line ending.
+- A value is plain text: nothing in it is Markdown. It can't hold a line ending.
 - Keys are case-sensitive. When a key is repeated, the last one counts. When a block or span has both `color` and `background`, `background` counts.
-- Braces that don't read as attributes are text: `Costs {5}`, `{a b}`.
+- Braces that don't read as attributes are text: `Costs {5}`, `{name}`, `{a b}`.
 
 ### 8.2 Placement
 
@@ -421,12 +451,22 @@ ws         = ? spaces or tabs ? ;
   - a list item's first paragraph, and the attributes are the item's
   - a quote's first paragraph, and the attributes are the quote's
   - a callout's first line
-  - an image block's or file block's line
+  - an image block's, file block's, bookmark's or embed's line
   - a container's opening line, or a fence's opening line after its identity or language
 - A lead text that is only attributes is empty text with those attributes: `{color=red}` alone is an empty red paragraph, and `- {color=red}` an empty red item.
 - When nested blocks' lead texts end at the same place, the attributes belong to the outermost: in `> - Sharpen {color=green}` they color the quote.
 - **On a span:** right after the `]`, as in section 7.2.
-- Tables, dividers, block equations and frontmatter take none. Braces after a link, `[link](url){.wide}`, are text.
+- **On a link:** braces touching it, `[text](address){color=red}`, belong to the link. No key means anything on a link yet, so a reader keeps them and shows them as text. After a space, they are the block's.
+- Tables, dividers, block equations and frontmatter take none.
+- A mark that starts before the braces and ends inside them, as in `*a {icon=b}*`, makes them text.
+
+<a id="read-attributes-link"></a>
+
+```md
+[A](https://a.example){color=red} and [B](https://b.example) {color=red}
+```
+
+Tree: `paragraph {color=red} [link, text, link]`
 
 <a id="read-attributes-nested"></a>
 
@@ -441,18 +481,20 @@ Tree: `quote {color=green} [list [item [paragraph]]]`
 These keys are the whole vocabulary. A writer writes them in this order, then other keys as they were written, then ids it keeps (COMPATIBILITY), then classes. A key is added here once the app uses it, which doesn't change the version.
 
 - `color`, `background`: `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` or `red`, none by default. On a span, paragraph, heading, list item, to-do, quote, callout or toggle. A callout's `background` also takes `default`, and is `gray` by default (5.1).
-- `icon`: an emoji, the kind's by default, or `none` for no emoji. On a callout.
-- `level`: 1 to 6. On a toggle, which makes it a toggle heading.
+- `heading`: 1 to 6. On a toggle, which makes it a toggle heading (10.2).
 - `ratio`: a number above 0, without a trailing `.0`, such as `2` or `1.5`, 1 by default. On a column.
+- `show`: `card` or `embed` on a link (4.1), and `code`, `preview` or `split`, `split` by default, on a Mermaid diagram (5.3).
+- `image`: a picture's path. On a bookmark or embed.
+- `icon`: an emoji, the kind's by default, or `none` for no emoji, on a callout. A picture's path on a bookmark.
+- `caption`: the text under it. On a bookmark or embed.
 - `align`: `left` or `right`, centered by default. On an image, video or embed.
 - `width`: pixels, the page's width by default. On an image, video or embed.
 - `height`: pixels, the block's own by default. On a PDF or embed.
-- `show`: `code`, `preview` or `split`, `split` by default. On a Mermaid diagram (5.3).
 
 - A writer leaves out a key at its default, such as `ratio=1`.
 - A value a key doesn't take, such as `align=center`, reads as the default and is kept.
 - A key on a block that doesn't take it, an unknown key and a class are kept as written and mean nothing. The other entries apply.
-- The registry's keys have no `-`. Keys with one are third parties' (section 14).
+- The registry's keys have no `.`. A key with one is another owner's, whose name comes before the last one: `acme.shuffle`.
 
 <a id="ex-attributes"></a>
 
@@ -479,10 +521,10 @@ anchor-id = ( letter | digit ) , { letter | digit | "-" } ;
 
 An anchor names one block, so a link or an embed can point at it by `#^id` (sections 6.1, 6.3).
 
-- **Where.** It ends the line the block's attributes go on (section 8.2), after them: `text {color=red} ^fuses`. That is a paragraph's last line, as Obsidian and Foam write it, a heading's line, a list item's or quote's first paragraph's last line, a callout's first line, a media or file block's line, a container's opening line, and the opening fence of a code block or fenced block. On a list item it names the item with its nested blocks, and on a quote, callout or container everything inside.
-- **Blocks that take none:** a table, since text after its header row breaks GFM's table, a divider, a block equation, an embed block and a whole list. A writer that points at one of them wraps it in a synced block (section 10.8) and anchors that.
+- **Where.** It ends the line the block's attributes go on (section 8.2), after them: `text {color=red} ^fuses`. That is a paragraph's last line, as Obsidian and Foam write it, a heading's line, a list item's or quote's first paragraph's last line, a callout's first line, a media or file block's, bookmark's or embed's line, a container's opening line, and the opening fence of a code block or fenced block. On a list item it names the item with its nested blocks, and on a quote, callout or container everything inside.
+- **Blocks that take none:** a table, since text after its header row breaks GFM's table, a divider, a block equation, an embed block and a whole list. A writer that points at one of them wraps it in a synced block (section 10.6) and anchors that.
 - **When.** A writer adds an anchor only when it makes a link, an embed or a synced block that refers to the block, and never to a block nothing refers to.
-- **The id** is made from the block's words, its text or title, a view's the name of its first tab or else the saved view it names (section 10.4), or for a block without them the words of the first block inside it that has some, so a synced block or columns starting with a view take the view's name: decomposed (NFD) and lowercased, keeping ASCII letters and digits, with `-` for each run of anything else and none at the ends, cut after its third word and at 40 characters. When that leaves nothing, the id is the block's kind: `paragraph`, `heading`, `item`, `quote`, `callout`, `code`, `image`, `video`, `audio`, `pdf` or `file`, a container's name, a Kioku fenced block's family, such as `view`, or `block` for any other.
+- **The id** is made from the block's words, its text or title, a view's the name of its first tab or else the saved view it names (section 10.4), or for a block without them the words of the first block inside it that has some, so a synced block or columns starting with a view take the view's name: decomposed (NFD) and lowercased, keeping ASCII letters and digits, with `-` for each run of anything else and none at the ends, cut after its third word and at 40 characters. When that leaves nothing, the id is the block's kind: `paragraph`, `heading`, `item`, `quote`, `callout`, `code`, `image`, `video`, `audio`, `pdf` or `file`, `bookmark` or `embed`, the name of a container or fenced block, such as `view`, or `block` for any other.
 - **Unique in its page,** compared without case. A writer making an id the page already has adds `-2`, or `-3` and so on. When two blocks share one anyway, the first in page order holds it.
 - **Never changed.** A writer keeps an anchor with its block when the block is edited or moved within the page, moves it with the block to another page (workspace format, section 8), and gives a copy of a block, such as a duplicate or pasted text, none.
 - A reader keeps an anchor and doesn't show it, as Obsidian does. Titles and info strings end before it.
@@ -513,7 +555,7 @@ Each block that takes an anchor, where it goes:
 ls /dev/tty*
 ```
 
-```kioku-view@1 ^view
+```kioku.view ^view
 database: parts
 ```
 ````
@@ -541,9 +583,16 @@ A Kioku block takes one of two envelopes, chosen by one question: does it hold M
 - **Yes: a container,** opened and closed by lines of colons. Its body is Markdown.
 - **No: a fenced block,** a code fence whose body is YAML, or empty. It holds data, settings, or nothing when what it shows is worked out.
 
-### 9.2 Identity and version
+### 9.2 Identities
 
-A block's **identity** names it, on its opening line. A Kioku container's identity is a bare name. A Kioku fenced block's identity is `kioku-`, its family and `@` with the family's version. Third parties' identities are in section 14.
+A block's **identity** names it, on its opening line.
+
+```ebnf
+identity = owner , "." , name , [ "@" , version ] ;
+owner    = name , { "." , name } ;
+name     = letter , { letter | digit | "-" } ;
+version  = ? a digit from 1 to 9 ? , { digit } ;
+```
 
 | Block | Envelope | Identity |
 | --- | --- | --- |
@@ -551,13 +600,13 @@ A block's **identity** names it, on its opening line. A Kioku container's identi
 | Columns | container | `columns` |
 | Column | container | `column` |
 | Synced block | container | `synced` |
-| View | fenced block | `kioku-view@1` |
-| Embed | fenced block | `kioku-embed@1` |
-| Bookmark | fenced block | `kioku-bookmark@1` |
-| Table of contents | fenced block | `kioku-contents@1` |
+| View | fenced block | `kioku.view` |
+| Table of contents | fenced block | `kioku.contents` |
 
-- `@1` is the version of the block's format, not a count or an id. A writer writes the current version listed here and never changes it by hand. The workspace format's [versions](../kioku-format/SPEC.md#9-versions) say what a version means.
-- A Kioku container has no version of its own. The workspace's version covers it, as it covers the rest of the page.
+- A fenced block's identity always names its owner, since a word alone is a code language. Kioku's own start with `kioku.`.
+- A container's name alone is Kioku's. Another owner's has the identity: `:::acme.quiz Capitals`.
+- The last dot parts the owner from the name, so an owner may be a domain: `com.acme.habits`.
+- `@N` is the version of the block's own format. Without one it is version 1, and `acme.habits@2` is its second. Kioku's blocks carry none: the workspace's version covers them, as it covers the rest of the page.
 
 ### 9.3 Containers
 
@@ -565,14 +614,13 @@ A block's **identity** names it, on its opening line. A Kioku container's identi
 container-open     = colons , container-identity , [ " " , title ] , [ " " , attributes ] , [ anchor ] ;
 container-close    = colons ;
 colons             = ":::" , { ":" } ;
-container-identity = name , [ "@" , version ] ;
-name               = letter , { letter | digit | "-" } ;
+container-identity = name | identity ;
 title              = ? inline Markdown up to the attributes or anchor ? ;
 ```
 
-- Names are case-sensitive, so `:::Toggle` is an unknown block. An identity with `@N` is a third party's when it has the form of section 14. Any other, such as `toggle@1` or `kioku-x@1`, is an unknown block. Kioku avoids names other tools give a meaning, such as `tip`, `note` and `details`, unless it means the same.
+- Names are case-sensitive, so `:::Toggle` is an unknown block. Kioku avoids names other tools give a meaning, such as `tip`, `note` and `details`, unless it means the same.
 - An opening line is three or more colons with the identity right after them. A closing line is colons alone.
-- A reader opens a container on any line of three or more colons with a letter after them, after any spaces, whatever follows. Its identity is its first word, up to a space or `{`, and a word without an identity's form, such as `toggle_x`, names an unknown block (section 9.7).
+- A reader opens a container on any line of three or more colons with a letter after them, after any spaces, whatever follows. Its identity is its first word, up to a space or `{`, and a word that is neither a name nor an identity, such as `toggle_x`, names an unknown block (section 9.7).
 - An opening line, and a closing line that closes something, interrupt a paragraph and are never a lazy continuation line. A line of colons that closes nothing is text, and continues a paragraph before it.
 - Inside a list item or a quote, every line of the container carries the item's indent or the quote's `> `, as any block there does.
 - A closing line closes a container wherever it stands inside it, also inside a code block, HTML block, block equation or comment, which then ends there unclosed. So a writer gives a container more colons than any line of colons alone inside it (section 9.4).
@@ -768,9 +816,7 @@ Tree: `paragraph`
 ### 9.6 Fenced blocks
 
 ```ebnf
-fence-open     = fence , fence-identity , [ " " , attributes ] , [ anchor ] ;
-fence-identity = "kioku-" , name , [ "@" , version ] | party-identity ;
-version        = ? a digit from 1 to 9 ? , { digit } ;
+fence-open = fence , identity , [ " " , attributes ] , [ anchor ] ;
 ```
 
 - A fenced block's fence is backticks, made longer than any run of backticks starting a line inside, as for code. A `~~~` fence is always code.
@@ -781,7 +827,7 @@ version        = ? a digit from 1 to 9 ? , { digit } ;
 
 ### 9.7 Blocks a reader doesn't know
 
-- A backtick fence whose first word has the form of an identity, `kioku`, `kioku-…` or `<owner>-<name>@N`, is a block, whether a reader knows it or not. Any other first word is a language, and the fence is code.
+- A backtick fence whose first word has the form of an identity is a block, whether a reader knows it or not. Any other first word is a language, and the fence is code. Code in a language whose name has that form, such as `go.mod`, goes in a `~~~` fence.
 - A reader keeps a block it doesn't know byte for byte. It shows an unknown container as a frame labeled with its identity and title, its body rendered as Markdown, and an unknown fenced block as its source.
 - An unknown container's title and body can be edited as any Markdown. A writer then keeps its identity, attributes and anchor as written, and every line the edit didn't touch.
 
@@ -819,12 +865,12 @@ Nothing yet.
 
 ### 10.2 Toggle heading
 
-A toggle with `level` is a toggle heading: its title shows as a heading of that level, which counts in the page's outline, and it folds what is inside.
+A toggle with `heading` is a toggle heading: its title shows as a heading of that level, which counts in the page's outline, and it folds what is inside.
 
 <a id="ex-toggle-heading"></a>
 
 ```md
-:::toggle Week 49 {level=2}
+:::toggle Week 49 {heading=2}
 
 Nothing planned yet.
 
@@ -871,7 +917,7 @@ Rows of a database shown in a page, as Notion's linked view. It takes no attribu
 <a id="ex-view"></a>
 
 ````md
-```kioku-view@1
+```kioku.view
 database: work/projects
 view: Active
 filter:
@@ -887,7 +933,7 @@ limit: 25
 <a id="ex-view-tabs"></a>
 
 ````md
-```kioku-view@1
+```kioku.view
 database: tasks
 tabs:
   - name: Today
@@ -903,56 +949,18 @@ tabs:
 ```
 ````
 
-### 10.5 Embed
-
-A web page, video or map shown in a frame. Its attributes are `align`, `width` and `height`. Its body, in this order:
-
-- `url`, required: the link as pasted. A reader works out the frame from it.
-- `title`: what the linked page called itself.
-- `image`: a poster, a file beside the page, its path relative to the page.
-- `caption`.
-
-<a id="ex-embed"></a>
-
-````md
-```kioku-embed@1 {align=left width=560 height=315}
-url: https://www.youtube.com/watch?v=aqz-KE-bpKQ
-caption: The opening scene
-```
-````
-
-### 10.6 Bookmark
-
-A link shown as a card. It takes no attributes. Its body, in this order:
-
-- `url`, required: the link as pasted.
-- `title`, `description`, `image` and `icon`: what the linked page said, filled in by Kioku once, when the block is made or its link changes. `image` and `icon` are files beside the page, their paths relative to the page.
-- `caption`.
-
-A writer MAY write only `url` and `caption`.
-
-<a id="ex-bookmark"></a>
-
-````md
-```kioku-bookmark@1
-url: https://www.gov.uk/council-tax
-title: Council Tax - GOV.UK
-caption: For the new flat
-```
-````
-
-### 10.7 Table of contents
+### 10.5 Table of contents
 
 The page's headings and toggle headings, at any depth, in page order and kept up to date. Its body is empty, and it takes no attributes.
 
 <a id="ex-contents"></a>
 
 ````md
-```kioku-contents@1
+```kioku.contents
 ```
 ````
 
-### 10.8 Synced block
+### 10.6 Synced block
 
 Blocks shown in other pages, as Notion's synced block: a `synced` container holding Markdown, with an anchor and no title or attributes. It is the original, and each embed of its anchor (section 6.3) is a copy, which shows the blocks inside it.
 
@@ -1006,7 +1014,7 @@ These can't be written, so a writer refuses them or says them another way:
 - a space at the edge of `*`, `**`, `~~` or `==`, or a line break at any mark's: a writer writes it beside the mark
 - inline math with whitespace at either end or holding a `$`, and a block equation holding a `$$` line
 - math over a paragraph's lines with a line that would start a block, such as `$$` alone (section 5.2)
-- an attribute value holding braces or a line ending
+- an attribute value holding a line ending
 - a container's title over more than one line
 - attributes of their own on a quote's first paragraph, on a list's first item when the list opens a quote, or on the first item of a list that opens an item, as in `- - a`
 
@@ -1016,7 +1024,7 @@ Where one input could read as two constructs:
 
 1. **Code, math and the leaves COMPATIBILITY lists** come first: nothing in them is Kioku's syntax, but a line closing a container around them closes it (9.3).
 2. **Frontmatter against a divider:** a first line `---` with another `---` line later starts frontmatter, so a divider that is the first block of a page without frontmatter is `***`.
-3. **`@` mentions against `@N` versions:** an identity is never read as text, and a mention needs a whole day after a word boundary (7.1).
+3. **Attributes against Markdown:** braces ending a lead text are read first, so nothing in them is Markdown (8.1).
 4. **Span, link and page link:** `[[` opens a page link, but a `[` right before it opens a span (6.1, 7.2).
 5. The others are stated where their constructs are: media and inline in 4, callout and quote in 5.1, `$` and currency in 5.2, an embed and a media block in 6.3, attributes and braces in 8, `^` and anchors in 8.4, container lines and text in 9.3 and 9.4, title and attributes in 9.3, and block fences and code in 9.7.
 
@@ -1034,27 +1042,22 @@ The page starts with a divider.
 
 The workspace format reserves the names of files, folders and frontmatter keys. In a body:
 
-- **Container names:** every name without a `-`, in use `toggle`, `columns`, `column` and `synced`, and every name starting with `kioku-`.
-- **Fence words:** `kioku`, and every word starting with `kioku-`, in use `kioku-view`, `kioku-embed`, `kioku-bookmark` and `kioku-contents`.
-- **Attribute keys:** every key without a `-`, owned by the registry of section 8.3.
+- **Container names:** every name without a `.`, in use `toggle`, `columns`, `column` and `synced`.
+- **Owners:** `kioku`, in use `kioku.view` and `kioku.contents`.
+- **Attribute keys:** every key without a `.`, owned by the registry of section 8.3.
 - **Callout kinds:** `note`, `tip`, `important`, `warning` and `caution`.
-- **Span classes:** a first class `.kioku-…` or `.<owner>-<name>@N`, for inline blocks.
+- **Span classes:** a first class that is an identity, for inline blocks.
 - **Filter values:** `$this`.
 - **Anchors:** `^id` at the end of a block's line, and `#^` in a link or embed (section 8.4).
 - **Forms kept, not yet read:** the reserved forms of COMPATIBILITY.
 
-## 14. Blocks from third parties
+## 14. Blocks from others
 
-Kioku has no third-party blocks yet. When it does, they follow this pattern, so no name they take can clash with Kioku's:
+Kioku has no blocks from others yet. When it does, they follow this pattern, so no name they take can clash with Kioku's:
 
-```ebnf
-party-identity = owner , "-" , name , "@" , version ;
-owner          = letter , { letter | digit } ;
-```
-
-- **Identity:** `<owner>-<name>@N`, as ` ```acme-chart@2 ` or `:::acme-quiz@1 Title`. The owner is a name the third party holds, such as its domain's or package's, and MUST NOT be `kioku`. `@N` is required, so an identity never reads as a code language such as `objective-c`.
+- **Identity:** their own (section 9.2), as ` ```acme.habits ` or `:::acme.quiz Title`. The owner is a name they hold, such as their domain's or package's, and MUST NOT be `kioku`.
 - **Envelope:** by the rule of section 9.1. A container's body is Markdown, and a fenced block's body is YAML, whose schema the owner holds.
-- **Attributes:** the registry's keys, and keys starting with the owner and `-` for a block's own settings: `:::acme-quiz@1 Capitals {acme-shuffle=true}`.
+- **Attributes:** the registry's keys, and keys starting with the owner and a `.` for a block's own settings: `:::acme.quiz Capitals {acme.shuffle=true}`.
 - **Inline blocks** are spans whose first class is the identity (section 7.2).
 - A reader without the block keeps and shows it as section 9.7 says.
 
@@ -1112,7 +1115,7 @@ Text.
 ::::
 :::::
 
-```kioku-view@1
+```kioku.view
 database: lisbon-trip/packing
 view: Not packed
 ```

@@ -537,7 +537,7 @@ views:
     fn a_rename_writes_the_view_blocks_of_pages_and_templates_too() {
         use crate::modules::pages::apply::{self, Author, Op};
         let (dir, root) = testing::workspace();
-        let block = "```kioku-view\ndatabase: People\nfilter:\n  - property: Rating\n    at_least: 4\nsort:\n  - property: Rating\n    order: descending\ngroup_by: Rating\ncolumns: [Rating]\nwidths:\n  Rating: 120\n```\n";
+        let block = "```kioku.view\ndatabase: People\nfilter:\n  - property: Rating\n    at_least: 4\nsort:\n  - property: Rating\n    order: descending\ngroup_by: Rating\ncolumns: [Rating]\nwidths:\n  Rating: 120\n```\n";
         let pages = ["Best.md", "People/Ana.md", "People/_templates/Actor.md"];
         testing::write_text(root.clone(), "People/database.yaml".into(), PEOPLE.into()).unwrap();
         for path in pages {

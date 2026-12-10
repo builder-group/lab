@@ -61,7 +61,7 @@ Errors are typed, `SerializeError` with an `Unwritable` and `GuardError` with a 
 
 - **A file layer.** File names, titles, frontmatter's keys, which page a link names and versions belong to the `kioku-format` crate, which builds on this one.
 - **A YAML reader.** Frontmatter and fenced blocks' bodies come back as raw text.
-- **A block registry.** `:::toggle` and ` ```kioku-view@1 ` read as a container and a fenced block with a name; the crate gives no meaning to a name beyond the spec's vocabulary.
+- **A block registry.** `:::toggle` and ` ```kioku.view ` read as a container and a fenced block with a name; the crate gives no meaning to a name beyond the spec's vocabulary.
 - **A renderer.** It returns a tree with spans; the window draws it.
 
 ## Grammar
@@ -74,7 +74,6 @@ Two documents beside the crate are its normative spec, and `tests/spec.rs` runs 
 Where the crate doesn't follow them yet:
 
 - **Obsidian's embeds (COMPATIBILITY 4):** `![[photo.png|300]]` reads as a page link with `embed`, not as the media block of that file with `width=300`. An embed block (SPEC 6.3) is a paragraph holding one such link, which `embed_of` tells apart, rather than a block of its own kind.
-- **Versions (SPEC 9.2):** a fenced block of a newer version than Kioku knows reads like the current one; making it read-only belongs to the update step.
 - **Inline blocks (SPEC 7.2):** a span whose first class is an identity reads as a span.
 - **Anchor lines (COMPATIBILITY 4):** only a `^id` line after a blank line in the same container is one; at the start of a container it is text.
 

@@ -1,4 +1,4 @@
-//! A page's ` ```kioku-view ` block edited as the view it shows: which database and saved view, and the block's own
+//! A page's ` ```kioku.view ` block edited as the view it shows: which database and saved view, and the block's own
 //! settings, its filters added to the view's and a layout, sort, grouping, columns, order and widths replacing the
 //! view's. A setting is written in the words `database.yaml`'s views use (`views::write_patch`), and the block's YAML
 //! changes only in the lines of what changes (`lines::rewrite`), keeping its comments and the keys Kioku doesn't read.
@@ -8,6 +8,7 @@ use super::views::{self, ViewPatch, VIEW_ORDER};
 use super::{from_json, lines, set_key, string};
 use crate::modules::database::definition::{self, CardSize, DatabaseView, OpenPagesIn, ViewType};
 use crate::modules::database::schema::Schemas;
+use kioku_format::views::VIEW_BLOCK;
 use kioku_format::yaml;
 use kioku_markdown::BlockKind;
 use serde::{Deserialize, Deserializer};
@@ -229,7 +230,7 @@ pub fn in_page(
     };
     let fence = kioku_markdown::walk(blocks)
         .filter(
-            |block| matches!(&block.kind, BlockKind::FencedBlock { name, .. } if name == "view"),
+            |block| matches!(&block.kind, BlockKind::FencedBlock { name, .. } if name == VIEW_BLOCK),
         )
         .nth(view)
         .ok_or("This view isn't in its page any more.")?;

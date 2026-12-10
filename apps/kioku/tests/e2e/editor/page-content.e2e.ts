@@ -233,7 +233,7 @@ test.describe('page content', () => {
 		page,
 		workspace
 	}) => {
-		const view = '```kioku-view\ndatabase: Reading list\n```';
+		const view = '```kioku.view\ndatabase: Reading list\n```';
 		const row = `|${' A column wider than a word |'.repeat(8)}`;
 		const wide = `${row}\n|${' --- |'.repeat(8)}\n${row}`;
 		await workspace.write(
@@ -252,7 +252,7 @@ test.describe('page content', () => {
 				':::::toggle A nested toggle {background=red}\nA line in both\n:::::',
 				':::::columns\n::::column\nOne\n::::\n\n::::column\nTwo\n::::\n:::::',
 				':::::synced ^parts\nA synced line\n:::::\n::::::',
-				`:::toggle A heading {level=2 background=green}\n${nested}\n:::`,
+				`:::toggle A heading {heading=2 background=green}\n${nested}\n:::`,
 				`- An item {background=pink}\n\n${indented(nested, '  ')}`,
 				`- [ ] A to-do {background=orange}\n\n${indented(nested, '  ')}`,
 				`> A quote {background=yellow}\n>\n${indented(nested, '> ')}`

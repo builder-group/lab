@@ -8,7 +8,7 @@ Status: accepted
 
 People will ask for blocks Kioku doesn't have, a habit tracker, a chart, a quiz, and later prompt an agent to make them. Kioku offers the shell: the file format, the editor, the menus and the review, and a block brings what it shows. Running a block from outside the app comes later. What has to be settled first is what such a block may claim in a page's file and what it declares, so a page with a block a device doesn't have still opens and saves byte for byte, and so the built-in blocks already follow the contract a custom one will.
 
-The grammar is fixed and extended by name, see [a fixed grammar](fixed-grammar.md). The body spec already gives a third party an identity, `<owner>-<name>@N`, in both envelopes, keeps a block a reader doesn't know, and reserves inline blocks as spans (see [blocks from third parties](../../crates/kioku-markdown/SPEC.md#14-blocks-from-third-parties)).
+The grammar is fixed and extended by name, see [a fixed grammar](fixed-grammar.md). The body spec already gives a third party an identity, `owner.name@N`, in both envelopes, keeps a block a reader doesn't know, and reserves inline blocks as spans (see [blocks from third parties](../../crates/kioku-markdown/SPEC.md#14-blocks-from-others)).
 
 The contract needs to:
 
@@ -46,9 +46,9 @@ This is the current fit.
 
 **The forms, in the order they come.**
 
-1. **A fenced block,** ` ```owner-name@N `. Its body is YAML whose schema the block declares. A block may declare a raw-text body instead, as a diagram's source is. It is an atom whose whole view is the block's, so it is the first form a custom block takes.
-2. **A container,** `:::owner-name@N Title {attrs}` … `:::`. The kernel owns its title and blocks, which stay Markdown anyone can edit; the block adds chrome only, such as a label, an icon, colors and its own `owner-` attributes.
-3. **An inline block,** a span whose first class is its identity, `[3 days]{.acme-due@1 date=2026-12-09}`, later. Until then a span stays a colored span.
+1. **A fenced block,** ` ```owner.name@N `. Its body is YAML whose schema the block declares. A block may declare a raw-text body instead, as a diagram's source is. It is an atom whose whole view is the block's, so it is the first form a custom block takes.
+2. **A container,** `:::owner.name@N Title {attrs}` … `:::`. The kernel owns its title and blocks, which stay Markdown anyone can edit; the block adds chrome only, such as a label, an icon, colors and its own `owner-` attributes.
+3. **An inline block,** a span whose first class is its identity, `[3 days]{.acme.due date=2026-12-09}`, later. Until then a span stays a colored span.
 
 **What no block may claim.** A code language, a callout kind or a pattern of text has one meaning for every reader. The one exception is a viewer of a standard format, such as ` ```csv ` drawn as a table, which shows the format as it is and owns nothing of it.
 
@@ -58,7 +58,7 @@ This is the current fit.
 
 **The contract every block follows,** built-in or custom:
 
-- **Identity:** an owner, a name and a version. A built-in's owner is Kioku: its fenced block is ` ```kioku-name@N `, whose version `kioku-format` owns, and its container has a bare name, versioned with the workspace. A third party's is `owner-name@N` in either envelope.
+- **Identity:** an owner, a name and a version. A built-in's owner is Kioku: its fenced block is ` ```kioku.name `, whose version `kioku-format` owns, and its container has a bare name, versioned with the workspace. A third party's is `owner.name@N` in either envelope.
 - **Versions:** a block in a newer version than the reader's spec knows is never claimed by that spec. It shows read-only, a container as a frame of its Markdown, a fenced block as its source, and is written back byte for byte. Only the block's owner moves its versions on, with a migration.
 - **Options:** the settings a person can change, each with a key, a label, a type, its choices and default, and where it is stored, an attribute or a key of the fence's body. The block menu shows them, the same for every block.
 - **Body:** what the block holds: nothing but its settings, a raw text, a line of text, or a line and blocks the kernel owns.
@@ -73,5 +73,5 @@ How a custom block's view runs, and who may install one, is decided with the fir
 - A page with a block a device doesn't have opens and saves byte for byte, and an older Kioku never rewrites a newer block.
 - Built-ins and custom blocks are one model in the registry; built-ins keep only the native Markdown forms, which make pages portable and which no custom block can claim.
 - A block has no way to own its children, so a board of cards is a fenced block whose cards are data, or waits for that.
-- A third party's raw-text body is added to the body spec's [blocks from third parties](../../crates/kioku-markdown/SPEC.md#14-blocks-from-third-parties) with the first block that has one; readers keep any body as written meanwhile.
+- A third party's raw-text body is added to the body spec's [blocks from third parties](../../crates/kioku-markdown/SPEC.md#14-blocks-from-others) with the first block that has one; readers keep any body as written meanwhile.
 - Decorations and themes share an extension's package with blocks, but neither ever changes a file.

@@ -32,7 +32,7 @@ const DatabaseViewPart: React.FC<TBlockPartProps> = (props) => {
 
 /**
  * Database view: one of a database's views in a page, like Notion's linked views, configured by the YAML of a
- * ```` ```kioku-view ```` fence
+ * ```` ```kioku.view ```` fence
  */
 export const databaseView = defineBlock({
 	id: 'view',
@@ -40,7 +40,7 @@ export const databaseView = defineBlock({
 	description:
 		"A database's rows in the page, as a saved view shows them or with the block's own filter, sort and grouping, and tabs of views.",
 	examples: [
-		'```kioku-view@1\ndatabase: work/projects\nview: Active\nfilter:\n  - property: Owner\n    contains: $this\nlimit: 25\n```\n'
+		'```kioku.view\ndatabase: work/projects\nview: Active\nfilter:\n  - property: Owner\n    contains: $this\nlimit: 25\n```\n'
 	],
 	icon: 'table-2',
 	// Notion's linked view's menu opens its database as a page or in the side peek
