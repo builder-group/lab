@@ -111,7 +111,7 @@ pub enum Unwritable {
         /// The name as given
         name: String,
     },
-    /// A fenced block's name isn't an identity, see the spec's section 9.2
+    /// A fenced block's name isn't one of Kioku's identities, see the spec's section 9.6
     FencedBlockName {
         /// The name as given
         name: String,
@@ -186,7 +186,7 @@ impl fmt::Display for Unwritable {
                 write!(f, "a container named {name:?}, which isn't an identity")
             }
             Unwritable::FencedBlockName { name } => {
-                write!(f, "a fenced block named {name:?}, which isn't an identity")
+                write!(f, "a fenced block named {name:?}, which would read as code")
             }
             Unwritable::TableWithoutHeader => {
                 f.write_str("a table without a header row or a column")

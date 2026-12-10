@@ -75,8 +75,7 @@ pub fn is_anchor_id(id: &str) -> bool {
 }
 
 /// Whether `word` has the form of a block's identity, `owner.name` or `owner.name@N`, as `kioku.view` and
-/// `com.acme.habits@2` do: names parted by dots, the last one the block's, and a version from 1. A backtick fence
-/// whose first word is one is a block, whether a reader knows it or not.
+/// `com.acme.habits@2` do: names parted by dots, the last one the block's, and a version from 1
 ///
 /// ```
 /// assert!(kioku_markdown::is_identity("acme.habits"));
@@ -95,6 +94,13 @@ pub fn is_identity(word: &str) -> bool {
                 && !version.is_empty()
                 && version.bytes().all(|b| b.is_ascii_digit())
         })
+}
+
+/// Whether a backtick fence whose first word is `word` is a block: an identity of Kioku's, `kioku.view`. Any other word is
+/// a language, also one with a dot, such as `go.mod`, or another owner's identity (the spec's section 9.6).
+pub(crate) fn is_fenced_block(word: &str) -> bool {
+    let name = word.strip_prefix("kioku.");
+    name.is_some_and(|name| !name.contains('.')) && is_identity(word)
 }
 
 /// `letter , { letter | digit | "-" }`
@@ -221,6 +227,16 @@ mod tests {
             "toggle@2",
         ] {
             assert!(!is_identity(word), "{word}");
+        }
+        assert!(is_fenced_block("kioku.view@2"));
+        for word in [
+            "go.mod",
+            "acme.habits",
+            "kioku",
+            "kiokus.view",
+            "kioku.view.js",
+        ] {
+            assert!(!is_fenced_block(word), "{word}");
         }
     }
 

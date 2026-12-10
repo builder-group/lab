@@ -3,7 +3,7 @@
 //! This module turns comrak's tree into Kioku's tree with byte spans, and only interprets nodes comrak made:
 //!
 //! - a container's opening line: its identity, title, attributes and anchor, read from the line as written
-//! - a fence's info string: a block's identity, or code's language
+//! - a fence's info string: a Kioku block's identity, or code's language
 //! - attributes `{…}` and anchors `^id` ending a block's lead text, and anchor lines
 //! - the inline forms comrak doesn't know, in `inline.rs`, and the reserved forms and the leading title heading, in
 //!   `compat.rs`
@@ -787,7 +787,7 @@ impl<'t> Ctx<'t> {
         &self.text[self.lines[line]..self.content_end(line)]
     }
 
-    /// A fenced code block's kind by its first word: a block by its identity, or code with its language. Its
+    /// A fenced code block's kind by its first word: a block by Kioku's identity, or code with its language. Its
     /// attributes and anchor are read from the opening line as written.
     fn fenced(
         &self,
@@ -840,7 +840,7 @@ impl<'t> Ctx<'t> {
         let attrs = attrs::parse_braced(inner, lead)
             .filter(|(_, end)| *end == inner.len())
             .map(|(found, _)| shift_attrs(found, rest_start));
-        if fence_char == '`' && syntax::is_identity(word) {
+        if fence_char == '`' && syntax::is_fenced_block(word) {
             return BlockKind::FencedBlock {
                 name: word.to_string(),
                 attrs,

@@ -356,15 +356,15 @@ function checkOption(spec: TBlockDefinition, option: TBlockOption): void {
 }
 
 /**
- * Throws for another owner's directive or fence without an identity's form, and for a Kioku one naming a version,
- * which the workspace's version covers
+ * Throws for another owner's directive without an identity's form, and for a Kioku one naming a version, which the
+ * workspace's version covers
  */
 function checkOwner(spec: TBlockDefinition): void {
 	const form = spec.markdown;
-	if (!('directive' in form) && !('fence' in form)) {
+	if (!('directive' in form)) {
 		return;
 	}
-	const name = 'directive' in form ? form.directive : form.fence;
+	const name = form.directive;
 	const owner = form.owner ?? KIOKU_OWNER;
 	if (owner === KIOKU_OWNER) {
 		if (form.version != null) {

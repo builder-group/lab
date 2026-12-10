@@ -119,15 +119,15 @@ fn a_fenced_block_takes_an_identity_and_keeps_its_line_while_its_data_changes() 
         text: "database: books\n".into(),
         closed: true,
     };
-    for name in ["kioku.view", "acme.habits@2"] {
-        assert_eq!(
-            write(vec![node(fence(name))]).0,
-            format!("```{name}\ndatabase: books\n```\n")
-        );
+    assert_eq!(
+        write(vec![node(fence("kioku.view"))]).0,
+        "```kioku.view\ndatabase: books\n```\n"
+    );
+    // Any other word would read as a language
+    for name in ["view", "acme.habits"] {
+        let blocks = page(vec![node(fence(name))]);
+        assert!(save(&blocks, "").is_err(), "{name}");
     }
-    // A word without an owner would read as a language
-    let blocks = page(vec![node(fence("view"))]);
-    assert!(save(&blocks, "").is_err());
 
     let original = "```kioku.view  {width=420}\ndatabase: films\n```\n";
     let document = parse(original);

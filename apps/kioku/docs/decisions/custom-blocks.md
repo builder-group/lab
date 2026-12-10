@@ -8,7 +8,7 @@ Status: accepted
 
 People will ask for blocks Kioku doesn't have, a habit tracker, a chart, a quiz, and later prompt an agent to make them. Kioku offers the shell: the file format, the editor, the menus and the review, and a block brings what it shows. Running a block from outside the app comes later. What has to be settled first is what a block declares, so the built-in blocks already follow the contract a custom one will.
 
-What a block may write in a file is the body spec's, with [its reasons](../../crates/kioku-markdown/DESIGN.md#blocks-from-others-carry-their-owner): a fence or a container named `owner.block`, which a reader without the block keeps byte for byte.
+What a block may write in a file is the body spec's, with [its reasons](../../crates/kioku-markdown/DESIGN.md#blocks-from-others-carry-their-owner): a fence or a container named `owner.block`. A reader without the block reads the fence as code in a language of that name and the container as a frame, and keeps both byte for byte.
 
 The contract needs to:
 
@@ -37,9 +37,9 @@ This is the current fit.
 **The contract every block follows,** built-in or custom:
 
 - **Identity:** an owner and a name, and the version of its own format once there is a second. A built-in's owner is Kioku, and the workspace's version covers it.
-- **Versions:** a block in a newer version than the reader's spec knows is never claimed by that spec. It shows as an unknown block does, a container as a frame of its Markdown, a fenced block as its source, and is written back byte for byte. Only the block's owner moves its versions on, with a migration.
+- **Versions:** a block in a newer version than the reader's spec knows is never claimed by that spec. It shows as an unknown block does, a container as a frame of its Markdown, another owner's fence as code and Kioku's own as its source, and is written back byte for byte. Only the block's owner moves its versions on, with a migration.
 - **Options:** the settings a person can change, each an attribute with a key, a label, a type, its choices and default. The block menu shows them, the same for every block.
-- **Body:** what the block holds: nothing but its settings, a raw text, a line of text, or a line and blocks the kernel owns. A fenced block is an atom whose whole view is the block's, so it is the first form a custom block takes. The kernel owns a container's title and blocks, which stay Markdown anyone can edit; the block adds only what is around them, such as a label, an icon and colors.
+- **Body:** what the block holds: nothing but its settings, a raw text, a line of text, or a line and blocks the kernel owns. A fenced block is an atom whose whole view is the block's, so it is the first form a custom block takes. Until a person installs the block, its fence is editable code, as everywhere else: a dotted word is a block only when it is Kioku's or names an installed block, so ` ```go.mod ` stays code. The kernel owns a container's title and blocks, which stay Markdown anyone can edit; the block adds only what is around them, such as a label, an icon and colors.
 - **Inline:** a line holds the kernel's rich text, a fixed set of inline forms. A block picks from that set and never adds to it.
 - **Description and examples:** what the block is for in a sentence, and Markdown examples that round-trip byte for byte, which tests, `kioku mcp`'s guide and a later Blocks page read.
 - **Data, not code:** icons by name and labels as text, so the registry's data is plain JSON a reader without the window can learn blocks from.
