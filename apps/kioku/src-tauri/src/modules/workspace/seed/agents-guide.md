@@ -1,6 +1,6 @@
 # Workspace guide for agents
 
-How this workspace is laid out. Kioku's `get_guide` covers its tools and file format; this file is the person's to change as the workspace grows.
+How this workspace is laid out, the person's to change as it grows. Its pages are Markdown with a few additions of Kioku's: `:::toggle` holds blocks, `{color=red}` says how something looks, and ` ```kioku.view ` shows a database. Kioku's `get_guide` and [the format](https://github.com/builder-group/lab/tree/develop/apps/kioku/crates/kioku-markdown) say the rest.
 
 ## Layout
 
