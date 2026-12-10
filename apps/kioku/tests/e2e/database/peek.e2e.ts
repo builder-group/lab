@@ -308,6 +308,7 @@ test.describe('row peek', () => {
 	}) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const nav = await box(sidebar(page));
 		await openRow(page, 'Piranesi');
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		const title = peek.getByRole('textbox', { name: 'Page title' });
@@ -320,7 +321,6 @@ test.describe('row peek', () => {
 		const cover = peek.locator('[data-page-cover]');
 		await expect.poll(async () => Math.round((await box(cover)).height)).toBe(190);
 
-		const nav = await box(sidebar(page));
 		await page.getByRole('button', { name: 'Switch peek mode' }).click();
 		await page.getByRole('menuitemradio', { name: 'Center peek' }).click();
 		const center = page.getByRole('dialog', { name: 'Center peek' });
@@ -329,7 +329,7 @@ test.describe('row peek', () => {
 		await expect.poll(async () => Math.round((await box(center)).y)).toBe(72);
 		await expect.poll(async () => Math.round((await box(center)).height)).toBe(height - 144);
 		// Its edge never sits near the sidebar's, where it reads as cut against it: clear of it, or well over it. The
-		// sidebar is measured before the peek opens, since the modal peek hides the window behind it from the keys
+		// sidebar is measured before a peek opens: the side peek takes its room, and the modal one hides it from the keys
 		await expect
 			.poll(async () => Math.abs((await box(center)).x - (nav.x + nav.width)))
 			.toBeGreaterThanOrEqual(24);
