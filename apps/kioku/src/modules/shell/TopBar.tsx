@@ -3,11 +3,15 @@ import React from 'react';
 import {
 	Button,
 	IconButton,
+	Input,
 	LockIcon,
 	Menu,
 	MenuContent,
 	MenuItem,
 	MenuTrigger,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
 	StarIcon,
 	ToolbarCapsule,
 	Tooltip,
@@ -32,15 +36,14 @@ import type { ShellCx } from './ShellCx';
 
 /**
  * Where the open page is, like Notion's top bar: its parents, each with its icon and opening it on a click, then
- * the page itself. Plain folders, such as Journal, show but open nothing. With `trailing`, such as "Changes" for a
- * review of the page, the page opens on a click too and `trailing` ends the crumbs.
+ * the page itself, which a click renames. Plain folders, such as Journal, show but open nothing.
  *
  * The crumbs take the space the header's controls leave. When they don't fit, the parents after the first fold
  * into "…" from the top down, as in Notion, whose menu lists them; then the first goes too, and last the page's
  * own title truncates.
  */
-export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props) => {
-	const { path, trailing } = props;
+export const Breadcrumb: React.FC<{ path: string }> = (props) => {
+	const { path } = props;
 	const workspace = useWorkspace();
 	// Drawn again as the pages above it change
 	useFeatureState(workspace.tree.$tree);
@@ -51,7 +54,7 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 		{
 			folder: path,
 			title,
-			target: trailing != null && workspace.tree.isPage(path) ? path : null,
+			target: null,
 			icon: path
 		}
 	];
@@ -59,20 +62,29 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 	const navRef = React.useRef<HTMLElement>(null);
 	const [space, setSpace] = React.useState(0);
 	// How many parents are folded into "…", the ones after the first, then the first too, for this path and space
-	const measured = `${crumbs.map((c) => c.title).join('\u0000')}\u0000${trailing ?? ''}\u0000${space}`;
+	const measured = `${crumbs.map((c) => c.title).join('\u0000')}\u0000${space}`;
 	const [fold, setFold] = React.useState({ for: measured, count: 0 });
-	if (fold.for !== measured) {
+	// Measuring again starts without the "…", which would take its open menu with it, such as while the window narrows
+	const [foldOpenOn, setFoldOpenOn] = React.useState<string | null>(null);
+	const isFoldOpen = foldOpenOn === path;
+	const isMeasured = fold.for === measured || isFoldOpen;
+	if (!isMeasured) {
 		setFold({ for: measured, count: 0 });
 	}
-	const folded = fold.for === measured ? fold.count : 0;
+	const folded = isMeasured ? fold.count : 0;
 
 	// Folds one more parent while the crumbs overflow, before the frame paints
 	React.useLayoutEffect(() => {
 		const nav = navRef.current;
-		if (nav != null && fold.count < parents && nav.scrollWidth > nav.clientWidth + 1) {
+		if (
+			nav != null &&
+			!isFoldOpen &&
+			fold.count < parents &&
+			nav.scrollWidth > nav.clientWidth + 1
+		) {
 			setFold({ for: fold.for, count: fold.count + 1 });
 		}
-	}, [fold, parents]);
+	}, [fold, parents, isFoldOpen]);
 	React.useLayoutEffect(() => {
 		const holder = navRef.current?.parentElement;
 		if (holder == null) {
@@ -100,14 +112,17 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 					return null;
 				}
 				const isPage = crumb === crumbs[parents];
-				const isLast = isPage && trailing == null;
 				const { target } = crumb;
 				// The fold sits after the first crumb, or first when every parent is in it
 				const fold =
 					hidden.length > 0 && (isAllFolded ? i === 0 : i === 1) ? (
 						<>
 							{isAllFolded ? null : <Separator />}
-							<FoldedCrumbs crumbs={hidden} />
+							<FoldedCrumbs
+								crumbs={hidden}
+								isOpen={isFoldOpen}
+								onOpenChange={(isOpen) => setFoldOpenOn(isOpen ? path : null)}
+							/>
 							<Separator />
 						</>
 					) : i > 0 ? (
@@ -116,38 +131,22 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 				return (
 					<React.Fragment key={crumb.folder}>
 						{fold}
-						<Button
-							variant="ghost"
-							isDisabled={target == null}
-							aria-current={isLast ? 'page' : undefined}
-							onClick={(e) => target != null && workspace.tabs.open(target, openTargetOf(e))}
-							className={cn(
-								CRUMB,
-								// A crumb with nowhere to go (the page itself) keeps its text: it is a place, not an unavailable action
-								'disabled:text-[var(--intent-text,var(--muted))] data-disabled:text-[var(--intent-text,var(--muted))]',
-								isLast && '[--intent-text:var(--base-content)]',
-								// Only once every parent is folded may the page's title give way
-								isPage && isAllFolded ? 'min-w-0 shrink' : 'shrink-0',
-								!isPage && 'max-w-52'
-							)}
-						>
-							<PageIcon path={crumb.icon} />
-							<span className="truncate">{crumb.title}</span>
-						</Button>
+						{isPage ? (
+							// Only once every parent is folded may the page's title give way
+							<PageCrumb crumb={crumb} className={isAllFolded ? 'min-w-0 shrink' : 'shrink-0'} />
+						) : (
+							<Button
+								variant="ghost"
+								isDisabled={target == null}
+								onClick={(e) => target != null && workspace.tabs.open(target, openTargetOf(e))}
+								className={cn(CRUMB, PLACE_CRUMB, 'max-w-52 shrink-0')}
+							>
+								<CrumbLabel crumb={crumb} />
+							</Button>
+						)}
 					</React.Fragment>
 				);
 			})}
-			{trailing != null ? (
-				<>
-					<Separator />
-					<span
-						aria-current="page"
-						className="text-base-content max-w-60 shrink-0 truncate px-(--menu-button-px) text-sm"
-					>
-						{trailing}
-					</span>
-				</>
-			) : null}
 		</nav>
 	);
 };
@@ -165,23 +164,95 @@ interface TCrumb {
  */
 const CRUMB = 'px-(--menu-button-px) text-sm';
 
+// A crumb that does nothing on a click keeps its text: it is a place, not an unavailable action
+const PLACE_CRUMB =
+	'disabled:text-[var(--intent-text,var(--muted))] data-disabled:text-[var(--intent-text,var(--muted))]';
+
+const CrumbLabel: React.FC<{ crumb: TCrumb }> = (props) => {
+	const { crumb } = props;
+	return (
+		<>
+			<PageIcon path={crumb.icon} />
+			<span className="truncate">{crumb.title}</span>
+		</>
+	);
+};
+
 /**
- * Notion's "/" between the crumbs, in the text's size, with no room of its own beside the crumbs' plates. It divides,
+ * The open page's own crumb, which as Notion's renames the page on a click, in a field under it. A folder and a
+ * locked page show theirs alone.
+ */
+const PageCrumb: React.FC<{ crumb: TCrumb; className: string }> = (props) => {
+	const { crumb, className } = props;
+	const { folder: path } = crumb;
+	const workspace = useWorkspace();
+	const [isOpen, setIsOpen] = React.useState(false);
+	const isLocked = useFeatureState(useTabPage(path)?.$settings)?.isLocked === true;
+	const title = useShownTitle(path, workspace.tree.pageTitle(path));
+	const isFolder = workspace.tree.entry(path)?.kind === 'folder';
+	const rename = (to: string): void => {
+		const next = to.trim();
+		if (next !== '' && next !== title) {
+			void tryOrTell("Couldn't rename the page", () => workspace.pages.rename(path, next));
+		}
+	};
+	return (
+		<Popover open={isOpen} opener="trigger" onOpenChange={setIsOpen}>
+			<PopoverTrigger
+				isDisabled={isFolder || isLocked}
+				render={
+					<Button
+						variant="ghost"
+						aria-current="page"
+						className={cn(CRUMB, PLACE_CRUMB, '[--intent-text:var(--base-content)]', className)}
+					>
+						<CrumbLabel crumb={crumb} />
+					</Button>
+				}
+			/>
+			<PopoverContent align="start" aria-label="Rename" className="w-(--w-menu-lg) p-2">
+				<Input
+					autoFocus
+					defaultValue={title}
+					placeholder={pageName('')}
+					aria-label="Name"
+					onFocus={(e) => e.currentTarget.select()}
+					onBlur={(e) => rename(e.currentTarget.value)}
+					onKeyDown={(e) => {
+						// Escape keeps the name as typed too, as in every field edited in place
+						if (e.key === 'Enter' || e.key === 'Escape') {
+							e.currentTarget.blur();
+							setIsOpen(false);
+						}
+					}}
+				/>
+			</PopoverContent>
+		</Popover>
+	);
+};
+
+/**
+ * Notion's "/" between the crumbs, in the text's size, with a hair's room either side, so a crumb's plate under the
+ * pointer stands clear of it. It divides,
  * so it takes a separator's tone, a step under the faint text of an icon or a placeholder, as Notion's slash is
  * nearly a hairline's gray beside its crumbs' text.
  */
 const Separator: React.FC = () => (
-	<span aria-hidden className="text-separator-strong shrink-0 text-sm select-none">
+	<span aria-hidden className="text-separator-strong mx-0.5 shrink-0 text-sm select-none">
 		/
 	</span>
 );
 
 /** Notion's "…" for the folded parents, its menu listing them from the top down */
-const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
-	const { crumbs } = props;
+const FoldedCrumbs: React.FC<{
+	crumbs: TCrumb[];
+	isOpen: boolean;
+	onOpenChange: (isOpen: boolean) => void;
+}> = (props) => {
+	const { crumbs, isOpen, onOpenChange } = props;
 	const workspace = useWorkspace();
 	return (
-		<Menu>
+		<Menu open={isOpen} opener="trigger" onOpenChange={onOpenChange}>
 			<MenuTrigger
 				render={
 					<Button

@@ -7,6 +7,7 @@ import {
 	clickOnHover,
 	expect,
 	overlaps,
+	settled,
 	sidebar,
 	sidebarTab,
 	test,
@@ -245,8 +246,11 @@ test.describe('sidebar', () => {
 			})
 			.toEqual([false, false]);
 
-		// "…" lists the folded parents and opens one
+		// "…" lists the folded parents, its menu staying while the window narrows on, and opens one
 		await fold.click();
+		await expect(page.getByRole('menu')).toBeVisible();
+		await page.setViewportSize({ width: 816, height: 800 });
+		await settled(page);
 		await page.getByRole('menuitem', { name: 'Research archive' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Research archive');
 	});

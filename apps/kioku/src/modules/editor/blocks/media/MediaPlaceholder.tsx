@@ -62,6 +62,7 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 		<div className="kioku-media-empty">
 			<Popover
 				open={isOpen}
+				opener={barRef}
 				onOpenChange={(open) => {
 					if (!readOnly) {
 						setIsOpen(open);
@@ -78,7 +79,6 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 					// media.css draws the bar
 					className="kioku-media-bar justify-start border-0"
 					isDisabled={readOnly}
-					data-popup-open={isOpen ? '' : undefined}
 					onClick={() => (onOpen != null ? onOpen() : setIsOpen(true))}
 					onDragOver={(event) => {
 						if (canUpload && event.dataTransfer.types.includes('Files')) {

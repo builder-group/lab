@@ -62,7 +62,7 @@ const Composites: React.FC = () => (
 				isWide
 			>
 				<Pinned className="h-36">
-					<Menu open modal={false}>
+					<Menu open opener="trigger" modal={false}>
 						<MenuTrigger render={<Button variant="ghost" data-popup-open="" />}>
 							View options
 							<ChevronDownIcon />

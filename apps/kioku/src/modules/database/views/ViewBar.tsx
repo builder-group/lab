@@ -346,6 +346,7 @@ const ViewSettings: React.FC<{
 	return (
 		<Popover
 			open={isOpen}
+			opener="trigger"
 			onOpenChange={(next) => {
 				setIsOpen(next);
 				if (next) {
@@ -740,7 +741,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 			{hidden.length > 0 ? <MoreViews views={views} hidden={hidden} /> : null}
 			{canEdit ? (
 				// Like Notion's "+", which asks for the layout first and names the view after it
-				<Menu open={isAddingView} onOpenChange={setIsAddingView}>
+				<Menu open={isAddingView} opener="trigger" onOpenChange={setIsAddingView}>
 					<MenuTrigger render={<IconButton label="Add a view" className="shrink-0" />}>
 						<PlusIcon />
 					</MenuTrigger>

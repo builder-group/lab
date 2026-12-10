@@ -43,17 +43,24 @@ export async function templateNamed(
 	return templates.find((template) => template.name === name) ?? null;
 }
 
+/** Opens a template to edit in a center peek, as Notion does */
+export function editTemplate(workspace: WorkspaceCx, path: string): void {
+	workspace.peek({ path, rows: [path], mode: 'center_peek' });
+}
+
 /** A new, empty template, opened to edit */
 export async function newTemplate(workspace: WorkspaceCx, folder: string): Promise<void> {
 	await tryOrTell("Couldn't add the template", () =>
-		workspace.maker.createPage(templateFolder(folder), '')
+		workspace.maker.createPage(templateFolder(folder), '', '', (path) =>
+			editTemplate(workspace, path)
+		)
 	);
 }
 
 /** A copy of a template next to it, opened to edit */
 export async function duplicateTemplate(workspace: WorkspaceCx, template: Template): Promise<void> {
-	await tryOrTell("Couldn't duplicate the template", () =>
-		workspace.pages.duplicate(template.path)
+	await tryOrTell("Couldn't duplicate the template", async () =>
+		editTemplate(workspace, await workspace.pages.duplicate(template.path, false))
 	);
 }
 

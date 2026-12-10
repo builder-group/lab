@@ -202,7 +202,7 @@ test.describe('shell', () => {
 		await expect(page.getByRole('grid', { name: 'Pages' })).toBeVisible();
 	});
 
-	test('should set the breadcrumb tight as Notion’s, a “/” between crumbs whose plates meet it @visual', async ({
+	test('should set the breadcrumb tight as Notion’s, a “/” between crumbs whose plates stand clear of it @visual', async ({
 		page,
 		workspace
 	}) => {
@@ -218,11 +218,32 @@ test.describe('shell', () => {
 			box(breadcrumb.getByText('/', { exact: true })),
 			box(breadcrumb.getByRole('button', { name: 'Piranesi' }))
 		]);
-		// The plates take the room on either side of the "/", which has none of its own, as Notion's
-		expect(Math.abs(separator.x - (parent.x + parent.width))).toBeLessThan(0.5);
-		expect(Math.abs(current.x - (separator.x + separator.width))).toBeLessThan(0.5);
+		// A plate under the pointer doesn't touch the "/", with the same room on either side of it
+		expect(separator.x - (parent.x + parent.width)).toBeCloseTo(2, 0);
+		expect(current.x - (separator.x + separator.width)).toBeCloseTo(2, 0);
 		// Notion's titles sit about 20px apart; Kioku's chevron between padded buttons was 50
 		expect(current.x - (parent.x + parent.width)).toBeLessThan(12);
+	});
+
+	test('should rename the page from its own crumb, as Notion does', async ({ page, workspace }) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
+		const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+		const field = page
+			.getByRole('dialog', { name: 'Rename' })
+			.getByRole('textbox', { name: 'Name' });
+
+		await breadcrumb.getByRole('button', { name: 'Garden plan' }).click();
+		await expect(field).toBeFocused();
+		await expect(field).toHaveValue('Garden plan');
+		// Its name is selected, so typing replaces it
+		await page.keyboard.type('Summer garden');
+		await page.keyboard.press('Enter');
+
+		await expect(field).toBeHidden();
+		await expect(breadcrumb.getByRole('button', { name: 'Summer garden' })).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Summer garden');
+		await expect.poll(() => workspace.exists('summer-garden.md')).toBe(true);
 	});
 
 	test('should name the agent that made the last edit', async ({ page, workspace }) => {

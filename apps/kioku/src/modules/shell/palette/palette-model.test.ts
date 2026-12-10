@@ -34,14 +34,10 @@ const labels = (groups: { label: string }[]): string[] => groups.map((group) => 
 
 describe('palette model', () => {
 	describe('scopeOf function', () => {
-		it('should open with a chip in settings, Versions and a database, and none on a page, Home or a new tab', () => {
-			expect(scopeOf({ kind: 'settings' })).toEqual({ kind: 'settings' });
-			expect(scopeOf({ kind: 'versions' })).toEqual({ kind: 'versions' });
-			expect(scopeOf({ kind: 'database', path: 'books', name: 'Books' })).toEqual({
-				kind: 'database',
-				path: 'books',
-				name: 'Books'
-			});
+		it('should open with a chip in settings and Versions, and none where it searches the pages', () => {
+			expect(scopeOf({ kind: 'settings' })).toBe('settings');
+			expect(scopeOf({ kind: 'versions' })).toBe('versions');
+			expect(scopeOf({ kind: 'database', path: 'books', name: 'Books' })).toBeNull();
 			expect(scopeOf({ kind: 'page', path: 'a.md' })).toBeNull();
 			expect(scopeOf({ kind: 'home' })).toBeNull();
 			expect(scopeOf({ kind: 'empty' })).toBeNull();
@@ -50,9 +46,8 @@ describe('palette model', () => {
 
 	it('should word the field by its chip', () => {
 		expect(placeholderOf(null)).toBe('Search or run an action');
-		expect(placeholderOf({ kind: 'settings' })).toBe('Search settings');
-		expect(placeholderOf({ kind: 'versions' })).toBe('Search versions');
-		expect(placeholderOf({ kind: 'database', path: 'books', name: 'Books' })).toBe('Search Books');
+		expect(placeholderOf('settings')).toBe('Search settings');
+		expect(placeholderOf('versions')).toBe('Search versions');
 	});
 
 	it('should name what ↵ does by the row', () => {
@@ -89,6 +84,23 @@ describe('palette model', () => {
 			]);
 		});
 
+		it('should list a database’s rows before the other pages and its actions after them, whatever the query names', () => {
+			const groups = {
+				...NONE,
+				database: {
+					name: 'Books',
+					rows: [item('Filtered light', 'page')],
+					actions: [item('Filter…')]
+				},
+				pages: [item('Filing', 'page')]
+			};
+			expect(labels(shownGroups(typedOrder(groups), 'fil'))).toEqual([
+				'Books',
+				'Pages',
+				'This database'
+			]);
+		});
+
 		it('should tell changes of one title apart by their parents, as it does pages', () => {
 			const change = (folder: string, title: string): TItem => ({
 				...item('Today', 'change'),
@@ -121,14 +133,8 @@ describe('palette model', () => {
 			ancestor('work/books/sci-fi', 'Sci-fi')
 		];
 
-		it("should leave out a database's own name under its chip, which already says it", () => {
-			const scope = { kind: 'database', path: 'work/books', name: 'Books' } as const;
-			expect(trailWithin(trail, scope).map((a) => a.title)).toEqual(['Sci-fi']);
-		});
-
-		it('should keep every ancestor without a database chip', () => {
-			expect(trailWithin(trail, null)).toEqual(trail);
-			expect(trailWithin(trail, { kind: 'settings' })).toEqual(trail);
+		it('should keep only what is inside the database, whose name its group already says', () => {
+			expect(trailWithin(trail, 'work/books').map((a) => a.title)).toEqual(['Sci-fi']);
 		});
 	});
 });

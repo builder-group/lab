@@ -55,7 +55,7 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 				</div>
 			) : (
 				// One line per property, its name ending in an ellipsis, and a search over them, as Notion's
-				<Popover open={isPicking} onOpenChange={setIsPicking}>
+				<Popover open={isPicking} opener="trigger" onOpenChange={setIsPicking}>
 					<PopoverTrigger
 						render={
 							<Button variant="ghost" className="shrink-0">

@@ -1,6 +1,7 @@
 import { useEventCallback } from 'feature-react/state';
 import React from 'react';
 import type { RowPage } from '@/environment';
+import { tokenPx } from '@/lib';
 import { useWorkspace } from '../../../workspace';
 import { TITLE, type TProperty } from '../../database';
 import { useHeld } from '../../use-held';
@@ -199,14 +200,4 @@ function measureTitle(text: string): number {
 		}
 	}
 	return (titleContext?.measureText(text).width ?? text.length * 8) + titleLead;
-}
-
-/** A length token of the root in px, as the browser works it out, so a token written as a calc reads as its length */
-function tokenPx(name: string): number {
-	const probe = document.createElement('div');
-	probe.style.cssText = `position:absolute;visibility:hidden;width:var(${name})`;
-	document.body.append(probe);
-	const width = probe.getBoundingClientRect().width;
-	probe.remove();
-	return width;
 }

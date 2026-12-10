@@ -9,7 +9,6 @@ import {
 	flipCheck,
 	indent,
 	lineEnd,
-	lineStart,
 	outdent,
 	shiftRange,
 	type TBlock,
@@ -344,23 +343,20 @@ export class BlockKeys {
 		return true;
 	}
 
-	/** ⌘A selects the line's text, and once it is all selected, every block */
+	/**
+	 * ⌘A selects the text the caret is in, a line's, code's or a table cell's, and once it is all selected, every block
+	 */
 	private selectAll(view: EditorView): boolean {
 		const { state } = view;
-		const block = blockAround(state.doc, state.selection.from);
-		const start = block != null ? lineStart(block) : null;
-		const end = block != null ? lineEnd(block) : null;
-		const isLineSelected =
-			start != null && end != null && state.selection.from === start && state.selection.to === end;
-		if (
-			this.selection.selected() == null &&
-			start != null &&
-			end != null &&
-			!isLineSelected &&
-			end > start
-		) {
-			view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, start, end)));
-			return true;
+		const { selection } = state;
+		if (this.selection.selected() == null && selection instanceof TextSelection) {
+			const start = selection.$from.start();
+			const end = selection.$from.end();
+			const isSelected = selection.from === start && selection.to === end;
+			if (!isSelected && end > start) {
+				view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, start, end)));
+				return true;
+			}
 		}
 		this.selection.select({ from: 0, to: state.doc.content.size });
 		return true;

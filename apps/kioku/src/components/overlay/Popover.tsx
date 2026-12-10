@@ -10,13 +10,12 @@ import {
 	OVERLAY_MOTION,
 	OVERLAY_SEPARATOR,
 	OVERLAY_SURFACE,
-	PopupCloseContext,
 	SUBMENU_COLLISIONS,
 	SUBMENU_EDGE,
-	useAnchorPressCloses,
-	usePopupActions,
+	usePopupOpener,
 	useSubmenuHeight,
-	type TWithIsDisabled
+	type TWithIsDisabled,
+	type TWithOpener
 } from '../internal';
 import { cn, isTypingTarget, useWholeRowLists } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
@@ -25,17 +24,19 @@ import { usePortalContainer } from './portal-container';
 import { Row, SUBMENU_DELAY, SUBMENU_OFFSET, SubmenuTrailing, type TRowIntent } from './Row';
 import { useSubmenuAim, type TSubmenuAim } from './submenu-aim';
 
-/** A floating panel opened by its trigger. Closes on a click outside or Escape. */
+/**
+ * A floating panel opened by its trigger. Closes on a click outside, Escape or a press on what opened it: its
+ * `PopoverTrigger`, or where the caller keeps `open`, its `opener`, see `TPopupOpener`.
+ */
 export const Popover: React.FC<TPopoverProps> = (props) => {
-	const actionsRef = usePopupActions(props.actionsRef);
-	return (
-		<PopupCloseContext value={actionsRef}>
-			<PopoverPrimitive.Root {...props} actionsRef={actionsRef} />
-		</PopupCloseContext>
-	);
+	const { opener, actionsRef, ...rest } = props;
+	const ownRef = React.useRef<PopoverPrimitive.Root.Actions | null>(null);
+	const popupRef = actionsRef ?? ownRef;
+	usePopupOpener(opener, props.open === true, () => popupRef.current?.close());
+	return <PopoverPrimitive.Root {...rest} actionsRef={popupRef} />;
 };
 
-export type TPopoverProps = PopoverPrimitive.Root.Props;
+export type TPopoverProps = TWithOpener<PopoverPrimitive.Root.Props>;
 
 export const PopoverTrigger: React.FC<TPopoverTriggerProps> = (props) => {
 	const { isDisabled, ...rest } = props;
@@ -47,8 +48,7 @@ export type TPopoverTriggerProps = TWithIsDisabled<PopoverPrimitive.Trigger.Prop
 /**
  * A popover: the menu surface with a panel's 10px inset, at most 60% of the window high. A popover of rows, like a
  * menu, passes `p-(--menu-inset)`, a menu's 5px; ↑ and ↓ move through its rows as a menu's keys do, from a text field above them too, such as a
- * column menu's name, see `moveAmongRows`. Closing gives focus back to what had it, see `useFocusReturn`, and a press
- * on its `anchor` closes it as one on its trigger does, see `useAnchorPressCloses`.
+ * column menu's name, see `moveAmongRows`. Closing gives focus back to what had it, see `useFocusReturn`.
  */
 export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 	const {
@@ -73,7 +73,6 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 	const focusReturn = useFocusReturn();
 	const submenus = useSubmenuGroup();
 	const popupRef = React.useRef<HTMLDivElement | null>(null);
-	useAnchorPressCloses(anchor, popupRef);
 	const wholeRows = useWholeRowLists();
 	const setPopup = React.useCallback(
 		(element: HTMLDivElement | null) => {

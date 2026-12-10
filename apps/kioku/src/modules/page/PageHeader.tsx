@@ -72,7 +72,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 	};
 
 	const iconPicker = hasIcon ? (
-		<Popover open={isPickingIcon} onOpenChange={showPicker}>
+		<Popover open={isPickingIcon} opener="trigger" onOpenChange={showPicker}>
 			<PopoverTrigger
 				isDisabled={readOnly}
 				aria-label="Change icon"
@@ -305,7 +305,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 						'opacity-0 transition-opacity duration-100 group-hover/cover:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100'
 					)}
 				>
-					<Popover open={isOpen} onOpenChange={setIsOpen}>
+					<Popover open={isOpen} opener="trigger" onOpenChange={setIsOpen}>
 						<PopoverTrigger render={<Button variant="ghost" />}>Change cover</PopoverTrigger>
 						<PopoverContent align="end" className="w-(--w-picker) p-(--popover-inset)">
 							<div className="flex items-center justify-between gap-2 pr-0.5">

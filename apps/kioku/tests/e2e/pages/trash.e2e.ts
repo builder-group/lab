@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
 import {
+	box,
 	expect,
 	moveToTrash,
 	openPalette,
@@ -142,6 +143,10 @@ test.describe('trash', () => {
 		const close = toast.locator('button[aria-label="Dismiss"]');
 		await expect(close).toHaveCSS('opacity', '1');
 		await toast.hover();
+		// On the toast's top left corner, as macOS's notifications have it
+		const [card, badge] = [await box(toast), await box(close)];
+		expect(badge.x).toBeLessThan(card.x);
+		expect(badge.y).toBeLessThan(card.y);
 		const ring = (): Promise<{ state: string; at: number }> =>
 			close.evaluate((element) => {
 				const clock = element.getAnimations({ subtree: true })[0];

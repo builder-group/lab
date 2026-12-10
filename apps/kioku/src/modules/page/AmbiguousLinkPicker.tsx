@@ -12,6 +12,7 @@ export const AmbiguousLinkPicker: React.FC<TAmbiguousLinkPickerProps> = (props) 
 	return (
 		<Popover
 			open
+			opener={anchor}
 			onOpenChange={(isOpen) => {
 				if (!isOpen) {
 					onClose();

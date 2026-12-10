@@ -9,6 +9,7 @@ import {
 	openRow,
 	overlaps,
 	pageColumn,
+	settled,
 	sidebar,
 	tableRow,
 	tabPane,
@@ -77,6 +78,39 @@ test.describe('row peek', () => {
 		await page.keyboard.press('Escape');
 		await expect(peek).toBeHidden();
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+	});
+
+	test('should bring a page’s side peek back with Back and Forward, and leave one that was closed closed', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		const peeked = peek.getByRole('textbox', { name: 'Page title' });
+		const back = page.getByRole('button', { name: 'Back', exact: true });
+		const forward = page.getByRole('button', { name: 'Forward', exact: true });
+		await openRow(page, 'Piranesi');
+		await expect(peeked).toHaveText('Piranesi');
+
+		// Another page in the tab, here the peek's own in full, leaves the peek with the page before
+		await peek.getByRole('button', { name: 'Open as full page' }).click();
+		await expect(peek).toBeHidden();
+		await back.click();
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+		await expect(peeked).toHaveText('Piranesi');
+		await forward.click();
+		await expect(peek).toBeHidden();
+
+		// Closed on its page, it stays closed
+		await back.click();
+		await peek.getByRole('button', { name: 'Close side peek' }).click();
+		await expect(peek).toBeHidden();
+		await forward.click();
+		await back.click();
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+		await settled(page);
+		await expect(peek).toBeHidden();
 	});
 
 	test('should close the side peek on the first Escape after it opens, wherever the keys are, as Notion does', async ({
@@ -274,6 +308,7 @@ test.describe('row peek', () => {
 	}) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const nav = await box(sidebar(page));
 		await openRow(page, 'Piranesi');
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		const title = peek.getByRole('textbox', { name: 'Page title' });
@@ -286,7 +321,6 @@ test.describe('row peek', () => {
 		const cover = peek.locator('[data-page-cover]');
 		await expect.poll(async () => Math.round((await box(cover)).height)).toBe(190);
 
-		const nav = await box(sidebar(page));
 		await page.getByRole('button', { name: 'Switch peek mode' }).click();
 		await page.getByRole('menuitemradio', { name: 'Center peek' }).click();
 		const center = page.getByRole('dialog', { name: 'Center peek' });
@@ -295,7 +329,7 @@ test.describe('row peek', () => {
 		await expect.poll(async () => Math.round((await box(center)).y)).toBe(72);
 		await expect.poll(async () => Math.round((await box(center)).height)).toBe(height - 144);
 		// Its edge never sits near the sidebar's, where it reads as cut against it: clear of it, or well over it. The
-		// sidebar is measured before the peek opens, since the modal peek hides the window behind it from the keys
+		// sidebar is measured before a peek opens: the side peek takes its room, and the modal one hides it from the keys
 		await expect
 			.poll(async () => Math.abs((await box(center)).x - (nav.x + nav.width)))
 			.toBeGreaterThanOrEqual(24);

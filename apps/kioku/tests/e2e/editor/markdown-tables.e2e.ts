@@ -42,6 +42,20 @@ test.describe('markdown tables', () => {
 			.toBe(PAGE.replace('| Tent   |   1 |', '| Big Tent (2p)   |   10 |'));
 	});
 
+	test('should select the cell’s text with ⌘A, then the whole page with ⌘A again, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Trip', PAGE);
+		await cell(page, 'Stove').click();
+
+		await page.keyboard.press('Meta+a');
+		expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('Stove');
+		await page.keyboard.press('Meta+a');
+		// Packing, the table and After
+		await expect(editor(page).locator('.kioku-block-selected')).toHaveCount(3);
+	});
+
 	test('should ring the cell being edited while the page has the keys, as Notion does', async ({
 		page,
 		workspace

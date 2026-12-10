@@ -1,5 +1,6 @@
 import { createState } from 'feature-state';
 import { deviceRecord, isBoolean, isFiniteNumber } from '@/environment';
+import { tokenPx } from '@/lib';
 import { sidebarGivesWay } from '../side-placement';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
@@ -30,6 +31,8 @@ export class SidebarFrameCx {
 
 	/** What the side peek takes of the window, `null` while none shows, see `setPeekRoom` */
 	private peekRoom: number | null = null;
+	/** A normal page's width, read once the first peek asks, the same for as long as the window is open */
+	private pageWidth: number | null = null;
 	/** Whether the window or the side peek needs the sidebar's room, as `fit` last answered */
 	private needsRoom = false;
 	/** Whether the sidebar is collapsed for the room, rather than by the person, so it comes back once there is room */
@@ -89,7 +92,8 @@ export class SidebarFrameCx {
 	private fit(): void {
 		const needsRoom = sidebarGivesWay(window.innerWidth, {
 			sidebar: this.$width.get(),
-			peek: this.peekRoom
+			peek: this.peekRoom,
+			page: this.peekRoom != null ? (this.pageWidth ??= tokenPx('--w-page-column')) : 0
 		});
 		if (needsRoom === this.needsRoom) {
 			return;

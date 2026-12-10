@@ -311,6 +311,49 @@ test.describe('synced blocks', () => {
 		await expect.poll(() => shows(label)).toBe(true);
 	});
 
+	test('should show no frame and no bar over a synced block or its copy while several blocks are selected, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Commitment', `${ORIGINAL}\n${COPY}\n`);
+		// The first, as its copy shows it once more
+		const original = block(page, 'synced').first();
+		const copy = block(page, 'embedded');
+		await expect(copy).toContainText('Read my commitment');
+		const bars = page.getByRole('toolbar', { name: 'Synced block' });
+		await original.getByText('Read my commitment').click();
+		await expect.poll(() => shows(bars.first())).toBe(true);
+
+		// The text's blocks, then the page's, both synced ones
+		await page.keyboard.press('Meta+a');
+		await page.keyboard.press('Meta+a');
+		await expect(original).toHaveClass(/kioku-block-selected/);
+		await expect(copy).toHaveClass(/kioku-block-selected/);
+		for (const [at, one] of [original, copy].entries()) {
+			await expect.poll(() => shows(bars.nth(at))).toBe(false);
+			await expect(one).toHaveCSS('outline-color', TRANSPARENT);
+		}
+	});
+
+	test('should offer Unsync first in a synced block’s menu, opened from its first line’s handle, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Commitment', `${ORIGINAL}\n${COPY}\n`);
+		await expect(block(page, 'embedded')).toContainText('Read my commitment');
+
+		for (const [kind, unsync] of [
+			['synced', 'Unsync all'],
+			['embedded', 'Unsync']
+		] as const) {
+			const menu = await blockMenu(page, block(page, kind).getByText('Read my commitment').first());
+			await expect(menu.getByText('Synced block', { exact: true })).toBeVisible();
+			await expect(menu.getByRole('option').first()).toHaveText(unsync);
+			await page.keyboard.press('Escape');
+			await expect(menu).toBeHidden();
+		}
+	});
+
 	test('should end the bar over a selected synced block and its copy in Copy and sync and the block menu’s ⋯, as Notion’s', async ({
 		page,
 		workspace
@@ -497,26 +540,9 @@ async function blockMenu(page: Page, target: Locator): Promise<Locator> {
 	return menu;
 }
 
-/** Opens the block menu of the page's synced block from its handle, at its frame's top edge above its blocks */
-async function syncedMenu(page: Page): Promise<Locator> {
-	const synced = block(page, 'synced');
-	const menu = page.getByRole('listbox', { name: 'Block actions' });
-	// The handle is the hovered block's, so a pointer the page moved under while it settled opens the menu of a block
-	// inside; that menu is closed and the frame's edge hovered again
-	await expect(async () => {
-		if (await menu.isVisible()) {
-			await page.keyboard.press('Escape');
-			await expect(menu).toBeHidden({ timeout: 2000 });
-		}
-		await page.mouse.move(0, 0);
-		await synced.hover({ position: { x: 24, y: 2 } });
-		// eslint-disable-next-line e2e/hover-then-click -- clickOnHover hovers a block's middle, its blocks' place
-		await page
-			.getByRole('button', { name: 'Drag to move, click for block actions' })
-			.click({ timeout: 2000 });
-		await expect(menu.getByText('Synced block', { exact: true })).toBeVisible({ timeout: 2000 });
-	}).toPass();
-	return menu;
+/** Opens the block menu of the page's synced block, from its first line's handle */
+function syncedMenu(page: Page): Promise<Locator> {
+	return blockMenu(page, block(page, 'synced').locator('.kk-block').first());
 }
 
 const TRANSPARENT = 'rgba(0, 0, 0, 0)';

@@ -51,7 +51,6 @@ export const callout = defineBlock({
 	view: {
 		className: 'kk-callout kioku-callout',
 		leadPart: CalloutIconPart,
-		handle: { top: ':scope' },
-		isFrame: true
+		handle: { top: ':scope' }
 	}
 });

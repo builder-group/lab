@@ -13,7 +13,8 @@ export { plainNames } from './properties/plain-properties';
 export * from './properties/PlainPropertyList';
 export * from './properties/PropertyList';
 export * from './rows/rows';
-export * from './templates/TemplateParts';
+export * from './templates/TemplateBar';
+export * from './templates/TemplatePicker';
 export * from './use-database';
 export * from './rows/use-view-rows';
 export {

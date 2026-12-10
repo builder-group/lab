@@ -108,7 +108,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 	if (editing && setup != null) {
 		// A worked-out value's setup under its cell, as Notion's rollup cell opens it
 		editor = (
-			<Popover open onOpenChange={(isOpen) => !isOpen && close()}>
+			<Popover open opener={anchorRef} onOpenChange={(isOpen) => !isOpen && close()}>
 				<PopoverContent
 					anchor={anchorRef}
 					finalFocus={variant === 'cell' ? false : undefined}
@@ -124,7 +124,8 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 		// Notion's cell editor: a box over the cell, as wide as it, whose text wraps so a long value reads whole. On a
 		// card the box is over the value, at least a menu wide and at most as wide as the text, at the card's size.
 		editor = (
-			<Popover open>
+			// It covers its cell, and ends as its field loses focus
+			<Popover open opener={null}>
 				<PopoverContent
 					anchor={anchorRef}
 					finalFocus={variant === 'cell' ? false : undefined}
@@ -142,7 +143,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 		);
 	} else if (editing && property.type !== 'checkbox' && !isTextType(property.type)) {
 		editor = (
-			<Popover open onOpenChange={(isOpen) => !isOpen && close()}>
+			<Popover open opener={anchorRef} onOpenChange={(isOpen) => !isOpen && close()}>
 				<PopoverContent
 					anchor={anchorRef}
 					// A table takes the focus back itself, so the keys go on moving between cells
@@ -357,6 +358,7 @@ const OptionEditor: React.FC<{
 	// A page outside a database adds its options itself and has no Edit property
 	const hasEditProperty = onCreate == null;
 	const listRef = React.useRef<HTMLDivElement>(null);
+	const editPropertyRef = React.useRef<HTMLButtonElement>(null);
 	const rowOf = (option: string): Element | null =>
 		listRef.current?.querySelector(`[role="option"][aria-label="${CSS.escape(option)}"]`) ?? null;
 	const isOption = (option: string): boolean => options.includes(option);
@@ -463,6 +465,8 @@ const OptionEditor: React.FC<{
 					key={editing}
 					place="beside"
 					anchor={() => rowOf(editing)}
+					// The row's ⋯
+					opener={() => rowOf(editing)?.querySelector('button') ?? null}
 					isOpen
 					onOpenChange={(isOpen) => !isOpen && setEditing(null)}
 					// The keys go back to the picker's search
@@ -477,10 +481,7 @@ const OptionEditor: React.FC<{
 			{hasEditProperty ? (
 				<div className="px-(--menu-inset) pb-(--menu-inset)">
 					<PopoverSeparator className="mt-0" />
-					<PopoverItem
-						data-popup-open={isEditingProperty ? '' : undefined}
-						onClick={() => setIsEditingProperty(true)}
-					>
+					<PopoverItem ref={editPropertyRef} onClick={() => setIsEditingProperty(true)}>
 						<Settings2Icon />
 						Edit property
 					</PopoverItem>
@@ -488,6 +489,7 @@ const OptionEditor: React.FC<{
 						folder={folder}
 						property={property}
 						anchor={listRef}
+						opener={editPropertyRef}
 						isOpen={isEditingProperty}
 						onOpenChange={setIsEditingProperty}
 						finalFocus={() => listRef.current?.querySelector('input') ?? null}
@@ -576,7 +578,7 @@ const RelationEditor: React.FC<{
 
 	const linkedPaths = new Set(linked.map((l) => l.path));
 	const needle = query.trim();
-	const toItem = (link: TFoundRow, group: string): TSearchListItem<string> => ({
+	const toItem = (link: TFoundRow, group?: string): TSearchListItem<string> => ({
 		value: link.path,
 		label: link.title,
 		group,
@@ -613,7 +615,7 @@ const RelationEditor: React.FC<{
 			.map((l) => toItem(l, 'Linked')),
 		...(results ?? [])
 			.filter((r) => !linkedPaths.has(r.path))
-			.map((r) => toItem(r, linked.length > 0 ? 'Link another page' : ''))
+			.map((r) => toItem(r, linked.length > 0 ? 'Link another page' : undefined))
 	];
 
 	if (target == null) {

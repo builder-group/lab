@@ -30,5 +30,6 @@ export * from './hold-selection';
 export * from './idle';
 export * from './keys';
 export * from './scroll-parent';
+export * from './token-px';
 export * from './typing-save';
 export * from './wording';

@@ -123,7 +123,7 @@ interface TGalleryViewProps {
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: string) => void;
 	/** Opens a row's menu at a point, see `TLayoutProps.onRowMenu` */
-	onRowMenu: (paths: string[], x: number, y: number, owner?: Element) => void;
+	onRowMenu: (paths: string[], x: number, y: number, owner: Element) => void;
 	/** Adds a row in a section's group, from its "New page" card, see `TLayoutProps.onAddRow` */
 	onAddRow: (group: RowGroup | null) => void;
 }

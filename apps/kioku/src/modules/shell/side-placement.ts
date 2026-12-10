@@ -16,9 +16,6 @@ export const PEEK_BESIDE_PANEL = 280;
  */
 export const PAGE_BESIDE_PEEK = 240;
 
-/** What of the tab's page stays in view beside the side peek while the sidebar shows; with less, the sidebar gives way */
-const PAGE_BESIDE_PEEK_AND_SIDEBAR = 400;
-
 /** The main area's inset around the tab's card, which holds the side peek, `Workbench`'s `pr-2`, and `pl-2` without the sidebar */
 export const ROOM_INSET = 8;
 
@@ -51,20 +48,20 @@ export const PAGE_BESIDE_SIDEBAR = 600;
 /**
  * Whether the sidebar gives way in a window `windowWidth` wide while it shows at `sidebar` wide, as Notion's does: the
  * tab's card beside it would be narrower than `PAGE_BESIDE_SIDEBAR`, a page no longer comfortable to read, or, with a
- * side peek `peek` wide with its panel, the tab's page beside it would keep less than `PAGE_BESIDE_PEEK_AND_SIDEBAR`.
+ * side peek `peek` wide with its panel, the tab's page beside it would be narrower than a normal page, `page`.
  * The sidebar gives way first and the tab's page narrows after it, see `sidePeekWidth`; `SidebarFrameCx.fit` collapses
  * it and brings it back.
  */
 export function sidebarGivesWay(
 	windowWidth: number,
-	widths: { sidebar: number; peek: number | null }
+	widths: { sidebar: number; peek: number | null; page: number }
 ): boolean {
-	const { sidebar, peek } = widths;
+	const { sidebar, peek, page } = widths;
 	const room = windowWidth - sidebar - ROOM_INSET;
 	if (peek == null) {
 		return room < PAGE_BESIDE_SIDEBAR;
 	}
-	return room - peek < PAGE_BESIDE_PEEK_AND_SIDEBAR;
+	return room - peek < page;
 }
 
 /**

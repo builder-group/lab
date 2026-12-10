@@ -48,31 +48,26 @@ export interface TGroup {
 }
 
 /**
- * The chip at the field's start, which keeps typed results to one kind: Settings, the database shown, or Versions.
- * It filters and never boosts: without it the same results rank the same, among everything else.
+ * The chip at the field's start, which keeps typed results to one kind. It filters and never boosts: without it the
+ * same results rank the same, among everything else.
  */
-export type TPaletteScope =
-	{ kind: 'settings' } | { kind: 'versions' } | { kind: 'database'; path: string; name: string };
+export type TPaletteScope = 'settings' | 'versions';
 
 /** The chip's words */
 export function scopeLabel(scope: TPaletteScope): string {
-	return scope.kind === 'settings'
-		? 'Settings'
-		: scope.kind === 'versions'
-			? 'Versions'
-			: scope.name;
+	return scope === 'settings' ? 'Settings' : 'Versions';
 }
 
 /** The field's words, naming what a search there finds */
 export function placeholderOf(scope: TPaletteScope | null): string {
-	if (scope == null) {
-		return 'Search or run an action';
+	switch (scope) {
+		case 'settings':
+			return 'Search settings';
+		case 'versions':
+			return 'Search versions';
+		case null:
+			return 'Search or run an action';
 	}
-	return scope.kind === 'settings'
-		? 'Search settings'
-		: scope.kind === 'versions'
-			? 'Search versions'
-			: `Search ${scope.name}`;
 }
 
 /** What ↵ does to a row, which the footer names: a page opens, an action runs, a setting is gone to */
@@ -134,14 +129,11 @@ export function exactFirst(groups: TGroup[], query: string): TGroup[] {
 }
 
 /**
- * The ancestors a page's row shows: under a database's chip only those inside the database, since the chip already
- * names it, so its rows don't repeat the database as their trail; all of them otherwise
+ * The ancestors a database's row shows in the group its database names: only those inside the database, so the rows
+ * don't repeat it as their trail
  */
-export function trailWithin(ancestors: TAncestor[], scope: TPaletteScope | null): TAncestor[] {
-	if (scope?.kind !== 'database') {
-		return ancestors;
-	}
-	return ancestors.filter((ancestor) => ancestor.folder.startsWith(`${scope.path}/`));
+export function trailWithin(ancestors: TAncestor[], database: string): TAncestor[] {
+	return ancestors.filter((ancestor) => ancestor.folder.startsWith(`${database}/`));
 }
 
 /**
@@ -179,18 +171,21 @@ export function toldApart(items: TItem[]): TItem[] {
 /**
  * Typed results in their one order, everywhere: actions above pages when the query names one, else after them, with
  * Home's workspaces after the pages, then settings, changes and versions, then pages by their text and partial
- * matches. A scope keeps only its own groups of
- * these, in the same order, so a result ranks the same with the chip and without it.
+ * matches. A scope keeps only its own groups of these, in the same order, so a result ranks the same with the chip and
+ * without it. On a database its own rows come before the other pages, and its own actions after every page, since a
+ * search there is for a page first.
  */
 export function typedOrder(input: TTypedGroups): TGroup[] {
 	const { pages, workspaces = [], actions, isActionNamed, settings, changes, versions } = input;
-	const { byText, partial } = input;
+	const { database, byText, partial } = input;
 	const actionGroup: TGroup = { label: 'Actions', items: actions };
 	return [
 		...(isActionNamed ? [actionGroup] : []),
+		...(database != null ? [{ label: database.name, items: toldApart(database.rows) }] : []),
 		{ label: 'Pages', items: toldApart(pages) },
 		{ label: 'Workspaces', items: workspaces },
 		...(isActionNamed ? [] : [actionGroup]),
+		...(database != null ? [{ label: 'This database', items: database.actions }] : []),
 		{ label: 'Settings', items: settings },
 		{ label: 'Changes', items: toldApart(changes) },
 		{ label: 'Versions', items: versions },
@@ -200,6 +195,8 @@ export function typedOrder(input: TTypedGroups): TGroup[] {
 }
 
 export interface TTypedGroups {
+	/** The database the tab shows, with its own rows and actions, which the other groups leave out */
+	database?: { name: string; rows: TItem[]; actions: TItem[] };
 	pages: TItem[];
 	/** Home's, the workspaces this device remembers */
 	workspaces?: TItem[];

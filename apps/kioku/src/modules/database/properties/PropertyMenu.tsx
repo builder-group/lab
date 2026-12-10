@@ -35,7 +35,8 @@ import {
 	Trash2Icon,
 	tryOrTell,
 	WrapTextIcon,
-	type TPopoverContentProps
+	type TPopoverContentProps,
+	type TPopupOpener
 } from '@/components';
 import {
 	OPTION_COLORS,
@@ -148,6 +149,7 @@ export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
 	return (
 		<Popover
 			open={isOpen}
+			opener="trigger"
 			// The click that ends a drag of the name doesn't open its menu
 			onOpenChange={(next) => setIsOpen(next && drag.wasDropped() ? false : next)}
 		>
@@ -229,6 +231,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 			) : (
 				<Popover
 					open={isOpen}
+					opener="trigger"
 					// The click that ends a drag of the header doesn't open its menu
 					onOpenChange={(next) => setIsOpen(next && drag?.wasDropped() === true ? false : next)}
 				>
@@ -1047,10 +1050,10 @@ const OptionRows: React.FC<{
  * beside the picker, which stays open behind it: the options, as the column menu's Edit property has them
  */
 export const EditOptionsPopover: React.FC<TEditOptionsPopoverProps> = (props) => {
-	const { folder, property, anchor, isOpen, onOpenChange, finalFocus } = props;
+	const { folder, property, anchor, opener, isOpen, onOpenChange, finalFocus } = props;
 	const workspace = useWorkspace();
 	return (
-		<Popover open={isOpen} onOpenChange={onOpenChange}>
+		<Popover open={isOpen} opener={opener} onOpenChange={onOpenChange}>
 			<PopoverContent
 				anchor={anchor}
 				side="right"
@@ -1075,6 +1078,8 @@ interface TEditOptionsPopoverProps {
 	property: TProperty;
 	/** The picker, whose top it lines up with */
 	anchor: TPopoverContentProps['anchor'];
+	/** The picker's row that opens it */
+	opener: TPopupOpener;
 	isOpen: boolean;
 	onOpenChange: (isOpen: boolean) => void;
 	finalFocus?: TPopoverContentProps['finalFocus'];
@@ -1087,7 +1092,17 @@ interface TEditOptionsPopoverProps {
  * highlights, opened by `isOpen`.
  */
 export const OptionPopover: React.FC<TOptionPopoverProps> = (props) => {
-	const { place, trigger, anchor, isOpen, onOpenChange, finalFocus, onRenamed, ...menu } = props;
+	const {
+		place,
+		trigger,
+		anchor,
+		opener = 'trigger',
+		isOpen,
+		onOpenChange,
+		finalFocus,
+		onRenamed,
+		...menu
+	} = props;
 	// A rename answers once Rust has written the rows and database.yaml, so the menu may have closed meanwhile, such as
 	// by Escape right after Enter. It follows the option's new name only while it is still open, and never opens again.
 	const isOpenRef = React.useRef(isOpen);
@@ -1102,7 +1117,7 @@ export const OptionPopover: React.FC<TOptionPopoverProps> = (props) => {
 		onOpenChange(next);
 	};
 	return (
-		<Popover open={isOpen} onOpenChange={openChange}>
+		<Popover open={isOpen} opener={opener} onOpenChange={openChange}>
 			{trigger != null ? <PopoverTrigger render={trigger} /> : null}
 			<PopoverContent
 				anchor={anchor}
@@ -1144,6 +1159,8 @@ type TOptionPopoverProps = Omit<TOptionMenuProps, 'onDone'> & {
 	place: 'below' | 'beside';
 	trigger?: React.ReactElement;
 	anchor?: TPopoverContentProps['anchor'];
+	/** What opened it, `trigger` unless given */
+	opener?: TPopupOpener;
 	isOpen: boolean;
 	onOpenChange: (isOpen: boolean) => void;
 	finalFocus?: TPopoverContentProps['finalFocus'];

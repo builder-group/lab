@@ -134,7 +134,7 @@ export const SearchList = <GValue extends string>(
 					const groupLabel = item.group !== shown[index - 1]?.group ? item.group : undefined;
 					return (
 						<React.Fragment key={item.value}>
-							{groupLabel != null ? <PopoverLabel>{groupLabel}</PopoverLabel> : null}
+							{groupLabel ? <PopoverLabel>{groupLabel}</PopoverLabel> : null}
 							<ListRow
 								aria-selected={item.isChecked === true}
 								aria-label={item.label}
@@ -224,7 +224,7 @@ export interface TSearchListItem<GValue extends string> {
 	/** Matched by the search and read by screen readers */
 	label: string;
 	content?: React.ReactNode;
-	/** Items with the same group follow each other under its label */
+	/** Items with the same group follow each other under its label; without one, or with an empty one, under none */
 	group?: string;
 	isChecked?: boolean;
 	/** A control at the row's end shown on hover, such as an option's ⋯ */

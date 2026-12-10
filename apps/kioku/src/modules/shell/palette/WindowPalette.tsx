@@ -132,7 +132,7 @@ export const WindowPalette: React.FC<TWindowPaletteProps> = (props) => {
 				''
 			);
 		}
-		const isSettingsOnly = scope?.kind === 'settings';
+		const isSettingsOnly = scope === 'settings';
 		const matchingActions = rankNamed(actions, shownQuery);
 		return shownGroups(
 			typedOrder({

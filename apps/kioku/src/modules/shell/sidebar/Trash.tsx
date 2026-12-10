@@ -33,7 +33,8 @@ export const Trash: React.FC<{ shell: ShellCx; anchor: React.RefObject<HTMLEleme
 	const { shell, anchor } = props;
 	const isOpen = useFeatureState(shell.$isTrashOpen);
 	return (
-		<Popover open={isOpen} onOpenChange={(open) => shell.$isTrashOpen.set(open)}>
+		// Opened from a menu's row or ⌘K
+		<Popover open={isOpen} opener={null} onOpenChange={(open) => shell.$isTrashOpen.set(open)}>
 			<PopoverContent
 				anchor={anchor}
 				side="right"

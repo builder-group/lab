@@ -52,7 +52,7 @@ export const Menus: React.FC = () => (
 			isWide
 		>
 			<Pinned className="h-88">
-				<Menu open modal={false}>
+				<Menu open opener="trigger" modal={false}>
 					<MenuTrigger render={<Button variant="ghost" data-popup-open="" />}>
 						Page actions
 						<ChevronDownIcon />
@@ -158,13 +158,13 @@ const ACTIONS = [
 ];
 
 const PointerActionMenuExample: React.FC = () => {
-	const [at, setAt] = React.useState<{ x: number; y: number } | null>(null);
+	const [at, setAt] = React.useState<React.ComponentProps<typeof PointerMenu>['at']>(null);
 	return (
 		<>
 			<div
 				onContextMenu={(event) => {
 					event.preventDefault();
-					setAt({ x: event.clientX, y: event.clientY });
+					setAt({ x: event.clientX, y: event.clientY, owner: event.currentTarget });
 				}}
 				className="border-separator-strong text-subtle flex h-16 w-56 items-center justify-center rounded border border-dashed text-sm"
 			>
@@ -242,13 +242,13 @@ const MenuRows: React.FC = () => {
 };
 
 const PointerMenuExample: React.FC = () => {
-	const [at, setAt] = React.useState<{ x: number; y: number } | null>(null);
+	const [at, setAt] = React.useState<React.ComponentProps<typeof PointerMenu>['at']>(null);
 	return (
 		<>
 			<div
 				onContextMenu={(event) => {
 					event.preventDefault();
-					setAt({ x: event.clientX, y: event.clientY });
+					setAt({ x: event.clientX, y: event.clientY, owner: event.currentTarget });
 				}}
 				className="border-separator-strong text-subtle flex h-16 w-56 items-center justify-center rounded border border-dashed text-sm"
 			>

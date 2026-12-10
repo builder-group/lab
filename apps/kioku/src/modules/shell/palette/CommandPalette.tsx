@@ -152,7 +152,7 @@ export const PaletteView: React.FC<TPaletteViewProps> = (props) => {
 	// The first result is highlighted as the query or the chip changes, and the keys stop at the list's ends
 	const navigation = useListNavigation({
 		count: items.length,
-		resetKey: `${query}\n${scope?.kind ?? ''}`,
+		resetKey: `${query}\n${scope ?? ''}`,
 		isLooping: false,
 		listRef
 	});

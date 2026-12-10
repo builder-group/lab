@@ -74,6 +74,7 @@ export const BlockMenu: React.FC<TBlockMenuProps> = (props) => {
 	return (
 		<Popover
 			open={menu != null}
+			opener={menu?.opener ?? null}
 			onOpenChange={(open) => {
 				if (!open) {
 					chrome.menu.close();
@@ -113,11 +114,10 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 
 	// What the menu acts on, read once when it opens
 	const [info] = React.useState(() => {
-		const blocks = chrome.actions.describe(range);
-		const first = blocks[0];
+		const { label, entry } = chrome.actions.describe(range);
 		return {
-			label: blocks.length === 1 ? (first?.spec?.label ?? 'Block') : `${blocks.length} blocks`,
-			current: blocks.length === 1 ? (first?.spec?.id ?? null) : null,
+			label,
+			current: entry?.id ?? null,
 			targets: chrome.actions.turnIntoTargets(range),
 			// The block's own rows, such as an image's Caption
 			own: chrome.actions.actionsOf(range),

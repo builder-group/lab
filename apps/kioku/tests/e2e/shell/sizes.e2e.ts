@@ -221,6 +221,8 @@ test.describe('sizes by place', () => {
 		page,
 		workspace
 	}) => {
+		// Wide enough for the sidebar beside a page and the side peek
+		await page.setViewportSize({ width: 1800, height: 900 });
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await openRow(page, 'Piranesi');
@@ -518,6 +520,20 @@ test.describe('glyph recipes', () => {
 		expect(off).toEqual([]);
 	});
 
+	test('should draw a split button’s arrow in the middle of its part, as Notion’s', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const toggle = page.getByRole('button', { name: 'Choose a template' });
+		const [part, arrow] = await Promise.all([box(toggle), box(toggle.locator('svg'))]);
+		const left = arrow.x - part.x;
+		const right = part.x + part.width - (arrow.x + arrow.width);
+		// The divider is on its left
+		expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
+	});
+
 	test('should draw a page’s icon one size in its crumb and its tab', async ({
 		page,
 		workspace
@@ -645,7 +661,7 @@ test.describe('menu glyphs', () => {
 });
 
 test.describe('one bar', () => {
-	test('should draw the selection bar, a block’s tools and the rows’ floating bar as one bar, a regular control’s: one height, corner and plate, a block’s tools smaller and quieter', async ({
+	test('should draw the selection bar, a block’s and a cover’s tools and the rows’ floating bar as one bar, a regular control’s: one height, corner and plate, a block’s tools smaller and quieter', async ({
 		page,
 		playground
 	}) => {
@@ -661,7 +677,7 @@ test.describe('one bar', () => {
 			page,
 			playground,
 			'Bar',
-			'Water the tomatoes early.\n\n```python\nprint(1)\n```\n'
+			'---\ntitle: Bar\ncover: sand\n---\nWater the tomatoes early.\n\n```python\nprint(1)\n```\n'
 		);
 		await editor(page)
 			.getByText('Water the tomatoes')
@@ -692,6 +708,13 @@ test.describe('one bar', () => {
 		// A button's box is as wide as the bar is tall
 		expect((await box(copy)).width).toBe(height);
 
+		// A cover's
+		await page.locator('[data-page-cover]').hover();
+		const cover = page.getByRole('toolbar', { name: 'Cover' });
+		await expect(cover).toHaveCSS('opacity', '1');
+		const coverBar = await barShape(cover, cover.getByRole('button', { name: 'Change cover' }));
+		expect(coverBar).toMatchObject(expected);
+
 		// The rows' floating bar at the page's foot
 		await openDatabase(page, 'People');
 		await (await cell(page, 'Ada Example', 'Organization')).click();
@@ -702,6 +725,8 @@ test.describe('one bar', () => {
 		const floating = await barShape(rows, rows.getByRole('button', { name: 'Move to Trash' }));
 		expect(floating).toMatchObject(expected);
 
-		expect(new Set([selection.radius, blockTools.radius, floating.radius]).size).toBe(1);
+		expect(
+			new Set([selection, blockTools, coverBar, floating].map(({ radius }) => radius)).size
+		).toBe(1);
 	});
 });

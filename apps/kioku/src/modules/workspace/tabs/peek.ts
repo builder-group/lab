@@ -1,6 +1,7 @@
 import type React from 'react';
 import type { OpenPagesIn } from '@/environment';
 import { PLACE_ICONS } from '@/ui';
+import { movedPath } from '../PathFollower';
 
 /** Where a view opens its rows; a side peek when the view doesn't say, like Notion's tables */
 export type TOpenPagesIn = OpenPagesIn;
@@ -36,6 +37,15 @@ export interface TPeekTarget {
 	mode: Exclude<TOpenPagesIn, 'full_page'>;
 	/** Saves another way to open the view's rows, Notion's "Open pages in", when the view can keep one */
 	setMode?: (mode: TOpenPagesIn) => void;
+}
+
+/** `peek` after a page or folder moved: on its page's and its rows' new paths, the same one where none of them moved */
+export function movedPeek(peek: TPeekTarget, move: { from: string; to: string }): TPeekTarget {
+	const path = movedPath(peek.path, [move]);
+	const rows = peek.rows.map((row) => movedPath(row, [move]));
+	return path !== peek.path || rows.some((row, i) => row !== peek.rows[i])
+		? { ...peek, path, rows }
+		: peek;
 }
 
 /** Whether a click asks for the side peek: ⌥-click, like Notion's */

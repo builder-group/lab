@@ -140,11 +140,11 @@ test.describe('nested choices', () => {
 		);
 		const more = page
 			.getByRole('menu')
-			.filter({ has: page.getByRole('menuitem', { name: 'Duplicate' }) });
-		await pointAt(more.getByRole('menuitem', { name: /^Repeat/ }));
+			.filter({ has: page.getByRole('menuitem', { name: 'Duplicate', exact: true }) });
+		await pointAt(more.getByRole('menuitem', { name: /^Duplicate every…/ }));
 		const periods = page
 			.getByRole('menu')
-			.filter({ has: page.getByRole('menuitemradio', { name: 'Weekly' }) });
+			.filter({ has: page.getByRole('menuitemradio', { name: 'Week' }) });
 		await expect(periods).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(periods).toBeHidden();
@@ -212,9 +212,9 @@ test.describe('nested choices', () => {
 		await page.mouse.up();
 		const more = page
 			.getByRole('menu')
-			.filter({ has: page.getByRole('menuitem', { name: 'Duplicate' }) });
+			.filter({ has: page.getByRole('menuitem', { name: 'Duplicate', exact: true }) });
 		await expect(more).toBeVisible();
-		const repeatRow = more.getByRole('menuitem', { name: /^Repeat/ });
+		const repeatRow = more.getByRole('menuitem', { name: /^Duplicate every…/ });
 		await glide(
 			page,
 			middle(await box(templates.getByRole('menuitem', { name: 'More for Today' }))),
@@ -231,12 +231,12 @@ test.describe('nested choices', () => {
 		await pointAt(repeatRow);
 		const periods = page
 			.getByRole('menu')
-			.filter({ has: page.getByRole('menuitemradio', { name: 'Weekly' }) });
+			.filter({ has: page.getByRole('menuitemradio', { name: 'Week' }) });
 		await expect(periods).toBeVisible();
 		await glide(
 			page,
 			middle(await box(repeatRow)),
-			middle(await box(periods.getByRole('menuitemradio', { name: 'Weekly' })))
+			middle(await box(periods.getByRole('menuitemradio', { name: 'Week' })))
 		);
 		await expect(periods).toBeVisible();
 		await expect(more).toBeVisible();

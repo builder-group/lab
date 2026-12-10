@@ -16,7 +16,7 @@ Everything comes from one entry, `@/components`, by name: `import { Button, Menu
 | `layout`      | the frame: cards, headers, tabs, toolbars, the floating bar, the sidebar's rows, Settings' groups and rows       |
 | `date-picker` | the calendar and the date picker                                                                                 |
 | `lib`         | helpers a part's user needs too, such as `cn`, dates, matching and `useScrollEdges`                              |
-| `internal`    | what parts share and nothing outside them uses: overlay classes, the track, ref and anchor helpers               |
+| `internal`    | what parts share and nothing outside them uses: overlay classes, the track, ref and opener helpers               |
 
 ## The vocabulary
 

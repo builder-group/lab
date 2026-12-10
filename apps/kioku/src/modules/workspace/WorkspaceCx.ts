@@ -29,7 +29,7 @@ import { RepeatsCx } from './RepeatsCx';
 import { ScreenPlaces } from './ScreenPlaces';
 import { SyncCx } from './SyncCx';
 import type { TOpenTarget } from './tabs/open-target';
-import type { TPeekTarget } from './tabs/peek';
+import { movedPeek, type TPeekTarget } from './tabs/peek';
 import { TabsCx } from './tabs/TabsCx';
 import { VersionsCx } from './VersionsCx';
 import { WorkspaceMedia } from './WorkspaceMedia';
@@ -91,7 +91,10 @@ export class WorkspaceCx {
 
 	/** Pages and databases opened lately in this workspace, the latest first, kept on this device, see `recent-pages` */
 	readonly $recent: ReturnType<typeof createState<string[]>>;
-	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
+	/**
+	 * The page in the side or center peek, `null` while none is open. It belongs to the page in the tab, see
+	 * `TabsCx.keptPeek`.
+	 */
 	readonly $peek = createState<TPeekTarget | null>(null);
 	/**
 	 * The page or database "Move to…" is choosing a place for, asked from any of its menus, a page's ⋯ or a database
@@ -193,7 +196,11 @@ export class WorkspaceCx {
 		};
 		visit(this.tabs.$path.get());
 		const unlistenRecent = this.tabs.$path.listen(({ value }) => visit(value));
-		const unlistenPeek = this.tabs.$path.listen(() => this.$peek.set(null));
+		const unlistenPeek = this.tabs.$path.listen(() => {
+			const peek = this.tabs.keptPeek();
+			// Not one of a page deleted since
+			this.$peek.set(peek != null && this.tree.has(peek.path) ? peek : null);
+		});
 		// Titles say a mention's day in words, Today while it is one, so they are read again when the day changes
 		let day = isoDay(new Date());
 		const dayTimer = window.setInterval(() => {
@@ -293,21 +300,15 @@ export class WorkspaceCx {
 
 	/** Shows a page in the peek, such as a row a view opened or the row after it; `null` closes the peek */
 	peek(target: TPeekTarget | null): void {
+		this.tabs.keepPeek(target);
 		this.$peek.set(target);
 	}
 
 	/** The peek keeps showing a page renamed or moved, such as a new row named in it, and its rows follow */
 	followRenameInPeek(from: string, to: string): void {
 		const peek = this.$peek.get();
-		if (peek == null) {
-			return;
-		}
-		const rename = (path: string): string =>
-			path === from ? to : path.startsWith(`${from}/`) ? to + path.slice(from.length) : path;
-		const path = rename(peek.path);
-		const rows = peek.rows.map(rename);
-		if (path !== peek.path || rows.some((row, i) => row !== peek.rows[i])) {
-			this.$peek.set({ ...peek, path, rows });
+		if (peek != null) {
+			this.$peek.set(movedPeek(peek, { from, to }));
 		}
 	}
 

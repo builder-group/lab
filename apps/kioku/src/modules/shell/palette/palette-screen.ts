@@ -12,15 +12,7 @@ export type TPaletteScreen =
 	| { kind: 'page'; path: string }
 	| { kind: 'empty' };
 
-/** The chip ⌘K opens with on `screen`: one in Settings, a database and Versions, none on a page, Home or a new tab */
+/** The chip ⌘K opens with on `screen`: one in Settings and Versions, none where it searches the pages */
 export function scopeOf(screen: TPaletteScreen): TPaletteScope | null {
-	switch (screen.kind) {
-		case 'settings':
-		case 'versions':
-			return { kind: screen.kind };
-		case 'database':
-			return { kind: 'database', path: screen.path, name: screen.name };
-		default:
-			return null;
-	}
+	return screen.kind === 'settings' || screen.kind === 'versions' ? screen.kind : null;
 }
