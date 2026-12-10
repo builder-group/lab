@@ -9,7 +9,7 @@ import {
 	Table2Icon,
 	useTheme
 } from '@/components';
-import { commands as host, IMPORT_REPORT, type SearchHit, type Version } from '@/environment';
+import { IMPORT_REPORT, type Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { relativeTime } from '@/lib';
 import { PagePreviewPane } from '../../page';
@@ -17,7 +17,6 @@ import { useHistory, useReviewItems } from '../../source-control';
 import {
 	ownerPath,
 	pageAncestors,
-	rankPages,
 	useIsReadOnly,
 	useWorkspace,
 	type WorkspaceCx
@@ -26,6 +25,7 @@ import { pageActions } from '../page-menu/page-actions';
 import { useWorkspaceSettingValues } from '../settings/setting-values';
 import { isKiokuSection, type TAnySection } from '../settings/settings-sections';
 import type { ShellCx } from '../ShellCx';
+import type { TPanelPane } from '../side-placement';
 import {
 	commandItem,
 	WINDOW_COMMANDS,
@@ -40,20 +40,12 @@ import {
 	type TPaletteClose,
 	type TRunHow
 } from './CommandPalette';
-import {
-	LIST_LIMIT,
-	rankNamed,
-	shownGroups,
-	toldApart,
-	trailWithin,
-	typedOrder,
-	type TGroup,
-	type TItem,
-	type TPaletteScope
-} from './palette-model';
+import { suggestedGroups, typedGroups, type TAction, type TPaletteRows } from './palette-groups';
+import type { TGroup, TItem } from './palette-model';
 import { palettePages } from './palette-pages';
 import type { TPaletteScreen } from './palette-screen';
-import { commonSettings, useSettingItems } from './palette-settings';
+import { useEditOrder, useTextSearch } from './palette-search';
+import { useSettingItems } from './palette-settings';
 
 /**
  * ⌘K with a workspace open, on its pages, databases, Versions and either scope of settings: the workspace's pages,
@@ -274,128 +266,22 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 	// MARK: - Groups
 
 	const groups = React.useMemo((): TGroup[] => {
-		if (shownQuery.trim() === '') {
-			const listed = new Set(pages.map((page) => page.path));
-			const recentIn = (isIn: (path: string) => boolean): TItem[] =>
-				recent
-					.filter((path) => listed.has(path) && path !== opening.page && isIn(path))
-					.slice(0, RECENT_PAGES)
-					.map((path) => pageItem(path, `recent:${path}`));
-			const suggested = (screenOf: TAction['screen']): TItem[] =>
-				actions
-					.filter((action) => action.screen === screenOf && action.item.isSearchOnly !== true)
-					.map((action) => action.item);
-			switch (screen.kind) {
-				case 'settings':
-					return shownGroups(
-						[
-							{ label: 'Sections', items: sections },
-							{ label: 'Common settings', items: commonSettings(settings) }
-						],
-						''
-					);
-				case 'versions':
-					return shownGroups(
-						[
-							{ label: 'Changes', items: suggested('versions') },
-							{ label: 'Waiting', items: toldApart(changes.slice(0, WAITING_COUNT)) },
-							{ label: 'Latest versions', items: versionItems.slice(0, VERSIONS_COUNT) }
-						],
-						''
-					);
-				case 'database':
-					return shownGroups(
-						[
-							{ label: 'This database', items: suggested('database') },
-							{
-								label: 'Recent rows',
-								items: toldApart(
-									recentIn((path) => isRowOf(screen.path, path)).map((item) =>
-										rowItem(item, screen.path)
-									)
-								)
-							}
-						],
-						''
-					);
-				default: {
-					// As Notion's: the pages opened last, without the one open; a workspace opened for the first time has
-					// none yet, so its first pages show instead
-					const recentItems = recentIn(() => true);
-					const first =
-						recentItems.length > 0
-							? []
-							: pages
-									.filter((page) => page.path !== opening.page)
-									.slice(0, RECENT_PAGES)
-									.map((page) => pageItem(page.path));
-					return shownGroups(
-						[
-							{ label: 'Recent', items: toldApart(recentItems) },
-							{ label: 'Pages', items: first },
-							{ label: 'This page', items: suggested('page') }
-						],
-						''
-					);
-				}
-			}
-		}
-		const isIn = inScope(scope);
-		const database = screen.kind === 'database' ? screen : null;
-		const matching = (isListed: (path: string) => boolean): TItem[] =>
-			rankPages(
-				pages.filter((page) => isIn.pages && isListed(page.path)),
-				shownQuery,
-				LIST_LIMIT,
-				{ recent, edited }
-			).map(({ path, positions }): TItem => ({ ...pageItem(path), matches: positions }));
-		const isOwnRow = (path: string): boolean => database != null && isRowOf(database.path, path);
-		const rows = matching(isOwnRow);
-		const matchingPages = matching((path) => !isOwnRow(path));
-		const shown = new Set([...rows, ...matchingPages].map((item) => item.id));
-		// Pages whose text matches come last, unless their name already matched, in Rust's order of relevance. When no
-		// page has every word, Rust answers the pages with most of them instead, which show as partial matches.
-		const textHits = hits
-			.filter(
-				(hit) =>
-					!shown.has(hit.path) &&
-					hit.path !== IMPORT_REPORT &&
-					!templates.has(hit.path) &&
-					isIn.pages
-			)
-			.map((hit): { isPartial: boolean; item: TItem } => ({
-				isPartial: hit.partial,
-				item: { ...pageItem(hit.path, `text:${hit.path}`), snippet: hit.snippet }
-			}));
-		const rankActions = (isListed: (action: TAction) => boolean): ReturnType<typeof rankNamed> =>
-			rankNamed(
-				actions
-					.filter((action) => isIn.action(action.screen) && isListed(action))
-					.map((action) => action.item),
-				shownQuery
-			);
-		const matchingActions = rankActions((action) => action.screen !== 'database');
-		return shownGroups(
-			typedOrder({
-				database:
-					database != null
-						? {
-								name: database.name,
-								rows: rows.map((item) => rowItem(item, database.path)),
-								actions: rankActions((action) => action.screen === 'database').items
-							}
-						: undefined,
-				pages: matchingPages,
-				actions: matchingActions.items,
-				isActionNamed: matchingActions.isNamed,
-				settings: isIn.settings ? rankNamed([...sections, ...settings], shownQuery).items : [],
-				changes: isIn.versions ? rankNamed(changes, shownQuery).items : [],
-				versions: isIn.versions ? rankNamed(versionItems, shownQuery).items : [],
-				byText: textHits.filter((hit) => !hit.isPartial).map((hit) => hit.item),
-				partial: textHits.filter((hit) => hit.isPartial).map((hit) => hit.item)
-			}),
-			shownQuery
-		);
+		const rows: TPaletteRows = {
+			pages,
+			pageItem,
+			openPage: opening.page,
+			recent,
+			edited,
+			hits: hits.filter((hit) => hit.path !== IMPORT_REPORT && !templates.has(hit.path)),
+			actions,
+			sections,
+			settings,
+			changes,
+			versions: versionItems
+		};
+		return shownQuery.trim() === ''
+			? suggestedGroups(screen, rows)
+			: typedGroups(shownQuery, { screen, scope }, rows);
 	}, [
 		shownQuery,
 		scope,
@@ -489,49 +375,11 @@ interface TBodyProps {
 interface TOpening {
 	screen: TPaletteScreen;
 	/** The pane that had the keys, whose page panel the panel's actions are for */
-	pane: 'tab' | 'peek';
+	pane: TPanelPane;
 	/** The page in that pane, `null` for anything else */
 	page: string | null;
 	/** The database the tab shows, `null` for anything else */
 	database: string | null;
-}
-
-/** An action with the screen it belongs to, where it is suggested and kept under the screen's chip */
-interface TAction {
-	screen?: 'page' | 'database' | 'versions';
-	item: TItem;
-}
-
-/** Whether the page at `path` is in the database at `database`, one of its rows or a page inside one */
-function isRowOf(database: string, path: string): boolean {
-	return path.startsWith(`${database}/`);
-}
-
-/** A database's row under its database's name, see `trailWithin` */
-function rowItem(item: TItem, database: string): TItem {
-	return { ...item, ancestors: trailWithin(item.ancestors ?? [], database) };
-}
-
-/** What a scope keeps of the typed results: Versions' or the settings */
-function inScope(scope: TPaletteScope | null): {
-	pages: boolean;
-	action: (screen: TAction['screen']) => boolean;
-	settings: boolean;
-	versions: boolean;
-} {
-	switch (scope) {
-		case null:
-			return { pages: true, action: () => true, settings: true, versions: true };
-		case 'settings':
-			return { pages: false, action: () => false, settings: true, versions: false };
-		case 'versions':
-			return {
-				pages: false,
-				action: (screen) => screen === 'versions',
-				settings: false,
-				versions: true
-			};
-	}
 }
 
 /** The page menu's actions ⌘K offers on a page, Notion's three, with what each does for the preview */
@@ -540,73 +388,3 @@ const PAGE_ACTIONS: Record<string, string> = {
 	'move': 'This page and its subpages under another page, or to the top',
 	'history': 'Every version of this page, in the page panel, to compare or restore'
 };
-
-// Recent pages and rows shown before typing, Notion's handful, changes waiting and the latest versions in Versions
-const RECENT_PAGES = 6;
-const WAITING_COUNT = 8;
-const VERSIONS_COUNT = 5;
-
-/** Each page's and database's place by its last edit, the latest 0, read when the palette opens */
-function useEditOrder(): ReadonlyMap<string, number> {
-	const workspace = useWorkspace();
-	const [edited, setEdited] = React.useState<ReadonlyMap<string, number>>(() => new Map());
-	React.useEffect(() => {
-		let isCurrent = true;
-		host
-			.pagesByEdit(workspace.root)
-			.then((paths) => {
-				if (isCurrent) {
-					setEdited(new Map(paths.map((path, i) => [path, i])));
-				}
-			})
-			.catch((error: unknown) => console.error(error));
-		return () => {
-			isCurrent = false;
-		};
-	}, [workspace]);
-	return edited;
-}
-
-// Short enough to feel instant, long enough not to query on every key while typing fast
-const SEARCH_DELAY_MS = 80;
-
-/** Pages whose text, title or properties contain the words, from the index */
-function useTextSearch(query: string): { hits: SearchHit[]; isSearching: boolean } {
-	const workspace = useWorkspace();
-	const [result, setResult] = React.useState<{ query: string; hits: SearchHit[] }>({
-		query: '',
-		hits: []
-	});
-	const text = query.trim();
-
-	React.useEffect(() => {
-		if (text.length < 2) {
-			return;
-		}
-		let isCurrent = true;
-		const timer = window.setTimeout(() => {
-			host
-				.search(workspace.root, text, 20)
-				.catch((error: unknown) => {
-					console.error(error);
-					return [];
-				})
-				.then((hits) => {
-					if (isCurrent) {
-						setResult({ query: text, hits });
-					}
-				});
-		}, SEARCH_DELAY_MS);
-		return () => {
-			isCurrent = false;
-			window.clearTimeout(timer);
-		};
-	}, [workspace, text]);
-
-	if (text.length < 2) {
-		return { hits: [], isSearching: false };
-	}
-	// Only hits for exactly this text show, so Enter never opens a result of an earlier query
-	const isSearching = result.query !== text;
-	return { hits: isSearching ? [] : result.hits, isSearching };
-}
