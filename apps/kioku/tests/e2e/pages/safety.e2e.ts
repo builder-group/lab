@@ -19,6 +19,73 @@ import {
 	test
 } from '../test';
 
+// A page with Windows' line endings, Obsidian's links and callouts, frontmatter by hand and no newline at its end
+const READING_NOTES = [
+	'---',
+	'tags:   [books,reading]   # by hand',
+	"aliases: ['Notes on reading']",
+	'nested:',
+	'    deep: {a: 1,   b: two}',
+	'---',
+	'',
+	'',
+	'# Reading notes',
+	'See [[Kanban|the board]], [[Frontmatter#Part]] and ![[cover.png|200]] #books/novels',
+	'',
+	'> [!quote]- Folded, of a kind of its own',
+	'> Text',
+	'>> [!tip]',
+	'>> Inside',
+	'',
+	'The paragraph to edit.',
+	'',
+	'* starred',
+	'    + nested by four  ',
+	'1) one',
+	'',
+	'Setext',
+	'===',
+	'%% a comment %% ==marked== ^an-id',
+	'',
+	'```dataview',
+	'TABLE file.mtime FROM "Daily"',
+	'```',
+	'***',
+	'Last line'
+].join('\r\n');
+
+// Someone else's notes, an Obsidian vault's: files Kioku would write another way, and some it can't read
+const VAULT: Record<string, string | Buffer> = {
+	'Reading notes.md': READING_NOTES,
+	'Accounts.md': '---\nStatus: [unclosed\n---\nText\n',
+	// The name in the letters macOS once took apart
+	'Café.md': 'A café\n',
+	'Frontmatter.md': '---\ncreated: 2024-01-01 10:00:00\n\ttabbed: no\n---\n## Part\n',
+	'Kanban.md':
+		'---\n\nkanban-plugin: board\n\n---\n\n## To do\n\n- [ ] One\n- [>] Moved\n\n\n%% kanban:settings\n```\n{"kanban-plugin":"board"}\n```\n%%',
+	'Latin.md': Buffer.from('Gr\xfc\xdfe aus K\xf6ln\r\n', 'latin1'),
+	'Marked.md': '﻿# Marked\r\rOld Mac lines\r',
+	'Wide.md': Buffer.from('﻿Wide\n', 'utf16le'),
+	'Empty.md': '',
+	'Daily/2024-01-01.md': 'Rain.   \n\n\n\nMore rain.',
+	'Attachments/cover.png': Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+	'Board.canvas': '{"nodes":[]}',
+	'.obsidian/app.json': '{"legacyEditor": false}',
+	'.trash/Old.md': 'Old'
+};
+
+/** Every file below `root` but git's, by path */
+async function filesIn(root: string): Promise<Record<string, Buffer>> {
+	const found: Record<string, Buffer> = {};
+	for (const entry of await fs.readdir(root, { recursive: true, withFileTypes: true })) {
+		const file = path.relative(root, path.join(entry.parentPath, entry.name));
+		if (entry.isFile() && !file.startsWith('.git/')) {
+			found[file] = await fs.readFile(path.join(root, file));
+		}
+	}
+	return found;
+}
+
 test.describe('data safety', () => {
 	test('should keep the files of a folder without versions and save them as a first one', async ({
 		page
@@ -60,6 +127,75 @@ test.describe('data safety', () => {
 			await fs.rm(root, { recursive: true, force: true, maxRetries: 5 });
 		}
 	});
+
+	for (const hasVersions of [true, false]) {
+		const kind = hasVersions ? 'a git repository of its own' : 'without versions';
+		test(`should change nothing in someone else’s notes, ${kind}, but the paragraph edited`, async ({
+			page
+		}) => {
+			const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'kioku-e2e-vault-')));
+			for (const [file, content] of Object.entries(VAULT)) {
+				await fs.mkdir(path.dirname(path.join(root, file)), { recursive: true });
+				await fs.writeFile(path.join(root, file), content);
+			}
+			const git = (...args: string[]): string =>
+				execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
+			const gitState = (): string =>
+				[git('log', '--format=%H %s'), git('config', '--local', '--list'), git('branch')].join(
+					'\n'
+				);
+			if (hasVersions) {
+				git('init', '-q', '-b', 'main');
+				git('config', 'user.name', 'Someone Else');
+				git('config', 'user.email', 'someone@else.localhost');
+				git('add', '-A');
+				git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'My notes');
+			}
+			const before = hasVersions ? gitState() : null;
+
+			try {
+				await page.goto(`/?workspace=${encodeURIComponent(root)}`);
+				const files = sidebar(page);
+				await expect(files.getByRole('treeitem', { name: 'Reading notes' })).toBeVisible();
+				await settled(page);
+				// What isn't UTF-8 text shows as a file rather than a page
+				await expect(files.getByRole('treeitem', { name: 'Latin.md' })).toBeVisible();
+				await expect(files.getByRole('treeitem', { name: 'Wide.md' })).toBeVisible();
+				// Every page looked at, each written as Kioku wouldn't
+				for (const name of ['Accounts', 'Cafe\u0301', 'Empty', 'Frontmatter', 'Kanban', 'Marked']) {
+					await files.getByRole('treeitem', { name, exact: true }).click();
+					await expect(page.getByRole('tab', { name, exact: true })).toBeVisible();
+					await settled(page);
+				}
+				await files.getByRole('treeitem', { name: 'Reading notes' }).click();
+				const paragraph = editor(page).getByText('The paragraph to edit.');
+				await paragraph.click();
+				await page.keyboard.press('End');
+				await page.keyboard.type(' Edited.');
+				const edited = READING_NOTES.replace('to edit.', 'to edit. Edited.');
+				await expect
+					.poll(() => fs.readFile(path.join(root, 'Reading notes.md'), 'utf8'))
+					.toBe(edited);
+				await settled(page);
+
+				// Every other file is the bytes it was; without versions, opening added the list of hidden files alone
+				const now = await filesIn(root);
+				const added = hasVersions ? [] : ['.gitignore'];
+				expect(Object.keys(now).sort()).toEqual([...Object.keys(VAULT), ...added].sort());
+				for (const [file, content] of Object.entries(VAULT)) {
+					const kept = file === 'Reading notes.md' ? edited : content;
+					expect(now[file]?.equals(Buffer.from(kept)), file).toBe(true);
+				}
+				if (before != null) {
+					expect(gitState()).toBe(before);
+					expect(git('status', '--porcelain')).toBe(' M "Reading notes.md"\n');
+				}
+			} finally {
+				await page.close();
+				await fs.rm(root, { recursive: true, force: true, maxRetries: 5 });
+			}
+		});
+	}
 
 	test('should show unreadable frontmatter read-only and leave it as written @smoke', async ({
 		page,
