@@ -2,7 +2,7 @@ import type React from 'react';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import type { TDatabaseSchema, TProperty, TView, TViewType } from '../database';
 import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
-import type { TPendingEdit, TRowItem } from '../rows/row-window';
+import type { THeldInPage, TPendingEdit, TRowItem } from '../rows/row-window';
 
 /**
  * A layout a database's view shows its rows in, such as a table or a board: one folder under `layouts/`, listed in
@@ -140,6 +140,8 @@ export interface TLayoutProps {
 	 * the view holds it: its name takes the caret once. `null` for none, and for one that opened.
 	 */
 	newRow: string | null;
+	/** The row the view holds, already in its place in `page`; a layout fetching its own rows puts it among them */
+	held: THeldInPage | null;
 	/** Tells which row the keys are on, one of its cells selected or edited or its name typed, `null` for none */
 	onFocusRow: (path: string | null) => void;
 }

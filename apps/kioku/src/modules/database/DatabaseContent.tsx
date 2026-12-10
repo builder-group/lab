@@ -265,6 +265,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				onSetValue={onSetValue}
 				onRename={onRename}
 				newRow={held.newRow}
+				held={held.inPage}
 				onAddRow={addRow}
 				onFocusRow={onFocusRow}
 			/>

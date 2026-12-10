@@ -26,7 +26,7 @@ import { optionColor, optionStyle } from '../../properties/option-colors';
 import { OptionPopover, optionsOf, tellingEdit, type TViews } from '../../properties/PropertyMenu';
 import { GroupHeader, groupKey, GroupLabel } from '../../rows/GroupHeader';
 import { isMovableGroup, movedValue } from '../../rows/row-order';
-import { withEdits, type TPendingEdit } from '../../rows/row-window';
+import { heldGroup, withEdits, type THeldInPage, type TPendingEdit } from '../../rows/row-window';
 import { createRow, groupLabel, setRowValues } from '../../rows/rows';
 import { useRowOrder, type TRowDrop } from '../../rows/use-row-order';
 import { useBreakOut } from '../../use-break-out';
@@ -61,6 +61,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		views,
 		query: base,
 		edits,
+		held,
 		reload,
 		onOpenRow,
 		onSetValue,
@@ -210,9 +211,10 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				at += sub.count;
 			}
 		}
+		const withNew = held == null ? byKey : withHeldCard(byKey, held, isSorted);
 		// Cards moved or added but not read back yet show where they were dropped or typed
-		return withMoves(byKey, shownMoves, isMulti);
-	}, [openGroups, lanes, isMulti, pages, shownMoves, isSorted, view.order]);
+		return withMoves(withNew, shownMoves, isMulti);
+	}, [openGroups, lanes, isMulti, pages, shownMoves, held, isSorted, view.order]);
 	// The cards and counts as a drop left them, until the columns read after its write arrive, see `useHeld`: the
 	// columns read in between can mix rows from before the write with counts from after it, a card drawn a slot off
 	const [answer, setAnswer] = React.useState(fetched.pages);
@@ -423,8 +425,9 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const cellBody = (cell: TBoardCell): React.ReactNode => {
 		const { group, lane } = cell;
 		const fetchedRows = cards.get(cell.key) ?? [];
-		// A cell being added to draws all it holds, so the card typed at its end shows
-		const limit = adding === cell.key ? fetchedRows.length : (drawn.get(cell.key) ?? FIRST_DRAWN);
+		// A cell being added to draws all it holds, so the card typed or held at its end shows
+		const isAddedTo = adding === cell.key || fetchedRows.some((r) => held?.isAt(r.path) === true);
+		const limit = isAddedTo ? fetchedRows.length : (drawn.get(cell.key) ?? FIRST_DRAWN);
 		const rows = fetchedRows.slice(0, limit);
 		const isUndrawn = fetchedRows.length > limit;
 		const total = landed.counts.get(group.key) ?? group.count;
@@ -665,6 +668,8 @@ interface TBoardViewProps {
 	thisPath: string | null;
 	/** The views, for hiding groups and saving a dragged order; `null` where the view can't be changed */
 	views: TViews | null;
+	/** The row just added, which the board holds last in its column, see `TLayoutProps.held` */
+	held: THeldInPage | null;
 	/** Values changed on cards but not read back yet, which show over the fetched cards, see `TLayoutProps.edits` */
 	edits: readonly TPendingEdit[];
 	reload: () => number;
@@ -749,7 +754,7 @@ interface TBoardCell {
 }
 
 /** A cell's key: its column's, with sub-groups after its sub-group's */
-function cellKey(lane: Pick<TBoardLane, 'key'> | null, group: TBoardGroup): string {
+function cellKey(lane: Pick<TBoardLane, 'key'> | null, group: Pick<TBoardGroup, 'key'>): string {
 	return lane == null ? group.key : `${lane.key}\u0001${group.key}`;
 }
 
@@ -797,6 +802,34 @@ function withMoves(
 		const into = byKey.get(move.to);
 		if (into != null) {
 			into.splice(Math.min(move.index, into.length), 0, move.row);
+		}
+	}
+	return byKey;
+}
+
+/**
+ * `cards` with the row the view holds, see `HeldRowCx`, last in its cell while it's sorted, also where the view's
+ * filters leave it out; in an unsorted cell a row just added is last by itself
+ */
+function withHeldCard(
+	cards: ReadonlyMap<string, Row[]>,
+	held: THeldInPage,
+	isSorted: boolean
+): Map<string, Row[]> {
+	const byKey = new Map(cards);
+	const isHeld = (row: Row): boolean => held.isAt(row.path);
+	const own = [...cards].filter(([, rows]) => rows.some(isHeld)).map(([key]) => key);
+	if (own.length > 0 && !isSorted) {
+		return byKey;
+	}
+	const { value, sub } = heldGroup(held);
+	const lane = held.subGroupBy == null ? null : { key: groupKey(sub) };
+	const column = held.groupBy == null ? 'all' : groupKey(value);
+	// A multi-select's card in each of its options' columns
+	for (const key of own.length > 0 ? own : [cellKey(lane, { key: column })]) {
+		const rows = byKey.get(key);
+		if (rows != null) {
+			byKey.set(key, [...rows.filter((row) => !isHeld(row)), rows.find(isHeld) ?? held.row]);
 		}
 	}
 	return byKey;
