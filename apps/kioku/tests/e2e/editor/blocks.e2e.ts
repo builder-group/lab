@@ -310,10 +310,12 @@ test.describe('blocks', () => {
 		await expect
 			.poll(() => playground.read('Days.md'))
 			.toBe('Every day:\n\n```kioku-view\ndatabase: Daily\nlimit: 25\n```\n');
-		// Its foot in view, so the table draws its last rows
+		// Its foot in view, so the table draws its last rows: the 25th is the last, whatever rows above the window the
+		// table leaves unmounted as it scrolls
 		await page.keyboard.press('Escape');
 		await days.getByRole('button', { name: 'Load more' }).scrollIntoViewIfNeeded();
-		await expect(shownRows).toHaveCount(25);
+		await expect(days.locator('[data-index="24"]').locator('[data-row-title]')).toHaveCount(1);
+		await expect(days.locator('[data-index="25"]')).toHaveCount(0);
 	});
 
 	test('should keep a view’s sticky header within its table, leaving with its last row', async ({
