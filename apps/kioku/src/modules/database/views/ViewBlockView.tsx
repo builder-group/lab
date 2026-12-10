@@ -18,7 +18,7 @@ import {
 	type ViewSource
 } from '@/environment';
 import { useWhileShown } from '@/hooks';
-import { cn, foldText, rankMatch } from '@/lib';
+import { cn } from '@/lib';
 import { PLACE_ICONS } from '@/ui';
 import type { TLineEditorHandle } from '../../editor';
 import { LineText, TitleField } from '../../links';
@@ -28,6 +28,7 @@ import { DatabaseContent } from '../DatabaseContent';
 import { openFilterChip, openFilters, useChipBar } from '../filters/FilterBar';
 import { layoutOf } from '../layouts';
 import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
+import { databaseItem, isNamed } from '../properties/RelatedTo';
 import { NewRowButton } from '../rows/NewRowButton';
 import { useViewRows } from '../rows/use-view-rows';
 import {
@@ -540,7 +541,6 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 	}
 	const typed = query.trim();
 	const named = typed === '' ? '' : ` “${typed}”`;
-	const needle = foldText(typed);
 	const making: TSearchListItem<string> = {
 		value: NEW_DATABASE,
 		label: `New database${named}`,
@@ -552,26 +552,8 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 		)
 	};
 	const linking = choices
-		.filter(
-			(c) =>
-				needle === '' || rankMatch(c.title, needle) != null || rankMatch(c.folder, needle) != null
-		)
-		.map((c): TSearchListItem<string> => ({
-			value: c.folder,
-			label: c.title,
-			group: 'Link to a database',
-			content: (
-				<>
-					<PageIcon path={c.folder} />
-					<span className="truncate">{c.title}</span>
-					{c.detail != null ? (
-						<span className="text-subtle ml-auto max-w-[50%] shrink-0 truncate pl-2 text-xs">
-							{c.detail}
-						</span>
-					) : null}
-				</>
-			)
-		}));
+		.filter((c) => isNamed(c, query))
+		.map((c): TSearchListItem<string> => ({ ...databaseItem(c), group: 'Link to a database' }));
 	const isLinkFirst = isLinking || typed !== '';
 	const items = isLinkFirst ? [...linking, making] : [making, ...linking];
 	return (
