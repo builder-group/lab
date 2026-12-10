@@ -678,7 +678,7 @@ mod tests {
     fn names_blobs_like_git() {
         let dir = tempfile::tempdir().unwrap();
         crate::environment::git::run_ok(dir.path(), &["init", "-q"]).unwrap();
-        let id = crate::modules::changes::agent_edits::store_text(dir.path(), "Hello\n").unwrap();
+        let id = git::store_bytes(dir.path(), b"Hello\n").unwrap();
         assert_eq!(blob_id(b"Hello\n"), id);
     }
 }

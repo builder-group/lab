@@ -1,11 +1,10 @@
 //! Setting up a folder without versions as one version, under the workspace's lock, so `kioku mcp` never writes
 //! between its steps. No file that is there is ever written over.
 //!
-//! - **An empty folder**, ignoring hidden files such as `.git`, starts as `WorkspaceStart` says. `WorkspaceStart::Sample` is the example
-//!   workspace, `seed/`: a short tour, one page per part of Kioku under "Welcome to Kioku", a reading list, and an
-//!   `AGENTS.md` of its layout. `WorkspaceStart::Bare`, for
-//!   an import, is a `kioku.yaml` and an `AGENTS.md` alone. Agents' tools and the file format are `kioku mcp`'s
-//!   `get_guide`.
+//! - **An empty folder**, ignoring hidden files such as `.git`, starts as `WorkspaceStart` says.
+//!   `WorkspaceStart::Sample` is the example workspace, `seed/`: a short tour, one page per part of Kioku under
+//!   "Welcome to Kioku", a reading list, and an `AGENTS.md` of its layout. `WorkspaceStart::Bare`, for an import, is
+//!   a `kioku.yaml` and an `AGENTS.md` alone. Agents' tools and the file format are `kioku mcp`'s `get_guide`.
 //! - **A folder with files**, such as an Obsidian vault or an unzipped export, keeps them as they are, and its visible
 //!   files become the person's first version. A new `.gitignore` lists the hidden files found, such as `.obsidian/`
 //!   or `.env`, so they stay out of versions. Hidden files a `.gitignore` already there doesn't ignore stay for the

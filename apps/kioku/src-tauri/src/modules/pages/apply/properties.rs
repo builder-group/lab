@@ -207,7 +207,7 @@ pub(super) fn set_properties(
         links_kept(root, &path, after)?
     };
     let found = match author {
-        Author::Agent { .. } => Some(agent_edits::store_text(root, &current)?),
+        Author::Agent { .. } => Some(git::store_bytes(root, current.as_bytes())?),
         Author::You => None,
     };
     files::write(root, &path, &text)?;
@@ -226,7 +226,7 @@ pub(super) fn set_properties(
     agent_edits::credit_outside_at(root, &sources)?;
     for (source, before, next) in rewrites {
         let found = match author {
-            Author::Agent { .. } => Some(agent_edits::store_text(root, &before)?),
+            Author::Agent { .. } => Some(git::store_bytes(root, before.as_bytes())?),
             Author::You => None,
         };
         files::write(root, &source, &next)?;
@@ -362,7 +362,7 @@ fn write_whole(
     let mut touched = Vec::with_capacity(texts.len());
     for file in &texts {
         let found = match author {
-            Author::Agent { .. } => Some(agent_edits::store_text(root, &file.before)?),
+            Author::Agent { .. } => Some(git::store_bytes(root, file.before.as_bytes())?),
             Author::You => None,
         };
         touched.push(Touched {

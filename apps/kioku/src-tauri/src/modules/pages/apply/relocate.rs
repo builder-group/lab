@@ -63,7 +63,7 @@ pub(super) fn rename(
     let mut rewritten = Vec::new();
     for rewrite in plan.rewrites.iter().filter(|r| r.path == r.from) {
         let found = match author {
-            Author::Agent { .. } => Some(agent_edits::store_text(root, &rewrite.before)?),
+            Author::Agent { .. } => Some(git::store_bytes(root, rewrite.before.as_bytes())?),
             Author::You => None,
         };
         rewritten.push(rewrite.path.clone());

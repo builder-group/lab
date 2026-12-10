@@ -101,28 +101,6 @@ fn next_time(map: &BTreeMap<String, Vec<Attribution>>) -> i64 {
     return now_ms().max(newest + 1);
 }
 
-/// Stores `text` as a blob and returns its id
-pub fn store_text(root: &Path, text: &str) -> Result<String, String> {
-    let output = git::run_with_input(
-        root,
-        &["hash-object", "-w", "--stdin"],
-        Some(text.as_bytes()),
-    )?;
-    if !output.ok {
-        return Err(output.stderr);
-    }
-    return Ok(output.stdout.trim().to_string());
-}
-
-/// Stores `bytes` as a blob and returns its id
-pub fn store_bytes(root: &Path, bytes: &[u8]) -> Result<String, String> {
-    let output = git::run_bytes(root, &["hash-object", "-w", "--stdin"], Some(bytes))?;
-    if !output.ok {
-        return Err(output.stderr);
-    }
-    return Ok(String::from_utf8_lossy(&output.stdout).trim().to_string());
-}
-
 /// Blob id of a file on disk, stored so it can be read back later, or `None` when there is no file
 pub fn disk_blob(root: &Path, rel: &str) -> Result<Option<String>, String> {
     let path = files::resolve(root, rel)?;
@@ -188,7 +166,7 @@ fn take_out(
         return Ok(None);
     };
     return match merge(root, &current, &written, &before)? {
-        Some(bytes) => Ok(Some(Some(store_bytes(root, &bytes)?))),
+        Some(bytes) => Ok(Some(Some(git::store_bytes(root, &bytes)?))),
         None => Ok(None),
     };
 }

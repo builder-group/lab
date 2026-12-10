@@ -24,6 +24,7 @@
 //! Each record names the version it is written in, beside what it holds. One in a later version, which a newer Kioku
 //! wrote, reads as no record of this build's: the call fails and the record stays as it is, for the newer Kioku.
 
+use crate::common::whole_file;
 use crate::environment::git;
 use crate::environment::workspace;
 use serde::de::DeserializeOwned;
@@ -31,7 +32,6 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
 use std::ffi::OsStr;
 use std::fs;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -128,18 +128,7 @@ pub fn write<T: Serialize>(
         },
         _ => keep_blobs(root, name, blobs)?,
     };
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
-    // Written to disk, then renamed, so a crash or the changes poll never sees half a record
-    let step = path.with_extension("json.tmp");
-    let saved = (|| {
-        let mut file = fs::File::create(&step)?;
-        file.write_all(json.as_bytes())?;
-        file.sync_all()?;
-        return fs::rename(&step, &path);
-    })();
-    saved.map_err(|e| e.to_string())?;
+    whole_file::write(&path, &json).map_err(|e| e.to_string())?;
     kept.insert(name.to_string(), Held { written, ..held });
     return Ok(());
 }
