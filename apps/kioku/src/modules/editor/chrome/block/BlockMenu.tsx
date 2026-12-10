@@ -26,6 +26,7 @@ import {
 	useListNavigation,
 	useSubmenuAim,
 	type TIcon,
+	type TPopoverContentProps,
 	type TSubmenuAim
 } from '@/components';
 import { focusOnMount, keysLabel, relativeTime } from '@/lib';
@@ -417,7 +418,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 		setSubTop(row != null ? row.offsetTop - (listRef.current?.scrollTop ?? 0) - 4 : null);
 	}, [openKind]);
 
-	const onKeyDown = (event: React.KeyboardEvent): void => {
+	const onKeyDown: TPopoverContentProps['onKeyDown'] = (event) => {
 		const key = event.key;
 		// The page search takes its own keys
 		if (isMoving) {
@@ -429,7 +430,8 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			} else if (key === 'Enter') {
 				sub[subNavigation.active]?.run();
 			} else if (key === 'ArrowLeft' || key === 'Escape') {
-				// Closes only the submenu, not the menu
+				// Closes only the submenu: not the menu, by the popover's own handler or the document's, nor what is under it
+				event.preventBaseUIHandler();
 				event.nativeEvent.stopImmediatePropagation();
 				event.stopPropagation();
 				setSubmenu(null);
