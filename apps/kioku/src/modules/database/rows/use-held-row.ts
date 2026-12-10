@@ -1,0 +1,140 @@
+import { useEventCallback, useFeatureState } from 'feature-react/state';
+import React from 'react';
+import { tryOrTell } from '@/components';
+import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
+import { useWhileShown } from '@/hooks';
+import { useWorkspace } from '../../workspace';
+import { DEFAULT_VIEW, type TDatabaseSchema } from '../database';
+import { useRowQueries } from '../use-database';
+import type { TShownView } from '../views/view-query';
+import { HeldRowCx } from './HeldRowCx';
+import type { THeldInPage } from './row-window';
+import { createRow } from './rows';
+import { useOpenRow } from './use-open-row';
+
+/**
+ * The row a view just added and holds, see `HeldRowCx`, read by its path, as the view's filters can leave it out of
+ * the rows, and `addRow`, which adds one. Let go of as the view's filters, sort or grouping change, another view
+ * shows or its pane hides.
+ */
+export function useHeldRow(
+	schema: TDatabaseSchema | null,
+	shown: TShownView | null,
+	rows: { page: RowPage | null; revision: number; reload: () => number }
+): THeldRowState {
+	const workspace = useWorkspace();
+	const { paths } = workspace;
+	const { page, reload } = rows;
+	const cx = React.useMemo(() => new HeldRowCx(workspace, reload), [workspace, reload]);
+	React.useEffect(() => cx.mount(), [cx]);
+	useWhileShown(() => () => cx.release(), [cx]);
+	const viewKey = JSON.stringify([shown?.view.name, shown?.query]);
+	React.useEffect(() => () => cx.release(), [cx, viewKey]);
+
+	const held = useFeatureState(cx.$row);
+	const path = held == null ? null : paths.latestPath(held.path);
+	const isMade = path !== held?.path;
+	const query = shown?.query;
+	const queries = React.useMemo(
+		() => (isMade && path != null && query != null ? [rowQuery(query, path)] : null),
+		[query, path, isMade]
+	);
+	const answer = useRowQueries(queries, page, rows.revision);
+	const read = answer.pages?.[0]?.rows[0];
+	const row = React.useMemo((): Row | null => {
+		if (held == null || path == null) {
+			return null;
+		}
+		// As read, also at a path it was renamed from since, as every row is until the rows are read again
+		return read != null && paths.latestPath(read.path) === path
+			? read
+			: { path, title: '', properties: held.properties };
+	}, [paths, held, path, read]);
+	// The held row is read a moment after the rows, so an edit of it shows over it until both are read
+	const revision =
+		queries == null || answer.isStale ? rows.revision : Math.min(rows.revision, answer.revision);
+	React.useLayoutEffect(() => cx.read(rows.revision), [cx, rows.revision]);
+
+	const openRow = useOpenRow(shown?.view ?? DEFAULT_VIEW, () => []);
+	const addRow = useEventCallback((at: TAddRow): void => {
+		if (schema == null || shown == null) {
+			return;
+		}
+		const { group = null, sub = null, template, isOpened } = at;
+		const { view } = shown;
+		const { folder } = shown.query;
+		const { groupBy, subGroup } = view;
+		const place = {
+			view,
+			group:
+				group == null || groupBy == null
+					? null
+					: { property: groupBy.property, value: group.value },
+			subGroup:
+				sub == null || subGroup == null ? null : { property: subGroup.property, value: sub.value },
+			thisPath: shown.query.this
+		};
+		const inGroup = group == null ? null : { value: group.value, sub: sub?.value };
+		void cx.add(folder, { group: inGroup, isNamed: !isOpened }, (standIn, onValues) =>
+			// Such as a template whose frontmatter can't be read
+			tryOrTell("Couldn't add the page", () =>
+				createRow(workspace, folder, schema, '', place, {
+					template,
+					standIn,
+					onValues,
+					open: isOpened ? (made) => openRow(made) : undefined
+				})
+			)
+		);
+	});
+	const inPage = React.useMemo(
+		(): THeldInPage | null =>
+			row == null
+				? null
+				: {
+						row,
+						isAt: (at) => paths.latestPath(at) === path,
+						group: held?.group ?? null,
+						groupBy: query?.groupBy?.property ?? null,
+						subGroupBy: query?.subGroup?.property ?? null
+					},
+		[paths, path, row, held?.group, query]
+	);
+	return {
+		cx,
+		inPage,
+		isMoving: path != null && paths.isMoving(path),
+		newRow: held?.isNamed === true ? held.path : null,
+		revision,
+		addRow
+	};
+}
+
+export interface THeldRowState {
+	cx: HeldRowCx;
+	/** The held row and where it goes among the view's rows, `null` for none */
+	inPage: THeldInPage | null;
+	/** Whether its file is being made, renamed or moved */
+	isMoving: boolean;
+	/** The held row's path when it takes its name in its place, see `TLayoutProps.newRow` */
+	newRow: string | null;
+	/** The revision of the rows read, with the held row's own read */
+	revision: number;
+	addRow: (at: TAddRow) => void;
+}
+
+/** A row to add in a view */
+export interface TAddRow {
+	/** The group it is added in, and the sub-group inside it; left out for the view as a whole */
+	group?: RowGroup | null;
+	sub?: RowGroup | null;
+	/** A template's name, `null` for an empty page; the database's default when left out */
+	template?: string | null;
+	/** Whether it opens, as its view opens its rows, with the caret in its title, rather than take its name in place */
+	isOpened: boolean;
+}
+
+// The query for the row at `path` alone, whatever the view's filters and search
+function rowQuery(query: RowQuery, path: string): RowQuery {
+	return { folder: query.folder, path, this: query.this, today: query.today, limit: 1 };
+}

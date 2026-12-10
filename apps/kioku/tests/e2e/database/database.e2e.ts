@@ -410,7 +410,7 @@ test.describe('databases', () => {
 		await expect(page.getByText('https://example.com/newsletter')).toBeVisible();
 	});
 
-	test('should show an empty table as its header and New page across its first row, which takes a title from a click anywhere on it, as Notion does', async ({
+	test('should show an empty table as its header and New page across its first row, as Notion does', async ({
 		page,
 		workspace
 	}) => {
@@ -430,21 +430,22 @@ test.describe('databases', () => {
 
 		// New page is the table's first row, the header's row aside; the blank rows after it, which carry the lines on,
 		// are no rows to a screen reader
-		const add = page.getByRole('textbox', { name: 'New page', exact: true });
+		const add = grid.getByRole('button', { name: 'New page', exact: true });
 		await expect(grid.getByRole('row')).toHaveCount(2);
 		await expect(
-			grid.getByRole('row').nth(1).getByRole('textbox', { name: 'New page' })
+			grid.getByRole('row').nth(1).getByRole('button', { name: 'New page' })
 		).toBeVisible();
-		// The row's + is part of it, so a click there takes the title too
-		await add.locator('..').click({ position: { x: 10, y: 16 } });
-		await expect(add).toBeFocused();
+		// A press anywhere on the row adds one in its place, its name typed there
+		await add.click();
 		await page.keyboard.type('Dune');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => rowTitles(page)).toEqual(['Dune']);
 		await expect.poll(() => workspace.exists('shelf/dune.md')).toBe(true);
 		// With a row, New page is a button under the rows, out of the grid
-		await expect(grid.getByRole('textbox', { name: 'New page' })).toHaveCount(0);
-		await expect(add).toHaveValue('');
+		await expect(add).toHaveCount(0);
+		await expect(
+			page.getByRole('main').getByRole('button', { name: 'New page', exact: true })
+		).toBeVisible();
 	});
 
 	test('should keep a row added with New page at the table’s end, where it was typed, as Notion does', async ({
@@ -457,7 +458,8 @@ test.describe('databases', () => {
 		const before = await rowTitles(page);
 
 		// Its title sorts first, but the view has no sort, so it stays last
-		await page.getByRole('textbox', { name: 'New page', exact: true }).fill('A new book');
+		await page.getByRole('main').getByRole('button', { name: 'New page', exact: true }).click();
+		await page.keyboard.type('A new book');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => rowTitles(page)).toEqual([...before, 'A new book']);
 

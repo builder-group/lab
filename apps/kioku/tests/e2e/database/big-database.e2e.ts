@@ -94,7 +94,8 @@ test.describe('big databases', () => {
 			await scrollPage(grid, 'end');
 			await expect(last).toBeVisible({ timeout: 1000 });
 		}).toPass();
-		await expect(page.getByRole('textbox', { name: 'New page' })).toBeVisible();
+		const newPage = page.getByRole('main').getByRole('button', { name: 'New page', exact: true });
+		await expect(newPage).toBeVisible();
 		expect((await rowTitles(page)).length).toBeLessThan(150);
 
 		// A cell at the end edits like one at the top, at once and on disk. Rows measured late can still move the end
@@ -143,7 +144,8 @@ test.describe('big databases', () => {
 			await expect(last).toBeVisible({ timeout: 1000 });
 		}).toPass();
 
-		await page.getByRole('textbox', { name: 'New page', exact: true }).fill('Row 1501');
+		await page.getByRole('main').getByRole('button', { name: 'New page', exact: true }).click();
+		await page.keyboard.type('Row 1501');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('Big/row-1501.md')).toBe(true);
 		expect(await workspace.read('Big/database.yaml')).toBe(definition);

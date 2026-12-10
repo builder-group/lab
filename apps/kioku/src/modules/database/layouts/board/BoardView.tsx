@@ -355,8 +355,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			subGroup: lane == null ? null : { property: subName, value: lane.value },
 			thisPath
 		};
-		const full = { ...schema, properties };
-		const path = await createRow(workspace, folder, full, title, place, { onValues: show }).catch(
+		const path = await createRow(workspace, folder, schema, title, place, { onValues: show }).catch(
 			(error: unknown) => {
 				tellError("Couldn't add the page", error);
 				return null;

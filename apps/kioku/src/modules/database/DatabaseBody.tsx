@@ -61,9 +61,7 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 						<NewRowButton
 							folder={folder}
 							schema={schema}
-							properties={rows.properties}
-							view={views.view}
-							onCreated={rows.reload}
+							onNew={(template) => rows.held.addRow({ template, isOpened: true })}
 						/>
 					)}
 				/>

@@ -4,7 +4,8 @@ import { allProperties, type TDatabaseSchema, type TProperty } from '../database
 import { layoutOf } from '../layouts';
 import { PAGE_SIZE, useDatabaseRows } from '../use-database';
 import type { TShownView } from '../views/view-query';
-import { rowWindow, type TRowWindow } from './row-window';
+import { rowWindow, withHeld, type TRowWindow } from './row-window';
+import { useHeldRow, type THeldRowState } from './use-held-row';
 
 /**
  * The rows a view shows, with every property the database has, its own and the reverse sides other databases
@@ -45,27 +46,47 @@ export function useViewRows(
 		const base = { ...shown.query, limit };
 		return { ...(isCounted ? countedGroups(base, properties) : base), offset };
 	}, [shown, properties, limit, offset, isCounted]);
-	const { page, shownQuery, revision, error, reload } = useDatabaseRows(query);
+	const read = useDatabaseRows(query);
+	const { shownQuery, error, reload } = read;
 	const showRows = React.useCallback(
 		(start: number, end: number) => setInView((current) => rowWindow(current, start, end)),
 		[]
 	);
-	const matching = page?.matching ?? 0;
+	const held = useHeldRow(schema, shown, read);
+	const { inPage, isMoving } = held;
+	// The rows read just after the held row's file is made or renamed list it at a path that isn't known to be its
+	// yet, as a row of its own, so those read before show until it is
+	const [settled, setSettled] = React.useState(read.page);
+	if (!isMoving && settled !== read.page) {
+		setSettled(read.page);
+	}
+	const readPage = isMoving ? settled : read.page;
+	const matching = readPage?.matching ?? 0;
+	const readCount = rowCap == null ? matching : Math.min(matching, rowCap);
+	const { page, count } = React.useMemo(
+		() =>
+			readPage == null || inPage == null || isCounted
+				? { page: readPage, count: readCount }
+				: withHeld(readPage, inPage, readCount),
+		[readPage, inPage, isCounted, readCount]
+	);
 	return {
 		page,
 		error,
 		// Rows of another window are no reason to dim the view, only those of other filters or sorts
 		isStale: !isSameView(shownQuery, query),
-		revision,
+		revision: held.revision,
 		reload,
 		properties,
-		count: rowCap == null ? matching : Math.min(matching, rowCap),
+		count,
+		held,
 		showRows,
 		loadMore: () => setCap({ key: capKey, rows: (rowCap ?? matching) + step })
 	};
 }
 
 interface TViewRowsState {
+	/** Those fetched, with the row it holds in its place, see `useHeldRow` */
 	page: RowPage | null;
 	error: string | null;
 	isStale: boolean;
@@ -75,6 +96,8 @@ interface TViewRowsState {
 	properties: TProperty[];
 	/** Rows the view shows before "Load more", of which `page` holds those around the part in view */
 	count: number;
+	/** The row just added, which the view holds at its end, and how it adds one */
+	held: THeldRowState;
 	/** Tells which rows are in view, `end` exclusive, so the rows around them are fetched */
 	showRows: (start: number, end: number) => void;
 	loadMore: () => void;

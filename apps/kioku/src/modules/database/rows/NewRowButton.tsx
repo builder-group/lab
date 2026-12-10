@@ -1,7 +1,6 @@
 import React from 'react';
 import {
 	Badge,
-	Button,
 	CopyIcon,
 	EllipsisIcon,
 	FileIcon,
@@ -21,11 +20,10 @@ import {
 	RepeatIcon,
 	SplitButton,
 	StarIcon,
-	Trash2Icon,
-	tryOrTell
+	Trash2Icon
 } from '@/components';
 import { useWorkspace, type TPeriod } from '../../workspace';
-import type { TDatabaseSchema, TProperty, TView } from '../database';
+import type { TDatabaseSchema } from '../database';
 import { describeRepeat } from '../templates/repeat';
 import { RepeatDialog } from '../templates/RepeatDialog';
 import {
@@ -36,8 +34,6 @@ import {
 } from '../templates/template-actions';
 import type { TRepeat } from '../templates/template-settings';
 import { useDatabaseSchema } from '../use-database';
-import { createRow } from './rows';
-import { useOpenRow } from './use-open-row';
 
 /**
  * Notion's New button: a page from the database's default template that opens at once the way the view opens its
@@ -46,7 +42,7 @@ import { useOpenRow } from './use-open-row';
  * "New template" adds one.
  */
 export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
-	const { folder, schema, properties, view, thisPath = null, variant = 'split', onCreated } = props;
+	const { folder, schema, variant = 'split', onNew } = props;
 	const workspace = useWorkspace();
 	const templates = useTemplates(folder);
 	// Its own read of database.yaml, so the menu shows a new default or repeat at once, also in a view block
@@ -60,8 +56,6 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	// The repeat whose dialog shows, which takes the place of the menus it was opened from
 	const [shownRepeat, setShownRepeat] = React.useState<TRepeat | null>(null);
 	const [isMenuOpen, setIsMenuOpen] = React.useState(false);
-	// A new row isn't among the view's rows yet, so its peek has none to move between
-	const openRow = useOpenRow(view, () => []);
 	const showRepeat = (next: TRepeat | null): void => {
 		if (next != null) {
 			setIsMenuOpen(false);
@@ -70,24 +64,6 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	};
 
 	// MARK: - Actions
-
-	// The default template when `template` is left out, an empty page for `null`
-	const create = async (template: string | null = defaultTemplate): Promise<void> => {
-		// Such as a template whose frontmatter can't be read
-		const isCreated = await tryOrTell("Couldn't add the page", () =>
-			createRow(
-				workspace,
-				folder,
-				{ ...schema, properties },
-				'',
-				{ view, thisPath },
-				{ template, open: (path) => openRow(path) }
-			)
-		);
-		if (isCreated) {
-			onCreated?.();
-		}
-	};
 
 	const setDefault = async (name: string | null): Promise<void> => {
 		const picked = { name };
@@ -109,25 +85,12 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 
 	// MARK: - UI
 
-	// Notion's "+" in a narrow column, and its "+ New" under a view whose filters hide every row: a page from the
-	// default template, the templates staying in the database
-	if (variant === 'outline') {
-		return (
-			<Button
-				variant="outline"
-				onClick={() => void create()}
-				className="text-subtle text-(length:--content-table)"
-			>
-				<PlusIcon />
-				New
-			</Button>
-		);
-	}
+	// Notion's "+" in a narrow column
 	if (variant === 'icon') {
 		return (
 			<IconButton
 				label={`New page in ${workspace.tree.titleOf(folder)}`}
-				onClick={() => void create()}
+				onClick={() => onNew(defaultTemplate)}
 			>
 				<PlusIcon />
 			</IconButton>
@@ -137,7 +100,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	return (
 		<>
 			<SplitButton
-				onClick={() => void create()}
+				onClick={() => onNew(defaultTemplate)}
 				aria-label={`New page in ${workspace.tree.titleOf(folder)}`}
 				menuLabel="Choose a template"
 				menuClassName="min-w-(--w-menu)"
@@ -157,7 +120,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 										icon={<FileTextIcon />}
 										isDefault={name === defaultTemplate}
 										repeat={repeat}
-										onPick={() => void create(name)}
+										onPick={() => onNew(name)}
 									>
 										<MenuItem
 											onClick={() => void setDefault(name === defaultTemplate ? null : name)}
@@ -218,7 +181,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 								icon={<FileIcon />}
 								isDefault={defaultTemplate == null}
 								repeat={null}
-								onPick={() => void create(null)}
+								onPick={() => onNew(null)}
 							>
 								<MenuItem
 									isDisabled={defaultTemplate == null}
@@ -255,18 +218,13 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 interface TNewRowButtonProps {
 	folder: string;
 	schema: TDatabaseSchema;
-	/** The database's properties and the reverse sides other databases add */
-	properties: TProperty[];
-	/** The shown view, whose filters the new page gets values for */
-	view: TView;
-	/** The page showing the view, which `contains: $this` means */
-	thisPath?: string | null;
 	/**
 	 * `split`: New with the templates menu beside it, in a view's toolbar. `icon`: Notion's "+" for a narrow view,
-	 * without the menu. `outline`: Notion's outlined "+ New" where a view's filters hide every row.
+	 * without the menu.
 	 */
-	variant?: 'split' | 'icon' | 'outline';
-	onCreated?: () => void;
+	variant?: 'split' | 'icon';
+	/** Makes a page from a template, by name, `null` for an empty page */
+	onNew: (template: string | null) => void;
 }
 
 const PERIODS: TPeriod[] = ['day', 'week', 'month', 'quarter', 'year'];

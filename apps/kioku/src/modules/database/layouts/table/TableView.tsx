@@ -3,6 +3,7 @@ import React from 'react';
 import { flushSync } from 'react-dom';
 import { Checkbox, DROP_LINE, DROP_LINE_DOWN, useScrollEdges } from '@/components';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
+import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { writeClipboard } from '../../../editor';
 import { moveToTrash, nodeOf, openMode, useWorkspace, type TOpenPagesIn } from '../../../workspace';
@@ -71,7 +72,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		selected,
 		onSelectRows,
 		hasRowBoxes,
-		onCreateIn,
+		newRow,
+		onAddRow,
+		onFocusRow,
 		newPage,
 		foot
 	} = props;
@@ -122,6 +125,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		page,
 		items,
 		columns,
+		latestPath: (path) => workspace.paths.latestPath(path),
 		selected,
 		onSetValue,
 		onSetValues: setValues,
@@ -148,6 +152,16 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	const editing = useFeatureState(grid.$editing);
 	// Read so the range renders again when its far corner moves
 	useFeatureState(grid.$rangeEnd);
+	// A new row's name takes the caret as the row shows, so the keys typed next go into it
+	React.useLayoutEffect(() => {
+		if (newRow != null) {
+			const name = { path: newRow, column: 0 };
+			grid.select(name, false);
+			grid.startEditing(name, null);
+		}
+	}, [grid, newRow]);
+	const focusedRow = editing?.path ?? cursor?.path ?? null;
+	React.useEffect(() => onFocusRow(focusedRow), [onFocusRow, focusedRow]);
 
 	const virtual = useVirtualRows(boxRef, items.length, (i) =>
 		items[i]?.kind === 'group' ? GROUP_HEIGHT : ROW_HEIGHT
@@ -159,6 +173,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	const columnSizes = useColumnWidths({ folder, page, columns, widths, onResizeColumn, scrollRef });
 	const shownColumns = columnSizes.shown;
 	const cursorLine = cursor == null ? -1 : grid.lineOf(cursor.path);
+	const editingLine = editing == null ? -1 : grid.lineOf(editing.path);
 	const columnCount = columns.length + 1;
 
 	const { virtualizer } = virtual;
@@ -167,7 +182,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			return;
 		}
 		const cell = boxRef.current?.querySelector(
-			`[data-cell="${CSS.escape(`${cursor.path}:${cursor.column}`)}"]`
+			`[data-cell="${CSS.escape(`${grid.rowOfLine(cursorLine)?.path ?? cursor.path}:${cursor.column}`)}"]`
 		);
 		if (cell != null) {
 			cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -256,23 +271,40 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		grid.startEditing(cell, initialText)
 	);
 	const stopEditing = useEventCallback((): void => {
+		const ending = grid.takeEnding();
+		// A press outside the table leaves it, the cell's row with it
+		if (ending === 'outside') {
+			grid.stopEditing();
+			grid.blur();
+			return;
+		}
 		// Ended with Enter, Escape or Tab: back to the table at once, so the next key already moves. Waiting a
 		// frame lost the keys of anyone typing ahead.
-		if (grid.takeEndedByKey()) {
+		if (ending != null) {
 			// The editor must be gone before the table takes focus, or its blur would commit a second time
 			// eslint-disable-next-line @eslint-react/dom-no-flush-sync
 			flushSync(() => grid.stopEditing());
 			boxRef.current?.focus({ preventScroll: true });
+			if (ending.key === 'Tab') {
+				grid.moveOn(ending.shiftKey);
+			}
 			return;
 		}
 		grid.stopEditing();
-		// Ended by a click: back to the table unless the click went to something else
+		// Ended by a click in the table: back to it unless the click went to something else
 		requestAnimationFrame(() => {
 			if (document.activeElement == null || document.activeElement === document.body) {
 				boxRef.current?.focus({ preventScroll: true });
 			}
 		});
 	});
+
+	// A press anywhere is outside the table, until React passes it up to the table, a press in a cell's popup too
+	useWhileShown(() => {
+		const onPress = (): void => grid.notePress(false);
+		window.addEventListener('pointerdown', onPress, true);
+		return () => window.removeEventListener('pointerdown', onPress, true);
+	}, [grid]);
 
 	const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
 		// Keys in an editor, also one in a popover, which React passes up the tree
@@ -321,9 +353,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					boxRef.current?.focus({ preventScroll: true });
 				}}
 				// Editors, also those in popovers, pass their keys up the React tree first
-				onKeyDownCapture={(e) => {
-					grid.noteKey(e.key);
-				}}
+				onKeyDownCapture={(e) => grid.noteKey(e)}
+				onPointerDownCapture={() => grid.notePress(true)}
 				onBlur={(e) => {
 					if (!e.currentTarget.contains(e.relatedTarget)) {
 						grid.blur();
@@ -524,7 +555,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 														<NewRow
 															variant="button"
 															label={`New page in ${label}`}
-															onCreate={(title) => onCreateIn(item.group, title, item.sub ?? null)}
+															onAdd={() => onAddRow(item.group, item.sub)}
 														/>
 													</div>
 												</td>
@@ -547,7 +578,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 									}
 									return (
 										<TableRow
-											key={row.path}
+											key={workspace.paths.pageKey(row.path)}
 											line={line.index}
 											measureRef={virtualizer.measureElement}
 											folder={folder}
@@ -557,7 +588,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 											lastColumn={shownColumns.last}
 											wrapped={wrapped}
 											hasPageIcon={hasPageIcons}
-											cursorColumn={cursor?.path === row.path ? cursor.column : null}
+											cursorColumn={
+												cursor != null && cursorLine === line.index ? cursor.column : null
+											}
 											rangeColumns={
 												isRange && area != null && isInArea(rowLines.indexOf(line.index), area)
 													? `${area.left}:${area.right}`
@@ -570,7 +603,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 											}
 											onFillStart={startFill}
 											isSelected={selected.has(row.path)}
-											editing={editing?.path === row.path ? editing : null}
+											editing={editingLine === line.index ? editing : null}
 											onSelect={selectCell}
 											onStartEditing={startEditing}
 											onStopEditing={stopEditing}
@@ -587,7 +620,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 									<Spacer height={virtual.after} columns={columnCount + 1} />
 								) : null}
 								{newPage === 'first-row' ? (
-									<EmptyRows columns={columns} onCreate={(title) => onCreateIn(null, title)} />
+									<EmptyRows columns={columns} onAdd={() => onAddRow()} />
 								) : null}
 							</tbody>
 						</table>
@@ -606,7 +639,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				{newPage === 'button' ? (
 					// Notion's small button in a row's height, with no line under it
 					<div className="flex h-(--content-table-row) items-center px-2">
-						<NewRow variant="button" onCreate={(title) => onCreateIn(null, title)} />
+						<NewRow variant="button" onAdd={() => onAddRow()} />
 					</div>
 				) : null}
 				<TableFoot
@@ -638,8 +671,12 @@ interface TTableViewProps {
 	onLand: (page: RowPage) => void;
 	/** Every line the table shows, see `rowItems` */
 	items: TRowItem[];
-	/** Adds a row named `title` in `group`, or outside groups, from a "New page" */
-	onCreateIn: (group: RowGroup | null, title: string, sub?: RowGroup | null) => Promise<void>;
+	/** Adds a row in `group`, or outside groups, from a "New page", see `TLayoutProps.onAddRow` */
+	onAddRow: (group?: RowGroup, sub?: RowGroup) => void;
+	/** The row just added, whose name takes the caret, see `TLayoutProps.newRow` */
+	newRow: string | null;
+	/** Tells which row the keys are on, see `TLayoutProps.onFocusRow` */
+	onFocusRow: (path: string | null) => void;
 	/**
 	 * The table's own "New page" for its rows outside groups: `first-row` across an empty table's first row, `button`
 	 * under its rows, `null` for none, where each group has its own or the filters hide every row

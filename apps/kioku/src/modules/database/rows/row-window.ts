@@ -266,6 +266,103 @@ export function withLanded(
 	};
 }
 
+/**
+ * `page` and its `count` of rows shown with the row a view holds, see `HeldRowCx`, once and last: after the rows
+ * shown, or after those of the group it was added in, also where the view's filters leave it out. One added in no
+ * group is in the group the rows read have it in, else its value's.
+ */
+export function withHeld(
+	page: RowPage,
+	held: THeldInPage,
+	count: number
+): { page: RowPage; count: number } {
+	const { row, isAt } = held;
+	const others = page.rows.filter((each) => !isAt(each.path));
+	const listed = page.rows.length - others.length;
+	const matching = page.matching - listed + 1;
+	let index = count - listed;
+	let groups = page.groups ?? null;
+	if (groups != null) {
+		const spans = page.rows.flatMap((each, i) =>
+			isAt(each.path) ? (groupSpanAt(page.groups, page.offset + i) ?? []) : []
+		);
+		for (const { group, sub } of spans) {
+			groups = withCount(groups, group.value, sub?.value, -1);
+		}
+		const span = spans[0];
+		const valueOf = (name: string | null): unknown => {
+			const value = name == null ? null : row.properties[name];
+			return Array.isArray(value) ? value[0] : value;
+		};
+		const { value, sub } =
+			held.group ??
+			(span != null
+				? { value: span.group.value, sub: span.sub?.value }
+				: {
+						value: valueOf(held.groupBy),
+						sub: held.subGroupBy == null ? undefined : valueOf(held.subGroupBy)
+					});
+		groups = withCount(groups, value, sub, 1);
+		const key = groupKey(value);
+		const own = groupSpans(groups).find(
+			(s) =>
+				groupKey(s.group.value) === key &&
+				(s.sub == null || groupKey(s.sub.value) === groupKey(sub))
+		);
+		index = (own?.end ?? matching) - 1;
+	}
+	const at = index - page.offset;
+	// Beyond the rows fetched, its line is blank until they are
+	const isFetched = at >= 0 && at <= others.length;
+	return {
+		page: {
+			...page,
+			rows: isFetched ? [...others.slice(0, at), row, ...others.slice(at)] : others,
+			matching,
+			total: Math.max(page.total, matching),
+			groups
+		},
+		count: count - listed + 1
+	};
+}
+
+/** The row a view holds, as `withHeld` puts it among the rows */
+export interface THeldInPage {
+	row: Row;
+	/** Whether the row read at `path` is the one held, which can still be read at a path it had */
+	isAt: (path: string) => boolean;
+	/** The values of the group and sub-group it was added in, `null` for one added in none */
+	group: { value: unknown; sub: unknown } | null;
+	/** The properties the view groups and sub-groups by */
+	groupBy: string | null;
+	subGroupBy: string | null;
+}
+
+// `groups` with `by` more rows in the group of `value`, and in its sub-group of `sub` where it has some, which a group
+// that isn't among them joins as the last
+function withCount(
+	groups: readonly RowGroup[],
+	value: unknown,
+	sub: unknown,
+	by: number
+): RowGroup[] {
+	const key = groupKey(value);
+	const isThere = groups.some((group) => groupKey(group.value) === key);
+	const last: RowGroup = {
+		value: value ?? null,
+		title: null,
+		count: 0,
+		groups: sub === undefined ? null : []
+	};
+	return (isThere ? groups : [...groups, last]).map((group) => {
+		if (groupKey(group.value) !== key) {
+			return group;
+		}
+		const subs = group.groups == null ? null : withCount(group.groups, sub, undefined, by);
+		return { ...group, count: group.count + by, groups: subs };
+	});
+}
+
 /** Where the row at `path` is among all matching rows, `-1` when `page` doesn't hold it */
 export function rowIndex(page: RowPage, path: string): number {
 	const found = page.rows.findIndex((row) => row.path === path);

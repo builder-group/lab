@@ -11,7 +11,6 @@ import { readList } from '../../properties/format';
 import { GroupHeader, groupKey } from '../../rows/GroupHeader';
 import type { TRowSection } from '../../use-database';
 import { CardTitle } from '../parts/CardTitle';
-import { NewCard } from '../parts/NewCard';
 import { RowProperties } from '../parts/RowProperties';
 import { CardContentContext, type TCardContentRender } from './card-content';
 
@@ -36,7 +35,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 		onToggleGroup,
 		onOpenRow,
 		onSetValue,
-		onCreateIn
+		onAddRow
 	} = props;
 	const workspace = useWorkspace();
 	// Without a setting, the cover where a row has one, else its content: an import can't tell which Notion's view
@@ -73,7 +72,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 							<div role="list" aria-label="Pages" className={cn('grid gap-3', size.grid)}>
 								{section.rows.map((row) => (
 									<div
-										key={row.path}
+										key={workspace.paths.pageKey(row.path)}
 										data-row-path={row.path}
 										// Not a button: url properties inside have their own open button
 										role="link"
@@ -110,7 +109,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 										</div>
 									</div>
 								))}
-								<NewPageCard onCreate={(title) => onCreateIn(section.group, title)} />
+								<NewPageCard onAdd={() => onAddRow(section.group)} />
 							</div>
 						)}
 					</section>
@@ -136,26 +135,18 @@ interface TGalleryViewProps {
 	onToggleGroup: (key: string) => void;
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
-	/** Adds a row named `title` in a section's group, from its "New page" card */
-	onCreateIn: (group: RowGroup | null, title: string) => Promise<void>;
+	/** Adds a row in a section's group, from its "New page" card, see `TLayoutProps.onAddRow` */
+	onAddRow: (group: RowGroup | null) => void;
 }
 
-/** Notion's "New page" card at the end of a gallery: a click names the new page in place, as a board's new card */
-const NewPageCard: React.FC<{ onCreate: (title: string) => Promise<void> }> = (props) => {
-	const { onCreate } = props;
-	const [isAdding, setIsAdding] = React.useState(false);
-	if (isAdding) {
-		return (
-			<div className="self-start">
-				<NewCard onCreate={(title) => void onCreate(title)} onDone={() => setIsAdding(false)} />
-			</div>
-		);
-	}
+/** Notion's "New page" card at the end of a gallery, which opens the new page */
+const NewPageCard: React.FC<{ onAdd: () => void }> = (props) => {
+	const { onAdd } = props;
 	return (
 		<Button
 			variant="bare"
 			size="auto"
-			onClick={() => setIsAdding(true)}
+			onClick={onAdd}
 			// As wide as its cell of the grid, as the cards beside it
 			className="text-subtle hover:bg-fill-hover hover:text-muted border-separator flex min-h-20 w-auto gap-1.5 rounded-(--radius-card) text-sm"
 		>

@@ -1,6 +1,6 @@
 import { commands, type NewRowValues, type Row, type RowPage } from '@/environment';
 import { isoDay } from '@/lib';
-import { propertyChange, type WorkspaceCx } from '../../workspace';
+import { propertyChange, type TStandIn, type WorkspaceCx } from '../../workspace';
 import type { TDatabaseSchema, TView } from '../database';
 import { templateNamed } from '../templates/template-actions';
 import { shownViews, viewRequest } from '../views/view-query';
@@ -25,7 +25,7 @@ export async function createRow(
 	options: TCreateRowOptions = {}
 ): Promise<string> {
 	const { newPageHold } = workspace;
-	const { open, date = new Date() } = options;
+	const { open, standIn, date = new Date() } = options;
 	if (open != null) {
 		// From the click on, before the properties' round trip, so the keys typed next go into the new row's title
 		newPageHold.hold();
@@ -52,7 +52,7 @@ export async function createRow(
 		links,
 		showing: place?.thisPath ?? null
 	};
-	return workspace.maker.createRow(row, open ?? false);
+	return workspace.maker.createRow(row, open ?? false, standIn);
 }
 
 /**
@@ -110,6 +110,8 @@ export interface TCreateRowOptions {
 	onValues?: (properties: Record<string, unknown>) => void;
 	/** Opens the new row with the caret in its title, such as in its view's peek; left out, it doesn't open */
 	open?: (path: string) => void;
+	/** Leads to the new row as soon as its file is there, for a row shown before, see `HeldRowCx` */
+	standIn?: TStandIn;
 	/** A template's name, `null` for an empty page; the database's default when left out */
 	template?: string | null;
 	/** The day a template's `{{date:iso}}`, its @Today, means */
@@ -143,6 +145,25 @@ export async function setRowValues(
 		change.remove.push(...one.remove);
 	}
 	await workspace.content.setProperties(row.path, change, row.properties);
+}
+
+/**
+ * Renames a row's page, whose new title shows at once. A row just added is renamed once its file is there.
+ */
+export async function renameRow(workspace: WorkspaceCx, row: Row, title: string): Promise<void> {
+	const { pages, paths } = workspace;
+	workspace.showTitle(row.path, title);
+	const path = await paths.pathAfterMoves(row.path);
+	workspace.showTitle(path, title);
+	let renamed = path;
+	try {
+		renamed = await pages.rename(path, title);
+	} finally {
+		// A page that moved keeps the title at its old path until the rows read show its new one
+		if (renamed === path) {
+			workspace.showTitle(path, null);
+		}
+	}
 }
 
 /**
