@@ -72,7 +72,7 @@ properties:
   - name: Related count
     type: rollup
     relation: Related
-    property: Name
+    property: title
     function: count
   - name: Related total
     type: rollup
@@ -87,7 +87,7 @@ properties:
   - name: Related names
     type: rollup
     relation: Related
-    property: Name
+    property: title
     function: show
   - name: Total
     type: formula
@@ -95,7 +95,7 @@ properties:
     format: currency
   - name: Label
     type: formula
-    formula: prop("Name").upper() + " · " + prop("Stage")
+    formula: prop("title").upper() + " · " + prop("Stage")
   - name: Overdue
     type: formula
     formula: not prop("Done") and not empty(prop("When")) and dateBetween(today(), prop("When"), "days") > 0
@@ -151,7 +151,7 @@ views:
                 at_least: 1
               - property: Tags
                 contains: [Alpha, Beta]
-          - property: Name
+          - property: title
             starts_with: Date
       - property: Notes
         does_not_contain: secret

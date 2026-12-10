@@ -8,7 +8,7 @@ properties:
   - name: Directors
     type: rollup
     relation: Directed by # counts the linked people
-    property: Name
+    property: title
     function: count
   - name: Unknown director
     type: formula

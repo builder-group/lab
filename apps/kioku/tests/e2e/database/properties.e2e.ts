@@ -391,7 +391,7 @@ test.describe('property menu', () => {
 		await page.getByRole('option', { name: 'Show original' }).click();
 		await expect
 			.poll(() => playground.read('ingredients/database.yaml'))
-			.toContain('    property: Name\n    function: show\n');
+			.toContain('    property: title\n    function: show\n');
 		await page.keyboard.press('Escape');
 		await expect(setup).toBeHidden();
 	});

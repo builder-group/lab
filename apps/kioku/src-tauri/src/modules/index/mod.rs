@@ -2156,7 +2156,7 @@ mod tests {
         write(
             dir.path(),
             "Pillars/database.yaml",
-            "properties:\n  - name: Count\n    type: rollup\n    relation: Rows\n    property: Name\n    function: count\n  - name: Average rating\n    type: rollup\n    relation: Rows\n    property: Score\n    function: average\n",
+            "properties:\n  - name: Count\n    type: rollup\n    relation: Rows\n    property: title\n    function: count\n  - name: Average rating\n    type: rollup\n    relation: Rows\n    property: Score\n    function: average\n",
         );
         for i in 0..50 {
             write(dir.path(), &format!("Pillars/Pillar {i}.md"), "A pillar\n");

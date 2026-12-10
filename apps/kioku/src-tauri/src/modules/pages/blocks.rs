@@ -636,11 +636,11 @@ mod tests {
             read(&dir, "garden.md"),
             "---\ntitle: Garden\n---\nBeds:\n\n```kioku.view\ndatabase: garden/untitled\n```\n\nAfter\n"
         );
-        // The first column is the Name, the others text properties by the header, an empty or taken name made unique,
+        // The first column is the title, the others text properties by the header, an empty or taken name made unique,
         // and the rows keep the table's order
         assert_eq!(
             read(&dir, "garden/untitled/database.yaml"),
-            "$kioku: database@1\ntitle: \"\"\nproperties:\n  - name: Crop\n    type: text\n  - name: Column 3\n    type: text\n  - name: crop 2\n    type: text\nviews:\n  - name: Table\n    type: table\n    order:\n      - North\n      - South\n"
+            "$kioku: database@1\ntitle: \"\"\nproperties:\n  - name: Crop\n    type: text\n  - name: Column 3\n    type: text\n  - name: crop 2\n    type: text\nviews:\n  - name: Table\n    type: table\n    order:\n      - north\n      - south\n"
         );
         assert_eq!(
             read(&dir, "garden/untitled/north.md"),

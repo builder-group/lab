@@ -33,7 +33,7 @@ properties:
   - name: Ingredient list
     type: rollup
     relation: Ingredients
-    property: Name
+    property: title
     function: show
   - name: Quick
     type: formula

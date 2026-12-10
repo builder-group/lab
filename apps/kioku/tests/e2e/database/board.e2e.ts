@@ -445,7 +445,7 @@ test.describe('board', () => {
 		const schema = await playground.read('projects/database.yaml');
 		const sorted = BOARD.replace(
 			'    columns: [Hours]\n',
-			'    columns: [Hours]\n    sort:\n      - property: Name\n        order: ascending\n    filter:\n      - property: Stage\n        is: Shipped\n'
+			'    columns: [Hours]\n    sort:\n      - property: title\n        order: ascending\n    filter:\n      - property: Stage\n        is: Shipped\n'
 		);
 		await playground.write('projects/database.yaml', `${schema.trimEnd()}\n${sorted}`);
 		playground.commit('Add the sorted board');

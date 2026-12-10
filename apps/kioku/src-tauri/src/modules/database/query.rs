@@ -2354,7 +2354,7 @@ mod tests {
         );
         write(
             "lessons/database.yaml",
-            "properties:\n  - name: Unit\n    type: relation\n    database: units\n  - name: Lesson term\n    type: rollup\n    relation: Unit\n    property: Term\n    function: show\n  - name: Unit name\n    type: rollup\n    relation: Unit\n    property: Name\n    function: show\n",
+            "properties:\n  - name: Unit\n    type: relation\n    database: units\n  - name: Lesson term\n    type: rollup\n    relation: Unit\n    property: Term\n    function: show\n  - name: Unit name\n    type: rollup\n    relation: Unit\n    property: title\n    function: show\n",
         );
         write(
             "lessons/halves.md",

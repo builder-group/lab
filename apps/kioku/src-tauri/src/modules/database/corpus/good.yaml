@@ -31,7 +31,7 @@ views:
       - any:
           - property: Released
             on_or_after: today
-          - property: Name
+          - property: title
             contains: '<<'
     sort:
       - property: Rating

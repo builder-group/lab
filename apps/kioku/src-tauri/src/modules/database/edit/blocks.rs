@@ -284,7 +284,7 @@ mod tests {
     #[test]
     fn a_block_keeps_what_differs_from_its_saved_view_and_goes_back_to_what_doesnt() {
         let (dir, root) = testing::workspace();
-        let text = "properties:\n  - { name: Status, type: select, options: [Reading, Done] }\n  - { name: Area, type: select, options: [Home] }\nviews:\n  - name: Shelf\n    sort:\n      - { property: Status, order: ascending }\n    group_by: Status\n    sub_group: Area\n    order: [Dune]\n    wrap: true\n    show_vertical_lines: false\n    show_page_icon: false\n    open: center_peek\n    widths: { title: 240 }\n    calculate: { Name: count }\n    preview: cover\n    card_size: small\n";
+        let text = "properties:\n  - { name: Status, type: select, options: [Reading, Done] }\n  - { name: Area, type: select, options: [Home] }\nviews:\n  - name: Shelf\n    sort:\n      - { property: Status, order: ascending }\n    group_by: Status\n    sub_group: Area\n    order: [Dune]\n    wrap: true\n    show_vertical_lines: false\n    show_page_icon: false\n    open: center_peek\n    widths: { title: 240 }\n    calculate: { title: count }\n    preview: cover\n    card_size: small\n";
         testing::write_text(root, "Books/database.yaml".into(), text.into()).unwrap();
         let schemas = Schemas::load(dir.path()).unwrap();
         let written = |source: &str, tab: Option<usize>, patch: Value| {
@@ -304,7 +304,7 @@ mod tests {
             "calculate": { "title": "count", "Status": "empty" },
             "widths": { "title": 240, "Status": 180 },
         });
-        let differs = "database: Books\nview: Shelf\n\nwrap:\n  - Status\nopen: full_page\n\nwidths:\n  Status: 180\n\ncalculate:\n  title: count\n  Status: empty\npreview: content\ncard_size: large";
+        let differs = "database: Books\nview: Shelf\n\nwrap:\n  - Status\nopen: full_page\n\nwidths:\n  Status: 180\n\ncalculate:\n  Status: empty\n  title: count\npreview: content\ncard_size: large";
         assert_eq!(written(source, None, differing.clone()), differs);
 
         // Turning the saved view's off is kept too, and is read back as off

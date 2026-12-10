@@ -719,7 +719,7 @@ mod tests {
                 .unwrap()
                 .into_iter()
                 .collect::<Vec<_>>(),
-            [("title".to_string(), 280), ("Status".to_string(), 120)]
+            [("Status".to_string(), 120), ("title".to_string(), 280)]
         );
 
         // `group_by: none` turns the saved view's grouping off, and a block without a view shows every row

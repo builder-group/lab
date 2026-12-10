@@ -307,7 +307,7 @@ properties:
   - name: Task count
     type: rollup
     relation: Tasks
-    property: Name
+    property: title
     function: count
   - name: Estimate
     type: rollup

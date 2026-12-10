@@ -168,6 +168,6 @@ mod tests {
         let filled = masked.unmask(&masked.text, &|variable| {
             variable_name(variable).to_uppercase()
         });
-        assert_eq!(filled, "Date: DATE:ISO\nTags: [YEAR, x]\n");
+        assert_eq!(filled, "Date: DATE\nTags: [YEAR, x]\n");
     }
 }

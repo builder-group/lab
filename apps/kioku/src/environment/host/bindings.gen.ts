@@ -724,6 +724,8 @@ export const TEMPLATE_TODAY = "{{date}}" as const;
 
 export const THIS_PAGE = "$this" as const;
 
+export const TITLE = "title" as const;
+
 export const VIEW_TYPES = ["table","board","list","gallery"] as const;
 
 export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","this_quarter","last_quarter","past_7_days","past_30_days","past_90_days","next_7_days","next_30_days","this_year","past_year","next_year"] as const;
@@ -1079,7 +1081,7 @@ export type DatabaseView = {
 	/**  Shown properties in order, on each card in a board or gallery; all when missing */
 	columns?: string[] | null,
 	/**
-	 *  Row titles in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and the
+	 *  Rows' file names in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and the
 	 *  order of rows its sorts tie
 	 */
 	order?: string[] | null,
@@ -1976,7 +1978,7 @@ export type RowQuery = {
 	 */
 	subGroup?: GroupBy | null,
 	/**
-	 *  Titles in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
+	 *  Rows' file names in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
 	 *  order, and the rest after them. Sorts come before it.
 	 */
 	order?: string[] | null,
@@ -2302,7 +2304,7 @@ export type ViewDatabase = {
 };
 
 export type ViewFilter = {
-	/**  A property name, or `Name` for the page title */
+	/**  A property name, or `title` for the page title */
 	property: string,
 	op: FilterOp,
 	value?: unknown,
@@ -2311,7 +2313,7 @@ export type ViewFilter = {
 export type ViewFilterNode = FilterGroup | ViewFilter;
 
 export type ViewGroupBy = {
-	/**  A property name, or `Name` for the page title */
+	/**  A property name, or `title` for the page title */
 	property: string,
 	/**
 	 *  `hide_empty:`, `None` where the view doesn't say, which the view's layout decides, see
@@ -2393,7 +2395,7 @@ export type ViewRequest = {
 };
 
 export type ViewSort = {
-	/**  A property name, or `Name` for the page title */
+	/**  A property name, or `title` for the page title */
 	property: string,
 	descending: boolean,
 };
@@ -2418,7 +2420,7 @@ export type ViewType =
 /**  Rows as cards with a preview, `gallery` */
 "gallery";
 
-/**  A table's `wrap:`: `true`, every column, Notion's Wrap all content, or the columns listed, `Name` for the title */
+/**  A table's `wrap:`: `true`, every column, Notion's Wrap all content, or the columns listed, `title` for the title */
 export type ViewWrap = 
 /**  `true`; a reader takes `false` as no `wrap:` */
 boolean | string[];

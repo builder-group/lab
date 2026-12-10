@@ -30,7 +30,7 @@ views:
           is_empty: true
         - property: Knowledge Lab
           is_empty: true
-        - property: Name
+        - property: title
           contains: "<<"
   - name: Pinned
     type: list

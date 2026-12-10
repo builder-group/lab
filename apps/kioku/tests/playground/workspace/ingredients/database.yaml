@@ -14,7 +14,7 @@ properties:
   - name: Used in
     type: rollup
     relation: Recipes
-    property: Name
+    property: title
     function: count
 
 views:

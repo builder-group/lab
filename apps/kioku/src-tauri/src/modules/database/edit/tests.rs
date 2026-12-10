@@ -185,7 +185,7 @@ fn a_removed_property_leaves_every_view_naming_it() {
 fn a_removal_names_the_rollups_and_formulas_it_breaks_and_writes_only_its_file() {
     let (dir, root) = testing::workspace();
     let films = "properties:\n  - name: Director\n    type: relation\n    database: People\n    reverse: Directed\n  - name: Director rating\n    type: rollup\n    relation: Director\n    property: Rating\n    function: average\n  - name: Score\n    type: formula\n    formula: prop(\"Director\").map(current.prop(\"Rating\")).sum()\n  - name: Rating\n    type: number\n";
-    let people = "properties:\n  - name: Rating\n    type: number\n  - name: Films\n    type: rollup\n    relation: Directed\n    property: Name\n    function: count\n";
+    let people = "properties:\n  - name: Rating\n    type: number\n  - name: Films\n    type: rollup\n    relation: Directed\n    property: title\n    function: count\n";
     testing::write_text(root.clone(), "People/database.yaml".into(), people.into()).unwrap();
     testing::write_text(root.clone(), "Films/database.yaml".into(), films.into()).unwrap();
     let remove = |database: &str, name: &str| {

@@ -36,7 +36,7 @@ use kioku_format::links::{
 use kioku_format::names::{
     database_file, fold, is_page, name_of, parent, stem_of, strip_md, template_database,
 };
-use kioku_format::title::{self, TITLE_KEY};
+use kioku_format::title::{self, Source, TITLE_KEY};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -1640,7 +1640,7 @@ mod tests {
             }
         );
 
-        // Another tool's change of a title makes a link by name and one by title disagree: ambiguous
+        // A link by its page's whole path names that page, whatever another tool titles another
         std::fs::write(
             dir.path().join("Ideas/garden-plan.md"),
             "---\ntitle: Herbs\n---\nBeds\n",
@@ -1653,8 +1653,8 @@ mod tests {
         .unwrap();
         assert_eq!(
             resolve("Notes.md", "herbs"),
-            LinkTarget::Ambiguous {
-                paths: vec!["Herbs.md".into(), "Ideas/garden-plan.md".into()]
+            LinkTarget::Page {
+                path: "Herbs.md".into()
             }
         );
     }

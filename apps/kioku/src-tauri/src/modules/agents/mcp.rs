@@ -1538,7 +1538,7 @@ mod tests {
         let mut properties = Map::new();
         properties.insert("Status".to_string(), json!("{{title}}"));
         properties.insert("Started".to_string(), json!("@{{date}}"));
-        let body = "Read since @{{date}}, due @2026-12-02T09:30 and away @2026-11-23/2026-11-29.\n\n> [!tip] {icon=🌱}\n> [Keep notes]{color=red} as you go {background=blue}\n\n```kioku.view\ndatabase: Reading list\nfilter:\n  - property: Name\n    contains: $this\n```\n";
+        let body = "Read since @{{date}}, due @2026-12-02T09:30 and away @2026-11-23/2026-11-29.\n\n> [!tip] {icon=🌱}\n> [Keep notes]{color=red} as you go {background=blue}\n\n```kioku.view\ndatabase: Reading list\nfilter:\n  - property: title\n    contains: $this\n```\n";
         create_page(
             root,
             &agent(),

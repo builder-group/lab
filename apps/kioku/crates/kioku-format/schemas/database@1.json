@@ -335,6 +335,20 @@
             "type": "string"
           }
         },
+        "date": {
+          "description": "The date property a calendar or timeline places its rows by",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "end_date": {
+          "description": "The date property a timeline's rows end at, where `date` isn't a range",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "filter": {
           "description": "Filters by property, see the workspace format's Views"
         },
@@ -406,7 +420,7 @@
           }
         },
         "wrap": {
-          "description": "The columns whose text wraps in a table, `Name` for the title, or `true` for every column"
+          "description": "The columns whose text wraps in a table, `title` for the title, or `true` for every column"
         }
       },
       "additionalProperties": false,
@@ -416,11 +430,20 @@
     },
     "ViewKind": {
       "type": "string",
-      "enum": [
-        "table",
-        "board",
-        "list",
-        "gallery"
+      "anyOf": [
+        {
+          "enum": [
+            "table",
+            "board",
+            "list",
+            "gallery",
+            "calendar",
+            "timeline"
+          ]
+        },
+        {
+          "pattern": "^[^.\\s]+(\\.[^.\\s]+)+$"
+        }
       ]
     }
   }
