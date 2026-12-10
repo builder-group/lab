@@ -42,17 +42,9 @@ export function joinPath(...parts: string[]): string {
 }
 
 /**
- * A title as it shows wherever a page is named, its words as Rust gives them (`commands.pageTitles`): "Untitled" for
- * an empty one, as `title: ""` reads (the workspace format's "Titles")
+ * A title as it shows wherever a page is named, its words as Rust gives them (`commands.pageTitles`): "New page" for
+ * an empty one, as Notion's
  */
-export function titleOrUntitled(title: string): string {
-	return title.trim() === '' ? UNTITLED : title;
-}
-
-/** What an untitled page shows as its title, as `title: ""` reads (the workspace format's "Titles") */
-const UNTITLED = 'Untitled';
-
-/** How the sidebar, a tab and the breadcrumb name a page without a title: "New page", as Notion's do */
 export function pageName(title: string): string {
-	return title === UNTITLED ? 'New page' : title;
+	return title.trim() === '' ? 'New page' : title;
 }

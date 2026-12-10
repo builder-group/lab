@@ -7,7 +7,7 @@ const NOW = new Date(2026, 10, 29, 15, 0).getTime();
 function version(id: string, author = 'Ada', agents: string[] = [], at = NOW): Version {
 	return {
 		id,
-		message: id,
+		message: `Edited ${id}`,
 		author,
 		time: at / 1000,
 		agents,
@@ -52,6 +52,13 @@ describe('historyDays function', () => {
 		const versions = ['v6', 'v5', 'v4', 'v3', 'v2'].map((id) => version(id));
 
 		expect(shape(versions)).toEqual([['Today (5)', 'v6 (newest)', '4 by you']]);
+	});
+
+	it('should keep a version someone named out of a run, which would hide its name', () => {
+		const versions = ['v9', 'v8', 'v7', 'v6', 'v5', 'v4', 'v3', 'v2'].map((id) => version(id));
+		versions[4] = { ...version('v5'), message: 'Before the trip' };
+
+		expect(shape(versions)).toEqual([['Today (8)', 'v9 (newest)', '3 by you', 'v5', '3 by you']]);
 	});
 
 	it('should keep short runs and agents’ versions as their own rows', () => {

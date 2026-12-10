@@ -13,7 +13,7 @@ import {
 } from '@/environment';
 import { isoDay } from '@/lib';
 import type { TLine, TMdInline } from '../editor';
-import { titleOrUntitled } from './page-file';
+import { pageName } from './page-file';
 import { movedPath } from './PathFollower';
 import { buildTree, withChange, withMoves, type TShownMove } from './tree';
 
@@ -163,9 +163,9 @@ export class FileTree {
 		);
 	}
 
-	/** A page's title as it shows, "Untitled" for an untitled one. The workspace's `kioku.yaml` is its settings. */
+	/** A page's title as it shows, "New page" for an untitled one. The workspace's `kioku.yaml` is its settings. */
 	pageTitle(path: string): string {
-		return path === SETTINGS_FILE ? 'Workspace settings' : titleOrUntitled(this.titleOf(path));
+		return path === SETTINGS_FILE ? 'Workspace settings' : pageName(this.titleOf(path));
 	}
 
 	/** A page's title as `title:` holds it, its mentions and links included, which a rename's Undo gives back */

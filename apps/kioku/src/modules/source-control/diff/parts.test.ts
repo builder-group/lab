@@ -97,6 +97,15 @@ describe('propertyChanges', () => {
 		]);
 	});
 
+	it('should read a date range as the page shows it', () => {
+		const changes = propertyChanges(
+			side({}),
+			side({ Week: { start: '2026-12-07', end: '2026-12-13' } })
+		);
+
+		expect(changes).toEqual([{ name: 'Week', before: null, after: 'Dec 7 → Dec 13, 2026' }]);
+	});
+
 	it('should read a link as the title of the page it names, once that is known', () => {
 		const before = side({ Day: '[[daily/2026-12-10]]' }, { Day: ['daily/2026-12-10'] });
 		const titles: Record<string, string> = { '[[daily/2026-12-10]]': 'Today' };

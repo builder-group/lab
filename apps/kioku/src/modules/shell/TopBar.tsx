@@ -49,7 +49,7 @@ export const Breadcrumb: React.FC<{ path: string }> = (props) => {
 	const workspace = useWorkspace();
 	// Drawn again as the pages above it change
 	useFeatureState(workspace.tree.$tree);
-	const title = pageName(useShownTitle(path, workspace.tree.pageTitle(path)));
+	const title = useShownTitle(path, workspace.tree.pageTitle(path));
 	const ancestors = pageAncestors(path, workspace.tree);
 	const crumbs: TCrumb[] = [
 		...ancestors.map((a) => ({ ...a, icon: a.target ?? a.folder })),

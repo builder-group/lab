@@ -31,15 +31,19 @@ function heldRow() {
 	/** Adds a row, whose file is at `Books/untitled.md` */
 	const add = async (isMade = true): Promise<string> => {
 		let standIn = '';
-		await cx.add('Books', { group: null, isNamed: true }, async (arriving, onValues) => {
-			standIn = arriving.path;
-			onValues({ Status: 'Done' });
-			if (isMade) {
-				arriving.arrive('Books/untitled.md');
-				list('Books/untitled.md', true);
+		await cx.add(
+			'Books',
+			{ group: null, below: null, isNamed: true },
+			async (arriving, onValues) => {
+				standIn = arriving.path;
+				onValues({ Status: 'Done' });
+				if (isMade) {
+					arriving.arrive('Books/untitled.md');
+					list('Books/untitled.md', true);
+				}
+				return isMade;
 			}
-			return isMade;
-		});
+		);
 		return standIn;
 	};
 	/** The rows asked for last arrive */
@@ -54,7 +58,7 @@ describe('HeldRowCx class', () => {
 
 		// Act
 		const adding = add();
-		expect(cx.$row.get()).toMatchObject({ group: null, isNamed: true });
+		expect(cx.$row.get()).toMatchObject({ group: null, below: null, isNamed: true });
 		const path = await adding;
 		cx.focus(path);
 		readRows();

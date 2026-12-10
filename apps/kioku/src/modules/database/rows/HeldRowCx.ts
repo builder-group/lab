@@ -47,7 +47,7 @@ export class HeldRowCx {
 	 */
 	async add(
 		folder: string,
-		row: Pick<THeldRow, 'group' | 'isNamed'>,
+		row: Pick<THeldRow, 'group' | 'below' | 'isNamed'>,
 		make: (standIn: TStandIn, onValues: (values: TRowValues) => void) => Promise<boolean>
 	): Promise<void> {
 		const { paths, tree } = this.workspace;
@@ -141,6 +141,8 @@ export interface THeldRow {
 	properties: TRowValues;
 	/** The group it was added in, and the sub-group inside it, by value; `null` for one added to the view as a whole */
 	group: { value: unknown; sub: unknown } | null;
+	/** The row it was added below, by the path that had then, `null` for one added last */
+	below: string | null;
 	/** Whether it takes its name in its place, rather than in the page it opens */
 	isNamed: boolean;
 }

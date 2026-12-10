@@ -145,7 +145,7 @@ test.describe('right-click menus', () => {
 			.click({ button: 'right' });
 		for (const name of [
 			'Open',
-			'Open in side peek',
+			'Open as full page',
 			'Open in new tab',
 			'Edit icon',
 			'Copy link',
@@ -205,7 +205,7 @@ test.describe('right-click menus', () => {
 		await page.getByRole('menuitem', { name: 'Board' }).click();
 		await page.getByRole('textbox', { name: 'View name' }).press('Enter');
 		await page.getByRole('link', { name: 'Balcony garden' }).click({ button: 'right' });
-		await page.getByRole('menuitem', { name: 'Open in side peek' }).click();
+		await page.getByRole('menuitem', { name: 'Open', exact: true }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Balcony garden');
 	});
 
@@ -235,9 +235,9 @@ test.describe('right-click menus', () => {
 			body.getByRole('link', { name: 'Pancakes' })
 		]) {
 			await target.click({ button: 'right' });
-			await expect(page.getByRole('menuitem', { name: 'Open in side peek' })).toBeVisible();
+			await expect(page.getByRole('menuitem', { name: 'Open in new tab' })).toBeVisible();
 			await page.keyboard.press('Escape');
-			await expect(page.getByRole('menuitem', { name: 'Open in side peek' })).toBeHidden();
+			await expect(page.getByRole('menuitem', { name: 'Open in new tab' })).toBeHidden();
 		}
 	});
 });

@@ -20,7 +20,7 @@ import { useNow } from '@/hooks';
 import { rankMatch, relativeTime } from '@/lib';
 import {
 	pageAncestors,
-	titleOrUntitled,
+	pageName,
 	useIsReadOnly,
 	useWorkspace,
 	type TAncestorFiles
@@ -261,7 +261,7 @@ function keyOf(item: TrashItem): string {
 
 /** The title it had when it went, shown as a page's is */
 function titleOf(item: TrashItem): string {
-	return titleOrUntitled(item.title);
+	return pageName(item.title);
 }
 
 /**

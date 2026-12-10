@@ -166,7 +166,7 @@ test.describe('board', () => {
 		const none = column(page, 'No Status');
 		await expect(none).toContainText('Zebra notes');
 
-		await none.getByRole('button', { name: 'New', exact: true }).click();
+		await none.getByRole('button', { name: 'New page', exact: true }).click();
 		await page.keyboard.type('Atlas');
 		await page.keyboard.press('Enter');
 
@@ -359,7 +359,7 @@ test.describe('board', () => {
 			.toMatch(/order:\n\s+- race-plan\n\s+- budget-spreadsheet/);
 
 		// "New" at a column's foot makes a page with the column's value
-		await column(page, 'Planned').getByRole('button', { name: 'New', exact: true }).click();
+		await column(page, 'Planned').getByRole('button', { name: 'New page', exact: true }).click();
 		await page.getByRole('textbox', { name: 'New page name' }).fill('Garage shelves');
 		await page.keyboard.press('Enter');
 		await expect
@@ -493,7 +493,7 @@ test.describe('board', () => {
 		await expect(peek).toBeHidden();
 
 		// A column's New adds the card on Enter and starts the next, and Escape adds what is typed there
-		await column(page, 'Planned').getByRole('button', { name: 'New', exact: true }).click();
+		await column(page, 'Planned').getByRole('button', { name: 'New page', exact: true }).click();
 		await page.keyboard.type('Bike rack');
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('Wall hooks');
@@ -521,7 +521,7 @@ test.describe('board', () => {
 		await expect(shipped.getByRole('link')).toHaveText([/Budget spreadsheet/, /Race plan/]);
 
 		// Like Notion's, the card stays last in its column though its title sorts first
-		await shipped.getByRole('button', { name: 'New', exact: true }).click();
+		await shipped.getByRole('button', { name: 'New page', exact: true }).click();
 		await page.keyboard.type('Apple crate');
 		await page.keyboard.press('Enter');
 		await expect(shipped.getByRole('link')).toHaveText([

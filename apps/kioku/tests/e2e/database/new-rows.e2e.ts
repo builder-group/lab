@@ -5,6 +5,7 @@ import {
 	openDatabase,
 	openPage,
 	openRow,
+	rowHandle,
 	rowTitles,
 	settled,
 	tableRow,
@@ -74,6 +75,31 @@ test.describe('new rows', () => {
 		await expect
 			.poll(() => workspace.read('reading-list/kindred-again.md').catch(() => ''))
 			.toContain('Author: Octavia Butler');
+	});
+
+	test('should add a row below another with the + beside it, and keep it there, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		await expect.poll(() => rowTitles(page)).toHaveLength(3);
+		const [first = '', ...rest] = await rowTitles(page);
+
+		await rowHandle(page, first);
+		await page.getByRole('button', { name: 'Add a row below' }).click();
+		await page.keyboard.type('Kindred');
+		await expect(rowName(page.getByRole('main'))).toHaveText('Kindred');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => rowTitles(page)).toEqual([first, 'Kindred', ...rest]);
+		await expect
+			.poll(() => workspace.read('reading-list/database.yaml'))
+			.toMatch(new RegExp(`order:[^]*${first}[^]*Kindred`));
+
+		// Left, and the view read again, it is still there
+		await page.keyboard.press('ArrowDown');
+		await settled(page);
+		await expect.poll(() => rowTitles(page)).toEqual([first, 'Kindred', ...rest]);
 	});
 
 	test('should leave a new row empty with Escape, named New page, and take it back with ⌘Z', async ({

@@ -68,6 +68,7 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			// Only a database's own page has room left of its table; a view block's is the page's block handles
 			hasRowBoxes={controls != null && !isInPage}
 			newRow={props.newRow}
+			isNewRowPlaced={props.isNewRowPlaced}
 			onAddRow={props.onAddRow}
 			onFocusRow={props.onFocusRow}
 			newPage={
@@ -75,7 +76,7 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 					? 'first-row'
 					: page.groups != null || isFilteredOut(page, props.search)
 						? null
-						: 'button'
+						: 'foot'
 			}
 			foot={foot}
 		/>

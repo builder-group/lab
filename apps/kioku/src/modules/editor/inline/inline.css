@@ -66,6 +66,11 @@
 	vertical-align: text-top;
 }
 
+/* An emoji is drawn wider than its box, so within text it stands clear of the space before it */
+.kioku-kernel .ProseMirror .kk-line:not(.kioku-link-row) .kioku-wikilink-icon:not([data-glyph]) {
+	margin-left: 0.15em;
+}
+
 .kioku-kernel .ProseMirror .kioku-wikilink-icon[hidden] {
 	display: none;
 }

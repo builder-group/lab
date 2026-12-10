@@ -11,8 +11,8 @@ import {
 	type TTypedTitle
 } from '../../../workspace';
 import type { TProperty } from '../../database';
+import { NewRow } from '../../rows/FootRow';
 import { GroupHeader } from '../../rows/GroupHeader';
-import { NewRow } from '../../rows/NewRow';
 import { rowAt, type TRowItem } from '../../rows/row-window';
 import { groupLabel } from '../../rows/rows';
 import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';

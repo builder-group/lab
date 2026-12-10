@@ -9,7 +9,7 @@ import {
 } from '@/environment';
 import { dateText } from '@/lib';
 import { readDate } from '../../database';
-import { titleOrUntitled } from '../../workspace';
+import { pageName } from '../../workspace';
 import type { TAuthor } from '../authors';
 
 /**
@@ -180,7 +180,7 @@ function valueText(side: TPropertySide, name: string, linkTitle: TLinkTitle): st
 	}
 	const links = side.links[name];
 	if (links != null) {
-		return links.map((link) => titleOrUntitled(linkTitle(link))).join(', ');
+		return links.map((link) => pageName(linkTitle(link))).join(', ');
 	}
 	const value = side.properties[name];
 	return Array.isArray(value) ? value.map(itemText).join(', ') : itemText(value);
@@ -190,9 +190,9 @@ function itemText(item: unknown): string {
 	if (item == null) {
 		return '';
 	}
-	if (typeof item === 'object') {
-		return JSON.stringify(item);
-	}
 	const date = readDate(item);
-	return date != null ? dateText(date) : String(item);
+	if (date != null) {
+		return dateText(date);
+	}
+	return typeof item === 'object' ? JSON.stringify(item) : String(item);
 }

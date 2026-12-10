@@ -141,6 +141,11 @@ function asObject<T extends object>(value: unknown): T | null {
 	return value != null && typeof value === 'object' && !Array.isArray(value) ? (value as T) : null;
 }
 
+/** A web address without its `https://` or the `/` a bare site ends in, as a browser's address bar shows it */
+export function urlAddress(text: string): string {
+	return text.replace(/^https?:\/\/(?=.)/i, '').replace(/^([^/]+)\/$/, '$1');
+}
+
 /** A link's site without `www.`, such as `github.com`, or the text itself when it isn't a web address */
 export function urlHost(text: string): string {
 	try {
