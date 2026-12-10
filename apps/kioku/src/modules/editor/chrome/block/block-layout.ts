@@ -12,7 +12,7 @@ import {
 	type TBlock,
 	type TBlockRange
 } from '../../ops/blocks';
-import { shownColors, type BlockRegistry } from '../../spec/registry';
+import type { BlockRegistry } from '../../spec/registry';
 
 /**
  * How a page's blocks lie on screen, in viewport coordinates. `ViewLayout` measures the editor; the chrome's rules of
@@ -34,8 +34,6 @@ export interface TBlockLayout {
 	 * a box, the handle's height at the box's top or the element it centers on, see `TBlockView.handle`
 	 */
 	firstLine: (block: TBlock, box: TRect) => { top: number; height: number };
-	/** Whether a frame shows around the block's blocks, as a callout's, or its color, see `TBlockView.isFrame` */
-	isFrame: (block: TBlock) => boolean;
 	/** Where the block's text starts */
 	textLeft: (block: TBlock, box: TRect) => number;
 	/** The height of the gutter's buttons as drawn, which the interface size sets */
@@ -132,14 +130,6 @@ export class ViewLayout implements TBlockLayout {
 		return { top: box.top, height: Math.min(box.height, this.handleHeight()) };
 	}
 
-	isFrame(block: TBlock): boolean {
-		const { kind, data } = blockAttrs(block.node);
-		const spec = this.registry.get(kind);
-		return (
-			spec != null && (spec.view?.isFrame === true || shownColors(spec, data).background != null)
-		);
-	}
-
 	handleHeight(): number {
 		// The gutter's probe, drawn at its buttons' height in the editor's frame, see `BlockGutter`
 		const probe = this.view.dom
@@ -184,27 +174,8 @@ export function gutterAt(layout: TBlockLayout, x: number, y: number, frame: TRec
 	return {
 		pos: block.pos,
 		top: Math.round(line.top + line.height / 2 - layout.handleHeight() / 2 - frame.top),
-		left: Math.round(gutterEdge(layout, block, box) - frame.left)
+		left: Math.round(box.left - frame.left)
 	};
-}
-
-/**
- * What the gutter ends left of: its block, or the frame its block is in where that frame's edge would run through it,
- * as a callout's or a colored toggle's would, so its + and its handle always stand side by side on one ground
- */
-function gutterEdge(layout: TBlockLayout, block: TBlock, box: TRect): number {
-	let edge = box.left;
-	for (
-		let at = parentBlock(layout.doc, block.pos);
-		at != null;
-		at = parentBlock(layout.doc, at.pos)
-	) {
-		const around = layout.isFrame(at) ? layout.box(at.pos) : null;
-		if (around != null && edge - around.left < GUTTER_REACH) {
-			edge = around.left;
-		}
-	}
-	return edge;
 }
 
 /** The box around a run of blocks, `null` when none of them is drawn */
@@ -362,7 +333,7 @@ export interface TGutter {
 	pos: number;
 	/** The top of its buttons */
 	top: number;
-	/** The left edge the gutter ends left of, the block's or its frame's, see `gutterEdge` */
+	/** The left edge of its block, which the gutter ends left of */
 	left: number;
 }
 

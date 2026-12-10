@@ -1,12 +1,11 @@
 import type { Node } from 'prosemirror-model';
 import { toRect, type TBlockLayout, type TRect } from '../chrome/block/block-layout';
-import { blockAttrs } from '../model/schema';
 import type { TBlock } from '../ops/blocks';
 
 /**
  * A page's blocks laid out as a plain list, for the block chrome's geometry without a window: each block's own line is
  * `ROW` high, one below the other in the page's order, and a block's box also holds its nested blocks, each level
- * `INDENT` further right, a callout framing its own. The content starts at `LEFT` and is `WIDTH` wide.
+ * `INDENT` further right. The content starts at `LEFT` and is `WIDTH` wide.
  */
 export function listLayout(doc: Node): TBlockLayout {
 	const rows: { block: TBlock; box: TRect }[] = [];
@@ -39,7 +38,6 @@ export function listLayout(doc: Node): TBlockLayout {
 		blockAtPoint: (_x, y) =>
 			rows.find(({ box }) => y >= box.top && y < box.top + ROW)?.block ?? null,
 		firstLine: (_block, box) => ({ top: box.top, height: ROW }),
-		isFrame: ({ node }) => blockAttrs(node).kind === 'callout',
 		textLeft: (_block, box) => box.left,
 		handleHeight: () => HANDLE,
 		emptyHintAt: () => null

@@ -224,11 +224,6 @@ export interface TBlockView {
 	 */
 	handle?: { top: string } | { center: string };
 	/**
-	 * Whether it draws a frame around its blocks, an outline or a fill, whose edge the gutter of a block in it never
-	 * crosses, as a callout's. A block with a background color has one too.
-	 */
-	isFrame?: boolean;
-	/**
 	 * `data-caret-within` on the block's element while the caret is in it, which a block selected in it or the block
 	 * itself selected puts there too, so its CSS can show what Notion shows only then, such as a synced block's frame
 	 * and label. The CSS reads it under `.ProseMirror-focused`, since a page opened without a caret still has a

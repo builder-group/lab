@@ -1088,7 +1088,7 @@ test.describe('block chrome', () => {
 			.toBeLessThanOrEqual(1);
 	});
 
-	test('should keep the + and the handle of a block in a callout, a colored toggle or a synced block left of its edge [H2]', async ({
+	test('should stand the + and the handle at their block’s own indent, also in a callout, a colored toggle or a synced block, as Notion does [H2]', async ({
 		page,
 		workspace
 	}) => {
@@ -1096,28 +1096,23 @@ test.describe('block chrome', () => {
 			page,
 			workspace,
 			'Blocks',
-			'> [!tip] Callout\n>\n> In callout\n\n- [ ] To-do {background=red}\n\n  In color\n\n:::synced ^shared\n\nIn synced\n\n:::\n'
+			'Plain\n\n> [!tip] Callout\n>\n> In callout\n\n- [ ] To-do {background=red}\n\n  In color\n\n:::synced ^shared\n\nSynced\n\nIn synced\n\n:::\n'
 		);
 		const add = page.getByRole('button', { name: 'Add a block below' });
-		for (const [text, frame] of [
-			['In callout', '.kioku-callout'],
-			['In color', '[data-background="red"]'],
-			['In synced', '.kioku-synced']
-		] as const) {
+		/** How far the handle ends before the block holding `text`, `null` until it is level with it */
+		const room = async (text: string): Promise<number | null> => {
+			const own = editor(page).locator('.kk-block', { hasText: text }).last();
+			const [grip, at] = await Promise.all([box(handle(page)), box(own)]);
+			const isLevel = grip.y < at.y + at.height && grip.y + grip.height > at.y;
+			return isLevel ? at.x - (grip.x + grip.width) : null;
+		};
+		await editor(page).getByText('Plain').hover();
+		await expect.poll(() => room('Plain')).not.toBeNull();
+		const plain = await room('Plain');
+		for (const text of ['In callout', 'In color', 'In synced']) {
 			await editor(page).getByText(text).hover();
-			const around = editor(page).locator(frame);
-			await expect
-				.poll(async () => {
-					const [grip, box_, line] = await Promise.all([
-						box(handle(page)),
-						box(around),
-						box(editor(page).getByText(text))
-					]);
-					const isLevel = grip.y < line.y + line.height && grip.y + grip.height > line.y;
-					return isLevel && grip.x + grip.width <= box_.x;
-				}, text)
-				.toBe(true);
-			// And it is there to press
+			await expect.poll(() => room(text), text).toBeCloseTo(plain ?? 0, 0);
+			// Over the frame's edge too it is there to press
 			await add.hover();
 			await expect(add).toBeVisible();
 		}
