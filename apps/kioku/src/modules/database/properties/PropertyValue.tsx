@@ -255,9 +255,9 @@ function numberFormat(property: TProperty): TProperty {
 }
 
 /**
- * An option as a badge in its color, see `optionColor`. Status options also have a dot in the badge's color
- * whose fill shows the group, so to-do, in progress and complete read apart whatever their options' colors: an
- * empty ring, half filled, then full. With `onRemove`, a picker's chosen option, its × sits inside it.
+ * An option as a badge in its color, see `optionColor`: a tag with small corners, and a status Notion's round pill
+ * with a dot, so the two read apart everywhere. A status's groups read apart by the headings its picker lists them
+ * under. With `onRemove`, a picker's chosen option, its × sits inside it.
  */
 export const OptionBadge: React.FC<{
 	property: TProperty;
@@ -267,7 +267,6 @@ export const OptionBadge: React.FC<{
 }> = (props) => {
 	const { property, option, onRemove, className } = props;
 	const isStatus = property.type === 'status';
-	const group = property.groups?.[option] ?? 'todo';
 	return (
 		<Badge
 			variant="ghost"
@@ -276,23 +275,18 @@ export const OptionBadge: React.FC<{
 			onRemove={onRemove}
 			removeLabel={`Remove ${option}`}
 			// From the left, so a long value ends in an ellipsis rather than being cut at both ends. At the value's size,
-			// a table's 14px, on Notion's 3px corners
+			// a table's 14px
 			className={cn(
 				OPTION_PILL,
-				'text-value justify-start rounded-(--radius-inline)',
-				isStatus && 'gap-1.5',
+				'text-value justify-start',
+				isStatus
+					? cn('gap-1.25 pl-1.75', onRemove == null && 'pr-2.25')
+					: 'rounded-(--radius-inline)',
 				className
 			)}
 		>
 			{isStatus ? (
-				<span
-					data-group={group}
-					className={cn(
-						'size-2 shrink-0 rounded-full border-[1.25px] border-current',
-						group === 'doing' && 'bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]',
-						group === 'done' && 'bg-current'
-					)}
-				/>
+				<span data-status-dot="" className="size-2 shrink-0 rounded-full bg-(--option-dot)" />
 			) : null}
 			<span className="min-w-0 truncate">{option}</span>
 		</Badge>
