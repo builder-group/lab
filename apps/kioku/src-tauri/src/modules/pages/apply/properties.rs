@@ -7,7 +7,10 @@ use super::{found, refused, resolve, Author, Base, Done, Step, Touched, Wrote};
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::modules::changes::agent_edits;
-use crate::modules::database::edit::{self, BrokenProperty, DatabaseEdit, DatabaseEdited};
+use crate::modules::database::definition::PropertyType;
+use crate::modules::database::edit::{
+    self, BrokenProperty, DatabaseEdit, DatabaseEdited, StartedRow,
+};
 use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::database::{option_rename, property_rename, view_blocks};
 use crate::modules::files;
@@ -639,7 +642,8 @@ fn in_view_blocks(
 /// `Op::EditDatabase`: `database`'s `database.yaml` changed as `edit` says (`database::edit`), checked as every write
 /// of it is. An outside change of the file is credited first and kept, since the edit is made on the file as it is,
 /// as every write keeps another's change. A removed property's readers are named, of every database
-/// (`property_rename::readers`).
+/// (`property_rename::readers`). A new status is written in the rows with it, as Notion's starts every row at its
+/// first option.
 pub(super) fn edit_database(
     root: &Path,
     author: &Author,
@@ -663,10 +667,25 @@ pub(super) fn edit_database(
         DatabaseEdit::RemoveProperty { name } => broken_by_removal(root, &schemas, database, name)?,
         _ => Vec::new(),
     };
+    let rows = match edit {
+        DatabaseEdit::AddProperty {
+            name,
+            kind: PropertyType::Status,
+            ..
+        } => rows_starting(root, author, database, name)?,
+        _ => Vec::new(),
+    };
     let done = Done::Database(DatabaseEdited {
         before: before.clone(),
         after: after.clone(),
         broken,
+        started: rows
+            .iter()
+            .map(|row| StartedRow {
+                path: row.path.clone(),
+                value: edit::STATUS_START.to_string(),
+            })
+            .collect(),
     });
     if after == before {
         return Ok(Step {
@@ -681,18 +700,35 @@ pub(super) fn edit_database(
         Some(before.as_bytes()),
         after.as_bytes(),
     )?;
-    let found = found(root, author, &path)?;
-    files::write(root, &path, &after)?;
-    return Ok(Step {
-        done,
-        touched: vec![Touched {
-            path,
-            found,
-            record: true,
-            kept: None,
-            written: Some(after.into_bytes()),
-        }],
-    });
+    let schema = NewText {
+        path,
+        before,
+        after: after.into_bytes(),
+    };
+    let Step { touched, .. } = write_whole(root, author, rows, vec![schema])?;
+    return Ok(Step { done, touched });
+}
+
+/// The rows of `database` without a value for its new status `name`, with its first option; its templates get none,
+/// since a row made from one does (`templates::made_text`)
+fn rows_starting(
+    root: &Path,
+    author: &Author,
+    database: &str,
+    name: &str,
+) -> Result<Vec<NewText>, KiokuError> {
+    let start = Value::from(edit::STATUS_START);
+    let set = Map::from_iter([(name.to_string(), start)]);
+    let templates = template_folder(database);
+    let mut started = in_rows(root, author, database, name, |text| {
+        let (values, _) = frontmatter::parse(text);
+        return match values.get(name) {
+            Some(value) if !value.is_null() => Ok(text.to_string()),
+            _ => frontmatter::set(text, &set, &[]),
+        };
+    })?;
+    started.retain(|row| parent(&row.path) != templates);
+    return Ok(started);
 }
 
 /// The rollups and formulas of every database that read the property `name` of `database`, and for a relation those

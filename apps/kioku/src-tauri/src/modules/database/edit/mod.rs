@@ -11,6 +11,7 @@ mod blocks;
 mod lines;
 mod page;
 mod properties;
+pub use properties::STATUS_START;
 mod templates;
 mod views;
 
@@ -32,7 +33,8 @@ use yaml_rust2::Yaml;
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum DatabaseEdit {
     // MARK: Properties
-    /// A new property at the end, with its type's settings; a status starts with Notion's three options
+    /// A new property at the end, with its type's settings; a status starts with Notion's three options,
+    /// and every row without one at the first, "Not started"
     AddProperty {
         name: String,
         #[serde(rename = "type")]
@@ -114,6 +116,15 @@ pub struct DatabaseEdited {
     pub after: String,
     /// Rollups and formulas that read a removed property, of this database and others
     pub broken: Vec<BrokenProperty>,
+    /// The rows a new status starts, see `DatabaseEdit::AddProperty`
+    pub started: Vec<StartedRow>,
+}
+
+/// A row a new status gave its first option
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct StartedRow {
+    pub path: String,
+    pub value: String,
 }
 
 /// A property that reads one that is gone, such as a rollup of another database

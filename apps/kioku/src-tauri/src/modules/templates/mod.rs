@@ -220,6 +220,7 @@ pub struct MadeText {
 
 /// The text of a row titled `title` of the database at `folder`, made from `template` for `day` or empty without one,
 /// with `title:` first and `set` set, the keys its template lacks in the database's order (format spec, section 5),
+/// and where neither gives a status, Notion's, its first one of To-do (`Kind::starts_as`),
 /// without the template's presets of reverse sides, which are its `links` (`reverse_presets`)
 pub fn made_text(
     root: &Path,
@@ -251,6 +252,16 @@ pub fn made_text(
         .get(folder)
         .map(|s| s.properties.as_slice())
         .unwrap_or(&[]);
+    let (given, _) = frontmatter::parse(&made);
+    let mut set = set.clone();
+    for property in order {
+        if let Some(start) = property.kind.starts_as() {
+            let has_value = given.get(&property.name).is_some_and(|v| !v.is_null());
+            if !has_value && !set.contains_key(&property.name) {
+                set.insert(property.name.clone(), Value::from(start));
+            }
+        }
+    }
     let mut keys: Vec<&String> = set.keys().collect();
     keys.sort_by_key(|key| {
         order

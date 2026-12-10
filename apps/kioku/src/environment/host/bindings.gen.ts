@@ -454,7 +454,7 @@ export const commands = {
 	/**
 	 *  When a page, or a database by its folder, last changed and who changed it. Unsaved changes count first,
 	 *  at their files' modification time and named by their credits; otherwise the last version that touched it, named
-	 *  by its `Kioku-Agent:` and `Kioku-Outside:` trailers. `None` for a path with neither.
+	 *  by its `Kioku-Agent:` and `Kioku-Outside:` trailers, at a page's own time, see `git::edited_at`. `None` for a path with neither.
 	 */
 	lastEdit: (rootPath: string, path: string) => typedError<{
 	/**  Unix seconds */
@@ -997,7 +997,10 @@ export type Database = {
 
 /**  A change of one database's `database.yaml`. Properties and views are named as `read_database` names them. */
 export type DatabaseEdit = 
-/**  A new property at the end, with its type's settings; a status starts with Notion's three options */
+/**
+ *  A new property at the end, with its type's settings; a status starts with Notion's three options,
+ *  and every row without one at the first, "Not started"
+ */
 { kind: "addProperty"; name: string; type: PropertyType; settings?: Partial<{ [key in Setting]: string | null }> } | 
 /**
  *  A copy of a property's settings and options under the name `copy`, right after it, without the other side of a
@@ -1041,6 +1044,8 @@ export type DatabaseEdited = {
 	after: string,
 	/**  Rollups and formulas that read a removed property, of this database and others */
 	broken: BrokenProperty[],
+	/**  The rows a new status starts, see `DatabaseEdit::AddProperty` */
+	started: StartedRow[],
 };
 
 export type DatabaseProperty = {
@@ -2089,6 +2094,12 @@ export type Started = {
 	text: string,
 	/**  The links to the page its template presets from the other side, for the window to write into the rows they name */
 	links: RowLink[],
+};
+
+/**  A row a new status gave its first option */
+export type StartedRow = {
+	path: string,
+	value: string,
 };
 
 /**  A status option's `group:` */

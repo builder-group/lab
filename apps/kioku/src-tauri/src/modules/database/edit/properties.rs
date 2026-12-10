@@ -57,6 +57,9 @@ pub struct PropertyOption {
     pub color: Option<OptionColor>,
 }
 
+/// The option every row of a new status starts at, its first
+pub const STATUS_START: &str = STATUS_OPTIONS[0].0;
+
 /// The options a new status starts with, like Notion's
 const STATUS_OPTIONS: [(&str, StatusGroup); 3] = [
     ("Not started", StatusGroup::Todo),
