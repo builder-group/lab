@@ -2,12 +2,13 @@ import React from 'react';
 import { SidebarRow, Tooltip } from '@/components';
 import { DATABASE_FILE, SETTINGS_FILE, type VersionFile } from '@/environment';
 import { cn } from '@/lib';
-import { PageIcon, parentPath, useWorkspace } from '../../workspace';
+import { folderTitle, PageIcon, parentPath, useWorkspace } from '../../workspace';
 import { CHANGE_INK, type TChangeKind } from '../change-colors';
 import type { TReviewStatus } from '../review-items';
 
 /**
- * A changed file as a row of the sidebar, as Changes draws it, like VS Code's: its icon, title, folder muted beside it,
+ * A changed file as a row of the sidebar, as Changes and History draw it, like VS Code's: its icon, title, its folder
+ * muted beside it as a breadcrumb names it, so two pages of one title are told apart,
  * and its status as a letter on the right; the open one takes the sidebar's selection. The title takes the room it
  * needs first and fades over its end where it runs out, as every sidebar row's label does, and the folder shows whole
  * where the rest has room for it, else not at all.
@@ -23,7 +24,9 @@ export const FileLine: React.FC<TFileLineProps> = (props) => {
 		? 'columns and views'
 		: path === SETTINGS_FILE
 			? 'favorites and sidebar'
-			: (parentPath(path).split('/').pop() ?? '');
+			: parentPath(path) === ''
+				? ''
+				: folderTitle(parentPath(path), workspace.tree);
 	return (
 		<SidebarRow
 			isCurrent={isActive}

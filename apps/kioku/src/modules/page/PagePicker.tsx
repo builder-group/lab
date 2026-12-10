@@ -2,7 +2,7 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { FileTextIcon, SearchList } from '@/components';
 import type { TPagePickerProps } from '../editor';
-import { parentPath, useWorkspace } from '../workspace';
+import { folderTitle, parentPath, useWorkspace } from '../workspace';
 import { matchPages } from './page-search';
 
 /** Move to's page search: pages by title as the `[[` search finds them, except the open page the blocks are on */
@@ -28,7 +28,9 @@ export const PagePicker: React.FC<TPagePickerProps> = (props) => {
 							<FileTextIcon className="text-faint" />
 							<span className="min-w-0 flex-1 truncate">{workspace.tree.pageTitle(page)}</span>
 							{parentPath(page) !== '' ? (
-								<span className="text-faint max-w-24 truncate text-xs">{parentPath(page)}</span>
+								<span className="text-faint max-w-24 truncate text-xs">
+									{folderTitle(parentPath(page), workspace.tree)}
+								</span>
 							) : null}
 						</>
 					)

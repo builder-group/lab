@@ -18,7 +18,7 @@ import {
 	type TDiffSegment
 } from './diff-rows';
 import { REMOVED_BLOCKS, REMOVED_MARKER, removedLabel } from './page-marks';
-import { propertyChanges, type TPart } from './parts';
+import { propertyChanges, type TLinkTitle, type TPart, type TPropertySide } from './parts';
 import { ViewBlockChange } from './ViewChanges';
 
 /**
@@ -315,7 +315,8 @@ const PropertyChanges: React.FC<{ path: string; before: string; after: string; i
 	const old = usePageFile(before);
 	const next = usePageFile(after);
 	const propertyOf = usePagePropertyTypes(path);
-	const all = old != null && next != null ? propertyChanges(old, next) : [];
+	const linkTitle = useLinkTitles(path, [old, next]);
+	const all = old != null && next != null ? propertyChanges(old, next, linkTitle) : [];
 	const changes = isNew ? all.filter((change) => change.name !== 'title') : all;
 	if (changes.length === 0) {
 		return null;
@@ -364,6 +365,48 @@ const PropertyChanges: React.FC<{ path: string; before: string; after: string; i
 		</div>
 	);
 };
+
+/**
+ * The titles of the pages the property links of `sides` name, as the page at `path` links them, through the workspace's
+ * one resolver, so "daily-tracking/2026-12-10" reads as the title that page shows. A link reads by the name it's written
+ * with until it's resolved, and when it names no page or more than one.
+ */
+function useLinkTitles(path: string, sides: (TPropertySide | null)[]): TLinkTitle {
+	const workspace = useWorkspace();
+	const titles = useFeatureState(workspace.tree.$fileTitles);
+	const texts = sides
+		.flatMap((side) => Object.values(side?.links ?? {}).flat())
+		.map((link) => link.text);
+	const key = [...new Set(texts)].join('\u0000');
+	const [targets, setTargets] = React.useState<Record<string, string>>({});
+	React.useEffect(() => {
+		let isCurrent = true;
+		const asked = key === '' ? [] : key.split('\u0000');
+		void Promise.all(
+			asked.map(async (text) => [text, await workspace.links.resolve(path, text)] as const)
+		).then((answers) => {
+			if (isCurrent) {
+				const found: Record<string, string> = {};
+				for (const [text, target] of answers) {
+					if (target.kind === 'page') {
+						found[text] = target.path;
+					}
+				}
+				setTargets(found);
+			}
+		});
+		return () => {
+			isCurrent = false;
+		};
+	}, [workspace, path, key]);
+	return React.useCallback(
+		(link) => {
+			const target = targets[link.text];
+			return target != null ? (titles[target] ?? link.name) : link.name;
+		},
+		[targets, titles]
+	);
+}
 
 /**
  * The property of the page at `path` by name, as its database or, outside one, the workspace's kioku.yaml types it,

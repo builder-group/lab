@@ -4,6 +4,7 @@ import {
 	type PageFile,
 	type PartAuthor,
 	type Piece,
+	type PropertyLink,
 	type ViewPart
 } from '@/environment';
 import { dateText } from '@/lib';
@@ -94,11 +95,15 @@ export interface TPropertyChange {
 
 /**
  * The properties a frontmatter change sets, adds or removes, each side read as the page shows it, like Notion's page
- * history: "Status: Doing → Done", a page link by the name of the page it names, as Rust reads it (`PageFile.links`),
+ * history: "Status: Doing → Done", a page link by the title of the page it names, as Rust resolves it (`linkTitle`),
  * and a date as a date. The page's own keys, the ones `PAGE_OWN_KEYS` from Rust lists, read in the words its header
  * and ⋯ menu use: "Icon: ☀️", "Cover added", "Full width on", "Locked" and "Sidebar order changed".
  */
-export function propertyChanges(old: TPropertySide, next: TPropertySide): TPropertyChange[] {
+export function propertyChanges(
+	old: TPropertySide,
+	next: TPropertySide,
+	linkTitle: TLinkTitle = (link) => link.name
+): TPropertyChange[] {
 	const names = [...new Set([...Object.keys(old.properties), ...Object.keys(next.properties)])];
 	return names
 		.filter(
@@ -108,14 +113,20 @@ export function propertyChanges(old: TPropertySide, next: TPropertySide): TPrope
 			(name): TPropertyChange =>
 				ownKeyChange(name, old, next) ?? {
 					name,
-					before: valueText(old, name),
-					after: valueText(next, name)
+					before: valueText(old, name, linkTitle),
+					after: valueText(next, name, linkTitle)
 				}
 		);
 }
 
 /** One side of a frontmatter change: its properties, and the page links Rust read in them */
 export type TPropertySide = Pick<PageFile, 'properties' | 'links'>;
+
+/**
+ * The title of the page a property's link names, as the page shows it, which the review knows once Rust has resolved
+ * the link; the name the link is written with until then
+ */
+export type TLinkTitle = (link: PropertyLink) => string;
 
 /** A change of one of the page's own keys in words, `null` for a property */
 function ownKeyChange(
@@ -136,8 +147,8 @@ function ownKeyChange(
 		case 'created':
 			return {
 				name: name === 'icon' ? 'Icon' : 'Created',
-				before: valueText(old, name),
-				after: valueText(next, name)
+				before: valueText(old, name, (link) => link.name),
+				after: valueText(next, name, (link) => link.name)
 			};
 		case 'cover':
 			return said(
@@ -160,16 +171,16 @@ function ownKeyChange(
 }
 
 /**
- * A property's value as the review shows it, `null` when the page doesn't have it: its page links by the names of
+ * A property's value as the review shows it, `null` when the page doesn't have it: its page links by the titles of
  * the pages they name, a date as a date, and a list's items joined
  */
-function valueText(side: TPropertySide, name: string): string | null {
+function valueText(side: TPropertySide, name: string, linkTitle: TLinkTitle): string | null {
 	if (!Object.hasOwn(side.properties, name)) {
 		return null;
 	}
 	const links = side.links[name];
 	if (links != null) {
-		return links.map((link) => titleOrUntitled(link.name)).join(', ');
+		return links.map((link) => titleOrUntitled(linkTitle(link))).join(', ');
 	}
 	const value = side.properties[name];
 	return Array.isArray(value) ? value.map(itemText).join(', ') : itemText(value);

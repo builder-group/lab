@@ -97,6 +97,15 @@ describe('propertyChanges', () => {
 		]);
 	});
 
+	it('should read a link as the title of the page it names, once that is known', () => {
+		const before = side({ Day: '[[daily/2026-12-10]]' }, { Day: ['daily/2026-12-10'] });
+		const titles: Record<string, string> = { '[[daily/2026-12-10]]': 'Today' };
+
+		expect(propertyChanges(before, side({}), (link) => titles[link.text] ?? link.name)).toEqual([
+			{ name: 'Day', before: 'Today', after: null }
+		]);
+	});
+
 	it('should say the page’s own settings in words, never as their YAML', () => {
 		const settings = { full_width: true, locked: true, cover: 'Images/van.jpg' };
 		const summaries = (

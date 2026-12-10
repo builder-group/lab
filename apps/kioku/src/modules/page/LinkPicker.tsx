@@ -10,7 +10,7 @@ import {
 } from '@/components';
 import { foldText } from '@/lib';
 import type { TLinkPickerProps } from '../editor';
-import { PageIcon, parentPath, useWorkspace } from '../workspace';
+import { folderTitle, PageIcon, parentPath, useWorkspace } from '../workspace';
 import { linkOf, linkTargets, matchPages, targetIcon, visitedTargets } from './page-search';
 
 /**
@@ -62,7 +62,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 					<span className="min-w-0 flex-1 truncate">{workspace.tree.pageTitle(path)}</span>
 					{parentPath(path) !== '' ? (
 						<span className="text-subtle max-w-36 shrink-0 truncate text-xs">
-							{workspace.tree.pageTitle(parentPath(path))}
+							{folderTitle(parentPath(path), workspace.tree)}
 						</span>
 					) : null}
 				</>

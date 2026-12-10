@@ -248,6 +248,8 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 				kind: 'change',
 				icon: GitCompareArrowsIcon,
 				label: workspace.tree.pageTitle(ownerPath(item.path)),
+				// Where it is, as a page's row says it, so two changed pages of one title are told apart
+				ancestors: pageAncestors(ownerPath(item.path), workspace.tree),
 				trail: 'Changes',
 				description: 'Changed since the last version, waiting to be saved; ↵ shows what changed',
 				run: () => workspace.tabs.openReview(item.target)
@@ -301,7 +303,7 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 					return shownGroups(
 						[
 							{ label: 'Changes', items: suggested('versions') },
-							{ label: 'Waiting', items: changes.slice(0, WAITING_COUNT) },
+							{ label: 'Waiting', items: toldApart(changes.slice(0, WAITING_COUNT)) },
 							{ label: 'Latest versions', items: versionItems.slice(0, VERSIONS_COUNT) }
 						],
 						''
