@@ -128,7 +128,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 						<Button
 							variant="ghost"
 							size="auto"
-							className="text-subtle -mx-1.5 flex h-(--content-property-row) gap-1.5 px-1.5"
+							className="text-subtle -mx-1.5 flex h-(--content-property-row) px-1.5"
 						>
 							<PlusIcon className="size-icon-sm" />
 							Add a property

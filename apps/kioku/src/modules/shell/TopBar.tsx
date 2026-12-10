@@ -175,7 +175,7 @@ interface TCrumb {
  * A crumb, Notion's: a bar's ghost button, its height, text and hover the place's, its plate as close around its
  * content as a top bar's ⌄ button's, so the titles sit a "/" apart
  */
-const CRUMB = 'gap-1.5 px-(--menu-button-px) text-sm';
+const CRUMB = 'px-(--menu-button-px) text-sm';
 
 /** Notion's muted "/" between the crumbs, in the text's size, with no room of its own beside the crumbs' plates */
 const Separator: React.FC = () => (
@@ -333,7 +333,7 @@ export const LockedBadge: React.FC<{ path: string }> = (props) => {
 			<Button
 				variant="ghost"
 				onClick={() => page.setLocked(false)}
-				className="text-subtle shrink-0 gap-1 text-sm"
+				className="text-subtle shrink-0 text-sm"
 			>
 				<LockIcon className="size-(--icon-crumb)" />
 				Locked

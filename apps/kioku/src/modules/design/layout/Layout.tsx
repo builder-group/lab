@@ -303,7 +303,7 @@ const Layout: React.FC = () => (
 								<IconButton label="Close" size="large" {...pin}>
 									<ChevronsRightIcon />
 								</IconButton>
-								<Button variant="ghost" size="large" className="gap-1.5" {...pin}>
+								<Button variant="ghost" size="large" {...pin}>
 									<HistoryIcon />
 									History
 								</Button>

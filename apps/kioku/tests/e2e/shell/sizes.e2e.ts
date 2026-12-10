@@ -395,6 +395,50 @@ async function wrongStrokes(page: Page, where: string): Promise<string[]> {
 		.map((icon) => `${where}: ${icon.name}, ${String(icon.size)} at ${String(icon.stroke)}`);
 }
 
+// A labeled button's gap between its leading icon and its label as drawn, and the gap its control size sets
+interface TIconGap {
+	label: string;
+	drawn: number;
+	recipe: number;
+}
+
+// Every button in `scope` that leads with an icon, an SVG or a page's icon, before its label
+function iconGapsIn(scope: Locator): Promise<TIconGap[]> {
+	return scope.locator('[data-slot="button"]').evaluateAll((buttons) =>
+		buttons.flatMap((button) => {
+			const icon = button.firstElementChild;
+			if (
+				icon == null ||
+				!(icon.matches('svg') || icon.classList.contains('icon-glyph')) ||
+				// A spinner's box grows as it turns
+				icon.getAttribute('role') === 'status' ||
+				button.getBoundingClientRect().width === 0
+			) {
+				return [];
+			}
+			// The label: the first text after the icon, a text node or an element's
+			let text: Node | null = icon.nextSibling;
+			while (text != null && (text.textContent ?? '').trim() === '') {
+				text = text.nextSibling;
+			}
+			if (text == null) {
+				return [];
+			}
+			const range = document.createRange();
+			range.selectNodeContents(text);
+			const start = range.getBoundingClientRect().left;
+			const recipe = Number.parseFloat(getComputedStyle(button).getPropertyValue('--control-gap'));
+			return [
+				{
+					label: (button.textContent ?? '').trim().slice(0, 24),
+					drawn: Math.round(start - icon.getBoundingClientRect().right),
+					recipe
+				}
+			];
+		})
+	);
+}
+
 test.describe('glyph recipes', () => {
 	test('should draw every icon button in Settings › Components by one of the four glyph recipes', async ({
 		page,
@@ -445,6 +489,35 @@ test.describe('glyph recipes', () => {
 		expect(seen).toBeGreaterThan(0);
 	});
 
+	test('should keep one gap between a button’s icon and its label, its control size’s, in Settings › Components and the breadcrumb', async ({
+		page,
+		workspace
+	}) => {
+		// A page's crumb, its icon a page's
+		await openPage(page, workspace, 'Garden', 'Beds and paths.\n');
+		const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' });
+		await expect(crumbs.getByRole('button', { name: 'Garden' })).toBeVisible();
+		const gaps = await iconGapsIn(crumbs);
+
+		const main = page.getByRole('main', { name: 'Settings: Components' });
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await page.setViewportSize({ width: 1440, height: 6000 });
+		for (const category of ['Inputs', 'Layout and shell', 'Composites']) {
+			await page.keyboard.press('Meta+k');
+			await palette
+				.getByRole('textbox', { name: 'Search pages or type a command' })
+				.fill(`Components: ${category}`);
+			await palette.getByRole('option', { name: new RegExp(`^Components: ${category}`) }).click();
+			await expect(main.getByRole('heading', { name: category, exact: true })).toBeVisible();
+			await expect(main.getByRole('region', { name: 'Dark' }).first()).toBeVisible();
+			gaps.push(...(await iconGapsIn(main)));
+		}
+
+		expect(gaps.length).toBeGreaterThan(5);
+		const off = gaps.filter((gap) => Math.abs(gap.drawn - gap.recipe) > 0.5);
+		expect(off).toEqual([]);
+	});
+
 	test('should draw every icon in Settings › Components at the stroke that goes with its size', async ({
 		page,
 		workspace
@@ -462,6 +535,7 @@ test.describe('glyph recipes', () => {
 				.fill(`Components: ${category}`);
 			await palette.getByRole('option', { name: new RegExp(`^Components: ${category}`) }).click();
 			await expect(main.getByRole('heading', { name: category, exact: true })).toBeVisible();
+			await expect(main.getByRole('region', { name: 'Dark' }).first()).toBeVisible();
 			wrong.push(...(await wrongStrokes(page, category)));
 		}
 		expect(wrong).toEqual([]);

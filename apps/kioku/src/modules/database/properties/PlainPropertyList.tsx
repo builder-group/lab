@@ -113,7 +113,7 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 						<Button
 							variant="ghost"
 							size="auto"
-							className="text-subtle flex h-(--property-row-h) gap-1.5 px-2 text-(length:--row-text) leading-(--row-leading)"
+							className="text-subtle flex h-(--property-row-h) px-2 text-(length:--row-text) leading-(--row-leading)"
 						>
 							<PlusIcon className="size-icon-sm" />
 							Add a property

@@ -45,11 +45,14 @@ export type TButtonIntent = (typeof BUTTON_INTENTS)[number];
 export type TButtonSize = (typeof BUTTON_SIZES)[number];
 
 /*
- * A control sized by its place: its height, label, padding and the icon beside its label, each from the place's
- * control size, and an icon at its edge pulled into the padding, so the label sits where a label alone would
+ * A control sized by its place: its height, label, padding, the icon beside its label and the gap between them, each
+ * from the place's control size, never a call site's, and an icon at its edge pulled into the padding, so the label
+ * sits where a label alone would. A label is often a bare text node, which `:last-child` doesn't see, so a lone leading
+ * icon is the last element too: only a trailing icon after something else pulls into the right padding, or a leading
+ * one would eat into the gap.
  */
 const PLACED =
-	"h-(--control-h) gap-(--control-gap) px-(--control-px) text-(length:--control-text) leading-(--control-leading) [--icon-stroke:var(--control-icon-stroke)] [&_svg:not([class*='size-'])]:size-(--control-icon) [&>svg:first-child]:-ml-(--control-pull) [&>svg:last-child]:-mr-(--control-pull)";
+	"h-(--control-h) gap-(--control-gap) px-(--control-px) text-(length:--control-text) leading-(--control-leading) [--icon-stroke:var(--control-icon-stroke)] [&_svg:not([class*='size-'])]:size-(--control-icon) [&>svg:first-child]:-ml-(--control-pull) [&>svg:last-child:not(:first-child)]:-mr-(--control-pull)";
 
 /*
  * The states, one token each: `fill-hover` under the pointer, `fill-pressed` while pressed or while the button's popup
@@ -97,8 +100,8 @@ export const buttonVariants = cva(
 			size: {
 				// The place's size, see "Sizes by place" in tokens.css
 				place: PLACED,
-				// No height or padding, for a button that is only its text or icon in a line
-				auto: 'h-auto gap-1',
+				// No height or padding, for a button that is only its text or icon in a line; its icon's gap is the place's
+				auto: 'h-auto gap-(--control-gap)',
 				// AppKit's small, regular, large and extra large, for a role other than the place's
 				small: `${PLACED} control-small`,
 				regular: `${PLACED} control-regular`,
