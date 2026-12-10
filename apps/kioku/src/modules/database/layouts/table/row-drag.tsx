@@ -323,8 +323,8 @@ export const RowGutter: React.FC<{
 		return null;
 	}
 	return (
-		// Without ticks, a view in a page, under the page's blocks' own + and ⋮⋮
-		<div className={cn('absolute top-0', canTick ? '-left-19.5 w-19.5' : '-left-13 w-13')}>
+		// With ticks within the margin of a database beside its peek; without, a view in a page, under the blocks' + and ⋮⋮
+		<div className={cn('absolute top-0', canTick ? '-left-17 w-17' : '-left-13 w-13')}>
 			{rows.map(({ row, top, height }) => (
 				<div
 					key={row.path}
