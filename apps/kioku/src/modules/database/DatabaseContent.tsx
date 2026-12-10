@@ -48,7 +48,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		views = null,
 		search = '',
 		onClearSearch,
-		problem = null,
+		problems = [],
 		isInPage = false
 	} = props;
 	const { properties, held } = rows;
@@ -239,9 +239,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			onContextMenu={onContextMenu}
 		>
 			{menu}
-			<ViewProblems
-				messages={[...viewProblems(schema, view.name), ...(problem == null ? [] : [problem])]}
-			/>
+			<ViewProblems messages={[...viewProblems(schema, view.name), ...problems]} />
 			<layout.View
 				folder={folder}
 				schema={schema}
@@ -305,8 +303,8 @@ interface TDatabaseContentProps {
 	search?: string;
 	/** Empties the view's search, which a search that finds nothing offers */
 	onClearSearch?: () => void;
-	/** What a view block's own settings hold that changes what it shows, such as a filter Kioku doesn't read */
-	problem?: string | null;
+	/** What a view block sets that Kioku doesn't read and that changes what it shows, as Rust says it */
+	problems?: string[];
 	/** A view block, whose left is the page's block handles rather than room for row checkboxes */
 	isInPage?: boolean;
 }

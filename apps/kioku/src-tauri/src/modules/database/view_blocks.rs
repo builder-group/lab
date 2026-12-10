@@ -14,7 +14,7 @@ use super::property_rename;
 use super::row_rename;
 use super::scalars::{self, Scalar, Seg};
 use super::schema::Schemas;
-use kioku_format::views::VIEW_BLOCK;
+use kioku_format::views::{is_other_layout, ViewType, VIEW_BLOCK};
 use kioku_format::yaml;
 use kioku_markdown::{walk, BlockKind};
 use serde::{Deserialize, Serialize};
@@ -56,8 +56,9 @@ pub struct BlockView {
     /// `limit:`, the rows shown before "Load more"; the page's default when missing
     #[specta(optional)]
     pub limit: Option<u32>,
-    /// `filter:` holds a condition Kioku doesn't read, so the block shows rows it would leave out
-    pub has_unread_filter: bool,
+    /// What the block sets that Kioku doesn't read and that changes what it shows, in words for the person
+    #[serde(default)]
+    pub problems: Vec<String>,
 }
 
 /// A view block's YAML as the page shows it. YAML that doesn't read as a mapping, such as a block halfway through a
@@ -123,8 +124,26 @@ fn read_one(block: &Map<String, Value>) -> BlockView {
         view: text("view"),
         own: read_own(block),
         limit,
-        has_unread_filter: definition::has_unread_filter(&Value::Object(block.clone())),
+        problems: problems(block),
     };
+}
+
+/// What a block sets that Kioku doesn't read: a condition of its filter, or its layout
+fn problems(block: &Map<String, Value>) -> Vec<String> {
+    let filter = definition::has_unread_filter(&Value::Object(block.clone())).then(|| {
+        return "This view's filter has a condition Kioku doesn't read, so rows it would leave out show too"
+            .to_string();
+    });
+    let layout = other_layout(block).map(definition::no_layout);
+    return filter.into_iter().chain(layout).collect();
+}
+
+/// The block's `type:` where it is a layout Kioku doesn't have
+fn other_layout(block: &Map<String, Value>) -> Option<&str> {
+    return block
+        .get("type")
+        .and_then(Value::as_str)
+        .filter(|layout| is_other_layout(layout));
 }
 
 /// What a block sets itself, each setting read as `definition::read_view` reads a saved view's. One whose value is what
@@ -137,7 +156,11 @@ fn read_own(block: &Map<String, Value>) -> ViewPatch {
     }
     return ViewPatch {
         name: None,
-        kind: own(read.kind, false),
+        // A layout Kioku doesn't have shows as a table
+        kind: own(
+            read.kind.or(other_layout(block).map(|_| ViewType::Table)),
+            false,
+        ),
         filters: Some(read.filters),
         groups: own(read.groups, false),
         sorts: matches!(block.get("sort"), Some(Value::Array(_))).then_some(read.sorts),
@@ -367,7 +390,7 @@ mod tests {
             Some(Some([("title".to_string(), 240)].into_iter().collect()))
         );
         assert_eq!(view.limit, Some(10));
-        assert!(!view.has_unread_filter);
+        assert!(view.problems.is_empty());
         assert!(!block.is_title_hidden);
     }
 
@@ -401,10 +424,12 @@ mod tests {
         assert_eq!(view.own.group_by.unwrap().unwrap().property, "Status");
         assert_eq!(view.own.wrap, None);
 
-        // An operator Kioku doesn't know is said, and the condition left out, with the group holding it
-        let view = read("database: Actions\nfilter:\n  - any:\n      - { property: Status, is: Done }\n      - { property: Status, rhymes_with: Run }\n").view;
-        assert!(view.has_unread_filter);
+        // An operator Kioku doesn't know is said, and the condition left out, with the group holding it, and so is a
+        // layout, for a table
+        let view = read("database: Actions\nfilter:\n  - any:\n      - { property: Status, is: Done }\n      - { property: Status, rhymes_with: Run }\ntype: calendar\n").view;
+        assert_eq!(view.problems.len(), 2);
         assert_eq!(view.own.groups, None);
+        assert_eq!(view.own.kind, Some(Some(ViewType::Table)));
 
         assert_eq!(read("database: [unclosed").view.database, None);
         assert_eq!(read("").view.database, None);

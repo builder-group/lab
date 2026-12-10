@@ -76,7 +76,7 @@ describe('describeViewBlock function', () => {
 				groupBy: null,
 				columns: ['Status']
 			},
-			hasUnreadFilter: false
+			problems: []
 		};
 		expect(describeViewBlock(spec, PROPERTIES)).toBe(
 			'Media › Upcoming · List · Status is empty · not grouped · shows Status'

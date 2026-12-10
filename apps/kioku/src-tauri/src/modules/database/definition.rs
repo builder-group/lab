@@ -1107,6 +1107,11 @@ pub fn database(folder: &str, definition: &Definition, schemas: &Schemas) -> Dat
     };
 }
 
+/// Why a view of the layout `name` shows as a table
+pub fn no_layout(name: &str) -> String {
+    return format!("Kioku doesn't have the layout {name}, so this view shows as a table");
+}
+
 /// A diagnostic for each saved view that doesn't fit the database, the same check `kioku mcp` refuses with, or whose
 /// layout Kioku doesn't have
 fn check_views(folder: &str, definition: &Definition, schema: &Schema) -> Vec<Diagnostic> {
@@ -1119,10 +1124,7 @@ fn check_views(folder: &str, definition: &Definition, schema: &Schema) -> Vec<Di
                 .filter(|layout| is_other_layout(layout));
             let message = match filter_input::view(schema, folder, written) {
                 Err(message) => message,
-                Ok(()) => format!(
-                    "Kioku doesn't have the layout {}, so this view shows as a table",
-                    layout?
-                ),
+                Ok(()) => no_layout(layout?),
             };
             return Some(Diagnostic {
                 kind: DiagnosticKind::View,
