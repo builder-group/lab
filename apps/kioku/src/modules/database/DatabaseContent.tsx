@@ -137,9 +137,9 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			setEdits((list) => list.map((e) => (e === edit ? { ...e, until } : e)));
 		});
 	});
-	const onRename = useEventCallback((row: Row, title: string) => {
+	const onRename = useEventCallback(async (row: Row, title: string): Promise<void> => {
 		const write = tryOrTell("Couldn't rename the page", () => renameRow(workspace, row, title));
-		void held.cx.write(row.path, write);
+		await held.cx.write(row.path, write);
 	});
 	const onFocusRow = React.useCallback((path: string | null) => held.cx.focus(path), [held.cx]);
 	const onToggleGroup = useEventCallback((key: string): void =>
@@ -171,8 +171,11 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const groupProperty = properties.find((p) => p.name === groupName);
 	const subGroupName = view.subGroup?.property ?? '';
 	const subGroupProperty = properties.find((p) => p.name === subGroupName);
-	const addRow = (group: RowGroup | null = null, sub: RowGroup | null = null): void =>
-		held.addRow({ group, sub, isOpened: layout.opensNewPage });
+	const addRow = (
+		group: RowGroup | null = null,
+		sub: RowGroup | null = null,
+		below: string | null = null
+	): void => held.addRow({ group, sub, below, isOpened: layout.opensNewPage });
 	const isHiddenByFilters = isFilteredOut(page, search);
 	const foot = (
 		<>
@@ -251,6 +254,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				onSetValue={onSetValue}
 				onRename={onRename}
 				newRow={held.newRow}
+				isNewRowPlaced={held.isNewRowPlaced}
 				held={held.inPage}
 				onAddRow={addRow}
 				onFocusRow={onFocusRow}

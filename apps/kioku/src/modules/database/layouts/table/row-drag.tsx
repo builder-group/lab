@@ -1,5 +1,14 @@
 import React from 'react';
-import { CARRIED, Checkbox, DragHandle } from '@/components';
+import {
+	Button,
+	CARRIED,
+	Checkbox,
+	DragHandle,
+	GUTTER_BUTTON,
+	GutterHint,
+	PlusIcon,
+	Tooltip
+} from '@/components';
 import { commands, type Row, type RowPage, type RowQuery } from '@/environment';
 import { cn } from '@/lib';
 import { useWorkspace } from '../../../workspace';
@@ -105,18 +114,23 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 		return { top: edge - box.getBoundingClientRect().top, target };
 	};
 
-	const dropRows = (rows: Row[], target: TRowDropAt): void => {
+	// What rows titled `moved` landing at `target` write in the view's order
+	const dropOf = (
+		moved: string[],
+		target: TRowDropAt,
+		titleOf: (row: Row) => string = (row) => row.title
+	): TRowDrop => {
 		const fetchedEnd = page.offset + page.rows.length;
 		const from = Math.max(target.start, page.offset);
 		const run = {
 			titles: page.rows
 				.slice(from - page.offset, Math.min(target.end, fetchedEnd) - page.offset)
-				.map((row) => row.title),
+				.map(titleOf),
 			isFromStart: page.offset <= target.start,
 			isToEnd: fetchedEnd >= target.end
 		};
-		const drop: TRowDrop = {
-			moved: rows.map((row) => row.title),
+		return {
+			moved,
 			run,
 			at: Math.max(0, Math.min(run.titles.length, target.before - from)),
 			// The rows from the first through those fetched, read again, as a scrolled table holds only its window
@@ -138,6 +152,13 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 				};
 			}
 		};
+	};
+
+	const dropRows = (rows: Row[], target: TRowDropAt): void => {
+		const drop = dropOf(
+			rows.map((row) => row.title),
+			target
+		);
 		const moving = rows.filter(
 			(row) => groupKeyAt(page.groups, rowIndex(page, row.path)) !== target.key
 		);
@@ -187,6 +208,27 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 		}
 	};
 
+	// A row just named `title` where the view holds it, see `useHeldRow`, stays there in a view without a sort
+	const keepPlace = (path: string, title: string): void => {
+		// The rows can be those read before its file had the name
+		const isIt = (row: Row): boolean => workspace.paths.latestPath(row.path) === path;
+		const before = rowIndex(page, page.rows.find(isIt)?.path ?? path);
+		if (before < 0 || rowOrder.isSorted) {
+			return;
+		}
+		const span = groupSpanAt(page.groups, before);
+		const target = {
+			group: span?.group ?? null,
+			sub: span?.sub ?? null,
+			key: span?.key ?? null,
+			start: span?.start ?? 0,
+			end: span?.end ?? page.matching,
+			before
+		};
+		onLand(page);
+		rowOrder.place(dropOf([title], target, (row) => (isIt(row) ? title : row.title)));
+	};
+
 	// A click on the handle selects its row, unless it is among the selected, and opens their menu below it
 	const openRowMenu = (row: Row, handle: HTMLElement): void => {
 		if (drag.wasDropped()) {
@@ -210,7 +252,8 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 		drag,
 		dropLine,
 		start: (row, event) => drag.start({ rows: carriedRows(row) }, event),
-		openRowMenu
+		openRowMenu,
+		keepPlace
 	};
 }
 
@@ -247,6 +290,8 @@ interface TRowDrag {
 	/** Starts dragging `row`, with the selected rows when it is one of them */
 	start: (row: Row, event: React.PointerEvent<HTMLElement>) => void;
 	openRowMenu: (row: Row, handle: HTMLElement) => void;
+	/** Keeps the row at `path`, which was just named, where it shows, as the view's order */
+	keepPlace: (path: string, title: string) => void;
 }
 
 /** Rows a press on a handle carries */
@@ -255,10 +300,10 @@ export interface TCarried {
 }
 
 /**
- * The gutter left of the rows, as Notion's: a hovered row's ⋮⋮, 54px left of it, then its checkbox where the table
- * has them, every row's while some are ticked. They tick rows into the selection the floating bar acts on;
- * Shift-click ticks every row from the one ticked last. A view block has only the handle, beside the rows, its left
- * being the page's margin.
+ * The gutter left of the rows, as Notion's: a hovered row's +, which adds a row below it, its ⋮⋮, then its checkbox
+ * where the table has them, every row's while some are ticked. They tick rows into the selection the floating bar acts
+ * on; Shift-click ticks every row from the one ticked last. A view block has no checkboxes, its left being the page's
+ * margin.
  */
 export const RowGutter: React.FC<{
 	rows: { row: Row; top: number; height: number }[];
@@ -268,15 +313,18 @@ export const RowGutter: React.FC<{
 	selected: ReadonlySet<string>;
 	onTick: (path: string, isShift: boolean) => void;
 	rowDrag: TRowDrag;
+	/** Adds a row below `row`, with the caret in its name */
+	onAddBelow: (row: Row) => void;
 }> = (props) => {
-	const { rows, canTick, hoveredRow, onHover, selected, onTick, rowDrag } = props;
+	const { rows, canTick, hoveredRow, onHover, selected, onTick, rowDrag, onAddBelow } = props;
 	const workspace = useWorkspace();
 	const { canDrag, drag } = rowDrag;
 	if (!canTick && !canDrag) {
 		return null;
 	}
 	return (
-		<div className={cn('absolute top-0', canTick ? '-left-13.5 w-13.5' : '-left-6 w-6')}>
+		// Without ticks, a view in a page, under the page's blocks' own + and ⋮⋮
+		<div className={cn('absolute top-0', canTick ? '-left-19.5 w-19.5' : '-left-13 w-13')}>
 			{rows.map(({ row, top, height }) => (
 				<div
 					key={row.path}
@@ -285,15 +333,27 @@ export const RowGutter: React.FC<{
 					onPointerEnter={() => onHover(row.path)}
 				>
 					{canDrag && hoveredRow === row.path && drag.dragging == null ? (
-						<DragHandle
-							className="absolute top-1.5 left-0"
-							onPointerDown={(e) => rowDrag.start(row, e)}
-							onClick={(e) => rowDrag.openRowMenu(row, e.currentTarget)}
-							onContextMenu={(e) => {
-								e.preventDefault();
-								rowDrag.openRowMenu(row, e.currentTarget);
-							}}
-						/>
+						<div className="absolute top-1.5 left-0 flex">
+							<Tooltip content={<GutterHint lines={[['Click', 'to add below']]} />}>
+								<Button
+									variant="bare"
+									size="auto"
+									aria-label="Add a row below"
+									className={cn(GUTTER_BUTTON, 'w-(--h-handle)')}
+									onClick={() => onAddBelow(row)}
+								>
+									<PlusIcon className="size-icon-base" />
+								</Button>
+							</Tooltip>
+							<DragHandle
+								onPointerDown={(e) => rowDrag.start(row, e)}
+								onClick={(e) => rowDrag.openRowMenu(row, e.currentTarget)}
+								onContextMenu={(e) => {
+									e.preventDefault();
+									rowDrag.openRowMenu(row, e.currentTarget);
+								}}
+							/>
+						</div>
 					) : null}
 					{canTick && (selected.size > 0 || hoveredRow === row.path) ? (
 						<div className="absolute inset-y-0 right-0 flex w-8 items-center justify-center">

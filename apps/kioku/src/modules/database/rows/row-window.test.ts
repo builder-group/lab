@@ -276,6 +276,7 @@ describe('withHeld function', () => {
 			row: { path, title, properties: { Status: 'Done' } },
 			isAt: (at) => at === path,
 			group: null,
+			below: null,
 			groupBy: null,
 			subGroupBy: null,
 			...overrides
@@ -294,6 +295,26 @@ describe('withHeld function', () => {
 
 		expect(titles(shown.page)).toEqual(['A', 'B', 'New']);
 		expect([shown.page.matching, shown.count]).toEqual([3, 3]);
+	});
+
+	it('should show a row added below another there, in its group too, and last once that one is gone', () => {
+		const groups = ['Todo', 'Done'].map((value) => ({ value, title: null, count: 2 }));
+		const below = (path: string, inGroup: boolean): THeldInPage =>
+			held('New', { below: path, group: inGroup ? { value: 'Todo', sub: undefined } : null });
+
+		expect(titles(withHeld(whole(['A', 'B']), below('Books/A.md', false), 2).page)).toEqual([
+			'A',
+			'New',
+			'B'
+		]);
+		expect(
+			titles(withHeld(whole(['A', 'B', 'C', 'D'], groups), below('Books/A.md', true), 4).page)
+		).toEqual(['A', 'New', 'B', 'C', 'D']);
+		expect(titles(withHeld(whole(['A', 'B']), below('Books/Gone.md', false), 2).page)).toEqual([
+			'A',
+			'B',
+			'New'
+		]);
 	});
 
 	it('should show a row the filters leave out, so the view isn’t empty', () => {

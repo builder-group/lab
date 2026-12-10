@@ -75,6 +75,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onTrash,
 		trashed,
 		newRow,
+		isNewRowPlaced,
 		onAddRow,
 		onFocusRow,
 		newPage,
@@ -148,7 +149,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		selected,
 		onSetValue,
 		onSetValues: setValues,
-		onRename,
+		onRename: (row, title) => void rename(row, title),
 		onSelectRows,
 		onTrash,
 		onOpen: (path) => onOpenRow(path),
@@ -294,6 +295,20 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onLand
 	});
 	const { drag } = rowDrag;
+	const keepPlace = useEventCallback(rowDrag.keepPlace);
+	// A row added below another stays there once it is named, its name and its place undone as one
+	const rename = useEventCallback(async (row: Row, title: string): Promise<void> => {
+		const { history, paths } = workspace;
+		const isPlaced =
+			isNewRowPlaced && newRow != null && paths.latestPath(newRow) === paths.latestPath(row.path);
+		if (isPlaced) {
+			history.joinNext();
+		}
+		await onRename(row, title);
+		if (isPlaced) {
+			keepPlace(paths.latestPath(newRow), title);
+		}
+	});
 
 	const selectCell = useEventCallback((cell: TCell, isExtending: boolean): void =>
 		grid.select(cell, isExtending)
@@ -405,6 +420,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					'group/grid relative flex flex-col outline-none',
 					TABLE_FILL,
 					ROW_TEXT,
+					TABLE_FOOT_ROW,
 					QUIET_HOVER,
 					// A range or selected rows are the table's, never the browser's text selection
 					(isRange || selected.size > 0) && 'select-none'
@@ -420,7 +436,6 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				{columnLine != null ? (
 					// Where a dragged column lands, from the header down through the last row, as Notion's
 					<div
-					TABLE_FOOT_ROW,
 						aria-hidden
 						data-drop-line=""
 						style={{ left: columnLine }}
@@ -511,6 +526,10 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						selected={selected}
 						onTick={(path, isShift) => grid.tick(path, isShift)}
 						rowDrag={rowDrag}
+						onAddBelow={(row) => {
+							const span = groupSpanAt(page.groups, rowIndex(page, row.path));
+							onAddRow(span?.group, span?.sub, row.path);
+						}}
 					/>
 					{rowDrag.dropLine != null ? (
 						<div
@@ -638,7 +657,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 											onStartEditing={startEditing}
 											onStopEditing={stopEditing}
 											onSetValue={onSetValue}
-											onRename={onRename}
+											onRename={(renamed, title) => void rename(renamed, title)}
 											setupOf={setupOf}
 											isPeeked={peeked === row.path}
 											openAs={openMode(openIn)}
@@ -700,9 +719,11 @@ interface TTableViewProps {
 	/** Every line the table shows, see `rowItems` */
 	items: TRowItem[];
 	/** Adds a row in `group`, or outside groups, from a "New page", see `TLayoutProps.onAddRow` */
-	onAddRow: (group?: RowGroup, sub?: RowGroup) => void;
+	onAddRow: (group?: RowGroup, sub?: RowGroup | null, below?: string) => void;
 	/** The row just added, whose name takes the caret, see `TLayoutProps.newRow` */
 	newRow: string | null;
+	/** Whether it was added below another row, see `TLayoutProps.isNewRowPlaced` */
+	isNewRowPlaced: boolean;
 	/** Tells which row the keys are on, see `TLayoutProps.onFocusRow` */
 	onFocusRow: (path: string | null) => void;
 	/**
@@ -738,7 +759,7 @@ interface TTableViewProps {
 	/** Opens a row as its view says, see `useOpenRow` */
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
-	onRename: (row: Row, title: string) => void;
+	onRename: (row: Row, title: string) => Promise<void>;
 	/** Rows selected from a range, which the selection bar acts on */
 	selected: ReadonlySet<string>;
 	onSelectRows: (paths: ReadonlySet<string>) => void;
