@@ -63,6 +63,8 @@ The rules are normative in two documents beside the crate, and `tests/spec.rs` r
 - [SPEC.md](SPEC.md): the workspace format a writer writes
 - [COMPATIBILITY.md](COMPATIBILITY.md): how a reader takes files from other tools
 
+[views/](views/README.md) is a small workspace of views with the rows each must show, for anyone's reader. Kioku's engine runs it in the app's tests.
+
 A page's body is `kioku-markdown`'s [SPEC.md](../kioku-markdown/SPEC.md).
 
 Where Kioku doesn't match the spec yet:

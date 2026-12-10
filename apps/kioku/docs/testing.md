@@ -79,7 +79,7 @@ Block tests open a page in the editor as the app does (`testing/test-editor.ts`)
 - **The watcher on FSEvents.** `files::watcher::tests::watching` follows a real workspace through macOS's FSEvents, which a busy Mac delivers seconds late, so a test waits for what it expects rather than for a time, and one test stands in for a stalled FSEvents with a watcher that hears nothing, to prove the walk by stamps, see [the watcher checks that FSEvents keeps up](decisions/the-watcher-checks-it-keeps-up.md). They wait seconds for silence too, so the checks skip them in the suite and run them in a process of their own, one at a time, `check` only when the branch changed the `files` module.
 - **Timings** in Rust tests hold only in a release build (`cargo test --release`), since a debug build beside other work takes several times as long; the default run checks the result and prints the time.
 - **The Markdown crate.** Its corpus, writing rules and write guard are tested in `crates/kioku-markdown/tests/`, see [its README](../crates/kioku-markdown/README.md#tests).
-- **The specs.** Each crate's `tests/spec.rs` checks every example of its `SPEC.md` and `COMPATIBILITY.md` by its anchor, so a spec and its crate can't drift apart.
+- **The specs.** Each crate's `tests/spec.rs` checks every example of its `SPEC.md` and `COMPATIBILITY.md` by its anchor, so a spec and its crate can't drift apart. `src-tauri/src/modules/database/spec_views.rs` runs the format's [views](../crates/kioku-format/views/README.md), each with the rows it must show, through the database engine.
 
 ## e2e tests
 
