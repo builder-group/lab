@@ -257,9 +257,12 @@ const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Sho
 				className="kioku-embed relative"
 				data-embed-root=""
 				onClick={(event) => {
-					// Text opens the original at the block in the side peek; views, links and buttons do what they do
+					// Text opens the original at the block in the side peek; views, links and buttons do what they do, and so
+					// do the menus they open, whose clicks React brings here too
 					const clicked = event.target as HTMLElement;
-					if (clicked.closest(INTERACTIVE) == null) {
+					const isText =
+						event.currentTarget.contains(clicked) && clicked.closest(INTERACTIVE) == null;
+					if (isText) {
 						workspace.peekPage(what.path, anchor);
 					}
 				}}
