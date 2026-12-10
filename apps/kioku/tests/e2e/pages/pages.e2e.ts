@@ -576,6 +576,26 @@ test.describe('pages', () => {
 		});
 	});
 
+	test('should show Add icon and Add cover in a line above a database’s title too, beside its icon or not', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list', exact: true }).click();
+		const title = page.getByRole('textbox', { name: 'Database title' });
+		const addCover = page.getByRole('button', { name: 'Add cover' });
+		const isAbove = async (): Promise<boolean> => {
+			const [button, line] = [await addCover.boundingBox(), await title.boundingBox()];
+			return button != null && line != null && button.y + button.height <= line.y + 1;
+		};
+		await title.hover();
+		await expect.poll(isAbove).toBe(true);
+		await clickOnHover(title, page.getByRole('button', { name: 'Add icon' }));
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('button', { name: 'Change icon' })).toBeVisible();
+		await expect.poll(isAbove).toBe(true);
+	});
+
 	test('should reposition an image cover with the keys, and set a cover from an https link only', async ({
 		page,
 		workspace

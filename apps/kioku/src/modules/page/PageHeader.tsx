@@ -28,9 +28,9 @@ import { useImageUpload } from './image-upload';
  * The top of a page as in Notion: an icon, and on hover "Add icon" and "Add cover". Both are frontmatter keys,
  * `icon:` and `cover:`, so they travel with the file. The cover itself is `PageCover`, placed above the page's
  * column since it spans the whole width. A page's icon, Notion's 78px, sits above its title and a database's 32px
- * icon beside it, so a database's table starts high, as in Notion. On a page the hover actions take a line of their
- * own above the title, under the icon when there is one, as tall whether shown or not, so they never push the title
- * down and leave Notion's room between the icon and the title. Add icon opens the picker on the emoji it picked.
+ * icon beside it, as in Notion. The hover actions take a line of their own above the title, under a page's icon when
+ * there is one, as tall whether shown or not, so they never push the title down and leave Notion's room between the
+ * icon and the title. Add icon opens the picker on the emoji it picked.
  * They are the library's ghost buttons at the regular size, as every control in a page is, on the row Notion keeps.
  */
 export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
@@ -57,6 +57,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 	};
 	const hasIcon = icon != null;
 	const isInline = layout === 'inline';
+	const hasIconAbove = hasIcon && !isInline;
 	const upload = useImageUpload(iconBase(owner), 'Upload icon', (value) => {
 		onSetIcon({ value, isFile: true });
 		setIsPickingIcon(false);
@@ -134,28 +135,25 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 	return (
 		<div className="group/header">
 			{upload.input}
+			{hasIconAbove ? (
+				// Over a cover's bottom edge, as in Notion: positioned, since the cover is, so it draws on top, and as
+				// wide as the icon only, so the cover's controls beside it stay in reach
+				<div className={cn('flex w-fit', hasCover ? 'relative z-[1] -mt-8' : top)}>
+					{iconPicker}
+				</div>
+			) : null}
+			{/* Add icon and Add cover take a line above the title, as tall whether shown or not, on a page, in the peek
+			    and on a database's page alike, as Notion's */}
+			<div className={cn('-ml-2', hasIconAbove ? 'pt-2' : hasCover ? 'pt-3' : top)}>
+				{actions ?? <div className="h-(--property-row-h)" />}
+			</div>
 			{hasIcon && isInline ? (
-				<div className={cn('flex items-center gap-2', top)}>
+				<div className="flex items-center gap-2">
 					{iconPicker}
 					<div className="min-w-0 flex-1">{children}</div>
-					{actions}
 				</div>
 			) : (
-				<>
-					{hasIcon ? (
-						// Over a cover's bottom edge, as in Notion: positioned, since the cover is, so it draws on top, and as
-						// wide as the icon only, so the cover's controls beside it stay in reach
-						<div className={cn('flex w-fit', hasCover ? 'relative z-[1] -mt-8' : top)}>
-							{iconPicker}
-						</div>
-					) : null}
-					{/* Add icon and Add cover take a line above the title, under the icon, as tall whether shown or not,
-					    on a page and in the peek alike, as Notion's */}
-					<div className={cn('-ml-2', hasIcon ? 'pt-2' : hasCover ? 'pt-3' : top)}>
-						{actions ?? <div className="h-(--property-row-h)" />}
-					</div>
-					{children}
-				</>
+				children
 			)}
 		</div>
 	);
