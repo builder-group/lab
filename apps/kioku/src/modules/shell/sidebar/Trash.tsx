@@ -18,7 +18,7 @@ import {
 import { commands, DATABASE_FILE, type TrashItem } from '@/environment';
 import { useNow } from '@/hooks';
 import { rankMatch, relativeTime } from '@/lib';
-import { pageAncestors, titleOrUntitled, useWorkspace, type TAncestorFiles } from '../../workspace';
+import { pageAncestors, pageName, useWorkspace, type TAncestorFiles } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
 
 /**
@@ -250,7 +250,7 @@ function keyOf(item: TrashItem): string {
 
 /** The title it had when it went, shown as a page's is */
 function titleOf(item: TrashItem): string {
-	return titleOrUntitled(item.title);
+	return pageName(item.title);
 }
 
 /**

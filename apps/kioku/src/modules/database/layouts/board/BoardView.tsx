@@ -1021,11 +1021,9 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 	} = props;
 	const workspace = useWorkspace();
 	// A card not written yet has no file to name it; an untitled one reads "New page", as rows do
-	const title = pageName(
-		useShownTitle(
-			row.path,
-			row.path.startsWith(NEW_CARD) ? row.title : workspace.tree.pageTitle(row.path)
-		)
+	const title = useShownTitle(
+		row.path,
+		row.path.startsWith(NEW_CARD) ? pageName(row.title) : workspace.tree.pageTitle(row.path)
 	);
 	// The card open in the peek is tinted, as the table tints its row
 	const isPeeked = useCompute(workspace.$peek, (peek) => !isLifted && peek?.path === row.path, [

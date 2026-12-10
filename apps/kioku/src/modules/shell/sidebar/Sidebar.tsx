@@ -65,7 +65,6 @@ import {
 	openTargetOf,
 	orderName,
 	PageIcon,
-	pageName,
 	parentPath,
 	showsMovingBelow,
 	usePageIcon,
@@ -757,7 +756,7 @@ const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 	const isCurrentWithin = isShown && !isActive;
 	const canRename = node.kind === 'page';
 	// As typed in the page's title, before the rename to it is written
-	const title = pageName(useShownTitle(node.path, node.title));
+	const title = useShownTitle(node.path, node.title);
 	const shownIcon = usePageIcon(node.path);
 	const isFavorite = useCompute(workspace.tree.$favorites, (list) => list.includes(node.path), [
 		node.path

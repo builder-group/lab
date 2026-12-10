@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from '@/components';
 import type { Row } from '@/environment';
 import { cn } from '@/lib';
-import { PageIcon, pageName, ShownTitle, useWorkspace, type TOpenMode } from '../../../workspace';
+import { PageIcon, ShownTitle, useWorkspace, type TOpenMode } from '../../../workspace';
 import { isComputedType, TITLE, type TProperty } from '../../database';
 import { PropertyField } from '../../properties/PropertyField';
 import { NewRow } from '../../rows/FootRow';
@@ -97,7 +97,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							row={row}
 							initialText={editing.initialText}
 							// The title an emptied one keeps
-							placeholder={pageName(workspace.tree.pageTitle(row.path))}
+							placeholder={workspace.tree.pageTitle(row.path)}
 							onLeave={onStopEditing}
 							onRename={(title) => onRename(row, title)}
 							className="h-(--content-table-row) flex-1"
