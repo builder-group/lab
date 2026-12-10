@@ -384,10 +384,7 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, Ki
             is_unsaved: true,
         }));
     }
-    let version = history::git::log(&root, Some(&path), None, 1)
-        .map_err(KiokuError::git)?
-        .into_iter()
-        .next();
+    let version = history::git::last(&root, &path).map_err(KiokuError::git)?;
     return Ok(version.map(|v| saved_edit(v, &path)));
 }
 
