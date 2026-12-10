@@ -303,6 +303,7 @@ const TextLineEditor: React.FC<{
 			line={line}
 			{...rest}
 			hasTab={!isPageProperty}
+			hasLineBreaks
 			className={cn('w-full break-words', isPageProperty ? 'text-value' : 'leading-5')}
 		/>
 	);

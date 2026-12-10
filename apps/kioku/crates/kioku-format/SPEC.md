@@ -170,6 +170,10 @@ Done: true
 Answer: "yes"
 Start: "10:30"
 Note: "Plan: Q4"
+Steps: |-
+  Sand it
+
+  Varnish it: twice
 Tags: [garden, "b, c"]
 Owner:
   - "[[people/ana]]"
@@ -230,7 +234,7 @@ Each property is a mapping with a `name` and a `type`. The title column is the r
 
 | `type` | A row's value |
 | --- | --- |
-| `text` | a string, which may hold date mentions and page links (section 5) |
+| `text` | a string, which may hold date mentions, page links (section 5) and line breaks |
 | `number` | a number; `format: number`, `percent` or `currency`, with `currency: USD` |
 | `select` | a string, one of `options` |
 | `multi_select` | a list of strings; one string counts as a list of one |

@@ -1308,9 +1308,7 @@ impl<'a> Import<'a> {
                                 .collect();
                             format!("[{}]", items.join(", "))
                         }
-                        Inferred::Text => {
-                            yaml::string_scalar(&property_text::escaped(value), false)
-                        }
+                        Inferred::Text => yaml::text_scalar(&property_text::escaped(value)),
                         _ => yaml::string_scalar(value, false),
                     };
                     out.push_str(&format!("{key}: {yaml}\n"));

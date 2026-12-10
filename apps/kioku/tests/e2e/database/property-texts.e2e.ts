@@ -6,6 +6,7 @@ import {
 	expect,
 	openDatabase,
 	openPage,
+	paste,
 	sidebar,
 	tabPane,
 	test
@@ -164,5 +165,61 @@ test.describe('text properties', () => {
 		await expect
 			.poll(() => workspace.read('garden-plan.md'))
 			.toMatch(/^up: "?\[\[start-here\]\] by @\d{4}-\d{2}-\d{2}"?$/m);
+	});
+
+	test('should break the line with ⇧Enter, keep a value’s line breaks and show them where it wraps, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			BOOK,
+			'---\ntitle: Piranesi\nAuthor: |-\n  Susanna Clarke\n  with @2026-12-03\n---\n'
+		);
+		const file = 'reading-list/database.yaml';
+		const yaml = await workspace.read(file);
+		await workspace.write(
+			file,
+			yaml.replace('  - name: All books\n', '  - name: All books\n    wrap: [Author]\n')
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const author = await cell(page, 'Piranesi', 'Author');
+		const lines = (of: Locator): Promise<string[]> =>
+			of.innerText().then((text) => text.split('\n').filter((line) => line !== ''));
+		await expect.poll(() => lines(author)).toEqual(['Susanna Clarke', 'with @Dec 3, 2026']);
+
+		// In its cell, Home going to the start of the line the caret is in
+		await author.click();
+		await page.keyboard.press('Home');
+		await page.keyboard.type('and ');
+		await page.keyboard.press('End');
+		await page.keyboard.type('!');
+		await page.keyboard.press('Shift+Enter');
+		await page.keyboard.press('Shift+Enter');
+		await page.keyboard.type('Third');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read(BOOK))
+			.toContain('Author: |-\n  Susanna Clarke\n  and with @2026-12-03!\n\n  Third\n---');
+		await expect
+			.poll(() => lines(author))
+			.toEqual(['Susanna Clarke', 'and with @Dec 3, 2026!', 'Third']);
+
+		// On its page, pasted lines too
+		const row = page.getByRole('row').filter({ hasText: 'Piranesi' });
+		await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }));
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		const property = peek.locator('[data-property="Author"]');
+		await property.click();
+		await page.keyboard.press('Shift+Enter');
+		await paste(authorField(page), { 'text/plain': 'Fourth\r\nFifth' });
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read(BOOK))
+			.toContain('  and with @2026-12-03!\n\n  Third\n  Fourth\n  Fifth\n---');
+		await expect
+			.poll(() => lines(property))
+			.toEqual(['Susanna Clarke', 'and with @Dec 3, 2026!', 'Third', 'Fourth', 'Fifth']);
 	});
 });

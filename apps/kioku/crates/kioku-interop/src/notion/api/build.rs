@@ -1203,7 +1203,7 @@ impl<'a> Build<'a> {
                 Stored::Text(rich) => {
                     let text = self.property_text(page, path, &rich);
                     if !text.is_empty() {
-                        let yaml = yaml::string_scalar(&text, false);
+                        let yaml = yaml::text_scalar(&text);
                         out.push_str(&format!("{key}: {yaml}\n"));
                     }
                 }

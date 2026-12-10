@@ -65,7 +65,7 @@ export type TLineEnding = 'key' | 'blur';
 
 interface TTypedLineProps extends Pick<
 	TLineFieldProps,
-	'line' | 'path' | 'label' | 'placeholder' | 'initialText' | 'autoFocus'
+	'line' | 'path' | 'label' | 'placeholder' | 'initialText' | 'autoFocus' | 'hasLineBreaks'
 > {
 	/** It ended, with what was typed, `null` for nothing new, and by what, `null` as it just went away */
 	onEnd: (typed: TLineEdit | null, by: TLineEnding | null) => void;
