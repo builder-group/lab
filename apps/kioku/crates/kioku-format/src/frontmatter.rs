@@ -57,6 +57,18 @@ pub const OWN_KEYS: [&str; 9] = [
     ALIASES_KEY,
 ];
 
+/// Whether `name` is reserved for the page's own keys, as every one starting with `$` is: a key a later version adds
+/// to pages starts with it, so it never takes a property's name
+///
+/// ```
+/// assert!(kioku_format::frontmatter::is_reserved_key("$theme"));
+/// assert!(!kioku_format::frontmatter::is_reserved_key("Price in $"));
+/// ```
+#[must_use]
+pub fn is_reserved_key(name: &str) -> bool {
+    name.starts_with('$')
+}
+
 /// The page's own keys whose values are text, so a value that YAML 1.1 reads as a date is quoted
 const TEXT_KEYS: [&str; 5] = [TITLE_KEY, "icon", "cover", ALIASES_KEY, order::KEY];
 
@@ -403,56 +415,6 @@ pub(crate) fn set_first(text: &str, key: &str, value: &Value) -> Result<String, 
 
 // MARK: - Lines
 
-/// `yaml`, a YAML mapping on its own such as a fenced block's body, with `change` made line by line as [`set`]
-/// makes it: a key with `Some` value set, one with `None` removed. Every value is text, so a string YAML 1.1 reads as
-/// a date is quoted. A key new to it goes after the last key before it in `order`, keys not in `order` coming last,
-/// or first when none is.
-///
-/// # Errors
-///
-/// [`Refusal::Unreadable`] when `yaml` isn't a mapping, [`Refusal::Unsafe`] when the change wouldn't read back as
-/// meant.
-pub(crate) fn set_mapping(
-    yaml: &str,
-    change: &[(&str, Option<Value>)],
-    order: &[&str],
-) -> Result<String, Refusal> {
-    let mut expected = properties(yaml).ok_or(Refusal::Unreadable)?;
-    let mut doc = Doc {
-        text: yaml,
-        split: None,
-        newline: newline_of(yaml),
-        lines: lines_of(yaml).map(str::to_string).collect(),
-        text_values: true,
-    };
-    // A last line without its line ending gets one, so a key can follow it
-    if let Some(last) = doc.lines.last_mut() {
-        if without_eol(last).len() == last.len() {
-            last.push_str(doc.newline);
-        }
-    }
-    for (key, value) in change {
-        let Some(value) = value else {
-            expected.remove(*key);
-            doc.remove(key);
-            continue;
-        };
-        if expected.get(*key) != Some(value) {
-            if doc.find(key).is_some() {
-                doc.set(key, value);
-            } else {
-                doc.insert(key, value, order);
-            }
-        }
-        expected.insert((*key).to_string(), value.clone());
-    }
-    let after = doc.lines.concat();
-    if properties(&after).as_ref() != Some(&expected) {
-        return Err(Refusal::Unsafe);
-    }
-    Ok(after)
-}
-
 /// A page's frontmatter as lines to change, each with its line ending
 struct Doc<'a> {
     text: &'a str,
@@ -460,8 +422,6 @@ struct Doc<'a> {
     /// The line ending of new lines: the frontmatter's, or the text's first for a page without one
     newline: &'static str,
     lines: Vec<String>,
-    /// Every value is text, as in a fenced block's body, so a string that reads as a date is quoted
-    text_values: bool,
 }
 
 impl<'a> Doc<'a> {
@@ -476,33 +436,7 @@ impl<'a> Doc<'a> {
             split,
             newline: newline_of(first),
             lines,
-            text_values: false,
         }
-    }
-
-    /// How a value of `key` writes a string that reads as a date
-    fn dates(&self, key: &str) -> Dates {
-        if self.text_values {
-            Dates::Quoted
-        } else {
-            dates_of(key)
-        }
-    }
-
-    /// `name` new, after the last property before it in `order`, else first
-    fn insert(&mut self, name: &str, value: &Value, order: &[&str]) {
-        let rank = |key: &str| order.iter().position(|k| *k == key).unwrap_or(order.len());
-        let mut at = 0;
-        for start in 0..self.lines.len() {
-            if let Some(key) = key_of(&self.lines[start]) {
-                if rank(&key.name) < rank(name) {
-                    at = self.extent(start);
-                }
-            }
-        }
-        let key = yaml::key(name, Quote::Plain, false);
-        let lines = fresh(&key, value, self.newline, self.dates(name));
-        self.lines.splice(at..at, lines);
     }
 
     /// The text with the changed lines
@@ -574,7 +508,7 @@ impl<'a> Doc<'a> {
             }
             None => {
                 let key = yaml::key(name, Quote::Plain, false);
-                let lines = fresh(&key, value, self.newline, self.dates(name));
+                let lines = fresh(&key, value, self.newline, dates_of(name));
                 self.lines.extend(lines);
             }
         }
@@ -695,7 +629,7 @@ impl<'a> Doc<'a> {
         let line = &self.lines[entry.start];
         let eol = eol_of(line, self.newline);
         let lines = &self.lines[entry.start..entry.end];
-        let dates = self.dates(&entry.key.name);
+        let dates = dates_of(&entry.key.name);
         match (form_of(lines, entry), value) {
             (
                 Form::Scalar {

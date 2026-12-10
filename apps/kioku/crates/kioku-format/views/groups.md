@@ -1,0 +1,83 @@
+---
+title: Groups
+---
+
+## By status
+
+In the order of its options, and no status last.
+
+```kioku.view
+database: books
+group_by:
+  property: Status
+  hide_empty: true
+```
+
+- Want to read
+  - [[books/the-last-man]]
+- Reading
+  - [[books/moon]]
+- Read
+  - [[books/frankenstein]]
+  - [[books/mysterious-island]]
+  - [[books/the-castle]]
+- (none)
+  - [[books/essais]]
+
+## By name, with the sort inside
+
+```kioku.view
+database: books
+group_by:
+  property: Status
+  hide_empty: true
+  sort: ascending
+sort:
+  - property: Pages
+    order: ascending
+```
+
+- Read
+  - [[books/frankenstein]]
+  - [[books/the-castle]]
+  - [[books/mysterious-island]]
+- Reading
+  - [[books/moon]]
+- Want to read
+  - [[books/the-last-man]]
+- (none)
+  - [[books/essais]]
+
+## A list, by its first item
+
+```kioku.view
+database: books
+group_by:
+  property: Kind
+  hide_empty: true
+```
+
+- Novel
+  - [[books/frankenstein]]
+  - [[books/the-last-man]]
+  - [[books/mysterious-island]]
+  - [[books/the-castle]]
+- Fantasy
+  - [[books/moon]]
+- Essays
+  - [[books/essais]]
+
+## Hidden groups
+
+```kioku.view
+database: books
+group_by:
+  property: Status
+  hide_empty: true
+  hidden: [Read, null]
+```
+
+- Want to read
+  - [[books/the-last-man]]
+- Reading
+  - [[books/moon]]

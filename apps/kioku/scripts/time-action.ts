@@ -468,7 +468,7 @@ async function openPage(call: TCall, root: string, file: string): Promise<void> 
 	])) as [string, unknown];
 	await call('read_page_file', { text });
 	await call('parse_page', { text });
-	const sources = [...text.matchAll(/^```kioku-view\S*\n([\s\S]*?)^```/gm)].map((m) => m[1] ?? '');
+	const sources = [...text.matchAll(/^```kioku.view\S*\n([\s\S]*?)^```/gm)].map((m) => m[1] ?? '');
 	if (sources.length === 0) {
 		return;
 	}

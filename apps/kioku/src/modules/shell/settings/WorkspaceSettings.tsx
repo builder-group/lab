@@ -2,7 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { Button, Select, SettingsGroup, Switch, tryOrTell } from '@/components';
 import { commands } from '@/environment';
-import { useWorkspace, type TSettingsSection } from '../../workspace';
+import { useIsReadOnly, useWorkspace, type TSettingsSection } from '../../workspace';
 import { SyncSettings } from '../backup/SyncSettings';
 import type { ShellCx } from '../ShellCx';
 import {
@@ -62,20 +62,25 @@ export const WorkspaceSettingsNav: React.FC<{
 /** What is set once for the folder: its name and where it is */
 const GeneralSection: React.FC = () => {
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const name = useFeatureState(workspace.tree.$name);
 	return (
 		<>
 			<SettingsGroup title="Workspace">
 				<Setting id="workspace-name" label="Name">
-					<TextSetting
-						key={name}
-						label="Workspace name"
-						value={name}
-						placeholder={workspace.info.name}
-						onCommit={(next) =>
-							tryOrTell("Couldn't rename the workspace", () => workspace.settings.setName(next))
-						}
-					/>
+					{isReadOnly ? (
+						<span className="text-muted text-sm">{name}</span>
+					) : (
+						<TextSetting
+							key={name}
+							label="Workspace name"
+							value={name}
+							placeholder={workspace.info.name}
+							onCommit={(next) =>
+								tryOrTell("Couldn't rename the workspace", () => workspace.settings.setName(next))
+							}
+						/>
+					)}
 				</Setting>
 				<Setting id="folder" label="Folder" description={workspace.root} isPath>
 					<Button
@@ -97,6 +102,7 @@ const GeneralSection: React.FC = () => {
 /** The apps that reach into the workspace: agents that edit it, and Notion to bring pages over from */
 const ConnectionsSection: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
+	const isReadOnly = useIsReadOnly();
 	return (
 		<>
 			<SettingsGroup title="Agents and apps">
@@ -110,7 +116,11 @@ const ConnectionsSection: React.FC<{ shell: ShellCx }> = (props) => {
 					label="Import from Notion"
 					description="Bring pages and databases over from Notion, from its export or its API"
 				>
-					<Button variant="default" onClick={() => shell.$isImportOpen.set(true)}>
+					<Button
+						variant="default"
+						isDisabled={isReadOnly}
+						onClick={() => shell.$isImportOpen.set(true)}
+					>
 						Import…
 					</Button>
 				</Setting>

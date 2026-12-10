@@ -32,7 +32,6 @@ import { focusOnMount, keysLabel, relativeTime } from '@/lib';
 import type { TBlockRange } from '../../ops/blocks';
 import { LAST_COLOR_KEYS } from '../../ops/marks';
 import { BlockIcon, blockIcon } from '../../spec/icons';
-import type { TOptionValue } from '../../spec/options';
 import type { TBlockOption } from '../../spec/types';
 import type { TMenuEntry } from '../catalog';
 import type { TBlockEdit } from '../chrome-host';
@@ -110,7 +109,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 	// Move to swaps the actions for a page search
 	const [isMoving, setIsMoving] = React.useState(menu.isMoving === true);
 	const lastColor = useLastColorRow();
-	const values = useOptionValues(chrome, range);
+	const [values] = React.useState(() => chrome.actions.optionValues(range));
 
 	// What the menu acts on, read once when it opens
 	const [info] = React.useState(() => {
@@ -660,29 +659,6 @@ type TSubmenu = 'turn' | 'color' | `option-${string}`;
 
 function optionSubmenu(option: TBlockOption): TSubmenu {
 	return `option-${option.key}`;
-}
-
-/** The values of the menu's block's options, `null` until read, since a fence's settings are read by the format */
-function useOptionValues(
-	chrome: BlockChromeCx,
-	range: TBlockRange
-): Record<string, TOptionValue> | null {
-	const [values, setValues] = React.useState<Record<string, TOptionValue> | null>(null);
-	React.useEffect(() => {
-		let isCurrent = true;
-		chrome.actions.optionValues(range).then(
-			(next) => {
-				if (isCurrent) {
-					setValues(next);
-				}
-			},
-			(error: unknown) => console.error(error)
-		);
-		return () => {
-			isCurrent = false;
-		};
-	}, [chrome, range]);
-	return values;
 }
 
 interface TSubRow {

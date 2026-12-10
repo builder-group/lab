@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Row } from '@/environment';
 import { cn } from '@/lib';
+import { useIsReadOnly } from '../../../workspace';
 import type { TProperty } from '../../database';
 import { hasValue } from '../../properties/format';
 import { isEditable, PropertyField } from '../../properties/PropertyField';
@@ -64,7 +65,8 @@ const CardValue: React.FC<{
 }> = (props) => {
 	const { folder, row, property, isStacked, onSetValue } = props;
 	const [isEditing, setIsEditing] = React.useState(false);
-	const canEdit = onSetValue != null && isEditable(property);
+	const isReadOnly = useIsReadOnly();
+	const canEdit = onSetValue != null && !isReadOnly && isEditable(property);
 	const isFromPicker = (event: React.SyntheticEvent): boolean =>
 		!event.currentTarget.contains(event.target as Node);
 	const isOwn = (event: React.SyntheticEvent): boolean => canEdit || isFromPicker(event);

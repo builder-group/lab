@@ -17,7 +17,7 @@ use crate::environment::workspace;
 use crate::modules::files::{self, trust};
 use crate::modules::history;
 use kioku_format::names::{database_file, database_of};
-use kioku_format::versions::Family;
+use kioku_format::versions;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -36,9 +36,15 @@ pub enum WorkspaceStart {
 /// A bare workspace's guide for agents, which the person fills in as the workspace grows
 const BARE_GUIDE: &str = "# Workspace guide for agents
 
-How this workspace is laid out. Kioku's `get_guide` covers its tools and file format; this file is the person's to change as the workspace grows.
+How this workspace is laid out, the person's to change as it grows. Its pages are Markdown with a few additions of Kioku's: `:::toggle` holds blocks, `{color=red}` says how something looks, and ` ```kioku.view ` shows a database. Kioku's `get_guide` and [the format](https://github.com/builder-group/lab/tree/develop/apps/kioku/crates/kioku-markdown) say the rest.
 
 Every page's title is `title:` in its frontmatter, and its file name a slug of the title.
+";
+
+/// What a new `kioku.yaml` says of the workspace's pages, to whoever opens the folder without Kioku
+const PAGES_NOTE: &str = "\
+# The pages here are Markdown with a few additions of Kioku's, such as :::toggle, {color=red} and ```kioku.view:
+# https://github.com/builder-group/lab/tree/develop/apps/kioku/crates/kioku-markdown
 ";
 
 /// The example workspace, by path. The guide's source isn't named `AGENTS.md`, which agents working on Kioku would
@@ -198,7 +204,7 @@ fn seed(root: &Path, start: WorkspaceStart) -> Result<Vec<String>, String> {
 "
                     .to_string(),
                 ),
-                ("kioku.yaml", Family::Workspace.tag_line()),
+                ("kioku.yaml", format!("{}{PAGES_NOTE}", versions::line())),
             ],
             &[],
         ),
@@ -335,7 +341,7 @@ mod tests {
         assert_eq!(versions(root), ["Create workspace"]);
         assert_eq!(
             fs::read_to_string(root.join("kioku.yaml")).unwrap(),
-            "$kioku: workspace@1\n"
+            format!("{}{PAGES_NOTE}", versions::line())
         );
         assert!(!root.join("welcome-to-kioku.md").exists());
         assert_eq!(own_pages(root).unwrap(), 0);

@@ -7,12 +7,12 @@ use super::schema::{group_named, group_options, is_status_option, Kind, Schema};
 use chrono::NaiveDateTime;
 use kioku_format::database::{self, GroupSort};
 use kioku_format::dates::{RELATIVE_DAYS, WINDOWS};
+use kioku_format::names::stem_of;
 use kioku_format::order;
 use kioku_format::views::{ViewType, THIS_PAGE};
 use kioku_format::yaml::{Hash, Yaml};
 use serde_json::Value;
 use std::cmp::Ordering;
-use std::collections::HashSet;
 
 /// A string as YAML
 fn text(value: &str) -> Yaml {
@@ -65,8 +65,8 @@ fn note(kind: &'static str, comment: impl Into<String>) -> Note {
 
 // What the report counts notes as, in the words of someone who knows Notion
 
-const TIMELINE: &str = "Timelines, shown as tables";
-const CALENDAR: &str = "Calendars, shown as tables";
+const TIMELINE: &str = "Timelines, which Kioku shows as tables";
+const CALENDAR: &str = "Calendars, which Kioku shows as tables";
 const QUICK_FILTER: &str = "Quick filters, now filters of the view itself";
 const FILTER: &str = "Filters Kioku doesn't have, left out";
 const FILTER_PERSON: &str = "Filters on a person whose name no row shows, left out";
@@ -101,9 +101,9 @@ pub struct Scope<'a> {
 /// A row a view shows, as its `order:` reads it
 #[derive(Debug, Clone, Copy)]
 pub struct Row<'a> {
-    /// Its title's words, which `order:` names it by
+    /// Its title's words, which orders rows before their paths do
     pub title: &'a str,
-    /// Its path, which orders rows of one title
+    /// Its path, whose file name `order:` names it by
     pub path: &'a str,
     /// When its `created:` says it was made, which orders rows before their titles do
     pub made: Option<NaiveDateTime>,
@@ -111,8 +111,8 @@ pub struct Row<'a> {
     pub properties: &'a Value,
 }
 
-/// Kioku's layout for a Notion view's `type`, `None` for one it has no counterpart of, such as a form or a chart. A
-/// timeline and a calendar are tables here.
+/// The layout Kioku shows a Notion view's `type` in, `None` for one it has no counterpart of, such as a form or a
+/// chart. A timeline and a calendar stay what they are, and show as tables.
 pub fn layout(notion_type: &str) -> Option<ViewType> {
     ViewType::parse(notion_type)
         .or_else(|| matches!(notion_type, "timeline" | "calendar").then_some(ViewType::Table))
@@ -135,18 +135,30 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
     let Some(kind) = layout(notion_type) else {
         return Err(format!("{notion_type} views"));
     };
-    if ViewType::parse(notion_type).is_none() {
-        let kind = match notion_type {
-            "timeline" => TIMELINE,
-            _ => CALENDAR,
-        };
-        out.notes.push(note(
-            kind,
-            format!("a {notion_type} in Notion, a table here"),
-        ));
-    }
-    out.entries.push(("type".to_string(), text(kind.name())));
     let config = &view["configuration"];
+    out.entries.push(("type".to_string(), text(notion_type)));
+    if ViewType::parse(notion_type).is_none() {
+        out.notes.push(Note {
+            kind: match notion_type {
+                "timeline" => TIMELINE,
+                _ => CALENDAR,
+            },
+            comment: None,
+        });
+        // The properties its rows are placed by
+        let dates = [
+            ("date", "date_property_id"),
+            ("end_date", "end_date_property_id"),
+        ];
+        for (key, notion_key) in dates {
+            let property = config[notion_key]
+                .as_str()
+                .and_then(|id| scope.schema.view_name(id));
+            if let Some(property) = property {
+                out.entries.push((key.to_string(), text(&property)));
+            }
+        }
+    }
 
     let mut filters = Vec::new();
     if !view["filter"].is_null() {
@@ -364,7 +376,6 @@ fn manual_order(rows: &[Row], sorted_by: &[String]) -> Vec<String> {
         }
     };
     let mut order: Vec<String> = Vec::new();
-    let mut listed = HashSet::new();
     let mut start = 0;
     while start < rows.len() {
         let run_key = key(&rows[start]);
@@ -378,9 +389,7 @@ fn manual_order(rows: &[Row], sorted_by: &[String]) -> Vec<String> {
             in_order_from -= 1;
         }
         for row in &rows[start..in_order_from] {
-            if !row.title.is_empty() && listed.insert(row.title) {
-                order.push(row.title.to_string());
-            }
+            order.push(stem_of(row.path).to_string());
         }
         start = end;
     }
@@ -404,7 +413,7 @@ struct Column {
     wrap: Option<bool>,
 }
 
-/// The shown columns of a view's `properties`, in Notion's order, the title as `Name`
+/// The shown columns of a view's `properties`, in Notion's order, the title as `title`
 fn columns_of(properties: &Value, scope: &Scope) -> Vec<Column> {
     properties
         .as_array()
@@ -773,7 +782,7 @@ pub fn saved_view_lines(view: &View) -> Vec<String> {
     out
 }
 
-/// A ` ```kioku-view ` block with a tab for each view, as a Notion linked view with tabs. `database:` at the top
+/// A ` ```kioku.view ` block with a tab for each view, as a Notion linked view with tabs. `database:` at the top
 /// is the first tab's, and a tab of another database names its own.
 pub fn tabs_yaml(tabs: &[(String, View)]) -> String {
     let mut out = String::new();
@@ -806,7 +815,7 @@ pub fn tabs_yaml(tabs: &[(String, View)]) -> String {
     out
 }
 
-/// A ` ```kioku-view ` block's YAML: the database, its saved view or the view itself, with its notes as comments
+/// A ` ```kioku.view ` block's YAML: the database, its saved view or the view itself, with its notes as comments
 pub fn block_yaml(folder: &str, saved: Option<&str>, view: Option<&View>) -> String {
     let mut out = String::new();
     for comment in view.into_iter().flat_map(View::comments) {
@@ -935,7 +944,7 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "# From Notion: filtered by Date after \"someday\"\n# From Notion: one of an \"or\" filter's conditions is left out, so the view shows only the rows the others match\ndatabase: days\ntype: table\nfilter:\n  - any:\n      - property: Date\n        on_or_after: one_week_ago\n      - property: Name\n        contains: \"<<\"\n"
+            "# From Notion: filtered by Date after \"someday\"\n# From Notion: one of an \"or\" filter's conditions is left out, so the view shows only the rows the others match\ndatabase: days\ntype: table\nfilter:\n  - any:\n      - property: Date\n        on_or_after: one_week_ago\n      - property: title\n        contains: \"<<\"\n"
         );
         // Without a condition Kioku can say, the whole `or` goes, noted
         let none = block(json!({ "or": [{ "property": "d", "date": { "after": "someday" } }] }));
@@ -1013,7 +1022,7 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "database: days\ntype: table\nfilter:\n  - property: Name\n    starts_with: W\n  - property: Name\n    does_not_contain: old\n  - property: Week\n    does_not_contain: terms/spring\n  - property: Week\n    at_least: 2\n"
+            "database: days\ntype: table\nfilter:\n  - property: title\n    starts_with: W\n  - property: title\n    does_not_contain: old\n  - property: Week\n    does_not_contain: terms/spring\n  - property: Week\n    at_least: 2\n"
         );
     }
 

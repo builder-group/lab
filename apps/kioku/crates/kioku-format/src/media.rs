@@ -9,7 +9,7 @@
 //! assert_eq!(media::resolve("Trips/Kyoto.md", "https://example.com/x.png"), None);
 //! assert_eq!(media::folder("Trips/Kyoto.md"), "Trips/Kyoto");
 //! assert_eq!(media::link("Trips/Kyoto.md", "Trips/Kyoto/100% fun.png", LinkForm::Markdown), "Kyoto/100%25%20fun.png");
-//! assert_eq!(media::link("Trips/Kyoto.md", "Trips/Kyoto/100% fun.png", LinkForm::Yaml), "Kyoto/100%25 fun.png");
+//! assert_eq!(media::link("Trips/Kyoto.md", "Trips/Kyoto/100% fun.png", LinkForm::Value), "Kyoto/100%25 fun.png");
 //! ```
 
 use crate::names::{self, parent};
@@ -38,8 +38,9 @@ pub enum LinkForm {
     /// A Markdown link or image in the body: everything but letters, digits and `-_.!~*'()` escaped, so a name with
     /// spaces stays one link
     Markdown,
-    /// A YAML value, such as an `icon:` or a bookmark's `image:`: only `%` escaped, so the name reads as written
-    Yaml,
+    /// A value, such as a frontmatter's `icon:` or a bookmark's attribute `image`: only `%` escaped, so the name reads
+    /// as written
+    Value,
 }
 
 /// The workspace path a page at `page` links by `src`, `None` for web and data URLs, absolute paths, anchors and
@@ -170,7 +171,7 @@ pub fn decode(segment: &str) -> String {
 pub fn encode(segment: &str, form: LinkForm) -> String {
     match form {
         LinkForm::Markdown => utf8_percent_encode(segment, COMPONENT).to_string(),
-        LinkForm::Yaml => segment.replace('%', "%25"),
+        LinkForm::Value => segment.replace('%', "%25"),
     }
 }
 
@@ -251,7 +252,7 @@ mod tests {
 
     #[test]
     fn writes_a_link_that_resolves_back_to_its_file() {
-        for form in [LinkForm::Markdown, LinkForm::Yaml] {
+        for form in [LinkForm::Markdown, LinkForm::Value] {
             for (page, target) in [
                 ("Trips/Kyoto.md", "Trips/Kyoto/100% fun (1).png"),
                 ("Books/database.yaml", "Books/cover.jpg"),
@@ -271,11 +272,11 @@ mod tests {
             "Kyoto/a%20b.png"
         );
         assert_eq!(
-            link("Trips/Kyoto.md", "Trips/Kyoto/a b.png", LinkForm::Yaml),
+            link("Trips/Kyoto.md", "Trips/Kyoto/a b.png", LinkForm::Value),
             "Kyoto/a b.png"
         );
         assert_eq!(
-            link("A/B/Page.md", "A/Files/x.jpg", LinkForm::Yaml),
+            link("A/B/Page.md", "A/Files/x.jpg", LinkForm::Value),
             "../Files/x.jpg"
         );
     }

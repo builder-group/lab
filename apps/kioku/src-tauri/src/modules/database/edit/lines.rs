@@ -71,7 +71,7 @@ pub fn read(text: &str) -> Result<Yaml, String> {
 }
 
 /// A YAML value as JSON, as `kioku_format::yaml::to_json` reads it, to compare what was written with what was meant
-fn json_of(value: &Yaml) -> serde_json::Value {
+pub fn json_of(value: &Yaml) -> serde_json::Value {
     use serde_json::Value;
     return match value {
         Yaml::String(s) => Value::String(s.clone()),

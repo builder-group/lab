@@ -198,7 +198,7 @@ test.describe('filters and sorts', () => {
 		await expect
 			.poll(yaml)
 			.toMatch(
-				/sort:\n\s+- property: Rating\n\s+order: descending\n\s+- property: Name\n\s+order: ascending/
+				/sort:\n\s+- property: Rating\n\s+order: descending\n\s+- property: title\n\s+order: ascending/
 			);
 
 		// Dragging Name's handle above Rating makes it the first sort
@@ -211,7 +211,7 @@ test.describe('filters and sorts', () => {
 		await page.mouse.up();
 		await expect
 			.poll(yaml)
-			.toMatch(/sort:\n\s+- property: Name\n\s+order: ascending\n\s+- property: Rating/);
+			.toMatch(/sort:\n\s+- property: title\n\s+order: ascending\n\s+- property: Rating/);
 		await expect
 			.poll(() => rowTitles(page))
 			.toEqual(['Four Thousand Weeks', 'Piranesi', 'The Dispossessed']);
@@ -311,7 +311,7 @@ test.describe('filters and sorts', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Books.md', 'Shelf:\n\n```kioku-view\ndatabase: Reading list\n```\n');
+		await workspace.write('Books.md', 'Shelf:\n\n```kioku.view\ndatabase: Reading list\n```\n');
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Books' }).click();

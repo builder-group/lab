@@ -1,4 +1,4 @@
-//! A page's ` ```kioku-view ` block edited as the view it shows: which database and saved view, and the block's own
+//! A page's ` ```kioku.view ` block edited as the view it shows: which database and saved view, and the block's own
 //! settings, its filters added to the view's and a layout, sort, grouping, columns, order and widths replacing the
 //! view's. A setting is written in the words `database.yaml`'s views use (`views::write_patch`), and the block's YAML
 //! changes only in the lines of what changes (`lines::rewrite`), keeping its comments and the keys Kioku doesn't read.
@@ -8,6 +8,7 @@ use super::views::{self, ViewPatch, VIEW_ORDER};
 use super::{from_json, lines, set_key, string};
 use crate::modules::database::definition::{self, CardSize, DatabaseView, OpenPagesIn, ViewType};
 use crate::modules::database::schema::Schemas;
+use kioku_format::views::VIEW_BLOCK;
 use kioku_format::yaml;
 use kioku_markdown::BlockKind;
 use serde::{Deserialize, Deserializer};
@@ -229,7 +230,7 @@ pub fn in_page(
     };
     let fence = kioku_markdown::walk(blocks)
         .filter(
-            |block| matches!(&block.kind, BlockKind::FencedBlock { name, .. } if name == "view"),
+            |block| matches!(&block.kind, BlockKind::FencedBlock { name, .. } if name == VIEW_BLOCK),
         )
         .nth(view)
         .ok_or("This view isn't in its page any more.")?;
@@ -283,7 +284,7 @@ mod tests {
     #[test]
     fn a_block_keeps_what_differs_from_its_saved_view_and_goes_back_to_what_doesnt() {
         let (dir, root) = testing::workspace();
-        let text = "properties:\n  - { name: Status, type: select, options: [Reading, Done] }\n  - { name: Area, type: select, options: [Home] }\nviews:\n  - name: Shelf\n    sort:\n      - { property: Status, order: ascending }\n    group_by: Status\n    sub_group: Area\n    order: [Dune]\n    wrap: true\n    show_vertical_lines: false\n    show_page_icon: false\n    open: center_peek\n    widths: { Name: 240 }\n    calculate: { Name: count }\n    preview: cover\n    card_size: small\n";
+        let text = "properties:\n  - { name: Status, type: select, options: [Reading, Done] }\n  - { name: Area, type: select, options: [Home] }\nviews:\n  - name: Shelf\n    sort:\n      - { property: Status, order: ascending }\n    group_by: Status\n    sub_group: Area\n    order: [Dune]\n    wrap: true\n    show_vertical_lines: false\n    show_page_icon: false\n    open: center_peek\n    widths: { title: 240 }\n    calculate: { title: count }\n    preview: cover\n    card_size: small\n";
         testing::write_text(root, "Books/database.yaml".into(), text.into()).unwrap();
         let schemas = Schemas::load(dir.path()).unwrap();
         let written = |source: &str, tab: Option<usize>, patch: Value| {
@@ -300,10 +301,10 @@ mod tests {
             "open": "full_page",
             "preview": "content",
             "cardSize": "large",
-            "calculate": { "Name": "count", "Status": "empty" },
-            "widths": { "Name": 240, "Status": 180 },
+            "calculate": { "title": "count", "Status": "empty" },
+            "widths": { "title": 240, "Status": 180 },
         });
-        let differs = "database: Books\nview: Shelf\n\nwrap:\n  - Status\nopen: full_page\n\nwidths:\n  Status: 180\n\ncalculate:\n  Name: count\n  Status: empty\npreview: content\ncard_size: large";
+        let differs = "database: Books\nview: Shelf\n\nwrap:\n  - Status\nopen: full_page\n\nwidths:\n  Status: 180\n\ncalculate:\n  Status: empty\n  title: count\npreview: content\ncard_size: large";
         assert_eq!(written(source, None, differing.clone()), differs);
 
         // Turning the saved view's off is kept too, and is read back as off
@@ -333,8 +334,8 @@ mod tests {
             "showVerticalLines": false,
             "showPageIcon": false,
             "open": "center_peek",
-            "widths": { "Name": 240 },
-            "calculate": { "Name": "count" },
+            "widths": { "title": 240 },
+            "calculate": { "title": "count" },
             "preview": "cover",
             "cardSize": "small",
         });

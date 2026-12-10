@@ -222,7 +222,7 @@ mod tests {
             ("Log/database.yaml", "title: Log\n"),
             (
                 "Log/_templates/daily.md",
-                "---\ntitle: \"@{{date:iso}}\"\n---\n",
+                "---\ntitle: \"@{{date}}\"\n---\n",
             ),
             (
                 "Log/_templates/weekly.md",

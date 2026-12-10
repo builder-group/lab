@@ -609,7 +609,7 @@ mod tests {
             "@2026-12-01/2026-12-05 trip",
             "@2026-12-03T09:30",
             "Review of [[van/wiring]]",
-            "[[van/wiring#Fuses|the fuses]] and @{{date:iso}}",
+            "[[van/wiring#Fuses|the fuses]] and @{{date}}",
             "\\@2026-12-03 as text",
             "Q1: plan",
             "C# notes",
@@ -684,7 +684,7 @@ mod tests {
             shown("@2026-12-30/2027-01-02"),
             "Dec 30, 2026 → Jan 2, 2027"
         );
-        assert_eq!(shown("@{{date:iso}}"), "Today");
+        assert_eq!(shown("@{{date}}"), "Today");
         // Only a mention reads as a date in words: a day written as text stays as written
         assert_eq!(shown("Plan for 2026-12-04"), "Plan for 2026-12-04");
         assert_eq!(shown("\\@2026-12-04"), "@2026-12-04");

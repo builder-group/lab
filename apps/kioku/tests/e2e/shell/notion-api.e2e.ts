@@ -207,7 +207,7 @@ test.describe.serial('import from Notion through the API', () => {
 		const nav = sidebar(page);
 		await expect(nav.getByText('Life Hub', { exact: true }).first()).toBeVisible();
 		const lifeHub = await workspace.read('life-hub.md');
-		expect(lifeHub).toContain(':::toggle Plans {level=2}');
+		expect(lifeHub).toContain(':::toggle Plans {heading=2}');
 		expect(lifeHub).toContain('> [!note] {background=green icon=🌱}');
 		expect(lifeHub).toContain('[[life-hub/weekly-review|the review]]');
 		expect(lifeHub).not.toContain(SECRET);

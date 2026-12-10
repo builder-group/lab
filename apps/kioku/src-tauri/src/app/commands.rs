@@ -147,8 +147,6 @@ commands![
     index::commands::pages_by_edit,
     markdown::commands::parse_page,
     markdown::commands::serialize_page,
-    markdown::commands::block_settings,
-    markdown::commands::with_block_settings,
     agents::commands::connect_agent,
     agents::commands::agent_setup,
     agents::commands::agents_seen,
@@ -206,14 +204,14 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .constant("LOCKED_KEY", kioku_format::frontmatter::LOCKED_KEY)
         // The report a Notion import writes, which search leaves out
         .constant("IMPORT_REPORT", import::report_page())
+        // The title's column, as a view, filter and formula names it
+        .constant("TITLE", kioku_format::title::TITLE_KEY)
         // A filter's value for the page showing a view
         .constant("THIS_PAGE", kioku_format::views::THIS_PAGE)
         // What a date mention in a template holds for the day a page is made from it
         .constant("TEMPLATE_TODAY", kioku_markdown::TEMPLATE_TODAY)
         // The layouts a view can have, which the window has one layout for each of
         .constant("VIEW_TYPES", kioku_format::views::ViewType::ALL)
-        // Each Kioku fenced block's current version by its name after `kioku-`, which a new block is written with
-        .constant("FENCE_VERSIONS", fence_versions())
         // Every command answers with a `Result` whose error is a `KiokuError`. The window's `typedError` turns it into
         // a thrown `CommandError`, see `src/environment/host/errors.ts`, the one place an error's shape meets the
         // window.
@@ -223,15 +221,6 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .dangerously_cast_bigints_to_number()
         // One type per Rust type: the window reads what Rust writes, and what it sends Rust reads leniently
         .disable_serde_phases();
-}
-
-/// Each fenced block family's current version, by its name, as `kioku_format::versions` has them
-fn fence_versions() -> std::collections::BTreeMap<&'static str, u32> {
-    use kioku_format::versions::Family;
-    return Family::FENCES
-        .iter()
-        .map(|family| (family.name(), family.current()))
-        .collect();
 }
 
 #[cfg(test)]

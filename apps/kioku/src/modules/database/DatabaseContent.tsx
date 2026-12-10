@@ -10,7 +10,14 @@ import {
 } from '@/components';
 import type { Row, RowGroup } from '@/environment';
 import { cn } from '@/lib';
-import { moveToTrash, nodeOf, openMode, useWorkspace, type TOpenPagesIn } from '../workspace';
+import {
+	moveToTrash,
+	nodeOf,
+	openMode,
+	useIsReadOnly,
+	useWorkspace,
+	type TOpenPagesIn
+} from '../workspace';
 import { DEFAULT_VIEW, viewProblems, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
@@ -41,6 +48,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		views = null,
 		search = '',
 		onClearSearch,
+		problems = [],
 		isInPage = false
 	} = props;
 	const { properties, held } = rows;
@@ -48,6 +56,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const view = shown?.view ?? DEFAULT_VIEW;
 	const layout = layoutOf(view);
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());
 	const { error, isStale, revision, reload, count, showRows, loadMore } = rows;
 	// Edits show at once, until the rows read after their write arrive
@@ -187,14 +196,16 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				<FilteredOut
 					onEditFilters={controls?.editFilters}
 					newPage={
-						<Button
-							variant="outline"
-							onClick={() => addRow()}
-							className="text-subtle text-(length:--content-table)"
-						>
-							<PlusIcon />
-							New
-						</Button>
+						isReadOnly ? null : (
+							<Button
+								variant="outline"
+								onClick={() => addRow()}
+								className="text-subtle text-(length:--content-table)"
+							>
+								<PlusIcon />
+								New
+							</Button>
+						)
 					}
 				/>
 			) : page.matching === 0 && page.total > 0 ? (
@@ -228,7 +239,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			onContextMenu={onContextMenu}
 		>
 			{menu}
-			<ViewProblems messages={viewProblems(schema, view.name)} />
+			<ViewProblems messages={[...viewProblems(schema, view.name), ...problems]} />
 			<layout.View
 				folder={folder}
 				schema={schema}
@@ -292,6 +303,8 @@ interface TDatabaseContentProps {
 	search?: string;
 	/** Empties the view's search, which a search that finds nothing offers */
 	onClearSearch?: () => void;
+	/** What a view block sets that Kioku doesn't read and that changes what it shows, as Rust says it */
+	problems?: string[];
 	/** A view block, whose left is the page's block handles rather than room for row checkboxes */
 	isInPage?: boolean;
 }

@@ -82,7 +82,7 @@ export interface TBlockDefinition {
 	fromUrl?: TBlockFromUrl;
 }
 
-/** How a pasted web address makes a block of a fence's form, whose settings start with the address as `url:` */
+/** How a pasted web address makes a block of a link's form */
 export interface TBlockFromUrl {
 	/** The row's label for `url`, such as "Embed YouTube video", or `null` when the block can't show it */
 	label: (url: string) => string | null;
@@ -101,10 +101,10 @@ export interface TBlockFiles {
 
 /**
  * Which node of the Markdown tree the block is. `native` names a CommonMark or GFM form, `image` a paragraph holding
- * only an image, `embed` one holding only `![[page]]` or `![[page#^id]]`, `directive` a `:::name Title {attrs}` … `:::` container, `fence` a ```` ```kioku-name ```` settings
- * block, `code` a code fence by its language, `*` for any language not claimed by another block. A third party's
- * directive or fence names its `owner` and the `version` of its format, `:::acme-quiz@1` and ```` ```acme-chart@2 ````;
- * Kioku's own leave both out, see `spec/identity.ts`.
+ * only an image, `embed` one holding only `![[page]]` or `![[page#^id]]`, `link` one holding only a web address with `{show=…}`, `directive` a `:::name Title {attrs}` … `:::` container, `fence` a
+ * ```` ```kioku.name ```` block of data, `code` a code fence by its language, `*` for any language not claimed by
+ * another block. Another owner's directive or fence names its `owner` and the `version` of its format, `:::acme.quiz`
+ * and ```` ```acme.chart@2 ````; Kioku's own leave both out, see `spec/identity.ts`.
  */
 export type TBlockMarkdown =
 	| {
@@ -125,15 +125,16 @@ export type TBlockMarkdown =
 			extensions?: string[];
 	  }
 	| { native: 'item'; list: 'bullet' | 'ordered' | 'todo' }
+	| { native: 'link'; show: 'card' | 'embed' }
 	| ({ directive: string } & TBlockOwner)
 	| ({ fence: string } & TBlockOwner)
 	| { code: string };
 
 /** Who owns a directive or a fence, and the newest version of it the spec reads; Kioku's own leave both out */
 export interface TBlockOwner {
-	/** A third party's name, such as `acme`, letters and digits; never `kioku` */
+	/** Another owner's name, such as `acme` or `com.acme`; never `kioku` */
 	owner?: string;
-	/** The newest version of the block's format the spec reads; a block written in a newer one stays as written */
+	/** The newest version of the block's format the spec reads, 1 left out; a block in a newer one stays as written */
 	version?: number;
 }
 
@@ -246,8 +247,8 @@ export interface TBlockTraits {
 	/** Enter on an empty one turns it into text, as an empty list item leaves its list */
 	exitsWhenEmpty?: boolean;
 	/**
-	 * The number attribute that makes the block a heading of the page's outline at that level, as a heading's or a
-	 * toggle heading's `level`, which Contents, a table of contents and `[[Page#Heading]]` list. A block without it
+	 * The number attribute that makes the block a heading of the page's outline at that level, as a heading's
+	 * `level` or a toggle heading's `heading`, which Contents, a table of contents and `[[Page#Heading]]` list. A block without it
 	 * set, nor a default for it, is no heading.
 	 */
 	heading?: string;
@@ -282,12 +283,12 @@ export interface TBlockAction {
 
 /**
  * A setting of a block, as data: a choice of values or a switch, stored as one of the block's `attrs`, written as
- * `{key=value}`, or as a key of a fenced block's YAML. The value at `default` is written as nothing.
+ * `{key=value}`. The value at `default` is written as nothing.
  */
 export type TBlockOption = TChoiceOption | TSwitchOption;
 
 interface TOptionBase {
-	/** The attribute's key, or the key in the fence's YAML */
+	/** The attribute's key */
 	key: string;
 	/** Its row in the block menu or its button in the toolbar, such as Align */
 	label: string;
@@ -305,15 +306,11 @@ export interface TChoiceOption extends TOptionBase {
 	choices: TOptionChoice[];
 	/** The value a block without the key has, one of `choices` */
 	default: string;
-	/** `attribute`, one of the block's string `attrs`; `setting`, a key of a fenced block's YAML */
-	stored: 'attribute' | 'setting';
 }
 
 export interface TSwitchOption extends TOptionBase {
 	type: 'boolean';
 	default: boolean;
-	/** One of the block's boolean `attrs`; a fence's YAML holds text, so a switch is an attribute */
-	stored: 'attribute';
 }
 
 export interface TOptionChoice {
@@ -330,9 +327,9 @@ export interface TBlockPartProps extends TPortalContext {
 	source: string;
 	/** Whether the block is in the block selection */
 	isSelected: boolean;
-	setAttrs: (change: TBlockAttrs) => void;
+	setAttrs: (change: TBlockAttrs, options?: TChangeOptions) => void;
 	/** A block without a line's new settings, or a block's new code */
-	setSource: (source: string, options?: TSetSourceOptions) => void;
+	setSource: (source: string) => void;
 	remove: () => void;
 	/**
 	 * Puts a block of `kind` made from a link in this one's place, as a pasted link's block is made, such as an embed
@@ -374,7 +371,7 @@ export interface TBlockPlace {
 	text: string;
 }
 
-export interface TSetSourceOptions {
+export interface TChangeOptions {
 	/**
 	 * `false` for what completes the change that made the block rather than a change of its own, such as a bookmark's
 	 * fetched title, which Undo takes back with the block. `true` when left out.

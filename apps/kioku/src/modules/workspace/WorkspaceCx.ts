@@ -144,7 +144,8 @@ export class WorkspaceCx {
 			async (paths) => {
 				await Promise.all(paths.map((path) => this.openPages.flushBelow(path)));
 			},
-			info.isWatched
+			info.isWatched,
+			() => this.tree.$isReadOnly.get()
 		);
 		this.sync = new SyncCx(info.path, this.versions);
 		this.repeats = new RepeatsCx(this);

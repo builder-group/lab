@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { cn, errorMessage } from '@/lib';
 import { PAGE_TITLE, PageFrame } from '@/ui';
 import { DatabaseBody, useDatabaseSchema } from '../database';
-import { useWorkspace, type TPageIcon } from '../workspace';
+import { useIsReadOnly, useWorkspace, type TPageIcon } from '../workspace';
 import { PageCover, PageHeader, type THeaderKey } from './PageHeader';
 import { DatabasePanel, type TPagePanelSlot } from './PagePanel';
 
@@ -14,6 +14,7 @@ import { DatabasePanel, type TPagePanelSlot } from './PagePanel';
 export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 	const { folder, panel = null } = props;
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const database = useDatabaseSchema(folder);
 	const { schema, editSchema } = database;
 
@@ -43,7 +44,7 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 					path={coverBase}
 					cover={schema.cover}
 					position={schema.coverPosition ?? null}
-					readOnly={false}
+					readOnly={isReadOnly}
 					onSet={setKey}
 				/>
 			) : null}
@@ -52,13 +53,13 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 					owner={folder}
 					icon={schema.icon ?? null}
 					hasCover={schema.cover != null}
-					readOnly={false}
+					readOnly={isReadOnly}
 					layout="inline"
 					isTight
 					onSet={setKey}
 					onSetIcon={setIcon}
 				>
-					<DatabaseTitle folder={folder} readOnly={schema.isReadOnly} />
+					<DatabaseTitle folder={folder} readOnly={isReadOnly} />
 				</PageHeader>
 				<DatabaseBody folder={folder} schema={schema} database={database} />
 			</PageFrame>

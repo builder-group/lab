@@ -13,6 +13,7 @@ import {
 	calculatedText,
 	calculationNamed,
 	calculationsFor,
+	columnName,
 	TITLE,
 	withCalculation,
 	type TCalculationFunction,
@@ -68,7 +69,7 @@ export const TableFoot: React.FC<{
 		return (
 			<Menu>
 				<MenuTrigger
-					aria-label={shown == null ? `Calculate ${name}` : undefined}
+					aria-label={shown == null ? `Calculate ${columnName(name)}` : undefined}
 					className={cn(
 						box,
 						'hover:bg-fill-hover data-popup-open:bg-fill-pressed transition-colors duration-100',

@@ -18,6 +18,7 @@ import {
 	ownerPath,
 	pageAncestors,
 	rankPages,
+	useIsReadOnly,
 	useWorkspace,
 	type WorkspaceCx
 } from '../../workspace';
@@ -170,9 +171,11 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 		}),
 		[shell, workspace, setTheme, opening, hasChanges, pane, isPanelShown]
 	);
+	const isReadOnly = useIsReadOnly();
 	const actions = React.useMemo((): TAction[] => {
 		const commands: TAppCommand<TCommandContext>[] = [...WINDOW_COMMANDS, ...WORKSPACE_COMMANDS];
 		const fromCommands = commands
+			.filter((command) => !(isReadOnly && command.isEdit === true))
 			.filter((command) => command.isAvailable?.(context) ?? true)
 			.map((command): TAction => ({
 				screen: command.screen,
@@ -219,7 +222,7 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 							}
 						}));
 		return [...onPage, ...fromCommands];
-	}, [context, opening, workspace, shell, pane]);
+	}, [context, isReadOnly, opening, workspace, shell, pane]);
 
 	// MARK: - Settings, changes and versions
 

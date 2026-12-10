@@ -13,5 +13,7 @@ pub mod query;
 pub mod row_rename;
 pub mod scalars;
 pub mod schema;
+#[cfg(test)]
+mod spec_views;
 pub mod view_blocks;
 pub mod view_query;

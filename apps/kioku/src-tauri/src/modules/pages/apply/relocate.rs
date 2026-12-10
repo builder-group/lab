@@ -27,7 +27,7 @@ use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::links::{resolve as resolve_link, Resolved};
 use kioku_format::names::{self, database_file, fold, is_page, parent, stem_of, strip_md};
 use kioku_format::title::{self, Days};
-use kioku_format::versions::Family;
+use kioku_format::versions;
 use serde_json::{Map, Value};
 use std::collections::HashSet;
 use std::path::Path;
@@ -179,7 +179,7 @@ fn prepare(
     let plan = rename::plan(root, &from, &to, title)?;
     drop(planning);
     for rewrite in &plan.rewrites {
-        check_format(&rewrite.path, Some(&rewrite.before), &rewrite.text)?;
+        check_format(&rewrite.path, &rewrite.text)?;
     }
     let touched: Vec<String> = plan
         .files
@@ -417,10 +417,8 @@ pub(super) fn ordered(
         .is_file()
         .then(|| files::read(root, holder))
         .transpose()?;
-    // A new kioku.yaml starts with its format's tag, see "Versions" in crates/kioku-format/SPEC.md
-    let text = current
-        .clone()
-        .unwrap_or_else(|| Family::Workspace.tag_line());
+    // A new kioku.yaml starts with its format's version, see "Versions" in crates/kioku-format/SPEC.md
+    let text = current.clone().unwrap_or_else(versions::line);
     let before = order::read(holder, &text).unwrap_or_default();
     let listed: Vec<String> = order::kept(&before, &children)
         .into_iter()
@@ -469,10 +467,8 @@ pub(super) fn put_last(
         .is_file()
         .then(|| files::read(root, &holder).ok())
         .flatten();
-    // A new kioku.yaml starts with its format's tag, see "Versions" in crates/kioku-format/SPEC.md
-    let text = current
-        .clone()
-        .unwrap_or_else(|| Family::Workspace.tag_line());
+    // A new kioku.yaml starts with its format's version, see "Versions" in crates/kioku-format/SPEC.md
+    let text = current.clone().unwrap_or_else(versions::line);
     let mut list = others;
     list.push(name.to_string());
     let list = order::kept(&list, &order::children(root, folder));

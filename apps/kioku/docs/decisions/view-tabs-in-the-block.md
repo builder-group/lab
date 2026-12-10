@@ -6,7 +6,7 @@ Status: accepted
 
 ## Context
 
-A Notion linked view has tabs: each tab is a view with its own layout, filter, sort and grouping, and each can show another database. Notion dashboards lean on them, and a real import held thousands of tabs beyond the first. Kioku's ` ```kioku-view ` block showed one view, with the database's saved views as its tabs.
+A Notion linked view has tabs: each tab is a view with its own layout, filter, sort and grouping, and each can show another database. Notion dashboards lean on them, and a real import held thousands of tabs beyond the first. Kioku's ` ```kioku.view ` block showed one view, with the database's saved views as its tabs.
 
 The form needs to:
 
@@ -33,7 +33,7 @@ This is the current fit.
 
 ## Decision
 
-A ` ```kioku-view ` block with tabs has `tabs:`, a list of views written with a one-view block's keys and `name:`, its label, see [view blocks](../../crates/kioku-markdown/SPEC.md#104-view). A tab without `database:` shows the block's. A block without `tabs:` is a block of one view. The app shows the block's tabs where a one-view block shows the database's saved views, and remembers the shown tab on the device. The Notion importer writes every tab of a linked view, and `kioku mcp` checks each tab as it checks a block.
+A ` ```kioku.view ` block with tabs has `tabs:`, a list of views written with a one-view block's keys and `name:`, its label, see [view blocks](../../crates/kioku-markdown/SPEC.md#104-view). A tab without `database:` shows the block's. A block without `tabs:` is a block of one view. The app shows the block's tabs where a one-view block shows the database's saved views, and remembers the shown tab on the device. The Notion importer writes every tab of a linked view, and `kioku mcp` checks each tab as it checks a block.
 
 ## Consequences
 

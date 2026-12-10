@@ -40,7 +40,7 @@ const NOTES = testSchema(
 				{
 					any: [
 						{ property: 'Status', op: 'is_empty', value: null },
-						{ property: 'Name', op: 'contains', value: '<<' },
+						{ property: 'title', op: 'contains', value: '<<' },
 						{ all: [{ property: 'Pillar', op: 'contains', value: '$this' }] }
 					]
 				}
@@ -108,12 +108,12 @@ describe('databases', () => {
 });
 
 describe('withWrap function', () => {
-	const all = ['Name', 'Status', 'Author'];
+	const all = ['title', 'Status', 'Author'];
 	const view = { name: 'All', filters: [], sorts: [] };
 
 	it('should list the other columns when one stops wrapping under Wrap all content, and be it again once all wrap', () => {
 		const unwrapped = withWrap({ ...view, wrap: true }, 'Author', false, all);
-		expect(unwrapped).toEqual(['Name', 'Status']);
+		expect(unwrapped).toEqual(['title', 'Status']);
 		expect(wraps({ ...view, wrap: unwrapped }, 'Status')).toBe(true);
 		expect(withWrap({ ...view, wrap: unwrapped }, 'Author', true, all)).toBe(true);
 	});

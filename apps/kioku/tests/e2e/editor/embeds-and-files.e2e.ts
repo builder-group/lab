@@ -289,13 +289,7 @@ test.describe('paste menu and bookmarks', () => {
 					[
 						'Intro',
 						'',
-						'```kioku-bookmark@1',
-						`url: ${site.page}`,
-						'title: Tide tables & moons',
-						'description: When the sea comes in.',
-						`image: content/${slug}-tide-tables.png`,
-						`icon: content/${slug}.png`,
-						'```',
+						`[Tide tables & moons](${site.page} "When the sea comes in.") {show=card image=content/${slug}-tide-tables.png icon=content/${slug}.png}`,
 						''
 					].join('\n')
 				)
@@ -357,11 +351,7 @@ test.describe('embeds', () => {
 			[
 				'Intro',
 				'',
-				'```kioku-embed',
-				'url: https://www.youtube.com/watch?v=QEcGImetsBc&t=42',
-				'title: A talk about painting',
-				'image: content/youtube.com QEcGImetsBc.png',
-				'```',
+				'[A talk about painting](https://www.youtube.com/watch?v=QEcGImetsBc&t=42) {show=embed image="content/youtube.com QEcGImetsBc.png"}',
 				''
 			].join('\n')
 		);
@@ -416,16 +406,9 @@ test.describe('embeds', () => {
 			workspace,
 			'Content',
 			[
-				'```kioku-embed',
-				'url: https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
-				'title: A song',
-				'```',
+				'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC {show=embed caption="A song"}',
 				'',
-				'```kioku-embed',
-				'url: https://vimeo.com/22439234',
-				'title: A short film',
-				'image: content/vimeo.com 22439234.png',
-				'```',
+				'https://vimeo.com/22439234 {show=embed image="content/vimeo.com 22439234.png" caption="A short film"}',
 				''
 			].join('\n')
 		);
@@ -531,15 +514,9 @@ test.describe('embeds', () => {
 			workspace,
 			'Content',
 			[
-				'```kioku-embed',
-				'url: https://vimeo.com/22439234',
-				'title: A short film',
-				'```',
+				'https://vimeo.com/22439234 {show=embed caption="A short film"}',
 				'',
-				'```kioku-embed@1 {height=300}',
-				'url: https://www.google.com/maps/place/Kyoto+Station/@34.985,135.758,17z',
-				'title: Kyoto Station',
-				'```',
+				'https://www.google.com/maps/place/Kyoto+Station/@34.985,135.758,17z {show=embed caption="Kyoto Station" height=300}',
 				''
 			].join('\n')
 		);
@@ -581,13 +558,9 @@ test.describe('embeds', () => {
 			page,
 			workspace,
 			'Content',
-			[
-				'```kioku-embed@1',
-				'url: https://www.google.com/maps/place/Kyoto+Station',
-				'title: Kyoto Station',
-				'```',
-				''
-			].join('\n')
+			['[Kyoto Station](https://www.google.com/maps/place/Kyoto+Station) {show=embed}', ''].join(
+				'\n'
+			)
 		);
 		const frame = block(page, 'embed').locator('.kioku-embed-frame');
 		await expect(frame).toBeVisible();
@@ -606,7 +579,7 @@ test.describe('embeds', () => {
 		await page.mouse.up();
 		await expect
 			.poll(() => workspace.read('content.md'))
-			.toMatch(new RegExp(`kioku-embed@1 \\{height=${Math.round(drawn.height - 300)}\\}`));
+			.toContain(` {show=embed height=${Math.round(drawn.height - 300)}}`);
 	});
 
 	test('should make a video block given a YouTube link the embed of that video, as Notion does', async ({
@@ -627,7 +600,7 @@ test.describe('embeds', () => {
 		await expect(block(page, 'video')).toHaveCount(0);
 		await expect
 			.poll(() => workspace.read('content.md'))
-			.toContain('```kioku-embed@1\nurl: https://youtu.be/QEcGImetsBc\n');
+			.toContain('\nhttps://youtu.be/QEcGImetsBc {show=embed}\n');
 	});
 
 	test('should drag an embed’s width with the pills on its sides, kept centered', async ({
@@ -638,13 +611,9 @@ test.describe('embeds', () => {
 			page,
 			workspace,
 			'Content',
-			[
-				'```kioku-embed',
-				'url: https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
-				'title: A song',
-				'```',
-				''
-			].join('\n')
+			['[A song](https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC) {show=embed}', ''].join(
+				'\n'
+			)
 		);
 		const embed = block(page, 'embed');
 		const frame = embed.locator('.kioku-media-frame');
@@ -656,10 +625,10 @@ test.describe('embeds', () => {
 		await page.mouse.move(pill.x - 100, pill.y + pill.height / 2, { steps: 5 });
 		await page.mouse.up();
 
-		// The width is the block's attribute, on its opening line
+		// The width is the block's attribute, at its line's end
 		await expect
 			.poll(() => workspace.read('content.md'))
-			.toMatch(/^---\ntitle: Content\n---\n```kioku-embed@1 \{width=\d+\}\nurl: /);
+			.toMatch(/\[A song\]\(.*\) \{show=embed width=\d+\}\n$/);
 		// Narrower, with as much room on either side
 		await expect
 			.poll(async () => {
@@ -686,7 +655,7 @@ test.describe('embeds', () => {
 		// Named by the host and the image's name, as a file name is written
 		const slug = new URL(site.page).hostname.replace(/\./g, '-');
 		const first = `content/${slug}-tide-tables.png`;
-		await expect.poll(() => workspace.read('content.md')).toContain(`image: ${first}\n`);
+		await expect.poll(() => workspace.read('content.md')).toContain(`image=${first} `);
 
 		const refresh = async (): Promise<void> => {
 			await clickOnHover(
@@ -698,7 +667,7 @@ test.describe('embeds', () => {
 		// The same image: the same file, and no copy
 		await refresh();
 		await settled(page);
-		expect(await workspace.read('content.md')).toContain(`image: ${first}\n`);
+		expect(await workspace.read('content.md')).toContain(`image=${first} `);
 		expect(await workspace.exists(`content/${slug}-tide-tables-2.png`)).toBe(false);
 
 		// A new image: a file of its own, and the one it replaced gone
@@ -706,7 +675,7 @@ test.describe('embeds', () => {
 		await refresh();
 		await expect
 			.poll(() => workspace.read('content.md'))
-			.toContain(`image: content/${slug}-tide-tables-2.png\n`);
+			.toContain(`image=content/${slug}-tide-tables-2.png `);
 		await expect.poll(() => workspace.exists(first)).toBe(false);
 		site.close();
 	});

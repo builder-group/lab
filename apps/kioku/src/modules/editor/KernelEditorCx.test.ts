@@ -351,7 +351,7 @@ describe('KernelEditorCx class', () => {
 	it('should list headings and toggle headings as typed, and count words', async () => {
 		// Prepare
 		// The text after a frontmatter with `title:`, whose leading level-1 heading is an ordinary heading
-		const page = '# Plan\n\nSome words here\n\n:::toggle Details {level=2}\n### Inside\n:::\n';
+		const page = '# Plan\n\nSome words here\n\n:::toggle Details {heading=2}\n### Inside\n:::\n';
 		const { editor, view } = await mount(page);
 
 		// Act
@@ -396,7 +396,7 @@ describe('KernelEditorCx class', () => {
 	it('should tell the outline only of a change of its headings, not of typing elsewhere', async () => {
 		// Prepare: the Contents of a long page redraws on what the outline tells it, so typing in a paragraph must not
 		const { editor, view } = await mount(
-			'## Plan\n\nBeds\n\n:::toggle Tog {level=2}\n### Inside\n:::\n'
+			'## Plan\n\nBeds\n\n:::toggle Tog {heading=2}\n### Inside\n:::\n'
 		);
 		const told = vi.fn();
 		editor.onOutlineChange(told);

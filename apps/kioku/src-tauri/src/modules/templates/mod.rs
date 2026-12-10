@@ -446,7 +446,7 @@ mod tests {
         );
         write(
             "Journal/_templates/Daily.md",
-            "---\ntitle: \"@{{date:iso}}\"\nMood: Calm\n---\n## Plan\n\nStarted @{{date:iso}}.\n",
+            "---\ntitle: \"@{{date}}\"\nMood: Calm\n---\n## Plan\n\nStarted @{{date}}.\n",
         );
         write("Journal/_templates/Weekly.md", "## Wins\n");
         write(
@@ -585,7 +585,7 @@ mod tests {
         );
         write(
             "Journal/_templates/@Today.md",
-            "---\ntitle: \"@{{date:iso}}\"\n---\nNotes for @{{date:iso}}\n",
+            "---\ntitle: \"@{{date}}\"\n---\nNotes for @{{date}}\n",
         );
         let root = Path::new(&root);
         let today = day("2026-11-28");
@@ -632,7 +632,7 @@ mod tests {
         write_text(
             root.clone(),
             "Journal/_templates/@Today.md".into(),
-            "---\ntitle: \"@{{date:iso}}\"\n---\nNotes for @{{date:iso}}\n".into(),
+            "---\ntitle: \"@{{date}}\"\n---\nNotes for @{{date}}\n".into(),
         )
         .unwrap();
         let root = Path::new(&root);
@@ -774,7 +774,7 @@ mod tests {
         write_text(
             root.clone(),
             "Journal/_templates/day.md".into(),
-            "---\ntitle: \"@{{date:iso}} 2\"\n---\n".into(),
+            "---\ntitle: \"@{{date}} 2\"\n---\n".into(),
         )
         .unwrap();
         write_text(

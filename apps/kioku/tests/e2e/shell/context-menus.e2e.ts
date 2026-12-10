@@ -215,7 +215,7 @@ test.describe('right-click menus', () => {
 	}) => {
 		// A view block sits inside the page's editable body, which mustn't count as a field being typed in
 		const view = (database: string, type: string, extra = ''): string =>
-			`\`\`\`kioku-view\ndatabase: ${database}\ntype: ${type}\n${extra}\`\`\`\n`;
+			`\`\`\`kioku.view\ndatabase: ${database}\ntype: ${type}\n${extra}\`\`\`\n`;
 		await openPage(
 			page,
 			playground,

@@ -68,6 +68,7 @@ import {
 	pageName,
 	parentPath,
 	showsMovingBelow,
+	useIsReadOnly,
 	usePageIcon,
 	useShownTitle,
 	useWorkspace,
@@ -93,6 +94,7 @@ import { childrenOf, treeRowProps, useTreeDrag, type TTreeDrag } from './tree-dr
 export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const { shell, recent, onOpen, onSwitch } = props;
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const tree = useFeatureState(workspace.tree.$tree);
 	const treeRef = React.useRef<HTMLDivElement>(null);
 	const footerRef = React.useRef<HTMLElement>(null);
@@ -201,13 +203,15 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 							isOpen={isPagesOpen}
 							onToggle={(next) => shell.setPagesOpen(next)}
 							action={
-								<IconButton
-									label="New page"
-									shortcut="⌘N"
-									onClick={() => void workspace.maker.createPage('')}
-								>
-									<PlusIcon />
-								</IconButton>
+								isReadOnly ? undefined : (
+									<IconButton
+										label="New page"
+										shortcut="⌘N"
+										onClick={() => void workspace.maker.createPage('')}
+									>
+										<PlusIcon />
+									</IconButton>
+								)
 							}
 						/>
 						{isPagesOpen ? <PageTree label="Pages" nodes={tree} /> : null}
@@ -272,7 +276,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			) : null}
 
 			{/* The setup row, in Pages only, above the background work and the bottom bar */}
-			{mode === 'pages' ? <SetupCard shell={shell} /> : null}
+			{mode === 'pages' && !isReadOnly ? <SetupCard shell={shell} /> : null}
 			<BackgroundWork shell={shell} />
 			{/* The bottom bar: the workspace, its icon and name, then the modes, the current one filled and named */}
 			<footer
@@ -711,6 +715,7 @@ const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 	} = props;
 	const workspace = useWorkspace();
 	const { shell, drag, schemas } = React.use(TreeContext);
+	const isReadOnly = useIsReadOnly();
 	const { stop, setStop } = React.use(TreeStopContext);
 	// Favorites and Pages expand their rows apart, as in Notion
 	const key = `${inFavorites ? 'f:' : ''}${node.path}`;
@@ -755,7 +760,7 @@ const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 	// An expanded database marks the view it shows rather than itself, and draws no fill of its own, hovered or not
 	const isActive = isShown && !(views.length > 0 && isExpanded);
 	const isCurrentWithin = isShown && !isActive;
-	const canRename = node.kind === 'page';
+	const canRename = node.kind === 'page' && !isReadOnly;
 	// As typed in the page's title, before the rename to it is written
 	const title = pageName(useShownTitle(node.path, node.title));
 	const shownIcon = usePageIcon(node.path);
@@ -891,7 +896,7 @@ const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 				}}
 				{...treeRowProps({ key, node, parent, depth, isFavorite: isFavoriteRow, isOpen })}
 				onPointerDown={(e: React.PointerEvent<HTMLElement>) => {
-					if (!isRenaming) {
+					if (!isRenaming && !isReadOnly) {
 						drag.start({ node, isFavorite: isFavoriteRow }, e);
 					}
 				}}
@@ -944,7 +949,7 @@ const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 				}
 				actions={
 					<>
-						{canHoldPages ? (
+						{isReadOnly ? null : canHoldPages ? (
 							<IconButton label="New page inside" tabIndex={-1} onClick={newPageInside}>
 								<PlusIcon />
 							</IconButton>

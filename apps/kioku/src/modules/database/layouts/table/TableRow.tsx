@@ -2,7 +2,14 @@ import React from 'react';
 import { Button } from '@/components';
 import type { Row } from '@/environment';
 import { cn } from '@/lib';
-import { PageIcon, pageName, ShownTitle, useWorkspace, type TOpenMode } from '../../../workspace';
+import {
+	PageIcon,
+	pageName,
+	ShownTitle,
+	useIsReadOnly,
+	useWorkspace,
+	type TOpenMode
+} from '../../../workspace';
 import { isComputedType, TITLE, type TProperty } from '../../database';
 import { PropertyField } from '../../properties/PropertyField';
 import { NewRow } from '../../rows/NewRow';
@@ -39,6 +46,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		onOpen
 	} = props;
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	// The columns near the visible part, and always the selected cell's, so a move or an edit finds it
 	const selected = (editing?.column ?? cursorColumn ?? 0) - 1;
 	const from = selected >= 0 ? Math.min(firstColumn, selected) : firstColumn;
@@ -107,11 +115,11 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 					<div className="flex items-center">
 						{/*
 						 * A click renames the row in place, as Notion's title cell does; ⌘-click and a middle click open it in a
-						 * tab behind, and Open, ⌘Enter and the row's menu open it
+						 * tab behind, and Open, ⌘Enter and the row's menu open it. One that can't be renamed opens
 						 */}
 						<div
 							onClick={(e) =>
-								e.metaKey || e.ctrlKey
+								e.metaKey || e.ctrlKey || isReadOnly
 									? onOpen(row.path, e)
 									: onStartEditing({ path: row.path, column: 0 }, null)
 							}
@@ -126,7 +134,8 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 								}
 							}}
 							className={cn(
-								'flex min-w-0 flex-1 cursor-text items-center pr-4 pl-2',
+								'flex min-w-0 flex-1 items-center pr-4 pl-2',
+								!isReadOnly && 'cursor-text',
 								isOpenInLine ? cn('h-(--content-table-row)', FADE) : WRAPPED_CELL
 							)}
 						>
@@ -198,7 +207,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 								'pl-2',
 								isWrapped && !isEditing ? WRAPPED_CELL : 'h-(--content-table-row)',
 								fades ? cn(FADE, 'pr-4') : 'overflow-hidden pr-2',
-								!isComputedType(property.type) && 'cursor-text',
+								!isReadOnly && !isComputedType(property.type) && 'cursor-text',
 								property.type === 'number' && 'justify-end'
 							)}
 						/>

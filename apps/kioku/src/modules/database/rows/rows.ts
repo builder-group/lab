@@ -110,7 +110,7 @@ export interface TCreateRowOptions {
 	standIn?: TStandIn;
 	/** A template's name, `null` for an empty page; the database's default when left out */
 	template?: string | null;
-	/** The day a template's `{{date:iso}}`, its @Today, means */
+	/** The day a template's `{{date}}`, its @Today, means */
 	date?: Date;
 }
 

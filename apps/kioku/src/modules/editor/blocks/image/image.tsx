@@ -57,7 +57,7 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 	const src = String(attrs['src'] ?? '');
 	const alt = String(attrs['alt'] ?? '');
 	const title = String(attrs['title'] ?? '');
-	const align = optionValue(ALIGN, attrs, null);
+	const align = optionValue(ALIGN, attrs);
 	const drag = useWidthDrag(boxRef, align === 'center', MIN_WIDTH, (next) =>
 		setAttrs({ width: next })
 	);
@@ -257,7 +257,6 @@ const ALIGN: TChoiceOption = {
 		{ value: 'right', label: 'Align right', icon: 'text-align-end' }
 	],
 	default: 'center',
-	stored: 'attribute',
 	place: 'toolbar'
 };
 

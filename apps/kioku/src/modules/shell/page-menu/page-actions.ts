@@ -220,8 +220,14 @@ export function pageActions(input: TPageActionInput): TPageAction[][] {
 		run: () => void moveToTrash(workspace, nodeOf(workspace, path))
 	};
 
-	return [common, look, tools, open, [trash]].filter((group) => group.length > 0);
+	const isReadOnly = workspace.tree.$isReadOnly.get();
+	return [common, look, tools, open, [trash]]
+		.map((group) => (isReadOnly ? group.filter((action) => READS.has(action.id)) : group))
+		.filter((group) => group.length > 0);
 }
+
+// What is left while nothing in the workspace can change, see `useIsReadOnly`
+const READS = new Set(['peek', 'new-tab', 'copy-link', 'history', 'reveal', 'find']);
 
 export interface TPageActionInput {
 	workspace: WorkspaceCx;

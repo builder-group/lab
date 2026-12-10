@@ -21,14 +21,14 @@ import {
 const VIEW_PLACES = [
 	{
 		where: 'in a block',
-		pages: { 'Shelf.md': '```kioku-view\ndatabase: Reading list\nview: Cards\n```\n' },
+		pages: { 'Shelf.md': '```kioku.view\ndatabase: Reading list\nview: Cards\n```\n' },
 		file: 'Shelf.md'
 	},
 	{
 		where: 'in a tab of a block',
 		pages: {
 			'Shelf.md':
-				'```kioku-view\ndatabase: Reading list\ntabs:\n  - name: Cards\n    view: Cards\n  - name: Finished\n    view: Finished\n```\n'
+				'```kioku.view\ndatabase: Reading list\ntabs:\n  - name: Cards\n    view: Cards\n  - name: Finished\n    view: Finished\n```\n'
 		},
 		file: 'Shelf.md'
 	},
@@ -36,7 +36,7 @@ const VIEW_PLACES = [
 		where: 'in an embed of a block',
 		pages: {
 			'Original.md':
-				':::synced ^shelf\n\n```kioku-view\ndatabase: Reading list\nview: Cards\n```\n\n:::\n',
+				':::synced ^shelf\n\n```kioku.view\ndatabase: Reading list\nview: Cards\n```\n\n:::\n',
 			'Shelf.md': '![[Original#^shelf]]\n'
 		},
 		file: 'Original.md'
@@ -98,13 +98,13 @@ test.describe('blocks', () => {
 			[
 				'## ⚡ Tracking',
 				'',
-				'```kioku-view',
+				'```kioku.view',
 				'database: "Plans & Reviews/Daily Tracking"',
 				'```',
 				'',
 				'- Inside a list',
 				'',
-				'  ```kioku-view',
+				'  ```kioku.view',
 				'  database: "Plans & Reviews/Daily Tracking"',
 				'  sort:',
 				'    - property: Habit 3',
@@ -200,7 +200,7 @@ test.describe('blocks', () => {
 		await expect(page.getByRole('region', { name: 'Notes · All' })).toBeVisible();
 		await expect
 			.poll(() => playground.read('life-hub.md'))
-			.toContain('## Inbox\n\n```kioku-view\ndatabase: Notes\n```\n');
+			.toContain('## Inbox\n\n```kioku.view\ndatabase: Notes\n```\n');
 		// Every other block stays as written
 		expect(await playground.read('life-hub.md')).toContain(
 			'> [!note] Pillars, pipelines and vaults\n> Everything links up to a pillar.\n\n## Pillars'
@@ -223,7 +223,7 @@ test.describe('blocks', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Books.md', 'Shelf:\n\n```kioku-view\ndatabase: Reading list\n```\n');
+		await workspace.write('Books.md', 'Shelf:\n\n```kioku.view\ndatabase: Reading list\n```\n');
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Books' }).click();
@@ -244,7 +244,7 @@ test.describe('blocks', () => {
 		workspace
 	}) => {
 		const block = [
-			'```kioku-view',
+			'```kioku.view',
 			'database: Reading list',
 			'tabs:',
 			'  - name: Finished',
@@ -283,7 +283,7 @@ test.describe('blocks', () => {
 		workspace
 	}) => {
 		const text =
-			'---\ntitle: Allotment\n---\n# Plan\n\n```kioku-contents\n```\n\n## Beds\n\nSoil\n\n:::toggle Paths {level=2}\nGravel\n:::\n';
+			'---\ntitle: Allotment\n---\n# Plan\n\n```kioku.contents\n```\n\n## Beds\n\nSoil\n\n:::toggle Paths {heading=2}\nGravel\n:::\n';
 		await workspace.write('Allotment.md', text);
 		workspace.commit();
 		await workspace.open(page);
@@ -310,7 +310,7 @@ test.describe('blocks', () => {
 		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => workspace.read('Allotment.md'))
-			.toContain('### Water tank\n\n```kioku-contents@1\n```\n');
+			.toContain('### Water tank\n\n```kioku.contents\n```\n');
 		await expect(page.getByRole('navigation', { name: 'Table of contents' })).toHaveCount(2);
 	});
 
@@ -318,7 +318,7 @@ test.describe('blocks', () => {
 		page,
 		playground
 	}) => {
-		await playground.write('Days.md', 'Every day:\n\n```kioku-view\ndatabase: Daily\n```\n');
+		await playground.write('Days.md', 'Every day:\n\n```kioku.view\ndatabase: Daily\n```\n');
 		playground.commit();
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Days' }).click();
@@ -336,7 +336,7 @@ test.describe('blocks', () => {
 		await page.getByRole('option', { name: '25' }).click();
 		await expect
 			.poll(() => playground.read('Days.md'))
-			.toBe('Every day:\n\n```kioku-view\ndatabase: Daily\nlimit: 25\n```\n');
+			.toBe('Every day:\n\n```kioku.view\ndatabase: Daily\nlimit: 25\n```\n');
 		// Its foot in view, so the table draws its last rows: the 25th is the last, whatever rows above the window the
 		// table leaves unmounted as it scrolls
 		await page.keyboard.press('Escape');
@@ -409,7 +409,7 @@ test.describe('blocks', () => {
 		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join('\n\n');
 		await playground.write(
 			'Days.md',
-			`Every day:\n\n\`\`\`kioku-view\ndatabase: Daily\n\`\`\`\n\n${lines}\n`
+			`Every day:\n\n\`\`\`kioku.view\ndatabase: Daily\n\`\`\`\n\n${lines}\n`
 		);
 		playground.commit();
 		await playground.open(page);
@@ -443,7 +443,7 @@ test.describe('blocks', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Shelf.md', '```kioku-view\ndatabase: Reading list\n```\n');
+		await workspace.write('Shelf.md', '```kioku.view\ndatabase: Reading list\n```\n');
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
@@ -466,7 +466,7 @@ test.describe('blocks', () => {
 		workspace
 	}) => {
 		const view =
-			'```kioku-view\ndatabase: Reading list\nfilter:\n  - property: Status\n    is: Done\n```';
+			'```kioku.view\ndatabase: Reading list\nfilter:\n  - property: Status\n    is: Done\n```';
 		await workspace.write(
 			'Shelf.md',
 			`::::columns\n:::column\n${view}\n:::\n\n:::column\nMiddle\n:::\n\n:::column\nRight\n:::\n::::\n`
@@ -514,7 +514,7 @@ test.describe('blocks', () => {
 		page,
 		playground
 	}) => {
-		const view = ['```kioku-view', 'database: Projects', '```'];
+		const view = ['```kioku.view', 'database: Projects', '```'];
 		await playground.write(
 			'Boxed views.md',
 			[
@@ -571,7 +571,7 @@ test.describe('blocks', () => {
 		workspace
 	}) => {
 		const view = (name: string): string =>
-			`\`\`\`kioku-view\ndatabase: Reading list\nview: ${name}\ntype: list\n\`\`\``;
+			`\`\`\`kioku.view\ndatabase: Reading list\nview: ${name}\ntype: list\n\`\`\``;
 		await workspace.write(
 			'Focus.md',
 			`::::columns\n:::column\n${view('Finished')}\n:::\n\n:::column\n${view('All books')}\n:::\n\n:::column\nRight\n:::\n::::\n`
@@ -613,7 +613,7 @@ test.describe('blocks', () => {
 			'properties:\n  - name: Country\n    type: text\nviews:\n  - name: All\n'
 		);
 		await workspace.write('Packing for trips/Rome.md', '---\nCountry: Italy\n---\n');
-		const view = '```kioku-view\ndatabase: Packing for trips\n```';
+		const view = '```kioku.view\ndatabase: Packing for trips\n```';
 		await workspace.write(
 			'Shelf.md',
 			`::::columns\n:::column\n${view}\n:::\n\n:::column\nRight\n:::\n::::\n`
@@ -660,7 +660,7 @@ test.describe('blocks', () => {
 		page,
 		workspace
 	}) => {
-		const block = '```kioku-view\ndatabase: Reading list\n```';
+		const block = '```kioku.view\ndatabase: Reading list\n```';
 		await workspace.write('Shelf.md', `${block}\n`);
 		workspace.commit();
 		await workspace.open(page);
@@ -678,7 +678,7 @@ test.describe('blocks', () => {
 		await setTitleShown();
 		await expect
 			.poll(() => workspace.read('Shelf.md'))
-			.toBe('```kioku-view\ndatabase: Reading list\nshow_title: false\n```\n');
+			.toBe('```kioku.view\ndatabase: Reading list\nshow_title: false\n```\n');
 		await expect(title).toHaveCount(0);
 		await expect(embed.getByRole('button', { name: /^All books/ })).toBeVisible();
 		await expect(embed.getByRole('button', { name: 'Finished' })).toBeVisible();
@@ -693,7 +693,7 @@ test.describe('blocks', () => {
 		workspace
 	}) => {
 		const block =
-			'```kioku-view\ndatabase: Reading list\nfilter:\n  - property: Status\n    is: Done\nsort:\n  - property: Rating\n    order: descending\n```';
+			'```kioku.view\ndatabase: Reading list\nfilter:\n  - property: Status\n    is: Done\nsort:\n  - property: Rating\n    order: descending\n```';
 		await workspace.write('Books.md', `Shelf:\n\n${block}\n`);
 		workspace.commit();
 		await workspace.open(page);
@@ -722,7 +722,7 @@ test.describe('blocks', () => {
 	}) => {
 		await workspace.write(
 			'Books.md',
-			'Shelf:\n\n```kioku-view\ndatabase: Reading list\nview: All books\ncolumns: [Status, Author]\n```\n'
+			'Shelf:\n\n```kioku.view\ndatabase: Reading list\nview: All books\ncolumns: [Status, Author]\n```\n'
 		);
 		workspace.commit();
 		await workspace.open(page);
@@ -971,12 +971,9 @@ test.describe('blocks', () => {
 	}) => {
 		// Each database has a page beside its folder that introduces it, as a Notion import's do; Notes has no icon
 		await workspace.write('Books.md', 'What I read.\n');
-		await workspace.write(
-			'Books/database.yaml',
-			'$kioku: database@1\nicon: "📚"\nproperties: []\n'
-		);
+		await workspace.write('Books/database.yaml', 'icon: "📚"\nproperties: []\n');
 		await workspace.write('Notes.md', 'Loose notes.\n');
-		await workspace.write('Notes/database.yaml', '$kioku: database@1\nproperties: []\n');
+		await workspace.write('Notes/database.yaml', 'properties: []\n');
 		await workspace.write(
 			'Links.md',
 			'[[Notes|Jottings]]\n\n[[Books|Library]]\n\n[[Garden plan]]\n\n[[Welcome|👋 Welcome]]\n\n[[Welcome|🌱 Start here]]\n\n⭕ [[Welcome|Today]]\n\nSee [[Welcome|the welcome]]\n'
@@ -1026,7 +1023,7 @@ test.describe('blocks', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('kioku.yaml', '$kioku: workspace@1\nname: Allotment\n');
+		await workspace.write('kioku.yaml', 'format: 1\nname: Allotment\n');
 		await workspace.write('Seeds.md', 'Sow in March.\n');
 		await workspace.write('Beds.md', '# Beds\n');
 		await workspace.write('Beds/Raised beds.md', 'Two by four.\n');

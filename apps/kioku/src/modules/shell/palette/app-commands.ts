@@ -86,6 +86,7 @@ export const WINDOW_COMMANDS: TAppCommand<TWindowContext>[] = [
 export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 	{
 		id: 'new',
+		isEdit: true,
 		icon: FilePlusIcon,
 		label: 'New page',
 		menu: 'new_page',
@@ -93,6 +94,7 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 	},
 	{
 		id: 'new-database',
+		isEdit: true,
 		icon: Table2Icon,
 		label: 'New database',
 		// Found by its layouts' names, as a person looking for a board would type
@@ -113,6 +115,7 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 	// The database shown's own
 	{
 		id: 'new-row',
+		isEdit: true,
 		icon: PlusIcon,
 		label: 'New row',
 		screen: 'database',
@@ -125,6 +128,7 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 	},
 	{
 		id: 'filter',
+		isEdit: true,
 		icon: ListFilterIcon,
 		label: 'Filter…',
 		screen: 'database',
@@ -135,6 +139,7 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 	},
 	{
 		id: 'add-view',
+		isEdit: true,
 		icon: LayoutGridIcon,
 		label: 'Add view…',
 		screen: 'database',
@@ -148,6 +153,7 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 	// Versions'
 	{
 		id: 'save',
+		isEdit: true,
 		icon: SaveIcon,
 		label: 'Save version',
 		menu: 'save_version',
@@ -159,6 +165,7 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 	},
 	{
 		id: 'discard',
+		isEdit: true,
 		icon: Undo2Icon,
 		label: 'Discard all changes…',
 		screen: 'versions',
@@ -221,6 +228,7 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 	},
 	{
 		id: 'markdown',
+		isEdit: true,
 		icon: FileCodeIcon,
 		label: 'Edit as Markdown',
 		menu: 'toggle_markdown_mode',
@@ -266,6 +274,7 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 	},
 	{
 		id: 'import-notion',
+		isEdit: true,
 		icon: FileInputIcon,
 		label: 'Import from Notion…',
 		description: 'Pages and databases from a Notion export or its API, into this workspace',
@@ -302,6 +311,8 @@ export interface TAppCommand<TContext extends TWindowContext> {
 	description: string;
 	/** Shown only for a matching query, never suggested before typing */
 	isSearchOnly?: boolean;
+	/** Whether it changes the workspace's files, so it is left out while nothing can, see `useIsReadOnly` */
+	isEdit?: boolean;
 	isAvailable?: (context: TContext) => boolean;
 	run?: (context: TContext) => void;
 }

@@ -13,7 +13,7 @@
 //! - **Relations** are wikilinks to row titles, resolved by Notion's ids. Notion exports both sides of a
 //!   two-way relation; the side with fewer links per row is stored, with the other one as its `reverse:`.
 //! - **Links** between pages become wikilinks, attachments are copied, and database links on their own
-//!   line, how Notion exports inline databases and linked views, become ` ```kioku-view ` blocks.
+//!   line, how Notion exports inline databases and linked views, become ` ```kioku.view ` blocks.
 //! - **Date mentions** become `@2026-12-02`, and pages titled with only a mention of their day are named by
 //!   it, see `mentions.rs`. Callouts keep their emoji, see `callouts.rs`.
 //! - **Toggles** become `:::toggle`, where the export tells them from bullets, see `toggles.rs`.
@@ -33,13 +33,14 @@ use super::ids as names;
 use super::{mentions, property_name, values};
 use crate::stage::names::dangling;
 use crate::stage::{
-    database_head, page_text, relative_url, write_manifest, Files, Names, Progress, Staged,
-    Summary, REPORT_TITLE,
+    page_text, relative_url, title_line, write_manifest, Files, Names, Progress, Staged, Summary,
+    REPORT_TITLE,
 };
 use crate::{ImportError, Phase};
 use kioku_format::database::{self, NumberFormat, PropertyType};
 use kioku_format::links::target_for;
 use kioku_format::names::{database_file, fold, join, name_of, parent};
+use kioku_format::title::TITLE_KEY;
 use kioku_format::title::{self, Days};
 use kioku_format::views::THIS_PAGE;
 use kioku_format::yaml::{self, Hash, Yaml};
@@ -1181,7 +1182,7 @@ impl<'a> Import<'a> {
         let mut out = Vec::new();
         for (name, descending) in sorts {
             let property = if Some(name.as_str()) == title_column || name == "Name" {
-                Some("Name".to_string())
+                Some(TITLE_KEY.to_string())
             } else {
                 self.view_property(d, name).map(|p| p.name.clone())
             };
@@ -1238,7 +1239,7 @@ impl<'a> Import<'a> {
             }
             properties.push(Yaml::Hash(item));
         }
-        let mut out = database_head(&database.title);
+        let mut out = title_line(&database.title);
         out.push_str(&database::write_entry(
             "properties",
             &Yaml::Array(properties),

@@ -17,6 +17,7 @@ use crate::modules::database::schema::Schemas;
 use crate::modules::database::view_query::{self, ViewDatabase, ViewSource};
 use crate::modules::files::names::free_path;
 use crate::modules::files::names::is_database;
+use crate::modules::files::version;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
 use crate::modules::pages::blocks::{self as page_blocks, EmbedTarget};
 use crate::modules::templates::{self, repeats};
@@ -24,7 +25,8 @@ use crate::modules::{files, index};
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::{self, database_of, is_database_file, is_page, NameStyle};
 use kioku_format::title;
-use kioku_format::versions::{Family, TAG_KEY};
+use kioku_format::versions;
+use kioku_format::views::VIEW_BLOCK;
 use kioku_format::{frontmatter, yaml};
 use kioku_markdown::{walk, BlockKind};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
@@ -48,6 +50,10 @@ const READ_ONLY: &str =
     "This connection is read-only: Kioku offers only the tools that read, and changes nothing. \
 When a task needs a change, tell the person; they connect Kioku without Read only for that.";
 
+const NEWER: &str =
+    "A newer Kioku saved this workspace, so Kioku offers only the tools that read, and changes nothing. \
+When a task needs a change, tell the person to update Kioku first.";
+
 const RULES: &str = "# Working in Kioku
 
 - Read with list_pages, read_page, search and query_database.
@@ -58,9 +64,9 @@ const RULES: &str = "# Working in Kioku
 - Link to a page by its path from the workspace's root without `.md`: `[[ideas/garden-plan]]`, also in properties. A link names the page at that path. Links other tools wrote by a file name, a path's end, a title or an alias still name their page, but write the full path. A view's `database:` names a database by its folder's path.
 - Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighboring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
 - create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
-- Views you add or change in a database.yaml or a ```kioku-view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
+- Views you add or change in a database.yaml or a ```kioku.view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
 - An embed you add, `![[page]]` or `![[page#^id]]` on a line of its own, must show something, and an anchor `^id` may be on one block of a page only; edit_page refuses either with what to fix.
-- read_page of a database.yaml adds `diagnostics`: what Kioku reads differently from what the file says, such as keys it doesn't know, which stay as written, or a view naming a property the database doesn't have. A new database.yaml or kioku.yaml starts with `$kioku: database@1` or `$kioku: workspace@1`, its format; keep that line.
+- read_page of a database.yaml adds `diagnostics`: what Kioku reads differently from what the file says, such as keys it doesn't know, which stay as written, or a view naming a property the database doesn't have. kioku.yaml starts with the version of the workspace's format, `format: 1`; keep that line.
 - Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it.
 - A page write that breaks its Markdown is refused with the line: a `:::` container left open, a `:::` line that closes nothing, a code fence left open, or frontmatter that doesn't read as YAML. Problems the page already had don't count.
 - A whole text for edit_page that would remove half or more of the page's text is refused unless you pass `allow_removing: true`. Pass it only when the person asked for that removal; otherwise change the page with edits.
@@ -90,7 +96,7 @@ templates:
       at: '08:00' # optional: due from this time of day
 ```
 
-Kioku makes each repeat's page for today or the current period when it is due, titled by the template, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. `{{date:iso}}` in a template, in frontmatter and body, fills in as the day a page is made for, such as 2026-11-27, and `@{{date:iso}}` is a mention of that day, Notion's @Today, so each page mentions its own day; a page made without a `title` takes its template's, with that day's mention where the template's has it. A ```kioku-view block in a template that filters on `$this` means the new page.
+Kioku makes each repeat's page for today or the current period when it is due, titled by the template, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. `{{date}}` in a template, in frontmatter and body, fills in as the day a page is made for, such as 2026-11-27, and `@{{date}}` is a mention of that day, Notion's @Today, so each page mentions its own day; a page made without a `title` takes its template's, with that day's mention where the template's has it. A ```kioku.view block in a template that filters on `$this` means the new page.
 
 # Block links, embeds and synced blocks
 
@@ -102,7 +108,7 @@ A block is named by an anchor, ` ^id` at the end of the line its attributes go o
 
 # Blocks
 
-Write each block as its example shows, never as HTML such as `<details>`, which pages show as raw HTML. A container, `:::name Title` on a line, its blocks, then `:::`, holds Markdown; the outer of nested containers takes the longer fence: `::::toggle Outer` around `:::toggle Inner`, and one holding a line of colons, as in a code sample, takes more colons than that line. A fence such as ```kioku-view@1 holds YAML; keep its `@1`. A block written by a newer Kioku, with a higher `@N`, is kept as it is: never rewrite one.
+Write each block as its example shows, never as HTML such as `<details>`, which pages show as raw HTML. A container, `:::name Title` on a line, its blocks, then `:::`, holds Markdown; the outer of nested containers takes the longer fence: `::::toggle Outer` around `:::toggle Inner`, and one holding a line of colons, as in a code sample, takes more colons than that line. A fence whose name has a dot, such as ```kioku.view, holds data a block draws, as YAML. Keep a block you don't know, such as another app's ```acme.chart or `:::acme.quiz`, as it is.
 
 {blocks}
 
@@ -118,7 +124,7 @@ Colors: {colors}. A block or text has a color or a background, not both. Quote v
 
 # Views
 
-Views live in a database's database.yaml under `views:`, and a page shows one with a ```kioku-view block. Both read like sentences:
+Views live in a database's database.yaml under `views:`, and a page shows one with a ```kioku.view block. Both read like sentences:
 
 ```yaml
 views:
@@ -130,7 +136,7 @@ views:
       - any:
           - property: Stage
             in_group: doing
-          - property: Name
+          - property: title
             contains: draft
     sort:
       - property: Date
@@ -145,9 +151,9 @@ views:
     sub_group: Area # a row of columns per value; a table or list nests it in each group
 ```
 
-A ```kioku-view block takes `database:` (its folder) and `view:` (a saved view's name), and the same `type`, `filter`, `sort`, `group_by` and `columns`: its filter adds to the view's, the others replace the view's for that block. `group_by: none` turns a view's grouping off. `$this` in a filter is the page showing the block, as in `contains: $this`. `limit` is how many rows it shows before Load more, 10 when left out. A block with tabs, like a Notion linked view's, has `tabs:`, a list of views with these keys and a `name:` each, its label; a tab without `database:` shows the block's.
+A ```kioku.view block takes `database:` (its folder) and `view:` (a saved view's name), and the same `type`, `filter`, `sort`, `group_by` and `columns`: its filter adds to the view's, the others replace the view's for that block. `group_by: none` turns a view's grouping off. `$this` in a filter is the page showing the block, as in `contains: $this`. `limit` is how many rows it shows before Load more, 10 when left out. A block with tabs, like a Notion linked view's, has `tabs:`, a list of views with these keys and a `name:` each, its label; a tab without `database:` shows the block's.
 
-Filter operators: {operators}. at_least and at_most take numbers; after, before, on_or_after and on_or_before take dates: YYYY-MM-DD, {days}; between takes dates as { start, end }; within takes {windows}; in_group takes a status group, {groups}; is_empty takes true or false. is, is_not, contains and does_not_contain take a list for any or none of several values. `Name` is the title. query_database takes the same filters.
+Filter operators: {operators}. at_least and at_most take numbers; after, before, on_or_after and on_or_before take dates: YYYY-MM-DD, {days}; between takes dates as { start, end }; within takes {windows}; in_group takes a status group, {groups}; is_empty takes true or false. is, is_not, contains and does_not_contain take a list for any or none of several values. `title` is the title. query_database takes the same filters.
 ";
 
 // MARK: - Workspace and identity
@@ -234,10 +240,10 @@ pub struct QueryDatabaseArgs {
     /// The database folder, such as "Reading list", or its folder name when only one database has it
     pub database: String,
     /// Conditions rows must all match, written like database.yaml views: {"property": "Status", "is": "Done"}.
-    /// `Name` is the title. An item can instead be {"any": [...]} or {"all": [...]}, nested to any depth. The
+    /// `title` is the title. An item can instead be {"any": [...]} or {"all": [...]}, nested to any depth. The
     /// operators and what each takes are get_guide's "Views". Examples:
     /// {"property": "Date", "on_or_after": "today"}, {"property": "Date", "within": "next_7_days"},
-    /// {"any": [{"property": "Stage", "in_group": "doing"}, {"property": "Name", "contains": "draft"}]}.
+    /// {"any": [{"property": "Stage", "in_group": "doing"}, {"property": "title", "contains": "draft"}]}.
     /// {"property": "Status", "op": "is", "value": "Done"} works too. Unknown properties, operators and values
     /// are errors that name them.
     pub filters: Option<Vec<Value>>,
@@ -416,13 +422,12 @@ fn guide_rules() -> String {
         .replace("{blocks}", &guide_blocks());
 }
 
-pub fn get_guide(root: &Path, is_read_only: bool) -> Result<String, String> {
+/// The guide to the workspace, `read_only` saying why nothing can be changed, `None` where everything can
+pub fn get_guide(root: &Path, read_only: Option<&str>) -> Result<String, String> {
     let agents = std::fs::read_to_string(root.join("AGENTS.md")).unwrap_or_default();
-    let read_only = if is_read_only {
-        format!("{READ_ONLY}\n\n")
-    } else {
-        String::new()
-    };
+    let read_only = read_only
+        .map(|why| format!("{why}\n\n"))
+        .unwrap_or_default();
     let rules = guide_rules();
     return Ok(format!(
         "{read_only}{rules}\nWorkspace: {}\n\n{agents}",
@@ -801,18 +806,18 @@ fn yaml_json(text: &str) -> Option<Value> {
     return yaml::to_json(text).ok();
 }
 
-/// The YAML inside each ```kioku-view block of a page, at any depth, as `kioku_markdown` reads them
+/// The YAML inside each ```kioku.view block of a page, at any depth, as `kioku_markdown` reads them
 fn view_blocks(text: &str) -> Vec<String> {
     let document = kioku_markdown::parse(text);
     return walk(&document.blocks)
         .filter_map(|block| match &block.kind {
-            BlockKind::FencedBlock { name, text, .. } if name == "view" => Some(text.clone()),
+            BlockKind::FencedBlock { name, text, .. } if name == VIEW_BLOCK => Some(text.clone()),
             _ => None,
         })
         .collect();
 }
 
-/// Checks the ```kioku-view blocks a page's write adds or changes, like query_database checks filters, with the
+/// Checks the ```kioku.view blocks a page's write adds or changes, like query_database checks filters, with the
 /// check the app shows a block's problem by. Blocks the base already had are left alone, since they aren't the
 /// agent's. A database.yaml's views are checked by `pages::apply`, for every writer.
 fn check_views(root: &Path, path: &str, base: &str, text: &str) -> Result<(), String> {
@@ -887,19 +892,13 @@ fn check_embeds(root: &Path, path: &str, base: &str, text: &str) -> Result<(), S
     return Ok(());
 }
 
-/// A new `database.yaml` or `kioku.yaml` starts with its format's tag, as the app writes them, unless the agent
-/// wrote one
-fn with_format_tag(path: &str, body: String) -> String {
-    let family = if is_database_file(path) {
-        Family::Database
-    } else {
-        Family::Workspace
-    };
-    let is_tagged = yaml_json(&body).is_some_and(|doc| doc.get(TAG_KEY).is_some());
-    return if is_tagged {
+/// A new `kioku.yaml` starts with its format's version, as the app writes it, unless the agent wrote one
+fn with_version(body: String) -> String {
+    let has_version = yaml_json(&body).is_some_and(|doc| doc.get(versions::KEY).is_some());
+    return if has_version {
         body
     } else {
-        format!("{}{body}", family.tag_line())
+        format!("{}{body}", versions::line())
     };
 }
 
@@ -979,7 +978,8 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
     let text = match &args.properties {
         Some(properties) => with_properties(&path, &body, properties)?,
         None if is_page => body,
-        None => with_format_tag(&path, body),
+        None if path == SETTINGS_FILE => with_version(body),
+        None => body,
     };
     // A page made for a title has it as `title:`, its first key
     let text = match (&args.path, &args.title) {
@@ -1117,19 +1117,20 @@ pub struct KiokuServer {
     repeated: Arc<Mutex<Option<Instant>>>,
     /// Whether this session noted its agent in this Mac's records, see `seen`
     is_noted: Arc<Mutex<bool>>,
-    /// `kioku mcp --read-only`: only the tools marked read-only are offered, and nothing writes the workspace
-    is_read_only: bool,
+    /// Why only the tools marked read-only are offered and nothing writes the workspace, as agents read it:
+    /// `kioku mcp --read-only`, or a workspace a newer Kioku saved
+    read_only: Option<&'static str>,
     tool_router: ToolRouter<Self>,
 }
 
 impl KiokuServer {
-    fn new(is_read_only: bool) -> Self {
+    fn new(read_only: Option<&'static str>) -> Self {
         let started = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_secs())
             .unwrap_or(0);
         let mut tool_router = Self::tool_router();
-        if is_read_only {
+        if read_only.is_some() {
             // The annotations decide, so a new tool is left out unless it says it only reads
             for tool in tool_router.list_all() {
                 if tool.annotations.and_then(|a| a.read_only_hint) != Some(true) {
@@ -1142,7 +1143,7 @@ impl KiokuServer {
             agent: Arc::new(Mutex::new(None)),
             repeated: Arc::new(Mutex::new(None)),
             is_noted: Arc::new(Mutex::new(false)),
-            is_read_only,
+            read_only,
             tool_router,
         };
     }
@@ -1197,7 +1198,7 @@ impl KiokuServer {
         let server = self.clone();
         let blocking = tokio::task::spawn_blocking(move || {
             let root = workspace()?;
-            if !server.is_read_only {
+            if server.read_only.is_none() {
                 server.run_repeats(&root);
             }
             let result = work(&root, &agent);
@@ -1222,9 +1223,9 @@ impl KiokuServer {
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn get_guide(&self, context: RequestContext<RoleServer>) -> CallToolResult {
-        let is_read_only = self.is_read_only;
+        let read_only = self.read_only;
         return self
-            .run(&context, move |root, _| get_guide(root, is_read_only))
+            .run(&context, move |root, _| get_guide(root, read_only))
             .await;
     }
 
@@ -1404,23 +1405,29 @@ impl ServerHandler for KiokuServer {
     fn get_info(&self) -> ServerConfig {
         return ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("kioku", env!("CARGO_PKG_VERSION")))
-            .with_instructions(if self.is_read_only {
-                format!("{INSTRUCTIONS} {READ_ONLY}")
-            } else {
-                INSTRUCTIONS.to_string()
+            .with_instructions(match self.read_only {
+                Some(why) => format!("{INSTRUCTIONS} {why}"),
+                None => INSTRUCTIONS.to_string(),
             });
     }
 }
 
-/// Serves MCP on stdin and stdout until stdin closes, offering only the tools that read when `is_read_only`. See
-/// `cli::mcp` for its arguments.
+/// Serves MCP on stdin and stdout until stdin closes, offering only the tools that read when `is_read_only`, or when
+/// a newer Kioku saved the workspace. See `cli::mcp` for its arguments.
 pub fn serve(is_read_only: bool) -> Result<(), String> {
+    let read_only = if is_read_only {
+        Some(READ_ONLY)
+    } else if workspace().is_ok_and(|root| version::is_newer(&root)) {
+        Some(NEWER)
+    } else {
+        None
+    };
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .map_err(|e| e.to_string())?;
     return runtime.block_on(async {
-        let service = KiokuServer::new(is_read_only)
+        let service = KiokuServer::new(read_only)
             .serve(rmcp::transport::stdio())
             .await
             .map_err(|e| e.to_string())?;
@@ -1487,15 +1494,10 @@ mod tests {
     #[test]
     fn guide_includes_the_workspace_agents_file() {
         let dir = guided_workspace();
-        let guide = get_guide(dir.path(), false).unwrap();
+        let guide = get_guide(dir.path(), None).unwrap();
         assert!(guide.contains("edit_page"));
         assert!(guide.contains("Be kind."));
-        for taught in [
-            "templates:",
-            "@2026-12-02T09:30",
-            "@{{date:iso}}",
-            "{icon=🌱}",
-        ] {
+        for taught in ["templates:", "@2026-12-02T09:30", "@{{date}}", "{icon=🌱}"] {
             assert!(guide.contains(taught), "{taught}");
         }
         let layouts = format!("type: gallery # {}", format_words::view_types());
@@ -1541,8 +1543,8 @@ mod tests {
 
         let mut properties = Map::new();
         properties.insert("Status".to_string(), json!("{{title}}"));
-        properties.insert("Started".to_string(), json!("@{{date:iso}}"));
-        let body = "Read since @{{date:iso}}, due @2026-12-02T09:30 and away @2026-11-23/2026-11-29.\n\n> [!tip] {icon=🌱}\n> [Keep notes]{color=red} as you go {background=blue}\n\n```kioku-view\ndatabase: Reading list\nfilter:\n  - property: Name\n    contains: $this\n```\n";
+        properties.insert("Started".to_string(), json!("@{{date}}"));
+        let body = "Read since @{{date}}, due @2026-12-02T09:30 and away @2026-11-23/2026-11-29.\n\n> [!tip] {icon=🌱}\n> [Keep notes]{color=red} as you go {background=blue}\n\n```kioku.view\ndatabase: Reading list\nfilter:\n  - property: title\n    contains: $this\n```\n";
         create_page(
             root,
             &agent(),
@@ -1561,7 +1563,7 @@ mod tests {
         assert_eq!(
             page["text"],
             json!(format!(
-                "---\nStarted: \"@{{{{date:iso}}}}\"\nStatus: \"{{{{title}}}}\"\n---\n{body}"
+                "---\nStarted: \"@{{{{date}}}}\"\nStatus: \"{{{{title}}}}\"\n---\n{body}"
             ))
         );
         assert!(read(root, "Reading list/database.yaml")["text"]
@@ -1869,7 +1871,7 @@ mod tests {
                 QueryDatabaseArgs {
                     database: "Reading list".to_string(),
                     filters: Some(filters),
-                    sorts: Some(vec![json!({ "property": "Name", "order": "descending" })]),
+                    sorts: Some(vec![json!({ "property": "title", "order": "descending" })]),
                     view: None,
                     limit: None,
                 },
@@ -1877,7 +1879,7 @@ mod tests {
         };
         let rows = query(vec![json!({ "any": [
             { "property": "Status", "is": "Reading" },
-            { "property": "Name", "contains": "nothing like this" }
+            { "property": "title", "contains": "nothing like this" }
         ] })])
         .unwrap();
         assert!(rows.contains("Dune"), "{rows}");
@@ -1925,7 +1927,7 @@ mod tests {
         // An agent's filters are added to the view's
         let none = query(
             "Done",
-            vec![json!({ "property": "Name", "contains": "Dune" })],
+            vec![json!({ "property": "title", "contains": "Dune" })],
         )
         .unwrap();
         assert!(none.contains("\"matching\": 0"), "{none}");
@@ -1957,7 +1959,7 @@ mod tests {
         files::write(
             root,
             "Lessons/database.yaml",
-            "properties:\n  - name: Term\n    type: relation\n    database: Terms\n    reverse: Lessons\n  - name: Due\n    type: date\nviews:\n  - name: This week\n    filter:\n      - property: Due\n        on_or_after: one_week_ago\n    sort:\n      - property: Term\n    order: [Quarters, Halves]\n",
+            "properties:\n  - name: Term\n    type: relation\n    database: Terms\n    reverse: Lessons\n  - name: Due\n    type: date\nviews:\n  - name: This week\n    filter:\n      - property: Due\n        on_or_after: one_week_ago\n    sort:\n      - property: Term\n    order: [quarters, halves]\n",
         )
         .unwrap();
         for (title, term, due) in [
@@ -2244,7 +2246,7 @@ mod tests {
 
     #[test]
     fn every_tool_says_whether_it_writes_and_read_only_offers_only_the_readers() {
-        let tools = KiokuServer::new(false).tool_router.list_all();
+        let tools = KiokuServer::new(None).tool_router.list_all();
         let writes: Vec<&str> = tools
             .iter()
             .filter(|t| t.annotations.as_ref().unwrap().read_only_hint == Some(false))
@@ -2269,7 +2271,7 @@ mod tests {
         assert_eq!(destructive("create_page"), Some(false));
         assert_eq!(destructive("delete_page"), Some(true));
 
-        let server = KiokuServer::new(true);
+        let server = KiokuServer::new(Some(READ_ONLY));
         let offered: Vec<String> = server
             .tool_router
             .list_all()
@@ -2336,7 +2338,7 @@ mod tests {
         assert!(
             error.contains("view \u{201c}Inbox\u{201d}")
                 && error.contains("\"Stauts\", \"Author\"")
-                && error.contains("Name (the title), Status"),
+                && error.contains("title, Status"),
             "{error}"
         );
         let error =
@@ -2352,18 +2354,18 @@ mod tests {
         assert!(error.contains("\"Rating\""), "{error}");
         // A property the same write adds counts
         let added = format!(
-            "{schema}  - name: Rating\n    type: number\nviews:\n  - name: Inbox\n    columns: [Name, Rating]\n    group_by: {{ property: Status }}\n"
+            "{schema}  - name: Rating\n    type: number\nviews:\n  - name: Inbox\n    columns: [title, Rating]\n    group_by: {{ property: Status }}\n"
         );
         schema_edit(root, &agent(), &base, &added).unwrap();
 
-        // A kioku-view block in a page, checked against the database as written
+        // A kioku.view block in a page, checked against the database as written
         let page = read(root, "Garden.md");
         let block = |yaml: &str| EditPageArgs {
             path: "Garden.md".to_string(),
             base_id: page["base_id"].as_str().unwrap().to_string(),
             edits: None,
             allow_removing: None,
-            text: Some(format!("Tomatoes.\n\n```kioku-view\n{yaml}```\n")),
+            text: Some(format!("Tomatoes.\n\n```kioku.view\n{yaml}```\n")),
             properties: None,
             reason: "Show the books".to_string(),
             summary: None,
@@ -2491,11 +2493,8 @@ mod tests {
             assert!(root.join(path).is_file(), "{path}");
         }
         // Like the app, a new settings or database file starts with its format's tag
-        assert_eq!(
-            fs_read(root, "kioku.yaml"),
-            "$kioku: workspace@1\njournal: Journal\n"
-        );
-        assert!(fs_read(root, "Films/database.yaml").starts_with("$kioku: database@1\nproperties:"));
+        assert_eq!(fs_read(root, "kioku.yaml"), "format: 1\njournal: Journal\n");
+        assert!(fs_read(root, "Films/database.yaml").starts_with("properties:"));
     }
 
     #[test]
@@ -2547,7 +2546,7 @@ mod tests {
         files::write(
             root,
             &all[1],
-            "---\ntitle: \"@{{date:iso}}\"\nMood: Calm\n---\nStarted @{{date:iso}}.\n",
+            "---\ntitle: \"@{{date}}\"\nMood: Calm\n---\nStarted @{{date}}.\n",
         )
         .unwrap();
         trust::trust_current(root, &all).unwrap();

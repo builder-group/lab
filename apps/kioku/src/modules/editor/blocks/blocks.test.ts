@@ -36,7 +36,7 @@ const PAGE = [
 	'',
 	'![photo](Trip%20%26%20Notes/photo%201.png "At dawn")',
 	'',
-	'```kioku-view',
+	'```kioku.view',
 	'database: Notes',
 	'view: Inbox',
 	'```',
@@ -92,7 +92,7 @@ describe('built-in blocks', () => {
 			'',
 			'<div align="center">html</div>',
 			'',
-			'```kioku-view',
+			'```kioku.view',
 			'database: Reading list',
 			'```',
 			'',
@@ -326,7 +326,7 @@ describe('built-in blocks', () => {
 				'|  |  |  |',
 				'|  |  |  |',
 				'',
-				'```kioku-view@1',
+				'```kioku.view',
 				'database: Notes',
 				'```',
 				'',
@@ -348,15 +348,9 @@ describe('files, bookmarks and embeds', () => {
 		'',
 		'[Prices.zip](Trip/Prices.zip "Old prices")',
 		'',
-		'```kioku-bookmark',
-		'url: https://example.com/tides',
-		'title: "Tide tables: a guide"',
-		'image: Trip/example.com tides.jpg # kept',
-		'```',
+		'[Tide tables: a guide](https://example.com/tides "When it turns") {show=card  image="Trip/example.com tides.jpg" .kept}',
 		'',
-		'```kioku-embed',
-		'url: https://youtu.be/QEcGImetsBc',
-		'```',
+		'https://youtu.be/QEcGImetsBc {show=embed}',
 		''
 	].join('\n');
 
@@ -375,30 +369,40 @@ describe('files, bookmarks and embeds', () => {
 			title: 'Old prices'
 		});
 		expect((await page.part('pdf')).attrs['height']).toBe(600);
-		expect((await page.part('bookmark')).source).toBe(
-			'url: https://example.com/tides\ntitle: "Tide tables: a guide"\nimage: Trip/example.com tides.jpg # kept\n'
-		);
+		expect((await page.part('bookmark')).attrs).toMatchObject({
+			src: 'https://example.com/tides',
+			name: 'Tide tables: a guide',
+			title: 'When it turns',
+			image: 'Trip/example.com tides.jpg'
+		});
+		expect((await page.part('embed')).attrs).toMatchObject({
+			src: 'https://youtu.be/QEcGImetsBc',
+			name: ''
+		});
 		expect(await page.saved()).toBe(MEDIA);
 	});
 
-	it('should save a changed caption, height and settings in their forms', async () => {
+	it('should save a changed caption, height and preview in their forms', async () => {
 		// Prepare
 		const page = await open(MEDIA);
 
 		// Act
 		(await page.part('file')).setAttrs({ title: 'New prices' });
 		(await page.part('pdf')).setAttrs({ height: undefined });
-		(await page.part('embed')).setSource(
-			'url: https://youtu.be/QEcGImetsBc\ncaption: The part about Mondrian\n'
-		);
+		(await page.part('bookmark')).setAttrs({ caption: 'Low tide, "springs" {most}' });
+		(await page.part('embed')).setAttrs({ name: 'Boogie [Woogie]', image: 'Trip/poster.jpg' });
 
 		// Assert
 		expect(await page.saved()).toBe(
 			MEDIA.replace('"Old prices"', '"New prices"')
 				.replace(' {height=600}', '')
 				.replace(
-					'url: https://youtu.be/QEcGImetsBc\n',
-					'url: https://youtu.be/QEcGImetsBc\ncaption: The part about Mondrian\n'
+					'{show=card  image="Trip/example.com tides.jpg" .kept}',
+					'{show=card image="Trip/example.com tides.jpg" caption="Low tide, \\"springs\\" {most}" .kept}'
+				)
+				.replace(
+					'https://youtu.be/QEcGImetsBc {show=embed}',
+					'[Boogie \\[Woogie\\]](https://youtu.be/QEcGImetsBc) {show=embed image=Trip/poster.jpg}'
 				)
 		);
 	});
@@ -408,7 +412,7 @@ describe('table of contents', () => {
 	it('should list the page’s headings as they change and keep its fence as written', async () => {
 		// Prepare
 		const text =
-			'---\ntitle: Garden\n---\n# Plan\n\n```kioku-contents\n```\n\n:::toggle Beds {level=2}\nSoil\n:::\n';
+			'---\ntitle: Garden\n---\n# Plan\n\n```kioku.contents\n```\n\n:::toggle Beds {heading=2}\nSoil\n:::\n';
 		// The page has `title:`, so its leading heading is a block
 		const page = await openEditor(text, { host, registry });
 		const contents = await page.part('contents');
@@ -440,7 +444,7 @@ describe('table of contents', () => {
 
 		// Assert
 		expect(page.kinds()).toContain('contents');
-		expect(await page.saved()).toContain('Intro\n\n```kioku-contents@1\n```\n');
+		expect(await page.saved()).toContain('Intro\n\n```kioku.contents\n```\n');
 	});
 });
 

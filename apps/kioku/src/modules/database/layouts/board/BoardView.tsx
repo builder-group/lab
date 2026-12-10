@@ -20,7 +20,7 @@ import {
 import type { OptionColor, Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
-import { pageName, useShownTitle, useWorkspace } from '../../../workspace';
+import { baseName, pageName, useIsReadOnly, useShownTitle, useWorkspace } from '../../../workspace';
 import type { TDatabaseSchema, TProperty, TView } from '../../database';
 import { optionColor, optionStyle } from '../../properties/option-colors';
 import { OptionPopover, optionsOf, tellingEdit, type TViews } from '../../properties/PropertyMenu';
@@ -69,6 +69,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		onRowMenu
 	} = props;
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
 	const [caps, setCaps] = React.useState<ReadonlyMap<string, number>>(() => new Map());
@@ -258,12 +259,12 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		}
 		const cell = (cards.get(to) ?? []).filter((r) => r.path !== row.path);
 		const run = {
-			titles: cell.map((r) => r.title),
+			names: cell.map((r) => baseName(r.path)),
 			isFromStart: true,
 			isToEnd: cell.length + (from === to ? 1 : 0) >= toCell.count
 		};
 		const drop: TRowDrop = {
-			moved: [row.title],
+			moved: [baseName(row.path)],
 			run,
 			at: index,
 			// A column's cards come from its first
@@ -409,13 +410,15 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 							onHide={() => setHidden(group.key, true)}
 						/>
 					) : null}
-					<IconButton
-						label={`New page in ${columnLabel(group, groupName)}`}
-						className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
-						onClick={() => setAdding(first)}
-					>
-						<PlusIcon />
-					</IconButton>
+					{isReadOnly ? null : (
+						<IconButton
+							label={`New page in ${columnLabel(group, groupName)}`}
+							className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
+							onClick={() => setAdding(first)}
+						>
+							<PlusIcon />
+						</IconButton>
+					)}
 				</span>
 			</header>
 		);
@@ -453,7 +456,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 								isCarried={carried?.item.row.path === row.path}
 								// Its place goes to the slot while the pointer is over a column, so no column holds it twice
 								isHidden={carried?.item.row.path === row.path && target != null}
-								onPointerDown={(e) => drag.start({ row, from: cell.key }, e)}
+								onPointerDown={(e) => isReadOnly || drag.start({ row, from: cell.key }, e)}
 								onOpen={(e) => {
 									if (!drag.wasDropped()) {
 										onOpenRow(row.path, e);
@@ -487,7 +490,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 						{lane == null ? `Load ${Math.min(BOARD_ROWS, total - loaded)} more` : 'Load more'}
 					</Button>
 				) : null}
-				{adding === cell.key ? (
+				{isReadOnly ? null : adding === cell.key ? (
 					<NewCard onCreate={(title) => void create(cell, title)} onDone={() => setAdding(null)} />
 				) : (
 					<Button
@@ -840,13 +843,13 @@ function ordered(rows: Row[], order: readonly string[] | null): Row[] {
 	if (order == null || order.length === 0) {
 		return rows;
 	}
-	const place = new Map(order.map((title, i) => [title, i]));
+	const place = new Map(order.map((name, i) => [name, i]));
 	return rows
 		.map((row, i) => ({ row, i }))
 		.sort(
 			(a, b) =>
-				(place.get(a.row.title) ?? Number.MAX_SAFE_INTEGER) -
-					(place.get(b.row.title) ?? Number.MAX_SAFE_INTEGER) || a.i - b.i
+				(place.get(baseName(a.row.path)) ?? Number.MAX_SAFE_INTEGER) -
+					(place.get(baseName(b.row.path)) ?? Number.MAX_SAFE_INTEGER) || a.i - b.i
 		)
 		.map(({ row }) => row);
 }

@@ -19,12 +19,10 @@ use crate::modules::database::query::{
     Calculation, Filter, FilterNode, FilterOp, GroupBy, RowQuery, Sort,
 };
 use crate::modules::database::view_blocks::BlockView;
+use kioku_format::title::TITLE_KEY;
 use kioku_format::views::ViewType;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-
-/// The title column's name in views, filters and sorts
-pub const TITLE: &str = "Name";
 
 /// A property as a view's rules read it: its name and type
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
@@ -70,7 +68,7 @@ pub enum ViewSource {
     Saved { name: Option<String> },
     /// A view as the window shows it, with changes not written yet
     Shown { view: DatabaseView },
-    /// One view of a ` ```kioku-view ` block, with the saved view it names
+    /// One view of a ` ```kioku.view ` block, with the saved view it names
     Block { block: BlockView },
 }
 
@@ -221,7 +219,7 @@ fn row_query(
 ) -> RowQuery {
     // A condition, sort or calculation of a property the database no longer has is left out. Reverse sides count as
     // its properties, so a view of the rows related to the page showing it filters by the side they don't store.
-    let declared = |name: &str| name == TITLE || property_type(database, name).is_some();
+    let declared = |name: &str| name == TITLE_KEY || property_type(database, name).is_some();
     let mut filters: Vec<FilterNode> = view
         .filters
         .iter()
@@ -287,7 +285,7 @@ fn row_query(
 
 /// The index's name for a view's property: `None` for the title
 fn property(name: &str) -> Option<String> {
-    return (name != TITLE).then(|| name.to_string());
+    return (name != TITLE_KEY).then(|| name.to_string());
 }
 
 /// A property's type: the database's own, else that of the reverse side another database adds by its name
@@ -409,10 +407,10 @@ mod tests {
             json!([{
                 "name": "Open",
                 "filters": [{ "property": "Status", "op": "is", "value": "Open" }],
-                "sorts": [{ "property": "Name", "descending": false }],
+                "sorts": [{ "property": "title", "descending": false }],
                 "groupBy": { "property": "Status", "hideEmpty": false },
                 "columns": ["Status"],
-                "widths": { "Name": 280 },
+                "widths": { "title": 280 },
             }]),
         );
     }
@@ -473,14 +471,14 @@ mod tests {
                     { "property": "Status", "op": "is", "value": [""] },
                     { "property": "Finished", "op": "between", "value": { "start": "2026-01-01", "end": "" } },
                     { "property": "Gone", "op": "is", "value": "x" },
-                    { "property": "Name", "op": "contains", "value": "dune" },
+                    { "property": "title", "op": "contains", "value": "dune" },
                     { "property": "Done", "op": "is", "value": "true" },
                     { "property": "Finished", "op": "is_empty", "value": "ignored" },
                 ],
                 "sorts": [
                     { "property": "Status", "descending": false },
                     { "property": "Gone", "descending": false },
-                    { "property": "Name", "descending": true },
+                    { "property": "title", "descending": true },
                 ],
             })),
         );
@@ -511,7 +509,7 @@ mod tests {
             "filters": [],
             "groups": [{ "any": [
                 { "property": "Status", "op": "is_empty", "value": null },
-                { "property": "Name", "op": "contains", "value": "<<" },
+                { "property": "title", "op": "contains", "value": "<<" },
                 { "property": "Status", "op": "is", "value": null },
                 { "all": [{ "property": "Notes", "op": "contains", "value": "$this" }] },
             ] }],
@@ -721,7 +719,7 @@ mod tests {
                 .unwrap()
                 .into_iter()
                 .collect::<Vec<_>>(),
-            [("Name".to_string(), 280), ("Status".to_string(), 120)]
+            [("Status".to_string(), 120), ("title".to_string(), 280)]
         );
 
         // `group_by: none` turns the saved view's grouping off, and a block without a view shows every row

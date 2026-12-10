@@ -15,7 +15,7 @@ The engine needs to:
 - be the only reader and writer of Markdown, used by Rust code and the editor alike
 - run without the window, for `kioku mcp` and the importers
 - give every block and inline node its byte span, so untouched bytes can be copied
-- know Kioku's grammar, including directives inside list items and quotes, see [a fixed grammar](fixed-grammar.md)
+- know Kioku's grammar, including containers inside list items and quotes, see [why pages are written this way](../../crates/kioku-markdown/DESIGN.md)
 - parse a 5,000-block page and answer the editor well within its open and save budgets
 
 ## Options Considered

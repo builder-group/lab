@@ -3,7 +3,7 @@ import { commands, type BlockTab, type BlockView, type ViewPatch } from '@/envir
 import type { TFilterGroup } from '../database';
 
 /**
- * One view of a ` ```kioku-view ` block: a database's saved view shown in a page, with `own` what this block sets over
+ * One view of a ` ```kioku.view ` block: a database's saved view shown in a page, with `own` what this block sets over
  * it, its own filters added and the rest replacing the view's, as Rust reads the block (`read_view_blocks`). See
  * crates/kioku-markdown/SPEC.md, "View".
  */

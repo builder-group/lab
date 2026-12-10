@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { orderAfterDrop, type TRowRun } from './row-order';
 
-function whole(titles: string[]): TRowRun {
-	return { titles, isFromStart: true, isToEnd: true };
+function whole(names: string[]): TRowRun {
+	return { names, isFromStart: true, isToEnd: true };
 }
 
-function window(titles: string[], isFromStart = false): TRowRun {
-	return { titles, isFromStart, isToEnd: false };
+function window(names: string[], isFromStart = false): TRowRun {
+	return { names, isFromStart, isToEnd: false };
 }
 
 describe('orderAfterDrop function', () => {
@@ -15,7 +15,7 @@ describe('orderAfterDrop function', () => {
 		expect(orderAfterDrop(['B', 'A'], whole(['B', 'A', 'C']), ['B'], 3)).toEqual(['A', 'C', 'B']);
 	});
 
-	it('should keep the titles of other groups where they are', () => {
+	it('should keep the names of other groups where they are', () => {
 		expect(orderAfterDrop(['X', 'A', 'Y'], whole(['A', 'B']), ['B'], 0)).toEqual([
 			'X',
 			'Y',

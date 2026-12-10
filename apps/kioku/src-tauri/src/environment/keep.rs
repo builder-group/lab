@@ -1,5 +1,5 @@
-//! Reading and writing Kioku's own records of a workspace, `trusted.json` and `attribution.json`, and keeping the
-//! blobs they name in git.
+//! Reading and writing Kioku's own records of a workspace, such as `trusted.json` and `attribution.json`, and keeping
+//! the blobs they name in git.
 //!
 //! The records name blobs stored with `hash-object -w`, such as the person's text under an outside change or a
 //! deleted page's last text, that no commit reaches. Git's gc prunes such objects after two weeks. So each write of
@@ -20,11 +20,14 @@
 //! A record that doesn't read, such as one a disk error damaged, is never saved over. Read under the workspace's
 //! lock, it is set aside as `<record>-unreadable-<unix seconds>.json` and the call fails, so the next change starts
 //! a new record. Read without the lock, it only fails, since a writer may be replacing it.
+//!
+//! Each record names the version it is written in, beside what it holds. One in a later version, which a newer Kioku
+//! wrote, reads as no record of this build's: the call fails and the record stays as it is, for the newer Kioku.
 
 use crate::environment::git;
 use crate::environment::workspace;
 use serde::de::DeserializeOwned;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
 use std::ffi::OsStr;
 use std::fs;
@@ -32,6 +35,23 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
+
+/// The version records are written in. A later one that reads a record differently reads this one's too, and writes
+/// its own over it without a word, since no record is a file of the person's.
+const VERSION: u32 = 1;
+
+/// A record as its file holds it
+#[derive(Serialize, Deserialize)]
+struct Versioned<T> {
+    version: u32,
+    record: T,
+}
+
+/// As much of a record as any version of it has
+#[derive(Deserialize)]
+struct Version {
+    version: u32,
+}
 
 fn path_of(root: &Path, name: &str) -> Result<PathBuf, String> {
     return Ok(workspace::local_dir(root)?.join(format!("{name}.json")));
@@ -45,7 +65,15 @@ pub fn read<T: DeserializeOwned + Default>(root: &Path, name: &str) -> Result<T,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(T::default()),
         Err(e) => return Err(unreadable(root, name, &path, &e.to_string())),
     };
-    return serde_json::from_str(&text).map_err(|e| unreadable(root, name, &path, &e.to_string()));
+    if serde_json::from_str::<Version>(&text).is_ok_and(|found| found.version > VERSION) {
+        return Err(format!(
+            "A newer Kioku keeps its record of this workspace, {name}.json, so nothing can be changed here. Update Kioku to change it."
+        ));
+    }
+    return match serde_json::from_str::<Versioned<T>>(&text) {
+        Ok(Versioned { record, .. }) => Ok(record),
+        Err(e) => Err(unreadable(root, name, &path, &e.to_string())),
+    };
 }
 
 fn unreadable(root: &Path, name: &str, path: &Path, error: &str) -> String {
@@ -74,7 +102,11 @@ pub fn write<T: Serialize>(
     blobs: BTreeSet<String>,
 ) -> Result<(), String> {
     let path = path_of(root, name)?;
-    let json = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
+    let json = serde_json::to_string_pretty(&Versioned {
+        version: VERSION,
+        record: value,
+    })
+    .map_err(|e| e.to_string())?;
     let kept = workspace::get(root).state::<Kept>();
     let mut kept = kept.0.lock().unwrap_or_else(|e| e.into_inner());
     let on_disk = fs::read(&path).ok().map(|text| digest(&text));
@@ -315,7 +347,27 @@ mod tests {
 
         super::write(root, "kept-test", &2, blobs).unwrap();
         assert_ne!(std::fs::metadata(&path).unwrap().ino(), file);
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), "2");
+        assert_eq!(super::read::<u32>(root, "kept-test").unwrap(), 2);
+    }
+
+    #[test]
+    fn a_record_a_newer_kioku_wrote_refuses_the_write_and_stays() {
+        let (dir, root) = saved_plan();
+        let record = workspace::local_dir(dir.path())
+            .unwrap()
+            .join("trusted.json");
+        let newer = r#"{"version": 2, "record": ["as it likes"]}"#;
+        std::fs::write(&record, newer).unwrap();
+
+        let refused = write_text(root, "Plan.md".into(), "Edited\n".into()).unwrap_err();
+
+        assert!(
+            refused.message.contains("Update Kioku"),
+            "{}",
+            refused.message
+        );
+        assert_eq!(read(&dir, "Plan.md"), PLAN);
+        assert_eq!(std::fs::read_to_string(&record).unwrap(), newer);
     }
 
     #[test]

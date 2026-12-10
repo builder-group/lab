@@ -2,17 +2,17 @@
 //! rewrite. A target is the link's text before `#` or `|`, without `.md`. Names compare as `names::fold` compares them, and the first of
 //! these steps that finds a page decides:
 //!
-//! 1. the page at that path from the workspace's root
+//! 1. the page at that path from the workspace's root, whatever else the target names
 //! 2. in a database's row, a row of the same database with that file name
 //! 3. a page whose path ends with the target after a folder separator, a template only when no other page is
 //! 4. a page whose title, or one of whose `aliases`, is the target, a template only when no other page is
 //!
-//! A link is ambiguous when the deciding step finds more than one page, or when a path step finds one and step 4
-//! others, as after another tool changed a title. When no page matches, a database is found by its folder path, its
+//! A link is ambiguous when the deciding step finds more than one page, or when step 2 or 3 finds one and step 4
+//! others. When no page matches, a database is found by its folder path, its
 //! folder's name or its title.
 //!
 //! Writers write a link's target as the page's path from the workspace's root without `.md` (`target_for`), so a
-//! link they write names its page by step 1 wherever it is.
+//! link they write names its page by step 1 wherever it is, and no title ever takes it.
 //!
 //! The pages come from a [`Pages`], such as an index of a workspace, or [`PagesAfterOp`], the pages as an op would
 //! leave them, which is how a rename tells which links would name another page after it.
@@ -39,8 +39,9 @@
 //!     }
 //! }
 //!
-//! let pages = Workspace(vec![("van/wiring.md", "Wiring"), ("meeting.md", "Standup"), ("notes.md", "Meeting")]);
+//! let pages = Workspace(vec![("van/wiring.md", "Wiring"), ("van/meeting.md", "Standup"), ("notes.md", "Meeting")]);
 //! assert_eq!(resolve(&pages, "", "wiring"), Resolved::Page("van/wiring.md".into()));
+//! assert_eq!(resolve(&pages, "", "van/meeting"), Resolved::Page("van/meeting.md".into()));
 //! assert!(matches!(resolve(&pages, "", "Meeting"), Resolved::Ambiguous(_)));
 //! assert_eq!(resolve(&pages, "", "nothing"), Resolved::Missing);
 //! ```
@@ -83,12 +84,16 @@ pub fn resolve(pages: &impl Pages, from: &str, target: &str) -> Resolved {
     }
     let name = name_of(target);
     let named = pages.named(name);
-    let by_path = by_path(pages, &named, from, target);
+    let at_path = at_path(&named, target);
+    if !at_path.is_empty() {
+        return of(at_path);
+    }
+    let by_name = by_name(pages, &named, from, target);
     let by_title = without_templates(pages.titled(target));
-    match by_path.len() {
+    match by_name.len() {
         0 => {}
         1 => {
-            let found = &by_path[0];
+            let found = &by_name[0];
             if by_title.is_empty() || by_title.contains(found) {
                 return Resolved::Page(found.clone());
             }
@@ -96,7 +101,7 @@ pub fn resolve(pages: &impl Pages, from: &str, target: &str) -> Resolved {
             all.push(found.clone());
             return of(all);
         }
-        _ => return of(by_path),
+        _ => return of(by_name),
     }
     if !by_title.is_empty() {
         return of(by_title);
@@ -104,17 +109,18 @@ pub fn resolve(pages: &impl Pages, from: &str, target: &str) -> Resolved {
     database(pages, target)
 }
 
-/// Steps 1 to 3: the pages the target names by path
-fn by_path(pages: &impl Pages, named: &[String], from: &str, target: &str) -> Vec<String> {
+/// Step 1: the pages at the target's path, more than one only where paths differ in letter case
+fn at_path(named: &[String], target: &str) -> Vec<String> {
     let wanted = fold(target);
-    let exact: Vec<String> = named
+    named
         .iter()
         .filter(|path| fold(strip_md(path)) == wanted)
         .cloned()
-        .collect();
-    if !exact.is_empty() {
-        return exact;
-    }
+        .collect()
+}
+
+/// Steps 2 and 3: the pages whose file name, or their path's end, the target is
+fn by_name(pages: &impl Pages, named: &[String], from: &str, target: &str) -> Vec<String> {
     let folder = parent(from);
     if !target.contains('/') && !folder.is_empty() && pages.is_database(folder) {
         let rows: Vec<String> = named
@@ -126,7 +132,7 @@ fn by_path(pages: &impl Pages, named: &[String], from: &str, target: &str) -> Ve
             return rows;
         }
     }
-    let ending = format!("/{wanted}");
+    let ending = format!("/{}", fold(target));
     let ends: Vec<String> = named
         .iter()
         .filter(|path| fold(strip_md(path)).ends_with(&ending))
@@ -526,23 +532,33 @@ mod tests {
     }
 
     #[test]
-    fn a_link_is_ambiguous_when_its_path_and_its_title_name_different_pages() {
-        // Another tool changed meeting.md's title to "Standup", and notes.md is titled "Meeting"
-        let pages =
-            Memory::default()
-                .page("meeting.md", "Standup", &[])
-                .page("notes.md", "Meeting", &[]);
+    fn a_full_path_names_its_page_whatever_another_is_titled() {
+        // Kioku wrote `[[meeting]]` for meeting.md, and later another page was titled "Meeting"
+        let pages = Memory::default()
+            .page("meeting.md", "Standup", &[])
+            .page("notes.md", "Meeting", &["work/meeting"])
+            .page("work/meeting.md", "Review", &[]);
+        assert_eq!(resolve(&pages, "a.md", "meeting"), page("meeting.md"));
+        assert_eq!(
+            resolve(&pages, "a.md", "work/meeting"),
+            page("work/meeting.md")
+        );
+    }
+
+    #[test]
+    fn a_link_is_ambiguous_when_a_path_end_and_a_title_name_different_pages() {
+        let pages = Memory::default()
+            .page("work/meeting.md", "Standup", &[])
+            .page("notes.md", "Meeting", &[]);
         assert_eq!(
             resolve(&pages, "a.md", "Meeting"),
-            Resolved::Ambiguous(vec!["meeting.md".into(), "notes.md".into()])
+            Resolved::Ambiguous(vec!["notes.md".into(), "work/meeting.md".into()])
         );
         // A page whose title is its own name, beside another of that title, isn't ambiguous by its file name
-        let pages = Memory::default().page("meeting.md", "Meeting", &[]).page(
-            "old/meeting-2.md",
-            "Meeting",
-            &[],
-        );
-        assert_eq!(resolve(&pages, "a.md", "meeting"), page("meeting.md"));
+        let pages = Memory::default()
+            .page("work/meeting.md", "Meeting", &[])
+            .page("old/meeting-2.md", "Meeting", &[]);
+        assert_eq!(resolve(&pages, "a.md", "meeting"), page("work/meeting.md"));
     }
 
     #[test]

@@ -72,6 +72,7 @@ export class VersionsCx {
 	private readonly root: string;
 	private readonly flush: (paths: string[]) => Promise<void>;
 	private readonly isWatched: boolean;
+	private readonly isReadOnly: () => boolean;
 	// When the last edit was made
 	private lastEditAt = 0;
 	private isMounted = false;
@@ -86,16 +87,19 @@ export class VersionsCx {
 
 	/**
 	 * `flush` writes open pages' typing below `paths`, `['']` for all of them, so a version has every keystroke.
-	 * `isWatched` says a watcher in Rust tells of changes, see `WorkspaceInfo`; without one this polls.
+	 * `isWatched` says a watcher in Rust tells of changes, see `WorkspaceInfo`; without one this polls. No version is
+	 * made while `isReadOnly`, see `useIsReadOnly`.
 	 */
 	constructor(
 		root: string,
 		flush: (paths: string[]) => Promise<void> = async () => {},
-		isWatched = true
+		isWatched = true,
+		isReadOnly = () => false
 	) {
 		this.root = root;
 		this.flush = flush;
 		this.isWatched = isWatched;
+		this.isReadOnly = isReadOnly;
 		this.$settings = createState(readSettings(root));
 	}
 
@@ -262,7 +266,7 @@ export class VersionsCx {
 		name: string | null,
 		options: { isBackup?: boolean } = {}
 	): Promise<boolean> {
-		if (this.isVersioning) {
+		if (this.isVersioning || this.isReadOnly()) {
 			return false;
 		}
 		this.isVersioning = true;

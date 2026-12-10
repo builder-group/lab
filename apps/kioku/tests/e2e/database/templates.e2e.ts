@@ -386,7 +386,7 @@ test.describe('templates', () => {
 			/^---\ntitle: Weekly review\nMonth: "\[\[monthly-reviews\/2026-11\]\]"\nQuarter: "\[\[quarter-reviews\/2026-q4\]\]"\nYear: "\[\[annual-reviews\/2026\]\]"\nDate: \{ start: 2026-10-26, end: 2026-11-01 \}\n---\n## Wins\n/
 		);
 		expect(text).toContain(
-			'```kioku-view\ndatabase: daily-tracking\nfilter:\n  - property: Week\n    contains: $this\n```'
+			'```kioku.view\ndatabase: daily-tracking\nfilter:\n  - property: Week\n    contains: $this\n```'
 		);
 	});
 
@@ -395,18 +395,18 @@ test.describe('templates', () => {
 		workspace
 	}) => {
 		// A database whose @Today template repeats every day, and a log whose @Today template doesn't
-		const today = '---\ntitle: "@{{date:iso}}"\nicon: ☀️\n---\n\n- [ ] Plan the day\n';
+		const today = '---\ntitle: "@{{date}}"\nicon: ☀️\n---\n\n- [ ] Plan the day\n';
 		for (const folder of ['Journal/_templates', 'Log/_templates']) {
 			await fs.mkdir(path.join(workspace.root, folder), { recursive: true });
 		}
 		await workspace.write(
 			'Journal/database.yaml',
-			'$kioku: database@1\nproperties:\n  - name: Date\n    type: date\n\ntemplates:\n  default: "@Today"\n  repeat:\n    - template: "@Today"\n      every: day\n'
+			'properties:\n  - name: Date\n    type: date\n\ntemplates:\n  default: "@Today"\n  repeat:\n    - template: "@Today"\n      every: day\n'
 		);
 		await workspace.write('Journal/_templates/@Today.md', today);
 		await workspace.write(
 			'Log/database.yaml',
-			'$kioku: database@1\nproperties:\n  - name: Logged\n    type: date\n\ntemplates:\n  default: "@Today"\n'
+			'properties:\n  - name: Logged\n    type: date\n\ntemplates:\n  default: "@Today"\n'
 		);
 		await workspace.write('Log/_templates/@Today.md', today);
 		workspace.commit();
@@ -449,11 +449,11 @@ test.describe('templates', () => {
 		await fs.mkdir(path.join(workspace.root, 'Journal/_templates'), { recursive: true });
 		await workspace.write(
 			'Journal/database.yaml',
-			'$kioku: database@1\nproperties:\n  - name: Date\n    type: date\n\ntemplates:\n  default: "@Today"\n  repeat:\n    - template: "@Today"\n      every: day\n'
+			'properties:\n  - name: Date\n    type: date\n\ntemplates:\n  default: "@Today"\n  repeat:\n    - template: "@Today"\n      every: day\n'
 		);
 		await workspace.write(
 			'Journal/_templates/@Today.md',
-			'---\ntitle: "@{{date:iso}}"\n---\n- [ ] Plan @{{date:iso}}\n'
+			'---\ntitle: "@{{date}}"\n---\n- [ ] Plan @{{date}}\n'
 		);
 		workspace.commit();
 		await page.clock.setFixedTime(NOW);

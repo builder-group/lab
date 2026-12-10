@@ -1,4 +1,3 @@
-$kioku: database@1
 icon: 🎬
 # Films and series
 properties:
@@ -31,7 +30,7 @@ views:
       - any:
           - property: Released
             on_or_after: today
-          - property: Name
+          - property: title
             contains: '<<'
     sort:
       - property: Rating

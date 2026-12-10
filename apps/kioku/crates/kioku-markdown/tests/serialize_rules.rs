@@ -111,55 +111,84 @@ fn a_callouts_empty_own_line_before_its_blocks_is_a_blank_line_after_its_first()
 }
 
 #[test]
-fn a_new_fenced_block_takes_the_version_its_edit_names_and_none_without() {
-    let fence = |version: Option<u32>| {
-        node(EditKind::FencedBlock {
-            name: "view".into(),
-            version,
-            attrs: None,
-            anchor: None,
-            text: "database: books\n".into(),
-            closed: true,
-        })
+fn a_fenced_block_takes_an_identity_and_keeps_its_line_while_its_data_changes() {
+    let fence = |name: &str| EditKind::FencedBlock {
+        name: name.into(),
+        attrs: None,
+        anchor: None,
+        text: "database: books\n".into(),
+        closed: true,
     };
-    assert_eq!(
-        write(vec![fence(Some(2))]).0,
-        "```kioku-view@2\ndatabase: books\n```\n"
-    );
-    assert_eq!(
-        write(vec![fence(None)]).0,
-        "```kioku-view\ndatabase: books\n```\n"
-    );
+    for name in ["kioku.view", "acme.habits@2"] {
+        assert_eq!(
+            write(vec![node(fence(name))]).0,
+            format!("```{name}\ndatabase: books\n```\n")
+        );
+    }
+    // A word without an owner would read as a language
+    let blocks = page(vec![node(fence("view"))]);
+    assert!(save(&blocks, "").is_err());
 
-    // A fence read without a version keeps its line while only its YAML changes, and takes the named version
-    // once the line is written again
-    let original = "```kioku-embed\nurl: a\n```\n";
-    let span = parse(original).blocks[0].span;
-    let edited = |attrs: Option<EditAttrs>| {
-        let block = EditBlock::Node(Box::new(EditNode {
-            span: Some(span),
-            kind: EditKind::FencedBlock {
-                name: "embed".into(),
-                version: Some(1),
-                attrs,
-                anchor: None,
-                text: "url: b\n".into(),
-                closed: true,
-            },
-        }));
-        save(&page(vec![block]), original).expect("saves").text
-    };
-    assert_eq!(edited(None), "```kioku-embed\nurl: b\n```\n");
-    let width = EditAttrs {
-        span: None,
-        entries: vec![Attr::Pair {
-            key: "width".into(),
-            value: "400".into(),
-        }],
-    };
+    let original = "```kioku.view  {width=420}\ndatabase: films\n```\n";
+    let document = parse(original);
+    let mut edited = EditNode::from_block(&document.blocks[0], EditBlock::keep);
+    if let EditKind::FencedBlock { text, .. } = &mut edited.kind {
+        *text = "database: books\n".into();
+    }
+    let blocks = page(vec![EditBlock::Node(Box::new(edited))]);
     assert_eq!(
-        edited(Some(width)),
-        "```kioku-embed@1 {width=400}\nurl: b\n```\n"
+        save(&blocks, original).expect("saves").text,
+        original.replace("films", "books")
+    );
+}
+
+#[test]
+fn an_attribute_holds_any_text_of_a_line() {
+    for caption in [
+        "A *tide* chart, `low` at [[Porto]]",
+        "Braces {a=b} and \"quotes\" \\ a backslash",
+        "https://example.com/a_b_c?d=1&e=2",
+    ] {
+        let attrs = EditAttrs {
+            span: None,
+            entries: vec![Attr::Pair {
+                key: "caption".into(),
+                value: caption.into(),
+            }],
+        };
+        let (out, document) = write(vec![node(EditKind::Paragraph {
+            content: vec![text("Tides")],
+            attrs: Some(attrs.clone()),
+            anchor: None,
+        })]);
+        let BlockKind::Paragraph {
+            content,
+            attrs: read,
+            ..
+        } = &document.blocks[0].kind
+        else {
+            panic!("{out}");
+        };
+        assert_eq!(
+            read.as_ref().map(|read| &read.entries),
+            Some(&attrs.entries),
+            "{out}"
+        );
+        assert_eq!(kioku_markdown::plain_text(content), "Tides", "{out}");
+    }
+    // Text that reads as attributes stays text, also before an anchor
+    let (out, _) = write(vec![node(EditKind::Paragraph {
+        content: vec![text("Costs {a=b}")],
+        attrs: None,
+        anchor: Some("costs".into()),
+    })]);
+    assert_eq!(out, "Costs \\{a=b} ^costs\n");
+    let text_only = r#"Costs {a="x" *b*"}"#;
+    let (out, document) = write(vec![paragraph(vec![text(text_only)])]);
+    assert!(
+        matches!(&document.blocks[0].kind, BlockKind::Paragraph { attrs: None, content, .. }
+            if kioku_markdown::plain_text(content) == text_only),
+        "{out}"
     );
 }
 
@@ -1029,7 +1058,7 @@ fn items_moved_from_a_notion_list_into_a_toggle_are_indented_alike() {
 
 #[test]
 fn a_notion_bullet_turned_into_a_to_do_keeps_its_blocks_inside() {
-    let original = "- Shelf\n    \n    ```kioku-view\n    database: Books\n    ```\n";
+    let original = "- Shelf\n    \n    ```kioku.view\n    database: Books\n    ```\n";
     let document = parse(original);
     let mut item = EditNode::from_block(&document.blocks[0], EditBlock::keep);
     if let EditKind::Item { task, .. } = &mut item.kind {
@@ -1038,7 +1067,7 @@ fn a_notion_bullet_turned_into_a_to_do_keeps_its_blocks_inside() {
     let output = save(&page(vec![EditBlock::Node(Box::new(item))]), original).expect("saves");
     assert_eq!(
         output.text,
-        "- [ ] Shelf\n    \n    ```kioku-view\n    database: Books\n    ```\n"
+        "- [ ] Shelf\n    \n    ```kioku.view\n    database: Books\n    ```\n"
     );
     let BlockKind::Item { children, .. } = &parse(&output.text).blocks[0].kind else {
         panic!("an item");

@@ -19,7 +19,6 @@ const SHOW: TChoiceOption = {
 		{ value: 'split', label: 'Split', icon: 'rows-2' }
 	],
 	default: 'split',
-	stored: 'attribute',
 	place: 'toolbar'
 };
 
@@ -36,7 +35,7 @@ const MermaidToolbarPart: React.FC<TBlockPartProps> = (props) => {
 
 /** The diagram alone, or under its code in Split, and nothing in Code; `data-show` tells the card's CSS when its code shows */
 const MermaidPreview: React.FC<TBlockPartProps> = (props) => {
-	const show = optionValue(SHOW, props.attrs, null);
+	const show = optionValue(SHOW, props.attrs);
 	return (
 		<div data-show={show}>
 			{show !== 'code' ? <MermaidDiagram source={props.source} isDeferred /> : null}

@@ -152,6 +152,7 @@ fn move_in(
         requests: 0,
     });
     return workspace::locked(root, || {
+        files::version::check(root).map_err(|e| e.message)?;
         let moved = staged.move_in(root, |paths| {
             return history::git::commit(root, paths, "Import from Notion");
         });

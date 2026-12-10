@@ -1,6 +1,7 @@
 import {
 	PROPERTY_TYPE_RULES,
 	RELATIVE_DAYS as RELATIVE_DAY_LIST,
+	TITLE,
 	type Database,
 	type DatabaseProperty,
 	type DatabaseView,
@@ -58,8 +59,21 @@ export function isDateType(type: TPropertyType | 'title' | undefined): boolean {
 	return type === 'date' || type === 'created' || type === 'edited';
 }
 
-/** The title column. Files name their pages, so the title isn't a property in frontmatter */
-export const TITLE = 'Name';
+/** The title's column as files call it, which isn't a property in a row's frontmatter */
+export { TITLE };
+
+/** What people see for the title's column */
+const TITLE_NAME = 'Name';
+
+/** A column's name as people see it, its property's, or Name for the title's */
+export function columnName(column: string): string {
+	return column === TITLE ? TITLE_NAME : column;
+}
+
+/** The names a new property can't have: its database's others and the title's */
+export function takenNames(properties: readonly TProperty[]): string[] {
+	return [TITLE, TITLE_NAME, ...properties.map((p) => p.name)];
+}
 
 export const DEFAULT_VIEW: TView = { name: 'All', filters: [], sorts: [] };
 
@@ -109,8 +123,7 @@ export function pageProperties(schema: TDatabaseSchema): TPageProperty[] {
 /** What Rust found in the shown view and the file as a whole that changes what the view shows */
 export function viewProblems(schema: TDatabaseSchema, view: string): string[] {
 	return schema.diagnostics.flatMap((d) => {
-		const isFile = d.kind === 'syntax' || d.kind === 'format';
-		return (d.kind === 'view' && d.view === view) || isFile ? [d.message] : [];
+		return (d.kind === 'view' && d.view === view) || d.kind === 'syntax' ? [d.message] : [];
 	});
 }
 

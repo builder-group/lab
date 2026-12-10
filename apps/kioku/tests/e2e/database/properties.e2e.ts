@@ -201,7 +201,7 @@ test.describe('property menu', () => {
 		await menu.getByRole('button', { name: /^Calculate/ }).click();
 		await menu.getByRole('button', { name: 'Count all' }).click();
 		await expect(foot).toContainText('Count3');
-		await expect.poll(() => workspace.read(SCHEMA)).toContain('Name: count');
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('title: count');
 		await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 		await page.keyboard.press('Meta+z');
 		await expect(foot).not.toContainText('Count3');
@@ -341,10 +341,7 @@ test.describe('property menu', () => {
 			SCHEMA,
 			schema.replace('properties:\n', 'properties:\n  - name: Related\n    type: relation\n')
 		);
-		await workspace.write(
-			'archive/old-books/database.yaml',
-			'$kioku: database@1\ntitle: Reading list\n'
-		);
+		await workspace.write('archive/old-books/database.yaml', 'title: Reading list\n');
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).first().click();
@@ -391,7 +388,7 @@ test.describe('property menu', () => {
 		await page.getByRole('option', { name: 'Show original' }).click();
 		await expect
 			.poll(() => playground.read('ingredients/database.yaml'))
-			.toContain('    property: Name\n    function: show\n');
+			.toContain('    property: title\n    function: show\n');
 		await page.keyboard.press('Escape');
 		await expect(setup).toBeHidden();
 	});

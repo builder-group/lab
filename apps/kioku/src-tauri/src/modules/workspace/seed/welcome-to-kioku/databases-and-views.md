@@ -6,7 +6,7 @@ A database is a folder of pages, each with properties, such as a book's status a
 
 Drag a card to another column to change its status, or switch views in the tabs above it.
 
-```kioku-view
+```kioku.view
 database: reading-list
 view: Board
 ```

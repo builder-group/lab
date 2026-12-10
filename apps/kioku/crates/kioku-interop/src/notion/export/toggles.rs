@@ -126,7 +126,7 @@ fn toggle_parts<'a>(
         });
         attrs.span = None;
         attrs.entries.push(kioku_markdown::Attr::Pair {
-            key: "level".to_string(),
+            key: "heading".to_string(),
             value: level.to_string(),
         });
     }
@@ -229,7 +229,7 @@ mod tests {
             ..
         } = restore(text);
         assert_eq!(count, 1);
-        assert_eq!(written, ":::toggle Plans {level=2}\n\n- Tent\n\n:::\n");
+        assert_eq!(written, ":::toggle Plans {heading=2}\n\n- Tent\n\n:::\n");
         let headings = kioku_markdown::outline(&kioku_markdown::parse(&written));
         assert_eq!(headings[0].level, 2);
     }

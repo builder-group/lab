@@ -27,7 +27,6 @@ export type {
 	TReferencesCapability,
 	TEmbedProps,
 	TShownInProps,
-	TSettingsCapability,
 	TWatched,
 	TWebCapability
 } from './host';
@@ -51,7 +50,7 @@ export {
 	type TBlockView,
 	type TOutlineHeading,
 	type TPageOutline,
-	type TSetSourceOptions,
+	type TChangeOptions,
 	type TShortcut,
 	type TSlashEntry
 } from './types';

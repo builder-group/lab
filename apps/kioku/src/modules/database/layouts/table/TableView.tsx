@@ -6,7 +6,7 @@ import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { writeClipboard } from '../../../editor';
-import { openMode, useWorkspace, type TOpenPagesIn } from '../../../workspace';
+import { openMode, useIsReadOnly, useWorkspace, type TOpenPagesIn } from '../../../workspace';
 import type { TDatabaseSchema, TProperty } from '../../database';
 import { RollupSetup, type TDatabaseControls } from '../../properties/PropertyMenu';
 import { GroupHeader } from '../../rows/GroupHeader';
@@ -100,6 +100,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		}
 	}, [hasFoot]);
 	const [grid] = React.useState(() => new TableGridCx());
+	const isReadOnly = useIsReadOnly();
 	const focusGrid = React.useCallback((): void => {
 		if (boxRef.current != null) {
 			focusInPlace(boxRef.current);
@@ -152,7 +153,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onSelectRows,
 		onTrash,
 		onOpen: (path) => onOpenRow(path),
-		canSetUp: controls != null
+		canSetUp: controls != null,
+		isReadOnly
 	});
 	// A rollup's setup over its cell, where the database can be changed
 	const setupOf = React.useCallback(
@@ -457,7 +459,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 							/>
 						</div>
 					) : null}
-					{selected.size > 0 ? (
+					{selected.size > 0 && !isReadOnly ? (
 						<SelectionBar
 							folder={folder}
 							rows={page.rows.filter((row) => selected.has(row.path))}
@@ -730,13 +732,13 @@ interface TTableViewProps {
 	onToggleGroup: (key: string) => void;
 	/** `null` shows the rows without header menus, as a view block might */
 	controls: TDatabaseControls | null;
-	/** Columns whose cells wrap onto more lines, the view's `wrap`, `Name` for the title */
+	/** Columns whose cells wrap onto more lines, the view's `wrap`, `title` for the title */
 	wrapped: ReadonlySet<string>;
 	/** Lines between the columns, Notion's Show vertical lines, the view's `show_vertical_lines` */
 	hasVerticalLines: boolean;
 	/** The page icon before each row's title, Notion's Show page icon, the view's `show_page_icon` */
 	hasPageIcons: boolean;
-	/** Columns dragged to a width of their own, the view's `widths`, `Name` for the title */
+	/** Columns dragged to a width of their own, the view's `widths`, `title` for the title */
 	widths: Readonly<Partial<Record<string, number>>> | null | undefined;
 	/** Keeps a column's width after its edge is dragged; `null` where the widths can't be kept */
 	onResizeColumn: ((name: string, width: number) => void) | null;

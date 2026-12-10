@@ -6,6 +6,7 @@
 
 use kioku_format::links;
 use kioku_format::names::fold;
+use kioku_format::views::VIEW_BLOCK;
 use kioku_format::yaml::{self, Quote};
 use kioku_markdown::{walk, Block, BlockKind, Inline, InlineKind, Span};
 
@@ -93,7 +94,7 @@ pub fn as_named(text: &str, page: &str, named: impl Fn(&str) -> String) -> Strin
     for (start, end) in targets {
         found.push((start, end, named(links::target(&text[start..end]))));
     }
-    for (start, end) in super::images::destinations(text, &document.blocks) {
+    for Span { start, end } in super::images::destinations(text, &document.blocks) {
         if let Some(path) = kioku_format::media::resolve(page, &text[start..end]) {
             found.push((start, end, path));
         }
@@ -226,7 +227,7 @@ fn scan(text: &str, span: Span, skip: &[Span]) -> Vec<(usize, usize)> {
     return out;
 }
 
-/// Rewrites the `database:` of every ` ```kioku-view ` block in a page that `rename` maps to a new database name,
+/// Rewrites the `database:` of every ` ```kioku.view ` block in a page that `rename` maps to a new database name,
 /// keeping each line's quotes and comment. Only the block's top-level key counts, and blocks are found by
 /// `kioku_markdown`, also inside lists and quotes. `None` when nothing changed.
 pub fn rewrite_view_databases(
@@ -237,7 +238,7 @@ pub fn rewrite_view_databases(
     let sources = walk(&document.blocks).filter_map(|block| match &block.kind {
         BlockKind::FencedBlock {
             name, source, text, ..
-        } if name == "view" => Some((*source, text)),
+        } if name == VIEW_BLOCK => Some((*source, text)),
         _ => None,
     });
     let mut out = String::with_capacity(text.len());
@@ -277,56 +278,7 @@ pub fn rewrite_view_databases(
     return Some(out);
 }
 
-/// Rewrites the top-level `keys` of every ` ```kioku-<name> ` block of `fences` whose value `rename` maps, keeping
-/// each line's quotes and comment, as a bookmark's `image:` and `icon:` follow their page. Blocks are found by
-/// `kioku_markdown`, also inside lists and quotes. `None` when nothing changed.
-pub fn rewrite_fence_keys(
-    text: &str,
-    fences: &[&str],
-    keys: &[&str],
-    rename: &dyn Fn(&str) -> Option<String>,
-) -> Option<String> {
-    let document = kioku_markdown::parse(text);
-    let sources = walk(&document.blocks).filter_map(|block| match &block.kind {
-        BlockKind::FencedBlock {
-            name, source, text, ..
-        } if fences.contains(&name.as_str()) => Some((*source, text)),
-        _ => None,
-    });
-    let mut out = String::with_capacity(text.len());
-    let mut copied = 0;
-    for (source, yaml) in sources {
-        let mut at = source.start;
-        for (line, yaml_line) in text[source.start..source.end]
-            .split_inclusive('\n')
-            .zip(yaml.split_inclusive('\n'))
-        {
-            let start = at;
-            at += line.len();
-            let content = line.trim_end_matches(['\n', '\r']);
-            let key = yaml_line.trim_end_matches(['\n', '\r']);
-            let Some(prefix) = content.strip_suffix(key) else {
-                continue;
-            };
-            let Some(next) = keys
-                .iter()
-                .find_map(|name| key_line(key, name, true, rename))
-            else {
-                continue;
-            };
-            out.push_str(&text[copied..start + prefix.len()]);
-            out.push_str(&next);
-            copied = start + content.len();
-        }
-    }
-    if copied == 0 {
-        return None;
-    }
-    out.push_str(&text[copied..]);
-    return Some(out);
-}
-
-/// Which lines of a ` ```kioku-view ` block are a tab's own keys: those of the items of its top-level `tabs:` list,
+/// Which lines of a ` ```kioku.view ` block are a tab's own keys: those of the items of its top-level `tabs:` list,
 /// at the items' indent, and not the keys nested deeper, such as a filter's
 #[derive(Default)]
 struct TabKeys {
@@ -566,10 +518,10 @@ mod tests {
     #[test]
     fn rewrites_the_database_of_view_blocks_in_lists_and_quotes() {
         let rename = |name: &str| (name == "Pillars").then(|| "Life/Areas".to_string());
-        let page = "database: Pillars\n\n```kioku-view\ndatabase: Pillars\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n\n- In a list\n\n  ```kioku-view\n  database: \"Pillars\" # areas\n  ```\n\n> ```kioku-view\n> database: Pillars\n> ```\n\n```yaml\ndatabase: Pillars\n```\n";
+        let page = "database: Pillars\n\n```kioku.view\ndatabase: Pillars\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n\n- In a list\n\n  ```kioku.view\n  database: \"Pillars\" # areas\n  ```\n\n> ```kioku.view\n> database: Pillars\n> ```\n\n```yaml\ndatabase: Pillars\n```\n";
         assert_eq!(
             rewrite_view_databases(page, &rename).unwrap(),
-            "database: Pillars\n\n```kioku-view\ndatabase: Life/Areas\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n\n- In a list\n\n  ```kioku-view\n  database: \"Life/Areas\" # areas\n  ```\n\n> ```kioku-view\n> database: Life/Areas\n> ```\n\n```yaml\ndatabase: Pillars\n```\n"
+            "database: Pillars\n\n```kioku.view\ndatabase: Life/Areas\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n\n- In a list\n\n  ```kioku.view\n  database: \"Life/Areas\" # areas\n  ```\n\n> ```kioku.view\n> database: Life/Areas\n> ```\n\n```yaml\ndatabase: Pillars\n```\n"
         );
         assert_eq!(rewrite_view_databases("no views\n", &rename), None);
     }
@@ -577,10 +529,10 @@ mod tests {
     #[test]
     fn rewrites_the_database_of_each_tab_but_not_a_filter_s() {
         let rename = |name: &str| (name == "Pillars").then(|| "Life/Areas".to_string());
-        let page = "```kioku-view\ndatabase: Pillars\ntabs:\n  - name: Active\n    database: Pillars\n    filter:\n      - property: Pillar\n        database: Pillars\n  - database: Pillars # all\n```\n";
+        let page = "```kioku.view\ndatabase: Pillars\ntabs:\n  - name: Active\n    database: Pillars\n    filter:\n      - property: Pillar\n        database: Pillars\n  - database: Pillars # all\n```\n";
         assert_eq!(
             rewrite_view_databases(page, &rename).unwrap(),
-            "```kioku-view\ndatabase: Life/Areas\ntabs:\n  - name: Active\n    database: Life/Areas\n    filter:\n      - property: Pillar\n        database: Pillars\n  - database: Life/Areas # all\n```\n"
+            "```kioku.view\ndatabase: Life/Areas\ntabs:\n  - name: Active\n    database: Life/Areas\n    filter:\n      - property: Pillar\n        database: Pillars\n  - database: Life/Areas # all\n```\n"
         );
     }
 }

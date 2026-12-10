@@ -32,7 +32,7 @@ const BUDGET = {
  * marks, headings, lists, to-dos, quotes, code, a page link and a date in one block of twenty, and a table now and then
  */
 function longPage(): string {
-	const blocks: string[] = ['```kioku-contents\n```'];
+	const blocks: string[] = ['```kioku.contents\n```'];
 	for (let i = 0; blocks.length < BLOCKS; i++) {
 		const n = String(i);
 		switch (i % 20) {

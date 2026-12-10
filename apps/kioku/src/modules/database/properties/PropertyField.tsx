@@ -17,7 +17,7 @@ import {
 } from '@/components';
 import { cn, rankMatch } from '@/lib';
 import { PLACE_ICONS } from '@/ui';
-import { baseName, openTargetOf, PageIcon, useWorkspace } from '../../workspace';
+import { baseName, openTargetOf, PageIcon, useIsReadOnly, useWorkspace } from '../../workspace';
 import {
 	isComputedType,
 	parseInput,
@@ -65,7 +65,8 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 	} = props;
 	const workspace = useWorkspace();
 	const anchorRef = React.useRef<HTMLDivElement>(null);
-	const canEdit = !readOnly && (isEditable(property) || setup != null);
+	const isReadOnly = useIsReadOnly();
+	const canEdit = !readOnly && !isReadOnly && (isEditable(property) || setup != null);
 	const editing = isEditing && canEdit;
 	const close = (): void => onEditingChange(false);
 

@@ -33,6 +33,7 @@ import {
 	PageIcon,
 	parentPath,
 	titleOrUntitled,
+	useIsReadOnly,
 	useWorkspace,
 	type WorkspaceCx
 } from '../../workspace';
@@ -207,6 +208,7 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 	const { item, depth } = props;
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const openReview = useFeatureState(workspace.tabs.$review);
 	const [isConfirming, setIsConfirming] = React.useState(false);
 	const isActive = isSameReview(openReview, item.target);
@@ -260,9 +262,11 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 						<FileTextIcon />
 					</IconButton>
 				) : null}
-				<IconButton label={discardLabel(item)} onClick={discard}>
-					<Undo2Icon />
-				</IconButton>
+				{isReadOnly ? null : (
+					<IconButton label={discardLabel(item)} onClick={discard}>
+						<Undo2Icon />
+					</IconButton>
+				)}
 			</span>
 			<StatusBadge status={item.status} />
 			<Dialog open={isConfirming} onOpenChange={setIsConfirming}>

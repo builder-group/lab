@@ -221,10 +221,6 @@ pub(super) fn table_to_database(
     };
     let properties = column_names(&cells(0));
     let body: Vec<Vec<String>> = (1..rows.len()).map(cells).collect();
-    let order: Vec<String> = body
-        .iter()
-        .map(|row| row.first().cloned().unwrap_or_default())
-        .collect();
 
     let folder = folder.trim_matches('/');
     let database = free_path(root, folder, &names::file_name("", style(root)), true);
@@ -235,9 +231,7 @@ pub(super) fn table_to_database(
 
     let mut touched = Vec::new();
     let made = (|| -> Result<(), KiokuError> {
-        let yaml = database::new_file_with("", &properties, &order);
-        let file = names::database_file(&database);
-        touched.extend(write(root, author, file, yaml, Base::New, Merge::Refuse)?.touched);
+        let mut order = Vec::with_capacity(body.len());
         for row in &body {
             // One key at a time, so they follow the table's columns
             let mut text = String::new();
@@ -251,8 +245,15 @@ pub(super) fn table_to_database(
                     .map_err(|_| KiokuError::invalid("A row's values couldn't be written"))?;
             }
             let title = kioku_format::title::escaped(row.first().map_or("", String::as_str));
-            touched.extend(create(root, author, &database, &title, &text, None)?.touched);
+            let made = create(root, author, &database, &title, &text, None)?;
+            if let Done::Added(path) = &made.done {
+                order.push(names::stem_of(path).to_string());
+            }
+            touched.extend(made.touched);
         }
+        let yaml = database::new_file_with("", &properties, &order);
+        let file = names::database_file(&database);
+        touched.extend(write(root, author, file, yaml, Base::New, Merge::Refuse)?.touched);
         if let Some(content) = &planned.content {
             files::write_bytes(root, &path, content)?;
             touched.push(Touched {
@@ -277,10 +278,10 @@ pub(super) fn table_to_database(
     });
 }
 
-/// The properties a table's header names after its first column, which is the rows' Name: each cell's words, a
+/// The properties a table's header names after its first column, which is the rows' titles: each cell's words, a
 /// column without any as "Column 2" and the like, and a name taken before or by the title with " 2" and on added
 fn column_names(header: &[String]) -> Vec<String> {
-    let mut taken: Vec<String> = vec!["name".to_string(), "title".to_string()];
+    let mut taken: Vec<String> = Vec::new();
     let mut names = Vec::new();
     for (index, cell) in header.iter().enumerate().skip(1) {
         let wanted = if cell.is_empty() {
@@ -290,7 +291,7 @@ fn column_names(header: &[String]) -> Vec<String> {
         };
         let mut name = wanted.clone();
         let mut next = 2;
-        while taken.contains(&name.to_lowercase()) {
+        while database::is_title_name(&name) || taken.contains(&name.to_lowercase()) {
             name = format!("{wanted} {next}");
             next += 1;
         }

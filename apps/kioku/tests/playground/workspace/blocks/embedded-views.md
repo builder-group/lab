@@ -4,14 +4,14 @@ icon: 🪟
 ---
 A saved view of one database:
 
-```kioku-view
+```kioku.view
 database: Recipes
 view: Gallery
 ```
 
 A view with its own filter, sort and columns:
 
-```kioku-view
+```kioku.view
 database: inventory
 view: All items
 filter:
@@ -26,7 +26,7 @@ limit: 25
 
 A board laid out here, keeping the column without a value:
 
-```kioku-view
+```kioku.view
 database: property-types
 type: board
 group_by:
@@ -36,16 +36,16 @@ columns: []
 
 A table with columns dragged to a width in this block only:
 
-```kioku-view
+```kioku.view
 database: Ingredients
 widths:
-  Name: 220
+  title: 220
   Kind: 120
 ```
 
 Tabs over several databases:
 
-```kioku-view
+```kioku.view
 database: Recipes
 tabs:
   - name: Quick
@@ -67,7 +67,7 @@ tabs:
 
 A view without grouping:
 
-```kioku-view
+```kioku.view
 database: inventory
 view: By category
 group_by: none

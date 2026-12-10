@@ -17,7 +17,7 @@ import {
 	type TAction
 } from '@/components';
 import { PLACE_ICONS } from '@/ui';
-import { propertyChange, useWorkspace, type TOpenMode } from '../../workspace';
+import { propertyChange, useIsReadOnly, useWorkspace, type TOpenMode } from '../../workspace';
 
 /**
  * A row's or a card's menu, opened by right-clicking it or a click on a table row's handle, as Notion's: open it as
@@ -30,6 +30,7 @@ import { propertyChange, useWorkspace, type TOpenMode } from '../../workspace';
 export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 	const { target, onClose, onOpen, onTrash, openAs } = props;
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const paths = target?.paths ?? [];
 	const [first] = paths;
 	const isOne = paths.length === 1 && first != null;
@@ -124,7 +125,11 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 			{/* The block menu's and the page menu's, with "Search actions…" first: one menu for every handle */}
 			<PointerActionMenu
 				label="Row actions"
-				groups={groups}
+				groups={
+					isReadOnly
+						? groups.map((group) => group.filter((action) => READS.has(action.id)))
+						: groups
+				}
 				at={target}
 				onClose={onClose}
 				className="w-(--w-menu-sm)"
@@ -132,6 +137,9 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 		</>
 	);
 };
+
+// What is left while nothing can change, see `useIsReadOnly`
+const READS = new Set(['open', 'peek', 'new-tab', 'link']);
 
 // Longer than the menu's closing
 const PICKER_DELAY = 150;

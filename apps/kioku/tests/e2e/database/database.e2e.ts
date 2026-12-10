@@ -74,7 +74,7 @@ test.describe('databases', () => {
 			.getByRole('button')
 			.click();
 		await page.getByRole('button', { name: 'Unwrap content' }).click();
-		await expect.poll(yaml).toMatch(/wrap:\n\s+- Name\n\s+- Status\n\s+- Rating\n/);
+		await expect.poll(yaml).toMatch(/wrap:\n\s+- title\n\s+- Status\n\s+- Rating\n/);
 		await expect.poll(async () => (await box(row)).height).toBeLessThan(oneLine * 1.5);
 		await layout();
 		await expect(page.getByRole('switch', { name: 'Wrap all content' })).not.toBeChecked();

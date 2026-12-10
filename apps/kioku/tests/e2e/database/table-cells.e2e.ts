@@ -11,6 +11,7 @@ import {
 	rowHandle,
 	rowTitles,
 	settled,
+	tableRow,
 	test,
 	windowTab
 } from '../test';
@@ -185,6 +186,7 @@ test.describe('table cells', () => {
 		await playground.open(page);
 		await openDatabase(page, 'People');
 		const grid = page.getByRole('grid', { name: 'Pages' });
+		await expect(tableRow(page, 'Ada Example')).toBeVisible();
 		const before = await rowTitles(page);
 		const trashed = before[0] ?? '';
 
@@ -373,7 +375,7 @@ test.describe('table cells', () => {
 			'reading-list/database.yaml',
 			definition.replace(
 				'  - name: All books\n',
-				'  - name: All books\n    wrap: [Name]\n    widths:\n      Name: 100\n'
+				'  - name: All books\n    wrap: [title]\n    widths:\n      title: 100\n'
 			)
 		);
 		workspace.commit();
@@ -402,7 +404,7 @@ test.describe('table cells', () => {
 			'reading-list/database.yaml',
 			definition.replace(
 				'  - name: All books\n',
-				'  - name: All books\n    widths:\n      Name: 180\n'
+				'  - name: All books\n    widths:\n      title: 180\n'
 			)
 		);
 		workspace.commit();

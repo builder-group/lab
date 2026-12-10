@@ -75,7 +75,8 @@ describe('describeViewBlock function', () => {
 				filters: [{ property: 'Status', op: 'is_empty', value: null }],
 				groupBy: null,
 				columns: ['Status']
-			}
+			},
+			problems: []
 		};
 		expect(describeViewBlock(spec, PROPERTIES)).toBe(
 			'Media › Upcoming · List · Status is empty · not grouped · shows Status'
@@ -108,8 +109,8 @@ describe('describeSchemaChange function', () => {
 	});
 
 	it('should say a view’s columns were resized', () => {
-		const before = testSchema(PROPERTIES, [{ ...UPCOMING, widths: { Name: 240 } }]);
-		const after = testSchema(PROPERTIES, [{ ...UPCOMING, widths: { Name: 240, Date: 180 } }]);
+		const before = testSchema(PROPERTIES, [{ ...UPCOMING, widths: { title: 240 } }]);
+		const after = testSchema(PROPERTIES, [{ ...UPCOMING, widths: { title: 240, Date: 180 } }]);
 
 		expect(describeSchemaChange(before, after)).toEqual([
 			{

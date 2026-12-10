@@ -18,7 +18,7 @@ end.
 - child
 :::
 
-```kioku-view
+```kioku.view
 database: X
 ```
 

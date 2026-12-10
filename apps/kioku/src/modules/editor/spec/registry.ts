@@ -1,10 +1,10 @@
 import type { TMdBlock } from '../markdown/ast';
 import {
-	directiveWritten,
 	formKey,
+	identityWritten,
 	isClaimedBy,
 	KIOKU_OWNER,
-	partyIdentity,
+	parseIdentity,
 	readIdentity
 } from './identity';
 import type { TBlockAttrs, TBlockDefinition, TBlockOption, TSlashEntry } from './types';
@@ -107,6 +107,16 @@ export class BlockRegistry {
 		const image = isImageOnly(block) ? this.imageSpec(imageUrl(block)) : undefined;
 		if (image != null) {
 			return image;
+		}
+		const show = linkShow(block);
+		if (show != null) {
+			const link = this.specs.find(
+				({ markdown }) =>
+					'native' in markdown && markdown.native === 'link' && markdown.show === show
+			);
+			if (link != null) {
+				return link;
+			}
 		}
 		const file = isFileOnly(block)
 			? this.specs.find((spec) => 'native' in spec.markdown && spec.markdown.native === 'file')
@@ -242,6 +252,24 @@ function isFileOnly(block: TMdBlock): boolean {
 }
 
 /**
+ * What a paragraph holding only a web address shows, its attribute `show`, as the crate's `shown_link` reads one (the
+ * body spec's section 4.1): a bookmark's card or an embed's frame, `null` for any other block
+ */
+function linkShow(block: TMdBlock): string | null {
+	if (block.type !== 'paragraph' || block.attrs == null) {
+		return null;
+	}
+	const [link, ...rest] = block.content;
+	if (link?.type !== 'link' || rest.length > 0 || (link.url !== '' && !link.url.includes('://'))) {
+		return null;
+	}
+	return block.attrs.entries.findLast((entry) => entry.key === SHOW_KEY)?.value ?? null;
+}
+
+/** The attribute that makes a link's paragraph the block its value names */
+export const SHOW_KEY = 'show';
+
+/**
  * Whether a block is an embed block, a paragraph holding only `![[page]]` or `![[page#^id]]` on one line, as the
  * crate's `embed_of` reads one (the body spec's section 6.3): no attributes or anchor, no heading but an anchor's, and
  * no file other than a page, whose embed is a media block's
@@ -308,19 +336,15 @@ export function checkBlock(spec: TBlockDefinition): void {
 
 /**
  * Throws for an option its block can't store or show: an attribute it doesn't declare with the option's type, a
- * setting of a block that isn't a fence, a choice whose default isn't among its values, or a toolbar option other
- * than a choice stored as an attribute
+ * choice whose default isn't among its values, or a toolbar option other than a choice
  */
 function checkOption(spec: TBlockDefinition, option: TBlockOption): void {
 	const where = `Block "${spec.id}": its option ${option.key}`;
-	if (option.stored === 'setting' && !('fence' in spec.markdown)) {
-		throw new Error(`${where} is a setting, which only a fence's YAML holds`);
-	}
-	if (option.place === 'toolbar' && (option.type !== 'choice' || option.stored !== 'attribute')) {
-		throw new Error(`${where} is in the toolbar, which draws a choice stored as an attribute`);
+	if (option.place === 'toolbar' && option.type !== 'choice') {
+		throw new Error(`${where} is in the toolbar, which draws a choice`);
 	}
 	const type = option.type === 'choice' ? 'string' : 'boolean';
-	if (option.stored === 'attribute' && spec.attrs?.[option.key]?.type !== type) {
+	if (spec.attrs?.[option.key]?.type !== type) {
 		throw new Error(`${where} names no ${type} attribute`);
 	}
 	if (
@@ -332,8 +356,8 @@ function checkOption(spec: TBlockDefinition, option: TBlockOption): void {
 }
 
 /**
- * Throws for a third party's directive or fence without a version or an identity's form, and for a Kioku one naming
- * a version, which `kioku-format` owns for its fences and the workspace's version covers for its containers
+ * Throws for another owner's directive or fence without an identity's form, and for a Kioku one naming a version,
+ * which the workspace's version covers
  */
 function checkOwner(spec: TBlockDefinition): void {
 	const form = spec.markdown;
@@ -344,13 +368,13 @@ function checkOwner(spec: TBlockDefinition): void {
 	const owner = form.owner ?? KIOKU_OWNER;
 	if (owner === KIOKU_OWNER) {
 		if (form.version != null) {
-			throw new Error(`Block "${spec.id}": Kioku's own blocks take their version from the format`);
+			throw new Error(`Block "${spec.id}": Kioku's own blocks have the workspace's version`);
 		}
 		return;
 	}
-	const written = `${owner}-${name}@${String(form.version)}`;
-	if (partyIdentity(written) == null) {
-		throw new Error(`Block "${spec.id}": ${written} isn't a third party's identity, owner-name@N`);
+	const written = `${owner}.${name}@${String(form.version ?? 1)}`;
+	if (parseIdentity(written) == null) {
+		throw new Error(`Block "${spec.id}": ${written} isn't an identity, owner.name@N`);
 	}
 }
 
@@ -369,6 +393,7 @@ const FORM_CONTENT: Record<string, TContentKind> = {
 	fence: 'none',
 	image: 'none',
 	file: 'none',
+	link: 'none',
 	embed: 'none'
 };
 
@@ -386,7 +411,8 @@ const WITH_ATTRS = new Set([
 	'directive',
 	'fence',
 	'image',
-	'file'
+	'file',
+	'link'
 ]);
 
 type TContentKind = 'none' | 'line' | 'line and blocks' | 'code' | 'table';
@@ -417,6 +443,9 @@ function claimKeys(spec: TBlockDefinition): string[] {
 	if (form.native === 'image') {
 		return form.extensions != null ? form.extensions.map((ext) => `image .${ext}`) : ['image'];
 	}
+	if (form.native === 'link') {
+		return [`${form.show} link`];
+	}
 	return [form.native];
 }
 
@@ -428,6 +457,7 @@ const NATIVE_ATTRS: Record<string, readonly string[]> = {
 	code: ['info'],
 	image: ['src', 'alt', 'title'],
 	file: ['src', 'name', 'title'],
+	link: ['src', 'name', 'title'],
 	embed: ['target', 'block']
 };
 
@@ -476,17 +506,15 @@ export function isAnyDirective(spec: TBlockDefinition): boolean {
 }
 
 /**
- * The identity a directive block is written with: its spec's, in the version it was read with, or for a spec claiming
- * every directive the one it was read with, kept in its `form`; `null` for a block of another form or a new frame
+ * The identity a directive or fenced block is written with: the one it was read with, kept in its `form`, while it's
+ * its spec's or its spec claims every directive, else its spec's; `null` for a block of another form or a new frame
  */
-export function directiveName(
-	spec: TBlockDefinition,
-	form: Record<string, unknown>
-): string | null {
-	if (isAnyDirective(spec)) {
-		return typeof form['name'] === 'string' ? form['name'] : null;
+export function nameWritten(spec: TBlockDefinition, form: Record<string, unknown>): string | null {
+	const read = typeof form['name'] === 'string' ? form['name'] : null;
+	if (read != null && (isAnyDirective(spec) || isClaimedBy(spec, parseIdentity(read)))) {
+		return read;
 	}
-	return directiveWritten(spec, typeof form['version'] === 'number' ? form['version'] : null);
+	return identityWritten(spec);
 }
 
 /** The native form's name, or the envelope's, such as `item`, `directive` or `code` */
@@ -530,6 +558,13 @@ export function givenAttrs(spec: TBlockDefinition, data: TBlockAttrs): TBlockAtt
 		}
 	}
 	return given;
+}
+
+/** The outline level of a block with the `heading` trait: its attribute's number, else the attribute's default */
+export function headingLevel(spec: TBlockDefinition, data: TBlockAttrs): number | null {
+	const key = spec.traits?.heading;
+	const level = key != null ? (data[key] ?? spec.attrs?.[key]?.default) : null;
+	return typeof level === 'number' ? level : null;
 }
 
 /** What a block's `{…}` say, to tell whether they changed since they were read */

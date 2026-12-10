@@ -13,17 +13,17 @@ import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
 
 /**
  * A web bookmark, Notion's card: the page's title, two lines of its description, its icon and address, and its
- * image on the right. It shows what its fence holds, fetched once as it was made, so it reads the same offline, and
- * a link whose page said nothing shows its host. A click opens the page in the browser.
+ * image on the right. It shows what the file holds, fetched once as it was made, so it reads the same offline,
+ * and a link whose page said nothing shows its host. A click opens the page in the browser.
  */
 const BookmarkPart: React.FC<TBlockPartProps> = (props) => {
-	const { host, readOnly, isNew, imageUrl, select } = props;
+	const { attrs, setAttrs, host, readOnly, isNew, imageUrl, select } = props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const [isEditing, setIsEditing] = React.useState(false);
 	const [isCaptioning, setIsCaptioning] = React.useState(false);
-	const preview = useLinkPreview(props, 'bookmark');
-	const { settings, url } = preview;
-	const text = (key: string): string => settings?.[key] ?? '';
+	const preview = useLinkPreview(props, 'card');
+	const { url } = preview;
+	const text = (key: string): string => String(attrs[key] ?? '');
 	const caption = text('caption');
 
 	useBlockAction(rootRef, (id) => {
@@ -50,11 +50,6 @@ const BookmarkPart: React.FC<TBlockPartProps> = (props) => {
 		}
 	});
 
-	// Nothing until the fence's settings are read, so a block with a link never shows its empty state
-	if (settings == null) {
-		return <div ref={rootRef} className="kioku-media" />;
-	}
-
 	if (url === '' || isEditing) {
 		return (
 			<div ref={rootRef} className="kioku-media">
@@ -76,8 +71,8 @@ const BookmarkPart: React.FC<TBlockPartProps> = (props) => {
 		);
 	}
 
-	const title = text('title');
-	const description = text('description');
+	const title = text('name');
+	const description = text('title');
 	const image = text('image');
 	const icon = text('icon');
 	const siteHost = hostOf(url);
@@ -123,7 +118,7 @@ const BookmarkPart: React.FC<TBlockPartProps> = (props) => {
 					onDone={(next) => {
 						setIsCaptioning(false);
 						if (next !== caption) {
-							preview.set({ caption: next });
+							setAttrs({ caption: next });
 						}
 					}}
 					onEscape={select}
@@ -154,19 +149,27 @@ const BOOKMARK_KIND: TMediaKind = {
 };
 
 /**
- * Bookmark: a ```` ```kioku-bookmark ```` fence with the link's `url:` and what its page said when the bookmark was
- * made, `title:`, `description:`, `image:` and `icon:`, the last two files beside the page, and a `caption:`
+ * Bookmark: a link alone in its paragraph with `{show=card}`. The link's text and title are what its page said of
+ * itself when the bookmark was made, its title and description, and `image` and `icon` files beside the page.
  */
 export const bookmark = defineBlock({
 	id: 'bookmark',
 	label: 'Web bookmark',
 	description: 'A web link shown as a card with what its page says about itself, fetched once.',
 	examples: [
-		'```kioku-bookmark@1\nurl: https://www.gov.uk/council-tax\ntitle: Council Tax - GOV.UK\ncaption: For the new flat\n```\n'
+		'[Council Tax](https://www.gov.uk/council-tax "Bands and how to pay") {show=card image="lisbon/gov.uk council-tax.png" caption="For the new flat"}\n'
 	],
 	icon: 'bookmark',
-	markdown: { fence: 'bookmark' },
+	markdown: { native: 'link', show: 'card' },
 	content: 'none',
+	attrs: {
+		src: { type: 'string' },
+		name: { type: 'string' },
+		title: { type: 'string' },
+		image: { type: 'string' },
+		icon: { type: 'string' },
+		caption: { type: 'string' }
+	},
 	group: 'Media',
 	slash: [{ id: 'bookmark', label: 'Web bookmark', keywords: ['link', 'preview', 'url', 'card'] }],
 	actions: [

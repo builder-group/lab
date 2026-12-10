@@ -45,7 +45,7 @@ pub struct StartFromTemplate {
     pub path: String,
     /// The page's text, its frontmatter if any
     pub text: String,
-    /// The day the template's `{{date:iso}}` means, `YYYY-MM-DD`
+    /// The day the template's `{{date}}` means, `YYYY-MM-DD`
     pub at: String,
 }
 

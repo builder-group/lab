@@ -53,7 +53,8 @@ pub fn open(path: String, start: WorkspaceStart) -> Result<WorkspaceInfo, KiokuE
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_else(|| path.clone());
     let is_new = !git::try_has_commits(&root).map_err(KiokuError::git)?;
-    if is_new {
+    // One a newer Kioku saved is only shown, so it starts no versions either
+    if is_new && !files::version::is_newer(&root) {
         set_up::set_up(&root, start)?;
     }
     workspace::opened(&root, &path);

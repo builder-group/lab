@@ -569,7 +569,7 @@ export const commands = {
 	 */
 	editDatabase: (rootPath: string, database: string, edit: DatabaseEdit) => typedError<DatabaseEdited, KiokuError>(__TAURI_INVOKE("edit_database", { rootPath, database, edit })),
 	/**
-	 *  `source`, a page's ` ```kioku-view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
+	 *  `source`, a page's ` ```kioku.view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
 	 *  changing only the lines of what changes. The page's editor writes it into the block, as typing; see
 	 *  `edit::in_block`.
 	 */
@@ -581,7 +581,7 @@ export const commands = {
 	 *  the change shows in every page showing it, and in Changes as that page's; see `Op::EditEmbeddedView`.
 	 */
 	editEmbeddedView: (rootPath: string, path: string, anchor: string | null, view: number, tab: number | null, base: string, change: ViewBlockChange) => typedError<null, KiokuError>(__TAURI_INVOKE("edit_embedded_view", { rootPath, path, anchor, view, tab, base, change })),
-	/**  Pages' ` ```kioku-view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read` */
+	/**  Pages' ` ```kioku.view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read` */
 	readViewBlocks: (sources: string[]) => typedError<ViewBlock[], KiokuError>(__TAURI_INVOKE("read_view_blocks", { sources })),
 	/**
 	 *  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`. A title the
@@ -621,13 +621,6 @@ export const commands = {
 	 *  serializer bug that would change a block the person didn't touch is refused before anything reaches the file.
 	 */
 	serializePage: (edit: string, original: string) => typedError<string, KiokuError>(__TAURI_INVOKE("serialize_page", { edit, original })),
-	/**  The settings of a fenced block such as a bookmark, `body` its YAML, as their text; see `kioku_format::block_settings` */
-	blockSettings: (body: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("block_settings", { body })),
-	/**
-	 *  `body`, the YAML of the fenced block `name`, such as `bookmark`, with `change` made line by line: a key with
-	 *  text set, one with `null` or `""` removed. The page's editor writes it into the block, as typing.
-	 */
-	withBlockSettings: (name: string, body: string, change: { [key in string]: string | null }) => typedError<string, KiokuError>(__TAURI_INVOKE("with_block_settings", { name, body, change })),
 	connectAgent: (rootPath: string, readOnly: boolean) => typedError<ConnectResult, KiokuError>(__TAURI_INVOKE("connect_agent", { rootPath, readOnly })),
 	agentSetup: (rootPath: string, readOnly: boolean) => typedError<AgentSetup, KiokuError>(__TAURI_INVOKE("agent_setup", { rootPath, readOnly })),
 	/**  The agents that have used the workspace through `kioku mcp`, by name, from this Mac's records */
@@ -703,8 +696,6 @@ export const events = {
 /* Constants */
 export const DATABASE_FILE = "database.yaml" as const;
 
-export const FENCE_VERSIONS = {"bookmark":1,"contents":1,"embed":1,"view":1} as const;
-
 export const FULL_WIDTH_KEY = "full_width" as const;
 
 export const IMPORT_REPORT = "imported-from-notion.md" as const;
@@ -729,9 +720,11 @@ export const SETTINGS_FILE = "kioku.yaml" as const;
 
 export const TEMPLATE_FOLDER = "_templates" as const;
 
-export const TEMPLATE_TODAY = "{{date:iso}}" as const;
+export const TEMPLATE_TODAY = "{{date}}" as const;
 
 export const THIS_PAGE = "$this" as const;
+
+export const TITLE = "title" as const;
 
 export const VIEW_TYPES = ["table","board","list","gallery"] as const;
 
@@ -830,6 +823,8 @@ export type BlockView = {
 	own: ViewPatch,
 	/**  `limit:`, the rows shown before "Load more"; the page's default when missing */
 	limit?: number | null,
+	/**  What the block sets that Kioku doesn't read and that changes what it shows, in words for the person */
+	problems?: string[],
 };
 
 /**  A property that reads one that is gone, such as a rollup of another database */
@@ -891,7 +886,7 @@ export type ChangePart = {
 	after: string,
 	/**  The frontmatter's change, which the review shows as property changes */
 	isProperties: boolean,
-	/**  A ` ```kioku-view ` block's change, which the review says in words */
+	/**  A ` ```kioku.view ` block's change, which the review says in words */
 	view: ViewPart | null,
 	kind: PartKind,
 	/**  Agents first, in the order they last wrote, then you */
@@ -980,10 +975,6 @@ export type Database = {
 	cover?: string | null,
 	/**  Where the cover's image is cut, from 0 for its top to 1 for its bottom, from `cover_position:` */
 	coverPosition?: number | null,
-	/**  The format version from `$kioku: database@N`, the current one without a tag */
-	version: number,
-	/**  A newer format than this build reads: shown, never written */
-	isReadOnly: boolean,
 	/**  Keys left out or kept unread and views that don't fit, in file order */
 	diagnostics: Diagnostic[],
 };
@@ -1088,7 +1079,7 @@ export type DatabaseView = {
 	/**  Shown properties in order, on each card in a board or gallery; all when missing */
 	columns?: string[] | null,
 	/**
-	 *  Row titles in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and the
+	 *  Rows' file names in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and the
 	 *  order of rows its sorts tie
 	 */
 	order?: string[] | null,
@@ -1148,8 +1139,6 @@ export type Diagnostic = {
 export type DiagnosticKind = 
 /**  The file doesn't read as a YAML mapping, so it reads as an empty database */
 "syntax" | 
-/**  The `$kioku:` tag names another kind of file, or a version this build doesn't write */
-"format" | 
 /**  A key Kioku doesn't read, kept in the file as written */
 "unknownKey" | 
 /**  A property left out or read as text */
@@ -1471,8 +1460,11 @@ export type LinkForm =
  *  spaces stays one link
  */
 "markdown" | 
-/**  A YAML value, such as an `icon:` or a bookmark's `image:`: only `%` escaped, so the name reads as written */
-"yaml";
+/**
+ *  A value, such as a frontmatter's `icon:` or a bookmark's attribute `image`: only `%` escaped, so the name reads
+ *  as written
+ */
+"value";
 
 /**  A relation link between two rows to add or remove, see `link_row` */
 export type LinkRow = {
@@ -1982,7 +1974,7 @@ export type RowQuery = {
 	 */
 	subGroup?: GroupBy | null,
 	/**
-	 *  Titles in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
+	 *  Rows' file names in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
 	 *  order, and the rest after them. Sorts come before it.
 	 */
 	order?: string[] | null,
@@ -2078,7 +2070,7 @@ export type StartFromTemplate = {
 	path: string,
 	/**  The page's text, its frontmatter if any */
 	text: string,
-	/**  The day the template's `{{date:iso}}` means, `YYYY-MM-DD` */
+	/**  The day the template's `{{date}}` means, `YYYY-MM-DD` */
 	at: string,
 };
 
@@ -2308,7 +2300,7 @@ export type ViewDatabase = {
 };
 
 export type ViewFilter = {
-	/**  A property name, or `Name` for the page title */
+	/**  A property name, or `title` for the page title */
 	property: string,
 	op: FilterOp,
 	value?: unknown,
@@ -2317,7 +2309,7 @@ export type ViewFilter = {
 export type ViewFilterNode = FilterGroup | ViewFilter;
 
 export type ViewGroupBy = {
-	/**  A property name, or `Name` for the page title */
+	/**  A property name, or `title` for the page title */
 	property: string,
 	/**
 	 *  `hide_empty:`, `None` where the view doesn't say, which the view's layout decides, see
@@ -2333,7 +2325,7 @@ export type ViewGroupBy = {
 };
 
 /**
- *  A ` ```kioku-view ` block's change, the block before and now as the page reads it (`view_blocks::read`), `None`
+ *  A ` ```kioku.view ` block's change, the block before and now as the page reads it (`view_blocks::read`), `None`
  *  where it is new or removed
  */
 export type ViewPart = {
@@ -2399,7 +2391,7 @@ export type ViewRequest = {
 };
 
 export type ViewSort = {
-	/**  A property name, or `Name` for the page title */
+	/**  A property name, or `title` for the page title */
 	property: string,
 	descending: boolean,
 };
@@ -2410,7 +2402,7 @@ export type ViewSource =
 { kind: "saved"; name: string | null } | 
 /**  A view as the window shows it, with changes not written yet */
 { kind: "shown"; view: DatabaseView } | 
-/**  One view of a ` ```kioku-view ` block, with the saved view it names */
+/**  One view of a ` ```kioku.view ` block, with the saved view it names */
 { kind: "block"; block: BlockView };
 
 /**  A view's layout */
@@ -2424,7 +2416,7 @@ export type ViewType =
 /**  Rows as cards with a preview, `gallery` */
 "gallery";
 
-/**  A table's `wrap:`: `true`, every column, Notion's Wrap all content, or the columns listed, `Name` for the title */
+/**  A table's `wrap:`: `true`, every column, Notion's Wrap all content, or the columns listed, `title` for the title */
 export type ViewWrap = 
 /**  `true`; a reader takes `false` as no `wrap:` */
 boolean | string[];
@@ -2476,6 +2468,8 @@ export type WorkspaceSettings = {
 	favorites: string[],
 	/**  `properties:`, the types of the properties of pages outside a database, see `definition::plain_types` */
 	propertyTypes: DatabaseProperty[],
+	/**  A newer Kioku saved the workspace, so the window shows it and changes nothing, see `files::version` */
+	isNewer: boolean,
 };
 
 /**  What an empty folder starts with when it is opened as a workspace */

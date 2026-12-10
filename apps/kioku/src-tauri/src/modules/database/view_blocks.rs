@@ -1,4 +1,4 @@
-//! A page's ` ```kioku-view ` blocks, each a view of a database shown in the page: how the page reads one
+//! A page's ` ```kioku.view ` blocks, each a view of a database shown in the page: how the page reads one
 //! (`read`), and the database's renames: a property's new name, an option's and a row's follow into every block that
 //! shows the database, as they follow into its `database.yaml`'s views (`property_rename`, `option_rename`,
 //! `row_rename`).
@@ -11,9 +11,10 @@ use super::definition;
 use super::edit::ViewPatch;
 use super::option_rename;
 use super::property_rename;
-use super::row_rename::{self, RowRename};
+use super::row_rename;
 use super::scalars::{self, Scalar, Seg};
 use super::schema::Schemas;
+use kioku_format::views::{is_other_layout, ViewType, VIEW_BLOCK};
 use kioku_format::yaml;
 use kioku_markdown::{walk, BlockKind};
 use serde::{Deserialize, Serialize};
@@ -55,6 +56,9 @@ pub struct BlockView {
     /// `limit:`, the rows shown before "Load more"; the page's default when missing
     #[specta(optional)]
     pub limit: Option<u32>,
+    /// What the block sets that Kioku doesn't read and that changes what it shows, in words for the person
+    #[serde(default)]
+    pub problems: Vec<String>,
 }
 
 /// A view block's YAML as the page shows it. YAML that doesn't read as a mapping, such as a block halfway through a
@@ -120,7 +124,26 @@ fn read_one(block: &Map<String, Value>) -> BlockView {
         view: text("view"),
         own: read_own(block),
         limit,
+        problems: problems(block),
     };
+}
+
+/// What a block sets that Kioku doesn't read: a condition of its filter, or its layout
+fn problems(block: &Map<String, Value>) -> Vec<String> {
+    let filter = definition::has_unread_filter(&Value::Object(block.clone())).then(|| {
+        return "This view's filter has a condition Kioku doesn't read, so rows it would leave out show too"
+            .to_string();
+    });
+    let layout = other_layout(block).map(definition::no_layout);
+    return filter.into_iter().chain(layout).collect();
+}
+
+/// The block's `type:` where it is a layout Kioku doesn't have
+fn other_layout(block: &Map<String, Value>) -> Option<&str> {
+    return block
+        .get("type")
+        .and_then(Value::as_str)
+        .filter(|layout| is_other_layout(layout));
 }
 
 /// What a block sets itself, each setting read as `definition::read_view` reads a saved view's. One whose value is what
@@ -133,7 +156,11 @@ fn read_own(block: &Map<String, Value>) -> ViewPatch {
     }
     return ViewPatch {
         name: None,
-        kind: own(read.kind, false),
+        // A layout Kioku doesn't have shows as a table
+        kind: own(
+            read.kind.or(other_layout(block).map(|_| ViewType::Table)),
+            false,
+        ),
         filters: Some(read.filters),
         groups: own(read.groups, false),
         sorts: matches!(block.get("sort"), Some(Value::Array(_))).then_some(read.sorts),
@@ -211,23 +238,33 @@ pub fn rename_option(
     });
 }
 
-/// The page's text with the row `rename` renames renamed in the dragged orders of its view blocks, `None` where none
-/// names it
-pub fn rename_row(text: &str, schemas: &Schemas, rename: &RowRename) -> Option<String> {
+/// The page's text with the row of `database` in the file `from` named by its file's new name, `to`, in the dragged
+/// orders of its view blocks, `None` where none names it
+pub fn rename_row(
+    text: &str,
+    schemas: &Schemas,
+    database: &str,
+    from: &str,
+    to: &str,
+) -> Option<String> {
     let edited = edit_blocks(text, |yaml, doc| {
-        let in_orders = scalars::scalars(yaml)?.into_iter().filter(|scalar| {
-            return shown_view(doc, schemas, &scalar.path).is_some_and(|(folder, view)| {
-                folder == rename.database && row_rename::is_order_entry(view)
-            });
-        });
-        return Ok(rename.edits(in_orders));
+        let edits = scalars::scalars(yaml)?
+            .into_iter()
+            .filter(|scalar| {
+                return shown_view(doc, schemas, &scalar.path).is_some_and(|(folder, view)| {
+                    folder == database && row_rename::names_row(scalar, view, from)
+                });
+            })
+            .map(|scalar| (scalar, to.to_string()))
+            .collect::<Vec<(Scalar, String)>>();
+        return Ok(edits);
     });
     return edited.ok().flatten();
 }
 
 /// Whether the page has a view block, cheaply, before it is read for one
 pub fn has_view_blocks(text: &str) -> bool {
-    return text.contains("kioku-view");
+    return text.contains(VIEW_BLOCK);
 }
 
 /// The database a scalar at `path` of a block's YAML, `doc`, is in the view of, by its folder, with its path from
@@ -271,7 +308,7 @@ fn edit_blocks(
         else {
             continue;
         };
-        if name != "view" {
+        if name != VIEW_BLOCK {
             continue;
         }
         let Ok(doc) = yaml::to_json(yaml) else {
@@ -328,7 +365,7 @@ mod tests {
 
     #[test]
     fn a_block_reads_its_own_settings_over_the_saved_view() {
-        let source = "database: Reading list\nview: Open\nfilter:\n  - { property: Week, contains: $this }\n  - any:\n      - { property: Status, is_empty: false }\nsort:\n  - { property: Rating, order: descending }\ngroup_by: none\nwidths: { Name: 240, Notes: wide, Status: 99.5 }\nlimit: 10\n";
+        let source = "database: Reading list\nview: Open\nfilter:\n  - { property: Week, contains: $this }\n  - any:\n      - { property: Status, is_empty: false }\nsort:\n  - { property: Rating, order: descending }\ngroup_by: none\nwidths: { title: 240, Notes: wide, Status: 99.5 }\nlimit: 10\n";
 
         let block = read(source);
 
@@ -350,9 +387,10 @@ mod tests {
         assert_eq!(own.group_by, Some(None));
         assert_eq!(
             own.widths,
-            Some(Some([("Name".to_string(), 240)].into_iter().collect()))
+            Some(Some([("title".to_string(), 240)].into_iter().collect()))
         );
         assert_eq!(view.limit, Some(10));
+        assert!(view.problems.is_empty());
         assert!(!block.is_title_hidden);
     }
 
@@ -385,6 +423,13 @@ mod tests {
         assert_eq!(view.limit, None);
         assert_eq!(view.own.group_by.unwrap().unwrap().property, "Status");
         assert_eq!(view.own.wrap, None);
+
+        // An operator Kioku doesn't know is said, and the condition left out, with the group holding it, and so is a
+        // layout, for a table
+        let view = read("database: Actions\nfilter:\n  - any:\n      - { property: Status, is: Done }\n      - { property: Status, rhymes_with: Run }\ntype: calendar\n").view;
+        assert_eq!(view.problems.len(), 2);
+        assert_eq!(view.own.groups, None);
+        assert_eq!(view.own.kind, Some(Some(ViewType::Table)));
 
         assert_eq!(read("database: [unclosed").view.database, None);
         assert_eq!(read("").view.database, None);
@@ -456,7 +501,7 @@ mod tests {
             .unwrap();
         assert_eq!(tabs[0].name, "2028");
         assert_eq!(definition::check_block(&schemas, block), Ok(()));
-        let page = format!("```kioku-view\n{block}```\n");
+        let page = format!("```kioku.view\n{block}```\n");
         let renamed = rename_property(&page, &schemas, "2026", "Rating", "Stars")
             .unwrap()
             .unwrap();
@@ -465,7 +510,7 @@ mod tests {
 
     #[test]
     fn a_renamed_property_follows_into_the_blocks_that_show_its_database_and_no_others() {
-        let page = "# Books\n\n> ```kioku-view\n> database: Reading list\n> sort:\n>   - { property: Rating, order: descending } # best first\n> ```\n\n```kioku-view\ndatabase: Elsewhere\ncolumns: [Rating]\n```\n";
+        let page = "# Books\n\n> ```kioku.view\n> database: Reading list\n> sort:\n>   - { property: Rating, order: descending } # best first\n> ```\n\n```kioku.view\ndatabase: Elsewhere\ncolumns: [Rating]\n```\n";
 
         let (_dir, schemas) = schemas();
         let renamed = rename_property(page, &schemas, "Reading list", "Rating", "Stars")
@@ -480,7 +525,7 @@ mod tests {
 
     #[test]
     fn a_renamed_option_follows_into_a_tabs_filters_and_hidden_groups() {
-        let page = "```kioku-view\ndatabase: Reading list\ntabs:\n  - name: Open\n    filter:\n      - { property: Status, is: Reading }\n    group_by: { property: Status, hidden: [Reading] }\n```\n";
+        let page = "```kioku.view\ndatabase: Reading list\ntabs:\n  - name: Open\n    filter:\n      - { property: Status, is: Reading }\n    group_by: { property: Status, hidden: [Reading] }\n```\n";
 
         let (_dir, schemas) = schemas();
         let renamed = rename_option(

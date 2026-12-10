@@ -74,8 +74,8 @@ fn a_new_property_goes_last_and_a_status_starts_with_notions_options() {
 }
 
 #[test]
-fn a_name_the_database_has_is_refused() {
-    for name in ["Rating", "Name", " Rating"] {
+fn a_name_the_database_or_its_title_has_or_the_format_keeps_is_refused() {
+    for name in ["Rating", "Name", "title", "$theme", " Rating"] {
         let added = edited(edit(
             json!({ "kind": "addProperty", "name": name, "type": "text" }),
         ));
@@ -185,7 +185,7 @@ fn a_removed_property_leaves_every_view_naming_it() {
 fn a_removal_names_the_rollups_and_formulas_it_breaks_and_writes_only_its_file() {
     let (dir, root) = testing::workspace();
     let films = "properties:\n  - name: Director\n    type: relation\n    database: People\n    reverse: Directed\n  - name: Director rating\n    type: rollup\n    relation: Director\n    property: Rating\n    function: average\n  - name: Score\n    type: formula\n    formula: prop(\"Director\").map(current.prop(\"Rating\")).sum()\n  - name: Rating\n    type: number\n";
-    let people = "properties:\n  - name: Rating\n    type: number\n  - name: Films\n    type: rollup\n    relation: Directed\n    property: Name\n    function: count\n";
+    let people = "properties:\n  - name: Rating\n    type: number\n  - name: Films\n    type: rollup\n    relation: Directed\n    property: title\n    function: count\n";
     testing::write_text(root.clone(), "People/database.yaml".into(), people.into()).unwrap();
     testing::write_text(root.clone(), "Films/database.yaml".into(), films.into()).unwrap();
     let remove = |database: &str, name: &str| {
@@ -262,6 +262,81 @@ fn a_duplicate_follows_its_property_on_a_rows_page_and_a_removed_one_leaves_it()
 }
 
 // MARK: - Views
+
+#[test]
+fn a_view_edit_keeps_what_kioku_doesnt_know() {
+    let text = "\
+properties:
+  - name: Status
+    type: select
+  - name: Mood
+    type: scale # of a newer Kioku
+    steps: 5
+views:
+  - name: Soon
+    filter:
+      - property: Mood
+        rhymes_with: calm # a newer operator
+      - any:
+          - property: Status
+            is: Done
+          - property: Status
+            sounds_like: Dun
+      - property: Status
+        is_not: Dropped
+    sort:
+      - { property: Status, order: ascending, empty: last }
+      - { by: chance }
+    group_by: { property: Status, depth: 2 }
+";
+    let patch = edit(json!({
+        "kind": "setView", "name": "Soon",
+        "patch": {
+            "filters": [{ "property": "Status", "op": "is", "value": "Reading" }],
+            "groups": null,
+            "sorts": [
+                { "property": "title", "descending": true },
+                { "property": "Status", "descending": false }
+            ],
+            "groupBy": { "property": "Status", "hideEmpty": false }
+        }
+    }));
+
+    let out = yaml::to_json(&edited_in(text, patch).unwrap()).unwrap();
+
+    let view = &out["views"][0];
+    assert_eq!(
+        view["filter"],
+        json!([
+            { "property": "Status", "is": "Reading" },
+            { "property": "Mood", "rhymes_with": "calm" },
+            { "any": [
+                { "property": "Status", "is": "Done" },
+                { "property": "Status", "sounds_like": "Dun" }
+            ] }
+        ])
+    );
+    assert_eq!(
+        view["sort"],
+        json!([
+            { "property": "title", "order": "descending" },
+            { "property": "Status", "order": "ascending", "empty": "last" },
+            { "by": "chance" }
+        ])
+    );
+    assert_eq!(
+        view["group_by"],
+        json!({ "property": "Status", "hide_empty": false, "depth": 2 })
+    );
+
+    // A change of another setting of a property of a type Kioku doesn't know leaves its type
+    let order = edit(json!({ "kind": "setPageOrder", "order": ["Mood"] }));
+    let out = edited_in(text, order).unwrap();
+    assert!(
+        out.contains("    type: scale # of a newer Kioku\n    steps: 5\n"),
+        "{out}"
+    );
+}
 
 #[test]
 fn a_patch_writes_only_the_settings_it_changes_in_the_files_words() {
@@ -375,13 +450,13 @@ fn a_tables_layout_options_write_wrap_all_as_true_and_the_lines_and_icons_only_w
     // Shown again, as without the keys, and one column wrapping, they go and the list is written
     let on = set(
         &off,
-        json!({ "wrap": ["Name"], "showVerticalLines": true, "showPageIcon": null }),
+        json!({ "wrap": ["title"], "showVerticalLines": true, "showPageIcon": null }),
     );
     assert_eq!(
         on,
         BOOKS.replace(
             "    columns: [Status, Rating]\n",
-            "    columns: [Status, Rating]\n    wrap:\n      - Name\n"
+            "    columns: [Status, Rating]\n    wrap:\n      - title\n"
         )
     );
 }

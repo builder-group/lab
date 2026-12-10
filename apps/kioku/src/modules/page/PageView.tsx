@@ -46,6 +46,7 @@ import {
 	parentPath,
 	propertyChange,
 	splitBlockLink,
+	useIsReadOnly,
 	useWorkspace,
 	type PageCx,
 	type TOpenTarget,
@@ -102,7 +103,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const file = useFeatureState(page.$file);
 	// Markdown mode's text when it was shown, `null` while the page's editor shows
 	const markdown = useFeatureState(page.$markdown);
-	const { isFullWidth, isLocked } = useFeatureState(page.$settings);
+	const settings = useFeatureState(page.$settings);
+	const { isFullWidth } = settings;
+	const isReadOnly = useIsReadOnly();
+	// A locked page, like Notion's, keeps its title, icon, properties and text as they are until it is unlocked, and
+	// so does every page while the workspace only shows
+	const isLocked = settings.isLocked || isReadOnly;
 	// A database's template shows that database's properties, as the presets of rows made from it
 	const templateOf = useCompute(
 		workspace.tree.$files,
@@ -233,13 +239,13 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const cover = frontmatterText(file.properties, 'cover');
 	// Markdown mode shows the page's header, but its icon, cover and properties are lines of the text below it
 	const isMarkdownShown = markdown != null;
-	// A locked page, like Notion's, keeps its title, icon, properties and text as they are until it is unlocked
 	const isHeaderReadOnly = file.isUnreadable || isMarkdownShown || isLocked;
 	const isPickerShown =
 		!isMarkdownShown &&
 		schema != null &&
 		templateOf == null &&
 		!isPickerDismissed &&
+		!isReadOnly &&
 		!file.isUnreadable &&
 		file.body.trim() === '';
 	const lastEdit = async (body: string, from: number, to: number) => {
@@ -462,7 +468,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				{markdown != null ? (
 					<MarkdownMode
 						initial={markdown}
-						readOnly={!isMarkdownMode}
+						readOnly={!isMarkdownMode || isReadOnly}
 						autoFocus={modeSwitch != null}
 						caret={markdownCaret(markdown, modeSwitch?.caret ?? null)}
 						onReady={(text) => page.setText(text)}

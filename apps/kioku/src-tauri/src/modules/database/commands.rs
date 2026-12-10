@@ -188,7 +188,7 @@ pub fn edit_database(
     };
 }
 
-/// `source`, a page's ` ```kioku-view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
+/// `source`, a page's ` ```kioku.view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
 /// changing only the lines of what changes. The page's editor writes it into the block, as typing; see
 /// `edit::in_block`.
 #[tauri::command(async)]
@@ -231,7 +231,7 @@ pub fn edit_embedded_view(
     return Ok(());
 }
 
-/// Pages' ` ```kioku-view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read`
+/// Pages' ` ```kioku.view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read`
 #[tauri::command(async)]
 #[specta::specta]
 pub fn read_view_blocks(sources: Vec<String>) -> Result<Vec<ViewBlock>, KiokuError> {
@@ -624,7 +624,7 @@ mod tests {
     fn renaming_a_property_or_an_option_renames_it_in_the_databases_templates() {
         let (dir, root) = workspace();
         with_term(&root);
-        let template = "---\n# preset\nTerm: Short\nStarted: {{date:iso}}\nTopic: {{title}} plan\n---\n## {{date}}\n";
+        let template = "---\n# preset\nTerm: Short\nStarted: {{date}}\nTopic: {{title}} plan\n---\n## {{topic}}\n";
         write_text(
             root.clone(),
             "Goals/_templates/Quarter.md".into(),

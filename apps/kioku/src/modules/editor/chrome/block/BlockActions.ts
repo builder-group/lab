@@ -17,8 +17,7 @@ import {
 	type TBlockRange
 } from '../../ops/blocks';
 import { runBlockAction } from '../../spec/actions';
-import { fenceWritten } from '../../spec/identity';
-import { optionValue, settingChange, withOption, type TOptionValue } from '../../spec/options';
+import { optionValue, withOption, type TOptionValue } from '../../spec/options';
 import { colorAttrs, shownColors, type BlockRegistry } from '../../spec/registry';
 import type { TBlockAction, TBlockAttrs, TBlockDefinition, TBlockOption } from '../../spec/types';
 import { rememberColor } from '../../state/last-color';
@@ -105,20 +104,15 @@ export class BlockActions {
 		return (options ?? []).filter((option) => (option.place ?? 'menu') === 'menu');
 	}
 
-	/** The values of the block's options by key, those stored in a fence's YAML as the format reads it */
-	async optionValues(range: TBlockRange): Promise<Record<string, TOptionValue>> {
+	/** The values of the block's options by key */
+	optionValues(range: TBlockRange): Record<string, TOptionValue> {
 		const only = this.onlyBlock(range);
 		const options = this.optionsOf(range);
 		if (only == null || !options.length) {
 			return {};
 		}
 		const { data } = blockAttrs(only.node);
-		const settings = options.some((option) => option.stored === 'setting')
-			? await this.env.settings.read(settingsText(only.node))
-			: null;
-		return Object.fromEntries(
-			options.map((option) => [option.key, optionValue(option, data, settings)])
-		);
+		return Object.fromEntries(options.map((option) => [option.key, optionValue(option, data)]));
 	}
 
 	turnIntoTargets(range: TBlockRange): TMenuEntry[] {
@@ -241,36 +235,15 @@ export class BlockActions {
 		rememberColor(key, color);
 	}
 
-	/**
-	 * Sets an option of the one block `range` holds: an attribute at once, or a key of the fence's YAML once the format
-	 * has written it, while the block is still as it was
-	 */
+	/** Sets an option of the one block `range` holds */
 	setOption(range: TBlockRange, option: TBlockOption, value: TOptionValue): void {
-		if (option.stored === 'attribute') {
-			this.change(range, (tr, block) => {
-				const attrs = blockAttrs(block.node);
-				tr.setNodeMarkup(block.pos, undefined, {
-					...attrs,
-					data: withOption(attrs.data, option, value)
-				});
+		this.change(range, (tr, block) => {
+			const attrs = blockAttrs(block.node);
+			tr.setNodeMarkup(block.pos, undefined, {
+				...attrs,
+				data: withOption(attrs.data, option, value)
 			});
-			return;
-		}
-		const only = this.onlyBlock(range);
-		const spec = only != null ? this.registry.get(blockAttrs(only.node).kind) : null;
-		const fence = spec != null ? fenceWritten(spec, null) : null;
-		if (only == null || fence == null) {
-			return;
-		}
-		this.env.settings
-			.write(fence.name, settingsText(only.node), settingChange(option, value))
-			.then((text) => {
-				const view = this.attached.view;
-				if (view?.state.doc.nodeAt(only.pos) === only.node) {
-					view.dispatch(view.state.tr.setNodeMarkup(only.pos + 1, undefined, { text }));
-				}
-			})
-			.catch((error: unknown) => tellError("Couldn't change the block", error));
+		});
 	}
 
 	/**
@@ -584,12 +557,6 @@ export class BlockActions {
 		const blocks = this.selection.blocksOf(range);
 		return blocks.length === 1 ? (blocks[0] ?? null) : null;
 	}
-}
-
-/** A fenced block's YAML, its atom's text */
-function settingsText(block: Node): string {
-	const first = block.firstChild;
-	return first?.type.name === 'atom' ? String(first.attrs['text'] ?? '') : '';
 }
 
 /** The action a block with the `synced` trait hears for Delete, see `TBlockTraits.synced` */

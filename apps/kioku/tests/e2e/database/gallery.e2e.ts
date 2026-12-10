@@ -104,7 +104,7 @@ test.describe('gallery', () => {
 		page,
 		playground
 	}) => {
-		const gallery = '```kioku-view\ndatabase: Recipes\ntype: gallery\n```';
+		const gallery = '```kioku.view\ndatabase: Recipes\ntype: gallery\n```';
 		await openPage(
 			page,
 			playground,

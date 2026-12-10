@@ -4,14 +4,6 @@
   "description": "The workspace's `kioku.yaml`: its version, name, favorites, top-level order and the types of plain pages'\nproperties",
   "type": "object",
   "properties": {
-    "$kioku": {
-      "description": "The format's version, `workspace@1`, which covers every page",
-      "type": [
-        "string",
-        "null"
-      ],
-      "pattern": "^workspace@[0-9]+$"
-    },
     "favorites": {
       "description": "Pages by file path and databases by folder, in the sidebar's order",
       "type": [
@@ -21,6 +13,15 @@
       "items": {
         "type": "string"
       }
+    },
+    "format": {
+      "description": "The format's version, which covers every file of the workspace",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 1
     },
     "name": {
       "description": "The workspace's name, in place of its folder's",

@@ -87,7 +87,7 @@ interface TColumnWidthsOptions {
 	page: RowPage;
 	/** The shown properties after the title, in order */
 	columns: TProperty[];
-	/** Columns dragged to a width of their own, the view's `widths`, `Name` for the title */
+	/** Columns dragged to a width of their own, the view's `widths`, `title` for the title */
 	widths: Readonly<Partial<Record<string, number>>> | null | undefined;
 	/** Keeps a column's width after its edge is dragged; `null` where the widths can't be kept */
 	onResizeColumn: ((name: string, width: number) => void) | null;

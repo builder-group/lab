@@ -67,7 +67,7 @@ test.describe('row drag', () => {
 		await expect(page.locator('[data-drop-line]')).toBeHidden();
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- Balcony garden\n\s+- Race plan\n\s+- Budget spreadsheet/);
+			.toMatch(/order:\n\s+- balcony-garden\n\s+- race-plan\n\s+- budget-spreadsheet/);
 		await settled(page);
 		const top = (await box(tableRow(page, 'Race plan'))).y;
 		expect(new Set((await frames()).map((at) => at.y))).toEqual(new Set([top]));
@@ -164,7 +164,7 @@ test.describe('row drag', () => {
 		await expect.poll(() => rowTitles(page)).toEqual(dropped);
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- Chapter outline\n\s+- Balcony garden\n\s+- Gym routine v2/);
+			.toMatch(/order:\n\s+- chapter-outline\n\s+- balcony-garden\n\s+- gym-routine-v2/);
 		expect(await playground.read('projects/database.yaml')).not.toContain('order: descending');
 	});
 
@@ -202,7 +202,7 @@ test.describe('row drag', () => {
 			]);
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- Budget spreadsheet\n\s+- Balcony garden\n\s+- Race plan/);
+			.toMatch(/order:\n\s+- budget-spreadsheet\n\s+- balcony-garden\n\s+- race-plan/);
 		await settled(page);
 		const top = (await box(tableRow(page, 'Balcony garden'))).y;
 		expect(new Set((await frames()).map((at) => at.y))).toEqual(new Set([top]));

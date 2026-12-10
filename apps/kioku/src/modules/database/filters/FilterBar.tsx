@@ -25,6 +25,7 @@ import {
 } from '@/components';
 import { cn } from '@/lib';
 import {
+	columnName,
 	columnsOf,
 	TITLE,
 	type TFilter,
@@ -297,11 +298,11 @@ export const PropertyPicker: React.FC<{
 					.filter((p) => !exclude.includes(p?.name ?? TITLE))
 					.map((p) => ({
 						value: p?.name ?? TITLE,
-						label: p?.name ?? TITLE,
+						label: columnName(p?.name ?? TITLE),
 						content: (
 							<>
 								<PropertyIcon property={p} />
-								<span className="truncate">{p?.name ?? TITLE}</span>
+								<span className="truncate">{columnName(p?.name ?? TITLE)}</span>
 							</>
 						)
 					}))}
@@ -323,6 +324,7 @@ export const PropertyPicker: React.FC<{
 export const ChipRow: React.FC<TChipRowProps> = (props) => {
 	const { views, properties, chips } = props;
 	const { view } = views;
+	const [sort] = view.sorts;
 	const [isAdding, setIsAdding] = React.useState(false);
 	const rules = countRules(view);
 	if (chips.isHidden || !hasChips(view)) {
@@ -343,7 +345,9 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 			{view.sorts.length > 0 ? (
 				<RulePill
 					label={
-						view.sorts.length === 1 ? (view.sorts[0]?.property ?? '') : `${view.sorts.length} sorts`
+						sort != null && view.sorts.length === 1
+							? columnName(sort.property)
+							: `${view.sorts.length} sorts`
 					}
 					icon={<SortIcon sorts={view.sorts} />}
 					isOn
@@ -498,11 +502,12 @@ const FilterPill: React.FC<TFilterPillProps> = (props) => {
 	const { filter, property, properties, isOpen, onOpenChange, onChange, onRemove, onToAdvanced } =
 		props;
 	const type = filterType(filter.property, properties);
+	const name = columnName(filter.property);
 	const text = pillText(filter, property);
 
 	return (
 		<RulePill
-			label={text == null ? filter.property : `${filter.property}: ${text}`}
+			label={text == null ? name : `${name}: ${text}`}
 			icon={<PropertyIcon property={property ?? null} className="text-current" />}
 			isOn={isActive(filter)}
 			isOpen={isOpen}
@@ -510,7 +515,7 @@ const FilterPill: React.FC<TFilterPillProps> = (props) => {
 			className="flex w-(--w-menu-lg) flex-col p-(--menu-inset)"
 		>
 			<div className="flex h-(--property-row-h) items-center gap-1 pl-2">
-				<span className="text-subtle truncate text-xs">{filter.property}</span>
+				<span className="text-subtle truncate text-xs">{name}</span>
 				{type === 'checkbox' ? (
 					<span className="text-subtle text-xs">is</span>
 				) : (
@@ -592,7 +597,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 						)}
 					>
 						<span
-							aria-label={`Move ${sort.property}`}
+							aria-label={`Move ${columnName(sort.property)}`}
 							className="text-faint flex cursor-grab touch-none items-center active:cursor-grabbing"
 							{...reorder.handle(i)}
 						>
@@ -606,7 +611,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 								...(names.includes(sort.property)
 									? []
 									: [{ value: sort.property, label: `${sort.property} (removed)` }]),
-								...names.map((name) => ({ value: name, label: name }))
+								...names.map((name) => ({ value: name, label: columnName(name) }))
 							]}
 							onValueChange={(name) =>
 								setSorts(sorts.map((s, j) => (j === i ? { ...s, property: name } : s)))
@@ -631,7 +636,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 							className="min-w-0 flex-1"
 						/>
 						<IconButton
-							label={`Remove sort on ${sort.property}`}
+							label={`Remove sort on ${columnName(sort.property)}`}
 							onClick={() => setSorts(sorts.filter((_s, j) => j !== i))}
 						>
 							<XIcon />

@@ -267,7 +267,7 @@ fn links_kept(
         let text = files::read(root, &source)?;
         let next = pages_links::rewrite(&text, |target| targets.get(&fold(target)).cloned());
         if let Some(next) = next {
-            check_format(&source, Some(&text), &next)?;
+            check_format(&source, &next)?;
             out.push((source, text, next));
         }
     }
@@ -298,17 +298,8 @@ pub(super) fn rename_property(
             "{title} has no property {from}."
         )));
     }
-    if to.trim().is_empty() || to != to.trim() {
-        return Err(KiokuError::invalid(
-            "A property's name can't be empty or start or end with a space.",
-        ));
-    }
-    // The title column is `title:` in rows and Name in views
-    if schema.property(to).is_some() || to == "Name" || to == "title" {
-        return Err(KiokuError::invalid(format!(
-            "{title} has a property called {to} already."
-        )));
-    }
+    edit::check_property_name(title, to, schema.property(to).is_some())
+        .map_err(KiokuError::invalid)?;
     let mut schema_texts = Vec::new();
     for folder in schemas.folders() {
         let path = database_file(&folder);
@@ -549,7 +540,7 @@ pub(super) fn rename_option(
     return write_whole(root, author, pages, schema_texts);
 }
 
-/// `pages`, the new texts of a rename's rows, with every page whose ` ```kioku-view ` blocks of `database` `change`
+/// `pages`, the new texts of a rename's rows, with every page whose ` ```kioku.view ` blocks of `database` `change`
 /// changes, a row among them changed further, all read under the lock and checked before any is written, for
 /// `write_whole`
 fn in_view_blocks(

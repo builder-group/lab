@@ -10,9 +10,9 @@
 //! - every link that named a page that moved or was retitled and would no longer name it, and the moved pages' own
 //!   links that would name another page, rewritten by their full path (`keep_links`);
 //! - what the moved pages link by relative path, images and attachments, and an image `icon` or `cover`;
-//! - `database:` in `database.yaml` files and ` ```kioku-view ` blocks, for the databases that moved;
+//! - `database:` in `database.yaml` files and ` ```kioku.view ` blocks, for the databases that moved;
 //! - a renamed template's name in its database's `templates:`;
-//! - a retitled row's title in the `order:` of its database's views and of view blocks (`database::row_rename`);
+//! - a renamed row's file name in the `order:` of its database's views and of view blocks (`database::row_rename`);
 //! - `favorites:` in `kioku.yaml`;
 //! - the `order:` of the parent it leaves or is renamed in (`pages::order`).
 //!
@@ -22,7 +22,7 @@
 
 use crate::common::timing::lap;
 use crate::common::{format_words, parallel, KiokuError};
-use crate::modules::database::row_rename::RowRename;
+use crate::modules::database::row_rename;
 use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::database::view_blocks;
 use crate::modules::files;
@@ -165,7 +165,7 @@ fn plan_as(
     rewrite_database_names(root, &mut texts, &moves, &schemas)?;
     drop(naming);
     if !is_copy {
-        rewrite_row_orders(root, &mut texts, from, to, title, &schemas)?;
+        rewrite_row_orders(root, &mut texts, from, to, &schemas)?;
     }
     rewrite_template_settings(&mut texts, from, to)?;
     rewrite_favorites(&mut texts, &moves)?;
@@ -675,7 +675,7 @@ impl<P: Pages> Rows for RowsIn<'_, P> {
     }
 }
 
-/// Points `database:` in `database.yaml` files and ` ```kioku-view ` blocks at the databases that moved, by their
+/// Points `database:` in `database.yaml` files and ` ```kioku.view ` blocks at the databases that moved, by their
 /// folder's path, as writers name a database. A value that still names its database stays as written.
 fn rewrite_database_names(
     root: &Path,
@@ -749,53 +749,32 @@ fn rewrite_template_settings(texts: &mut Texts, from: &str, to: &str) -> Result<
     });
 }
 
-/// A row that keeps its database and gets a new title, its own or its file's name, keeps its place in the orders of
-/// rows that name it by its title: its database's views' and view blocks'
+/// A row whose file is renamed in its database keeps its place in the orders of rows that name it: its database's
+/// views' and view blocks'
 fn rewrite_row_orders(
     root: &Path,
     texts: &mut Texts,
     from: &str,
     to: &str,
-    title: Option<NewTitle<'_>>,
     schemas: &Schemas,
 ) -> Result<(), KiokuError> {
     let database = parent(from);
-    if !is_page(from) || parent(to) != database || schemas.get(database).is_none() {
+    let (before, after) = (stem_of(from), stem_of(to));
+    let is_renamed = is_page(from) && parent(to) == database && before != after;
+    if !is_renamed || schemas.get(database).is_none() {
         return Ok(());
     }
-    let is_from_name = title.is_none()
-        && files::read(root, from)
-            .is_ok_and(|text| title::read(from, &text).source == Source::FileName);
-    let found = index::with_rescanned_index(root, |conn| {
-        let mut titles = index::titles_in(conn, &[database])?;
-        let Some(before) = titles.remove(from) else {
-            return Ok(None);
-        };
-        let after = match title {
-            Some(title) => index::title_words(conn, from, title.text),
-            None if is_from_name => stem_of(to).to_string(),
-            None => before.clone(),
-        };
-        if after == before {
-            return Ok(None);
-        }
-        let others = titles.values().filter(|other| **other == before).count();
-        let pages = index::pages_viewing(conn, &[database.to_string()])?;
-        return Ok(Some((before, after, others, pages)));
+    texts.edit(&database_file(database), |text| {
+        return Ok(row_rename::in_file(text, before, after));
     })?;
-    let Some((before, after, others, pages)) = found else {
-        return Ok(());
-    };
-    let rename = RowRename {
-        database,
-        from: &before,
-        to: &after,
-        others,
-    };
-    texts.edit(&database_file(database), |text| Ok(rename.in_file(text)))?;
+    let pages = index::with_rescanned_index(root, |conn| {
+        return index::pages_viewing(conn, &[database.to_string()]);
+    })?;
     for page in pages {
         texts.edit(&page, |text| {
-            return Ok(view_blocks::rename_row(text, schemas, &rename));
+            return Ok(view_blocks::rename_row(
+                text, schemas, database, before, after,
+            ));
         })?;
     }
     return Ok(());
@@ -900,7 +879,7 @@ mod tests {
                 ),
                 (
                     "kioku.yaml",
-                    "$kioku: workspace@1\n# pinned\nfavorites:\n  - Trips/Lisbon.md # first\n  - \"Trips/Lisbon/Day 1.md\"\n  - Plans.md\n",
+                    "format: 1\n# pinned\nfavorites:\n  - Trips/Lisbon.md # first\n  - \"Trips/Lisbon/Day 1.md\"\n  - Plans.md\n",
                 ),
             ],
         );
@@ -969,7 +948,7 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "kioku.yaml"),
-            "$kioku: workspace@1\n# pinned\nfavorites:\n  - Trips/Porto.md # first\n  - \"Trips/Porto/Day 1.md\"\n  - Plans.md\n"
+            "format: 1\n# pinned\nfavorites:\n  - Trips/Porto.md # first\n  - \"Trips/Porto/Day 1.md\"\n  - Plans.md\n"
         );
         assert_eq!(relocated.rewritten, ["Plans.md", "kioku.yaml"]);
         assert_eq!(origin_of(&root, "kioku.yaml"), Some(trust::Origin::You));
@@ -983,20 +962,20 @@ mod tests {
     fn a_renamed_row_keeps_its_place_in_the_orders_it_was_dragged_into() {
         let (dir, root) = workspace();
         let films = |row: &str, file: &str| {
-            format!("views:\n  - name: All\n    order: [{row}, Alien, {file}]\n  - name: Board\n    type: board\n    order:\n      - {row}\n")
+            format!("views:\n  - name: All\n    order: [{row}, alien, {file}]\n  - name: Board\n    type: board\n    order:\n      - {row}\n")
         };
         let week = |row: &str| {
-            format!("Dune tonight\n\n```kioku-view\ndatabase: Films\norder: [{row}]\n```\n\n```kioku-view\ndatabase: Books\norder: [Dune]\n```\n")
+            format!("Dune tonight\n\n```kioku.view\ndatabase: Films\norder: [{row}]\n```\n\n```kioku.view\ndatabase: Books\norder: [dune]\n```\n")
         };
         saved(
             &root,
             &[
-                ("Films/database.yaml", &films("Dune", "heat")),
+                ("Films/database.yaml", &films("dune", "Heat")),
                 ("Films/dune.md", "---\ntitle: Dune\n---\n"),
                 ("Films/heat.md", ""),
                 ("Films/alien.md", "---\ntitle: Alien\n---\n"),
                 ("Books/database.yaml", "views:\n  - name: All\n"),
-                ("Week.md", &week("Dune")),
+                ("Week.md", &week("dune")),
             ],
         );
         let retitle = |path: &str, title: &str| {
@@ -1004,19 +983,19 @@ mod tests {
         };
 
         let relocated = retitle("Films/dune.md", "Dune two");
-        assert_eq!(read(&dir, "Films/database.yaml"), films("Dune two", "heat"));
-        // A view block of another database stays, also where it names a row of the same title
-        assert_eq!(read(&dir, "Week.md"), week("Dune two"));
+        assert_eq!(read(&dir, "Films/database.yaml"), films("dune-two", "Heat"));
+        // A view block of another database stays, also where it names a row's file of the same name
+        assert_eq!(read(&dir, "Week.md"), week("dune-two"));
         assert_eq!(relocated.rewritten, ["Films/database.yaml", "Week.md"]);
 
         // Back, as ⌘Z renames it
         retitle(&relocated.path, "Dune");
-        assert_eq!(read(&dir, "Films/database.yaml"), films("Dune", "heat"));
-        assert_eq!(read(&dir, "Week.md"), week("Dune"));
+        assert_eq!(read(&dir, "Films/database.yaml"), films("dune", "Heat"));
+        assert_eq!(read(&dir, "Week.md"), week("dune"));
 
-        // A row titled by its file's name
+        // A row titled by its file's name, also where the order says it in other case
         rename_path(root.clone(), "Films/heat.md".into(), "Films/cold.md".into()).unwrap();
-        assert_eq!(read(&dir, "Films/database.yaml"), films("Dune", "cold"));
+        assert_eq!(read(&dir, "Films/database.yaml"), films("dune", "cold"));
     }
 
     #[test]
@@ -1105,10 +1084,7 @@ mod tests {
             Some(1),
         )
         .unwrap();
-        assert_eq!(
-            read(&dir, "kioku.yaml"),
-            "$kioku: workspace@1\norder:\n  - Trips\n"
-        );
+        assert_eq!(read(&dir, "kioku.yaml"), "format: 1\norder:\n  - Trips\n");
         assert_eq!(
             crate::modules::pages::order::all(dir.path())
                 .get("Trips")
@@ -1257,7 +1233,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             read(&dir, "kioku.yaml"),
-            "$kioku: workspace@1\norder:\n  - Notes\n  - Trips\n  - ideas\n"
+            "format: 1\norder:\n  - Notes\n  - Trips\n  - ideas\n"
         );
 
         // A plain folder has nowhere to keep an order, so its pages list by title
@@ -1661,7 +1637,7 @@ mod tests {
             }
         );
 
-        // Another tool's change of a title makes a link by name and one by title disagree: ambiguous
+        // A link by its page's whole path names that page, whatever another tool titles another
         std::fs::write(
             dir.path().join("Ideas/garden-plan.md"),
             "---\ntitle: Herbs\n---\nBeds\n",
@@ -1674,8 +1650,8 @@ mod tests {
         .unwrap();
         assert_eq!(
             resolve("Notes.md", "herbs"),
-            LinkTarget::Ambiguous {
-                paths: vec!["Herbs.md".into(), "Ideas/garden-plan.md".into()]
+            LinkTarget::Page {
+                path: "Herbs.md".into()
             }
         );
     }
@@ -1733,7 +1709,7 @@ mod tests {
         assert_eq!(made, "reading-list");
         assert_eq!(
             read(&dir, "reading-list/database.yaml"),
-            "$kioku: database@1\ntitle: Reading list\nviews:\n  - name: Table\n    type: table\n"
+            "title: Reading list\nviews:\n  - name: Table\n    type: table\n"
         );
         std::fs::create_dir_all(dir.path().join("reading-list/_templates")).unwrap();
         saved(
@@ -1743,7 +1719,7 @@ mod tests {
                 ("reading-list/dune.md", "---\ntitle: Dune\n---\n"),
                 (
                     "Home.md",
-                    "```kioku-view\ndatabase: reading-list\n```\n\nSee [[Reading list]] and [[dune]].\n",
+                    "```kioku.view\ndatabase: reading-list\n```\n\nSee [[Reading list]] and [[dune]].\n",
                 ),
             ],
         );
@@ -1758,11 +1734,11 @@ mod tests {
 
         let relocated = retitle_page(root.clone(), made, "Books".into()).unwrap();
         assert_eq!(relocated.path, "books");
-        assert!(read(&dir, "books/database.yaml").contains("\ntitle: Books\n"));
+        assert!(read(&dir, "books/database.yaml").starts_with("title: Books\n"));
         assert!(exists(&dir, "books/_templates/review.md"));
         assert_eq!(
             read(&dir, "Home.md"),
-            "```kioku-view\ndatabase: books\n```\n\nSee [[books]] and [[dune]].\n"
+            "```kioku.view\ndatabase: books\n```\n\nSee [[books]] and [[dune]].\n"
         );
     }
 
@@ -1781,7 +1757,7 @@ mod tests {
                     "Goals/database.yaml",
                     "properties:\n  - name: Year\n    type: relation\n    database: year-plan\n  - name: Also\n    type: relation\n    database: 'year-plan'\n",
                 ),
-                ("Home.md", "```kioku-view\ndatabase: year-plan\n```\n"),
+                ("Home.md", "```kioku.view\ndatabase: year-plan\n```\n"),
             ],
         );
 
@@ -1803,7 +1779,7 @@ mod tests {
         let block = "database: \"2026\"\n";
         assert_eq!(
             read(&dir, "Home.md"),
-            format!("```kioku-view\n{block}```\n")
+            format!("```kioku.view\n{block}```\n")
         );
         let schemas = Schemas::load(dir.path()).unwrap();
         assert_eq!(check_block(&schemas, block), Ok(()));

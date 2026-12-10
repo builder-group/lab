@@ -105,7 +105,7 @@ test.describe('dates', () => {
 		playground
 	}) => {
 		await playground.open(page);
-		// The repeating Daily template's @{{date:iso}} became the day of the page it made
+		// The repeating Daily template's @{{date}} became the day of the page it made
 		await expect
 			.poll(() => playground.read(TODAY).catch(() => ''))
 			.toContain('Started @2026-11-28.');

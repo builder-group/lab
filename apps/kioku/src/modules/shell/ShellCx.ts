@@ -324,7 +324,9 @@ export class ShellCx {
 				this.window.run(command);
 				break;
 			case 'new_page':
-				void this.workspace.maker.createPage('');
+				if (!this.workspace.tree.$isReadOnly.get()) {
+					void this.workspace.maker.createPage('');
+				}
 				break;
 			case 'save_version':
 				void this.workspace.versions.save();
@@ -373,6 +375,10 @@ export class ShellCx {
 			if (parent != null) {
 				this.workspace.tabs.open(parent);
 			}
+			return true;
+		}
+		// Both change the page's files
+		if (this.workspace.tree.$isReadOnly.get()) {
 			return true;
 		}
 		if (key === 'moveTo') {

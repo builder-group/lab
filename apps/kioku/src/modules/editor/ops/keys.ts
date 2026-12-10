@@ -20,7 +20,7 @@ import {
 import type { EditorView } from 'prosemirror-view';
 import { emptyBlock } from '../model/read';
 import { blockAttrs, nodeType } from '../model/schema';
-import { nativeOf, type BlockRegistry } from '../spec/registry';
+import { headingLevel, nativeOf, type BlockRegistry } from '../spec/registry';
 import {
 	hasLine,
 	holdsBlocks,
@@ -182,9 +182,10 @@ function enter(
 		}
 		if (!isEmpty && $from.parentOffset === 0) {
 			// At the line's start the block moves down unchanged, below an empty block like it
+			const headingKey = spec.traits?.heading;
 			const above =
 				spec.traits?.open != null
-					? { spec, attrs: { level: attrs.data['level'] } }
+					? { spec, attrs: headingKey != null ? { [headingKey]: attrs.data[headingKey] } : {} }
 					: isItem(spec)
 						? { spec, attrs: {} }
 						: text;
@@ -238,7 +239,7 @@ function enter(
 				? text
 				: isToggle
 					? // A toggle heading starts text, as a heading does
-						attrs.data['level'] != null
+						headingLevel(spec, attrs.data) != null
 						? text
 						: { spec, attrs: {} }
 					: form === 'heading'

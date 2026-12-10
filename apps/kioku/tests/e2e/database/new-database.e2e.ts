@@ -25,12 +25,12 @@ test.describe('new databases', () => {
 		// Its folder is named for the title, which its file keeps, and the view names it by its folder
 		await expect.poll(() => workspace.exists('welcome/pantry/database.yaml')).toBe(true);
 		expect(await workspace.read('welcome/pantry/database.yaml')).toBe(
-			'$kioku: database@1\ntitle: Pantry\nviews:\n  - name: Table\n    type: table\n'
+			'title: Pantry\nviews:\n  - name: Table\n    type: table\n'
 		);
 		await expect(page.getByRole('region', { name: /^Pantry · / })).toBeVisible();
 		await expect
 			.poll(() => workspace.read('welcome.md'))
-			.toContain('```kioku-view@1\ndatabase: welcome/pantry\n```');
+			.toContain('```kioku.view\ndatabase: welcome/pantry\n```');
 	});
 
 	test('should name a database made in the page in its title, with its + and no tab repeating its view, as Notion does', async ({
@@ -61,11 +61,11 @@ test.describe('new databases', () => {
 		await expect.poll(() => workspace.exists('welcome/untitled')).toBe(false);
 		await expect
 			.poll(() => workspace.read('welcome.md'))
-			.toContain('```kioku-view@1\ndatabase: welcome/trips\n```');
+			.toContain('```kioku.view\ndatabase: welcome/trips\n```');
 		// The title lands just after the link that names the database's folder
 		await expect
 			.poll(() => workspace.read('welcome/trips/database.yaml'))
-			.toContain('\ntitle: Trips\n');
+			.toContain('title: Trips\n');
 
 		const view = page.getByRole('region', { name: 'Trips · Table' });
 		await expect(view.getByRole('button', { name: 'Add a property' })).toBeVisible();
@@ -95,7 +95,7 @@ test.describe('new databases', () => {
 	}) => {
 		await workspace.write(
 			'shelf.md',
-			'---\ntitle: Shelf\n---\nBooks\n\n```kioku-view\ndatabase: reading-list\n```\n'
+			'---\ntitle: Shelf\n---\nBooks\n\n```kioku.view\ndatabase: reading-list\n```\n'
 		);
 		workspace.commit();
 		await workspace.open(page);

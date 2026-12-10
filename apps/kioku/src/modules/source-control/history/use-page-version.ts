@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { tellError } from '@/components';
 import type { Version, VersionFile } from '@/environment';
-import { useWorkspace, type TDataStep } from '../../workspace';
+import { useIsReadOnly, useWorkspace, type TDataStep } from '../../workspace';
 import type { TPart } from '../diff/parts';
 import { useSplitTexts, useTexts } from '../use-review-data';
 import { useText } from '../use-text';
@@ -18,6 +18,7 @@ export function usePageVersion(
 	compareWith: TCompareWith
 ): TPageVersion {
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const changes = useFeatureState(workspace.versions.$changes);
 	// Read again when the page changes on disk, which moves its entry in the change list
 	const change = changes.find((c) => c.path === file.path);
@@ -69,7 +70,7 @@ export function usePageVersion(
 				? { before, after, parts }
 				: null,
 		isSameAsNow,
-		canRestore: after != null && workspace.tree.has(file.path) && !isSameAsNow,
+		canRestore: !isReadOnly && after != null && workspace.tree.has(file.path) && !isSameAsNow,
 		restore
 	};
 }

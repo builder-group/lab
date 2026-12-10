@@ -4,7 +4,7 @@ import { Card, EmptyState, WindowHeader } from '@/components';
 import { CardContentContext } from '../database';
 import { OpenSettingContext, PAGE_RENDER } from '../page';
 import { DiscardAllDialog, PageRenderContext, ReviewView, useReviewItems } from '../source-control';
-import { reviewPlace, useWorkspace } from '../workspace';
+import { reviewPlace, useIsReadOnly, useWorkspace } from '../workspace';
 import { ConnectAgentDialog } from './agents/ConnectAgentDialog';
 import type { THomeActions, THomeHere } from './home/Home';
 import { ImportDialog } from './import/ImportDialog';
@@ -12,6 +12,7 @@ import { MoveDialog } from './page-menu/MoveDialog';
 import { CommandPalette } from './palette/CommandPalette';
 import { WindowPalette } from './palette/WindowPalette';
 import { WorkspacePalette } from './palette/WorkspacePalette';
+import { ReadOnlyBar } from './ReadOnlyBar';
 import { RowPeek } from './RowPeek';
 import { WorkspaceSettingsView } from './settings/WorkspaceSettings';
 import { ShellCx } from './ShellCx';
@@ -38,6 +39,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const settingsSection = useFeatureState(workspace.tabs.$settingsSection);
 	const shown = useFeatureState(place.$place);
 	const isAway = shown !== 'workspace';
+	const isReadOnly = useIsReadOnly();
 	const [card, setCard] = React.useState<HTMLDivElement | null>(null);
 	const openSetting = React.useCallback((id: string) => shell.openSetting(id), [shell]);
 	const here = React.useMemo(
@@ -112,6 +114,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 							</Card>
 						</SidebarMain>
 					</div>
+					{isReadOnly && !isAway ? <ReadOnlyBar /> : null}
 					{/* Above the workspaces, ⌘K finds what Home does; anywhere else, the workspace's */}
 					<CommandPalette window={place}>
 						{(close) =>

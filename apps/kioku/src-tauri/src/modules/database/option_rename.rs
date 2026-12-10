@@ -271,8 +271,7 @@ fn push_item(text: &str, span: std::ops::Range<usize>, items: &mut Vec<std::ops:
 mod tests {
     use super::*;
 
-    const TASKS: &str = r#"$kioku: database@1
-properties:
+    const TASKS: &str = r#"properties:
   - name: Status
     type: status
     options:

@@ -1,4 +1,3 @@
-$kioku: database@1
 description: Everything I watch
 properties:
   - name: Status

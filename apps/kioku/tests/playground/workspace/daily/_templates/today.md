@@ -6,9 +6,9 @@ Archived: false
 
 - [ ] Three priorities
 
-Started @{{date:iso}}.
+Started @{{date}}.
 
-```kioku-view
+```kioku.view
 database: daily-tracking
 filter:
   - property: Day

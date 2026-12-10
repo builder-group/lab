@@ -43,7 +43,7 @@ pub fn link_preview(
         .flatten()
         .cloned()
         .collect();
-    let link = |path: Option<String>| path.map(|path| media::link(&page, &path, LinkForm::Yaml));
+    let link = |path: Option<String>| path.map(|path| media::link(&page, &path, LinkForm::Value));
     return Ok(PagePreview {
         title: preview.title,
         description: preview.description,

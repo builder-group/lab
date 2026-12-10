@@ -19,7 +19,7 @@ const fileEntries = vi.mocked(commands.fileEntries);
 // A write's answer without titles or icons
 const NO_NAMES = { titles: { shown: {}, written: {} }, icons: {} };
 
-const NO_SETTINGS = { name: null, favorites: [], propertyTypes: [] };
+const NO_SETTINGS = { name: null, favorites: [], propertyTypes: [], isNewer: false };
 
 function page(path: string): FileEntry {
 	return {

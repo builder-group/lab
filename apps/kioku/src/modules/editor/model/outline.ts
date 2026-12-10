@@ -1,5 +1,5 @@
 import type { Node } from 'prosemirror-model';
-import type { BlockRegistry } from '../spec/registry';
+import { headingLevel, type BlockRegistry } from '../spec/registry';
 import type { TOutlineHeading } from '../spec/types';
 import { blockAttrs } from './schema';
 
@@ -63,7 +63,9 @@ export class PageOutline {
 				// Groups hold blocks; lines, code and atoms hold no headings
 				return node.type.name === 'group';
 			}
-			const level = headingLevel(node, this.registry);
+			const { kind, data } = blockAttrs(node);
+			const spec = this.registry.get(kind);
+			const level = spec != null ? headingLevel(spec, data) : null;
 			if (level != null) {
 				found.headings.push({ level, text: node.firstChild?.textContent ?? '' });
 				found.offsets.push(offset);
@@ -111,15 +113,3 @@ export function wordCount(doc: Node): number {
 }
 
 const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
-
-/** The outline level of a block with the `heading` trait: its attribute's number, else the attribute's default */
-function headingLevel(node: Node, registry: BlockRegistry): number | null {
-	const { kind, data } = blockAttrs(node);
-	const spec = registry.get(kind);
-	const key = spec?.traits?.heading;
-	if (spec == null || key == null) {
-		return null;
-	}
-	const level = data[key] ?? spec.attrs?.[key]?.default;
-	return typeof level === 'number' ? level : null;
-}

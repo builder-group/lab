@@ -77,7 +77,7 @@ const KEY_CASES: TKeyCase[] = [
 	{ id: 'TG1', does: 'Enter at the end of a closed toggle starts a toggle below', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog' }, keys: ['Enter'], expect: `${toggle('Tog', 'Child')}\n\n${toggle('X')}\n` },
 	{ id: 'TG1', does: 'Enter at the end of an open toggle starts its first block', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog' }, keys: ['Mod-Enter', 'Enter'], expect: `${toggle('Tog', 'X', 'Child')}\n` },
 	{ id: 'TG9 I?', does: 'Delete at the end of an open toggle pulls its first line up', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog' }, keys: ['Mod-Enter', 'Delete'], expect: `${toggle('TogXChild')}\n` },
-	{ id: 'TH1 I?', does: 'Enter at the end of a closed toggle heading starts text', md: ':::toggle Big {level=2}\nChild\n:::\n', at: { line: 'Big' }, keys: ['Enter'], expect: ':::toggle Big {level=2}\nChild\n:::\n\nX\n' },
+	{ id: 'TH1 I?', does: 'Enter at the end of a closed toggle heading starts text', md: ':::toggle Big {heading=2}\nChild\n:::\n', at: { line: 'Big' }, keys: ['Enter'], expect: ':::toggle Big {heading=2}\nChild\n:::\n\nX\n' },
 
 	// MARK: Quotes
 	{ id: 'Q1', does: 'Enter at the end of a quote leaves it', md: '> Said\n', at: { line: 'Said' }, keys: ['Enter'], expect: '> Said\n\nX\n' },

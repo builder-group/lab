@@ -107,7 +107,11 @@ export class TableGridCx {
 	fillCorner(): TArea | null {
 		const area = this.area();
 		const isShown =
-			area != null && area.left > 0 && this.$editing.get() == null && !this.input.selected.size;
+			!this.input.isReadOnly &&
+			area != null &&
+			area.left > 0 &&
+			this.$editing.get() == null &&
+			!this.input.selected.size;
 		return isShown ? area : null;
 	}
 
@@ -129,6 +133,9 @@ export class TableGridCx {
 		const property = this.propertyAt(cell.column);
 		const row = this.rowOfLine(this.lineOf(cell.path));
 		this.$cursor.set(cell);
+		if (this.input.isReadOnly) {
+			return;
+		}
 		if (property?.type === 'checkbox' && row != null && isEditable(property)) {
 			this.input.onSetValue(row, property.name, row.properties[property.name] !== true);
 			return;
@@ -329,7 +336,7 @@ export class TableGridCx {
 	/** Pasted cells from the range's or the cell's corner on, right and down; one value fills the whole range */
 	paste(text: string): void {
 		const area = this.area();
-		if (area == null) {
+		if (area == null || this.input.isReadOnly) {
 			return;
 		}
 		const grid = fromTsv(text);
@@ -363,6 +370,9 @@ export class TableGridCx {
 
 	/** Backspace and Delete: the range's or the cell's values, not the title, as Notion clears them */
 	clear(): void {
+		if (this.input.isReadOnly) {
+			return;
+		}
 		const area = this.area();
 		const writes: TCellWrite[] = [];
 		for (const row of this.areaRows()) {
@@ -464,6 +474,9 @@ export class TableGridCx {
 
 	/** The selected rows to Trash, and the selection let go */
 	trashSelected(): void {
+		if (this.input.isReadOnly) {
+			return;
+		}
 		this.input.onTrash([...this.input.selected]);
 		this.input.onSelectRows(new Set());
 	}
@@ -634,6 +647,8 @@ export interface TTableGridInput {
 	onOpen: (path: string) => void;
 	/** Whether a rollup's cell opens its setup, on a database's own page */
 	canSetUp?: boolean;
+	/** Whether cells only show, see `useIsReadOnly` */
+	isReadOnly: boolean;
 }
 
 const EMPTY_INPUT: TTableGridInput = {
@@ -657,7 +672,8 @@ const EMPTY_INPUT: TTableGridInput = {
 	onRename: () => undefined,
 	onSelectRows: () => undefined,
 	onTrash: () => undefined,
-	onOpen: () => undefined
+	onOpen: () => undefined,
+	isReadOnly: false
 };
 
 const NO_HOST: TTableGridHost = {

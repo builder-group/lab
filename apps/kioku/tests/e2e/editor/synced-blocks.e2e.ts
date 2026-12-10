@@ -71,7 +71,7 @@ test.describe('synced blocks', () => {
 		page,
 		workspace
 	}) => {
-		const view = '```kioku-view\ndatabase: Reading list\n```';
+		const view = '```kioku.view\ndatabase: Reading list\n```';
 		await workspace.write('Shelf.md', `:::synced ^shelf\n\n${view}\n\n:::\n`);
 		await openPage(page, workspace, 'Home', '![[Shelf#^shelf]]\n');
 		const shown = page.getByRole('region', { name: 'Reading list · All' });
@@ -81,7 +81,7 @@ test.describe('synced blocks', () => {
 		await expect
 			.poll(() => workspace.read('Shelf.md'))
 			.toBe(
-				':::synced ^shelf\n\n```kioku-view\ndatabase: Reading list\nview: Finished\n```\n\n:::\n'
+				':::synced ^shelf\n\n```kioku.view\ndatabase: Reading list\nview: Finished\n```\n\n:::\n'
 			);
 		await expect(page.getByRole('region', { name: 'Reading list · Finished' })).toBeVisible();
 		expect(await workspace.read('Home.md')).toBe('![[Shelf#^shelf]]\n');

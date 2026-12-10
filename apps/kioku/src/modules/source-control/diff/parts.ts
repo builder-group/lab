@@ -17,7 +17,7 @@ import type { TAuthor } from '../authors';
  * `before` gives the old text, every part's `after` the new one. `index` is the part's place among the changes. The
  * pieces come from Rust: a change not in a version yet from `change_parts`, with who made each part, and diffs
  * nothing acts on, such as a version against the one before, from `split_texts`. `properties` is the frontmatter's
- * change and `view` a ` ```kioku-view ` block's, which the review says in words.
+ * change and `view` a ` ```kioku.view ` block's, which the review says in words.
  */
 export type TPart =
 	| { kind: 'same'; text: string; isFrontmatter?: boolean }

@@ -14,8 +14,6 @@ export function testSchema(
 		page: properties.map(({ name }) => ({ name, visibility: 'show' })),
 		views,
 		repeats: [],
-		version: 1,
-		isReadOnly: false,
 		diagnostics: [],
 		...rest
 	};

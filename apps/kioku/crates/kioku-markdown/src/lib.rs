@@ -66,9 +66,8 @@
 //!
 //! The body spec, `SPEC.md`, and what a reader also accepts from other tools, `COMPATIBILITY.md`, both beside this
 //! crate, are normative. Blocks extend the grammar by name, never by syntax: a `:::name` container or a
-//! ```` ```kioku-name@1 ```` fenced block becomes a generic node, and the crate gives no meaning to a name beyond the
-//! spec's vocabulary in [`ATTRIBUTE_KEYS`] and [`COLORS`]. A fence's `@N` is written as the edit names it; the versions are the
-//! workspace format's, see `kioku-format`.
+//! ```` ```owner.name ```` fenced block becomes a generic node, and the crate gives no meaning to a name beyond the
+//! spec's vocabulary in [`ATTRIBUTE_KEYS`] and [`COLORS`].
 
 #![warn(missing_docs)]
 
@@ -105,13 +104,16 @@ pub use outline::outline;
 pub use parse::{frontmatter, parse, parse_inline};
 pub use refer::{
     anchor_ids, anchor_of, anchor_words, anchored, block_at, blocks_markdown, embed_of, embeds,
-    is_anchor_id, replaced_by, takes_anchor, unwrapped, with_anchor, with_anchors_renamed,
-    with_fenced_text, without_anchors, without_block, without_blocks, wrapped_in, BlockEditError,
-    Embed,
+    is_anchor_id, replaced_by, shown_link, takes_anchor, unwrapped, with_anchor,
+    with_anchors_renamed, with_fenced_text, without_anchors, without_block, without_blocks,
+    wrapped_in, BlockEditError, Embed,
 };
 pub use registry::{canonical_entries, ATTRIBUTE_KEYS, COLORS};
 pub use search::search_text;
-pub use serialize::{serialize, serialize_inline, serialize_unchecked, Change, Output, Placed};
+pub use serialize::{
+    attributes_text, serialize, serialize_inline, serialize_unchecked, Change, Output, Placed,
+};
+pub use syntax::is_identity;
 
 /// The README's example, run as a doc test
 #[cfg(doctest)]

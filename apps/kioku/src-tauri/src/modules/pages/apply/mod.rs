@@ -22,7 +22,7 @@
 //!   another app's write after it.
 //!
 //! A workspace whose `kioku.yaml` names a newer format than this build reads is read-only: every op is refused, see
-//! `check_workspace_format`.
+//! `files::version`.
 //!
 //! Ops of one call run in order and stop at the first refusal; the ops before it stay applied and recorded. An op that
 //! fails after it changed files, such as a delete the disk stopped halfway, is recorded for what it did, so nothing is
@@ -38,19 +38,17 @@ mod write;
 pub use properties::{with_properties, written_dates};
 
 use crate::common::timing::lap;
-use crate::common::{format_words, ErrorKind, KiokuError};
+use crate::common::{ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
 use crate::modules::changes::agent_edits::{self, Agent};
 use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited, ViewBlockChange};
 use crate::modules::database::new_row::RowLink;
-use crate::modules::files::{self, trust, watcher, FilesChanged};
+use crate::modules::files::{self, trust, version, watcher, FilesChanged};
 use crate::modules::pages::rename as pages_rename;
 use crate::modules::pages::settings::TypeChange;
 use crate::modules::trash;
 use kioku_format::frontmatter;
-use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::{stem_of, NameStyle};
-use kioku_format::versions::{Family, Tag};
 use kioku_markdown::Span;
 use properties::{edit_database, link, rename_option, rename_property, set_properties};
 use relocate::{
@@ -491,7 +489,7 @@ fn run_all(
     applied: &mut Applied,
 ) -> Result<(), KiokuError> {
     for op in ops {
-        check_workspace_format(root)?;
+        version::check(root)?;
         let running = lap("apply: op");
         let ran = run(root, author, op);
         drop(running);
@@ -963,28 +961,6 @@ fn then(first: Vec<Touched>, second: Vec<Touched>) -> Vec<Touched> {
 /// here.
 fn style(_root: &Path) -> NameStyle {
     return NameStyle::Slug;
-}
-
-/// Refuses every op while the workspace's `kioku.yaml` names a newer format than this build reads, until Kioku is
-/// updated
-fn check_workspace_format(root: &Path) -> Result<(), KiokuError> {
-    let Some(tag) = workspace_tag(root) else {
-        return Ok(());
-    };
-    if tag.is_newer() {
-        return Err(KiokuError::invalid(format_words::newer(
-            "This workspace",
-            Family::Workspace,
-            tag.version,
-        )));
-    }
-    return Ok(());
-}
-
-/// The tag of the workspace's `kioku.yaml`, `None` without the file or for one that doesn't read as YAML
-fn workspace_tag(root: &Path) -> Option<Tag> {
-    let text = std::fs::read_to_string(root.join(SETTINGS_FILE)).ok()?;
-    return Tag::read(&text, Family::Workspace);
 }
 
 fn resolve(root: &Path, path: &str) -> Result<std::path::PathBuf, KiokuError> {

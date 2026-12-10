@@ -14,6 +14,7 @@ use chrono::NaiveDateTime;
 use kioku_format::frontmatter;
 use kioku_format::links as format_links;
 use kioku_format::names::fold;
+use kioku_format::title::TITLE_KEY;
 use rusqlite::{params, Connection};
 use serde_json::{Map, Value};
 use std::cell::OnceCell;
@@ -176,7 +177,7 @@ impl<'a> Engine<'a> {
             .map(|p| p.kind.clone());
         let kind = match kind {
             Some(kind) if kind.is_computed() => kind,
-            None if name == "Name" => return Ok(Val::Text(page.title.clone())),
+            None if name == TITLE_KEY => return Ok(Val::Text(page.title.clone())),
             other => return Ok(stored(other.as_ref(), page.properties().get(name))),
         };
         let key = (folder.to_string(), name.to_string());
@@ -245,7 +246,7 @@ impl<'a> Engine<'a> {
             } => {
                 let related = self.related(folder, relation)?;
                 // The title of related rows reads as the pages themselves, so `show` lists them as links
-                let is_title = property == "Name"
+                let is_title = property == TITLE_KEY
                     && self
                         .schemas
                         .get(&related.folder)

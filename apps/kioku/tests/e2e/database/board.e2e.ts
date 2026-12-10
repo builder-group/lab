@@ -53,7 +53,7 @@ test.describe('board', () => {
 	}) => {
 		await workspace.write(
 			'shelf.md',
-			'---\ntitle: Shelf\n---\n```kioku-view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status\n```\n'
+			'---\ntitle: Shelf\n---\n```kioku.view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status\n```\n'
 		);
 		workspace.commit();
 		await workspace.open(page);
@@ -119,7 +119,7 @@ test.describe('board', () => {
 		workspace
 	}) => {
 		const board = (extra: string): string =>
-			`---\ntitle: Shelf\n---\nBooks\n\n\`\`\`kioku-view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status${extra}\n\`\`\`\n`;
+			`---\ntitle: Shelf\n---\nBooks\n\n\`\`\`kioku.view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status${extra}\n\`\`\`\n`;
 		await workspace.write('shelf.md', board(''));
 		workspace.commit();
 		await workspace.open(page);
@@ -157,7 +157,7 @@ test.describe('board', () => {
 	}) => {
 		await workspace.write(
 			'shelf.md',
-			'---\ntitle: Shelf\n---\n```kioku-view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status\nfilter:\n  - property: Rating\n    is: 5\n```\n'
+			'---\ntitle: Shelf\n---\n```kioku.view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status\nfilter:\n  - property: Rating\n    is: 5\n```\n'
 		);
 		await workspace.write('reading-list/unsorted.md', '---\ntitle: Zebra notes\nRating: 5\n---\n');
 		workspace.commit();
@@ -187,7 +187,7 @@ test.describe('board', () => {
 	}) => {
 		await playground.write(
 			'Project board.md',
-			'Intro\n\n```kioku-view\ndatabase: Projects\ntype: board\ngroup_by: Stage\n```\n'
+			'Intro\n\n```kioku.view\ndatabase: Projects\ntype: board\ngroup_by: Stage\n```\n'
 		);
 		playground.commit('Add the page');
 		await playground.open(page);
@@ -237,7 +237,7 @@ test.describe('board', () => {
 	}) => {
 		await workspace.write(
 			'shelf.md',
-			'---\ntitle: Shelf\n---\n```kioku-view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status\n```\n'
+			'---\ntitle: Shelf\n---\n```kioku.view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status\n```\n'
 		);
 		for (let i = 1; i <= 80; i++) {
 			const number = String(i).padStart(2, '0');
@@ -356,7 +356,7 @@ test.describe('board', () => {
 		await expect(shipped.getByRole('link')).toHaveText([/Race plan/, /Budget spreadsheet/]);
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- Race plan\n\s+- Budget spreadsheet/);
+			.toMatch(/order:\n\s+- race-plan\n\s+- budget-spreadsheet/);
 
 		// "New" at a column's foot makes a page with the column's value
 		await column(page, 'Planned').getByRole('button', { name: 'New', exact: true }).click();
@@ -434,7 +434,7 @@ test.describe('board', () => {
 		// Every row as the sort showed it becomes the order
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- Chapter outline\n.*\n\s+- Budget spreadsheet\n\s+- Race plan\n/s);
+			.toMatch(/order:\n\s+- chapter-outline\n.*\n\s+- budget-spreadsheet\n\s+- race-plan\n/s);
 		expect(await playground.read('projects/database.yaml')).not.toContain('order: descending');
 	});
 
@@ -445,7 +445,7 @@ test.describe('board', () => {
 		const schema = await playground.read('projects/database.yaml');
 		const sorted = BOARD.replace(
 			'    columns: [Hours]\n',
-			'    columns: [Hours]\n    sort:\n      - property: Name\n        order: ascending\n    filter:\n      - property: Stage\n        is: Shipped\n'
+			'    columns: [Hours]\n    sort:\n      - property: title\n        order: ascending\n    filter:\n      - property: Stage\n        is: Shipped\n'
 		);
 		await playground.write('projects/database.yaml', `${schema.trimEnd()}\n${sorted}`);
 		playground.commit('Add the sorted board');
@@ -585,7 +585,7 @@ test.describe('board', () => {
 	test('should move cards in a board in a view block', async ({ page, playground }) => {
 		await playground.write(
 			'Project board.md',
-			'```kioku-view\ndatabase: Projects\ntype: board\ngroup_by:\n  property: Stage\n  hidden: [Backlog, Planned, Researching, Reviewing, Shipped, Abandoned, Archived, null]\n```\n'
+			'```kioku.view\ndatabase: Projects\ntype: board\ngroup_by:\n  property: Stage\n  hidden: [Backlog, Planned, Researching, Reviewing, Shipped, Abandoned, Archived, null]\n```\n'
 		);
 		playground.commit('Add the page');
 		await playground.open(page);
@@ -612,7 +612,7 @@ test.describe('board', () => {
 		page,
 		playground
 	}) => {
-		const board = '```kioku-view\ndatabase: Projects\ntype: board\ngroup_by: Stage\n```';
+		const board = '```kioku.view\ndatabase: Projects\ntype: board\ngroup_by: Stage\n```';
 		await playground.write(
 			'Project board.md',
 			`::::columns\n:::column\n${board}\n:::\n\n:::column\nNotes\n:::\n::::\n`
@@ -777,7 +777,7 @@ test.describe('board', () => {
 		}
 		await expect
 			.poll(() => visual.read('reading-list/database.yaml'))
-			.toMatch(/order:\n(\s+- .+\n)*\s+- The Overstory\n\s+- Piranesi\n\s+- The Dispossessed/);
+			.toMatch(/order:\n(\s+- .+\n)*\s+- the-overstory\n\s+- piranesi\n\s+- the-dispossessed/);
 	});
 
 	test("should keep a card's long text inside the card", async ({ page, workspace }) => {

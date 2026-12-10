@@ -7,10 +7,10 @@ properties:
   - name: Note count
     type: rollup
     relation: Notes
-    property: Name
+    property: title
     function: count
   - name: Media count
     type: rollup
     relation: Media
-    property: Name
+    property: title
     function: count

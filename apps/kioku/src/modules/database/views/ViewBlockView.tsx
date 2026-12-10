@@ -40,7 +40,7 @@ import { inLayout, useShownViews, viewRequest } from './view-query';
 import { ViewBar } from './ViewBar';
 
 /**
- * A database view inside a page, from a ` ```kioku-view ` block, like Notion's linked view: the database's name as a
+ * A database view inside a page, from a ` ```kioku.view ` block, like Notion's linked view: the database's name as a
  * heading, which renames it, then the same toolbar and header menus as the database's page, the rows and a new row
  * at the end. Its view and every option set over the view are written back into the block. A view
  * that fails to show says why in its place, and the rest of the page stays.
@@ -53,7 +53,12 @@ export const ViewBlockView: React.FC<TViewBlockViewProps> = (props) => (
 );
 
 // What a block shows before Rust first reads it
-const UNREAD: TViewBlockSpec = { database: null, view: null, own: {} };
+const UNREAD: TViewBlockSpec = {
+	database: null,
+	view: null,
+	own: {},
+	problems: []
+};
 
 // The tab of every row without a saved view's settings, shown when no saved view shows every row
 const ALL_LABEL = 'All';
@@ -378,6 +383,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 				thisPath={thisPath}
 				search={search}
 				onClearSearch={() => setSearch('')}
+				problems={spec.problems}
 				isInPage
 				controls={controls}
 				views={readOnly ? null : localViews}
