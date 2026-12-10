@@ -294,7 +294,7 @@ export const PageActions: React.FC<{
 						shortcut="⇧⌘I"
 						isCurrent={panel.isShown}
 						aria-pressed={panel.isShown}
-						onClick={() => shell.togglePagePanel(panel.pane)}
+						onClick={() => shell.pagePanel.toggle(panel.pane)}
 					>
 						<PLACE_ICONS.page_panel />
 					</IconButton>
@@ -332,7 +332,7 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 				size="auto"
 				aria-label={notInVersion != null ? `${edited}, ${notInVersion}` : edited}
 				// The page's history, with the edit this line names open in the tab
-				onClick={() => shell.openPageHistory(path)}
+				onClick={() => shell.pagePanel.showHistory(path)}
 				// Hidden in a narrow panel, such as beside a peek, so the crumbs keep their room
 				className="text-subtle focus-visible:outline-ring-inset mr-2 flex h-(--control-h) gap-1 px-2 text-xs @max-2xl:hidden"
 			>

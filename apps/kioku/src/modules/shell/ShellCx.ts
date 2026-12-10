@@ -2,18 +2,16 @@ import { createState } from 'feature-state';
 import { toasts } from '@/components';
 import {
 	deviceRecord,
-	isBoolean,
 	isFiniteNumber,
 	isListOf,
 	isNative,
 	isNullOr,
-	isObject,
 	isString,
 	setMenuState,
 	type ImportSummary
 } from '@/environment';
 import { blurActive, isTypingTarget } from '@/lib';
-import { $markdownPlaces, markdownPlace, toggleMarkdownMode, type TPagePanelView } from '../page';
+import { $markdownPlaces, markdownPlace, toggleMarkdownMode } from '../page';
 import { toggleShownReviewMode } from '../source-control';
 import {
 	pageAncestors,
@@ -26,11 +24,11 @@ import { AgentActivityCx } from './agents/AgentActivityCx';
 import { importedCounts } from './import/import-notion';
 import { NotionApiImportCx } from './import/NotionApiImportCx';
 import { pageKeyOf, type TPageKey } from './page-menu/page-keys';
+import { PagePanelCx } from './PagePanelCx';
 import { settingsEntry } from './settings/settings-entries';
 import { isKiokuSection } from './settings/settings-sections';
 import { SetupCx } from './setup/SetupCx';
 import type { TShellCommand } from './shortcuts';
-import type { TPanelPane } from './side-placement';
 import { sectionFold } from './sidebar/section-fold';
 import type { WindowCx } from './window/WindowCx';
 
@@ -79,18 +77,13 @@ export class ShellCx {
 	 */
 	readonly $renamingPath = createState<string | null>(null);
 	/**
-	 * The page panel of each page pane, the tab's and the peek's: whether each is open, and the view and width they
-	 * share, the person's preference rather than a page's; kept per device. Where each shows is `showsPanel`'s.
-	 */
-	readonly $pagePanel = createState<TPagePanel>(readPagePanel());
-	/** Counts requests to show a page's history in its panel, and for which page, see `openPageHistory` */
-	readonly $historyFocus = createState<THistoryFocus>(NO_HISTORY_FOCUS);
-	/**
 	 * The sidebar's expanded rows by key, `f:` and the path in Favorites and the path under Pages, kept per workspace
 	 * on this device, so a reload opens them again
 	 */
 	readonly $expanded: ReturnType<typeof createState<string[]>>;
 
+	/** The page panels of the tab and the peek */
+	readonly pagePanel: PagePanelCx;
 	/** An import through Notion's API, which runs on while its dialog is closed */
 	readonly notionApi: NotionApiImportCx;
 	/** Agents' bursts of writes, for the sidebar's background-work line */
@@ -109,6 +102,7 @@ export class ShellCx {
 		this.window = window;
 		this.closeWorkspace = closeWorkspace;
 		this.$expanded = createState(SIDEBAR_EXPANDED.at(workspace.info.path).read());
+		this.pagePanel = new PagePanelCx(workspace);
 		this.notionApi = new NotionApiImportCx(workspace, (summary) => this.tellImported(summary));
 		this.agentActivity = new AgentActivityCx(workspace.versions);
 		this.setup = new SetupCx(workspace);
@@ -160,9 +154,9 @@ export class ShellCx {
 		});
 		const unfollowMenu = isNative ? this.followMenu() : null;
 		// A request to show a page's history is for the panel showing then, not for one that shows later
-		const forgetHistoryFocus = (): void => this.$historyFocus.set(NO_HISTORY_FOCUS);
-		const unlistenPath = this.workspace.tabs.$path.listen(forgetHistoryFocus);
-		const unlistenPeek = this.workspace.$peek.listen(forgetHistoryFocus);
+		const forgetHistory = (): void => this.pagePanel.forgetHistory();
+		const unlistenPath = this.workspace.tabs.$path.listen(forgetHistory);
+		const unlistenPeek = this.workspace.$peek.listen(forgetHistory);
 		// Whatever moves the workspace's tabs, a tab selected, opened or closed, a page opened or a mode shown, shows them
 		// in place of Home or Kioku settings; a page renamed elsewhere doesn't
 		let shown = tabsShown(this.workspace.tabs.$tabs.get());
@@ -260,7 +254,7 @@ export class ShellCx {
 				this.showChanges();
 				break;
 			case 'toggle_page_panel':
-				this.togglePagePanel();
+				this.pagePanel.toggle();
 				break;
 			// Page or Markdown, in a page tab the Markdown mode of the page in front and in a review the review's tabs
 			case 'toggle_markdown_mode':
@@ -325,7 +319,8 @@ export class ShellCx {
 			return false;
 		}
 		const peek = this.workspace.$peek.get();
-		const path = this.isPeekInFront() && peek != null ? peek.path : this.workspace.tabs.$path.get();
+		const isPeekInFront = this.pagePanel.frontPane() === 'peek';
+		const path = isPeekInFront && peek != null ? peek.path : this.workspace.tabs.$path.get();
 		if (path == null || !this.isPageTab()) {
 			return false;
 		}
@@ -354,7 +349,7 @@ export class ShellCx {
 				return;
 			}
 			this.$renamingPath.set(null);
-			const scope = this.isPeekInFront() ? '[data-peek] ' : '';
+			const scope = this.pagePanel.frontPane() === 'peek' ? '[data-peek] ' : '';
 			const title = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(
 				`${scope}[aria-label="Page title"]`
 			);
@@ -390,97 +385,6 @@ export class ShellCx {
 	}
 
 	/**
-	 * Opens or closes the page panel of `pane`, by default the one with the keys, on the view it showed last: each
-	 * header's Page info is its own pane's. One that doesn't show opens, as `showPagePanel` does.
-	 */
-	togglePagePanel(pane: TPanelPane = this.panelPane()): void {
-		if (this.showsPanel(pane)) {
-			this.hidePagePanel(pane);
-		} else {
-			this.showPagePanel(this.$pagePanel.get().view, pane);
-		}
-	}
-
-	/**
-	 * Shows the page panel of `pane`, by default the one with the keys, on Info or Contents. The tab's takes its place
-	 * back from a side peek, which closes, see `showsPanel`.
-	 */
-	showPagePanel(view: TPagePanelView, pane: TPanelPane = this.panelPane()): void {
-		if (!this.hasPanelIn(pane)) {
-			return;
-		}
-		if (pane === 'tab' && this.workspace.$peek.get()?.mode === 'side_peek') {
-			this.workspace.peek(null);
-		}
-		this.setPagePanel({ open: { ...this.$pagePanel.get().open, [pane]: true }, view });
-	}
-
-	/** Closes the page panel of `pane`, by default the one with the keys */
-	hidePagePanel(pane: TPanelPane = this.panelPane()): void {
-		this.$historyFocus.set(NO_HISTORY_FOCUS);
-		this.setPagePanel({ open: { ...this.$pagePanel.get().open, [pane]: false } });
-	}
-
-	/**
-	 * Whether the page panel of `pane` shows: while it is open, the peek's only while a peek is, and the tab's not while
-	 * a side peek is, which takes its place, as Notion's page has one column on its right, so the tab's page is never
-	 * squeezed between the two. The tab's stays open meanwhile and shows again as the peek closes.
-	 */
-	showsPanel(pane: TPanelPane): boolean {
-		const isOpen = this.$pagePanel.get().open[pane];
-		const peek = this.workspace.$peek.get();
-		return isOpen && (pane === 'tab' ? peek?.mode !== 'side_peek' : peek != null);
-	}
-
-	/** While the panel's edge is dragged; `savePagePanelWidth` keeps the width once it is let go */
-	resizePagePanel(width: number): void {
-		this.$pagePanel.set({ ...this.$pagePanel.get(), width: clampPanelWidth(width) });
-	}
-
-	savePagePanelWidth(): void {
-		this.setPagePanel({});
-	}
-
-	/**
-	 * A page's or database's history, from "Edited …" in a top bar and Version history in its menu: the panel on Info
-	 * with its History in view and the newest row selected, in the pane showing `path`, the peek's, else the tab's, as
-	 * `showPagePanel` shows it. Asked for a page neither shows, the peek closes and the tab's panel opens.
-	 */
-	openPageHistory(path: string): void {
-		const peek = this.workspace.$peek.get();
-		if (peek?.path === path) {
-			this.showPagePanel('info', 'peek');
-		} else {
-			if (peek != null && this.workspace.tabs.$path.get() !== path) {
-				this.workspace.peek(null);
-			}
-			this.showPagePanel('info', 'tab');
-		}
-		this.$historyFocus.set(({ count }) => ({ path, count: count + 1 }));
-	}
-
-	/** The pane with the keys, whose page panel a shortcut or the palette asks for */
-	panelPane(): TPanelPane {
-		return this.isPeekInFront() ? 'peek' : 'tab';
-	}
-
-	/** Whether `pane` shows a page to have a panel for: a peek's page, or the tab's page or database */
-	private hasPanelIn(pane: TPanelPane): boolean {
-		return pane === 'peek'
-			? this.workspace.$peek.get() != null
-			: hasPagePanel(this.workspace, this.workspace.tabs.$path.get());
-	}
-
-	/** Whether the peek has the keys or covers the page as a center peek, so page shortcuts act on its page */
-	private isPeekInFront(): boolean {
-		const peek = this.workspace.$peek.get();
-		if (peek == null) {
-			return false;
-		}
-		return peek.mode === 'center_peek' || document.activeElement?.closest('[data-peek]') != null;
-	}
-
-	/**
 	 * Tells the app menu what the window shows whenever that changes, so View's toggles say Show or Hide and Find is on
 	 * where the tab's page can find, see `menu.rs`. The pane with the keys, whose panel Page Info shows or hides,
 	 * follows focus.
@@ -497,7 +401,7 @@ export class ShellCx {
 				$markdownPlaces.get().has(markdownPlace(tab.id, this.workspace.paths.pageKey(tab.path)));
 			const state = {
 				isSidebarShown: this.window.sidebar.$isOpen.get(),
-				isPagePanelShown: !isHome && this.showsPanel(this.panelPane()),
+				isPagePanelShown: !isHome && this.pagePanel.isShown(this.pagePanel.frontPane()),
 				isMarkdownMode,
 				canFind: isPage && !isMarkdownMode
 			};
@@ -511,7 +415,7 @@ export class ShellCx {
 		const stops = [
 			this.window.sidebar.$isOpen.listen(send),
 			this.window.$place.listen(send),
-			this.$pagePanel.listen(send),
+			this.pagePanel.$state.listen(send),
 			this.workspace.$peek.listen(send),
 			this.workspace.tabs.$tabs.listen(send),
 			$markdownPlaces.listen(send)
@@ -529,67 +433,12 @@ export class ShellCx {
 	isPageTab(): boolean {
 		return this.workspace.tree.isPage(this.workspace.tabs.$path.get());
 	}
-
-	private setPagePanel(change: Partial<TPagePanel>): void {
-		const next = { ...this.$pagePanel.get(), ...change };
-		PAGE_PANEL.write(next);
-		this.$pagePanel.set(next);
-	}
 }
 
 /** What the tabs show, as far as Home cares: which tab is current, on which place, among how many */
 function tabsShown(tabs: TTabs): string {
 	const current = tabs.list.find((tab) => tab.id === tabs.currentId);
 	return `${tabs.currentId}\n${current?.path ?? ''}\n${tabs.list.length}`;
-}
-
-/** Whether `path` has a page panel: a page or a database, not a folder */
-function hasPagePanel(workspace: WorkspaceCx, path: string | null): boolean {
-	return (
-		path != null && (workspace.tree.isPage(path) || workspace.tree.entry(path)?.kind === 'database')
-	);
-}
-
-/** A request to show a page's history in the panel, counted so each one scrolls and selects anew */
-export interface THistoryFocus {
-	path: string | null;
-	count: number;
-}
-
-const NO_HISTORY_FOCUS: THistoryFocus = { path: null, count: 0 };
-
-/**
- * Whether each pane's page panel is open, and the view and width they share, kept per device: the peek's open state
- * too, so a peek opens with its panel as the person left it, as the tab's does, from one record and one writer
- */
-export interface TPagePanel {
-	open: Record<TPanelPane, boolean>;
-	view: TPagePanelView;
-	width: number;
-}
-
-export const PAGE_PANEL_WIDTH = { min: 280, max: 440, initial: 320 } as const;
-
-const PAGE_PANEL = deviceRecord<TPagePanel>({
-	name: 'page-panel',
-	version: 2,
-	is: (value): value is TPagePanel =>
-		isObject(value) &&
-		isObject(value['open']) &&
-		isBoolean(value['open']['tab']) &&
-		isBoolean(value['open']['peek']) &&
-		(value['view'] === 'info' || value['view'] === 'contents') &&
-		isFiniteNumber(value['width']),
-	fallback: { open: { tab: false, peek: false }, view: 'info', width: PAGE_PANEL_WIDTH.initial }
-});
-
-function readPagePanel(): TPagePanel {
-	const panel = PAGE_PANEL.read();
-	return { ...panel, width: clampPanelWidth(panel.width) };
-}
-
-function clampPanelWidth(width: number): number {
-	return Math.round(Math.min(PAGE_PANEL_WIDTH.max, Math.max(PAGE_PANEL_WIDTH.min, width)));
 }
 
 // Rows kept expanded per workspace; the oldest are forgotten first

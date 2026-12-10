@@ -74,7 +74,7 @@ export const WorkspacePalette: React.FC<TWorkspacePaletteProps> = (props) => {
 
 /** What shows as ⌘K opens: the screen, and the pane with the keys and what it shows */
 function openingOf(cx: ShellCx, workspace: WorkspaceCx): TOpening {
-	const pane = cx.panelPane();
+	const pane = cx.pagePanel.frontPane();
 	const tabPath = workspace.tabs.$path.get();
 	const page =
 		pane === 'peek'
@@ -124,7 +124,9 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 	// Rows name pages by the tree's titles, and are found by them
 	const titles = useFeatureState(workspace.tree.$fileTitles);
 	const recent = useFeatureState(workspace.$recent);
-	const isPanelShown = useCompute(shell.$pagePanel, () => shell.showsPanel(pane), [pane]);
+	const isPanelShown = useCompute(shell.pagePanel.$state, () => shell.pagePanel.isShown(pane), [
+		pane
+	]);
 	const { query, setQuery, shownQuery, scope, removeScope } = usePaletteQuery(shell.window, screen);
 	const { hits, isSearching } = useTextSearch(query);
 	const edited = useEditOrder();

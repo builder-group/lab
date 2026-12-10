@@ -34,7 +34,7 @@ export function sideWidth(paneWidth: number, surfaceWidth: number, reserve: numb
  * How wide the side peek shows in the tab's card `cardWidth` wide, which it shares with the tab's page: its page
  * `page` and its page panel `panel`. The peek keeps its width, as Notion's does, while the tab's page narrows to its
  * strip, `PAGE_BESIDE_PEEK`; where the card is shorter still, the peek narrows, its page down to `PEEK_BESIDE_PANEL`
- * beside its panel, see `PagePane`. The tab's own panel gives the peek its place, see `ShellCx.showsPanel`.
+ * beside its panel, see `PagePane`. The tab's own panel gives the peek its place, see `PagePanelCx.isShown`.
  */
 export function sidePeekWidth(cardWidth: number, widths: { page: number; panel: number }): number {
 	return sideWidth(cardWidth, widths.page + widths.panel, PAGE_BESIDE_PEEK);

@@ -11,7 +11,8 @@ import {
 import { cn } from '@/lib';
 import type { TPagePanelSlot, TPagePanelView } from '../page';
 import { useWorkspace } from '../workspace';
-import { PAGE_PANEL_WIDTH, type ShellCx } from './ShellCx';
+import { PAGE_PANEL_WIDTH } from './PagePanelCx';
+import type { ShellCx } from './ShellCx';
 import {
 	PAGE_BESIDE_SURFACE,
 	PEEK_BESIDE_PANEL,
@@ -23,7 +24,7 @@ import { SideSurface, SideSurfaceBar, type TSideResize } from './SideSurface';
 
 /**
  * A pane that shows a page, a database or anything else a tab or a peek holds: its header across the top, then the
- * page, scrolling, with its own page panel on its right while it shows, see `ShellCx.showsPanel`. The tab's card and a
+ * page, scrolling, with its own page panel on its right while it shows, see `PagePanelCx.isShown`. The tab's card and a
  * peek are each one, so the panel looks and behaves the same in both. The panel is a side surface, docked as part of the
  * pane behind a separator, the pane's full height beside the header and the page, which narrows beside it, as Notion's
  * does. The page renders the panel's body into the slot `children` gets. Beside a side peek, the tab's page lays out
@@ -32,10 +33,10 @@ import { SideSurface, SideSurfaceBar, type TSideResize } from './SideSurface';
 export const PagePane: React.FC<TPagePaneProps> = (props) => {
 	const { shell, pane, header, panel, isPage = false, scrollRef, children } = props;
 	const workspace = useWorkspace();
-	const state = useFeatureState(shell.$pagePanel);
-	// What `showsPanel` reads besides the panel's state: whether a peek is open
+	const state = useFeatureState(shell.pagePanel.$state);
+	// What `isShown` reads besides the panel's state: whether a peek is open
 	const peek = useFeatureState(workspace.$peek);
-	const historyFocus = useFeatureState(shell.$historyFocus);
+	const historyFocus = useFeatureState(shell.pagePanel.$historyFocus);
 	const [slot, setSlot] = React.useState<HTMLElement | null>(null);
 	const [frame, setFrame] = React.useState<HTMLDivElement | null>(null);
 	const [scroller, setScroller] = React.useState<HTMLDivElement | null>(null);
@@ -46,7 +47,7 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 		[state.width, reserve]
 	);
 	const width = useSideWidth(frame, fit);
-	const isShown = panel != null && shell.showsPanel(pane);
+	const isShown = panel != null && shell.pagePanel.isShown(pane);
 	const isUnderPeek = pane === 'tab' && peek?.mode === 'side_peek';
 	const isBesidePeek = isPage && isUnderPeek;
 	// Under a side peek, the tab's header keeps the card's whole width and runs on under the peek, as Notion's top bar
@@ -114,7 +115,7 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 					isShown={isShown}
 					width={width}
 					resize={resize}
-					onClose={() => shell.hidePagePanel(pane)}
+					onClose={() => shell.pagePanel.hide(pane)}
 					closeShortcut="⇧⌘I"
 					// Its own column, the pane's full height
 					className="col-start-2 row-span-2 row-start-1"
@@ -127,7 +128,7 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 									<Tab
 										isCurrent={v.view === view}
 										aria-pressed={v.view === view}
-										onClick={() => shell.showPagePanel(v.view, pane)}
+										onClick={() => shell.pagePanel.show(v.view, pane)}
 									>
 										<v.icon />
 										{v.label}
@@ -182,10 +183,10 @@ function panelResize(shell: ShellCx): TSideResize {
 		label: 'Resize page panel',
 		min: PAGE_PANEL_WIDTH.min,
 		max: PAGE_PANEL_WIDTH.max,
-		onResize: (next) => shell.resizePagePanel(next),
+		onResize: (next) => shell.pagePanel.resize(next),
 		onResizeEnd: (next) => {
-			shell.resizePagePanel(next);
-			shell.savePagePanelWidth();
+			shell.pagePanel.resize(next);
+			shell.pagePanel.saveWidth();
 		}
 	};
 }

@@ -206,7 +206,7 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 		isSearchOnly: true,
 		description: 'The page panel’s Info: properties, the pages linking here, history and counts',
 		isAvailable: ({ inFront }) => inFront != null,
-		run: ({ shell, pane }) => shell.showPagePanel('info', pane)
+		run: ({ shell, pane }) => shell.pagePanel.show('info', pane)
 	},
 	{
 		id: 'page-contents',
@@ -216,7 +216,7 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 		isSearchOnly: true,
 		description: 'The page panel’s Contents: the page’s headings, to jump between them',
 		isAvailable: ({ inFront }) => inFront === 'page',
-		run: ({ shell, pane }) => shell.showPagePanel('contents', pane)
+		run: ({ shell, pane }) => shell.pagePanel.show('contents', pane)
 	},
 	{
 		id: 'page-panel-hide',
@@ -226,7 +226,7 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 		isSearchOnly: true,
 		description: 'Closes the panel beside the page',
 		isAvailable: ({ inFront, isPanelShown }) => inFront != null && isPanelShown,
-		run: ({ shell, pane }) => shell.hidePagePanel(pane)
+		run: ({ shell, pane }) => shell.pagePanel.hide(pane)
 	},
 	{
 		id: 'markdown',
