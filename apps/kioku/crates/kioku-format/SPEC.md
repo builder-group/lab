@@ -244,7 +244,7 @@ Each property is a mapping with a `name` and a `type`. The title column is the r
 | `url`, `email`, `phone` | a string |
 | `relation` | a list of page links (section 7.3); one link counts as a list of one |
 | `files` | a list of paths relative to the row's folder, or web addresses; one counts as a list of one |
-| `created`, `edited` | none: the first and last version that changed the file, or the file's modification time while it has changes not in a version; `created` shows the page's `created:` where it has one (section 5) |
+| `created`, `edited` | none. `created` is the first version that held the file; `edited` is the file's modification time, or the last version that changed it where that is earlier and holds it as it is, such as after a clone. Without a version, both are the file's. `created` shows the page's `created:` where it has one (section 5) |
 | `rollup`, `formula` | none: worked out by the reader (section 7.4), never written |
 
 - **Options.** A `select`, `multi_select` or `status` option is a name or `{ name, color }`. `color` is one of `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` and `red`. An option without one, or with another word, takes a color picked from its name, the same for every reader and never `default`; listed options take different colors while the nine last, and a `status` option without one takes its group's: gray for `todo`, blue for `doing`, green for `done`. A writer that renames an option without a `color` writes the color it showed in, so a rename doesn't change it. A value that isn't one of the property's options shows in `default`.

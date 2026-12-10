@@ -364,7 +364,7 @@ pub struct LastEdit {
 
 /// When a page, or a database by its folder, last changed and who changed it. Unsaved changes count first,
 /// at their files' modification time and named by their credits; otherwise the last version that touched it, named
-/// by its `Kioku-Agent:` and `Kioku-Outside:` trailers. `None` for a path with neither.
+/// by its `Kioku-Agent:` and `Kioku-Outside:` trailers, at a page's own time, see `git::edited_at`. `None` for a path with neither.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, KiokuError> {
@@ -381,19 +381,11 @@ pub fn last_edit_in(root: &Path, path: &str) -> Result<Option<LastEdit>, String>
         .map(|entry| entry.path)
         .collect();
     if !unsaved.is_empty() {
-        let modified = unsaved
+        let time = unsaved
             .iter()
-            .filter_map(|rel| {
-                std::fs::metadata(root.join(rel))
-                    .and_then(|m| m.modified())
-                    .ok()
-            })
+            .filter_map(|rel| changed_at(&root.join(rel)))
             .max()
-            .unwrap_or_else(std::time::SystemTime::now);
-        let time = modified
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs() as i64)
-            .unwrap_or(0);
+            .unwrap_or_else(|| chrono::Utc::now().timestamp());
         let credited = agent_edits::credited(root, &unsaved)?;
         return Ok(Some(LastEdit {
             time,
@@ -403,8 +395,22 @@ pub fn last_edit_in(root: &Path, path: &str) -> Result<Option<LastEdit>, String>
             is_unsaved: true,
         }));
     }
-    let version = history::git::last(root, path)?;
-    return Ok(version.map(|v| saved_edit(v, path)));
+    let Some(version) = history::git::last(root, path)? else {
+        return Ok(None);
+    };
+    let mut edit = saved_edit(version, path);
+    let file = root.join(path);
+    if file.is_file() {
+        edit.time = history::git::edited_at(edit.time, changed_at(&file).unwrap_or(edit.time));
+    }
+    return Ok(Some(edit));
+}
+
+/// When the file at `full` was last changed, in seconds since the epoch
+fn changed_at(full: &Path) -> Option<i64> {
+    let modified = std::fs::metadata(full).ok()?.modified().ok()?;
+    let since = modified.duration_since(std::time::UNIX_EPOCH).ok()?;
+    return Some(since.as_secs() as i64);
 }
 
 /// A version as the last edit of the page or database folder at `path`, as that version named it

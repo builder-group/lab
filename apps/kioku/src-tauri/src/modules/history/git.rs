@@ -321,6 +321,13 @@ pub fn log(
     return Ok(versions);
 }
 
+/// When a file that is as its last version has it was last edited, from when that version was made and the file was
+/// last changed: the file's own time, which saving the version leaves as it is, unless it is later than the version,
+/// as a clone, a checkout or a pull leaves it
+pub fn edited_at(version: i64, file: i64) -> i64 {
+    return version.min(file);
+}
+
 /// The version that last changed the file or folder at `rel`, `None` while it is in none. Only the newest version
 /// of its history, so no rename before it is looked for.
 pub fn last(root: &Path, rel: &str) -> Result<Option<Version>, String> {
