@@ -264,6 +264,81 @@ fn a_duplicate_follows_its_property_on_a_rows_page_and_a_removed_one_leaves_it()
 // MARK: - Views
 
 #[test]
+fn a_view_edit_keeps_what_kioku_doesnt_know() {
+    let text = "\
+properties:
+  - name: Status
+    type: select
+  - name: Mood
+    type: scale # of a newer Kioku
+    steps: 5
+views:
+  - name: Soon
+    filter:
+      - property: Mood
+        rhymes_with: calm # a newer operator
+      - any:
+          - property: Status
+            is: Done
+          - property: Status
+            sounds_like: Dun
+      - property: Status
+        is_not: Dropped
+    sort:
+      - { property: Status, order: ascending, empty: last }
+      - { by: chance }
+    group_by: { property: Status, depth: 2 }
+";
+    let patch = edit(json!({
+        "kind": "setView", "name": "Soon",
+        "patch": {
+            "filters": [{ "property": "Status", "op": "is", "value": "Reading" }],
+            "groups": null,
+            "sorts": [
+                { "property": "title", "descending": true },
+                { "property": "Status", "descending": false }
+            ],
+            "groupBy": { "property": "Status", "hideEmpty": false }
+        }
+    }));
+
+    let out = yaml::to_json(&edited_in(text, patch).unwrap()).unwrap();
+
+    let view = &out["views"][0];
+    assert_eq!(
+        view["filter"],
+        json!([
+            { "property": "Status", "is": "Reading" },
+            { "property": "Mood", "rhymes_with": "calm" },
+            { "any": [
+                { "property": "Status", "is": "Done" },
+                { "property": "Status", "sounds_like": "Dun" }
+            ] }
+        ])
+    );
+    assert_eq!(
+        view["sort"],
+        json!([
+            { "property": "title", "order": "descending" },
+            { "property": "Status", "order": "ascending", "empty": "last" },
+            { "by": "chance" }
+        ])
+    );
+    assert_eq!(
+        view["group_by"],
+        json!({ "property": "Status", "hide_empty": false, "depth": 2 })
+    );
+
+    // A change of another setting of a property of a type Kioku doesn't know leaves its type
+    let order = edit(json!({ "kind": "setPageOrder", "order": ["Mood"] }));
+    let out = edited_in(text, order).unwrap();
+    assert!(
+        out.contains("    type: scale # of a newer Kioku\n    steps: 5\n"),
+        "{out}"
+    );
+}
+
+#[test]
 fn a_patch_writes_only_the_settings_it_changes_in_the_files_words() {
     let filters = edit(json!({
         "kind": "setView", "name": "Finished",

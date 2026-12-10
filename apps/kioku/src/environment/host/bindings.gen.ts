@@ -823,6 +823,8 @@ export type BlockView = {
 	own: ViewPatch,
 	/**  `limit:`, the rows shown before "Load more"; the page's default when missing */
 	limit?: number | null,
+	/**  `filter:` holds a condition Kioku doesn't read, so the block shows rows it would leave out */
+	hasUnreadFilter: boolean,
 };
 
 /**  A property that reads one that is gone, such as a rollup of another database */

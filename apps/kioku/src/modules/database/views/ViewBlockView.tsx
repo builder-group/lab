@@ -53,7 +53,16 @@ export const ViewBlockView: React.FC<TViewBlockViewProps> = (props) => (
 );
 
 // What a block shows before Rust first reads it
-const UNREAD: TViewBlockSpec = { database: null, view: null, own: {} };
+const UNREAD: TViewBlockSpec = {
+	database: null,
+	view: null,
+	own: {},
+	hasUnreadFilter: false
+};
+
+// Why a block whose own filter Kioku can't read shows rows the filter would leave out
+const UNREAD_FILTER =
+	"This block's filter has a condition Kioku doesn't read, so rows it would hide show too.";
 
 // The tab of every row without a saved view's settings, shown when no saved view shows every row
 const ALL_LABEL = 'All';
@@ -378,6 +387,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 				thisPath={thisPath}
 				search={search}
 				onClearSearch={() => setSearch('')}
+				problem={spec.hasUnreadFilter ? UNREAD_FILTER : null}
 				isInPage
 				controls={controls}
 				views={readOnly ? null : localViews}

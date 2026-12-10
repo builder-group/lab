@@ -1,7 +1,7 @@
 //! The views' edits: `views:` of a `database.yaml`. A view is found by the name `read_database` gives it, and a
 //! patch writes only the settings it changes from what the file says, in the words `database.yaml` reads best in.
 
-use super::{from_json, list_mut, set_key, string, word, TOP_ORDER};
+use super::{from_json, lines, list_mut, set_key, string, word, TOP_ORDER};
 use crate::modules::database::definition::{
     self, CardSize, DatabaseView, FilterGroup, GroupSort, OpenPagesIn, ViewFilter, ViewFilterNode,
     ViewGroupBy, ViewSort, ViewType, ViewWrap,
@@ -317,8 +317,13 @@ pub(super) fn write_patch(
     }
     let layout = (!is_block).then(|| next.kind.unwrap_or(ViewType::Table));
     let grouping = |group: &ViewGroupBy| group_by_yaml(group, layout);
+    let [old_filter, old_sort] = ["filter", "sort"].map(|key| match item.get(&string(key)) {
+        Some(Yaml::Array(entries)) => entries.clone(),
+        None | Some(Yaml::Null) => Vec::new(),
+        Some(entry) => vec![entry.clone()],
+    });
     let mut set = |key: &str, value: Option<Yaml>| {
-        let value = value.map(|value| short_group_by(key, item.get(&string(key)), value));
+        let value = value.map(|value| as_grouped(key, item.get(&string(key)), value));
         set_key(item, key, value, VIEW_ORDER);
     };
     if next.name != view.name {
@@ -337,21 +342,18 @@ pub(super) fn write_patch(
                 .and_then(|s| s.property(property))
                 .is_some_and(|p| p.kind.is_date());
         };
-        let conditions = next.filters.iter().map(|f| condition_yaml(f, &is_date));
-        let groups = next
-            .groups
-            .iter()
-            .flatten()
-            .map(|g| group_yaml(g, &is_date));
-        let filter: Vec<Yaml> = conditions.chain(groups).collect();
-        set(
-            "filter",
-            (!filter.is_empty()).then_some(Yaml::Array(filter)),
-        );
+        let conditions = next.filters.iter().cloned().map(ViewFilterNode::Condition);
+        let groups = next.groups.iter().flatten().cloned();
+        let nodes = conditions.chain(groups.map(ViewFilterNode::Group));
+        let filter = with_unread(&old_filter, nodes, definition::read_filter, |node| {
+            node_yaml(node, &is_date)
+        });
+        set("filter", filter);
     }
     if next.sorts != view.sorts {
-        let sorts: Vec<Yaml> = next.sorts.iter().map(sort_yaml).collect();
-        set("sort", (!sorts.is_empty()).then_some(Yaml::Array(sorts)));
+        let sorts = next.sorts.iter().cloned();
+        let sort = with_unread(&old_sort, sorts, definition::read_sort, sort_yaml);
+        set("sort", sort);
     }
     if next.group_by != view.group_by {
         set("group_by", next.group_by.as_ref().map(grouping));
@@ -434,15 +436,52 @@ pub(super) fn write_patch(
     }
 }
 
+/// A view's filter or sorts, `old` as the file has them, changed to `entries`: an entry the file has stays as it is
+/// written there, and those Kioku can't read, such as a condition with an operator of a newer version, stay after
+/// the others. `None` for an empty list.
+fn with_unread<T: PartialEq>(
+    old: &[Yaml],
+    entries: impl Iterator<Item = T>,
+    read: impl Fn(&Value) -> Option<T>,
+    write: impl Fn(&T) -> Yaml,
+) -> Option<Yaml> {
+    let old: Vec<(Option<T>, &Yaml)> = old
+        .iter()
+        .map(|entry| (read(&lines::json_of(entry)), entry))
+        .collect();
+    let mut list: Vec<Yaml> = entries
+        .map(|entry| {
+            let written = old.iter().find(|(read, _)| read.as_ref() == Some(&entry));
+            return written.map_or_else(|| write(&entry), |(_, yaml)| (*yaml).clone());
+        })
+        .collect();
+    let unread = old.iter().filter(|(read, _)| read.is_none());
+    list.extend(unread.map(|(_, yaml)| (*yaml).clone()));
+    return (!list.is_empty()).then_some(Yaml::Array(list));
+}
+
+/// The keys of a grouping
+const GROUP_KEYS: &[&str] = &["property", "hide_empty", "sort", "colors", "hidden"];
+
+/// A grouping, the value of `key`, over `old`, the one the file has: it keeps the keys Kioku doesn't read, and
 /// `group_by: Status` and `sub_group: Area` stay the short form while the grouping is by a property alone
-fn short_group_by(key: &str, old: Option<&Yaml>, value: Yaml) -> Yaml {
-    let is_group = key == "group_by" || key == "sub_group";
-    if !is_group || !matches!(old, Some(Yaml::String(_))) {
+fn as_grouped(key: &str, old: Option<&Yaml>, value: Yaml) -> Yaml {
+    if key != "group_by" && key != "sub_group" {
         return value;
     }
-    return match &value {
-        Yaml::Hash(map) if map.len() == 1 => map.get(&string("property")).cloned().unwrap_or(value),
-        _ => value,
+    return match (old, value) {
+        (Some(Yaml::String(_)), Yaml::Hash(map)) if map.len() == 1 => map
+            .get(&string("property"))
+            .cloned()
+            .unwrap_or(Yaml::Hash(map)),
+        (Some(Yaml::Hash(old)), Yaml::Hash(mut map)) => {
+            let unread = old
+                .iter()
+                .filter(|(key, _)| !key.as_str().is_some_and(|key| GROUP_KEYS.contains(&key)));
+            map.extend(unread.map(|(key, value)| (key.clone(), value.clone())));
+            Yaml::Hash(map)
+        }
+        (_, value) => value,
     };
 }
 
@@ -474,18 +513,19 @@ fn condition_yaml(filter: &ViewFilter, is_date: &dyn Fn(&str) -> bool) -> Yaml {
     return Yaml::Hash(out);
 }
 
+fn node_yaml(node: &ViewFilterNode, is_date: &dyn Fn(&str) -> bool) -> Yaml {
+    return match node {
+        ViewFilterNode::Group(group) => group_yaml(group, is_date),
+        ViewFilterNode::Condition(filter) => condition_yaml(filter, is_date),
+    };
+}
+
 fn group_yaml(group: &FilterGroup, is_date: &dyn Fn(&str) -> bool) -> Yaml {
     let (key, nodes) = match group {
         FilterGroup::Any { any } => ("any", any),
         FilterGroup::All { all } => ("all", all),
     };
-    let items = nodes
-        .iter()
-        .map(|node| match node {
-            ViewFilterNode::Group(group) => group_yaml(group, is_date),
-            ViewFilterNode::Condition(filter) => condition_yaml(filter, is_date),
-        })
-        .collect();
+    let items = nodes.iter().map(|node| node_yaml(node, is_date)).collect();
     let mut out = Hash::new();
     out.insert(string(key), Yaml::Array(items));
     return Yaml::Hash(out);

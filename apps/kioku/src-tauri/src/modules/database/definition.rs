@@ -774,14 +774,8 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
         .get("type")
         .and_then(Value::as_str)
         .and_then(ViewType::parse);
-    // `filter:` is a list, and a lone `any:` or `all:` group counts as a list of one
-    let filters: Vec<&Value> = match item.get("filter") {
-        Some(Value::Array(items)) => items.iter().collect(),
-        Some(Value::Null) | None => Vec::new(),
-        Some(other) => vec![other],
-    };
     let mut groups = Vec::new();
-    for node in filters.into_iter().filter_map(read_filter) {
+    for node in filter_entries(item).into_iter().filter_map(read_filter) {
         match node {
             ViewFilterNode::Condition(filter) => view.filters.push(filter),
             ViewFilterNode::Group(group) => groups.push(group),
@@ -791,18 +785,7 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
         view.groups = Some(groups);
     }
     if let Some(Value::Array(sorts)) = item.get("sort") {
-        view.sorts = sorts
-            .iter()
-            .filter_map(|sort| {
-                let property = sort.get("property")?.as_str()?.to_string();
-                let descending = sort.get("order").and_then(Value::as_str) == Some("descending")
-                    || sort.get("descending") == Some(&Value::Bool(true));
-                return Some(ViewSort {
-                    property,
-                    descending,
-                });
-            })
-            .collect();
+        view.sorts = sorts.iter().filter_map(read_sort).collect();
     }
     view.group_by = read_group(item.get("group_by"));
     view.sub_group = read_group(item.get("sub_group"));
@@ -868,6 +851,33 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
     return view;
 }
 
+/// The entries of a view's `filter:`, a list, where a lone `any:` or `all:` group counts as a list of one
+fn filter_entries(view: &Value) -> Vec<&Value> {
+    return match view.get("filter") {
+        Some(Value::Array(items)) => items.iter().collect(),
+        Some(Value::Null) | None => Vec::new(),
+        Some(other) => vec![other],
+    };
+}
+
+/// Whether a view's `filter:` holds a condition Kioku doesn't read, so the view shows rows it would leave out
+pub fn has_unread_filter(view: &Value) -> bool {
+    return filter_entries(view)
+        .into_iter()
+        .any(|entry| read_filter(entry).is_none());
+}
+
+/// A view's sort, `None` for an entry that names no property
+pub fn read_sort(sort: &Value) -> Option<ViewSort> {
+    let property = sort.get("property")?.as_str()?.to_string();
+    let descending = sort.get("order").and_then(Value::as_str) == Some("descending")
+        || sort.get("descending") == Some(&Value::Bool(true));
+    return Some(ViewSort {
+        property,
+        descending,
+    });
+}
+
 /// A view's `group_by:` or `sub_group:`: `Status` is short for `{ property: Status }`, and `none` groups by nothing
 fn read_group(value: Option<&Value>) -> Option<ViewGroupBy> {
     let group = match value {
@@ -900,22 +910,27 @@ fn read_group(value: Option<&Value>) -> Option<ViewGroupBy> {
     return group.filter(|g| g.property != "none");
 }
 
-fn read_filter(value: &Value) -> Option<ViewFilterNode> {
+/// An entry of a view's filter, `None` for one Kioku doesn't read, a group with such a condition whole
+pub fn read_filter(value: &Value) -> Option<ViewFilterNode> {
     let item = value.as_object()?;
     if let Some(Value::Array(items)) = item.get("any") {
-        let any = items.iter().filter_map(read_filter).collect();
+        let any = items.iter().map(read_filter).collect::<Option<_>>()?;
         return Some(ViewFilterNode::Group(FilterGroup::Any { any }));
     }
     if let Some(Value::Array(items)) = item.get("all") {
-        let all = items.iter().filter_map(read_filter).collect();
+        let all = items.iter().map(read_filter).collect::<Option<_>>()?;
         return Some(ViewFilterNode::Group(FilterGroup::All { all }));
     }
     let property = item.get("property")?.as_str()?.to_string();
-    let (key, op) = filter_input::OPERATORS
+    let mut others = item.iter().filter(|(key, _)| *key != "property");
+    let (Some((key, value)), None) = (others.next(), others.next()) else {
+        return None;
+    };
+    let op = filter_input::OPERATORS
         .iter()
-        .find(|(name, _)| item.contains_key(*name))
-        .and_then(|(name, op)| Some((*name, filter_input::operator(op)?)))?;
-    let mut value = item[key].clone();
+        .find(|(name, _)| name == key)
+        .and_then(|(_, op)| filter_input::operator(op))?;
+    let mut value = value.clone();
     let op = match op {
         // `is_empty: false` reads as "is not empty"
         FilterOp::IsEmpty if value == Value::Bool(false) => FilterOp::IsNotEmpty,

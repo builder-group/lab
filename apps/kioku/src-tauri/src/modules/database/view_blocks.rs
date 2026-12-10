@@ -56,6 +56,8 @@ pub struct BlockView {
     /// `limit:`, the rows shown before "Load more"; the page's default when missing
     #[specta(optional)]
     pub limit: Option<u32>,
+    /// `filter:` holds a condition Kioku doesn't read, so the block shows rows it would leave out
+    pub has_unread_filter: bool,
 }
 
 /// A view block's YAML as the page shows it. YAML that doesn't read as a mapping, such as a block halfway through a
@@ -121,6 +123,7 @@ fn read_one(block: &Map<String, Value>) -> BlockView {
         view: text("view"),
         own: read_own(block),
         limit,
+        has_unread_filter: definition::has_unread_filter(&Value::Object(block.clone())),
     };
 }
 
@@ -364,6 +367,7 @@ mod tests {
             Some(Some([("title".to_string(), 240)].into_iter().collect()))
         );
         assert_eq!(view.limit, Some(10));
+        assert!(!view.has_unread_filter);
         assert!(!block.is_title_hidden);
     }
 
@@ -396,6 +400,11 @@ mod tests {
         assert_eq!(view.limit, None);
         assert_eq!(view.own.group_by.unwrap().unwrap().property, "Status");
         assert_eq!(view.own.wrap, None);
+
+        // An operator Kioku doesn't know is said, and the condition left out, with the group holding it
+        let view = read("database: Actions\nfilter:\n  - any:\n      - { property: Status, is: Done }\n      - { property: Status, rhymes_with: Run }\n").view;
+        assert!(view.has_unread_filter);
+        assert_eq!(view.own.groups, None);
 
         assert_eq!(read("database: [unclosed").view.database, None);
         assert_eq!(read("").view.database, None);
