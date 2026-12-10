@@ -8,7 +8,8 @@ import {
 	onAppMenu,
 	refusesFrames,
 	videoPlayerOrigin,
-	webPdf
+	webPdf,
+	type Version
 } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn, errorMessage, isoDay } from '@/lib';
@@ -73,13 +74,20 @@ import { OpenSettingContext } from './setting-link';
 export const PageView: React.FC<TPageViewProps> = (props) => {
 	const { path, panel = null, markdownPlace = null, isPeek = false } = props;
 	const canEditAsMarkdown = markdownPlace != null;
-	// A version picked in the panel's History, shown in place of the page while the panel is open
-	const [shownVersion, setShownVersion] = React.useState<string | null>(null);
+	// A version picked in the panel's History, shown in place of the page while the panel is open. The page stays on
+	// screen until the version's text is drawn, so the pane is never empty while it loads.
+	const [shownVersion, setShownVersion] = React.useState<Version | null>(null);
+	const [isVersionDrawn, setIsVersionDrawn] = React.useState(false);
 	const isPanelShown = panel != null;
 	if (!isPanelShown && shownVersion != null) {
 		setShownVersion(null);
 	}
+	if (shownVersion == null && isVersionDrawn) {
+		setIsVersionDrawn(false);
+	}
 	const closeVersion = React.useCallback(() => setShownVersion(null), []);
+	const drawVersion = React.useCallback(() => setIsVersionDrawn(true), []);
+	const isPageHidden = shownVersion != null && isVersionDrawn;
 	const workspace = useWorkspace();
 	const openSetting = React.use(OpenSettingContext);
 	const isMarkdownMode = useCompute(
@@ -256,11 +264,11 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		<>
 			{shownVersion != null ? (
 				<PageRenderContext value={PAGE_RENDER}>
-					<PageVersionInPlace path={path} versionId={shownVersion} onClose={closeVersion} />
+					<PageVersionInPlace version={shownVersion} onDrawn={drawVersion} onClose={closeVersion} />
 				</PageRenderContext>
 			) : null}
 			{/* The page stays open under a version, with its editor, typing and scroll, and shows again as it was */}
-			<div className={shownVersion != null ? 'hidden' : 'contents'}>
+			<div className={isPageHidden ? 'hidden' : 'contents'}>
 				{bar}
 				{findBar}
 				{cover != null && !isMarkdownShown ? (
@@ -468,7 +476,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							path={path}
 							slot={panel}
 							editor={editor}
-							history={{ shown: shownVersion, onShow: setShownVersion }}
+							history={{ shown: shownVersion?.id ?? null, onShow: setShownVersion }}
 							// A row's and a template's properties stay under the title, as their database's
 							properties={
 								isPlain

@@ -15,7 +15,8 @@ import {
 	type Backlink,
 	type LastEdit,
 	type PropertyChanges,
-	type PropertyLink
+	type PropertyLink,
+	type Version
 } from '@/environment';
 import { cn, count, fullDay, fullTime } from '@/lib';
 import { plainNames, PlainPropertyList } from '../database';
@@ -75,7 +76,7 @@ interface TPagePanelProps {
 	/** A plain page's frontmatter and how to change it, `null` for a row, whose properties are under its title */
 	properties: TPanelProperties | null;
 	/** The version History shows in place of the page, and how to show another or the page again */
-	history: { shown: string | null; onShow: (id: string | null) => void };
+	history: { shown: string | null; onShow: (version: Version | null) => void };
 }
 
 interface TPanelProperties {
@@ -406,5 +407,5 @@ interface THistorySectionProps {
 	focus: number;
 	/** A page's version shown in its place and how to show another; without, a version opens its review */
 	shown?: string | null;
-	onShow?: (id: string | null) => void;
+	onShow?: (version: Version | null) => void;
 }
