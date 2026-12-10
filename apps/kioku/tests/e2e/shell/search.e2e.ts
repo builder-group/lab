@@ -313,23 +313,12 @@ test.describe('command palette', () => {
 		await expect(palette.getByText('New tab')).toBeVisible();
 		await page.keyboard.press('Escape');
 
-		// A database: its name as the chip, its actions, and only its rows when typing, with a way out
+		// A database: no chip, and its actions
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page.keyboard.press('Meta+k');
-		await expect(chip).toHaveAccessibleName('Search everywhere, not only Reading list');
-		await expect(search).toHaveAttribute('placeholder', 'Search Reading list');
-		await expect(options('This database')).toHaveText([/^New row/, /^Filter…/, /^Add view…/]);
-		// Its rows without its name as their trail, which the chip already says
-		await search.fill('piranesi');
-		const row = palette.getByRole('option', { name: /^Piranesi/ });
-		await expect(row).toBeVisible();
-		await expect(row).not.toContainText('Reading list');
-		await search.fill('garden');
-		await expect(palette.getByRole('option', { name: /^Garden plan/ })).toHaveCount(0);
-		await palette.getByRole('option', { name: 'Search everywhere for “garden”' }).click();
 		await expect(chip).toHaveCount(0);
-		await expect(search).toHaveValue('garden');
-		await expect(options('Pages').filter({ hasText: /^Garden plan/ })).toBeVisible();
+		await expect(search).toHaveAttribute('placeholder', 'Search or run an action');
+		await expect(options('This database')).toHaveText([/^New row/, /^Filter…/, /^Add view…/]);
 		await page.keyboard.press('Escape');
 
 		// Versions: Save version while something waits, the pages waiting, and Discard only for someone who types it
@@ -347,6 +336,15 @@ test.describe('command palette', () => {
 		await confirm.getByRole('button', { name: 'Cancel' }).click();
 		await expect(confirm).toBeHidden();
 		expect(await workspace.exists('garden-plan.md')).toBe(true);
+
+		// Search everywhere keeps the words and finds the pages
+		await page.keyboard.press('Meta+k');
+		await search.fill('garden');
+		await palette.getByRole('option', { name: 'Search everywhere for “garden”' }).click();
+		await expect(chip).toHaveCount(0);
+		await expect(search).toHaveValue('garden');
+		await expect(options('Pages').filter({ hasText: /^Garden plan/ })).toBeVisible();
+		await page.keyboard.press('Escape');
 
 		// Kioku settings: the Settings chip, which ⌫ on the empty field takes away, and the same order with it or without
 		await page.keyboard.press('Meta+Comma');
@@ -367,6 +365,28 @@ test.describe('command palette', () => {
 		await page.keyboard.press('Meta+k');
 		await expect(chip).toHaveCount(0);
 		await expect(palette.getByRole('group').first()).toHaveAccessibleName('Workspaces');
+	});
+
+	test('should find every page from a database, its own rows first and its actions after any page', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('filing.md', '---\ntitle: Filing\n---\n');
+		await workspace.write('reading-list/filters.md', '---\ntitle: Filters\n---\n');
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await page.keyboard.press('Meta+k');
+		const palette = page.getByRole('dialog', { name: 'Search' });
+
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('fil');
+
+		const groups = palette.getByRole('group');
+		await expect(groups.nth(0)).toHaveAccessibleName('Reading list');
+		await expect(groups.nth(0).getByRole('option').first()).toHaveText(/^Filters/);
+		await expect(groups.nth(1)).toHaveAccessibleName('Pages');
+		await expect(groups.nth(1).getByRole('option').first()).toHaveText(/^Filing/);
+		await expect(groups.nth(2)).toHaveAccessibleName('This database');
+		await expect(groups.nth(2).getByRole('option')).toHaveText([/^Filter…/]);
 	});
 
 	test('should open a database’s Filter and Add a view from ⌘K, also with Filter folded into View settings', async ({

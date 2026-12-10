@@ -146,11 +146,11 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 			icon: (workspace.tree.entry(path)?.kind ?? 'page') === 'page' ? FileTextIcon : Table2Icon,
 			path,
 			pageIcon: icons[path],
-			ancestors: trailWithin(pageAncestors(path, workspace.tree), scope),
+			ancestors: pageAncestors(path, workspace.tree),
 			label: workspace.tree.pageTitle(path),
 			run: () => workspace.tabs.open(path)
 		});
-	}, [icons, workspace, scope]);
+	}, [icons, workspace]);
 
 	// MARK: - Actions
 
@@ -314,7 +314,11 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 							{ label: 'This database', items: suggested('database') },
 							{
 								label: 'Recent rows',
-								items: toldApart(recentIn((path) => path.startsWith(`${screen.path}/`)))
+								items: toldApart(
+									recentIn((path) => isRowOf(screen.path, path)).map((item) =>
+										rowItem(item, screen.path)
+									)
+								)
 							}
 						],
 						''
@@ -342,13 +346,18 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 			}
 		}
 		const isIn = inScope(scope);
-		const matchingPages = rankPages(
-			pages.filter((page) => isIn.page(page.path)),
-			shownQuery,
-			LIST_LIMIT,
-			{ recent, edited }
-		).map(({ path, positions }): TItem => ({ ...pageItem(path), matches: positions }));
-		const shown = new Set(matchingPages.map((item) => item.id));
+		const database = screen.kind === 'database' ? screen : null;
+		const matching = (isListed: (path: string) => boolean): TItem[] =>
+			rankPages(
+				pages.filter((page) => isIn.pages && isListed(page.path)),
+				shownQuery,
+				LIST_LIMIT,
+				{ recent, edited }
+			).map(({ path, positions }): TItem => ({ ...pageItem(path), matches: positions }));
+		const isOwnRow = (path: string): boolean => database != null && isRowOf(database.path, path);
+		const rows = matching(isOwnRow);
+		const matchingPages = matching((path) => !isOwnRow(path));
+		const shown = new Set([...rows, ...matchingPages].map((item) => item.id));
 		// Pages whose text matches come last, unless their name already matched, in Rust's order of relevance. When no
 		// page has every word, Rust answers the pages with most of them instead, which show as partial matches.
 		const textHits = hits
@@ -357,18 +366,30 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 					!shown.has(hit.path) &&
 					hit.path !== IMPORT_REPORT &&
 					!templates.has(hit.path) &&
-					isIn.page(hit.path)
+					isIn.pages
 			)
 			.map((hit): { isPartial: boolean; item: TItem } => ({
 				isPartial: hit.partial,
 				item: { ...pageItem(hit.path, `text:${hit.path}`), snippet: hit.snippet }
 			}));
-		const matchingActions = rankNamed(
-			actions.filter((action) => isIn.action(action.screen)).map((action) => action.item),
-			shownQuery
-		);
+		const rankActions = (isListed: (action: TAction) => boolean): ReturnType<typeof rankNamed> =>
+			rankNamed(
+				actions
+					.filter((action) => isIn.action(action.screen) && isListed(action))
+					.map((action) => action.item),
+				shownQuery
+			);
+		const matchingActions = rankActions((action) => action.screen !== 'database');
 		return shownGroups(
 			typedOrder({
+				database:
+					database != null
+						? {
+								name: database.name,
+								rows: rows.map((item) => rowItem(item, database.path)),
+								actions: rankActions((action) => action.screen === 'database').items
+							}
+						: undefined,
 				pages: matchingPages,
 				actions: matchingActions.items,
 				isActionNamed: matchingActions.isNamed,
@@ -486,31 +507,34 @@ interface TAction {
 	item: TItem;
 }
 
-/** What a scope keeps of the typed results: a database's rows and actions, Versions', or the settings */
+/** Whether the page at `path` is in the database at `database`, one of its rows or a page inside one */
+function isRowOf(database: string, path: string): boolean {
+	return path.startsWith(`${database}/`);
+}
+
+/** A database's row under its database's name, see `trailWithin` */
+function rowItem(item: TItem, database: string): TItem {
+	return { ...item, ancestors: trailWithin(item.ancestors ?? [], database) };
+}
+
+/** What a scope keeps of the typed results: Versions' or the settings */
 function inScope(scope: TPaletteScope | null): {
-	page: (path: string) => boolean;
+	pages: boolean;
 	action: (screen: TAction['screen']) => boolean;
 	settings: boolean;
 	versions: boolean;
 } {
-	switch (scope?.kind) {
-		case undefined:
-			return { page: () => true, action: () => true, settings: true, versions: true };
+	switch (scope) {
+		case null:
+			return { pages: true, action: () => true, settings: true, versions: true };
 		case 'settings':
-			return { page: () => false, action: () => false, settings: true, versions: false };
+			return { pages: false, action: () => false, settings: true, versions: false };
 		case 'versions':
 			return {
-				page: () => false,
+				pages: false,
 				action: (screen) => screen === 'versions',
 				settings: false,
 				versions: true
-			};
-		case 'database':
-			return {
-				page: (path) => path.startsWith(`${scope.path}/`),
-				action: (screen) => screen === 'database',
-				settings: false,
-				versions: false
 			};
 	}
 }
