@@ -210,10 +210,13 @@ test.describe('popup openers', () => {
 	});
 });
 
-/** Presses every button in reach in `within` that says it opens a popup, see `pressTwice` */
+/**
+ * Presses every button in reach in `within` that says it opens a popup, see `pressTwice`, but a pop-up, whose list
+ * opens over it as a Mac's does: a press held picks the row under the pointer, and a second press is one on that row
+ */
 async function pressEach(within: Locator): Promise<void> {
 	const buttons = within.locator(
-		':is(button, [role="button"], [role="combobox"])[aria-haspopup]:not([disabled]):visible'
+		':is(button, [role="button"], [role="combobox"])[aria-haspopup]:not([disabled]):not([data-kind="popup"]):visible'
 	);
 	// Some come and go under the pointer, such as a block's
 	for (let at = 0; at < (await buttons.count()); at += 1) {
