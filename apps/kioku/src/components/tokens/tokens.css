@@ -564,8 +564,9 @@
 	--h-palette-row: round(calc(40px * var(--ui-scale)), 1px);
 	--h-palette-query: round(calc(48px * var(--ui-scale)), 1px);
 	/*
-	 * Notion's 28px property line, the same in a page, the page panel and a popover: a property's name and value, a
-	 * filter's rule, a file's line, a board column's heading and the page header's Add icon line, which sit in its rhythm
+	 * Notion's 28px property line in the page panel and in a popover: a property's name and value, a filter's rule, a
+	 * file's line, a board column's heading and the page header's Add icon line, which sit in its rhythm. A page's own
+	 * properties, under its title, are page content on a taller one, `--content-property-row`.
 	 */
 	--property-row-h: var(--step-28);
 	/*

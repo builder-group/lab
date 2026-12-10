@@ -54,7 +54,8 @@ export const Toolbar: React.FC<TToolbarProps> = (props) => {
 export type TToolbarProps = TPopupSurfaceProps & {
 	/**
 	 * `default` in the label color, over a selection; `block` in the secondary tone, over a block; `card` a block's a
-	 * control high, on a card or a row of content; `bare` a block's without the plate, in the page's margin or a row of its own
+	 * control high, on a card or a row of content; `bare` a block's without the plate, in the page's margin or a row of
+	 * its own
 	 */
 	variant?: TToolbarVariant;
 };

@@ -1,8 +1,8 @@
 /*
  * Tables: rich text cells with hairline rules and the header row on a tint. A table edited as its source shows the
  * same table rendered, with a note. Hovering a table shows a grip on its top line over the column and on its left line
- * beside the row, and `+` bars below and right of it, see view/table-view.ts. The frame is as wide as its table, up to the column, so the
- * bars sit against the table as Notion's do, not at the column's edge.
+ * beside the row, and `+` bars below and right of it, see view/table-view.ts. The frame is as wide as its table, up to
+ * the column, so the bars sit against the table as Notion's do, not at the column's edge.
  */
 .kioku-kernel .kk-table-frame {
 	position: relative;
