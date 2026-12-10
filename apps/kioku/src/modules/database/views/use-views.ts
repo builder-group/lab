@@ -179,4 +179,15 @@ interface TViewsState {
 	addView: (base?: TView, like?: string) => string;
 	renameView: (index: number, name: string) => void;
 	removeView: (index: number) => void;
+	/** The database's saved view a view block shows, whose filters hide rows under the block's own */
+	saved?: TSavedView;
+}
+
+/** A saved view shown through a view block, which can't change it */
+export interface TSavedView {
+	view: TView;
+	/** The database's title */
+	database: string;
+	/** Opens the view on its database's page, where its filters change */
+	open: () => void;
 }

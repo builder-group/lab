@@ -64,7 +64,7 @@ import {
 	RulePicker,
 	type TChipBar
 } from '../filters/FilterBar';
-import { countRules } from '../filters/filters';
+import { countFilters } from '../filters/filters';
 import { layoutOf, LAYOUTS, type TLayout } from '../layouts';
 import type { TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
@@ -271,16 +271,16 @@ const ViewSettings: React.FC<{
 	const [isOpen, setIsOpen] = React.useState(false);
 	const drill = useDrillIn<TSettingsSection>('menu');
 	const section = drill.page;
-	const filterCount = view.filters.length + countRules(view);
+	const filterCount = countFilters(views);
 	const { layout } = views;
 	const shownCount = views.columns.length;
 	// The accent says the view has a filter or a sort, as Notion's Filter and Sort turn blue. Those buttons say it while
 	// they show; once the bar folds them in here, this icon says it for them. Grouping and the properties shown aren't
 	// marked, since the view shows them itself, and a board always groups.
-	const isSet = isFolded && (hasRules(view, 'filter') || hasRules(view, 'sort'));
+	const isSet = isFolded && (hasRules(views, 'filter') || hasRules(views, 'sort'));
 	const close = (): void => setIsOpen(false);
 	const pickRules = (kind: 'filter' | 'sort'): void => {
-		if (hasRules(view, kind)) {
+		if (hasRules(views, kind)) {
 			chips.setIsHidden(false);
 			chips.setOpen(null);
 			close();
@@ -290,7 +290,7 @@ const ViewSettings: React.FC<{
 	};
 	// Asked from ⌘K's Filter… while Filter is folded in here: the chips that filter already, else this panel at Filter
 	useToolbarAsk(isFolded ? toolbarOf : undefined, 'filter', () => {
-		if (hasRules(view, 'filter')) {
+		if (hasRules(views, 'filter')) {
 			chips.setIsHidden(false);
 		} else {
 			drill.reset();

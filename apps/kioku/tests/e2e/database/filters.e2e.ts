@@ -328,4 +328,45 @@ test.describe('filters and sorts', () => {
 			.poll(() => workspace.read('Books.md'))
 			.toContain('filter:\n  - property: Status\n    is: Done\n```');
 	});
+
+	test('should show the filters of the saved view a block shows beside its own, count them all and open the view', async ({
+		page,
+		workspace
+	}) => {
+		const database = await workspace.read('reading-list/database.yaml');
+		await workspace.write(
+			'reading-list/database.yaml',
+			`${database.trimEnd()}\n  - name: Unfinished\n    filter:\n      - property: Status\n        is_not: Done\n`
+		);
+		await workspace.write(
+			'Books.md',
+			'```kioku.view\ndatabase: Reading list\nview: Unfinished\nfilter:\n  - property: Rating\n    is_empty: true\n```\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Books' }).click();
+		const embed = page.getByRole('region', { name: 'Reading list · Unfinished' });
+
+		// View settings counts both, and its row shows the chips, the saved view's first
+		await clickOnHover(embed, embed.getByRole('button', { name: 'View settings' }));
+		const row = page.getByRole('menuitem', { name: 'Filter' });
+		await expect(row).toContainText('2 filters');
+		await row.click();
+		const chips = embed.getByRole('toolbar', { name: 'Filters and sorts' });
+		await expect(chips.getByRole('button')).toHaveText([
+			'Status: Is not Done',
+			'Rating: Is empty',
+			'Filter'
+		]);
+
+		// The saved view's can't be removed here: its pill says where it is from and opens it there
+		await chips.getByRole('button', { name: 'Status: Is not Done' }).click();
+		await expect(page.getByText('From the view “Unfinished” of Reading list')).toBeVisible();
+		await page.getByRole('button', { name: 'Edit in Reading list' }).click();
+		await expect(page.getByRole('button', { name: 'Unfinished' })).toHaveAttribute(
+			'data-current',
+			''
+		);
+		await expect.poll(() => rowTitles(page)).toEqual(['Four Thousand Weeks', 'The Dispossessed']);
+	});
 });

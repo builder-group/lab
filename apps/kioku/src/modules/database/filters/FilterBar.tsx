@@ -3,6 +3,7 @@ import {
 	ArrowDownIcon,
 	ArrowDownUpIcon,
 	ArrowUpIcon,
+	ArrowUpRightIcon,
 	Button,
 	ChevronDownIcon,
 	GripVerticalIcon,
@@ -29,6 +30,7 @@ import {
 	columnsOf,
 	TITLE,
 	type TFilter,
+	type TFilterNode,
 	type TProperty,
 	type TSort,
 	type TView
@@ -36,21 +38,29 @@ import {
 import type { TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
 import { moved, useReorder } from '../use-reorder';
+import { describeFilter } from '../views/describe-view';
 import { useToolbarAsk } from '../views/toolbar-request';
+import type { TSavedView } from '../views/use-views';
 import { pillText } from './filter-words';
 import { AdvancedFilterEditor, FilterValueEditor, OperatorSelect } from './FilterEditor';
 import {
 	advancedRoot,
+	countFilters,
 	countRules,
 	filterType,
 	isActive,
+	isCondition,
 	newFilter,
+	savedFilters,
 	sortDirections,
 	withAdvancedRoot
 } from './filters';
 
-/** Which chip's editor is open: `sort`, `advanced`, or a filter by its place in the view's filters */
-export type TOpenChip = 'sort' | 'advanced' | `filter:${number}` | null;
+/**
+ * Which chip's editor is open: `sort`, `advanced`, a filter by its place in the view's filters, or `saved` for those
+ * of the saved view a view block shows
+ */
+export type TOpenChip = 'sort' | 'advanced' | 'saved' | `filter:${number}` | null;
 
 /**
  * The row of chips under a view's tabs, like Notion's: whether it shows, and which chip's editor is open. The
@@ -93,8 +103,10 @@ export function openFilterChip(
  * does where the filters hide every row
  */
 export function openFilters(views: TViews, chips: TChipBar): void {
+	const { view } = views;
+	const isOwn = view.filters.length > 0 || countRules(view) > 0 || views.saved == null;
 	chips.setIsHidden(false);
-	chips.setOpen(views.view.filters.length > 0 ? 'filter:0' : 'advanced');
+	chips.setOpen(view.filters.length > 0 ? 'filter:0' : isOwn ? 'advanced' : 'saved');
 }
 
 /** Adds an empty advanced filter, or opens the one there */
@@ -108,8 +120,8 @@ function openAdvanced(views: TViews, chips: TChipBar, properties: TProperty[]): 
 }
 
 /** Whether the view has chips to show */
-function hasChips(view: TView): boolean {
-	return view.filters.length > 0 || view.sorts.length > 0 || countRules(view) > 0;
+function hasChips(views: TViews): boolean {
+	return hasRules(views, 'filter') || hasRules(views, 'sort');
 }
 
 /**
@@ -118,11 +130,10 @@ function hasChips(view: TView): boolean {
  */
 export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 	const { views, properties, chips, toolbarOf } = props;
-	const { view } = views;
 	const [picking, setPicking] = React.useState<'filter' | 'sort' | null>(null);
 	// Asked from ⌘K's Filter…: the chips that filter already, else the picker for a first one
 	useToolbarAsk(toolbarOf, 'filter', () => {
-		if (hasRules(view, 'filter')) {
+		if (hasRules(views, 'filter')) {
 			chips.setIsHidden(false);
 		} else {
 			setPicking('filter');
@@ -132,11 +143,11 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 	const sortRef = React.useRef<HTMLButtonElement>(null);
 	// In the accent while the view has a filter or a sort, as Notion's and macOS's active filter button: accent ink is a
 	// state, not a fill. A filter shows so from its first rule, which its chip in the row shows too, value or not.
-	const isFiltered = hasRules(view, 'filter');
-	const isSorted = hasRules(view, 'sort');
+	const isFiltered = hasRules(views, 'filter');
+	const isSorted = hasRules(views, 'sort');
 	// Each icon shows and hides the row once it has chips of its own kind; until then it asks for a property
 	const onClick = (kind: 'filter' | 'sort'): void => {
-		if (hasRules(view, kind)) {
+		if (hasRules(views, kind)) {
 			chips.setIsHidden(!chips.isHidden);
 			chips.setOpen(null);
 		} else {
@@ -256,10 +267,8 @@ interface TRulePickerProps {
 }
 
 /** Whether the view has rules of `kind` with chips, so Filter or Sort shows the chips rather than a picker */
-export function hasRules(view: TView, kind: 'filter' | 'sort'): boolean {
-	return kind === 'filter'
-		? view.filters.length > 0 || countRules(view) > 0
-		: view.sorts.length > 0;
+export function hasRules(views: TViews, kind: 'filter' | 'sort'): boolean {
+	return kind === 'filter' ? countFilters(views) > 0 : views.view.sorts.length > 0;
 }
 
 const AdvancedFooter: React.FC<{ onClick: () => void }> = (props) => (
@@ -319,7 +328,8 @@ export const PropertyPicker: React.FC<{
 
 /**
  * The pills of the shown view, Notion's: its sorts, the advanced filter and a pill per filter, each one control that
- * opens its editor, then "+ Filter". Filters that filter come first, like Notion's.
+ * opens its editor, then "+ Filter". Filters that filter come first, like Notion's, and in a view block those of the
+ * saved view it shows before all, see `SavedFiltersPill`.
  */
 export const ChipRow: React.FC<TChipRowProps> = (props) => {
 	const { views, properties, chips } = props;
@@ -327,7 +337,8 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 	const [sort] = view.sorts;
 	const [isAdding, setIsAdding] = React.useState(false);
 	const rules = countRules(view);
-	if (chips.isHidden || !hasChips(view)) {
+	const saved = savedFilters(views);
+	if (chips.isHidden || !hasChips(views)) {
 		return null;
 	}
 	const filters = view.filters
@@ -358,8 +369,17 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 					<SortEditor views={views} properties={properties} />
 				</RulePill>
 			) : null}
-			{view.sorts.length > 0 && (rules > 0 || filters.length > 0) ? (
+			{view.sorts.length > 0 && hasRules(views, 'filter') ? (
 				<span aria-hidden className="bg-separator mx-0.5 h-4 w-px" />
+			) : null}
+			{views.saved != null && saved != null ? (
+				<SavedFiltersPill
+					saved={views.saved}
+					filters={[...saved.filters, ...(saved.groups ?? [])]}
+					properties={properties}
+					isOpen={chips.open === 'saved'}
+					onOpenChange={openChange('saved')}
+				/>
 			) : null}
 			{rules > 0 ? (
 				<RulePill
@@ -453,7 +473,8 @@ const SortIcon: React.FC<{ sorts: TSort[] }> = (props) => {
 /*
  * A rule's pill, Notion's: a capsule of the place's control size, the token shape macOS's search fields and Notion
  * give a rule, so it reads apart from the tabs and buttons beside it while sharing their height, text and fills. In
- * the accent's soft tint while it acts on the rows, outlined while it waits for a value.
+ * the accent's soft tint while it acts on the rows, outlined while it waits for a value, and in gray when it is a saved
+ * view's, which a view block can't change.
  */
 const PILL = 'max-w-80 rounded-full';
 
@@ -461,13 +482,13 @@ const PILL = 'max-w-80 rounded-full';
  * One rule as one pill, "↑ Rating ⌄" or "Status: Reading ⌄", whose click opens its editor, `children`, under it
  */
 const RulePill: React.FC<TRulePillProps> = (props) => {
-	const { label, icon, isOn, isOpen, onOpenChange, className, children } = props;
+	const { label, icon, isOn, isSaved = false, isOpen, onOpenChange, className, children } = props;
 	return (
 		<Popover open={isOpen} opener="trigger" onOpenChange={onOpenChange}>
 			<PopoverTrigger
 				render={
 					<Button
-						variant={isOn ? 'soft' : 'outline'}
+						variant={isOn || isSaved ? 'soft' : 'outline'}
 						intent={isOn ? 'primary' : 'neutral'}
 						className={PILL}
 					/>
@@ -487,6 +508,8 @@ interface TRulePillProps {
 	icon: React.ReactNode;
 	/** Whether the rule acts on the rows, drawn in the accent */
 	isOn: boolean;
+	/** Whether it is a saved view's, drawn in gray */
+	isSaved?: boolean;
 	isOpen: boolean;
 	onOpenChange: (isOpen: boolean) => void;
 	/** The editor's popover */
@@ -562,6 +585,65 @@ interface TFilterPillProps {
 	onChange: (filter: TFilter) => void;
 	onRemove: () => void;
 	onToAdvanced: () => void;
+}
+
+/**
+ * The filters of the saved view a view block shows, as one gray pill before the block's own: "Status: Done", or
+ * "Active: 2 filters" by the view's name. Its popover lists them and opens the view, where they change.
+ */
+const SavedFiltersPill: React.FC<TSavedFiltersPillProps> = (props) => {
+	const { saved, filters, properties, isOpen, onOpenChange } = props;
+	const [only] = filters;
+	if (only == null) {
+		return null;
+	}
+	const property =
+		filters.length === 1 && isCondition(only)
+			? properties.find((p) => p.name === only.property)
+			: undefined;
+	const text = filters.length === 1 && isCondition(only) ? pillText(only, property) : null;
+	const { name } = saved.view;
+	return (
+		<RulePill
+			label={
+				text != null && isCondition(only)
+					? `${columnName(only.property)}: ${text}`
+					: `${name}: ${filters.length === 1 ? '1 filter' : `${filters.length} filters`}`
+			}
+			icon={text == null ? <ListFilterIcon /> : <PropertyIcon property={property ?? null} />}
+			isOn={false}
+			isSaved
+			isOpen={isOpen}
+			onOpenChange={onOpenChange}
+			className="flex w-(--w-menu-lg) flex-col gap-2 p-3"
+		>
+			<p className="text-subtle text-xs">
+				From the view “{name}” of {saved.database}
+			</p>
+			<ul aria-label="Filters" className="flex flex-col gap-1">
+				{filters
+					.map((filter) => describeFilter(filter, properties))
+					.map((words) => (
+						<li key={words} className="text-base-content text-sm">
+							{words}
+						</li>
+					))}
+			</ul>
+			<Button variant="outline" className="self-start" onClick={saved.open}>
+				<ArrowUpRightIcon />
+				Edit in {saved.database}
+			</Button>
+		</RulePill>
+	);
+};
+
+interface TSavedFiltersPillProps {
+	saved: TSavedView;
+	/** The saved view's filters and its advanced filter's groups */
+	filters: TFilterNode[];
+	properties: TProperty[];
+	isOpen: boolean;
+	onOpenChange: (isOpen: boolean) => void;
 }
 
 const SORT_ROW = 32;

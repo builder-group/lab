@@ -36,6 +36,7 @@ import {
 	useDatabaseSchemas,
 	VIEW_BLOCK_ROWS
 } from '../use-database';
+import { showView } from './shown-view';
 import { viewPatch } from './use-views';
 import { useViewBlocks, type TViewBlockSpec, type TViewBlockTab } from './view-block';
 import { inLayout, useShownViews, viewRequest } from './view-query';
@@ -285,6 +286,17 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 		flush: () => Promise.resolve(),
 		updateView: (update) =>
 			change({ patch: viewPatch(local, update(local)), over: saved?.name ?? null }),
+		saved:
+			saved == null
+				? undefined
+				: {
+						view: saved,
+						database: title,
+						open: () => {
+							showView(workspace.root, folder, saved.name);
+							workspace.tabs.open(folder);
+						}
+					},
 		columns: shownView?.columns ?? [],
 		inLayout: (next, layout) => inLayout(folder, schema, next, layout.type),
 		addView: () => '',
