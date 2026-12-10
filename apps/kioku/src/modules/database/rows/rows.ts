@@ -39,10 +39,6 @@ export async function createRow(
 	const template =
 		named == null ? null : await newPageHold.dropOnError(templateNamed(workspace, folder, named));
 	const isTitledByTemplate = title === '' && template?.isTitled === true;
-	if (open != null && isTitledByTemplate) {
-		// It opens without the caret in its title, as a page opened does
-		newPageHold.letGo();
-	}
 	const row = {
 		folder,
 		template: template?.name ?? null,

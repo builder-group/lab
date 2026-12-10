@@ -63,10 +63,17 @@ test.describe('templates', () => {
 			.toContain('templates:\n  default: rest-day\n  repeat:\n    - template: today\n');
 		await page.keyboard.press('Escape');
 
-		// New starts from it, its title too
+		// New starts from it, its title too, with the caret at its end
 		await page.getByRole('button', { name: 'New page in Daily' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Rest day');
-		await expect.poll(() => playground.read('daily/rest-day.md')).toContain('Sleep in.');
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toHaveText('Rest day');
+		await expect(title).toBeFocused();
+		await page.keyboard.type(' at the lake');
+		await expect(title).toHaveText('Rest day at the lake');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => playground.read('daily/rest-day-at-the-lake.md').catch(() => ''))
+			.toContain('Sleep in.');
 	});
 
 	test('should set how a template repeats', async ({ page, playground }) => {
@@ -408,6 +415,7 @@ test.describe('templates', () => {
 			.getByRole('complementary', { name: 'Side peek' })
 			.getByRole('textbox', { name: 'Page title' });
 		await expect(peekTitle).toHaveText('@Today');
+		await expect(peekTitle).toBeFocused();
 		await expectPage(workspace, 'Log/2026-11-28.md', {
 			title: '@2026-11-28',
 			properties: { icon: '☀️' },
@@ -436,14 +444,13 @@ test.describe('templates', () => {
 		await expect.poll(() => workspace.exists('Journal/2026-11-28.md')).toBe(true);
 		const today = await workspace.read('Journal/2026-11-28.md');
 
-		// New makes another page for the day, titled, named and filled in for it, without the caret in its title
+		// New makes another page for the day, titled, named and filled in for it
 		await sidebar(page).getByRole('treeitem', { name: 'Journal', exact: true }).click();
 		await page.getByRole('button', { name: 'New page in Journal' }).click();
 		const title = page
 			.getByRole('complementary', { name: 'Side peek' })
 			.getByRole('textbox', { name: 'Page title' });
 		await expect(title).toHaveText('@Today');
-		await expect(title).not.toBeFocused();
 		await expectPage(workspace, 'Journal/2026-11-28-2.md', {
 			title: '@2026-11-28',
 			body: '- [ ] Plan @2026-11-28\n'
