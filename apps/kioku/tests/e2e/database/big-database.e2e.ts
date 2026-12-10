@@ -188,7 +188,7 @@ test.describe('big databases', () => {
 			]);
 		await expect
 			.poll(() => workspace.read('Big/database.yaml'))
-			.toMatch(/order:\n\s+- row-0001\n\s+- row-0002\n[^]*- row-0701\n\s+- row-0705\n(?!\s+- )/);
+			.toMatch(/order:\n\s+- Row 0001\n\s+- Row 0002\n[^]*- Row 0701\n\s+- Row 0705\n(?!\s+- )/);
 		await scrollPage(grid, 'top');
 		await expect
 			.poll(async () => (await rowTitles(page)).slice(0, 2))
@@ -218,7 +218,7 @@ test.describe('big databases', () => {
 			.toEqual(['Row 1498', 'Row 0700', 'Row 1500', 'Row 1499']);
 		await expect
 			.poll(() => workspace.read('Big/database.yaml'))
-			.toMatch(/order:\n\s+- row-1498\n\s+- row-0700\n[^]*- row-0002\n\s+- row-0001\n/);
+			.toMatch(/order:\n\s+- Row 1498\n\s+- Row 0700\n[^]*- Row 0002\n\s+- Row 0001\n/);
 		// The end moves as the rows near it are read
 		await expect
 			.poll(async () => {
