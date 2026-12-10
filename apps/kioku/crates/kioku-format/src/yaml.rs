@@ -100,10 +100,12 @@ pub fn quoted_scalar(text: &str) -> Option<(String, usize)> {
     }
 }
 
-/// A YAML mapping's key as a property name
-pub(crate) fn key_json(key: Yaml) -> Option<String> {
-    match key {
-        Yaml::String(s) | Yaml::Real(s) => Some(s),
+/// A scalar as the text it is written with, so a mapping's key or a name written plain as a number, `database: 2026`,
+/// is that name. `None` for null, a list or a mapping.
+#[must_use]
+pub fn scalar_text(value: &Yaml) -> Option<String> {
+    match value {
+        Yaml::String(s) | Yaml::Real(s) => Some(s.clone()),
         Yaml::Integer(i) => Some(i.to_string()),
         Yaml::Boolean(b) => Some(b.to_string()),
         _ => None,
@@ -111,7 +113,8 @@ pub(crate) fn key_json(key: Yaml) -> Option<String> {
 }
 
 /// A YAML value as JSON, see [`to_json`]
-pub(crate) fn value_json(value: Yaml) -> Value {
+#[must_use]
+pub fn value_json(value: Yaml) -> Value {
     match value {
         Yaml::String(s) => Value::String(s),
         Yaml::Integer(i) => Value::Number(i.into()),
@@ -124,7 +127,7 @@ pub(crate) fn value_json(value: Yaml) -> Value {
         Yaml::Array(items) => Value::Array(items.into_iter().map(value_json).collect()),
         Yaml::Hash(hash) => Value::Object(
             hash.into_iter()
-                .filter_map(|(k, v)| Some((key_json(k)?, value_json(v))))
+                .filter_map(|(k, v)| Some((scalar_text(&k)?, value_json(v))))
                 .collect(),
         ),
         Yaml::Null | Yaml::Alias(_) | Yaml::BadValue => Value::Null,

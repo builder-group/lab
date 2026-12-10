@@ -154,7 +154,10 @@ interface TKiokuSettingsSidebarProps {
 	onOpenWorkspace: (path: string) => void;
 }
 
-/** The section the Kioku settings tab shows; one listed no more, such as Components once Developer tools is off, shows General */
+/**
+ * The section the Kioku settings tab shows; one listed no more, such as Components once Developer tools is off, shows
+ * General
+ */
 function useShownSection(place: WindowCx): TKiokuSettingsTab {
 	const sections = useKiokuSections();
 	const shown = useFeatureState(place.$settings) ?? DEFAULT_SECTION;

@@ -20,10 +20,10 @@
 
 pub mod commands;
 
+use crate::common::whole_file;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::fs;
-use std::io::Write;
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -255,20 +255,8 @@ fn write(
         settings,
     };
     let json = serde_json::to_string_pretty(&file).map_err(|e| e.to_string())? + "\n";
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
-    let step = path.with_extension(format!("json.{}", std::process::id()));
-    let saved = (|| {
-        let mut file = fs::File::create(&step)?;
-        file.write_all(json.as_bytes())?;
-        file.sync_all()?;
-        return fs::rename(&step, path);
-    })();
-    return saved.map_err(|e| {
-        let _ = fs::remove_file(&step);
-        format!("Couldn't save the settings in {}: {e}", path.display())
-    });
+    return whole_file::write(path, &json)
+        .map_err(|e| format!("Couldn't save the settings in {}: {e}", path.display()));
 }
 
 #[cfg(test)]

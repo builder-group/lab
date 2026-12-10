@@ -1,6 +1,6 @@
-//! Which page a page link names, by the format's COMPATIBILITY "Links", one reading for every reader and every
-//! rewrite. A target is the link's text before `#` or `|`, without `.md`. Names compare as `names::fold` compares them, and the first of
-//! these steps that finds a page decides:
+//! Which page a page link names, by the format's COMPATIBILITY "Links", one reading for every reader and every rewrite.
+//! A target is the link's text before `#` or `|`, without `.md`. Names compare as `names::fold` compares them, and the
+//! first of these steps that finds a page decides:
 //!
 //! 1. the page at that path from the workspace's root, whatever else the target names
 //! 2. in a database's row, a row of the same database with that file name

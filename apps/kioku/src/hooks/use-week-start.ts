@@ -3,10 +3,11 @@ import { createState } from 'feature-state';
 import { deviceSetting, isBoolean } from '@/environment';
 
 /*
- * Whether weeks start on Monday or Sunday on this device, which the UI library's calendar takes from `KiokuLibrary`, Notion's "Start week on Monday": the calendar's first
- * column and the day a new weekly repeat starts on. Monday unless the person turned it off. It is a setting of the
- * person's on this device, never written to a workspace's file, so the workspace's own weeks, such as a weekly repeat's and the "this week" filter, stay
- * ISO weeks from Monday on every device.
+ * Whether weeks start on Monday or Sunday on this device, which the UI library's calendar takes from `KiokuLibrary`,
+ * Notion's "Start week on Monday": the calendar's first column and the day a new weekly repeat starts on. Monday unless
+ * the person turned it off. It is a setting of the person's on this device, never written to a workspace's file, so the
+ * workspace's own weeks, such as a weekly repeat's and the "this week" filter, stay ISO weeks from Monday on every
+ * device.
  */
 
 const WEEK_STARTS_ON_MONDAY = deviceSetting({

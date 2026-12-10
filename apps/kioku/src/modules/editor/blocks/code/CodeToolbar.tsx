@@ -1,14 +1,8 @@
 import React from 'react';
-import {
-	CheckIcon,
-	CopyIcon,
-	copyText,
-	Picker,
-	ToolbarButton,
-	ToolbarMenuButton
-} from '@/components';
+import { Picker, ToolbarMenuButton } from '@/components';
 import { useBlockAction, type TPortalContext } from '../../spec';
 import { BlockToolbar } from '../media/BlockToolbar';
+import { CopyCodeButton, useCopyCode } from '../media/copy-code';
 import { CODE_LANGUAGES } from './languages';
 
 /**
@@ -18,27 +12,15 @@ import { CODE_LANGUAGES } from './languages';
 export const CodeToolbar: React.FC<TCodeToolbarProps> = (props) => {
 	const { language, readOnly, onLanguageChange, getText, onMore } = props;
 	const ref = React.useRef<HTMLDivElement>(null);
-	const [isCopied, setIsCopied] = React.useState(false);
+	const copyCode = useCopyCode(getText);
 	const options = React.useMemo(() => {
 		const labels = CODE_LANGUAGES.map((option) => option.label);
 		return languageLabel(language) == null ? [language, ...labels] : labels;
 	}, [language]);
 
-	React.useEffect(() => {
-		if (!isCopied) {
-			return;
-		}
-		const timer = window.setTimeout(() => setIsCopied(false), 2000);
-		return () => window.clearTimeout(timer);
-	}, [isCopied]);
-
-	const copy = (): void => {
-		void copyText(getText()).then(setIsCopied);
-	};
-
 	useBlockAction(ref, (id) => {
 		if (id === 'copy-code') {
-			copy();
+			copyCode.copy();
 			return true;
 		}
 		return false;
@@ -64,9 +46,7 @@ export const CodeToolbar: React.FC<TCodeToolbarProps> = (props) => {
 						</ToolbarMenuButton>
 					}
 				/>
-				<ToolbarButton label={isCopied ? 'Copied' : 'Copy code'} onClick={copy}>
-					{isCopied ? <CheckIcon /> : <CopyIcon />}
-				</ToolbarButton>
+				<CopyCodeButton {...copyCode} />
 			</BlockToolbar>
 		</div>
 	);

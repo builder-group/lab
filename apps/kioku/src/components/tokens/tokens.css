@@ -490,8 +490,9 @@
  * Interface size, the person's own on this device, beyond macOS, which fixes its chrome at 13pt: the app sets
  * `--ui-scale` on <html> from 0.85 to 1.3 in 0.05 steps, as Abstand's text size does. Text scales by it as it is, to a
  * fraction of a pixel; heights of controls, rows, fields, bars and badges and the icons' boxes scale with it rounded to
- * whole pixels, so edges stay sharp. The small drawn controls, switch and checkbox, scale whole by `ui-scaled`, and the slider's knob by its sizes.
- * Spacing, radii and lines keep their sizes. Page content has its own scale, the app's `--page-text-scale`.
+ * whole pixels, so edges stay sharp. The small drawn controls, switch and checkbox, scale whole by `ui-scaled`, and the
+ * slider's knob by its sizes. Spacing, radii and lines keep their sizes. Page content has its own scale, the app's
+ * `--page-text-scale`.
  */
 :root {
 	--ui-scale: 1;
@@ -1162,10 +1163,11 @@
  * pointer or the keys alike, takes the hover fill with its own colors, Notion's gray. macOS paints a menu's row in the
  * accent instead; Kioku keeps blue for what is chosen, on, focused or selected, so a highlight never reads as a choice
  * and every list answers the pointer as the sidebar and the buttons do. A row that destroys keeps its red text on the
- * gray. A row that is a plain button, `list-row-hover`, highlights under the pointer and with keyboard focus and darkens
- * while pressed, as a menu's highlighted row does, and so does a row around a button that covers it, `list-row-proxy`, such as a panel's Back;
- * `data-pin="hover"` pins the highlight. A row stays highlighted while its own popup is open, or the popup of a control
- * in it, such as an option's menu, as a Mac's menu keeps the row of an open submenu.
+ * gray. A row that is a plain button, `list-row-hover`, highlights under the pointer and with keyboard focus and
+ * darkens while pressed, as a menu's highlighted row does, and so does a row around a button that covers it,
+ * `list-row-proxy`, such as a panel's Back; `data-pin="hover"` pins the highlight. A row stays highlighted while its
+ * own popup is open, or the popup of a control in it, such as an option's menu, as a Mac's menu keeps the row of an
+ * open submenu.
  */
 @utility list-row {
 	&:is(

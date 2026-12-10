@@ -26,7 +26,7 @@ export type {
 } from './spec/host';
 export type { TBlockPlace, TBlockPlaces } from './spec/types';
 export { byteLength, sliceBytes } from './model/bytes';
-export { linkValue } from './view/inline-views';
+export { linkValue, pageLinkAt } from './view/inline-views';
 export { useCodeWrap } from './state/code-wrap';
 export { setEmbedLoading, useEmbedLoading } from './state/embed-loading';
 export type { TFrameLoading } from './spec';

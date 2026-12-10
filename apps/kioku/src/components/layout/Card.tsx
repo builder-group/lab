@@ -3,10 +3,11 @@ import React from 'react';
 import { cn } from '../lib';
 
 /**
- * A card: a raised surface with a hairline that shows in dark mode. `panel` is the window's main panel, a step
- * below cards, with one edge in both themes, the card's shadow line, since in dark a rim inside it beside that line
- * draws a double edge against the window, and the cards' clear border, so its content sits where a card's does; `rows` divides its children with hairlines and draws its edge as a border,
- * `--card-edge-line`, so a group of settings keeps all four sides on a 1x screen.
+ * A card: a raised surface with a hairline that shows in dark mode. `panel` is the window's main panel, a step below
+ * cards, with one edge in both themes, the card's shadow line, since in dark a rim inside it beside that line draws a
+ * double edge against the window, and the cards' clear border, so its content sits where a card's does; `rows` divides
+ * its children with hairlines and draws its edge as a border, `--card-edge-line`, so a group of settings keeps all four
+ * sides on a 1x screen.
  */
 export const Card: React.FC<TCardProps> = (props) => {
 	const { variant, className, ...rest } = props;

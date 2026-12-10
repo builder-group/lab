@@ -5,6 +5,7 @@ import {
 	clickOnHover,
 	editor,
 	expect,
+	openDatabase,
 	openRow,
 	openTwoTabs,
 	settled,
@@ -125,6 +126,28 @@ test.describe('tabs', () => {
 		await expect(windowTabs(page)).toHaveCount(1);
 		await expect(windowTab(page, 'New tab')).toBeVisible();
 		await expect(page.getByRole('group', { name: 'Quick actions' })).toBeVisible();
+	});
+
+	test('should keep what a field was given when a key closes its tab or leaves its page', async ({
+		page,
+		workspace
+	}) => {
+		const schema = (): Promise<string> => workspace.read('reading-list/database.yaml');
+		await workspace.open(page);
+		await openTwoTabs(page);
+		await openDatabase(page, 'Reading list');
+		await page.getByRole('columnheader', { name: 'Rating' }).getByRole('button').first().click();
+		await page.getByRole('textbox', { name: 'Property name' }).fill('Stars');
+		await page.keyboard.press('Meta+BracketLeft');
+		await expect.poll(schema).toContain('- name: Stars');
+
+		await openDatabase(page, 'Reading list');
+		await page.getByRole('button', { name: 'All books', exact: true }).click();
+		await page.getByRole('menuitem', { name: 'Rename' }).click();
+		await page.getByRole('textbox', { name: 'View name' }).fill('Every book');
+		await page.keyboard.press('Meta+w');
+		await expect(windowTab(page, 'Reading list')).toBeHidden();
+		await expect.poll(schema).toContain('- name: Every book');
 	});
 
 	test('should open a new tab with ⌘T without creating a file', async ({ page, workspace }) => {

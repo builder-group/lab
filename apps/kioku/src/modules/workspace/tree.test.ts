@@ -3,8 +3,8 @@ import type { FileEntry } from '@/environment';
 import { parentPath } from './page-file';
 import { buildTree, withChange, withMoves, type TShownMove } from './tree';
 
-// Paths as Rust lists them, in the sidebar's order (`file_entries`): a name without a dot is a folder, a database when it holds a database.yaml
-// A write's answer without titles or icons
+// Paths as Rust lists them, in the sidebar's order (`file_entries`): a name without a dot is a folder, a database when
+// it holds a database.yaml A write's answer without titles or icons
 const NO_NAMES = { titles: { shown: {}, written: {} }, icons: {} };
 
 const entries = (paths: string[]): FileEntry[] =>

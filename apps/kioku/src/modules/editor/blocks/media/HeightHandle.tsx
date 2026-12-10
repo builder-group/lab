@@ -1,4 +1,5 @@
 import React from 'react';
+import { followPointer } from '@/components';
 
 /**
  * A frame's height that the bar along its bottom edge drags, as a PDF's or a map's: the height while dragged, and
@@ -22,22 +23,20 @@ export function useHeightDrag(
 		event.preventDefault();
 		event.stopPropagation();
 		const handle = event.currentTarget;
-		handle.setPointerCapture(event.pointerId);
 		const startY = event.clientY;
 		// The handle sits in the frame it sizes
 		const from = written ?? handle.parentElement?.offsetHeight ?? fallback;
 		const heightAt = (y: number): number =>
 			Math.round(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, from + y - startY)));
-		const onMove = (move: PointerEvent): void => setDragged(heightAt(move.clientY));
-		const onUp = (up: PointerEvent): void => {
-			handle.removeEventListener('pointermove', onMove);
-			handle.removeEventListener('pointerup', onUp);
-			setDragged(null);
-			const next = heightAt(up.clientY);
-			onDone(next === fallback ? undefined : next);
-		};
-		handle.addEventListener('pointermove', onMove);
-		handle.addEventListener('pointerup', onUp);
+		followPointer(
+			event,
+			(at) => setDragged(heightAt(at.clientY)),
+			(at) => {
+				setDragged(null);
+				const next = heightAt(at.clientY);
+				onDone(next === fallback ? undefined : next);
+			}
+		);
 	};
 	return { height: dragged ?? written ?? fallback, isDragging: dragged != null, start };
 }

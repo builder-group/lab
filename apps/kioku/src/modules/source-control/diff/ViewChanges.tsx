@@ -68,7 +68,10 @@ function useViewWords(blocks: (ViewBlock | null)[]): (block: ViewBlock | null) =
 	};
 }
 
-/** A database.yaml change in words, "View “Inbox” added" or "Filter added: Status is Done", with its YAML behind Show YAML */
+/**
+ * A database.yaml change in words, "View “Inbox” added" or "Filter added: Status is Done", with its YAML behind Show
+ * YAML
+ */
 export const SchemaChanges: React.FC<TSchemaChangesProps> = (props) => {
 	const { path, before, after } = props;
 	const workspace = useWorkspace();

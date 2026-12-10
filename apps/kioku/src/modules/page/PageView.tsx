@@ -24,6 +24,7 @@ import {
 import {
 	KernelEditor,
 	linkValue,
+	pageLinkAt,
 	type TDatabaseViewProps,
 	type TKernelEditorHandle,
 	type TLine,
@@ -329,7 +330,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						{isPickerShown ? (
 							<TemplatePicker
 								folder={database}
-								// Like Notion, picking a template on an empty row page gives it the template's text and the presets it lacks
+								// Like Notion, picking a template on an empty row page gives it the template's text and the presets it
+								// lacks
 								onPick={(name) => page.startFromTemplate(database, name)}
 								onEmpty={() => {
 									setIsPickerDismissed(true);
@@ -345,7 +347,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							onFocus={() => setIsPickerDismissed(true)}
 							onClickCapture={(e) => {
 								// A link more than one page fits asks which one it means, before the editor opens anything
-								const link = clickedLink(e);
+								const link = pageLinkAt(e.target);
 								if (link?.dataset['ambiguous'] != null) {
 									e.preventDefault();
 									e.stopPropagation();
@@ -600,7 +602,7 @@ function openLinkInTab(
 	e: React.MouseEvent,
 	target: TOpenTarget
 ): void {
-	const link = clickedLink(e);
+	const link = pageLinkAt(e.target);
 	if (link == null) {
 		return;
 	}
@@ -614,7 +616,7 @@ function openLinkInTab(
  * to no page yet opens as a click would, since the peek shows pages.
  */
 function peekLink(workspace: WorkspaceCx, from: string, e: React.MouseEvent): void {
-	const link = clickedLink(e);
+	const link = pageLinkAt(e.target);
 	if (link == null) {
 		return;
 	}
@@ -631,16 +633,6 @@ function peekLink(workspace: WorkspaceCx, from: string, e: React.MouseEvent): vo
 			}
 		},
 		(error: unknown) => tellError("Couldn't open the link", error)
-	);
-}
-
-/** The link under a click: the link itself, or the one on a link row, which opens it from anywhere on it */
-function clickedLink(e: React.MouseEvent): HTMLElement | null {
-	const clicked = e.target as HTMLElement;
-	return (
-		clicked.closest<HTMLElement>('a[data-type="wikilink"]') ??
-		clicked.closest('.kioku-link-row')?.querySelector<HTMLElement>('a[data-type="wikilink"]') ??
-		null
 	);
 }
 

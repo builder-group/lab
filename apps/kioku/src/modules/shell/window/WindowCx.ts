@@ -1,5 +1,6 @@
 import { createState } from 'feature-state';
 import { isNative, onAppMenu } from '@/environment';
+import { blurActive } from '@/lib';
 import { LINK_KEY_EVENT } from '../../editor';
 import { KeyHold, type TabsCx } from '../../workspace';
 import { pageKeyOf } from '../page-menu/page-keys';
@@ -17,7 +18,10 @@ import { SidebarFrameCx } from '../sidebar/SidebarFrameCx';
 export class WindowCx {
 	/** What the window shows. Not kept, so the app opens on the workspace, or on Home without one. */
 	readonly $place = createState<TWindowPlace>('home');
-	/** The Kioku settings tab, `null` while it isn't open: the section it shows, and its part, such as a category of Components */
+	/**
+	 * The Kioku settings tab, `null` while it isn't open: the section it shows, and its part, such as a category of
+	 * Components
+	 */
 	readonly $settings = createState<TKiokuSettingsTab | null>(null);
 	/** The setting a link landed on in Kioku settings, which it brings into view and highlights for a moment */
 	readonly $settingsFocus = createState<TSettingFocus | null>(null);
@@ -109,6 +113,10 @@ export class WindowCx {
 	 */
 	run(command: TShellCommand): boolean {
 		const place = this.$place.get();
+		if (leavesPlace(command)) {
+			// A field keeps what was typed as it is left, which one that goes with its page would never hear
+			blurActive();
+		}
 		switch (command) {
 			case 'search':
 				this.toggleSearch();
@@ -191,7 +199,10 @@ export class WindowCx {
 		}
 	}
 
-	/** Shows the next tab of the strip, or the previous one with `-1`, going round at the ends; from Home the first or last */
+	/**
+	 * Shows the next tab of the strip, or the previous one with `-1`, going round at the ends; from Home the first or
+	 * last
+	 */
 	private showNext(step: 1 | -1): void {
 		const strip = this.stripTabs();
 		if (!strip.length) {
@@ -275,6 +286,26 @@ export class WindowCx {
 	}
 }
 
+/** Whether a command shows another page or screen than the one it was asked on */
+function leavesPlace(command: TShellCommand): boolean {
+	return typeof command === 'object' || LEAVING_COMMANDS.has(command);
+}
+
+const LEAVING_COMMANDS: ReadonlySet<TShellCommand> = new Set([
+	'back',
+	'close_tab',
+	'close_workspace',
+	'forward',
+	'new_page',
+	'new_tab',
+	'next_tab',
+	'open_settings',
+	'previous_tab',
+	'reopen_closed_tab',
+	'show_changes',
+	'show_shortcuts'
+]);
+
 /** What the window shows: Home, the open workspace's current tab, or the Kioku settings tab */
 export type TWindowPlace = 'workspace' | 'home' | 'settings';
 
@@ -284,7 +315,9 @@ export interface TKiokuSettingsTab {
 	part: string | null;
 }
 
-/** The open workspace as the window drives it: its shell, which runs the commands that aren't the window's, and its tabs */
+/**
+ * The open workspace as the window drives it: its shell, which runs the commands that aren't the window's, and its tabs
+ */
 export interface TAttachedWorkspace {
 	run: (command: TShellCommand) => void;
 	tabs: TabsCx;

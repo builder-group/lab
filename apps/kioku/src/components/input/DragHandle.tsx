@@ -5,8 +5,8 @@ import { cn } from '../lib';
 import { Tooltip } from '../overlay/Tooltip';
 
 /**
- * Notion's ⋮⋮ handle, 18 by 24 px at the regular interface size, that drags what it sits beside and opens its menu on a click, as a block's and a
- * table row's do, with Notion's two-line tooltip
+ * Notion's ⋮⋮ handle, 18 by 24 px at the regular interface size, that drags what it sits beside and opens its menu on a
+ * click, as a block's and a table row's do, with Notion's two-line tooltip
  */
 export const DragHandle: React.FC<TDragHandleProps> = (props) => {
 	const {

@@ -857,7 +857,7 @@ fn rewrite_orders(
 #[cfg(test)]
 mod tests {
     use crate::common::ErrorKind;
-    use crate::modules::agents::mcp::{self, MovePageArgs};
+    use crate::modules::agents::tools::{self, MovePageArgs};
     use crate::modules::changes::agent_edits;
     use crate::modules::files::trust;
     use crate::modules::history::commands::make_version;
@@ -1365,7 +1365,7 @@ mod tests {
         trip(&root);
         saved(&root, &[("Archive/Lisbon.md", "An older trip\n")]);
 
-        let answer = mcp::move_page(
+        let answer = tools::move_page(
             dir.path(),
             &agent("s1"),
             MovePageArgs {
@@ -1514,14 +1514,14 @@ mod tests {
     #[test]
     fn an_agents_new_title_in_the_text_or_the_properties_renames_the_page_as_the_title_field_does()
     {
-        use crate::modules::agents::mcp::EditPageArgs;
+        use crate::modules::agents::tools::EditPageArgs;
         use crate::modules::changes::agent_edits::disk_blob;
         let (dir, root) = workspace();
         make_version(root.clone(), Some("Start".into())).unwrap();
 
         // Through the whole text: `title:` written with another change of the body
         let base = disk_blob(dir.path(), "Pillars/Health.md").unwrap().unwrap();
-        let answer = mcp::edit_page(
+        let answer = tools::edit_page(
             dir.path(),
             &agent("s1"),
             EditPageArgs {
@@ -1557,7 +1557,7 @@ mod tests {
         let mut properties = serde_json::Map::new();
         properties.insert("title".into(), serde_json::json!("Movement"));
         properties.insert("Focus".into(), serde_json::json!("Daily"));
-        mcp::edit_page(
+        tools::edit_page(
             dir.path(),
             &agent("s1"),
             EditPageArgs {

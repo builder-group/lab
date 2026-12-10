@@ -460,7 +460,10 @@ function withoutEntry(attrs: TEditAttrs | undefined, key: string): TEditAttrs | 
 	return entries.length > 0 ? { entries } : undefined;
 }
 
-/** Which Markdown form a spec writes, so blocks of two kinds in one form keep their origins, such as a to-do turned bullet */
+/**
+ * Which Markdown form a spec writes, so blocks of two kinds in one form keep their origins, such as a to-do turned
+ * bullet
+ */
 function formKey(spec: TBlockDefinition): string {
 	const form = spec.markdown;
 	return 'native' in form ? form.native : JSON.stringify(form);

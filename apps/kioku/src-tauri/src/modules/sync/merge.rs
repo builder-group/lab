@@ -1,6 +1,6 @@
-//! Merging this device's versions with another device's, without touching the files: `git merge-tree` works the
-//! merge out in git's object store, Kioku merges what git couldn't in YAML (`kioku_format::yaml_merge`), and what is left is a
-//! conflict for the person to choose on. Their choices make the merge's tree, and the merge commit has both devices'
+//! Merging this device's versions with another device's, without touching the files: `git merge-tree` works the merge
+//! out in git's object store, Kioku merges what git couldn't in YAML (`kioku_format::yaml_merge`), and what is left is
+//! a conflict for the person to choose on. Their choices make the merge's tree, and the merge commit has both devices'
 //! versions as parents, so the history holds both sides. Only then do the files change, see `remote::pull`.
 //!
 //! Paths here start at the checkout's top, as git's trees have them.

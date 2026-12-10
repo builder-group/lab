@@ -81,7 +81,7 @@ pub(super) fn plan_write(
         None
     };
     let found = match (author, &current) {
-        (Author::Agent { .. }, Some(bytes)) => Some(agent_edits::store_bytes(root, bytes)?),
+        (Author::Agent { .. }, Some(bytes)) => Some(git::store_bytes(root, bytes)?),
         _ => None,
     };
     let base = match base {
@@ -119,10 +119,10 @@ pub(super) fn plan_write(
     });
 }
 
-/// Keeps the YAML files Kioku reads readable, see `check_format`. A `database.yaml` an agent writes must also add no problem
-/// its reader would list, such as a view naming a property the database doesn't have, which it is refused with so
-/// it can fix it. The person's editors make a view stale only through another change, such as a property's new
-/// type, and the view then says so in its place.
+/// Keeps the YAML files Kioku reads readable, see `check_format`. A `database.yaml` an agent writes must also add no
+/// problem its reader would list, such as a view naming a property the database doesn't have, which it is refused with
+/// so it can fix it. The person's editors make a view stale only through another change, such as a property's new type,
+/// and the view then says so in its place.
 pub(super) fn check_config(
     root: &Path,
     author: &Author,
@@ -187,9 +187,9 @@ pub(super) fn merged(
         return Ok((text.into_bytes(), Wrote::Merged));
     }
     let (current_bytes, base_bytes) = (current, base);
-    let current = agent_edits::store_bytes(root, current)?;
-    let base = agent_edits::store_bytes(root, base)?;
-    let proposed = agent_edits::store_text(root, text)?;
+    let current = git::store_bytes(root, current)?;
+    let base = git::store_bytes(root, base)?;
+    let proposed = git::store_bytes(root, text.as_bytes())?;
     if let Some(bytes) = agent_edits::merge(root, &current, &base, &proposed)? {
         return Ok((bytes, Wrote::Merged));
     }
@@ -261,7 +261,7 @@ fn merged_by_parts(
     } else if proposed_body == base_body {
         current_body
     } else {
-        let stored = |text: &str| agent_edits::store_text(root, text);
+        let stored = |text: &str| git::store_bytes(root, text.as_bytes());
         let merged = agent_edits::merge(
             root,
             &stored(&current_body)?,

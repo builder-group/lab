@@ -354,8 +354,9 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Opens the page a `[[link]]` in the page at `from` names, see `LinkResolver`, and a link to a block, `page#^id`,
-	 * at that block. A link to no page creates it at the top level, like Obsidian. A link more than one page fits opens none: its chip in the page asks which one.
+	 * Opens the page a `[[link]]` in the page at `from` names, see `LinkResolver`, and a link to a block, `page#^id`, at
+	 * that block. A link to no page creates it at the top level, like Obsidian. A link more than one page fits opens
+	 * none: its chip in the page asks which one.
 	 */
 	async openLink(link: string, openIn: TOpenTarget = 'current-tab', from = ''): Promise<void> {
 		const { target: value, anchor } = splitBlockLink(link);

@@ -120,6 +120,27 @@ test.describe('gallery', () => {
 			.toBe(true);
 	});
 
+	test('should cut off a checkbox’s name beside its box on a card too narrow for both', async ({
+		page,
+		playground
+	}) => {
+		const schema = await playground.read('ingredients/database.yaml');
+		await playground.write(
+			'ingredients/database.yaml',
+			schema.replaceAll('In pantry', 'In the pantry at home')
+		);
+		const gallery =
+			'```kioku.view\ndatabase: Ingredients\ntype: gallery\npreview: none\ncolumns: [In the pantry at home]\n```';
+		const columns = ['One', gallery, 'Three', 'Four'].map((text) => `:::column\n${text}\n:::\n`);
+		await openPage(page, playground, 'Narrow', `::::columns\n${columns.join('\n')}::::\n`);
+		const card = page.getByRole('link', { name: 'Beans', exact: true });
+		const name = card.getByText('In the pantry at home', { exact: true });
+		await expect(name).toBeVisible();
+		const [checkbox, text] = [await box(card.getByRole('checkbox')), await box(name)];
+		expect(text.x).toBeGreaterThanOrEqual(checkbox.x + checkbox.width);
+		expect(await name.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+	});
+
 	test('should start a card’s preview with the page’s first heading, unless that heading is the title of a page without one', async ({
 		page,
 		workspace

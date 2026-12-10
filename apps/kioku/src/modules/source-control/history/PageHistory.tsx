@@ -17,11 +17,11 @@ import { reviewItems } from '../review-items';
 import { onTreeKeyDown } from '../tree-keys';
 
 /**
- * One page's history for its panel: a compact list on a thin line, newest first, each version with the mark of who
- * made it. An edit not in a version yet comes first, its mark faded. With `onShow` a row shows its version in place
- * of the page, and the newest row, the page as it is, shows the page again. Without it a row opens its review in the
- * Versions tab, the version against the one before, and stays selected while that review is open. The newest `FIRST_VERSIONS` show until "Show all". `focus` counts requests to show the newest row, such as from
- * "Edited …" in the top bar.
+ * One page's history for its panel: a compact list on a thin line, newest first, each version with the mark of who made
+ * it. An edit not in a version yet comes first, its mark faded. With `onShow` a row shows its version in place of the
+ * page, and the newest row, the page as it is, shows the page again. Without it a row opens its review in the Versions
+ * tab, the version against the one before, and stays selected while that review is open. The newest `FIRST_VERSIONS`
+ * show until "Show all". `focus` counts requests to show the newest row, such as from "Edited …" in the top bar.
  */
 export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 	const { path, waitingSince, focus, shown, onShow } = props;

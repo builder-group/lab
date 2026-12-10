@@ -14,8 +14,9 @@ export const Dialog: React.FC<DialogPrimitive.Root.Props> = (props) => {
 };
 
 /**
- * A dialog: centered, or `variant="palette"`, a command palette's, 15% from the top so results grow downwards. It opens with focus on its
- * first field, else on itself, so no button shows a ring until Tab moves into it, as a macOS sheet, see `dialogFocusIn`.
+ * A dialog: centered, or `variant="palette"`, a command palette's, 15% from the top so results grow downwards. It opens
+ * with focus on its first field, else on itself, so no button shows a ring until Tab moves into it, as a macOS sheet,
+ * see `dialogFocusIn`.
  */
 export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 	const { variant = 'default', initialFocus, finalFocus, className, children, ...rest } = props;

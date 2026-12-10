@@ -328,9 +328,9 @@ pub fn create_page(
     };
 }
 
-/// Makes a database titled the text `title` in `folder` and returns its folder's path and link, named for `title` as a page is, with `-2` added when
-/// that is taken there: a `database.yaml` with no property but the title, and one table view, see
-/// `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
+/// Makes a database titled the text `title` in `folder` and returns its folder's path and link, named for `title` as a
+/// page is, with `-2` added when that is taken there: a `database.yaml` with no property but the title, and one table
+/// view, see `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn create_database(

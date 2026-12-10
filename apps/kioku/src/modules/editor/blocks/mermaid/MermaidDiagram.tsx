@@ -1,8 +1,5 @@
 import React from 'react';
 import {
-	CheckIcon,
-	CopyIcon,
-	copyText,
 	Dialog,
 	DialogBody,
 	DialogContent,
@@ -14,6 +11,7 @@ import {
 } from '@/components';
 import type { TBlockAttrs, TChoiceOption } from '../../spec';
 import { BlockToolbar, ToolbarOption } from '../media/BlockToolbar';
+import { CopyCodeButton, useCopyCode } from '../media/copy-code';
 import { renderMermaid, type TMermaidResult } from './render-mermaid';
 
 /**
@@ -23,15 +21,7 @@ import { renderMermaid, type TMermaidResult } from './render-mermaid';
 export const MermaidToolbar: React.FC<TMermaidToolbarProps> = (props) => {
 	const { source, show, onMore } = props;
 	const [isExpanded, setIsExpanded] = React.useState(false);
-	const [isCopied, setIsCopied] = React.useState(false);
-
-	React.useEffect(() => {
-		if (!isCopied) {
-			return;
-		}
-		const timer = window.setTimeout(() => setIsCopied(false), 2000);
-		return () => window.clearTimeout(timer);
-	}, [isCopied]);
+	const copyCode = useCopyCode(() => source);
 
 	return (
 		<>
@@ -43,12 +33,7 @@ export const MermaidToolbar: React.FC<TMermaidToolbarProps> = (props) => {
 				<ToolbarButton label="Expand" onClick={() => setIsExpanded(true)}>
 					<Maximize2Icon />
 				</ToolbarButton>
-				<ToolbarButton
-					label={isCopied ? 'Copied' : 'Copy code'}
-					onClick={() => void copyText(source).then(setIsCopied)}
-				>
-					{isCopied ? <CheckIcon /> : <CopyIcon />}
-				</ToolbarButton>
+				<CopyCodeButton {...copyCode} />
 			</BlockToolbar>
 			<Dialog open={isExpanded} onOpenChange={setIsExpanded}>
 				<DialogContent

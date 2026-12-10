@@ -50,7 +50,10 @@ export class TabsCx {
 	readonly $settingsSection = createComputed(this.$current, (tab) => parseSettingsPlace(tab.path));
 	/** The part of that section it shows, such as a category of Components */
 	readonly $settingsPart = createComputed(this.$current, (tab) => parseSettingsPart(tab.path));
-	/** The setting a link landed on, such as ⌘K's or an embed's Change in Settings, which Settings brings into view and highlights */
+	/**
+	 * The setting a link landed on, such as ⌘K's or an embed's Change in Settings, which Settings brings into view and
+	 * highlights
+	 */
 	readonly $settingsFocus = createState<{ id: string; at: number } | null>(null);
 
 	// Tabs closed by the person, the latest last, for Reopen Closed Tab

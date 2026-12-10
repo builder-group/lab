@@ -3,7 +3,7 @@ import { useRender } from '@base-ui/react/use-render';
 import React from 'react';
 import { ChevronRightIcon } from '../display/icons';
 import type { TWithIsDisabled } from '../internal';
-import { cn } from '../lib';
+import { cn, followPointer } from '../lib';
 
 /**
  * A sidebar row, macOS's source list at its default size: 32px, a label in the label color at 13/400 and an 18px icon
@@ -232,26 +232,21 @@ export const ResizeRail: React.FC<TResizeRailProps> = (props) => {
 	const onPointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
 		e.preventDefault();
 		const start = isVertical ? e.clientY : e.clientX;
-		const target = e.currentTarget;
-		target.setPointerCapture(e.pointerId);
 		document.body.style.cursor = isVertical ? 'row-resize' : 'col-resize';
 		document.body.style.userSelect = 'none';
 		let last = size;
-		const onMove = (move: PointerEvent): void => {
-			last = clamp(size + ((isVertical ? move.clientY : move.clientX) - start) * direction);
-			onResize(last);
-		};
-		const onUp = (): void => {
-			target.removeEventListener('pointermove', onMove);
-			target.removeEventListener('pointerup', onUp);
-			target.removeEventListener('pointercancel', onUp);
-			document.body.style.cursor = '';
-			document.body.style.userSelect = '';
-			onResizeEnd?.(last);
-		};
-		target.addEventListener('pointermove', onMove);
-		target.addEventListener('pointerup', onUp);
-		target.addEventListener('pointercancel', onUp);
+		followPointer(
+			e,
+			(at) => {
+				last = clamp(size + ((isVertical ? at.clientY : at.clientX) - start) * direction);
+				onResize(last);
+			},
+			() => {
+				document.body.style.cursor = '';
+				document.body.style.userSelect = '';
+				onResizeEnd?.(last);
+			}
+		);
 	};
 
 	const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>): void => {

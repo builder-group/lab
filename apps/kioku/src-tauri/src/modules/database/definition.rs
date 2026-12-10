@@ -167,7 +167,7 @@ pub fn plain_types(settings: &str) -> Vec<DatabaseProperty> {
         .iter()
         .enumerate()
         .filter_map(|(i, (key, entry))| {
-            let name = scalar_text(key)?;
+            let name = yaml::scalar_text(key)?;
             let mut item = match entry {
                 Yaml::Hash(item) => item.clone(),
                 Yaml::String(kind) => {
@@ -208,8 +208,8 @@ pub struct DatabaseView {
     /// Shown properties in order, on each card in a board or gallery; all when missing
     #[specta(optional)]
     pub columns: Option<Vec<String>>,
-    /// Rows' file names in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and the
-    /// order of rows its sorts tie
+    /// Rows' file names in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and
+    /// the order of rows its sorts tie
     #[specta(optional)]
     pub order: Option<Vec<String>>,
     /// The columns whose cells wrap their text onto more lines, `wrap:`, or every column, Notion's Wrap all content
@@ -616,7 +616,7 @@ fn read_property(
                     DiagnosticKind::Property,
                     format!(
                         "{name} has the type {}, which Kioku doesn't know, so it reads as text. Types are {}.",
-                        scalar_text(value).unwrap_or_else(|| "that isn't a word".to_string()),
+                        yaml::scalar_text(value).unwrap_or_else(|| "that isn't a word".to_string()),
                         format_words::words(PropertyType::ALL, PropertyType::name)
                     ),
                 ));
@@ -634,8 +634,8 @@ fn read_property(
         let mut colors = BTreeMap::new();
         for option in options {
             let Some(option_name) = (match option {
-                Yaml::Hash(_) => scalar_text(&option["name"]),
-                other => scalar_text(other),
+                Yaml::Hash(_) => yaml::scalar_text(&option["name"]),
+                other => yaml::scalar_text(other),
             }) else {
                 continue;
             };
@@ -658,7 +658,7 @@ fn read_property(
                             DiagnosticKind::Property,
                             format!(
                                 "{name}'s option {option_name} has the group {}, so it is in todo. Groups are {}.",
-                                scalar_text(value).unwrap_or_default(),
+                                yaml::scalar_text(value).unwrap_or_default(),
                                 format_words::words(StatusGroup::ALL, StatusGroup::name)
                             ),
                         ));
@@ -693,7 +693,7 @@ fn read_property(
                         DiagnosticKind::Property,
                         format!(
                             "{name} has the format {}, so it shows in the default one. Date formats are {}.",
-                            scalar_text(value).unwrap_or_default(),
+                            yaml::scalar_text(value).unwrap_or_default(),
                             format_words::words(DateFormat::ALL, DateFormat::name)
                         ),
                     ));
@@ -709,7 +709,7 @@ fn read_property(
                         DiagnosticKind::Property,
                         format!(
                             "{name} has the format {}, so it shows as a plain number. Formats are {}.",
-                            scalar_text(value).unwrap_or_default(),
+                            yaml::scalar_text(value).unwrap_or_default(),
                             format_words::words(NumberFormat::ALL, NumberFormat::name)
                         ),
                     ));
@@ -719,7 +719,7 @@ fn read_property(
         }
     }
     // String-typed keys read a scalar's text, so a database another tool wrote plain as `database: 2026` resolves
-    let text = |key: &str| scalar_text(&item[key]);
+    let text = |key: &str| yaml::scalar_text(&item[key]);
     property.currency = text("currency");
     property.database = text("database");
     property.reverse = text("reverse");
@@ -916,7 +916,7 @@ pub fn read_filter(value: &Value) -> Option<ViewFilterNode> {
 
 fn read_templates(doc: &Yaml, out: &mut Definition) {
     let section = &doc["templates"];
-    out.default_template = scalar_text(&section["default"])
+    out.default_template = yaml::scalar_text(&section["default"])
         .map(|name| name.trim().to_string())
         .filter(|name| !name.is_empty());
     match section {
@@ -953,7 +953,7 @@ fn read_templates(doc: &Yaml, out: &mut Definition) {
 }
 
 fn read_repeat(item: &Yaml) -> Result<Repeat, String> {
-    let Some(template) = scalar_text(&item["template"]) else {
+    let Some(template) = yaml::scalar_text(&item["template"]) else {
         return Err("A repeat names its template with `template:`, so it is left out".to_string());
     };
     let every = match item["every"].as_str().and_then(Period::parse) {
@@ -1024,7 +1024,7 @@ fn read_page(value: &Yaml, diagnostics: &mut Vec<Diagnostic>) -> PageSection {
     unknown_keys(hash, PAGE_KEYS, "`page:`", diagnostics);
     let names = |key: &str| {
         let items = value[key].as_vec().map_or(&[][..], Vec::as_slice);
-        return items.iter().filter_map(scalar_text).collect();
+        return items.iter().filter_map(yaml::scalar_text).collect();
     };
     return PageSection {
         order: names("order"),
@@ -1033,17 +1033,7 @@ fn read_page(value: &Yaml, diagnostics: &mut Vec<Diagnostic>) -> PageSection {
     };
 }
 
-/// A scalar read as text, so a name written plain as a number, `database: 2026`, is that name
-fn scalar_text(value: &Yaml) -> Option<String> {
-    return match value {
-        Yaml::String(s) | Yaml::Real(s) => Some(s.clone()),
-        Yaml::Integer(i) => Some(i.to_string()),
-        Yaml::Boolean(b) => Some(b.to_string()),
-        _ => None,
-    };
-}
-
-/// [`scalar_text`] for a view's YAML read as JSON, such as a view block's: a string, or a number or boolean
+/// [`yaml::scalar_text`] for a view's YAML read as JSON, such as a view block's: a string, or a number or boolean
 /// written plain, trimmed, and `None` when empty
 pub(crate) fn json_text(value: &Value) -> Option<String> {
     let text = match value {

@@ -248,8 +248,8 @@ export interface TBlockTraits {
 	/** Enter on an empty one turns it into text, as an empty list item leaves its list */
 	exitsWhenEmpty?: boolean;
 	/**
-	 * The number attribute that makes the block a heading of the page's outline at that level, as a heading's
-	 * `level` or a toggle heading's `heading`, which Contents, a table of contents and `[[Page#Heading]]` list. A block without it
+	 * The number attribute that makes the block a heading of the page's outline at that level, as a heading's `level` or
+	 * a toggle heading's `heading`, which Contents, a table of contents and `[[Page#Heading]]` list. A block without it
 	 * set, nor a default for it, is no heading.
 	 */
 	heading?: string;

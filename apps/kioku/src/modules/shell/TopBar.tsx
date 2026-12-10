@@ -271,8 +271,8 @@ const FoldedCrumbs: React.FC<{
 
 /**
  * The top bar's right side for a page or database, the tab's or the peek's: when it was edited and by whom, then on one
- * capsule its star, the page panel's toggle where its pane offers the panel, and its menu, each acting on `path`. The toggle opens and
- * closes its own pane's page panel, and shows as pressed while that one shows.
+ * capsule its star, the page panel's toggle where its pane offers the panel, and its menu, each acting on `path`. The
+ * toggle opens and closes its own pane's page panel, and shows as pressed while that one shows.
  */
 export const PageActions: React.FC<{
 	path: string;
@@ -306,7 +306,8 @@ export const PageActions: React.FC<{
 };
 
 /**
- * "Edited 2 min ago by you", or by the agent that wrote it. Edits are on disk at once, so nothing is unsaved; an edit not in a version yet says so in the tooltip, and in the line once it has waited long.
+ * "Edited 2 min ago by you", or by the agent that wrote it. Edits are on disk at once, so nothing is unsaved; an edit
+ * not in a version yet says so in the tooltip, and in the line once it has waited long.
  */
 const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 	const { path, shell } = props;

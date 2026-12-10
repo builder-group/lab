@@ -12,7 +12,7 @@ import {
 	setMenuState,
 	type ImportSummary
 } from '@/environment';
-import { isTypingTarget } from '@/lib';
+import { blurActive, isTypingTarget } from '@/lib';
 import { $markdownPlaces, markdownPlace, toggleMarkdownMode, type TPagePanelView } from '../page';
 import { toggleShownReviewMode } from '../source-control';
 import {
@@ -75,7 +75,10 @@ export class ShellCx {
 	readonly $isChangesOpen = createState(CHANGES_OPEN.read());
 	/** Whether the Versions sidebar's History section is expanded, kept per device */
 	readonly $isHistoryOpen = createState(HISTORY_OPEN.read());
-	/** Whether the Pages mode's Pages and Favorites sections show their rows, folded from their headings and kept per device */
+	/**
+	 * Whether the Pages mode's Pages and Favorites sections show their rows, folded from their headings and kept per
+	 * device
+	 */
 	readonly $isPagesOpen = createState(PAGES_OPEN.read());
 	readonly $isFavoritesOpen = createState(FAVORITES_OPEN.read());
 	/**
@@ -373,6 +376,8 @@ export class ShellCx {
 			const ancestors = pageAncestors(path, this.workspace.tree);
 			const parent = [...ancestors].reverse().find((ancestor) => ancestor.target != null)?.target;
 			if (parent != null) {
+				// As the window's commands that leave a page do, see `WindowCx.run`
+				blurActive();
 				this.workspace.tabs.open(parent);
 			}
 			return true;

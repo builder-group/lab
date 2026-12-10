@@ -288,7 +288,8 @@ const ROW_SELECTED =
 const SELECTED = 'selected-ring!';
 
 /**
- * An empty table's rows, as Notion's: "New page" across the first row, then two blank rows that carry the lines on, none of them a page
+ * An empty table's rows, as Notion's: "New page" across the first row, then two blank rows that carry the lines on,
+ * none of them a page
  */
 export const EmptyRows: React.FC<{
 	columns: TProperty[];

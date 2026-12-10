@@ -1,12 +1,12 @@
 //! When each page was made, which a database view lists rows its sorts tie by, as Notion's does, and a `created`
 //! property shows. A page's `created:` says it first, as an import writes it from its source's record
-//! (`kioku_format::frontmatter::created`), and the index keeps it with the page's entry (`recorded`). Without one,
-//! the index's `created` table holds the time. Kioku saves a page by writing a new file and renaming it over the old
-//! one, so a file's birth time says when it was last saved, and asking git per query is too slow. So the index looks
-//! a page's time up once, when it first sees the file: the version that first added it, else, for a file in no
-//! version yet, its birth time then. A page Kioku makes gets the time it made it (`made_now`), its own renames and
-//! moves carry the time to the new path (`before_move`, `carry`), and a page's time goes with its entry. Like the rest of the index, it is a cache: rebuilt, the times
-//! come from the pages, versions and files again.
+//! (`kioku_format::frontmatter::created`), and the index keeps it with the page's entry (`recorded`). Without one, the
+//! index's `created` table holds the time. Kioku saves a page by writing a new file and renaming it over the old one,
+//! so a file's birth time says when it was last saved, and asking git per query is too slow. So the index looks a
+//! page's time up once, when it first sees the file: the version that first added it, else, for a file in no version
+//! yet, its birth time then. A page Kioku makes gets the time it made it (`made_now`), its own renames and moves carry
+//! the time to the new path (`before_move`, `carry`), and a page's time goes with its entry. Like the rest of the
+//! index, it is a cache: rebuilt, the times come from the pages, versions and files again.
 
 use super::{sql, with_index};
 use crate::environment::git;
@@ -23,6 +23,16 @@ use std::time::UNIX_EPOCH;
 /// table's time; NULL for a page with neither yet
 pub const MADE_AT: &str =
     "coalesce(pages.created, (SELECT at FROM created WHERE created.path = pages.path))";
+
+/// When the page at `path` was made, in nanoseconds since the epoch, `None` while the index has no time for it
+pub fn made_at(conn: &Connection, path: &str) -> Result<Option<i64>, String> {
+    let sql_text = format!("SELECT {MADE_AT} FROM pages WHERE path = ?1");
+    let made: Option<Option<i64>> = conn
+        .prepare_cached(&sql_text)
+        .and_then(|mut made| made.query_row(params![path], |r| r.get(0)).optional())
+        .map_err(sql)?;
+    return Ok(made.flatten());
+}
 
 /// When a page's `created:` says it was made, its day's start for a day, in local time, in nanoseconds since the
 /// epoch

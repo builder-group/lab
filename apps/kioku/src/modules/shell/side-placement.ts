@@ -16,7 +16,10 @@ export const PEEK_BESIDE_PANEL = 280;
  */
 export const PAGE_BESIDE_PEEK = 240;
 
-/** The main area's inset around the tab's card, which holds the side peek, `Workbench`'s `pr-2`, and `pl-2` without the sidebar */
+/**
+ * The main area's inset around the tab's card, which holds the side peek, `Workbench`'s `pr-2`, and `pl-2` without the
+ * sidebar
+ */
 export const ROOM_INSET = 8;
 
 /**

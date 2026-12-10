@@ -189,7 +189,10 @@ interface TEntryData {
 	id: string;
 	label: string;
 	section: TAnySection;
-	/** The line under its label in Settings, which ⌘K's preview shows too; a row that shows a value instead, such as the folder's path, gives its own */
+	/**
+	 * The line under its label in Settings, which ⌘K's preview shows too; a row that shows a value instead, such as the
+	 * folder's path, gives its own
+	 */
 	description?: string;
 	/** Other words it is found by */
 	keywords: string[];

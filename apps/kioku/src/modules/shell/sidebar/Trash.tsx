@@ -29,9 +29,10 @@ import type { ShellCx } from '../ShellCx';
 
 /**
  * Notion's Trash: a popover beside the sidebar's foot, opened from the workspace menu or ⌘K, as tall as its list up to
- * 480, with a search field and the deleted pages, newest first, each with where it was and when, Restore and Delete forever. A row opens the
- * deletion in the Versions tab, where the page reads as it was. Nothing is held in a trash folder: Rust reads the list
- * from history and the changes not in a version yet, see docs/decisions/trash-from-history.md.
+ * 480, with a search field and the deleted pages, newest first, each with where it was and when, Restore and Delete
+ * forever. A row opens the deletion in the Versions tab, where the page reads as it was. Nothing is held in a trash
+ * folder: Rust reads the list from history and the changes not in a version yet, see
+ * docs/decisions/trash-from-history.md.
  */
 export const Trash: React.FC<{ shell: ShellCx; anchor: React.RefObject<HTMLElement | null> }> = (
 	props

@@ -16,6 +16,7 @@ import { FrameWaiting, useFrameRefusal } from '../media/FrameWaiting';
 import { HeightHandle, useHeightDrag } from '../media/HeightHandle';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
+import { openFile, revealFile } from '../media/open-file';
 
 /**
  * A PDF shown in the page, as Notion's PDF block: the window's own PDF viewer in a framed box that scrolls through
@@ -40,22 +41,8 @@ const PdfPart: React.FC<TBlockPartProps> = (props) => {
 	const refusal = useFrameRefusal(host, isRemote ? src : null);
 	const served = useServedPdf(host, refusal === true ? src : null);
 
-	const open = (): boolean => {
-		if (isRemote) {
-			host.links.openUrl(src);
-			return true;
-		}
-		host.files?.open?.(src);
-		return host.files?.open != null;
-	};
-	const reveal = (): boolean => {
-		if (isRemote) {
-			host.links.openUrl(src);
-			return true;
-		}
-		host.files?.reveal?.(src);
-		return host.files?.reveal != null;
-	};
+	const open = (): boolean => openFile(host, src);
+	const reveal = (): boolean => revealFile(host, src);
 
 	useBlockAction(rootRef, (id) => {
 		switch (id) {
@@ -151,12 +138,8 @@ const PdfPart: React.FC<TBlockPartProps> = (props) => {
 					value={title}
 					isEditing={isCaptioning}
 					readOnly={readOnly}
-					onDone={(text) => {
-						setIsCaptioning(false);
-						if (text !== title) {
-							setAttrs({ title: text });
-						}
-					}}
+					onChange={(text) => setAttrs({ title: text })}
+					onDone={() => setIsCaptioning(false)}
 					onEscape={select}
 				/>
 			</div>

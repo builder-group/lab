@@ -528,9 +528,10 @@ export class KernelEditorCx {
 	}
 
 	/**
-	 * Puts a new reading of the page into the document per top-level block, in one step outside the undo history, so
-	 * undo maps the person's own steps past it (`planExternal`), or with `step` as a step of the history it marks. Blocks it keeps stay the same nodes, with their
-	 * caret, open toggles and undo; blocks the person changed since the last save stay as typed.
+	 * Puts a new reading of the page into the document per top-level block, in one step outside the undo history, so undo
+	 * maps the person's own steps past it (`planExternal`), or with `step` as a step of the history it marks. Blocks it
+	 * keeps stay the same nodes, with their caret, open toggles and undo; blocks the person changed since the last save
+	 * stay as typed.
 	 *
 	 * Which of the editor's blocks the person changed since the last save comes from their spans, or with `before`, a
 	 * text their blocks show as, such as the text they were last read or saved from read again, or the page's text
@@ -721,8 +722,9 @@ export class KernelEditorCx {
 	 * - a web page's HTML, as blocks with its headings, lists, quotes, code, tables and formatting
 	 * - plain text with more than one line, or a block's syntax, as Markdown
 	 *
-	 * Markdown is read by the engine, as the file would be, and HTML by `htmlToBlocks`. Blocks go in place of an empty line, else below the caret's
-	 * block, and a single paragraph goes into the line at the caret. Any other plain text goes in as it reads.
+	 * Markdown is read by the engine, as the file would be, and HTML by `htmlToBlocks`. Blocks go in place of an empty
+	 * line, else below the caret's block, and a single paragraph goes into the line at the caret. Any other plain text
+	 * goes in as it reads.
 	 */
 	private paste(view: EditorView, event: ClipboardEvent): boolean {
 		const data = event.clipboardData;
@@ -1242,7 +1244,8 @@ export type TStepMark = (tr: Transaction, before: string, after: string) => Tran
  * - `conflict`: applied, except where the person changed the same blocks since the last save, which stay as typed.
  *   The caller writes the next save from the text it had before this one, so the save merges with it and the typing
  *   takes those lines, as `save_page` does (answering `replaced`).
- * - `stale`: not applied, since the editor reported text the caller hadn't written when it read the file. The caller writes it and reads again.
+ * - `stale`: not applied, since the editor reported text the caller hadn't written when it read the file. The caller
+ *   writes it and reads again.
  */
 export type TReceived = 'applied' | 'unchanged' | 'conflict' | 'stale';
 
@@ -1465,8 +1468,8 @@ const COMPOSING_CHECKS = 1200;
 
 /**
  * Moves the spans of a block whose bytes moved unchanged to the next revision of the text, and those of everything in
- * it, as updates for one `AttrsStep`. Only spans of revision `from` move: a part with an older one, such as a block undo brought back, stays written
- * out rather than copied.
+ * it, as updates for one `AttrsStep`. Only spans of revision `from` move: a part with an older one, such as a block
+ * undo brought back, stays written out rather than copied.
  */
 /**
  * Whether `blocks` read as the run `was` does, the same nodes and text whatever their attributes, so every position

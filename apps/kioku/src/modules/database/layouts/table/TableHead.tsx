@@ -1,4 +1,5 @@
 import React from 'react';
+import { followPointer } from '@/components';
 import { TITLE, type TDatabaseSchema, type TProperty } from '../../database';
 import {
 	AddPropertyButton,
@@ -175,28 +176,23 @@ const ColumnResizer: React.FC<{
 		e.preventDefault();
 		e.stopPropagation();
 		const start = e.clientX;
-		const target = e.currentTarget;
-		target.setPointerCapture(e.pointerId);
 		setIsDragging(true);
 		document.body.style.cursor = 'col-resize';
 		document.body.style.userSelect = 'none';
 		let last = width;
-		const onMove = (move: PointerEvent): void => {
-			last = Math.round(Math.min(COLUMN_MAX, Math.max(min, width + move.clientX - start)));
-			onResize(last, false);
-		};
-		const onUp = (): void => {
-			target.removeEventListener('pointermove', onMove);
-			target.removeEventListener('pointerup', onUp);
-			target.removeEventListener('pointercancel', onUp);
-			document.body.style.cursor = '';
-			document.body.style.userSelect = '';
-			setIsDragging(false);
-			onResize(last, true);
-		};
-		target.addEventListener('pointermove', onMove);
-		target.addEventListener('pointerup', onUp);
-		target.addEventListener('pointercancel', onUp);
+		followPointer(
+			e,
+			(at) => {
+				last = Math.round(Math.min(COLUMN_MAX, Math.max(min, width + at.clientX - start)));
+				onResize(last, false);
+			},
+			() => {
+				document.body.style.cursor = '';
+				document.body.style.userSelect = '';
+				setIsDragging(false);
+				onResize(last, true);
+			}
+		);
 	};
 	return (
 		<div

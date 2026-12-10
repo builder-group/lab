@@ -424,9 +424,9 @@ function useVersionsAttention(): { state: keyof typeof STATE_DOT; label: string 
 /**
  * The workspace's menu at the bottom of the sidebar, Notion's workspace switcher: the workspace's icon and name, the
  * other workspaces opened lately to switch to, the list Home shows as cards, and the few actions on the whole workspace
- * that have no place of their own, Trash and a branch, then the app's version and commit at its foot, copied on a click. Everything set once, the
- * backup, agents, an import and the folder, is in Settings, making a sample is Home's, and closing the workspace, which
- * is rare, the File menu's and ⌘K's. It names the branch only off the main one.
+ * that have no place of their own, Trash and a branch, then the app's version and commit at its foot, copied on a
+ * click. Everything set once, the backup, agents, an import and the folder, is in Settings, making a sample is Home's,
+ * and closing the workspace, which is rare, the File menu's and ⌘K's. It names the branch only off the main one.
  */
 const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 	const { shell, recent, onOpen, onSwitch } = props;

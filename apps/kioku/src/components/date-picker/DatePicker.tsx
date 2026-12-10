@@ -17,8 +17,9 @@ import { Calendar } from './Calendar';
 
 /**
  * Notion's date picker, the one way Kioku picks a date: a field that reads typed dates, a calendar, End date for a
- * range, the owner's settings such as Date format, Include time, and Clear. It goes inside a popover; every change reports at once through `onChange`.
- * Picking a single day without a time is done, so it calls `onDone`, as do Enter in the field and Clear.
+ * range, the owner's settings such as Date format, Include time, and Clear. It goes inside a popover; every change
+ * reports at once through `onChange`. Picking a single day without a time is done, so it calls `onDone`, as do Enter in
+ * the field and Clear.
  */
 export const DatePicker: React.FC<TDatePickerProps> = (props) => {
 	const { labels } = useLibrary();

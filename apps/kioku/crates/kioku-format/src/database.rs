@@ -488,9 +488,9 @@ pub fn view_block(database: &str) -> String {
     format!("```{VIEW_BLOCK}\n{}```\n", write(&settings))
 }
 
-/// The databases a ` ```kioku.view ` block's YAML names, as written: its own `database:` and each tab's, a number or
-/// a boolean read as its words. A name is a database's folder, or its folder's name when only one database has it. Empty for YAML
-/// that doesn't read as a mapping.
+/// The databases a ` ```kioku.view ` block's YAML names, as written: its own `database:` and each tab's, a number or a
+/// boolean read as its words. A name is a database's folder, or its folder's name when only one database has it. Empty
+/// for YAML that doesn't read as a mapping.
 ///
 /// ```
 /// assert_eq!(
@@ -585,14 +585,9 @@ pub fn write_item(value: &Yaml, dash: usize, is_flow: bool) -> String {
     out
 }
 
-/// A mapping's key as text
+/// A mapping's key as text, none for a list or a mapping as one
 fn key_name(key: &Yaml) -> String {
-    match key {
-        Yaml::String(s) | Yaml::Real(s) => s.clone(),
-        Yaml::Integer(i) => i.to_string(),
-        Yaml::Boolean(b) => b.to_string(),
-        _ => String::new(),
-    }
+    yaml::scalar_text(key).unwrap_or_default()
 }
 
 /// A key: Kioku's own, such as `on:` of a repeat, plain as they are written, others as a string is

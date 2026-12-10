@@ -7,6 +7,7 @@ export * from './compose-refs';
 export * from './overlay-classes';
 export * from './path-text';
 export * from './plain-button';
+export * from './point-anchor';
 export * from './popup-opener';
 export * from './state-props';
 export * from './submenu-place';

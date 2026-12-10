@@ -16,7 +16,8 @@ import { BLOCK_KEYS } from './BlockKeys';
 
 /**
  * The hovered block's `+` and drag handle, the drop line while dragging blocks or files, the dragged text following the
- * pointer and the selection rectangle dragged from the margin. Placed in the editor's frame, so they scroll with the page and nothing moves when they show.
+ * pointer and the selection rectangle dragged from the margin. Placed in the editor's frame, so they scroll with the
+ * page and nothing moves when they show.
  */
 export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 	const { chrome } = props;

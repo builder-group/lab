@@ -73,6 +73,16 @@ export function useLinkPreview(props: TBlockPartProps, show: 'card' | 'embed'): 
 	};
 }
 
+/** The host a card names for `url`, without `www.`; text that is no web address stays as it is */
+export function hostOf(url: string): string {
+	try {
+		const { protocol, hostname } = new URL(url.trim());
+		return protocol === 'https:' || protocol === 'http:' ? hostname.replace(/^www\./, '') : url;
+	} catch {
+		return url;
+	}
+}
+
 export interface TLinkPreviewState {
 	url: string;
 	/** The preview is on its way */

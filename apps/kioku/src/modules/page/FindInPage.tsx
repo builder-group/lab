@@ -13,9 +13,9 @@ import { findRanges } from './find-ranges';
 
 /**
  * Find in page, Notion's ⌘F in the Mac's parts: a search field on the floating surface over the page's top right, as
- * Notion places it rather than Safari's bar across the page, so the page never moves as it opens. It marks every match in the
- * page's text and steps through them, Enter to the next and ⇧Enter to the one before. Matches are marked with CSS
- * highlights, so the editor and its document are never touched, and found again as the page changes. Text in a
+ * Notion places it rather than Safari's bar across the page, so the page never moves as it opens. It marks every match
+ * in the page's text and steps through them, Enter to the next and ⇧Enter to the one before. Matches are marked with
+ * CSS highlights, so the editor and its document are never touched, and found again as the page changes. Text in a
  * closed toggle isn't found. Escape closes it and gives the caret back to where it was.
  */
 export const FindInPage: React.FC<TFindInPageProps> = (props) => {

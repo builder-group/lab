@@ -27,8 +27,10 @@ import {
 	type TChoiceOption
 } from '../../spec';
 import { BlockToolbar, ToolbarOption } from '../media/BlockToolbar';
+import { isWebLink } from '../media/file-kinds';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
+import { revealFile } from '../media/open-file';
 import { useWidthDrag, WidthHandles } from '../media/WidthHandles';
 
 /**
@@ -63,16 +65,9 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 	);
 	const width = drag.width ?? (typeof attrs['width'] === 'number' ? attrs['width'] : null);
 	const url = src !== '' ? imageUrl(src) : '';
-	const isRemote = /^[a-z][a-z\d+.-]*:/i.test(src);
+	const isRemote = isWebLink(src);
 
-	const reveal = (): boolean => {
-		if (isRemote) {
-			host.links.openUrl(src);
-			return true;
-		}
-		host.files?.reveal?.(src);
-		return host.files?.reveal != null;
-	};
+	const reveal = (): boolean => revealFile(host, src);
 
 	// Esc closes the full-screen image however it opened. Opened from the editor's keys, as Space on a selected
 	// image, the caret may still be in the editor as Esc comes, whose own Esc would take the block selection instead.
@@ -197,12 +192,8 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 					value={title}
 					isEditing={isCaptioning}
 					readOnly={readOnly}
-					onDone={(text) => {
-						setIsCaptioning(false);
-						if (text !== title) {
-							setAttrs({ title: text });
-						}
-					}}
+					onChange={(text) => setAttrs({ title: text })}
+					onDone={() => setIsCaptioning(false)}
 					onEscape={select}
 				/>
 			</div>

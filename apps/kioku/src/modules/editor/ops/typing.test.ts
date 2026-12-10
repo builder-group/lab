@@ -16,11 +16,11 @@ import { openEditor, type TTestEditor } from '../testing/test-editor';
 
 /*
  * The keyboard spec's rows that need no window, by their id (TX3, Q1 and the like, see docs/behavior.md): Enter,
- * Shift+Enter, Backspace, Delete, Tab and Shift+Tab at a line's edges, and typed characters. Backspace inside a
- * line's text is the browser's, not a key command, so a row that deletes text that way needs the window. Each case opens a page,
- * puts the caret in the line reading `at.line`, `at.offset` characters in or at its end, presses `keys` and types
- * `X`, so the saved text shows where the caret went. The rows that need arrows, block selection, the title or
- * dialogs are in tests/e2e/editor/keyboard.e2e.ts.
+ * Shift+Enter, Backspace, Delete, Tab and Shift+Tab at a line's edges, and typed characters. Backspace inside a line's
+ * text is the browser's, not a key command, so a row that deletes text that way needs the window. Each case opens a
+ * page, puts the caret in the line reading `at.line`, `at.offset` characters in or at its end, presses `keys` and types
+ * `X`, so the saved text shows where the caret went. The rows that need arrows, block selection, the title or dialogs
+ * are in tests/e2e/editor/keyboard.e2e.ts.
  */
 
 interface TKeyCase {

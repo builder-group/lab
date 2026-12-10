@@ -93,7 +93,10 @@ interface TSettingsNavGroupProps {
 	label?: string;
 	sections: TSectionInfo[];
 	current: string | null;
-	/** Whether a part of the current section shows below it, such as a category of Components, which is then the one selected */
+	/**
+	 * Whether a part of the current section shows below it, such as a category of Components, which is then the one
+	 * selected
+	 */
 	isWithin?: boolean;
 	onOpen: (id: TSectionInfo['id']) => void;
 	/** Rows after the sections, such as Components' categories */
@@ -195,9 +198,9 @@ interface TTextSettingProps {
 const SettingsFocusContext = React.createContext<TSettingsFocus>({ at: null, clear: () => {} });
 
 /**
- * Brings the setting `id` into view and highlights it for a moment when ⌘K lands on it, as the reference highlights a row a
- * link landed on, and gives its control the keys, so the setting found can be changed at once. The landing ends as the
- * highlight fades, so the row shows plain when its section shows again.
+ * Brings the setting `id` into view and highlights it for a moment when ⌘K lands on it, and gives its control the
+ * keys, so the setting found can be changed at once. The landing ends as the highlight fades, so the row shows plain
+ * when its section shows again.
  */
 function useSettingFocus(id: string): boolean {
 	const focus = React.use(SettingsFocusContext);

@@ -62,7 +62,10 @@ export interface TBlockChromeEnv {
 		text: string,
 		step: (tr: Transaction, before: string, after: string) => Transaction
 	) => Promise<boolean>;
-	/** Ties the document to a text of the page it shows, so its save writes that text as it was, see `KernelEditorCx.tieTo` */
+	/**
+	 * Ties the document to a text of the page it shows, so its save writes that text as it was, see
+	 * `KernelEditorCx.tieTo`
+	 */
 	tieTo: (text: string) => void;
 	/** Reads the page again, for a change the app wrote that the editor didn't take, see `KernelEditorCx.reload` */
 	reload: () => Promise<void>;

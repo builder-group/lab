@@ -60,7 +60,9 @@ interface TSidebarPanelProps {
 	children: React.ReactNode;
 }
 
-/** The main area beside the sidebar, which holds the screen's card, with the window's margin where the sidebar is closed */
+/**
+ * The main area beside the sidebar, which holds the screen's card, with the window's margin where the sidebar is closed
+ */
 export const SidebarMain: React.FC<TSidebarMainProps> = (props) => {
 	const { frame, as: Element = 'main', children } = props;
 	const isOpen = useFeatureState(frame.$isOpen);

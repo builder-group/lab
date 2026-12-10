@@ -2,6 +2,7 @@ import React from 'react';
 import { EmptyState } from '../display/EmptyState';
 import type { TIcon } from '../display/icons';
 import { SwitchMark } from '../input/Switch';
+import { usePointAnchor, type TMenuPoint } from '../internal';
 import { cn, foldText, rankMatch } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
 import { ListRow, useListNavigation } from './List';
@@ -157,20 +158,13 @@ export interface TAction {
  */
 export const PointerActionMenu: React.FC<TPointerActionMenuProps> = (props) => {
 	const { at, onClose, className, ...menu } = props;
-	const anchor = React.useMemo(
-		() => (at == null ? null : { getBoundingClientRect: () => new DOMRect(at.x, at.y, 0, 0) }),
-		[at]
-	);
-	const owner = at?.owner ?? null;
-	React.useEffect(() => {
-		if (owner == null) {
-			return;
-		}
-		owner.setAttribute('data-context-open', '');
-		return () => owner.removeAttribute('data-context-open');
-	}, [owner]);
+	const anchor = usePointAnchor(at);
 	return (
-		<Popover open={at != null} opener={owner} onOpenChange={(isOpen) => !isOpen && onClose()}>
+		<Popover
+			open={at != null}
+			opener={at?.owner ?? null}
+			onOpenChange={(isOpen) => !isOpen && onClose()}
+		>
 			<PopoverContent
 				anchor={anchor}
 				sideOffset={2}
@@ -185,7 +179,7 @@ export const PointerActionMenu: React.FC<TPointerActionMenuProps> = (props) => {
 
 export type TPointerActionMenuProps = Omit<TActionMenuProps, 'onClose'> & {
 	/** Where it opens, and the item it belongs to; `null` while closed */
-	at: { x: number; y: number; owner: Element | null } | null;
+	at: TMenuPoint | null;
 	onClose: () => void;
 	/** Its width, such as `w-(--w-menu)` */
 	className?: string;

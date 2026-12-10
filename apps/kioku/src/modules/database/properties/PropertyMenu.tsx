@@ -982,6 +982,7 @@ const OptionsEditor: React.FC<{
 					placeholder="Add an option"
 					aria-label="Add an option"
 					onChange={(e) => setDraft(e.target.value)}
+					onBlur={add}
 					onKeyDown={(e) => {
 						if (e.key === 'Enter') {
 							add();

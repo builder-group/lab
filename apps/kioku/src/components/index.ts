@@ -319,6 +319,7 @@ export { blurActive } from './lib/blur-active';
 export { cn } from './lib/cn';
 export { addDays, addMonths, isoDay, parseDateText, type TDateRange, twoDigits } from './lib/dates';
 export { errorMessage } from './lib/error-message';
+export { followPointer } from './lib/follow-pointer';
 export { focusInPlace, focusOnMount, keepScroll, wholeRowsHeight } from './lib/popup-scroll';
 export {
 	foldText,

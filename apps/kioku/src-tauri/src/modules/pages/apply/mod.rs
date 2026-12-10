@@ -1005,7 +1005,7 @@ fn refused(author: &Author, kind: ErrorKind, path: &str) -> KiokuError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::agents::mcp::{
+    use crate::modules::agents::tools::{
         self, CreatePageArgs, EditPageArgs, ReadPageArgs, RenamePageArgs,
     };
     use crate::modules::changes::commands::{bring_back, changes, discard_change, revert_change};
@@ -1083,7 +1083,7 @@ mod tests {
 
     /// An agent's `read_page`, for its base_id
     fn base_id(root: &Path, path: &str) -> String {
-        let page = mcp::read_page(
+        let page = tools::read_page(
             root,
             ReadPageArgs {
                 path: path.to_string(),
@@ -1102,7 +1102,7 @@ mod tests {
         base_id: String,
         text: String,
     ) -> Result<String, String> {
-        return mcp::edit_page(
+        return tools::edit_page(
             root,
             &agent(session),
             EditPageArgs {
@@ -1365,7 +1365,7 @@ mod tests {
                             reason: "Start it".to_string(),
                             summary: None,
                         };
-                        mcp::create_page(&dir, &agent(&session), create).unwrap();
+                        tools::create_page(&dir, &agent(&session), create).unwrap();
                     }
                     for _ in 0..50 {
                         // An agent's base is read before the text it edits, as `read_page` gives both, so a write
@@ -1504,7 +1504,7 @@ mod tests {
         let (dir, root) = workspace();
         make_version(root.clone(), Some("Start".into())).unwrap();
 
-        let answer = mcp::rename_page(
+        let answer = tools::rename_page(
             dir.path(),
             &agent("s1"),
             RenamePageArgs {

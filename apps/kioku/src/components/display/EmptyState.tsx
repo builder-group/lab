@@ -4,10 +4,10 @@ import { cn } from '../lib';
 import { Spinner } from './Spinner';
 
 /**
- * Text that stands in for an empty list: plain in a panel, the default, or a list, `pane` for a whole pane with nothing to show,
- * centered both ways in it at a readable width, as native apps and Notion center an empty pane's message, or `boxed`
- * with a hairline where the empty space needs an edge. While the list loads, `isLoading` shows a spinner in the same
- * place, after a moment, so a quick load shows nothing, as macOS's progress indicators wait.
+ * Text that stands in for an empty list: plain in a panel, the default, or a list, `pane` for a whole pane with nothing
+ * to show, centered both ways in it at a readable width, as native apps and Notion center an empty pane's message, or
+ * `boxed` with a hairline where the empty space needs an edge. While the list loads, `isLoading` shows a spinner in the
+ * same place, after a moment, so a quick load shows nothing, as macOS's progress indicators wait.
  */
 export const EmptyState: React.FC<TEmptyStateProps> = (props) => {
 	const { variant, title, children, isLoading = false, className } = props;
