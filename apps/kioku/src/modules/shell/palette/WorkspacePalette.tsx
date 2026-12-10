@@ -121,16 +121,17 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 	const reviewItems = useReviewItems();
 	const files = useFeatureState(workspace.tree.$files);
 	const icons = useFeatureState(workspace.tree.$icons);
-	// Rows name pages by the tree's titles
-	useFeatureState(workspace.tree.$tree);
+	// Rows name pages by the tree's titles, and are found by them
+	const titles = useFeatureState(workspace.tree.$fileTitles);
 	const recent = useFeatureState(workspace.$recent);
 	const isPanelShown = useCompute(shell.$pagePanel, () => shell.showsPanel(pane), [pane]);
 	const { query, setQuery, shownQuery, scope, removeScope } = usePaletteQuery(shell.window, screen);
 	const { hits, isSearching } = useTextSearch(query);
 	const edited = useEditOrder();
 	const pages = React.useMemo(
-		() => palettePages(files, (path) => workspace.tree.pageTitle(path)),
-		[files, workspace]
+		() => palettePages(files, workspace.tree),
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- the tree reads its titles as they are, so they say when
+		[files, titles, workspace]
 	);
 	// Templates open from their database's New menu, so search leaves them out as Notion's does
 	const templates = React.useMemo(

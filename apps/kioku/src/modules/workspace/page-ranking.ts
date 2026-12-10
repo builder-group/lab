@@ -30,13 +30,12 @@ export function rankPages(
 	const folded = foldText(query.trim());
 	const found: TRanked[] = [];
 	for (const page of pages) {
-		const match =
-			rankMatch(page.title, query, { wordStarts: true }) ??
-			(page.name != null ? rankMatch(page.name, query) : null);
+		const byTitle = rankMatch(page.title, query, { wordStarts: true });
+		const match = byTitle ?? (page.name != null ? rankMatch(page.name, query) : null);
 		if (match != null) {
 			found.push({
 				path: page.path,
-				positions: match.positions,
+				positions: byTitle?.positions ?? [],
 				kind: MATCH_KINDS.indexOf(match.kind),
 				isExact: foldText(page.title) === folded,
 				recent: recentRank.get(page.path) ?? Infinity,

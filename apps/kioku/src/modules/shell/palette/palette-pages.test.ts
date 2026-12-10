@@ -30,6 +30,11 @@ const database = (path: string): FileEntry => ({
 	templateOf: null
 });
 
+const titles = (
+	pageTitle: (path: string) => string,
+	writtenTitleOf = pageTitle
+): Parameters<typeof palettePages>[1] => ({ pageTitle, writtenTitleOf });
+
 describe('palettePages', () => {
 	it('should list a database before the page of its name and leave out templates and the import report', () => {
 		const pages = palettePages(
@@ -42,8 +47,20 @@ describe('palettePages', () => {
 				{ ...page('Projects/_templates/Project.md'), templateOf: 'Projects' },
 				page('Notes.md')
 			],
-			(path) => (path.split('/').pop() ?? path).replace(/\.md$/, '')
+			titles((path) => (path.split('/').pop() ?? path).replace(/\.md$/, ''))
 		);
 		expect(pages.map((page) => page.path)).toEqual(['Projects', 'Projects/Garden.md', 'Notes.md']);
+	});
+
+	it('should give a day’s page its date to be found by, while it shows as Today', () => {
+		const pages = palettePages(
+			[page('Daily/2026-12-10.md')],
+			titles(
+				() => 'Today',
+				() => '@2026-12-10'
+			)
+		);
+
+		expect(pages).toEqual([{ path: 'Daily/2026-12-10.md', title: 'Today', name: 'Dec 10, 2026' }]);
 	});
 });
