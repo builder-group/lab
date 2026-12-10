@@ -158,7 +158,7 @@ const NewPageCard: React.FC<{ onCreate: (title: string) => Promise<void> }> = (p
 			// As wide as its cell of the grid, as the cards beside it
 			className="text-subtle hover:bg-fill-hover hover:text-muted border-separator flex min-h-20 w-auto gap-1.5 rounded-(--radius-card) text-sm"
 		>
-			<PlusIcon className="size-(--icon-sm)" />
+			<PlusIcon className="size-icon-sm" />
 			New page
 		</Button>
 	);

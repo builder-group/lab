@@ -106,7 +106,7 @@ export const SubmenuTrailing: React.FC<{ value?: React.ReactNode }> = (props) =>
 		{props.value != null && props.value !== '' ? (
 			<span className="max-w-32 truncate">{props.value}</span>
 		) : null}
-		<ChevronRightIcon className="text-faint size-(--icon-xs)" />
+		<ChevronRightIcon className="text-faint size-icon-xs" />
 	</RowTrailing>
 );
 

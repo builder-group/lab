@@ -728,6 +728,55 @@
 	--icon-sidebar: var(--sidebar-icon);
 }
 
+/*
+ * An icon at one of the `--icon-*` sizes with the stroke that goes with that size, as one class, so an icon that sets
+ * its own size never draws a 16px glyph at a 14px glyph's stroke: 2 at 12 and 14px, 1.75 at 16 and 18px, 1.5 at 20px,
+ * see `--icon-stroke`. An icon sized by its part, such as a button's or a row's, takes the pair from the part's bundle
+ * instead. A deliberate weight, such as a check's, sets `--icon-stroke` beside a plain `size-(--icon-*)`, which
+ * `design/icon-size` asks for.
+ */
+@utility size-icon-xs {
+	width: var(--icon-xs);
+	height: var(--icon-xs);
+	--icon-stroke: var(--icon-stroke-control);
+}
+
+@utility size-icon-sm {
+	width: var(--icon-sm);
+	height: var(--icon-sm);
+	--icon-stroke: var(--icon-stroke-control);
+}
+
+@utility size-icon-base {
+	width: var(--icon-base);
+	height: var(--icon-base);
+	--icon-stroke: var(--icon-stroke-row);
+}
+
+@utility size-icon-row {
+	width: var(--icon-row);
+	height: var(--icon-row);
+	--icon-stroke: var(--icon-stroke-row);
+}
+
+@utility size-icon-lg {
+	width: var(--icon-lg);
+	height: var(--icon-lg);
+	--icon-stroke: var(--icon-stroke-row);
+}
+
+@utility size-icon-bar {
+	width: var(--icon-bar);
+	height: var(--icon-bar);
+	--icon-stroke: var(--icon-stroke-row);
+}
+
+@utility size-icon-xl {
+	width: var(--icon-xl);
+	height: var(--icon-xl);
+	--icon-stroke: var(--icon-stroke-large);
+}
+
 /* MARK: - Sizes by place */
 
 /*

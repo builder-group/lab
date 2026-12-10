@@ -107,7 +107,7 @@ const DeletedFile: React.FC<{ lines: number; children: React.ReactNode }> = (pro
 			>
 				<ChevronRightIcon
 					className={cn(
-						'text-faint size-(--icon-sm) shrink-0 transition-transform duration-100',
+						'text-faint size-icon-sm shrink-0 transition-transform duration-100',
 						isOpen && 'rotate-90'
 					)}
 				/>

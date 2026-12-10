@@ -79,7 +79,7 @@ export const TableFoot: React.FC<{
 					{shown ?? (
 						<>
 							Calculate
-							<ChevronDownIcon className="size-(--icon-xs)" />
+							<ChevronDownIcon className="size-icon-xs" />
 						</>
 					)}
 				</MenuTrigger>

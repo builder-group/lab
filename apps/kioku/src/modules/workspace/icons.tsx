@@ -46,7 +46,7 @@ export type TIconSize = 'inline' | 'row' | 'sidebar' | 'crumb' | 'link' | 'title
 
 const ICON_SIZES: Record<TIconSize, string> = {
 	inline: 'size-(--icon-inline)',
-	row: 'size-(--icon-row)',
+	row: 'size-icon-row',
 	sidebar: 'size-(--icon-sidebar)',
 	crumb: 'size-(--icon-crumb)',
 	link: 'size-(--icon-link)',

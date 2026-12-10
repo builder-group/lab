@@ -119,7 +119,7 @@ export const PreviewHead: React.FC<{ path: string; isLarge?: boolean }> = (props
 				path={path}
 				kind={isDatabase ? 'database' : 'page'}
 				size={isLarge ? 'title' : 'row'}
-				className={cn('shrink-0', !isLarge && 'size-(--icon-xl)')}
+				className={cn('shrink-0', !isLarge && 'size-icon-xl')}
 			/>
 			{where.length > 0 ? (
 				<p className="text-subtle mt-1 shrink-0 truncate text-xs">{where.join(' / ')}</p>

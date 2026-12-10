@@ -319,7 +319,7 @@ const TemplateRow: React.FC<TTemplateRowProps> = (props) => {
 				<span className="truncate">{title}</span>
 				{repeat != null ? (
 					<span role="img" aria-label={describeRepeat(repeat)} title={describeRepeat(repeat)}>
-						<RepeatIcon className="text-subtle size-(--icon-sm)" />
+						<RepeatIcon className="text-subtle size-icon-sm" />
 					</span>
 				) : null}
 				{isDefault ? (

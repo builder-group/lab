@@ -236,7 +236,7 @@ const SettingsTab: React.FC<{ window: WindowCx; isCurrent: boolean }> = (props) 
 				}
 			>
 				<TabFace
-					icon={<SettingsIcon className="size-(--icon-row) shrink-0 text-current" />}
+					icon={<SettingsIcon className="size-icon-row shrink-0 text-current" />}
 					title={SETTINGS_TAB_TITLE}
 					digit={null}
 				/>
@@ -414,11 +414,11 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 		<TabFace
 			icon={
 				review != null ? (
-					<GitCompareArrowsIcon className="size-(--icon-row) shrink-0 text-current" />
+					<GitCompareArrowsIcon className="size-icon-row shrink-0 text-current" />
 				) : mode === 'versions' ? (
-					<HistoryIcon className="size-(--icon-row) shrink-0 text-current" />
+					<HistoryIcon className="size-icon-row shrink-0 text-current" />
 				) : mode === 'settings' ? (
-					<SettingsIcon className="size-(--icon-row) shrink-0 text-current" />
+					<SettingsIcon className="size-icon-row shrink-0 text-current" />
 				) : tab.path != null ? (
 					<PageIcon path={tab.path} kind={kind} className="text-current" />
 				) : null
@@ -551,7 +551,7 @@ const TabClose: React.FC<{ isCurrent: boolean; onClose: () => void }> = (props) 
 				onClick={onClose}
 				className="text-subtle focus-visible:outline-ring-inset"
 			>
-				<XIcon className="size-(--icon-sm)" />
+				<XIcon className="size-icon-sm" />
 			</IconButton>
 		</span>
 	);

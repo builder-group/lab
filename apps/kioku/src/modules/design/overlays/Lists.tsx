@@ -39,7 +39,7 @@ export const Lists: React.FC = () => {
 					<ListRow data-popup-open="">
 						Turn into
 						<MenuTrailing>
-							<ChevronRightIcon className="text-faint size-(--icon-sm)" />
+							<ChevronRightIcon className="text-faint size-icon-sm" />
 						</MenuTrailing>
 					</ListRow>
 					<ListSubmenu label="Turn into" top={32} aim={aim}>

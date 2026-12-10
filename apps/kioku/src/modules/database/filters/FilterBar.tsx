@@ -596,7 +596,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 							className="text-faint flex cursor-grab touch-none items-center active:cursor-grabbing"
 							{...reorder.handle(i)}
 						>
-							<GripVerticalIcon className="size-(--icon-sm)" />
+							<GripVerticalIcon className="size-icon-sm" />
 						</span>
 						<Select
 							kind="dropdown"

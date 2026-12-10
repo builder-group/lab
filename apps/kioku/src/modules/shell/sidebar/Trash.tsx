@@ -214,7 +214,7 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 				onClick={onOpen}
 				className="focus-visible:outline-ring-inset flex min-w-0 flex-1 items-start justify-start gap-2 text-left"
 			>
-				<Icon className="text-faint mt-0.5 size-(--icon-row) shrink-0" />
+				<Icon className="text-faint size-icon-row mt-0.5 shrink-0" />
 				<span className="flex min-w-0 flex-col">
 					<span className="text-base-content label-fade text-sm font-medium">{title}</span>
 					<span className="text-subtle truncate text-xs">

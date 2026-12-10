@@ -313,7 +313,7 @@ const WorkspacePreview: React.FC<{ state: TGlimpseState; name: string }> = (prop
 	if (state.status === 'gone') {
 		return (
 			<span className="text-faint flex flex-1 items-center justify-center">
-				<FolderXIcon className="size-(--icon-xl)" />
+				<FolderXIcon className="size-icon-xl" />
 			</span>
 		);
 	}

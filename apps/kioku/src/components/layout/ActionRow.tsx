@@ -32,7 +32,7 @@ export const ActionRow: React.FC<TActionRowProps> = (props) => {
 				aria-hidden
 				className="bg-fill-subtle text-muted flex size-(--icon-tile) shrink-0 items-center justify-center rounded"
 			>
-				<Icon className="size-(--icon-base)" />
+				<Icon className="size-icon-base" />
 			</span>
 			<span aria-hidden className="flex min-w-0 flex-1 flex-col gap-px">
 				<span className="text-base-content truncate text-sm font-medium">{title}</span>

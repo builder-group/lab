@@ -160,7 +160,7 @@ const Layout: React.FC = () => (
 						hasPreview={hasPreview}
 						className="w-(--w-card-sm)"
 						preview={<span className="bg-base-200 m-3 mb-0 flex-1 rounded-t-(--radius-inner)" />}
-						leading={<FileTextIcon className="text-faint size-(--icon-sm) shrink-0" />}
+						leading={<FileTextIcon className="text-faint size-icon-sm shrink-0" />}
 						title="Field notes"
 						meta={['Notes / Garden', 'Edited 5 min ago']}
 						actions={
@@ -196,15 +196,15 @@ const Layout: React.FC = () => (
 			>
 				<Region density="page" className="flex w-64 flex-col">
 					<ContentRow>
-						<FileTextIcon className="text-faint size-(--icon-row)" />
+						<FileTextIcon className="text-faint size-icon-row" />
 						<span className="text-base-content flex-1 text-sm font-medium">Field notes</span>
 					</ContentRow>
 					<ContentRow data-pin="hover">
-						<FileTextIcon className="text-faint size-(--icon-row)" />
+						<FileTextIcon className="text-faint size-icon-row" />
 						<span className="text-base-content flex-1 text-sm font-medium">Garden</span>
 					</ContentRow>
 					<ContentRow className="text-faint gap-1.5 text-sm">
-						<PlusIcon className="size-(--icon-sm)" />
+						<PlusIcon className="size-icon-sm" />
 						New page
 					</ContentRow>
 				</Region>
@@ -459,7 +459,7 @@ const Layout: React.FC = () => (
 						<States states={['rest', 'hover', 'current', 'menu open']}>
 							{(pin) => (
 								<div {...pin} className={cn(WINDOW_TAB, 'h-full w-32 justify-start')}>
-									<FileTextIcon className="size-(--icon-row)" />
+									<FileTextIcon className="size-icon-row" />
 									Garden plan
 								</div>
 							)}
@@ -526,7 +526,7 @@ const Layout: React.FC = () => (
 						{(state) => (
 							<ToolbarMenuButton size={size} {...state}>
 								{size === 'large' ? (
-									<PanelRightIcon className="text-muted size-(--icon-bar)" />
+									<PanelRightIcon className="text-muted size-icon-bar" />
 								) : (
 									'Text'
 								)}
@@ -568,7 +568,7 @@ const Layout: React.FC = () => (
 				<FloatingBarHost className="bg-base-100 border-separator h-24 w-full rounded-(--radius-card) border-[0.5px]">
 					<FloatingBar label="Version" priority={3}>
 						<FloatingBarLead>
-							<HistoryIcon className="text-faint size-(--icon-base)" />
+							<HistoryIcon className="text-faint size-icon-base" />
 							Version of Dec 2
 						</FloatingBarLead>
 						<Button intent="primary">
@@ -754,7 +754,7 @@ const SidebarExample: React.FC = () => {
 			<SidebarSection
 				label="Changes"
 				count={3}
-				badge={<CloudCheckIcon className="text-faint size-(--icon-sm)" />}
+				badge={<CloudCheckIcon className="text-faint size-icon-sm" />}
 			/>
 		</div>
 	);

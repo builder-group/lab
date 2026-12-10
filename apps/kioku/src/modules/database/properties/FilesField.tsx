@@ -69,10 +69,10 @@ const FileChip: React.FC<{ file: string; url: string | null }> = (props) => {
 					<img
 						src={url}
 						alt=""
-						className="size-(--icon-sm) shrink-0 rounded-(--radius-handle) object-cover"
+						className="size-icon-sm shrink-0 rounded-(--radius-handle) object-cover"
 					/>
 				) : (
-					<FileIcon className="text-faint size-(--icon-sm) shrink-0" />
+					<FileIcon className="text-faint size-icon-sm shrink-0" />
 				)
 			}
 			onOpen={url != null ? () => openLink('url', url) : undefined}
@@ -115,7 +115,7 @@ export const FilesEditor: React.FC<TFilesEditorProps> = (props) => {
 		<div className="flex flex-col gap-1 p-1">
 			{files.map((file) => (
 				<div key={file} className="flex h-(--property-row-h) items-center gap-1.5 px-1.5 text-sm">
-					<FileIcon className="text-faint size-(--icon-sm) shrink-0" />
+					<FileIcon className="text-faint size-icon-sm shrink-0" />
 					<span className="flex-1 truncate" title={file}>
 						{fileName(file)}
 					</span>

@@ -59,7 +59,7 @@ export const ColorSwatch: React.FC<{ row: TColorRow; className?: string }> = (pr
 					row.key === 'background' && !isDefault ? `var(--content-${row.color}-bg)` : undefined
 			}}
 			className={cn(
-				'border-separator flex size-(--icon-row) shrink-0 items-center justify-center rounded-(--radius-handle) border text-xs leading-none font-medium',
+				'border-separator size-icon-row flex shrink-0 items-center justify-center rounded-(--radius-handle) border text-xs leading-none font-medium',
 				className
 			)}
 		>

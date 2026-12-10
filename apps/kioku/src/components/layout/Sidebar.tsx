@@ -178,7 +178,7 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 					<ChevronRightIcon
 						aria-hidden
 						className={cn(
-							'ease-out-quint size-(--icon-xs) shrink-0 transition-[transform,opacity] duration-150 motion-reduce:transition-opacity',
+							'ease-out-quint size-icon-xs shrink-0 transition-[transform,opacity] duration-150 motion-reduce:transition-opacity',
 							isOpen ? 'rotate-90 opacity-0 group-hover/section:opacity-100' : 'opacity-100'
 						)}
 					/>

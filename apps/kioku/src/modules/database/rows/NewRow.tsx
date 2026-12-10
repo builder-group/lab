@@ -35,7 +35,7 @@ export const NewRow: React.FC<{
 	);
 	const content = (
 		<>
-			<PlusIcon className="size-(--icon-sm) shrink-0" />
+			<PlusIcon className="size-icon-sm shrink-0" />
 			{variant === 'row' ? (
 				input
 			) : (

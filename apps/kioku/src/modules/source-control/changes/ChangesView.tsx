@@ -178,7 +178,7 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 				<span className="flex size-(--icon-sidebar) shrink-0 items-center justify-center">
 					<ChevronRightIcon
 						className={cn(
-							'text-faint ease-out-quint size-(--icon-sm) transition-transform duration-150 motion-reduce:transition-none',
+							'text-faint ease-out-quint size-icon-sm transition-transform duration-150 motion-reduce:transition-none',
 							isOpen && 'rotate-90'
 						)}
 					/>
@@ -326,7 +326,7 @@ const RenamedTitle: React.FC<{ from: string; fromTitle: string | null; to: strin
 	return (
 		<span className="flex min-w-0 items-center gap-1">
 			<span className="text-muted min-w-0 shrink truncate">{name(from)}</span>
-			<ArrowRightIcon aria-label="renamed to" className="text-faint size-(--icon-xs) shrink-0" />
+			<ArrowRightIcon aria-label="renamed to" className="text-faint size-icon-xs shrink-0" />
 			<span className="text-base-content min-w-0 shrink-[0.5] truncate">{name(to)}</span>
 		</span>
 	);

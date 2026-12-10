@@ -100,18 +100,21 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 							// macOS 27's form pop-up: SF's semibold glyph on a round plate of the control fill, a plate in a group, inset
 							// `--group-inset` in the control, 20 on a regular one
 							variant === 'ghost'
-								? 'bg-fill-control text-base-content size-[calc(var(--control-h)-2*var(--group-inset))] [--icon-stroke:2.5] group-hover/select:bg-transparent group-active/select:bg-transparent group-data-popup-open/select:bg-transparent'
-								: 'text-muted size-(--icon-base) [--icon-stroke:var(--icon-stroke-control)]'
+								? 'bg-fill-control text-base-content size-[calc(var(--control-h)-2*var(--group-inset))] group-hover/select:bg-transparent group-active/select:bg-transparent group-data-popup-open/select:bg-transparent'
+								: 'text-muted size-icon-base'
 						)}
 					>
 						<PopUpChevronsIcon
-							className={variant === 'ghost' ? 'size-(--icon-sm)' : 'size-(--icon-xs)'}
+							className={
+								// SF's semibold, heavier than a mark at its size
+								variant === 'ghost' ? 'size-(--icon-sm) [--icon-stroke:2.5]' : 'size-icon-xs'
+							}
 						/>
 					</SelectPrimitive.Icon>
 				) : (
 					// Notion's small ⌄ after the value, in the faint tone of a control's mark
 					<SelectPrimitive.Icon className="flex shrink-0 items-center">
-						<ChevronDownIcon className="text-faint size-(--icon-xs) [--icon-stroke:var(--icon-stroke-control)]" />
+						<ChevronDownIcon className="text-faint size-icon-xs" />
 					</SelectPrimitive.Icon>
 				)}
 			</SelectPrimitive.Trigger>

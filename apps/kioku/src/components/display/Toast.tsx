@@ -80,7 +80,7 @@ const ToastList: React.FC = () => {
 		>
 			<ToastPrimitive.Content className="flex h-full items-start gap-2 overflow-hidden p-4 transition-opacity duration-200 data-behind:opacity-0 data-expanded:opacity-100">
 				{hasIcon(toast.type) ? (
-					<span className="flex h-4 items-center [&_svg:not([class*='size-'])]:size-(--icon-base)">
+					<span className="[&_svg:not([class*='size-'])]:size-icon-base flex h-4 items-center">
 						<ToastIcon type={toast.type} />
 					</span>
 				) : null}
@@ -105,7 +105,7 @@ const ToastList: React.FC = () => {
 				aria-label={labels.dismiss}
 				className="bg-overlay text-muted shadow-overlay hover:text-base-content focus-visible:outline-ring absolute -top-2 -left-2 inline-flex size-5 items-center justify-center rounded-full opacity-0 transition-[color,opacity] duration-100 outline-none group-hover/toast:opacity-100 focus-visible:opacity-100"
 			>
-				<XIcon className="size-(--icon-xs)" />
+				<XIcon className="size-icon-xs" />
 			</ToastPrimitive.Close>
 			{behind > 0 && toast.id === shown[0]?.id ? (
 				// How many wait behind the front toast, on its corner as a count on a macOS badge; the stack spreads under

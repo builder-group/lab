@@ -136,7 +136,7 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="bg-fill-subtle flex items-center gap-2 rounded px-2.5 py-2">
-				<CloudIcon className="text-subtle size-(--icon-sm) shrink-0" />
+				<CloudIcon className="text-subtle size-icon-sm shrink-0" />
 				<span
 					className="text-base-content min-w-0 flex-1 truncate text-sm select-text"
 					title={remote}

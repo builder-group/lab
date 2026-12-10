@@ -103,7 +103,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 					onClick={() => showMonth(-1)}
 					className={NAV}
 				>
-					<ChevronLeftIcon className="size-(--icon-sm)" />
+					<ChevronLeftIcon className="size-icon-sm" />
 				</button>
 				<button
 					type="button"
@@ -111,7 +111,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 					onClick={() => showMonth(1)}
 					className={NAV}
 				>
-					<ChevronRightIcon className="size-(--icon-sm)" />
+					<ChevronRightIcon className="size-icon-sm" />
 				</button>
 			</div>
 			<div

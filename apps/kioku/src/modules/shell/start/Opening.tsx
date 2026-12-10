@@ -48,7 +48,7 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 						>
 							<LoaderCircleIcon
 								aria-hidden
-								className="text-faint size-(--icon-sm) shrink-0 animate-spin"
+								className="text-faint size-icon-sm shrink-0 animate-spin"
 							/>
 							{isReading
 								? `Reading ${count(reading.total)} pages… ${count(reading.done)} done`
