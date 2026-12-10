@@ -406,9 +406,9 @@ test.describe('embeds', () => {
 			workspace,
 			'Content',
 			[
-				'[A song](https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC) {show=embed}',
+				'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC {show=embed caption="A song"}',
 				'',
-				'[A short film](https://vimeo.com/22439234) {show=embed image="content/vimeo.com 22439234.png"}',
+				'https://vimeo.com/22439234 {show=embed image="content/vimeo.com 22439234.png" caption="A short film"}',
 				''
 			].join('\n')
 		);
@@ -514,9 +514,9 @@ test.describe('embeds', () => {
 			workspace,
 			'Content',
 			[
-				'[A short film](https://vimeo.com/22439234) {show=embed}',
+				'https://vimeo.com/22439234 {show=embed caption="A short film"}',
 				'',
-				'[Kyoto Station](https://www.google.com/maps/place/Kyoto+Station/@34.985,135.758,17z) {show=embed height=300}',
+				'https://www.google.com/maps/place/Kyoto+Station/@34.985,135.758,17z {show=embed caption="Kyoto Station" height=300}',
 				''
 			].join('\n')
 		);
