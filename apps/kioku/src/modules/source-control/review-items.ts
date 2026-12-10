@@ -1,4 +1,4 @@
-import type { AgentEdit, FileChange } from '@/environment';
+import type { AgentEdit, FileChange, VersionFile } from '@/environment';
 import { isSameReview, type TReviewTarget } from '../workspace';
 import type { TAuthor } from './authors';
 
@@ -26,6 +26,11 @@ export interface TReviewItem {
 
 /** What happens to the file, shown in words: New, Edited, Deleted or Renamed */
 export type TReviewStatus = 'added' | 'modified' | 'deleted' | 'renamed';
+
+/** What a version did to one of its files */
+export function fileStatus(file: VersionFile): TReviewStatus {
+	return file.from != null ? 'renamed' : file.state;
+}
 
 /**
  * Every change not in a version yet, by path, a rename as one item under its new path. `user` is the name your
@@ -99,4 +104,9 @@ function creditAuthor(edit: AgentEdit): TAuthor {
 	return edit.outside
 		? { kind: 'outside' }
 		: { kind: 'agent', name: edit.agent, session: edit.session };
+}
+
+/** Files whose change shows as text; images and other attachments don't */
+export function isText(path: string): boolean {
+	return /\.(md|markdown|ya?ml|txt|json|csv)$/i.test(path) || !/\.[^/]+$/.test(path);
 }

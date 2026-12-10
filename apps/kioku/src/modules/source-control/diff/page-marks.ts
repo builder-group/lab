@@ -1,6 +1,7 @@
 import { diffArrays, diffWordsWithSpace } from 'diff';
 import { DOMSerializer, Fragment, type Node as ProseNode, type Schema } from 'prosemirror-model';
 import { Decoration } from 'prosemirror-view';
+import { ADDED_WORDS, REMOVED_WORDS } from '../change-colors';
 import { isMostlyKept } from './words';
 
 /**
@@ -347,7 +348,7 @@ function toDecorations(marks: TPageMark[], schema: Schema): Decoration[] {
 	return marks.map((mark) => {
 		switch (mark.kind) {
 			case 'inserted':
-				return Decoration.inline(mark.from, mark.to, { nodeName: 'ins', class: INSERTED });
+				return Decoration.inline(mark.from, mark.to, { nodeName: 'ins', class: ADDED_WORDS });
 			case 'insertedBlock':
 				return Decoration.node(mark.from, mark.to, { class: INSERTED_BLOCK });
 			case 'removed':
@@ -418,19 +419,15 @@ function listMarker(node: ProseNode): string {
 }
 
 // A removed line, struck through in the removal color, at the text's size so its nesting reads
-const REMOVED_LINE =
-	'text-error-ink decoration-error-ink/70 block line-through opacity-80 select-none';
+const REMOVED_LINE = `${REMOVED_WORDS} block opacity-80 select-none`;
 
-// Like a suggestion in a shared document: new words highlighted, removed words struck through at the text's size, so
-// a line keeps its height and its words their baseline
-const INSERTED =
-	'bg-success/20 dark:bg-success/32 rounded-(--radius-inline) no-underline box-decoration-clone';
 const INSERTED_BLOCK = 'outline-success/60 rounded-(--radius-inline) outline-2 outline-offset-2';
-const REMOVED_WORDS = 'text-error-ink decoration-error-ink/70 mr-[0.3em] line-through select-none';
+// Struck through at the text's size, so a line keeps its height and its words their baseline
+const REMOVED_RUN = `${REMOVED_WORDS} mr-[0.3em] select-none`;
 
 function removedWords(text: string): HTMLElement {
 	const del = document.createElement('del');
-	del.className = REMOVED_WORDS;
+	del.className = REMOVED_RUN;
 	del.textContent = text.trim();
 	return del;
 }

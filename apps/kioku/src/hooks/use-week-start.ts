@@ -17,7 +17,10 @@ const WEEK_STARTS_ON_MONDAY = settingState({
 
 /** Whether weeks start on Monday, and how to change it, for Settings */
 export function useWeekStart(): { isMonday: boolean; set: (isMonday: boolean) => void } {
-	return { isMonday: useFeatureState(WEEK_STARTS_ON_MONDAY.$value), set: WEEK_STARTS_ON_MONDAY.set };
+	return {
+		isMonday: useFeatureState(WEEK_STARTS_ON_MONDAY.$value),
+		set: WEEK_STARTS_ON_MONDAY.set
+	};
 }
 
 /** The first day of a week, as a weekly repeat names it */

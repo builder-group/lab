@@ -19,12 +19,12 @@ import {
 	versionByline,
 	type TAuthor
 } from '../authors';
-import { FileLine, VersionFileList } from '../changes/FileLine';
-import { discardChange, discardLabel, isText, useReviewKeys } from '../changes/review-actions';
+import { discardChange, discardLabel } from '../changes/review-actions';
 import { changeCount, partIds, partsText, type TPart } from '../diff/parts';
+import { FileLine, VersionFileList } from '../FileLine';
 import { CompareWith } from '../history/CompareWith';
 import { usePageVersion } from '../history/use-page-version';
-import { findItem, isMixed, type TReviewItem } from '../review-items';
+import { fileStatus, findItem, isMixed, isText, type TReviewItem } from '../review-items';
 import { useChangeParts, useReviewItems, useVersion } from '../use-review-data';
 import { ConflictReview } from './ConflictReview';
 import { FileChange } from './FileChange';
@@ -35,6 +35,7 @@ import {
 	type TActivity,
 	type TAuthorLine
 } from './ReviewFrame';
+import { useReviewKeys } from './use-review-keys';
 import { useReviewSettings, type TReviewSettings } from './use-review-settings';
 
 /**
@@ -268,7 +269,7 @@ const VersionReview: React.FC<TVersionReviewProps> = (props) => {
 							<FileLine
 								key={f.path}
 								path={f.path}
-								status={f.from != null ? 'renamed' : f.state}
+								status={fileStatus(f)}
 								isActive={false}
 								onClick={() =>
 									workspace.tabs.openReview({ ...target, path: f.path, message: version.message })
@@ -317,7 +318,7 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 			authors={authors}
 			activity={{
 				who: versionActivity(version, workspace.info.user).who,
-				did: changeVerb(file.from != null ? 'renamed' : file.state),
+				did: changeVerb(fileStatus(file)),
 				page: file.path,
 				when: recentTime(version.time * 1000)
 			}}

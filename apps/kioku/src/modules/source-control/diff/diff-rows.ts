@@ -9,7 +9,7 @@ import { isMostlyKept } from './words';
  * a changed line stays one block, so the page's renderer draws it whole and the changed section marks all of it.
  */
 export function diffSegments(parts: TPart[], blocks: TPageBlocks): TDiffSegment[] {
-	return segmentsOf(blocksOf(rowsOf(parts, true), blocks));
+	return segmentsOf(blocksOf(rowsOf(parts, 'page'), blocks));
 }
 
 /**
@@ -47,32 +47,29 @@ export const CONTEXT_LINES = 2;
 // MARK: - Rows
 
 /**
- * The lines of every part. A review collapses unchanged lines beyond `CONTEXT_LINES` from a change like a line
- * diff does, counting frontmatter it never shows; the whole page shows every line but the frontmatter, whose
- * properties show above it. Properties and view blocks are changes in words, unless `isText` asks for every line as
- * written, frontmatter too.
+ * The lines of every part. As a `page`, every line but unchanged frontmatter, whose properties show above it, with
+ * changes of properties and view blocks in words. As `text`, every line as written, unchanged ones beyond
+ * `CONTEXT_LINES` from a change collapsed as a line diff does.
  */
-export function rowsOf(parts: TPart[], isWhole: boolean, isText = false): TDiffRow[] {
+export function rowsOf(parts: TPart[], as: 'page' | 'text'): TDiffRow[] {
 	const rows: TDiffRow[] = [];
 	const at = new LineCounter();
 	// Unchanged lines waiting for the next change
 	let run: TSameLine[] = [];
 	const endRun = (isLast: boolean): void => {
-		if (isWhole) {
-			rows.push(...run.filter((l) => !l.isHidden).map(sameRow));
-		} else {
-			rows.push(...collapse(run, !rows.length, isLast));
-		}
+		rows.push(...(as === 'page' ? run.map(sameRow) : collapse(run, !rows.length, isLast)));
 		run = [];
 	};
 	for (const part of parts) {
 		if (part.kind === 'same') {
-			const isHidden = !isText && part.isFrontmatter === true;
-			run.push(...lines(part.text).map((text) => ({ text, isHidden, at: at.next('same') })));
+			const same = lines(part.text).map((text) => ({ text, at: at.next('same') }));
+			if (as === 'text' || part.isFrontmatter !== true) {
+				run.push(...same);
+			}
 			continue;
 		}
 		endRun(false);
-		if (part.kind !== 'change' && !isText) {
+		if (part.kind !== 'change' && as === 'page') {
 			const start: TLineAt = {
 				before: part.before === '' ? null : at.before,
 				after: part.after === '' ? null : at.after
@@ -87,10 +84,9 @@ export function rowsOf(parts: TPart[], isWhole: boolean, isText = false): TDiffR
 	return rows;
 }
 
-/** An unchanged line; `isHidden` for frontmatter, which only counts */
+/** An unchanged line */
 interface TSameLine {
 	text: string;
-	isHidden: boolean;
 	at: TLineAt;
 }
 
@@ -119,19 +115,18 @@ function sameRow(line: TSameLine): TDiffRow {
 function collapse(run: TSameLine[], isFirst: boolean, isLast: boolean): TDiffRow[] {
 	const keepStart = isFirst ? 0 : CONTEXT_LINES;
 	const keepEnd = isLast ? 0 : CONTEXT_LINES;
-	const shown = (slice: TSameLine[]): TDiffRow[] => slice.filter((l) => !l.isHidden).map(sameRow);
 	if (run.length <= keepStart + keepEnd + 1) {
-		return shown(run);
+		return run.map(sameRow);
 	}
 	return [
-		...shown(run.slice(0, keepStart)),
+		...run.slice(0, keepStart).map(sameRow),
 		{
 			kind: 'skip',
 			lines: run.slice(keepStart, run.length - keepEnd).map((l) => l.text),
 			change: null,
 			at: { before: null, after: null }
 		},
-		...shown(run.slice(run.length - keepEnd))
+		...run.slice(run.length - keepEnd).map(sameRow)
 	];
 }
 

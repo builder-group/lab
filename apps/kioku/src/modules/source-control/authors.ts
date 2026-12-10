@@ -1,4 +1,5 @@
 import type { Version } from '@/environment';
+import type { TReviewStatus } from './review-items';
 
 /**
  * Who made a change, like a GitHub user: you, under the name Settings gives git, an agent by the name its MCP client
@@ -36,16 +37,18 @@ const NOTION_IMPORT = 'Import from Notion';
  * made there, or Notion for an import, then whoever saved it. `user` is the name your versions are saved under.
  */
 export function versionAuthors(version: Version, user: string): TAuthor[] {
-	const saver: TAuthor =
-		version.author === user
-			? { kind: 'you', name: version.author }
-			: { kind: 'person', name: version.author };
+	const saver = saverOf(version.author, user);
 	if (version.message === NOTION_IMPORT) {
 		return [{ kind: 'service', name: 'Notion' }, saver];
 	}
 	const agents = version.agents.map((name): TAuthor => ({ kind: 'agent', name }));
 	const outside: TAuthor[] = version.outside.length > 0 ? [{ kind: 'outside' }] : [];
 	return [...agents, ...outside, saver];
+}
+
+/** Who saved a version, by the name it is saved under: you, under your own */
+export function saverOf(name: string, user: string): TAuthor {
+	return { kind: name === user ? 'you' : 'person', name };
 }
 
 /**
@@ -85,7 +88,7 @@ export function versionActivity(
 const VERBS: Record<string, string> = { New: 'created' };
 
 /** What was done to a file, after a name: "created", "edited", "renamed" or "deleted" */
-export function changeVerb(status: 'added' | 'modified' | 'deleted' | 'renamed'): string {
+export function changeVerb(status: TReviewStatus): string {
 	switch (status) {
 		case 'added':
 			return 'created';
