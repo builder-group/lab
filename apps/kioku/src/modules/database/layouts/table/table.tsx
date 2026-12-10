@@ -26,7 +26,7 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			),
 		[view.wrap, props.columns]
 	);
-	const rowOrder = useRowOrder(view, views);
+	const rowOrder = useRowOrder(view, views, props.query);
 	return (
 		<TableView
 			folder={props.folder}

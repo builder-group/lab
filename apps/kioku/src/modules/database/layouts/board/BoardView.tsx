@@ -179,7 +179,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		}
 		return byKey;
 	}, [openGroups, lanes, isMulti, pages, counts]);
-	const rowOrder = useRowOrder(view, views);
+	const rowOrder = useRowOrder(view, views, base);
 	const { isSorted } = rowOrder;
 	const canOrder = !isSorted && rowOrder.canOrder;
 
@@ -264,15 +264,8 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			moved: [row.title],
 			run,
 			at: index,
-			// Each column's cards come from its first, so the cells' cards are every row known
-			widen: () =>
-				Promise.resolve({
-					titles: [...cells.keys()].flatMap((key) =>
-						key === to ? run.titles : (cards.get(key) ?? []).map((r) => r.title)
-					),
-					run,
-					at: index
-				})
+			// A column's cards come from its first
+			widen: () => Promise.resolve({ run, at: index })
 		};
 		// Within a sorted cell the drop asks to remove the sort first, and the card stays until it does
 		if (from === to && isSorted) {

@@ -431,10 +431,10 @@ test.describe('board', () => {
 		const question = page.getByRole('dialog', { name: 'Would you like to remove sorting?' });
 		await question.getByRole('button', { name: 'Remove', exact: true }).click();
 		await expect(shipped.getByRole('link')).toHaveText([/Budget spreadsheet/, /Race plan/]);
-		// Every column's cards as the sort showed them become the order, the shown columns' in turn
+		// Every row as the sort showed it becomes the order
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- Balcony garden\n\s+- Budget spreadsheet\n\s+- Race plan/);
+			.toMatch(/order:\n\s+- Chapter outline\n.*\n\s+- Budget spreadsheet\n\s+- Race plan\n/s);
 		expect(await playground.read('projects/database.yaml')).not.toContain('order: descending');
 	});
 

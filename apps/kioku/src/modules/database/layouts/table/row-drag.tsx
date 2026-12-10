@@ -129,7 +129,6 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 				const titles = wide.rows.map((row) => row.title);
 				const end = Math.min(target.end, titles.length);
 				return {
-					titles,
 					run: {
 						titles: titles.slice(target.start, end),
 						isFromStart: true,
