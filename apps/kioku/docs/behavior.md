@@ -330,7 +330,7 @@ Blocks that refer to blocks, by the body spec's [anchors](../crates/kioku-markdo
 - Blocks moved to another page take their anchors along, with `-2` where that page has the id, and every link and embed naming them follows: [moving anchored blocks carries their anchors and points links at them](../src-tauri/src/modules/pages/blocks.rs)
 - Several runs of blocks move as one op, in the order they have in their page, wherever the selection started: [moving several runs carries them in their order with their anchors](../src-tauri/src/modules/pages/blocks.rs)
 - A view shown through an embed keeps its settings in the original's fence, so a change shows in every page showing it: [a view an embed shows changes in its originals fence](../src-tauri/src/modules/pages/blocks.rs)
-- An agent's write that gives two blocks one anchor, adds a synced block without one, or adds an embed showing nothing is refused with what to fix, and read_page lists what each embed shows: [read page shows what each embed shows and edit page refuses one showing nothing](../src-tauri/src/modules/agents/mcp.rs)
+- An agent's write that gives two blocks one anchor, adds a synced block without one, or adds an embed showing nothing is refused with what to fix, and read_page lists what each embed shows: [read page shows what each embed shows and edit page refuses one showing nothing](../src-tauri/src/modules/agents/tools.rs)
 - A Notion import keeps synced blocks synced: the original where it was, each copy an embed of it, in templates too: [writes every block mention and database as the golden files](../crates/kioku-interop/src/notion/api/tests.rs)
 
 ## Placeholders
