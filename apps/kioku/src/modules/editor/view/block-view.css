@@ -29,7 +29,8 @@
  * The list family, `data-list`: bulleted, numbered and to-do items and toggles pad 1px toward a neighbor of the
  * family instead of 6px, as Notion's do, so consecutive items sit 30px apart, a nested item 30px under its parent's
  * line, and a run of them keeps 6px against the blocks around it. An item whose nested items show ends with its last
- * one, whose bottom pads for both: 1px when the item after the holder is of the family, else 6px.
+ * one, whose bottom pads for both: 1px when the item after the holder is of the family, else 6px. A colored one keeps
+ * its own 1px too, so its color ends a thin line short of the next one's, as without nested items.
  */
 .kioku-kernel [data-list]:has(+ [data-list]),
 .kioku-kernel [data-list]:has(+ [data-list]) .kk-group > [data-list]:last-child {
@@ -44,7 +45,10 @@
 	--kk-room-top: 2px;
 }
 
-.kioku-kernel [data-list][data-nested]:has(> .kk-content > .kk-group > [data-list]:last-child) {
+.kioku-kernel
+	[data-list][data-nested]:not([data-background]):has(
+		> .kk-content > .kk-group > [data-list]:last-child
+	) {
 	--kk-room-bottom: 0px;
 }
 
@@ -71,10 +75,6 @@
 }
 
 /*
- * Colored blocks, `{background=red}` on text, a heading, a list item, a to-do, a quote or a toggle: the color is one
- * rectangle, the block's content without its room above and below, across the block's whole width as a callout's box
- * is, with one radius. So colored blocks of every kind line up at both edges, with each other and with callouts, and
-/*
  * Boxes: a callout, code and Mermaid, whose fill is the block itself, so their room is a margin. Two in a row sit both
  * rooms apart, as Notion's, where margins alone would share one.
  */
@@ -89,6 +89,10 @@
 	margin-top: 16px;
 }
 
+/*
+ * Colored blocks, `{background=red}` on text, a heading, a list item, a to-do, a quote or a toggle: the color is one
+ * rectangle, the block's content without its room above and below, across the block's whole width as a callout's box
+ * is, with one radius. So colored blocks of every kind line up at both edges, with each other and with callouts, and
  * neighbors keep their room between their colors: 2px in a run of list items or toggles, as in Notion. The color only
  * paints, so a block's own line takes one without moving. The blocks nested in it keep clear of its right edge, and a
  * colored one or a callout last in it of its bottom edge, as Notion's do, so an image, an embed, a database's bar or a
