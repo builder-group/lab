@@ -228,6 +228,30 @@
 	-webkit-box-decoration-break: clone;
 }
 
+/*
+ * In a review (`kioku-parts`) a green fill is an added word and red a removed one, so a red or green background of the
+ * page's own is a dashed outline there, its color told without reading as a change. A callout's box reads as a callout.
+ */
+.kioku-parts .ProseMirror [data-background] {
+	--content-review-outline: none;
+}
+
+.kioku-parts .ProseMirror :is(span, .kk-block:not(.kioku-callout))[data-background='red'] {
+	--content-background: transparent;
+	--content-review-outline: 1px dashed color-mix(in oklab, var(--content-red) 60%, transparent);
+}
+
+.kioku-parts .ProseMirror :is(span, .kk-block:not(.kioku-callout))[data-background='green'] {
+	--content-background: transparent;
+	--content-review-outline: 1px dashed color-mix(in oklab, var(--content-green) 60%, transparent);
+}
+
+.kioku-parts .ProseMirror span[data-background],
+.kioku-parts .ProseMirror .kk-block[data-background]::before {
+	outline: var(--content-review-outline);
+	outline-offset: -1px;
+}
+
 .kioku-kernel .ProseMirror span[data-background] {
 	background: var(--content-background);
 }

@@ -130,6 +130,34 @@ test.describe('review in the page', () => {
 		await expect(changes).toHaveCount(1);
 	});
 
+	test('should draw a red or green background of the page’s own as an outline, since a fill is a change', async ({
+		page,
+		workspace
+	}) => {
+		const text = (word: string): string =>
+			`---\ntitle: Garden plan\n---\nTomatoes along the [${word} fence]{background=red}, [peas]{background=green} and [kale]{background=blue}.\n\nWater on Sundays. {background=red}\n`;
+		await workspace.write('garden-plan.md', text('old'));
+		workspace.commit();
+		await workspace.open(page);
+		await workspace.agent().edit('garden-plan.md', text('sunny'), 'Garden notes');
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+		const main = shownPane(page);
+		const drawn = (color: string): Promise<{ fill: string; outline: string }> =>
+			main
+				.locator(`span[data-background="${color}"]`)
+				.first()
+				.evaluate((element) => {
+					const { backgroundColor, outlineStyle } = getComputedStyle(element);
+					return { fill: backgroundColor, outline: outlineStyle };
+				});
+		await expect(main.locator('ins')).toHaveText(/sunny/);
+		const outlined = { fill: 'rgba(0, 0, 0, 0)', outline: 'dashed' };
+		expect(await drawn('red')).toEqual(outlined);
+		expect(await drawn('green')).toEqual(outlined);
+		expect(await drawn('blue')).not.toEqual(outlined);
+	});
+
 	test('should color a changed section’s bar by what happened, as the Changes list colors its letter', async ({
 		page,
 		workspace
