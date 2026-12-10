@@ -166,6 +166,45 @@ test.describe('versions', () => {
 			.toBe(Math.round(after));
 	});
 
+	test('should keep Save version in view under the changes, the list scrolling above it, and still as the first change comes', async ({
+		page,
+		workspace
+	}) => {
+		await page.setViewportSize({ width: 1200, height: 700 });
+		await workspace.open(page);
+		await showChanges(page);
+		const changes = changesList(page);
+		const save = changes.getByRole('button', { name: 'Save version' });
+		const heading = changes.getByRole('button', { name: 'Changes', exact: true });
+		const none = changes.getByText('No changes');
+		await expect(none).toBeVisible();
+		expect((await box(none)).y).toBeGreaterThan((await box(heading)).y);
+		const first = await box(save);
+		expect(first.y).toBeGreaterThan((await box(none)).y);
+
+		// The first change takes the line's place
+		await workspace.write('Note 1.md', 'Note 1.\n');
+		await expect(changes.getByRole('treeitem')).toHaveCount(1);
+		expect(await box(save)).toEqual(first);
+
+		for (let i = 2; i <= 40; i++) {
+			await workspace.write(`Note ${i}.md`, `Note ${i}.\n`);
+		}
+		const rows = changes.getByRole('treeitem');
+		await expect(rows).toHaveCount(40);
+		const tree = changes.getByRole('tree', { name: 'Changed files' });
+		await tree.hover();
+		await page.mouse.wheel(0, 5000);
+		await settled(page);
+		// The last row, scrolled to, ends above the button, and the button above History
+		const last = await box(rows.last());
+		const button = await box(save);
+		expect(last.y + last.height).toBeLessThanOrEqual(button.y);
+		expect(button.y + button.height).toBeLessThanOrEqual((await box(historyList(page))).y);
+		await save.click();
+		await expect(none).toBeVisible();
+	});
+
 	test("should version your edits, then an agent's as its own", async ({ page, workspace }) => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
@@ -220,13 +259,13 @@ test.describe('versions', () => {
 			.poll(() => workspace.versions())
 			.toEqual(['Before restructuring', 'Create workspace']);
 		await expect(name).toBeHidden();
-		// Nothing waits now: Changes keeps its heading alone, so History stays under it, and Save version stays in its
-		// place, disabled, saying why
+		// Nothing waits now: Changes keeps its heading over a line that says so, and Save version under it, disabled
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
 		await expect(
 			changesList(page).getByRole('button', { name: 'Changes', exact: true })
 		).toBeVisible();
-		await expect(sidebar(page).getByRole('button', { name: 'No changes' })).toBeDisabled();
+		await expect(changesList(page).getByText('No changes')).toBeVisible();
+		await expect(sidebar(page).getByRole('button', { name: 'Save version' })).toBeDisabled();
 	});
 
 	test('should make no version on its own when only saving by hand', async ({
@@ -331,8 +370,8 @@ test.describe('versions', () => {
 		await expect
 			.poll(() => workspace.versions())
 			.toEqual(['Edited Garden plan', 'Create workspace']);
-		// Saved, it stays in its place, disabled, saying why
-		await expect(sidebar(page).getByRole('button', { name: 'No changes' })).toBeDisabled();
+		// Saved, it stays in its place, disabled
+		await expect(save).toBeDisabled();
 		// On the main branch, History names no branch
 		const history = await showHistory(page);
 		// How many pages it holds, in words rather than counts of lines or files

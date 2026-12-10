@@ -40,7 +40,7 @@ export const FolderView: React.FC<{ folder: string }> = (props) => {
 								}
 								className="text-base-content w-full justify-start gap-2.5"
 							>
-								<PageIcon path={child.path} companion={child.companion} kind={child.kind} />
+								<PageIcon path={child.path} />
 								<span className="text-base-content label-fade flex-1 text-sm font-medium">
 									{child.title}
 								</span>

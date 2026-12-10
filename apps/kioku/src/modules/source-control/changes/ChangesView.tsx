@@ -21,7 +21,8 @@ import {
 	SidebarRow,
 	SplitButton,
 	Tooltip,
-	Undo2Icon
+	Undo2Icon,
+	useScrollEdges
 } from '@/components';
 import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
@@ -45,20 +46,20 @@ import { discardChange, discardLabel } from './review-actions';
 /** Changes, like VS Code's: every file not in a version yet as a tree with who changed it, under its heading */
 export const ChangesView: React.FC<{ items: TReviewItem[] }> = (props) => {
 	const { items } = props;
+	const boxRef = React.useRef<HTMLDivElement>(null);
+	const edges = useScrollEdges(boxRef, 'y');
 	return (
-		<div className="flex min-h-0 flex-1 flex-col">
-			<div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-1">
-				<ChangeTree items={items} />
-			</div>
+		<div ref={boxRef} {...edges} className="scroll-fade-y min-h-0 flex-1 overflow-y-auto px-2.5">
+			<ChangeTree items={items} />
 		</div>
 	);
 };
 
 /**
  * Save version, the Versions view's main action, as VS Code's Commit is Source Control's: a filled `SplitButton` across
- * the sidebar at its top, at the sidebar's row height, ⌘S on it, and a ▾ that offers "Save with a name…", as New's ▾
- * offers templates. It always shows, so the view's action is always in one place, and while nothing waits for a version
- * it is disabled and says No changes, as the reason. Its tooltip says the name Kioku will give the version.
+ * the sidebar at the foot of Changes, at the sidebar's row height, ⌘S on it, and a ▾ that offers "Save with a name…",
+ * as New's ▾ offers templates. It always shows, dimmed while nothing waits for a version, which the line above it says.
+ * Its tooltip says the name Kioku will give the version.
  */
 export const SaveVersion: React.FC<{ isDisabled: boolean }> = (props) => {
 	const { isDisabled } = props;
@@ -84,7 +85,7 @@ export const SaveVersion: React.FC<{ isDisabled: boolean }> = (props) => {
 					menu={<MenuItem onClick={() => setIsNaming(true)}>Save with a name…</MenuItem>}
 				>
 					<SaveIcon />
-					{isDisabled ? 'No changes' : 'Save version'}
+					Save version
 					{isDisabled ? null : <Kbd variant="onFill">⌘S</Kbd>}
 				</SplitButton>
 			</Tooltip>

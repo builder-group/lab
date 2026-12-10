@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronsRightIcon, IconButton, ResizeRail, WindowHeader } from '@/components';
-import { cn, isTypingTarget } from '@/lib';
+import { cn, focusInPlace, isTypingTarget } from '@/lib';
 
 /**
  * A side surface, the page panel or the side peek: its frame, a rail on its left edge that resizes it, and its keys. It
@@ -36,7 +36,7 @@ export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
 		const hasKeys = ref.current?.contains(document.activeElement) === true;
 		onClose();
 		if (hasKeys && back?.isConnected === true) {
-			back.focus({ preventScroll: true });
+			focusInPlace(back);
 		}
 	}, [onClose]);
 

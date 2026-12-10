@@ -27,14 +27,7 @@ import {
 } from '@/lib';
 import { placeAtLine, type TLinkQuery, type TLinkSearch } from '../editor';
 import { baseName, pageAncestors, PageIcon, useWorkspace, type WorkspaceCx } from '../workspace';
-import {
-	linkOf,
-	linkTargets,
-	matchPages,
-	targetIcon,
-	visitedTargets,
-	type TLinkTree
-} from './page-search';
+import { linkOf, linkTargets, matchPages, visitedTargets, type TLinkTree } from './page-search';
 
 /**
  * The page search typing `[[` opens, and the mention menu typing `@` opens, like Notion's: Today, Tomorrow and
@@ -164,7 +157,7 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 						) : option.kind === 'date' ? (
 							<CalendarDaysIcon />
 						) : (
-							<PageIcon {...targetIcon(workspace.tree, option.path ?? '')} />
+							<PageIcon path={option.path ?? ''} />
 						)}
 						{option.where != null ? (
 							// One line, as every menu's: the title, then where it is as quiet text that gives way first

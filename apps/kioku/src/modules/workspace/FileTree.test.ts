@@ -62,6 +62,37 @@ describe('FileTree class', () => {
 		expect(listed).toEqual([2]);
 	});
 
+	it('should show the page that introduces a database as the database, with its icon unless it has its own', async () => {
+		// Prepare
+		const tree = new FileTree('/workspace', 'Workspace', () => {});
+		const database = (path: string): FileEntry => ({
+			...page(path),
+			isDir: true,
+			kind: 'database',
+			companion: `${path}.md`
+		});
+		fileEntries.mockResolvedValue([
+			database('Daily'),
+			{ ...page('Daily.md'), companion: 'Daily' },
+			database('Weekly'),
+			{ ...page('Weekly.md'), companion: 'Weekly' },
+			{ ...page('Trips.md'), companion: 'Trips' }
+		]);
+		const sun = { value: '☀️', isFile: false };
+		vi.mocked(commands.pageIcons).mockResolvedValue({ 'Daily': sun, 'Weekly.md': sun });
+
+		// Act
+		await tree.refresh();
+
+		// Assert
+		expect(tree.iconOwner('Daily.md')).toBe('Daily');
+		expect(tree.iconOwner('Weekly.md')).toBe('Weekly.md');
+		expect(tree.iconOwner('Weekly')).toBe('Weekly.md');
+		expect(tree.iconOwner('Trips.md')).toBeNull();
+		expect(tree.shownKind('Daily.md')).toBe('database');
+		expect(tree.shownKind('Trips.md')).toBe('page');
+	});
+
 	it('should keep the file list when a read lists the same files', async () => {
 		// Prepare
 		const tree = new FileTree('/workspace', 'Workspace', () => {});

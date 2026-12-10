@@ -365,7 +365,8 @@ export class WorkspaceCx {
 		if (found.kind === 'ambiguous') {
 			toasts.add({
 				title: `${found.paths.length} pages are called ${baseName(found.paths[0] ?? value)}`,
-				description: 'Click the link to pick the one it means.'
+				description: 'Click the link to pick the one it means.',
+				type: 'warning'
 			});
 			return;
 		}

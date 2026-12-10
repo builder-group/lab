@@ -256,6 +256,10 @@
 	--sh-overlay:
 		inset 0 0 0 1px var(--macos-menu-rim), 0 0 0 1px var(--macos-menu-outline),
 		var(--macos-menu-shadow);
+	/* A content toolbar's, the same edge over a shadow as small as the bar, Notion's 12px blur where a menu's is 40 */
+	--sh-toolbar:
+		inset 0 0 0 1px var(--macos-menu-rim), 0 0 0 1px var(--macos-menu-outline),
+		0 4px 12px oklch(0% 0 0 / 0.08);
 	/* A top bar's plate, macOS 27's toolbar item without glass: a 1px outline outside it */
 	--sh-bar-plate: 0 0 0 1px var(--macos-toolbar-plate-outline);
 	/* A table's pinned Name column while rows scroll under it: a hairline at its edge and a soft shadow past it */
@@ -317,6 +321,9 @@
 	--sh-overlay:
 		inset 0 0 0 1px var(--macos-menu-rim), 0 0 0 1px var(--macos-menu-outline),
 		0 8px 40px oklch(0% 0 0 / 0.4);
+	--sh-toolbar:
+		inset 0 0 0 1px var(--macos-menu-rim), 0 0 0 1px var(--macos-menu-outline),
+		0 4px 12px oklch(0% 0 0 / 0.3);
 	--sh-highlight: oklch(100% 0 0 / 0.04);
 	/* Deeper than light's, so the shadow reads on the dark page */
 	--sh-pinned:
@@ -472,6 +479,7 @@
 	--shadow-card: var(--sh-card);
 	--shadow-plate: var(--sh-plate);
 	--shadow-overlay: var(--sh-overlay);
+	--shadow-toolbar: var(--sh-toolbar);
 	--shadow-bar-plate: var(--sh-bar-plate);
 	--shadow-pinned: var(--sh-pinned);
 }
@@ -561,15 +569,12 @@
 	 */
 	--property-row-h: var(--step-28);
 	/*
-	 * A toolbar, `Toolbar`, wherever it sits, over a selection, on a block or floating at a page's foot: a large
-	 * control's plates with `--group-inset` around them, so a block that keeps room for its toolbar, such as the code
-	 * card, reads this rather than repeating the sum. A tool's box is as tall, its plate 4px wider than tall, Notion's 32
-	 * by 28, and a hairline between groups takes 4px on each side, so a block that keeps room beside its toolbar, such as
-	 * a file row's name, counts these.
+	 * A toolbar, `Toolbar`, wherever it sits, over a selection, on a block or floating at a page's foot: a regular
+	 * control's plates with `--group-inset` around them, 28, as Notion's bar over a block, so a block that keeps room for
+	 * its toolbar, such as the code card, reads this rather than repeating the sum. A tool's box is as wide, so a block
+	 * that keeps room beside its toolbar, such as a file row's name, counts boxes.
 	 */
-	--h-toolbar: calc(var(--step-control-large) + 2 * var(--group-inset));
-	--w-toolbar-button: calc(var(--h-toolbar) + 4px);
-	--w-toolbar-separator: 9px;
+	--h-toolbar: calc(var(--step-control-regular) + 2 * var(--group-inset));
 	/* A block's drag handle and its +, Notion's */
 	--h-handle: var(--step-24);
 	/* A chip in a field or a cell, AppKit's small control, and the text beside chips in a field */
@@ -785,7 +790,9 @@
  * control size takes one, and a part that plays another role sets that one instead:
  *
  * - `glyph-bar`, the window's top bars: macOS 27's toolbar glyph, 18 at Regular's weight, in the secondary tone
- * - `glyph-tool`, a content toolbar over what it acts on: Notion's 16 in the label color, as a format bar's tools are
+ * - `glyph-tool`, a content toolbar over a selection: Notion's 16 in the label color, as a format bar's tools are
+ * - `glyph-block`, a toolbar over a block: 14 in the secondary tone, as Lucide's glyphs fill their box and Notion's
+ *   leave air in its 16, at the same drawn stroke
  * - `glyph-action`, an action of a row, a card, a popover or a pane, such as ⋯, + or ×: 16 in the secondary tone, on a
  *   small or a regular control's plate
  * - `glyph-disclosure`, a disclosure triangle: a mark, 14 at a control's stroke, in the faint tone
@@ -802,6 +809,12 @@
 	--control-glyph: var(--icon-base);
 	--control-glyph-stroke: var(--icon-stroke-row);
 	--control-glyph-color: var(--base-content);
+}
+
+@utility glyph-block {
+	--control-glyph: var(--icon-sm);
+	--control-glyph-stroke: var(--icon-stroke-control);
+	--control-glyph-color: var(--muted);
 }
 
 @utility glyph-action {
@@ -892,25 +905,22 @@
 }
 
 /*
- * A toolbar's controls, `Toolbar`'s: a large control's plates for Notion's targets, the regular control's text and
- * corners, and the content tool's glyph, 16 in the label color, beside a label too; a field in it is as tall as its
- * plates.
+ * A toolbar's controls, `Toolbar`'s: the regular control, with the content tool's glyph, 16 in the label color, beside
+ * a label too; a field in it is as tall as its plates
  */
 @utility controls-toolbar {
-	@apply glyph-tool;
-	--control-h: var(--step-control-large);
+	@apply control-regular glyph-tool;
+	--menu-button-px: 8px;
 	--control-icon: var(--icon-base);
 	--control-icon-stroke: var(--icon-stroke-row);
-	--field-h: var(--step-control-large);
+	--field-h: var(--step-control-regular);
 }
 
-/*
- * A bare toolbar's, in a block's own empty padding: the same sizes with the action's glyph, as `glyph-action` draws it,
- * and a ⌄ button's label in the secondary tone too, as Notion's code tools
- */
-@utility controls-toolbar-bare {
-	@apply controls-toolbar;
-	--control-glyph-color: var(--muted);
+/* A block's: the regular control with the block's glyph, a ⌄ button's label in the secondary tone too, as Notion's */
+@utility controls-toolbar-block {
+	@apply control-regular glyph-block;
+	--menu-button-px: 8px;
+	--field-h: var(--step-control-regular);
 	--toolbar-label: var(--muted);
 }
 
@@ -1071,6 +1081,15 @@
 	--animate-popover-in: fade-in var(--duration-overlay-in) var(--ease-out)
 		calc(-1 * var(--overlay-lead));
 	--animate-popover-out: fade-out var(--duration-overlay-out) var(--ease-out) forwards;
+
+	/* A ring of `pathLength` 1 emptying over its animation's duration, such as a toast's time left */
+	--animate-run-down: run-down linear forwards;
+
+	@keyframes run-down {
+		to {
+			stroke-dashoffset: -1;
+		}
+	}
 
 	@keyframes fade-out {
 		to {

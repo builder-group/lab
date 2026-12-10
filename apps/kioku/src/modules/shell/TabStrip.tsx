@@ -32,7 +32,6 @@ import {
 import { appConfig, hasTrafficLights } from '@/environment';
 import { cn } from '@/lib';
 import {
-	findNode,
 	modeOf,
 	PageIcon,
 	pageName,
@@ -383,11 +382,6 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	const { tab, tabs, isCurrent, isLeaving, isLast, hasOthers, digit, onSelect, onPointerDown } =
 		props;
 	const workspace = useWorkspace();
-	const kind = useCompute(
-		workspace.tree.$tree,
-		(tree) => (tab.path == null ? 'page' : (findNode(tree, tab.path)?.kind ?? 'page')),
-		[tab.path]
-	);
 	const review = parseReviewPlace(tab.path);
 	const mode = modeOf(tab.path);
 	const shownName = useShownTitle(
@@ -420,7 +414,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 				) : mode === 'settings' ? (
 					<SettingsIcon className="size-icon-row shrink-0 text-current" />
 				) : tab.path != null ? (
-					<PageIcon path={tab.path} kind={kind} className="text-current" />
+					<PageIcon path={tab.path} className="text-current" />
 				) : null
 			}
 			title={title}

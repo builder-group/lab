@@ -8,7 +8,34 @@ import React from 'react';
 
 /** A ref that focuses a field once it mounts, as `autoFocus` does, without scrolling anything */
 export function focusOnMount(element: HTMLElement | null): void {
-	element?.focus({ preventScroll: true });
+	if (element != null) {
+		focusInPlace(element);
+	}
+}
+
+/** Focuses `element` without scrolling anything, an editor whose caret is out of view too, see `keepScroll` */
+export function focusInPlace(element: HTMLElement, options: FocusOptions = {}): void {
+	keepScroll(element, () => element.focus({ ...options, preventScroll: true }));
+}
+
+/**
+ * Runs `act`, which focuses something in `element`, and puts back what that scrolled before the frame paints. WebKit
+ * scrolls an editable element's selection into view on `focus`, whatever `preventScroll` says.
+ */
+export function keepScroll(element: Element, act: () => void): void {
+	const places: { box: Element; top: number; left: number }[] = [];
+	for (let box = element.parentElement; box != null; box = box.parentElement) {
+		places.push({ box, top: box.scrollTop, left: box.scrollLeft });
+	}
+	act();
+	for (const { box, top, left } of places) {
+		if (box.scrollTop !== top) {
+			box.scrollTop = top;
+		}
+		if (box.scrollLeft !== left) {
+			box.scrollLeft = left;
+		}
+	}
 }
 
 /** Scrolls `list` so `row` shows in it, as `scrollIntoView({ block: 'nearest' })` would, scrolling nothing else */

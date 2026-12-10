@@ -79,11 +79,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 										className="list-row-hover focus-visible:outline-ring-inset gap-3 rounded-(--radius-card) px-2.5"
 									>
 										<span className="flex w-8 shrink-0 justify-center">
-											<PageIcon
-												path={path}
-												kind={workspace.tree.entry(path)?.kind === 'page' ? 'page' : 'database'}
-												size="row"
-											/>
+											<PageIcon path={path} size="row" />
 										</span>
 										<span className="text-base-content shrink-0 truncate text-sm font-medium">
 											{workspace.tree.pageTitle(path)}

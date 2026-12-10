@@ -1076,6 +1076,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				 * plate for both, a block's hover toolbar's, each lighting only its own plate under the pointer
 				 */
 				<Toolbar
+					variant="block"
 					aria-label="Card tools"
 					className="absolute top-1 right-1 opacity-0 transition-opacity group-hover/card:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100"
 				>

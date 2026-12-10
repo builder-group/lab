@@ -4,7 +4,7 @@ import { history, redo, undo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import type { Node } from 'prosemirror-model';
 import { EditorState, TextSelection, type Plugin } from 'prosemirror-state';
-import { EditorView } from 'prosemirror-view';
+import type { EditorView } from 'prosemirror-view';
 import React from 'react';
 import { commands, openLink } from '@/environment';
 import { cn } from '@/lib';
@@ -17,6 +17,7 @@ import { mentionText, titleSchema } from '../model/schema';
 import type { TBlockHost } from '../spec/host';
 import { BlockPortalOutlet, BlockPortals } from '../view/BlockPortals';
 import { inlineViews, linkClicks, typedLinks } from '../view/inline-views';
+import { PageEditorView } from '../view/PageEditorView';
 import { WRITING_ATTRIBUTES } from '../view/writing-attributes';
 import { titleKey, TitleReading } from './title-reading';
 
@@ -128,7 +129,7 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 		if (root == null) {
 			return;
 		}
-		const view: EditorView = new EditorView(root, {
+		const view: EditorView = new PageEditorView(root, {
 			state:
 				keptRef.current?.state ?? EditorState.create({ doc: titleSchema.node('doc'), plugins }),
 			nodeViews: inlineViews({ host, portals }),

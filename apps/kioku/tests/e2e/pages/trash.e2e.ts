@@ -2,7 +2,17 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
-import { expect, moveToTrash, openTrash, pageOf, sidebar, test, toasts } from '../test';
+import {
+	expect,
+	moveToTrash,
+	openPalette,
+	openTrash,
+	pageOf,
+	settled,
+	sidebar,
+	test,
+	toasts
+} from '../test';
 
 /*
  * Trash, like Notion's: deleted pages newest first with where they were, search, restore and Delete forever, read
@@ -115,6 +125,67 @@ test.describe('trash', () => {
 		await front.hover();
 		await expect(behind).toHaveCSS('opacity', '1');
 		await expect(behind.getByRole('button', { name: 'Restore' })).toBeVisible();
+	});
+
+	test('should show on a toast’s × the time it has left as a ring that stops under the pointer and in the background, and closes it at its end', async ({
+		page,
+		workspace
+	}) => {
+		await page.addInitScript(() => {
+			(window as { kiokuToastTimeout?: number }).kiokuToastTimeout = 6000;
+		});
+		await workspace.open(page);
+		await moveToTrash(page, 'Welcome');
+		const toast = toasts(page);
+		// The × shows without the pointer over it, and its ring stands still while the pointer is over the toast
+		// By its label, since Base UI hides it from the accessibility tree until the stack is hovered or has the focus
+		const close = toast.locator('button[aria-label="Dismiss"]');
+		await expect(close).toHaveCSS('opacity', '1');
+		await toast.hover();
+		const ring = (): Promise<{ state: string; at: number }> =>
+			close.evaluate((element) => {
+				const clock = element.getAnimations({ subtree: true })[0];
+				return { state: clock?.playState ?? 'none', at: Number(clock?.currentTime ?? 0) };
+			});
+		await expect.poll(async () => (await ring()).state).toBe('paused');
+		const { at } = await ring();
+		await settled(page);
+		expect((await ring()).at).toBe(at);
+
+		// Away from it the time runs, until the window goes to the background
+		const inFront = async (isInFront: boolean): Promise<void> =>
+			page.evaluate((hasFocus) => {
+				Object.defineProperty(document, 'hasFocus', { value: () => hasFocus, configurable: true });
+				window.dispatchEvent(new Event(hasFocus ? 'focus' : 'blur'));
+			}, isInFront);
+		await inFront(false);
+		await page.mouse.move(0, 0);
+		expect((await ring()).state).toBe('paused');
+		await inFront(true);
+		await expect(toast).toHaveCount(0, { timeout: 15_000 });
+	});
+
+	test('should keep an error until it is closed, its × without a ring', async ({
+		page,
+		workspace
+	}) => {
+		await page.addInitScript(() => {
+			(window as { kiokuToastTimeout?: number }).kiokuToastTimeout = 1000;
+		});
+		await workspace.open(page);
+		const palette = await openPalette(page, 'Components: Overlays');
+		await palette.getByRole('option', { name: /^Components: Overlays/ }).click();
+		const main = page.getByRole('main', { name: 'Settings: Components' });
+		await main.getByRole('button', { name: 'error', exact: true }).first().click();
+		await main.getByRole('button', { name: 'success', exact: true }).first().click();
+		const error = toasts(page).filter({ hasText: "Couldn't sync" });
+		// The success goes by itself, and the error is still there after it
+		await expect(toasts(page).filter({ hasText: 'Backed up' })).toHaveCount(0);
+		await expect(error).toBeVisible();
+		const close = error.locator('button[aria-label="Dismiss"]');
+		await expect(close.locator('circle')).toHaveCount(0);
+		await close.click();
+		await expect(error).toHaveCount(0);
 	});
 });
 

@@ -11,33 +11,62 @@ import {
 	XIcon
 } from './icons';
 
+const manager = ToastPrimitive.createToastManager();
+
 /**
  * Shows toasts from anywhere, also outside React: `toasts.add({ title, type: 'success', actionProps: { children:
- * 'Undo', onClick } })`. `type` picks the icon: success, error, warning, loading or none for information. Its × shows
- * on its top-left corner while the pointer is over it or the keys reach it, as macOS's notifications have it, so the
- * text and the action keep the toast's whole width with even padding at both ends.
+ * 'Undo', onClick } })`. `type` picks the icon: success, error, warning, loading or none for information, and with the
+ * action how long it stays, `timeOf`, which no caller sets. One with the `id` of a toast that shows takes its place.
+ * Its × is at its end, and around it a ring runs down the time it has left; a toast that stays has no ring.
  * Several stack as macOS's notifications do: one shows, the others sit exactly behind it, counted by a `+N` on its
  * top-right corner, and spread into a list while the pointer is over the stack. No card peeks out above the front one,
  * as a web toast stack's does.
- * Timers pause while the pointer is over a toast and while the window is in the background.
  */
-export const toasts = ToastPrimitive.createToastManager();
+export const toasts: TToasts = manager;
+
+export interface TToasts {
+	/** Answers the toast's id */
+	add: (toast: TToast) => string;
+	/** Changes what a toast says, its time starting again */
+	update: (id: string, toast: Partial<TToast>) => void;
+	close: (id?: string) => void;
+}
+
+export interface TToast {
+	id?: string;
+	title: string;
+	/** What else the person should know, such as why it failed */
+	description?: string;
+	type?: TToastType;
+	/** One button, such as Undo */
+	actionProps?: React.ComponentPropsWithoutRef<'button'>;
+}
 
 export type TToastType = 'success' | 'error' | 'warning' | 'loading';
 
 /**
- * How long a toast shows. The e2e tests lengthen it with `window.kiokuToastTimeout` in a development build, so a toast
- * a test acts on is still there on a loaded machine, and they dismiss a toast rather than wait for it to go.
+ * How long a toast shows, in ms, `null` for one that stays until it is closed: news goes after 6 seconds, what there is
+ * something to do about, a toast with an action or a warning, after 20, Notion's, and an error, which says why something
+ * didn't happen, stays, as work going on does. The e2e tests set another time with `window.kiokuToastTimeout` in a
+ * development build, so a toast a test acts on is still there on a loaded machine, and they close a toast rather than
+ * wait for it to go.
  */
-const TIMEOUT = import.meta.env.DEV
-	? ((globalThis as { kiokuToastTimeout?: number }).kiokuToastTimeout ?? 6000)
-	: 6000;
+function timeOf(toast: ToastPrimitive.Root.ToastObject): number | null {
+	if (toast.type === 'error' || toast.type === 'loading') {
+		return null;
+	}
+	const inTest = import.meta.env.DEV
+		? (globalThis as { kiokuToastTimeout?: number }).kiokuToastTimeout
+		: undefined;
+	return inTest ?? (toast.type === 'warning' || toast.actionProps != null ? 20_000 : 6000);
+}
 
 /** Renders the toasts, stacked in the bottom right corner, 382px wide */
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = (props) => {
 	const { children } = props;
 	return (
-		<ToastPrimitive.Provider toastManager={toasts} limit={3} timeout={TIMEOUT}>
+		// No timer of Base UI's, since the ring around the × is the toast's clock
+		<ToastPrimitive.Provider toastManager={manager} limit={3} timeout={0}>
 			{children}
 			<ToastPrimitive.Portal>
 				<ToastPrimitive.Viewport className="fixed right-4 bottom-4 z-(--z-toast) w-[min(382px,calc(100vw-2rem))] outline-none">
@@ -50,7 +79,6 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = (props) =>
 
 const ToastList: React.FC = () => {
 	const { toasts: list } = ToastPrimitive.useToastManager();
-	const { labels } = useLibrary();
 	// Newest first: the front toast, and how many wait behind it
 	const shown = list.filter(
 		(toast) => toast.transitionStatus !== 'ending' && toast.limited !== true
@@ -85,7 +113,7 @@ const ToastList: React.FC = () => {
 					</span>
 				) : null}
 				<div className="flex w-full min-w-0 items-start gap-2">
-					<div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-3.5">
+					<div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-3.5">
 						<div className="flex min-w-0 flex-auto flex-col gap-0.5">
 							<ToastPrimitive.Title className="text-base-content min-w-0 text-sm font-medium" />
 							<ToastPrimitive.Description className="text-subtle text-sm font-normal break-words" />
@@ -99,14 +127,9 @@ const ToastList: React.FC = () => {
 							/>
 						) : null}
 					</div>
+					<ToastClose key={toast.updateKey} toast={toast} />
 				</div>
 			</ToastPrimitive.Content>
-			<ToastPrimitive.Close
-				aria-label={labels.dismiss}
-				className="bg-overlay text-muted shadow-overlay hover:text-base-content focus-visible:outline-ring absolute -top-2 -left-2 inline-flex size-5 items-center justify-center rounded-full opacity-0 transition-[color,opacity] duration-100 outline-none group-hover/toast:opacity-100 focus-visible:opacity-100"
-			>
-				<XIcon className="size-icon-xs" />
-			</ToastPrimitive.Close>
 			{behind > 0 && toast.id === shown[0]?.id ? (
 				// How many wait behind the front toast, on its corner as a count on a macOS badge; the stack spreads under
 				// the pointer, where each shows itself
@@ -119,6 +142,54 @@ const ToastList: React.FC = () => {
 			) : null}
 		</ToastPrimitive.Root>
 	));
+};
+
+/**
+ * The ×, always in view, at the toast's end beside its action, so the ring around it can be seen running down: a badge
+ * on the toast's corner that shows under the pointer, as on macOS's notifications, would hide what the ring says until
+ * the pointer is there and the time has stopped. The ring's animation is the clock itself, and the toast closes as it
+ * ends, so what it shows is always the time left: it stops while the pointer or the keys are in the stack and while the
+ * window is in the background, and starts again with a new `key`. Under Reduce Motion it runs down in steps.
+ */
+const ToastClose: React.FC<{ toast: ToastPrimitive.Root.ToastObject }> = (props) => {
+	const { toast } = props;
+	const { labels } = useLibrary();
+	const time = timeOf(toast);
+	return (
+		<ToastPrimitive.Close
+			aria-label={labels.dismiss}
+			className={cn(
+				buttonVariants({ variant: 'ghost', size: 'auto' }),
+				'text-muted hover:text-base-content -my-0.5 -mr-0.5 size-5 rounded-full'
+			)}
+		>
+			<XIcon className="size-icon-xs" />
+			{time != null ? (
+				<svg aria-hidden viewBox="0 0 20 20" className="absolute inset-0 size-full -rotate-90">
+					<circle
+						cx="10"
+						cy="10"
+						r="9.25"
+						fill="none"
+						strokeWidth="1.5"
+						className="stroke-fill-selected"
+					/>
+					<circle
+						cx="10"
+						cy="10"
+						r="9.25"
+						fill="none"
+						strokeWidth="1.5"
+						pathLength={1}
+						strokeDasharray="1 1"
+						style={{ animationDuration: `${time}ms` }}
+						className="animate-run-down stroke-muted group-data-expanded/toast:[animation-play-state:paused] motion-reduce:[animation-timing-function:steps(8)] [[data-window-inactive]_&]:[animation-play-state:paused]"
+						onAnimationEnd={() => manager.close(toast.id)}
+					/>
+				</svg>
+			) : null}
+		</ToastPrimitive.Close>
+	);
 };
 
 const ToastIcon: React.FC<{ type: string | undefined }> = (props) => {

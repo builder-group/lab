@@ -355,6 +355,28 @@ test.describe('blocks', () => {
 			.toBeLessThanOrEqual(1);
 	});
 
+	test('should show every tool of a view block’s toolbar without the pointer over it, as far apart as its neighbors', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Shelf.md', '```kioku-view\ndatabase: Reading list\n```\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+		const embed = page.getByRole('region', { name: 'Reading list · All books' });
+		await expect(embed.getByText('Piranesi')).toBeVisible();
+		await page.mouse.move(0, 0);
+		await settled(page);
+		const lefts: number[] = [];
+		for (const name of ['Filter', 'Sort', 'Search in view', 'Open Reading list', 'View settings']) {
+			const tool = embed.getByRole('button', { name, exact: true });
+			await expect(tool).toHaveCSS('opacity', '1');
+			lefts.push((await box(tool)).x);
+		}
+		const steps = lefts.slice(1).map((left, at) => Math.round(left - (lefts[at] ?? 0)));
+		expect(new Set(steps).size).toBe(1);
+	});
+
 	test('should keep a view’s toolbar in a narrow column, its settings in one menu and New as +', async ({
 		page,
 		workspace
@@ -493,7 +515,7 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('textbox', { name: 'Database title' })).toHaveValue(
 			'Reading list'
 		);
-		await clickOnHover(embed, embed.getByRole('button', { name: 'Open Reading list' }));
+		await embed.getByRole('button', { name: 'Open Reading list' }).click();
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	});
 

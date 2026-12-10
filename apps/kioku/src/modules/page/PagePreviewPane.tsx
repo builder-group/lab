@@ -159,7 +159,7 @@ const DatabaseRows: React.FC<{ folder: string }> = (props) => {
 					key={row}
 					className="border-separator text-base-content flex h-(--row-h) shrink-0 items-center gap-2 border-t-[0.5px] text-sm"
 				>
-					<PageIcon path={row} kind="page" />
+					<PageIcon path={row} />
 					<span className="min-w-0 truncate">{workspace.tree.pageTitle(row)}</span>
 				</p>
 			))}

@@ -261,7 +261,7 @@ export {
 export { Tile, type TTileProps } from './layout/Tile';
 export {
 	Toolbar,
-	TOOLBAR_GROUP,
+	BLOCK_TOOLBAR_GROUP,
 	TOOLBAR_MENU_BUTTON_SIZES,
 	TOOLBAR_VARIANTS,
 	ToolbarButton,
@@ -300,7 +300,7 @@ export { PathText, type TPathTextProps } from './display/PathText';
 export { ProgressRing, type TProgressRingProps } from './display/ProgressRing';
 export { Spinner } from './display/Spinner';
 export { copyText, tellError, toastWithUndo, tryOrTell, type TUndoToast } from './display/tell';
-export { toasts, type TToastType } from './display/Toast';
+export { type TToast, toasts, type TToastType } from './display/Toast';
 // The icons: Lucide's that the app draws, under their `…Icon` names, and the library's own glyphs
 export * from './display/icons';
 
@@ -313,7 +313,7 @@ export { blurActive } from './lib/blur-active';
 export { cn } from './lib/cn';
 export { addDays, addMonths, isoDay, parseDateText, type TDateRange, twoDigits } from './lib/dates';
 export { errorMessage } from './lib/error-message';
-export { focusOnMount, wholeRowsHeight } from './lib/popup-scroll';
+export { focusInPlace, focusOnMount, keepScroll, wholeRowsHeight } from './lib/popup-scroll';
 export {
 	foldText,
 	MATCH_KINDS,

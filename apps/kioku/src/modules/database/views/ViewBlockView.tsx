@@ -312,7 +312,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	return (
 		<section
 			aria-label={`${title} · ${viewLabel}`}
-			className={cn('group/view rounded transition-shadow', isSelected && 'ring-primary/40 ring-2')}
+			className={cn('rounded transition-shadow', isSelected && 'ring-primary/40 ring-2')}
 		>
 			{/* The same toolbar as the database's page, compact, so a view reads the same wherever it shows */}
 			{readOnly ? (
@@ -363,15 +363,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 						onChange: (next) => change({ limit: next === VIEW_BLOCK_ROWS ? null : next })
 					}}
 					open={
-						<IconButton
-							label={`Open ${title}`}
-							onClick={() => workspace.tabs.open(folder)}
-							// Kept in its place and shown while the view is hovered, selected or the keys are on it, as Notion's ↗
-							className={cn(
-								'opacity-0 transition-opacity group-hover/view:opacity-100 focus-visible:opacity-100',
-								isSelected && 'opacity-100'
-							)}
-						>
+						<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
 							<PLACE_ICONS.full_page />
 						</IconButton>
 					}
@@ -449,7 +441,7 @@ const ViewBlockTitle: React.FC<TViewBlockTitleProps> = (props) => {
 	const shown = title === '' ? 'New database' : title;
 	return (
 		<div className="flex h-(--h-view-bar) min-w-0 items-center gap-1.5">
-			<PageIcon path={folder} kind="database" size="title" className="shrink-0" />
+			<PageIcon path={folder} size="title" className="shrink-0" />
 			{readOnly ? (
 				<h3 className={cn(VIEW_BLOCK_TITLE, 'truncate')}>{shown}</h3>
 			) : (
@@ -585,7 +577,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 				group: 'Link to a database',
 				content: (
 					<>
-						<PageIcon path={c.folder} kind="database" />
+						<PageIcon path={c.folder} />
 						<span className="truncate">{c.title}</span>
 						{c.detail != null ? (
 							<span className="text-subtle ml-auto max-w-[50%] shrink-0 truncate pl-2 text-xs">

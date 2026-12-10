@@ -25,7 +25,7 @@
 
 /* A long name ends before the actions, a reveal and ⋯ on the bare toolbar, which has no plate to mask it */
 .kioku-kernel .ProseMirror .kioku-file-frame:has(.kioku-block-toolbar) .kioku-file-row {
-	padding-right: calc(6px + 2 * var(--w-toolbar-button) + var(--w-toolbar-separator));
+	padding-right: calc(6px + 2 * var(--h-toolbar));
 }
 
 .kioku-kernel .ProseMirror .kioku-file-row:hover,

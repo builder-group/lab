@@ -49,6 +49,7 @@ export const THEME_TOKENS = [
 	'--sh-overlay',
 	'--sh-pinned',
 	'--sh-plate',
+	'--sh-toolbar',
 	'--success',
 	'--success-content',
 	'--success-ink',

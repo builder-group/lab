@@ -5,6 +5,7 @@ import {
 	clickOnHover,
 	editor,
 	expect,
+	openDatabase,
 	openPage,
 	openPalette,
 	openRow,
@@ -412,4 +413,205 @@ test.describe('popups', () => {
 		await item.hover();
 		await pressTwice('sidebar ⋯', item.getByRole('button', { name: 'More' }));
 	});
+
+	// A page whose view sits below forty lines, and whose caret stays in its third, so whatever gives focus back to the
+	// page as a popup closes would scroll it away from the view
+	const lines = (from: number): string =>
+		Array.from({ length: 40 }, (_, at) => `Line ${from + at} of the page.\n`).join('\n');
+	const text = `${lines(0)}\n\`\`\`kioku-view\ndatabase: Reading list\nview: All books\n\`\`\`\n\n\`\`\`js\nlet a = 1;\n\`\`\`\n\n${lines(40)}`;
+
+	for (const place of ['page', 'side_peek', 'center_peek'] as const) {
+		const name = { page: 'a page', side_peek: 'the side peek', center_peek: 'the center peek' }[
+			place
+		];
+		test(`should scroll nothing as a popup opens and closes in ${name}, whichever popup and however it closes`, async ({
+			page,
+			workspace
+		}) => {
+			test.slow();
+			const database = 'reading-list/database.yaml';
+			const mode = place === 'center_peek' ? 'center_peek' : 'side_peek';
+			await workspace.write(
+				database,
+				(await workspace.read(database)).replace('- name: All books', `$&\n    open: ${mode}`)
+			);
+			await workspace.write(
+				'reading-list/piranesi.md',
+				`---\ntitle: Piranesi\nicon: 🌊\n---\n\n${text}`
+			);
+			await openPage(
+				page,
+				workspace,
+				'Garden plan',
+				`---\ntitle: Garden plan\nicon: 🌱\n---\n\n${text}`,
+				'garden-plan.md'
+			);
+			if (place !== 'page') {
+				await openDatabase(page, 'Reading list');
+				await openRow(page, 'Piranesi');
+			}
+			// Hidden from the accessibility tree under a dialog, which scrolls it no more than another popup
+			const includeHidden = true;
+			const scope = {
+				page: page.getByRole('main', { includeHidden }),
+				side_peek: page.getByRole('complementary', { name: 'Side peek', includeHidden }),
+				center_peek: page.getByRole('dialog', { name: 'Center peek', includeHidden })
+			}[place];
+			const pageText = scope.getByRole('textbox', { name: 'Page text', includeHidden });
+			const line = (at: number): Locator =>
+				pageText.getByText(`Line ${at} of the page.`, { exact: true });
+			const button = (label: string): Locator =>
+				scope.getByRole('button', { name: label, exact: true }).first();
+			const scrollTop = (): Promise<number> =>
+				pageText.evaluate((element) => {
+					let pane: Element | null = element;
+					while (pane != null && !/auto|scroll/.test(getComputedStyle(pane).overflowY)) {
+						pane = pane.parentElement;
+					}
+					return pane?.scrollTop ?? -1;
+				});
+			const popups = page.locator(
+				'[data-slot="popover"]:visible, [data-slot="menu"]:visible, [data-slot="select-popup"]:visible, [data-slot="dialog"]:visible, [role="dialog"][aria-label="Block actions"]:visible, [role="listbox"]:visible'
+			);
+
+			const view = button('View settings');
+			const viewSettings = { open: () => view.click(), from: view };
+			const ways: Record<string, (from: Locator | undefined) => Promise<void>> = {
+				'its button': async (from) => from?.click(),
+				'Escape': async () => {
+					// A popup's own popup closes first
+					while ((await popups.count()) > 0) {
+						await page.keyboard.press('Escape');
+						await settled(page);
+					}
+				},
+				'×': () => popups.getByRole('button', { name: 'Close' }).first().click(),
+				'a click outside': async () => {
+					// An empty part of the bar over the page, which no popup covers
+					const bar = await box(scope);
+					const y = bar.y + 22;
+					const x = await page.evaluate(
+						([from, to, at]) => {
+							for (let x = to; x > from; x -= 8) {
+								const hit = document.elementFromPoint(x, at);
+								if (hit?.closest('button, a, [data-slot="popover"], [data-slot="menu"]') == null) {
+									return x;
+								}
+							}
+							return from;
+						},
+						[bar.x + bar.width / 4, bar.x + (bar.width * 3) / 4, y] as const
+					);
+					await page.mouse.click(x, y);
+				}
+			};
+			/** Opens a popup with the caret in `caret` and `at` in view, and closes it each of `closings` */
+			const check = async (
+				popup: string,
+				open: () => Promise<void>,
+				closings: string[],
+				{
+					from,
+					caret = 2,
+					near = 39,
+					at = view
+				}: { from?: Locator; caret?: number; near?: number; at?: Locator } = {}
+			): Promise<void> => {
+				for (const closing of closings) {
+					await line(caret).click();
+					// A view shows its parts once it is near what shows
+					await line(near).scrollIntoViewIfNeeded();
+					await at.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+					await settled(page);
+					const before = await scrollTop();
+					await open();
+					await expect(popups.first(), popup).toBeVisible();
+					await settled(page);
+					const opened = await scrollTop();
+					await ways[closing]?.(from);
+					await expect(popups, `${popup} by ${closing}`).toHaveCount(0);
+					await settled(page);
+					expect(
+						{ opened, closed: await scrollTop() },
+						`Where the page is scrolled to as ${popup} opens, and closes by ${closing}`
+					).toEqual({ opened: before, closed: before });
+				}
+			};
+
+			// A view's popover, a select and a menu in it, and its picker and dialog
+			await check(
+				'View settings',
+				viewSettings.open,
+				['its button', 'Escape', '×', 'a click outside'],
+				viewSettings
+			);
+			await check(
+				'a select in View settings',
+				async () => {
+					await view.click();
+					await page.getByRole('menuitem', { name: /^Layout/ }).click();
+					await popups.getByRole('combobox').first().click();
+				},
+				['Escape']
+			);
+			await check(
+				'a column’s menu',
+				() => scope.getByRole('columnheader', { name: 'Status' }).click(),
+				['Escape', 'a click outside']
+			);
+			await check(
+				'a cell’s picker',
+				() =>
+					scope
+						.getByRole('grid', { name: 'Pages' })
+						.locator('[data-property="Status"]')
+						.first()
+						.click(),
+				['Escape', 'a click outside']
+			);
+			// A block's own
+			const last = line(39);
+			const handle = page.getByRole('button', { name: 'Drag to move, click for block actions' });
+			await check(
+				'a block’s menu',
+				() => clickOnHover(last, handle.last()),
+				['Escape', 'a click outside'],
+				{ at: last }
+			);
+			const code = pageText.locator('.kioku-code');
+			await check(
+				'a code block’s languages',
+				() => clickOnHover(code, code.getByRole('combobox', { name: 'Language' })),
+				['Escape'],
+				{ at: code }
+			);
+			// The page header's, from a caret far below it, and the bar's
+			await check(
+				'the icon’s picker',
+				() => button('Change icon').click(),
+				['Escape', 'a click outside'],
+				{
+					caret: 78,
+					near: 0,
+					at: button('Change icon')
+				}
+			);
+			if (place === 'page') {
+				await check('the page’s menu', () => button('Page actions').click(), [
+					'Escape',
+					'a click outside'
+				]);
+				await check(
+					'Move to',
+					async () => {
+						await button('Page actions').click();
+						await page.getByRole('menuitem', { name: /^Move to…/ }).click();
+					},
+					['Escape']
+				);
+			}
+			// The window's
+			await check('⌘K', () => page.keyboard.press('Meta+k'), ['Escape']);
+		});
+	}
 });

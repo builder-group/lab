@@ -11,7 +11,7 @@ import {
 import { foldText } from '@/lib';
 import type { TLinkPickerProps } from '../editor';
 import { folderTitle, PageIcon, parentPath, useWorkspace } from '../workspace';
-import { linkOf, linkTargets, matchPages, targetIcon, visitedTargets } from './page-search';
+import { linkOf, linkTargets, matchPages, visitedTargets } from './page-search';
 
 /**
  * The link field of selected text, as Notion's "Paste link or search pages": a web address typed or pasted links to
@@ -58,7 +58,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 			group: 'Link to page',
 			content: (
 				<>
-					<PageIcon {...targetIcon(workspace.tree, path)} />
+					<PageIcon path={path} />
 					<span className="min-w-0 flex-1 truncate">{workspace.tree.pageTitle(path)}</span>
 					{parentPath(path) !== '' ? (
 						<span className="text-subtle max-w-36 shrink-0 truncate text-xs">

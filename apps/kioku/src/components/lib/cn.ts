@@ -12,7 +12,7 @@ const twMerge = extendTailwindMerge<'control-size' | 'density' | 'rows' | 'glyph
 			'control-size': [{ control: ['small', 'regular', 'large', 'xl'] }],
 			'density': [{ density: ['pane', 'page', 'bar', 'sidebar', 'panel', 'popup', 'palette'] }],
 			'rows': [{ rows: ['menu', 'sidebar', 'list'] }],
-			'glyph': [{ glyph: ['bar', 'tool', 'action', 'disclosure'] }]
+			'glyph': [{ glyph: ['bar', 'tool', 'block', 'action', 'disclosure'] }]
 		}
 	}
 });

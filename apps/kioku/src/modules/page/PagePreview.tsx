@@ -109,7 +109,6 @@ export const PreviewHead: React.FC<{ path: string; isLarge?: boolean }> = (props
 	const { path, isLarge = false } = props;
 	const workspace = useWorkspace();
 	const title = useShownTitle(path, workspace.tree.pageTitle(path));
-	const isDatabase = !workspace.tree.isPage(path);
 	const ancestors = pageAncestors(path, workspace.tree).map((a) => a.title);
 	const where =
 		ancestors.length > 2 ? [ancestors[0], '…', ancestors[ancestors.length - 1]] : ancestors;
@@ -117,7 +116,6 @@ export const PreviewHead: React.FC<{ path: string; isLarge?: boolean }> = (props
 		<>
 			<PageIcon
 				path={path}
-				kind={isDatabase ? 'database' : 'page'}
 				size={isLarge ? 'title' : 'row'}
 				className={cn('shrink-0', !isLarge && 'size-icon-xl')}
 			/>

@@ -3,10 +3,11 @@ import { toasts } from './Toast';
 
 /**
  * Shows why a write didn't happen, such as a page deleted meanwhile or a full disk, so nothing
- * fails silently
+ * fails silently. It stays until it is closed, and one that fails again takes the place of its first.
  */
 export function tellError(title: string, error: unknown): void {
 	toasts.add({
+		id: `error: ${title}`,
 		title,
 		description: errorMessage(error),
 		type: 'error'
@@ -27,8 +28,7 @@ export async function tryOrTell(title: string, action: () => Promise<unknown>): 
 /**
  * Shows what was just done with an action that takes it back, Undo unless `label` names it otherwise, such as Trash's
  * Restore. The action closes the toast and runs `undo`, and a failure is told under `failure`, such as "Couldn't undo
- * the move". It stays 20 seconds, as Notion's does, so there is time to react, and its timer pauses while it is
- * hovered. Answers the toast's id.
+ * the move". Answers the toast's id.
  *
  * `undo` is always a recorded step's undo, so the toast and ⌘Z take back the same thing once: features show it through
  * `DataHistory.toast` for data, and the block chrome for an editor step tied to a change elsewhere. See
@@ -40,7 +40,6 @@ export function toastWithUndo(toast: TUndoToast): string {
 		title,
 		description,
 		type,
-		timeout: 20_000,
 		actionProps: {
 			children: label,
 			onClick: () => {

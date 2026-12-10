@@ -101,7 +101,8 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 						if (anyEmbed(next) == null) {
 							toasts.add({
 								title: "Couldn't embed this link",
-								description: 'An embed shows a page whose address starts with https://.'
+								description: 'An embed shows a page whose address starts with https://.',
+								type: 'error'
 							});
 							return;
 						}

@@ -49,7 +49,7 @@ async function withWorkspace(
  */
 export async function guard(page: Page): Promise<{ check: () => void }> {
 	trackCalls(page);
-	// Toasts stay until a test acts on them or dismisses them, see `TIMEOUT` in src/components/display/Toast.tsx
+	// Toasts stay until a test acts on them or dismisses them, see `timeOf` in src/components/display/Toast.tsx
 	await page.addInitScript(() => {
 		(window as { kiokuToastTimeout?: number }).kiokuToastTimeout = 10 * 60_000;
 	});
