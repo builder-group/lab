@@ -16,7 +16,8 @@ import { PopupSurface, type TPopupSurfaceProps } from '../overlay/PopupSurface';
  * It sits on a plate, the overlay surface, and can be placed by hand like the editor's popups, see `PopupSurface`. Its
  * tools are a menu's 16 in the label color over what the person selected, as Notion's and as a format bar's are. Over a
  * block, `variant="block"`, which the pointer only passes over, they are 14 in the secondary tone, `glyph-block`, so
- * they recede beside what they float over. `variant="bare"` draws a block's tools without the plate, in the
+ * they recede beside what they float over. On a card or a row of content, `variant="card"`, a block's bar is a control
+ * high, so it fits a line of either. `variant="bare"` draws a block's tools without the plate, in the
  * page's margin or on a row of their own, as a file row's, where nothing sits under them.
  */
 export const Toolbar: React.FC<TToolbarProps> = (props) => {
@@ -44,11 +45,7 @@ export const Toolbar: React.FC<TToolbarProps> = (props) => {
 			role="toolbar"
 			data-slot="toolbar"
 			data-variant={variant}
-			className={cn(
-				'shadow-toolbar',
-				variant === 'block' ? BLOCK_TOOLBAR_GROUP : TOOLBAR_GROUP,
-				className
-			)}
+			className={cn('shadow-toolbar', SURFACE_GROUPS[variant], className)}
 			{...rest}
 		/>
 	);
@@ -56,14 +53,15 @@ export const Toolbar: React.FC<TToolbarProps> = (props) => {
 
 export type TToolbarProps = TPopupSurfaceProps & {
 	/**
-	 * `default` in the label color, over a selection; `block` in the secondary tone, over a block; `bare` a block's
-	 * without the plate, in the page's margin or a row of its own
+	 * `default` in the label color, over a selection; `block` in the secondary tone, over a block; `card` a block's a
+	 * control high, on a card or a row of content; `bare` a block's without the plate, in the page's margin or a row of
+	 * its own
 	 */
 	variant?: TToolbarVariant;
 };
 
 // The axis, which Settings › Components shows each of
-export const TOOLBAR_VARIANTS = ['default', 'block', 'bare'] as const;
+export const TOOLBAR_VARIANTS = ['default', 'block', 'card', 'bare'] as const;
 export type TToolbarVariant = (typeof TOOLBAR_VARIANTS)[number];
 
 /**
@@ -80,6 +78,12 @@ const TOOLBAR_GROUP = cn('controls-toolbar', GROUP);
  * a row of its buttons, such as a block's Align choices, draws its row with it.
  */
 export const BLOCK_TOOLBAR_GROUP = cn('controls-toolbar-block', GROUP);
+
+const SURFACE_GROUPS: Record<Exclude<TToolbarVariant, 'bare'>, string> = {
+	default: TOOLBAR_GROUP,
+	block: BLOCK_TOOLBAR_GROUP,
+	card: cn('controls-toolbar-card', GROUP)
+};
 
 /**
  * An icon button of a toolbar, its label as the tooltip, with the toolbar's glyph: a box as wide as the bar is tall,

@@ -373,15 +373,6 @@ pub fn link_targets(written: &str) -> Vec<String> {
         .collect()
 }
 
-/// Whether the title `written` holds a template's mention of the day a page is made from it, `@{{date:iso}}`,
-/// Notion's @Today, so a page made from the template is titled by its day
-#[must_use]
-pub fn has_template_day(written: &str) -> bool {
-    parts(written)
-        .iter()
-        .any(|part| matches!(part.kind, InlineKind::Date { start: None, .. }))
-}
-
 const MONTHS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
@@ -718,8 +709,6 @@ mod tests {
             link_targets("Fix [[van/wiring]] and [[a|b]]"),
             ["van/wiring", "a"]
         );
-        assert!(has_template_day("Daily @{{date:iso}}"));
-        assert!(!has_template_day("Daily @2026-12-03"));
     }
 
     #[test]

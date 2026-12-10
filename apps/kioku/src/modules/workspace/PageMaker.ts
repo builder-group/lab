@@ -25,7 +25,7 @@ export interface TNewRow {
 	folder: string;
 	/** The template it starts from, by name, `null` for an empty row */
 	template: string | null;
-	/** `null` lets the template name it, as a repeat's or an @Today template's day, else "Untitled" */
+	/** `null` lets the template title it, else "Untitled" */
 	title: string | null;
 	/** The day a template's `{{date:iso}}`, its @Today, means, `YYYY-MM-DD` */
 	at: string;

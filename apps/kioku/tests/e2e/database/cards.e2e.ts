@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { box, expect, openDatabase, test, type TWorkspace } from '../test';
+import { box, clickOnHover, expect, openDatabase, test, type TWorkspace } from '../test';
 
 // The reading list with a property of each kind the cards show, as a gallery and a board showing them all
 const SCHEMA = `title: Reading list
@@ -29,6 +29,8 @@ views:
     type: board
     group_by: Status
     columns: [Author, Rating, Genre, Started, Owned]
+  - name: Titles
+    type: list
 `;
 
 async function openCards(page: Page, workspace: TWorkspace, view: string): Promise<void> {
@@ -86,6 +88,48 @@ test.describe('card properties', () => {
 		await openCards(page, workspace, 'Shelf');
 		// Only the box, its column saying its status
 		await expectCards(page, 1);
+	});
+
+	test('should show a gallery card’s pencil and ⋯ and a list row’s pencil on hover, the pencil renaming in place, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await openCards(page, workspace, 'Covers');
+		const card = (name: string) => page.getByRole('link', { name, exact: true });
+		const tools = card('Piranesi').getByRole('toolbar', { name: 'Card tools' });
+		await page.mouse.move(0, 0);
+		await expect(tools).toHaveCSS('opacity', '0');
+		await card('Piranesi').hover();
+		await expect(tools).toHaveCSS('opacity', '1');
+		// Notion's: 24 high, 8 inside the card's hairline
+		const [plate, around] = await Promise.all([box(tools), box(card('Piranesi'))]);
+		expect(plate.height).toBe(24);
+		expect(Math.floor(plate.y - around.y)).toBe(8);
+		expect(Math.floor(around.x + around.width - plate.x - plate.width)).toBe(8);
+
+		await tools.getByRole('button', { name: 'More' }).click();
+		await expect(page.getByRole('menuitem', { name: 'Move to Trash' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await clickOnHover(card('Piranesi'), tools.getByRole('button', { name: 'Rename' }));
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toBeFocused();
+		await page.keyboard.type(' again');
+		await page.keyboard.press('Enter');
+		await expect(card('Piranesi again')).toBeVisible();
+		await expect.poll(() => workspace.exists('reading-list/piranesi-again.md')).toBe(true);
+
+		// A list's line has the pencil after its title
+		await page.getByRole('button', { name: 'Titles' }).click();
+		const row = card('Piranesi again');
+		await expect(row.getByRole('button', { name: 'More' })).toHaveCount(0);
+		await clickOnHover(row, row.getByRole('button', { name: 'Rename' }));
+		const field = page.getByRole('textbox', { name: 'Page title' });
+		await expect(field).toBeFocused();
+		await page.keyboard.type(' and again');
+		await page.keyboard.press('Enter');
+		await expect(card('Piranesi again and again')).toBeVisible();
+		// Neither opened its page
+		await expect(page.getByRole('complementary', { name: 'Side peek' })).toHaveCount(0);
+		await expect(page.getByRole('dialog')).toHaveCount(0);
 	});
 
 	test('should tick a checkbox on a card in place, without opening it, and take it back with ⌘Z, as Notion does', async ({

@@ -759,10 +759,11 @@ test.describe('blocks', () => {
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await expect(page.getByRole('menuitem', { name: /^Today/ })).toContainText('Default');
 		await page.getByRole('menuitem', { name: /^Today/ }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Today');
+		// Beside the one its repeat made as the workspace opened
 		await expect
-			.poll(() => playground.read('daily/untitled.md'))
-			.toMatch(/^---\ntitle: ""\nArchived: false\n---\n## Plan\n\n- \[ \] Three priorities\n/);
+			.poll(() => playground.read('daily/today-2.md'))
+			.toMatch(/^---\ntitle: Today\nArchived: false\n---\n## Plan\n\n- \[ \] Three priorities\n/);
 	});
 
 	test('should number a list from the number it is written with', async ({ page, workspace }) => {
@@ -1085,6 +1086,41 @@ test.describe('block chrome', () => {
 				return Math.abs(grip.y + grip.height / 2 - (row.y + row.height / 2));
 			})
 			.toBeLessThanOrEqual(1);
+	});
+
+	test('should keep the + and the handle of a block in a callout, a colored toggle or a synced block left of its edge [H2]', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(
+			page,
+			workspace,
+			'Blocks',
+			'> [!tip] Callout\n>\n> In callout\n\n- [ ] To-do {background=red}\n\n  In color\n\n:::synced ^shared\n\nIn synced\n\n:::\n'
+		);
+		const add = page.getByRole('button', { name: 'Add a block below' });
+		for (const [text, frame] of [
+			['In callout', '.kioku-callout'],
+			['In color', '[data-background="red"]'],
+			['In synced', '.kioku-synced']
+		] as const) {
+			await editor(page).getByText(text).hover();
+			const around = editor(page).locator(frame);
+			await expect
+				.poll(async () => {
+					const [grip, box_, line] = await Promise.all([
+						box(handle(page)),
+						box(around),
+						box(editor(page).getByText(text))
+					]);
+					const isLevel = grip.y < line.y + line.height && grip.y + grip.height > line.y;
+					return isLevel && grip.x + grip.width <= box_.x;
+				}, text)
+				.toBe(true);
+			// And it is there to press
+			await add.hover();
+			await expect(add).toBeVisible();
+		}
 	});
 
 	test('should close the + menu and the block menu on a click elsewhere or Escape', async ({

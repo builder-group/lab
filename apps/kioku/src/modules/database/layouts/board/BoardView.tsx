@@ -9,15 +9,12 @@ import {
 	EyeIcon,
 	EyeOffIcon,
 	IconButton,
-	PencilIcon,
 	PlusIcon,
 	Popover,
 	PopoverContent,
 	PopoverItem,
 	PopoverTrigger,
 	tellError,
-	Toolbar,
-	ToolbarButton,
 	tryOrTell
 } from '@/components';
 import type { OptionColor, Row, RowGroup, RowPage, RowQuery } from '@/environment';
@@ -37,6 +34,7 @@ import { useRowQueries } from '../../use-database';
 import { useHeld } from '../../use-held';
 import { carriedStyle, dropTarget, usePointerDrag, type TDragging } from '../../use-pointer-drag';
 import { CardTitle } from '../parts/CardTitle';
+import { CardTools } from '../parts/CardTools';
 import { NewCard } from '../parts/NewCard';
 import { RowProperties } from '../parts/RowProperties';
 
@@ -406,23 +404,24 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				)}
 				<span className="text-subtle text-xs tabular-nums">{count}</span>
 				<span className="flex-1" />
-				{views != null && page.groups != null ? (
-					<ColumnMenu
-						folder={folder}
-						property={groupProperty}
-						group={group}
-						onHide={() => setHidden(group.key, true)}
-					/>
-				) : null}
-				<IconButton
-					label={`New page in ${columnLabel(group, groupName)}`}
-					// size: an action in a column's heading, as in a row
-					size="small"
-					className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
-					onClick={() => setAdding(first)}
-				>
-					<PlusIcon />
-				</IconButton>
+				{/* Notion's ⋯ and + side by side, the content's own controls */}
+				<span className="flex">
+					{views != null && page.groups != null ? (
+						<ColumnMenu
+							folder={folder}
+							property={groupProperty}
+							group={group}
+							onHide={() => setHidden(group.key, true)}
+						/>
+					) : null}
+					<IconButton
+						label={`New page in ${columnLabel(group, groupName)}`}
+						className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
+						onClick={() => setAdding(first)}
+					>
+						<PlusIcon />
+					</IconButton>
+				</span>
 			</header>
 		);
 	};
@@ -465,7 +464,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 									}
 								}}
 								onSetValue={onSetValue}
-								onRename={(title) => onRename(row, title)}
+								onRename={onRename}
 								onMenu={(x, y, owner) => onRowMenu([row.path], x, y, owner)}
 							/>
 						</React.Fragment>
@@ -891,8 +890,6 @@ const ColumnMenu: React.FC<{
 	const trigger = (
 		<IconButton
 			label="Group actions"
-			// size: an action in a column's heading, as in a row
-			size="small"
 			className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100"
 		>
 			<EllipsisIcon />
@@ -1041,20 +1038,14 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				isPeeked && PEEKED
 			)}
 		>
-			<CardTitle path={row.path} lines={3}>
-				{isRenaming ? (
-					<CardTitleField
-						title={title}
-						onDone={(next) => {
-							setIsRenaming(false);
-							if (next != null) {
-								onRename?.(next);
-							}
-						}}
-					/>
-				) : (
-					title
-				)}
+			<CardTitle
+				row={row}
+				lines={3}
+				isRenaming={isRenaming}
+				onRename={onRename}
+				onRenamed={() => setIsRenaming(false)}
+			>
+				{title}
 			</CardTitle>
 			<RowProperties
 				folder={folder}
@@ -1065,83 +1056,9 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				onSetValue={isLifted || row.path.startsWith(NEW_CARD) ? undefined : onSetValue}
 			/>
 			{canRename && !isRenaming ? (
-				/*
-				 * Notion's pencil and ⋯ on hover, top right: rename in place, and the row's menu, the table's ⋮⋮ menu. One
-				 * plate for both, a block's hover toolbar's, each lighting only its own plate under the pointer
-				 */
-				<Toolbar
-					variant="block"
-					aria-label="Card tools"
-					className="absolute top-1 right-1 opacity-0 transition-opacity group-hover/card:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100"
-				>
-					<ToolbarButton
-						label="Rename"
-						// Its own press, so the card neither starts a drag nor opens
-						onPointerDown={(e) => e.stopPropagation()}
-						onClick={(e) => {
-							e.stopPropagation();
-							setIsRenaming(true);
-						}}
-					>
-						<PencilIcon />
-					</ToolbarButton>
-					{onMenu != null ? (
-						<ToolbarButton
-							label="More"
-							onPointerDown={(e) => e.stopPropagation()}
-							onClick={(e) => {
-								e.stopPropagation();
-								const at = e.currentTarget.getBoundingClientRect();
-								onMenu(at.left, at.bottom, e.currentTarget);
-							}}
-						>
-							<EllipsisIcon />
-						</ToolbarButton>
-					) : null}
-				</Toolbar>
+				<CardTools place="corner" onRename={() => setIsRenaming(true)} onMenu={onMenu} />
 			) : null}
 		</div>
-	);
-};
-
-/** The card's title as a field: Enter, Escape and leaving save what was typed, as the table's title cell does */
-const CardTitleField: React.FC<{ title: string; onDone: (title: string | null) => void }> = (
-	props
-) => {
-	const { title, onDone } = props;
-	const [draft, setDraft] = React.useState(title);
-	const isDoneRef = React.useRef(false);
-	const done = (): void => {
-		if (isDoneRef.current) {
-			return;
-		}
-		isDoneRef.current = true;
-		const next = draft.trim();
-		onDone(next === '' || next === title ? null : next);
-	};
-	return (
-		<input
-			autoFocus
-			value={draft}
-			aria-label="Page title"
-			onChange={(e) => setDraft(e.target.value)}
-			// The caret after the text, as Notion's pencil puts it
-			onFocus={(e) => {
-				const end = e.currentTarget.value.length;
-				e.currentTarget.setSelectionRange(end, end);
-			}}
-			onBlur={done}
-			onPointerDown={(e) => e.stopPropagation()}
-			onClick={(e) => e.stopPropagation()}
-			onKeyDown={(e) => {
-				e.stopPropagation();
-				if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'Escape') {
-					e.preventDefault();
-					done();
-				}
-			}}
-			className="w-full min-w-0 bg-transparent outline-none"
-		/>
 	);
 };
 
@@ -1163,7 +1080,7 @@ interface TBoardCardProps {
 	onOpen?: (event?: React.MouseEvent) => void;
 	onSetValue?: (row: Row, name: string, value: unknown) => void;
 	/** Renames the card's page, from Notion's pencil on hover */
-	onRename?: (title: string) => void;
+	onRename?: (row: Row, title: string) => void;
 	/** Opens the row's menu at a point, from Notion's ⋯ on hover, `owner` the ⋯ whose second press closes it */
 	onMenu?: (x: number, y: number, owner: Element) => void;
 }

@@ -57,6 +57,8 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 			column >= (rangeLeft ?? -1) && column <= (rangeRight ?? -2) && IN_RANGE,
 			fillColumn === column && 'relative'
 		);
+	// A wrapped title keeps its lines, so Open lies over it rather than taking the end of one
+	const isOpenInLine = !wrapped.has(TITLE);
 	// Shift-click spans a range instead of editing or opening, as in a spreadsheet
 	const onPress = (column: number) => (e: React.PointerEvent) => {
 		// Never the browser's text selection across the rows
@@ -102,7 +104,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 						/>
 					</div>
 				) : (
-					<>
+					<div className="flex items-center">
 						{/*
 						 * A click renames the row in place, as Notion's title cell does; ⌘-click and a middle click open it in a
 						 * tab behind, and Open, ⌘Enter and the row's menu open it
@@ -124,15 +126,15 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 								}
 							}}
 							className={cn(
-								'flex cursor-text items-center pr-4 pl-2',
-								wrapped.has(TITLE) ? WRAPPED_CELL : cn('h-(--content-table-row)', FADE)
+								'flex min-w-0 flex-1 cursor-text items-center pr-4 pl-2',
+								isOpenInLine ? cn('h-(--content-table-row)', FADE) : WRAPPED_CELL
 							)}
 						>
 							<span
 								data-row-title=""
 								className={cn(
 									'text-base-content flex items-center gap-1.5 text-left font-medium',
-									!wrapped.has(TITLE) && 'whitespace-nowrap'
+									isOpenInLine && 'whitespace-nowrap'
 								)}
 							>
 								{hasPageIcon ? <PageIcon path={row.path} className="shrink-0" /> : null}
@@ -141,8 +143,9 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 						</div>
 						{/*
 						 * Notion's Open on the hovered row's title, and on the title the keys are on. On the row the peek shows it
-						 * reads Close and closes the peek, as every trigger closes what it opened. It lies over the title on a plate
-						 * of its own, as Notion's, so a title under it in a narrow column neither moves nor shows through
+						 * reads Close and closes the peek, as every trigger closes what it opened. It takes the end of the title's
+						 * line, so a long title fades out before it rather than running into it. A wrapped title keeps its lines, so
+						 * there it lies over their end, on a plate of its own, as Notion's.
 						 */}
 						<Button
 							variant="default"
@@ -152,14 +155,16 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							onClick={(e) => (isPeeked ? workspace.peek(null) : onOpen(row.path, e))}
 							className={cn(
 								'text-muted control-small bg-base-100 shadow-card absolute top-1/2 right-1.5 -translate-y-1/2 px-1.5 opacity-0 transition-opacity duration-100 group-hover:opacity-100',
+								isOpenInLine && 'group-hover:static group-hover:mx-1.5 group-hover:translate-y-0',
 								// And while the keys are on the title, which ⌘Enter opens
-								cursorColumn === 0 && 'opacity-100'
+								cursorColumn === 0 && 'opacity-100',
+								cursorColumn === 0 && isOpenInLine && 'static mx-1.5 translate-y-0'
 							)}
 						>
 							<openAs.icon />
 							{isPeeked ? 'Close' : 'Open'}
 						</Button>
-					</>
+					</div>
 				)}
 			</td>
 			{from > 0 ? <td colSpan={from} className={CELL_LINE} /> : null}

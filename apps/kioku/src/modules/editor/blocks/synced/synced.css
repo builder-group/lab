@@ -1,9 +1,10 @@
 /*
  * Notion's synced block, the original and its copies alike: the blocks inside a frame whose orange outline shows
- * while the caret is inside or the block is selected, never on hover, with its label above its top-right corner,
- * "Editing original" or "Synced to N other pages", and while the label's menu is open. The editor marks the original
- * holding the caret with `data-caret-within`, which counts only while the page has focus; a copy holds no caret, so it
- * shows them while selected. The original has no title, so its line never shows; a copy draws what its original shows.
+ * while the caret is inside or the block is selected, never on hover, with its bar above its top-right corner,
+ * "Editing original" or "Synced to N other pages" and its tools, and while a menu of it is open. The editor marks the
+ * original holding the caret with `data-caret-within`, which counts only while the page has focus; a copy holds no
+ * caret, so it shows them while selected. The original has no title, so its line never shows; a copy draws what its
+ * original shows.
  */
 .kioku-kernel {
 	--synced-frame: color-mix(in oklab, var(--content-orange) 42%, transparent);

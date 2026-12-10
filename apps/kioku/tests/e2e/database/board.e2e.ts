@@ -96,6 +96,24 @@ test.describe('board', () => {
 		await expect.poll(() => workspace.exists('reading-list/piranesi.md')).toBe(false);
 	});
 
+	test('should show a column’s ⋯ and + side by side in its heading, the content’s own buttons, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		await withBoard(playground);
+		await playground.open(page);
+		await openDatabase(page, 'Projects');
+		await page.getByRole('button', { name: 'Pipeline' }).click();
+		const shipped = column(page, 'Shipped');
+		await shipped.hover();
+		const [more, add] = await Promise.all([
+			box(shipped.getByRole('button', { name: 'Group actions' })),
+			box(shipped.getByRole('button', { name: 'New page in Shipped' }).first())
+		]);
+		expect([more.width, more.height, add.width, add.height]).toEqual([24, 24, 24, 24]);
+		expect(add.x).toBe(more.x + more.width);
+	});
+
 	test('should put the column without a value last, also while empty, and leave it out when the view hides empty groups, as Notion does', async ({
 		page,
 		workspace

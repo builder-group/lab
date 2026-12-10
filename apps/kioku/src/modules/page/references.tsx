@@ -71,26 +71,22 @@ function linkTarget(path: string): string {
 // MARK: - Labels
 
 /**
- * Notion's label over a synced block in its own page, "Editing original", whose menu lists the pages showing it and
- * opens them; "Synced block" while none does
+ * Notion's label in the bar over a synced block in its own page, "Editing original", whose menu lists the pages showing
+ * it and opens them; nothing while none does
  */
 const OriginalLabel: React.FC<TShownInProps & { path: string }> = (props) => {
 	const { path, anchor } = props;
 	const workspace = useWorkspace();
 	const pages = useFollowed(() => workspace.references.shownIn(path, anchor), [path, anchor]);
 	if (pages == null || pages.length === 0) {
-		return (
-			<Toolbar variant="block" aria-label="Synced block">
-				<span className={LABEL}>Synced block</span>
-			</Toolbar>
-		);
+		return null;
 	}
 	return <PagesMenu label="Editing original" heading={shownInWords(pages.length)} pages={pages} />;
 };
 
 /**
- * Notion's label over a copy: how many other pages show its original, its own page among them, whose menu lists them
- * and opens them, the original at its block
+ * Notion's label in the bar over a copy: how many other pages show its original, its own page among them, whose menu
+ * lists them and opens them, the original at its block
  */
 const CopyLabel: React.FC<{ hostPath: string; original: string; anchor: string | null }> = (
 	props
@@ -126,37 +122,35 @@ const PagesMenu: React.FC<{
 	const { label, heading, pages, original } = props;
 	const workspace = useWorkspace();
 	return (
-		<Toolbar variant="block" aria-label="Synced block">
-			<Menu>
-				{/* A content toolbar's menu button, as Turn into's over selected text */}
-				<MenuTrigger render={<ToolbarMenuButton />}>{label}</MenuTrigger>
-				<MenuContent align="end">
-					{original != null ? (
-						<MenuGroup>
-							<MenuLabel>Original</MenuLabel>
+		<Menu>
+			{/* A content toolbar's menu button, as Turn into's over selected text */}
+			<MenuTrigger render={<ToolbarMenuButton />}>{label}</MenuTrigger>
+			<MenuContent align="end">
+				{original != null ? (
+					<MenuGroup>
+						<MenuLabel>Original</MenuLabel>
+						<PageRow
+							workspace={workspace}
+							path={original.path}
+							onOpen={() => openAt(workspace, original.path, original.anchor)}
+						/>
+					</MenuGroup>
+				) : null}
+				{pages.length > 0 ? (
+					<MenuGroup>
+						<MenuLabel>{heading}</MenuLabel>
+						{pages.map((page) => (
 							<PageRow
+								key={page}
 								workspace={workspace}
-								path={original.path}
-								onOpen={() => openAt(workspace, original.path, original.anchor)}
+								path={page}
+								onOpen={() => workspace.tabs.open(page)}
 							/>
-						</MenuGroup>
-					) : null}
-					{pages.length > 0 ? (
-						<MenuGroup>
-							<MenuLabel>{heading}</MenuLabel>
-							{pages.map((page) => (
-								<PageRow
-									key={page}
-									workspace={workspace}
-									path={page}
-									onOpen={() => workspace.tabs.open(page)}
-								/>
-							))}
-						</MenuGroup>
-					) : null}
-				</MenuContent>
-			</Menu>
-		</Toolbar>
+						))}
+					</MenuGroup>
+				) : null}
+			</MenuContent>
+		</Menu>
 	);
 };
 
@@ -180,16 +174,13 @@ function openAt(workspace: WorkspaceCx, path: string, anchor: string | null): vo
 	workspace.tabs.open(path);
 }
 
-// A label that does nothing, a toolbar's text rather than a button's look, as a Mermaid diagram's language
-const LABEL = 'text-muted px-2 text-sm whitespace-nowrap select-none';
-
 // MARK: - Embeds
 
 /** What an embed shows, read again whenever its original changes, or any page while it shows why it shows nothing */
 const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Shown[] }> = (
 	props
 ) => {
-	const { target, block, hostPath, around, readOnly, onPoint } = props;
+	const { target, block, hostPath, around, readOnly, tools, onPoint } = props;
 	const workspace = useWorkspace();
 	const link = block != null ? `${target}#^${block}` : target;
 	const [shown, setShown] = React.useState<TShown | null>(null);
@@ -268,7 +259,10 @@ const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Sho
 				}}
 			>
 				<div className="kioku-synced-label">
-					<CopyLabel hostPath={hostPath} original={what.path} anchor={anchor} />
+					<Toolbar variant="block" aria-label="Synced block">
+						<CopyLabel hostPath={hostPath} original={what.path} anchor={anchor} />
+						{tools}
+					</Toolbar>
 				</div>
 				<EmbeddedText
 					key={what.path}

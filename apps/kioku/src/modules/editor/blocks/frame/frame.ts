@@ -15,5 +15,5 @@ export const frame = defineBlock({
 	markdown: { directive: '*' },
 	content: { line: 'richText', holds: 'blocks' },
 	placeholder: 'Title',
-	view: { className: 'kioku-frame' }
+	view: { className: 'kioku-frame', isFrame: true }
 });

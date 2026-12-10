@@ -51,10 +51,9 @@ pub struct FromTemplate {
     #[serde(default)]
     #[specta(optional)]
     pub at: Option<String>,
-    /// The page's title, as `title:` holds it, which names its file with `-2` added when that is taken. Left out, a
-    /// template that repeats makes its page for the day `at` names, titled and dated like the repeat's; one titled
-    /// with the day's mention, @Today, as in Notion, a page with its title and that day's mention; another one an
-    /// untitled page.
+    /// The page's title, as `title:` holds it, which names its file with `-2` added when that is taken. Left out, the
+    /// page takes the template's, as in Notion, its @Today filled in, and a template that repeats makes its page for
+    /// the day `at` names, dated like the repeat's. A page without a template is untitled.
     #[serde(default)]
     #[specta(optional)]
     pub title: Option<String>,
@@ -166,11 +165,9 @@ pub fn create_from_template(
             )]);
             title_on(root, &folder, &repeat.template, day)?
         }
-        // Like Notion's, a page from a template titled with its day, @Today, is titled by that day
-        (None, None, Some(template)) if is_titled_today(root, &folder, template) => {
-            title_on(root, &folder, template, day)?
-        }
-        (None, None, _) => String::new(),
+        // Like Notion's, a page from a template takes its title, untitled from an untitled one
+        (None, None, Some(template)) => title_on(root, &folder, template, day)?,
+        (None, None, None) => String::new(),
     };
     let path = path_for(root, &folder, &title);
     drop(finding);
@@ -342,9 +339,8 @@ pub struct Template {
     pub name: String,
     pub path: String,
     pub title: String,
-    /// Its title holds the mention of the day a page is made from it, @Today, so a page made from it is titled and
-    /// named by its day
-    pub is_today: bool,
+    /// It has a title, which a page made from it takes
+    pub is_titled: bool,
 }
 
 /// The database's templates, sorted by name, see `Template`
@@ -357,12 +353,12 @@ pub fn list(root: &Path, database: &str) -> Vec<Template> {
                 .map(|text| title::read(&path, &text).written)
                 .unwrap_or_else(|_| title::escaped(&name));
             let title = title::words_alone(&written, crate::modules::pages::shown::today());
-            let is_today = title::has_template_day(&written);
+            let is_titled = !title.is_empty();
             return Template {
                 name,
                 path,
                 title,
-                is_today,
+                is_titled,
             };
         })
         .collect();
@@ -398,13 +394,6 @@ pub fn title_on(
     let text = files::read(root, &path).map_err(|e| KiokuError::new(ErrorKind::NotFound, e))?;
     let made = render::instantiate(&text, day).map_err(KiokuError::invalid)?;
     return Ok(title::read(&path, &made).written);
-}
-
-/// Whether the template's title mentions the day a page is made from it, Notion's @Today
-fn is_titled_today(root: &Path, folder: &str, name: &str) -> bool {
-    let path = template_path(folder, name);
-    return files::read(root, &path)
-        .is_ok_and(|text| title::has_template_day(&title::read(&path, &text).written));
 }
 
 /// The free path of a new row titled `title` of the database at `folder`, named by its title's words
@@ -667,6 +656,37 @@ mod tests {
     }
 
     #[test]
+    fn a_page_from_a_template_takes_its_title_and_one_from_an_untitled_template_none() {
+        // Prepare
+        let (dir, root) = journal();
+        let write =
+            |path: &str, text: &str| write_text(root.clone(), path.into(), text.into()).unwrap();
+        write(
+            "Journal/_templates/blank.md",
+            "---\ntitle: \"\"\n---\nBlank\n",
+        );
+        let root = Path::new(&root);
+        let make = |template: &str| {
+            create_from_template(root, &Author::You, args(Some(template)), day("2026-11-28"))
+                .unwrap()
+                .path
+        };
+
+        // Act
+        let (idea, again, blank) = (make("Idea"), make("Idea"), make("blank"));
+
+        // Assert: titled like the template each time, as Notion's, named apart
+        assert_eq!(idea, "Journal/idea.md");
+        assert_eq!(again, "Journal/idea-2.md");
+        assert_eq!(
+            read(&dir, &again),
+            "---\ntitle: Idea\nMood: \"Curious\"\n---\nAn idea\n"
+        );
+        assert_eq!(blank, "Journal/untitled.md");
+        assert_eq!(read(&dir, &blank), "---\ntitle: \"\"\n---\nBlank\n");
+    }
+
+    #[test]
     fn a_titled_row_gets_a_free_name_and_the_given_values_over_the_presets() {
         let (dir, root) = journal();
         let root = Path::new(&root);
@@ -749,7 +769,7 @@ mod tests {
     }
 
     #[test]
-    fn a_databases_templates_list_with_their_titles_and_whether_they_are_titled_today() {
+    fn a_databases_templates_list_with_their_titles_and_whether_they_have_one() {
         let (_dir, root) = journal();
         write_text(
             root.clone(),
@@ -757,20 +777,27 @@ mod tests {
             "---\ntitle: \"@{{date:iso}} 2\"\n---\n".into(),
         )
         .unwrap();
+        write_text(
+            root.clone(),
+            "Journal/_templates/untitled.md".into(),
+            "---\ntitle: \"\"\n---\n".into(),
+        )
+        .unwrap();
 
         let listed = list(Path::new(&root), "Journal");
 
         let shown: Vec<(&str, &str, bool)> = listed
             .iter()
-            .map(|t| (t.name.as_str(), t.title.as_str(), t.is_today))
+            .map(|t| (t.name.as_str(), t.title.as_str(), t.is_titled))
             .collect();
         assert_eq!(
             shown,
             [
                 ("Daily", "Today", true),
-                ("Idea", "Idea", false),
-                ("Weekly", "Weekly", false),
-                ("day", "Today 2", true)
+                ("Idea", "Idea", true),
+                ("Weekly", "Weekly", true),
+                ("day", "Today 2", true),
+                ("untitled", "", false)
             ]
         );
         assert_eq!(listed[3].path, "Journal/_templates/day.md");

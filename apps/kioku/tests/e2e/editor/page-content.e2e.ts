@@ -192,6 +192,42 @@ test.describe('page content', () => {
 		expect(gray.x).toBe(plain.x);
 	});
 
+	test('should end a colored block as far under a colored one last in it as right of it, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await openTitledPage(
+			page,
+			workspace,
+			'Content',
+			'- [ ] A to-do {background=blue}\n\n  A line {background=red}\n\n- [ ] Another {background=gray}\n\n  > [!tip] A callout\n'
+		);
+		// How far each color's right and bottom edges lie outside what is nested last in it
+		const rooms = (): Promise<{ right: number; bottom: number }[]> =>
+			editor(page)
+				.locator('[data-kind="todo"]')
+				.evaluateAll((blocks) =>
+					blocks.map((block) => {
+						const edges = (element: Element): { right: number; bottom: number } => {
+							const { right, bottom } = element.getBoundingClientRect();
+							const color = getComputedStyle(element, '::before');
+							const room = color.content === 'none' ? 0 : Number.parseFloat(color.bottom);
+							return { right, bottom: bottom - room };
+						};
+						const outer = edges(block);
+						const inner = edges(block.querySelector('.kk-group > .kk-block:last-child') as Element);
+						return {
+							right: Math.round(outer.right - inner.right),
+							bottom: Math.round(outer.bottom - inner.bottom)
+						};
+					})
+				);
+		await expect.poll(rooms).toEqual([
+			{ right: 8, bottom: 8 },
+			{ right: 8, bottom: 8 }
+		]);
+	});
+
 	test('should keep what is nested in a colored block clear of its color’s right edge, as Notion does', async ({
 		page,
 		workspace

@@ -315,6 +315,33 @@ test.describe('table cells', () => {
 			.not.toMatch(/rgba\(.*, 0(\.\d+)?\)$|transparent/);
 	});
 
+	test('should fade a long title out before the Open its row shows on hover', async ({
+		page,
+		workspace
+	}) => {
+		const definition = await workspace.read('reading-list/database.yaml');
+		await workspace.write(
+			'reading-list/database.yaml',
+			definition.replace(
+				'  - name: All books\n',
+				'  - name: All books\n    widths:\n      Name: 180\n'
+			)
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const row = page.getByRole('row').filter({ hasText: 'Four Thousand Weeks' });
+		const title = row.locator('[data-row-title]');
+		const open = row.getByRole('button', { name: 'Open', exact: true });
+		await expectStill(page, { row, title }, async () => {
+			await title.hover({ position: { x: 2, y: 2 } });
+			await expect(open).toBeVisible();
+		});
+		// What cuts and fades the title ends where Open starts
+		const line = await box(title.locator('..'));
+		expect(line.x + line.width).toBeLessThanOrEqual((await box(open)).x);
+	});
+
 	test('should rename a row from a click on its title, and open it from Open, ⌘Enter, ⌘-click and a middle click, as Notion does', async ({
 		page,
 		workspace

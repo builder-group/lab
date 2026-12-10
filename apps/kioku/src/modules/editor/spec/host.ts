@@ -153,8 +153,8 @@ export interface TReferencesCapability {
 	/** The pages, other than this one, that show this page's block anchored `anchor`, as asked before deleting it */
 	shownIn: (anchor: string) => Promise<string[]>;
 	/**
-	 * Notion's label over a synced block in its own page, "Editing original", which lists the pages showing this
-	 * page's block anchored `anchor` and opens them
+	 * Notion's label in the bar over a synced block in its own page, "Editing original", which lists the pages showing
+	 * this page's block anchored `anchor` and opens them; nothing while none does
 	 */
 	ShownIn: React.FC<TShownInProps>;
 	/** What an embed shows, read from its original as it is now and again whenever that changes */
@@ -195,6 +195,8 @@ export interface TEmbedProps {
 	isSelected: boolean;
 	/** Whether the page showing it can't change, so the copy can't be pointed elsewhere and its views can't change */
 	readOnly: boolean;
+	/** What the bar over it ends in, after the pages it is synced to */
+	tools: React.ReactNode;
 	/** Points the embed at another page holding its block, as a block moved in another editor asks */
 	onPoint: (target: string) => void;
 }

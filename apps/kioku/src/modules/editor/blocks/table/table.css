@@ -1,8 +1,8 @@
 /*
  * Tables: rich text cells with hairline rules and the header row on a tint. A table edited as its source shows the
- * same table rendered, with a note. Hovering a table shows a grip above the column and left of the row, and `+`
- * bars below and right of it, see view/table-view.ts. The frame is as wide as its table, up to the column, so the
- * bars sit against the table as Notion's do, not at the column's edge.
+ * same table rendered, with a note. Hovering a table shows a grip on its top line over the column and on its left line
+ * beside the row, and `+` bars below and right of it, see view/table-view.ts. The frame is as wide as its table, up to
+ * the column, so the bars sit against the table as Notion's do, not at the column's edge.
  */
 .kioku-kernel .kk-table-frame {
 	position: relative;
@@ -73,19 +73,57 @@
 }
 
 /*
- * A cell selected with Escape is outlined in blue and its row, after a second Escape, tinted as selected blocks are,
- * as in Notion's simple table. The caret stays in the cell, hidden.
+ * Selected cells, see ops/cell-selection.ts, take one box around all of them, the selected ring drawn on the cells at
+ * its edges, as Notion's simple table does; a whole row, which Escape selects, the selected blocks' tint too. The
+ * caret and the browser's selection in them are hidden.
  */
 .kioku-kernel .kk-table-frame td.kk-cell-selected {
-	@apply selected-ring;
+	--ring-top: 0px;
+	--ring-right: 0px;
+	--ring-bottom: 0px;
+	--ring-left: 0px;
+	position: relative;
 }
 
-.kioku-kernel .kk-table-frame tr.kk-row-selected > td {
+/* Over the rules right of and under the cell too, which would cut the box between two cells */
+.kioku-kernel .kk-table-frame td.kk-cell-selected::after {
+	position: absolute;
+	inset: 0 -0.5px -0.5px 0;
+	content: '';
+	pointer-events: none;
+	box-shadow:
+		inset 0 var(--ring-top) var(--selected-ring),
+		inset calc(-1 * var(--ring-right)) 0 var(--selected-ring),
+		inset 0 calc(-1 * var(--ring-bottom)) var(--selected-ring),
+		inset var(--ring-left) 0 var(--selected-ring);
+}
+
+.kioku-kernel .kk-table-frame td[data-edges~='top'] {
+	--ring-top: var(--selected-ring-width);
+}
+
+.kioku-kernel .kk-table-frame td[data-edges~='right'] {
+	--ring-right: var(--selected-ring-width);
+}
+
+.kioku-kernel .kk-table-frame td[data-edges~='bottom'] {
+	--ring-bottom: var(--selected-ring-width);
+}
+
+.kioku-kernel .kk-table-frame td[data-edges~='left'] {
+	--ring-left: var(--selected-ring-width);
+}
+
+.kioku-kernel .kk-table-frame td.kk-row-selected {
 	background-image: linear-gradient(var(--block-selected), var(--block-selected));
 }
 
 .kioku-kernel .ProseMirror.kk-has-cell-selection {
 	caret-color: transparent;
+}
+
+.kioku-kernel .ProseMirror.kk-has-cell-selection ::selection {
+	background: transparent;
 }
 
 .kioku-kernel .kioku-table-source {
@@ -128,16 +166,13 @@
 	opacity: 1;
 }
 
-/*
- * The library's states: a bar takes the hover fill and darkens while pressed, and a grip, which has a plate, darkens
- * its plate by the same fills, as a push button does; the open one keeps the pressed fill
- */
-.kioku-kernel :is(.kk-table-grip, .kk-table-add):hover {
+/* The library's states: a bar takes the hover fill and darkens while pressed */
+.kioku-kernel .kk-table-add:hover {
 	background-image: linear-gradient(var(--fill-hover), var(--fill-hover));
 	color: var(--base-content);
 }
 
-.kioku-kernel :is(.kk-table-grip, .kk-table-add):is(:active, [data-popup-open]) {
+.kioku-kernel .kk-table-add:active {
 	background-image: linear-gradient(var(--fill-pressed), var(--fill-pressed));
 	color: var(--base-content);
 }
@@ -146,22 +181,60 @@
 	@apply outline-ring;
 }
 
+/*
+ * A grip sits on the table's own line, its middle on it, Notion's 22 by 14. At rest it is only a dash on the line,
+ * with the page around it, so it never covers a cell's text; under the pointer, with the keys on it or with its menu
+ * open it is a plate with its dots.
+ */
 .kioku-kernel .kk-table-grip {
-	width: 20px;
-	height: 14px;
-	background: var(--base-300);
-	border: 0.5px solid color-mix(in oklab, var(--base-content) 9%, transparent);
-}
-
-.kioku-kernel .kk-table-grip[data-axis='column'] {
+	--grip-long: 22px;
+	--grip-short: 14px;
+	--dash-width: 14px;
+	--dash-height: 2px;
+	width: var(--grip-long);
+	height: var(--grip-short);
 	transform: translate(-50%, -50%);
 }
 
 .kioku-kernel .kk-table-grip[data-axis='row'] {
+	--dash-width: 2px;
+	--dash-height: 14px;
 	left: 0;
-	width: 14px;
-	height: 20px;
-	transform: translate(-50%, -50%);
+	width: var(--grip-short);
+	height: var(--grip-long);
+}
+
+.kioku-kernel .kk-table-grip::before {
+	position: absolute;
+	width: var(--dash-width);
+	height: var(--dash-height);
+	border: 2px solid var(--content-background, var(--base-100));
+	border-radius: var(--radius-handle);
+	background: var(--faint);
+	box-sizing: content-box;
+	content: '';
+}
+
+.kioku-kernel .kk-table-grip > svg {
+	visibility: hidden;
+}
+
+.kioku-kernel .kk-table-grip:is(:hover, :focus-visible, [data-popup-open]) {
+	border: 0.5px solid var(--separator-strong);
+	background: var(--content-background, var(--base-100));
+}
+
+.kioku-kernel .kk-table-grip:is(:hover, :focus-visible, [data-popup-open])::before {
+	content: none;
+}
+
+.kioku-kernel .kk-table-grip:is(:hover, :focus-visible, [data-popup-open]) > svg {
+	visibility: visible;
+}
+
+.kioku-kernel .kk-table-grip:is(:active, [data-popup-open]) {
+	background-image: linear-gradient(var(--fill-pressed), var(--fill-pressed));
+	color: var(--base-content);
 }
 
 .kioku-kernel .kk-table-add[data-axis='row'] {

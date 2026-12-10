@@ -725,7 +725,8 @@ const ROW_HEIGHT = 37;
 const GROUP_HEIGHT = 44;
 
 // While the peek moves on, rows other than the peeked one drop their Open, their cells still taking clicks
-const QUIET_HOVER = 'data-hover-quiet:[&_[data-row-open]]:opacity-0!';
+const QUIET_HOVER =
+	'data-hover-quiet:[&_[data-row-open]]:absolute! data-hover-quiet:[&_[data-row-open]]:opacity-0!';
 
 function isInArea(at: number, area: { top: number; bottom: number }): boolean {
 	return at >= area.top && at <= area.bottom;

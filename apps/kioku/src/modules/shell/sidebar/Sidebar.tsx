@@ -944,7 +944,6 @@ const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 				}
 				actions={
 					<>
-						<TreeItemMenu actions={actions} foot={lastEdited} />
 						{canHoldPages ? (
 							<IconButton label="New page inside" tabIndex={-1} onClick={newPageInside}>
 								<PlusIcon />
@@ -961,6 +960,7 @@ const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 								<PlusIcon />
 							</IconButton>
 						)}
+						<TreeItemMenu actions={actions} foot={lastEdited} />
 					</>
 				}
 				className={cn(

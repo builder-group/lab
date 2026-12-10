@@ -34,6 +34,7 @@ import {
 	SPANNED
 } from './model/schema';
 import { blockAround, insertAt, newBlock, type TDropTarget } from './ops/blocks';
+import { cellSelectionPlugin, pasteCells } from './ops/cell-selection';
 import { keysPlugin } from './ops/keys';
 import { autolinkPlugin, webAddress } from './ops/links';
 import { marksPlugins } from './ops/marks';
@@ -175,6 +176,7 @@ export class KernelEditorCx {
 				autolinkPlugin(),
 				copyPlugin(registry),
 				...tableKeysPlugin(),
+				cellSelectionPlugin(),
 				...keysPlugin(registry, { onLeaveTop: this.options.onLeaveTop }),
 				...marksPlugins(),
 				history(),
@@ -713,8 +715,8 @@ export class KernelEditorCx {
 	 * - in code, the plain text
 	 * - a page's Copy link becomes a link to the page, as a Notion page link does
 	 * - a web address alone links the selected text, or goes in as a link
-	 * - in a table cell, the plain text on one line
-	 * - text copied in this window, with everything it had
+	 * - in a table cell, copied cells as cells, else the plain text on one line
+	 * - cells or text copied in this window, with everything they had
 	 * - Markdown as a page's file has it, from Kioku's copied blocks or from Notion
 	 * - a web page's HTML, as blocks with its headings, lists, quotes, code, tables and formatting
 	 * - plain text with more than one line, or a block's syntax, as Markdown
@@ -759,25 +761,30 @@ export class KernelEditorCx {
 			}
 			return true;
 		}
-		// In a cell, pasted text goes in as it reads, its lines joined by spaces; Shift+Enter is what breaks a cell's line
+		const own = ownCopy(data);
+		const blocks =
+			own == null && html !== '' && !isPageMarkdown(data)
+				? htmlToBlocks(html, this.options.registry)
+				: closedBlocks(own);
+		// In a cell, copied cells go in cell by cell, and text as it reads, its lines joined by spaces; Shift+Enter is
+		// what breaks a cell's line
 		if (parent === 'table_cell') {
 			event.preventDefault();
+			const only = blocks.length === 1 ? blocks[0]?.firstChild : null;
+			const cells = only?.type.name === 'table' ? pasteCells(view.state, only) : null;
 			view.dispatch(
-				view.state.tr.insertText(text.trim().replace(/\s*\n\s*/g, ' ')).scrollIntoView()
+				cells ?? view.state.tr.insertText(text.trim().replace(/\s*\n\s*/g, ' ')).scrollIntoView()
 			);
 			return true;
 		}
-		const own = ownCopy(data);
+		if (blocks.length > 0) {
+			event.preventDefault();
+			this.pasteBlocks(view, blocks);
+			return true;
+		}
 		if (own != null) {
 			event.preventDefault();
 			view.dispatch(view.state.tr.replaceSelection(own).scrollIntoView());
-			return true;
-		}
-		const fromHtml =
-			html !== '' && !isPageMarkdown(data) ? htmlToBlocks(html, this.options.registry) : [];
-		if (fromHtml.length > 0) {
-			event.preventDefault();
-			this.pasteBlocks(view, fromHtml);
 			return true;
 		}
 		// A page link alone, such as a copied link to a block, goes in as a link, and an embed alone, a synced block's
@@ -1429,6 +1436,19 @@ function isOnlyLine(state: EditorState, registry: BlockRegistry): boolean {
 		$from.parent.content.size === 0 &&
 		block.node.childCount === 1
 	);
+}
+
+/** The blocks of a copied slice that holds them whole, as selected cells' does; none for a slice of text */
+function closedBlocks(slice: Slice | null): Node[] {
+	const blocks: Node[] = [];
+	if (slice?.openStart === 0) {
+		slice.content.forEach((node) => {
+			if (node.type.name === 'block') {
+				blocks.push(node);
+			}
+		});
+	}
+	return blocks;
 }
 
 // Text that starts a block other than a paragraph, which pastes as blocks even on one line

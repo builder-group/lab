@@ -20,7 +20,7 @@ import {
 import { useWhileShown } from '@/hooks';
 import { cn, foldText, rankMatch } from '@/lib';
 import { PLACE_ICONS } from '@/ui';
-import { PageIcon, useWorkspace } from '../../workspace';
+import { PageIcon, usePageIcon, useWorkspace } from '../../workspace';
 import { databaseChoices, DEFAULT_VIEW, type TDatabaseChoice, type TView } from '../database';
 import { DatabaseContent } from '../DatabaseContent';
 import { openFilterChip, openFilters, useChipBar } from '../filters/FilterBar';
@@ -394,6 +394,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 const ViewBlockTitle: React.FC<TViewBlockTitleProps> = (props) => {
 	const { folder, readOnly, isNaming, onNamed } = props;
 	const workspace = useWorkspace();
+	const hasIcon = usePageIcon(folder) != null;
 	const inputRef = React.useRef<HTMLInputElement>(null);
 	const title = workspace.tree.titleOf(folder);
 	const [draft, setDraft] = React.useState(title);
@@ -429,7 +430,8 @@ const ViewBlockTitle: React.FC<TViewBlockTitleProps> = (props) => {
 	const shown = title === '' ? 'New database' : title;
 	return (
 		<div className="flex h-(--h-view-bar) min-w-0 items-center gap-1.5">
-			<PageIcon path={folder} size="title" className="shrink-0" />
+			{/* Only its own, as Notion's: without one the name starts at the text's edge */}
+			{hasIcon ? <PageIcon path={folder} size="title" className="shrink-0" /> : null}
 			{readOnly ? (
 				<h3 className={cn(VIEW_BLOCK_TITLE, 'truncate')}>{shown}</h3>
 			) : (
