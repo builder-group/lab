@@ -67,7 +67,7 @@ Synced text.
 
 :::
 
-\`\`\`kioku-view
+\`\`\`kioku.view
 database: Reading list
 view: Table
 \`\`\`
