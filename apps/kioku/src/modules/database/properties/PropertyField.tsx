@@ -578,7 +578,7 @@ const RelationEditor: React.FC<{
 
 	const linkedPaths = new Set(linked.map((l) => l.path));
 	const needle = query.trim();
-	const toItem = (link: TFoundRow, group: string): TSearchListItem<string> => ({
+	const toItem = (link: TFoundRow, group?: string): TSearchListItem<string> => ({
 		value: link.path,
 		label: link.title,
 		group,
@@ -615,7 +615,7 @@ const RelationEditor: React.FC<{
 			.map((l) => toItem(l, 'Linked')),
 		...(results ?? [])
 			.filter((r) => !linkedPaths.has(r.path))
-			.map((r) => toItem(r, linked.length > 0 ? 'Link another page' : ''))
+			.map((r) => toItem(r, linked.length > 0 ? 'Link another page' : undefined))
 	];
 
 	if (target == null) {

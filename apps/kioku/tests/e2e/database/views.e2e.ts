@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { cell, expect, holdCalls, openDatabase, pick, settled, test } from '../test';
+import { box, cell, expect, holdCalls, openDatabase, pick, settled, test } from '../test';
 
 test.describe('database views', () => {
 	test('should give each group of a table its own New page, hiding empty groups as Notion does', async ({
@@ -138,12 +138,15 @@ test.describe('database views', () => {
 		await expect(page.getByText('No pages', { exact: true })).toHaveCount(0);
 		release();
 		await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(3);
+		// With nothing linked the rows need no heading, so the first sits right under the field
+		const field = await box(page.getByRole('textbox', { name: 'Link a page from Days' }));
+		const first = await box(page.getByRole('listbox').getByRole('option').first());
+		expect(first.y - (field.y + field.height)).toBeLessThan(16);
 		await page.keyboard.press('Escape');
 
 		// Past the chip, which opens its page
 		const days = await cell(page, 'Week 48', 'Days');
-		const box = await days.boundingBox();
-		await days.click({ position: { x: (box?.width ?? 200) - 8, y: 8 } });
+		await days.click({ position: { x: (await box(days)).width - 8, y: 8 } });
 
 		// Each day reads as tables show it, the linked one first, then the newest
 		const picker = page.getByRole('listbox');
