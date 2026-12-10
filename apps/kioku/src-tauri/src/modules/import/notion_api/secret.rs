@@ -20,6 +20,7 @@ static GIVEN: Mutex<Option<String>> = Mutex::new(None);
 static IN_MEMORY: AtomicBool = AtomicBool::new(false);
 
 /// Keeps the secret in memory only for the rest of the process, as the developers' bridge does
+#[cfg(debug_assertions)]
 pub fn keep_in_memory() {
     IN_MEMORY.store(true, Ordering::SeqCst);
 }
@@ -52,6 +53,13 @@ pub fn load() -> Option<Secret> {
     });
 }
 
+/// Whether there is a secret, without reading the Keychain's, which would ask the person to allow it
+pub fn is_kept() -> bool {
+    let given = GIVEN.lock().unwrap_or_else(|e| e.into_inner()).is_some();
+    let env = !cfg!(test) && std::env::var(ENV).is_ok_and(|s| !s.trim().is_empty());
+    return given || env || (!uses_memory() && keychain::has());
+}
+
 /// The first non-empty secret, reading the Keychain only when neither the dialog nor the environment gave one
 fn first_of(
     given: Option<String>,
@@ -69,7 +77,19 @@ fn first_of(
 
 #[cfg(target_os = "macos")]
 mod keychain {
+    use security_framework::item::{ItemClass, ItemSearchOptions};
     use security_framework::passwords::{get_generic_password, set_generic_password};
+
+    /// Whether the entry is there. macOS asks the person only for what an entry holds, not for its name.
+    pub fn has() -> bool {
+        return ItemSearchOptions::new()
+            .class(ItemClass::generic_password())
+            .service(super::SERVICE)
+            .account(super::ACCOUNT)
+            .load_attributes(true)
+            .search()
+            .is_ok_and(|found| !found.is_empty());
+    }
 
     pub fn save(secret: &str) -> Result<(), String> {
         return set_generic_password(super::SERVICE, super::ACCOUNT, secret.as_bytes())
@@ -89,6 +109,10 @@ mod keychain {
             "Keeping the secret needs macOS's Keychain; set {} instead",
             super::ENV
         ));
+    }
+
+    pub fn has() -> bool {
+        return false;
     }
 
     pub fn load() -> Option<String> {

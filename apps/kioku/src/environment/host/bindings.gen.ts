@@ -647,8 +647,8 @@ export const commands = {
 	 */
 	notionExportImport: (rootPath: string, sourcePath: string) => typedError<ImportSummary, KiokuError>(__TAURI_INVOKE("notion_export_import", { rootPath, sourcePath })),
 	/**
-	 *  Whether there is a secret, and whether an import runs or was stopped. Async, as reading the Keychain can wait on
-	 *  the person allowing it.
+	 *  Whether there is a secret, and whether an import runs or was stopped. Each window asks as it opens, so it never
+	 *  reads the secret, which macOS would ask the person to allow.
 	 */
 	notionApiStatus: (rootPath: string) => typedError<NotionApiStatus, KiokuError>(__TAURI_INVOKE("notion_api_status", { rootPath })),
 	/**  Keeps the integration's secret in the Keychain. Async, as the Keychain can wait on the person allowing it. */
