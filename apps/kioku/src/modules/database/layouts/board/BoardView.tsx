@@ -404,23 +404,24 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				)}
 				<span className="text-subtle text-xs tabular-nums">{count}</span>
 				<span className="flex-1" />
-				{views != null && page.groups != null ? (
-					<ColumnMenu
-						folder={folder}
-						property={groupProperty}
-						group={group}
-						onHide={() => setHidden(group.key, true)}
-					/>
-				) : null}
-				<IconButton
-					label={`New page in ${columnLabel(group, groupName)}`}
-					// size: an action in a column's heading, as in a row
-					size="small"
-					className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
-					onClick={() => setAdding(first)}
-				>
-					<PlusIcon />
-				</IconButton>
+				{/* Notion's ⋯ and + side by side, the content's own controls */}
+				<span className="flex">
+					{views != null && page.groups != null ? (
+						<ColumnMenu
+							folder={folder}
+							property={groupProperty}
+							group={group}
+							onHide={() => setHidden(group.key, true)}
+						/>
+					) : null}
+					<IconButton
+						label={`New page in ${columnLabel(group, groupName)}`}
+						className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
+						onClick={() => setAdding(first)}
+					>
+						<PlusIcon />
+					</IconButton>
+				</span>
 			</header>
 		);
 	};
@@ -889,8 +890,6 @@ const ColumnMenu: React.FC<{
 	const trigger = (
 		<IconButton
 			label="Group actions"
-			// size: an action in a column's heading, as in a row
-			size="small"
 			className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100"
 		>
 			<EllipsisIcon />
