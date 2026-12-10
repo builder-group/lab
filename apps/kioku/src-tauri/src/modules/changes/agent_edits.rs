@@ -487,6 +487,11 @@ pub fn prune_attribution_locked(root: &Path) -> Result<(), String> {
     return retain(root, |path| dirty.contains(path));
 }
 
+/// `prune_attribution_locked` for a caller that knows which files still have a change not in a version, `changed`
+pub fn prune_attribution_but_locked(root: &Path, changed: &HashSet<String>) -> Result<(), String> {
+    return retain(root, |path| changed.contains(path));
+}
+
 /// Moves the credits of files a rename or move took along, `(from, to)`, to their new paths, for the person's moves
 /// and agents' alike, so an agent's change or one made outside Kioku stays credited wherever the file goes. Answers
 /// the new paths that took credits. The caller holds the workspace's lock.

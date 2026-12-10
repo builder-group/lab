@@ -627,7 +627,10 @@ fn deletions_of_pages_never_in_a_version_survive_syncs_versions_and_gc() {
 
     // Each comes back byte for byte, from the toast's Undo and from Trash
     assert_eq!(
-        bring_back(d.here.clone(), vec!["Today.md".into()]).unwrap(),
+        bring_back(d.here.clone(), vec!["Today.md".into()])
+            .unwrap()
+            .answer
+            .files,
         vec!["Today.md".to_string()]
     );
     assert_eq!(read(&d.here, "Today.md"), agents);
@@ -641,6 +644,7 @@ fn deletions_of_pages_never_in_a_version_survive_syncs_versions_and_gc() {
     assert!(trash_items(d.here.clone()).unwrap().is_empty());
     assert!(bring_back(d.here.clone(), vec!["Morning.md".into()])
         .unwrap()
+        .files
         .is_empty());
 }
 

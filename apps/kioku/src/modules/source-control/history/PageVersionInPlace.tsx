@@ -9,7 +9,6 @@ import { changeVerb, versionActivity, versionAuthors } from '../authors';
 import { FileChange } from '../review/FileChange';
 import { useIsFullWidth } from '../review/ReviewFrame';
 import { useReviewSettings } from '../review/use-review-settings';
-import { useVersion } from '../use-review-data';
 import { CompareWith } from './CompareWith';
 import { usePageVersion } from './use-page-version';
 
@@ -17,48 +16,36 @@ import { usePageVersion } from './use-page-version';
  * A page's version shown in place of the page, as Google Docs and Notion show a version: the page as it was with
  * its changes against the version before marked, with the floating bar saying who made it and when, Compared with,
  * Restore version and ×. Escape, × or picking the current version in the panel's History goes back to the page,
- * which stays open underneath. The page needs `PageRenderContext` around it.
+ * which stays open underneath. The version is the one the panel's History lists, holding only the page, so its bar
+ * shows at once; `onDrawn` says when its text is drawn, until which the page stays on screen. The page needs
+ * `PageRenderContext` around it.
  */
 export const PageVersionInPlace: React.FC<TPageVersionInPlaceProps> = (props) => {
-	const { path, versionId, onClose } = props;
-	const version = useVersion(versionId, path);
-	const file = version?.files[0] ?? null;
-	const markRef = React.useRef<HTMLSpanElement>(null);
-
-	// A version starts at its top, and the page comes back where it was scrolled to
-	React.useLayoutEffect(() => {
-		const scroller = markRef.current?.closest<HTMLElement>('[data-page-scroll]');
-		if (scroller == null) {
-			return;
-		}
-		const top = scroller.scrollTop;
-		scroller.scrollTop = 0;
-		return () => {
-			requestAnimationFrame(() => {
-				scroller.scrollTop = top;
-			});
-		};
-	}, []);
-
-	return (
-		<>
-			<span ref={markRef} hidden />
-			{version != null && file != null ? (
-				<VersionInPlace key={version.id} version={version} file={file} onClose={onClose} />
-			) : null}
-		</>
-	);
+	const { version, onDrawn, onClose } = props;
+	const file = version.files[0] ?? null;
+	return file != null ? (
+		<VersionInPlace
+			key={version.id}
+			version={version}
+			file={file}
+			onDrawn={onDrawn}
+			onClose={onClose}
+		/>
+	) : null;
 };
 
 interface TPageVersionInPlaceProps {
-	path: string;
-	versionId: string;
+	/** The version as the page's history lists it */
+	version: Version;
+	/** Called once the version's text is drawn in place of the page */
+	onDrawn: () => void;
 	/** Goes back to the page */
 	onClose: () => void;
 }
 
 const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
-	const { version, file, onClose } = props;
+	const { version, file, onDrawn, onClose } = props;
+	const markRef = React.useRef<HTMLSpanElement>(null);
 	const workspace = useWorkspace();
 	const settings = useReviewSettings();
 	const { shown, isSameAsNow, canRestore, restore } = usePageVersion(
@@ -70,6 +57,27 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 	const lead = versionAuthors(version, user)[0];
 	const { who } = versionActivity(version, user);
 	const isFullWidth = useIsFullWidth(shown?.after);
+	const isDrawn = shown != null;
+
+	// Drawn, a version starts at its top in place of the page, and the page comes back where it was scrolled to
+	React.useLayoutEffect(() => {
+		if (!isDrawn) {
+			return;
+		}
+		onDrawn();
+		const scroller = markRef.current?.closest<HTMLElement>('[data-page-scroll]');
+		if (scroller == null) {
+			return;
+		}
+		const top = scroller.scrollTop;
+		scroller.scrollTop = 0;
+		return () => {
+			requestAnimationFrame(() => {
+				scroller.scrollTop = top;
+			});
+		};
+	}, [isDrawn, onDrawn]);
+
 	// Restored, the page shows again with the version's text as your edit
 	const restoreAndClose = async (): Promise<void> => {
 		if (await restore()) {
@@ -78,6 +86,7 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 	};
 	return (
 		<>
+			<span ref={markRef} hidden />
 			<FloatingBar
 				label="Version"
 				priority={BAR_PRIORITY.version}
@@ -105,8 +114,9 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 					Restore version
 				</Button>
 			</FloatingBar>
-			<PageFrame width={isFullWidth ? 'full' : 'page'} className="pt-4">
-				{shown != null ? (
+			{/* Nothing in the page's place until the text is there, while the page stays on screen */}
+			{shown != null ? (
+				<PageFrame width={isFullWidth ? 'full' : 'page'} className="pt-4">
 					<FileChange
 						path={file.path}
 						before={shown.before}
@@ -115,8 +125,8 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 						settings={{ ...settings, mode: 'page' }}
 						changeLabel="Change"
 					/>
-				) : null}
-			</PageFrame>
+				</PageFrame>
+			) : null}
 		</>
 	);
 };
@@ -124,5 +134,6 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 interface TVersionInPlaceProps {
 	version: Version;
 	file: VersionFile;
+	onDrawn: () => void;
 	onClose: () => void;
 }

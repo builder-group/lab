@@ -1,6 +1,7 @@
 //! The app's commands for versions: saving them, the version on close, branches, and when a page or
 //! some of its lines last changed and who changed them.
 
+use crate::common::timing::lap;
 use crate::common::KiokuError;
 use crate::environment::git;
 use crate::environment::workspace::{self, root};
@@ -14,6 +15,7 @@ use crate::modules::history::versions;
 use crate::modules::index::created;
 use kioku_format::frontmatter;
 use serde::Serialize;
+use std::collections::HashSet;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -58,7 +60,11 @@ pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, Ki
 
 /// Git's failures are `git`; a record that doesn't read, or anything else, keeps its own kind
 fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, KiokuError> {
-    let (own, kept) = pending_versions(root, agent_edits::credited_changes(root)?)?;
+    let listing = lap("version: changes");
+    let listed = agent_edits::credited_changes(root)?;
+    let mut changed: HashSet<String> = listed.iter().map(|c| c.path.clone()).collect();
+    let (own, kept) = pending_versions(root, listed)?;
+    drop(listing);
     if own.is_empty() && kept.is_empty() {
         return Ok(0);
     }
@@ -93,6 +99,7 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Kioku
                 .iter()
                 .map(|(path, _, blob)| (path.clone(), blob.clone())),
         );
+        let _saving = lap("version: commit");
         history::git::commit_with(root, &[], &blobs, &message).map_err(KiokuError::git)?;
         saved += 1;
     }
@@ -117,9 +124,16 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Kioku
             .map_err(KiokuError::git)?;
         saved += 1;
     }
-    trust::prune_clean_locked(root)?;
+    // The versions hold each saved file as the list read it, so what is left changed is the rest of the list, and
+    // git's status isn't read again. A file an app outside Kioku writes meanwhile counts as saved here, and its
+    // change shows as an outside one either way.
+    let _records = lap("version: records");
+    for path in own.iter().map(|c| &c.path).chain(&credited) {
+        changed.remove(path);
+    }
+    trust::prune_clean_but_locked(root, &changed)?;
     agent_edits::forget_versioned_locked(root, &credited)?;
-    agent_edits::prune_attribution_locked(root)?;
+    agent_edits::prune_attribution_but_locked(root, &changed)?;
     return Ok(saved);
 }
 
@@ -384,9 +398,7 @@ pub fn last_edit_in(root: &Path, path: &str) -> Result<Option<LastEdit>, String>
             is_unsaved: true,
         }));
     }
-    let version = history::git::log(root, Some(path), None, 1)?
-        .into_iter()
-        .next();
+    let version = history::git::last(root, path)?;
     return Ok(version.map(|v| saved_edit(v, path)));
 }
 

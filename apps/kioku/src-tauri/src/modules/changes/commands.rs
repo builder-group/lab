@@ -13,7 +13,7 @@ use crate::modules::files::trust::{self, Change};
 use crate::modules::pages::apply::{
     self, Author, Base, Done, Merge, Moved, Op, Relocated, Revert, Reverted,
 };
-use crate::modules::pages::listing::{self, TreeChange};
+use crate::modules::pages::listing::{self, Listed, TreeChange};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -254,18 +254,28 @@ fn relocations(root: &Path, applied: apply::Applied) -> Relocations {
     return relocations;
 }
 
+/// What the Undo of a delete brought back
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct Brought {
+    pub files: Vec<String>,
+}
+
 /// Brings back deleted files as they were deleted, from their entries in the trust record, for the window's Undo of
 /// a delete: the person's edits and the changes credited to agents or Outside Kioku, still credited, also a file
-/// never in a version. A file made again meanwhile stays as it is. Answers the files brought back.
+/// never in a version. A file made again meanwhile stays as it is. Answers the files brought back, with how the file
+/// list is now there, so the window doesn't read it all again.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn bring_back(root_path: String, paths: Vec<String>) -> Result<Vec<String>, KiokuError> {
+pub fn bring_back(root_path: String, paths: Vec<String>) -> Result<Listed<Brought>, KiokuError> {
+    let root = root(&root_path)?;
     let changes = paths
         .into_iter()
         .map(|path| (path, Revert::Deleted))
         .collect();
     let op = Op::Revert { changes };
-    return Ok(apply::apply(&root(&root_path)?, &Author::You, vec![op])?.paths);
+    let files = apply::apply(&root, &Author::You, vec![op])?.paths;
+    let at = files.clone();
+    return Ok(Listed::at(&root, Brought { files }, &at));
 }
 
 /// Discards a file's change not in a version yet. In a file with credits, agents' writes or outside changes, only

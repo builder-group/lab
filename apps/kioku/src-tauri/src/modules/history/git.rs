@@ -3,6 +3,7 @@
 //!
 //! Paths in and out are relative to the workspace, as in `environment::git`.
 
+use crate::common::timing::lap;
 use crate::environment::git::{
     self, run, run_ok, run_with_env, run_with_input, try_has_commits, FileState, IndexFile,
 };
@@ -41,6 +42,7 @@ pub fn commit_with(
         }
         return Ok(output.stdout);
     };
+    let reading = lap("commit: tree");
     if parent.is_some() {
         in_index(&["read-tree", "HEAD"], None)?;
     }
@@ -81,6 +83,7 @@ pub fn commit_with(
         in_index(&["update-index", "-z", "--index-info"], Some(&info))?;
     }
     let tree = in_index(&["write-tree"], None)?.trim().to_string();
+    drop(reading);
     let unchanged = match &parent {
         Some(_) => git::rev(root, "HEAD^{tree}")?,
         None => Some(
@@ -107,6 +110,7 @@ pub fn commit_with(
     // Moves the branch only from the version the tree was built on, so a version saved meanwhile is never lost
     let old = parent.unwrap_or_default();
     run_ok(root, &["update-ref", "-m", &reflog, "HEAD", &commit, &old])?;
+    let resetting = lap("commit: git's index");
     let mut reset = vec!["reset", "-q"];
     reset.extend(from_stdin);
     let output = run_with_input(root, &reset, Some(&list(&all)))?;
@@ -119,7 +123,23 @@ pub fn commit_with(
     // So `status` doesn't read the files again each time, as the reset kept no file times; a git that holds the
     // index meanwhile only costs that
     let _ = run(root, &["update-index", "-q", "--refresh"]);
+    drop(resetting);
+    pack_when_due(root);
     return Ok(());
+}
+
+/// Packs the repository's loose objects once there are many, as `git commit` does after each commit with git's
+/// `gc --auto`, which a version built with git's plumbing never runs. Unpacked, every object is a file of its own,
+/// and in a big workspace that has had thousands of them since its first version, reading many objects, such as a
+/// version's tree or a page's history, opens a file for each. Git decides when: below its own threshold, thousands
+/// of loose objects, this costs a look at one folder; past it git packs in a process of its own and this returns at
+/// once, whatever the person's settings say about waiting for it. Git's gc only prunes objects nothing reaches for
+/// two weeks, and Kioku's records keep theirs reachable, see `environment::keep`.
+fn pack_when_due(root: &Path) {
+    let _ = run(
+        root,
+        &["-c", "gc.autoDetach=true", "gc", "--auto", "--quiet"],
+    );
 }
 
 /// The executable files in `ls-files -s -z` output, whose records are `<mode> <id> <stage>\t<path>`
@@ -247,32 +267,27 @@ pub fn log(
     if limit == 0 || !try_has_commits(root)? {
         return Ok(Vec::new());
     }
-    // One file's history, which `own_records` ends at a copy, paged here: the first page from the top, a later one
-    // from the whole history
+    // One file's history: the first page from the top, a later one from the whole history
     if let Some(rel) = rel {
-        let first = format!("-n{limit}");
-        let mut args = vec!["log", "-z", "--name-status", "--relative", LOG_FORMAT];
-        if before.is_none() {
-            args.push(first.as_str());
-        }
-        args.extend(log_paths(root, Some(rel))?);
-        let out = run_ok(root, &args)?;
-        let records = own_records(&out);
+        let versions = followed(root, rel, before.map_or(limit, |_| usize::MAX))?;
         let start = match before {
-            Some(id) => match records.iter().position(|r| record_id(r) == Some(id)) {
+            Some(id) => match versions.iter().position(|v| v.id == id) {
                 Some(at) => at + 1,
                 None => return Ok(Vec::new()),
             },
             None => 0,
         };
-        return Ok(records
+        return Ok(versions
             .into_iter()
             .skip(start)
-            .filter_map(|record| parse_version(record, LISTED_FILES))
             .take(limit)
+            .map(|mut version| {
+                version.files.truncate(LISTED_FILES);
+                return version;
+            })
             .collect());
     }
-    let paths = log_paths(root, rel)?;
+    let paths = workspace_paths(root)?;
     // Counted from the top rather than walking from `before`, so versions merged from another branch that are
     // older than `before` still follow it, as they did in the page before
     let skip = match before {
@@ -306,6 +321,30 @@ pub fn log(
     return Ok(versions);
 }
 
+/// The version that last changed the file or folder at `rel`, `None` while it is in none. Only the newest version
+/// of its history, so no rename before it is looked for.
+pub fn last(root: &Path, rel: &str) -> Result<Option<Version>, String> {
+    if !try_has_commits(root)? {
+        return Ok(None);
+    }
+    let out = run_ok(
+        root,
+        &[
+            "log",
+            "-z",
+            "--name-status",
+            "--relative",
+            LOG_FORMAT,
+            "-n1",
+            "--",
+            rel,
+        ],
+    )?;
+    return Ok(out
+        .split('\x1e')
+        .find_map(|record| parse_version(record, LISTED_FILES)));
+}
+
 /// The version that added the file at `rel`, followed back through its renames, `None` while it is in none. A file
 /// deleted and added again counts from its first adding, and a copy, such as a page made from a template, from the
 /// copy.
@@ -313,55 +352,134 @@ pub fn added(root: &Path, rel: &str) -> Result<Option<Version>, String> {
     if !try_has_commits(root)? {
         return Ok(None);
     }
-    let mut args = vec![
-        "log",
-        "-z",
-        "--name-status",
-        "--relative",
-        "--diff-filter=AC",
-        LOG_FORMAT,
-    ];
-    args.extend(log_paths(root, Some(rel))?);
-    let out = run_ok(root, &args)?;
-    return Ok(own_records(&out)
+    return Ok(followed(root, rel, usize::MAX)?
         .into_iter()
-        .filter_map(|record| parse_version(record, LISTED_FILES))
-        .next_back());
+        .rfind(|version| version.files.iter().any(|f| f.state == "added")));
 }
 
-/// The records of one file's log that are its own, newest first. `--follow` follows copies as well as renames, so
-/// a page made from a template would list the template's versions as its own and offer to restore them. Its
-/// history ends at the version that copied it, which made the page.
-fn own_records(out: &str) -> Vec<&str> {
-    let mut records = Vec::new();
-    for record in out.split('\x1e') {
-        records.push(record);
-        let files = record.split_once('\0').map(|(_, f)| f).unwrap_or_default();
-        if files.trim_start_matches('\n').starts_with('C') {
+/// Up to `limit` versions of one file, newest first, each with only that file, followed back through its renames as
+/// `git log --follow` follows them: the versions that changed it at its path, and where one added it, the path the
+/// version renamed it from, whose versions before it come next. A rename is looked for only among the files that
+/// version deleted. `--follow` compares the file with every file of the version, for copies too, reading each, which
+/// in a big workspace takes as long as the rest of the history together; a copy, such as a page made from a
+/// template, is a file of its own here, its history starting at the copy.
+fn followed(root: &Path, rel: &str, limit: usize) -> Result<Vec<Version>, String> {
+    let mut versions: Vec<Version> = Vec::new();
+    let mut path = rel.to_string();
+    let mut start: Option<String> = None;
+    while versions.len() < limit {
+        let left = format!("-n{}", limit - versions.len());
+        let mut args = vec!["log", "-z", "--name-status", "--relative", LOG_FORMAT];
+        if limit != usize::MAX {
+            args.push(left.as_str());
+        }
+        if let Some(start) = &start {
+            args.push(start.as_str());
+        }
+        args.extend(["--", path.as_str()]);
+        let out = run_ok(root, &args)?;
+        let mut renamed = None;
+        for record in out.split('\x1e') {
+            let Some(mut version) = parse_version(record, usize::MAX) else {
+                continue;
+            };
+            let is_added = version
+                .files
+                .iter()
+                .any(|f| f.path == path && f.state == "added");
+            if is_added {
+                if let Some(from) = renamed_from(root, &version.id, &path)? {
+                    version = with_files(
+                        version,
+                        vec![VersionFile {
+                            path: path.clone(),
+                            state: "modified",
+                            from: Some(from.clone()),
+                        }],
+                    );
+                    renamed = Some((from, format!("{}^", version.id)));
+                }
+            }
+            versions.push(version);
+            if renamed.is_some() || versions.len() >= limit {
+                break;
+            }
+        }
+        let Some((from, parent)) = renamed else {
             break;
+        };
+        path = from;
+        start = Some(parent);
+    }
+    return Ok(versions);
+}
+
+// The files a rename is looked for among in one call; a version deleting more is read in parts of this size
+const RENAME_SOURCES: usize = 500;
+
+/// The path the version `id` renamed the file at `rel` from, `None` when it added it otherwise: the file it deleted
+/// that is most like it, at least half the same, as git's rename detection scores them
+fn renamed_from(root: &Path, id: &str, rel: &str) -> Result<Option<String>, String> {
+    let deleted = run_ok(
+        root,
+        &[
+            "diff-tree",
+            "-r",
+            "-z",
+            "--no-commit-id",
+            "--name-only",
+            "--relative",
+            "--diff-filter=D",
+            id,
+        ],
+    )?;
+    let deleted: Vec<&str> = deleted.split('\0').filter(|p| !p.is_empty()).collect();
+    let mut best: Option<(u32, String)> = None;
+    for part in deleted.chunks(RENAME_SOURCES) {
+        let mut args = vec![
+            "diff-tree",
+            "-r",
+            "-z",
+            "--no-commit-id",
+            "--name-status",
+            "--relative",
+            "-M",
+            id,
+            "--",
+            rel,
+        ];
+        args.extend(part.iter().copied());
+        let out = run_ok(root, &args)?;
+        let mut fields = out.split('\0').filter(|f| !f.is_empty());
+        while let Some(status) = fields.next() {
+            let Some(score) = status.strip_prefix('R') else {
+                fields.next();
+                continue;
+            };
+            let (Some(from), Some(to)) = (fields.next(), fields.next()) else {
+                break;
+            };
+            let score = score.parse().unwrap_or(0);
+            if to == rel && best.as_ref().is_none_or(|(b, _)| score > *b) {
+                best = Some((score, from.to_string()));
+            }
         }
     }
-    return records;
+    return Ok(best.map(|(_, from)| from));
 }
 
-/// A record's version id, its first field
-fn record_id(record: &str) -> Option<&str> {
-    let (header, _) = record.split_once('\0').unwrap_or((record, ""));
-    return header.split('\x1f').next().filter(|id| !id.is_empty());
-}
-
-/// A log's pathspec: one file followed through its renames, or only the versions that changed the workspace's
-/// folder when it is one inside a checkout
-fn log_paths<'a>(root: &Path, rel: Option<&'a str>) -> Result<Vec<&'a str>, String> {
-    return Ok(match rel {
-        Some(rel) => vec!["--follow", "--", rel],
-        None if !workspace::get(root).prefix()?.is_empty() => vec!["--", "."],
-        None => Vec::new(),
+/// A log's pathspec for the whole workspace: only the versions that changed its folder when it is one inside a
+/// checkout
+fn workspace_paths(root: &Path) -> Result<Vec<&'static str>, String> {
+    return Ok(if workspace::get(root).prefix()?.is_empty() {
+        Vec::new()
+    } else {
+        vec!["--", "."]
     });
 }
 
-/// One version by its commit id, with all its files. With `rel`, it is the version as that file's history lists
-/// it, holding only the file, by the path it had then.
+/// One version by its commit id, with all its files. With `rel`, it is the version as that file's history lists it,
+/// holding only the file, by the path it had then.
 pub fn version(root: &Path, id: &str, rel: Option<&str>) -> Result<Option<Version>, String> {
     let Some(rel) = rel else {
         let args = [
@@ -378,14 +496,10 @@ pub fn version(root: &Path, id: &str, rel: Option<&str>) -> Result<Option<Versio
             .split('\x1e')
             .find_map(|record| parse_version(record, usize::MAX)));
     };
-    // The file's whole history, since its path at `id` may differ from `rel` after a rename
-    let mut args = vec!["log", "-z", "--name-status", "--relative", LOG_FORMAT];
-    args.extend(log_paths(root, Some(rel))?);
-    let out = run_ok(root, &args)?;
-    return Ok(own_records(&out)
+    // The file's history, since its path at `id` may differ from `rel` after a rename
+    return Ok(followed(root, rel, usize::MAX)?
         .into_iter()
-        .filter(|record| record_id(record) == Some(id))
-        .find_map(|record| parse_version(record, usize::MAX)));
+        .find(|version| version.id == id));
 }
 
 /// A line of `git blame`: the version that last changed it, `None` when that change isn't in a version
@@ -491,22 +605,40 @@ fn parse_version(record: &str, max_files: usize) -> Option<Version> {
         return None;
     }
     let files = parse_name_status(files.trim_start_matches('\n'));
+    let mut version = with_files(
+        Version {
+            id: fields[0].to_string(),
+            author: fields[1].to_string(),
+            time: fields[2].parse().unwrap_or(0),
+            message: fields[3].to_string(),
+            agents: unique_values(fields[4]),
+            outside: unique_values(fields[5]),
+            files: Vec::new(),
+            file_count: 0,
+            page_count: 0,
+            added: 0,
+            modified: 0,
+            deleted: 0,
+        },
+        files,
+    );
+    version.files.truncate(max_files);
+    return Some(version);
+}
+
+/// `version` holding only `files`, counted again
+fn with_files(version: Version, files: Vec<VersionFile>) -> Version {
     let count = |state: &str| files.iter().filter(|f| f.state == state).count();
     let (added, deleted) = (count("added"), count("deleted"));
-    return Some(Version {
-        id: fields[0].to_string(),
-        author: fields[1].to_string(),
-        time: fields[2].parse().unwrap_or(0),
-        message: fields[3].to_string(),
-        agents: unique_values(fields[4]),
-        outside: unique_values(fields[5]),
+    return Version {
         file_count: files.len(),
         page_count: files.iter().filter(|f| counts_as_page(&f.path)).count(),
         added,
         modified: files.len() - added - deleted,
         deleted,
-        files: files.into_iter().take(max_files).collect(),
-    });
+        files,
+        ..version
+    };
 }
 
 /// Whether a file of a version counts as a page in History: a page, or a database's settings
@@ -598,6 +730,35 @@ mod tests {
         commit(root, &["What next?.md".to_string()], "Add").unwrap();
         let left: Vec<String> = status(root).unwrap().into_iter().map(|e| e.path).collect();
         assert_eq!(left, vec!["What nextX.md".to_string()]);
+    }
+
+    #[test]
+    fn a_version_packs_the_loose_objects_once_there_are_many() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        init_if_needed(root).unwrap();
+        // Git's threshold set low enough for a test: past it, a few loose objects in the one folder git counts
+        run_ok(root, &["config", "gc.auto", "1"]).unwrap();
+        let paths: Vec<String> = (0..1200).map(|n| format!("{n}.md")).collect();
+        for (n, path) in paths.iter().enumerate() {
+            fs::write(root.join(path), format!("{n}\n")).unwrap();
+        }
+        commit(root, &paths, "Many").unwrap();
+        let loose = || -> usize {
+            let counted = run_ok(root, &["count-objects"]).unwrap();
+            return counted.split(' ').next().unwrap().parse().unwrap();
+        };
+        // Packed in a process of its own, so the version didn't wait for it
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        while loose() > 0 || root.join(".git/gc.pid").exists() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "{} objects are still loose",
+                loose()
+            );
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        assert!(status(root).unwrap().is_empty());
     }
 
     #[test]

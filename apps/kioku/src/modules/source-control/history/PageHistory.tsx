@@ -114,7 +114,7 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 								workspace.tabs.openReview(row.target);
 							} else {
 								// The newest row is the page as it is, which the page itself shows
-								onShow(row.key === newest || row.version == null ? null : row.version.id);
+								onShow(row.key === newest ? null : row.version);
 							}
 						}}
 					/>
@@ -142,8 +142,11 @@ interface TPageHistoryProps {
 	focus: number;
 	/** The version shown in place of the page, by id, see `PageVersionInPlace` */
 	shown?: string | null;
-	/** Shows a version in place of the page, or the page again for `null`; without it a row opens in Versions */
-	onShow?: (id: string | null) => void;
+	/**
+	 * Shows a version in place of the page, as its row lists it, or the page again for `null`; without it a row opens
+	 * in Versions
+	 */
+	onShow?: (version: Version | null) => void;
 }
 
 interface TRow {

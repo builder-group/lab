@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -8,8 +8,12 @@ import path from 'node:path';
  * each step's time as Rust's debug build prints it (`common::timing`), see docs/testing.md.
  *
  * ```sh
- * node scripts/time-action.ts <workspace> <action> … [--rounds 2] [--port 1470]
+ * node scripts/time-action.ts <workspace> <action> … [--rounds 2] [--port 1470] [--release] [--binary <kioku>]
  * ```
+ *
+ * `--release` runs the bridge built in the `bench-bridge` profile, the release build's optimizations with the laps,
+ * as the benchmark does, rather than the debug build. `--binary` runs a `kioku` built before instead of building one,
+ * such as a copy of the build before a change, to time the two against each other.
  *
  * The workspace is a git repository, given as the first argument or as `KIOKU_TIMING_WORKSPACE`. It is cloned into
  * a folder of its own under `.local/` first, so its own files and records are never touched, and the clone is
@@ -157,8 +161,8 @@ const ACTIONS: Record<string, TAction> = {
 	},
 	'filter': {
 		usage:
-			'filter <folder> <property>: a filter on the first view, Is not empty, added as typed, then taken off',
-		run: async ({ call, root, args: [folder, property], rounds }) => {
+			'filter <folder> <property> [op value]: a filter on the first view, Is not empty or the one given, such as on_or_after today, added as typed, then taken off',
+		run: async ({ call, root, args: [folder, property, op, value], rounds }) => {
 			const database = need(folder, 'filter needs a folder');
 			const read = (await call('read_database', { rootPath: root, database })) as TDatabase;
 			const view = read.views[0];
@@ -167,7 +171,7 @@ const ACTIONS: Record<string, TAction> = {
 			}
 			for (let round = 1; round <= rounds; round++) {
 				for (const filters of [
-					[{ property: property ?? null, op: 'is_not_empty', value: null }],
+					[{ property: property ?? null, op: op ?? 'is_not_empty', value: value ?? null }],
 					[]
 				]) {
 					const query = await viewQuery(call, read, { kind: 'shown', view: { ...view, filters } });
@@ -292,7 +296,7 @@ const ACTIONS: Record<string, TAction> = {
 				};
 				await windowReads(call, root, 'taken');
 				await call('bring_back', { rootPath: root, paths: removed.files });
-				await windowReads(call, root, 'list');
+				await windowReads(call, root, 'taken');
 				console.log('Delete, then restore from Trash:');
 				await call('remove_path', { rootPath: root, path: file });
 				await windowReads(call, root, 'taken');
@@ -306,7 +310,7 @@ const ACTIONS: Record<string, TAction> = {
 					path: file,
 					version: item?.version ?? null
 				});
-				await windowReads(call, root, 'list');
+				await windowReads(call, root, 'taken');
 			}
 		}
 	},
@@ -328,6 +332,36 @@ const ACTIONS: Record<string, TAction> = {
 				await call('make_version', { rootPath: root, name: null });
 				await call('changes', { rootPath: root });
 				await call('versions', { rootPath: root, path: null, before: null, limit: 50 });
+			}
+		}
+	},
+	'history': {
+		usage:
+			"history <page>: the page's History in its panel, then each of its first versions opened in place, and its header's last edit",
+		run: async ({ call, root, args: [page], rounds }) => {
+			const file = need(page, 'history needs a page');
+			for (let round = 1; round <= rounds; round++) {
+				await call('last_edit', { rootPath: root, path: file });
+				const listed = (await call('versions', {
+					rootPath: root,
+					path: file,
+					before: null,
+					limit: 50
+				})) as { id: string }[];
+				for (const { id } of listed.slice(0, 2)) {
+					const version = (await call('version', { rootPath: root, id, path: file })) as {
+						files: { path: string; from: string | null }[];
+					} | null;
+					const shown = version?.files[0];
+					if (shown == null) {
+						continue;
+					}
+					await Promise.all([
+						call('read_blob', { rootPath: root, spec: `${id}:${shown.path}` }),
+						call('read_blob', { rootPath: root, spec: `${id}^:${shown.from ?? shown.path}` }),
+						call('read_text', { rootPath: root, path: file })
+					]);
+				}
 			}
 		}
 	},
@@ -529,7 +563,15 @@ try {
 	// Git's index as a version leaves it, with every file's time, so status doesn't read again on every call the
 	// files the clone wrote in the same second as its index
 	run('git', ['-C', copy, 'update-index', '-q', '--refresh']);
-	run('cargo', ['build', '--quiet', '--manifest-path', 'src-tauri/Cargo.toml']);
+	if (options.binary == null) {
+		run('cargo', [
+			'build',
+			'--quiet',
+			'--manifest-path',
+			'src-tauri/Cargo.toml',
+			...(options.isRelease ? ['--profile', 'bench-bridge'] : [])
+		]);
+	}
 	const call = bridgeCall(options.port, steps);
 	bridge = await startBridge();
 	if (name !== 'start') {
@@ -551,14 +593,20 @@ try {
 	});
 } finally {
 	bridge?.kill();
-	rmSync(scratch, { recursive: true, force: true });
+	// A version may have started git's gc in the copy, in a process of its own that still writes there
+	const deadline = Date.now() + 120_000;
+	while (existsSync(path.join(copy, '.git', 'gc.pid')) && Date.now() < deadline) {
+		await new Promise((resolve) => setTimeout(resolve, 200));
+	}
+	rmSync(scratch, { recursive: true, force: true, maxRetries: 5 });
 	rmSync(stateDir, { recursive: true, force: true });
 }
 
 // Starts the debug build's bridge with the steps' times on, and waits until it answers
 async function startBridge(): Promise<ReturnType<typeof spawn>> {
 	const bridge = spawn(
-		path.join(APP, 'target/debug/kioku'),
+		options.binary ??
+			path.join(APP, 'target', options.isRelease ? 'bench-bridge' : 'debug', 'kioku'),
 		['serve', '--port', String(options.port)],
 		{
 			cwd: APP,
@@ -620,19 +668,31 @@ function run(command: string, args: string[]): void {
 	}
 }
 
-function parseOptions(args: string[]): { positional: string[]; rounds: number; port: number } {
+function parseOptions(args: string[]): {
+	positional: string[];
+	rounds: number;
+	port: number;
+	isRelease: boolean;
+	binary: string | null;
+} {
 	const positional: string[] = [];
 	let rounds = 2;
 	let port = 1470;
+	let isRelease = false;
+	let binary: string | null = null;
 	for (let i = 0; i < args.length; i++) {
 		const arg = args[i] ?? '';
 		if (arg === '--rounds') {
 			rounds = Number(args[++i]);
 		} else if (arg === '--port') {
 			port = Number(args[++i]);
+		} else if (arg === '--release') {
+			isRelease = true;
+		} else if (arg === '--binary') {
+			binary = path.resolve(args[++i] ?? '');
 		} else {
 			positional.push(arg);
 		}
 	}
-	return { positional, rounds, port };
+	return { positional, rounds, port, isRelease, binary };
 }

@@ -1346,7 +1346,7 @@ mod tests {
         let back = bring_back(root.clone(), paths.to_vec()).unwrap();
 
         assert_eq!(
-            back,
+            back.files,
             vec!["Trip/Plan.md".to_string(), "Trip/photo.png".to_string()]
         );
         assert_eq!(read(&dir, "Trip/Plan.md"), "Tent and stove\n");
