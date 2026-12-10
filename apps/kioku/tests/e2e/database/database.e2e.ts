@@ -460,11 +460,9 @@ test.describe('databases', () => {
 		await page.getByRole('textbox', { name: 'New page', exact: true }).fill('A new book');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => rowTitles(page)).toEqual([...before, 'A new book']);
-		await expect
-			.poll(() => workspace.read('reading-list/database.yaml'))
-			.toMatch(/order:[\s\S]*A new book/);
 
-		// And there when the table is read again from its files
+		// And there when the table is read again from its files, as the row made last, with no order written
+		expect(await workspace.read('reading-list/database.yaml')).not.toContain('order:');
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await expect.poll(() => rowTitles(page)).toEqual([...before, 'A new book']);

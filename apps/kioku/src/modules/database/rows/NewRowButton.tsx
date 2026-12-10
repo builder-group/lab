@@ -32,7 +32,6 @@ import {
 	deleteTemplate,
 	duplicateTemplate,
 	newTemplate,
-	templateNamed,
 	useTemplates
 } from '../templates/template-actions';
 import type { TRepeat } from '../templates/template-settings';
@@ -72,37 +71,17 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 
 	// MARK: - Actions
 
-	// The default template when `template` is left out, an empty page for `null`. Like Notion's, a template titled
-	// @Today names and dates its page by the day; another one starts it untitled, for the title to be typed.
-	const create = async (template?: string | null): Promise<void> => {
-		const full = { ...schema, properties };
-		const picked = template === undefined ? defaultTemplate : template;
-		const known = templates.find((t) => t.name === picked);
-		let isToday = known?.isToday === true;
-		if (known == null && picked != null) {
-			// The templates not read yet, as just after the database opened, so asked, keeping the keys typed meanwhile
-			workspace.newPageHold.hold();
-			const asked = await workspace.newPageHold.dropOnError(
-				templateNamed(workspace, folder, picked)
-			);
-			isToday = asked?.isToday === true;
-			if (isToday) {
-				workspace.newPageHold.letGo();
-			}
-		}
-		const title = isToday ? null : '';
+	// The default template when `template` is left out, an empty page for `null`
+	const create = async (template: string | null = defaultTemplate): Promise<void> => {
 		// Such as a template whose frontmatter can't be read
 		const isCreated = await tryOrTell("Couldn't add the page", () =>
 			createRow(
 				workspace,
 				folder,
-				full,
-				title,
+				{ ...schema, properties },
+				'',
 				{ view, thisPath },
-				{
-					template: picked,
-					open: (path) => openRow(path)
-				}
+				{ template, open: (path) => openRow(path) }
 			)
 		);
 		if (isCreated) {

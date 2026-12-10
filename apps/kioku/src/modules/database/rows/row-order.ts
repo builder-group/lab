@@ -11,7 +11,7 @@ import { readList } from '../properties/format';
  * only near the drop, so the rows of a fetched window, such as a scrolled table's, never jump to the group's top:
  * the rows land after the nearest row above them that the order names, with the rows between, which follow it by
  * title, named too so they stay; before the row below them when it is named; or, from the group's first row, after
- * the rows above them. A new row is the same drop at the end of its group.
+ * the rows above them.
  */
 export function orderAfterDrop(
 	order: readonly string[],

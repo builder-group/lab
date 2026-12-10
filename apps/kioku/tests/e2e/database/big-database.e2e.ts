@@ -127,7 +127,7 @@ test.describe('big databases', () => {
 		await expect.poll(() => rowTitles(page)).toEqual(['Row 1234']);
 	});
 
-	test('should add a row at the end of a scrolled table without writing the rows in view as its order', async ({
+	test('should add a row at the end of a scrolled table without writing an order', async ({
 		page,
 		workspace
 	}) => {
@@ -143,7 +143,6 @@ test.describe('big databases', () => {
 			await expect(last).toBeVisible({ timeout: 1000 });
 		}).toPass();
 
-		// Only the rows near the end are fetched, so the view's order isn't written from them
 		await page.getByRole('textbox', { name: 'New page', exact: true }).fill('Row 1501');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('Big/row-1501.md')).toBe(true);

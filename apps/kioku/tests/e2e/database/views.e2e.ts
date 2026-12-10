@@ -36,9 +36,7 @@ test.describe('database views', () => {
 			.toBe('---\ntitle: Gideon the Ninth\nStatus: Done\n---\n');
 		await expect(page.getByRole('textbox', { name: 'New page', exact: true })).toHaveCount(0);
 		// It stays where it was typed, last in its group although its title sorts first, as a board's card does
-		await expect
-			.poll(() => workspace.read('reading-list/database.yaml'))
-			.toMatch(/order:[^]*The Dispossessed[^]*Gideon the Ninth/);
+		await expect(page.locator('[data-row-title]').last()).toHaveText('Gideon the Ninth');
 	});
 
 	test('should show the view tabs that fit and the rest behind “N more…”, the shown one always among them, as Notion’s do', async ({

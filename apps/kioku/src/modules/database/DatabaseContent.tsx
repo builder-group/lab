@@ -11,7 +11,7 @@ import { NewRow } from './rows/NewRow';
 import { NewRowButton } from './rows/NewRowButton';
 import { rowItems, withEdits, type TPendingEdit } from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
-import { addRowIn, groupRun, isFilteredOut, setRowValue } from './rows/rows';
+import { createRow, isFilteredOut, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
 import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
@@ -161,25 +161,20 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const groupProperty = properties.find((p) => p.name === groupName);
 	const subGroupName = view.subGroup?.property ?? '';
 	const subGroupProperty = properties.find((p) => p.name === subGroupName);
-	// A new row where it was typed, in a group or at the foot, as every layout adds one (`addRowIn`)
+	// A new row where it was typed, in a group or at the foot
 	const createIn = async (
 		group: RowGroup | null,
 		title: string,
 		sub: RowGroup | null = null
 	): Promise<void> => {
-		await addRowIn(
-			workspace,
-			{
-				folder,
-				schema: { ...schema, properties },
-				view,
-				views,
-				group: group == null ? null : { property: groupName, value: group.value },
-				subGroup: sub == null ? null : { property: subGroupName, value: sub.value },
-				run: groupRun(page, group, sub),
-				thisPath
-			},
-			title
+		const place = {
+			view,
+			group: group == null ? null : { property: groupName, value: group.value },
+			subGroup: sub == null ? null : { property: subGroupName, value: sub.value },
+			thisPath
+		};
+		await tryOrTell("Couldn't add the page", () =>
+			createRow(workspace, folder, { ...schema, properties }, title, place)
 		);
 		reload();
 	};

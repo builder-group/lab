@@ -75,14 +75,4 @@ describe('orderAfterDrop function', () => {
 		expect(orderAfterDrop([], window(['M', 'N', 'O']), ['O'], 1)).toBeNull();
 		expect(orderAfterDrop(['A'], window(['M', 'N', 'O']), ['O'], 1)).toBeNull();
 	});
-
-	it('should add a new row at a group’s end as a drop there', () => {
-		expect(orderAfterDrop(['A'], whole(['A', 'B', 'New']), ['New'], 3)).toEqual(['A', 'B', 'New']);
-		expect(orderAfterDrop(['A', 'B'], window(['A', 'B', 'C']), ['New'], 3)).toEqual([
-			'A',
-			'B',
-			'C',
-			'New'
-		]);
-	});
 });

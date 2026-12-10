@@ -157,9 +157,6 @@ test.describe('board', () => {
 			.poll(() => workspace.read('reading-list/atlas.md').catch(() => ''))
 			.toBe('---\ntitle: Atlas\nRating: 5\n---\n');
 		await expect(none.locator('[data-row-path]').last()).toContainText('Atlas');
-		await expect
-			.poll(() => workspace.read('shelf.md'))
-			.toContain('order:\n  - Zebra notes\n  - Atlas\n');
 		await page.reload();
 		await expect(column(page, 'No Status').locator('[data-row-path]').last()).toContainText(
 			'Atlas'
@@ -495,10 +492,8 @@ test.describe('board', () => {
 			/Apple crate/
 		]);
 
-		// And there when the board is read again from its files, the view's order keeping it
-		await expect
-			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- Budget spreadsheet\n\s+- Race plan\n\s+- Apple crate/);
+		// And there when the board is read again from its files, as the card made last, with no order written
+		expect(await playground.read('projects/database.yaml')).not.toContain('order:');
 		await page.reload();
 		await openDatabase(page, 'Projects');
 		await expect(column(page, 'Shipped').getByRole('link')).toHaveText([
