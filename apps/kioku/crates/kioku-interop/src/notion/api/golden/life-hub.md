@@ -7,7 +7,7 @@ created: 2026-01-01T10:00
 ---
 # Dashboard {color=blue}
 
-Plan with **focus** and [*care*]{color=red}, see [[life-hub/weekly-review]] on @2026-12-02 and @2026-12-02T09:30 over @2026-11-23/2026-11-29, [[life-hub/weekly-review|the review]], [Kioku](https://example.com), `x`, $E=mc^2$, [marked]{background=yellow} and Untitled.
+Plan with **focus** and [*care*]{color=red}, see [[life-hub/weekly-review]] on @2026-12-02 and @2026-12-02T09:30 over @2026-11-23/2026-11-29, [[life-hub/weekly-review|the review]], [Kioku](https://example.com), `x`, $E=mc^2$, [marked]{background=yellow} and [Untitled](https://www.notion.so/90000000000000000000000000000001).
 
 > [!note] {background=green icon=🌱}
 > Grow daily

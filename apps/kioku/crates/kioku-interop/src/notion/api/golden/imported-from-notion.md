@@ -9,7 +9,7 @@ Imported from Notion's API on DATE.
 | Databases | 8 |
 | Rows | 12 |
 | Relation links | 5 resolved, 0 to pages not imported |
-| Links to pages and databases | 10 resolved, 1 to what wasn't imported, kept as links to Notion |
+| Links to pages and databases | 10 resolved, 3 to what wasn't imported, kept as links to Notion |
 | View blocks | 5 |
 | Files | 7 |
 | Files that couldn't be downloaded | 2 |
@@ -20,7 +20,6 @@ Imported from Notion's API on DATE.
 - Buttons, whose label and actions Notion's API doesn't give: 1
 - Google Drive files, whose name and link Notion's API doesn't give, to add again as bookmarks: 1
 - Links to pages the API doesn't name, which it calls alias blocks: 1
-- Mentions of pages the integration can't read, kept as their text: 1
 - Synced blocks whose original isn't shared with the integration: 1
 - Synced blocks whose original's page wasn't imported, kept in the first page showing them, which the other copies embed: 1
 - Tabs, imported as a toggle for each tab: 1

@@ -3,7 +3,8 @@
 //!
 //! - Text colors and backgrounds become `[text]{color=red}`, block colors `{color=…}` at the end of a block's
 //!   first line, callout icons `{icon=…}` and `{icon=none}` without one, and toggle headings `:::toggle Title {level=2}`.
-//! - Page mentions and links to pages become `[[links]]`, date mentions `@2026-12-02`.
+//! - Page mentions and links to pages become `[[links]]`, date mentions `@2026-12-02`. Those to pages the import doesn't
+//!   have become links to Notion.
 //! - Columns become `:::columns` with a `:::column` for each, tabs a toggle for each.
 //! - A synced block's original becomes a `:::synced ^id` container where it is, and each copy an embed of it,
 //!   `![[page#^id]]`, as the import's `Cx::synced` places them.
@@ -258,7 +259,13 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
             return match target {
                 Some(target) => vec![paragraph(vec![wiki(&target)], None)],
                 None if title.is_empty() => Vec::new(),
-                None => vec![paragraph(vec![text_node(title)], None)],
+                None => {
+                    cx.link_kept();
+                    vec![paragraph(
+                        vec![link(&notion_url(&page), vec![text_node(title)])],
+                        None,
+                    )]
+                }
             };
         }
         "child_database" => {
@@ -266,19 +273,22 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
             return cx.database_block(&database).into_iter().collect();
         }
         "link_to_page" => {
-            let target = match content["type"].as_str() {
-                Some(kind @ ("page_id" | "database_id")) => {
-                    content[kind].as_str().and_then(|p| cx.page_link(&id(p)))
-                }
+            let page = match content["type"].as_str() {
+                Some(kind @ ("page_id" | "database_id")) => content[kind].as_str().map(id),
                 _ => None,
             };
-            return match target {
-                Some(target) => vec![paragraph(vec![wiki(&target)], None)],
+            let Some(page) = page else {
+                cx.left_out("Links to comments, left out");
+                return Vec::new();
+            };
+            let line = match cx.page_link(&page) {
+                Some(target) => wiki(&target),
                 None => {
-                    cx.left_out("Links to pages the integration can't read");
-                    Vec::new()
+                    cx.link_kept();
+                    link(&notion_url(&page), Vec::new())
                 }
             };
+            return vec![paragraph(vec![line], None)];
         }
         "tab" => {
             cx.left_out("Tabs, imported as a toggle for each tab");
@@ -534,7 +544,7 @@ fn not_imported(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     let (Some(page), Some(block_id)) = (cx.page(), block["id"].as_str()) else {
         return Vec::new();
     };
-    let url = format!("https://www.notion.so/{page}#{}", id(block_id));
+    let url = format!("{}#{}", notion_url(&page), id(block_id));
     let attrs = color_attrs(Some("gray"), &[]);
     let text = text_node("Image not imported");
     vec![paragraph(vec![link(&url, vec![text])], attrs)]
@@ -843,7 +853,10 @@ pub fn rich_text(cx: &mut dyn Cx, rich: &Value) -> Vec<EditInline> {
                 if notion.is_some() {
                     cx.link_kept();
                 }
-                marks.link = url.map(str::to_string);
+                marks.link = url.map(|url| match url.strip_prefix('/') {
+                    Some(path) => notion_url(path),
+                    None => url.to_string(),
+                });
                 if annotations["code"].as_bool() == Some(true) {
                     Leaf::Code(content)
                 } else {
@@ -885,7 +898,7 @@ fn mention(cx: &mut dyn Cx, item: &Value, plain_text: &str, marks: &mut Marks) -
             if let Some(target) = cx.page_link(&page) {
                 return Leaf::Wiki(target, None);
             }
-            cx.left_out("Mentions of pages the integration can't read, kept as their text");
+            return kept_mention(cx, &page, plain_text.to_string(), marks);
         }
         Some("database") => {
             let database = mention["database"]["id"]
@@ -895,9 +908,10 @@ fn mention(cx: &mut dyn Cx, item: &Value, plain_text: &str, marks: &mut Marks) -
             if let Some(target) = cx.page_link(&database) {
                 return Leaf::Wiki(target, None);
             }
-            if let Some(title) = cx.database_title(&database) {
-                return Leaf::Text(title);
-            }
+            let title = cx
+                .database_title(&database)
+                .unwrap_or_else(|| plain_text.to_string());
+            return kept_mention(cx, &database, title, marks);
         }
         Some("date") => {
             let start = mention["date"]["start"].as_str().and_then(|s| cx.date(s));
@@ -926,6 +940,18 @@ fn mention(cx: &mut dyn Cx, item: &Value, plain_text: &str, marks: &mut Marks) -
         _ => {}
     }
     Leaf::Text(plain_text.to_string())
+}
+
+/// A mention of a page or database the import doesn't have: its title, linked to Notion
+fn kept_mention(cx: &mut dyn Cx, page: &str, title: String, marks: &mut Marks) -> Leaf {
+    cx.link_kept();
+    marks.link = Some(notion_url(page));
+    Leaf::Text(title)
+}
+
+/// Notion's address of a page, database or other path of its site
+fn notion_url(path: &str) -> String {
+    format!("https://www.notion.so/{path}")
 }
 
 /// The id of a Notion page a link points to, such as `/1a2b…` or `https://www.notion.so/Plans-1a2b…`
@@ -995,12 +1021,12 @@ fn nest(runs: &[Run], level: usize) -> Vec<EditInline> {
         let mut inner = nest(&runs[start..end], level + 1);
         match mark {
             None => out.extend(inner),
-            // A mark's line breaks at its edges go outside it, and so do spaces, since Markdown's emphasis can't
-            // start or end with one
+            // A mark's line breaks and spaces at its edges go outside it, since Markdown's emphasis can't start or
+            // end with one, and the writer drops those before a link's or colored text's bracket. One around spaces
+            // alone goes.
             Some(_) => {
-                let spaces = level >= 2;
-                let before = take_edges(&mut inner, true, spaces);
-                let after = take_edges(&mut inner, false, spaces);
+                let before = take_edges(&mut inner, true);
+                let after = take_edges(&mut inner, false);
                 out.extend(before);
                 if !inner.is_empty() {
                     out.push(wrap(&runs[start].marks, level, inner));
@@ -1013,8 +1039,8 @@ fn nest(runs: &[Run], level: usize) -> Vec<EditInline> {
     out
 }
 
-/// The line breaks, and with `spaces` the spaces, at the start or end of `nodes`, taken off them in their order
-fn take_edges(nodes: &mut Vec<EditInline>, at_start: bool, spaces: bool) -> Vec<EditInline> {
+/// The line breaks and spaces at the start or end of `nodes`, taken off them in their order
+fn take_edges(nodes: &mut Vec<EditInline>, at_start: bool) -> Vec<EditInline> {
     let mut taken = Vec::new();
     while let Some(index) = if at_start {
         (!nodes.is_empty()).then_some(0)
@@ -1036,7 +1062,7 @@ fn take_edges(nodes: &mut Vec<EditInline>, at_start: bool, spaces: bool) -> Vec<
         } else {
             text.trim_end()
         };
-        if !spaces || kept.len() == text.len() {
+        if kept.len() == text.len() {
             break;
         }
         let edge = if at_start {

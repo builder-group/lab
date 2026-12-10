@@ -918,6 +918,67 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
 }
 
 #[test]
+fn keeps_the_space_at_the_end_of_colored_and_linked_text_and_drops_color_around_nothing() {
+    let linked = json!({ "type": "text", "plain_text": "the map ", "annotations": { "color": "default" },
+        "text": { "content": "the map ", "link": { "url": "https://example.com/map" } } });
+    let rich = json!([
+        run("Sow ", true, false, "green"),
+        run("the ", false, false, "red"),
+        run("beans", false, false, "default"),
+        run(" ", false, false, "blue"),
+        run("by", false, false, "default"),
+        run(" noon", false, false, "gray_background"),
+        run(", see ", false, false, "default"),
+        linked,
+        run("first", false, false, "default"),
+    ]);
+    assert_eq!(
+        paragraph_text(&mut Plain, &rich),
+        "[**Sow**]{color=green} [the]{color=red} beans by [noon]{background=gray}, see [the map](https://example.com/map) first\n"
+    );
+}
+
+#[test]
+fn links_and_mentions_of_pages_the_import_lacks_stay_links_to_notion() {
+    let id = "1000000000000000000000000000009a";
+    let dashed = "10000000-0000-0000-0000-00000000009a";
+    let linked = |url: String| {
+        json!([{ "type": "text", "plain_text": "Plan", "annotations": {},
+                 "text": { "content": "Plan", "link": { "url": url } } }])
+    };
+    let kept = format!("[Plan](https://www.notion.so/{id})\n");
+    assert_eq!(
+        paragraph_text(&mut Plain, &linked(format!("/{id}"))),
+        kept,
+        "a link within Notion, which the API writes as a path"
+    );
+    let elsewhere = "https://example.com/plan".to_string();
+    assert_eq!(
+        paragraph_text(&mut Plain, &linked(elsewhere)),
+        "[Plan](https://example.com/plan)\n"
+    );
+    for kind in ["page", "database"] {
+        let rich = json!([{ "type": "mention", "plain_text": "Plan",
+            "mention": { "type": kind, kind: { "id": dashed } } }]);
+        assert_eq!(
+            paragraph_text(&mut Plain, &rich),
+            kept,
+            "a mentioned {kind}"
+        );
+    }
+    let block =
+        json!({ "type": "link_to_page", "link_to_page": { "type": "page_id", "page_id": dashed } });
+    let edit = kioku_markdown::EditDocument {
+        frontmatter: None,
+        blocks: blocks::blocks(&mut Plain, &[block]),
+    };
+    assert_eq!(
+        kioku_markdown::serialize(&edit, "").unwrap().text,
+        format!("https://www.notion.so/{id}\n")
+    );
+}
+
+#[test]
 fn keeps_each_line_break_of_a_paragraph_also_before_and_inside_a_bold_run() {
     let rich = json!([
         run("Goal: a quiet garden\n", false, false, "default"),
