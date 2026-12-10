@@ -63,10 +63,10 @@ test.describe('templates', () => {
 			.toContain('templates:\n  default: rest-day\n  repeat:\n    - template: today\n');
 		await page.keyboard.press('Escape');
 
-		// New starts from it
+		// New starts from it, its title too
 		await page.getByRole('button', { name: 'New page in Daily' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('');
-		await expect.poll(() => playground.read('daily/untitled.md')).toContain('Sleep in.');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Rest day');
+		await expect.poll(() => playground.read('daily/rest-day.md')).toContain('Sleep in.');
 	});
 
 	test('should set how a template repeats', async ({ page, playground }) => {
@@ -142,12 +142,10 @@ test.describe('templates', () => {
 			.getByRole('button', { name: 'Back' })
 			.click();
 		await page.getByRole('button', { name: 'New page in Daily' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toBeFocused();
-		await page.keyboard.type('Long run');
-		await page.keyboard.press('Enter');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Today');
 		await expect(week).toContainText('2026-W45');
 		await expect
-			.poll(() => playground.read('daily/long-run.md').catch(() => ''))
+			.poll(() => playground.read('daily/today-2.md').catch(() => ''))
 			.toContain('Week:\n  - "[[weekly-reviews/2026-w45]]"\n');
 	});
 
@@ -183,14 +181,12 @@ test.describe('templates', () => {
 			.getByRole('button', { name: 'Back' })
 			.click();
 		await page.getByRole('button', { name: 'New page in Weekly reviews' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toBeFocused();
-		await page.keyboard.type('Retreat');
-		await page.keyboard.press('Enter');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Weekly review');
 		await expect
 			.poll(() => playground.read('daily/2026-09-08.md'))
-			.toContain('"[[weekly-reviews/retreat]]"');
+			.toContain('"[[weekly-reviews/weekly-review-2]]"');
 		await expect(days).toContainText('2026-09-08');
-		expect(await playground.read('weekly-reviews/retreat.md')).not.toContain('Days:');
+		expect(await playground.read('weekly-reviews/weekly-review-2.md')).not.toContain('Days:');
 	});
 
 	test('should keep templates out of the sidebar and search, and open them from links', async ({
@@ -233,10 +229,18 @@ test.describe('templates', () => {
 		page,
 		playground
 	}) => {
+		// New starts from the default template, which has no title to give
+		const today = await playground.read('daily/_templates/today.md');
+		await playground.write('daily/_templates/plain.md', today.replace('title: Today', 'title: ""'));
+		const schema = await playground.read('daily/database.yaml');
+		await playground.write(
+			'daily/database.yaml',
+			schema.replace('default: today', 'default: plain')
+		);
+		playground.commit();
 		await page.clock.setFixedTime(NOW);
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Daily', exact: true }).first().click();
-		// New starts from the default template, Today
 		await page.getByRole('button', { name: 'New page in Daily' }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		await expect(title).toHaveText('');

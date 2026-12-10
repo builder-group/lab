@@ -1353,10 +1353,9 @@ export type FromTemplate = {
 	/**  The day the template's variables mean, `YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`; today when left out */
 	at?: string | null,
 	/**
-	 *  The page's title, as `title:` holds it, which names its file with `-2` added when that is taken. Left out, a
-	 *  template that repeats makes its page for the day `at` names, titled and dated like the repeat's; one titled
-	 *  with the day's mention, @Today, as in Notion, a page with its title and that day's mention; another one an
-	 *  untitled page.
+	 *  The page's title, as `title:` holds it, which names its file with `-2` added when that is taken. Left out, the
+	 *  page takes the template's, as in Notion, its @Today filled in, and a template that repeats makes its page for
+	 *  the day `at` names, dated like the repeat's. A page without a template is untitled.
 	 */
 	title?: string | null,
 	/**
@@ -2146,11 +2145,8 @@ export type Template = {
 	name: string,
 	path: string,
 	title: string,
-	/**
-	 *  Its title holds the mention of the day a page is made from it, @Today, so a page made from it is titled and
-	 *  named by its day
-	 */
-	isToday: boolean,
+	/**  It has a title, which a page made from it takes */
+	isTitled: boolean,
 };
 
 /**

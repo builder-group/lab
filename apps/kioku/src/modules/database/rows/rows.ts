@@ -10,11 +10,11 @@ import { shownViews, viewRequest } from '../views/view-query';
  * filters ask for and its group's value, the same in every layout, and a filter on a reverse side links it from the
  * row it names, such as the page showing the view (`newRowValues`). The row starts from a template in the database's
  * `_templates/`: `template` by name, or the database's default when it is `undefined`, or none when `null` or when
- * its file is gone. Rust makes it from the template, its @Today filled in for `date` and its
- * presets set, which the view's values override, with its links in the same write; see
- * `templates::create_from_template` in src-tauri. An empty title makes an untitled row, which a template titled @Today
- * names by the day, as Notion's does. It goes last in a view without a sort, by the time it was made. The row and its
- * links are one step for ⌘Z (`PageMaker.createRow`).
+ * its file is gone. Rust makes it from the template, its @Today filled in for `date` and its presets set, which the
+ * view's values override, with its links in the same write; see `templates::create_from_template` in src-tauri. With
+ * an empty title it takes its template's, as Notion's does, and is untitled from an untitled template or none. It goes
+ * last in a view without a sort, by the time it was made. The row and its links are one step for ⌘Z
+ * (`PageMaker.createRow`).
  */
 export async function createRow(
 	workspace: WorkspaceCx,
@@ -38,15 +38,15 @@ export async function createRow(
 	const named = options.template === undefined ? schema.defaultTemplate : options.template;
 	const template =
 		named == null ? null : await newPageHold.dropOnError(templateNamed(workspace, folder, named));
-	const isNamedByDay = title === '' && template?.isToday === true;
-	if (open != null && isNamedByDay) {
+	const isTitledByTemplate = title === '' && template?.isTitled === true;
+	if (open != null && isTitledByTemplate) {
 		// It opens without the caret in its title, as a page opened does
 		newPageHold.letGo();
 	}
 	const row = {
 		folder,
 		template: template?.name ?? null,
-		title: isNamedByDay ? null : title,
+		title: isTitledByTemplate ? null : title,
 		at: isoDay(date),
 		properties,
 		links,
