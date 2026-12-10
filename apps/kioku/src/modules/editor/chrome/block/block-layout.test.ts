@@ -87,6 +87,17 @@ describe('runsInBox function', () => {
 			blockRun(doc, 'L1'),
 			blockRun(doc, 'R1')
 		]);
+		// Over a whole column, its blocks, as Escape selects them, never the column, which draws only its blocks
+		const r1 = blockPos(doc, 'R1');
+		const r2 = blockRun(doc, 'R2');
+		expect(
+			runsInBox(layout, {
+				x0: LEFT + WIDTH + 40,
+				y0: ROW - 0.2,
+				x1: LEFT + WIDTH / 2 - 0.2,
+				y1: 3 * ROW + 20
+			})
+		).toEqual([{ from: r1, to: r2.to }]);
 		// Reaching the line above, the column list goes whole with it
 		const above = blockPos(doc, 'Above');
 		const list = doc.nodeAt(above)?.nodeSize ?? 0;
