@@ -5,11 +5,12 @@
 //! a rollup over 10,000 rows reads each related row once. Computing a property that is already being
 //! computed means the schema has a cycle, which becomes an error value instead of endless recursion.
 
-use crate::environment::git;
 use crate::modules::database::dates::{self, DateValue};
+use crate::modules::database::edited::Edits;
 use crate::modules::database::formula::{self, Context, Val};
 use crate::modules::database::property_types::CalculationFunction;
 use crate::modules::database::schema::{Kind, RollupFunction, Schemas};
+use crate::modules::index::created;
 use chrono::NaiveDateTime;
 use kioku_format::frontmatter;
 use kioku_format::links as format_links;
@@ -107,7 +108,7 @@ pub struct Engine<'a> {
     values: HashMap<(String, String), Vec<Option<Val>>>,
     related: HashMap<(String, String), Related>,
     computing: HashSet<(String, String)>,
-    git_times: HashMap<String, Rc<GitTimes>>,
+    edits: HashMap<String, Rc<Edits>>,
 }
 
 impl<'a> Engine<'a> {
@@ -126,7 +127,7 @@ impl<'a> Engine<'a> {
             values: HashMap::new(),
             related: HashMap::new(),
             computing: HashSet::new(),
-            git_times: HashMap::new(),
+            edits: HashMap::new(),
         };
     }
 
@@ -227,24 +228,23 @@ impl<'a> Engine<'a> {
         kind: &Kind,
     ) -> Result<Val, String> {
         return match kind {
-            Kind::Created | Kind::Edited => {
+            Kind::Created => {
                 let table = self.table(folder)?;
                 let page = &table.rows[row];
-                // A page's `created:` says when it was made before its versions do
-                if let (Kind::Created, Some(made)) = (kind, frontmatter::created(page.properties()))
-                {
-                    return Ok(Val::Date(made));
-                }
-                let times = self.git_times(folder)?;
-                let seconds = match (times.commits.get(&page.path), kind) {
-                    // A page with changes since its last version was edited when its file was
-                    (Some(_), Kind::Edited) if times.dirty.contains(&page.path) => {
-                        page.modified / 1_000_000_000
-                    }
-                    (Some((_, last)), Kind::Edited) => *last,
-                    (Some((first, _)), _) => *first,
-                    (None, _) => page.modified / 1_000_000_000,
+                // A page's own `created:` may say only the day
+                let made = match frontmatter::created(page.properties()) {
+                    Some(made) => Some(made),
+                    None => dates::from_unix(
+                        created::made_at(self.conn, &page.path)?.unwrap_or(page.modified)
+                            / NANOS_PER_SECOND,
+                    ),
                 };
+                Ok(made.map(Val::Date).unwrap_or(Val::Empty))
+            }
+            Kind::Edited => {
+                let table = self.table(folder)?;
+                let page = &table.rows[row];
+                let seconds = self.edits(folder).at(&page.path, page.modified);
                 Ok(dates::from_unix(seconds)
                     .map(Val::Date)
                     .unwrap_or(Val::Empty))
@@ -373,13 +373,13 @@ impl<'a> Engine<'a> {
         return Ok(related);
     }
 
-    fn git_times(&mut self, folder: &str) -> Result<Rc<GitTimes>, String> {
-        if let Some(times) = self.git_times.get(folder) {
-            return Ok(times.clone());
+    fn edits(&mut self, folder: &str) -> Rc<Edits> {
+        if let Some(edits) = self.edits.get(folder) {
+            return edits.clone();
         }
-        let times = Rc::new(GitTimes::load(self.root, folder));
-        self.git_times.insert(folder.to_string(), times.clone());
-        return Ok(times);
+        let edits = Rc::new(Edits::read(self.root, folder));
+        self.edits.insert(folder.to_string(), edits.clone());
+        return edits;
     }
 
     /// Computed values of every row in `folder` into `temp.computed`, so SQL can filter and sort by them
@@ -641,49 +641,7 @@ fn rollup(function: RollupFunction, values: Vec<Val>) -> Val {
     };
 }
 
-/// First and last version time of each file in a folder, and the files changed since their last version
-struct GitTimes {
-    commits: HashMap<String, (i64, i64)>,
-    dirty: HashSet<String>,
-}
-
-impl GitTimes {
-    /// Without git or versions every time comes from the files
-    fn load(root: &Path, folder: &str) -> GitTimes {
-        let mut commits: HashMap<String, (i64, i64)> = HashMap::new();
-        let args = [
-            "-c",
-            "core.quotePath=false",
-            "log",
-            "--format=@%ct",
-            "--name-only",
-            "--relative",
-            "--",
-            folder,
-        ];
-        let log = if git::has_commits(root) {
-            git::run_ok(root, &args).unwrap_or_default()
-        } else {
-            String::new()
-        };
-        let mut time = 0;
-        // Newest first, so the first time seen is the last edit and the last one the creation
-        for line in log.lines() {
-            if let Some(seconds) = line.strip_prefix('@') {
-                time = seconds.parse().unwrap_or(0);
-            } else if !line.is_empty() {
-                commits
-                    .entry(line.to_string())
-                    .and_modify(|(first, _)| *first = time)
-                    .or_insert((time, time));
-            }
-        }
-        let dirty = git::status(root)
-            .map(|entries| entries.into_iter().map(|e| e.path).collect())
-            .unwrap_or_default();
-        return GitTimes { commits, dirty };
-    }
-}
+const NANOS_PER_SECOND: i64 = 1_000_000_000;
 
 fn sql(error: rusqlite::Error) -> String {
     return format!("Index: {error}");
