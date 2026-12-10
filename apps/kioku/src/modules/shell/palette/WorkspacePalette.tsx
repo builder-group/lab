@@ -14,7 +14,13 @@ import { useNow } from '@/hooks';
 import { relativeTime } from '@/lib';
 import { PagePreviewPane } from '../../page';
 import { useHistory, useReviewItems } from '../../source-control';
-import { ownerPath, pageAncestors, useWorkspace, type WorkspaceCx } from '../../workspace';
+import {
+	ownerPath,
+	pageAncestors,
+	rankPages,
+	useWorkspace,
+	type WorkspaceCx
+} from '../../workspace';
 import { pageActions } from '../page-menu/page-actions';
 import { useWorkspaceSettingValues } from '../settings/setting-values';
 import { isKiokuSection, type TAnySection } from '../settings/settings-sections';
@@ -45,7 +51,7 @@ import {
 	type TItem,
 	type TPaletteScope
 } from './palette-model';
-import { palettePages, rankPages } from './palette-pages';
+import { palettePages } from './palette-pages';
 import type { TPaletteScreen } from './palette-screen';
 import { commonSettings, useSettingItems } from './palette-settings';
 
@@ -242,6 +248,8 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 				kind: 'change',
 				icon: GitCompareArrowsIcon,
 				label: workspace.tree.pageTitle(ownerPath(item.path)),
+				// Where it is, as a page's row says it, so two changed pages of one title are told apart
+				ancestors: pageAncestors(ownerPath(item.path), workspace.tree),
 				trail: 'Changes',
 				description: 'Changed since the last version, waiting to be saved; ↵ shows what changed',
 				run: () => workspace.tabs.openReview(item.target)
@@ -295,7 +303,7 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 					return shownGroups(
 						[
 							{ label: 'Changes', items: suggested('versions') },
-							{ label: 'Waiting', items: changes.slice(0, WAITING_COUNT) },
+							{ label: 'Waiting', items: toldApart(changes.slice(0, WAITING_COUNT)) },
 							{ label: 'Latest versions', items: versionItems.slice(0, VERSIONS_COUNT) }
 						],
 						''

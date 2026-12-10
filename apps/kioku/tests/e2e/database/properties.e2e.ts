@@ -358,6 +358,23 @@ test.describe('property menu', () => {
 			.toContain('  - name: Related\n    type: relation\n    database: reading-list\n');
 	});
 
+	test('should draw a true formula as a ticked box that stays as it is, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'Recipes');
+		await page.getByRole('link', { name: 'Overnight oats' }).click();
+		// A value that can't change here, not a control that is off: ticked and drawn as the checkbox property's
+		const quick = page
+			.getByRole('complementary', { name: 'Side peek' })
+			.locator('[data-property="Quick"]')
+			.getByRole('checkbox', { name: 'Quick' });
+		await expect(quick).toBeChecked();
+		await expect(quick).toBeEnabled();
+		await expect(quick).toHaveAttribute('aria-readonly', 'true');
+	});
+
 	test('should open a rollup’s setup from a click on its cell, as Notion’s does', async ({
 		page,
 		playground

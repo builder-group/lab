@@ -105,13 +105,36 @@ describe('runsInBox function', () => {
 			{ from: above, to: above + list + (doc.nodeAt(above + list)?.nodeSize ?? 0) }
 		]);
 	});
+
+	it('should take a padded column’s blocks for a rectangle starting in its padding, never the column', async () => {
+		// Prepare: columns that start their blocks below a padding, as the editor draws them
+		const doc = await read(
+			'Above\n\n::::columns\n:::column\nL1\n\nL2\n:::\n\n:::column\nR1\n\nR2\n:::\n::::\n'
+		);
+		const layout = columnsLayout(doc, PADDING);
+		const firstLine = ROW + PADDING;
+
+		// Act: from the right margin, starting in the right column's padding above R1, over R1's line
+		const runs = runsInBox(layout, {
+			x0: LEFT + WIDTH + 40,
+			y0: firstLine - 10,
+			x1: LEFT + (WIDTH * 3) / 4,
+			y1: firstLine + 10
+		});
+
+		// Assert: R1, as Escape on its line selects it
+		expect(runs).toEqual([blockRun(doc, 'R1')]);
+	});
 });
+
+// A column's room above its first block
+const PADDING = 12;
 
 /**
  * Blocks laid out as `listLayout` lays them, but a column list's columns side by side, splitting its width, each
  * drawing only its blocks, as the editor draws them
  */
-function columnsLayout(doc: Node): TBlockLayout {
+function columnsLayout(doc: Node, padding = 0): TBlockLayout {
 	const boxes = new Map<number, ReturnType<typeof toRect>>();
 	const stack = (parent: Node, start: number, left: number, width: number, top: number): number => {
 		let y = top;
@@ -131,7 +154,9 @@ function columnsLayout(doc: Node): TBlockLayout {
 					const blocks = groupOf({ pos: at, node: column });
 					const x = left + (index * width) / count;
 					const end =
-						blocks != null ? stack(blocks.node, blocks.pos + 1, x, width / count, bottom) : bottom;
+						blocks != null
+							? stack(blocks.node, blocks.pos + 1, x, width / count, bottom + padding)
+							: bottom + padding;
 					boxes.set(at, toRect(x, bottom, width / count, end - bottom));
 					tallest = Math.max(tallest, end);
 				});

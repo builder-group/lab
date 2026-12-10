@@ -393,6 +393,53 @@ test.describe('versions', () => {
 		await expect(main.getByText('Other settings changed')).toHaveCount(0);
 	});
 
+	test('should name changes by their pages’ titles, telling two pages of one title apart, and a link by its page’s title', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('balcony.md', '---\ntitle: Balcony garden\n---\nPlans.\n');
+		await workspace.write('balcony/today.md', '---\ntitle: Today\n---\nWater the beans.\n');
+		await workspace.write('weekly.md', '---\ntitle: Weekly review\n---\nNotes.\n');
+		await workspace.write('weekly/today.md', '---\ntitle: Today\n---\nLook back.\n');
+		workspace.commit('Add the plans');
+		await workspace.open(page);
+		const agent = workspace.agent();
+		await agent.edit(
+			'balcony/today.md',
+			'---\ntitle: Today\n---\nWater the beans twice.\n',
+			'Water more'
+		);
+		await agent.edit(
+			'weekly/today.md',
+			'---\ntitle: Today\n---\nLook back and ahead.\n',
+			'Look ahead'
+		);
+		const piranesi = await workspace.read('reading-list/piranesi.md');
+		await agent.edit(
+			'reading-list/piranesi.md',
+			piranesi.replace('Rating: 5\n', 'Rating: 5\nRelated: "[[the-dispossessed]]"\n'),
+			'Relate the books'
+		);
+
+		// A folder of subpages is named by its page, as its breadcrumb names it, and so is each file's folder
+		await showChanges(page);
+		await expect(
+			changesList(page).getByRole('treeitem', { name: 'Balcony garden', exact: true })
+		).toBeVisible();
+		await expect(
+			changesList(page).getByRole('treeitem', { name: 'Weekly review', exact: true })
+		).toBeVisible();
+		await expect(changesList(page).getByText('balcony', { exact: true })).toHaveCount(0);
+
+		// A link in a property reads as the title of the page it names, never the name it's written with
+		await changesList(page)
+			.getByRole('button', { name: /^Piranesi/ })
+			.click();
+		const main = page.getByRole('main');
+		await expect(main.getByText('The Dispossessed', { exact: true })).toBeVisible();
+		await expect(main.getByText('the-dispossessed', { exact: true })).toHaveCount(0);
+	});
+
 	test("should name a database's change by the database, close a saved change's tab and ask before discarding a new page", async ({
 		page,
 		workspace

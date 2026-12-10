@@ -611,7 +611,7 @@ const RelationEditor: React.FC<{
 					rankMatch(baseName(l.path), needle) != null
 			)
 			.map((l) => toItem(l, 'Linked')),
-		...results
+		...(results ?? [])
 			.filter((r) => !linkedPaths.has(r.path))
 			.map((r) => toItem(r, linked.length > 0 ? 'Link another page' : ''))
 	];
@@ -644,6 +644,7 @@ const RelationEditor: React.FC<{
 				}
 				placeholder={`Link a page from ${workspace.tree.titleOf(target)}`}
 				emptyText="No pages"
+				isLoading={results == null}
 			/>
 		</div>
 	);

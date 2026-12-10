@@ -251,9 +251,9 @@ function isSideBySide(boxes: TRect[]): boolean {
 
 /**
  * The runs a rectangle touching `block` selects in it: the block itself, or the touched ones among its nested blocks.
- * A column, a block in a row of siblings that draws only its nested blocks, is never selected itself, even covered:
- * its blocks are, as Escape selects them, so a selection draws one plate from the blocks' own boxes, without the
- * column's padding.
+ * A column, a block in a row of siblings, draws only its nested blocks, so a rectangle covering it or reaching its
+ * blocks from its padding above them selects those blocks, as Escape does, never the column, so a selection draws one plate from
+ * the blocks' own boxes, without the column's padding.
  */
 function touchedIn(
 	layout: TBlockLayout,
@@ -270,11 +270,10 @@ function touchedIn(
 		marquee.right >= box.right &&
 		marquee.top <= box.top &&
 		marquee.bottom >= box.bottom;
-	// Its own row is what it draws above its nested blocks, none for a block that draws only them, as a column
+	// Its own row is what it draws above its nested blocks; a column has none, its padding being no block's
 	const ownBottom = firstChild != null ? firstChild.top : box.bottom;
-	const hasOwnRow = ownBottom - box.top > 2;
-	const isColumn = isInRow && !hasOwnRow;
-	if ((isCovered && !isColumn) || firstChild == null || (hasOwnRow && marquee.top < ownBottom)) {
+	const hasOwnRow = !isInRow && ownBottom - box.top > 2;
+	if ((isCovered && !isInRow) || firstChild == null || (hasOwnRow && marquee.top < ownBottom)) {
 		return [blockRange(block)];
 	}
 	const inner = touchedAmong(layout, children, marquee);

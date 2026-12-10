@@ -1622,7 +1622,7 @@ export type PageCard = {
 	icon: Icon | null,
 	/**  The titles of the pages, databases and folders above it, outermost first */
 	crumbs: string[],
-	/**  When its file last changed, in milliseconds since 1970 */
+	/**  When it was last edited, as the page header says it, in milliseconds since 1970 */
 	edited: number | null,
 };
 
@@ -2437,7 +2437,7 @@ export type WindowSettings = {
 export type WorkspaceGlimpse = {
 	/**  `name:` in its `kioku.yaml`, else its folder's name */
 	name: string,
-	/**  When a page or database in it last changed, in milliseconds since 1970, `None` without one */
+	/**  When it was last edited, as the page header says it, in milliseconds since 1970, `None` without a page */
 	edited: number | null,
 	/**  The pages asked for that are there, in the order asked */
 	pages: PageCard[],

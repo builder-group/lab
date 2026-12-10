@@ -89,6 +89,19 @@ describe('palette model', () => {
 			]);
 		});
 
+		it('should tell changes of one title apart by their parents, as it does pages', () => {
+			const change = (folder: string, title: string): TItem => ({
+				...item('Today', 'change'),
+				id: folder,
+				ancestors: [{ folder, title, target: null, kind: 'folder' }]
+			});
+			const groups = { ...NONE, changes: [change('daily', 'Daily'), change('days', 'Days')] };
+
+			const [shown] = shownGroups(typedOrder(groups), 'today');
+
+			expect(shown?.items.map((found) => found.trailDepth)).toEqual([2, 2]);
+		});
+
 		it('should put the group with a name that is the query first', () => {
 			const groups = {
 				...NONE,

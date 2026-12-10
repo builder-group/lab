@@ -34,6 +34,7 @@ export const SearchList = <GValue extends string>(
 		placeholder: placeholderProp,
 		emptyText: emptyTextProp,
 		isFiltered = false,
+		isLoading = false,
 		initialHighlight: initialHighlightProp,
 		className
 	} = props;
@@ -174,7 +175,9 @@ export const SearchList = <GValue extends string>(
 						)}
 					</ListRow>
 				) : null}
-				{count === 0 ? <div className="text-subtle px-2 py-1.5 text-sm">{emptyText}</div> : null}
+				{count === 0 && !isLoading ? (
+					<div className="text-subtle px-2 py-1.5 text-sm">{emptyText}</div>
+				) : null}
 			</div>
 		</div>
 	);
@@ -205,6 +208,8 @@ export interface TSearchListProps<GValue extends string> {
 	placeholder?: string;
 	emptyText?: string;
 	isFiltered?: boolean;
+	/** The items are still on their way, so an empty list says nothing rather than that nothing was found */
+	isLoading?: boolean;
 	/**
 	 * The item highlighted at first and again as the query changes, the first by default, so Enter picks it. A list
 	 * with a chosen value opens on it, checked, with nothing highlighted until the pointer or the keys put it somewhere

@@ -141,7 +141,8 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 						</div>
 						{/*
 						 * Notion's Open on the hovered row's title, and on the title the keys are on. On the row the peek shows it
-						 * reads Close and closes the peek, as every trigger closes what it opened
+						 * reads Close and closes the peek, as every trigger closes what it opened. It lies over the title on a plate
+						 * of its own, as Notion's, so a title under it in a narrow column neither moves nor shows through
 						 */}
 						<Button
 							variant="default"
@@ -150,7 +151,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							title={isPeeked ? 'Close the peek' : `Open in ${openAs.label.toLowerCase()}`}
 							onClick={(e) => (isPeeked ? workspace.peek(null) : onOpen(row.path, e))}
 							className={cn(
-								'text-muted control-small absolute top-1/2 right-1.5 -translate-y-1/2 px-1.5 opacity-0 transition-opacity duration-100 group-hover:opacity-100',
+								'text-muted control-small bg-base-100 shadow-card absolute top-1/2 right-1.5 -translate-y-1/2 px-1.5 opacity-0 transition-opacity duration-100 group-hover:opacity-100',
 								// And while the keys are on the title, which ⌘Enter opens
 								cursorColumn === 0 && 'opacity-100'
 							)}

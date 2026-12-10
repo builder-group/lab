@@ -27,6 +27,7 @@ import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
 import {
 	baseName,
+	folderTitle,
 	isSameReview,
 	PageIcon,
 	parentPath,
@@ -134,8 +135,9 @@ const ChangeTree: React.FC<{ items: TReviewItem[] }> = (props) => {
 };
 
 /**
- * A folder row's name as the sidebar, tabs and ⌘K call it: a database's folder by its database's title, "Reading list"
- * rather than "reading-list", and a plain folder by its name; a compacted row, "Areas/Health", names each of its folders
+ * A folder row's name as the sidebar, tabs and ⌘K call it, see `folderTitle`: a database's folder by its database's
+ * title, "Reading list" rather than "reading-list", a folder of subpages by its page's title, and a plain folder by its
+ * name; a compacted row, "Areas / Health", names each of its folders
  */
 function useFolderTitle(node: Extract<TChangeNode, { kind: 'folder' }> | null): string {
 	const workspace = useWorkspace();
@@ -150,9 +152,9 @@ function useFolderTitle(node: Extract<TChangeNode, { kind: 'folder' }> | null): 
 			return parts
 				.slice(parts.length - shown)
 				.map((_, i) =>
-					workspace.tree.titleOf(parts.slice(0, parts.length - shown + i + 1).join('/'))
+					folderTitle(parts.slice(0, parts.length - shown + i + 1).join('/'), workspace.tree)
 				)
-				.join('/');
+				.join(' / ');
 		},
 		[node?.path, node?.name]
 	);

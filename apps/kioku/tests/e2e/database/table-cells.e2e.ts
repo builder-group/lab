@@ -5,6 +5,7 @@ import {
 	clickOnHover,
 	expect,
 	expectPage,
+	expectStill,
 	openDatabase,
 	openRow,
 	test,
@@ -282,6 +283,36 @@ test.describe('table cells', () => {
 			.poll(() => workspace.read('reading-list/four-thousand-weeks.md'))
 			.toContain('Author: Oliver Burkeman zz\n');
 		await expect(peek).toBeVisible();
+	});
+
+	test('should lay Open over a narrow title on hover, on a plate of its own, moving nothing, as Notion’s does', async ({
+		page,
+		workspace
+	}) => {
+		// A Name column narrower than a title and Open together, its text wrapping
+		const definition = await workspace.read('reading-list/database.yaml');
+		await workspace.write(
+			'reading-list/database.yaml',
+			definition.replace(
+				'  - name: All books\n',
+				'  - name: All books\n    wrap: [Name]\n    widths:\n      Name: 100\n'
+			)
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const row = page.getByRole('row').filter({ hasText: 'Four Thousand Weeks' });
+		const title = row.getByText('Four Thousand Weeks', { exact: true });
+		const open = row.getByRole('button', { name: 'Open', exact: true });
+		await expectStill(page, { row, title }, async () => {
+			// At the title's start, clear of where Open shows
+			await title.hover({ position: { x: 2, y: 2 } });
+			await expect(open).toBeVisible();
+		});
+		// Over the title, its plate hides the words under it rather than letting them show through
+		await expect
+			.poll(() => open.evaluate((button) => getComputedStyle(button).backgroundColor))
+			.not.toMatch(/rgba\(.*, 0(\.\d+)?\)$|transparent/);
 	});
 
 	test('should rename a row from a click on its title, and open it from Open, ⌘Enter, ⌘-click and a middle click, as Notion does', async ({

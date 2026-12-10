@@ -19,6 +19,7 @@ export const bulleted = defineBlock({
 	],
 	shortcuts: [{ typed: ['- ', '* ', '+ '], keys: 'Mod-Alt-5' }],
 	placeholder: 'List',
+	isPlaceholderAtCaret: true,
 	traits: { exitsWhenEmpty: true },
 	view: { lead: 'bullet' }
 });
@@ -36,6 +37,7 @@ export const numbered = defineBlock({
 	slash: [{ id: 'numbered', label: 'Numbered list', hint: '1.', keywords: ['ordered', 'ol'] }],
 	shortcuts: [{ typed: ['1. ', 'a. ', 'i. '], keys: 'Mod-Alt-6' }],
 	placeholder: 'List',
+	isPlaceholderAtCaret: true,
 	traits: { exitsWhenEmpty: true },
 	view: { lead: 'number' }
 });

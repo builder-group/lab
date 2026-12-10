@@ -192,7 +192,7 @@ export function typedOrder(input: TTypedGroups): TGroup[] {
 		{ label: 'Workspaces', items: workspaces },
 		...(isActionNamed ? [] : [actionGroup]),
 		{ label: 'Settings', items: settings },
-		{ label: 'Changes', items: changes },
+		{ label: 'Changes', items: toldApart(changes) },
 		{ label: 'Versions', items: versions },
 		{ label: 'In page text', items: toldApart(byText) },
 		{ label: 'Partial matches', items: toldApart(partial) }

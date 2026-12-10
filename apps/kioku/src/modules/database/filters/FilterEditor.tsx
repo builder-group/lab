@@ -363,9 +363,10 @@ const RowValue: React.FC<{
 			items={[
 				...(isThis ? [page(THIS_PAGE, 'This page')] : []),
 				// Stored by its file's name, shown as tables show it
-				...results.map((r) => page(baseName(r.path), r.title))
+				...(results ?? []).map((r) => page(baseName(r.path), r.title))
 			]}
 			isFiltered
+			isLoading={results == null}
 			query={query}
 			onQueryChange={setQuery}
 			onSelect={onPick}
