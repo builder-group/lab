@@ -1,7 +1,7 @@
 import { createState } from 'feature-state';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { linkValue } from '../view/inline-views';
+import { linkValue, pageLinkAt } from '../view/inline-views';
 import { contentBounds, type TBox } from './placement';
 
 /**
@@ -103,7 +103,7 @@ export class PagePreviewCx {
 			props: {
 				handleDOMEvents: {
 					mouseover: (view, event) => {
-						const link = pageLink(event.target);
+						const link = pageLinkAt(event.target);
 						if (link == null) {
 							return false;
 						}
@@ -118,8 +118,8 @@ export class PagePreviewCx {
 						return false;
 					},
 					mouseout: (_view, event) => {
-						const from = pageLink(event.target);
-						if (from != null && pageLink(event.relatedTarget) !== from) {
+						const from = pageLinkAt(event.target);
+						if (from != null && pageLinkAt(event.relatedTarget) !== from) {
 							this.release();
 						}
 						return false;
@@ -173,18 +173,6 @@ export interface TPagePreviewAt {
 export interface TPagePreviewProps {
 	preview: PagePreviewCx;
 	pagePath: string;
-}
-
-// A page link, also when the pointer is anywhere on a link row, as the row opens its page
-function pageLink(target: EventTarget | null): HTMLElement | null {
-	if (!(target instanceof Element)) {
-		return null;
-	}
-	return (
-		target.closest<HTMLElement>('a[data-type="wikilink"]') ??
-		target.closest('.kioku-link-row')?.querySelector<HTMLElement>('a[data-type="wikilink"]') ??
-		null
-	);
 }
 
 // As Notion's preview: shown once the pointer rests on the link, and kept for the move onto it

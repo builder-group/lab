@@ -1,6 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { useTheme } from '@/components';
 import { useWeekStart } from '@/hooks';
+import { percent } from '@/lib';
 import { useCodeWrap, useEmbedLoading, useSmartQuotes } from '../../editor';
 import {
 	IDLE_MINUTES,
@@ -97,8 +98,4 @@ function labelOf(options: readonly { value: string; label: string }[], value: st
 
 function onOff(isOn: boolean): string {
 	return isOn ? 'On' : 'Off';
-}
-
-function percent(scale: number): string {
-	return `${String(Math.round(scale * 100))}%`;
 }

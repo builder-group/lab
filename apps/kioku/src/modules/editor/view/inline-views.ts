@@ -270,13 +270,22 @@ function clickedLink(target: EventTarget | null): HTMLElement | null {
 	if (web != null) {
 		return isOpenable(web.getAttribute('href') ?? '') ? web : null;
 	}
-	const link = target.closest<HTMLElement>('a[data-type="wikilink"]');
+	return pageLinkAt(target);
+}
+
+/** The page link at `target`: the link itself, or the one on a link row, which opens it from anywhere on it */
+export function pageLinkAt(target: EventTarget | null): HTMLElement | null {
+	if (!(target instanceof Element)) {
+		return null;
+	}
 	return (
-		link ??
-		target.closest('.kioku-link-row')?.querySelector<HTMLElement>('a[data-type="wikilink"]') ??
+		target.closest<HTMLElement>(PAGE_LINK) ??
+		target.closest('.kioku-link-row')?.querySelector<HTMLElement>(PAGE_LINK) ??
 		null
 	);
 }
+
+const PAGE_LINK = 'a[data-type="wikilink"]';
 
 /**
  * Typing `[[Page]]` by hand makes it a link, as the engine reads the text typed, and `$$x$$` an equation, as in
