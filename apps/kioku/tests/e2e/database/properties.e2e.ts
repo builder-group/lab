@@ -188,18 +188,33 @@ test.describe('property menu', () => {
 		await expect(search).toBeFocused();
 		const field = page.locator('[data-slot="menu-search"]').filter({ has: search });
 		for (const name of ['Fiction', 'Myth', 'Labyrinth', 'Tides', 'Statues', 'Birds', 'Halls']) {
-			await search.fill(name);
+			// Typed key by key: the text `fill` inserts at once sometimes never arrives in WebKit while the pick before is
+			// drawn, which keys never did
+			await search.pressSequentially(name);
 			await search.press('Enter');
 			const chip = field.locator('[data-slot="badge"]').last();
 			await expect(chip).toContainText(name);
-			const [chipBox, fieldBox, caret] = [await box(chip), await box(field), await box(search)];
-			const room = fieldBox.x + fieldBox.width - (chipBox.x + chipBox.width);
-			if (room > 40) {
-				expect(
-					Math.abs(caret.y + caret.height / 2 - (chipBox.y + chipBox.height / 2)),
-					name
-				).toBeLessThan(chipBox.height / 2);
-			}
+			// Read at one moment, and again until it holds: the pick's write draws the chips and the field anew, and reads
+			// one after another could catch a chip where it was and the caret where it is
+			await expect
+				.poll(
+					() =>
+						field.evaluate((element) => {
+							const chips = [...element.querySelectorAll('[data-slot="badge"]')];
+							const last = chips.at(-1)?.getBoundingClientRect();
+							const caret = element.querySelector('input')?.getBoundingClientRect();
+							if (last == null || caret == null) {
+								return 'nothing to measure';
+							}
+							if (element.getBoundingClientRect().right - last.right <= 40) {
+								return 'beside';
+							}
+							const middle = last.y + last.height / 2;
+							return caret.top <= middle && middle <= caret.bottom ? 'beside' : 'below';
+						}),
+					{ message: name }
+				)
+				.toBe('beside');
 		}
 	});
 
