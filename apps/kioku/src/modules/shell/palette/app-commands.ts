@@ -42,6 +42,9 @@ import type { WindowCx } from '../window/WindowCx';
  * reads verb first and says in its description what it does, which ⌘K's preview shows.
  */
 
+// What finds a database's commands too, as a person looking for a board would type
+const LAYOUT_TYPES = LAYOUTS.map((layout) => layout.type);
+
 /** The window's actions, which need no workspace */
 export const WINDOW_COMMANDS: TAppCommand<TWindowContext>[] = [
 	{
@@ -97,8 +100,7 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 		isEdit: true,
 		icon: Table2Icon,
 		label: 'New database',
-		// Found by its layouts' names, as a person looking for a board would type
-		keywords: LAYOUTS.map((layout) => layout.type),
+		keywords: LAYOUT_TYPES,
 		description: 'An untitled database with a table view, its rows pages in its folder',
 		run: ({ workspace }) =>
 			void tryOrTell("Couldn't make the database", () => workspace.maker.createDatabase(''))
@@ -143,9 +145,8 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 		icon: LayoutGridIcon,
 		label: 'Add view…',
 		screen: 'database',
-		keywords: ['table', 'board', 'calendar', 'gallery', 'list', 'layout'],
-		description:
-			'Another way to see this database’s rows, a table, board, calendar, gallery or list',
+		keywords: ['layout', ...LAYOUT_TYPES],
+		description: 'Another way to see this database’s rows, a table, board, list or gallery',
 		isAvailable: ({ database }) => database != null,
 		run: ({ database }) => askToolbar(database ?? '', 'add-view')
 	},
