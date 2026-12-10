@@ -66,6 +66,8 @@ const CardValue: React.FC<{
 	const { folder, row, property, isStacked, onSetValue } = props;
 	const [isEditing, setIsEditing] = React.useState(false);
 	const isReadOnly = useIsReadOnly();
+	// A checkbox says nothing without its name, after its box as on Notion's cards; a list's line shows the box
+	const hasName = property.type === 'checkbox' && isStacked;
 	const canEdit = onSetValue != null && !isReadOnly && isEditable(property);
 	const isFromPicker = (event: React.SyntheticEvent): boolean =>
 		!event.currentTarget.contains(event.target as Node);
@@ -90,11 +92,10 @@ const CardValue: React.FC<{
 				onEditingChange={setIsEditing}
 				onChange={(value) => onSetValue?.(row, property.name, value)}
 				readOnly={!canEdit}
-				className={cn(!isStacked && 'shrink')}
+				className={cn(!isStacked && 'shrink', hasName && 'shrink-0')}
 			/>
-			{/* A checkbox says nothing without its name, after its box as on Notion's cards; a list's line shows the box */}
-			{property.type === 'checkbox' && isStacked ? (
-				<span className="text-base-content shrink-0 text-(length:--content-card) leading-(--content-card-line)">
+			{hasName ? (
+				<span className="text-base-content min-w-0 truncate text-(length:--content-card) leading-(--content-card-line)">
 					{property.name}
 				</span>
 			) : null}
