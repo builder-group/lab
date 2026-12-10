@@ -16,6 +16,33 @@ import {
 	type TBox
 } from '../test';
 
+// A view in each place it can be edited in: a block of one view, a tab of one, and an embed showing one, whose block
+// `file` holds
+const VIEW_PLACES = [
+	{
+		where: 'in a block',
+		pages: { 'Shelf.md': '```kioku-view\ndatabase: Reading list\nview: Cards\n```\n' },
+		file: 'Shelf.md'
+	},
+	{
+		where: 'in a tab of a block',
+		pages: {
+			'Shelf.md':
+				'```kioku-view\ndatabase: Reading list\ntabs:\n  - name: Cards\n    view: Cards\n  - name: Finished\n    view: Finished\n```\n'
+		},
+		file: 'Shelf.md'
+	},
+	{
+		where: 'in an embed of a block',
+		pages: {
+			'Original.md':
+				':::synced ^shelf\n\n```kioku-view\ndatabase: Reading list\nview: Cards\n```\n\n:::\n',
+			'Shelf.md': '![[Original#^shelf]]\n'
+		},
+		file: 'Original.md'
+	}
+];
+
 test.describe('blocks', () => {
 	test('should show the dashboard view blocks with their rows', async ({ page, playground }) => {
 		await page.clock.setFixedTime(new Date('2026-10-14T12:00:00'));
@@ -317,6 +344,63 @@ test.describe('blocks', () => {
 		await expect(days.locator('[data-index="24"]').locator('[data-row-title]')).toHaveCount(1);
 		await expect(days.locator('[data-index="25"]')).toHaveCount(0);
 	});
+
+	for (const { where, pages, file } of VIEW_PLACES) {
+		test(`should keep every option of a view ${where}, as the database’s page does, until it is the saved view’s again`, async ({
+			page,
+			workspace
+		}) => {
+			const schema = await workspace.read('reading-list/database.yaml');
+			await workspace.write(
+				'reading-list/database.yaml',
+				schema.replace(
+					'views:\n',
+					'views:\n  - name: Cards\n    type: gallery\n    open: center_peek\n    sort:\n      - { property: Rating, order: descending }\n'
+				)
+			);
+			for (const [name, text] of Object.entries(pages)) {
+				await workspace.write(name, text);
+			}
+			workspace.commit();
+			await workspace.open(page);
+			await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+			const view = page.getByRole('region', { name: 'Reading list · Cards' });
+			const card = view.getByRole('link', { name: 'The Dispossessed', exact: true });
+			await expect(card).toContainText('The ansible chapter is the one to reread.');
+			const layout = async (): Promise<void> => {
+				await clickOnHover(view, view.getByRole('button', { name: 'View settings' }));
+				await page.getByRole('menuitem', { name: /^Layout/ }).click();
+			};
+			const choose = async (setting: string, option: string): Promise<void> => {
+				await page.getByRole('combobox', { name: setting }).click();
+				await page.getByRole('option', { name: option }).click();
+			};
+			const block = (): Promise<string> => workspace.read(file);
+
+			await layout();
+			await choose('Card preview', 'None');
+			await expect(card).not.toContainText('The ansible chapter');
+			await expect.poll(block).toContain('preview: none');
+			await choose('Card size', 'Large');
+			await expect.poll(block).toContain('card_size: large');
+			// Side peek is a view's default, which the block says, since its saved view opens elsewhere
+			await choose('Open pages in', 'Side peek');
+			await expect.poll(block).toContain('open: side_peek');
+
+			// What the saved view has goes back to it
+			await choose('Card size', 'Medium');
+			await choose('Open pages in', 'Center peek');
+			await expect.poll(block).not.toContain('open:');
+			expect(await block()).not.toContain('card_size');
+			await page.keyboard.press('Escape');
+
+			// A sort taken away stays away, though its saved view has one
+			await view.getByRole('button', { name: 'Sort' }).click();
+			await page.getByRole('button', { name: 'Rating' }).click();
+			await page.getByRole('button', { name: 'Delete sort' }).click();
+			await expect.poll(block).toContain('sort: []');
+		});
+	}
 
 	test('should keep a view’s sticky header within its table, leaving with its last row', async ({
 		page,

@@ -817,28 +817,17 @@ export type BlockTab = {
 	view: BlockView,
 };
 
-/**
- *  One view of a block: the database and saved view it shows, and what the block sets itself, read as
- *  `definition::read_view` reads a saved view. Its filters are added to the saved view's, and the rest replaces the
- *  saved view's where it is set.
- */
+/**  One view of a block: the database and saved view it shows, and what the block sets itself */
 export type BlockView = {
 	/**  `database:`, the database's folder, or its name when only one database has it */
 	database: string | null,
 	/**  `view:`, a saved view's name; all rows without one */
 	view: string | null,
-	type?: ViewType | null,
-	filters: ViewFilter[],
-	groups?: FilterGroup[] | null,
-	sorts?: ViewSort[] | null,
-	groupBy?: ViewGroupBy | null,
-	/**  `group_by: none`, which turns the saved view's grouping off, its sub-groups too */
-	isUngrouped: boolean,
-	subGroup?: ViewGroupBy | null,
-	columns?: string[] | null,
-	order?: string[] | null,
-	/**  Columns dragged to a width of their own, in px by property name */
-	widths?: { [key in string]: number } | null,
+	/**
+	 *  What the block sets over the saved view: its filters, which are added to the view's, and the rest, which
+	 *  replaces the view's, `null` turning a setting of the view off
+	 */
+	own: ViewPatch,
 	/**  `limit:`, the rows shown before "Load more"; the page's default when missing */
 	limit?: number | null,
 };
@@ -2286,15 +2275,15 @@ export type ViewBlockChange = {
 	view?: string | null,
 	/**  How many rows show before Load more; `null` goes back to the block's default */
 	limit?: number | null,
-	/**  Turns the saved view's grouping off, `group_by: none` */
-	isUngrouped?: boolean,
 	/**  Hides or shows the database's name over the block, `show_title: false`, the block's own also with tabs */
 	isTitleHidden?: boolean | null,
 	/**
-	 *  The block's own settings by the names `read_database` gives a view's. Its layout is written whatever it is,
-	 *  since a table can replace a saved board.
+	 *  The block's own settings by the names `read_database` gives a view's. One the saved view has too, or has none
+	 *  of either, goes back to it, so the block stays as short as it can.
 	 */
 	patch?: ViewPatch,
+	/**  The saved view the settings are over; every row without one */
+	over?: string | null,
 };
 
 /**
@@ -2343,7 +2332,8 @@ export type ViewPart = {
 
 /**
  *  What a view edit sets, by the names `read_database` gives a view's settings. A setting left out stays as it is,
- *  and `null` takes it out, as does an empty list or map, or a setting's default.
+ *  and `null` takes it out, as does an empty list or map, or a setting's default. What a view block sets over its saved
+ *  view is one too, where `null` turns the saved view's setting off.
  */
 export type ViewPatch = {
 	name?: string | null,

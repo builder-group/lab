@@ -70,10 +70,12 @@ describe('describeViewBlock function', () => {
 		const spec: TViewBlockSpec = {
 			database: 'Media',
 			view: 'Upcoming',
-			type: 'list',
-			filters: [{ property: 'Status', op: 'is_empty', value: null }],
-			isUngrouped: true,
-			columns: ['Status']
+			own: {
+				type: 'list',
+				filters: [{ property: 'Status', op: 'is_empty', value: null }],
+				groupBy: null,
+				columns: ['Status']
+			}
 		};
 		expect(describeViewBlock(spec, PROPERTIES)).toBe(
 			'Media › Upcoming · List · Status is empty · not grouped · shows Status'

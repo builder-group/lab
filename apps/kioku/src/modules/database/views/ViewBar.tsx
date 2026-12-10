@@ -152,7 +152,6 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 						views={views}
 						properties={properties}
 						chips={chips}
-						canKeepOptions={canEditViews}
 						titleSwitch={titleSwitch}
 						loadLimit={loadLimit}
 						isFolded={isFolded}
@@ -256,11 +255,6 @@ const ViewSettings: React.FC<{
 	views: TViews;
 	properties: TProperty[];
 	chips: TChipBar;
-	/**
-	 * Whether the view keeps where it opens its rows and its layout's own options, as a database's saved view does; a
-	 * view block keeps its layout, filters, sorts, grouping and columns only
-	 */
-	canKeepOptions: boolean;
 	titleSwitch: TTitleSwitch | undefined;
 	loadLimit: TLoadLimit | undefined;
 	/** Whether the bar has folded Filter and Sort into it, so its icon marks the rules they would */
@@ -268,8 +262,7 @@ const ViewSettings: React.FC<{
 	/** The database's folder on its own page, whose Filter ⌘K opens here while the bar has folded it in */
 	toolbarOf?: string;
 }> = (props) => {
-	const { views, properties, chips, canKeepOptions, titleSwitch, loadLimit, isFolded, toolbarOf } =
-		props;
+	const { views, properties, chips, titleSwitch, loadLimit, isFolded, toolbarOf } = props;
 	const { view } = views;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const drill = useDrillIn<TSettingsSection>('menu');
@@ -405,7 +398,6 @@ const ViewSettings: React.FC<{
 					<LayoutPage
 						views={views}
 						properties={properties}
-						canKeepOptions={canKeepOptions}
 						titleSwitch={titleSwitch}
 						loadLimit={loadLimit}
 					/>
@@ -481,11 +473,10 @@ const TAB = tabVariants();
 const LayoutPage: React.FC<{
 	views: TViews;
 	properties: TProperty[];
-	canKeepOptions: boolean;
 	titleSwitch: TTitleSwitch | undefined;
 	loadLimit: TLoadLimit | undefined;
 }> = (props) => {
-	const { views, properties, canKeepOptions, titleSwitch, loadLimit } = props;
+	const { views, properties, titleSwitch, loadLimit } = props;
 	const { Settings } = views.layout;
 	return (
 		<div className="flex flex-col p-1 pt-0">
@@ -514,30 +505,26 @@ const LayoutPage: React.FC<{
 					Show database title
 				</PopoverControlRow>
 			) : null}
-			{canKeepOptions && Settings != null ? (
-				<Settings views={views} properties={properties} />
-			) : null}
-			{canKeepOptions ? (
-				<PopoverControlRow
-					render={<div />}
-					control={
-						<Select
-							kind="dropdown"
-							variant="ghost"
-							label="Open pages in"
-							value={views.view.open ?? 'side_peek'}
-							options={OPEN_MODES.map((mode) => ({
-								value: mode.mode,
-								label: mode.label,
-								icon: <mode.icon />
-							}))}
-							onValueChange={(open: TOpenPagesIn) => views.updateView((v) => ({ ...v, open }))}
-						/>
-					}
-				>
-					Open pages in
-				</PopoverControlRow>
-			) : null}
+			{Settings != null ? <Settings views={views} properties={properties} /> : null}
+			<PopoverControlRow
+				render={<div />}
+				control={
+					<Select
+						kind="dropdown"
+						variant="ghost"
+						label="Open pages in"
+						value={views.view.open ?? 'side_peek'}
+						options={OPEN_MODES.map((mode) => ({
+							value: mode.mode,
+							label: mode.label,
+							icon: <mode.icon />
+						}))}
+						onValueChange={(open: TOpenPagesIn) => views.updateView((v) => ({ ...v, open }))}
+					/>
+				}
+			>
+				Open pages in
+			</PopoverControlRow>
 			{loadLimit != null ? (
 				// Notion's Load limit: how many rows the view in a page shows before Load more
 				<PopoverControlRow

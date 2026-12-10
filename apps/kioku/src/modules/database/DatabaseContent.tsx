@@ -3,7 +3,7 @@ import React from 'react';
 import { ArrowDownIcon, Button, ListFilterIcon, TriangleAlertIcon, tryOrTell } from '@/components';
 import type { Row, RowGroup } from '@/environment';
 import { cn } from '@/lib';
-import { openMode, useWorkspace } from '../workspace';
+import { openMode, useWorkspace, type TOpenPagesIn } from '../workspace';
 import { DEFAULT_VIEW, viewProblems, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
@@ -69,13 +69,14 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		[shown, properties]
 	);
 	const groups = page?.groups;
+	// From the view as it is when the peek's mode changes, not as it was when the row opened
+	const setOpenMode = useEventCallback((open: TOpenPagesIn) =>
+		views?.updateView((v) => ({ ...v, open }))
+	);
 	const openRow = useOpenRow(
 		view,
 		() => page?.rows.map((row) => row.path) ?? [],
-		// Only a database's own page keeps the view's setting; a view block's block has no place for it
-		controls == null || views == null
-			? undefined
-			: (open) => views.updateView((v) => ({ ...v, open }))
+		views == null ? undefined : setOpenMode
 	);
 	const items = React.useMemo(() => rowItems(groups, count, collapsed), [groups, count, collapsed]);
 	// A full-page database's table runs to the window's edge, as Notion's does, so wide tables show more columns.

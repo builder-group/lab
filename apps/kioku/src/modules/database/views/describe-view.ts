@@ -124,28 +124,23 @@ export function describeViewBlock(
 	tab: string | null = null
 ): string {
 	const parts = new Set<'type' | 'filter' | 'sort' | 'group' | 'columns'>(['filter']);
-	if (spec.type != null) {
+	const { own } = spec;
+	if (own.type != null) {
 		parts.add('type');
 	}
-	if (spec.sorts != null) {
+	if (own.sorts != null) {
 		parts.add('sort');
 	}
-	if (spec.groupBy != null || spec.isUngrouped) {
+	// `null` is `group_by: none`
+	if (own.groupBy !== undefined) {
 		parts.add('group');
 	}
-	if (spec.columns != null) {
+	if (own.columns != null) {
 		parts.add('columns');
 	}
-	const view: Partial<TView> = {
-		...(spec.type != null ? { type: spec.type } : {}),
-		filters: spec.filters,
-		...(spec.groups != null ? { groups: spec.groups } : {}),
-		...(spec.sorts != null ? { sorts: spec.sorts } : {}),
-		...(spec.groupBy != null ? { groupBy: spec.groupBy } : {}),
-		...(spec.columns != null ? { columns: spec.columns } : {})
-	};
 	// The database by its name, as the sidebar shows it, not its folder path
 	const title = `${spec.database?.split('/').at(-1) ?? 'No database'} › ${tab ?? spec.view ?? 'All'}`;
+	const view = { ...own, filters: own.filters ?? [], sorts: own.sorts ?? [] };
 	return [title, ...viewParts(view, properties, parts)].join(' · ');
 }
 
