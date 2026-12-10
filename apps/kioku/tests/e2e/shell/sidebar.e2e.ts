@@ -268,6 +268,22 @@ test.describe('sidebar', () => {
 		await expect(sidebar(page).getByRole('treeitem', { name: 'Kindred' })).toHaveCount(0);
 	});
 
+	test('should show a row’s + before its ⋯ on hover, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		for (const name of ['Reading list', 'Garden plan']) {
+			const row = sidebar(page).getByRole('treeitem', { name, exact: true });
+			await row.hover();
+			const [add, more] = await Promise.all([
+				box(row.getByRole('button', { name: 'New page inside' })),
+				box(row.getByRole('button', { name: 'More' }))
+			]);
+			expect(add.x).toBeLessThan(more.x);
+		}
+	});
+
 	test('should list a database’s views under it and open the database on the one clicked, as Notion does', async ({
 		page,
 		workspace
