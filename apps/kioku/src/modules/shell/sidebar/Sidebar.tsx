@@ -867,6 +867,9 @@ const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 	// MARK: - UI
 
 	const isOpen = canExpand && isExpanded;
+	// The rows inside render after what the person waits for, as a row expanded to reveal a page opened elsewhere, such
+	// as from Favorites or a link, adds dozens of rows that the page's own reads and drawing come before
+	const areRowsShown = React.useDeferredValue(isOpen);
 	const isDragged = drag.dragging?.item.node.path === node.path;
 	const isDropInside = drag.dragging?.drop?.inside === key;
 
@@ -1000,7 +1003,7 @@ const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 				<TreeActionRows actions={actions} />
 				{lastEdited}
 			</PointerMenu>
-			{isOpen
+			{areRowsShown
 				? views.map((view) => (
 						<ViewItem
 							key={`${key}:view:${view.name}`}
@@ -1012,7 +1015,7 @@ const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 						/>
 					))
 				: null}
-			{isOpen
+			{areRowsShown
 				? rowKeys(workspace, node.children).map(([key, child]) => (
 						<TreeItem
 							key={key}
