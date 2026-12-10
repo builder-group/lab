@@ -72,9 +72,9 @@ views:
     group_by:
       property: Status
       hide_empty: true
-  # From Notion: a calendar in Notion, a table here
   - name: Calendar
-    type: table
+    type: calendar
+    date: Due
   - name: Due soon
     type: table
     filter:
@@ -102,9 +102,9 @@ views:
     filter:
       - property: Due
         within: this_week
-  # From Notion: a timeline in Notion, a table here
   - name: Timeline
-    type: table
+    type: timeline
+    date: Due
     columns: []
 
 templates:

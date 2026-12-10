@@ -59,7 +59,7 @@ And Kioku has no place for:
 - filters on people whose name no row shows or by when rows were made or edited, Notion's other conditions Kioku's filters don't have, and sorts by created or edited time in a database without a property keeping those times: a YAML comment above the view names each, and the report counts them. A condition of an "or" filter Kioku can't say is left out while the others stay, so such a view shows fewer rows than Notion's until the condition is set again
 - formulas using what Kioku's formulas don't have, such as `formatNumber` or `id`, rollups with functions Kioku doesn't have, such as `median`, and created and edited times: they keep the values they had as plain properties, and the report names each
 - people, which become a multi-select of names, created-by, ID and place properties, which become text, and buttons and verification, which are left out
-- timelines, which are tables
+- calendars and timelines, which show as tables until Kioku has them
 - callout icons that are images, which show the callout's emoji, a table's header column, and captions of code blocks
 
 ## Through Notion's export

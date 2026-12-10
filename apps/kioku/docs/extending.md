@@ -19,7 +19,7 @@ A layout, such as a table or a board, is how a database's view shows its rows. R
 3. **The registry.** Add it to `LAYOUTS`, in `VIEW_TYPES`'s order; a unit test checks the two agree.
 4. **Its words.** Name it in the spec's [views](../crates/kioku-format/SPEC.md#75-views) and [behavior](behavior.md) with a test of what a person sees.
 
-These steps are the whole layout as long as it reads only the keys every view has. A key of its own, such as a calendar's date property, is a change of the format: read it in `definition::read_view` onto `DatabaseView`, write it from `ViewPatch` in `database::edit::views`, describe it in the schema's `View`, and write it into the workspace format. Example: the gallery, `src/modules/database/layouts/gallery/`, with its Card preview and Card size as its rows of View settings › Layout.
+These steps are the whole layout as long as it reads only the keys every view has. A key of its own, such as a gallery's preview, is a change of the format: read it in `definition::read_view` onto `DatabaseView`, write it from `ViewPatch` in `database::edit::views`, describe it in the schema's `View`, and write it into the workspace format. Example: the gallery, `src/modules/database/layouts/gallery/`, with its Card preview and Card size as its rows of View settings › Layout.
 
 ## A property type
 

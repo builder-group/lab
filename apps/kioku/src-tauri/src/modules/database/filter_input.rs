@@ -9,6 +9,8 @@ use crate::modules::database::definition::{GroupSort, OpenPagesIn, ViewType};
 use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::{Kind, Schema, StatusGroup};
 use crate::modules::database::view_query;
+use kioku_format::title::TITLE_KEY;
+use kioku_format::views::is_other_layout;
 use serde_json::{json, Value};
 
 /// Operators as database.yaml writes them, and the index's name for each. A view reads the first of them its
@@ -272,7 +274,10 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
         ));
     };
     if let Some(written) = view.get("type").filter(|k| !k.is_null()) {
-        if written.as_str().and_then(ViewType::parse).is_none() {
+        let is_layout = written
+            .as_str()
+            .is_some_and(|name| ViewType::parse(name).is_some() || is_other_layout(name));
+        if !is_layout {
             return Err(format!(
                 "{written} isn't a view type. Use {}.",
                 crate::common::format_words::view_types()
@@ -323,6 +328,14 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
             return Err(format!(
                 "`open` is side_peek, center_peek or full_page, not {other}"
             ))
+        }
+    }
+    for key in ["date", "end_date"] {
+        match view.get(key) {
+            None | Some(Value::Null) => {}
+            Some(name) => {
+                property(schema, folder, Some(name))?;
+            }
         }
     }
     check_names(schema, folder, "columns", view.get("columns"))?;

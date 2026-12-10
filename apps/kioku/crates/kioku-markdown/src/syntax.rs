@@ -77,7 +77,13 @@ pub fn is_anchor_id(id: &str) -> bool {
 /// Whether `word` has the form of a block's identity, `owner.name` or `owner.name@N`, as `kioku.view` and
 /// `com.acme.habits@2` do: names parted by dots, the last one the block's, and a version from 1. A backtick fence
 /// whose first word is one is a block, whether a reader knows it or not.
-pub(crate) fn is_identity(word: &str) -> bool {
+///
+/// ```
+/// assert!(kioku_markdown::is_identity("acme.habits"));
+/// assert!(!kioku_markdown::is_identity("habits"));
+/// ```
+#[must_use]
+pub fn is_identity(word: &str) -> bool {
     let (names, version) = match word.split_once('@') {
         Some((names, version)) => (names, Some(version)),
         None => (word, None),

@@ -38,7 +38,7 @@ Imported from Notion's API on DATE.
 - Full-page databases in a page, a link in Notion and now their first view: 1
 - Groups by a date's week, month or year, a text's first letter or a status's group, now by each value: 1
 - Quick filters, now filters of the view itself: 1
-- Timelines, shown as tables: 1
+- Timelines, which Kioku shows as tables: 1
 - Views of a kind Kioku doesn't have, left out: form views: 1
 
 A comment above a view, in its database's `database.yaml` or in its block's source, says what it had in Notion.

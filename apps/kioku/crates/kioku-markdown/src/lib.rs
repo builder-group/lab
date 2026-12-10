@@ -113,6 +113,7 @@ pub use search::search_text;
 pub use serialize::{
     attributes_text, serialize, serialize_inline, serialize_unchecked, Change, Output, Placed,
 };
+pub use syntax::is_identity;
 
 /// The README's example, run as a doc test
 #[cfg(doctest)]

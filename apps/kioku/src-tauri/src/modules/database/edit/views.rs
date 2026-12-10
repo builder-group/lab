@@ -559,8 +559,10 @@ pub fn forget_property(view: &mut Hash, name: &str) {
             view.remove(&string(key));
         }
     }
-    if view.get(&string("preview")).is_some_and(is_it) {
-        view.remove(&string("preview"));
+    for key in ["date", "end_date", "preview"] {
+        if view.get(&string(key)).is_some_and(is_it) {
+            view.remove(&string(key));
+        }
     }
     for key in ["sort", "filter"] {
         let Some(value) = view.get_mut(&string(key)) else {

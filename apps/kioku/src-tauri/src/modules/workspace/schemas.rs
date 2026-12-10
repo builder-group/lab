@@ -123,6 +123,10 @@ struct View {
     group_by: Option<Value>,
     /// Groups inside each group, Notion's Sub-group, in `group_by`'s forms
     sub_group: Option<Value>,
+    /// The date property a calendar or timeline places its rows by
+    date: Option<String>,
+    /// The date property a timeline's rows end at, where `date` isn't a range
+    end_date: Option<String>,
     /// The properties shown, in order
     columns: Option<Vec<String>>,
     /// Rows' file names in the order they were dragged into
@@ -153,8 +157,12 @@ impl JsonSchema for ViewKind {
     }
 
     fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
-        let names: Vec<&str> = ViewType::ALL.iter().map(|kind| kind.name()).collect();
-        return schemars::json_schema!({ "type": "string", "enum": names });
+        let mut names: Vec<&str> = ViewType::ALL.iter().map(|kind| kind.name()).collect();
+        names.extend(["calendar", "timeline"]);
+        return schemars::json_schema!({
+            "type": "string",
+            "anyOf": [{ "enum": names }, { "pattern": "^[^.\\s]+(\\.[^.\\s]+)+$" }]
+        });
     }
 }
 

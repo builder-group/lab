@@ -17,7 +17,9 @@ use kioku_format::database::{
 };
 use kioku_format::layout::DATABASE_FILE;
 use kioku_format::media;
+use kioku_format::title::TITLE_KEY;
 use kioku_format::versions::{Family, Tag};
+use kioku_format::views::is_other_layout;
 pub use kioku_format::views::ViewType;
 use kioku_format::yaml;
 use serde::{Deserialize, Serialize};
@@ -1123,7 +1125,16 @@ fn check_views(folder: &str, definition: &Definition, schema: &Schema) -> Vec<Di
         .written_views
         .iter()
         .filter_map(|(name, written)| {
-            let message = filter_input::view(schema, folder, written).err()?;
+            let layout = written["type"]
+                .as_str()
+                .filter(|layout| is_other_layout(layout));
+            let message = match filter_input::view(schema, folder, written) {
+                Err(message) => message,
+                Ok(()) => format!(
+                    "Kioku doesn't have the layout {}, so this view shows as a table",
+                    layout?
+                ),
+            };
             return Some(Diagnostic {
                 kind: DiagnosticKind::View,
                 view: Some(name.clone()),
@@ -1535,6 +1546,61 @@ mod tests {
         assert_eq!(films.views[0].group_by.as_ref().unwrap().hidden, None);
         assert_eq!(films.views[1].order, None);
         assert_eq!(films.views[2].kind, Some(ViewType::Board));
+    }
+
+    #[test]
+    fn a_property_called_name_is_one_like_any_other_and_one_called_title_is_left_out() {
+        let read = parse("properties:\n  - name: Name\n  - name: title\n");
+        let names: Vec<&str> = read.properties.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["Name"]);
+        assert!(
+            read.diagnostics[0]
+                .message
+                .contains("`title` is every row's title"),
+            "{:?}",
+            read.diagnostics
+        );
+    }
+
+    #[test]
+    fn a_layout_kioku_doesnt_have_shows_as_a_table_saying_so_and_stays() {
+        let (dir, _) = testing::workspace();
+        let root = dir.path();
+        let file = root.join("Trips/database.yaml");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        let text = "properties:\n  - name: When\n    type: date\nviews:\n  - name: Month\n    type: calendar\n    date: When\n  - name: Map\n    type: acme.map\n    zoom: 3\n";
+        std::fs::write(&file, text).unwrap();
+        let schemas = Schemas::load(root).unwrap();
+        let trips = read_database(root.to_string_lossy().into_owned(), "Trips".into()).unwrap();
+        assert_eq!(trips.views[0].kind, None);
+        assert_eq!(
+            messages(&trips, DiagnosticKind::View),
+            [
+                (
+                    Some("Month"),
+                    "Kioku doesn't have the layout calendar, so this view shows as a table"
+                ),
+                (
+                    Some("Map"),
+                    "Kioku doesn't have the layout acme.map, so this view shows as a table"
+                ),
+            ]
+        );
+        // An edit keeps it, and only picking a layout replaces it
+        let edit = |edit: Value| {
+            let edit = serde_json::from_value(edit).unwrap();
+            return crate::modules::database::edit::in_file(text, "Trips", &schemas, &edit)
+                .unwrap();
+        };
+        let sorted = edit(
+            serde_json::json!({ "kind": "setView", "name": "Map", "patch": { "sorts": [{ "property": "When", "descending": false }] } }),
+        );
+        assert!(sorted.contains("    type: acme.map\n"), "{sorted}");
+        assert!(sorted.contains("    zoom: 3\n"), "{sorted}");
+        let picked = edit(
+            serde_json::json!({ "kind": "setView", "name": "Month", "patch": { "type": "table" } }),
+        );
+        assert!(!picked.contains("calendar"), "{picked}");
     }
 
     #[test]

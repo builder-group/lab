@@ -310,6 +310,8 @@ pub const VIEW_KEYS: &[&str] = &[
     "sort",
     "group_by",
     "sub_group",
+    "date",
+    "end_date",
     "columns",
     "order",
     "open",

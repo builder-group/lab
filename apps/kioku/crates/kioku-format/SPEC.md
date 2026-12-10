@@ -322,7 +322,7 @@ They mean what Notion's mean. Where that needs saying:
 A view is a mapping. Every layout reads:
 
 - `name`: its name
-- `type`: its layout, `table` (without `type`), `board`, `list` or `gallery`
+- `type`: its layout, `table` (without `type`), `board`, `list` or `gallery`. `calendar` and `timeline` are layouts too, whose `date` names the date property their rows are placed by and `end_date` a second one they end at, and so is another owner's, by a name as a block of theirs has (body spec, section 9.2), such as `acme.map`. A reader without a view's layout keeps every key of it and shows it as a table, saying so.
 - `filter` (section 7.6) and `sort`, a list of `{ property, order }` with `order` `ascending` or `descending`
 - `group_by`: `{ property, hide_empty, hidden, sort, colors }`, or a property's name alone, or `none`
 - `sub_group`: groups inside each group by a second property, Notion's Sub-group: `{ property, hide_empty, hidden, sort }`, or a property's name alone, or `none`, read as `group_by`'s keys. It is read only with `group_by` and by another property.
