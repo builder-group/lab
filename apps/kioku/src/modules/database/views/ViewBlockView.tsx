@@ -429,9 +429,9 @@ const ViewBlockTitle: React.FC<TViewBlockTitleProps> = (props) => {
 
 	const shown = title === '' ? 'New database' : title;
 	return (
-		<div className="flex h-(--h-view-bar) min-w-0 items-center gap-1.5">
+		<div className="flex h-(--h-view-bar) min-w-0 items-center gap-1.5 pl-0.5 text-(length:--content-h2)">
 			{/* Only its own, as Notion's: without one the name starts at the text's edge */}
-			{hasIcon ? <PageIcon path={folder} size="title" className="shrink-0" /> : null}
+			{hasIcon ? <PageIcon path={folder} size="inline" className="shrink-0" /> : null}
 			{readOnly ? (
 				<h3 className={cn(VIEW_BLOCK_TITLE, 'truncate')}>{shown}</h3>
 			) : (
@@ -465,9 +465,9 @@ interface TViewBlockTitleProps {
 	onNamed: () => void;
 }
 
-// Notion's linked view's title: the page's third heading size, bold
+// Notion's linked view's title: the page's second heading's look
 const VIEW_BLOCK_TITLE =
-	'text-base-content placeholder:text-faint bg-transparent text-(length:--content-h3) leading-tight font-bold outline-none';
+	'text-base-content placeholder:text-faint bg-transparent leading-[1.3] font-semibold outline-none';
 
 /** The folder a block's `database:` names, from `useDatabaseFolders`' answer */
 function folderOf(
