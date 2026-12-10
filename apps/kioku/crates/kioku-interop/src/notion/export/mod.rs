@@ -40,6 +40,7 @@ use crate::{ImportError, Phase};
 use kioku_format::database::{self, NumberFormat, PropertyType};
 use kioku_format::links::target_for;
 use kioku_format::names::{database_file, fold, join, name_of, parent};
+use kioku_format::title::TITLE_KEY;
 use kioku_format::title::{self, Days};
 use kioku_format::views::THIS_PAGE;
 use kioku_format::yaml::{self, Hash, Yaml};
@@ -1181,7 +1182,7 @@ impl<'a> Import<'a> {
         let mut out = Vec::new();
         for (name, descending) in sorts {
             let property = if Some(name.as_str()) == title_column || name == "Name" {
-                Some("Name".to_string())
+                Some(TITLE_KEY.to_string())
             } else {
                 self.view_property(d, name).map(|p| p.name.clone())
             };

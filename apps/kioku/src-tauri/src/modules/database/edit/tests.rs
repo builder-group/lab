@@ -74,8 +74,8 @@ fn a_new_property_goes_last_and_a_status_starts_with_notions_options() {
 }
 
 #[test]
-fn a_name_the_database_has_is_refused() {
-    for name in ["Rating", "Name", " Rating"] {
+fn a_name_the_database_or_its_title_has_or_the_format_keeps_is_refused() {
+    for name in ["Rating", "Name", "title", "$theme", " Rating"] {
         let added = edited(edit(
             json!({ "kind": "addProperty", "name": name, "type": "text" }),
         ));
@@ -375,13 +375,13 @@ fn a_tables_layout_options_write_wrap_all_as_true_and_the_lines_and_icons_only_w
     // Shown again, as without the keys, and one column wrapping, they go and the list is written
     let on = set(
         &off,
-        json!({ "wrap": ["Name"], "showVerticalLines": true, "showPageIcon": null }),
+        json!({ "wrap": ["title"], "showVerticalLines": true, "showPageIcon": null }),
     );
     assert_eq!(
         on,
         BOOKS.replace(
             "    columns: [Status, Rating]\n",
-            "    columns: [Status, Rating]\n    wrap:\n      - Name\n"
+            "    columns: [Status, Rating]\n    wrap:\n      - title\n"
         )
     );
 }

@@ -51,6 +51,7 @@ import {
 	DEFAULT_VIEW,
 	groupedBy,
 	isGroupableType,
+	TITLE,
 	type TProperty,
 	type TPropertyType,
 	type TView,
@@ -973,7 +974,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 	const names = shown.map((p) => p.name);
 	// Columns naming no property, such as after a rename outside Kioku; the title shows anyway
 	const unknown = (views.view.columns ?? []).filter(
-		(name) => name !== 'Name' && !properties.some((p) => p.name === name)
+		(name) => name !== TITLE && !properties.some((p) => p.name === name)
 	);
 
 	const ordered = [...shown];

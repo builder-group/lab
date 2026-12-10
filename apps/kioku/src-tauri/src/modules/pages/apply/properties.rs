@@ -298,17 +298,8 @@ pub(super) fn rename_property(
             "{title} has no property {from}."
         )));
     }
-    if to.trim().is_empty() || to != to.trim() {
-        return Err(KiokuError::invalid(
-            "A property's name can't be empty or start or end with a space.",
-        ));
-    }
-    // The title column is `title:` in rows and Name in views
-    if schema.property(to).is_some() || to == "Name" || to == "title" {
-        return Err(KiokuError::invalid(format!(
-            "{title} has a property called {to} already."
-        )));
-    }
+    edit::check_property_name(title, to, schema.property(to).is_some())
+        .map_err(KiokuError::invalid)?;
     let mut schema_texts = Vec::new();
     for folder in schemas.folders() {
         let path = database_file(&folder);

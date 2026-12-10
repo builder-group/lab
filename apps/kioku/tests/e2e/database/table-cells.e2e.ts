@@ -373,7 +373,7 @@ test.describe('table cells', () => {
 			'reading-list/database.yaml',
 			definition.replace(
 				'  - name: All books\n',
-				'  - name: All books\n    wrap: [Name]\n    widths:\n      Name: 100\n'
+				'  - name: All books\n    wrap: [title]\n    widths:\n      title: 100\n'
 			)
 		);
 		workspace.commit();
@@ -402,7 +402,7 @@ test.describe('table cells', () => {
 			'reading-list/database.yaml',
 			definition.replace(
 				'  - name: All books\n',
-				'  - name: All books\n    widths:\n      Name: 180\n'
+				'  - name: All books\n    widths:\n      title: 180\n'
 			)
 		);
 		workspace.commit();

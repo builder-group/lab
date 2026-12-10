@@ -2,7 +2,7 @@ import React from 'react';
 import { CARRIED, Checkbox, DragHandle } from '@/components';
 import { commands, type Row, type RowPage, type RowQuery } from '@/environment';
 import { cn } from '@/lib';
-import { useWorkspace } from '../../../workspace';
+import { baseName, useWorkspace } from '../../../workspace';
 import type { TProperty } from '../../database';
 import { isMovableGroup, movedValue } from '../../rows/row-order';
 import {
@@ -109,16 +109,16 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 		const fetchedEnd = page.offset + page.rows.length;
 		const from = Math.max(target.start, page.offset);
 		const run = {
-			titles: page.rows
+			names: page.rows
 				.slice(from - page.offset, Math.min(target.end, fetchedEnd) - page.offset)
-				.map((row) => row.title),
+				.map((row) => baseName(row.path)),
 			isFromStart: page.offset <= target.start,
 			isToEnd: fetchedEnd >= target.end
 		};
 		const drop: TRowDrop = {
-			moved: rows.map((row) => row.title),
+			moved: rows.map((row) => baseName(row.path)),
 			run,
-			at: Math.max(0, Math.min(run.titles.length, target.before - from)),
+			at: Math.max(0, Math.min(run.names.length, target.before - from)),
 			// The rows from the first through those fetched, read again, as a scrolled table holds only its window
 			widen: async () => {
 				const wide = await commands.queryRows(workspace.root, {
@@ -126,11 +126,11 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 					offset: 0,
 					limit: fetchedEnd
 				});
-				const titles = wide.rows.map((row) => row.title);
-				const end = Math.min(target.end, titles.length);
+				const names = wide.rows.map((row) => baseName(row.path));
+				const end = Math.min(target.end, names.length);
 				return {
 					run: {
-						titles: titles.slice(target.start, end),
+						names: names.slice(target.start, end),
 						isFromStart: true,
 						isToEnd: end >= target.end
 					},

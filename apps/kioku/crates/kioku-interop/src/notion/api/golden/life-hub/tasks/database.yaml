@@ -30,7 +30,7 @@ properties:
     formula: if(empty(prop("Due")), "", formatDate(dateAdd(dateStart(prop("Due")), 1, "weeks"), "MMM D") + " · " + format(dateBetween(dateEnd(prop("Due")), dateStart(prop("Due")), "days")) + " days")
   - name: Label
     type: formula
-    formula: prop("Name").upper()
+    formula: prop("title").upper()
   - name: Link
     type: url
   - name: Owner
@@ -56,14 +56,14 @@ views:
       - Due
       - Priority
     wrap:
-      - Name
+      - title
       - Status
       - Priority
     widths:
-      Name: 276
+      title: 276
       Due: 140
     order:
-      - Write report
+      - write-report
   - name: Board
     type: board
     filter:
@@ -93,7 +93,7 @@ views:
   - name: Odd
     type: list
     filter:
-      - property: Name
+      - property: title
         starts_with: W
       - property: Due
         within: past_7_days

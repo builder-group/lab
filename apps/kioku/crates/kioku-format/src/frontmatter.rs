@@ -57,6 +57,18 @@ pub const OWN_KEYS: [&str; 9] = [
     ALIASES_KEY,
 ];
 
+/// Whether `name` is reserved for the page's own keys, as every one starting with `$` is: a key a later version adds
+/// to pages starts with it, so it never takes a property's name
+///
+/// ```
+/// assert!(kioku_format::frontmatter::is_reserved_key("$theme"));
+/// assert!(!kioku_format::frontmatter::is_reserved_key("Price in $"));
+/// ```
+#[must_use]
+pub fn is_reserved_key(name: &str) -> bool {
+    name.starts_with('$')
+}
+
 /// The page's own keys whose values are text, so a value that YAML 1.1 reads as a date is quoted
 const TEXT_KEYS: [&str; 5] = [TITLE_KEY, "icon", "cover", ALIASES_KEY, order::KEY];
 

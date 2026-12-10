@@ -201,7 +201,7 @@ test.describe('property menu', () => {
 		await menu.getByRole('button', { name: /^Calculate/ }).click();
 		await menu.getByRole('button', { name: 'Count all' }).click();
 		await expect(foot).toContainText('Count3');
-		await expect.poll(() => workspace.read(SCHEMA)).toContain('Name: count');
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('title: count');
 		await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 		await page.keyboard.press('Meta+z');
 		await expect(foot).not.toContainText('Count3');

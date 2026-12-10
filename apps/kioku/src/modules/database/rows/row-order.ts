@@ -2,10 +2,10 @@ import type { TProperty } from '../database';
 import { readList } from '../properties/format';
 
 /**
- * A view's dragged `order` once the rows titled `moved` land in a group before `run.titles[at]`, or after its last
- * title when `at` is its length; `null` where the rows known can't place them. The order names rows by title, and
+ * A view's dragged `order` once the rows `moved` land in a group before `run.names[at]`, or after its last
+ * name when `at` is its length; `null` where the rows known can't place them. The order names rows by file name, and
  * Rust puts the rows it names first in their group, in its order, and the rest after them by the view's sorts or
- * title, so only the order of a group's own titles matters, and a list may hold every group's.
+ * title, so only the order of a group's own names matters, and a list may hold every group's.
  *
  * Where `run` holds the group's every row, the order takes them all, as they show with the drop. Otherwise it changes
  * only near the drop, so the rows of a fetched window, such as a scrolled table's, never jump to the group's top:
@@ -20,14 +20,14 @@ export function orderAfterDrop(
 	at: number
 ): string[] | null {
 	const isMoved = new Set(moved);
-	const shown = run.titles.filter((title) => !isMoved.has(title));
+	const shown = run.names.filter((name) => !isMoved.has(name));
 	// The place among the rows that stay
-	const place = run.titles.slice(0, at).filter((title) => !isMoved.has(title)).length;
-	const rest = order.filter((title) => !isMoved.has(title));
+	const place = run.names.slice(0, at).filter((name) => !isMoved.has(name)).length;
+	const rest = order.filter((name) => !isMoved.has(name));
 	if (run.isFromStart && run.isToEnd) {
-		const titles = [...shown.slice(0, place), ...moved, ...shown.slice(place)];
-		const inRun = new Set(titles);
-		return [...rest.filter((title) => !inRun.has(title)), ...titles];
+		const names = [...shown.slice(0, place), ...moved, ...shown.slice(place)];
+		const inRun = new Set(names);
+		return [...rest.filter((name) => !inRun.has(name)), ...names];
 	}
 	const named = new Set(rest);
 	for (let above = place - 1; above >= 0; above--) {
@@ -46,10 +46,10 @@ export function orderAfterDrop(
 
 /** Rows of one group in the order they show, those known */
 export interface TRowRun {
-	titles: string[];
-	/** Whether `titles` starts at the group's first row */
+	names: string[];
+	/** Whether `names` starts at the group's first row */
 	isFromStart: boolean;
-	/** Whether `titles` ends at the group's last row */
+	/** Whether `names` ends at the group's last row */
 	isToEnd: boolean;
 }
 

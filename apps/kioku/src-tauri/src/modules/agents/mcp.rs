@@ -131,7 +131,7 @@ views:
       - any:
           - property: Stage
             in_group: doing
-          - property: Name
+          - property: title
             contains: draft
     sort:
       - property: Date
@@ -148,7 +148,7 @@ views:
 
 A ```kioku.view block takes `database:` (its folder) and `view:` (a saved view's name), and the same `type`, `filter`, `sort`, `group_by` and `columns`: its filter adds to the view's, the others replace the view's for that block. `group_by: none` turns a view's grouping off. `$this` in a filter is the page showing the block, as in `contains: $this`. `limit` is how many rows it shows before Load more, 10 when left out. A block with tabs, like a Notion linked view's, has `tabs:`, a list of views with these keys and a `name:` each, its label; a tab without `database:` shows the block's.
 
-Filter operators: {operators}. at_least and at_most take numbers; after, before, on_or_after and on_or_before take dates: YYYY-MM-DD, {days}; between takes dates as { start, end }; within takes {windows}; in_group takes a status group, {groups}; is_empty takes true or false. is, is_not, contains and does_not_contain take a list for any or none of several values. `Name` is the title. query_database takes the same filters.
+Filter operators: {operators}. at_least and at_most take numbers; after, before, on_or_after and on_or_before take dates: YYYY-MM-DD, {days}; between takes dates as { start, end }; within takes {windows}; in_group takes a status group, {groups}; is_empty takes true or false. is, is_not, contains and does_not_contain take a list for any or none of several values. `title` is the title. query_database takes the same filters.
 ";
 
 // MARK: - Workspace and identity
@@ -235,10 +235,10 @@ pub struct QueryDatabaseArgs {
     /// The database folder, such as "Reading list", or its folder name when only one database has it
     pub database: String,
     /// Conditions rows must all match, written like database.yaml views: {"property": "Status", "is": "Done"}.
-    /// `Name` is the title. An item can instead be {"any": [...]} or {"all": [...]}, nested to any depth. The
+    /// `title` is the title. An item can instead be {"any": [...]} or {"all": [...]}, nested to any depth. The
     /// operators and what each takes are get_guide's "Views". Examples:
     /// {"property": "Date", "on_or_after": "today"}, {"property": "Date", "within": "next_7_days"},
-    /// {"any": [{"property": "Stage", "in_group": "doing"}, {"property": "Name", "contains": "draft"}]}.
+    /// {"any": [{"property": "Stage", "in_group": "doing"}, {"property": "title", "contains": "draft"}]}.
     /// {"property": "Status", "op": "is", "value": "Done"} works too. Unknown properties, operators and values
     /// are errors that name them.
     pub filters: Option<Vec<Value>>,
@@ -1865,7 +1865,7 @@ mod tests {
                 QueryDatabaseArgs {
                     database: "Reading list".to_string(),
                     filters: Some(filters),
-                    sorts: Some(vec![json!({ "property": "Name", "order": "descending" })]),
+                    sorts: Some(vec![json!({ "property": "title", "order": "descending" })]),
                     view: None,
                     limit: None,
                 },
@@ -1873,7 +1873,7 @@ mod tests {
         };
         let rows = query(vec![json!({ "any": [
             { "property": "Status", "is": "Reading" },
-            { "property": "Name", "contains": "nothing like this" }
+            { "property": "title", "contains": "nothing like this" }
         ] })])
         .unwrap();
         assert!(rows.contains("Dune"), "{rows}");
@@ -1921,7 +1921,7 @@ mod tests {
         // An agent's filters are added to the view's
         let none = query(
             "Done",
-            vec![json!({ "property": "Name", "contains": "Dune" })],
+            vec![json!({ "property": "title", "contains": "Dune" })],
         )
         .unwrap();
         assert!(none.contains("\"matching\": 0"), "{none}");
@@ -1953,7 +1953,7 @@ mod tests {
         files::write(
             root,
             "Lessons/database.yaml",
-            "properties:\n  - name: Term\n    type: relation\n    database: Terms\n    reverse: Lessons\n  - name: Due\n    type: date\nviews:\n  - name: This week\n    filter:\n      - property: Due\n        on_or_after: one_week_ago\n    sort:\n      - property: Term\n    order: [Quarters, Halves]\n",
+            "properties:\n  - name: Term\n    type: relation\n    database: Terms\n    reverse: Lessons\n  - name: Due\n    type: date\nviews:\n  - name: This week\n    filter:\n      - property: Due\n        on_or_after: one_week_ago\n    sort:\n      - property: Term\n    order: [quarters, halves]\n",
         )
         .unwrap();
         for (title, term, due) in [
@@ -2332,7 +2332,7 @@ mod tests {
         assert!(
             error.contains("view \u{201c}Inbox\u{201d}")
                 && error.contains("\"Stauts\", \"Author\"")
-                && error.contains("Name (the title), Status"),
+                && error.contains("title, Status"),
             "{error}"
         );
         let error =
@@ -2348,7 +2348,7 @@ mod tests {
         assert!(error.contains("\"Rating\""), "{error}");
         // A property the same write adds counts
         let added = format!(
-            "{schema}  - name: Rating\n    type: number\nviews:\n  - name: Inbox\n    columns: [Name, Rating]\n    group_by: {{ property: Status }}\n"
+            "{schema}  - name: Rating\n    type: number\nviews:\n  - name: Inbox\n    columns: [title, Rating]\n    group_by: {{ property: Status }}\n"
         );
         schema_edit(root, &agent(), &base, &added).unwrap();
 

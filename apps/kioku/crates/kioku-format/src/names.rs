@@ -412,6 +412,13 @@ mod tests {
     }
 
     #[test]
+    fn no_slug_takes_a_reserved_name() {
+        for title in ["_templates", "__drafts", ".kioku", "_"] {
+            assert!(!slug(title).starts_with(['_', '.']), "{title}");
+        }
+    }
+
+    #[test]
     fn a_long_slug_is_cut_at_a_character_within_100_bytes() {
         let name = slug(&"é".repeat(150));
         assert_eq!(name, "é".repeat(50));

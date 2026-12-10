@@ -20,7 +20,7 @@ import {
 import type { OptionColor, Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
-import { pageName, useShownTitle, useWorkspace } from '../../../workspace';
+import { baseName, pageName, useShownTitle, useWorkspace } from '../../../workspace';
 import type { TDatabaseSchema, TProperty, TView } from '../../database';
 import { optionColor, optionStyle } from '../../properties/option-colors';
 import { OptionPopover, optionsOf, tellingEdit, type TViews } from '../../properties/PropertyMenu';
@@ -258,12 +258,12 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		}
 		const cell = (cards.get(to) ?? []).filter((r) => r.path !== row.path);
 		const run = {
-			titles: cell.map((r) => r.title),
+			names: cell.map((r) => baseName(r.path)),
 			isFromStart: true,
 			isToEnd: cell.length + (from === to ? 1 : 0) >= toCell.count
 		};
 		const drop: TRowDrop = {
-			moved: [row.title],
+			moved: [baseName(row.path)],
 			run,
 			at: index,
 			// A column's cards come from its first
@@ -840,13 +840,13 @@ function ordered(rows: Row[], order: readonly string[] | null): Row[] {
 	if (order == null || order.length === 0) {
 		return rows;
 	}
-	const place = new Map(order.map((title, i) => [title, i]));
+	const place = new Map(order.map((name, i) => [name, i]));
 	return rows
 		.map((row, i) => ({ row, i }))
 		.sort(
 			(a, b) =>
-				(place.get(a.row.title) ?? Number.MAX_SAFE_INTEGER) -
-					(place.get(b.row.title) ?? Number.MAX_SAFE_INTEGER) || a.i - b.i
+				(place.get(baseName(a.row.path)) ?? Number.MAX_SAFE_INTEGER) -
+					(place.get(baseName(b.row.path)) ?? Number.MAX_SAFE_INTEGER) || a.i - b.i
 		)
 		.map(({ row }) => row);
 }

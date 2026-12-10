@@ -7,6 +7,7 @@
 use super::Rules;
 use crate::notion::values::{date_range, yaml_date, yaml_number, DateValue};
 use kioku_format::database::{NumberFormat, PropertyType, StatusGroup};
+use kioku_format::title::TITLE_KEY;
 use kioku_format::yaml::{self, Hash, Yaml};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -66,11 +67,11 @@ impl Schema {
             .or_else(|| self.props.iter().find(|p| p.source == key))
     }
 
-    /// The name a view's condition, sort or column uses: `Name` for the title
+    /// The name a view's condition, sort or column uses: `title` for the title
     pub fn view_name(&self, key: &str) -> Option<String> {
         let prop = self.find(key)?;
         match &prop.kind {
-            Kind::Title => Some("Name".to_string()),
+            Kind::Title => Some(TITLE_KEY.to_string()),
             Kind::Dropped(_) => None,
             _ => Some(prop.name.clone()),
         }
@@ -154,7 +155,7 @@ pub fn read(source: &Value, imported: &dyn Fn(&str) -> bool, rules: &dyn Rules) 
         .iter()
         .map(|p| {
             let name = if p.kind == Kind::Title {
-                "Name".to_string()
+                TITLE_KEY.to_string()
             } else {
                 p.name.clone()
             };
@@ -211,7 +212,7 @@ fn property_refs(expression: &str, ids: &[(String, String)]) -> String {
     out
 }
 
-/// `prop("Old")` as `prop("New")` for every property whose name changed in Kioku, the title as `Name`
+/// `prop("Old")` as `prop("New")` for every property whose name changed in Kioku, the title as `title`
 fn rename_props(expression: &str, renames: &[(String, String)]) -> String {
     let mut out = expression.to_string();
     // Placeholders first, so a rename to a name another property had isn't renamed again

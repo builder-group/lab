@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Dialog, DialogContent, DialogTitle, tellError } from '@/components';
 import { commands, type RowQuery } from '@/environment';
-import { useWorkspace } from '../../workspace';
+import { baseName, useWorkspace } from '../../workspace';
 import type { TView } from '../database';
 import type { TViews } from '../properties/PropertyMenu';
 import { orderAfterDrop, type TRowRun } from './row-order';
@@ -73,10 +73,10 @@ export function useRowOrder(view: TView, views: TViews | null, query: RowQuery):
 				limit: EVERY_ROW
 			})
 			.then(({ rows }) => {
-				const titles = rows.map((row) => row.title);
+				const names = rows.map((row) => baseName(row.path));
 				// The order names every row, so the drop's neighbors place it, and the other rows stay
-				const near = { titles: drop.run.titles, isFromStart: false, isToEnd: false };
-				write(orderAfterDrop(titles, near, drop.moved, drop.at) ?? titles, true);
+				const near = { names: drop.run.names, isFromStart: false, isToEnd: false };
+				write(orderAfterDrop(names, near, drop.moved, drop.at) ?? names, true);
 			})
 			.catch((error: unknown) => tellError("Couldn't move the pages", error));
 	};
@@ -120,10 +120,10 @@ export interface TRowOrder {
 
 /** Rows dropped in a group of a view: what lands, the rows known there and where among them */
 export interface TRowDrop {
-	/** The titles of the rows dropped, in the order they show */
+	/** The file names of the rows dropped, in the order they show */
 	moved: string[];
 	run: TRowRun;
-	/** Where in `run.titles` they land, before the title at this index */
+	/** Where in `run.names` they land, before the name at this index */
 	at: number;
 	/** The drop's group from its first row through those known, read where `run` doesn't reach a row the order names */
 	widen: () => Promise<TWideRows>;

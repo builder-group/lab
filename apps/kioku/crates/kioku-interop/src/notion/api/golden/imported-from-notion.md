@@ -33,7 +33,7 @@ Imported from Notion's API on DATE.
 
 ### Views
 
-- Calendars, shown as tables: 1
+- Calendars, which Kioku shows as tables: 1
 - Filters on a status named as its group, read as the group: 1
 - Full-page databases in a page, a link in Notion and now their first view: 1
 - Groups by a date's week, month or year, a text's first letter or a status's group, now by each value: 1

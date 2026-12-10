@@ -31,7 +31,7 @@ Every file and folder a writer names is a slug, and the names people see are dat
   4. When the name clashes, add `-2`, or `-3` and so on. A page's name is its file name without `.md`, and it holds the folder of that name too. So a name clashes with any file or folder in the same folder whose name, without `.md`, equals it, and with Windows' `con`, `prn`, `aux`, `nul`, `com0` to `com9` and `lpt0` to `lpt9`.
   5. An attachment's extension follows, lowercased: `beach-day.png`.
 - **Comparing names.** Two names are equal when they are equal after NFC and Unicode's simple case folding, wherever names are compared. Nothing folds accents, so `がっこう` and `かっこう` are two names.
-- **The file name follows the title.** When a change of the title is made, not at each keystroke, the writer renames the page's file and folder to the slug of the new title, against which its own name doesn't clash, and in the same change rewrites every link and path that named them (section 2), and a row's title in the `order` of its database's views and of view blocks (section 7.5). A file renamed outside Kioku keeps its name until its title next changes.
+- **The file name follows the title.** When a change of the title is made, not at each keystroke, the writer renames the page's file and folder to the slug of the new title, against which its own name doesn't clash, and in the same change rewrites every link, path and `order` that named them (section 2). A file renamed outside Kioku keeps its name until its title next changes.
 
 | `title:` | File name |
 | --- | --- |
@@ -96,7 +96,7 @@ The body spec says where frontmatter starts and ends. A page without keys has no
   - `locked`: `true` while the page is locked, left out otherwise; it holds the person's edits in an app, not other writers
   - `aliases`: other names for the page, see COMPATIBILITY
 - Any other value of `full_width` or `locked`, such as `yes`, is off.
-- `title` is always the page's own key: in a database it is the Name column, and no other property is called `title`. In a database's row, a property of the database with one of the other names takes the key instead.
+- `title` is always the page's own key, in a database too (section 7.2). In a database's row, a property of the database with one of the other names takes the key instead.
 - **Properties** are every other key. A row's type comes from its database (section 7.2). A page outside a database takes the type the workspace's `properties:` gives its name (section 11), else one by its value: `true` or `false` a checkbox, a number, `YYYY-MM-DD` a date, a web address a url, page links a relation, another list a multi-select, and otherwise text. Such a page has only the types that need no database: `text`, `number`, `select`, `multi_select`, `date`, `checkbox`, `url`, `email` and `phone`.
 - `$kioku` is reserved and a page has none, since pages carry no version (section 9). A reader keeps a `$kioku` key in a page and reads nothing from it.
 - **Order.** A writer writing frontmatter whole writes the page's own keys in the order above, then properties in their database's order, then other keys. A key added to existing frontmatter goes at its end.
@@ -211,7 +211,7 @@ views:
 
 ### 7.2 Properties
 
-Each property is a mapping with a `name` and a `type`. The title column is the row's `title:`, called `Name` in views, filters and formulas, so no property is named `title`.
+Each property is a mapping with a `name` and a `type`. The title column is the row's `title:`, and views, filters, rollups and formulas call it `title`, as the file does, so no property is named `title`: one that is, is left out. An app may show the column as Name.
 
 | `type` | A row's value |
 | --- | --- |
@@ -275,14 +275,14 @@ A **rollup** reads `property` of the rows linked through `relation`, which is a 
 - `count`: the linked rows; `count_values`: their non-empty values, a list's items one by one
 - `sum`, `average`, `min` and `max`: the numbers, and for `min` and `max` also dates
 - `checked`, `unchecked`: checkboxes; `percent_checked`: their share, from 0 to 1
-- `show`: the values. `property: Name` reads the related rows themselves, so `show` lists them as pages.
+- `show`: the values. `property: title` reads the related rows themselves, so `show` lists them as pages.
 
 A **formula** is written in Notion's formulas 2.0, with the older forms Notion still reads:
 
-- property values `prop("Name")`, rollups, other formulas and the title included, and a related row's as `current.prop("Done")`
+- property values `prop("Hours")`, rollups, other formulas and the title, `prop("title")`, included, and a related row's as `current.prop("Done")`
 - numbers (`1.5`, `1e3`), text in quotes, `true`, `false`, lists `[1, 2, 3]`, and comments `/* … */`
 - `+ - * / % ^`, where `+` joins text; `== != < > <= >=`; `and`, `or`, `not`, also `&&`, `||` and `!`; `condition ? then : else`
-- every function also as a method on its first argument, `prop("Name").upper()`
+- every function also as a method on its first argument, `prop("Area").upper()`
 - `let(name, value, body)` and `lets(a, 1, b, 2, body)`; in `map`, `filter` and the other functions taking an expression per item, `current` is the item and `index` its place from 0
 
 | Kind | Functions |
@@ -327,10 +327,10 @@ A view is a mapping. Every layout reads:
 - `group_by`: `{ property, hide_empty, hidden, sort, colors }`, or a property's name alone, or `none`
 - `sub_group`: groups inside each group by a second property, Notion's Sub-group: `{ property, hide_empty, hidden, sort }`, or a property's name alone, or `none`, read as `group_by`'s keys. It is read only with `group_by` and by another property.
 - `columns`: the shown properties in order, reverse sides included, in a board or gallery those on each card. Without it a table shows every property, a list or board the first three, and a gallery none, its cards showing their title only, as Notion's do. `columns: []` shows none.
-- `order`: row titles in the order they were placed by hand, as Notion's manual order: they come first in their group, in this order, while the view has no sort, and order the rows its sorts tie; a title that names no row is skipped
+- `order`: the rows' file names without `.md`, in the order they were placed by hand, matched as names compare (section 3): they come first in their group, in this order, while the view has no sort, and order the rows its sorts tie; a name that names no row is skipped
 - `open`: where a row opens, `side_peek` (without `open`), `center_peek` or `full_page`
 
-A table also reads `wrap`, the columns whose text wraps, `Name` for the title, or `true` for every column, Notion's Wrap all content; `show_vertical_lines`, `false` for no lines between its columns; `show_page_icon`, `false` for no page icon before a row's title, each shown without it as in Notion and written only as `false`; `widths`, each dragged column's width in pixels; and `calculate`, a function by property, such as `Hours: sum`, over every row the view matches. `count`, `count_values`, `empty` and `not_empty` take any property, `sum`, `average`, `min` and `max` a number, and `checked`, `unchecked` and `percent_checked` a checkbox. A gallery reads `preview`, the picture on each card: `cover`, the row's `cover`; `content`, the first image in the row's body, else its first lines; `none`; or a `files` property's name, its first image; without it, the cover where a row has one and the content elsewhere. It also reads `card_size`, `small`, `medium` (without it) or `large`. A view keeps the keys of other layouts for when it switches back.
+A table also reads `wrap`, the columns whose text wraps, `title` for the title, or `true` for every column, Notion's Wrap all content; `show_vertical_lines`, `false` for no lines between its columns; `show_page_icon`, `false` for no page icon before a row's title, each shown without it as in Notion and written only as `false`; `widths`, each dragged column's width in pixels; and `calculate`, a function by property, such as `Hours: sum`, over every row the view matches. `count`, `count_values`, `empty` and `not_empty` take any property, `sum`, `average`, `min` and `max` a number, and `checked`, `unchecked` and `percent_checked` a checkbox. A gallery reads `preview`, the picture on each card: `cover`, the row's `cover`; `content`, the first image in the row's body, else its first lines; `none`; or a `files` property's name, its first image; without it, the cover where a row has one and the content elsewhere. It also reads `card_size`, `small`, `medium` (without it) or `large`. A view keeps the keys of other layouts for when it switches back.
 
 - **Sorts** apply in order. Select and status sort by option order, a relation or reverse side by its pages' titles in order, comparing the whole list as Notion does, so a row linking only Craft comes before one linking Craft and Garden, and empty values last in either direction. Rows they tie come in `order`, then in the order they were made, by `created:` or else the version that added them, then by title.
 - **Groups** come in order: options in their order, then other values by text, then rows without a value. `sort: ascending` or `descending` orders them by name instead, rows without a value still last. Every option is a group, also without rows, and so is the group of rows without a value, last, unless `hide_empty`. Without `hide_empty`, a table, list or gallery hides its empty groups and a board shows them as columns to drag pages into, as Notion's new groupings do; `hide_empty: false` shows a table's, and `hide_empty: true` hides a board's. A checkbox has no such group, and a status has it only while a row has no status, as Notion's status always has a value. A list groups by its first item. `hidden` lists the groups a view leaves out, `null` for rows without a value.
@@ -351,16 +351,16 @@ views:
       hide_empty: true
     columns: [Status, Priority]
     widths:
-      Name: 280
+      title: 280
     calculate:
-      Name: count
+      title: count
   - name: Pipeline
     type: board
     group_by:
       property: Status
       hidden: [Done, null]
     sub_group: Area
-    order: [Fix the gate, Order tiles]
+    order: [fix-the-gate, order-tiles]
 ```
 
 A page shows a view of any database through a view block, the [body spec's](../kioku-markdown/SPEC.md#104-view) section 10.4, which takes the keys above for the block only.
@@ -427,7 +427,7 @@ templates:
 
 - **Paths.** Page links name pages from the workspace's root. Images and files are relative to the page, as everywhere in Markdown, so GitHub and other viewers show them.
 - **Writing a link.** A writer writes a page link's target as the page's path from the workspace's root without `.md`, `[[work/meeting]]`, and a database's as its folder path, wherever it writes a link: in text and a title, and in frontmatter as a quoted value, `"[[people/ana]]"`. The body spec's section 6.1 has the link's grammar.
-- **Reading a link.** A link names the page at its path from the root, compared as names (section 3). When no page is there, it names the database whose folder is there. COMPATIBILITY gives the whole order a reader resolves a link by, which also reads other tools' forms and says when a link is ambiguous.
+- **Reading a link.** A link names the page at its path from the root, compared as names (section 3), whatever any other page is titled. When no page is there, it names the database whose folder is there. COMPATIBILITY gives the whole order a reader resolves a link by, which also reads other tools' forms and says when a link is ambiguous.
 - **Keeping links true.** A writer that moves, renames or retitles a page, or changes its `aliases`, rewrites by its full path, keeping its heading and label, every link to it whose reading the change would alter or break, and every link of a moved page that would name another page. Every other link stays as written, also one that a new title or name makes ambiguous. Making a page rewrites no link.
 - **Links to blocks.** A link or an embed whose heading part is `^id`, `[[van/wiring#^fuses]]` or `![[van/wiring#^fuses]]`, names the block holding that anchor in the page its target names, the first in page order, comparing ids without case (body spec, section 8.4). An embed is a link, so the rules above keep it true, with its `#^id`.
   - A writer that moves an anchored block to another page moves its anchor with it, adding `-2` or more when that page has its id, and in the same change rewrites by that page's full path every link and embed naming the block.
@@ -463,7 +463,8 @@ The body spec reserves the names inside a body. In the workspace:
 
 - **Files:** `kioku.yaml` at the root, and `database.yaml` in a folder.
 - **Folders:** `.kioku/` at the root (section 2), and `_templates` in a database's folder.
-- **Frontmatter:** `$kioku`, which pages don't hold, and the page's own keys `title`, `icon`, `cover`, `cover_position`, `order`, `created`, `full_width`, `locked` and `aliases`.
+- **Names starting with `_`,** of any file or folder: a slug never starts with one, so a name a later version gives a file of its own clashes with no page.
+- **Frontmatter:** the page's own keys `title`, `icon`, `cover`, `cover_position`, `order`, `created`, `full_width`, `locked` and `aliases`, and every key starting with `$`, with which a later version's new keys start, so no property's name does.
 - **Kioku's YAML files:** `$kioku`, with the families `workspace` and `database`.
 
 ## 11. Settings

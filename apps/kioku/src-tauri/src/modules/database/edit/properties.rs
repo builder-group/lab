@@ -3,7 +3,9 @@
 use super::{kept_order, list_mut, set_key, string, word, TOP_ORDER};
 use crate::modules::database::definition::{OptionColor, Period, PropertyType, Repeat};
 use crate::modules::database::schema::StatusGroup;
+use kioku_format::database::is_title_name;
 use kioku_format::database::{OPTION_KEYS, PROPERTY_KEYS, TEMPLATE_KEYS};
+use kioku_format::frontmatter::is_reserved_key;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use yaml_rust2::yaml::Hash;
@@ -150,11 +152,19 @@ fn index(doc: &Hash, title: &str, name: &str) -> Result<usize, String> {
 }
 
 fn check_free(doc: &Hash, title: &str, name: &str) -> Result<(), String> {
+    return check_name(title, name, index(doc, title, name).is_ok());
+}
+
+/// Refuses a name a property of the database `title` can't get: one `is_taken` by another, the title's, or one a
+/// page's own keys may have
+pub fn check_name(title: &str, name: &str, is_taken: bool) -> Result<(), String> {
     if name.trim().is_empty() || name != name.trim() {
         return Err("A property's name can't be empty or start or end with a space.".to_string());
     }
-    // The title column is `title:` in rows and Name in views
-    if name == "Name" || name == "title" || index(doc, title, name).is_ok() {
+    if is_reserved_key(name) {
+        return Err("A property's name can't start with $.".to_string());
+    }
+    if is_taken || is_title_name(name) {
         return Err(format!("{title} has a property called {name} already."));
     }
     return Ok(());

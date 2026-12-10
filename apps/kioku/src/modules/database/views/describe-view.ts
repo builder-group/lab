@@ -1,6 +1,7 @@
 import type { PageProperty, PropertyVisibility } from '@/environment';
 import {
 	allProperties,
+	columnName,
 	conditionsFor,
 	DEFAULT_VIEW,
 	isDateType,
@@ -41,9 +42,10 @@ export function describeFilter(node: TFilterNode, properties: TProperty[]): stri
 		(node.op === 'within' ? OPERATOR_WORDS[node.op] : condition?.label.toLowerCase()) ??
 		OPERATOR_WORDS[node.op] ??
 		node.op.replaceAll('_', ' ');
+	const name = columnName(node.property);
 	return needsValue(node.op)
-		? `${node.property} ${words} ${filterValueText(node, property, 'sentence')}`
-		: `${node.property} ${words}`;
+		? `${name} ${words} ${filterValueText(node, property, 'sentence')}`
+		: `${name} ${words}`;
 }
 
 /** "Date, newest first", in words that fit the property's type */
@@ -58,7 +60,7 @@ function describeSort(sort: TSort, properties: TProperty[]): string {
 				: type == null || type === 'text' || type === 'url' || type === 'email'
 					? ['A → Z', 'Z → A']
 					: ['ascending', 'descending'];
-	return `${sort.property}, ${sort.descending ? descending : ascending}`;
+	return `${columnName(sort.property)}, ${sort.descending ? descending : ascending}`;
 }
 
 /**
@@ -389,10 +391,10 @@ function columnDetails(before: TView, after: TView, properties: TProperty[]): TS
 	const hidden = was.filter((c) => !now.includes(c));
 	const details: TSchemaDetail[] = [];
 	if (shown.length > 0) {
-		details.push(detail('Shows', null, shown.join(', ')));
+		details.push(detail('Shows', null, shown.map(columnName).join(', ')));
 	}
 	if (hidden.length > 0) {
-		details.push(detail('Hides', hidden.join(', '), null));
+		details.push(detail('Hides', hidden.map(columnName).join(', '), null));
 	}
 	const kept = (columns: string[], other: string[]): string =>
 		columns.filter((c) => other.includes(c)).join('\n');
@@ -446,7 +448,7 @@ export function describeProperty(property: TProperty): string {
 				: property.type === 'formula' && property.formula != null
 					? `: ${property.formula}`
 					: property.type === 'rollup' && property.relation != null
-						? `: ${property.function ?? 'show'} of ${property.relation} › ${property.property ?? ''}`
+						? `: ${property.function ?? 'show'} of ${property.relation} › ${columnName(property.property ?? '')}`
 						: '';
 	return `${property.name} (${type}${details})`;
 }

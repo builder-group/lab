@@ -204,6 +204,8 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .constant("LOCKED_KEY", kioku_format::frontmatter::LOCKED_KEY)
         // The report a Notion import writes, which search leaves out
         .constant("IMPORT_REPORT", import::report_page())
+        // The title's column, as a view, filter and formula names it
+        .constant("TITLE", kioku_format::title::TITLE_KEY)
         // A filter's value for the page showing a view
         .constant("THIS_PAGE", kioku_format::views::THIS_PAGE)
         // What a date mention in a template holds for the day a page is made from it

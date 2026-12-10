@@ -11,7 +11,7 @@ use super::definition;
 use super::edit::ViewPatch;
 use super::option_rename;
 use super::property_rename;
-use super::row_rename::{self, RowRename};
+use super::row_rename;
 use super::scalars::{self, Scalar, Seg};
 use super::schema::Schemas;
 use kioku_format::views::VIEW_BLOCK;
@@ -212,16 +212,26 @@ pub fn rename_option(
     });
 }
 
-/// The page's text with the row `rename` renames renamed in the dragged orders of its view blocks, `None` where none
-/// names it
-pub fn rename_row(text: &str, schemas: &Schemas, rename: &RowRename) -> Option<String> {
+/// The page's text with the row of `database` in the file `from` named by its file's new name, `to`, in the dragged
+/// orders of its view blocks, `None` where none names it
+pub fn rename_row(
+    text: &str,
+    schemas: &Schemas,
+    database: &str,
+    from: &str,
+    to: &str,
+) -> Option<String> {
     let edited = edit_blocks(text, |yaml, doc| {
-        let in_orders = scalars::scalars(yaml)?.into_iter().filter(|scalar| {
-            return shown_view(doc, schemas, &scalar.path).is_some_and(|(folder, view)| {
-                folder == rename.database && row_rename::is_order_entry(view)
-            });
-        });
-        return Ok(rename.edits(in_orders));
+        let edits = scalars::scalars(yaml)?
+            .into_iter()
+            .filter(|scalar| {
+                return shown_view(doc, schemas, &scalar.path).is_some_and(|(folder, view)| {
+                    folder == database && row_rename::names_row(scalar, view, from)
+                });
+            })
+            .map(|scalar| (scalar, to.to_string()))
+            .collect::<Vec<(Scalar, String)>>();
+        return Ok(edits);
     });
     return edited.ok().flatten();
 }
@@ -329,7 +339,7 @@ mod tests {
 
     #[test]
     fn a_block_reads_its_own_settings_over_the_saved_view() {
-        let source = "database: Reading list\nview: Open\nfilter:\n  - { property: Week, contains: $this }\n  - any:\n      - { property: Status, is_empty: false }\nsort:\n  - { property: Rating, order: descending }\ngroup_by: none\nwidths: { Name: 240, Notes: wide, Status: 99.5 }\nlimit: 10\n";
+        let source = "database: Reading list\nview: Open\nfilter:\n  - { property: Week, contains: $this }\n  - any:\n      - { property: Status, is_empty: false }\nsort:\n  - { property: Rating, order: descending }\ngroup_by: none\nwidths: { title: 240, Notes: wide, Status: 99.5 }\nlimit: 10\n";
 
         let block = read(source);
 
@@ -351,7 +361,7 @@ mod tests {
         assert_eq!(own.group_by, Some(None));
         assert_eq!(
             own.widths,
-            Some(Some([("Name".to_string(), 240)].into_iter().collect()))
+            Some(Some([("title".to_string(), 240)].into_iter().collect()))
         );
         assert_eq!(view.limit, Some(10));
         assert!(!block.is_title_hidden);

@@ -10,10 +10,11 @@ mod ids;
 mod mentions;
 mod values;
 
-/// A database property's name from Notion's, as Notion names it, but for "Name", which is the title in Kioku, and
-/// `title`, its key
+use kioku_format::database::is_title_name;
+
+/// A database property's name from Notion's, as Notion names it, but for the names the title has in Kioku
 fn property_name(source: &str) -> String {
-    if source.eq_ignore_ascii_case("name") || source.eq_ignore_ascii_case("title") {
+    if is_title_name(source) {
         return format!("{source} (Notion)");
     }
     source.to_string()

@@ -16,6 +16,7 @@
 use super::formula::{self, Expr};
 use super::scalars::{self, Scalar, Seg};
 use super::schema::{Kind, RollupFunction, Schemas};
+use kioku_format::title::TITLE_KEY;
 use kioku_format::yaml;
 use serde_json::Value;
 
@@ -245,7 +246,7 @@ fn rows_of(schemas: &Schemas, folder: &str, name: &str) -> Option<String> {
             relation,
             property,
             function: RollupFunction::Show,
-        } if property == "Name" => rows_of(schemas, folder, relation),
+        } if property == TITLE_KEY => rows_of(schemas, folder, relation),
         _ => None,
     };
 }

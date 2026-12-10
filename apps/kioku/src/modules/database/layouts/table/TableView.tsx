@@ -730,13 +730,13 @@ interface TTableViewProps {
 	onToggleGroup: (key: string) => void;
 	/** `null` shows the rows without header menus, as a view block might */
 	controls: TDatabaseControls | null;
-	/** Columns whose cells wrap onto more lines, the view's `wrap`, `Name` for the title */
+	/** Columns whose cells wrap onto more lines, the view's `wrap`, `title` for the title */
 	wrapped: ReadonlySet<string>;
 	/** Lines between the columns, Notion's Show vertical lines, the view's `show_vertical_lines` */
 	hasVerticalLines: boolean;
 	/** The page icon before each row's title, Notion's Show page icon, the view's `show_page_icon` */
 	hasPageIcons: boolean;
-	/** Columns dragged to a width of their own, the view's `widths`, `Name` for the title */
+	/** Columns dragged to a width of their own, the view's `widths`, `title` for the title */
 	widths: Readonly<Partial<Record<string, number>>> | null | undefined;
 	/** Keeps a column's width after its edge is dragged; `null` where the widths can't be kept */
 	onResizeColumn: ((name: string, width: number) => void) | null;

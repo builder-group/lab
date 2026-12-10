@@ -131,7 +131,7 @@ struct View {
     columns: Option<Vec<String>>,
     /// Rows' file names in the order they were dragged into
     order: Option<Vec<String>>,
-    /// The columns whose text wraps in a table, `Name` for the title, or `true` for every column
+    /// The columns whose text wraps in a table, `title` for the title, or `true` for every column
     wrap: Option<Value>,
     /// `false` draws no lines between a table's columns
     show_vertical_lines: Option<bool>,
@@ -148,7 +148,7 @@ struct View {
     card_size: Option<String>,
 }
 
-/// A view's `type:`, one of `ViewType`'s layouts
+/// A view's `type:`, one of `ViewType`'s layouts or one Kioku keeps and shows as a table
 struct ViewKind;
 
 impl JsonSchema for ViewKind {

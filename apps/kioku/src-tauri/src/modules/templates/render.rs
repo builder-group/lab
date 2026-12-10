@@ -111,7 +111,7 @@ mod tests {
         );
         assert_eq!(
             text,
-            "# 2026-11-27 {{date}} {{week}} {{title}} {{nope}} {{a b}}"
+            "# 2026-11-27 {{topic}} {{week}} {{title}} {{nope}} {{a b}}"
         );
         // A template's @Today is a mention of the page's own day
         assert_eq!(

@@ -9,6 +9,8 @@ use crate::modules::database::formula::number_json;
 use crate::modules::database::schema::{Kind, RollupFunction, Schema, Schemas, StatusGroup};
 use crate::modules::index::{self, created, sql};
 use chrono::{Local, NaiveDate};
+use kioku_format::names::fold;
+use kioku_format::title::TITLE_KEY;
 use kioku_format::views::THIS_PAGE;
 use rusqlite::types::{ToSql, ValueRef};
 use rusqlite::{params, params_from_iter, Connection};
@@ -39,7 +41,7 @@ pub struct RowQuery {
     #[serde(default)]
     #[specta(optional)]
     pub sub_group: Option<GroupBy>,
-    /// Titles in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
+    /// Rows' file names in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
     /// order, and the rest after them. Sorts come before it.
     #[serde(default)]
     pub order: Option<Vec<String>>,
@@ -397,11 +399,12 @@ fn query_windows(
     for sort in &query.sorts {
         order.extend(plan.sort_sql(sort));
     }
-    if let Some(titles) = query.order.as_ref().filter(|t| !t.is_empty()) {
-        let list = plan.bind(serde_json::to_string(titles).unwrap_or_default());
-        // A JSON list of titles bound once; rows it doesn't name follow the ones it does
+    if let Some(names) = query.order.as_ref().filter(|names| !names.is_empty()) {
+        let names: Vec<String> = names.iter().map(|name| fold(name)).collect();
+        let list = plan.bind(serde_json::to_string(&names).unwrap_or_default());
+        // A JSON list of file names bound once; rows it doesn't name follow the ones it does
         order.push(format!(
-            "coalesce((SELECT CAST(key AS INTEGER) FROM json_each({list}) WHERE value = pages.title LIMIT 1), 1000000000)"
+            "coalesce((SELECT CAST(key AS INTEGER) FROM json_each({list}) WHERE value = pages.name LIMIT 1), 1000000000)"
         ));
     }
     order.extend(unsorted_order());
@@ -1076,7 +1079,7 @@ impl Plan<'_, '_> {
         return match self.schemas.get(&related)?.property(property) {
             Some(shown) => target(&shown.kind),
             // The title of related rows reads as the pages themselves
-            None if property == "Name" => Some(related),
+            None if property == TITLE_KEY => Some(related),
             None => None,
         };
     }
@@ -2173,7 +2176,7 @@ mod tests {
         });
         let by_title = run(&mut conn, dir.path(), &projects);
         let by_title = titles(&by_title);
-        projects.order = Some(vec!["Race plan".into(), "Gone".into()]);
+        projects.order = Some(vec!["Race-Plan".into(), "gone".into()]);
         let dragged = run(&mut conn, dir.path(), &projects);
         let dragged = titles(&dragged);
         // Shipped holds Budget spreadsheet and Race plan; the dragged one goes first, the rest keep their order

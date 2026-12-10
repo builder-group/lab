@@ -7,12 +7,12 @@ use super::schema::{group_named, group_options, is_status_option, Kind, Schema};
 use chrono::NaiveDateTime;
 use kioku_format::database::{self, GroupSort};
 use kioku_format::dates::{RELATIVE_DAYS, WINDOWS};
+use kioku_format::names::stem_of;
 use kioku_format::order;
 use kioku_format::views::{ViewType, THIS_PAGE};
 use kioku_format::yaml::{Hash, Yaml};
 use serde_json::Value;
 use std::cmp::Ordering;
-use std::collections::HashSet;
 
 /// A string as YAML
 fn text(value: &str) -> Yaml {
@@ -101,9 +101,9 @@ pub struct Scope<'a> {
 /// A row a view shows, as its `order:` reads it
 #[derive(Debug, Clone, Copy)]
 pub struct Row<'a> {
-    /// Its title's words, which `order:` names it by
+    /// Its title's words, which orders rows before their paths do
     pub title: &'a str,
-    /// Its path, which orders rows of one title
+    /// Its path, whose file name `order:` names it by
     pub path: &'a str,
     /// When its `created:` says it was made, which orders rows before their titles do
     pub made: Option<NaiveDateTime>,
@@ -376,7 +376,6 @@ fn manual_order(rows: &[Row], sorted_by: &[String]) -> Vec<String> {
         }
     };
     let mut order: Vec<String> = Vec::new();
-    let mut listed = HashSet::new();
     let mut start = 0;
     while start < rows.len() {
         let run_key = key(&rows[start]);
@@ -390,9 +389,7 @@ fn manual_order(rows: &[Row], sorted_by: &[String]) -> Vec<String> {
             in_order_from -= 1;
         }
         for row in &rows[start..in_order_from] {
-            if !row.title.is_empty() && listed.insert(row.title) {
-                order.push(row.title.to_string());
-            }
+            order.push(stem_of(row.path).to_string());
         }
         start = end;
     }
@@ -416,7 +413,7 @@ struct Column {
     wrap: Option<bool>,
 }
 
-/// The shown columns of a view's `properties`, in Notion's order, the title as `Name`
+/// The shown columns of a view's `properties`, in Notion's order, the title as `title`
 fn columns_of(properties: &Value, scope: &Scope) -> Vec<Column> {
     properties
         .as_array()
@@ -947,7 +944,7 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "# From Notion: filtered by Date after \"someday\"\n# From Notion: one of an \"or\" filter's conditions is left out, so the view shows only the rows the others match\ndatabase: days\ntype: table\nfilter:\n  - any:\n      - property: Date\n        on_or_after: one_week_ago\n      - property: Name\n        contains: \"<<\"\n"
+            "# From Notion: filtered by Date after \"someday\"\n# From Notion: one of an \"or\" filter's conditions is left out, so the view shows only the rows the others match\ndatabase: days\ntype: table\nfilter:\n  - any:\n      - property: Date\n        on_or_after: one_week_ago\n      - property: title\n        contains: \"<<\"\n"
         );
         // Without a condition Kioku can say, the whole `or` goes, noted
         let none = block(json!({ "or": [{ "property": "d", "date": { "after": "someday" } }] }));
@@ -1025,7 +1022,7 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "database: days\ntype: table\nfilter:\n  - property: Name\n    starts_with: W\n  - property: Name\n    does_not_contain: old\n  - property: Week\n    does_not_contain: terms/spring\n  - property: Week\n    at_least: 2\n"
+            "database: days\ntype: table\nfilter:\n  - property: title\n    starts_with: W\n  - property: title\n    does_not_contain: old\n  - property: Week\n    does_not_contain: terms/spring\n  - property: Week\n    at_least: 2\n"
         );
     }
 

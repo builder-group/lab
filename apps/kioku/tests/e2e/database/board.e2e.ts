@@ -356,7 +356,7 @@ test.describe('board', () => {
 		await expect(shipped.getByRole('link')).toHaveText([/Race plan/, /Budget spreadsheet/]);
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- Race plan\n\s+- Budget spreadsheet/);
+			.toMatch(/order:\n\s+- race-plan\n\s+- budget-spreadsheet/);
 
 		// "New" at a column's foot makes a page with the column's value
 		await column(page, 'Planned').getByRole('button', { name: 'New', exact: true }).click();
@@ -434,7 +434,7 @@ test.describe('board', () => {
 		// Every row as the sort showed it becomes the order
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- Chapter outline\n.*\n\s+- Budget spreadsheet\n\s+- Race plan\n/s);
+			.toMatch(/order:\n\s+- chapter-outline\n.*\n\s+- budget-spreadsheet\n\s+- race-plan\n/s);
 		expect(await playground.read('projects/database.yaml')).not.toContain('order: descending');
 	});
 
@@ -777,7 +777,7 @@ test.describe('board', () => {
 		}
 		await expect
 			.poll(() => visual.read('reading-list/database.yaml'))
-			.toMatch(/order:\n(\s+- .+\n)*\s+- The Overstory\n\s+- Piranesi\n\s+- The Dispossessed/);
+			.toMatch(/order:\n(\s+- .+\n)*\s+- the-overstory\n\s+- piranesi\n\s+- the-dispossessed/);
 	});
 
 	test("should keep a card's long text inside the card", async ({ page, workspace }) => {

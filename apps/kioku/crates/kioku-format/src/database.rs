@@ -399,6 +399,20 @@ fn picked_index(name: &str, len: usize) -> usize {
     (hash as usize) % len
 }
 
+/// Whether `name` is taken by the title's column, so no property is called it: `title` in files and Name to people, in
+/// any letter case, as Obsidian reads a property's name
+///
+/// ```
+/// use kioku_format::database::is_title_name;
+///
+/// assert!(is_title_name("title") && is_title_name("Name"));
+/// assert!(!is_title_name("Subtitle"));
+/// ```
+#[must_use]
+pub fn is_title_name(name: &str) -> bool {
+    name.eq_ignore_ascii_case(TITLE_KEY) || name.eq_ignore_ascii_case("name")
+}
+
 // MARK: - Writing
 
 /// The keys whose lists of names are written `[A, B]` where they are new, as the spec writes them; other lists are
@@ -420,13 +434,13 @@ pub fn new_file(title: &str) -> String {
 }
 
 /// A new `database.yaml` as [`new_file`] writes one, with a `text` property for each of `properties` and its table
-/// view's `order:` listing the rows' titles `order`, as a simple table turned into a database keeps its columns and
+/// view's `order:` listing the rows' file names `order`, as a simple table turned into a database keeps its columns and
 /// the order of its rows
 ///
 /// ```
 /// assert_eq!(
-///     kioku_format::database::new_file_with("", &["Crop".into()], &["North".into(), "South".into()]),
-///     "$kioku: database@1\ntitle: \"\"\nproperties:\n  - name: Crop\n    type: text\nviews:\n  - name: Table\n    type: table\n    order:\n      - North\n      - South\n"
+///     kioku_format::database::new_file_with("", &["Crop".into()], &["north".into(), "south".into()]),
+///     "$kioku: database@1\ntitle: \"\"\nproperties:\n  - name: Crop\n    type: text\nviews:\n  - name: Table\n    type: table\n    order:\n      - north\n      - south\n"
 /// );
 /// ```
 #[must_use]
@@ -438,7 +452,7 @@ pub fn new_file_with(title: &str, properties: &[String], order: &[String]) -> St
     if !order.is_empty() {
         view.insert(
             text("order"),
-            Yaml::Array(order.iter().map(|title| text(title)).collect()),
+            Yaml::Array(order.iter().map(|name| text(name)).collect()),
         );
     }
     let mut file = Hash::new();

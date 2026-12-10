@@ -30,6 +30,7 @@ import { THIS_PAGE } from '@/environment';
 import { cn, isoDay } from '@/lib';
 import { baseName } from '../../workspace';
 import {
+	columnName,
 	conditionsFor,
 	isDateType,
 	isDaySpan,
@@ -672,7 +673,7 @@ const RuleRow: React.FC<{
 					...(names.includes(filter.property)
 						? []
 						: [{ value: filter.property, label: `${filter.property} (removed)` }]),
-					...names.map((name) => ({ value: name, label: name }))
+					...names.map((name) => ({ value: name, label: columnName(name) }))
 				]}
 				onValueChange={(name) => onChange(newFilter(name, properties))}
 				className="w-36"

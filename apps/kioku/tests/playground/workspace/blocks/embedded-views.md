@@ -39,7 +39,7 @@ A table with columns dragged to a width in this block only:
 ```kioku.view
 database: Ingredients
 widths:
-  Name: 220
+  title: 220
   Kind: 120
 ```
 

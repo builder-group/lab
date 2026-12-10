@@ -213,7 +213,7 @@ pub struct DatabaseView {
     /// Shown properties in order, on each card in a board or gallery; all when missing
     #[specta(optional)]
     pub columns: Option<Vec<String>>,
-    /// Row titles in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and the
+    /// Rows' file names in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and the
     /// order of rows its sorts tie
     #[specta(optional)]
     pub order: Option<Vec<String>>,
@@ -270,7 +270,7 @@ impl DatabaseView {
     }
 }
 
-/// A table's `wrap:`: `true`, every column, Notion's Wrap all content, or the columns listed, `Name` for the title
+/// A table's `wrap:`: `true`, every column, Notion's Wrap all content, or the columns listed, `title` for the title
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(untagged)]
 pub enum ViewWrap {
@@ -281,7 +281,7 @@ pub enum ViewWrap {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct ViewFilter {
-    /// A property name, or `Name` for the page title
+    /// A property name, or `title` for the page title
     pub property: String,
     pub op: FilterOp,
     #[serde(default)]
@@ -305,7 +305,7 @@ pub enum ViewFilterNode {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct ViewSort {
-    /// A property name, or `Name` for the page title
+    /// A property name, or `title` for the page title
     pub property: String,
     pub descending: bool,
 }
@@ -313,7 +313,7 @@ pub struct ViewSort {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ViewGroupBy {
-    /// A property name, or `Name` for the page title
+    /// A property name, or `title` for the page title
     pub property: String,
     /// `hide_empty:`, `None` where the view doesn't say, which the view's layout decides, see
     /// `ViewType::hides_empty_groups`
@@ -632,6 +632,13 @@ fn read_property(
         ));
         return None;
     };
+    if name == TITLE_KEY {
+        diagnostics.push(problem(
+            DiagnosticKind::Property,
+            "`title` is every row's title, so a property called it is left out".to_string(),
+        ));
+        return None;
+    }
     let kind = match &item["type"] {
         Yaml::BadValue | Yaml::Null => PropertyType::Text,
         value => match value.as_str().and_then(PropertyType::parse) {
@@ -1119,7 +1126,8 @@ pub fn database(folder: &str, definition: &Definition, schemas: &Schemas) -> Dat
     };
 }
 
-/// A diagnostic for each saved view that doesn't fit the database, the same check `kioku mcp` refuses with
+/// A diagnostic for each saved view that doesn't fit the database, the same check `kioku mcp` refuses with, or whose
+/// layout Kioku doesn't have
 fn check_views(folder: &str, definition: &Definition, schema: &Schema) -> Vec<Diagnostic> {
     return definition
         .written_views
@@ -1512,12 +1520,12 @@ mod tests {
     #[test]
     fn a_view_reads_its_column_widths_and_leaves_out_what_isnt_px() {
         let view = read_view(
-            &serde_json::json!({ "name": "All", "widths": { "Name": 280, "Status": 120.5, "Date": "wide" } }),
+            &serde_json::json!({ "name": "All", "widths": { "title": 280, "Status": 120.5, "Date": "wide" } }),
             "All",
         );
         assert_eq!(
             view.widths,
-            Some(BTreeMap::from([("Name".to_string(), 280)]))
+            Some(BTreeMap::from([("title".to_string(), 280)]))
         );
     }
 
@@ -1532,20 +1540,6 @@ mod tests {
         // The first thing the view check finds
         let view = &films.diagnostics[1].message;
         assert!(view.contains("\"kanban\" isn't a view type"), "{view}");
-    }
-
-    #[test]
-    fn a_board_reads_its_hidden_groups_and_order_or_says_why_not() {
-        let films = corpus("bad-layouts");
-        let views = messages(&films, DiagnosticKind::View);
-        let named: Vec<Option<&str>> = views.iter().map(|(view, _)| *view).collect();
-        assert_eq!(named, [Some("Shuffled"), Some("Hand order")], "{views:?}");
-        assert!(views[0].1.contains("`hidden`"), "{}", views[0].1);
-        assert!(views[1].1.contains("`order`"), "{}", views[1].1);
-        // What doesn't read is left out, and the view shows with the rest
-        assert_eq!(films.views[0].group_by.as_ref().unwrap().hidden, None);
-        assert_eq!(films.views[1].order, None);
-        assert_eq!(films.views[2].kind, Some(ViewType::Board));
     }
 
     #[test]
@@ -1601,6 +1595,20 @@ mod tests {
             serde_json::json!({ "kind": "setView", "name": "Month", "patch": { "type": "table" } }),
         );
         assert!(!picked.contains("calendar"), "{picked}");
+    }
+
+    #[test]
+    fn a_board_reads_its_hidden_groups_and_order_or_says_why_not() {
+        let films = corpus("bad-layouts");
+        let views = messages(&films, DiagnosticKind::View);
+        let named: Vec<Option<&str>> = views.iter().map(|(view, _)| *view).collect();
+        assert_eq!(named, [Some("Shuffled"), Some("Hand order")], "{views:?}");
+        assert!(views[0].1.contains("`hidden`"), "{}", views[0].1);
+        assert!(views[1].1.contains("`order`"), "{}", views[1].1);
+        // What doesn't read is left out, and the view shows with the rest
+        assert_eq!(films.views[0].group_by.as_ref().unwrap().hidden, None);
+        assert_eq!(films.views[1].order, None);
+        assert_eq!(films.views[2].kind, Some(ViewType::Board));
     }
 
     #[test]

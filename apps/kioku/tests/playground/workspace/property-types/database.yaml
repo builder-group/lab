@@ -108,14 +108,14 @@ views:
     type: table
     wrap: [Notes]
     widths:
-      Name: 240
+      title: 240
       Notes: 260
   - name: Board
     type: board
     group_by:
       property: Stage
     columns: [Size, Tags]
-    order: [Everything filled, Date and time]
+    order: [everything-filled, date-and-time]
   - name: Board by size
     type: board
     group_by:

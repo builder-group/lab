@@ -50,12 +50,14 @@ import { PageIcon, useWorkspace } from '../../workspace';
 import {
 	calculationNamed,
 	calculationsFor,
+	columnName,
 	databaseChoices,
 	freeName,
 	groupedBy,
 	isDateType,
 	isGroupableType,
 	STATUS_GROUPS,
+	takenNames,
 	TITLE,
 	VISIBILITIES,
 	withCalculation,
@@ -202,7 +204,7 @@ interface TPropertyNameProps {
  */
 export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 	const { folder, property, properties, schemas, controls, edge, drag, className } = props;
-	const name = property?.name ?? TITLE;
+	const name = columnName(property?.name ?? TITLE);
 	const [isOpen, setIsOpen] = React.useState(false);
 	// Only the type's icon and the name, as Notion's: a sort or filter shows on the toolbar's icons and chips
 	const label = (
@@ -336,7 +338,7 @@ const PropertyMenu: React.FC<
 	const name = property?.name ?? TITLE;
 	const isOwn = property != null && property.isReverse !== true;
 	const isWrapped = views != null && wraps(views.view, name);
-	const taken = [TITLE, ...properties.map((p) => p.name)];
+	const taken = takenNames(properties);
 
 	const sortBy = (descending: boolean): void => {
 		views?.updateView((v) => ({ ...v, sorts: [{ property: name, descending }] }));
@@ -428,7 +430,7 @@ const PropertyMenu: React.FC<
 						}}
 					/>
 				) : (
-					<span className="text-base-content truncate text-sm">{name}</span>
+					<span className="text-base-content truncate text-sm">{columnName(name)}</span>
 				)}
 			</div>
 			{isOwn ? (
@@ -563,7 +565,7 @@ const PropertyMenu: React.FC<
 						onClick={() => {
 							viewControls.views.updateView((v) => ({
 								...v,
-								wrap: withWrap(v, name, !isWrapped, taken)
+								wrap: withWrap(v, name, !isWrapped, [TITLE, ...properties.map((p) => p.name)])
 							}));
 							onDone();
 						}}
@@ -824,7 +826,7 @@ export const RollupSetup: React.FC<{
 					value={property.property ?? null}
 					placeholder="Choose"
 					label="Rollup property"
-					options={targetProperties.map((p) => ({ value: p, label: p }))}
+					options={targetProperties.map((p) => ({ value: p, label: columnName(p) }))}
 					onValueChange={(name) => set({ property: name })}
 					className="min-w-0 flex-1"
 				/>
@@ -1292,7 +1294,7 @@ export const AddPropertyButton: React.FC<{
 	return (
 		<AddPropertyPopover
 			types={PROPERTY_TYPES.map((t) => t.type)}
-			taken={[TITLE, ...properties.map((p) => p.name)]}
+			taken={takenNames(properties)}
 			align={trigger != null ? 'start' : 'end'}
 			trigger={
 				trigger ?? (
