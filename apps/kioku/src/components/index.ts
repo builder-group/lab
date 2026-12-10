@@ -300,7 +300,7 @@ export { PathText, type TPathTextProps } from './display/PathText';
 export { ProgressRing, type TProgressRingProps } from './display/ProgressRing';
 export { Spinner } from './display/Spinner';
 export { copyText, tellError, toastWithUndo, tryOrTell, type TUndoToast } from './display/tell';
-export { toasts, type TToastType } from './display/Toast';
+export { type TToast, toasts, type TToastType } from './display/Toast';
 // The icons: Lucide's that the app draws, under their `…Icon` names, and the library's own glyphs
 export * from './display/icons';
 

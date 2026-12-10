@@ -1,7 +1,6 @@
 import { Fragment, type Node } from 'prosemirror-model';
 import { Selection, type Transaction } from 'prosemirror-state';
-import { toasts } from '@/components';
-import { errorMessage } from '@/lib';
+import { tellError } from '@/components';
 import { blocksHtml, writeClipboard } from '../../clipboard/clipboard';
 import { blockAttrs, linkOf, linkTo, nodeType } from '../../model/schema';
 import {
@@ -178,11 +177,7 @@ export class BlockActions {
 			const anchor = await references.anchor(this.env.places([block]));
 			references.copyLink({ anchor, isEmbed: false });
 		} catch (error) {
-			toasts.add({
-				title: "Couldn't copy the link",
-				description: errorMessage(error),
-				type: 'error'
-			});
+			tellError("Couldn't copy the link", error);
 		}
 	}
 
@@ -264,13 +259,7 @@ export class BlockActions {
 					view.dispatch(view.state.tr.setNodeMarkup(only.pos + 1, undefined, { text }));
 				}
 			})
-			.catch((error: unknown) =>
-				toasts.add({
-					title: "Couldn't change the block",
-					description: errorMessage(error),
-					type: 'error'
-				})
-			);
+			.catch((error: unknown) => tellError("Couldn't change the block", error));
 	}
 
 	/**
@@ -326,11 +315,7 @@ export class BlockActions {
 		try {
 			await references.sync(this.env.places([first, last]));
 		} catch (error) {
-			toasts.add({
-				title: "Couldn't turn the blocks into a synced block",
-				description: errorMessage(error),
-				type: 'error'
-			});
+			tellError("Couldn't turn the blocks into a synced block", error);
 		}
 	}
 
@@ -417,7 +402,7 @@ export class BlockActions {
 			this.registry
 		);
 		writeClipboard(this.markdownOf(range), html).catch((error: unknown) =>
-			toasts.add({ title: "Couldn't copy", description: errorMessage(error), type: 'error' })
+			tellError("Couldn't copy", error)
 		);
 	}
 
@@ -445,7 +430,7 @@ export class BlockActions {
 			event.clipboardData.setData('text/html', html);
 		} else {
 			writeClipboard(bytes ?? this.markdownOf(range), html).catch((error: unknown) =>
-				toasts.add({ title: "Couldn't copy", description: errorMessage(error), type: 'error' })
+				tellError("Couldn't copy", error)
 			);
 		}
 		if (isCut) {
@@ -477,11 +462,7 @@ export class BlockActions {
 				(moved) => ({ title: `Moved to ${moved.title}`, what: 'the move' })
 			);
 		} catch (error) {
-			toasts.add({
-				title: "Couldn't move the blocks",
-				description: errorMessage(error),
-				type: 'error'
-			});
+			tellError("Couldn't move the blocks", error);
 		}
 	}
 
@@ -534,11 +515,7 @@ export class BlockActions {
 				what: 'turning it into a page'
 			});
 		} catch (error) {
-			toasts.add({
-				title: "Couldn't turn it into a page",
-				description: errorMessage(error),
-				type: 'error'
-			});
+			tellError("Couldn't turn it into a page", error);
 		}
 	}
 
@@ -559,11 +536,7 @@ export class BlockActions {
 				() => ({ title: 'Turned into a database', what: 'turning it into a database' })
 			);
 		} catch (error) {
-			toasts.add({
-				title: "Couldn't turn the table into a database",
-				description: errorMessage(error),
-				type: 'error'
-			});
+			tellError("Couldn't turn the table into a database", error);
 		}
 	}
 

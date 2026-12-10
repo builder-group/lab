@@ -1072,6 +1072,15 @@
 		calc(-1 * var(--overlay-lead));
 	--animate-popover-out: fade-out var(--duration-overlay-out) var(--ease-out) forwards;
 
+	/* A ring of `pathLength` 1 emptying over its animation's duration, such as a toast's time left */
+	--animate-run-down: run-down linear forwards;
+
+	@keyframes run-down {
+		to {
+			stroke-dashoffset: -1;
+		}
+	}
+
 	@keyframes fade-out {
 		to {
 			opacity: 0;

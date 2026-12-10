@@ -158,11 +158,11 @@ export const Floating: React.FC = () => (
 		</Section>
 		<Section
 			title="Toasts"
-			doc="News in the window's corner, in the app's theme; three at most, the latest alone in front with the others counted behind it, spread under the pointer"
+			doc="News in the window's corner, in the app's theme, with the time it has left around its ×; three at most, the latest alone in front with the others counted behind it, spread under the pointer"
 		>
 			<Row
 				label="Types"
-				rule="success, warning, error and loading, then plain; a title, and a reason under it when there is one"
+				rule="success and plain go after 6 seconds, a warning after 20, an error and loading stay; a title, and a reason under it when there is one"
 			>
 				{TOAST_TYPES.map((type) => (
 					<Button
@@ -179,7 +179,7 @@ export const Floating: React.FC = () => (
 			</Row>
 			<Row
 				label="With Undo"
-				rule="toastWithUndo: an action that can be taken back says what happened in its own words"
+				rule="toastWithUndo: an action that can be taken back says what happened in its own words, for 20 seconds"
 			>
 				<Button
 					variant="outline"
@@ -196,7 +196,10 @@ export const Floating: React.FC = () => (
 					Move to Trash
 				</Button>
 			</Row>
-			<Row label="tellError" rule="A failure says what didn't happen, then why">
+			<Row
+				label="tellError"
+				rule="A failure says what didn't happen, then why, and stays until it is closed"
+			>
 				<Button
 					variant="outline"
 					size="regular"

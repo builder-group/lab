@@ -2,10 +2,10 @@ import { useEventCallback, useFeatureState } from 'feature-react/state';
 import type { Node as ProseNode } from 'prosemirror-model';
 import type { Decoration } from 'prosemirror-view';
 import React from 'react';
-import { toasts } from '@/components';
+import { tellError } from '@/components';
 import { commands, openLink, type PreviewFor } from '@/environment';
 import { useWhileShown } from '@/hooks';
-import { cn, errorMessage } from '@/lib';
+import { cn } from '@/lib';
 import { BUILT_IN_REGISTRY } from './built-in';
 import { BlockChromeCx } from './chrome/block/BlockChromeCx';
 import { BlockGutter } from './chrome/block/BlockGutter';
@@ -108,13 +108,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleChange = useEventCallback(onChange);
 	const handleWritten = useEventCallback((text: string) => (onWritten ?? onChange)(text));
 	const handleSaveRefused = useEventCallback(
-		(error: unknown) =>
-			onSaveRefused?.(error) ??
-			toasts.add({
-				title: "Couldn't save this page",
-				description: errorMessage(error),
-				type: 'error'
-			})
+		(error: unknown) => onSaveRefused?.(error) ?? tellError("Couldn't save this page", error)
 	);
 	const handleReadText = useEventCallback(() => readText?.() ?? Promise.resolve(null));
 	const handleLastEdit = useEventCallback(lastEdit);
@@ -304,12 +298,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			addFile: addFile != null ? (file) => handleAddFile(file) : undefined,
 			dropTarget: (x, y) => chrome.drag.fileDropAt(x, y)?.target ?? null,
 			onPasteUrl: (from, to, url) => pasteMenu.open(from, to, url),
-			onFileError: (name, error) =>
-				toasts.add({
-					title: `Couldn't add “${name}”`,
-					description: errorMessage(error),
-					type: 'error'
-				}),
+			onFileError: (name, error) => tellError(`Couldn't add “${name}”`, error),
 			linkForUrl: (url) => handleLinkForUrl(url),
 			// Key handlers run in this order: the page search, the / menu, then block selection's keys
 			plugins: [
@@ -329,12 +318,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			onWritten: (text) => handleWritten(text),
 			readText: () => handleReadText(),
 			onSaveRefused: (error) => handleSaveRefused(error),
-			onError: (error) =>
-				toasts.add({
-					title: "Couldn't add the file",
-					description: errorMessage(error),
-					type: 'error'
-				})
+			onError: (error) => tellError("Couldn't add the file", error)
 		});
 		link.attach(editor);
 		const unmount = editor.mount(root, initial);

@@ -88,7 +88,8 @@ export const App: React.FC = () => {
 			setRecent(recentFolders());
 			toasts.add({
 				title: `${path.split('/').pop() ?? path} isn't there any more`,
-				description: 'It may have been moved or deleted. Open it from where it is now.'
+				description: 'It may have been moved or deleted. Open it from where it is now.',
+				type: 'error'
 			});
 			return null;
 		},
@@ -113,7 +114,8 @@ export const App: React.FC = () => {
 		if (await commands.folderExists(path)) {
 			toasts.add({
 				title: `“${path.split('/').pop() ?? path}” is already there`,
-				description: 'Choose a new name for the workspace.'
+				description: 'Choose a new name for the workspace.',
+				type: 'error'
 			});
 			return;
 		}

@@ -91,10 +91,14 @@ function edgeOf(at: TBox, edge: 'top' | 'right' | 'bottom' | 'left'): number {
  */
 export async function motionSettled(page: Page): Promise<void> {
 	await page.evaluate(async () => {
-		// A spinner's runs forever, and holds nothing in place
+		// A spinner's runs forever and a toast's ring its whole time, and neither holds anything in place
 		const ending = document
 			.getAnimations()
-			.filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
+			.filter(
+				(animation) =>
+					animation.effect?.getComputedTiming().endTime !== Infinity &&
+					(animation as CSSAnimation).animationName !== 'run-down'
+			);
 		await Promise.all(ending.map((animation) => animation.finished.catch(() => null)));
 		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 	});

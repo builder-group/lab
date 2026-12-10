@@ -363,8 +363,8 @@ export class PageCx {
 	}
 
 	/**
-	 * Tells that typing couldn't be written, with Write it again, which `retry` does. The toast stays until it is
-	 * closed or the typing is written, and a later one replaces it, such as when writing it again fails too.
+	 * Tells that typing couldn't be written, with Write it again, which `retry` does. The toast, as any error's, stays
+	 * until it is closed, or the typing is written, and a later one replaces it, such as when writing it again fails too.
 	 */
 	private tellUnsaved(
 		title: string,
@@ -377,8 +377,7 @@ export class PageCx {
 		const id = toasts.add({
 			title,
 			description,
-			type: 'warning',
-			timeout: 0,
+			type: 'error',
 			actionProps: {
 				children: 'Write it again',
 				onClick: () => {
