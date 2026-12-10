@@ -119,6 +119,31 @@ describe('describeSchemaChange function', () => {
 		]);
 	});
 
+	it('should say what a row’s page hides and the order it lists its properties in', () => {
+		const before = testSchema(PROPERTIES);
+		const after = testSchema(PROPERTIES, undefined, {
+			page: [
+				{ name: 'Rating', visibility: 'hide' },
+				{ name: 'Status', visibility: 'show' },
+				{ name: 'Date', visibility: 'show' }
+			]
+		});
+
+		expect(describeSchemaChange(before, after)).toEqual([
+			{
+				label: 'Properties on a page',
+				details: [
+					{
+						label: 'Order changed',
+						before: 'Status, Date, Rating',
+						after: 'Rating, Status, Date'
+					},
+					{ label: 'Rating changed', before: 'Always show', after: 'Always hide' }
+				]
+			}
+		]);
+	});
+
 	it('should name added, renamed and removed properties, views and options', () => {
 		const before = testSchema(PROPERTIES, [UPCOMING, { name: 'Old', filters: [], sorts: [] }]);
 		const after = testSchema(

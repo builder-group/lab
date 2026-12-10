@@ -8,6 +8,7 @@ import {
 	Button,
 	ChevronRightIcon,
 	CopyIcon,
+	EyeIcon,
 	EyeOffIcon,
 	GripVerticalIcon,
 	IconButton,
@@ -40,6 +41,7 @@ import {
 	type DatabaseEdit,
 	type DatabaseEdited,
 	type PropertyOption,
+	type PropertyVisibility,
 	type Setting
 } from '@/environment';
 import { cn } from '@/lib';
@@ -54,6 +56,7 @@ import {
 	isGroupableType,
 	STATUS_GROUPS,
 	TITLE,
+	VISIBILITIES,
 	withCalculation,
 	withWrap,
 	wraps,
@@ -125,25 +128,48 @@ export interface TSchemaControls {
 
 /**
  * A property's name among a row's properties under its title, which opens the property's menu as Notion's does:
- * rename, Edit property, Change type, Duplicate and Delete. What a view does with a column is the column header's.
+ * rename, Edit property, Change type, Property visibility, Duplicate and Delete. Under the pointer its icon is a
+ * grip, since dragging the name reorders the page's properties. What a view does with a column is the column header's.
  */
 export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
-	const { folder, property, properties, schemas, controls, className, children } = props;
+	const { folder, property, properties, schemas, controls, visibility, drag, className } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
+	const label = (
+		<>
+			<PropertyIcon property={property} className="group-hover/name:hidden" />
+			<GripVerticalIcon className="text-faint size-icon-sm hidden shrink-0 group-hover/name:block" />
+			<span className="truncate">{property.name}</span>
+		</>
+	);
 	if (controls == null) {
-		return <div className={className}>{children}</div>;
+		return <div className={className}>{label}</div>;
 	}
 	return (
-		<Popover open={isOpen} onOpenChange={setIsOpen}>
+		<Popover
+			open={isOpen}
+			// The click that ends a drag of the name doesn't open its menu
+			onOpenChange={(next) => setIsOpen(next && drag.wasDropped() ? false : next)}
+		>
 			<PopoverTrigger
 				aria-label={`${property.name} property`}
+				onPointerDown={drag.start}
 				className={cn(
-					'hover:bg-fill-hover active:bg-fill-pressed data-popup-open:bg-fill-pressed focus-visible:outline-ring-inset rounded text-left transition-colors duration-100 outline-none',
+					'group/name hover:bg-fill-hover active:bg-fill-pressed data-popup-open:bg-fill-pressed focus-visible:outline-ring-inset rounded text-left transition-colors duration-100 outline-none',
 					className
 				)}
 			>
-				{children}
+				{label}
 			</PopoverTrigger>
+			{drag.carried != null ? (
+				// The name follows the pointer while it is carried
+				<div
+					aria-hidden
+					style={carriedStyle(drag.carried)}
+					className={cn('bg-overlay text-muted shadow-overlay rounded', className, 'm-0')}
+				>
+					{label}
+				</div>
+			) : null}
 			<PopoverContent className="w-(--w-menu) p-(--menu-inset)">
 				<PropertyMenu
 					folder={folder}
@@ -151,6 +177,7 @@ export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
 					properties={properties}
 					schemas={schemas}
 					controls={controls}
+					visibility={visibility}
 					onDone={() => setIsOpen(false)}
 				/>
 			</PopoverContent>
@@ -165,8 +192,10 @@ interface TPropertyNameProps {
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	/** `null` where the database can't be changed */
 	controls: TSchemaControls | null;
+	/** When a row's page shows it, which its menu changes; left out on a template, which shows every property */
+	visibility?: PropertyVisibility;
+	drag: TPropertyDrag;
 	className?: string;
-	children: React.ReactNode;
 }
 
 /**
@@ -253,15 +282,15 @@ interface TColumnHeaderProps {
 	/** Something at the column's right edge, such as the handle that resizes it */
 	edge?: React.ReactNode;
 	/** Dragging the header to reorder the columns; left out, it doesn't move */
-	drag?: TColumnDrag;
+	drag?: TPropertyDrag;
 	className?: string;
 }
 
-/** A column header's part in dragging it among the others */
-export interface TColumnDrag {
+/** A property's part in dragging it among the others, a column's header or its name on a row's page */
+export interface TPropertyDrag {
 	start: (event: React.PointerEvent<HTMLElement>) => void;
 	wasDropped: () => boolean;
-	/** Where it is carried while it is; the table draws the drop line, down its whole height */
+	/** Where it is carried while it is; the table or the list draws the drop line */
 	carried: TDragging<unknown> | null;
 }
 
@@ -269,17 +298,18 @@ export interface TColumnDrag {
  * Notion's property menu, a floating menu: the name, Edit property with its options and settings, Change type, then
  * what the view does with the column, and Insert left and right, Duplicate and Delete. Edit property, Change type,
  * Sort and Calculate open beside it, as Notion's submenus do. The title column renames nothing and changes no type;
- * reverse sides belong to the database that declares them. Opened from a row's page, which has no view, it leaves out
- * what a view does with the column.
+ * reverse sides belong to the database that declares them. Opened from a row's page, which has no view, it has when
+ * the page shows the property in place of what a view does with the column.
  */
 const PropertyMenu: React.FC<
 	Omit<TColumnHeaderProps, 'className' | 'controls'> & {
 		controls: TDatabaseControls | TSchemaControls;
+		visibility?: PropertyVisibility;
 		/** Closes the menu after an action, like Notion */
 		onDone: () => void;
 	}
 > = (props) => {
-	const { folder, property, properties, schemas, controls, onDone } = props;
+	const { folder, property, properties, schemas, controls, visibility, onDone } = props;
 	const workspace = useWorkspace();
 	const { editSchema, reload } = controls;
 	// A row's page has no views, so the menu leaves out what a view does with the column
@@ -535,6 +565,28 @@ const PropertyMenu: React.FC<
 						Insert right
 					</PopoverItem>
 				</>
+			) : null}
+			{visibility != null ? (
+				<PopoverSubmenu>
+					<PopoverSubTrigger>
+						<EyeIcon />
+						Property visibility
+					</PopoverSubTrigger>
+					<PopoverSubContent aria-label="Property visibility">
+						{VISIBILITIES.map((v) => (
+							<PopoverItem
+								key={v.value}
+								isChecked={v.value === visibility}
+								onClick={() => {
+									void editSchema({ kind: 'setVisibility', name, visibility: v.value });
+									onDone();
+								}}
+							>
+								{v.label}
+							</PopoverItem>
+						))}
+					</PopoverSubContent>
+				</PopoverSubmenu>
 			) : null}
 			{isOwn ? (
 				<>
