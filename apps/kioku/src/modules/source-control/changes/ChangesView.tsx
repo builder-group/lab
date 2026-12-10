@@ -89,7 +89,7 @@ export const SaveVersion: React.FC<{ isDisabled: boolean }> = (props) => {
 					{isDisabled ? null : <Kbd variant="onFill">⌘S</Kbd>}
 				</SplitButton>
 			</Tooltip>
-			<Popover open={isNaming} onOpenChange={setIsNaming}>
+			<Popover open={isNaming} opener={null} onOpenChange={setIsNaming}>
 				<PopoverContent
 					anchor={rowRef}
 					side="bottom"

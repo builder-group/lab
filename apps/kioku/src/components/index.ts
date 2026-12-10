@@ -216,6 +216,7 @@ export {
 	type TPopoverTriggerProps,
 	useDrillIn
 } from './overlay/Popover';
+export { type TPopupOpener } from './internal';
 export { PopupSurface, type TPopupSurfaceProps } from './overlay/PopupSurface';
 export {
 	Row,

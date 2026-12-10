@@ -19,7 +19,7 @@ export const CalloutIcon: React.FC<TCalloutIconProps> = (props) => {
 		return true;
 	});
 	return (
-		<Popover open={isOpen} onOpenChange={setIsOpen}>
+		<Popover open={isOpen} opener="trigger" onOpenChange={setIsOpen}>
 			<PopoverTrigger
 				ref={ref}
 				isDisabled={readOnly}

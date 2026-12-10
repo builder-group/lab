@@ -64,6 +64,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 				>
 					<ComboboxPrimitive.Popup
 						ref={wholeRows}
+						data-slot="picker"
 						finalFocus={focusReturn.finalFocus}
 						className={cn(
 							OVERLAY_SURFACE,

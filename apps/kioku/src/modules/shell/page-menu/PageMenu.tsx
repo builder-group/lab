@@ -61,6 +61,7 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx; isPeek?: boolean
 			// Like Notion's, the page under the open menu doesn't scroll away from it
 			modal
 			open={isOpen}
+			opener="trigger"
 			onOpenChange={setIsOpen}
 		>
 			<PopoverTrigger

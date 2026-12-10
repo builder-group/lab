@@ -63,6 +63,7 @@ export const AddPropertyPopover: React.FC<TAddPropertyPopoverProps> = (props) =>
 	return (
 		<Popover
 			open={isOpen}
+			opener="trigger"
 			onOpenChange={(open) => {
 				if (open) {
 					setIsOpen(true);

@@ -677,7 +677,7 @@ interface TBoardViewProps {
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: string) => void;
 	/** Opens the row menu of the rows at `paths` at the point `x`, `y`, as the table's ⋮⋮ does, `owner` its trigger */
-	onRowMenu: (paths: string[], x: number, y: number, owner?: Element) => void;
+	onRowMenu: (paths: string[], x: number, y: number, owner: Element) => void;
 }
 
 // The key of the column of rows without a value
@@ -954,7 +954,7 @@ const ColumnMenu: React.FC<{
 		);
 	}
 	return (
-		<Popover open={isOpen} onOpenChange={setIsOpen}>
+		<Popover open={isOpen} opener="trigger" onOpenChange={setIsOpen}>
 			<PopoverTrigger render={trigger} />
 			<PopoverContent align="start" className="flex w-(--w-menu-sm) flex-col p-(--menu-inset)">
 				{hide}

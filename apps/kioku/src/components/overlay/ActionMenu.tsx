@@ -2,7 +2,6 @@ import React from 'react';
 import { EmptyState } from '../display/EmptyState';
 import type { TIcon } from '../display/icons';
 import { SwitchMark } from '../input/Switch';
-import { useAnchorPressCloses } from '../internal/anchor-press';
 import { cn, foldText, rankMatch } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
 import { ListRow, useListNavigation } from './List';
@@ -153,8 +152,8 @@ export interface TAction {
 
 /**
  * An `ActionMenu` at a point, such as where a row was right-clicked or under the ⋮⋮ that was clicked. Open while `at`
- * is set; `onClose` clears it. `at.owner`, the item it belongs to, is marked with `data-context-open` while it is
- * open, which draws macOS's accent ring inside it, as `PointerMenu` does.
+ * is set; `onClose` clears it. `at.owner`, the item it belongs to, is its opener, and marked with
+ * `data-context-open` while it is open, which draws macOS's accent ring inside it, as `PointerMenu` does.
  */
 export const PointerActionMenu: React.FC<TPointerActionMenuProps> = (props) => {
 	const { at, onClose, className, ...menu } = props;
@@ -163,14 +162,6 @@ export const PointerActionMenu: React.FC<TPointerActionMenuProps> = (props) => {
 		[at]
 	);
 	const owner = at?.owner ?? null;
-	const popupRef = React.useRef<HTMLDivElement | null>(null);
-	// The owner outlives `at`, which clears as the press on it closes the menu, so that press's click still finds it
-	const ownerRef = React.useRef<Element | null>(null);
-	React.useLayoutEffect(() => {
-		if (owner != null) {
-			ownerRef.current = owner;
-		}
-	}, [owner]);
 	React.useEffect(() => {
 		if (owner == null) {
 			return;
@@ -179,10 +170,8 @@ export const PointerActionMenu: React.FC<TPointerActionMenuProps> = (props) => {
 		return () => owner.removeAttribute('data-context-open');
 	}, [owner]);
 	return (
-		<Popover open={at != null} onOpenChange={(isOpen) => !isOpen && onClose()}>
-			<OwnerPressCloses owner={ownerRef} popup={popupRef} />
+		<Popover open={at != null} opener={owner} onOpenChange={(isOpen) => !isOpen && onClose()}>
 			<PopoverContent
-				ref={popupRef}
 				anchor={anchor}
 				sideOffset={2}
 				aria-label={menu.label}
@@ -194,18 +183,9 @@ export const PointerActionMenu: React.FC<TPointerActionMenuProps> = (props) => {
 	);
 };
 
-/** The item a pointer menu belongs to is its trigger, so a press on it closes the menu, as `PointerMenu`'s */
-const OwnerPressCloses: React.FC<{
-	owner: React.RefObject<Element | null>;
-	popup: React.RefObject<HTMLElement | null>;
-}> = (props) => {
-	useAnchorPressCloses(props.owner, props.popup);
-	return null;
-};
-
 export type TPointerActionMenuProps = Omit<TActionMenuProps, 'onClose'> & {
 	/** Where it opens, and the item it belongs to; `null` while closed */
-	at: { x: number; y: number; owner?: Element | null } | null;
+	at: { x: number; y: number; owner: Element | null } | null;
 	onClose: () => void;
 	/** Its width, such as `w-(--w-menu)` */
 	className?: string;

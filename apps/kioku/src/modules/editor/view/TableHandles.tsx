@@ -83,6 +83,7 @@ export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 				<>
 					<Menu
 						open={openMenu === 'column'}
+						opener="trigger"
 						onOpenChange={(isOpen) => setOpenMenu(isOpen ? 'column' : null)}
 					>
 						<MenuTrigger
@@ -142,6 +143,7 @@ export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 					</Menu>
 					<Menu
 						open={openMenu === 'row'}
+						opener="trigger"
 						onOpenChange={(isOpen) => setOpenMenu(isOpen ? 'row' : null)}
 					>
 						<MenuTrigger

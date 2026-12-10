@@ -219,6 +219,7 @@ const DrillInExample: React.FC = () => {
 	return (
 		<Popover
 			open={isOpen}
+			opener="trigger"
 			onOpenChange={(next) => {
 				setIsOpen(next);
 				drill.reset();

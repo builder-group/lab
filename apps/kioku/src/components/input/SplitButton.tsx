@@ -46,7 +46,7 @@ export const SplitButton: React.FC<TSplitButtonProps> = (props) => {
 			>
 				{children}
 			</Button>
-			<Menu open={isMenuOpen} onOpenChange={onMenuOpenChange}>
+			<Menu open={isMenuOpen} opener="trigger" onOpenChange={onMenuOpenChange}>
 				<MenuTrigger
 					isDisabled={isDisabled}
 					render={

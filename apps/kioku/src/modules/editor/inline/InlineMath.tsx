@@ -40,6 +40,7 @@ export const InlineMath: React.FC<TInlineMathProps> = (props) => {
 			</span>
 			<Popover
 				open={draft != null}
+				opener={anchorRef}
 				onOpenChange={(isOpen, details) => {
 					if (!isOpen) {
 						close(details.reason !== 'escape-key');

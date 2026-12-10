@@ -45,7 +45,7 @@ export const DateMention: React.FC<TDateMentionProps> = (props) => {
 				<span className="kioku-date-mention-at">@</span>
 				{label}
 			</span>
-			<Popover open={isOpen} onOpenChange={(open) => !open && close()}>
+			<Popover open={isOpen} opener={anchorRef} onOpenChange={(open) => !open && close()}>
 				{/* The editor puts the caret back itself, after the mention, see `onClose` */}
 				<PopoverContent anchor={anchorRef} finalFocus={false} className="w-(--w-menu) p-0">
 					<DatePicker value={date} onChange={onChange} onDone={close} />

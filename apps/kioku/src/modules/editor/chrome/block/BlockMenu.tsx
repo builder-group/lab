@@ -74,6 +74,7 @@ export const BlockMenu: React.FC<TBlockMenuProps> = (props) => {
 	return (
 		<Popover
 			open={menu != null}
+			opener={menu?.opener ?? null}
 			onOpenChange={(open) => {
 				if (!open) {
 					chrome.menu.close();

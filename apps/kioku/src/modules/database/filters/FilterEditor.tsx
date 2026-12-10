@@ -765,7 +765,7 @@ const ValueButton: React.FC<{
 	const [isOpen, setIsOpen] = React.useState(false);
 	const text = filterValueText(filter, property);
 	return (
-		<Popover open={isOpen} onOpenChange={setIsOpen}>
+		<Popover open={isOpen} opener="trigger" onOpenChange={setIsOpen}>
 			<PopoverTrigger aria-label="Filter value" className={VALUE_TRIGGER}>
 				{property != null ? <PropertyIcon property={property} /> : null}
 				{filter.value == null || text === '' ? (

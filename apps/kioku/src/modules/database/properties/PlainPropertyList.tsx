@@ -192,7 +192,7 @@ const PlainPropertyMenu: React.FC<{
 		}
 	};
 	return (
-		<Popover open={isOpen} onOpenChange={setIsOpen}>
+		<Popover open={isOpen} opener="trigger" onOpenChange={setIsOpen}>
 			<PopoverTrigger
 				title={name}
 				aria-label={`${name} property`}

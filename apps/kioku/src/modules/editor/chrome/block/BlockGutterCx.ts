@@ -67,11 +67,11 @@ export class BlockGutterCx {
 	 * Where the block menu of `range` opens from: the handle while the gutter shows beside its first block, else where
 	 * the handle would be
 	 */
-	anchorOf(range: TBlockRange): TRect {
+	anchorOf(range: TBlockRange): Element | TRect {
 		const gutter = this.$gutter.get();
 		const handle = this.attached.frame?.querySelector('[data-block-handle]');
 		if (gutter != null && gutter.pos === range.from && handle != null) {
-			return handle.getBoundingClientRect();
+			return handle;
 		}
 		const view = this.attached.view;
 		const dom = view?.nodeDOM(range.from);

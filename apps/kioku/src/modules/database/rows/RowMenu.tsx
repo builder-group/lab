@@ -156,7 +156,11 @@ const RowIconPicker: React.FC<{ at: TRowMenuTarget | null; onClose: () => void }
 		);
 	};
 	return (
-		<Popover open={at != null} onOpenChange={(isOpen) => !isOpen && onClose()}>
+		<Popover
+			open={at != null}
+			opener={at?.owner ?? null}
+			onOpenChange={(isOpen) => !isOpen && onClose()}
+		>
 			<PopoverContent anchor={anchor} aria-label="Icon" className="p-0">
 				<EmojiPicker
 					onPick={setIcon}
@@ -187,7 +191,7 @@ export interface TRowMenuTarget {
 	paths: string[];
 	x: number;
 	y: number;
-	owner?: Element | null;
+	owner: Element | null;
 }
 
 /**
@@ -196,21 +200,21 @@ export interface TRowMenuTarget {
  */
 export function useRowMenu(): {
 	target: TRowMenuTarget | null;
-	open: (event: React.MouseEvent, paths: string[], owner?: Element | null) => void;
+	open: (event: React.MouseEvent, paths: string[], owner: Element | null) => void;
 	/** Opens it at a point, belonging to `owner`, such as the row's ⋮⋮, a press on which closes it */
-	openAt: (paths: string[], x: number, y: number, owner?: Element) => void;
+	openAt: (paths: string[], x: number, y: number, owner: Element) => void;
 	close: () => void;
 } {
 	const [target, setTarget] = React.useState<TRowMenuTarget | null>(null);
 	const open = React.useCallback(
-		(event: React.MouseEvent, paths: string[], owner?: Element | null): void => {
+		(event: React.MouseEvent, paths: string[], owner: Element | null): void => {
 			event.preventDefault();
 			setTarget({ paths, x: event.clientX, y: event.clientY, owner });
 		},
 		[]
 	);
 	const openAt = React.useCallback(
-		(paths: string[], x: number, y: number, owner?: Element): void =>
+		(paths: string[], x: number, y: number, owner: Element): void =>
 			setTarget({ paths, x, y, owner }),
 		[]
 	);

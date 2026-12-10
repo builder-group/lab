@@ -150,8 +150,6 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 				label="Filter"
 				intent={isFiltered ? 'primary' : 'neutral'}
 				aria-expanded={picking === 'filter'}
-				// Pressed while its picker shows, as a button whose own popup it is
-				data-popup-open={picking === 'filter' ? '' : undefined}
 				onClick={() => onClick('filter')}
 			>
 				<ListFilterIcon />
@@ -161,13 +159,15 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 				label="Sort"
 				intent={isSorted ? 'primary' : 'neutral'}
 				aria-expanded={picking === 'sort'}
-				// Pressed while its picker shows, as a button whose own popup it is
-				data-popup-open={picking === 'sort' ? '' : undefined}
 				onClick={() => onClick('sort')}
 			>
 				<ArrowDownUpIcon />
 			</IconButton>
-			<Popover open={picking != null} onOpenChange={(isOpen) => !isOpen && setPicking(null)}>
+			<Popover
+				open={picking != null}
+				opener={picking === 'sort' ? sortRef : filterRef}
+				onOpenChange={(isOpen) => !isOpen && setPicking(null)}
+			>
 				<PopoverContent
 					anchor={picking === 'sort' ? sortRef : filterRef}
 					// Under the icon from its start, as Notion's
@@ -404,7 +404,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 					}}
 				/>
 			))}
-			<Popover open={isAdding} onOpenChange={setIsAdding}>
+			<Popover open={isAdding} opener="trigger" onOpenChange={setIsAdding}>
 				<PopoverTrigger render={<Button variant="ghost" aria-label="Add a filter" />}>
 					<PlusIcon />
 					Filter
@@ -459,7 +459,7 @@ const PILL = 'max-w-80 rounded-full';
 const RulePill: React.FC<TRulePillProps> = (props) => {
 	const { label, icon, isOn, isOpen, onOpenChange, className, children } = props;
 	return (
-		<Popover open={isOpen} onOpenChange={onOpenChange}>
+		<Popover open={isOpen} opener="trigger" onOpenChange={onOpenChange}>
 			<PopoverTrigger
 				render={
 					<Button
@@ -640,7 +640,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 				);
 			})}
 			<div className="mt-1 flex items-center">
-				<Popover open={isAdding} onOpenChange={setIsAdding}>
+				<Popover open={isAdding} opener="trigger" onOpenChange={setIsAdding}>
 					<PopoverTrigger render={<Button variant="ghost" />}>
 						<PlusIcon />
 						Add sort
