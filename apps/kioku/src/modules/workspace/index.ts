@@ -11,6 +11,7 @@ export * from './page-settings';
 export * from './PageCx';
 export * from './tabs/peek';
 export * from './RepeatsCx';
+export * from './PathFollower';
 export * from './tabs/review-place';
 export * from './ShownTitle';
 export * from './SyncCx';

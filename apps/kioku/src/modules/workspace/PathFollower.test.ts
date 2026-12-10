@@ -39,6 +39,22 @@ describe('PathFollower class', () => {
 		expect(paths.latestPath('Ideas.md')).toBe('Garden plan.md');
 	});
 
+	it('should lead from a page’s stand-in to it and through its renames, once it is made', async () => {
+		const { paths } = follower();
+		const standIn = paths.standIn('Books');
+		const key = paths.pageKey(standIn.path);
+		const waiting = paths.pathAfterMoves(standIn.path);
+		expect(paths.isMoving(standIn.path)).toBe(true);
+
+		standIn.arrive('Books/untitled.md');
+		expect(await waiting).toBe('Books/untitled.md');
+		expect(paths.isMoving(standIn.path)).toBe(false);
+		move(paths, [{ from: 'Books/untitled.md', to: 'Books/dune.md' }]);
+
+		expect(paths.latestPath(standIn.path)).toBe('Books/dune.md');
+		expect(paths.pageKey('Books/dune.md')).toBe(key);
+	});
+
 	it('should keep who the pages below a moved folder are', () => {
 		const { paths } = follower();
 		const key = paths.pageKey('Trip/Packing.md');
