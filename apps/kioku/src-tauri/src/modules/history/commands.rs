@@ -7,6 +7,7 @@ use crate::environment::git;
 use crate::environment::workspace::{self, root};
 use crate::modules::changes::agent_edits;
 use crate::modules::changes::renames;
+use crate::modules::database::edited::edited_at;
 use crate::modules::files;
 use crate::modules::files::trust::{self, Change};
 use crate::modules::files::version;
@@ -364,7 +365,8 @@ pub struct LastEdit {
 
 /// When a page, or a database by its folder, last changed and who changed it. Unsaved changes count first,
 /// at their files' modification time and named by their credits; otherwise the last version that touched it, named
-/// by its `Kioku-Agent:` and `Kioku-Outside:` trailers, at a page's own time, see `git::edited_at`. `None` for a path with neither.
+/// by its `Kioku-Agent:` and `Kioku-Outside:` trailers, at a page's own time, see
+/// `edited_at`. `None` for a path with neither.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, KiokuError> {
@@ -401,7 +403,7 @@ pub fn last_edit_in(root: &Path, path: &str) -> Result<Option<LastEdit>, String>
     let mut edit = saved_edit(version, path);
     let file = root.join(path);
     if file.is_file() {
-        edit.time = history::git::edited_at(edit.time, changed_at(&file).unwrap_or(edit.time));
+        edit.time = edited_at(edit.time, changed_at(&file).unwrap_or(edit.time));
     }
     return Ok(Some(edit));
 }

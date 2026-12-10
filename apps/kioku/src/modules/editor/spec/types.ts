@@ -76,8 +76,7 @@ export interface TBlockDefinition {
 	/** The files a paste or a drop makes this block for, the first block accepting a file taking it */
 	files?: TBlockFiles;
 	/**
-	 * A row of the menu a web address pasted alone on an empty line opens, after Mention and URL, as a bookmark's
-	 * and an embed's
+	 * A row of the menu a pasted web address opens, between Mention and URL, as a bookmark's and an embed's
 	 */
 	fromUrl?: TBlockFromUrl;
 }

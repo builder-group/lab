@@ -454,7 +454,8 @@ export const commands = {
 	/**
 	 *  When a page, or a database by its folder, last changed and who changed it. Unsaved changes count first,
 	 *  at their files' modification time and named by their credits; otherwise the last version that touched it, named
-	 *  by its `Kioku-Agent:` and `Kioku-Outside:` trailers, at a page's own time, see `git::edited_at`. `None` for a path with neither.
+	 *  by its `Kioku-Agent:` and `Kioku-Outside:` trailers, at a page's own time, see
+	 *  `edited_at`. `None` for a path with neither.
 	 */
 	lastEdit: (rootPath: string, path: string) => typedError<{
 	/**  Unix seconds */

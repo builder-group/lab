@@ -1,15 +1,21 @@
 //! When pages were last edited, which an `edited` property shows: when the file was last changed, or the last version
-//! that changed it was made where that is earlier, see `history::git::edited_at`.
+//! that changed it was made where that is earlier, see `edited_at`.
 //!
 //! Which version changed a file last takes a `git log` of the whole history, half a second in a workspace of three
 //! thousand versions, which a view's every read would wait for. So the workspace's times are kept while the app runs,
 //! and a version saved since is read alone.
 
 use crate::environment::git;
-use crate::modules::history::git::edited_at;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
+
+/// When a file that is as its last version has it was last edited, from when that version was made and the file was
+/// last changed: the file's own time, which saving the version leaves as it is, unless it is later than the version,
+/// as a clone, a checkout or a pull leaves it
+pub fn edited_at(version: i64, file: i64) -> i64 {
+    return version.min(file);
+}
 
 /// When the pages of one folder were last edited
 pub struct Edits {
