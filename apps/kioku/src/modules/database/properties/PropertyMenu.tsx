@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import {
 	ArrowDownIcon,
 	ArrowDownUpIcon,
@@ -160,16 +161,12 @@ export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
 			>
 				{label}
 			</PopoverTrigger>
-			{drag.carried != null ? (
-				// The name follows the pointer while it is carried
-				<div
-					aria-hidden
-					style={carriedStyle(drag.carried)}
-					className={cn('bg-overlay text-muted shadow-overlay rounded', className, 'm-0')}
-				>
-					{label}
-				</div>
-			) : null}
+			<CarriedName
+				carried={drag.carried}
+				className={cn(className, 'm-0 text-(length:--content-property)')}
+			>
+				{label}
+			</CarriedName>
 			<PopoverContent className="w-(--w-menu) p-(--menu-inset)">
 				<PropertyMenu
 					folder={folder}
@@ -258,16 +255,12 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 				</Popover>
 			)}
 			{edge}
-			{drag?.carried != null ? (
-				// The header follows the pointer while it is carried
-				<div
-					aria-hidden
-					style={carriedStyle(drag.carried)}
-					className={cn(trigger, 'bg-overlay text-muted shadow-overlay rounded')}
-				>
-					{label}
-				</div>
-			) : null}
+			<CarriedName
+				carried={drag?.carried ?? null}
+				className={cn(trigger, 'text-(length:--content-table)')}
+			>
+				{label}
+			</CarriedName>
 		</th>
 	);
 };
@@ -285,6 +278,31 @@ interface TColumnHeaderProps {
 	drag?: TPropertyDrag;
 	className?: string;
 }
+
+/**
+ * A property's name following the pointer while it is carried. It is drawn over the whole window, since a peek places
+ * what is fixed in it by its own corner and cuts it off at its edge.
+ */
+const CarriedName: React.FC<{
+	carried: TPropertyDrag['carried'];
+	className: string;
+	children: React.ReactNode;
+}> = (props) => {
+	const { carried, className, children } = props;
+	if (carried == null) {
+		return null;
+	}
+	return createPortal(
+		<div
+			aria-hidden
+			style={carriedStyle(carried)}
+			className={cn(className, 'bg-overlay text-muted shadow-overlay rounded')}
+		>
+			{children}
+		</div>,
+		document.body
+	);
+};
 
 /** A property's part in dragging it among the others, a column's header or its name on a row's page */
 export interface TPropertyDrag {
