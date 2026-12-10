@@ -8,6 +8,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 	EllipsisIcon,
+	EmptyState,
 	IconButton,
 	Menu,
 	MenuContent,
@@ -27,9 +28,10 @@ import { useReviewItems } from './use-review-data';
 
 /**
  * The Versions sidebar, always of the whole workspace, its sections stacked as VS Code stacks Source Control above
- * Timeline: Changes, what isn't in a version yet, while there is any, then History, the versions by day. Each folds
- * like Notion's sections, with its title on the left and its count or `historyBadge` on the right, and its ⋯ on hover.
- * While both are expanded, the edge between them sets how much Changes may take, about half at first, kept per device.
+ * Timeline: Changes, what isn't in a version yet, ending in Save version, then History, the versions by day. Each
+ * folds like Notion's sections, with its title on the left and its count or `historyBadge` on the right, and its ⋯ on
+ * hover. While both are expanded, the edge between them sets how much Changes may take, about half at first, kept per
+ * device.
  */
 export const VersionsTab: React.FC<TVersionsTabProps> = (props) => {
 	const {
@@ -69,14 +71,15 @@ export const VersionsTab: React.FC<TVersionsTabProps> = (props) => {
 	const maxHeight = Math.max(CHANGES_MIN, boxHeight - HISTORY_MIN);
 	return (
 		<div ref={boxRef} className="flex min-h-0 flex-1 flex-col">
-			<div className="shrink-0 px-2.5 pb-2">
-				<SaveVersion isDisabled={!hasChanges} />
-			</div>
-			{/* Changes stays while nothing waits, its heading alone, so History never moves as changes come and go */}
+			{/* The whole of Changes stays while nothing waits, so its first change moves neither Save version nor History */}
 			<section
 				ref={changesRef}
 				aria-label="Changes"
-				style={isSplit && changesHeight != null ? { maxHeight: changesHeight } : undefined}
+				style={
+					isSplit && changesHeight != null
+						? { maxHeight: Math.max(CHANGES_MIN, changesHeight) }
+						: undefined
+				}
 				className={cn(
 					'relative flex min-h-0 flex-col',
 					isChangesOpen && !isHistoryOpen ? 'flex-1' : 'shrink-0',
@@ -92,7 +95,21 @@ export const VersionsTab: React.FC<TVersionsTabProps> = (props) => {
 					action={hasChanges ? <ChangesMenu items={items} /> : undefined}
 					className="mx-2.5"
 				/>
-				{isChangesOpen && hasChanges ? <ChangesView items={items} /> : null}
+				{isChangesOpen ? (
+					hasChanges ? (
+						<ChangesView items={items} />
+					) : (
+						<EmptyState
+							variant="list"
+							title="No changes"
+							className="flex h-(--row-h) items-center px-4.5 py-0"
+						/>
+					)
+				) : null}
+				{/* Under the list, which scrolls above it, so it stays in view however many changes wait */}
+				<div className="shrink-0 px-2.5 pt-2 pb-1">
+					<SaveVersion isDisabled={!hasChanges} />
+				</div>
 				{isSplit ? (
 					<ResizeRail
 						edge="bottom"
@@ -135,8 +152,8 @@ interface TVersionsTabProps {
 	historyBadge?: React.ReactNode;
 }
 
-// Changes keeps its header and a row, History its header and a day's first rows
-const CHANGES_MIN = 72;
+// Changes keeps its header, a row and Save version, History its header and a day's first rows
+const CHANGES_MIN = 116;
 const HISTORY_MIN = 120;
 
 /** History's ⋯: Version settings, which open in Settings › Workspace */
