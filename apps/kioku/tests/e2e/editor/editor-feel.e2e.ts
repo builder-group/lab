@@ -646,6 +646,23 @@ test.describe('editor feel', () => {
 				await page.keyboard.press('Enter');
 				await page.keyboard.press('Enter');
 			}
+
+			// Of several empty items, a bullet's, a number's or a to-do's, only the one with the caret says its name, as
+			// in Notion's dailies
+			for (const keys of ['- ', '1. ', '[ ] ']) {
+				const name = keys === '[ ] ' ? 'To-do' : 'List';
+				// Two items, the first emptied with the caret in it
+				await page.keyboard.type(`${keys}a`);
+				await page.keyboard.press('Enter');
+				await page.keyboard.press('ArrowUp');
+				await page.keyboard.press('End');
+				await page.keyboard.press('Backspace');
+				await expect.poll(() => placeholderAtCaret(page), keys).toBe(name);
+				await expect.poll(() => shownPlaceholders(page), keys).toEqual([name]);
+				// Enter on the second, still empty, ends the list
+				await page.keyboard.press('ArrowDown');
+				await page.keyboard.press('Enter');
+			}
 		});
 	});
 });
@@ -697,6 +714,18 @@ function selectedBlocks(page: Page): Locator {
 }
 
 /** The placeholder the block with the caret shows, from its `data-placeholder` or its `::before` */
+/** The placeholders the page's empty lines show, in order */
+function shownPlaceholders(page: Page): Promise<string[]> {
+	return editor(page)
+		.locator('[data-placeholder]')
+		.evaluateAll((lines) =>
+			lines
+				.map((line) => getComputedStyle(line, '::before').content)
+				.filter((content) => content !== 'none' && content !== 'normal')
+				.map((content) => content.replace(/^"|"$/g, ''))
+		);
+}
+
 function placeholderAtCaret(page: Page): Promise<string | null> {
 	return page.evaluate(() => {
 		const node = window.getSelection()?.anchorNode;
