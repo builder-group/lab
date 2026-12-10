@@ -4,6 +4,7 @@ import type { TTypedTitle } from '../../workspace';
 import type { TDatabaseSchema, TProperty, TView, TViewType } from '../database';
 import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
 import type { THeldInPage, TPendingEdit, TRowItem } from '../rows/row-window';
+import type { TNewRowCells } from '../rows/rows';
 
 /**
  * A layout a database's view shows its rows in, such as a table or a board: one folder under `layouts/`, listed in
@@ -137,6 +138,12 @@ export interface TLayoutProps {
 	 * which shows at once and takes its name in its place (`newRow`) or opens (`TLayout.opensNewPage`), see `useHeldRow`
 	 */
 	onAddRow: (group?: RowGroup | null, sub?: RowGroup | null, below?: string | null) => void;
+	/** Adds rows last in `group` and its sub-group `sub`, with their cells filled, such as pasted ones */
+	onAddRows: (
+		rows: TNewRowCells[],
+		group?: RowGroup | null,
+		sub?: RowGroup | null
+	) => Promise<void>;
 	/**
 	 * The path the row just added was added at, which its row can have left since, see `PathFollower.latestPath`, while
 	 * the view holds it: its name takes the caret once. `null` for none, and for one that opened.

@@ -170,7 +170,6 @@ pub fn create_from_template(
         (None, None, Some(template)) => title_on(root, &folder, template, day)?,
         (None, None, None) => String::new(),
     };
-    let path = path_for(root, &folder, &title);
     drop(finding);
     let making = lap("template: text");
     let made = made_text(root, &folder, template.as_deref(), day, &title, &set)?;
@@ -184,13 +183,33 @@ pub fn create_from_template(
     }
     let linked = links.iter().map(|l| l.target.clone()).collect();
     let _writing = lap("template: write");
-    write_new(root, author, &path, made.text, links)?;
-    return Ok(Made {
-        path,
-        is_new: true,
-        linked,
-    });
+    let mut tries = 0;
+    loop {
+        let path = path_for(root, &folder, &title);
+        match write_new(root, author, &path, made.text.clone(), links.clone()) {
+            Ok(()) => {
+                return Ok(Made {
+                    path,
+                    is_new: true,
+                    linked,
+                })
+            }
+            // Another row took the name since, such as of rows added quickly one after another; a repeat's page
+            // has no other name
+            Err(e)
+                if e.kind == ErrorKind::CreatedMeanwhile
+                    && repeat.is_none()
+                    && tries < MOST_TRIES =>
+            {
+                tries += 1;
+            }
+            Err(e) => return Err(e),
+        }
+    }
 }
+
+/// How often a new row looks for a free name again after another took the one it found
+const MOST_TRIES: usize = 20;
 
 /// A page made from a template: its text, and the links to it its template presets from the other side, which the
 /// rows they name get in the same write
@@ -467,6 +486,37 @@ mod tests {
             template: template.map(str::to_string),
             ..FromTemplate::default()
         };
+    }
+
+    #[test]
+    fn rows_made_at_once_each_get_a_name() {
+        let (_dir, root) = journal();
+        let made: Vec<String> = std::thread::scope(|scope| {
+            let makers: Vec<_> = (0..6)
+                .map(|_| {
+                    scope.spawn(|| {
+                        let idea = FromTemplate {
+                            always_new: Some(true),
+                            ..args(Some("Idea"))
+                        };
+                        create_from_template(
+                            Path::new(&root),
+                            &Author::You,
+                            idea,
+                            day("2026-12-03"),
+                        )
+                        .unwrap()
+                        .path
+                    })
+                })
+                .collect();
+            makers
+                .into_iter()
+                .map(|maker| maker.join().unwrap())
+                .collect()
+        });
+        let names: std::collections::BTreeSet<&String> = made.iter().collect();
+        assert_eq!(names.len(), 6, "{made:?}");
     }
 
     #[test]

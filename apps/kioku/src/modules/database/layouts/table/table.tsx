@@ -69,6 +69,7 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			newRow={props.newRow}
 			isNewRowPlaced={props.isNewRowPlaced}
 			onAddRow={props.onAddRow}
+			onAddRows={props.onAddRows}
 			onFocusRow={props.onFocusRow}
 			newPage={
 				page.total === 0

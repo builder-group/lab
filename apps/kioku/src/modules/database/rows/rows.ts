@@ -50,7 +50,7 @@ export async function createRow(
 		template: template?.name ?? null,
 		title: isTitledByTemplate ? null : (title ?? { text: '' }),
 		at: isoDay(date),
-		properties,
+		properties: { ...properties, ...options.values },
 		links,
 		showing: place?.thisPath ?? null
 	};
@@ -107,7 +107,17 @@ async function newRowValues(
 	});
 }
 
+/** A row to add with its cells filled, such as a pasted one */
+export interface TNewRowCells {
+	/** Its title, `''` for an untitled one */
+	title: string;
+	/** Its values by property */
+	values: Record<string, unknown>;
+}
+
 export interface TCreateRowOptions {
+	/** Its own values, over those its place asks for */
+	values?: Record<string, unknown>;
 	/** Called with the new row's properties once they are known, before it is made, such as for a card shown at once */
 	onValues?: (properties: Record<string, unknown>) => void;
 	/** Opens the new row with the caret in its title, such as in its view's peek; left out, it doesn't open */

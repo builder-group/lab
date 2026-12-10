@@ -1,7 +1,14 @@
 import { useCompute, useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { flushSync } from 'react-dom';
-import { Checkbox, DROP_LINE, DROP_LINE_DOWN, focusInPlace, useScrollEdges } from '@/components';
+import {
+	Checkbox,
+	DROP_LINE,
+	DROP_LINE_DOWN,
+	focusInPlace,
+	toasts,
+	useScrollEdges
+} from '@/components';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
@@ -18,7 +25,7 @@ import { RollupSetup, type TDatabaseControls } from '../../properties/PropertyMe
 import { NewRow } from '../../rows/FootRow';
 import { GroupHeader } from '../../rows/GroupHeader';
 import { groupSpanAt, rowAt, rowIndex, type TRowItem } from '../../rows/row-window';
-import { groupLabel } from '../../rows/rows';
+import { groupLabel, type TNewRowCells } from '../../rows/rows';
 import type { TRowOrder } from '../../rows/use-row-order';
 import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
 import { useHeld } from '../../use-held';
@@ -83,6 +90,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		newRow,
 		isNewRowPlaced,
 		onAddRow,
+		onAddRows,
 		onFocusRow,
 		newPage,
 		foot
@@ -128,7 +136,13 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				focusPaste: () => pasteRef.current != null && focusInPlace(pasteRef.current),
 				copy: (text, html) => {
 					void writeClipboard(text, html).catch((error: unknown) => console.error(error));
-				}
+				},
+				tellLeftOut: (count) =>
+					toasts.add({
+						title: count === 1 ? "1 value wasn't pasted" : `${count} values weren't pasted`,
+						description: 'Past the last column, or not a value of its column',
+						type: 'warning'
+					})
 			}),
 		[grid, focusGrid]
 	);
@@ -156,7 +170,22 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		selected,
 		onSetValue,
 		onSetValues: setValues,
-		onRename: (row, title) => void rename(row, title),
+		onPaste: ({ renames, writes, rows }) => {
+			void workspace.history.joined(async () => {
+				for (const [row, title] of renames) {
+					void rename(row, { text: title });
+				}
+				for (const [row, name, value] of writes) {
+					onSetValue(row, name, value);
+				}
+				if (rows.length > 0) {
+					const last = grid.rowOfLine(grid.rowLines.at(-1) ?? -1);
+					const span = last && groupSpanAt(page.groups, rowIndex(page, last.path));
+					await onAddRows(rows, span?.group, span?.sub);
+				}
+			});
+		},
+		onAddRow,
 		onSelectRows,
 		onTrash,
 		onOpen: (path) => onOpenRow(path),
@@ -183,9 +212,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	// A new row's name takes the caret as the row shows, so the keys typed next go into it
 	React.useLayoutEffect(() => {
 		if (newRow != null) {
-			const name = { path: newRow, column: 0 };
-			grid.select(name, false);
-			grid.startEditing(name, null);
+			grid.startNaming(newRow);
 		}
 	}, [grid, newRow]);
 	// Rows moved to Trash leave the keys in the table, which the menu or the bar that moved them took
@@ -309,6 +336,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		const { history, paths } = workspace;
 		const isPlaced =
 			isNewRowPlaced && newRow != null && paths.latestPath(newRow) === paths.latestPath(row.path);
+		if (newRow != null && paths.latestPath(newRow) === paths.latestPath(row.path)) {
+			grid.noteNamed(newRow);
+		}
 		if (isPlaced) {
 			history.joinNext();
 		}
@@ -341,6 +371,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			focusGrid();
 			if (ending.key === 'Tab') {
 				grid.moveOn(ending.shiftKey);
+			} else if (ending.key === 'Enter' && ending.shiftKey) {
+				grid.addBelow();
 			}
 			return;
 		}
@@ -727,7 +759,9 @@ interface TTableViewProps {
 	/** Every line the table shows, see `rowItems` */
 	items: TRowItem[];
 	/** Adds a row in `group`, or outside groups, from a "New page", see `TLayoutProps.onAddRow` */
-	onAddRow: (group?: RowGroup, sub?: RowGroup | null, below?: string) => void;
+	onAddRow: (group?: RowGroup, sub?: RowGroup | null, below?: string | null) => void;
+	/** Adds rows with their cells filled, see `TLayoutProps.onAddRows` */
+	onAddRows: (rows: TNewRowCells[], group?: RowGroup, sub?: RowGroup | null) => Promise<void>;
 	/** The row just added, whose name takes the caret, see `TLayoutProps.newRow` */
 	newRow: string | null;
 	/** Whether it was added below another row, see `TLayoutProps.isNewRowPlaced` */

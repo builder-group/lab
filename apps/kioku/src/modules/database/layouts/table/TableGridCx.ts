@@ -1,9 +1,9 @@
 import { createState } from 'feature-state';
-import type { Row, RowPage } from '@/environment';
-import type { TTypedTitle } from '../../../workspace';
+import type { Row, RowGroup, RowPage } from '@/environment';
 import type { TProperty } from '../../database';
 import { isEditable, isTextType } from '../../properties/PropertyField';
-import { rowAt, rowIndex, type TRowItem } from '../../rows/row-window';
+import { groupSpanAt, rowAt, rowIndex, type TRowItem } from '../../rows/row-window';
+import type { TNewRowCells } from '../../rows/rows';
 import { cellText, fromTsv, pastedValue, toHtmlTable, toTsv } from './cell-clipboard';
 
 /**
@@ -28,6 +28,10 @@ export class TableGridCx {
 	private left: TCell | null = null;
 	// The row ticked last, which a Shift-click ticks every row from
 	private tickedLast: string | null = null;
+	// The cell of a new row's name just typed, as `$cursor` holds it, see `noteNamed`
+	private named: TCell | null = null;
+	// The key that starts the name of the row about to show, see `startNaming`
+	private firstKey: string | null = null;
 	// The range a fill handle's drag started from, and the cells it spans so far
 	private fill: { source: TArea; target: TArea } | null = null;
 
@@ -152,6 +156,41 @@ export class TableGridCx {
 		this.$editing.set(null);
 	}
 
+	/**
+	 * The name of the row just added at `path` is typed, so typing on with its cell selected names the next row rather
+	 * than this one again, until the keys go elsewhere
+	 */
+	noteNamed(path: string): void {
+		const { latestPath } = this.input;
+		const cursor = this.$cursor.get();
+		const isOnIt = cursor?.column === 0 && latestPath(cursor.path) === latestPath(path);
+		this.named = isOnIt ? cursor : null;
+	}
+
+	/** Takes the keys into the name of the row just added at `path`, after the one that added it */
+	startNaming(path: string): void {
+		const name = { path, column: 0 };
+		this.select(name, false);
+		this.startEditing(name, this.firstKey);
+		this.firstKey = null;
+	}
+
+	/** Adds a row below the cursor's, in its group, as Notion's ⇧Enter does, its name starting with `firstKey` */
+	addBelow(firstKey: string | null = null): void {
+		const cursor = this.$cursor.get();
+		const line = cursor == null ? -1 : this.lineOf(cursor.path);
+		const row = this.rowOfLine(line);
+		if (row == null || this.input.isReadOnly) {
+			return;
+		}
+		const { page, items } = this.input;
+		const span = groupSpanAt(page.groups, rowIndex(page, row.path));
+		// The last row's goes last, as "New page" adds one, so the view keeps no order for it
+		const isLast = items[line + 1]?.kind !== 'row';
+		this.firstKey = firstKey;
+		this.input.onAddRow(span?.group, span?.sub, isLast ? null : row.path);
+	}
+
 	/** Notes a key pressed in the grid, also in a cell's editor, before the editor acts on it */
 	noteKey({ key, shiftKey }: TEndingKey): void {
 		this.ending = ['Enter', 'Escape', 'Tab'].includes(key) ? { key, shiftKey } : null;
@@ -223,7 +262,7 @@ export class TableGridCx {
 
 	/**
 	 * A key pressed on the grid itself, not in an editor: arrows and Tab move, Shift with an arrow spans a range, Enter
-	 * and typing edit, Space ticks a checkbox, Backspace clears, ⌘C copies and ⌘V pastes, and Escape turns a range
+	 * and typing edit, ⇧Enter adds a row below, Space ticks a checkbox, Backspace clears, ⌘C copies and ⌘V pastes, and Escape turns a range
 	 * into its rows selected, then lets go of them. Returns whether the browser's own action is prevented.
 	 */
 	key(event: TGridKey): boolean {
@@ -284,6 +323,10 @@ export class TableGridCx {
 				if (cursor == null || !isOnRow) {
 					return false;
 				}
+				if (event.shiftKey) {
+					this.addBelow();
+					return true;
+				}
 				this.startEditing(cursor, null);
 				return true;
 			case ' ':
@@ -306,6 +349,10 @@ export class TableGridCx {
 			property == null ||
 			isTextType(property.type) ||
 			['select', 'status', 'multi_select', 'relation'].includes(property.type);
+		if (cursor === this.named) {
+			this.addBelow(event.key);
+			return true;
+		}
 		if (typesText && (property == null || isEditable(property))) {
 			this.startEditing(cursor, event.key);
 			return true;
@@ -334,7 +381,10 @@ export class TableGridCx {
 		}
 	}
 
-	/** Pasted cells from the range's or the cell's corner on, right and down; one value fills the whole range */
+	/**
+	 * Pasted cells from the range's or the cell's corner on, right and down; one value fills the whole range. Lines past
+	 * the last row add rows, as Notion's do, and so do all of them right after a new row is named, as typing does.
+	 */
 	paste(text: string): void {
 		const area = this.area();
 		if (area == null || this.input.isReadOnly) {
@@ -342,31 +392,50 @@ export class TableGridCx {
 		}
 		const grid = fromTsv(text);
 		const isFill = grid.length === 1 && grid[0]?.length === 1 && this.isRange();
-		const rows = this.lines.slice(area.top).flatMap((line) => this.rowOfLine(line) ?? []);
-		const writes: TCellWrite[] = [];
+		const isNamed = this.$cursor.get() === this.named && area.top === this.lines.length - 1;
+		const top = area.top + (isNamed ? 1 : 0);
 		const height = isFill ? area.bottom - area.top + 1 : grid.length;
-		for (let r = 0; r < height && r < rows.length; r++) {
-			const row = rows[r];
-			const line = isFill ? null : grid[r];
+		const pasted: TPaste = { renames: [], writes: [], rows: [] };
+		let left = 0;
+		for (let r = 0; r < height; r++) {
+			const line = isFill ? undefined : grid[r];
 			const width = isFill ? area.right - area.left + 1 : (line?.length ?? 0);
+			const isPastLast = top + r >= this.lines.length;
+			const row = isPastLast ? undefined : this.rowOfLine(this.lines[top + r] ?? -1);
+			const added: TNewRowCells = { title: '', values: {} };
 			for (let c = 0; c < width; c++) {
 				const column = area.left + c;
 				const property = this.propertyAt(column);
-				const pasted = isFill ? (grid[0]?.[0] ?? '') : (line?.[c] ?? '');
-				if (row == null || column >= this.columnCount()) {
-					continue;
-				}
-				if (property == null) {
-					const title = pasted.trim();
-					if (title !== '' && title !== row.title) {
-						this.input.onRename(row, { text: title });
+				const cell = (isFill ? grid[0]?.[0] : line?.[c])?.trim() ?? '';
+				if (column >= this.columnCount() || (row == null && !isPastLast)) {
+					left += cell === '' ? 0 : 1;
+				} else if (property == null) {
+					const title = cell.replace(/\s*\n\s*/g, ' ');
+					if (row == null) {
+						added.title = title;
+					} else if (title !== '' && title !== row.title) {
+						pasted.renames.push([row, title]);
 					}
 				} else if (isEditable(property)) {
-					writes.push([row, property.name, pastedValue(pasted, property)]);
+					const value = pastedValue(cell, property);
+					// Text that isn't a value of the column's type, such as a word in a number's, leaves the cell as it was
+					if (cell !== '' && value == null) {
+						left++;
+					} else if (row != null) {
+						pasted.writes.push([row, property.name, value]);
+					} else if (cell !== '') {
+						added.values[property.name] = value;
+					}
 				}
 			}
+			if (added.title !== '' || Object.keys(added.values).length > 0) {
+				pasted.rows.push(added);
+			}
 		}
-		this.input.onSetValues(writes);
+		this.input.onPaste(pasted);
+		if (left > 0) {
+			this.host.tellLeftOut(left);
+		}
 	}
 
 	/** Backspace and Delete: the range's or the cell's values, not the title, as Notion clears them */
@@ -516,6 +585,10 @@ export class TableGridCx {
 			column = lastColumn;
 			next--;
 		}
+		// Tab past the table's last cell, or back past its first, stays there
+		if (event.key === 'Tab' && (next < 0 || next > lastLine)) {
+			return true;
+		}
 		// A row not fetched yet, after a jump down the table, keeps the cursor where it is
 		const row = this.rowOfLine(this.lines[clamp(next, 0, lastLine)] ?? -1);
 		this.$cursor.set({ path: row?.path ?? cursor.path, column: clamp(column, 0, lastColumn) });
@@ -608,6 +681,13 @@ export interface TArea {
 /** A cell's new value: the row, the property's name and the value */
 export type TCellWrite = [Row, string, unknown];
 
+/** What pasted cells change: rows' new titles, rows' values, and the rows they add */
+export interface TPaste {
+	renames: [Row, string][];
+	writes: TCellWrite[];
+	rows: TNewRowCells[];
+}
+
 /** What a key press says, as a keyboard event has it */
 export interface TGridKey {
 	key: string;
@@ -625,6 +705,8 @@ export interface TTableGridHost {
 	/** Focuses the hidden field a paste goes to, since WebKit pastes only where text can be typed */
 	focusPaste: () => void;
 	copy: (text: string, html: string) => void;
+	/** Says that `count` pasted values weren't pasted, past the last column or not of their column's type */
+	tellLeftOut: (count: number) => void;
 }
 
 export interface TTableGridInput {
@@ -641,7 +723,10 @@ export interface TTableGridInput {
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	/** Writes several cells as one step for ⌘Z */
 	onSetValues: (writes: TCellWrite[]) => void;
-	onRename: (row: Row, title: TTypedTitle) => void;
+	/** Writes pasted cells and adds their rows, as one step for ⌘Z */
+	onPaste: (paste: TPaste) => void;
+	/** Adds a row below the one at `below`, or last for `null`, see `TLayoutProps.onAddRow` */
+	onAddRow: (group?: RowGroup, sub?: RowGroup | null, below?: string | null) => void;
 	onSelectRows: (paths: ReadonlySet<string>) => void;
 	onTrash: (paths: string[]) => void;
 	/** Opens a row as a click on its Open does */
@@ -670,7 +755,8 @@ const EMPTY_INPUT: TTableGridInput = {
 	selected: new Set(),
 	onSetValue: () => undefined,
 	onSetValues: () => undefined,
-	onRename: () => undefined,
+	onPaste: () => undefined,
+	onAddRow: () => undefined,
 	onSelectRows: () => undefined,
 	onTrash: () => undefined,
 	onOpen: () => undefined,
@@ -680,7 +766,8 @@ const EMPTY_INPUT: TTableGridInput = {
 const NO_HOST: TTableGridHost = {
 	focus: () => undefined,
 	focusPaste: () => undefined,
-	copy: () => undefined
+	copy: () => undefined,
+	tellLeftOut: () => undefined
 };
 
 function clamp(value: number, min: number, max: number): number {

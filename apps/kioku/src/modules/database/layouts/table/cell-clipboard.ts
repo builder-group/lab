@@ -45,11 +45,27 @@ export function toHtmlTable(cells: readonly (readonly string[])[]): string {
 	return `<table>${rows.join('')}</table>`;
 }
 
-/** Pasted text as rows of cells; a trailing line break, as spreadsheets add, makes no empty row */
+/**
+ * Pasted text as rows of cells; a trailing line break, as spreadsheets add, makes no empty row, and a cell in quotes,
+ * as they write one holding line breaks or tabs, is one cell
+ */
 export function fromTsv(text: string): string[][] {
-	const lines = text.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n');
-	return lines.map((line) => line.split('\t'));
+	const rest = text.replace(/\r\n?/g, '\n').replace(/\n$/, '');
+	const rows: string[][] = [[]];
+	for (const [, quoted, plain = '', end] of rest.matchAll(CELL)) {
+		rows.at(-1)?.push(quoted?.replace(/""/g, '"') ?? plain);
+		if (end === '') {
+			break;
+		}
+		if (end === '\n') {
+			rows.push([]);
+		}
+	}
+	return rows;
 }
+
+// One cell, in quotes or not, and the tab or line break after it, or the text's end
+const CELL = /(?:"((?:[^"]|"")*[\t\n](?:[^"]|"")*)"|([^\t\n]*))([\t\n]|$)/g;
 
 /**
  * The value pasted text gives a cell of `property`, as its editor would take it, `null` to clear it. Options match by

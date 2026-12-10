@@ -269,6 +269,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				isNewRowPlaced={held.isNewRowPlaced}
 				held={held.inPage}
 				onAddRow={addRow}
+				onAddRows={held.addRows}
 				onFocusRow={onFocusRow}
 			/>
 		</div>
