@@ -595,11 +595,11 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 	useToolbarAsk(canEdit ? toolbarOf : undefined, 'add-view', () => setIsAddingView(true));
 	const rowRef = React.useRef<HTMLDivElement>(null);
 	const measureRef = React.useRef<HTMLDivElement>(null);
-	const [shown, setShown] = React.useState<number[] | null>(null);
+	const [fit, setFit] = React.useState<TTabFit | null>(null);
 	const names = views.views.map((v) => v.name).join('\u0000');
 
 	// Shows the tabs that fit, in order and the shown one always, then "N more…" for the rest, as Notion's do, measured
-	// from an unseen copy of every tab and of the more button
+	// from an unseen copy of every tab and of the more button; where not even that fits, the shown one alone
 	React.useLayoutEffect(() => {
 		const row = rowRef.current;
 		const measure = measureRef.current;
@@ -611,7 +611,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 			const more = children.pop()?.offsetWidth ?? 0;
 			const widths = children.map((child) => child.offsetWidth);
 			const available = row.clientWidth - (canEdit ? ADD_VIEW + TAB_GAP : 0);
-			setShown(fitTabs(widths, views.activeIndex, available, more));
+			setFit(fitTabs(widths, views.activeIndex, available, more));
 		};
 		update();
 		const observer = new ResizeObserver(update);
@@ -619,7 +619,8 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 		return () => observer.disconnect();
 	}, [names, canEdit, views.activeIndex]);
 
-	const shownTabs = shown ?? views.views.map((_view, i) => i);
+	const shownTabs = fit?.tabs ?? views.views.map((_view, i) => i);
+	const isFolded = fit?.isFolded === true;
 	const hidden = views.views.map((_view, i) => i).filter((i) => !shownTabs.includes(i));
 
 	return (
@@ -687,6 +688,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 								<ChevronDownIcon className="text-faint size-icon-xs" />
 							</MenuTrigger>
 							<MenuContent>
+								{isFolded ? <FoldedViews views={views} hidden={hidden} /> : null}
 								<LayoutRadio views={views} />
 							</MenuContent>
 						</Menu>
@@ -715,6 +717,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 							<ChevronDownIcon className="text-faint size-icon-xs" />
 						</MenuTrigger>
 						<MenuContent>
+							{isFolded ? <FoldedViews views={views} hidden={hidden} /> : null}
 							<LayoutRadio views={views} />
 							<MenuSeparator />
 							<MenuItem onClick={() => setRenaming(views.activeIndex)}>
@@ -742,7 +745,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 					</Menu>
 				);
 			})}
-			{hidden.length > 0 ? <MoreViews views={views} hidden={hidden} /> : null}
+			{hidden.length > 0 && !isFolded ? <MoreViews views={views} hidden={hidden} /> : null}
 			{canEdit ? (
 				// Like Notion's "+", which asks for the layout first and names the view after it
 				<Menu open={isAddingView} opener="trigger" onOpenChange={setIsAddingView}>
@@ -782,19 +785,23 @@ const ADD_VIEW = 24;
 
 /**
  * The tabs that fit in `available`, in order: as many from the first as leave room for the more button when some don't
- * fit, with the shown one taking the last place when it would be left out
+ * fit, with the shown one taking the last place when it would be left out. Where the shown one and the more button
+ * don't fit either, the shown one alone, whose menu then lists the others.
  */
 function fitTabs(
 	widths: readonly number[],
 	active: number,
 	available: number,
 	more: number
-): number[] {
+): TTabFit {
 	const total = widths.reduce((sum, width) => sum + width + TAB_GAP, -TAB_GAP);
 	if (total <= available) {
-		return widths.map((_width, i) => i);
+		return { tabs: widths.map((_width, i) => i), isFolded: false };
 	}
 	const room = available - more - TAB_GAP;
+	if ((widths[active] ?? 0) > room) {
+		return { tabs: [active], isFolded: true };
+	}
 	const fitted: number[] = [];
 	let used = -TAB_GAP;
 	for (const [i, width] of widths.entries()) {
@@ -811,7 +818,14 @@ function fitTabs(
 		}
 		fitted.push(active);
 	}
-	return fitted;
+	return { tabs: fitted, isFolded: false };
+}
+
+interface TTabFit {
+	/** The views with a tab, by index */
+	tabs: number[];
+	/** Only the shown view's tab fits, without the more button */
+	isFolded: boolean;
 }
 
 function moreLabel(count: number): string {
@@ -825,19 +839,35 @@ const MoreViews: React.FC<{ views: TViews; hidden: number[] }> = (props) => {
 		<Menu>
 			<MenuTrigger className={cn(TAB, 'shrink-0')}>{moreLabel(hidden.length)}</MenuTrigger>
 			<MenuContent>
-				{hidden.map((i) => {
-					const view = views.views[i];
-					return view == null ? null : (
-						<MenuItem key={view.name} onClick={() => views.select(view.name)}>
-							<LayoutIcon view={view} />
-							{view.name}
-						</MenuItem>
-					);
-				})}
+				<ViewItems views={views} hidden={hidden} />
 			</MenuContent>
 		</Menu>
 	);
 };
+
+/** The other views, at the top of the shown one's menu while its tab is the only one that fits, as Notion's */
+const FoldedViews: React.FC<{ views: TViews; hidden: number[] }> = ({ views, hidden }) =>
+	hidden.length === 0 ? null : (
+		<>
+			<MenuGroup>
+				<MenuLabel>Views</MenuLabel>
+				<ViewItems views={views} hidden={hidden} />
+			</MenuGroup>
+			<MenuSeparator />
+		</>
+	);
+
+/** The views without a tab, a click showing one */
+const ViewItems: React.FC<{ views: TViews; hidden: number[] }> = ({ views, hidden }) =>
+	hidden.map((i) => {
+		const view = views.views[i];
+		return view == null ? null : (
+			<MenuItem key={view.name} onClick={() => views.select(view.name)}>
+				<LayoutIcon view={view} />
+				{view.name}
+			</MenuItem>
+		);
+	});
 
 const NO_GROUP = '\u0000none';
 
