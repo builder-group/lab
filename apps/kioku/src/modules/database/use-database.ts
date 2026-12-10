@@ -495,11 +495,11 @@ const SEARCH_ROWS = 10_000;
  * Rows of `folder` for relation pickers, by the title a table shows them with, such as "Today" for today's
  * `2026-11-30`, newest first: by the database's first date property, else when they were edited or made. A
  * query keeps the rows whose shown title or file name it matches, the best match first, as every search field
- * matches (`rankMatch`).
+ * matches (`rankMatch`). `null` until the rows first arrive, so a picker never says it found nothing before it looked.
  */
-export function useRowSearch(folder: string | null, query: string): TFoundRow[] {
+export function useRowSearch(folder: string | null, query: string): TFoundRow[] | null {
 	const workspace = useWorkspace();
-	const [rows, setRows] = React.useState<TFoundRow[]>([]);
+	const [read, setRead] = React.useState<{ folder: string; rows: TFoundRow[] } | null>(null);
 	React.useEffect(() => {
 		if (folder == null) {
 			return;
@@ -526,14 +526,21 @@ export function useRowSearch(folder: string | null, query: string): TFoundRow[] 
 				today: isoDay(new Date())
 			});
 			if (isCurrent) {
-				setRows(page.rows.map((r) => ({ path: r.path, title: workspace.tree.pageTitle(r.path) })));
+				setRead({
+					folder,
+					rows: page.rows.map((r) => ({ path: r.path, title: workspace.tree.pageTitle(r.path) }))
+				});
 			}
 		})().catch(() => {});
 		return () => {
 			isCurrent = false;
 		};
 	}, [workspace, folder]);
+	const rows = read != null && read.folder === folder ? read.rows : null;
 	return React.useMemo(() => {
+		if (rows == null) {
+			return null;
+		}
 		const text = query.trim();
 		if (text === '') {
 			return rows.slice(0, SEARCH_RESULTS);

@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { cell, expect, openDatabase, pick, settled, test } from '../test';
+import { cell, expect, holdCalls, openDatabase, pick, settled, test } from '../test';
 
 test.describe('database views', () => {
 	test('should give each group of a table its own New page, hiding empty groups as Notion does', async ({
@@ -108,7 +108,7 @@ test.describe('database views', () => {
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Weekly date night');
 	});
 
-	test('should list and find related rows by the titles tables show, with their icons, newest first', async ({
+	test('should list and find related rows by the titles tables show, with their icons, newest first, never saying none before they arrive', async ({
 		page,
 		workspace
 	}) => {
@@ -123,10 +123,20 @@ test.describe('database views', () => {
 			'properties:\n  - name: Days\n    type: relation\n    database: Days\n'
 		);
 		await workspace.write('Weeks/Week 48.md', '---\nDays:\n  - "[[2026-11-30]]"\n---\n');
+		await workspace.write('Weeks/Week 49.md', '');
 		workspace.commit();
 		await page.clock.setFixedTime(new Date('2026-11-30T10:00:00'));
 		await workspace.open(page);
 		await openDatabase(page, 'Weeks');
+		// Until the rows arrive the list is empty and says nothing, never "No pages" that isn't true
+		const release = await holdCalls(page, 'query_rows');
+		await (await cell(page, 'Week 49', 'Days')).click();
+		await expect(page.getByRole('textbox', { name: 'Link a page from Days' })).toBeVisible();
+		await expect(page.getByText('No pages', { exact: true })).toHaveCount(0);
+		release();
+		await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(3);
+		await page.keyboard.press('Escape');
+
 		// Past the chip, which opens its page
 		const days = await cell(page, 'Week 48', 'Days');
 		const box = await days.boundingBox();
