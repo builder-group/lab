@@ -1,5 +1,6 @@
 import React from 'react';
 import { ListIcon } from '@/components';
+import { openMode } from '../../../workspace';
 import type { TLayout, TLayoutProps } from '../types';
 import { ListView } from './ListView';
 
@@ -18,7 +19,11 @@ const ListLayout: React.FC<TLayoutProps> = (props) => (
 			onToggleGroup={props.onToggleGroup}
 			onOpenRow={props.onOpenRow}
 			onSetValue={props.onSetValue}
-			onCreateIn={props.onCreateIn}
+			onRename={props.onRename}
+			newRow={props.newRow}
+			onAddRow={props.onAddRow}
+			onFocusRow={props.onFocusRow}
+			openAs={openMode(props.view.open)}
 		/>
 		<div>{props.foot}</div>
 	</>
@@ -33,6 +38,7 @@ export const list: TLayout = {
 	groups: 'optional',
 	subGroups: true,
 	newPage: 'foot',
+	opensNewPage: false,
 	rows: 'window',
 	calculates: false,
 	breaksOut: false,

@@ -9,6 +9,7 @@ import {
 	type RowLink,
 	type TreeChange
 } from '@/environment';
+import type { TStandIn } from './PathFollower';
 import { findHolder, findNode, orderName } from './tree';
 import type { WorkspaceCx } from './WorkspaceCx';
 import type { WriteGateway } from './WriteGateway';
@@ -78,11 +79,12 @@ export class PageMaker {
 	 * and the links other rows get to it (`row.links`, see `newRowValues`), written with it in one op, and resolves to
 	 * its path. It is one step for ⌘Z, as a new row is in Notion: the undo takes its links out of the rows they were
 	 * written in and moves it to Trash, and the redo brings both back. Like Notion's New, it is always a new page,
-	 * also from a repeating template whose page for the day is there. `open` opens it, see `TOpenMade`.
+	 * also from a repeating template whose page for the day is there. `open` opens it, see `TOpenMade`, and `standIn`
+	 * leads to it as soon as its file is there.
 	 */
-	createRow(row: TNewRow, open: TOpenMade): Promise<string> {
+	createRow(row: TNewRow, open: TOpenMade, standIn: TStandIn | null = null): Promise<string> {
 		const { content, pages, paths, places } = this.workspace;
-		const run = this.makeRow(row, open);
+		const run = this.makeRow(row, open, standIn);
 		let restore: (() => Promise<void>) | null = null;
 		const linkAll = async (path: string, linked: boolean): Promise<void> => {
 			for (const link of row.links) {
@@ -114,7 +116,11 @@ export class PageMaker {
 		return run.then((made) => made.path);
 	}
 
-	private async makeRow(row: TNewRow, open: TOpenMade): Promise<Listed<Made>> {
+	private async makeRow(
+		row: TNewRow,
+		open: TOpenMade,
+		standIn: TStandIn | null
+	): Promise<Listed<Made>> {
 		const links = row.links.length > 0 ? row.links : null;
 		// The rows the links go in write their typing first
 		if (links != null) {
@@ -132,7 +138,8 @@ export class PageMaker {
 				alwaysNew: true,
 				...(links != null ? { links } : {})
 			},
-			open
+			open,
+			standIn
 		);
 	}
 
@@ -141,13 +148,17 @@ export class PageMaker {
 	 * `templates::create_from_template` in src-tauri. `open` opens it, see `TOpenMade`, with the caret in its title,
 	 * unless the template names it, as by its day, when the title has nothing to type.
 	 */
-	private async makeFromTemplate(args: FromTemplate, open: TOpenMade): Promise<Listed<Made>> {
+	private async makeFromTemplate(
+		args: FromTemplate,
+		open: TOpenMade,
+		standIn: TStandIn | null
+	): Promise<Listed<Made>> {
 		const { root, newPageHold } = this.workspace;
 		if (open !== false && args.title != null) {
 			newPageHold.hold();
 		}
 		const made = await newPageHold.dropOnError(commands.createFromTemplate(root, args));
-		await this.afterMade(made, open, null, made.linked);
+		await this.afterMade(made, open, null, made.linked, standIn);
 		return made;
 	}
 
@@ -295,12 +306,14 @@ export class PageMaker {
 		made: { path: string; tree: TreeChange },
 		open: TOpenMade,
 		holder: string | null = null,
-		linked: readonly string[] = []
+		linked: readonly string[] = [],
+		standIn: TStandIn | null = null
 	): Promise<void> {
 		const { paths, newPageHold, tabs, tree } = this.workspace;
 		const { path } = made;
 		// A page made where another was moved from is a page of its own
 		paths.forget(path);
+		standIn?.arrive(path);
 		tree.take(made.tree);
 		if (open !== false) {
 			newPageHold.giveTo(path);

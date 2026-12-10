@@ -41,6 +41,7 @@ function gridOver(rows: Row[] = ROWS, overrides: Partial<TTableGridInput> = {}) 
 		page,
 		items: rowItems(null, rows.length, new Set()),
 		columns: COLUMNS,
+		latestPath: (path) => path,
 		selected: new Set(),
 		onSetValue: (target, name, value) => writes.push([[target, name, value]]),
 		onSetValues: (cells) => writes.push(cells),
@@ -312,16 +313,34 @@ describe('TableGridCx class', () => {
 		});
 	});
 
-	describe('takeEndedByKey method', () => {
-		it('should tell an edit ended by Enter from one ended by a click, once', () => {
+	describe('takeEnding method', () => {
+		it('should tell an edit ended by a key from one ended by a press, in the table or outside it, once', () => {
 			const { grid } = gridOver();
 
-			grid.noteKey('Enter');
-			expect(grid.takeEndedByKey()).toBe(true);
-			expect(grid.takeEndedByKey()).toBe(false);
+			grid.noteKey(key('Tab', { shiftKey: true }));
+			expect(grid.takeEnding()).toEqual({ key: 'Tab', shiftKey: true });
+			expect(grid.takeEnding()).toBeNull();
 
-			grid.noteKey('a');
-			expect(grid.takeEndedByKey()).toBe(false);
+			grid.notePress(false);
+			expect(grid.takeEnding()).toBe('outside');
+
+			// A press in the table, which the window tells of first
+			grid.notePress(false);
+			grid.notePress(true);
+			expect(grid.takeEnding()).toBeNull();
+		});
+	});
+
+	describe('lineOf method', () => {
+		it('should find a row by a path it had, also while its rows show it at another it had', () => {
+			const { grid } = gridOver(ROWS, {
+				latestPath: (path) =>
+					['Tasks/Older.md', 'Tasks/B.md'].includes(path) ? 'Tasks/New.md' : path
+			});
+
+			expect(grid.lineOf('Tasks/New.md')).toBe(1);
+			expect(grid.lineOf('Tasks/Older.md')).toBe(1);
+			expect(grid.lineOf('Tasks/Gone.md')).toBe(-1);
 		});
 	});
 });

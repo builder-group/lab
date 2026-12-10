@@ -10,8 +10,10 @@ import {
 	rowItems,
 	rowWindow,
 	withEdits,
+	withHeld,
 	withLanded,
-	withMoved
+	withMoved,
+	type THeldInPage
 } from './row-window';
 
 function page(offset: number, titles: string[]): RowPage {
@@ -264,5 +266,97 @@ describe('withLanded function', () => {
 			subGroups: false
 		});
 		expect(showing?.groups?.map((group) => group.count)).toEqual([0, 4]);
+	});
+});
+
+describe('withHeld function', () => {
+	function held(title: string, overrides: Partial<THeldInPage> = {}): THeldInPage {
+		const path = `Books/${title}.md`;
+		return {
+			row: { path, title, properties: { Status: 'Done' } },
+			isAt: (at) => at === path,
+			group: null,
+			groupBy: null,
+			subGroupBy: null,
+			...overrides
+		};
+	}
+
+	function whole(titles: string[], groups: RowPage['groups'] = null): RowPage {
+		const { length } = titles;
+		return { ...page(0, titles), matching: length, total: length, groups };
+	}
+
+	const titles = (shown: RowPage): string[] => shown.rows.map((row) => row.title);
+
+	it('should show the row once and last, wherever the sort has it', () => {
+		const shown = withHeld(whole(['New', 'A', 'B']), held('New'), 3);
+
+		expect(titles(shown.page)).toEqual(['A', 'B', 'New']);
+		expect([shown.page.matching, shown.count]).toEqual([3, 3]);
+	});
+
+	it('should show a row the filters leave out, so the view isn’t empty', () => {
+		const shown = withHeld({ ...whole([]), total: 2 }, held('New'), 0);
+
+		expect(titles(shown.page)).toEqual(['New']);
+		expect([shown.page.matching, shown.page.total, shown.count]).toEqual([1, 2, 1]);
+	});
+
+	it('should show the row after those before Load more', () => {
+		const shown = withHeld({ ...page(0, ['A', 'B']), matching: 5 }, held('New'), 2);
+
+		expect(titles(shown.page)).toEqual(['A', 'B', 'New']);
+		expect([shown.page.matching, shown.count]).toEqual([6, 3]);
+	});
+
+	it('should leave the line to a row of a window that doesn’t reach the end', () => {
+		const shown = withHeld(page(300, ['A', 'B']), held('New'), 1000);
+
+		expect(titles(shown.page)).toEqual(['A', 'B']);
+		expect(shown.count).toBe(1001);
+	});
+
+	it('should keep the row at the end of the group it was added in, whatever its value now', () => {
+		const groups = [
+			{ value: 'To do', title: null, count: 1 },
+			{ value: 'Done', title: null, count: 2 }
+		];
+		const added = held('New', { group: { value: 'To do', sub: undefined }, groupBy: 'Status' });
+		const shown = withHeld(whole(['A', 'New', 'B'], groups), added, 3);
+
+		expect(titles(shown.page)).toEqual(['A', 'New', 'B']);
+		expect(shown.page.groups?.map((group) => group.count)).toEqual([2, 1]);
+	});
+
+	it('should put a row added in no group in its value’s, also one the view has none of', () => {
+		const shown = withHeld(
+			whole(['A'], [{ value: 'To do', title: null, count: 1 }]),
+			held('New', { groupBy: 'Status' }),
+			1
+		);
+
+		expect(titles(shown.page)).toEqual(['A', 'New']);
+		expect(shown.page.groups?.map((group) => [group.value, group.count])).toEqual([
+			['To do', 1],
+			['Done', 1]
+		]);
+	});
+
+	it('should keep the row at the end of its sub-group', () => {
+		const groups = [
+			{
+				value: 'Done',
+				title: null,
+				count: 2,
+				groups: [
+					{ value: 'Home', title: null, count: 1 },
+					{ value: 'Work', title: null, count: 1 }
+				]
+			}
+		];
+		const added = held('New', { group: { value: 'Done', sub: 'Home' }, groupBy: 'Status' });
+
+		expect(titles(withHeld(whole(['A', 'B'], groups), added, 2).page)).toEqual(['A', 'New', 'B']);
 	});
 });

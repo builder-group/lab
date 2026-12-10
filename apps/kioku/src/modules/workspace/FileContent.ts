@@ -87,11 +87,15 @@ export class FileContent {
 		);
 		// A rename of a property on one page is taken back by renaming it there again, which this can't say
 		const isUndoable = (changes.rename ?? []).length === 0;
+		const { root, paths } = this.workspace;
+		const updated = (this.updates.get(path) ?? Promise.resolve()).catch(() => {});
+		let at = path;
 		const run = this.writes.run({
-			after: (this.updates.get(path) ?? Promise.resolve()).catch(() => {}),
+			// A row just added takes a value before its file is there
+			after: updated.then(async () => (at = await paths.pathAfterMoves(path))),
 			flush: [path],
-			send: () => commands.setProperties(this.workspace.root, path, changes, seen),
-			refresh: { paths: [path], by },
+			send: () => commands.setProperties(root, at, changes, seen),
+			refresh: () => ({ paths: [at], by }),
 			undo: isUndoable ? () => this.propertiesUndo(path, changes, shown, seen) : undefined
 		});
 		this.updates.set(path, run);
@@ -101,6 +105,13 @@ export class FileContent {
 			if (this.updates.get(path) === run) {
 				this.updates.delete(path);
 			}
+		}
+	}
+
+	/** Resolves once no change of properties is on its way */
+	async propertiesWritten(): Promise<void> {
+		while (this.updates.size > 0) {
+			await Promise.allSettled(this.updates.values());
 		}
 	}
 

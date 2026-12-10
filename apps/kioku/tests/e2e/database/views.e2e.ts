@@ -28,17 +28,17 @@ test.describe('database views', () => {
 		// A status no page has shows no group; the others each end in their own New page
 		await expect(page.getByRole('button', { name: /^Done\s*\d/ })).toBeVisible();
 		await expect(page.getByRole('button', { name: /^Reading\s*\d/ })).toHaveCount(0);
-		const add = page.getByRole('textbox', { name: 'New page in Done' });
-		await add.fill('Gideon the Ninth');
-		await add.press('Enter');
+		await page.getByRole('button', { name: 'New page in Done' }).click();
+		await page.keyboard.type('Gideon the Ninth');
+		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => workspace.read('reading-list/gideon-the-ninth.md').catch(() => ''))
 			.toBe('---\ntitle: Gideon the Ninth\nStatus: Done\n---\n');
-		await expect(page.getByRole('textbox', { name: 'New page', exact: true })).toHaveCount(0);
+		await expect(
+			page.getByRole('main').getByRole('button', { name: 'New page', exact: true })
+		).toHaveCount(0);
 		// It stays where it was typed, last in its group although its title sorts first, as a board's card does
-		await expect
-			.poll(() => workspace.read('reading-list/database.yaml'))
-			.toMatch(/order:[^]*The Dispossessed[^]*Gideon the Ninth/);
+		await expect(page.locator('[data-row-title]').last()).toHaveText('Gideon the Ninth');
 	});
 
 	test('should show the view tabs that fit and the rest behind “N more…”, the shown one always among them, as Notion’s do', async ({
@@ -228,7 +228,8 @@ test.describe('database views', () => {
 
 		// A new row in the Doing view starts in that group
 		await page.getByRole('button', { name: 'Doing' }).click();
-		await page.getByRole('textbox', { name: 'New page' }).fill('Kiln');
+		await page.getByRole('main').getByRole('button', { name: 'New page', exact: true }).click();
+		await page.keyboard.type('Kiln');
 		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => playground.read('Projects/Kiln.md').catch(() => ''))
@@ -298,9 +299,9 @@ test.describe('database views', () => {
 			'Morning1'
 		]);
 		// A page typed in a sub-group gets its group's value and its own
-		const add = page.getByRole('textbox', { name: 'New page in Evening' });
-		await add.fill('Stretch');
-		await add.press('Enter');
+		await page.getByRole('button', { name: 'New page in Evening' }).click();
+		await page.keyboard.type('Stretch');
+		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => playground.read('habits/stretch.md').catch(() => ''))
 			.toMatch(/^(?=[^]*Bundle: Wind down)(?=[^]*Time of Day: Evening)/);

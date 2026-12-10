@@ -372,11 +372,8 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 						<NewRowButton
 							folder={folder}
 							schema={schema}
-							properties={rows.properties}
-							view={view}
-							thisPath={thisPath}
 							variant={isNarrow ? 'icon' : 'split'}
-							onCreated={rows.reload}
+							onNew={(template) => rows.held.addRow({ template, isOpened: true })}
 						/>
 					)}
 				/>

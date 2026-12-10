@@ -35,6 +35,11 @@ export interface TLayout {
 	 */
 	newPage: 'foot' | 'groups';
 	/**
+	 * Whether a new row opens as the view opens its rows, as a gallery's card does, rather than take its name in its
+	 * place
+	 */
+	opensNewPage: boolean;
+	/**
 	 * How its rows are fetched. `window`: those around the part in view. `pages`: from the first, "Load more" adding
 	 * a page. `groups`: only the groups and their counts, and the layout fetches each group's rows itself.
 	 */
@@ -122,10 +127,17 @@ export interface TLayoutProps {
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: string) => void;
 	/**
-	 * Adds a page named `title` with the values the view's filters ask for, in `group` the group's value and in its
-	 * sub-group `sub` that one's too
+	 * Adds a row last, in `group` and its sub-group `sub` with their values, which shows at once and takes its name in
+	 * its place (`newRow`) or opens (`TLayout.opensNewPage`), see `useHeldRow`
 	 */
-	onCreateIn: (group: RowGroup | null, title: string, sub?: RowGroup | null) => Promise<void>;
+	onAddRow: (group?: RowGroup | null, sub?: RowGroup | null) => void;
+	/**
+	 * The path the row just added was added at, which its row can have left since, see `PathFollower.latestPath`, while
+	 * the view holds it: its name takes the caret once. `null` for none, and for one that opened.
+	 */
+	newRow: string | null;
+	/** Tells which row the keys are on, one of its cells selected or edited or its name typed, `null` for none */
+	onFocusRow: (path: string | null) => void;
 }
 
 /** What a layout's part of the view menu gets */

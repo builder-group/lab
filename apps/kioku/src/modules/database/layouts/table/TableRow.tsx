@@ -2,10 +2,11 @@ import React from 'react';
 import { Button } from '@/components';
 import type { Row } from '@/environment';
 import { cn } from '@/lib';
-import { PageIcon, ShownTitle, useWorkspace, type TOpenMode } from '../../../workspace';
+import { PageIcon, pageName, ShownTitle, useWorkspace, type TOpenMode } from '../../../workspace';
 import { isComputedType, TITLE, type TProperty } from '../../database';
 import { PropertyField } from '../../properties/PropertyField';
 import { NewRow } from '../../rows/NewRow';
+import { NameEditor } from '../parts/NameEditor';
 import { BODY_ROW, CELL_LINE, NAME_CLEAR, PINNED, WRAPPED_CELL } from './table-classes';
 import type { TCell, TEditing } from './TableGridCx';
 
@@ -90,15 +91,14 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 					// The icon stays and the text where it was, so renaming moves nothing, as in Notion
 					<div className="flex h-(--content-table-row) items-center gap-1.5 pr-4 pl-2">
 						{hasPageIcon ? <PageIcon path={row.path} className="shrink-0" /> : null}
-						<TitleEditor
-							title={row.title}
+						<NameEditor
+							row={row}
 							initialText={editing.initialText}
-							onCommit={(title) => {
-								onStopEditing();
-								if (title != null) {
-									onRename(row, title);
-								}
-							}}
+							// The title an emptied one keeps
+							placeholder={pageName(workspace.tree.pageTitle(row.path))}
+							onLeave={onStopEditing}
+							onRename={(title) => onRename(row, title)}
+							className="h-(--content-table-row) flex-1"
 						/>
 					</div>
 				) : (
@@ -273,60 +273,19 @@ const ROW_SELECTED =
  */
 const SELECTED = 'selected-ring!';
 
-/** Renames the row's page; Enter, Escape and leaving save what was typed, as Notion's do */
-const TitleEditor: React.FC<{
-	title: string;
-	initialText: string | null;
-	onCommit: (title: string | null) => void;
-}> = (props) => {
-	const { title, initialText, onCommit } = props;
-	const [draft, setDraft] = React.useState(initialText ?? title);
-	const doneRef = React.useRef(false);
-	const commit = (): void => {
-		if (doneRef.current) {
-			return;
-		}
-		doneRef.current = true;
-		const next = draft.trim();
-		onCommit(next === '' || next === title ? null : next);
-	};
-	return (
-		<input
-			autoFocus
-			value={draft}
-			aria-label="Page title"
-			onChange={(e) => setDraft(e.target.value)}
-			// The caret after the text, as Notion's editors open, so a click and a key add to the value
-			onFocus={(e) => {
-				const end = e.currentTarget.value.length;
-				e.currentTarget.setSelectionRange(end, end);
-			}}
-			onBlur={commit}
-			onKeyDown={(e) => {
-				e.stopPropagation();
-				if (e.key === 'Enter' || e.key === 'Escape') {
-					commit();
-				}
-			}}
-			className="text-base-content h-(--content-table-row) min-w-0 flex-1 bg-transparent font-medium outline-none"
-		/>
-	);
-};
-
 /**
- * An empty table's rows, as Notion's: "New page" across the first row, which takes a title from a click anywhere on
- * it, then two blank rows that carry the lines on, none of them a page
+ * An empty table's rows, as Notion's: "New page" across the first row, then two blank rows that carry the lines on, none of them a page
  */
 export const EmptyRows: React.FC<{
 	columns: TProperty[];
-	onCreate: (title: string) => Promise<void>;
+	onAdd: () => void;
 }> = (props) => {
-	const { columns, onCreate } = props;
+	const { columns, onAdd } = props;
 	return (
 		<>
 			<tr className={BODY_ROW}>
 				<td colSpan={columns.length + 2} className="p-0">
-					<NewRow onCreate={onCreate} className="h-(--content-table-row)" />
+					<NewRow onAdd={onAdd} className="h-(--content-table-row)" />
 				</td>
 			</tr>
 			{[0, 1].map((blank) => (

@@ -15,6 +15,7 @@ import {
 	PopoverContent,
 	PopoverItem,
 	PopoverTrigger,
+	tellError,
 	Toolbar,
 	ToolbarButton,
 	tryOrTell
@@ -29,7 +30,7 @@ import { OptionPopover, optionsOf, tellingEdit, type TViews } from '../../proper
 import { GroupHeader, groupKey, GroupLabel } from '../../rows/GroupHeader';
 import { isMovableGroup, movedValue } from '../../rows/row-order';
 import { withEdits, type TPendingEdit } from '../../rows/row-window';
-import { addRowIn, groupLabel, setRowValues } from '../../rows/rows';
+import { createRow, groupLabel, setRowValues } from '../../rows/rows';
 import { useRowOrder, type TRowDrop } from '../../rows/use-row-order';
 import { useBreakOut } from '../../use-break-out';
 import { useRowQueries } from '../../use-database';
@@ -331,42 +332,35 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	};
 
 	/*
-	 * A card added with a column's New is added as every layout adds a row (`addRowIn`): it shows at once at the
-	 * column's end, where it was typed, and stays there in the view's order on a board without a sort
+	 * A card added with a column's New shows at once at the column's end, where it was typed, before its file is
+	 * written: as soon as its values are known
 	 */
 	const create = async (cell: TBoardCell, title: string): Promise<void> => {
 		const { group, lane } = cell;
-		const column = (cards.get(cell.key) ?? []).map((row) => row.title);
-		const run = {
-			titles: column,
-			isFromStart: true,
-			isToEnd: column.length >= cell.count
-		};
-		// The card shows as soon as its values are known, before its file is written
 		const shown: { move: TMove | null } = { move: null };
 		const show = (values: Record<string, unknown>): void => {
 			const move: TMove = {
 				row: { path: `${NEW_CARD}${++newCardsRef.current}`, title, properties: values },
 				from: NEW_CARD,
 				to: cell.key,
-				index: column.length,
+				index: cards.get(cell.key)?.length ?? 0,
 				until: Number.POSITIVE_INFINITY
 			};
 			shown.move = move;
 			setMoves((list) => [...list, move]);
 		};
-		const at = {
-			folder,
-			schema: { ...schema, properties },
+		const place = {
 			view,
-			views: canOrder ? views : null,
 			group: { property: groupName, value: group.value },
 			subGroup: lane == null ? null : { property: subName, value: lane.value },
-			run,
-			thisPath,
-			onShown: show
+			thisPath
 		};
-		const path = await addRowIn(workspace, at, title);
+		const path = await createRow(workspace, folder, schema, title, place, { onValues: show }).catch(
+			(error: unknown) => {
+				tellError("Couldn't add the page", error);
+				return null;
+			}
+		);
 		const until = reload();
 		setMoves((list) =>
 			list.flatMap((m) =>

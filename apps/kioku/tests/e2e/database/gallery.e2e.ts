@@ -84,13 +84,18 @@ test.describe('gallery', () => {
 		expect(await titleTop('Piranesi')).toBe(await titleTop('The Dispossessed'));
 		expect(await titleTop('Four Thousand Weeks')).toBe(await titleTop('The Dispossessed'));
 
-		// Matches Notion: New page is a card at the gallery's end, named in place
+		// Matches Notion: New page is a card at the gallery's end, which opens the page
 		await page
 			.getByRole('list', { name: 'Pages' })
 			.getByRole('button', { name: 'New page', exact: true })
 			.click();
-		await page.getByRole('textbox', { name: 'New page name' }).fill('Middlemarch');
+		await page.keyboard.type('Middlemarch');
 		await page.keyboard.press('Enter');
+		await expect(
+			page
+				.getByRole('complementary', { name: 'Side peek' })
+				.getByRole('textbox', { name: 'Page title' })
+		).toHaveText('Middlemarch');
 		await expect.poll(() => workspace.exists('reading-list/middlemarch.md')).toBe(true);
 		await expect(page.getByRole('link', { name: 'Middlemarch', exact: true })).toBeVisible();
 	});

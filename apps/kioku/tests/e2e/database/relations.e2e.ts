@@ -85,7 +85,8 @@ test.describe('relations', () => {
 		// relation, so on Ingredients the view filters by the reverse side, Recipes.
 		await openDatabase(page, 'Recipes');
 		await page.getByRole('button', { name: 'Table', exact: true }).click();
-		await page.getByRole('textbox', { name: 'New page', exact: true }).fill('Shakshuka');
+		await page.getByRole('main').getByRole('button', { name: 'New page', exact: true }).click();
+		await page.keyboard.type('Shakshuka');
 		await page.keyboard.press('Enter');
 		const recipe = 'recipes/shakshuka.md';
 		await expect.poll(() => playground.read(recipe).catch(() => '')).toContain('contains: $this');
@@ -96,10 +97,8 @@ test.describe('relations', () => {
 		// None of the 14 ingredients is in this recipe yet
 		await expect(view.getByLabel('0 pages', { exact: true })).toHaveText('0 of 14');
 
-		// The filter hides every ingredient, so the view offers New, as Notion's, which opens the new row in the peek
+		// The filter hides every ingredient, so the view offers New, as Notion's, which adds a row in its place
 		await view.getByRole('button', { name: 'New', exact: true }).click();
-		const peek = page.getByRole('complementary', { name: 'Side peek' });
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toBeFocused();
 		await page.keyboard.type('Feta');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => playground.exists('ingredients/feta.md')).toBe(true);

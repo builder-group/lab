@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * Notion's new card, at a board's column's foot and in a gallery's "New page": type a name and Enter adds it and
+ * Notion's new card, at a board's column's foot: type a name and Enter adds it and
  * starts the next one, so keys typed on are never lost. Escape or leaving it adds what is typed and ends it; an empty
  * name adds nothing.
  */

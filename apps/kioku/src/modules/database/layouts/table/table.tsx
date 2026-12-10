@@ -65,7 +65,9 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			onSelectRows={props.onSelectRows}
 			// Only a database's own page has room left of its table; a view block's is the page's block handles
 			hasRowBoxes={controls != null && !isInPage}
-			onCreateIn={props.onCreateIn}
+			newRow={props.newRow}
+			onAddRow={props.onAddRow}
+			onFocusRow={props.onFocusRow}
 			newPage={
 				page.total === 0
 					? 'first-row'
@@ -88,6 +90,7 @@ export const table: TLayout = {
 	groups: 'optional',
 	subGroups: true,
 	newPage: 'groups',
+	opensNewPage: false,
 	rows: 'window',
 	calculates: true,
 	breaksOut: true,

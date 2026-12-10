@@ -1,14 +1,16 @@
+import { useEventCallback } from 'feature-react/state';
 import React from 'react';
-import { ContentRow } from '@/components';
+import { ContentRow, IconButton } from '@/components';
 import type { Row, RowGroup, RowPage } from '@/environment';
 import { cn } from '@/lib';
-import { PageIcon, ShownTitle, useWorkspace } from '../../../workspace';
+import { PageIcon, ShownTitle, useWorkspace, type TOpenMode } from '../../../workspace';
 import type { TProperty } from '../../database';
 import { GroupHeader } from '../../rows/GroupHeader';
 import { NewRow } from '../../rows/NewRow';
 import { rowAt, type TRowItem } from '../../rows/row-window';
 import { groupLabel } from '../../rows/rows';
 import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
+import { NameEditor } from '../parts/NameEditor';
 import { ROW_TEXT } from '../parts/row-text';
 import { RowProperties } from '../parts/RowProperties';
 
@@ -30,14 +32,24 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 		onToggleGroup,
 		onOpenRow,
 		onSetValue,
-		onCreateIn
+		onRename,
+		openAs,
+		newRow,
+		onAddRow,
+		onFocusRow
 	} = props;
+	const { paths } = useWorkspace();
 	const boxRef = React.useRef<HTMLDivElement>(null);
 	const virtual = useVirtualRows(boxRef, items.length, (i) =>
 		items[i]?.kind === 'group' ? GROUP_HEIGHT : ROW_HEIGHT
 	);
 	useShownRows(virtual.items, items, onShowRows);
 	const { measureElement } = virtual.virtualizer;
+	// The new row whose name is typed already, see `newRow`
+	const [named, setNamed] = React.useState<string | null>(null);
+	const onNamed = useEventCallback(() => setNamed(newRow));
+	const naming = newRow != null && newRow !== named ? paths.latestPath(newRow) : null;
+	const rowFocus = useRowFocus(onFocusRow);
 	// The group already says it
 	const shown = React.useMemo(
 		() => columns.filter((p) => p !== groupProperty),
@@ -91,7 +103,7 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 							>
 								<NewRow
 									label={`New page in ${label}`}
-									onCreate={(title) => onCreateIn(item.group, title, item.sub ?? null)}
+									onAdd={() => onAddRow(item.group, item.sub)}
 								/>
 							</div>
 						);
@@ -106,12 +118,18 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 						/>
 					) : (
 						<ListRow
-							key={row.path}
+							key={paths.pageKey(row.path)}
 							line={line.index}
 							measureRef={measureElement}
 							folder={folder}
 							row={row}
 							columns={shown}
+							isNaming={naming != null && naming === paths.latestPath(row.path)}
+							openAs={openAs}
+							onNamed={onNamed}
+							onRename={onRename}
+							onFocus={rowFocus.onFocus}
+							onBlur={rowFocus.onBlur}
 							onOpen={onOpenRow}
 							onSetValue={onSetValue}
 						/>
@@ -128,8 +146,12 @@ interface TListViewProps {
 	page: RowPage;
 	/** Every line the list shows, see `rowItems` */
 	items: TRowItem[];
-	/** Adds a row named `title` in `group`, and in its sub-group `sub`, from its "New page" */
-	onCreateIn: (group: RowGroup, title: string, sub: RowGroup | null) => Promise<void>;
+	/** Adds a row in `group`, and in its sub-group `sub`, from its "New page", see `TLayoutProps.onAddRow` */
+	onAddRow: (group: RowGroup, sub?: RowGroup) => void;
+	/** The row just added, whose name is typed in its place, see `TLayoutProps.newRow` */
+	newRow: string | null;
+	/** Tells which row has the focus, see `TLayoutProps.onFocusRow` */
+	onFocusRow: (path: string | null) => void;
 	columns: TProperty[];
 	groupProperty: TProperty | undefined;
 	groupName: string;
@@ -139,37 +161,117 @@ interface TListViewProps {
 	onToggleGroup: (key: string) => void;
 	/** Opens a row as its view says, see `useOpenRow` */
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	/** Where the view opens its rows, whose icon a new row's Open shows */
+	openAs: TOpenMode;
+	onRename: (row: Row, title: string) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
+}
+
+/**
+ * Tells which row has the focus, as `onFocusRow` takes it. A value's popup takes it from its row, which React passes
+ * up to the row again, so only a row still without it a frame later is left.
+ */
+function useRowFocus(onFocusRow: (path: string | null) => void): {
+	onFocus: (path: string) => void;
+	onBlur: () => void;
+} {
+	const leavingRef = React.useRef(0);
+	return React.useMemo(
+		() => ({
+			onFocus: (path) => {
+				cancelAnimationFrame(leavingRef.current);
+				onFocusRow(path);
+			},
+			onBlur: () => {
+				cancelAnimationFrame(leavingRef.current);
+				leavingRef.current = requestAnimationFrame(() => onFocusRow(null));
+			}
+		}),
+		[onFocusRow]
+	);
 }
 
 // Heights before a line is measured
 const ROW_HEIGHT = 32;
 const GROUP_HEIGHT = 40;
 
+/**
+ * A row, which a click or Enter opens. One just added takes its name in its place first, as Notion's list does, with
+ * a button beside it that opens it.
+ */
 const ListRow: React.FC<TListRowProps> = React.memo((props) => {
-	const { line, measureRef, folder, row, columns, onOpen, onSetValue } = props;
+	const {
+		line,
+		measureRef,
+		folder,
+		row,
+		columns,
+		isNaming,
+		openAs,
+		onNamed,
+		onRename,
+		onFocus,
+		onBlur,
+		onOpen,
+		onSetValue
+	} = props;
 	const workspace = useWorkspace();
+	const rowRef = React.useRef<HTMLDivElement>(null);
+	const ref = React.useCallback(
+		(element: HTMLDivElement | null) => {
+			rowRef.current = element;
+			measureRef(element);
+		},
+		[measureRef]
+	);
 	return (
 		<ContentRow
-			ref={measureRef}
+			ref={ref}
 			data-index={line}
 			data-row-path={row.path}
 			// Not a button: url properties inside have their own open button
-			role="link"
+			role={isNaming ? 'listitem' : 'link'}
 			tabIndex={0}
 			aria-label={workspace.tree.pageTitle(row.path)}
-			onClick={(e) => onOpen(row.path, e)}
+			onClick={(e) => isNaming || onOpen(row.path, e)}
 			onKeyDown={(e) => {
-				if (e.key === 'Enter') {
+				if (e.key === 'Enter' && e.target === e.currentTarget) {
 					onOpen(row.path);
 				}
 			}}
+			onFocus={() => onFocus(row.path)}
+			onBlur={onBlur}
 		>
 			{/* The row's own icon, or the page glyph without one, as in Notion's lists */}
 			<PageIcon path={row.path} className="shrink-0" />
-			<span className="text-base-content label-fade flex-1 font-medium">
-				<ShownTitle path={row.path} />
-			</span>
+			{isNaming ? (
+				<>
+					<NameEditor
+						row={row}
+						placeholder="Type a name…"
+						onLeave={(by) => {
+							if (by === 'key') {
+								rowRef.current?.focus({ preventScroll: true });
+							}
+							onNamed();
+						}}
+						onRename={(title) => onRename(row, title)}
+						className="flex-1"
+					/>
+					<IconButton
+						label={`Open in ${openAs.label.toLowerCase()}`}
+						// The name keeps the caret until it opens, which takes it
+						onMouseDown={(e) => e.preventDefault()}
+						onClick={() => onOpen(row.path)}
+					>
+						<openAs.icon />
+					</IconButton>
+				</>
+			) : (
+				<span className="text-base-content label-fade flex-1 font-medium">
+					<ShownTitle path={row.path} />
+				</span>
+			)}
 			<RowProperties
 				folder={folder}
 				row={row}
@@ -188,6 +290,16 @@ interface TListRowProps {
 	folder: string;
 	row: Row;
 	columns: TProperty[];
+	/** Whether it takes its name in its place, just added */
+	isNaming: boolean;
+	/** Where Open opens the row, whose icon it shows */
+	openAs: TOpenMode;
+	/** Its name is typed, or left as it is */
+	onNamed: () => void;
+	onRename: (row: Row, title: string) => void;
+	/** The row, or something in it, has the focus, and it left it */
+	onFocus: (path: string) => void;
+	onBlur: () => void;
 	onOpen: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 }

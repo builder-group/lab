@@ -21,8 +21,8 @@ export class TableGridCx {
 	private input: TTableGridInput = EMPTY_INPUT;
 	// The lines of `input.items` holding rows, which the keys move between
 	private lines: number[] = [];
-	// Whether the key last pressed in the grid or its editors ends editing, see `takeEndedByKey`
-	private isEndedByKey = false;
+	// What the person did last, when it ends editing, see `takeEnding`
+	private ending: TEnding | null = null;
 	// The row ticked last, which a Shift-click ticks every row from
 	private tickedLast: string | null = null;
 	// The range a fill handle's drag started from, and the cells it spans so far
@@ -53,10 +53,15 @@ export class TableGridCx {
 		return this.lines;
 	}
 
-	/** The line showing the row at `path`, `-1` when the fetched rows don't hold it */
+	/**
+	 * The line showing the row at `path`, `-1` when the fetched rows don't hold it. Either can be a path the row had
+	 * before a rename: rows show at theirs until they are read again, and a cell stays at the one it was selected at.
+	 */
 	lineOf(path: string): number {
-		const { page, items } = this.input;
-		const index = rowIndex(page, path);
+		const { page, items, latestPath } = this.input;
+		const now = latestPath(path);
+		const row = page.rows.find((each) => latestPath(each.path) === now);
+		const index = row == null ? -1 : rowIndex(page, row.path);
 		return index < 0 ? -1 : items.findIndex((item) => item.kind === 'row' && item.index === index);
 	}
 
@@ -120,7 +125,7 @@ export class TableGridCx {
 	/** Edits `cell`, its text replaced by `initialText` when a key started it; a checkbox ticks instead */
 	startEditing(cell: TCell, initialText: string | null): void {
 		const property = this.propertyAt(cell.column);
-		const row = this.input.page.rows.find((r) => r.path === cell.path);
+		const row = this.rowOfLine(this.lineOf(cell.path));
 		this.$cursor.set(cell);
 		if (property?.type === 'checkbox' && row != null && isEditable(property)) {
 			this.input.onSetValue(row, property.name, row.properties[property.name] !== true);
@@ -138,18 +143,28 @@ export class TableGridCx {
 	}
 
 	/** Notes a key pressed in the grid, also in a cell's editor, before the editor acts on it */
-	noteKey(key: string): void {
-		this.isEndedByKey = ['Enter', 'Escape', 'Tab'].includes(key);
+	noteKey({ key, shiftKey }: TEndingKey): void {
+		this.ending = ['Enter', 'Escape', 'Tab'].includes(key) ? { key, shiftKey } : null;
+	}
+
+	/** Notes a press, in the table, its cells' popups included, or outside it */
+	notePress(isInTable: boolean): void {
+		this.ending = isInTable ? null : 'outside';
 	}
 
 	/**
-	 * Whether the editing that ends now ended by Enter, Escape or Tab, so the grid takes the keys back at once, rather
-	 * than by a click elsewhere. Asking forgets it.
+	 * What the editing that ends now ended by: Enter, Escape or Tab, so the grid takes the keys back at once, or a press
+	 * `outside` the table, which leaves it; `null` for a press elsewhere in it. Asking forgets it.
 	 */
-	takeEndedByKey(): boolean {
-		const isEnded = this.isEndedByKey;
-		this.isEndedByKey = false;
-		return isEnded;
+	takeEnding(): TEnding | null {
+		const { ending } = this;
+		this.ending = null;
+		return ending;
+	}
+
+	/** Goes on to the next cell, or back to the one before, as Tab and ⇧Tab do */
+	moveOn(isBack: boolean): void {
+		this.move({ key: 'Tab', shiftKey: isBack }, 0, isBack ? -1 : 1);
 	}
 
 	/** The grid lost focus to something outside it: the cursor goes, unless a cell's editor took the focus */
@@ -416,7 +431,7 @@ export class TableGridCx {
 
 	// An arrow or Tab: Shift with an arrow moves the range's far corner, as in a spreadsheet, and Tab wraps to the next
 	// or previous row
-	private move(event: TGridKey, rowDelta: number, columnDelta: number): boolean {
+	private move(event: TEndingKey, rowDelta: number, columnDelta: number): boolean {
 		const cursor = this.$cursor.get();
 		const lastLine = this.lines.length - 1;
 		const lastColumn = this.columnCount() - 1;
@@ -523,6 +538,12 @@ export interface TEditing extends TCell {
 	initialText: string | null;
 }
 
+/** A key, as far as ending editing and moving on from it go */
+type TEndingKey = Pick<TGridKey, 'key' | 'shiftKey'>;
+
+/** What ends editing, see `TableGridCx.takeEnding` */
+type TEnding = TEndingKey | 'outside';
+
 /** Cells as the table's row lines and columns, top to bottom and left to right */
 export interface TArea {
 	top: number;
@@ -560,6 +581,8 @@ export interface TTableGridInput {
 	items: TRowItem[];
 	/** The shown properties, in order, after the title */
 	columns: TProperty[];
+	/** Where the row at a path is after its renames, see `PathFollower.latestPath` */
+	latestPath: (path: string) => string;
 	/** Rows ticked or selected from a range */
 	selected: ReadonlySet<string>;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
@@ -588,6 +611,7 @@ const EMPTY_INPUT: TTableGridInput = {
 	},
 	items: [],
 	columns: [],
+	latestPath: (path) => path,
 	selected: new Set(),
 	onSetValue: () => undefined,
 	onSetValues: () => undefined,

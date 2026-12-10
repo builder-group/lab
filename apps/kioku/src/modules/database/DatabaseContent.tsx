@@ -1,6 +1,13 @@
 import { useCompute, useEventCallback } from 'feature-react/state';
 import React from 'react';
-import { ArrowDownIcon, Button, ListFilterIcon, TriangleAlertIcon, tryOrTell } from '@/components';
+import {
+	ArrowDownIcon,
+	Button,
+	ListFilterIcon,
+	PlusIcon,
+	TriangleAlertIcon,
+	tryOrTell
+} from '@/components';
 import type { Row, RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import { openMode, useWorkspace } from '../workspace';
@@ -8,10 +15,9 @@ import { DEFAULT_VIEW, viewProblems, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { NewRow } from './rows/NewRow';
-import { NewRowButton } from './rows/NewRowButton';
 import { rowItems, withEdits, type TPendingEdit } from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
-import { addRowIn, groupRun, isFilteredOut, setRowValue } from './rows/rows';
+import { isFilteredOut, renameRow, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
 import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
@@ -37,7 +43,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		onClearSearch,
 		isInPage = false
 	} = props;
-	const { properties } = rows;
+	const { properties, held } = rows;
 	// The view as Rust works out its layout shows it, and the properties it shows
 	const view = shown?.view ?? DEFAULT_VIEW;
 	const layout = layoutOf(view);
@@ -120,18 +126,18 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		const edit: TPendingEdit = { path: row.path, name, value, until: Number.POSITIVE_INFINITY };
 		const isOther = (e: TPendingEdit): boolean => e.path !== row.path || e.name !== name;
 		setEdits((list) => [...list.filter((e) => isOther(e) && e.until > revision), edit]);
-		void tryOrTell(`Couldn't change ${name}`, () => setRowValue(workspace, row, name, value)).then(
-			() => {
-				const until = reload();
-				setEdits((list) => list.map((e) => (e === edit ? { ...e, until } : e)));
-			}
+		const write = tryOrTell(`Couldn't change ${name}`, () =>
+			setRowValue(workspace, row, name, value)
 		);
+		void held.cx.write(row.path, write).then((until) => {
+			setEdits((list) => list.map((e) => (e === edit ? { ...e, until } : e)));
+		});
 	});
 	const onRename = useEventCallback((row: Row, title: string) => {
-		void tryOrTell("Couldn't rename the page", () => workspace.pages.rename(row.path, title)).then(
-			reload
-		);
+		const write = tryOrTell("Couldn't rename the page", () => renameRow(workspace, row, title));
+		void held.cx.write(row.path, write);
 	});
+	const onFocusRow = React.useCallback((path: string | null) => held.cx.focus(path), [held.cx]);
 	const onToggleGroup = useEventCallback((key: string): void =>
 		setCollapsed((current) => {
 			const next = new Set(current);
@@ -161,28 +167,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const groupProperty = properties.find((p) => p.name === groupName);
 	const subGroupName = view.subGroup?.property ?? '';
 	const subGroupProperty = properties.find((p) => p.name === subGroupName);
-	// A new row where it was typed, in a group or at the foot, as every layout adds one (`addRowIn`)
-	const createIn = async (
-		group: RowGroup | null,
-		title: string,
-		sub: RowGroup | null = null
-	): Promise<void> => {
-		await addRowIn(
-			workspace,
-			{
-				folder,
-				schema: { ...schema, properties },
-				view,
-				views,
-				group: group == null ? null : { property: groupName, value: group.value },
-				subGroup: sub == null ? null : { property: subGroupName, value: sub.value },
-				run: groupRun(page, group, sub),
-				thisPath
-			},
-			title
-		);
-		reload();
-	};
+	const addRow = (group: RowGroup | null = null, sub: RowGroup | null = null): void =>
+		held.addRow({ group, sub, isOpened: layout.opensNewPage });
 	const isHiddenByFilters = isFilteredOut(page, search);
 	const foot = (
 		<>
@@ -190,15 +176,14 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				<FilteredOut
 					onEditFilters={controls?.editFilters}
 					newPage={
-						<NewRowButton
-							folder={folder}
-							schema={schema}
-							properties={properties}
-							view={view}
-							thisPath={thisPath}
+						<Button
 							variant="outline"
-							onCreated={reload}
-						/>
+							onClick={() => addRow()}
+							className="text-subtle text-(length:--content-table)"
+						>
+							<PlusIcon />
+							New
+						</Button>
 					}
 				/>
 			) : page.matching === 0 && page.total > 0 ? (
@@ -214,7 +199,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			) : null}
 			{/* A grouped view has a "New page" in each group instead, as Notion's */}
 			{groups == null && layout.newPage === 'foot' && !isHiddenByFilters ? (
-				<NewRow onCreate={(title) => createIn(null, title)} />
+				<NewRow onAdd={() => addRow()} />
 			) : null}
 		</>
 	);
@@ -266,7 +251,9 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				edits={edits}
 				onSetValue={onSetValue}
 				onRename={onRename}
-				onCreateIn={createIn}
+				newRow={held.newRow}
+				onAddRow={addRow}
+				onFocusRow={onFocusRow}
 			/>
 		</div>
 	);
