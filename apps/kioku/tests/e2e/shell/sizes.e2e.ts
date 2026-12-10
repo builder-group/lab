@@ -659,7 +659,7 @@ test.describe('menu glyphs', () => {
 });
 
 test.describe('one bar', () => {
-	test('should draw the selection bar, a block’s tools and the rows’ floating bar as one bar, a regular control’s: one height, corner and plate, a block’s tools smaller and quieter', async ({
+	test('should draw the selection bar, a block’s and a cover’s tools and the rows’ floating bar as one bar, a regular control’s: one height, corner and plate, a block’s tools smaller and quieter', async ({
 		page,
 		playground
 	}) => {
@@ -675,7 +675,7 @@ test.describe('one bar', () => {
 			page,
 			playground,
 			'Bar',
-			'Water the tomatoes early.\n\n```python\nprint(1)\n```\n'
+			'---\ntitle: Bar\ncover: sand\n---\nWater the tomatoes early.\n\n```python\nprint(1)\n```\n'
 		);
 		await editor(page)
 			.getByText('Water the tomatoes')
@@ -708,6 +708,13 @@ test.describe('one bar', () => {
 
 		// The rows' floating bar at the page's foot
 		await openDatabase(page, 'People');
+		// A cover's
+		await page.locator('[data-page-cover]').hover();
+		const cover = page.getByRole('toolbar', { name: 'Cover' });
+		await expect(cover).toHaveCSS('opacity', '1');
+		const coverBar = await barShape(cover, cover.getByRole('button', { name: 'Change cover' }));
+		expect(coverBar).toMatchObject(expected);
+
 		await (await cell(page, 'Ada Example', 'Organization')).click();
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('grid', { name: 'Pages' })).toBeFocused();
@@ -716,6 +723,8 @@ test.describe('one bar', () => {
 		const floating = await barShape(rows, rows.getByRole('button', { name: 'Move to Trash' }));
 		expect(floating).toMatchObject(expected);
 
-		expect(new Set([selection.radius, blockTools.radius, floating.radius]).size).toBe(1);
+		expect(
+			new Set([selection, blockTools, coverBar, floating].map(({ radius }) => radius)).size
+		).toBe(1);
 	});
 });
