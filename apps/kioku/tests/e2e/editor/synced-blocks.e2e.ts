@@ -311,6 +311,32 @@ test.describe('synced blocks', () => {
 		await expect.poll(() => shows(label)).toBe(true);
 	});
 
+	test('should end the bar over a selected synced block and its copy in Copy and sync and the block menu’s ⋯, as Notion’s', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Commitment.md', `Kept here.\n\n${ORIGINAL}`);
+		await openPage(page, workspace, 'Daily', `Morning\n\n${COPY}\n`);
+		const copy = block(page, 'embedded');
+		await expect(copy).toContainText('Read my commitment');
+		await page.getByText('Morning').click();
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('ArrowDown');
+		const ofCopy = copy.getByRole('toolbar', { name: 'Synced block' }).getByRole('button');
+		await expect(ofCopy).toHaveText(['Synced to 1 other page', '', '']);
+		await expect.poll(() => shows(ofCopy.last())).toBe(true);
+
+		await sidebar(page).getByRole('treeitem', { name: 'Commitment', exact: true }).click();
+		const bar = block(page, 'synced').getByRole('toolbar', { name: 'Synced block' });
+		await block(page, 'synced').getByText('Read my commitment').click();
+		const copySynced = bar.getByRole('button', { name: 'Copy and sync' });
+		await expect.poll(() => shows(copySynced)).toBe(true);
+		await copySynced.click();
+		await expect(page.getByText(/Copied .*synced block/)).toBeVisible();
+		await bar.getByRole('button', { name: 'More actions' }).click();
+		await expect(page.getByRole('option', { name: 'Unsync all' })).toBeVisible();
+	});
+
 	test('should list the pages a synced block shows in from its label and open them', async ({
 		page,
 		workspace

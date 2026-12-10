@@ -5,11 +5,14 @@ import {
 	DialogContent,
 	DialogDescription,
 	DialogTitle,
+	EllipsisIcon,
 	tellError,
-	Toolbar
+	Toolbar,
+	ToolbarButton
 } from '@/components';
 import {
 	APP_BLOCK_GROUP,
+	BlockIcon,
 	defineBlock,
 	useBlockAction,
 	type TBlockAction,
@@ -44,11 +47,12 @@ const UNSYNC = { ...UNSYNC_ALL, label: 'Unsync' } as const satisfies TBlockActio
 const DELETE_ACTION = 'delete';
 
 /**
- * The original's frame: Notion's label over it, "Editing original", listing the pages showing it, and the questions
- * its actions ask. A synced block made here gets its anchor once it is written, as every synced block has one.
+ * The original's frame: Notion's bar over it, "Editing original" listing the pages showing it, then Copy and sync and
+ * the block menu's ⋯, and the questions its actions ask. A synced block made here gets its anchor once it is written,
+ * as every synced block has one.
  */
 const SyncedHeader: React.FC<TBlockPartProps> = (props) => {
-	const { host, anchor, isNew, readOnly, place, remove } = props;
+	const { host, anchor, isNew, readOnly, place, remove, openMenu } = props;
 	const references = host.references;
 	const ref = React.useRef<HTMLDivElement>(null);
 	// The pages showing it, while Delete asks whether to unsync them
@@ -71,18 +75,22 @@ const SyncedHeader: React.FC<TBlockPartProps> = (props) => {
 		anchored().catch((error: unknown) => tellError("Couldn't make the synced block", error));
 	}, [anchored]);
 
+	const copy = (): void => {
+		anchored()
+			.then((written) => {
+				if (written != null) {
+					references?.copyLink({ anchor: written, isEmbed: true });
+				}
+			})
+			.catch((error: unknown) => tellError("Couldn't copy the synced block", error));
+	};
+
 	useBlockAction(ref, (id) => {
 		if (references == null || readOnly) {
 			return false;
 		}
 		if (id === COPY_AND_SYNC.id) {
-			anchored()
-				.then((written) => {
-					if (written != null) {
-						references.copyLink({ anchor: written, isEmbed: true });
-					}
-				})
-				.catch((error: unknown) => tellError("Couldn't copy the synced block", error));
+			copy();
 			return true;
 		}
 		if (id === UNSYNC_ALL.id) {
@@ -108,15 +116,10 @@ const SyncedHeader: React.FC<TBlockPartProps> = (props) => {
 
 	return (
 		<div ref={ref} className="kioku-synced-label">
-			{anchor != null && references != null ? (
-				<references.ShownIn anchor={anchor} />
-			) : (
-				<Toolbar variant="block" aria-label="Synced block">
-					<span className="text-muted px-2 text-sm whitespace-nowrap select-none">
-						Synced block
-					</span>
-				</Toolbar>
-			)}
+			<Toolbar variant="block" aria-label="Synced block" className="empty:hidden">
+				{anchor != null && references != null ? <references.ShownIn anchor={anchor} /> : null}
+				{references != null && !readOnly ? <SyncedTools onCopy={copy} onMore={openMenu} /> : null}
+			</Toolbar>
 			<Dialog open={asking != null} onOpenChange={(isOpen) => !isOpen && setAsking(null)}>
 				<DialogContent className="max-w-(--w-card) gap-1 p-3">
 					<DialogTitle className="text-center text-sm">Delete original?</DialogTitle>
@@ -143,6 +146,23 @@ const SyncedHeader: React.FC<TBlockPartProps> = (props) => {
 				</DialogContent>
 			</Dialog>
 		</div>
+	);
+};
+
+/** What the bar over a synced block or a copy ends in, as Notion's does: Copy and sync, then ⋯ for the block menu */
+const SyncedTools: React.FC<{ onCopy: () => void; onMore: (anchor: HTMLElement) => void }> = (
+	props
+) => {
+	const { onCopy, onMore } = props;
+	return (
+		<>
+			<ToolbarButton label={COPY_AND_SYNC.label} onClick={onCopy}>
+				<BlockIcon name={COPY_AND_SYNC.icon} />
+			</ToolbarButton>
+			<ToolbarButton label="More actions" onClick={(event) => onMore(event.currentTarget)}>
+				<EllipsisIcon />
+			</ToolbarButton>
+		</>
 	);
 };
 
@@ -190,18 +210,19 @@ export const synced = defineBlock({
  * references, as in a page's part in review, it shows its line.
  */
 const EmbeddedPart: React.FC<TBlockPartProps> = (props) => {
-	const { host, attrs, isSelected, readOnly, setAttrs, place } = props;
+	const { host, attrs, isSelected, readOnly, setAttrs, place, openMenu } = props;
 	const references = host.references;
 	const ref = React.useRef<HTMLDivElement>(null);
 	const target = String(attrs['target'] ?? '');
 	const block = String(attrs['block'] ?? '') || null;
+	const copy = (): void => references?.copyLink({ anchor: block, isEmbed: true, target });
 
 	useBlockAction(ref, (id) => {
 		if (references == null) {
 			return false;
 		}
 		if (id === COPY_AND_SYNC.id) {
-			references.copyLink({ anchor: block, isEmbed: true, target });
+			copy();
 			return true;
 		}
 		if (id === UNSYNC.id && !readOnly) {
@@ -220,6 +241,7 @@ const EmbeddedPart: React.FC<TBlockPartProps> = (props) => {
 					block={block}
 					isSelected={isSelected}
 					readOnly={readOnly}
+					tools={readOnly ? null : <SyncedTools onCopy={copy} onMore={openMenu} />}
 					onPoint={(next) => setAttrs({ target: next })}
 				/>
 			) : (
