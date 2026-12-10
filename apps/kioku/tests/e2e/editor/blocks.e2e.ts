@@ -759,10 +759,11 @@ test.describe('blocks', () => {
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await expect(page.getByRole('menuitem', { name: /^Today/ })).toContainText('Default');
 		await page.getByRole('menuitem', { name: /^Today/ }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Today');
+		// Beside the one its repeat made as the workspace opened
 		await expect
-			.poll(() => playground.read('daily/untitled.md'))
-			.toMatch(/^---\ntitle: ""\nArchived: false\n---\n## Plan\n\n- \[ \] Three priorities\n/);
+			.poll(() => playground.read('daily/today-2.md'))
+			.toMatch(/^---\ntitle: Today\nArchived: false\n---\n## Plan\n\n- \[ \] Three priorities\n/);
 	});
 
 	test('should number a list from the number it is written with', async ({ page, workspace }) => {
