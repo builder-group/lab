@@ -12,7 +12,7 @@ import {
 	setMenuState,
 	type ImportSummary
 } from '@/environment';
-import { isTypingTarget } from '@/lib';
+import { blurActive, isTypingTarget } from '@/lib';
 import { $markdownPlaces, markdownPlace, toggleMarkdownMode, type TPagePanelView } from '../page';
 import { toggleShownReviewMode } from '../source-control';
 import {
@@ -373,6 +373,8 @@ export class ShellCx {
 			const ancestors = pageAncestors(path, this.workspace.tree);
 			const parent = [...ancestors].reverse().find((ancestor) => ancestor.target != null)?.target;
 			if (parent != null) {
+				// As the window's commands that leave a page do, see `WindowCx.run`
+				blurActive();
 				this.workspace.tabs.open(parent);
 			}
 			return true;

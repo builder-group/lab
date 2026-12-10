@@ -1,5 +1,6 @@
 import { createState } from 'feature-state';
 import { isNative, onAppMenu } from '@/environment';
+import { blurActive } from '@/lib';
 import { LINK_KEY_EVENT } from '../../editor';
 import { KeyHold, type TabsCx } from '../../workspace';
 import { pageKeyOf } from '../page-menu/page-keys';
@@ -109,6 +110,10 @@ export class WindowCx {
 	 */
 	run(command: TShellCommand): boolean {
 		const place = this.$place.get();
+		if (leavesPlace(command)) {
+			// A field keeps what was typed as it is left, which one that goes with its page would never hear
+			blurActive();
+		}
 		switch (command) {
 			case 'search':
 				this.toggleSearch();
@@ -274,6 +279,26 @@ export class WindowCx {
 		};
 	}
 }
+
+/** Whether a command shows another page or screen than the one it was asked on */
+function leavesPlace(command: TShellCommand): boolean {
+	return typeof command === 'object' || LEAVING_COMMANDS.has(command);
+}
+
+const LEAVING_COMMANDS: ReadonlySet<TShellCommand> = new Set([
+	'back',
+	'close_tab',
+	'close_workspace',
+	'forward',
+	'new_page',
+	'new_tab',
+	'next_tab',
+	'open_settings',
+	'previous_tab',
+	'reopen_closed_tab',
+	'show_changes',
+	'show_shortcuts'
+]);
 
 /** What the window shows: Home, the open workspace's current tab, or the Kioku settings tab */
 export type TWindowPlace = 'workspace' | 'home' | 'settings';
