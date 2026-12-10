@@ -15,9 +15,10 @@ import {
 	type TBlock,
 	type TBlockRange
 } from '../../ops/blocks';
+import { cellSelectionKey } from '../../ops/cell-selection';
 import { lineAbove, lineBelow, TOGGLE_AND_CHECK_KEYS } from '../../ops/keys';
 import { LAST_COLOR_KEYS } from '../../ops/marks';
-import { cellAt, cellSelectionKey } from '../../ops/table';
+import { cellAt } from '../../ops/table';
 import { isKeys } from '../../spec/actions';
 import type { BlockRegistry } from '../../spec/registry';
 import type { TBlockAttrs, TBlockDefinition } from '../../spec/types';
@@ -53,7 +54,7 @@ export const BLOCK_KEYS = {
  * The block chrome's keys, as Notion's, first in the editor's keymap after the page search and the `/` menu: the
  * block menu's search while it shows; ⌘/ and ⌘⇧P for the menu; ⌘D, ⌘⇧↑↓, ⌘⇧H, ⌘C and ⌘X, the blocks' own
  * shortcuts and Turn into's on selected blocks or the caret's; ⌘A, ⌘Enter and arrows past blocks without text; and
- * on selected blocks, Escape, Delete, Enter, Space, arrows and Tab. A table's selected cell or row takes the keys
+ * on selected blocks, Escape, Delete, Enter, Space, arrows and Tab. A table's selected cells take the keys
  * first, see `cellSelectionKey`.
  */
 export class BlockKeys {

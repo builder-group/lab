@@ -73,19 +73,48 @@
 }
 
 /*
- * A cell selected with Escape is outlined in blue and its row, after a second Escape, tinted as selected blocks are,
- * as in Notion's simple table. The caret stays in the cell, hidden.
+ * Selected cells, see ops/cell-selection.ts, take one box around all of them, the selected ring drawn on the cells at
+ * its edges, as Notion's simple table does; a whole row, which Escape selects, the selected blocks' tint too. The
+ * caret and the browser's selection in them are hidden.
  */
 .kioku-kernel .kk-table-frame td.kk-cell-selected {
-	@apply selected-ring;
+	--ring-top: 0px;
+	--ring-right: 0px;
+	--ring-bottom: 0px;
+	--ring-left: 0px;
+	box-shadow:
+		inset 0 var(--ring-top) var(--selected-ring),
+		inset calc(-1 * var(--ring-right)) 0 var(--selected-ring),
+		inset 0 calc(-1 * var(--ring-bottom)) var(--selected-ring),
+		inset var(--ring-left) 0 var(--selected-ring);
 }
 
-.kioku-kernel .kk-table-frame tr.kk-row-selected > td {
+.kioku-kernel .kk-table-frame td[data-edges~='top'] {
+	--ring-top: var(--selected-ring-width);
+}
+
+.kioku-kernel .kk-table-frame td[data-edges~='right'] {
+	--ring-right: var(--selected-ring-width);
+}
+
+.kioku-kernel .kk-table-frame td[data-edges~='bottom'] {
+	--ring-bottom: var(--selected-ring-width);
+}
+
+.kioku-kernel .kk-table-frame td[data-edges~='left'] {
+	--ring-left: var(--selected-ring-width);
+}
+
+.kioku-kernel .kk-table-frame td.kk-row-selected {
 	background-image: linear-gradient(var(--block-selected), var(--block-selected));
 }
 
 .kioku-kernel .ProseMirror.kk-has-cell-selection {
 	caret-color: transparent;
+}
+
+.kioku-kernel .ProseMirror.kk-has-cell-selection ::selection {
+	background: transparent;
 }
 
 .kioku-kernel .kioku-table-source {

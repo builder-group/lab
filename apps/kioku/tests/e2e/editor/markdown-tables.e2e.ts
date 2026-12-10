@@ -61,6 +61,44 @@ test.describe('markdown tables', () => {
 		await expect.poll(() => ring('Stove')).toBe('none');
 	});
 
+	test('should select whole cells by dragging across them, in one box without the text bar, and copy, clear and paste them', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Trip', PAGE);
+		const dragTo = async (from: Locator, to: Locator): Promise<void> => {
+			await from.hover();
+			await page.mouse.down();
+			await to.hover();
+			await page.mouse.up();
+		};
+		const selected = editor(page).locator('td.kk-cell-selected');
+		await dragTo(cell(page, 'Tent'), cell(page, '2'));
+		await expect(selected).toHaveText(['Tent', '1', 'Stove', '2']);
+		// The ring is the box's, each cell drawing only the edges it has of it
+		const edges = await selected.evaluateAll((cells) =>
+			cells.map((element) => element.getAttribute('data-edges'))
+		);
+		expect(edges).toEqual(['top left', 'top right', 'bottom left', 'bottom right']);
+		await expect(page.locator('[data-selection-toolbar]')).toHaveCount(0);
+
+		await page.keyboard.press('ControlOrMeta+c');
+		await page.keyboard.press('Backspace');
+		await expect.poll(() => workspace.read('Trip.md')).not.toMatch(/Tent|Stove/);
+		await expect(selected).toHaveCount(4);
+		await page.keyboard.press('ControlOrMeta+v');
+		await expect.poll(() => workspace.read('Trip.md')).toMatch(/Tent.*1.*\n.*Stove.*2/);
+
+		// Inside one cell a drag selects its text, as before
+		const box = await cell(page, 'Stove').boundingBox();
+		await page.mouse.move((box?.x ?? 0) + 10, (box?.y ?? 0) + 17);
+		await page.mouse.down();
+		await page.mouse.move((box?.x ?? 0) + 40, (box?.y ?? 0) + 17, { steps: 4 });
+		await page.mouse.up();
+		await expect(selected).toHaveCount(0);
+		await expect(page.locator('[data-selection-toolbar]')).toBeVisible();
+	});
+
 	test('should add a row with Enter in the last row and with the + below the table', async ({
 		page,
 		workspace

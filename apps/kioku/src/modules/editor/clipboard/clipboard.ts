@@ -1,6 +1,7 @@
 import { Fragment, Slice, type Node } from 'prosemirror-model';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
+import { CellSelection } from '../ops/cell-selection';
 import type { BlockRegistry } from '../spec/registry';
 import { leafText, toHtml } from './to-html';
 
@@ -20,7 +21,7 @@ export function copyPlugin(registry: BlockRegistry): Plugin {
 			return false;
 		}
 		const slice = selection.content();
-		const text = plainText(slice.content);
+		const text = selection instanceof CellSelection ? selection.text() : plainText(slice.content);
 		event.preventDefault();
 		data.clearData();
 		data.setData('text/plain', text);

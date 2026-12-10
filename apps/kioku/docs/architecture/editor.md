@@ -56,7 +56,7 @@ A page tab can show its whole file as text instead of its editor, in CodeMirror 
 
 ## Tables
 
-Tables are edited cell by cell, as Notion's simple tables, with a grip over the hovered column and row for their menus and `+` bars to add one. Shift+Enter breaks a cell's line, which the file writes as `<br>`. A column's alignment shows through a style rule for its table, since styles on the cells would read back as an edit. A table whose rows hold more than their cells, which writing its cells back would drop, is read as its source instead and edited as Markdown.
+Tables are edited cell by cell, as Notion's simple tables, with a grip over the hovered column and row for their menus and `+` bars to add one. Shift+Enter breaks a cell's line, which the file writes as `<br>`. Cells selected whole are a ProseMirror selection of their own, `CellSelection`, which takes the place of any text selection across cells, so copying, clearing and formatting them go through the same keys as text. A column's alignment shows through a style rule for its table, since styles on the cells would read back as an edit. A table whose rows hold more than their cells, which writing its cells back would drop, is read as its source instead and edited as Markdown.
 
 ## Review
 
@@ -65,7 +65,7 @@ The review renders each part of a change through the page's editor, read-only. A
 ## Files and the clipboard
 
 - **Files** pasted, dropped, from Finder too, or uploaded are saved beside the page through `add_file_bytes`, after Rust says how their size stands with the backup, and go in as the first block whose spec accepts them: an image, a video, audio, a PDF, or a file row. The window turns Tauri's drag and drop handler off so Finder's drops reach the page.
-- **A paste** is read first match first: files become blocks; in code and in a table cell, plain text; a page's copied link a page link; a web address alone a link; text copied in this window with everything it had; Markdown from Kioku's copied blocks or Notion; a web page's HTML; and plain text with more than one line as Markdown. Markdown is read by the engine as a file would be, so pasted blocks are new to the page.
+- **A paste** is read first match first: files become blocks; in code, plain text; in a table cell, copied cells, else plain text; a page's copied link a page link; a web address alone a link; text copied in this window with everything it had; Markdown from Kioku's copied blocks or Notion; a web page's HTML; and plain text with more than one line as Markdown. Markdown is read by the engine as a file would be, so pasted blocks are new to the page.
 - **Other apps' HTML** becomes the editor's blocks from its structure and text only: the HTML is parsed with `DOMParser`, which runs no script and loads nothing, and its text with ProseMirror's parser into the editor's schema, so styles, attributes, scripts, forms, embeds and links other than `http`, `https` and `mailto` never reach the page. The blocks are new, so the engine writes them as it writes typing, escaping what would read as syntax.
 - **A copy** writes plain text and HTML, as Notion's does. Selected blocks write their Markdown as the file has it, which a paste in Kioku reads instead of the HTML.
 - **Web links** typed or pasted take a link mark that the engine writes as the bare address where it reads back as one. A click opens a link through Rust, which takes only web, email and phone links.
