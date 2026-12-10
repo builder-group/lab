@@ -552,6 +552,10 @@ test.describe('settings', () => {
 		await page.keyboard.press('End');
 		await expect.poll(() => scaleOf('--page-text-scale')).toBe('1.3');
 
+		// Both kept before the reload, which would end the test bridge's requests still on their way
+		await expect
+			.poll(() => deviceSettings(page))
+			.toMatchObject({ interfaceSize: 1.1, pageTextSize: 1.3 });
 		await page.reload();
 		await expect(sidebar(page)).toBeVisible();
 		await expect.poll(() => scaleOf('--ui-scale')).toBe('1.1');

@@ -129,8 +129,11 @@ test.describe('database views', () => {
 		await workspace.open(page);
 		await openDatabase(page, 'Weeks');
 		// Until the rows arrive the list is empty and says nothing, never "No pages" that isn't true
+		// The table drawn first, as its own rows come by the same call
+		const week49 = await cell(page, 'Week 49', 'Days');
+		await expect(week49).toBeVisible();
 		const release = await holdCalls(page, 'query_rows');
-		await (await cell(page, 'Week 49', 'Days')).click();
+		await week49.click();
 		await expect(page.getByRole('textbox', { name: 'Link a page from Days' })).toBeVisible();
 		await expect(page.getByText('No pages', { exact: true })).toHaveCount(0);
 		release();
