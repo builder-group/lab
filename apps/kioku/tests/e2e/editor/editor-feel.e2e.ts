@@ -437,6 +437,18 @@ test.describe('editor feel', () => {
 			await page.keyboard.press('Escape');
 			await expect(selectedBlocks(page)).toHaveCount(0);
 
+			// Starting in the column's padding above its first line, it takes the line's block, never the column
+			await drag(
+				{ x: text.x + text.width + 40, y: rightOne.y - 10 },
+				{ x: rightOne.x + 20, y: rightOne.y + rightOne.height / 2 }
+			);
+			await expect(selectedBlocks(page)).toHaveCount(1);
+			await expect(selectedBlocks(page).filter({ hasText: 'Right one' })).toHaveCount(1);
+			await expect(selectedBlocks(page).filter({ has: table })).toHaveCount(0);
+			await page.keyboard.press('Escape');
+			await page.keyboard.press('Escape');
+			await expect(selectedBlocks(page)).toHaveCount(0);
+
 			// From the left margin rightward across both columns, the first line of each
 			await drag(
 				{ x: text.x - 70, y: leftOne.y + leftOne.height / 2 },
