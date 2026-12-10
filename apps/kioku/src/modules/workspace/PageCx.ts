@@ -103,8 +103,9 @@ export class PageCx {
 	private propertyChanges = 0;
 	// The property change being shown, which the next one waits for, so it is shown and checked after this one
 	private shownChange: Promise<void> = Promise.resolve();
-	// Property changes on their way, from asked for to shown, for the e2e tests' `whenIdle`
+	// Property changes on their way, from asked for to answered, and when all of them are answered
 	private changing = 0;
+	private changed: Promise<void> = Promise.resolve();
 	private isMounted = false;
 	private isReading = false;
 	private isReadQueued = false;
@@ -458,6 +459,8 @@ export class PageCx {
 			// The editor's text the file read holds: one it reports later, such as during the read, makes the read stale
 			let written: string | null;
 			do {
+				// A changed property shows before the file has it, so the file is read once it does
+				await this.changed;
 				written = await this.writeTyped();
 				// A read as the page is renamed waits for the rename
 				const path = await this.workspace.paths.pathAfterMoves(this.path);
@@ -466,7 +469,7 @@ export class PageCx {
 				this.reading = reading;
 				read = await reading;
 				text = read?.text ?? null;
-			} while (this.pending != null && this.isMounted);
+			} while ((this.pending != null || this.changing > 0) && this.isMounted);
 			if (!this.isMounted) {
 				return;
 			}
@@ -486,6 +489,9 @@ export class PageCx {
 					: read != null && text === read.text
 						? read.file
 						: await commands.readPageFile(text);
+			if (this.changing > 0) {
+				continue;
+			}
 			this.readBody =
 				read != null && parsed === read.file ? { body: read.file.body, parsed: read.body } : null;
 			if (this.isMarkdownMode && text != null && parsed != null) {
@@ -517,7 +523,7 @@ export class PageCx {
 				return;
 			}
 			const received = await receive(parsed.body, written);
-			if (!this.isMounted || received === 'stale') {
+			if (!this.isMounted || received === 'stale' || this.changing > 0) {
 				continue;
 			}
 			if (received !== 'conflict') {
@@ -574,20 +580,41 @@ export class PageCx {
 		this.changing += 1;
 		let written: Promise<void> = Promise.resolve();
 		this.shownChange = this.shownChange.then(async () => {
-			const before = this.file;
-			if (before == null || before.isUnreadable) {
+			const before = await this.showProperties(changes, shown);
+			if (before == null) {
 				return;
-			}
-			const preview = await this.previewProperties(before, changes);
-			if (preview != null && this.file === before) {
-				this.show({ ...before, ...preview, ...shown });
 			}
 			// Not waited for: the next change shows from these values before Rust answers this one
 			written = this.isEditorBehind
 				? this.setPropertiesInText(changes)
 				: this.setPropertiesInPlace(changes, before);
 		});
-		void this.shownChange.then(() => written).finally(() => (this.changing -= 1));
+		const answered = this.shownChange.then(() => written).finally(() => (this.changing -= 1));
+		this.changed = Promise.all([this.changed, answered]).then(() => undefined);
+	}
+
+	/**
+	 * Shows `changes` on the page and answers the page before them, `null` for one whose properties can't be set. The
+	 * page can change meanwhile, as when the change before this one is answered; this one is then shown on what it is
+	 * now, since the next change is checked against what the page shows, and refused where that lacks this one.
+	 */
+	private async showProperties(
+		changes: PropertyChanges,
+		shown: Partial<Pick<TPageFile, 'icon'>>
+	): Promise<TPageFile | null> {
+		for (;;) {
+			const before = this.file;
+			if (before == null || before.isUnreadable) {
+				return null;
+			}
+			const preview = await this.previewProperties(before, changes);
+			if (this.file === before) {
+				if (preview != null) {
+					this.show({ ...before, ...preview, ...shown });
+				}
+				return before;
+			}
+		}
 	}
 
 	// The properties and frontmatter `changes` give `file`, as Rust writes them; `null` for a frontmatter it refuses,
