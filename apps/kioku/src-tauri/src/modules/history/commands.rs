@@ -571,7 +571,8 @@ mod tests {
 
         // An agent's write is credited until the next version, which then carries the trailer
         write_text(root.clone(), "Journal.md".into(), "Slept well\n".into()).unwrap();
-        let attribution = r#"{"Journal.md":[{"agent":"Claude Code","session":"s1"}]}"#;
+        let attribution =
+            r#"{"version":1,"record":{"Journal.md":[{"agent":"Claude Code","session":"s1"}]}}"#;
         std::fs::write(
             workspace::local_dir(dir.path())
                 .unwrap()
@@ -616,7 +617,8 @@ mod tests {
         assert!(unsaved.is_unsaved && unsaved.author.is_none() && unsaved.agents.is_empty());
 
         // An agent's page, saved, then edited and renamed in later versions by the person
-        let attribution = r#"{"Plan.md":[{"agent":"Claude Code","session":"s1"}]}"#;
+        let attribution =
+            r#"{"version":1,"record":{"Plan.md":[{"agent":"Claude Code","session":"s1"}]}}"#;
         std::fs::write(
             workspace::local_dir(dir.path())
                 .unwrap()
@@ -747,7 +749,8 @@ mod tests {
         write_text(root.clone(), "Pillars/Health.md".into(), "Body\n".into()).unwrap();
         // Written by an agent, as `pages::apply` leaves it
         write_text(root.clone(), "Goals/Run.md".into(), "Run a 10k\n".into()).unwrap();
-        let attribution = r#"{"Goals/Run.md":[{"agent":"Claude Code","session":"s1"}]}"#;
+        let attribution =
+            r#"{"version":1,"record":{"Goals/Run.md":[{"agent":"Claude Code","session":"s1"}]}}"#;
         std::fs::write(
             workspace::local_dir(dir.path())
                 .unwrap()

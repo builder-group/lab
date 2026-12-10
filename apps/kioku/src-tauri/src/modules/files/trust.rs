@@ -808,7 +808,11 @@ mod tests {
         let dir = note_in_a_version();
         let root = dir.path();
         let local = crate::environment::workspace::local_dir(root).unwrap();
-        fs::write(local.join("trusted.json"), r#"{"Note.md": "HEAD:Note.md"}"#).unwrap();
+        fs::write(
+            local.join("trusted.json"),
+            r#"{"version": 1, "record": {"Note.md": "HEAD:Note.md"}}"#,
+        )
+        .unwrap();
         assert!(changes(root).is_err());
     }
 

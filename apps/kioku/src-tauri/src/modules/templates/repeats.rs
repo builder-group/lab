@@ -8,17 +8,18 @@
 //! so a page is made once however many processes run.
 
 use crate::common::{ErrorKind, KiokuError};
-use crate::environment::workspace;
+use crate::environment::{keep, workspace};
 use crate::modules::database::definition::Repeat;
 use crate::modules::database::schema::Schemas;
+use crate::modules::files::version;
 use crate::modules::pages::apply::Author;
 use crate::modules::templates::periods::{self, Occurrence};
 use crate::modules::templates::{self as templates, period_page};
 use chrono::NaiveDateTime;
 use serde::Serialize;
 use serde_json::Map;
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 /// What a run of the repeats did, for the window
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
@@ -168,29 +169,19 @@ fn repeats(root: &Path) -> Result<Vec<DatabaseRepeat>, KiokuError> {
 
 // MARK: - What this device made
 
-fn record_path(root: &Path) -> Result<PathBuf, String> {
-    return Ok(workspace::local_dir(root)?.join("repeats.json"));
-}
+/// The record's name among Kioku's local records
+const RECORD: &str = "repeats";
 
 /// The day of the last occurrence this device made, by `<database folder>/<template>`
-fn load(root: &Path) -> Result<BTreeMap<String, String>, String> {
-    return Ok(std::fs::read_to_string(record_path(root)?)
-        .ok()
-        .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default());
+fn load(root: &Path) -> Result<BTreeMap<String, String>, KiokuError> {
+    return workspace::locked(root, || Ok(keep::read(root, RECORD)?));
 }
 
 fn remember(root: &Path, id: &str, day: &str) -> Result<(), KiokuError> {
     return workspace::locked(root, || {
-        let mut made = load(root)?;
+        let mut made: BTreeMap<String, String> = keep::read(root, RECORD)?;
         made.insert(id.to_string(), day.to_string());
-        let path = record_path(root)?;
-        let json = serde_json::to_string_pretty(&made).map_err(|e| e.to_string())?;
-        // Write then rename, so another process never reads half a record
-        let step = path.with_extension("json.tmp");
-        std::fs::write(&step, json).map_err(|e| e.to_string())?;
-        std::fs::rename(&step, &path).map_err(|e| e.to_string())?;
-        return Ok::<(), KiokuError>(());
+        return Ok(keep::write(root, RECORD, &made, BTreeSet::new())?);
     });
 }
 
