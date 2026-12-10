@@ -20,7 +20,7 @@ The file's words, such as a property's type, an option's color or a repeat's per
 
 ## Queries
 
-The index reads `database.yaml` through the same reader, so it knows every type, also the reverse sides other databases add. Beside a page's properties as written it keeps the words of those holding date mentions or page links (`words`), which queries read for a text property, so a filter, sort or formula never parses one. Relations are page links in frontmatter; reverse sides, rollups, formulas and created and edited times are worked out per query and never written (`database/query.rs`, `compute.rs`, `formula/`). Sorting, filtering, grouping and counting run in SQL.
+The index reads `database.yaml` through the same reader, so it knows every type, also the reverse sides other databases add. Beside a page's properties as written it keeps the words of those holding date mentions or page links (`words`), which queries read for a text property, so a filter, sort or formula never parses one. Relations are page links in frontmatter; reverse sides, rollups, formulas and created and edited times are worked out per query and never written (`database/query.rs`, `compute.rs`, `formula/`). An edited time is the page's last version, or its file's time while it has changes; `edited.rs` reads the whole history once per run and then only the versions made since. Sorting, filtering, grouping and counting run in SQL.
 
 - Each database a query touches loads once, rows parse their frontmatter on first use, and values are cached per row, so a rollup over thousands of linked rows reads each once.
 - Only computed values a filter, sort or group reads are worked out for every row, into a temporary table SQL then filters; the rest only for the rows shown.
