@@ -260,9 +260,10 @@ export const commands = {
 	/**
 	 *  Brings back deleted files as they were deleted, from their entries in the trust record, for the window's Undo of
 	 *  a delete: the person's edits and the changes credited to agents or Outside Kioku, still credited, also a file
-	 *  never in a version. A file made again meanwhile stays as it is. Answers the files brought back.
+	 *  never in a version. A file made again meanwhile stays as it is. Answers the files brought back, with how the file
+	 *  list is now there, so the window doesn't read it all again.
 	 */
-	bringBack: (rootPath: string, paths: string[]) => typedError<string[], KiokuError>(__TAURI_INVOKE("bring_back", { rootPath, paths })),
+	bringBack: (rootPath: string, paths: string[]) => typedError<Listed<Brought>, KiokuError>(__TAURI_INVOKE("bring_back", { rootPath, paths })),
 	/**
 	 *  Discards a file's change not in a version yet. In a file with credits, agents' writes or outside changes, only
 	 *  their change goes: it is taken out of the file by a three-way merge, keeping the person's edits before, between
@@ -333,9 +334,9 @@ export const commands = {
 	 *  it, or, before a version, from the trust record, still credited to who made each change. Where the folder it was
 	 *  in is gone, it comes back at the top level under a free name, as Notion puts a page whose parent is gone among
 	 *  the private pages. Every file comes back byte for byte under its own name, or none does: a file made at one of
-	 *  the paths meanwhile refuses the restore with `createdMeanwhile`.
+	 *  the paths meanwhile refuses the restore with `createdMeanwhile`. Answers with how the file list is now there.
 	 */
-	restoreFromTrash: (rootPath: string, path: string, version: string | null) => typedError<Restored, KiokuError>(__TAURI_INVOKE("restore_from_trash", { rootPath, path, version })),
+	restoreFromTrash: (rootPath: string, path: string, version: string | null) => typedError<Listed<Restored>, KiokuError>(__TAURI_INVOKE("restore_from_trash", { rootPath, path, version })),
 	/**
 	 *  Takes a page or database off Trash on this device. Its versions stay in history, where the page's history and
 	 *  the review still read them; a deletion not in a version yet stays in Changes until the next version. Files no
@@ -849,6 +850,11 @@ export type BrokenProperty = {
 	/**  Its database's title */
 	title: string,
 	property: string,
+};
+
+/**  What the Undo of a delete brought back */
+export type Brought = {
+	files: string[],
 };
 
 /**  One calculation of a view's foot: `function` over `property`, `None` for the title */

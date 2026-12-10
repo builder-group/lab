@@ -296,7 +296,7 @@ const ACTIONS: Record<string, TAction> = {
 				};
 				await windowReads(call, root, 'taken');
 				await call('bring_back', { rootPath: root, paths: removed.files });
-				await windowReads(call, root, 'list');
+				await windowReads(call, root, 'taken');
 				console.log('Delete, then restore from Trash:');
 				await call('remove_path', { rootPath: root, path: file });
 				await windowReads(call, root, 'taken');
@@ -310,7 +310,7 @@ const ACTIONS: Record<string, TAction> = {
 					path: file,
 					version: item?.version ?? null
 				});
-				await windowReads(call, root, 'list');
+				await windowReads(call, root, 'taken');
 			}
 		}
 	},

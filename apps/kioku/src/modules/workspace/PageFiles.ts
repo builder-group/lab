@@ -253,11 +253,18 @@ export class PageFiles {
 			// made again meanwhile stays as it is, and the others still come back.
 			const back = await this.writes.run({
 				send: () =>
-					commands.bringBack(root, below).catch((error: unknown) => {
-						tellError("Couldn't undo the delete", error);
-						return null;
-					}),
-				refresh: { paths: below, isTreeChanged: true }
+					commands.bringBack(root, below).then(
+						(brought) => {
+							this.workspace.tree.take(brought.tree);
+							return brought;
+						},
+						(error: unknown) => {
+							tellError("Couldn't undo the delete", error);
+							return null;
+						}
+					),
+				// The answer says how the list changed; after a failure it is read again
+				refresh: (brought) => ({ paths: below, isTreeTaken: brought != null, isTreeChanged: true })
 			});
 			const missing = below.filter((file) => !this.workspace.tree.has(file));
 			if (back != null && missing.length > 0) {
@@ -282,8 +289,12 @@ export class PageFiles {
 	async restoreFromTrash(item: TrashItem): Promise<{ path: string; isMoved: boolean }> {
 		const { root, tabs } = this.workspace;
 		const restored = await this.writes.run({
-			send: () => commands.restoreFromTrash(root, item.path, item.version),
-			refresh: (done) => ({ paths: [done.path], isTreeChanged: true })
+			send: async () => {
+				const done = await commands.restoreFromTrash(root, item.path, item.version);
+				this.workspace.tree.take(done.tree);
+				return done;
+			},
+			refresh: (done) => ({ paths: [done.path], isTreeTaken: true })
 		});
 		tabs.open(restored.path, tabs.$path.get() == null ? 'current-tab' : 'new-tab');
 		return restored;
