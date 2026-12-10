@@ -93,12 +93,14 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	}, [picked, paths]);
 	const rowMenu = useRowMenu();
 	// A right-click on a row or card opens its menu, marking it while open; on one of the selected rows, the menu acts
-	// on all of them
+	// on all of them. A field being typed in keeps the system's menu; only one inside the row counts, since a view block
+	// sits inside the page's editor, whose whole body is editable.
 	const onContextMenu = (event: React.MouseEvent): void => {
 		const target = event.target as HTMLElement;
 		const row = target.closest('[data-row-path]');
 		const path = row?.getAttribute('data-row-path');
-		if (path == null || target.closest('input, textarea, [contenteditable="true"]') != null) {
+		const field = target.closest('input, textarea, [contenteditable="true"]');
+		if (row == null || path == null || (field != null && row.contains(field))) {
 			return;
 		}
 		rowMenu.open(event, selected.has(path) ? [...selected] : [path], row);

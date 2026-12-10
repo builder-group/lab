@@ -208,4 +208,36 @@ test.describe('right-click menus', () => {
 		await page.getByRole('menuitem', { name: 'Open in side peek' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Balcony garden');
 	});
+
+	test('should open a row’s menu from a row or card of a view in a page, in every layout, as Notion’s', async ({
+		page,
+		playground
+	}) => {
+		// A view block sits inside the page's editable body, which mustn't count as a field being typed in
+		const view = (database: string, type: string, extra = ''): string =>
+			`\`\`\`kioku-view\ndatabase: ${database}\ntype: ${type}\n${extra}\`\`\`\n`;
+		await openPage(
+			page,
+			playground,
+			'Row menus',
+			[
+				view('Ingredients', 'table'),
+				view('People', 'list'),
+				view('Projects', 'board', 'group_by: Stage\n'),
+				view('Recipes', 'gallery')
+			].join('\n')
+		);
+		const body = editor(page);
+		for (const target of [
+			body.getByRole('row').filter({ hasText: 'Butter' }).getByText('Butter', { exact: true }),
+			body.getByText('Bo Sample', { exact: true }),
+			body.getByRole('link', { name: 'Balcony garden' }),
+			body.getByRole('link', { name: 'Pancakes' })
+		]) {
+			await target.click({ button: 'right' });
+			await expect(page.getByRole('menuitem', { name: 'Open in side peek' })).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(page.getByRole('menuitem', { name: 'Open in side peek' })).toBeHidden();
+		}
+	});
 });
