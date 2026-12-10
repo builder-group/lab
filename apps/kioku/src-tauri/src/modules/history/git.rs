@@ -124,7 +124,22 @@ pub fn commit_with(
     // index meanwhile only costs that
     let _ = run(root, &["update-index", "-q", "--refresh"]);
     drop(resetting);
+    pack_when_due(root);
     return Ok(());
+}
+
+/// Packs the repository's loose objects once there are many, as `git commit` does after each commit with git's
+/// `gc --auto`, which a version built with git's plumbing never runs. Unpacked, every object is a file of its own,
+/// and in a big workspace that has had thousands of them since its first version, reading many objects, such as a
+/// version's tree or a page's history, opens a file for each. Git decides when: below its own threshold, thousands
+/// of loose objects, this costs a look at one folder; past it git packs in a process of its own and this returns at
+/// once, whatever the person's settings say about waiting for it. Git's gc only prunes objects nothing reaches for
+/// two weeks, and Kioku's records keep theirs reachable, see `environment::keep`.
+fn pack_when_due(root: &Path) {
+    let _ = run(
+        root,
+        &["-c", "gc.autoDetach=true", "gc", "--auto", "--quiet"],
+    );
 }
 
 /// The executable files in `ls-files -s -z` output, whose records are `<mode> <id> <stage>\t<path>`
@@ -715,6 +730,35 @@ mod tests {
         commit(root, &["What next?.md".to_string()], "Add").unwrap();
         let left: Vec<String> = status(root).unwrap().into_iter().map(|e| e.path).collect();
         assert_eq!(left, vec!["What nextX.md".to_string()]);
+    }
+
+    #[test]
+    fn a_version_packs_the_loose_objects_once_there_are_many() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        init_if_needed(root).unwrap();
+        // Git's threshold set low enough for a test: past it, a few loose objects in the one folder git counts
+        run_ok(root, &["config", "gc.auto", "1"]).unwrap();
+        let paths: Vec<String> = (0..1200).map(|n| format!("{n}.md")).collect();
+        for (n, path) in paths.iter().enumerate() {
+            fs::write(root.join(path), format!("{n}\n")).unwrap();
+        }
+        commit(root, &paths, "Many").unwrap();
+        let loose = || -> usize {
+            let counted = run_ok(root, &["count-objects"]).unwrap();
+            return counted.split(' ').next().unwrap().parse().unwrap();
+        };
+        // Packed in a process of its own, so the version didn't wait for it
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        while loose() > 0 || root.join(".git/gc.pid").exists() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "{} objects are still loose",
+                loose()
+            );
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        assert!(status(root).unwrap().is_empty());
     }
 
     #[test]
