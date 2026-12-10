@@ -231,7 +231,7 @@ test.describe('files', () => {
 });
 
 test.describe('paste menu and bookmarks', () => {
-	test('should offer Mention, URL and Bookmark for a pasted address, and keep the link on Escape', async ({
+	test('should offer Mention, Bookmark and URL for a pasted address, and keep the link on Escape', async ({
 		page,
 		workspace
 	}) => {
@@ -241,11 +241,15 @@ test.describe('paste menu and bookmarks', () => {
 		await paste(editor(page), { 'text/plain': site.page });
 
 		const menu = page.getByRole('listbox', { name: 'Paste as' });
-		await expect(menu.getByRole('option')).toHaveText(['Mention', 'URL', 'Bookmark']);
+		await expect(menu.getByRole('option')).toHaveText(['Mention', 'Bookmark', 'URL']);
 		await expect(menu.getByRole('option', { name: 'Mention' })).toHaveAttribute(
 			'aria-selected',
 			'true'
 		);
+		// It stays through the page's save, a moment after the paste
+		await expect.poll(() => workspace.read('content.md')).toContain(site.page);
+		await settled(page);
+		await expect(menu).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(menu).toBeHidden();
 		await expect(editor(page).getByRole('link', { name: site.page })).toBeVisible();
@@ -323,14 +327,25 @@ test.describe('paste menu and bookmarks', () => {
 		site.close();
 	});
 
-	test('should not offer the menu for an address pasted into text', async ({ page, workspace }) => {
+	test('should offer the menu for an address pasted after text, whose bookmark goes below it', async ({
+		page,
+		workspace
+	}) => {
+		const site = await serveSite();
 		await openTitledPage(page, workspace, 'Content', 'See\n');
 		await editor(page).getByText('See').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' ');
-		await paste(editor(page), { 'text/plain': 'https://example.org/a' });
-		await settled(page);
-		await expect(page.getByRole('listbox', { name: 'Paste as' })).toBeHidden();
+		await paste(editor(page), { 'text/plain': site.page });
+		await page
+			.getByRole('listbox', { name: 'Paste as' })
+			.getByRole('option', { name: 'Bookmark' })
+			.click();
+		await expect(block(page, 'bookmark')).toContainText('Tide tables & moons');
+		await expect
+			.poll(() => workspace.read('content.md'))
+			.toContain(`See\n\n[Tide tables & moons](${site.page}`);
+		site.close();
 	});
 });
 
@@ -360,9 +375,9 @@ test.describe('embeds', () => {
 		const menu = page.getByRole('listbox', { name: 'Paste as' });
 		await expect(menu.getByRole('option')).toHaveText([
 			'Mention',
-			'URL',
 			'Bookmark',
-			'Embed YouTube video'
+			'Embed YouTube video',
+			'URL'
 		]);
 		await page.keyboard.press('Escape');
 

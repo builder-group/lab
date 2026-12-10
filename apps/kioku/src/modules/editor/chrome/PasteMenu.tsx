@@ -5,7 +5,7 @@ import type { PasteMenuCx } from './PasteMenuCx';
 import { placeAtLine } from './placement';
 
 /**
- * The "Paste as" popup under a pasted link, Notion's: Mention highlighted first, then URL, Bookmark and Embed. Keys
+ * The "Paste as" popup under a pasted link, Notion's: Mention highlighted first, then Bookmark, Embed and URL. Keys
  * come from the editor, which keeps focus, so a click on a row doesn't take it.
  */
 export const PasteMenu: React.FC<TPasteMenuProps> = (props) => {

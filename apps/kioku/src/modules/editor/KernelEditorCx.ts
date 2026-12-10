@@ -756,10 +756,12 @@ export class KernelEditorCx {
 		const address = webAddress(text);
 		if (address != null) {
 			event.preventDefault();
-			const isEmptyLine = selection.empty && isOnlyLine(view.state, this.options.registry);
+			// Over selected text it links the text, and a table's cell holds no blocks
+			const canOffer =
+				selection.empty && isTextLine(selection.$from.parent) && parent !== 'table_cell';
 			const from = view.state.selection.from;
 			view.dispatch(pasteAddress(view.state, address).scrollIntoView());
-			if (isEmptyLine && /^https?:\/\//i.test(address)) {
+			if (canOffer && /^https?:\/\//i.test(address)) {
 				this.options.onPasteUrl?.(from, view.state.selection.from, address);
 			}
 			return true;
@@ -1414,8 +1416,8 @@ function insertBlocks(tr: Transaction, pos: number, blocks: readonly Node[]): bo
 
 /**
  * A web address pasted alone: over selected text in one line it links the text, as in Notion; elsewhere it goes in
- * as a link, written as the address itself. On an empty line the chrome's paste menu then offers a mention, a
- * bookmark or an embed, through `onPasteUrl`.
+ * as a link, written as the address itself. The chrome's paste menu then offers a mention, a bookmark or an embed,
+ * through `onPasteUrl`.
  */
 function pasteAddress(state: EditorState, address: string): Transaction {
 	const { selection } = state;
@@ -1430,19 +1432,6 @@ function pasteAddress(state: EditorState, address: string): Transaction {
 	return state.tr.replaceSelectionWith(
 		schema.text(address, [...marks, type.create({ url: address, autolink: true })]),
 		false
-	);
-}
-
-/** Whether the caret is in an empty line of a text block, which a pasted address may turn into a block of its own */
-function isOnlyLine(state: EditorState, registry: BlockRegistry): boolean {
-	const { $from } = state.selection;
-	const block = blockAround(state.doc, $from.pos);
-	return (
-		block != null &&
-		registry.isDefault(blockAttrs(block.node).kind) &&
-		isTextLine($from.parent) &&
-		$from.parent.content.size === 0 &&
-		block.node.childCount === 1
 	);
 }
 
