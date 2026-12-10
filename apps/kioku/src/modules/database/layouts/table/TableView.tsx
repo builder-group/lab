@@ -398,7 +398,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			if (ending.key === 'Tab') {
 				grid.moveOn(ending.shiftKey);
 			} else if (ending.key === 'Enter' && ending.shiftKey) {
-				grid.addBelow();
+				// Once the name that just ended is on its way, which the row added waits for, see `HeldRowCx.add`
+				queueMicrotask(() => grid.addBelow());
 			}
 			return;
 		}

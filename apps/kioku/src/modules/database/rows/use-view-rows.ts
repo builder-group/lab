@@ -1,5 +1,6 @@
 import React from 'react';
 import type { RowPage, RowQuery } from '@/environment';
+import { useWorkspace, type PathFollower } from '../../workspace';
 import { allProperties, type TDatabaseSchema, type TProperty } from '../database';
 import { layoutOf } from '../layouts';
 import { PAGE_SIZE, useDatabaseRows } from '../use-database';
@@ -55,9 +56,11 @@ export function useViewRows(
 	const held = useHeldRow(schema, shown, read);
 	const { inPage, isMoving } = held;
 	// The rows read just after the held row's file is made or renamed list it at a path that isn't known to be its
-	// yet, as a row of its own, so those read before show until it is
+	// yet, as a row of its own, so those read before show until it is, or until some read list only rows those had: kept
+	// longer, the page the next untitled row is made at would be one of theirs, renamed since
+	const { paths } = useWorkspace();
 	const [settled, setSettled] = React.useState(read.page);
-	if (!isMoving && settled !== read.page) {
+	if (settled !== read.page && (!isMoving || listsOnly(read.page, settled, paths))) {
 		setSettled(read.page);
 	}
 	const readPage = isMoving ? settled : read.page;
@@ -83,6 +86,15 @@ export function useViewRows(
 		showRows,
 		loadMore: () => setCap({ key: capKey, rows: (rowCap ?? listed) + step })
 	};
+}
+
+/** Whether `page` lists only rows `before` did, at the paths they have now, and counts no more */
+function listsOnly(page: RowPage | null, before: RowPage | null, paths: PathFollower): boolean {
+	if (page == null || before == null || page.matching > before.matching) {
+		return false;
+	}
+	const known = new Set(before.rows.map((row) => paths.latestPath(row.path)));
+	return page.rows.every((row) => known.has(row.path));
 }
 
 interface TViewRowsState {

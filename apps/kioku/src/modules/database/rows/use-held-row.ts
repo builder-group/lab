@@ -84,6 +84,8 @@ export function useHeldRow(
 			if (schema == null || shown == null) {
 				return;
 			}
+			// A row held last would stay under those added
+			cx.release();
 			const { folder } = shown.query;
 			const place = placeIn(shown, group ?? null, sub ?? null);
 			await tryOrTell("Couldn't add the pages", async () => {
