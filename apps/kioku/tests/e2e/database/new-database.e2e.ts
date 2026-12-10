@@ -70,6 +70,8 @@ test.describe('new databases', () => {
 		const view = page.getByRole('region', { name: 'Trips · Table' });
 		await expect(view.getByRole('button', { name: 'Add a property' })).toBeVisible();
 		await expect(view.getByRole('button', { name: 'All', exact: true })).toHaveCount(0);
+		// Without an icon it shows none, its name starting at the text's edge, as Notion's does
+		await expect(view.locator('h3').locator('..').locator('.icon-glyph')).toHaveCount(0);
 		// With one view, no tab names it, and its toolbar sits on the title's row, as Notion's does
 		await expect(view.getByRole('button', { name: /^Table/ })).toHaveCount(0);
 		await view.hover();
