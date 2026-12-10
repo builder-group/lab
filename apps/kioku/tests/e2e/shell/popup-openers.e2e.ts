@@ -274,5 +274,9 @@ async function openEveryOpener(page: Page, workspace: TWorkspace): Promise<void>
 	await workspace.write('A/Twin.md', 'One.\n');
 	await workspace.write('B/Twin.md', 'Two.\n');
 	await openPage(page, workspace, 'Openers', EVERY_OPENER, 'openers.md');
+	// A diagram draws as it comes into view, which would move a block under it away from the first press on it
+	const diagram = block(page, 'mermaid');
+	await diagram.scrollIntoViewIfNeeded();
+	await expect(diagram.locator('.kioku-mermaid-diagram svg')).toBeVisible({ timeout: 15_000 });
 	await settled(page);
 }
