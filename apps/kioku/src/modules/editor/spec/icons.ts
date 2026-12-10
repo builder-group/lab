@@ -57,7 +57,7 @@ import { PLACE_ICONS, ToggleHeading1Icon, ToggleHeading2Icon, ToggleHeading3Icon
  * and its options'. A block from outside the app picks from these, and never brings an icon of its own. An icon a
  * block's part draws, such as a toolbar's, is the part's and imports `@/components` as any component does.
  */
-export const BLOCK_ICONS = {
+const BLOCK_ICONS = {
 	'app-window': AppWindowIcon,
 	'arrow-up-right': ArrowUpRightIcon,
 	'audio-lines': AudioLinesIcon,

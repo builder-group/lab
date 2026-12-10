@@ -114,7 +114,7 @@ export function rankNamed(items: TItem[], query: string): { items: TItem[]; isNa
  * top, as Spotlight's top hit and Notion's search put an exact title first, so typing a whole name and ↵ runs it.
  * Each group already ranks an exact name first among its own.
  */
-export function exactFirst(groups: TGroup[], query: string): TGroup[] {
+function exactFirst(groups: TGroup[], query: string): TGroup[] {
 	const folded = foldText(query.trim());
 	if (folded === '') {
 		return groups;

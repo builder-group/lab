@@ -35,7 +35,7 @@ export const OPEN_ON_START = [
 ] as const;
 
 // Make versions in one choice: after a break of so many minutes, or only by hand, which keeps the minutes for later
-export const MANUAL = 'manual';
+const MANUAL = 'manual';
 export const VERSION_MODES = [
 	...IDLE_MINUTES.map((minutes) => ({
 		value: String(minutes),

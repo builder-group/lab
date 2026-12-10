@@ -37,7 +37,7 @@ export interface TSectionInfo<TId extends TAnySection = TAnySection> {
 }
 
 /** Kioku settings' sections, in its sidebar's order, with no heading over them, as System Settings lists its own */
-export const KIOKU_SECTIONS: TSectionInfo<TKiokuSection>[] = [
+const KIOKU_SECTIONS: TSectionInfo<TKiokuSection>[] = [
 	{ id: 'general', scope: 'kioku', label: 'General', icon: SlidersHorizontalIcon },
 	{ id: 'appearance', scope: 'kioku', label: 'Appearance', icon: PaletteIcon },
 	{ id: 'shortcuts', scope: 'kioku', label: 'Shortcuts', icon: KeyboardIcon },

@@ -587,7 +587,7 @@ function tabsShown(tabs: TTabs): string {
 }
 
 /** Whether `path` has a page panel: a page or a database, not a folder */
-export function hasPagePanel(workspace: WorkspaceCx, path: string | null): boolean {
+function hasPagePanel(workspace: WorkspaceCx, path: string | null): boolean {
 	return (
 		path != null && (workspace.tree.isPage(path) || workspace.tree.entry(path)?.kind === 'database')
 	);

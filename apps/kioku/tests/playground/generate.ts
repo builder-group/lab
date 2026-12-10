@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const WORKSPACE = path.join(HERE, 'workspace');
 export const INVENTORY = 'inventory';
-export const LONG_PAGE = 'blocks/long-page.md';
+const LONG_PAGE = 'blocks/long-page.md';
 export const INVENTORY_ROWS = 1500;
 
 const SEED_MEDIA = path.join(

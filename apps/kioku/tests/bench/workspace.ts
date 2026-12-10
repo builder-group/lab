@@ -26,10 +26,10 @@ const LOG = 1500;
 const AREAS = 8;
 const TOPICS = 10;
 const NOTES_PER_TOPIC = 25;
-export const JOURNAL = 10;
+const JOURNAL = 10;
 /** The notes and journal pages among the favorites, which the benchmark opens from the sidebar */
-export const FAVORITE_NOTES = 8;
-export const FAVORITE_JOURNALS = 2;
+const FAVORITE_NOTES = 8;
+const FAVORITE_JOURNALS = 2;
 const JOURNAL_BLOCKS = 400;
 
 /** Bumped whenever the output changes, so a cached copy is made again */
@@ -55,7 +55,7 @@ export const BENCH_PAGES = {
 };
 
 /** Every file of the workspace, by its path in it */
-export function benchFiles(): Map<string, string> {
+function benchFiles(): Map<string, string> {
 	const files = new Map<string, string>();
 	const random = randomFrom(20261209);
 	files.set('kioku.yaml', workspaceYaml());
