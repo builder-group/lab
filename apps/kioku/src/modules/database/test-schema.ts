@@ -11,6 +11,7 @@ export function testSchema(
 		title: 'Test',
 		properties,
 		reverse: [],
+		page: properties.map(({ name }) => ({ name, visibility: 'show' })),
 		views,
 		repeats: [],
 		version: 1,

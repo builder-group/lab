@@ -214,13 +214,17 @@ impl File<'_> {
                     .map(|(_, span)| span.line);
             });
             let mut text = " ".repeat(col) + &database::write_entry(&name, value, col);
-            // A new section of the file gets a blank line before it, like the sections people write by hand
+            // A new section of the file is set apart by a blank line, like the sections people write by hand
             let is_section = matches!(value, Yaml::Hash(h) if !h.is_empty())
                 || matches!(value, Yaml::Array(a) if !a.is_empty());
-            if path.is_empty() && before.is_none() && is_section {
-                text.insert(0, '\n');
-            }
             let at = before.unwrap_or(last_end);
+            if path.is_empty() && is_section {
+                if before.is_none() {
+                    text.insert(0, '\n');
+                } else if self.text[..at].ends_with("\n\n") {
+                    text.push('\n');
+                }
+            }
             edits.push(Edit {
                 range: at..at,
                 text,

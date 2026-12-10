@@ -74,7 +74,9 @@
  * rectangle, the block's content without its room above and below, across the block's whole width as a callout's box
  * is, with one radius. So colored blocks of every kind line up at both edges, with each other and with callouts, and
  * neighbors keep their room between their colors: 2px in a run of list items or toggles, as in Notion. The color only
- * paints, so a block takes one without moving. A callout's color is its box, see callout.css.
+ * paints, so a block's own line takes one without moving. The blocks nested in it keep clear of its right edge, as
+ * Notion's do, so an image, an embed, a database's bar or a color of their own never runs to the edge as if cut off.
+ * A callout's color is its box, see callout.css.
  */
 .kioku-kernel .kk-block[data-background] {
 	isolation: isolate;
@@ -88,6 +90,10 @@
 	border-radius: var(--content-block-color-radius);
 	background: var(--content-background);
 	pointer-events: none;
+}
+
+.kioku-kernel .kk-block[data-background]:not(.kioku-callout) > .kk-content > .kk-group {
+	padding-right: var(--content-block-color-room);
 }
 
 .kioku-kernel .kk-content {

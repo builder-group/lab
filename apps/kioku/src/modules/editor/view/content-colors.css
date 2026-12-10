@@ -44,6 +44,8 @@
 	--content-todo-edge: color-mix(in srgb, var(--base-content) 55%, transparent);
 	/* The corners of a colored block's color, Notion's toggle's, see "Colored blocks" in block-view.css */
 	--content-block-color-radius: var(--radius-button);
+	/* The room right of the blocks nested in a colored block, inside its color, Notion's */
+	--content-block-color-room: 8px;
 
 	--content-gray: oklch(54% 0.0084 80.7);
 	--content-gray-bg: oklch(95% 0.0013 84.6);

@@ -34,21 +34,15 @@ import {
 	useDatabaseSchemas,
 	VIEW_BLOCK_ROWS
 } from '../use-database';
-import {
-	blockChange,
-	useViewBlocks,
-	viewBlockChange,
-	type TViewBlockChange,
-	type TViewBlockSpec,
-	type TViewBlockTab
-} from './view-block';
+import { viewPatch } from './use-views';
+import { useViewBlocks, type TViewBlockSpec, type TViewBlockTab } from './view-block';
 import { inLayout, useShownViews, viewRequest } from './view-query';
 import { ViewBar } from './ViewBar';
 
 /**
  * A database view inside a page, from a ` ```kioku-view ` block, like Notion's linked view: the database's name as a
  * heading, which renames it, then the same toolbar and header menus as the database's page, the rows and a new row
- * at the end. Its view, filters, sorts, grouping, columns and their widths are written back into the block. A view
+ * at the end. Its view and every option set over the view are written back into the block. A view
  * that fails to show says why in its place, and the rest of the page stays.
  */
 export const ViewBlockView: React.FC<TViewBlockViewProps> = (props) => (
@@ -59,7 +53,7 @@ export const ViewBlockView: React.FC<TViewBlockViewProps> = (props) => (
 );
 
 // What a block shows before Rust first reads it
-const UNREAD: TViewBlockSpec = { database: null, view: null, filters: [], isUngrouped: false };
+const UNREAD: TViewBlockSpec = { database: null, view: null, own: {} };
 
 // The tab of every row without a saved view's settings, shown when no saved view shows every row
 const ALL_LABEL = 'All';
@@ -145,9 +139,10 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	// A block that changes the layout, such as a board of a database whose first view is a table, keeps its All
 	const allRows = React.useMemo(
 		() =>
-			views.find((v) => isAllRows(v) && (spec.type == null || layoutOf(v).type === spec.type)) ??
-			null,
-		[views, spec.type]
+			views.find(
+				(v) => isAllRows(v) && (spec.own.type == null || layoutOf(v).type === spec.own.type)
+			) ?? null,
+		[views, spec.own.type]
 	);
 	const shownSpec = React.useMemo(
 		() => (spec.view == null && allRows != null ? { ...spec, view: allRows.name } : spec),
@@ -194,20 +189,15 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	React.useEffect(() => {
 		sourceRef.current = source;
 	}, [source]);
-	const change = (next: TViewBlockChange): void => {
+	const change = (next: ViewBlockChange): void => {
 		const tab = tabs == null ? null : tabIndex;
 		writingRef.current = writingRef.current
 			.then(async () => {
 				if (writeChange != null) {
-					await writeChange(tab, blockChange(next));
+					await writeChange(tab, next);
 					return;
 				}
-				const written = await commands.withViewBlock(
-					workspace.root,
-					sourceRef.current,
-					tab,
-					blockChange(next)
-				);
+				const written = await commands.withViewBlock(workspace.root, sourceRef.current, tab, next);
 				sourceRef.current = written;
 				onSourceChange(written);
 			})
@@ -245,13 +235,13 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 		shownSpec.view == null ? null : (views.find((v) => v.name === shownSpec.view) ?? null);
 	const viewLabel = tab?.name ?? saved?.name ?? ALL_LABEL;
 	const title = workspace.tree.pageTitle(folder);
-	// The editors change this block only: its own filters, and a sort, grouping and columns replacing the view's
+	// The editors change this block only: its own filters, and the rest replacing the view's
 	const { groups: _viewGroups, ...composed } = view;
 	const local: TView = {
 		...composed,
 		name: viewLabel,
-		filters: spec.filters,
-		...(spec.groups != null ? { groups: spec.groups } : {})
+		filters: spec.own.filters ?? [],
+		...(spec.own.groups != null ? { groups: spec.own.groups } : {})
 	};
 	// A block with tabs shows its own tabs. A block of one view shows the database's saved views, after All when
 	// none of them shows every row.
@@ -286,7 +276,8 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 			change({ view: isAll ? null : name });
 		},
 		flush: () => Promise.resolve(),
-		updateView: (update) => change(viewBlockChange(local, update(local), saved ?? DEFAULT_VIEW)),
+		updateView: (update) =>
+			change({ patch: viewPatch(local, update(local)), over: saved?.name ?? null }),
 		columns: shownView?.columns ?? [],
 		inLayout: (next, layout) => inLayout(folder, schema, next, layout.type),
 		addView: () => '',

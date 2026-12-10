@@ -1,8 +1,11 @@
+import type { PageProperty, PropertyVisibility } from '@/environment';
 import {
+	allProperties,
 	conditionsFor,
 	DEFAULT_VIEW,
 	isDateType,
 	TITLE,
+	VISIBILITIES,
 	type TDatabaseSchema,
 	type TFilterNode,
 	type TProperty,
@@ -124,28 +127,23 @@ export function describeViewBlock(
 	tab: string | null = null
 ): string {
 	const parts = new Set<'type' | 'filter' | 'sort' | 'group' | 'columns'>(['filter']);
-	if (spec.type != null) {
+	const { own } = spec;
+	if (own.type != null) {
 		parts.add('type');
 	}
-	if (spec.sorts != null) {
+	if (own.sorts != null) {
 		parts.add('sort');
 	}
-	if (spec.groupBy != null || spec.isUngrouped) {
+	// `null` is `group_by: none`
+	if (own.groupBy !== undefined) {
 		parts.add('group');
 	}
-	if (spec.columns != null) {
+	if (own.columns != null) {
 		parts.add('columns');
 	}
-	const view: Partial<TView> = {
-		...(spec.type != null ? { type: spec.type } : {}),
-		filters: spec.filters,
-		...(spec.groups != null ? { groups: spec.groups } : {}),
-		...(spec.sorts != null ? { sorts: spec.sorts } : {}),
-		...(spec.groupBy != null ? { groupBy: spec.groupBy } : {}),
-		...(spec.columns != null ? { columns: spec.columns } : {})
-	};
 	// The database by its name, as the sidebar shows it, not its folder path
 	const title = `${spec.database?.split('/').at(-1) ?? 'No database'} › ${tab ?? spec.view ?? 'All'}`;
+	const view = { ...own, filters: own.filters ?? [], sorts: own.sorts ?? [] };
 	return [title, ...viewParts(view, properties, parts)].join(' · ');
 }
 
@@ -189,6 +187,7 @@ export function describeSchemaChange(old: TDatabaseSchema, next: TDatabaseSchema
 			words: (v) => describeView(v, next.properties),
 			details: (a, b) => viewDetails(a, b, next.properties)
 		}),
+		...describePage(old, next),
 		...describeRepeats(old.repeats, next.repeats)
 	];
 	const settings: [string, string | null | undefined, string | null | undefined][] = [
@@ -401,6 +400,26 @@ function columnDetails(before: TView, after: TView, properties: TProperty[]): TS
 		details.push(detail('Properties reordered', null, null));
 	}
 	return details;
+}
+
+/** Properties a row's page shows in another order, or shows or hides */
+function describePage(old: TDatabaseSchema, next: TDatabaseSchema): TSchemaChange[] {
+	const before = old.page.filter((a) => next.page.some((b) => b.name === a.name));
+	const after = next.page.filter((b) => old.page.some((a) => a.name === b.name));
+	// A database's own order is the one its properties come in, whose change says so itself
+	const isOwn = (schema: TDatabaseSchema): boolean =>
+		allProperties(schema).every((p, i) => p.name === schema.page[i]?.name);
+	const order = (page: PageProperty[]): string => page.map((p) => p.name).join(', ');
+	const words = (shown: PropertyVisibility): string | null =>
+		VISIBILITIES.find((v) => v.value === shown)?.label ?? null;
+	const details = [
+		...(isOwn(old) && isOwn(next) ? [] : changeOf('Order', order(before), order(after))),
+		...after.flatMap(({ name, visibility }) => {
+			const was = before.find((p) => p.name === name)?.visibility ?? visibility;
+			return changeOf(name, words(was), words(visibility));
+		})
+	];
+	return details.length > 0 ? [{ label: 'Properties on a page', details }] : [];
 }
 
 /** Templates that start or stop repeating, or repeat differently */

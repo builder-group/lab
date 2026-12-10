@@ -33,9 +33,22 @@ pub struct DatabaseFile {
     cover_position: Option<f64>,
     #[serde(default)]
     properties: Vec<Property>,
+    page: Option<PageSection>,
     #[serde(default)]
     views: Vec<View>,
     templates: Option<Templates>,
+}
+
+/// How a row's page shows the properties, reverse sides included, each by its name
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct PageSection {
+    /// The properties in the page's order; the others come after them
+    order: Option<Vec<String>>,
+    /// Properties the page leaves out while they have no value
+    hide_when_empty: Option<Vec<String>>,
+    /// Properties the page leaves out
+    hide: Option<Vec<String>>,
 }
 
 #[derive(Deserialize, JsonSchema)]

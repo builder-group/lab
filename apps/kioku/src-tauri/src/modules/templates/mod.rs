@@ -4,7 +4,7 @@
 //! the default and the ones that repeat (`database::definition`). Here a template becomes a page:
 //!
 //! - `render`: the day filled in, the template's frontmatter as presets and its body as the page's body
-//! - `periods`: when a repeat is due, its page's name and the date property's value, the day or the period
+//! - `periods`: when a repeat is due and the date property's value, the day or the period
 //! - `period_page`: a repeat's page for a period, found by its date
 //! - `create_from_template`: a new row from a template through `pages::apply`, for New in the window and agents
 //! - `repeats`: making each due repeat's page once per device, never for missed periods
@@ -52,8 +52,8 @@ pub struct FromTemplate {
     #[specta(optional)]
     pub at: Option<String>,
     /// The page's title, as `title:` holds it, which names its file with `-2` added when that is taken. Left out, a
-    /// template that repeats makes its page for the day `at` names, named and dated like the repeat's; one titled with
-    /// the day's mention, @Today, as in Notion, a page titled with that day's mention and named by it; another one an
+    /// template that repeats makes its page for the day `at` names, titled and dated like the repeat's; one titled
+    /// with the day's mention, @Today, as in Notion, a page with its title and that day's mention; another one an
     /// untitled page.
     #[serde(default)]
     #[specta(optional)]
@@ -145,45 +145,35 @@ pub fn create_from_template(
         .iter()
         .find(|r| Some(&r.template) == template.as_ref())
         .filter(|_| args.always_new != Some(true));
-    // Like Notion's, a page from a template titled with its day, @Today, is titled and named by that day
-    let day_title = match (args.title.is_none(), repeat.is_none(), &template) {
-        (true, true, Some(template)) => day_title(root, &folder, template, day),
-        _ => None,
-    };
-    let (path, date, title) = match (args.title.as_deref(), repeat) {
-        (None, Some(repeat)) => {
+    let mut set = args.properties.unwrap_or_default();
+    let title = match (args.title, repeat, &template) {
+        (Some(title), ..) => title,
+        (None, Some(repeat), _) => {
             let property = date_property(&definition);
-            let occurrence = periods::occurrence(repeat, day);
-            let found = period_page::find(
-                root,
-                &folder,
-                property.as_deref(),
-                repeat.every,
-                repeats_daily(&definition),
-                &occurrence,
-            );
-            if found.is_there {
+            let property = property.as_deref();
+            let is_daily = repeats_daily(&definition);
+            if let Some(path) = period_page::find(root, &folder, property, repeat, is_daily, day) {
                 return Ok(Made {
-                    path: found.path,
+                    path,
                     is_new: false,
                     linked: Vec::new(),
                 });
             }
-            (found.path, Some(occurrence.value), occurrence.title)
+            // The page's own day or period wins over a value the view asks for
+            set.extend([period_page::date(
+                property,
+                &periods::occurrence(repeat, day),
+            )]);
+            title_on(root, &folder, &repeat.template, day)?
         }
-        (title, _) => {
-            let title = day_title.unwrap_or_else(|| title.unwrap_or("").to_string());
-            let words = title::words_alone(&title, Days::Written);
-            let name = format!("{}.md", file_name(&words, NameStyle::Slug));
-            (free_path(root, &folder, &name, false), None, title)
+        // Like Notion's, a page from a template titled with its day, @Today, is titled by that day
+        (None, None, Some(template)) if is_titled_today(root, &folder, template) => {
+            title_on(root, &folder, template, day)?
         }
+        (None, None, _) => String::new(),
     };
+    let path = path_for(root, &folder, &title);
     drop(finding);
-    // The page's own day or period wins over a value the view asks for
-    let mut set = args.properties.unwrap_or_default();
-    if let (Some(property), Some(value)) = (date_property(&definition), date) {
-        set.insert(property, value);
-    }
     let making = lap("template: text");
     let made = made_text(root, &folder, template.as_deref(), day, &title, &set)?;
     drop(making);
@@ -396,17 +386,32 @@ pub fn names(root: &Path, database: &str) -> Vec<String> {
     return names;
 }
 
-/// The title a page made from the template `name` of the database `folder` for `day` takes when the template's title
-/// holds the mention of the day a page is made from it, Notion's @Today: the template's title with the day filled
-/// in, `@2026-11-28`. `None` for any other template, whose page starts untitled.
-fn day_title(root: &Path, folder: &str, name: &str, day: NaiveDate) -> Option<String> {
+/// The title the template `name` of the database at `folder` gives a page made for `day`: its own, with the day
+/// filled in where it mentions it, Notion's @Today
+pub fn title_on(
+    root: &Path,
+    folder: &str,
+    name: &str,
+    day: NaiveDate,
+) -> Result<String, KiokuError> {
     let path = template_path(folder, name);
-    let text = files::read(root, &path).ok()?;
-    if !title::has_template_day(&title::read(&path, &text).written) {
-        return None;
-    }
-    let made = render::instantiate(&text, day).ok()?;
-    return Some(title::read(&path, &made).written);
+    let text = files::read(root, &path).map_err(|e| KiokuError::new(ErrorKind::NotFound, e))?;
+    let made = render::instantiate(&text, day).map_err(KiokuError::invalid)?;
+    return Ok(title::read(&path, &made).written);
+}
+
+/// Whether the template's title mentions the day a page is made from it, Notion's @Today
+fn is_titled_today(root: &Path, folder: &str, name: &str) -> bool {
+    let path = template_path(folder, name);
+    return files::read(root, &path)
+        .is_ok_and(|text| title::has_template_day(&title::read(&path, &text).written));
+}
+
+/// The free path of a new row titled `title` of the database at `folder`, named by its title's words
+pub fn path_for(root: &Path, folder: &str, title: &str) -> String {
+    let words = title::words_alone(title, Days::Written);
+    let name = format!("{}.md", file_name(&words, NameStyle::Slug));
+    return free_path(root, folder, &name, false);
 }
 
 /// The database's first `date` property, which a repeat's page gets the day or the period in
@@ -452,7 +457,7 @@ mod tests {
         );
         write(
             "Journal/_templates/Daily.md",
-            "---\nMood: Calm\n---\n## Plan\n\nStarted @{{date:iso}}.\n",
+            "---\ntitle: \"@{{date:iso}}\"\nMood: Calm\n---\n## Plan\n\nStarted @{{date:iso}}.\n",
         );
         write("Journal/_templates/Weekly.md", "## Wins\n");
         write(
@@ -566,16 +571,16 @@ mod tests {
             create_from_template(root, &Author::You, args(None), day("2026-11-28")).unwrap();
         assert!(!again.is_new);
 
-        // A week's page has the week as a range, for the day `at` names
+        // A week's page has its template's title and the week as a range, for the day `at` names
         let weekly = FromTemplate {
             at: Some("2027-01-01".to_string()),
             ..args(Some("Weekly"))
         };
         let made = create_from_template(root, &Author::You, weekly, day("2026-11-28")).unwrap();
-        assert_eq!(made.path, "Journal/2026-w53.md");
+        assert_eq!(made.path, "Journal/weekly.md");
         assert_eq!(
-            read(&dir, "Journal/2026-w53.md"),
-            "---\ntitle: 2026-W53\nDate: { start: 2026-12-28, end: 2027-01-03 }\n---\n## Wins\n"
+            read(&dir, "Journal/weekly.md"),
+            "---\ntitle: Weekly\nDate: { start: 2026-12-28, end: 2027-01-03 }\n---\n## Wins\n"
         );
     }
 
@@ -762,7 +767,7 @@ mod tests {
         assert_eq!(
             shown,
             [
-                ("Daily", "Daily", false),
+                ("Daily", "Today", true),
                 ("Idea", "Idea", false),
                 ("Weekly", "Weekly", false),
                 ("day", "Today 2", true)

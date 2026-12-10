@@ -670,7 +670,10 @@ mod tests {
         assert_eq!(parts[0].after, "Intro changed\n");
         assert!(parts[0].view.is_none());
         let view_part = parts[1].view.as_ref().unwrap();
-        assert_eq!(view_part.before.as_ref().unwrap().view.filters.len(), 0);
+        assert_eq!(
+            view_part.before.as_ref().unwrap().view.own.filters,
+            Some(Vec::new())
+        );
         assert_eq!(
             view_part.after.as_ref().unwrap().view.database.as_deref(),
             Some("Books")

@@ -8,15 +8,17 @@ use crate::modules::database::definition::{
 };
 use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::Schemas;
-use serde::{Deserialize, Deserializer};
+use serde::ser::SerializeMap;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use yaml_rust2::yaml::Hash;
 use yaml_rust2::Yaml;
 
 /// What a view edit sets, by the names `read_database` gives a view's settings. A setting left out stays as it is,
-/// and `null` takes it out, as does an empty list or map, or a setting's default.
-#[derive(Debug, Clone, Default, Deserialize, specta::Type)]
+/// and `null` takes it out, as does an empty list or map, or a setting's default. What a view block sets over its saved
+/// view is one too, where `null` turns the saved view's setting off.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ViewPatch {
     #[serde(default)]
@@ -72,6 +74,42 @@ pub struct ViewPatch {
     pub card_size: Option<Option<CardSize>>,
 }
 
+/// Only what it sets, so the window tells a setting left out from one taken out, `null`. Written by hand because the
+/// bindings' generator takes no `skip_serializing_if`.
+impl Serialize for ViewPatch {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(None)?;
+        macro_rules! put {
+            ($($key:literal: $field:ident),+ $(,)?) => {
+                let ViewPatch { $($field),+ } = self;
+                $(if let Some(value) = $field {
+                    map.serialize_entry($key, value)?;
+                })+
+            };
+        }
+        put! {
+            "name": name,
+            "type": kind,
+            "filters": filters,
+            "groups": groups,
+            "sorts": sorts,
+            "groupBy": group_by,
+            "subGroup": sub_group,
+            "columns": columns,
+            "order": order,
+            "wrap": wrap,
+            "showVerticalLines": show_vertical_lines,
+            "showPageIcon": show_page_icon,
+            "open": open,
+            "widths": widths,
+            "calculate": calculate,
+            "preview": preview,
+            "cardSize": card_size,
+        }
+        return map.end();
+    }
+}
+
 /// A setting that is there, `null` included, so `null` can take it out
 fn some<'de, T: Deserialize<'de>, D: Deserializer<'de>>(d: D) -> Result<Option<T>, D::Error> {
     return T::deserialize(d).map(Some);
@@ -79,7 +117,7 @@ fn some<'de, T: Deserialize<'de>, D: Deserializer<'de>>(d: D) -> Result<Option<T
 
 impl ViewPatch {
     /// `view` with the patch's settings
-    fn applied(&self, view: &DatabaseView) -> DatabaseView {
+    pub fn applied(&self, view: &DatabaseView) -> DatabaseView {
         let mut next = view.clone();
         fn take<T: Clone>(slot: &mut T, value: &Option<T>) {
             if let Some(value) = value {
@@ -107,8 +145,10 @@ impl ViewPatch {
     }
 }
 
-/// The keys of a view in the order a new one is put among them
-const VIEW_ORDER: &[&str] = &[
+/// The keys of a view in the order a new one is put among them, those only a view block has included
+pub(super) const VIEW_ORDER: &[&str] = &[
+    "database",
+    "view",
     "name",
     "type",
     "filter",
@@ -125,6 +165,9 @@ const VIEW_ORDER: &[&str] = &[
     "calculate",
     "preview",
     "card_size",
+    "limit",
+    "show_title",
+    "tabs",
 ];
 
 pub fn add(

@@ -817,28 +817,17 @@ export type BlockTab = {
 	view: BlockView,
 };
 
-/**
- *  One view of a block: the database and saved view it shows, and what the block sets itself, read as
- *  `definition::read_view` reads a saved view. Its filters are added to the saved view's, and the rest replaces the
- *  saved view's where it is set.
- */
+/**  One view of a block: the database and saved view it shows, and what the block sets itself */
 export type BlockView = {
 	/**  `database:`, the database's folder, or its name when only one database has it */
 	database: string | null,
 	/**  `view:`, a saved view's name; all rows without one */
 	view: string | null,
-	type?: ViewType | null,
-	filters: ViewFilter[],
-	groups?: FilterGroup[] | null,
-	sorts?: ViewSort[] | null,
-	groupBy?: ViewGroupBy | null,
-	/**  `group_by: none`, which turns the saved view's grouping off, its sub-groups too */
-	isUngrouped: boolean,
-	subGroup?: ViewGroupBy | null,
-	columns?: string[] | null,
-	order?: string[] | null,
-	/**  Columns dragged to a width of their own, in px by property name */
-	widths?: { [key in string]: number } | null,
+	/**
+	 *  What the block sets over the saved view: its filters, which are added to the view's, and the rest, which
+	 *  replaces the view's, `null` turning a setting of the view off
+	 */
+	own: ViewPatch,
 	/**  `limit:`, the rows shown before "Load more"; the page's default when missing */
 	limit?: number | null,
 };
@@ -975,6 +964,8 @@ export type Database = {
 	properties: DatabaseProperty[],
 	/**  The reverse sides other databases add with `reverse:`, after a property of this name the file declares */
 	reverse: DatabaseProperty[],
+	/**  Every one of those as a row's page lists them, by `page:` */
+	page: PageProperty[],
 	/**  Never empty: a database without saved views has one, All, that shows every row */
 	views: DatabaseView[],
 	/**  `title:` of its `database.yaml`, else its folder's name */
@@ -1013,11 +1004,15 @@ export type DatabaseEdit =
  */
 { kind: "setProperty"; name: string; type?: PropertyType | null; settings?: Partial<{ [key in Setting]: string | null }>; options?: PropertyOption[] | null } | 
 /**
- *  Takes a property out, and out of its views' columns, sorts, grouping, filters, widths and calculations. Rows
- *  keep their values. Rollups and formulas reading it, of any database, are left as they are and named in
- *  `DatabaseEdited::broken`, as Notion leaves them broken.
+ *  Takes a property out, and out of `page:` and its views' columns, sorts, grouping, filters, widths and
+ *  calculations. Rows keep their values. Rollups and formulas reading it, of any database, are left as they are
+ *  and named in `DatabaseEdited::broken`, as Notion leaves them broken.
  */
 { kind: "removeProperty"; name: string } | 
+/**  The order a row's page lists its properties in, reverse sides included */
+{ kind: "setPageOrder"; order: string[] } | 
+/**  When a row's page shows a property, its own or a reverse side */
+{ kind: "setVisibility"; name: string; visibility: PropertyVisibility } | 
 /**  A new view at the end named `name`: a copy of the view `like` when given, with `patch` set */
 { kind: "addView"; name: string; like?: string | null; patch?: ViewPatch } | 
 /**  Sets what `patch` has of a view, its name included, leaving the rest as written */
@@ -1359,8 +1354,8 @@ export type FromTemplate = {
 	at?: string | null,
 	/**
 	 *  The page's title, as `title:` holds it, which names its file with `-2` added when that is taken. Left out, a
-	 *  template that repeats makes its page for the day `at` names, named and dated like the repeat's; one titled with
-	 *  the day's mention, @Today, as in Notion, a page titled with that day's mention and named by it; another one an
+	 *  template that repeats makes its page for the day `at` names, titled and dated like the repeat's; one titled
+	 *  with the day's mention, @Today, as in Notion, a page with its title and that day's mention; another one an
 	 *  untitled page.
 	 */
 	title?: string | null,
@@ -1694,6 +1689,12 @@ export type PagePreview = {
 	files: string[],
 };
 
+/**  A property in the list on a row's page */
+export type PageProperty = {
+	name: string,
+	visibility: PropertyVisibility,
+};
+
 /**  What `read_page` answers */
 export type PageRead = {
 	text: string,
@@ -1821,6 +1822,9 @@ export type PropertyType =
 "rollup" | 
 /**  A formula over the row's values, section 7.4 */
 "formula";
+
+/**  When a row's page shows a property, Notion's Property visibility */
+export type PropertyVisibility = "show" | "hide_when_empty" | "hide";
 
 /**  Where a rename or move put a page or folder, and what moved and changed with it */
 export type Relocated = {
@@ -2286,15 +2290,15 @@ export type ViewBlockChange = {
 	view?: string | null,
 	/**  How many rows show before Load more; `null` goes back to the block's default */
 	limit?: number | null,
-	/**  Turns the saved view's grouping off, `group_by: none` */
-	isUngrouped?: boolean,
 	/**  Hides or shows the database's name over the block, `show_title: false`, the block's own also with tabs */
 	isTitleHidden?: boolean | null,
 	/**
-	 *  The block's own settings by the names `read_database` gives a view's. Its layout is written whatever it is,
-	 *  since a table can replace a saved board.
+	 *  The block's own settings by the names `read_database` gives a view's. One the saved view has too, or has none
+	 *  of either, goes back to it, so the block stays as short as it can.
 	 */
 	patch?: ViewPatch,
+	/**  The saved view the settings are over; every row without one */
+	over?: string | null,
 };
 
 /**
@@ -2343,7 +2347,8 @@ export type ViewPart = {
 
 /**
  *  What a view edit sets, by the names `read_database` gives a view's settings. A setting left out stays as it is,
- *  and `null` takes it out, as does an empty list or map, or a setting's default.
+ *  and `null` takes it out, as does an empty list or map, or a setting's default. What a view block sets over its saved
+ *  view is one too, where `null` turns the saved view's setting off.
  */
 export type ViewPatch = {
 	name?: string | null,

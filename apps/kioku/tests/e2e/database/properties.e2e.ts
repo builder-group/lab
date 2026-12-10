@@ -3,8 +3,10 @@ import {
 	box,
 	cell,
 	clickOnHover,
+	drag,
 	expect,
 	openDatabase,
+	openRow,
 	recordAfterRelease,
 	rowTitles,
 	settled,
@@ -414,5 +416,82 @@ test.describe('property menu', () => {
 		await expect(toast).toContainText('Related total and Total read it and show an error now.');
 		await toast.getByRole('button', { name: 'Undo' }).click();
 		await expect.poll(() => playground.read(path)).toBe(schema);
+	});
+});
+
+test.describe('properties on a page', () => {
+	test('should hide a property on every page, always or while it is empty, behind a line that shows it in its place, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		await openRow(page, 'The Dispossessed');
+		const names = page.locator('[data-property-row]').getByRole('button', { name: / property$/ });
+		const add = page.locator('.kioku-properties').getByRole('button', { name: 'Add a property' });
+		const setVisibility = async (property: string, visibility: string): Promise<void> => {
+			await page.getByRole('button', { name: `${property} property`, exact: true }).click();
+			await page.getByRole('button', { name: 'Property visibility' }).click();
+			await page.getByRole('button', { name: visibility }).click();
+		};
+		await expect(names).toHaveText(['Status', 'Author', 'Rating']);
+
+		await setVisibility('Author', 'Always hide');
+		await expect(names).toHaveText(['Status', 'Rating']);
+		expect(await workspace.read(SCHEMA)).toContain('page:\n  hide:\n    - Author\n');
+		await expect(add).toBeHidden();
+		await page.getByRole('button', { name: '1 more property' }).click();
+		await expect(names).toHaveText(['Status', 'Author', 'Rating']);
+		await expect(add).toBeVisible();
+		await page.getByRole('button', { name: 'Hide 1 property' }).click();
+		await expect(names).toHaveText(['Status', 'Rating']);
+
+		// With a value it shows, and a page without one hides it
+		await setVisibility('Rating', 'Hide when empty');
+		await expect
+			.poll(() => workspace.read(SCHEMA))
+			.toContain('page:\n  hide_when_empty:\n    - Rating\n  hide:\n    - Author\n');
+		await expect(names).toHaveText(['Status', 'Rating']);
+		await openRow(page, 'Four Thousand Weeks');
+		await expect(names).toHaveText(['Status']);
+		await expect(page.getByRole('button', { name: '2 more properties' })).toBeVisible();
+
+		// The table keeps its columns, and each step is one Undo
+		await expect(page.getByRole('columnheader', { name: 'Author' })).toBeVisible();
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => workspace.read(SCHEMA)).not.toContain('hide_when_empty');
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => workspace.read(SCHEMA)).not.toContain('page:');
+		await expect(names).toHaveText(['Status', 'Author', 'Rating']);
+	});
+
+	test('should reorder every page’s properties by dragging one by its name, whose icon turns into a grip', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		await openRow(page, 'The Dispossessed');
+		const names = page.locator('[data-property-row]').getByRole('button', { name: / property$/ });
+		const rating = page.getByRole('button', { name: 'Rating property', exact: true });
+		await expect(rating.locator('.lucide-grip-vertical')).toBeHidden();
+		await rating.hover();
+		await expect(rating.locator('.lucide-grip-vertical')).toBeVisible();
+
+		const top = await box(names.first());
+		await drag(page, rating, { x: top.x + 40, y: top.y + 4 });
+		await expect(names).toHaveText(['Rating', 'Status', 'Author']);
+		await expect
+			.poll(() => workspace.read(SCHEMA))
+			.toContain('page:\n  order:\n    - Rating\n    - Status\n    - Author\n');
+		// Letting go opened no menu, and another page has the order too
+		await expect(page.getByRole('textbox', { name: 'Property name' })).toBeHidden();
+		await openRow(page, 'Piranesi');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
+		await expect(names).toHaveText(['Rating', 'Status', 'Author']);
+
+		await page.keyboard.press('Meta+z');
+		await expect(names).toHaveText(['Status', 'Author', 'Rating']);
+		await expect.poll(() => workspace.read(SCHEMA)).not.toContain('page:');
 	});
 });

@@ -91,7 +91,7 @@ The body spec says where frontmatter starts and ends. A page without keys has no
   - `cover`: a built-in cover's name, `sand`, `dusk`, `sea`, `moss`, `ink`, `rose`, `sky` or `stone`, an image's path relative to the page, or an `https:` address
   - `cover_position`: where an image cover is cut, from `0`, its top, to `1`, its bottom, the middle without it
   - `order`: the names in the page's folder of subpages, pages without `.md`, in the order the sidebar shows them, matched as names compare (section 3). Listed names come first, and a name that names nothing there is skipped. The rest follow in title order, without case or accents, so `Évora` sorts among the E's, and equal titles by name; titles sort by their words with their days as written (section 4), so a title that is a day, `2026-12-01` or `@2026-12-01`, sorts as its text, as any other. A folder sorts by its page's title, else its name, a database by its title, and an untitled page by its name. A writer lists only what a place needs, the names the titles' order wouldn't put before it, and leaves the key out while that is nothing.
-  - `created`: when the page was made, a day `2026-11-27` or a local time `2026-11-27T10:00`, written by an import from its source's record. A reader takes it over anything else it knows of when the page was made, such as the version that added the file: a `created` property shows it, and rows sorts tie come in its order (section 7.5). A value that isn't one day or moment counts as none.
+  - `created`: when the page was made, a day `2026-11-27` or a local time `2026-11-27T10:00`, written by an import from its source's record, or by a repeat (section 7.7). A reader takes it over anything else it knows of when the page was made, such as the version that added the file: a `created` property shows it, and rows sorts tie come in its order (section 7.5). A value that isn't one day or moment counts as none.
   - `full_width`: `true` for the full width, left out otherwise
   - `locked`: `true` while the page is locked, left out otherwise; it holds the person's edits in an app, not other writers
   - `aliases`: other names for the page, see COMPATIBILITY
@@ -177,6 +177,7 @@ Writes: its title and properties, one key at a time
 - `title`: the database's title (section 4)
 - `icon`, `cover` and `cover_position`: as a page's own keys (section 5), with paths relative to the database's folder
 - `properties`: its properties in order (section 7.2)
+- `page`: how a row's page shows them (below)
 - `views`: its views in order (section 7.5)
 - `templates`: its default template and its repeats (section 7.7)
 
@@ -190,9 +191,18 @@ views:
     type: table
 ```
 
+- **A row's page** lists every property of its database, reverse sides (section 7.3) last, unless `page` says otherwise. Its three keys are lists of properties by name: `order`, the first properties on the page, the others after them; `hide_when_empty`, properties the page leaves out while the row has no value; and `hide`, properties it always leaves out, also when both name one. A name no property has is skipped. Views have their own `columns` and read none of it.
+
+  ```yaml
+  page:
+    order: [Status, Due, Area]
+    hide_when_empty: [Due]
+    hide: [Area]
+  ```
+
 - **Editing.** A writer changes only the lines of what changes: a new filter is its own few lines, and every other line, comments, key order, quotes and list style included, stays as written. A new list is written one item per line.
 - **Reading what doesn't fit.** A reader reads the file tolerantly and says what doesn't fit, so a person can fix it:
-  - a key it doesn't know, at the top, in a property, an option, a view or `templates`, is kept as written
+  - a key it doesn't know, at the top, in a property, an option, `page`, a view or `templates`, is kept as written
   - a property without `name` is left out; an unknown `type` reads as `text`, an unknown number `format` as a plain number, and a status option with an unknown `group` is in `todo`
   - a view that names a property the database doesn't have, an operator it doesn't know, a value its operator doesn't take, such as `within: next_decade`, or an unknown `type` shows without that part
   - a repeat without `template` or a known `every` is left out
@@ -406,8 +416,8 @@ templates:
   Here `goals/database.yaml` declares a relation to the template's database with `reverse: Goals`, and a new row from the template is listed in `goals/run-a-marathon.md`'s relation.
 - **Titles.** A new row is untitled, unless its template's title holds the mention of the day a page is made from it, Notion's @Today: then the row takes the template's title with the day filled in, `@2026-11-28`, and is named by its words, `2026-11-28.md`.
 - **Repeats.** `every` is `day`, `week`, `month`, `quarter` or `year`. `on` is a week's days, such as `[monday]`, or a month's day, the last day in a shorter month. `at` is a local time, the start of the day without it. A repeat is due from its period's first day, a week's latest `on` day so far or a month's `on` day, at `at`. A reader that makes repeats makes the page of the current period once it is due and isn't there, and doesn't make up missed periods.
-- **A repeat's page** is titled by its day's mention, `@2026-11-27`, as Notion's daily pages are, or by its period, `2026-W48`, `2026-11`, `2026-Q4` or `2026`, and named by the slug of its words, `2026-11-27.md`. Its database's first `date` property is the day, or the period as a range: Monday to Sunday, or a month's, quarter's or year's first to last day.
-- **The period's page** is the row named as the period whose date property starts on the period's first day or that has no date, else the row whose date is the period, the day or its first to last day, whatever its name. For a week or longer, a row whose date is just the period's first day counts after those, unless the database also repeats daily, where that day is a daily page. A repeat finds its page this way. A new period's page whose name an older one has gets a `-2` (section 3).
+- **A repeat's page** is titled by its template, the day it is made for filled in, and named by that title's slug: `2026-11-27.md` from a template titled @Today, `weekly-review.md`, then `weekly-review-2.md`, from one titled Weekly review. Its database's first `date` property is the day, or the period as a range: Monday to Sunday, or a month's, quarter's or year's first to last day. In a database without one, the page's `created:` (section 5) is the day.
+- **The period's page** is the row whose date is the period, the day or its first to last day, whatever its title. For a week or longer, a row whose date is just the period's first day counts after those, unless the database also repeats daily, where that day is a daily page. In a database without a `date` property, it is the row created on a day of the period, by its `created:`, with the title the template gives that day. A repeat finds its page this way, so it makes one for a period.
 - **A new row from a repeat's template**, as an app's New makes one, is a new page each time, as any template's: one titled with the day's mention is titled and named by the day, and a second one that day gets a `-2` (section 3).
 - **The day.** `{{date:iso}}` fills in when a row is made, in frontmatter and body, as the day it is made for, `2026-11-27`. A template's @Today is the date mention `@{{date:iso}}`, see the [body spec](../kioku-markdown/SPEC.md#71-date-mentions). Any other variable stays as written. In frontmatter a variable needs no quotes, and a value whose variable stays as written is written quoted where it would read as YAML of its own.
 - **`$this`** in a view block in a template stays as written, so it means the new page.

@@ -7,6 +7,7 @@ import {
 	type FilterOp,
 	type NumberFormat,
 	type PropertyType,
+	type PropertyVisibility,
 	type StatusGroup,
 	type ViewFilter,
 	type ViewGroupBy,
@@ -45,6 +46,13 @@ export const STATUS_GROUPS: { group: TStatusGroup; label: string }[] = [
 	{ group: 'done', label: 'Complete' }
 ];
 
+/** When a row's page shows a property, in Notion's words */
+export const VISIBILITIES: { value: PropertyVisibility; label: string }[] = [
+	{ value: 'show', label: 'Always show' },
+	{ value: 'hide_when_empty', label: 'Hide when empty' },
+	{ value: 'hide', label: 'Always hide' }
+];
+
 /** Whether a property holds days: a date, or when a row was created or last edited */
 export function isDateType(type: TPropertyType | 'title' | undefined): boolean {
 	return type === 'date' || type === 'created' || type === 'edited';
@@ -81,6 +89,21 @@ export function withWrap(
 /** The database's own properties, then the reverse sides other databases add */
 export function allProperties(schema: TDatabaseSchema): TProperty[] {
 	return [...schema.properties, ...schema.reverse];
+}
+
+/** A property a row's page lists, and when it shows it */
+export interface TPageProperty {
+	property: TProperty;
+	visibility: PropertyVisibility;
+}
+
+/** The properties a row's page lists, reverse sides included, in its order */
+export function pageProperties(schema: TDatabaseSchema): TPageProperty[] {
+	const byName = new Map(allProperties(schema).map((property) => [property.name, property]));
+	return schema.page.flatMap(({ name, visibility }) => {
+		const property = byName.get(name);
+		return property == null ? [] : [{ property, visibility }];
+	});
 }
 
 /** What Rust found in the shown view and the file as a whole that changes what the view shows */

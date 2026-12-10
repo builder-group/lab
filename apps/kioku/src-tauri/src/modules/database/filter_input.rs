@@ -326,8 +326,8 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
         }
     }
     check_names(schema, folder, "columns", view.get("columns"))?;
-    // `wrap: true` wraps every column
-    if view.get("wrap") != Some(&Value::Bool(true)) {
+    // `wrap: true` wraps every column, `false` none
+    if !matches!(view.get("wrap"), Some(Value::Bool(_))) {
         check_names(schema, folder, "wrap", view.get("wrap"))?;
     }
     for key in ["show_vertical_lines", "show_page_icon"] {

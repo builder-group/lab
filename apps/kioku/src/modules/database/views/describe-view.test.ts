@@ -70,10 +70,12 @@ describe('describeViewBlock function', () => {
 		const spec: TViewBlockSpec = {
 			database: 'Media',
 			view: 'Upcoming',
-			type: 'list',
-			filters: [{ property: 'Status', op: 'is_empty', value: null }],
-			isUngrouped: true,
-			columns: ['Status']
+			own: {
+				type: 'list',
+				filters: [{ property: 'Status', op: 'is_empty', value: null }],
+				groupBy: null,
+				columns: ['Status']
+			}
 		};
 		expect(describeViewBlock(spec, PROPERTIES)).toBe(
 			'Media › Upcoming · List · Status is empty · not grouped · shows Status'
@@ -113,6 +115,31 @@ describe('describeSchemaChange function', () => {
 			{
 				label: 'View “Upcoming”',
 				details: [{ label: 'Column widths changed', before: null, after: null }]
+			}
+		]);
+	});
+
+	it('should say what a row’s page hides and the order it lists its properties in', () => {
+		const before = testSchema(PROPERTIES);
+		const after = testSchema(PROPERTIES, undefined, {
+			page: [
+				{ name: 'Rating', visibility: 'hide' },
+				{ name: 'Status', visibility: 'show' },
+				{ name: 'Date', visibility: 'show' }
+			]
+		});
+
+		expect(describeSchemaChange(before, after)).toEqual([
+			{
+				label: 'Properties on a page',
+				details: [
+					{
+						label: 'Order changed',
+						before: 'Status, Date, Rating',
+						after: 'Rating, Status, Date'
+					},
+					{ label: 'Rating changed', before: 'Always show', after: 'Always hide' }
+				]
 			}
 		]);
 	});

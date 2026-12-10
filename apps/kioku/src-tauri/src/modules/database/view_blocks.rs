@@ -6,7 +6,8 @@
 //! Blocks are found by `kioku_markdown`, also inside lists and quotes, and only the lines of the names renamed
 //! change, each keeping its quotes, comment and its container's prefix.
 
-use super::definition::{self, FilterGroup, ViewFilter, ViewGroupBy, ViewSort, ViewType};
+use super::definition;
+use super::edit::ViewPatch;
 use super::option_rename;
 use super::property_rename;
 use super::scalars::{self, Scalar, Seg};
@@ -14,8 +15,8 @@ use super::schema::Schemas;
 use kioku_format::yaml;
 use kioku_markdown::{walk, BlockKind};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
-use std::collections::{BTreeMap, HashSet};
+use serde_json::{json, Map, Value};
+use std::collections::HashSet;
 
 /// A view block as the page shows it: the block read as one view, and its tabs when it has `tabs:`
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
@@ -38,9 +39,7 @@ pub struct BlockTab {
     pub view: BlockView,
 }
 
-/// One view of a block: the database and saved view it shows, and what the block sets itself, read as
-/// `definition::read_view` reads a saved view. Its filters are added to the saved view's, and the rest replaces the
-/// saved view's where it is set.
+/// One view of a block: the database and saved view it shows, and what the block sets itself
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct BlockView {
@@ -48,27 +47,9 @@ pub struct BlockView {
     pub database: Option<String>,
     /// `view:`, a saved view's name; all rows without one
     pub view: Option<String>,
-    #[serde(rename = "type")]
-    #[specta(optional)]
-    pub kind: Option<ViewType>,
-    pub filters: Vec<ViewFilter>,
-    #[specta(optional)]
-    pub groups: Option<Vec<FilterGroup>>,
-    #[specta(optional)]
-    pub sorts: Option<Vec<ViewSort>>,
-    #[specta(optional)]
-    pub group_by: Option<ViewGroupBy>,
-    /// `group_by: none`, which turns the saved view's grouping off, its sub-groups too
-    pub is_ungrouped: bool,
-    #[specta(optional)]
-    pub sub_group: Option<ViewGroupBy>,
-    #[specta(optional)]
-    pub columns: Option<Vec<String>>,
-    #[specta(optional)]
-    pub order: Option<Vec<String>>,
-    /// Columns dragged to a width of their own, in px by property name
-    #[specta(optional)]
-    pub widths: Option<BTreeMap<String, u32>>,
+    /// What the block sets over the saved view: its filters, which are added to the view's, and the rest, which
+    /// replaces the view's, `null` turning a setting of the view off
+    pub own: ViewPatch,
     /// `limit:`, the rows shown before "Load more"; the page's default when missing
     #[specta(optional)]
     pub limit: Option<u32>,
@@ -127,8 +108,6 @@ fn read_tabs(block: &Map<String, Value>, tabs: &[Value]) -> Vec<BlockTab> {
 
 fn read_one(block: &Map<String, Value>) -> BlockView {
     let text = |key: &str| block.get(key).and_then(definition::json_text);
-    let read = definition::read_view(&Value::Object(block.clone()), "");
-    let sorts = matches!(block.get("sort"), Some(Value::Array(_))).then_some(read.sorts);
     let limit = block
         .get("limit")
         .and_then(Value::as_u64)
@@ -137,17 +116,40 @@ fn read_one(block: &Map<String, Value>) -> BlockView {
     return BlockView {
         database: text("database"),
         view: text("view"),
-        kind: read.kind,
-        filters: read.filters,
-        groups: read.groups,
-        sorts,
-        group_by: read.group_by,
-        is_ungrouped: block.get("group_by").and_then(Value::as_str) == Some("none"),
-        sub_group: read.sub_group,
-        columns: read.columns,
-        order: read.order,
-        widths: read.widths,
+        own: read_own(block),
         limit,
+    };
+}
+
+/// What a block sets itself, each setting read as `definition::read_view` reads a saved view's. One whose value is what
+/// a view has without it, such as `group_by: none` or `wrap: false`, turns the saved view's off.
+fn read_own(block: &Map<String, Value>) -> ViewPatch {
+    let read = definition::read_view(&Value::Object(block.clone()), "");
+    let is = |key: &str, value: Value| block.get(key) == Some(&value);
+    fn own<T>(value: Option<T>, is_off: bool) -> Option<Option<T>> {
+        return value.map(Some).or_else(|| is_off.then_some(None));
+    }
+    return ViewPatch {
+        name: None,
+        kind: own(read.kind, false),
+        filters: Some(read.filters),
+        groups: own(read.groups, false),
+        sorts: matches!(block.get("sort"), Some(Value::Array(_))).then_some(read.sorts),
+        group_by: own(read.group_by, is("group_by", json!("none"))),
+        sub_group: own(read.sub_group, is("sub_group", json!("none"))),
+        columns: own(read.columns, false),
+        order: own(read.order, false),
+        wrap: own(read.wrap, is("wrap", json!(false))),
+        show_vertical_lines: own(
+            read.show_vertical_lines,
+            is("show_vertical_lines", json!(true)),
+        ),
+        show_page_icon: own(read.show_page_icon, is("show_page_icon", json!(true))),
+        open: own(read.open, false),
+        widths: own(read.widths, false),
+        calculate: own(read.calculate, is("calculate", json!({}))),
+        preview: own(read.preview, false),
+        card_size: own(read.card_size, false),
     };
 }
 
@@ -318,20 +320,21 @@ mod tests {
         let view = block.view;
         assert_eq!(view.database.as_deref(), Some("Reading list"));
         assert_eq!(view.view.as_deref(), Some("Open"));
-        assert_eq!(view.filters.len(), 1);
-        assert_eq!(view.filters[0].value, Value::String("$this".into()));
+        let own = view.own;
+        let filters = own.filters.unwrap();
+        assert_eq!(filters.len(), 1);
+        assert_eq!(filters[0].value, Value::String("$this".into()));
         // `is_empty: false` reads as "is not empty"
         assert_eq!(
-            serde_json::to_value(view.groups.unwrap()).unwrap(),
-            serde_json::json!([{ "any": [{ "property": "Status", "op": "is_not_empty", "value": null }] }])
+            serde_json::to_value(own.groups).unwrap(),
+            json!([{ "any": [{ "property": "Status", "op": "is_not_empty", "value": null }] }])
         );
-        assert!(view.sorts.unwrap()[0].descending);
+        assert!(own.sorts.unwrap()[0].descending);
         // `group_by: none` turns the saved view's grouping off, and only whole px are widths
-        assert!(view.is_ungrouped);
-        assert_eq!(view.group_by, None);
+        assert_eq!(own.group_by, Some(None));
         assert_eq!(
-            view.widths,
-            Some(BTreeMap::from([("Name".to_string(), 240)]))
+            own.widths,
+            Some(Some([("Name".to_string(), 240)].into_iter().collect()))
         );
         assert_eq!(view.limit, Some(10));
         assert!(!block.is_title_hidden);
@@ -362,9 +365,10 @@ mod tests {
     fn a_block_without_settings_of_its_own_leaves_the_saved_views_and_a_broken_one_names_no_database(
     ) {
         let view = read("database: Actions\ngroup_by: Status\nlimit: lots\n").view;
-        assert_eq!(view.sorts, None);
+        assert_eq!(view.own.sorts, None);
         assert_eq!(view.limit, None);
-        assert_eq!(view.group_by.unwrap().property, "Status");
+        assert_eq!(view.own.group_by.unwrap().unwrap().property, "Status");
+        assert_eq!(view.own.wrap, None);
 
         assert_eq!(read("database: [unclosed").view.database, None);
         assert_eq!(read("").view.database, None);
@@ -380,6 +384,43 @@ mod tests {
         assert_eq!(tabs[0].view.database.as_deref(), Some("Actions"));
         assert_eq!(tabs[2].view.database.as_deref(), Some("Media/Books"));
         assert_eq!(read("database: Actions\nview: Open\n").tabs, None);
+    }
+
+    #[test]
+    fn a_block_reads_every_key_of_a_saved_view_and_the_ones_that_turn_its_settings_off() {
+        let (_dir, schemas) = schemas();
+        let read_own = |block: &str| {
+            let block = format!("database: Reading list\n{block}");
+            assert_eq!(definition::check_block(&schemas, &block), Ok(()));
+            return serde_json::to_value(read(&block).view.own).unwrap();
+        };
+        let set = read_own("group_by: Status\nsub_group: Rating\norder: [Dune]\nwrap: [Status]\nshow_vertical_lines: false\nshow_page_icon: false\nopen: center_peek\ncalculate: { Rating: sum }\npreview: cover\ncard_size: large\n");
+        assert_eq!(set["subGroup"]["property"], "Rating");
+        assert_eq!(set["order"], json!(["Dune"]));
+        assert_eq!(set["wrap"], json!(["Status"]));
+        assert_eq!(set["showVerticalLines"], json!(false));
+        assert_eq!(set["showPageIcon"], json!(false));
+        assert_eq!(set["open"], json!("center_peek"));
+        assert_eq!(set["calculate"], json!({ "Rating": "sum" }));
+        assert_eq!(set["preview"], json!("cover"));
+        assert_eq!(set["cardSize"], json!("large"));
+
+        let off = read_own("sort: []\ngroup_by: none\nsub_group: none\ncolumns: []\norder: []\nwrap: false\nshow_vertical_lines: true\nshow_page_icon: true\ncalculate: {}\n");
+        assert_eq!(
+            off,
+            json!({
+                "filters": [],
+                "sorts": [],
+                "groupBy": null,
+                "subGroup": null,
+                "columns": [],
+                "order": [],
+                "wrap": null,
+                "showVerticalLines": null,
+                "showPageIcon": null,
+                "calculate": null,
+            })
+        );
     }
 
     #[test]

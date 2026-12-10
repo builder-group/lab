@@ -1,9 +1,9 @@
 //! What a view shows and the query of its rows, for the window and `kioku mcp` alike, by the format spec's views
 //! (section 7.5) and the body spec's view block:
 //!
-//! - **A view block** shows its saved view with the block's filters added, and its layout, sort, grouping, columns,
-//!   sub-grouping, dragged order and widths replacing the view's where the block sets them; `group_by: none` turns
-//!   grouping off, sub-groups too.
+//! - **A view block** shows its saved view with the block's filters added, and the rest of its settings replacing the
+//!   view's where the block sets them, its widths column by column; `group_by: none` turns grouping off, sub-groups
+//!   too.
 //! - **Layouts fill in** what a view leaves out: a board without `group_by` groups by its first `status` property,
 //!   else its first `select`, and a view without `columns` shows as many properties as its layout does
 //!   (`ViewType::default_columns`). Only a table calculates, and a `sub_group` shows only inside a `group_by`, by
@@ -123,50 +123,29 @@ fn composed(database: &ViewDatabase, source: &ViewSource) -> DatabaseView {
 
 /// `saved` with a block's settings: its filters added, and the rest replacing the view's where the block sets it
 fn with_block(saved: DatabaseView, block: &BlockView) -> DatabaseView {
+    let own = &block.own;
+    let mut view = own.applied(&saved);
+    let filters = own.filters.iter().flatten();
+    view.filters = saved.filters.iter().chain(filters).cloned().collect();
+    let groups = own.groups.iter().flatten().flatten();
     let groups: Vec<FilterGroup> = saved
         .groups
         .iter()
         .flatten()
-        .chain(block.groups.iter().flatten())
+        .chain(groups)
         .cloned()
         .collect();
-    let widths = match &block.widths {
-        Some(own) => Some(
-            saved
-                .widths
-                .iter()
-                .flatten()
-                .chain(own)
-                .map(|(name, width)| (name.clone(), *width))
-                .collect(),
-        ),
-        None => saved.widths.clone(),
-    };
-    return DatabaseView {
-        kind: block.kind.or(saved.kind),
-        filters: saved
-            .filters
-            .iter()
-            .chain(&block.filters)
-            .cloned()
-            .collect(),
-        groups: (!groups.is_empty()).then_some(groups),
-        sorts: block.sorts.clone().unwrap_or_else(|| saved.sorts.clone()),
-        group_by: if block.is_ungrouped {
-            None
-        } else {
-            block.group_by.clone().or_else(|| saved.group_by.clone())
-        },
-        sub_group: if block.is_ungrouped {
-            None
-        } else {
-            block.sub_group.clone().or_else(|| saved.sub_group.clone())
-        },
-        columns: block.columns.clone().or_else(|| saved.columns.clone()),
-        order: block.order.clone().or_else(|| saved.order.clone()),
-        widths,
-        ..saved
-    };
+    view.groups = (!groups.is_empty()).then_some(groups);
+    if let Some(Some(widths)) = &own.widths {
+        let mut all = saved.widths.unwrap_or_default();
+        all.extend(widths.clone());
+        view.widths = Some(all);
+    }
+    // Ungrouped, it has no sub-groups either
+    if own.group_by == Some(None) {
+        view.sub_group = None;
+    }
+    return view;
 }
 
 /// `view` with what its layout fills in: a board's grouping by its first status, else select, property, and no
@@ -445,10 +424,9 @@ mod tests {
     }
 
     fn block(block: Value) -> ViewSource {
-        let mut fields =
-            json!({ "database": "Books", "view": null, "filters": [], "isUngrouped": false });
-        let own = block.as_object().unwrap().clone();
-        fields.as_object_mut().unwrap().extend(own);
+        let mut fields = json!({ "database": "Books", "view": block["view"], "own": block });
+        let own = fields["own"].as_object_mut().unwrap();
+        own.remove("view");
         return ViewSource::Block {
             block: serde_json::from_value(fields).unwrap(),
         };
@@ -747,10 +725,7 @@ mod tests {
         );
 
         // `group_by: none` turns the saved view's grouping off, and a block without a view shows every row
-        let off = shows(
-            &books(),
-            block(json!({ "view": "Open", "isUngrouped": true })),
-        );
+        let off = shows(&books(), block(json!({ "view": "Open", "groupBy": null })));
         assert_eq!(off.view.group_by, None);
         assert_eq!(off.view.columns, Some(vec!["Status".into()]));
         let all = shows(&books(), block(json!({})));

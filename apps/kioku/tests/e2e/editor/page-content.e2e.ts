@@ -192,6 +192,74 @@ test.describe('page content', () => {
 		expect(gray.x).toBe(plain.x);
 	});
 
+	test('should keep what is nested in a colored block clear of its color’s right edge, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		const view = '```kioku-view\ndatabase: Reading list\n```';
+		const row = `|${' A column wider than a word |'.repeat(8)}`;
+		const wide = `${row}\n|${' --- |'.repeat(8)}\n${row}`;
+		await workspace.write(
+			'wide.svg',
+			'<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="400"><rect width="2000" height="400"/></svg>'
+		);
+		const indented = (text: string, prefix: string): string =>
+			text.replace(/^(?=.)/gm, prefix).replace(/^$/gm, prefix.trimEnd());
+		const nested = ['A nested line', '![](wide.svg)', view, wide].join('\n\n');
+		await openTitledPage(
+			page,
+			workspace,
+			'Content',
+			[
+				`::::::toggle A toggle {background=blue}\n${nested}`,
+				':::::toggle A nested toggle {background=red}\nA line in both\n:::::',
+				':::::columns\n::::column\nOne\n::::\n\n::::column\nTwo\n::::\n:::::',
+				':::::synced ^parts\nA synced line\n:::::\n::::::',
+				`:::toggle A heading {level=2 background=green}\n${nested}\n:::`,
+				`- An item {background=pink}\n\n${indented(nested, '  ')}`,
+				`- [ ] A to-do {background=orange}\n\n${indented(nested, '  ')}`,
+				`> A quote {background=yellow}\n>\n${indented(nested, '> ')}`
+			].join('\n\n')
+		);
+		const colored = editor(page).locator('.kk-block[data-background]');
+		await expect(colored).toHaveCount(6);
+		const closed = editor(page).getByRole('button', { name: 'Open toggle' });
+		for (const left of [2, 1, 0]) {
+			await closed.first().click();
+			await expect(closed).toHaveCount(left);
+		}
+		await expect(editor(page).locator('[data-slot="table-scroll"]')).toHaveCount(5);
+		await expect(editor(page).locator('img')).toHaveCount(5);
+
+		// How far each colored block's nested blocks end from its color's right edge, the furthest right of what shows in
+		// them, where a table scrolls sideways inside itself
+		const rooms = (): Promise<number[]> =>
+			colored.evaluateAll((blocks) =>
+				blocks.map((block) => {
+					const group = block.querySelector(':scope > .kk-content > .kk-group');
+					const isClipped = (element: Element): boolean => {
+						for (
+							let up = element.parentElement;
+							up != null && up !== group;
+							up = up.parentElement
+						) {
+							if (getComputedStyle(up).overflowX !== 'visible') {
+								return true;
+							}
+						}
+						return false;
+					};
+					const rights = [...(group?.querySelectorAll('*') ?? [])]
+						.filter((element) => !isClipped(element))
+						.map((element) => element.getBoundingClientRect())
+						.filter((rect) => rect.width > 0)
+						.map((rect) => rect.right);
+					return Math.round(block.getBoundingClientRect().right - Math.max(...rights));
+				})
+			);
+		await expect.poll(rooms).toEqual([8, 8, 8, 8, 8, 8]);
+	});
+
 	test('should format and color selected text from the selection toolbar', async ({
 		page,
 		workspace

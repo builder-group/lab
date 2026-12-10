@@ -348,7 +348,7 @@ test.describe('pages', () => {
 		const lines = Array.from({ length: 60 }, (_, i) => `Line ${i + 1}`).join('\n\n');
 		await workspace.write(
 			'journal/_templates/daily.md',
-			`${lines}\n\n- [ ] Check the \`Quick Notes\`\n`
+			`---\ntitle: "@{{date:iso}}"\n---\n${lines}\n\n- [ ] Check the \`Quick Notes\`\n`
 		);
 		workspace.commit();
 		const garden = await workspace.read('garden-plan.md');

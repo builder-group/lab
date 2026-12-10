@@ -1,8 +1,8 @@
 //! A property's new name in every `database.yaml` that names it, for `Op::RenameProperty`:
 //!
 //! - in its own database: the property itself, or a relation's `reverse:` in another database when it is that other
-//!   side; a rollup's `relation:`; and its views' sorts, groups, filters, columns,
-//!   wrapped columns, widths, calculations and a gallery's `preview:`
+//!   side; a rollup's `relation:`; the lists of `page:`; and its views' sorts, groups, filters, columns, wrapped
+//!   columns, widths, calculations and a gallery's `preview:`
 //! - in any database: a rollup's `property:` that reads it through its relation, and a formula's `prop("…")` that
 //!   reads it, of the formula's own row or of a related row, such as `current.prop("…")` in `map`
 //!
@@ -144,6 +144,9 @@ impl Rename<'_> {
                     _ => false,
                 };
                 renames.then(|| self.to.to_string())
+            }
+            [Seg::Key(top), Seg::Key(_), Seg::Index(_)] if top == "page" && is_own && names => {
+                Some(self.to.to_string())
             }
             [Seg::Key(top), Seg::Index(_), view @ ..] if top == "views" && is_own && names => {
                 is_view_name(view, scalar.is_key).then(|| self.to.to_string())
@@ -373,6 +376,10 @@ mod tests {
     formula: prop( "Rating" ) * 2 + prop("Director").map(current.prop("Rating")).sum()
   - name: Poster
     type: files
+page:
+  order: [Poster, Rating]
+  hide:
+    - Rating
 views:
   - name: Best
     type: gallery
@@ -418,6 +425,8 @@ views:
             .replace("prop( \"Rating\" ) * 2", "prop( \"Stars\" ) * 2")
             .replace("- property: Rating\n", "- property: Stars\n")
             .replace("group_by: Rating", "group_by: Stars")
+            .replace("[Poster, Rating]", "[Poster, Stars]")
+            .replace("    - Rating\nviews", "    - Stars\nviews")
             .replace("columns: [Rating,", "columns: [Stars,")
             .replace("      - Rating\n", "      - Stars\n")
             .replace("      Rating: 120", "      Stars: 120")

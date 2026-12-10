@@ -66,7 +66,9 @@ const TypeList: React.FC<{ tokens: { name: string; value: string }[]; prefix: st
 
 /** A size token rather than a color or a line height, such as `--text-sm` or `--content-h1` */
 function isSize(token: { name: string; value: string }): boolean {
-	return /^\d+(\.\d+)?(px|rem)$/.test(token.value) && !/line|lead|row|name|radius/.test(token.name);
+	return (
+		/^\d+(\.\d+)?(px|rem)$/.test(token.value) && !/line|lead|row|room|name|radius/.test(token.name)
+	);
 }
 
 /** A size's pixels, a rem at the window's 16px */

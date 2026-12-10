@@ -36,6 +36,16 @@
         "null"
       ]
     },
+    "page": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PageSection"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "properties": {
       "type": "array",
       "items": {
@@ -109,6 +119,43 @@
           ]
         }
       ]
+    },
+    "PageSection": {
+      "description": "How a row's page shows the properties, reverse sides included, each by its name",
+      "type": "object",
+      "properties": {
+        "hide": {
+          "description": "Properties the page leaves out",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "hide_when_empty": {
+          "description": "Properties the page leaves out while they have no value",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "order": {
+          "description": "The properties in the page's order; the others come after them",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "Property": {
       "type": "object",

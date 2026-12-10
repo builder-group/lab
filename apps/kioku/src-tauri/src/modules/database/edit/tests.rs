@@ -40,10 +40,14 @@ views:
 
 /// `edit` of `BOOKS` in a workspace that has it as `Books`
 fn edited(edit: DatabaseEdit) -> Result<String, String> {
+    return edited_in(BOOKS, edit);
+}
+
+fn edited_in(text: &str, edit: DatabaseEdit) -> Result<String, String> {
     let (dir, root) = testing::workspace();
-    testing::write_text(root, "Books/database.yaml".into(), BOOKS.into()).unwrap();
+    testing::write_text(root, "Books/database.yaml".into(), text.into()).unwrap();
     let schemas = Schemas::load(dir.path()).unwrap();
-    return in_file(BOOKS, "Books", &schemas, &edit);
+    return in_file(text, "Books", &schemas, &edit);
 }
 
 fn edit(value: serde_json::Value) -> DatabaseEdit {
@@ -214,6 +218,47 @@ fn a_removal_names_the_rollups_and_formulas_it_breaks_and_writes_only_its_file()
         broken(done),
         ["Films: Director rating", "Films: Score", "People: Films"]
     );
+}
+
+// MARK: - A row's page
+
+#[test]
+fn a_rows_page_keeps_its_order_and_what_it_hides_only_while_they_say_something() {
+    let order = |names: [&str; 3]| edit(json!({ "kind": "setPageOrder", "order": names }));
+    let show = |visibility: &str| {
+        edit(json!({ "kind": "setVisibility", "name": "Status", "visibility": visibility }))
+    };
+    let own = ["Status", "Finished on", "Rating"];
+
+    let ordered = edited(order(["Rating", "Status", "Finished on"])).unwrap();
+    let page = "page:\n  order:\n    - Rating\n    - Status\n    - Finished on\n\nviews:";
+    assert_eq!(ordered, BOOKS.replace("views:", page));
+    let hidden = edited_in(&ordered, show("hide_when_empty")).unwrap();
+    let page = page.replace("\n\nviews", "\n  hide_when_empty:\n    - Status\n\nviews");
+    assert_eq!(hidden, BOOKS.replace("views:", &page));
+    let gone = edited_in(&hidden, show("hide")).unwrap();
+    assert_eq!(gone, hidden.replace("hide_when_empty:", "hide:"));
+
+    let shown = edited_in(&gone, show("show")).unwrap();
+    assert_eq!(shown, ordered);
+    // The properties' own order needs no key
+    assert_eq!(edited_in(&shown, order(own)).unwrap(), BOOKS);
+}
+
+#[test]
+fn a_duplicate_follows_its_property_on_a_rows_page_and_a_removed_one_leaves_it() {
+    let text = BOOKS.replace(
+        "views:",
+        "page:\n  order: [Rating, Status]\n  hide: [Rating]\n\nviews:",
+    );
+    let copy = edit(json!({ "kind": "duplicateProperty", "name": "Rating", "copy": "Score" }));
+    let copied = edited_in(&text, copy).unwrap();
+    assert!(copied.contains("  order: [Rating, Score, Status]\n"));
+    let remove = || edit(json!({ "kind": "removeProperty", "name": "Rating" }));
+    let removed = edited_in(&text, remove()).unwrap();
+    assert!(removed.contains("page:\n  order: [Status]\n\nviews:"));
+    let only = BOOKS.replace("views:", "page:\n  hide: [Rating]\n\nviews:");
+    assert!(!edited_in(&only, remove()).unwrap().contains("page:"));
 }
 
 // MARK: - Views
