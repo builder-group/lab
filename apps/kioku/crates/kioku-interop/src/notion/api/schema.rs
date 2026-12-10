@@ -385,6 +385,37 @@ pub fn group_named(def: &Value, name: &str) -> Option<StatusGroup> {
     Some(group_kind(n))
 }
 
+/// The options of a status group by its name in Notion, in the property's order
+pub fn group_options(def: &Value, name: &str) -> Vec<String> {
+    let group = def["status"]["groups"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|g| {
+            g["name"]
+                .as_str()
+                .is_some_and(|g| g.eq_ignore_ascii_case(name))
+        });
+    let ids: Vec<&Value> = group
+        .and_then(|g| g["option_ids"].as_array())
+        .into_iter()
+        .flatten()
+        .collect();
+    def["status"]["options"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|o| ids.contains(&&o["id"]))
+        .filter_map(|o| o["name"].as_str().map(str::to_string))
+        .collect()
+}
+
+/// Whether a status has an option of this name
+pub fn is_status_option(def: &Value, name: &str) -> bool {
+    let mut options = def["status"]["options"].as_array().into_iter().flatten();
+    options.any(|o| o["name"].as_str() == Some(name))
+}
+
 /// The property as `database.yaml` declares it, or `None` for one that isn't declared
 pub fn declaration(
     prop: &Prop,
