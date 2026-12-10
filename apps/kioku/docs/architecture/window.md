@@ -17,12 +17,12 @@ A module is used from outside only through its `index.ts`; inside it, files impo
 The modules depend on each other in one direction:
 
 ```txt
-workspace ← database ← source-control ← page ← shell
-editor ← database, source-control, page
+editor ← workspace ← links ← database ← source-control ← page ← shell
 ```
 
 - **`workspace`** is one open folder: its files, pages, tabs, versions and backup.
 - **`editor`** is the page editor, depending on no module at runtime.
+- **`links`** is the `@` and `[[` menu's search of the workspace's pages, and the line editor that has it, for a name typed anywhere.
 - **`database`** draws views, rows and property editors, see [databases](databases.md#views-in-the-window).
 - **`source-control`** is Changes, History and review, see [source control](source-control.md). It can't use `page`, which shows its review bars, so a review gets the page's renderer through `PageRenderContext`, which the shell fills.
 - **`page`** owns what a tab shows for a path: a page or a database's page, each with its cover, icon and title.

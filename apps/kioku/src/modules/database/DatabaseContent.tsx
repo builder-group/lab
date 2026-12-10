@@ -16,7 +16,8 @@ import {
 	openMode,
 	useIsReadOnly,
 	useWorkspace,
-	type TOpenPagesIn
+	type TOpenPagesIn,
+	type TTypedTitle
 } from '../workspace';
 import { DEFAULT_VIEW, viewProblems, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
@@ -153,7 +154,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			setEdits((list) => list.map((e) => (e === edit ? { ...e, until } : e)));
 		});
 	});
-	const onRename = useEventCallback((row: Row, title: string) => {
+	const onRename = useEventCallback((row: Row, title: TTypedTitle) => {
 		const write = tryOrTell("Couldn't rename the page", () => renameRow(workspace, row, title));
 		void held.cx.write(row.path, write);
 	});

@@ -20,7 +20,14 @@ import {
 import type { OptionColor, Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
-import { baseName, pageName, useIsReadOnly, useShownTitle, useWorkspace } from '../../../workspace';
+import {
+	baseName,
+	pageName,
+	useIsReadOnly,
+	useShownTitle,
+	useWorkspace,
+	type TTypedTitle
+} from '../../../workspace';
 import type { TDatabaseSchema, TProperty, TView } from '../../database';
 import { optionColor, optionStyle } from '../../properties/option-colors';
 import { OptionPopover, optionsOf, tellingEdit, type TViews } from '../../properties/PropertyMenu';
@@ -329,12 +336,14 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	 * A card added with a column's New shows at once at the column's end, where it was typed, before its file is
 	 * written: as soon as its values are known
 	 */
-	const create = async (cell: TBoardCell, title: string): Promise<void> => {
+	const create = async (cell: TBoardCell, title: TTypedTitle): Promise<void> => {
 		const { group, lane } = cell;
 		const shown: { move: TMove | null } = { move: null };
 		const show = (values: Record<string, unknown>): void => {
+			const path = `${NEW_CARD}${++newCardsRef.current}`;
+			workspace.showTitle(path, title);
 			const move: TMove = {
-				row: { path: `${NEW_CARD}${++newCardsRef.current}`, title, properties: values },
+				row: { path, title: title.text ?? '', properties: values },
 				from: NEW_CARD,
 				to: cell.key,
 				index: cards.get(cell.key)?.length ?? 0,
@@ -491,7 +500,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 					</Button>
 				) : null}
 				{isReadOnly ? null : adding === cell.key ? (
-					<NewCard onCreate={(title) => void create(cell, title)} onDone={() => setAdding(null)} />
+					<NewCard
+						folder={folder}
+						onCreate={(title) => void create(cell, title)}
+						onDone={() => setAdding(null)}
+					/>
 				) : (
 					<Button
 						variant="ghost"
@@ -678,7 +691,7 @@ interface TBoardViewProps {
 	reload: () => number;
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
-	onRename: (row: Row, title: string) => void;
+	onRename: (row: Row, title: TTypedTitle) => void;
 	/** Opens the row menu of the rows at `paths` at the point `x`, `y`, as the table's ⋮⋮ does, `owner` its trigger */
 	onRowMenu: (paths: string[], x: number, y: number, owner: Element) => void;
 }
@@ -1109,7 +1122,7 @@ interface TBoardCardProps {
 	onOpen?: (event?: React.MouseEvent) => void;
 	onSetValue?: (row: Row, name: string, value: unknown) => void;
 	/** Renames the card's page, from Notion's pencil on hover */
-	onRename?: (row: Row, title: string) => void;
+	onRename?: (row: Row, title: TTypedTitle) => void;
 	/** Opens the row's menu at a point, from Notion's ⋯ on hover, `owner` the ⋯ whose second press closes it */
 	onMenu?: (x: number, y: number, owner: Element) => void;
 }

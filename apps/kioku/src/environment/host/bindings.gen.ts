@@ -584,10 +584,16 @@ export const commands = {
 	/**  Pages' ` ```kioku.view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read` */
 	readViewBlocks: (sources: string[]) => typedError<ViewBlock[], KiokuError>(__TAURI_INVOKE("read_view_blocks", { sources })),
 	/**
-	 *  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`. A title the
-	 *  window gives is text as typed, which a mention or link in it doesn't start.
+	 *  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`, titled `title`,
+	 *  the title as the person typed it
 	 */
-	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Listed<Made>, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
+	createFromTemplate: (rootPath: string, args: FromTemplate, title: 
+/**  Text as it is, such as one pasted in a table's Name cell, which a mention or link in it doesn't start */
+({ text: string }) & { content?: never; written?: never } | 
+/**  The editor's inline nodes as JSON of `kioku_markdown::EditInline`s: text, date mentions and page links */
+({ content: string }) & { text?: never; written?: never } | 
+/**  A title as `title:` holds it */
+({ written: string }) & { content?: never; text?: never } | null) => typedError<Listed<Made>, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args, title })),
 	/**
 	 *  The page's text started from a template of its database, as Notion does when one is picked on an empty page: the
 	 *  template's body, and its presets where the page has no value. The window writes it through the page's own save,
@@ -1342,12 +1348,6 @@ export type FromTemplate = {
 	/**  The day the template's variables mean, `YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`; today when left out */
 	at?: string | null,
 	/**
-	 *  The page's title, as `title:` holds it, which names its file with `-2` added when that is taken. Left out, the
-	 *  page takes the template's, as in Notion, its @Today filled in, and a template that repeats makes its page for
-	 *  the day `at` names, dated like the repeat's. A page without a template is untitled.
-	 */
-	title?: string | null,
-	/**
 	 *  As New in the app, always a new page, as Notion's New makes one: a template that repeats doesn't look for its
 	 *  period's page, so one titled @Today makes a second page for the day once the day has one. Without it, a
 	 *  repeating template and no `title` make `at`'s period's page as the repeat would, or find it there.
@@ -1701,8 +1701,8 @@ export type PageTitles = {
 	 *  "Dec 3, 2026", a page link as its page's title, `""` for an untitled page
 	 */
 	shown: { [key in string]: string },
-	/**  Each title as `title:` holds it, by path, where it isn't its words as shown, which a rename's Undo gives back */
-	written: { [key in string]: string },
+	/**  Each title as its page writes it, by path, where it isn't its words as shown */
+	written: { [key in string]: WrittenTitle },
 };
 
 /**  Who made a part */
@@ -2146,7 +2146,7 @@ export type Template = {
  *  `title:` holds it, which `page_titles` gave
  */
 export type TitleInput = 
-/**  Text as it is, such as one typed in the sidebar's rename field, which a mention or link in it doesn't start */
+/**  Text as it is, such as one pasted in a table's Name cell, which a mention or link in it doesn't start */
 ({ text: string }) & { content?: never; written?: never } | 
 /**  The editor's inline nodes as JSON of `kioku_markdown::EditInline`s: text, date mentions and page links */
 ({ content: string }) & { text?: never; written?: never } | 
@@ -2478,6 +2478,17 @@ export type WorkspaceStart =
 "sample" | 
 /**  `kioku.yaml` and `AGENTS.md` alone, for a workspace an import fills */
 "bare";
+
+/**  A title as its page writes it, for where it is edited and for a rename's Undo, which gives it back */
+export type WrittenTitle = {
+	/**  What `title:` holds */
+	title: string,
+	/**
+	 *  Its inline nodes, text, date mentions and page links, as JSON of `kioku_markdown::Inline`s, see
+	 *  `kioku_format::title::parts`
+	 */
+	parts: string,
+};
 
 /**  How a write went */
 export type Wrote = "written" | 

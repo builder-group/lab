@@ -9,6 +9,7 @@ import {
 	type WorkspaceStart
 } from '@/environment';
 import { isoDay } from '@/lib';
+import type { TLine } from '../editor';
 import { pageAncestors } from './ancestors';
 import { BlockReferences } from './BlockReferences';
 import { ChangeWrites } from './ChangeWrites';
@@ -31,6 +32,7 @@ import { SyncCx } from './SyncCx';
 import type { TOpenTarget } from './tabs/open-target';
 import { movedPeek, type TPeekTarget } from './tabs/peek';
 import { TabsCx } from './tabs/TabsCx';
+import { titleInput, type TTypedTitle } from './typed-title';
 import { VersionsCx } from './VersionsCx';
 import { WorkspaceMedia } from './WorkspaceMedia';
 import { WorkspaceSettings } from './WorkspaceSettings';
@@ -111,6 +113,8 @@ export class WorkspaceCx {
 	 * rows show them as they are typed, as Notion does. See `showTitle`.
 	 */
 	readonly $titles = createState<Readonly<Record<string, string>>>({});
+	// Those titles with their mentions and links, as their fields hold them
+	private readonly typedTitles = new Map<string, TTypedTitle>();
 
 	/** The one way writes reach Rust, which also keeps the pages that wait in memory, see `WriteGateway` */
 	private readonly writes = new WriteGateway(this);
@@ -379,16 +383,44 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Shows `title` as the page's title everywhere it is named while it is typed, before the rename to it is written;
-	 * `null` shows the file's name again
+	 * Shows `title` as the page's title everywhere it is named while it is typed, before the rename to it is written:
+	 * its text as it is, or its words as Rust reads them while it holds a mention or a link. `null` shows the file's
+	 * title again.
 	 */
-	showTitle(path: string, title: string | null): void {
+	showTitle(path: string, title: TTypedTitle | null): void {
+		if (title == null) {
+			this.typedTitles.delete(path);
+			this.showWords(path, null);
+			return;
+		}
+		this.typedTitles.set(path, title);
+		if (title.text != null) {
+			this.showWords(path, title.text);
+			return;
+		}
+		void commands.shownTitle(this.root, path, titleInput(title), isoDay(new Date())).then(
+			// Unless the title was typed on meanwhile
+			(words) => this.typedTitles.get(path) === title && this.showWords(path, words),
+			(error: unknown) => console.error(error)
+		);
+	}
+
+	/** A page's title where it is typed: the one typed last while the rename to it is on its way, see `showTitle` */
+	titleLine(path: string): TLine {
+		const typed = this.typedTitles.get(path);
+		if (typed == null) {
+			return this.tree.titleLine(path);
+		}
+		return typed.text != null ? { text: typed.text } : { content: typed.content ?? '[]' };
+	}
+
+	private showWords(path: string, words: string | null): void {
 		const titles = this.$titles.get();
-		if (titles[path] === (title ?? undefined)) {
+		if (titles[path] === (words ?? undefined)) {
 			return;
 		}
 		const { [path]: _shown, ...rest } = titles;
-		this.$titles.set(title == null ? rest : { ...rest, [path]: title });
+		this.$titles.set(words == null ? rest : { ...rest, [path]: words });
 	}
 
 	/**

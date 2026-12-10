@@ -19,6 +19,7 @@ export * from './tabs/tab-mode';
 export * from './tabs/TabsCx';
 export * from './templates';
 export * from './trash-actions';
+export * from './typed-title';
 export * from './tree';
 export * from './use-files-changed';
 export * from './use-is-read-only';

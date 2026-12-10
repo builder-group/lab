@@ -8,9 +8,11 @@ import {
 	type Moved,
 	type PageTitles,
 	type TreeChange,
-	type WorkspaceSettings
+	type WorkspaceSettings,
+	type WrittenTitle
 } from '@/environment';
 import { isoDay } from '@/lib';
+import type { TLine, TMdInline } from '../editor';
 import { titleOrUntitled } from './page-file';
 import { movedPath } from './PathFollower';
 import { buildTree, withChange, withMoves, type TShownMove } from './tree';
@@ -36,8 +38,8 @@ export class FileTree {
 	readonly $files = createState<FileEntry[]>([]);
 	/** Titles of pages and databases by path, in words as they show today, see `commands.pageTitles` and `titleOf` */
 	readonly $fileTitles = createState<Readonly<Record<string, string>>>({});
-	/** Titles as `title:` holds them, by path, where they aren't their words, see `writtenTitleOf` */
-	private written: Readonly<Record<string, string>> = {};
+	/** Titles as their pages write them, by path, where they aren't their words, see `writtenTitleOf` and `titleLine` */
+	private written: Readonly<Record<string, WrittenTitle>> = {};
 	/**
 	 * The sidebar's tree. A database's rows and templates are in its folder, whose pages the sidebar doesn't list: like
 	 * Notion's, the sidebar shows a database's views under it (`Sidebar`), rows show in those views and templates open
@@ -168,7 +170,15 @@ export class FileTree {
 
 	/** A page's title as `title:` holds it, its mentions and links included, which a rename's Undo gives back */
 	writtenTitleOf(path: string): string {
-		return this.written[path] ?? this.titleOf(path);
+		return this.written[path]?.title ?? this.titleOf(path);
+	}
+
+	/** A page's title where it is typed, with its mentions and links */
+	titleLine(path: string): TLine {
+		const written = this.written[path];
+		return written != null
+			? { parts: JSON.parse(written.parts) as TMdInline[] }
+			: { text: this.titleOf(path) };
 	}
 
 	/** Reads the files and what goes with them again, see the class */
@@ -270,7 +280,11 @@ export class FileTree {
 			change.gone.some((gone) => path === gone || path.startsWith(`${gone}/`));
 		const kept = <T>(byPath: Readonly<Record<string, T>>): Record<string, T> =>
 			Object.fromEntries(Object.entries(followed(byPath, moves)).filter(([path]) => !isGone(path)));
-		this.written = { ...kept(this.written), ...titles.written };
+		// A title the answer names without how it is written is its words
+		const written = Object.entries(kept(this.written)).filter(
+			([path]) => titles.shown[path] == null
+		);
+		this.written = { ...Object.fromEntries(written), ...titles.written };
 		this.$icons.set({ ...kept(this.$icons.get()), ...icons });
 		// A path gone keeps its title as a former one, see `takeTitles`
 		this.takeTitles({ ...kept(this.$fileTitles.get()), ...titles.shown });

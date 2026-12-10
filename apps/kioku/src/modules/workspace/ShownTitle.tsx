@@ -1,5 +1,6 @@
-import { useCompute } from 'feature-react/state';
-import type React from 'react';
+import { useCompute, useFeatureState } from 'feature-react/state';
+import React from 'react';
+import type { TLine } from '../editor';
 import { pageName } from './page-file';
 import { useWorkspace } from './WorkspaceProvider';
 
@@ -29,3 +30,15 @@ export const ShownTitle: React.FC<{ path: string }> = (props) => {
 	const workspace = useWorkspace();
 	return pageName(useShownTitle(path, workspace.tree.pageTitle(path)));
 };
+
+/**
+ * The title of the page at `path` where it is typed, with its mentions and links: the one its field holds while the
+ * rename to it is on its way, else the one read
+ */
+export function useTitleLine(path: string): TLine {
+	const workspace = useWorkspace();
+	const typed = useCompute(workspace.$titles, (titles) => titles[path], [path]);
+	const read = useFeatureState(workspace.tree.$fileTitles);
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- read again as either changes
+	return React.useMemo(() => workspace.titleLine(path), [workspace, path, typed, read]);
+}

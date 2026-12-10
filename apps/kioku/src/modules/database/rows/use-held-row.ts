@@ -81,7 +81,7 @@ export function useHeldRow(
 		void cx.add(folder, { group: inGroup, isNamed: !isOpened }, (standIn, onValues) =>
 			// Such as a template whose frontmatter can't be read
 			tryOrTell("Couldn't add the page", () =>
-				createRow(workspace, folder, schema, '', place, {
+				createRow(workspace, folder, schema, null, place, {
 					template,
 					standIn,
 					onValues,

@@ -12,7 +12,7 @@ import {
 	type Version
 } from '@/environment';
 import { useWhileShown } from '@/hooks';
-import { cn, errorMessage, isoDay } from '@/lib';
+import { cn, errorMessage } from '@/lib';
 import { PAGE_TITLE, PageFrame } from '@/ui';
 import {
 	PropertyList,
@@ -24,13 +24,14 @@ import {
 import {
 	KernelEditor,
 	linkValue,
-	TitleEditor,
 	type TDatabaseViewProps,
 	type TKernelEditorHandle,
-	type TMdInline,
-	type TTitleEdit,
-	type TTitleEditorHandle
+	type TLine,
+	type TLineEdit,
+	type TLineEditorHandle,
+	type TMdInline
 } from '../editor';
+import { LineField, linkIcon, LinkSearchPopup, linkTitle } from '../links';
 import {
 	PageConflictBar,
 	pageMarkDecorations,
@@ -46,6 +47,7 @@ import {
 	parentPath,
 	propertyChange,
 	splitBlockLink,
+	titleInput,
 	useIsReadOnly,
 	useWorkspace,
 	type PageCx,
@@ -55,9 +57,7 @@ import {
 } from '../workspace';
 import { AmbiguousLinkPicker } from './AmbiguousLinkPicker';
 import { FindInPage } from './FindInPage';
-import { linkIcon, linkTitle } from './link-icon';
 import { LinkPicker } from './LinkPicker';
-import { LinkSearchPopup } from './LinkSearchPopup';
 import { $markdownPlaces, markdownCaret, type TEditorCaret } from './markdown-mode';
 import { MarkdownMode } from './MarkdownMode';
 import { coverPosition, PageCover, PageHeader, type THeaderKey } from './PageHeader';
@@ -677,8 +677,8 @@ const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
 
 /**
  * Editable title that renames the file, like any title in Notion. It holds what text holds inline, date mentions
- * and page links among its words, through the editor's own title (`TitleEditor`): `@` opens the text's mention menu,
- * a mention shows as the text's chip and opens the date picker, and a link opens its page. A page without a title,
+ * and page links among its words, in the editor of every name (`LineField`): `@` opens the text's mention menu, a
+ * mention shows as the text's chip and opens the date picker, and a link opens its page. A page without a title,
  * named `Untitled`, shows the title empty with "New page" as its placeholder, and a page just made takes the caret in
  * it. A refused rename, such as a title the page's database already has, keeps the old title and says why under it
  * until the title is edited again.
@@ -695,34 +695,16 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 		onDown
 	} = props;
 	const workspace = useWorkspace();
-	const editorRef = React.useRef<TTitleEditorHandle>(null);
+	const editorRef = React.useRef<TLineEditorHandle>(null);
 	// The title in words, which a title without `title:` edits as its text, such as one read from a file name
 	const title = useCompute(workspace.tree.$fileTitles, () => workspace.tree.titleOf(path), [path]);
-	const read = React.useMemo(
-		() => (parts != null ? (JSON.parse(parts) as TMdInline[]) : null),
-		[parts]
+	const line = React.useMemo(
+		(): TLine => (parts != null ? { parts: JSON.parse(parts) as TMdInline[] } : { text: title }),
+		[parts, title]
 	);
 	const [refusal, setRefusal] = React.useState<string | null>(null);
 	// The title typed since it was read, which leaving it renames the page to
-	const editRef = React.useRef<TTitleEdit | null>(null);
-	// The latest ask for a typed title's words, so an older answer doesn't show over a newer one
-	const shownAskRef = React.useRef(0);
-
-	const showTyped = (edit: TTitleEdit): void => {
-		const asked = ++shownAskRef.current;
-		// The tab, the sidebar and a database's rows show the title as it is typed, before the rename writes it: its
-		// text as it is, or its words as Rust reads them while it holds a mention or a link
-		if (!edit.isChanged || edit.text != null) {
-			workspace.showTitle(path, edit.isChanged ? edit.text : null);
-			return;
-		}
-		void commands
-			.shownTitle(workspace.root, path, { content: edit.content }, isoDay(new Date()))
-			.then(
-				(shown) => asked === shownAskRef.current && workspace.showTitle(path, shown),
-				() => {}
-			);
-	};
+	const editRef = React.useRef<TLineEdit | null>(null);
 
 	// A page just made takes the keys typed since it was asked for: the title's, then after an Enter the text's
 	React.useEffect(() => {
@@ -761,8 +743,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 		if (edit == null || !edit.isChanged) {
 			return;
 		}
-		void workspace.pages.rename(path, { content: edit.content }).catch((error: unknown) => {
-			shownAskRef.current++;
+		void workspace.pages.rename(path, titleInput(edit)).catch((error: unknown) => {
 			workspace.showTitle(path, null);
 			editorRef.current?.reset();
 			setRefusal(errorMessage(error));
@@ -774,9 +755,8 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 	const className = cn(PAGE_TITLE, 'pl-0.5', isSmall && 'text-(length:--content-title-sm)');
 	return (
 		<>
-			<TitleEditor
-				parts={read}
-				text={title}
+			<LineField
+				line={line}
 				path={path}
 				readOnly={readOnly}
 				isTemplate={isTemplate}
@@ -789,20 +769,14 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 				onChange={(edit) => {
 					editRef.current = edit;
 					setRefusal(null);
-					showTyped(edit);
+					// The tab, the sidebar and a database's rows show the title as it is typed, before the rename writes it
+					workspace.showTitle(path, edit.isChanged ? edit : null);
 				}}
-				onCommit={commit}
+				onLeave={commit}
 				// Like Notion, the text's first block takes the caret with the title after it, and the title's blur
 				// renames the page
-				onEnter={(rest) => page.goOnInText(rest)}
+				onEnter={() => page.goOnInText(editorRef.current?.takeRest() ?? '')}
 				onDown={onDown}
-				openLink={(target) => void workspace.openLink(target, 'current-tab', path)}
-				watchLinkIcon={(target, onIcon) =>
-					workspace.links.watch(path, target, (link) =>
-						onIcon(linkIcon(workspace, link), linkTitle(workspace, link))
-					)
-				}
-				LinkSearchPopup={LinkSearchPopup}
 			/>
 			{refusal != null ? (
 				<p id="page-title-refusal" role="alert" className="text-error-ink mt-1 text-sm">

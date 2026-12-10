@@ -8,7 +8,8 @@ import {
 	ShownTitle,
 	useIsReadOnly,
 	useWorkspace,
-	type TOpenMode
+	type TOpenMode,
+	type TTypedTitle
 } from '../../../workspace';
 import { isComputedType, TITLE, type TProperty } from '../../database';
 import { PropertyField } from '../../properties/PropertyField';
@@ -108,7 +109,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							placeholder={pageName(workspace.tree.pageTitle(row.path))}
 							onLeave={onStopEditing}
 							onRename={(title) => onRename(row, title)}
-							className="h-(--content-table-row) flex-1"
+							className="flex-1"
 						/>
 					</div>
 				) : (
@@ -261,7 +262,7 @@ interface TTableRowProps {
 	onStartEditing: (cell: TCell, initialText: string | null) => void;
 	onStopEditing: () => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
-	onRename: (row: Row, title: string) => void;
+	onRename: (row: Row, title: TTypedTitle) => void;
 	/** What a click on a worked-out value's cell opens, see `TPropertyFieldProps.setup` */
 	setupOf: (property: TProperty) => React.ReactNode;
 	onOpen: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;

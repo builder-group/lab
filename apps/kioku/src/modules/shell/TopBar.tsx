@@ -33,6 +33,7 @@ import {
 } from '../workspace';
 import { PageMenu } from './page-menu/PageMenu';
 import { usePanePanel } from './PagePane';
+import { RenameField } from './RenameField';
 import type { ShellCx } from './ShellCx';
 
 /**
@@ -190,7 +191,7 @@ const PageCrumb: React.FC<{ crumb: TCrumb; className: string }> = (props) => {
 	const [isOpen, setIsOpen] = React.useState(false);
 	const isLocked = useFeatureState(useTabPage(path)?.$settings)?.isLocked === true;
 	const title = useShownTitle(path, workspace.tree.pageTitle(path));
-	const isFolder = workspace.tree.entry(path)?.kind === 'folder';
+	const kind = workspace.tree.entry(path)?.kind;
 	const rename = (to: string): void => {
 		const next = to.trim();
 		if (next !== '' && next !== title) {
@@ -200,7 +201,7 @@ const PageCrumb: React.FC<{ crumb: TCrumb; className: string }> = (props) => {
 	return (
 		<Popover open={isOpen} opener="trigger" onOpenChange={setIsOpen}>
 			<PopoverTrigger
-				isDisabled={isFolder || isLocked}
+				isDisabled={kind === 'folder' || isLocked}
 				render={
 					<Button
 						variant="ghost"
@@ -212,21 +213,31 @@ const PageCrumb: React.FC<{ crumb: TCrumb; className: string }> = (props) => {
 				}
 			/>
 			<PopoverContent align="start" aria-label="Rename" className="w-(--w-menu-lg) p-2">
-				<Input
-					autoFocus
-					defaultValue={title}
-					placeholder={pageName('')}
-					aria-label="Name"
-					onFocus={(e) => e.currentTarget.select()}
-					onBlur={(e) => rename(e.currentTarget.value)}
-					onKeyDown={(e) => {
-						// Escape keeps the name as typed too, as in every field edited in place
-						if (e.key === 'Enter' || e.key === 'Escape') {
-							e.currentTarget.blur();
-							setIsOpen(false);
-						}
-					}}
-				/>
+				{kind === 'database' ? (
+					// A database's title is text
+					<Input
+						autoFocus
+						defaultValue={title}
+						placeholder={pageName('')}
+						aria-label="Name"
+						onFocus={(e) => e.currentTarget.select()}
+						onBlur={(e) => rename(e.currentTarget.value)}
+						onKeyDown={(e) => {
+							// Escape keeps the name as typed too, as in every field edited in place
+							if (e.key === 'Enter' || e.key === 'Escape') {
+								e.currentTarget.blur();
+								setIsOpen(false);
+							}
+						}}
+					/>
+				) : (
+					<RenameField
+						path={path}
+						onDone={() => setIsOpen(false)}
+						// As the library's field
+						className="bg-base-100 border-separator focus-within:outline-field h-(--field-h) rounded border px-2 leading-(--field-h)"
+					/>
+				)}
 			</PopoverContent>
 		</Popover>
 	);

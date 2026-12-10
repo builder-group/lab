@@ -24,8 +24,8 @@ import {
 	type TReferencesCapability,
 	type TShownInProps
 } from '../editor';
+import { linkIcon, linkTitle } from '../links';
 import { PageIcon, useWorkspace, type WorkspaceCx } from '../workspace';
-import { linkIcon, linkTitle } from './link-icon';
 import { PagePreview } from './PagePreview';
 
 /**

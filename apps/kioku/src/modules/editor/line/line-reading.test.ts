@@ -1,19 +1,19 @@
 import type { Node } from 'prosemirror-model';
 import { describe, expect, it } from 'vitest';
 import type { TMdInline } from '../markdown/ast';
-import { titleSchema } from '../model/schema';
-import { titleKey, TitleReading } from './title-reading';
+import { lineSchema } from '../model/schema';
+import { lineKey, LineReading } from './line-reading';
 
 function title(...content: Node[]): string {
-	return titleKey(titleSchema.node('doc', null, content));
+	return lineKey(lineSchema.node('doc', null, content));
 }
 
-const text = (value: string): Node => titleSchema.text(value);
+const text = (value: string): Node => lineSchema.text(value);
 
-describe('TitleReading class', () => {
+describe('LineReading class', () => {
 	it('should rename a title emptied right after it was named, before the name’s reading arrives', () => {
 		// Prepare: a new page read untitled, then named
-		const reading = new TitleReading();
+		const reading = new LineReading();
 		reading.receive(title(), false);
 		reading.leave(title(text('Garden')));
 
@@ -26,7 +26,7 @@ describe('TitleReading class', () => {
 
 	it('should show neither the reading from before a rename nor the one of the rename landing', () => {
 		// Prepare
-		const reading = new TitleReading();
+		const reading = new LineReading();
 		reading.receive(title(text('Ideas')), false);
 		reading.leave(title(text('Garden')));
 
@@ -42,13 +42,13 @@ describe('TitleReading class', () => {
 		const md = { type: 'date', start: '2026-12-04' } as TMdInline;
 		const typed = title(
 			text('Review '),
-			titleSchema.node('date', { start: '2026-12-04', end: null, md: null })
+			lineSchema.node('date', { start: '2026-12-04', end: null, md: null })
 		);
 		const read = title(
 			text('Review '),
-			titleSchema.node('date', { start: '2026-12-04', end: null, md })
+			lineSchema.node('date', { start: '2026-12-04', end: null, md })
 		);
-		const reading = new TitleReading();
+		const reading = new LineReading();
 		reading.receive(title(text('Review')), false);
 		reading.leave(typed);
 
@@ -61,7 +61,7 @@ describe('TitleReading class', () => {
 	});
 
 	it('should show the title from before it was left once its rename is refused', () => {
-		const reading = new TitleReading();
+		const reading = new LineReading();
 		reading.receive(title(text('Ideas')), false);
 		reading.leave(title(text('Garden')));
 

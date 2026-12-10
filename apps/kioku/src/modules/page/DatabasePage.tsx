@@ -97,7 +97,7 @@ const DatabaseTitle: React.FC<TDatabaseTitleProps> = (props) => {
 	const edit = (next: string): void => {
 		setDraft(next);
 		// The tab, the sidebar and links show the name as it is typed, before the rename writes it
-		workspace.showTitle(folder, next.trim() === title ? null : next);
+		workspace.showTitle(folder, next.trim() === title ? null : { text: next });
 	};
 
 	// A database just made takes the keys typed since it was asked for

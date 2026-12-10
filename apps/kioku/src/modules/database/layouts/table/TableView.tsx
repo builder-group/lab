@@ -6,7 +6,13 @@ import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { writeClipboard } from '../../../editor';
-import { openMode, useIsReadOnly, useWorkspace, type TOpenPagesIn } from '../../../workspace';
+import {
+	openMode,
+	useIsReadOnly,
+	useWorkspace,
+	type TOpenPagesIn,
+	type TTypedTitle
+} from '../../../workspace';
 import type { TDatabaseSchema, TProperty } from '../../database';
 import { RollupSetup, type TDatabaseControls } from '../../properties/PropertyMenu';
 import { GroupHeader } from '../../rows/GroupHeader';
@@ -747,7 +753,7 @@ interface TTableViewProps {
 	/** Opens a row as its view says, see `useOpenRow` */
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
-	onRename: (row: Row, title: string) => void;
+	onRename: (row: Row, title: TTypedTitle) => void;
 	/** Rows selected from a range, which the selection bar acts on */
 	selected: ReadonlySet<string>;
 	onSelectRows: (paths: ReadonlySet<string>) => void;

@@ -48,11 +48,11 @@ test.describe('new rows', () => {
 		await newPage(main).click();
 		await page.keyboard.type('Kindred');
 		await expect(rowName(main)).toBeFocused();
-		await expect(rowName(main)).toHaveValue('Kindred');
+		await expect(rowName(main)).toHaveText('Kindred');
 		expect(await workspace.exists('reading-list/untitled.md')).toBe(false);
 		release();
 		await expect.poll(() => workspace.exists('reading-list/untitled.md')).toBe(true);
-		await expect(rowName(main)).toHaveValue('Kindred');
+		await expect(rowName(main)).toHaveText('Kindred');
 
 		// Enter saves it and leaves its cell selected, with no other row and nothing opened
 		await page.keyboard.press('Enter');
@@ -65,7 +65,7 @@ test.describe('new rows', () => {
 		// The keys are on its name: Enter edits it again, and Tab saves it and goes on to the next cell, whose value
 		// typed is its
 		await page.keyboard.press('Enter');
-		await expect(rowName(main)).toHaveValue('Kindred');
+		await expect(rowName(main)).toHaveText('Kindred');
 		await page.keyboard.type(' again');
 		await page.keyboard.press('Tab');
 		await page.keyboard.press('ArrowRight');
@@ -136,7 +136,7 @@ test.describe('new rows', () => {
 		await page.keyboard.type('Beowulf');
 		// A press outside the table saves the name and leaves the row, which the filter then takes out
 		await expect.poll(() => workspace.exists('reading-list/untitled.md')).toBe(true);
-		await expect(rowName(main)).toHaveValue('Beowulf');
+		await expect(rowName(main)).toHaveText('Beowulf');
 		await page.getByRole('heading', { name: 'Reading list' }).click();
 		await expect.poll(() => workspace.exists('reading-list/beowulf.md')).toBe(true);
 		await expect.poll(() => rowTitles(page)).toHaveLength(3);
@@ -192,7 +192,7 @@ test.describe('new rows', () => {
 		);
 		const view = page.getByRole('region', { name: /^Reading list/ });
 		await view.getByRole('button', { name: 'New page in Done' }).click();
-		await expect(rowName(view)).toHaveAttribute('placeholder', 'Type a name…');
+		await expect(rowName(view)).toHaveAttribute('data-placeholder', 'Type a name…');
 		await page.keyboard.type('Beowulf');
 		await page.keyboard.press('Enter');
 		await expect(view.getByRole('link', { name: 'Beowulf' })).toBeFocused();
