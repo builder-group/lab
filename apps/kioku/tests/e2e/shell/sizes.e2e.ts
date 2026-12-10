@@ -520,6 +520,20 @@ test.describe('glyph recipes', () => {
 
 	test('should draw a page’s icon one size in its crumb and its tab', async ({
 		page,
+	test('should draw a split button’s arrow in the middle of its part, as Notion’s', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const toggle = page.getByRole('button', { name: 'Choose a template' });
+		const [part, arrow] = await Promise.all([box(toggle), box(toggle.locator('svg'))]);
+		const left = arrow.x - part.x;
+		const right = part.x + part.width - (arrow.x + arrow.width);
+		// The divider is on its left
+		expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
+	});
+
 		workspace
 	}) => {
 		await openPage(page, workspace, 'Garden', '---\nicon: 🌱\n---\n\nBeds and paths.\n');

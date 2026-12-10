@@ -96,9 +96,10 @@ const splitButtonVariants = cva('inline-flex shrink-0 items-stretch', {
 
 /*
  * The action keeps the plate's corners on its start, with Notion's tight 8px around its label; the ▾ keeps them on its
- * end, a narrow square a little less than the control's height, the mark centered, and draws the divider on its start
+ * end, a narrow square a little less than the control's height, the arrow in its middle, without the pull a button's
+ * leading icon has toward its edge, and draws the divider on its start
  * in the label's color at a quarter, so it reads on the accent and on the control fill alike
  */
 const SPLIT_ACTION = 'rounded-r-none px-2';
 const SPLIT_TOGGLE =
-	'w-[calc(var(--control-h)-4px)] rounded-l-none border-l border-l-[color-mix(in_oklab,currentColor_25%,transparent)] px-0';
+	'w-[calc(var(--control-h)-4px)] rounded-l-none border-l border-l-[color-mix(in_oklab,currentColor_25%,transparent)] px-0 [&>svg:first-child]:ml-0';
