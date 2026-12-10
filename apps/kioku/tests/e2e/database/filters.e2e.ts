@@ -311,7 +311,7 @@ test.describe('filters and sorts', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Books.md', 'Shelf:\n\n```kioku.view\ndatabase: Reading list\n```\n');
+		await workspace.write('Books.md', 'Shelf:\n\n```kioku.view\ndatabase: reading-list\n```\n');
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Books' }).click();
@@ -340,7 +340,7 @@ test.describe('filters and sorts', () => {
 		);
 		await workspace.write(
 			'Books.md',
-			'```kioku.view\ndatabase: Reading list\nview: Unfinished\nfilter:\n  - property: Rating\n    is_empty: true\n```\n'
+			'```kioku.view\ndatabase: reading-list\nview: Unfinished\nfilter:\n  - property: Rating\n    is_empty: true\n```\n'
 		);
 		workspace.commit();
 		await workspace.open(page);

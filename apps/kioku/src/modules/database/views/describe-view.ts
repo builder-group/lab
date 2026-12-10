@@ -121,11 +121,13 @@ export function describeView(view: TView, properties: TProperty[]): string {
 
 /**
  * A ` ```kioku.view ` block in words: its database and view, then what the block sets itself, such as
- * "Media › To consume · Gallery · Status is Not started". `tab` names a tab of a block with tabs, in place of its view.
+ * "Media › To consume · Gallery · Status is Not started". `database` is its database's title, its folder's name without
+ * one. `tab` names a tab of a block with tabs, in place of its view.
  */
 export function describeViewBlock(
 	spec: TViewBlockSpec,
 	properties: TProperty[],
+	database: string | null = null,
 	tab: string | null = null
 ): string {
 	const parts = new Set<'type' | 'filter' | 'sort' | 'group' | 'columns'>(['filter']);
@@ -143,8 +145,7 @@ export function describeViewBlock(
 	if (own.columns != null) {
 		parts.add('columns');
 	}
-	// The database by its name, as the sidebar shows it, not its folder path
-	const title = `${spec.database?.split('/').at(-1) ?? 'No database'} › ${tab ?? spec.view ?? 'All'}`;
+	const title = `${database ?? spec.database?.split('/').at(-1) ?? 'No database'} › ${tab ?? spec.view ?? 'All'}`;
 	const view = { ...own, filters: own.filters ?? [], sorts: own.sorts ?? [] };
 	return [title, ...viewParts(view, properties, parts)].join(' · ');
 }

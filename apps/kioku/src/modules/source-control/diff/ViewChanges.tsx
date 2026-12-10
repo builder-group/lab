@@ -63,7 +63,12 @@ function useViewWords(blocks: (ViewBlock | null)[]): (block: ViewBlock | null) =
 			.map(({ name, view }) => {
 				const folder = view.database == null ? null : (named?.get(view.database) ?? null);
 				const schema = folder == null ? null : schemas.get(folder);
-				return describeViewBlock(view, schema == null ? [] : allProperties(schema), name);
+				return describeViewBlock(
+					view,
+					schema == null ? [] : allProperties(schema),
+					schema?.title,
+					name
+				);
 			})
 			.join('; ');
 	};
