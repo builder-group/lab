@@ -94,7 +94,7 @@ test.describe('new rows', () => {
 		await expect.poll(() => rowTitles(page)).toEqual([first, 'Kindred', ...rest]);
 		await expect
 			.poll(() => workspace.read('reading-list/database.yaml'))
-			.toMatch(new RegExp(`order:[^]*${first}[^]*Kindred`));
+			.toMatch(/order:\s+- four-thousand-weeks\s+- kindred\s/);
 
 		// Left, and the view read again, it is still there
 		await page.keyboard.press('ArrowDown');
