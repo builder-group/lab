@@ -166,9 +166,7 @@ export class BlockRegistry {
 					return block.type === 'fenced_block' && isClaimedBy(spec, identity);
 				}
 				return (
-					block.type === 'code' &&
-					form.owner !== '*' &&
-					isCodeClaimedBy(form, block.lang ?? '')
+					block.type === 'code' && form.owner !== '*' && isCodeClaimedBy(form, block.lang ?? '')
 				);
 			}) ??
 			(block.type === 'code' ? this.codeFallback(block.lang ?? '') : null) ??

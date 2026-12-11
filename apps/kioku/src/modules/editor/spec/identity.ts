@@ -122,11 +122,17 @@ export function isCodeClaimedBy(
 	if (form.owner === '*') {
 		return /@[1-9]\d*$/.test(language) && read.owner.includes('.');
 	}
-	return read.owner === form.owner && read.name === form.code && read.version <= (form.version ?? 1);
+	return (
+		read.owner === form.owner && read.name === form.code && read.version <= (form.version ?? 1)
+	);
 }
 
 /** The language an app block's spec writes, its identity, ```` ```example.habits.heatmap@1 ````; `null` for other code */
-export function codeIdentity(form: { code: string; owner?: string; version?: number }): string | null {
+export function codeIdentity(form: {
+	code: string;
+	owner?: string;
+	version?: number;
+}): string | null {
 	return form.owner != null && form.owner !== '*'
 		? `${form.owner}.${form.code}@${String(form.version ?? 1)}`
 		: null;
