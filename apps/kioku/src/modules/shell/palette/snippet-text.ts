@@ -1,6 +1,6 @@
 /*
- * A search hit's text around its match, as the line under its result. The index holds plain text
- * (`kioku_markdown::search_text`) and marks the words found, see `SearchHit`.
+ * A search hit's text around its match, as the line under its result. The index holds plain text and marks the words
+ * found, see `SearchHit`.
  */
 
 const MATCH_START = '\u0002';
@@ -12,9 +12,9 @@ const LEAD_LENGTH = 32;
 /**
  * The snippet on one line, in runs of text with whether each is a match: its blocks, such as a callout's title and
  * body, joined by " · ", and what stands before the first match cut to its last words, so the match shows in a short
- * line too. `null` for a snippet that is only the page's title, which the result says already.
+ * line too. `null` for an empty one, a match in the title alone.
  */
-export function snippetRuns(snippet: string, title: string): TSnippetRun[] | null {
+export function snippetRuns(snippet: string): TSnippetRun[] | null {
 	const line = snippet
 		.split('\n')
 		.map((part) => part.replace(/\s+/g, ' ').trim())
@@ -30,7 +30,7 @@ export function snippetRuns(snippet: string, title: string): TSnippetRun[] | nul
 			];
 		})
 		.filter((run) => run.text !== '');
-	if (runs.map((run) => run.text).join('') === title) {
+	if (runs.length === 0) {
 		return null;
 	}
 	const [first, ...rest] = runs;

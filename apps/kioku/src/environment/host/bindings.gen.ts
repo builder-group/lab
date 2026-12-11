@@ -2013,7 +2013,10 @@ export type RowQuery = {
 export type SearchHit = {
 	path: string,
 	title: string,
-	/**  Text around the match, with matched words between `\u{2}` and `\u{3}` */
+	/**
+	 *  The page's text around the match, or else the property values with it, one per line, with matched words between
+	 *  `\u{2}` and `\u{3}`. Empty for a match in the title alone.
+	 */
 	snippet: string,
 	/**  Whether the page matches only some of the words, found since none matched them all */
 	partial: boolean,

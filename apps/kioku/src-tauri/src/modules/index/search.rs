@@ -14,7 +14,8 @@ const MATCH_END: &str = "\u{3}";
 pub struct SearchHit {
     pub path: String,
     pub title: String,
-    /// Text around the match, with matched words between `\u{2}` and `\u{3}`
+    /// The page's text around the match, or else the property values with it, one per line, with matched words between
+    /// `\u{2}` and `\u{3}`. Empty for a match in the title alone.
     pub snippet: String,
     /// Whether the page matches only some of the words, found since none matched them all
     pub partial: bool,
@@ -40,7 +41,8 @@ pub fn search(conn: &Connection, text: &str, limit: u32) -> Result<Vec<SearchHit
     }
     let mut statement = conn
         .prepare(
-            "SELECT pages.path, pages.title, snippet(page_text, -1, ?2, ?3, '…', 12)
+            "SELECT pages.path, pages.title, snippet(page_text, 3, ?2, ?3, '…', 12),
+                    snippet(page_text, 2, ?2, ?3, '…', 12)
              FROM page_text JOIN pages ON pages.id = page_text.rowid
              WHERE page_text MATCH ?1
              ORDER BY bm25(page_text, 10.0, 5.0, 3.0, 1.0) LIMIT ?4",
@@ -51,7 +53,7 @@ pub fn search(conn: &Connection, text: &str, limit: u32) -> Result<Vec<SearchHit
             return Ok(SearchHit {
                 path: r.get(0)?,
                 title: r.get(1)?,
-                snippet: r.get(2)?,
+                snippet: snippet(r.get(2)?, &r.get::<_, String>(3)?),
                 partial: false,
             });
         })
@@ -96,7 +98,8 @@ fn partial_search(conn: &Connection, text: &str, limit: u32) -> Result<Vec<Searc
     }
     let mut statement = conn
         .prepare(
-            "SELECT page_text.rowid, pages.path, pages.title, snippet(page_text, -1, ?2, ?3, '…', 12)
+            "SELECT page_text.rowid, pages.path, pages.title, snippet(page_text, 3, ?2, ?3, '…', 12),
+                    snippet(page_text, 2, ?2, ?3, '…', 12)
              FROM page_text JOIN pages ON pages.id = page_text.rowid
              WHERE page_text MATCH ?1
              ORDER BY bm25(page_text, 10.0, 5.0, 3.0, 1.0)",
@@ -107,7 +110,7 @@ fn partial_search(conn: &Connection, text: &str, limit: u32) -> Result<Vec<Searc
             let hit = SearchHit {
                 path: r.get(1)?,
                 title: r.get(2)?,
-                snippet: r.get(3)?,
+                snippet: snippet(r.get(3)?, &r.get::<_, String>(4)?),
                 partial: true,
             };
             return Ok((r.get::<_, i64>(0)?, hit));
@@ -122,4 +125,17 @@ fn partial_search(conn: &Connection, text: &str, limit: u32) -> Result<Vec<Searc
         .take(limit as usize)
         .map(|(_, hit)| hit)
         .collect());
+}
+
+/// The snippet of a page's text when it has a match, or else the lines of its properties' that have one, since a
+/// page's values say nothing in a row: `true 4 Done`.
+fn snippet(body: String, properties: &str) -> String {
+    if body.contains(MATCH_START) {
+        return body;
+    }
+    return properties
+        .lines()
+        .filter(|value| value.contains(MATCH_START))
+        .collect::<Vec<_>>()
+        .join("\n");
 }

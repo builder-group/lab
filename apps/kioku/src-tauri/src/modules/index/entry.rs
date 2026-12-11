@@ -347,14 +347,14 @@ pub(super) fn delete_page(conn: &Connection, path: &str) -> Result<(), String> {
     return Ok(());
 }
 
-/// Property values as words for search and its snippets: lists by item, page links by their text. `properties` has its
-/// texts in words, see `in_words`.
+/// Property values as words for search and its snippets, one per line: lists by item, page links by their text.
+/// `properties` has its texts in words, see `in_words`.
 pub(super) fn property_text(properties: &Map<String, Value>) -> String {
     let mut words = Vec::new();
     for value in properties.values() {
         push_value_text(value, &mut words);
     }
-    return words.join(" ");
+    return words.join("\n");
 }
 
 fn push_value_text(value: &Value, words: &mut Vec<String>) {
@@ -401,7 +401,7 @@ pub(super) mod tests {
         });
         assert_eq!(
             property_text(properties.as_object().unwrap()),
-            "Sub-four marathon Squat 6 Fitness Outdoors"
+            "Sub-four marathon\nSquat\n6\nFitness\nOutdoors"
         );
     }
 }
