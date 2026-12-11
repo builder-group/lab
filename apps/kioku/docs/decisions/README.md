@@ -12,6 +12,7 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [Files are the truth](files-are-the-truth.md): Markdown with frontmatter, a database as a folder with `database.yaml`, computed values only in the index
 - [Format versions](format-versions.md): one version for the workspace, `format:` in `kioku.yaml`; a newer workspace is shown and never written, an older one upgrades itself as it opens, as one version Restore takes back
 - [Every block follows one contract](custom-blocks.md), built-in or custom: identity, versions, options, body, inline, examples
+- [Apps are sandboxed pages in the workspace](apps.md), a draft: `.kioku/apps/<owner.name>/`, allowed per device, framed with `sandbox="allow-scripts"`, the web only through Rust
 - [Versions are git commits](versions-are-git-commits.md): the system `git` CLI, and Kioku's records in the checkout's git folder
 - [Media in plain git](media-in-plain-git.md): files beside their pages, linked by relative path, with no store named in the format
 - [Sync signs in with the system's git](sync-with-the-systems-git.md): the person's own credentials, no OAuth app and no secrets in Kioku
