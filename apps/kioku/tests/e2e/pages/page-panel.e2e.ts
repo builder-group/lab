@@ -135,7 +135,7 @@ test.describe('page panel', () => {
 		});
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
-			.toBe('format: 1\nproperties:\n  Planted: date\n');
+			.toBe('format: 1\n\nproperties:\n  - name: Planted\n    type: date\n');
 
 		// It edits with its type's editor
 		await properties.locator('[data-property="Planted"]').click();
