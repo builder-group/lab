@@ -1116,6 +1116,11 @@ export type DatabaseView = {
 	/**  Columns dragged to a width of their own, in px by property name, `widths:`; the rest take their type's */
 	widths?: { [key in string]: number } | null,
 	/**
+	 *  How many of a table's columns, from Name, stay in place as it scrolls sideways, Notion's Freeze,
+	 *  `frozen_columns:`; Name alone when missing
+	 */
+	frozenColumns?: number | null,
+	/**
 	 *  What the table's foot shows under each property, Notion's Calculate, `calculate:`: a function by property
 	 *  name, such as `Count: sum`, see `compute::calculate`
 	 */
@@ -2378,6 +2383,7 @@ export type ViewPatch = {
 	showPageIcon?: boolean | null,
 	open?: OpenPagesIn | null,
 	widths?: { [key in string]: number } | null,
+	frozenColumns?: number | null,
 	calculate?: { [key in string]: string } | null,
 	preview?: string | null,
 	cardSize?: CardSize | null,

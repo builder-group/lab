@@ -462,6 +462,19 @@ fn a_tables_layout_options_write_wrap_all_as_true_and_the_lines_and_icons_only_w
 }
 
 #[test]
+fn a_tables_frozen_columns_are_written_unless_name_alone_is_as_without_the_key() {
+    let set = |count: serde_json::Value| {
+        return edited(edit(json!({
+            "kind": "setView", "name": "All books", "patch": { "frozenColumns": count }
+        })))
+        .unwrap();
+    };
+    assert!(set(json!(3)).contains("      Rating: 90\n    frozen_columns: 3\n"));
+    assert!(set(json!(0)).contains("    frozen_columns: 0\n"));
+    assert_eq!(set(json!(1)), BOOKS);
+}
+
+#[test]
 fn null_and_defaults_take_a_setting_out() {
     let out = edited(edit(json!({
         "kind": "setView", "name": "Finished",

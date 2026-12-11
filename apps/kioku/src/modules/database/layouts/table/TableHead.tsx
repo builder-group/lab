@@ -8,7 +8,7 @@ import {
 } from '../../properties/PropertyMenu';
 import { usePointerDrag } from '../../use-pointer-drag';
 import { COLUMN_MIN } from './column-widths';
-import { PINNED } from './table-classes';
+import { frozenCell } from './table-classes';
 
 /**
  * The column headers, apart from the rows so scrolling renders only rows: each opens its property's menu, is dragged
@@ -21,6 +21,7 @@ export const TableHead: React.FC<TTableHeadProps> = React.memo((props) => {
 		properties,
 		schemas,
 		controls,
+		frozen,
 		widths,
 		minWidths,
 		onResize,
@@ -33,11 +34,20 @@ export const TableHead: React.FC<TTableHeadProps> = React.memo((props) => {
 	const headers = (): HTMLElement[] => [
 		...(rowRef.current?.querySelectorAll<HTMLElement>('th[data-column]') ?? [])
 	];
-	const placeAt = (x: number): number =>
-		headers().filter((th) => {
+	// The frozen columns' right edge, which the others scroll under
+	const frozenEnd = (): number => {
+		const row = rowRef.current;
+		const last = row?.cells[frozen - 1];
+		return last?.getBoundingClientRect().right ?? row?.getBoundingClientRect().left ?? 0;
+	};
+	const placeAt = (x: number): number => {
+		// Over the frozen columns, those scrolled under them aren't there to land among
+		const isFrozen = x < frozenEnd();
+		return headers().filter((th, i) => {
 			const box = th.getBoundingClientRect();
-			return box.left + box.width / 2 < x;
+			return (!isFrozen || i < frozen - 1) && box.left + box.width / 2 < x;
 		}).length;
+	};
 	// A column's header dragged sideways reorders the view's columns, as Notion's does, writing `columns:` as the
 	// Properties list does; Escape puts it back
 	const drag = usePointerDrag<number>({
@@ -68,13 +78,15 @@ export const TableHead: React.FC<TTableHeadProps> = React.memo((props) => {
 		const all = headers();
 		const at = line == null ? null : all[line];
 		const last = all[all.length - 1];
+		const edge =
+			at != null ? at.getBoundingClientRect().left : (last?.getBoundingClientRect().right ?? null);
+		// One scrolled under the frozen columns shows at their edge
+		const isScrolled = line != null && line >= frozen - 1;
 		onDropLine(
-			line == null
-				? null
-				: at != null
-					? at.getBoundingClientRect().left
-					: (last?.getBoundingClientRect().right ?? null)
+			line == null || edge == null ? null : isScrolled ? Math.max(edge, frozenEnd()) : edge
 		);
+		// The edge is as it is when the line moves
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [line, onDropLine]);
 	// The right edge of each column, dragged to resize it like Notion's
 	const edge = (name: string, at: number): React.ReactNode =>
@@ -95,12 +107,13 @@ export const TableHead: React.FC<TTableHeadProps> = React.memo((props) => {
 					properties={properties}
 					schemas={schemas}
 					controls={controls}
-					className={PINNED}
+					{...frozenCell(0, frozen)}
 					edge={edge(TITLE, 0)}
 				/>
 				{columns.map((property, i) => (
 					<ColumnHeader
 						key={property.name}
+						{...frozenCell(i + 1, frozen)}
 						folder={folder}
 						property={property}
 						properties={properties}
@@ -140,6 +153,8 @@ interface TTableHeadProps {
 	properties: TProperty[];
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	controls: TDatabaseControls | null;
+	/** How many columns stay in place, the title the first, see `frozenCell` */
+	frozen: number;
 	/** Each column's width in px, the title first */
 	widths: readonly number[];
 	/** The narrowest each column can be dragged to, the title first */
@@ -153,9 +168,9 @@ interface TTableHeadProps {
 }
 
 // The header is the table's top band, uncolored as Notion's is, without column lines and with one hairline under it
-// A header's control that Tab reaches scrolls clear of the pinned Name column, as `NAME_CLEAR` says
+// A header's control that Tab reaches scrolls clear of the frozen columns, as `FROZEN_CLEAR` says
 const HEADER_ROW =
-	'text-(--content-property-label) text-left [&>th]:bg-(--table-fill) [&>th]:border-base-content/9 [&>th]:border-b [&>th~th_button]:scroll-ml-(--name-width)';
+	'text-(--content-property-label) text-left [&>th]:bg-(--table-fill) [&>th]:border-base-content/9 [&>th]:border-b [&>th:not(.sticky)_button]:scroll-ml-(--frozen-width)';
 
 const COLUMN_MAX = 1200;
 

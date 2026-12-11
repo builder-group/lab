@@ -65,6 +65,9 @@ pub struct ViewPatch {
     #[specta(optional, type = Option<BTreeMap<String, u32>>)]
     pub widths: Option<Option<BTreeMap<String, u32>>>,
     #[serde(default, deserialize_with = "some")]
+    #[specta(optional, type = Option<u32>)]
+    pub frozen_columns: Option<Option<u32>>,
+    #[serde(default, deserialize_with = "some")]
     #[specta(optional, type = Option<BTreeMap<String, String>>)]
     pub calculate: Option<Option<BTreeMap<String, String>>>,
     #[serde(default, deserialize_with = "some")]
@@ -103,6 +106,7 @@ impl Serialize for ViewPatch {
             "showPageIcon": show_page_icon,
             "open": open,
             "widths": widths,
+            "frozenColumns": frozen_columns,
             "calculate": calculate,
             "preview": preview,
             "cardSize": card_size,
@@ -139,6 +143,7 @@ impl ViewPatch {
         take(&mut next.show_page_icon, &self.show_page_icon);
         take(&mut next.open, &self.open);
         take(&mut next.widths, &self.widths);
+        take(&mut next.frozen_columns, &self.frozen_columns);
         take(&mut next.calculate, &self.calculate);
         take(&mut next.preview, &self.preview);
         take(&mut next.card_size, &self.card_size);
@@ -163,6 +168,7 @@ pub(super) const VIEW_ORDER: &[&str] = &[
     "show_page_icon",
     "open",
     "widths",
+    "frozen_columns",
     "calculate",
     "preview",
     "card_size",
@@ -396,6 +402,14 @@ pub(super) fn write_patch(
         set(
             "open",
             next.open.filter(|o| *o != OpenPagesIn::SidePeek).map(word),
+        );
+    }
+    if next.frozen_columns != view.frozen_columns {
+        // Name alone stays in place without the key, so only another count is written
+        let count = next.frozen_columns.filter(|count| *count != 1);
+        set(
+            "frozen_columns",
+            count.map(|count| Yaml::Integer(i64::from(count))),
         );
     }
     if next.widths != view.widths {

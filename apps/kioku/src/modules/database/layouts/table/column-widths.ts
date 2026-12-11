@@ -41,6 +41,19 @@ export function nameWidth(titles: readonly string[], measure: (text: string) => 
 const NAME_MIN = 160;
 const NAME_MAX = 320;
 
+/**
+ * How many of the first `count` columns stay frozen in a table `room` px wide, by every column's `widths`: as many as
+ * leave a column at its narrowest the room to scroll beside them, and all of them where the table fits
+ */
+export function frozenColumns(widths: readonly number[], count: number, room: number): number {
+	const sum = (end: number): number => widths.slice(0, end).reduce((all, width) => all + width, 0);
+	let frozen = Math.min(count, widths.length);
+	while (frozen > 0 && sum(widths.length) > room && sum(frozen) + COLUMN_MIN > room) {
+		frozen--;
+	}
+	return frozen;
+}
+
 /** The header's last cell, which holds Add a property, at its narrowest */
 export const END_CELL = 40;
 

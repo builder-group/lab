@@ -176,6 +176,7 @@ fn read_own(block: &Map<String, Value>) -> ViewPatch {
         show_page_icon: own(read.show_page_icon, is("show_page_icon", json!(true))),
         open: own(read.open, false),
         widths: own(read.widths, false),
+        frozen_columns: own(read.frozen_columns, is("frozen_columns", json!(1))),
         calculate: own(read.calculate, is("calculate", json!({}))),
         preview: own(read.preview, false),
         card_size: own(read.card_size, false),
@@ -455,18 +456,19 @@ mod tests {
             assert_eq!(definition::check_block(&schemas, &block), Ok(()));
             return serde_json::to_value(read(&block).view.own).unwrap();
         };
-        let set = read_own("group_by: Status\nsub_group: Rating\norder: [Dune]\nwrap: [Status]\nshow_vertical_lines: false\nshow_page_icon: false\nopen: center_peek\ncalculate: { Rating: sum }\npreview: cover\ncard_size: large\n");
+        let set = read_own("group_by: Status\nsub_group: Rating\norder: [Dune]\nwrap: [Status]\nshow_vertical_lines: false\nshow_page_icon: false\nopen: center_peek\nfrozen_columns: 0\ncalculate: { Rating: sum }\npreview: cover\ncard_size: large\n");
         assert_eq!(set["subGroup"]["property"], "Rating");
         assert_eq!(set["order"], json!(["Dune"]));
         assert_eq!(set["wrap"], json!(["Status"]));
         assert_eq!(set["showVerticalLines"], json!(false));
         assert_eq!(set["showPageIcon"], json!(false));
         assert_eq!(set["open"], json!("center_peek"));
+        assert_eq!(set["frozenColumns"], json!(0));
         assert_eq!(set["calculate"], json!({ "Rating": "sum" }));
         assert_eq!(set["preview"], json!("cover"));
         assert_eq!(set["cardSize"], json!("large"));
 
-        let off = read_own("sort: []\ngroup_by: none\nsub_group: none\ncolumns: []\norder: []\nwrap: false\nshow_vertical_lines: true\nshow_page_icon: true\ncalculate: {}\n");
+        let off = read_own("sort: []\ngroup_by: none\nsub_group: none\ncolumns: []\norder: []\nwrap: false\nshow_vertical_lines: true\nshow_page_icon: true\nfrozen_columns: 1\ncalculate: {}\n");
         assert_eq!(
             off,
             json!({
@@ -479,6 +481,7 @@ mod tests {
                 "wrap": null,
                 "showVerticalLines": null,
                 "showPageIcon": null,
+                "frozenColumns": null,
                 "calculate": null,
             })
         );

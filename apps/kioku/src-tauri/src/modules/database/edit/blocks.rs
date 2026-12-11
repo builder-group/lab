@@ -55,7 +55,7 @@ fn some<'de, T: Deserialize<'de>, D: Deserializer<'de>>(d: D) -> Result<Option<T
 
 /// A view's settings as a block keeps them: each by its name in `ViewPatch`, its key, and what the key holds to turn
 /// the saved view's off, `null` for a setting without an off.
-fn settings() -> [(&'static str, &'static str, Value); 14] {
+fn settings() -> [(&'static str, &'static str, Value); 15] {
     return [
         ("type", "type", json!(ViewType::Table)),
         ("sorts", "sort", json!([])),
@@ -68,6 +68,7 @@ fn settings() -> [(&'static str, &'static str, Value); 14] {
         ("showPageIcon", "show_page_icon", json!(true)),
         ("open", "open", json!(OpenPagesIn::SidePeek)),
         ("widths", "widths", Value::Null),
+        ("frozenColumns", "frozen_columns", json!(1)),
         ("calculate", "calculate", json!({})),
         ("preview", "preview", Value::Null),
         ("cardSize", "card_size", json!(CardSize::Medium)),
@@ -284,7 +285,7 @@ mod tests {
     #[test]
     fn a_block_keeps_what_differs_from_its_saved_view_and_goes_back_to_what_doesnt() {
         let (dir, root) = testing::workspace();
-        let text = "properties:\n  - { name: Status, type: select, options: [Reading, Done] }\n  - { name: Area, type: select, options: [Home] }\nviews:\n  - name: Shelf\n    sort:\n      - { property: Status, order: ascending }\n    group_by: Status\n    sub_group: Area\n    order: [Dune]\n    wrap: true\n    show_vertical_lines: false\n    show_page_icon: false\n    open: center_peek\n    widths: { title: 240 }\n    calculate: { title: count }\n    preview: cover\n    card_size: small\n";
+        let text = "properties:\n  - { name: Status, type: select, options: [Reading, Done] }\n  - { name: Area, type: select, options: [Home] }\nviews:\n  - name: Shelf\n    sort:\n      - { property: Status, order: ascending }\n    group_by: Status\n    sub_group: Area\n    order: [Dune]\n    wrap: true\n    show_vertical_lines: false\n    show_page_icon: false\n    open: center_peek\n    widths: { title: 240 }\n    frozen_columns: 2\n    calculate: { title: count }\n    preview: cover\n    card_size: small\n";
         testing::write_text(root, "Books/database.yaml".into(), text.into()).unwrap();
         let schemas = Schemas::load(dir.path()).unwrap();
         let written = |source: &str, tab: Option<usize>, patch: Value| {
@@ -317,10 +318,11 @@ mod tests {
             "showVerticalLines": null,
             "showPageIcon": null,
             "open": null,
+            "frozenColumns": null,
             "calculate": null,
             "cardSize": null,
         });
-        let is_off = "database: Books\nview: Shelf\nsort: []\ngroup_by: none\nsub_group: none\norder: []\nwrap: false\nshow_vertical_lines: true\nshow_page_icon: true\nopen: side_peek\ncalculate: {}\ncard_size: medium";
+        let is_off = "database: Books\nview: Shelf\nsort: []\ngroup_by: none\nsub_group: none\norder: []\nwrap: false\nshow_vertical_lines: true\nshow_page_icon: true\nopen: side_peek\nfrozen_columns: 1\ncalculate: {}\ncard_size: medium";
         assert_eq!(written(source, None, off), is_off);
 
         // A value equal to the saved view's goes back to it
@@ -335,6 +337,7 @@ mod tests {
             "showPageIcon": false,
             "open": "center_peek",
             "widths": { "title": 240 },
+            "frozenColumns": 2,
             "calculate": { "title": "count" },
             "preview": "cover",
             "cardSize": "small",

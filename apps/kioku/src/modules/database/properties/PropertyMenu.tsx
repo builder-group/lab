@@ -15,6 +15,8 @@ import {
 	IconButton,
 	Input,
 	ListFilterIcon,
+	PinIcon,
+	PinOffIcon,
 	PlusIcon,
 	Popover,
 	PopoverContent,
@@ -206,7 +208,7 @@ interface TPropertyNameProps {
  * database that declares them.
  */
 export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
-	const { folder, property, properties, schemas, controls, edge, drag, className } = props;
+	const { folder, property, properties, schemas, controls, edge, drag, style, className } = props;
 	const name = columnName(property?.name ?? TITLE);
 	const [isOpen, setIsOpen] = React.useState(false);
 	// Only the type's icon and the name, as Notion's: a sort or filter shows on the toolbar's icons and chips
@@ -227,6 +229,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 		<th
 			aria-label={name}
 			data-column={drag != null ? '' : undefined}
+			style={style}
 			className={cn('relative h-(--content-table-row) p-0 font-normal', className)}
 		>
 			{controls == null ? (
@@ -282,6 +285,7 @@ interface TColumnHeaderProps {
 	edge?: React.ReactNode;
 	/** Dragging the header to reorder the columns; left out, it doesn't move */
 	drag?: TPropertyDrag;
+	style?: React.CSSProperties;
 	className?: string;
 }
 
@@ -326,7 +330,7 @@ export interface TPropertyDrag {
  * the page shows the property in place of what a view does with the column.
  */
 const PropertyMenu: React.FC<
-	Omit<TColumnHeaderProps, 'className' | 'controls'> & {
+	Omit<TColumnHeaderProps, 'className' | 'style' | 'controls'> & {
 		controls: TDatabaseControls | TSchemaControls;
 		visibility?: PropertyVisibility;
 		/** Closes the menu after an action, like Notion */
@@ -411,6 +415,10 @@ const PropertyMenu: React.FC<
 	};
 	const sort = views?.view.sorts?.find((s) => s.property === name);
 	const calculation = views?.view.calculate?.[name] ?? null;
+	// The columns up to this one, Name the first, and whether they are those that stay in place
+	const upTo = views == null || property == null ? 1 : views.columns.indexOf(name) + 2;
+	const isLastFrozen =
+		upTo === Math.min(views?.view.frozenColumns ?? 1, (views?.columns.length ?? 0) + 1);
 
 	if (isRelating) {
 		return (
@@ -578,6 +586,20 @@ const PropertyMenu: React.FC<
 							</PopoverSubContent>
 						</PopoverSubmenu>
 					) : null}
+					<PopoverItem
+						onClick={() => {
+							// Unfreezing a column leaves Name in place, as it is by itself, and Name's own nothing
+							const count = !isLastFrozen ? upTo : property == null ? 0 : 1;
+							viewControls.views.updateView((v) => ({
+								...v,
+								frozenColumns: count === 1 ? null : count
+							}));
+							onDone();
+						}}
+					>
+						{isLastFrozen ? <PinOffIcon /> : <PinIcon />}
+						{isLastFrozen ? 'Unfreeze' : 'Freeze'}
+					</PopoverItem>
 					<PopoverItem
 						onClick={() => {
 							viewControls.views.updateView((v) => ({

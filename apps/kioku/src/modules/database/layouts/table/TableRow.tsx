@@ -14,7 +14,7 @@ import { isComputedType, TITLE, type TProperty } from '../../database';
 import { PropertyField } from '../../properties/PropertyField';
 import { NewRow } from '../../rows/FootRow';
 import { NameEditor } from '../parts/NameEditor';
-import { BODY_ROW, CELL_LINE, NAME_CLEAR, PINNED, WRAPPED_CELL } from './table-classes';
+import { BODY_ROW, CELL_LINE, FROZEN_CLEAR, frozenCell, WRAPPED_CELL } from './table-classes';
 import type { TCell, TEditing } from './TableGridCx';
 
 /** One row of cells; only rows whose cursor or editor changes render again, so moving stays quick in big tables */
@@ -28,6 +28,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		columns,
 		firstColumn,
 		lastColumn,
+		frozen,
 		isPeeked,
 		openAs,
 		wrapped,
@@ -48,24 +49,33 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 	} = props;
 	const workspace = useWorkspace();
 	const isReadOnly = useIsReadOnly();
-	// The columns near the visible part, and always the selected cell's, so a move or an edit finds it
+	// The frozen columns, those near the visible part, and always the selected cell's, so a move or an edit finds it
 	const selected = (editing?.column ?? cursorColumn ?? 0) - 1;
-	const from = selected >= 0 ? Math.min(firstColumn, selected) : firstColumn;
-	const to = Math.max(lastColumn, selected);
+	const frozenEnd = Math.max(frozen - 1, 0);
+	const from = Math.max(selected >= 0 ? Math.min(firstColumn, selected) : firstColumn, frozenEnd);
+	const to = Math.max(lastColumn, selected, frozenEnd - 1);
 	const [rangeLeft, rangeRight] =
 		rangeColumns == null ? [-1, -2] : rangeColumns.split(':').map(Number);
-	const cell = (column: number): string =>
-		cn(
+	const cell = (
+		column: number
+	): { 'data-cell': string; 'className': string; 'style'?: React.CSSProperties } => ({
+		'data-cell': `${row.path}:${column}`,
+		'className': cn(
 			// Clear of the sticky header when the cursor scrolls a cell into view
 			'h-(--content-table-row) scroll-mt-10 p-0',
-			column > 0 && NAME_CLEAR,
+			column > 0 && column >= frozen && FROZEN_CLEAR,
 			CELL_LINE,
 			// The ring marks the cell the keys are on, and the title being renamed in place; a value's editor floats over its
 			// cell and covers it, so the ring doesn't show at the editor's round corners, see `SELECTED`
 			(editing?.column === column ? column === 0 : cursorColumn === column) && SELECTED,
 			column >= (rangeLeft ?? -1) && column <= (rangeRight ?? -2) && IN_RANGE,
-			fillColumn === column && 'relative'
-		);
+			fillColumn === column && 'relative',
+			frozenCell(column, frozen)?.className,
+			// The fill handle of a frozen cell lies over the frozen cells beside it and below
+			fillColumn === column && column < frozen && 'z-[2]'
+		),
+		'style': frozenCell(column, frozen)?.style
+	});
 	// A wrapped title keeps its lines, so Open lies over it rather than taking the end of one
 	const isOpenInLine = !wrapped.has(TITLE);
 	// Shift-click spans a range instead of editing or opening, as in a spreadsheet
@@ -92,12 +102,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 			aria-selected={isSelected}
 			className={cn(BODY_ROW, isSelected && ROW_SELECTED)}
 		>
-			<td
-				data-cell={`${row.path}:0`}
-				className={cn(cell(0), PINNED)}
-				onPointerDown={onPress(0)}
-				onClickCapture={keepShiftClick}
-			>
+			<td {...cell(0)} onPointerDown={onPress(0)} onClickCapture={keepShiftClick}>
 				{editing?.column === 0 ? (
 					// The icon stays and the text where it was, so renaming moves nothing, as in Notion
 					<div className="flex h-(--content-table-row) items-center gap-1.5 pr-4 pl-2">
@@ -177,17 +182,22 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 					</div>
 				)}
 			</td>
-			{from > 0 ? <td colSpan={from} className={CELL_LINE} /> : null}
-			{columns.slice(from, to + 1).map((property, at) => {
-				const column = from + at + 1;
+			{[...columns.keys()].slice(0, to + 1).map((index) => {
+				const property = columns[index];
+				if (property == null || (index >= frozenEnd && index < from)) {
+					// The columns scrolled past, as one cell
+					return index === frozenEnd ? (
+						<td key="before" colSpan={from - frozenEnd} className={CELL_LINE} />
+					) : null;
+				}
+				const column = index + 1;
 				const isEditing = editing?.column === column;
 				const isWrapped = wrapped.has(property.name);
 				const fades = !isEditing && !isWrapped && !NO_FADE.has(property.type);
 				return (
 					<td
 						key={property.name}
-						data-cell={`${row.path}:${column}`}
-						className={cell(column)}
+						{...cell(column)}
 						onPointerDown={onPress(column)}
 						onClickCapture={keepShiftClick}
 					>
@@ -242,9 +252,11 @@ interface TTableRowProps {
 	folder: string;
 	row: Row;
 	columns: TProperty[];
-	/** The first and last of `columns` near the visible part, the only ones whose cells render */
+	/** The first and last of `columns` near the visible part, the only ones whose cells render beside the frozen */
 	firstColumn: number;
 	lastColumn: number;
+	/** How many columns stay in place, see `frozenCell` */
+	frozen: number;
 	/** The row shows in the peek, so it is marked like Notion's */
 	isPeeked: boolean;
 	/** Where Open opens the row, whose icon it shows */
@@ -291,33 +303,61 @@ const ROW_SELECTED =
 const SELECTED = 'selected-ring!';
 
 /**
- * An empty table's rows, as Notion's: "New page" across the first row, then two blank rows that carry the lines on,
- * none of them a page
+ * An empty table's rows, as Notion's, which carry its columns' lines on though none is a page: "New page" in the first,
+ * a target as wide as the row, then two blank ones
  */
 export const EmptyRows: React.FC<{
 	columns: TProperty[];
+	/** How many columns stay in place, see `frozenCell` */
+	frozen: number;
 	onAdd: () => void;
 }> = (props) => {
-	const { columns, onAdd } = props;
+	const { columns, frozen, onAdd } = props;
+	const isReadOnly = useIsReadOnly();
+	const row = (name: React.ReactNode): React.ReactNode => {
+		const pinned = frozenCell(0, frozen);
+		return (
+			<>
+				<td
+					style={pinned?.style}
+					className={cn('h-(--content-table-row) p-0', CELL_LINE, pinned?.className)}
+				>
+					{name}
+				</td>
+				{columns.map((property, i) => {
+					const pinned = frozenCell(i + 1, frozen);
+					return (
+						<td
+							key={property.name}
+							style={pinned?.style}
+							className={cn(CELL_LINE, pinned?.className)}
+						/>
+					);
+				})}
+				<td />
+			</>
+		);
+	};
 	return (
 		<>
-			<tr className={BODY_ROW}>
-				<td colSpan={columns.length + 2} className="p-0">
-					<NewRow onAdd={onAdd} />
-				</td>
+			<tr
+				className={cn(BODY_ROW, !isReadOnly && NEW_ROW)}
+				// The button's own click too, as it bubbles
+				onClick={isReadOnly ? undefined : onAdd}
+			>
+				{row(<NewRow className="hover:bg-transparent" />)}
 			</tr>
 			{[0, 1].map((blank) => (
 				<tr key={blank} aria-hidden className={BODY_ROW}>
-					<td className={cn('h-(--content-table-row)', CELL_LINE, PINNED)} />
-					{columns.map((property) => (
-						<td key={property.name} className={CELL_LINE} />
-					))}
-					<td />
+					{row(null)}
 				</tr>
 			))}
 		</>
 	);
 };
+
+// The hover fill over the cells' own, which stays opaque for what scrolls under the frozen ones
+const NEW_ROW = 'hover:[&>td]:bg-[image:linear-gradient(var(--fill-hover),var(--fill-hover))]';
 
 /** Room for the rows above or below the rendered ones, so the scroll bar covers the whole table */
 export const Spacer: React.FC<{ height: number; columns: number }> = (props) => (

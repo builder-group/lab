@@ -558,6 +558,14 @@ export class TableGridCx {
 		this.host.focus();
 	}
 
+	/** Rows are grabbed to be dragged: they are the ones selected, as in Notion, and the keys act on them */
+	carry(paths: readonly string[]): void {
+		this.$cursor.set(null);
+		this.$rangeEnd.set(null);
+		this.input.onSelectRows(new Set(paths));
+		this.host.focus();
+	}
+
 	/** The header's box: ticks every row fetched, and lets go of them while some are ticked */
 	tickAll(): void {
 		this.tickedLast = null;

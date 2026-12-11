@@ -34,7 +34,7 @@ import { useHeld } from '../../use-held';
 import { ROW_TEXT } from '../parts/row-text';
 import { CarriedRows, RowGutter, useRowDrag } from './row-drag';
 import { SelectionBar } from './SelectionBar';
-import { BODY_ROW, TABLE_FOOT_ROW } from './table-classes';
+import { BODY_ROW, frozenStyle, TABLE_FOOT_ROW } from './table-classes';
 import { TableFoot } from './TableFoot';
 import { TableGridCx, type TCell, type TCellWrite, type TPaste } from './TableGridCx';
 import { TableHead } from './TableHead';
@@ -45,7 +45,7 @@ import { useLinkedScroll } from './use-linked-scroll';
 /*
  * The table's fill: what it sits on, the page's panel or the background of a callout or colored block around it, as
  * Notion draws a table without a fill of its own, so one inside a callout doesn't stand out. Its cells paint it rather
- * than nothing, opaque so the pinned Name column and the sticky header cover what scrolls under them.
+ * than nothing, opaque so the frozen columns and the sticky header cover what scrolls under them.
  */
 const TABLE_FILL = '[--table-fill:var(--content-background,var(--base-200))]';
 
@@ -75,6 +75,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		hasVerticalLines,
 		hasPageIcons,
 		widths,
+		frozen: frozenCount,
 		onResizeColumn,
 		openIn,
 		onOpenRow,
@@ -257,8 +258,17 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	};
 
 	const isViewBlock = controls == null;
-	const columnSizes = useColumnWidths({ folder, page, columns, widths, onResizeColumn, scrollRef });
+	const columnSizes = useColumnWidths({
+		folder,
+		page,
+		columns,
+		widths,
+		frozen: frozenCount,
+		onResizeColumn,
+		scrollRef
+	});
 	const shownColumns = columnSizes.shown;
+	const { frozen } = shownColumns;
 	const cursorLine = cursor == null ? -1 : grid.lineOf(cursor.path, cursor.group);
 	const editingLine = editing == null ? -1 : grid.lineOf(editing.path, editing.group);
 	const columnCount = columns.length + 1;
@@ -357,6 +367,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		lineOf: (path, group) => grid.lineOf(path, group),
 		onSetValue,
 		onSelectRows,
+		onCarry: (paths) => grid.carry(paths),
 		onRowMenu,
 		onLand
 	});
@@ -438,8 +449,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	);
 	// The last column takes what is left, at least the room its button needs
 	const tableStyle = { width: `max(100%, ${columnSizes.total}px)` };
-	// The pinned Name column's width, which what scrolls into view keeps clear of, see `NAME_CLEAR`
-	const nameWidth = { '--name-width': `${String(columnSizes.title)}px` } as React.CSSProperties;
+	const frozenAt = frozenStyle(columnSizes.all, frozen);
 
 	// A wheel's sideways part over the header or the calculations scrolls the rows, as their boxes don't scroll by it
 	const forwardWheel = (e: React.WheelEvent): void => {
@@ -454,7 +464,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				ref={boxRef}
 				role="grid"
 				tabIndex={0}
-				style={nameWidth}
+				style={frozenAt}
 				aria-label="Pages"
 				onKeyDown={onKeyDown}
 				onPaste={(e) => {
@@ -570,6 +580,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 								properties={properties}
 								schemas={schemas}
 								controls={controls}
+								frozen={frozen}
 								widths={columnSizes.all}
 								minWidths={columnSizes.minWidths}
 								onResize={columnSizes.resize}
@@ -605,14 +616,6 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 							onAddRow(span?.group, span?.sub, row.path);
 						}}
 					/>
-					{rowDrag.dropLine != null ? (
-						<div
-							aria-hidden
-							data-drop-line=""
-							style={{ top: rowDrag.dropLine }}
-							className={cn(DROP_LINE, 'absolute inset-x-0 z-[1] -translate-y-1/2')}
-						/>
-					) : null}
 					{drag.dragging != null ? (
 						<CarriedRows
 							from={scrollRef}
@@ -629,9 +632,12 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 							shownColumns.update();
 						}}
 						// Columns past the right edge are cut there without a fade, as a board's are, Notion's and a native
-						// scroll view's; the pinned Name column covers the start. In a page the scroll bar shows on hover, like
+						// scroll view's; the frozen columns cover the start. In a page the scroll bar shows on hover, like
 						// Notion's.
-						className={cn('overflow-x-auto overflow-y-hidden', isViewBlock && 'scrollbar-x')}
+						className={cn(
+							'isolate overflow-x-auto overflow-y-hidden',
+							isViewBlock && 'scrollbar-x'
+						)}
 					>
 						<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
 							{colgroup}
@@ -710,6 +716,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 											columns={columns}
 											firstColumn={shownColumns.first}
 											lastColumn={shownColumns.last}
+											frozen={frozen}
 											wrapped={wrapped}
 											hasPageIcon={hasPageIcons}
 											cursorColumn={
@@ -744,19 +751,28 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 									<Spacer height={virtual.after} columns={columnCount + 1} />
 								) : null}
 								{newPage === 'first-row' ? (
-									<EmptyRows columns={columns} onAdd={() => onAddRow()} />
+									<EmptyRows columns={columns} frozen={frozen} onAdd={() => onAddRow()} />
 								) : null}
 							</tbody>
 						</table>
 					</div>
+					{/* Over the rows, their frozen cells too, and under the header */}
+					{rowDrag.dropLine != null ? (
+						<div
+							aria-hidden
+							data-drop-line=""
+							style={{ top: rowDrag.dropLine }}
+							className={cn(DROP_LINE, 'absolute inset-x-0 z-[1] -translate-y-1/2')}
+						/>
+					) : null}
 				</div>
 			</div>
 			{rowOrder.dialog}
 			{/* Under the rows, as Notion's: why none match, Load more, "New page", then the calculations */}
 			<div
-				// Its Name cell shows the pinned column's shadow too while the rows are scrolled sideways
+				// Its frozen cells show their shadow too while the rows are scrolled sideways
 				data-scrolled={edges['data-overflow-start']}
-				style={nameWidth}
+				style={frozenAt}
 				className={cn('group/grid', TABLE_FILL, ROW_TEXT, TABLE_FOOT_ROW)}
 			>
 				{foot}
@@ -767,6 +783,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					onScroll={linkScroll}
 					totals={page.totals}
 					columns={columns}
+					frozen={frozen}
 					colgroup={colgroup}
 					tableStyle={tableStyle}
 					views={controls?.views ?? null}
@@ -804,7 +821,7 @@ interface TTableViewProps {
 	/** Tells which row the keys are on, see `TLayoutProps.onFocusRow` */
 	onFocusRow: (path: string | null, column?: number) => void;
 	/**
-	 * The table's own "New page" for its rows outside groups: `first-row` across an empty table's first row, `button`
+	 * The table's own "New page" for its rows outside groups: `first-row` in an empty table's first row, `foot`
 	 * under its rows, `null` for none, where each group has its own or the filters hide every row
 	 */
 	newPage: 'first-row' | 'foot' | null;
@@ -829,6 +846,8 @@ interface TTableViewProps {
 	hasPageIcons: boolean;
 	/** Columns dragged to a width of their own, the view's `widths`, `title` for the title */
 	widths: Readonly<Partial<Record<string, number>>> | null | undefined;
+	/** How many columns the view keeps in place as it scrolls sideways, Name the first, the view's `frozen_columns` */
+	frozen: number;
 	/** Keeps a column's width after its edge is dragged; `null` where the widths can't be kept */
 	onResizeColumn: ((name: string, width: number) => void) | null;
 	/** Where the view opens its rows, Notion's "Open pages in", whose icon a hovered row's Open shows */
