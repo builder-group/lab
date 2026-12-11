@@ -79,6 +79,11 @@ describe('htmlToBlocks function', () => {
 		]);
 	});
 
+	it('should keep the empty lines between blocks, and none at the ends', async () => {
+		const html = '<br><p>One</p><p><br></p><p>Two</p><br><ul><li>Item</li></ul><p><br></p>';
+		expect(await written(html)).toBe('One\n\n\nTwo\n\n\n- Item\n');
+	});
+
 	it('should make a web image alone an image block, and keep no other image', () => {
 		const blocks = htmlToBlocks(
 			'<p><img src="https://example.com/tide.png" alt="Tide"></p><p>See <img src="tracking.gif" alt="chart"></p>',
