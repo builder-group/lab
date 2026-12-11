@@ -127,7 +127,8 @@ test.describe('the views of a database in a page', () => {
 		await expect(view.getByRole('button', { name: 'Books', exact: true })).toHaveCount(0);
 		await addView(page, view, 'Gallery');
 		await expect(view.getByRole('textbox', { name: 'View name' })).toBeFocused();
-		await page.keyboard.type('Covers');
+		// Slow enough for the block's file to be written and read again on the way
+		await page.keyboard.type('Covers', { delay: 100 });
 		await page.keyboard.press('Enter');
 		await expect(view).toHaveAccessibleName('Reading list · Covers');
 		await expect(view.getByRole('button', { name: 'Books', exact: true })).toBeVisible();

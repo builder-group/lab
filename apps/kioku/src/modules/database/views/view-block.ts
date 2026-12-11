@@ -20,16 +20,21 @@ export type TViewBlock =
 export function useViewBlock(source: string, databases: unknown): TViewBlockState {
 	const { root } = useWorkspace();
 	const [block, setBlock] = React.useState<TViewBlock | null>(null);
-	// Reads land in the order they were asked for
-	const readRef = React.useRef(0);
+	// Only the newest read shows, and one it overtakes is done with it, so whoever waits for one finds the block shown
+	const newestRef = React.useRef<Promise<void>>(Promise.resolve());
 
 	const show = React.useCallback(
-		async (yaml: string): Promise<void> => {
-			const read = ++readRef.current;
-			const next = (await commands.readViewBlock(root, yaml)) as TViewBlock;
-			if (read === readRef.current) {
+		(yaml: string): Promise<void> => {
+			const reading: Promise<void> = commands.readViewBlock(root, yaml).then((read) => {
+				if (reading !== newestRef.current) {
+					return newestRef.current;
+				}
+				const next = read as TViewBlock;
 				setBlock((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
-			}
+				return undefined;
+			});
+			newestRef.current = reading;
+			return reading;
 		},
 		[root]
 	);
