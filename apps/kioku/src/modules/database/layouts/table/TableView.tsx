@@ -461,312 +461,322 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 
 	return (
 		// The table, header, rows and foot, with where its frozen columns stay
-		<div style={frozenAt} className="relative">
-			<div
-				ref={boxRef}
-				role="grid"
-				tabIndex={0}
-				aria-label="Pages"
-				onKeyDown={onKeyDown}
-				onPaste={(e) => {
-					// A paste into a cell's editor is the editor's
-					if (e.target !== pasteRef.current && e.target !== e.currentTarget) {
-						return;
-					}
-					e.preventDefault();
-					grid.paste(e.clipboardData.getData('text/plain'));
-					focusGrid();
-				}}
-				// Editors, also those in popovers, pass their keys up the React tree first
-				onKeyDownCapture={(e) => grid.noteKey(e)}
-				onPointerDownCapture={(e) => {
-					grid.notePress(true);
-					if (e.currentTarget.contains(e.target as Node)) {
-						grid.forgetPlace();
-					}
-				}}
-				onBlur={(e) => {
-					if (!e.currentTarget.contains(e.relatedTarget)) {
-						grid.blur();
-					}
-				}}
-				onPointerMove={() => {
-					if (movedFor !== peeked) {
-						setMovedFor(peeked);
-					}
-				}}
-				data-scrolled={edges['data-overflow-start']}
-				data-hover-quiet={isHoverQuiet ? '' : undefined}
-				data-no-lines={hasVerticalLines ? undefined : ''}
-				// A column, so the header's margin below stays its own, see the header
-				className={cn(
-					'group/grid relative flex flex-col outline-none',
-					TABLE_FILL,
-					ROW_TEXT,
-					TABLE_FOOT_ROW,
-					QUIET_HOVER,
-					// A range or selected rows are the table's, never the browser's text selection
-					(isRange || selected.size > 0) && 'select-none'
-				)}
-			>
-				{/*
-				 * The header sticks to the top of the page while its rows scroll past, like Notion's. It is a table of its
-				 * own, since the rows' sideways scrolling would hold a sticky header inside it, and scrolls sideways with them.
-				 * A margin below it as tall as a row and the sideways scroll bar, which the rows take back, ends its sticking
-				 * one row before the table does: it leaves with the last row instead of staying over it, above what follows.
-				 * Its fill stays opaque, so rows scrolling under it never show through.
-				 */}
-				{columnLine != null ? (
-					// Where a dragged column lands, from the header down through the last row, as Notion's
-					<div
-						aria-hidden
-						data-drop-line=""
-						style={{ left: columnLine }}
-						className={cn(DROP_LINE_DOWN, 'absolute inset-y-0 z-[3] -translate-x-1/2')}
-					/>
-				) : null}
-				<textarea
-					ref={pasteRef}
-					aria-hidden
-					tabIndex={-1}
-					onBlur={(e) => {
-						e.currentTarget.value = '';
+		<div style={frozenAt}>
+			<div className="relative">
+				<div
+					ref={boxRef}
+					role="grid"
+					tabIndex={0}
+					aria-label="Pages"
+					onKeyDown={onKeyDown}
+					onPaste={(e) => {
+						// A paste into a cell's editor is the editor's
+						if (e.target !== pasteRef.current && e.target !== e.currentTarget) {
+							return;
+						}
+						e.preventDefault();
+						grid.paste(e.clipboardData.getData('text/plain'));
+						focusGrid();
 					}}
-					className="pointer-events-none fixed top-0 left-0 size-px opacity-0"
-				/>
-				<div
-					className="group/head sticky top-0 z-[2] mb-11.25 bg-(--table-fill)"
-					onPointerEnter={() => setHoveredLine(null)}
-				>
-					{hasRowBoxes ? (
-						<div
-							className={cn(
-								'absolute bottom-0 -left-8 flex h-(--content-table-row) w-8 items-center justify-center',
-								selected.size === 0 && 'opacity-0 group-hover/head:opacity-100'
-							)}
-						>
-							<Checkbox
-								aria-label="Select all"
-								checked={selected.size > 0 && selected.size >= page.rows.length}
-								indeterminate={selected.size > 0 && selected.size < page.rows.length}
-								onClick={(e) => {
-									e.preventDefault();
-									grid.tickAll();
-								}}
-							/>
-						</div>
-					) : null}
-					{selected.size > 0 && !isReadOnly ? (
-						<SelectionBar
-							folder={folder}
-							rows={rowsAt(page, selected)}
-							count={selected.size}
-							properties={properties}
-							onSet={(rows, name, value) => void setValues(rows.map((row) => [row, name, value]))}
-							onTrash={() => grid.trashSelected()}
-							onClear={() => onSelectRows(new Set())}
-						/>
-					) : null}
-					<div
-						ref={headRef}
-						onWheel={forwardWheel}
-						onScroll={linkScroll}
-						className="overflow-hidden"
-					>
-						<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
-							{colgroup}
-							<TableHead
-								folder={folder}
-								columns={columns}
-								properties={properties}
-								schemas={schemas}
-								controls={controls}
-								frozen={frozen}
-								widths={columnSizes.all}
-								minWidths={columnSizes.minWidths}
-								onResize={columnSizes.resize}
-								onMove={holdColumns}
-								onDropLine={placeColumnLine}
-							/>
-						</table>
-					</div>
-				</div>
-				<div
-					ref={rowsRef}
-					className="relative -mt-11.25"
-					onPointerOver={(e) => {
-						const tr = (e.target as Element).closest<HTMLElement>('tr[data-row-path]');
-						if (tr != null) {
-							setHoveredLine(Number(tr.dataset['index']));
+					// Editors, also those in popovers, pass their keys up the React tree first
+					onKeyDownCapture={(e) => grid.noteKey(e)}
+					onPointerDownCapture={(e) => {
+						grid.notePress(true);
+						if (e.currentTarget.contains(e.target as Node)) {
+							grid.forgetPlace();
 						}
 					}}
-					onPointerLeave={() => setHoveredLine(null)}
+					onBlur={(e) => {
+						if (!e.currentTarget.contains(e.relatedTarget)) {
+							grid.blur();
+						}
+					}}
+					onPointerMove={() => {
+						if (movedFor !== peeked) {
+							setMovedFor(peeked);
+						}
+					}}
+					data-scrolled={edges['data-overflow-start']}
+					data-hover-quiet={isHoverQuiet ? '' : undefined}
+					data-no-lines={hasVerticalLines ? undefined : ''}
+					// A column, so the header's margin below stays its own, see the header
+					className={cn(
+						'group/grid relative flex flex-col outline-none',
+						TABLE_FILL,
+						ROW_TEXT,
+						TABLE_FOOT_ROW,
+						QUIET_HOVER,
+						// A range or selected rows are the table's, never the browser's text selection
+						(isRange || selected.size > 0) && 'select-none'
+					)}
 				>
-					<RowGutter
-						rows={gutterRows}
-						canTick={hasRowBoxes}
-						hoveredLine={hoveredLine}
-						onHover={setHoveredLine}
-						selected={selected}
-						onTick={(path, isShift) => grid.tick(path, isShift)}
-						rowDrag={rowDrag}
-						groupOf={(line) => grid.groupOfLine(line)}
-						onAddBelow={(row, line) => {
-							const item = items[line];
-							const span = item?.kind === 'row' ? groupSpanAt(page.groups, item.index) : null;
-							onAddRow(span?.group, span?.sub, row.path);
-						}}
-					/>
-					{drag.dragging != null ? (
-						<CarriedRows
-							from={scrollRef}
-							rows={drag.dragging.item.rows}
-							x={drag.dragging.x}
-							y={drag.dragging.y}
-						/>
-					) : null}
-					<div
-						ref={scrollRef}
-						data-slot="table-scroll"
-						onScroll={(e) => {
-							linkScroll(e);
-							shownColumns.update();
-						}}
-						// Columns past the right edge are cut there without a fade, as a board's are, Notion's and a native
-						// scroll view's; the frozen columns cover the start. In a page the scroll bar shows on hover, like
-						// Notion's.
-						className={cn(
-							'isolate overflow-x-auto overflow-y-hidden',
-							isViewBlock && 'scrollbar-x'
-						)}
-					>
-						<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
-							{colgroup}
-							<tbody>
-								{virtual.before > 0 ? (
-									<Spacer height={virtual.before} columns={columnCount + 1} />
-								) : null}
-								{virtual.items.map((line) => {
-									const item = items[line.index];
-									if (item == null) {
-										return null;
-									}
-									if (item.kind === 'group') {
-										// A sub-group's header sits one step in, under its group's, without its fill
-										const isSub = item.parent != null;
-										return (
-											<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
-												<th
-													colSpan={columnCount + 1}
-													scope="colgroup"
-													className={cn('p-0 pt-2 text-left font-normal', isSub && 'pl-5')}
-												>
-													<GroupHeader
-														group={item.group}
-														property={isSub ? subGroupProperty : groupProperty}
-														name={isSub ? subGroupName : groupName}
-														isCollapsed={item.isCollapsed}
-														onToggle={() => onToggleGroup(item.key)}
-														className={cn(
-															'mb-0.5 w-full rounded-(--radius-card)',
-															isSub ? 'hover:bg-fill-hover' : 'bg-fill-subtle hover:bg-fill-hover'
-														)}
-													/>
-												</th>
-											</tr>
-										);
-									}
-									if (item.kind === 'new') {
-										const label =
-											item.sub == null
-												? groupLabel(item.group.value, groupName)
-												: groupLabel(item.sub.value, subGroupName);
-										return (
-											<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
-												<td colSpan={columnCount + 1} className="p-0">
-													<NewRow
-														label={`New page in ${label}`}
-														onAdd={() => onAddRow(item.group, item.sub)}
-													/>
-												</td>
-											</tr>
-										);
-									}
-									const row = rowAt(page, item.index);
-									if (row == null) {
-										// A row whose window is still on its way, after a jump down the table
-										return (
-											<tr
-												key={`row:${item.index}`}
-												ref={virtualizer.measureElement}
-												data-index={line.index}
-												className={BODY_ROW}
-											>
-												<td colSpan={columnCount + 1} className="h-(--content-table-row)" />
-											</tr>
-										);
-									}
-									return (
-										<TableRow
-											key={lineKey(row, line.index)}
-											line={line.index}
-											group={grid.groupOfLine(line.index)}
-											measureRef={virtualizer.measureElement}
-											folder={folder}
-											row={row}
-											columns={columns}
-											firstColumn={shownColumns.first}
-											lastColumn={shownColumns.last}
-											frozen={frozen}
-											wrapped={wrapped}
-											hasPageIcon={hasPageIcons}
-											cursorColumn={
-												cursor != null && cursorLine === line.index ? cursor.column : null
-											}
-											rangeColumns={
-												isRange && area != null && isInArea(rowLines.indexOf(line.index), area)
-													? `${area.left}:${area.right}`
-													: null
-											}
-											fillColumn={
-												fillCorner != null && rowLines.indexOf(line.index) === fillCorner.bottom
-													? fillCorner.right
-													: null
-											}
-											onFillStart={startFill}
-											isSelected={selected.has(row.path)}
-											editing={editingLine === line.index ? editing : null}
-											onSelect={selectCell}
-											onStartEditing={startEditing}
-											onStopEditing={stopEditing}
-											onSetValue={onSetValue}
-											onRename={(renamed, title) => void rename(renamed, title)}
-											setupOf={setupOf}
-											isPeeked={peeked === row.path}
-											openAs={openMode(openIn)}
-											onOpen={onOpenRow}
-										/>
-									);
-								})}
-								{virtual.after > 0 ? (
-									<Spacer height={virtual.after} columns={columnCount + 1} />
-								) : null}
-								{newPage === 'first-row' ? (
-									<EmptyRows columns={columns} frozen={frozen} onAdd={() => onAddRow()} />
-								) : null}
-							</tbody>
-						</table>
-					</div>
-					{/* Over the rows, their frozen cells too, and under the header */}
-					{rowDrag.dropLine != null ? (
+					{/*
+					 * The header sticks to the top of the page while its rows scroll past, like Notion's. It is a table of its
+					 * own, since the rows' sideways scrolling would hold a sticky header inside it, and scrolls sideways with them.
+					 * A margin below it as tall as a row and the sideways scroll bar, which the rows take back, ends its sticking
+					 * one row before the table does: it leaves with the last row instead of staying over it, above what follows.
+					 * Its fill stays opaque, so rows scrolling under it never show through.
+					 */}
+					{columnLine != null ? (
+						// Where a dragged column lands, from the header down through the last row, as Notion's
 						<div
 							aria-hidden
 							data-drop-line=""
-							style={{ top: rowDrag.dropLine }}
-							className={cn(DROP_LINE, 'absolute inset-x-0 z-[1] -translate-y-1/2')}
+							style={{ left: columnLine }}
+							className={cn(DROP_LINE_DOWN, 'absolute inset-y-0 z-[3] -translate-x-1/2')}
 						/>
 					) : null}
+					<textarea
+						ref={pasteRef}
+						aria-hidden
+						tabIndex={-1}
+						onBlur={(e) => {
+							e.currentTarget.value = '';
+						}}
+						className="pointer-events-none fixed top-0 left-0 size-px opacity-0"
+					/>
+					<div
+						className="group/head sticky top-0 z-[2] mb-11.25 bg-(--table-fill)"
+						onPointerEnter={() => setHoveredLine(null)}
+					>
+						{hasRowBoxes ? (
+							<div
+								className={cn(
+									'absolute bottom-0 -left-8 flex h-(--content-table-row) w-8 items-center justify-center',
+									selected.size === 0 && 'opacity-0 group-hover/head:opacity-100'
+								)}
+							>
+								<Checkbox
+									aria-label="Select all"
+									checked={selected.size > 0 && selected.size >= page.rows.length}
+									indeterminate={selected.size > 0 && selected.size < page.rows.length}
+									onClick={(e) => {
+										e.preventDefault();
+										grid.tickAll();
+									}}
+								/>
+							</div>
+						) : null}
+						{selected.size > 0 && !isReadOnly ? (
+							<SelectionBar
+								folder={folder}
+								rows={rowsAt(page, selected)}
+								count={selected.size}
+								properties={properties}
+								onSet={(rows, name, value) => void setValues(rows.map((row) => [row, name, value]))}
+								onTrash={() => grid.trashSelected()}
+								onClear={() => onSelectRows(new Set())}
+							/>
+						) : null}
+						<div
+							ref={headRef}
+							onWheel={forwardWheel}
+							onScroll={linkScroll}
+							className="overflow-hidden"
+						>
+							<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
+								{colgroup}
+								<TableHead
+									folder={folder}
+									columns={columns}
+									properties={properties}
+									schemas={schemas}
+									controls={controls}
+									frozen={frozen}
+									widths={columnSizes.all}
+									minWidths={columnSizes.minWidths}
+									onResize={columnSizes.resize}
+									onMove={holdColumns}
+									onDropLine={placeColumnLine}
+								/>
+							</table>
+						</div>
+					</div>
+					<div
+						ref={rowsRef}
+						className="relative -mt-11.25"
+						onPointerOver={(e) => {
+							const tr = (e.target as Element).closest<HTMLElement>('tr[data-row-path]');
+							if (tr != null) {
+								setHoveredLine(Number(tr.dataset['index']));
+							}
+						}}
+						onPointerLeave={() => setHoveredLine(null)}
+					>
+						<RowGutter
+							rows={gutterRows}
+							canTick={hasRowBoxes}
+							hoveredLine={hoveredLine}
+							onHover={setHoveredLine}
+							selected={selected}
+							onTick={(path, isShift) => grid.tick(path, isShift)}
+							rowDrag={rowDrag}
+							groupOf={(line) => grid.groupOfLine(line)}
+							onAddBelow={(row, line) => {
+								const item = items[line];
+								const span = item?.kind === 'row' ? groupSpanAt(page.groups, item.index) : null;
+								onAddRow(span?.group, span?.sub, row.path);
+							}}
+						/>
+						{drag.dragging != null ? (
+							<CarriedRows
+								from={scrollRef}
+								rows={drag.dragging.item.rows}
+								x={drag.dragging.x}
+								y={drag.dragging.y}
+							/>
+						) : null}
+						<div
+							ref={scrollRef}
+							data-slot="table-scroll"
+							onScroll={(e) => {
+								linkScroll(e);
+								shownColumns.update();
+							}}
+							// Columns past the right edge are cut there without a fade, as a board's are, Notion's and a native
+							// scroll view's; the frozen columns cover the start. In a page the scroll bar shows on hover, like
+							// Notion's.
+							className={cn(
+								'isolate overflow-x-auto overflow-y-hidden',
+								isViewBlock && 'scrollbar-x'
+							)}
+						>
+							<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
+								{colgroup}
+								<tbody>
+									{virtual.before > 0 ? (
+										<Spacer height={virtual.before} columns={columnCount + 1} />
+									) : null}
+									{virtual.items.map((line) => {
+										const item = items[line.index];
+										if (item == null) {
+											return null;
+										}
+										if (item.kind === 'group') {
+											// A sub-group's header sits one step in, under its group's, without its fill
+											const isSub = item.parent != null;
+											return (
+												<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
+													<th
+														colSpan={columnCount + 1}
+														scope="colgroup"
+														className={cn('p-0 pt-2 text-left font-normal', isSub && 'pl-5')}
+													>
+														<GroupHeader
+															group={item.group}
+															property={isSub ? subGroupProperty : groupProperty}
+															name={isSub ? subGroupName : groupName}
+															isCollapsed={item.isCollapsed}
+															onToggle={() => onToggleGroup(item.key)}
+															className={cn(
+																'mb-0.5 w-full rounded-(--radius-card)',
+																isSub ? 'hover:bg-fill-hover' : 'bg-fill-subtle hover:bg-fill-hover'
+															)}
+														/>
+													</th>
+												</tr>
+											);
+										}
+										if (item.kind === 'new') {
+											const label =
+												item.sub == null
+													? groupLabel(item.group.value, groupName)
+													: groupLabel(item.sub.value, subGroupName);
+											return (
+												<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
+													<td colSpan={columnCount + 1} className="p-0">
+														<NewRow
+															label={`New page in ${label}`}
+															onAdd={() => onAddRow(item.group, item.sub)}
+														/>
+													</td>
+												</tr>
+											);
+										}
+										const row = rowAt(page, item.index);
+										if (row == null) {
+											// A row whose window is still on its way, after a jump down the table
+											return (
+												<tr
+													key={`row:${item.index}`}
+													ref={virtualizer.measureElement}
+													data-index={line.index}
+													className={BODY_ROW}
+												>
+													<td colSpan={columnCount + 1} className="h-(--content-table-row)" />
+												</tr>
+											);
+										}
+										return (
+											<TableRow
+												key={lineKey(row, line.index)}
+												line={line.index}
+												group={grid.groupOfLine(line.index)}
+												measureRef={virtualizer.measureElement}
+												folder={folder}
+												row={row}
+												columns={columns}
+												firstColumn={shownColumns.first}
+												lastColumn={shownColumns.last}
+												frozen={frozen}
+												wrapped={wrapped}
+												hasPageIcon={hasPageIcons}
+												cursorColumn={
+													cursor != null && cursorLine === line.index ? cursor.column : null
+												}
+												rangeColumns={
+													isRange && area != null && isInArea(rowLines.indexOf(line.index), area)
+														? `${area.left}:${area.right}`
+														: null
+												}
+												fillColumn={
+													fillCorner != null && rowLines.indexOf(line.index) === fillCorner.bottom
+														? fillCorner.right
+														: null
+												}
+												onFillStart={startFill}
+												isSelected={selected.has(row.path)}
+												editing={editingLine === line.index ? editing : null}
+												onSelect={selectCell}
+												onStartEditing={startEditing}
+												onStopEditing={stopEditing}
+												onSetValue={onSetValue}
+												onRename={(renamed, title) => void rename(renamed, title)}
+												setupOf={setupOf}
+												isPeeked={peeked === row.path}
+												openAs={openMode(openIn)}
+												onOpen={onOpenRow}
+											/>
+										);
+									})}
+									{virtual.after > 0 ? (
+										<Spacer height={virtual.after} columns={columnCount + 1} />
+									) : null}
+									{newPage === 'first-row' ? (
+										<EmptyRows columns={columns} frozen={frozen} onAdd={() => onAddRow()} />
+									) : null}
+								</tbody>
+							</table>
+						</div>
+						{/* Over the rows, their frozen cells too, and under the header */}
+						{rowDrag.dropLine != null ? (
+							<div
+								aria-hidden
+								data-drop-line=""
+								style={{ top: rowDrag.dropLine }}
+								className={cn(DROP_LINE, 'absolute inset-x-0 z-[1] -translate-y-1/2')}
+							/>
+						) : null}
+					</div>
 				</div>
+				{frozen > 0 && edges['data-overflow-start'] != null ? (
+					// While the rows scroll under the frozen columns, one hairline and shadow runs down their edge, from the
+					// header to the last row, as Notion's, rather than one per cell; what is under the rows has none
+					<div
+						aria-hidden
+						className="shadow-pinned pointer-events-none absolute inset-y-0 left-0 z-[2] w-(--frozen-width)"
+					/>
+				) : null}
 			</div>
 			{rowOrder.dialog}
 			{/* Under the rows, as Notion's: why none match, Load more, "New page", then the calculations */}
@@ -785,14 +795,6 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					views={controls?.views ?? null}
 				/>
 			</div>
-			{frozen > 0 && edges['data-overflow-start'] != null ? (
-				// While the rows scroll under the frozen columns, one hairline and shadow runs down their edge, from the
-				// header through the foot, as Notion's, rather than one per cell
-				<div
-					aria-hidden
-					className="shadow-pinned pointer-events-none absolute inset-y-0 left-0 z-[2] w-(--frozen-width)"
-				/>
-			) : null}
 		</div>
 	);
 };

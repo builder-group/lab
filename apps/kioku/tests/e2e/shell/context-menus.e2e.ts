@@ -302,7 +302,7 @@ test.describe('right-click menus', () => {
 		await expect(root).toHaveAttribute('data-system-menu', 'true');
 	});
 
-	test('should keep one menu open, closing it on a right-click elsewhere, as Notion and the Mac do', async ({
+	test('should keep one menu open, closing it on a right-click elsewhere or on its own header, as a click does', async ({
 		page,
 		playground
 	}) => {
@@ -325,6 +325,11 @@ test.describe('right-click menus', () => {
 			await expect(columnMenu).toHaveCount(1);
 			await expect(columnMenu.getByRole('textbox', { name: 'Property name' })).toHaveValue(name);
 		}
+		// Its own header closes it again, as a click does
+		await page.getByRole('columnheader', { name: 'Phone', exact: true }).click({ button: 'right' });
+		await expect(columnMenu).toHaveCount(0);
+		await page.getByRole('columnheader', { name: 'Phone', exact: true }).click({ button: 'right' });
+		await expect(columnMenu).toHaveCount(1);
 
 		// Beside the page, where nothing opens
 		await page.getByRole('main').click({ button: 'right', position: { x: 12, y: 200 } });

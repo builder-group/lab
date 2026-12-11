@@ -152,9 +152,10 @@ export interface TSchemaControls {
 export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
 	const { folder, property, properties, schemas, controls, visibility, drag, className } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
+	// A right-click opens the menu, and on its open header closes it, as a click does
 	const openMenu = (event: React.MouseEvent): void => {
 		event.preventDefault();
-		setIsOpen(true);
+		setIsOpen((isOpen) => !isOpen);
 	};
 	const label = (
 		<>
@@ -227,9 +228,10 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 	const { folder, property, properties, schemas, controls, edge, drag, style, className } = props;
 	const name = columnName(property?.name ?? TITLE);
 	const [isOpen, setIsOpen] = React.useState(false);
+	// A right-click opens the menu, and on its open header closes it, as a click does
 	const openMenu = (event: React.MouseEvent): void => {
 		event.preventDefault();
-		setIsOpen(true);
+		setIsOpen((isOpen) => !isOpen);
 	};
 	// Only the type's icon and the name, as Notion's: a sort or filter shows on the toolbar's icons and chips
 	const label = (

@@ -34,8 +34,9 @@ export const Popover: React.FC<TPopoverProps> = (props) => {
 	const popupRef = actionsRef ?? ownRef;
 	const close = (): void => popupRef.current?.close();
 	usePopupOpener(opener, props.open === true, close);
+	const markInside = useContextMenuOutside(close);
 	return (
-		<PopoverCloseContext value={close}>
+		<PopoverInsideContext value={markInside}>
 			<PopoverPrimitive.Root
 				{...rest}
 				actionsRef={popupRef}
@@ -53,19 +54,22 @@ export const Popover: React.FC<TPopoverProps> = (props) => {
 					change();
 				}}
 			/>
-		</PopoverCloseContext>
+		</PopoverInsideContext>
 	);
 };
 
-/** Closes the popover, or the submenu, that a `PopoverContent` is the popup of */
-const PopoverCloseContext = React.createContext<(() => void) | null>(null);
+/**
+ * Marks a right-click as inside the popover, or the submenu, that a `PopoverContent` is the popup of, or on its
+ * `PopoverTrigger`, so it doesn't close it, see `useContextMenuOutside`
+ */
+const PopoverInsideContext = React.createContext<(() => void) | null>(null);
 
 /**
  * Closes a popover on a right-click outside it and the popups it opened, as a click outside does, so a right-click on
  * another column's header leaves one menu open, as in Notion and on a Mac. Base UI's popover closes only on an outside
  * `click`, which a right-click doesn't make; its menus close on any press. A popup opened from inside, such as a
  * submenu or a select's list, is portaled elsewhere in the page but is inside in React, whose events reach the popover
- * from it. Gives the popup's `onContextMenuCapture`.
+ * from it. Gives what marks a right-click inside, for the popup's and its trigger's `onContextMenuCapture`.
  */
 function useContextMenuOutside(close: (() => void) | null): () => void {
 	const closeRef = React.useRef(close);
@@ -120,9 +124,24 @@ function leaveField(): void {
 
 export type TPopoverProps = TWithOpener<PopoverPrimitive.Root.Props>;
 
+/**
+ * What opens a popover. A right-click on it doesn't count as outside, so one that opens the popover on a right-click
+ * too, such as a column's header, can close it again, as its click does
+ */
 export const PopoverTrigger: React.FC<TPopoverTriggerProps> = (props) => {
-	const { isDisabled, ...rest } = props;
-	return <PopoverPrimitive.Trigger data-slot="popover-trigger" disabled={isDisabled} {...rest} />;
+	const { isDisabled, onContextMenuCapture, ...rest } = props;
+	const markInside = React.use(PopoverInsideContext);
+	return (
+		<PopoverPrimitive.Trigger
+			data-slot="popover-trigger"
+			disabled={isDisabled}
+			onContextMenuCapture={(event) => {
+				markInside?.();
+				onContextMenuCapture?.(event);
+			}}
+			{...rest}
+		/>
+	);
 };
 
 export type TPopoverTriggerProps = TWithIsDisabled<PopoverPrimitive.Trigger.Props>;
@@ -156,7 +175,7 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 	} = props;
 	const focusReturn = useFocusReturn();
 	const submenus = useSubmenuGroup();
-	const markInside = useContextMenuOutside(React.use(PopoverCloseContext));
+	const markInside = React.use(PopoverInsideContext);
 	const popupRef = React.useRef<HTMLDivElement | null>(null);
 	const wholeRows = useWholeRowLists();
 	const setPopup = React.useCallback(
@@ -219,7 +238,7 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 						moveAmongRows(event);
 					}}
 					onContextMenuCapture={(event) => {
-						markInside();
+						markInside?.();
 						onContextMenuCapture?.(event);
 					}}
 					{...rest}
@@ -512,10 +531,10 @@ export const PopoverSubmenu: React.FC<{ children: React.ReactNode }> = (props) =
 	const isOpen = group.open?.id === id;
 	const reason = isOpen ? (group.open?.reason ?? 'press') : 'press';
 	const submenu = React.useMemo(() => ({ reason, group, id, triggerRef }), [reason, group, id]);
-	const close = (): void => group.hide(id);
+	const markInside = useContextMenuOutside(() => group.hide(id));
 	return (
 		<SubmenuContext value={submenu}>
-			<PopoverCloseContext value={close}>
+			<PopoverInsideContext value={markInside}>
 				<PopoverPrimitive.Root
 					open={isOpen}
 					onOpenChange={(next, details) => {
@@ -529,7 +548,7 @@ export const PopoverSubmenu: React.FC<{ children: React.ReactNode }> = (props) =
 				>
 					{children}
 				</PopoverPrimitive.Root>
-			</PopoverCloseContext>
+			</PopoverInsideContext>
 		</SubmenuContext>
 	);
 };

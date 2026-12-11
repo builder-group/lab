@@ -381,7 +381,7 @@ test.describe('databases', () => {
 		await expect.poll(() => x(header('Name'))).toBe(nameAt - 60);
 	});
 
-	test('should draw one shadow down the frozen columns’ edge, from the header through the foot, while the rows scroll under them, as Notion does', async ({
+	test('should draw one shadow down the frozen columns’ edge, from the header to the last row, while the rows scroll under them, as Notion does', async ({
 		page,
 		playground
 	}) => {
@@ -391,7 +391,7 @@ test.describe('databases', () => {
 		const grid = page.getByRole('grid', { name: 'Pages' });
 		const name = grid.getByRole('columnheader', { name: 'Name', exact: true });
 		await expect(name).toBeVisible();
-		// What draws a shadow in the table, its header, rows and foot
+		// What draws a shadow in the table, its header and rows
 		const shadows = (): Promise<{ top: number; bottom: number; right: number }[]> =>
 			grid.locator('xpath=..').evaluate((table) =>
 				[...table.querySelectorAll('*')]
@@ -413,10 +413,12 @@ test.describe('databases', () => {
 		await expect.poll(async () => (await shadows()).length).toBe(1);
 		const [edge] = await shadows();
 		const head = await box(name);
-		// The table's foot under the rows, its New page here
+		const last = await box(grid.getByRole('row').last());
+		// Under the rows, New page has none
 		const foot = await box(page.getByRole('main').getByText('New page', { exact: true }));
 		expect(edge?.top).toBeLessThanOrEqual(head.y);
-		expect(edge?.bottom).toBeGreaterThanOrEqual(foot.y + foot.height);
+		expect(edge?.bottom).toBeGreaterThanOrEqual(last.y + last.height - 1);
+		expect(edge?.bottom).toBeLessThanOrEqual(foot.y);
 		expect(Math.abs((edge?.right ?? 0) - (head.x + head.width))).toBeLessThan(1);
 	});
 
