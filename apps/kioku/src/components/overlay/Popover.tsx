@@ -32,15 +32,19 @@ export const Popover: React.FC<TPopoverProps> = (props) => {
 	const { opener, actionsRef, onOpenChange, ...rest } = props;
 	const ownRef = React.useRef<PopoverPrimitive.Root.Actions | null>(null);
 	const popupRef = actionsRef ?? ownRef;
+	// Whether it is open, kept here too where Base UI keeps it, so only an open popover hears right-clicks
+	const [isOwnOpen, setIsOwnOpen] = React.useState(props.defaultOpen === true);
+	const isOpen = props.open ?? isOwnOpen;
 	const close = (): void => popupRef.current?.close();
 	usePopupOpener(opener, props.open === true, close);
-	const markInside = useContextMenuOutside(close);
+	const markInside = useContextMenuOutside(isOpen ? close : null);
 	return (
 		<PopoverInsideContext value={markInside}>
 			<PopoverPrimitive.Root
 				{...rest}
 				actionsRef={popupRef}
 				onOpenChange={(isOpen, details) => {
+					setIsOwnOpen(isOpen);
 					const change = (): void => onOpenChange?.(isOpen, details);
 					if (!isOpen && details.reason === 'focus-out') {
 						// Base UI closes before React hears that focus left, so a popover its caller takes away at once would
@@ -69,7 +73,8 @@ const PopoverInsideContext = React.createContext<(() => void) | null>(null);
  * another column's header leaves one menu open, as in Notion and on a Mac. Base UI's popover closes only on an outside
  * `click`, which a right-click doesn't make; its menus close on any press. A popup opened from inside, such as a
  * submenu or a select's list, is portaled elsewhere in the page but is inside in React, whose events reach the popover
- * from it. Gives what marks a right-click inside, for the popup's and its trigger's `onContextMenuCapture`.
+ * from it. `close` is `null` while it is closed, which then hears nothing. Gives what marks a right-click inside, for
+ * the popup's and its trigger's `onContextMenuCapture`.
  */
 function useContextMenuOutside(close: (() => void) | null): () => void {
 	const closeRef = React.useRef(close);
@@ -558,7 +563,7 @@ export const PopoverSubmenu: React.FC<{ children: React.ReactNode }> = (props) =
 		() => ({ reason, group, id, triggerRef, popupRef }),
 		[reason, group, id]
 	);
-	const markInside = useContextMenuOutside(() => group.hide(id));
+	const markInside = useContextMenuOutside(isOpen ? () => group.hide(id) : null);
 	useLeaveForOtherRows(isOpen ? submenu : null);
 	return (
 		<SubmenuContext value={submenu}>
