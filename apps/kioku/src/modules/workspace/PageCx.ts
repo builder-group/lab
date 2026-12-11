@@ -26,7 +26,8 @@ export interface TPageEditor {
 	/** Takes the page's text from disk in place, see `KernelEditorCx.receive` */
 	receive: (
 		text: string,
-		written?: string | null
+		written?: string | null,
+		isOutside?: boolean
 	) => Promise<'applied' | 'unchanged' | 'conflict' | 'stale'>;
 	/** Focuses the editor at its start, or where the caret is for `null`, and types `typed` there */
 	focus: (at: 'start' | null, typed?: string, isCaretBefore?: boolean) => void;
@@ -95,6 +96,8 @@ export class PageCx {
 	private isTextMode: boolean;
 	// While text mode has the page, its text is the typing, and the editor lacks it until the mode is left
 	private isEditorBehind = false;
+	// Whether the next read is of a change from outside the app, see `reload`
+	private isOutsideChanged = false;
 	// The file with the typing as last saved, which `$file` shows once a read or a property change sets it
 	private file: TPageFile | null = null;
 	// The text this page last wrote or read, which a save of the same text skips
@@ -463,9 +466,11 @@ export class PageCx {
 
 	/**
 	 * Reads the file again for the editor, or text mode's text, which take the new text in place: when another
-	 * write changed it, a refused write, and switching text mode
+	 * write changed it, a refused write, and switching text mode. A change from outside the app, `isOutside`, shows for
+	 * a moment where the editor takes it, as a rename of the person's own that rewrites a link here doesn't.
 	 */
-	reload(): void {
+	reload(isOutside = false): void {
+		this.isOutsideChanged ||= isOutside;
 		if (this.isReading) {
 			this.isReadQueued = true;
 			return;
@@ -474,7 +479,9 @@ export class PageCx {
 		void (async () => {
 			do {
 				this.isReadQueued = false;
-				await this.read().catch((error: unknown) => console.error(error));
+				const isOutsideRead = this.isOutsideChanged;
+				this.isOutsideChanged = false;
+				await this.read(isOutsideRead).catch((error: unknown) => console.error(error));
 			} while (this.isReadQueued && this.isMounted);
 			this.isReading = false;
 		})();
@@ -489,7 +496,7 @@ export class PageCx {
 		await this.reading;
 	}
 
-	private async read(): Promise<void> {
+	private async read(isOutside: boolean): Promise<void> {
 		for (let tries = 0; tries < MAX_TRIES && this.isMounted; tries++) {
 			let text: string | null;
 			let read: PageRead | null;
@@ -559,7 +566,7 @@ export class PageCx {
 				this.$text.set(null);
 				return;
 			}
-			const received = await receive(parsed.body, written);
+			const received = await receive(parsed.body, written, isOutside);
 			if (!this.isMounted || received === 'stale' || this.changing > 0) {
 				continue;
 			}

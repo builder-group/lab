@@ -24,6 +24,28 @@ export async function clickOnHover(
 	}).toPass();
 }
 
+/**
+ * Notes each block the editor tints as arrived from outside the app from now on, read by what it returns: the tint
+ * lasts a moment, which a loaded run can miss
+ */
+export async function noteTints(page: Page): Promise<() => Promise<string[]>> {
+	await editor(page).evaluate((element) => {
+		const tinted = new Set<string>();
+		Object.assign(window, { tinted });
+		new MutationObserver(() => {
+			for (const block of element.querySelectorAll('.kk-arrived')) {
+				tinted.add(block.textContent ?? '');
+			}
+		}).observe(element, {
+			subtree: true,
+			childList: true,
+			attributes: true,
+			attributeFilter: ['class']
+		});
+	});
+	return () => page.evaluate(() => [...((window as { tinted?: Set<string> }).tinted ?? [])]);
+}
+
 /** Opens a template's ⋯ menu in New's ▾ menu, from the ⋯ at its row's end, as a person clicks it */
 export async function openTemplateMore(scope: Page | Locator, title: string): Promise<void> {
 	await scope.getByRole('menuitem', { name: `More for ${title}` }).click();

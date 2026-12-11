@@ -451,9 +451,10 @@ pub(super) fn ordered(
     return Ok(Some(wrote));
 }
 
-/// Writes `others` and then `name` as `folder`'s order, for a new page that goes last, and what it touched. The page
-/// is made already, so an order that can't be kept, such as in a parent with an outside change waiting for review or
-/// YAML that doesn't read, leaves it where its title puts it rather than failing.
+/// Writes `others` and then `name` as `folder`'s order, for a new page that goes last, and what it touched. One alone
+/// in a folder without an order needs none. The page is made already, so an order that can't be kept, such as in a
+/// parent with an outside change waiting for review or YAML that doesn't read, leaves it where its title puts it
+/// rather than failing.
 pub(super) fn put_last(
     root: &Path,
     author: &Author,
@@ -474,6 +475,10 @@ pub(super) fn put_last(
     let mut list = others;
     list.push(name.to_string());
     let list = order::kept(&list, &order::children(root, folder));
+    // Alone in its folder, it is last already
+    if list.len() < 2 && order::read(&holder, &text).is_ok_and(|listed| listed.is_empty()) {
+        return Vec::new();
+    }
     let Ok(next) = order::with_list(&holder, &text, &list) else {
         return Vec::new();
     };

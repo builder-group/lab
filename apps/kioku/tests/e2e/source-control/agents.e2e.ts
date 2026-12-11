@@ -8,6 +8,7 @@ import {
 	expectPage,
 	holdCalls,
 	linkedView,
+	noteTints,
 	settled,
 	showChanges,
 	shownPane,
@@ -321,21 +322,7 @@ test.describe('agent edits while you type', () => {
 			await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 			await editor(page).getByText('Tomatoes along the fence.').click();
 			await page.keyboard.press('End');
-			// The tint lasts a moment, which a loaded run can miss, so the window notes each block it lands on
-			await editor(page).evaluate((element) => {
-				const tinted = new Set<string>();
-				Object.assign(window, { tinted });
-				new MutationObserver(() => {
-					for (const block of element.querySelectorAll('.kk-arrived')) {
-						tinted.add(block.textContent ?? '');
-					}
-				}).observe(element, {
-					subtree: true,
-					childList: true,
-					attributes: true,
-					attributeFilter: ['class']
-				});
-			});
+			const tinted = await noteTints(page);
 
 			const typing = page.keyboard.type(' Beans and squash.', { delay: 30 });
 			await workspace
@@ -348,9 +335,7 @@ test.describe('agent edits while you type', () => {
 				);
 			await expect(editor(page)).toContainText('Wednesdays', budget(500));
 			// The agent's block is tinted for a moment where it stands, and only that block
-			await expect
-				.poll(() => page.evaluate(() => [...((window as { tinted?: Set<string> }).tinted ?? [])]))
-				.toEqual(['Water on Sundays and Wednesdays.']);
+			await expect.poll(tinted).toEqual(['Water on Sundays and Wednesdays.']);
 			await typing;
 			await page.keyboard.type(' Done.');
 			await expect(editor(page).locator('.kk-arrived')).toHaveCount(0);

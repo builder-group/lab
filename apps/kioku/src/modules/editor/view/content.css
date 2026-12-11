@@ -85,16 +85,7 @@
 	padding: 0;
 }
 
-/*
- * Rhythm: paragraphs in blocks' parts, such as a diagram's error or a database view's empty state, keep Notion's
- * compact gap. The first block sits at the top and a cell's last child ends it.
- */
-.kioku-kernel .ProseMirror p {
-	padding: 0;
-	margin: 0 0 var(--block-gap);
-	line-height: var(--content-line);
-}
-
+/* Rhythm: the first block sits at the top and a cell's last child ends it */
 .kioku-kernel .ProseMirror > :first-child,
 .kioku-kernel .ProseMirror > .ProseMirror-widget:first-child + * {
 	margin-top: 0;

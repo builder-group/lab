@@ -5,6 +5,7 @@ import {
 	editor,
 	expect,
 	linkedView,
+	noteTints,
 	openPage,
 	openRow,
 	sidebar,
@@ -121,6 +122,7 @@ test.describe('new databases', () => {
 			undefined,
 			{ polling: 'raf' }
 		);
+		const tinted = await noteTints(page);
 		await page.keyboard.type('Trips');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('welcome/trips/database.yaml')).toBe(true);
@@ -132,6 +134,9 @@ test.describe('new databases', () => {
 		await expect
 			.poll(() => workspace.read('welcome/trips/database.yaml'))
 			.toContain('title: Trips\n');
+		// The person's own change, so the block isn't tinted as one from outside; alone in the page, it needs no order
+		expect(await tinted()).toEqual([]);
+		expect(await workspace.read('welcome.md')).not.toContain('order:');
 
 		const view = page.getByRole('region', { name: 'Trips · Table' });
 		await expect(view.getByRole('button', { name: 'Add a property' })).toBeVisible();
