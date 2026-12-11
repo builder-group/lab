@@ -52,28 +52,28 @@ function useWindowActivity(): void {
 /**
  * Keeps `data-pointer-still` on <html> from an Escape until the pointer moves or presses, so a popup's trigger closed
  * by Escape, or what else sits under the pointer then, shows no hover plate it would keep only because the pointer
- * happens to rest there, as a native control shows none after a key; see the `hover` variant. A move to the same
- * spot, such as WebKit's after a layout change, isn't the pointer moving.
+ * happens to rest there, as a native control shows none after a key; see the `hover` variant. And a move to the same
+ * spot, such as WebKit's after a layout change, isn't the pointer moving: it reaches nothing, so a menu that opens or
+ * scrolls under a still pointer keeps its highlighted row.
  */
 function usePointerRest(): void {
 	React.useEffect(() => {
 		const root = document.documentElement;
 		let at = { x: -1, y: -1 };
-		let restsAt: { x: number; y: number } | null = null;
 		const onKeyDown = (e: KeyboardEvent): void => {
 			if (e.key === 'Escape') {
-				restsAt = at;
 				root.setAttribute('data-pointer-still', '');
 			}
 		};
 		const onPointerMove = (e: PointerEvent): void => {
-			at = { x: e.clientX, y: e.clientY };
-			if (restsAt != null && (at.x !== restsAt.x || at.y !== restsAt.y)) {
-				wake();
+			if (e.clientX === at.x && e.clientY === at.y && e.buttons === 0) {
+				e.stopPropagation();
+				return;
 			}
+			at = { x: e.clientX, y: e.clientY };
+			wake();
 		};
 		const wake = (): void => {
-			restsAt = null;
 			root.removeAttribute('data-pointer-still');
 		};
 		window.addEventListener('keydown', onKeyDown, { capture: true });

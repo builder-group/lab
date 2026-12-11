@@ -386,6 +386,34 @@ test.describe('popups', () => {
 		await expect.poll(plate).toBe(hovered);
 	});
 
+	test('should keep the / menu’s first row highlighted where it opens under a pointer that rests', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Welcome');
+		const menu = page.locator('[data-slash-menu]');
+		const second = menu.getByRole('option').nth(1);
+		await editor(page).click();
+		await page.keyboard.press('Meta+ArrowDown');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/head');
+		const { x, y } = await box(second);
+		await page.keyboard.press('Escape');
+		for (let i = 0; i < '/head'.length; i++) {
+			await page.keyboard.press('Backspace');
+		}
+		await page.mouse.move(x + 20, y + 10);
+
+		await page.keyboard.type('/head');
+		await expect(second).toBeVisible();
+		// The move WebKit sends once the menu shows under the pointer, which didn't move
+		await page.mouse.move(x + 20, y + 10);
+		await expect(menu.locator('[data-highlighted]')).toHaveText(/Heading 1/);
+
+		await page.mouse.move(x + 21, y + 11);
+		await expect(second).toHaveAttribute('data-highlighted', '');
+	});
+
 	test('should close the peek from a second press on a row’s Open, as Notion does', async ({
 		page,
 		workspace
