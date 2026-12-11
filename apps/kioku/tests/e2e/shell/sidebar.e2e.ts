@@ -324,6 +324,12 @@ test.describe('sidebar', () => {
 		await tree.getByRole('treeitem', { name: 'Garden plan' }).click();
 		await finished.click();
 		await expect(page.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
+
+		// A middle click opens it in a tab behind, as a page's row does
+		await tree.getByRole('treeitem', { name: 'Garden plan' }).click();
+		await finished.click({ button: 'middle' });
+		await expect(page.getByRole('tab', { name: 'Reading list' })).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
 	});
 
 	test('should star a page into Favorites and kioku.yaml', async ({ page, workspace }) => {
