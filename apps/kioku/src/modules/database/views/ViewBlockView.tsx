@@ -671,7 +671,11 @@ const MissingDatabase: React.FC<TMissingDatabaseProps> = (props) => {
 	const workspace = useWorkspace();
 	const missing = database ?? null;
 	const isLinking = block.kind === 'views' && state == null;
-	if ((isLoading || !schemas.size) && missing != null) {
+	// Moved a moment ago, with the page it is in, say: the block is on its way to naming it where it is now
+	const moved = missing == null ? null : workspace.paths.latestPathBelow(missing);
+	const isFollowing =
+		moved != null && moved !== missing && workspace.tree.entry(moved)?.kind === 'database';
+	if ((isLoading || isFollowing || !schemas.size) && missing != null) {
 		return (
 			<p className="text-subtle flex h-(--h-view-bar-compact) animate-pulse items-center gap-1.5 text-sm">
 				<DatabaseIcon className="text-faint size-icon-sm shrink-0" />
@@ -713,6 +717,8 @@ const MissingDatabase: React.FC<TMissingDatabaseProps> = (props) => {
 							: (problem ?? 'New database')
 			}
 			isLinking={isLinking}
+			// A block just added takes the caret; one that only lost its database leaves it where it is
+			isFocused={isLinking || source.trim() === ''}
 			readOnly={readOnly}
 			isSelected={isSelected}
 			tabs={state != null && state.views.length > 1 ? <ViewPicks state={state} /> : null}
@@ -756,7 +762,7 @@ const ViewPicks: React.FC<{ state: TViewsState }> = (props) => {
  * that match what is typed come before a new one named for it, as do all of them for a linked view.
  */
 const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
-	const { choices, label, isLinking, readOnly, isSelected, tabs } = props;
+	const { choices, label, isLinking, isFocused, readOnly, isSelected, tabs } = props;
 	const { onPick, onCreate, onRemove } = props;
 	const [query, setQuery] = React.useState('');
 	const typed = query.trim();
@@ -799,6 +805,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 					className="max-h-64"
 					items={items}
 					isFiltered
+					isFocused={isFocused}
 					query={query}
 					onQueryChange={setQuery}
 					onSelect={(value) => {
@@ -826,6 +833,8 @@ interface TDatabasePickerProps {
 	label: string;
 	/** A linked view, which offers the databases there are before a new one */
 	isLinking: boolean;
+	/** Its field takes the caret as it shows */
+	isFocused: boolean;
 	/** The block's other views to show */
 	tabs: React.ReactNode;
 	readOnly: boolean;

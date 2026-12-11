@@ -291,6 +291,14 @@ test.describe('sidebar drag', () => {
 		const lisbon = editor(page).getByText('Lisbon', { exact: true });
 		await expect(lisbon).toBeVisible();
 
+		// Its block never says the database is gone, not even for a moment, whose field would take the keys
+		await page.evaluate(() => {
+			new MutationObserver(() => {
+				if (document.body.textContent?.includes('No database named') === true) {
+					document.documentElement.dataset['lost'] = '';
+				}
+			}).observe(document.body, { subtree: true, childList: true, characterData: true });
+		});
 		await drag(page, row(tree, 'Trip'), row(tree, 'Welcome'), 'inside');
 		await expect
 			.poll(() => workspace.read('welcome/trip.md').catch(() => ''))
@@ -302,6 +310,7 @@ test.describe('sidebar drag', () => {
 			.poll(() => workspace.read('trip.md').catch(() => ''))
 			.toContain('database: trip/stops\n');
 		await expect(lisbon).toBeVisible();
+		await expect(page.locator('html')).not.toHaveAttribute('data-lost');
 	});
 
 	test('should favorite a page dropped among Favorites, in that place', async ({

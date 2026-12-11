@@ -36,6 +36,7 @@ export const SearchList = <GValue extends string>(
 		isFiltered = false,
 		isLoading = false,
 		isPickedByTab = false,
+		isFocused = true,
 		initialHighlight: initialHighlightProp,
 		className
 	} = props;
@@ -119,7 +120,7 @@ export const SearchList = <GValue extends string>(
 				)}
 			>
 				<MenuSearch
-					ref={focusOnMount}
+					ref={isFocused ? focusOnMount : undefined}
 					leading={header}
 					value={query}
 					onChange={(e) => onQueryChange(e.target.value)}
@@ -225,6 +226,8 @@ export interface TSearchListProps<GValue extends string> {
 	isFiltered?: boolean;
 	/** Tab picks the row highlighted by what is typed or by the arrow keys, for an owner that closes by it */
 	isPickedByTab?: boolean;
+	/** Takes focus as it shows, which a list that shows on its own rather than by a press leaves where it is */
+	isFocused?: boolean;
 	/** The items are still on their way, so an empty list says nothing rather than that nothing was found */
 	isLoading?: boolean;
 	/**

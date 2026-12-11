@@ -67,6 +67,19 @@ describe('PathFollower class', () => {
 		expect(paths.pageKey('Archive/Trip/Packing.md')).toBe(key);
 	});
 
+	it('should lead from what was in a folder to where it is, until the folder is back', () => {
+		const { paths } = follower();
+		const there = { from: 'trip', to: 'archive/trip' };
+
+		move(paths, [there]);
+		const moved = paths.latestPathBelow('trip/stops');
+		move(paths, [{ from: there.to, to: there.from }]);
+
+		expect(moved).toBe('archive/trip/stops');
+		expect(paths.latestPathBelow('trip/stops')).toBe('trip/stops');
+		expect(paths.latestPathBelow('archive/trip/stops')).toBe('trip/stops');
+	});
+
 	it('should follow a page renamed twice from its first path', () => {
 		const { paths } = follower();
 
