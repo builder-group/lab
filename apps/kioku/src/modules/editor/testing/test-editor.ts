@@ -22,9 +22,9 @@ import { BlockPortals } from '../view/BlockPortals';
  */
 export async function openEditor(
 	text: string,
-	options: { host: TMarkdownHost; registry: BlockRegistry; hasTitleKey?: () => boolean }
+	options: { host: TMarkdownHost; registry: BlockRegistry; isHeadingTitle?: () => boolean }
 ): Promise<TTestEditor> {
-	const { host, registry, hasTitleKey } = options;
+	const { host, registry, isHeadingTitle } = options;
 	const portals = new BlockPortals();
 	const slash = new SlashMenuCx(registry, new MenuCatalog(registry, BUILT_IN_INLINES));
 	const search = new LinkSearch();
@@ -35,7 +35,7 @@ export async function openEditor(
 		label: 'Page text',
 		plugins: [search.plugin(), slash.plugin()],
 		isReadOnly: () => false,
-		hasTitleKey,
+		isHeadingTitle,
 		onChange: () => undefined,
 		onSaveRefused: (error) => {
 			throw error;
@@ -174,12 +174,7 @@ interface TPart {
 const INLINE_CLASSES = { date: '.kioku-date-mention', math: '.kioku-math-inline' };
 
 const BLOCK_HOST: TBlockHost = {
-	links: { openPage: () => undefined, openUrl: () => undefined, watchIcon: () => () => undefined },
-	// Only parts read and write a block's settings, and nothing renders them here
-	settings: {
-		read: () => Promise.reject(new Error('No block settings in unit tests')),
-		write: () => Promise.reject(new Error('No block settings in unit tests'))
-	}
+	links: { openPage: () => undefined, openUrl: () => undefined, watchIcon: () => () => undefined }
 };
 
 // Key codes for the keys whose `key` a modifier changes on macOS, which keymaps then read by their code

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, ChevronRightIcon } from '@/components';
+import { Button, ChevronRightIcon, ContentRow } from '@/components';
 import type { RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import type { TProperty } from '../database';
@@ -10,25 +10,23 @@ import { OptionBadge } from '../properties/PropertyValue';
 export const GroupHeader: React.FC<TGroupHeaderProps> = (props) => {
 	const { group, property, name, isCollapsed, onToggle, className } = props;
 	return (
-		<Button
-			variant="bare"
-			size="auto"
-			aria-expanded={!isCollapsed}
-			onClick={onToggle}
+		<ContentRow
+			render={<Button variant="bare" size="auto" aria-expanded={!isCollapsed} onClick={onToggle} />}
 			className={cn(
-				'hover:bg-fill-hover flex h-(--h-row-lg) w-auto max-w-full shrink justify-start gap-1.5 rounded pr-2 pl-1 text-sm',
+				// Fits its label rather than a row's width
+				'w-auto max-w-full shrink justify-start gap-1.5 pr-2 pl-1 text-sm',
 				className
 			)}
 		>
 			<ChevronRightIcon
 				className={cn(
-					'text-faint ease-out-quint size-(--icon-sm) shrink-0 transition-transform duration-150',
+					'text-faint ease-out-quint size-icon-sm shrink-0 transition-transform duration-150 motion-reduce:transition-none',
 					!isCollapsed && 'rotate-90'
 				)}
 			/>
 			<GroupLabel group={group} property={property} name={name} />
 			<span className="text-subtle text-xs tabular-nums">{group.count}</span>
-		</Button>
+		</ContentRow>
 	);
 };
 

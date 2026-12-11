@@ -1,4 +1,10 @@
-import { commands, DATABASE_FILE, type DatabaseEdit, type DatabaseEdited } from '@/environment';
+import {
+	commands,
+	DATABASE_FILE,
+	type DatabaseEdit,
+	type DatabaseEdited,
+	type StartedRow
+} from '@/environment';
 import { templateFolder } from './templates';
 import type { WorkspaceCx } from './WorkspaceCx';
 import type { WriteGateway } from './WriteGateway';
@@ -17,26 +23,47 @@ export class DatabaseWrites {
 	/**
 	 * Changes a database's database.yaml as `edit` says, such as a new property or a view's filters, in one op in Rust
 	 * that changes only the lines of what changes (`commands::edit_database`). ⌘Z writes the file's text before the
-	 * edit back from its text after, merged with what changed since like any write, and ⌘⇧Z the other way.
+	 * edit back from its text after, merged with what changed since like any write, and ⌘⇧Z the other way. A new
+	 * status starts every row at its first option, which ⌘Z takes out of the rows still at it.
 	 */
 	edit(database: string, edit: DatabaseEdit): Promise<DatabaseEdited> {
 		const path = `${database}/${DATABASE_FILE}`;
 		const { content } = this.workspace;
+		const status = edit.kind === 'addProperty' && edit.type === 'status' ? edit.name : null;
 		return this.writes.run({
+			flush: status != null ? [database] : [],
 			send: () => commands.editDatabase(this.workspace.root, database, edit),
-			refresh: { paths: [path] },
+			refresh: ({ started }) => ({ paths: [path, ...started.map((row) => row.path)] }),
 			undo: (run) => ({
 				undo: async () => {
-					const { before, after } = await run;
+					const { before, after, started } = await run;
 					await content.write(path, before, after);
+					if (status != null) {
+						await this.takeOut(status, started);
+					}
 				},
 				redo: async () => {
+					if (status != null) {
+						await this.edit(database, edit);
+						return;
+					}
 					const { before, after } = await run;
 					await content.write(path, after, before);
 				},
 				places: [database]
 			})
 		});
+	}
+
+	// Takes the first option of a status that is gone out of the rows `started`; a row changed since keeps its value
+	private async takeOut(status: string, started: readonly StartedRow[]): Promise<void> {
+		const { content, paths } = this.workspace;
+		for (const row of started) {
+			const at = await paths.pathAfterMoves(row.path);
+			await content
+				.setProperties(at, { remove: [status] }, { [status]: row.value })
+				.catch(() => {});
+		}
 	}
 
 	/**

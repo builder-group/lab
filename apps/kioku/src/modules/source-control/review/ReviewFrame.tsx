@@ -8,12 +8,12 @@ import {
 	MenuItem,
 	MenuSwitchItem,
 	MenuTrigger,
-	PAGE_TITLE,
-	PageFrame,
-	SegmentedControl,
+	ToolbarCapsule,
 	Tooltip,
 	WindowHeader
 } from '@/components';
+import { cn } from '@/lib';
+import { PAGE_TITLE, PageFrame } from '@/ui';
 import {
 	ownerPath,
 	pageSettings,
@@ -22,16 +22,22 @@ import {
 	type TPageIcon,
 	type TReviewTarget
 } from '../../workspace';
-import { ActorMark } from '../ActorMark';
-import { authorTint, authorWords, type TAuthor } from '../authors';
+import { ActorMark, ActorStack } from '../ActorMark';
+import { authorWords, type TAuthor } from '../authors';
+import { ADDED_WORDS } from '../change-colors';
+import { PageModeTabs } from './PageModeTabs';
 import type { TReviewSettings } from './use-review-settings';
 
 /**
- * A review reads as the page with its changes marked, under one header row as Notion's and Google Docs' version
- * history have it: on the left who did what and when, "[mark] Claude Code edited Life Hub · Today at 09:24", the page's
- * name opening it, and the who, when and why in full on hovering the author; on the right `controls`, Page or
- * Markdown, the one `action`, such as Restore version, and a ⋯ menu for the rest. There is no close button: the tab
- * closes it, as any tab. The marks take the color of `authors[0]`, an agent's own hue for an agent.
+ * A review reads as the page with its changes marked, under one header row as Notion's and Google Docs' version history
+ * have it: on the left who did what and when, "[mark] Claude Code edited Life Hub · Today at 09:24", the page's name
+ * opening it, and the who, when and why in full on hovering the author; on the right `controls`, ⌄ choices such as
+ * Compared with drawn as text the way a bar's ⌄ buttons are, then Page or Markdown, `PageModeTabs`, then the `tools`
+ * and a ⋯ menu for the rest on one plate, as a page's bar has its buttons: a change's Discard and a version's Restore
+ * alike, one header for both. The two segmented groups sit together at the end, so a choice's text growing to their
+ * left never moves them, and the ⋯ shows in both modes, its Side by side only for Markdown, so switching never moves
+ * the switch. Markdown shows across the content's whole width. There is no close button: the tab closes it, as any tab.
+ * Its marks take the colors of what happened, see `change-colors.ts`.
  */
 export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 	const {
@@ -41,61 +47,65 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 		details,
 		settings,
 		controls,
-		action,
+		tools,
 		menu,
 		hasModes = true,
 		isFullWidth = false,
 		children
 	} = props;
 	const workspace = useWorkspace();
-	const isWide =
-		props.isWide ?? (hasModes && settings.mode === 'markdown' && settings.diffStyle === 'split');
-	const tint = authorTint(authors[0]);
+	// Markdown is a code editor's diff across the content area's whole width, as VS Code's is, under the tabs, which stay
+	// where Page has them
+	const isSource = hasModes && settings.mode === 'markdown';
+	const isWide = props.isWide ?? false;
 	const line = activity ?? defaultActivity(target);
 	// A database's `database.yaml` names and opens its database
 	const owner = line.page == null ? null : ownerPath(line.page);
 	const canOpen = owner != null && workspace.tree.has(owner);
 	const isSplit = settings.diffStyle === 'split';
-	const hasMenu = canOpen || (hasModes && settings.mode === 'markdown') || menu != null;
+	const hasMenu = canOpen || hasModes || menu != null;
 	return (
 		<>
 			<WindowHeader
-				className="pr-1.5 pl-3"
+				className="pl-4"
 				trailing={
 					<div className="flex shrink-0 items-center gap-1.5">
 						{controls}
 						{hasModes ? (
-							<SegmentedControl
-								value={settings.mode}
-								onValueChange={settings.setMode}
-								options={MODES}
-							/>
+							<PageModeTabs mode={settings.mode} onModeChange={settings.setMode} />
 						) : null}
-						{action != null ? <div className="flex items-center gap-1">{action}</div> : null}
-						{hasMenu ? (
-							<Menu>
-								<MenuTrigger
-									render={
-										<IconButton label="Review actions">
-											<EllipsisIcon />
-										</IconButton>
-									}
-								/>
-								<MenuContent align="end" className="min-w-(--w-menu-sm)">
-									{canOpen && owner != null ? (
-										<MenuItem onClick={() => workspace.tabs.open(owner)}>Open page</MenuItem>
-									) : null}
-									{menu}
-									{hasModes && settings.mode === 'markdown' ? (
-										<MenuSwitchItem
-											checked={isSplit}
-											onCheckedChange={(isOn) => settings.setDiffStyle(isOn ? 'split' : 'unified')}
-										>
-											Side by side
-										</MenuSwitchItem>
-									) : null}
-								</MenuContent>
-							</Menu>
+						{tools != null || hasMenu ? (
+							<ToolbarCapsule aria-label="Review">
+								{tools}
+								{hasMenu ? (
+									<Menu>
+										<MenuTrigger
+											render={
+												<IconButton label="Review actions">
+													<EllipsisIcon />
+												</IconButton>
+											}
+										/>
+										<MenuContent align="end" className="min-w-(--w-menu-sm)">
+											{canOpen && owner != null ? (
+												<MenuItem onClick={() => workspace.tabs.open(owner)}>Open page</MenuItem>
+											) : null}
+											{menu}
+											{hasModes ? (
+												<MenuSwitchItem
+													isDisabled={!isSource}
+													checked={isSplit}
+													onCheckedChange={(isOn) =>
+														settings.setDiffStyle(isOn ? 'split' : 'unified')
+													}
+												>
+													Side by side
+												</MenuSwitchItem>
+											) : null}
+										</MenuContent>
+									</Menu>
+								) : null}
+							</ToolbarCapsule>
 						) : null}
 					</div>
 				}
@@ -109,11 +119,13 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 				/>
 			</WindowHeader>
 			<div className="@container relative min-h-0 flex-1 overflow-y-auto">
-				<PageFrame width={isWide ? 'wide' : isFullWidth ? 'full' : 'page'} className="pt-4">
-					<div style={tint.style} className={tint.className}>
-						{children}
-					</div>
+				<PageFrame
+					width={isWide ? 'wide' : isFullWidth ? 'full' : 'page'}
+					className={cn('pt-4', isSource && 'pb-0')}
+				>
+					{isSource ? null : children}
 				</PageFrame>
+				{isSource ? <div className="pb-24">{children}</div> : null}
 			</div>
 		</>
 	);
@@ -128,25 +140,27 @@ interface TReviewFrameProps {
 	/** Who, when and why, shown on hovering the author */
 	details: React.ReactNode;
 	settings: TReviewSettings;
-	/** Controls before Page or Markdown, such as Compared with, at the header's one compact height */
+	/** ⌄ choices before the plate of tools, such as Compared with, as the bar's `ToolbarMenuButton`s */
 	controls?: React.ReactNode;
-	/** The one action, such as Restore version or Keep and Discard, standing out by its fill at the same height */
-	action?: React.ReactNode;
+	/** Actions on one plate with the ⋯ menu, as a page's are: a change's Discard as a glyph, a version's Restore labeled */
+	tools?: React.ReactNode;
 	/** More items for the ⋯ menu, after Open page */
 	menu?: React.ReactNode;
-	/** The wide frame, for two columns side by side; Markdown side by side gets it without asking */
+	/** The wide frame, for two columns side by side, such as a conflict's two devices */
 	isWide?: boolean;
 	/** The page's own Full width, so a version shows as wide as the page does */
 	isFullWidth?: boolean;
-	/** Whether Page or Markdown shows; `false` for a screen without a page to show either way */
+	/** Whether the Page or Markdown tabs show; `false` for a screen without a page to show either way */
 	hasModes?: boolean;
 	children: React.ReactNode;
 }
 
 /** A line of activity: who, what they did, the page it was done to, and when */
 export interface TActivity {
-	/** "You", "Claude Code", or a whole phrase such as "Changed on both devices" */
+	/** "You", "Claude Code", "Claude Code and you", or a whole phrase such as "Changed on both devices" */
 	who: string;
+	/** Whether `who` names every author, whose marks then lead the line overlapping, rather than the lead alone */
+	isEveryone?: boolean;
 	/** "edited", "created", "saved a version" */
 	did?: string | null;
 	/** The page it was done to, named after `did` and opening it */
@@ -154,11 +168,6 @@ export interface TActivity {
 	/** "Today at 09:24", "5 min ago" or "Not in a version yet" */
 	when?: string | null;
 }
-
-const MODES = [
-	{ value: 'page', label: 'Page' },
-	{ value: 'markdown', label: 'Markdown' }
-] as const;
 
 function defaultActivity(target: TReviewTarget): TActivity {
 	switch (target.kind) {
@@ -181,7 +190,11 @@ const ActivityLine: React.FC<TActivityLineProps> = (props) => {
 	const lead = authors[0];
 	const who = (
 		<span className="flex min-w-0 shrink-0 items-center gap-2">
-			{lead != null ? <ActorMark author={lead} size="header" hasTooltip={false} /> : null}
+			{activity.isEveryone === true && authors.length > 1 ? (
+				<ActorStack authors={authors} size="header" hasTooltips={false} />
+			) : lead != null ? (
+				<ActorMark author={lead} size="header" hasTooltip={false} />
+			) : null}
 			<span className="text-base-content font-medium">{activity.who}</span>
 		</span>
 	);
@@ -192,7 +205,7 @@ const ActivityLine: React.FC<TActivityLineProps> = (props) => {
 					<span
 						tabIndex={0}
 						aria-label={`Changed by ${authors.map((a) => authorWords(a)).join(', ')}`}
-						className="focus-visible:outline-primary flex min-w-0 rounded outline-none"
+						className="focus-visible:outline-ring flex min-w-0 rounded outline-none"
 					>
 						{who}
 					</span>
@@ -214,7 +227,7 @@ const ActivityLine: React.FC<TActivityLineProps> = (props) => {
 						onClick={onOpen}
 						title="Open page"
 						// A block, as its title ends in an ellipsis
-						className="text-base-content focus-visible:outline-primary inline-block min-w-0 shrink truncate font-medium underline-offset-2 hover:underline"
+						className="text-base-content focus-visible:outline-ring inline-block min-w-0 shrink truncate font-medium underline-offset-2 hover:underline"
 					>
 						{workspace.tree.pageTitle(ownerPath(activity.page))}
 					</Button>
@@ -277,12 +290,24 @@ export interface TAuthorLine {
 
 /**
  * How a review shows a page as the page does: its header with its icon and `title`, and its Markdown read-only
- * through the page's own renderer, with its changes against `before` marked when given. The page module uses this
- * one, so the shell provides both from it, see `Workbench`.
+ * through the page's own renderer, every block of it shown but a leading heading that is the title, with its changes
+ * against `before` marked when given. The
+ * page module uses this one, so the shell provides both from it, see `Workbench`.
  */
 export interface TPageRender {
 	header: (path: string, icon: TPageIcon | null, title: React.ReactNode) => React.ReactNode;
-	markdown: (path: string, markdown: string, before?: string) => React.ReactNode;
+	markdown: (path: string, markdown: string, options?: TPageRenderOptions) => React.ReactNode;
+}
+
+/** How `TPageRender.markdown` reads its Markdown */
+export interface TPageRenderOptions {
+	/** The part's text before a change, whose changes it marks */
+	before?: string;
+	/**
+	 * The Markdown is the page's body from its start, and its leading level-1 heading is the page's title, Rust's
+	 * `PageFile.isHeadingTitle`, which shows apart from it, so the heading doesn't show as a block too
+	 */
+	isHeadingTitle?: boolean;
 }
 
 export const PageRenderContext = React.createContext<TPageRender | null>(null);
@@ -305,9 +330,7 @@ export const PageSnapshot: React.FC<TPageSnapshotProps> = (props) => {
 			{isRetitled ? (
 				<>
 					<del className="text-subtle mr-3 line-through">{workspace.tree.pageTitle(from)}</del>
-					<ins className="bg-success/20 dark:bg-success/32 rounded-(--radius-inline) no-underline">
-						{workspace.tree.pageTitle(path)}
-					</ins>
+					<ins className={ADDED_WORDS}>{workspace.tree.pageTitle(path)}</ins>
 				</>
 			) : (
 				workspace.tree.pageTitle(path)

@@ -4,10 +4,10 @@ Kioku is a local-first notes app in the spirit of Notion, on plain Markdown and 
 
 ## Principles
 
-- **Files are the truth.** A workspace is a folder anyone can read, diff and edit without Kioku. Everything Kioku knows beyond the files, such as the index, is a cache it can rebuild. A change to what Kioku writes is a change to the format's specs first, see [workspace format](docs/workspace-format.md). One an older reader would misread bumps the format's version with a migration in `kioku-format`'s chain, and an update step the person runs as one version comes with the first such change after release; nothing rewrites people's files on its own, see [format versions](docs/decisions/format-versions.md).
+- **Files are the truth.** A workspace is a folder anyone can read, diff and edit without Kioku. Everything Kioku knows beyond the files, such as the index, is a cache it can rebuild. A change to what Kioku writes is a change to the format's specs first, see [workspace format](docs/workspace-format.md). One an older reader would misread raises the format's version, and Kioku upgrades a workspace as it opens, as one version a person can undo, see [format versions](docs/decisions/format-versions.md).
 - **One write pipeline.** Every change of a workspace's files, by the person or an agent, is an op of `pages::apply` in Rust, under one lock, with the same checks, merges and records. Never write a file from a command of its own or from the window.
 - **One owner per rule.** Each rule lives in one place, and everything else asks it: file names, frontmatter, the format's versions and `database.yaml`'s words and writer in the `kioku-format` crate, `database.yaml` read in `database::definition` and changed line by line in `database::edit`, Markdown in the `kioku-markdown` crate, an open page in its `PageCx`. Rust works out what a rule decides and the window shows it, so the window never parses Markdown, names a file or writes `database.yaml`.
-- **Personal state stays off the workspace.** Open tabs, the theme, open toggles and how versions are made belong to one person on one device: they live in the window's storage or in git's own folder, never in the workspace's files, versions or sync.
+- **Personal state stays off the workspace.** Open tabs, the theme, open toggles and how versions are made belong to one person on one device: settings in `settings.json` in the app's folder, which Rust owns, the view in the window's storage, and what a device knows about the files in git's own folder, never in the workspace's files, versions or sync.
 - **Edits are reviewable and reversible.** Agents' and other apps' changes are credited and wait in Changes until a version; versions are ordinary git commits; nothing is lost without a way back.
 - **Familiar, then simple.** Behavior follows Notion where it can, and VS Code for changes and review. Prefer one natural place for each action and the smallest design that holds; a difference from Notion is deliberate and written down in [behavior](docs/behavior.md#where-kioku-differs).
 
@@ -23,8 +23,9 @@ Rust, a Cargo workspace at the app's root, whose crates and layers, and what eac
 The window, React under `src/`:
 
 - `src/environment/`: the app's identity in `configs/`, the generated bindings to Rust's commands and events, and the host they run through
-- `src/components/`, `src/lib/` and `src/hooks/`: the UI library, helpers without UI and shared React hooks
-- `src/modules/`: `workspace` (one open folder, its tabs, open pages, versions and backup), `editor` (the block editor on ProseMirror), `database` (views and properties), `source-control` (Changes, History and review), `page` (what a tab shows), `shell` (the frame) and `design` (Settings › Components, the UI library in its states)
+- `src/components/`, `src/lib/` and `src/hooks/`: the UI library, see [the library](docs/library.md), helpers without UI and shared React hooks
+- `src/ui/`: Kioku's own parts on the library, which another app wouldn't take: its marks, glyphs for its concepts and the page's frame
+- `src/modules/`: `workspace` (one open folder, its tabs, open pages, versions and backup), `editor` (the block editor on ProseMirror), `links` (the search of pages to link, and the line editor with it), `database` (views and properties), `source-control` (Changes, History and review), `page` (what a tab shows), `shell` (the frame) and `design` (Settings › Components, the UI library in its states)
 
 `tests/` holds the tests of the app as a whole: `e2e/`, the suites that drive the real app in WebKit against the real Rust commands, and `playground/`, the developers' workspace with one of everything, which the suites and Rust's query tests share. Unit tests sit beside their code, and Rust's tests in their crates and modules. The window's module boundaries are enforced by `pnpm lint`, and Rust's layers by a test; [architecture](docs/architecture.md) explains each part and how they talk.
 

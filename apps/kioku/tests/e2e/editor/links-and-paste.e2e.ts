@@ -9,6 +9,7 @@ import {
 	newLine,
 	openTitledPage,
 	paste,
+	settled,
 	sidebar,
 	test,
 	titled
@@ -245,6 +246,20 @@ test.describe('paste from other apps', () => {
 			.poll(() => workspace.read('pasted.md'))
 			.toBe(titled('Pasted', 'Intro and \\*\\*not bold\\*\\*\n'));
 	});
+
+	test('should paste plain lines as one block, as Notion does, and other apps’ bullets as a nested list', async ({
+		page,
+		workspace
+	}) => {
+		await openTitledPage(page, workspace, 'Pasted', 'Intro\n');
+		await editor(page).getByText('Intro').click();
+		await page.keyboard.press('End');
+		await paste(editor(page), { 'text/plain': ': Milk\nEggs' });
+		await paste(editor(page), { 'text/plain': 'To pack:\n• Tent\n\t◦ Pegs\n• Stove\n' });
+		await expect
+			.poll(() => workspace.read('pasted.md'))
+			.toBe(titled('Pasted', 'Intro: Milk\nEggs\n\nTo pack:\n\n- Tent\n  - Pegs\n- Stove\n'));
+	});
 });
 
 test.describe('copy', () => {
@@ -357,6 +372,45 @@ test.describe('page previews', () => {
 		await expect(card).toContainText('Tent and stove.');
 		await expect(card).toContainText('Fuses for the van.');
 
+		// A file dragged in from another app hides it and shows none until its drop, as it passes over links without
+		// leaving them
+		const link = editor(page).getByRole('link', { name: 'Packing' });
+		const files = await page.evaluateHandle(() => new DataTransfer());
+		await link.dispatchEvent('dragenter', { dataTransfer: files });
+		await expect(card).toBeHidden();
+		await link.dispatchEvent('drop', { dataTransfer: files });
+
+		// An inactive window shows none, as after a drop from Finder, and shows it again once active
+		await page.mouse.move(0, 0);
+		await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+		await link.hover();
+		// A timer in the window longer than the card's delay, which fires after the card would have shown
+		await settled(page, 800);
+		await expect(card).toBeHidden();
+		await page.mouse.move(0, 0);
+		await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+		await link.hover();
+		await expect(card).toContainText('Tent and stove.');
+		await page.mouse.move(0, 0);
+		await expect(card).toBeHidden();
+
+		// Nor while a block is dragged by its handle over a link, where the card would cover the place it drops
+		await editor(page).getByText('See').hover();
+		const grip = await page
+			.getByRole('button', { name: 'Drag to move, click for block actions' })
+			.boundingBox();
+		const row = await editor(page).locator('.kioku-link-row').boundingBox();
+		if (grip == null || row == null) {
+			throw new Error('No handle or link row');
+		}
+		await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(row.x + 300, row.y + 8, { steps: 10 });
+		await settled(page, 800);
+		await expect(card).toBeHidden();
+		await page.keyboard.press('Escape');
+		await page.mouse.up();
+
 		// A link to a block shows that block, also from anywhere on its link row, and the card's click opens it
 		await editor(page).getByText('See').hover();
 		await expect(card).toBeHidden();
@@ -367,6 +421,39 @@ test.describe('page previews', () => {
 		await expect(card).not.toContainText('Tent and stove.');
 		await card.click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Packing');
+	});
+
+	test("should show a preview's title whole, with its icon and path, whatever follows it", async ({
+		page,
+		workspace
+	}) => {
+		const long = 'A long walk along the river path in the early morning light';
+		const lines = Array.from({ length: 12 }, (_, i) => `Line ${String(i + 1)} of the walk.`).join(
+			'\n\n'
+		);
+		await workspace.write('trip/walk.md', `---\ntitle: ${long}\nicon: 🌄\n---\n${lines}\n`);
+		await workspace.write('trip/empty.md', `---\ntitle: ${long}, again\nicon: 🌄\n---\n`);
+		await openTitledPage(page, workspace, 'Plans', 'See [[trip/walk]] and [[trip/empty]].\n');
+		const card = page.getByRole('dialog', { name: 'Page preview' });
+		const title = card.locator('[data-preview-title]');
+		// Each of its lines whole and inside the card: nothing cut at its top or bottom, the glimpse after it
+		const isWhole = (element: Element): boolean => {
+			const own = element.getBoundingClientRect();
+			const frame = element.closest('[role="dialog"]')?.getBoundingClientRect();
+			return (
+				frame != null &&
+				element.scrollHeight <= element.clientHeight + 1 &&
+				own.top >= frame.top &&
+				own.bottom <= frame.bottom
+			);
+		};
+		for (const name of [long, `${long}, again`]) {
+			await editor(page).getByRole('link', { name, exact: true }).hover();
+			await expect(title).toContainText(name.slice(0, 20));
+			await expect.poll(() => title.evaluate(isWhole)).toBe(true);
+			await page.mouse.move(0, 0);
+			await expect(card).toBeHidden();
+		}
 	});
 });
 

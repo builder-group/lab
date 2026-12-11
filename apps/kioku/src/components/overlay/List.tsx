@@ -1,8 +1,8 @@
 import type { useRender } from '@base-ui/react/use-render';
 import React from 'react';
-import { cn, scrollIntoList } from '../lib';
-import { OVERLAY_SURFACE } from './classes';
-import { Row, SUBMENU_GAP, type TRowIntent, type TRowSize } from './Row';
+import { OVERLAY_SURFACE, placeSubmenu, SUBMENU_EDGE } from '../internal';
+import { cn, scrollIntoList, wholeRowsHeight } from '../lib';
+import { Row, SUBMENU_GAP, type TRowIntent } from './Row';
 import type { TSubmenuAim } from './submenu-aim';
 
 /**
@@ -143,19 +143,18 @@ interface TChosen {
 
 /**
  * A row of a list whose focus stays elsewhere, highlighted by `useListNavigation` through `data-highlighted`: the
- * library's `Row`, a picker's 28px by default, as the list has a search field above it. A press doesn't take focus, so
+ * library's `Row`, at its place's row size. A press doesn't take focus, so
  * typing goes on in the search field or the editor. `isChecked` marks the current choice with a check at its end;
  * `intent="error"` makes it red. It is a `div` unless `render` says otherwise, such as a `label` around a checkbox.
  */
 export const ListRow: React.FC<TListRowProps> = (props) => {
-	const { size = 'picker', isDisabled = false, onPointerDown, ...rest } = props;
+	const { isDisabled = false, onPointerDown, ...rest } = props;
 	return (
 		<Row
 			role="option"
 			data-slot="list-row"
 			data-disabled={isDisabled ? '' : undefined}
 			aria-disabled={isDisabled ? true : undefined}
-			size={size}
 			onPointerDown={(event) => {
 				event.preventDefault();
 				onPointerDown?.(event);
@@ -167,8 +166,6 @@ export const ListRow: React.FC<TListRowProps> = (props) => {
 
 export type TListRowProps = Omit<useRender.ComponentProps<'div'>, 'onPointerLeave'> & {
 	'intent'?: TRowIntent;
-	/** A picker's 28px by default; `blocks` for the `/` menu and other lists of blocks */
-	'size'?: TRowSize;
 	/** The current choice, such as a block's own type in Turn into */
 	'isChecked'?: boolean;
 	'isDisabled'?: boolean;
@@ -177,16 +174,17 @@ export type TListRowProps = Omit<useRender.ComponentProps<'div'>, 'onPointerLeav
 };
 
 /**
- * A submenu of a list whose focus stays elsewhere, such as the block menu's Turn into: beside the menu at its row's
- * height, `top` from the menu's top, just outside the menu's right edge, or its left one where the window has no room
- * on the right. It moves up as far as it needs to end inside the window, as Notion's do, and only what is taller than
- * the window scrolls. The menu's popup is its positioned parent; the menu's keys and pointer highlight its rows. The
- * menu's rows change what is highlighted and open through `aim.settle`, so a row crossed on the way here leaves it open.
+ * A submenu of a list whose focus stays elsewhere, such as the block menu's Turn into: beside the menu, just outside its
+ * right edge, or its left one where the window has no room on the right, placed by the rule of every submenu,
+ * `placeSubmenu`: level with its row, `top` from the menu's top, where it fits whole below, else slid up as AppKit's,
+ * ending on a whole row where it scrolls. The menu's popup is its positioned parent; the menu's keys and pointer
+ * highlight its rows. The menu's rows change what is highlighted and open through `aim.settle`, so a row crossed on the
+ * way here leaves it open.
  */
 export const ListSubmenu: React.FC<TListSubmenuProps> = (props) => {
 	const { label, top, aim, className, children } = props;
 	const ref = React.useRef<HTMLDivElement>(null);
-	const [place, setPlace] = React.useState<TSubmenuPlace>({ top, side: 'right' });
+	const [place, setPlace] = React.useState<TListSubmenuPlace>({ top, side: 'right' });
 	// Measured again as its rows or its row change, since they change where it fits
 	React.useLayoutEffect(() => {
 		const element = ref.current;
@@ -194,19 +192,27 @@ export const ListSubmenu: React.FC<TListSubmenuProps> = (props) => {
 			return;
 		}
 		const menu = (element.offsetParent ?? element).getBoundingClientRect();
-		const bottom = window.innerHeight - SUBMENU_EDGE;
-		const side: TSubmenuPlace['side'] =
+		const side: TListSubmenuPlace['side'] =
 			menu.right + element.offsetWidth + SUBMENU_EDGE <= window.innerWidth ? 'right' : 'left';
 		// A menu out of the window, such as a specimen in Settings › Components scrolled away, keeps it at its row
-		const isShown = menu.top < bottom && menu.bottom > SUBMENU_EDGE;
-		const shifted = isShown
-			? Math.max(SUBMENU_EDGE - menu.top, Math.min(top, bottom - element.scrollHeight - menu.top))
-			: top;
-		const maxHeight = isShown ? bottom - menu.top - shifted : undefined;
+		const isShown = menu.top < window.innerHeight && menu.bottom > 0;
+		const placed = isShown
+			? placeSubmenu({
+					levelTop: menu.top + top,
+					height: element.scrollHeight,
+					windowHeight: window.innerHeight,
+					wholeRows: (room) => wholeRowsHeight(element, room)
+				})
+			: { top: menu.top + top, maxHeight: null };
+		const next = {
+			top: placed.top - menu.top,
+			maxHeight: placed.maxHeight ?? undefined,
+			side
+		};
 		setPlace((current) =>
-			current.top === shifted && current.maxHeight === maxHeight && current.side === side
+			current.top === next.top && current.maxHeight === next.maxHeight && current.side === side
 				? current
-				: { top: shifted, maxHeight, side }
+				: next
 		);
 	}, [top, children]);
 	return (
@@ -250,11 +256,8 @@ export interface TListSubmenuProps {
 	children: React.ReactNode;
 }
 
-interface TSubmenuPlace {
+interface TListSubmenuPlace {
 	top: number;
 	maxHeight?: number;
 	side: 'right' | 'left';
 }
-
-// How far a submenu keeps from the window's edges
-const SUBMENU_EDGE = 8;

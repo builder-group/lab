@@ -19,8 +19,13 @@
 	transition: background-color 100ms;
 }
 
+/* A card answers as every clickable card does, Notion's gray: the hover fill, darker while pressed */
 .kioku-kernel .ProseMirror a.kioku-bookmark:hover {
-	background: color-mix(in oklab, var(--base-content) 3%, transparent);
+	background: var(--fill-hover);
+}
+
+.kioku-kernel .ProseMirror a.kioku-bookmark:active {
+	background: var(--fill-pressed);
 }
 
 .kioku-kernel .ProseMirror a.kioku-bookmark:focus-visible {

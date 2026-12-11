@@ -1,7 +1,8 @@
-import { registerCustomTheme, type DiffLineAnnotation } from '@pierre/diffs';
+import { registerCustomTheme } from '@pierre/diffs';
 import { MultiFileDiff } from '@pierre/diffs/react';
 import React from 'react';
 import type { ThemeRegistration } from 'shiki';
+import { cn } from '@/lib';
 import { loadCodeTheme } from '../../editor';
 import { CONTEXT_LINES } from './diff-rows';
 
@@ -9,11 +10,10 @@ import { CONTEXT_LINES } from './diff-rows';
  * A file's change as a line diff, on a `@pierre/diffs` surface: words marked inside changed lines,
  * wrapped prose, and unchanged runs collapsed into "N unchanged lines" that expand, counted like the rendered
  * review's. Text keeps one color with headings bold, so only the washes of changed lines carry meaning, and the
- * gutter shows the old and the new line number. `annotations` show something below a line, such as a change's
- * Keep and Discard.
+ * gutter shows the old and the new line number.
  */
-export const SourceDiff = <GNote,>(props: TSourceDiffProps<GNote>): React.ReactElement => {
-	const { path, before, after, diffStyle, annotations, renderAnnotation } = props;
+export const SourceDiff: React.FC<TSourceDiffProps> = (props) => {
+	const { path, before, after, diffStyle, isFullWidth = false } = props;
 	const isDark = useIsDark();
 	const options = React.useMemo(
 		() => ({
@@ -37,28 +37,32 @@ export const SourceDiff = <GNote,>(props: TSourceDiffProps<GNote>): React.ReactE
 		[isDark, diffStyle]
 	);
 	return (
-		<div className="diff-surface bg-base-100 shadow-card overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-edge)">
-			<MultiFileDiff<GNote, undefined>
+		<div
+			className={cn(
+				'diff-surface bg-base-100 overflow-hidden',
+				isFullWidth
+					? 'border-separator border-y-[0.5px]'
+					: 'shadow-card rounded-(--radius-card) border-[0.5px] border-(--card-edge)'
+			)}
+		>
+			<MultiFileDiff
 				oldFile={{ name: path, contents: before ?? '' }}
 				newFile={{ name: path, contents: after ?? '' }}
 				options={options}
 				// The library parses the files itself and needs no worker for pages this size
 				disableWorkerPool
-				{...(annotations != null && renderAnnotation != null
-					? { lineAnnotations: annotations, renderAnnotation }
-					: {})}
 			/>
 		</div>
 	);
 };
 
-interface TSourceDiffProps<GNote> {
+interface TSourceDiffProps {
 	path: string;
 	before: string | null;
 	after: string | null;
 	diffStyle: 'unified' | 'split';
-	annotations?: DiffLineAnnotation<GNote>[];
-	renderAnnotation?: (annotation: DiffLineAnnotation<GNote>) => React.ReactNode;
+	/** Across the content area's whole width, as a code editor's diff, its gutter at the left edge, rather than a card */
+	isFullWidth?: boolean;
 }
 
 // The code blocks' themes in one color, with headings bold

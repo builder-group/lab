@@ -13,13 +13,14 @@
 //! file is then a three-way merge with the file's current text, see `without_agents`. That keeps edits the person
 //! made in the same file before, between and after them, for Discard and for versions.
 
+use crate::common::clock;
 use crate::environment::git;
 use crate::environment::keep;
 use crate::modules::files::{self, trust};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::SystemTime;
 
 /// Who is writing: an agent and its session, or something outside Kioku, `Agent::outside`
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -88,10 +89,7 @@ impl Attribution {
 pub const NO_FILE: &str = "";
 
 fn now_ms() -> i64 {
-    return SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0);
+    return clock::millis(SystemTime::now());
 }
 
 /// The time for a write recorded now: the clock's, or just after the newest write in `map` when the clock isn't past
@@ -99,28 +97,6 @@ fn now_ms() -> i64 {
 fn next_time(map: &BTreeMap<String, Vec<Attribution>>) -> i64 {
     let newest = map.values().flatten().map(|by| by.time).max().unwrap_or(0);
     return now_ms().max(newest + 1);
-}
-
-/// Stores `text` as a blob and returns its id
-pub fn store_text(root: &Path, text: &str) -> Result<String, String> {
-    let output = git::run_with_input(
-        root,
-        &["hash-object", "-w", "--stdin"],
-        Some(text.as_bytes()),
-    )?;
-    if !output.ok {
-        return Err(output.stderr);
-    }
-    return Ok(output.stdout.trim().to_string());
-}
-
-/// Stores `bytes` as a blob and returns its id
-pub fn store_bytes(root: &Path, bytes: &[u8]) -> Result<String, String> {
-    let output = git::run_bytes(root, &["hash-object", "-w", "--stdin"], Some(bytes))?;
-    if !output.ok {
-        return Err(output.stderr);
-    }
-    return Ok(String::from_utf8_lossy(&output.stdout).trim().to_string());
 }
 
 /// Blob id of a file on disk, stored so it can be read back later, or `None` when there is no file
@@ -151,6 +127,23 @@ pub fn without_agents(
     return take_out(root, current, newest.written.clone(), before);
 }
 
+/// Whether the person's own edits are in a file's change beside the credits `by` hold: the file changed since the
+/// newest credited write, or the file without the credited writes, `before`, isn't the last version, `head`, since the
+/// person edited it before or between them. `now` and `head` are blob ids, `None` for no file. Always with no credits,
+/// and when `before` isn't known.
+pub fn has_persons_edits(by: &[Attribution], now: Option<&str>, head: Option<&str>) -> bool {
+    let Some(newest) = by.last() else {
+        return true;
+    };
+    if newest.written.as_deref() != now {
+        return true;
+    }
+    return match shared_before(by) {
+        Some(before) => before.as_deref() != head,
+        None => true,
+    };
+}
+
 /// The `before` every credit of a file holds, `Some(None)` for no file and `None` when it isn't known
 fn shared_before(by: &[Attribution]) -> Option<Option<String>> {
     let before = by.first()?.before.as_ref()?;
@@ -171,7 +164,7 @@ fn take_out(
         return Ok(None);
     };
     return match merge(root, &current, &written, &before)? {
-        Some(bytes) => Ok(Some(Some(store_bytes(root, &bytes)?))),
+        Some(bytes) => Ok(Some(Some(git::store_bytes(root, &bytes)?))),
         None => Ok(None),
     };
 }
@@ -468,6 +461,11 @@ pub fn prune_attribution_locked(root: &Path) -> Result<(), String> {
     }
     let dirty = trust::changed_paths(root)?;
     return retain(root, |path| dirty.contains(path));
+}
+
+/// `prune_attribution_locked` for a caller that knows which files still have a change not in a version, `changed`
+pub fn prune_attribution_but_locked(root: &Path, changed: &HashSet<String>) -> Result<(), String> {
+    return retain(root, |path| changed.contains(path));
 }
 
 /// Moves the credits of files a rename or move took along, `(from, to)`, to their new paths, for the person's moves

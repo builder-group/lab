@@ -16,13 +16,21 @@ import type { TBlockAttrs } from '../spec/types';
  * with their nesting and to-dos, quotes, code with its language, simple tables, rules, web images, and bold, italic,
  * strikethrough, underline, code, highlights and web links in text. Everything else is read as its text: styles,
  * classes, scripts, forms and embeds are never carried over, and only `http`, `https` and `mailto` links are kept.
- * Text is read by ProseMirror's parser into the editor's schema, and the blocks are new to the page, so the Markdown
- * engine writes them as it writes any typing: what reads as syntax in text is escaped by the one serializer.
+ * A line break alone between blocks, as other apps write an empty line, is one; at either end it is dropped. Text is
+ * read by ProseMirror's parser into the editor's schema, and the blocks are new to the page, so the Markdown engine
+ * writes them as it writes any typing: what reads as syntax in text is escaped by the one serializer.
  */
 export function htmlToBlocks(html: string, registry: BlockRegistry): Node[] {
 	const document = new DOMParser().parseFromString(html, 'text/html');
 	clean(document.body);
-	return new HtmlBlocks(registry).blocksOf(document.body);
+	const blocks = new HtmlBlocks(registry).blocksOf(document.body);
+	const isEmptyLine = (block: Node): boolean =>
+		registry.isDefault(block.attrs['kind']) &&
+		block.childCount === 1 &&
+		block.firstChild?.childCount === 0;
+	const first = blocks.findIndex((block) => !isEmptyLine(block));
+	const last = blocks.findLastIndex((block) => !isEmptyLine(block));
+	return first < 0 ? [] : blocks.slice(first, last + 1);
 }
 
 class HtmlBlocks {
@@ -85,7 +93,8 @@ class HtmlBlocks {
 		}
 	}
 
-	// A paragraph of inline nodes, an image block when it holds a web image alone; `null` for nothing but spaces
+	// A paragraph of inline nodes, an image block when it holds a web image alone, an empty line for nothing but line
+	// breaks; `null` for nothing but spaces
 	private paragraph(nodes: readonly ChildNode[]): Node | null {
 		const line = this.line(nodes);
 		if (line.childCount === 0) {
@@ -98,7 +107,8 @@ class HtmlBlocks {
 			const spec = this.registry.claimWith(this.registry.require('image'), attrs);
 			return newBlock(spec, attrs);
 		}
-		return newBlock(this.registry.defaultBlock, {}, line.content);
+		const isEmptyLine = line.content.content.every((node) => node.type.name === 'hard_break');
+		return newBlock(this.registry.defaultBlock, {}, isEmptyLine ? Fragment.empty : line.content);
 	}
 
 	// Inline nodes as a line, read by ProseMirror's parser with the marks below

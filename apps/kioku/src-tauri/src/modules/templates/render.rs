@@ -1,11 +1,11 @@
 //! A template's text made into a page's: its variable filled in for the day the page is made, its frontmatter as the
 //! page's preset properties and its body as the page's body.
 //!
-//! A template knows what Notion's know of the moment a page is made from it: its day. `{{date:iso}}` is that day,
-//! such as 2026-11-27, and a template's @Today is the date mention `@{{date:iso}}`, so it becomes the day the page
+//! A template knows what Notion's know of the moment a page is made from it: its day. `{{date}}` is that day,
+//! such as 2026-11-27, and a template's @Today is the date mention `@{{date}}`, so it becomes the day the page
 //! is made for. Any other variable stays as written.
 //!
-//! A variable in frontmatter can make the YAML unreadable as written, `Date: {{date:iso}}` reads as a mapping. So
+//! A variable in frontmatter can make the YAML unreadable as written, `Date: {{date}}` reads as a mapping. So
 //! frontmatter is read with each variable masked by a plain word, `kioku_format::template`, and its values are filled
 //! in after reading.
 
@@ -18,14 +18,14 @@ use serde_json::{Map, Value};
 const UNREADABLE: &str =
     "The template's frontmatter can't be read. Fix the YAML at the top of it first.";
 
-/// `text` with `{{date:iso}}` filled in for `day`, and any other variable as written
+/// `text` with `{{date}}` filled in for `day`, and any other variable as written
 pub fn render(text: &str, day: NaiveDate) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some((before, variable, after)) = next_variable(rest) {
         out.push_str(before);
         match variable_name(variable) {
-            "date:iso" => out.push_str(&periods::iso(day)),
+            "date" => out.push_str(&periods::iso(day)),
             _ => out.push_str(variable),
         }
         rest = after;
@@ -106,27 +106,27 @@ mod tests {
     #[test]
     fn fills_in_the_day_and_keeps_other_variables_as_written() {
         let text = render(
-            "# {{ date:iso }} {{date}} {{week}} {{title}} {{nope}} {{a b}}",
+            "# {{ date }} {{topic}} {{week}} {{title}} {{nope}} {{a b}}",
             day("2026-11-27"),
         );
         assert_eq!(
             text,
-            "# 2026-11-27 {{date}} {{week}} {{title}} {{nope}} {{a b}}"
+            "# 2026-11-27 {{topic}} {{week}} {{title}} {{nope}} {{a b}}"
         );
         // A template's @Today is a mention of the page's own day
         assert_eq!(
-            render("Started @{{date:iso}}.", day("2027-01-01")),
+            render("Started @{{date}}.", day("2027-01-01")),
             "Started @2027-01-01."
         );
     }
 
     #[test]
     fn a_page_keeps_the_templates_frontmatter_and_fills_it_in() {
-        let template = "---\n# preset\nArchived: false\nDate: {{date:iso}}\n---\n## Plan\n\nStarted @{{date:iso}}.\n\n```kioku-view\ndatabase: Tracking\nfilter:\n  - property: Day\n    contains: $this\n```\n";
+        let template = "---\n# preset\nArchived: false\nDate: {{date}}\n---\n## Plan\n\nStarted @{{date}}.\n\n```kioku.view\ndatabase: Tracking\nfilter:\n  - property: Day\n    contains: $this\n```\n";
         let page = instantiate(template, day("2026-11-28")).unwrap();
         assert_eq!(
             page,
-            "---\n# preset\nArchived: false\nDate: 2026-11-28\n---\n## Plan\n\nStarted @2026-11-28.\n\n```kioku-view\ndatabase: Tracking\nfilter:\n  - property: Day\n    contains: $this\n```\n"
+            "---\n# preset\nArchived: false\nDate: 2026-11-28\n---\n## Plan\n\nStarted @2026-11-28.\n\n```kioku.view\ndatabase: Tracking\nfilter:\n  - property: Day\n    contains: $this\n```\n"
         );
     }
 
@@ -148,8 +148,7 @@ mod tests {
 
     #[test]
     fn starting_a_page_sets_only_the_presets_it_has_no_value_for() {
-        let template =
-            "---\nStatus: To read\nTags: [Fiction]\nAdded: {{date:iso}}\n---\n## Notes\n";
+        let template = "---\nStatus: To read\nTags: [Fiction]\nAdded: {{date}}\n---\n## Notes\n";
         let page = "---\nStatus: Reading\nTags: \"\"\n---\n";
         let started = start(page, template, day("2026-11-28"), "Dune").unwrap();
         assert_eq!(

@@ -22,7 +22,12 @@ export const MoveDialog: React.FC = () => {
 	const path = useFeatureState(workspace.$movingPath);
 	return (
 		<Dialog open={path != null} onOpenChange={(open) => !open && workspace.$movingPath.set(null)}>
-			<DialogContent size="palette" aria-label="Move to" className="max-h-[min(420px,60vh)]">
+			<DialogContent
+				variant="palette"
+				aria-label="Move to"
+				// size: as tall as ⌘K at most, the palette it reads as
+				className="max-h-[min(420px,60vh)]"
+			>
 				{path != null ? (
 					<MoveList path={path} onDone={() => workspace.$movingPath.set(null)} />
 				) : null}
@@ -60,7 +65,7 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 		{
 			value: '',
 			label: 'Top level',
-			isSelected: current === '',
+			isChecked: current === '',
 			content: (
 				<>
 					<HouseIcon className="text-faint" />
@@ -73,10 +78,10 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 			.map((d) => ({
 				value: d.folder,
 				label: d.node.title,
-				isSelected: d.folder === current,
+				isChecked: d.folder === current,
 				content: (
 					<>
-						<PageIcon path={d.node.path} companion={d.node.companion} kind={d.node.kind} />
+						<PageIcon path={d.node.path} />
 						<span className="truncate">{d.node.title}</span>
 						{parentPath(d.folder) !== '' ? (
 							<span className="text-subtle truncate text-xs">{above(d.folder)}</span>
@@ -89,10 +94,10 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 			.map((d) => ({
 				value: d.folder,
 				label: d.title,
-				isSelected: d.folder === current,
+				isChecked: d.folder === current,
 				content: (
 					<>
-						<PageIcon path={d.path} kind="page" />
+						<PageIcon path={d.path} />
 						<span className="truncate">{d.title}</span>
 						<span className="text-subtle truncate text-xs">{above(d.folder)}</span>
 					</>

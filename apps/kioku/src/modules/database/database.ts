@@ -1,12 +1,14 @@
 import {
 	PROPERTY_TYPE_RULES,
 	RELATIVE_DAYS as RELATIVE_DAY_LIST,
+	TITLE,
 	type Database,
 	type DatabaseProperty,
 	type DatabaseView,
 	type FilterOp,
 	type NumberFormat,
 	type PropertyType,
+	type PropertyVisibility,
 	type StatusGroup,
 	type ViewFilter,
 	type ViewGroupBy,
@@ -45,26 +47,88 @@ export const STATUS_GROUPS: { group: TStatusGroup; label: string }[] = [
 	{ group: 'done', label: 'Complete' }
 ];
 
+/** When a row's page shows a property, in Notion's words */
+export const VISIBILITIES: { value: PropertyVisibility; label: string }[] = [
+	{ value: 'show', label: 'Always show' },
+	{ value: 'hide_when_empty', label: 'Hide when empty' },
+	{ value: 'hide', label: 'Always hide' }
+];
+
 /** Whether a property holds days: a date, or when a row was created or last edited */
 export function isDateType(type: TPropertyType | 'title' | undefined): boolean {
 	return type === 'date' || type === 'created' || type === 'edited';
 }
 
-/** The title column. Files name their pages, so the title isn't a property in frontmatter */
-export const TITLE = 'Name';
+/** The title's column as files call it, which isn't a property in a row's frontmatter */
+export { TITLE };
+
+/** What people see for the title's column */
+const TITLE_NAME = 'Name';
+
+/** A column's name as people see it, its property's, or Name for the title's */
+export function columnName(column: string): string {
+	return column === TITLE ? TITLE_NAME : column;
+}
+
+/** The names a new property can't have: its database's others and the title's */
+export function takenNames(properties: readonly TProperty[]): string[] {
+	return [TITLE, TITLE_NAME, ...properties.map((p) => p.name)];
+}
 
 export const DEFAULT_VIEW: TView = { name: 'All', filters: [], sorts: [] };
+
+/** Whether a table's view wraps the column `name`, `TITLE` for the title: `wrap: true` wraps every column */
+export function wraps(view: TView, name: string): boolean {
+	return view.wrap === true || (Array.isArray(view.wrap) && view.wrap.includes(name));
+}
+
+/**
+ * A table view's `wrap` once the column `name` wraps or stops: under Wrap all content the other columns of `all` are
+ * listed, so they keep wrapping, and a list holding every column of `all` is Wrap all content again
+ */
+export function withWrap(
+	view: TView,
+	name: string,
+	isWrapped: boolean,
+	all: readonly string[]
+): TView['wrap'] {
+	const listed = view.wrap === true ? all : Array.isArray(view.wrap) ? view.wrap : [];
+	const next = [...listed.filter((n) => n !== name), ...(isWrapped ? [name] : [])];
+	if (next.length === 0) {
+		return null;
+	}
+	return all.every((n) => next.includes(n)) ? true : next;
+}
 
 /** The database's own properties, then the reverse sides other databases add */
 export function allProperties(schema: TDatabaseSchema): TProperty[] {
 	return [...schema.properties, ...schema.reverse];
 }
 
+/** Whether a property of a type can hold several values, each a group its row is in where a view groups by it */
+export function isManyValued(type: TPropertyType | undefined): boolean {
+	return type === 'multi_select' || type === 'relation';
+}
+
+/** A property a row's page lists, and when it shows it */
+export interface TPageProperty {
+	property: TProperty;
+	visibility: PropertyVisibility;
+}
+
+/** The properties a row's page lists, reverse sides included, in its order */
+export function pageProperties(schema: TDatabaseSchema): TPageProperty[] {
+	const byName = new Map(allProperties(schema).map((property) => [property.name, property]));
+	return schema.page.flatMap(({ name, visibility }) => {
+		const property = byName.get(name);
+		return property == null ? [] : [{ property, visibility }];
+	});
+}
+
 /** What Rust found in the shown view and the file as a whole that changes what the view shows */
 export function viewProblems(schema: TDatabaseSchema, view: string): string[] {
 	return schema.diagnostics.flatMap((d) => {
-		const isFile = d.kind === 'syntax' || d.kind === 'format';
-		return (d.kind === 'view' && d.view === view) || isFile ? [d.message] : [];
+		return (d.kind === 'view' && d.view === view) || d.kind === 'syntax' ? [d.message] : [];
 	});
 }
 

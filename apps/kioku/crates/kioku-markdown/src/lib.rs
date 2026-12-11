@@ -8,6 +8,8 @@
 //!   and [`search_text`] its text without syntax.
 //! - [`serialize`] writes the editor's tree, an [`EditDocument`], over the page it was read from, copying the bytes
 //!   of everything the person didn't touch, and runs the write guard, [`check`], before it returns.
+//! - [`parse_plain`] and [`serialize_plain`] read and write text whose only syntax is date mentions and page links,
+//!   such as a property's value in frontmatter.
 //! - [`anchored`], [`embeds`] and the edits beside them read and change what refers to a block: block anchors and
 //!   embed blocks, as [`with_anchor`] adds an anchor and [`wrapped_in`] makes a synced block.
 //!
@@ -53,8 +55,9 @@
 //! tabs left in place; a lone `\r` ends a line, as in CommonMark. A block's span runs from its first byte, such as
 //! a list item's marker or a quote's `>`, to the end of its last line, without the line ending, and its lines after
 //! the first hold their containers' prefixes. Values such as a text node's `text` hold what the Markdown means,
-//! with escapes and entities read; spans hold where it is. Bytes between sibling nodes, such as blank lines and
-//! link reference definitions, belong to no node, and [`serialize`] copies them from the original page.
+//! with escapes and entities read; spans hold where it is. Bytes between sibling nodes, such as blank lines, belong to
+//! no node, and [`serialize`] copies them from the original page. An empty line, [`Block::is_empty_line`], has an
+//! empty span at the end of its blank line.
 //!
 //! # Depth
 //!
@@ -66,9 +69,8 @@
 //!
 //! The body spec, `SPEC.md`, and what a reader also accepts from other tools, `COMPATIBILITY.md`, both beside this
 //! crate, are normative. Blocks extend the grammar by name, never by syntax: a `:::name` container or a
-//! ```` ```kioku-name@1 ```` fenced block becomes a generic node, and the crate gives no meaning to a name beyond the
-//! spec's vocabulary in [`ATTRIBUTE_KEYS`] and [`COLORS`]. A fence's `@N` is written as the edit names it; the versions are the
-//! workspace format's, see `kioku-format`.
+//! ```` ```owner.name ```` fenced block becomes a generic node, and the crate gives no meaning to a name beyond the
+//! spec's vocabulary in [`ATTRIBUTE_KEYS`] and [`COLORS`].
 
 #![warn(missing_docs)]
 
@@ -82,6 +84,7 @@ mod guard;
 mod layout;
 mod outline;
 mod parse;
+mod plain;
 mod refer;
 mod registry;
 mod search;
@@ -103,15 +106,19 @@ pub use extract::{extract, DateMention, Extract, Heading, NamedBlock, PageLink};
 pub use guard::check;
 pub use outline::outline;
 pub use parse::{frontmatter, parse, parse_inline};
+pub use plain::{parse_plain, serialize_plain};
 pub use refer::{
     anchor_ids, anchor_of, anchor_words, anchored, block_at, blocks_markdown, embed_of, embeds,
-    is_anchor_id, replaced_by, takes_anchor, unwrapped, with_anchor, with_anchors_renamed,
-    with_fenced_text, without_anchors, without_block, without_blocks, wrapped_in, BlockEditError,
-    Embed,
+    is_anchor_id, replaced_by, shown_link, takes_anchor, unwrapped, with_anchor,
+    with_anchors_renamed, with_fenced_text, without_anchors, without_block, without_blocks,
+    wrapped_in, BlockEditError, Embed,
 };
 pub use registry::{canonical_entries, ATTRIBUTE_KEYS, COLORS};
 pub use search::search_text;
-pub use serialize::{serialize, serialize_inline, serialize_unchecked, Change, Output, Placed};
+pub use serialize::{
+    attributes_text, serialize, serialize_inline, serialize_unchecked, Change, Output, Placed,
+};
+pub use syntax::is_identity;
 
 /// The README's example, run as a doc test
 #[cfg(doctest)]

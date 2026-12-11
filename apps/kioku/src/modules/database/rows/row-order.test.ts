@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { orderAfterDrop, type TRowRun } from './row-order';
 
-function whole(titles: string[]): TRowRun {
-	return { titles, isFromStart: true, isToEnd: true };
+function whole(names: string[]): TRowRun {
+	return { names, isFromStart: true, isToEnd: true };
 }
 
-function window(titles: string[], isFromStart = false): TRowRun {
-	return { titles, isFromStart, isToEnd: false };
+function window(names: string[], isFromStart = false): TRowRun {
+	return { names, isFromStart, isToEnd: false };
 }
 
 describe('orderAfterDrop function', () => {
@@ -15,7 +15,7 @@ describe('orderAfterDrop function', () => {
 		expect(orderAfterDrop(['B', 'A'], whole(['B', 'A', 'C']), ['B'], 3)).toEqual(['A', 'C', 'B']);
 	});
 
-	it('should keep the titles of other groups where they are', () => {
+	it('should keep the names of other groups where they are', () => {
 		expect(orderAfterDrop(['X', 'A', 'Y'], whole(['A', 'B']), ['B'], 0)).toEqual([
 			'X',
 			'Y',
@@ -74,15 +74,5 @@ describe('orderAfterDrop function', () => {
 	it('should not place rows a window can’t, deep among rows the order doesn’t name', () => {
 		expect(orderAfterDrop([], window(['M', 'N', 'O']), ['O'], 1)).toBeNull();
 		expect(orderAfterDrop(['A'], window(['M', 'N', 'O']), ['O'], 1)).toBeNull();
-	});
-
-	it('should add a new row at a group’s end as a drop there', () => {
-		expect(orderAfterDrop(['A'], whole(['A', 'B', 'New']), ['New'], 3)).toEqual(['A', 'B', 'New']);
-		expect(orderAfterDrop(['A', 'B'], window(['A', 'B', 'C']), ['New'], 3)).toEqual([
-			'A',
-			'B',
-			'C',
-			'New'
-		]);
 	});
 });

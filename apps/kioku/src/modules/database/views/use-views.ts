@@ -2,6 +2,7 @@ import { useCompute } from 'feature-react/state';
 import React from 'react';
 import { tellError } from '@/components';
 import type { DatabaseEdit, ViewPatch } from '@/environment';
+import { watchBusy } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import { DEFAULT_VIEW, freeName, type TDatabaseSchema, type TView } from '../database';
 import { layoutOf, type TLayout } from '../layouts';
@@ -62,6 +63,12 @@ export function useViews(
 		});
 		return savingRef.current;
 	}, [edit]);
+
+	// Edits waiting for the delay count as a write on its way, for the e2e tests' `whenIdle`
+	React.useEffect(
+		() => watchBusy(`the views of ${folder}`, () => queueRef.current.length > 0),
+		[folder]
+	);
 
 	// Leaving the database writes what is still waiting
 	React.useEffect(() => () => void flush(), [flush]);
@@ -172,4 +179,15 @@ interface TViewsState {
 	addView: (base?: TView, like?: string) => string;
 	renameView: (index: number, name: string) => void;
 	removeView: (index: number) => void;
+	/** The database's saved view a view block shows, whose filters hide rows under the block's own */
+	saved?: TSavedView;
+}
+
+/** A saved view shown through a view block, which can't change it */
+export interface TSavedView {
+	view: TView;
+	/** The database's title */
+	database: string;
+	/** Opens the view on its database's page, where its filters change */
+	open: () => void;
 }

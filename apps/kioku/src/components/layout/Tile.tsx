@@ -1,41 +1,56 @@
 import { Button as ButtonPrimitive } from '@base-ui/react/button';
-import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { cn, renderPlainButton } from '../lib';
+import { renderPlainButton, type TWithIsDisabled } from '../internal';
+import { cn } from '../lib';
 
 /**
  * A thing to open, shown as a card in a grid, as Figma's file browser and Notion's Recently visited show theirs: a
  * preview on top, then its name with what leads it and a badge, and lines of meta below. The whole card is one
  * button; `actions`, such as a ⋯ menu or ×, show over the preview's corner on hover and focus, beside the button rather
- * than inside it. `dashed` is a card for something not made yet, such as a tour to start.
+ * than inside it. Every band is one height, the gallery's small band, since tiles lie on one grid of small cards and
+ * bands of two heights side by side read as a ragged row; `hasPreview={false}` is a card that is only its name and
+ * lines, with no band at all.
  */
 export const Tile: React.FC<TTileProps> = (props) => {
 	const {
-		variant,
-		size,
+		hasPreview = true,
 		preview,
 		leading,
 		title,
 		badge,
 		meta = [],
 		actions,
+		isDisabled,
 		className,
 		...rest
 	} = props;
 	return (
 		<div data-slot="tile" className={cn('group/tile relative h-full min-w-0', className)}>
-			<ButtonPrimitive render={renderPlainButton} className={tileVariants({ variant })} {...rest}>
-				<span aria-hidden className={cn(previewVariants({ variant, size }))}>
-					{preview}
-				</span>
-				<span className="flex min-w-0 flex-col gap-1 px-3 pt-2.5 pb-3">
+			<ButtonPrimitive render={renderPlainButton} disabled={isDisabled} className={TILE} {...rest}>
+				{hasPreview ? (
+					<span aria-hidden className={PREVIEW}>
+						{preview}
+					</span>
+				) : null}
+				<span
+					className={cn(
+						'flex min-w-0 flex-col gap-1 px-3 pt-2.5 pb-3',
+						// Without a band, the actions sit over the title's end, which keeps clear of them
+						!hasPreview && actions != null && 'pr-9'
+					)}
+				>
 					<span className="flex min-w-0 items-center gap-1.5">
 						{leading}
 						<span className="text-base-content min-w-0 truncate text-sm font-medium">{title}</span>
 						{badge}
 					</span>
-					{meta.map((line) => (
-						<span key={line} title={line} className="text-subtle truncate text-xs">
+					{meta.map((line, index) => (
+						<span
+							// eslint-disable-next-line @eslint-react/no-array-index-key -- the lines keep their order
+							key={index}
+							title={typeof line === 'string' ? line : undefined}
+							className="text-subtle min-w-0 truncate text-xs"
+						>
 							{line}
 						</span>
 					))}
@@ -50,50 +65,31 @@ export const Tile: React.FC<TTileProps> = (props) => {
 	);
 };
 
-export type TTileProps = Omit<ButtonPrimitive.Props, 'title' | 'className'> &
-	VariantProps<typeof previewVariants> & {
-		/** What the card shows of the thing, drawn from it, such as a page in small */
-		preview: React.ReactNode;
-		/** Before the title, such as an avatar or an icon */
-		leading?: React.ReactNode;
-		title: React.ReactNode;
-		/** After the title, such as "Open" */
-		badge?: React.ReactNode;
-		/** Lines below the title, each cut to the card and in full on hover: where it is, then when it was edited */
-		meta?: readonly string[];
-		/** Buttons over the preview's corner, shown on hover and focus */
-		actions?: React.ReactNode;
-		className?: string;
-	};
+export type TTileProps = TWithIsDisabled<Omit<ButtonPrimitive.Props, 'title' | 'className'>> & {
+	/** Whether the card has its preview band, true by default */
+	hasPreview?: boolean;
+	/** What the card shows of the thing, drawn from it, such as a page in small */
+	preview?: React.ReactNode;
+	/** Before the title, such as an avatar or an icon */
+	leading?: React.ReactNode;
+	title: React.ReactNode;
+	/** After the title, such as "Open" */
+	badge?: React.ReactNode;
+	/**
+	 * Lines below the title, each cut to the card's width: where it is, then when it was edited. A line of text shows in
+	 * full on hover; a line that is a node, such as a path cut in its middle, carries its own `title`.
+	 */
+	meta?: readonly React.ReactNode[];
+	/** Buttons over the preview's corner, shown on hover and focus */
+	actions?: React.ReactNode;
+	className?: string;
+};
 
-// The axes, which Settings › Components shows each of
-export const TILE_VARIANTS = ['card', 'dashed'] as const;
-export const TILE_SIZES = ['base', 'sm'] as const;
+const TILE =
+	'focus-visible:outline-ring bg-base-100 shadow-card hover:shadow-plate hover:bg-surface-hover active:bg-surface-pressed flex h-full w-full flex-col overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-edge) text-left transition-[background-color,border-color,box-shadow] duration-100 outline-none select-none';
 
-const tileVariants = cva(
-	'focus-visible:outline-ring flex h-full w-full flex-col overflow-hidden rounded-(--radius-card) text-left transition-[background-color,border-color,box-shadow] duration-100 outline-none select-none',
-	{
-		variants: {
-			variant: {
-				card: 'bg-base-100 shadow-card hover:shadow-plate hover:bg-surface-hover border-[0.5px] border-(--card-edge)',
-				dashed:
-					'border-separator-strong hover:border-separator-strong hover:bg-fill-hover border border-dashed bg-transparent'
-			} satisfies Record<(typeof TILE_VARIANTS)[number], string>
-		},
-		defaultVariants: { variant: 'card' }
-	}
+// The preview band, one height, a small gallery card's
+const PREVIEW = cn(
+	'bg-base-300 border-separator relative flex w-full shrink-0 overflow-hidden border-b-[0.5px]',
+	'h-(--h-tile-preview)'
 );
-
-const previewVariants = cva('relative flex w-full shrink-0 overflow-hidden', {
-	variants: {
-		variant: {
-			card: 'bg-base-300 border-separator border-b-[0.5px]',
-			dashed: 'text-faint items-center justify-center'
-		} satisfies Record<(typeof TILE_VARIANTS)[number], string>,
-		size: {
-			base: 'h-(--h-card-preview)',
-			sm: 'h-12'
-		} satisfies Record<(typeof TILE_SIZES)[number], string>
-	},
-	defaultVariants: { variant: 'card', size: 'base' }
-});

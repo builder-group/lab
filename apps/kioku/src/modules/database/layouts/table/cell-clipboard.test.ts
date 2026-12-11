@@ -13,6 +13,11 @@ describe('cell clipboard', () => {
 			['a', 'b'],
 			['c', 'd']
 		]);
+		// A cell holding line breaks is quoted; quotes in the middle of one are its text
+		expect(fromTsv('"two\nlines ""here"""\tb\n6" pipe\t"so"')).toEqual([
+			['two\nlines "here"', 'b'],
+			['6" pipe', '"so"']
+		]);
 		expect(toTsv([['one\ttwo', 'x']])).toBe('one two\tx');
 	});
 

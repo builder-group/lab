@@ -78,8 +78,8 @@ pub struct NotionApiOutcome {
     pub summary: Option<ImportSummary>,
 }
 
-/// Whether there is a secret, and whether an import runs or was stopped. Async, as reading the Keychain can wait on
-/// the person allowing it.
+/// Whether there is a secret, and whether an import runs or was stopped. Each window asks as it opens, so it never
+/// reads the secret, which macOS would ask the person to allow.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn notion_api_status(root_path: String) -> Result<NotionApiStatus, KiokuError> {
@@ -91,7 +91,7 @@ pub fn notion_api_status(root_path: String) -> Result<NotionApiStatus, KiokuErro
     };
     let stopped_at = checkpoint.map(|c| c["pages"].as_u64().unwrap_or(0) as usize);
     return Ok(NotionApiStatus {
-        has_secret: secret::load().is_some(),
+        has_secret: secret::is_kept(),
         is_running,
         progress: is_running.then(|| last_progress(&root)).flatten(),
         stopped_at,

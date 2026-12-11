@@ -4,10 +4,13 @@ import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import {
 	box,
+	changeRow,
 	changesList,
 	expect,
 	expectPage,
 	historyList,
+	pageColumn,
+	pointAt,
 	showChanges,
 	showHistory,
 	shownPane,
@@ -117,7 +120,7 @@ test.describe('page history', () => {
 		await openGardenPlan(page, workspace);
 		await openVersionFile(await showHistory(page), 'Move the tomatoes', 'Garden plan');
 
-		// One row says who did what and when, compared with the version before, and Restore version as the action
+		// One row says who did what and when, compared with the version before, and Restore on the header's plate
 		const main = shownPane(page);
 		const header = main.locator('header');
 		await expect(header).toContainText('You edited Garden plan');
@@ -127,13 +130,10 @@ test.describe('page history', () => {
 		await expect(main.getByRole('group', { name: 'Change' }).locator('ins').first()).toHaveText(
 			'by'
 		);
-		// The header's controls share one compact height; Restore stands out by its fill alone
-		const heights = await Promise.all(
-			[compared, header.getByRole('button', { name: 'Restore version' })].map(
-				async (control) => (await control.boundingBox())?.height
-			)
-		);
-		expect(heights[0]).toBe(heights[1]);
+		// Labeled, on the plate beside ⋯, where a change's Discard is: one header for a change and a version
+		const plate = header.getByRole('group', { name: 'Review' });
+		await expect(plate.getByRole('button').first()).toHaveText('Restore');
+		await expect(plate.getByRole('button').last()).toHaveAccessibleName('Review actions');
 
 		// Compared with nothing, the page shows as it was, with no marks
 		await compared.click();
@@ -146,7 +146,7 @@ test.describe('page history', () => {
 		await compared.click();
 		await page.getByRole('menuitemradio', { name: /^Now/ }).click();
 		await expect(header.getByRole('button', { name: /Compared with/ })).toContainText('Now');
-		await header.getByRole('button', { name: 'Markdown', exact: true }).click();
+		await main.getByRole('tab', { name: 'Markdown', exact: true }).click();
 		const line = (type: string) =>
 			main.locator(`diffs-container [data-line][data-line-type="${type}"]`).first();
 		await expect(line('change-deletion')).toContainText('Tomatoes by the wall.');
@@ -168,7 +168,7 @@ test.describe('page history', () => {
 		await workspace.open(page);
 		await openVersionFile(await showHistory(page), 'Plan fifteen', 'Plans');
 		const main = page.getByRole('main');
-		await main.getByRole('button', { name: 'Markdown', exact: true }).click();
+		await main.getByRole('tab', { name: 'Markdown', exact: true }).click();
 
 		const fold = main.locator('diffs-container [data-separator-wrapper]').first();
 		await expect(fold).toContainText('unchanged lines');
@@ -197,9 +197,7 @@ test.describe('page history', () => {
 		const text = main.getByText(/^A long line about the garden/).first();
 		await expect(text).toBeVisible();
 		// Full width runs past the column a page of page width sits in
-		const column = await page.evaluate(() =>
-			parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-page-column'))
-		);
+		const column = await pageColumn(page);
 		await expect.poll(async () => (await box(text)).width).toBeGreaterThan(column);
 	});
 
@@ -212,7 +210,7 @@ test.describe('page history', () => {
 		await openVersionFile(await showHistory(page), 'Drop notes', 'Old notes');
 
 		const main = page.getByRole('main');
-		await main.getByRole('button', { name: 'Markdown', exact: true }).click();
+		await main.getByRole('tab', { name: 'Markdown', exact: true }).click();
 		const deleted = main.getByRole('button', { name: /^Deleted/ });
 		await expect(deleted).toHaveAttribute('aria-expanded', 'false');
 		const line = main
@@ -230,7 +228,7 @@ test.describe('page history', () => {
 		const original = await workspace.read('garden-plan.md');
 		await openGardenPlan(page, workspace);
 		await openVersionFile(await showHistory(page), 'Create workspace', 'Garden plan');
-		await page.getByRole('main').getByRole('button', { name: 'Restore version' }).click();
+		await page.getByRole('main').getByRole('button', { name: 'Restore', exact: true }).click();
 
 		await expect.poll(() => workspace.read('garden-plan.md')).toBe(original);
 		// Not a version yet: it shows as your change
@@ -247,7 +245,7 @@ test.describe('page history', () => {
 	test('should undo a restore from its toast', async ({ page, workspace }) => {
 		await openGardenPlan(page, workspace);
 		await openVersionFile(await showHistory(page), 'Create workspace', 'Garden plan');
-		await page.getByRole('main').getByRole('button', { name: 'Restore version' }).click();
+		await page.getByRole('main').getByRole('button', { name: 'Restore', exact: true }).click();
 		await expectPage(workspace, 'garden-plan.md', {
 			title: 'Garden plan',
 			body: 'Tomatoes along the fence.\n'
@@ -275,9 +273,9 @@ test.describe('page history', () => {
 		await openVersionFile(await showHistory(page), 'Start Piranesi', 'Piranesi');
 
 		const main = page.getByRole('main');
-		await expect(main.getByText('Status:')).toBeVisible();
+		await expect(main.getByText('Status', { exact: true })).toBeVisible();
 		await expect(main.getByText('Reading', { exact: true })).toBeVisible();
-		await expect(main.getByText('30 Nov 2026')).toBeVisible();
+		await expect(main.getByText('Nov 30, 2026')).toBeVisible();
 		await expect(main.getByText('2026-11-30')).toHaveCount(0);
 	});
 });
@@ -331,14 +329,14 @@ test.describe('history', () => {
 		const header = shownPane(page).locator('header');
 		await expect(header.getByRole('img', { name: 'Claude Code' })).toBeVisible();
 		await expect(header).toContainText('Claude Code edited Welcome');
-		await expect(header.getByRole('button', { name: 'Restore version' })).toBeVisible();
+		await expect(header.getByRole('button', { name: 'Restore', exact: true })).toBeVisible();
 		await welcome.press('ArrowLeft');
 		await expect(agentVersion).toBeFocused();
 		await page.keyboard.press('ArrowLeft');
 		await expect(agentVersion).toHaveAttribute('aria-expanded', 'false');
 	});
 
-	test('should leave Changes once all is saved with ⌘S, the new version on top of History', async ({
+	test('should empty Changes once all is saved with ⌘S, the new version on top of History', async ({
 		page,
 		workspace
 	}) => {
@@ -352,12 +350,47 @@ test.describe('history', () => {
 		).toBeVisible();
 		await page.keyboard.press('Meta+s');
 
-		// Changes shows only while something waits for a version
-		await expect(changesList(page)).toBeHidden();
+		// Changes keeps only its heading while nothing waits for a version
+		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
+		await expect(page.getByText('Saved a version', { exact: true })).toBeVisible();
+		await page.keyboard.press('Meta+s');
+		await expect(page.getByText('No changes since the last version')).toBeVisible();
 		const today = historyList(page)
 			.getByRole('listitem', { name: /^Today/ })
 			.first();
 		await expect(today.getByRole('button').first()).toHaveText(/^Greet again/);
+	});
+
+	test('should hover a version as Changes hovers a file, a fill lighter than the open one', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('beds.md', '---\ntitle: Beds\n---\nThree raised beds.\n');
+		await workspace.open(page);
+		const history = await showHistory(page);
+		const fill = (row: Locator): Promise<string> =>
+			row.evaluate((element) => getComputedStyle(element).backgroundColor);
+		// The role resolved as the page draws it, since a fill reads in the browser's own color syntax
+		const role = (name: string): Promise<string> =>
+			page.evaluate((css) => {
+				const probe = document.createElement('div');
+				probe.style.backgroundColor = css;
+				document.body.append(probe);
+				const resolved = getComputedStyle(probe).backgroundColor;
+				probe.remove();
+				return resolved;
+			}, `var(${name})`);
+		const hover = await role('--fill-sidebar-hover');
+
+		// One hover for every row of the sidebar, half the open row's fill, never the general hover
+		const change = changeRow(page, 'Beds');
+		await pointAt(change);
+		await expect.poll(() => fill(change)).toBe(hover);
+		const version = versionRow(history, 'Create workspace');
+		await pointAt(version);
+		await expect.poll(() => fill(version)).toBe(hover);
+		expect(hover).not.toBe(await role('--fill-hover'));
+		expect(hover).not.toBe(await role('--fill-sidebar-selected'));
 	});
 
 	test('should load older versions as History scrolls, past the first 200', async ({

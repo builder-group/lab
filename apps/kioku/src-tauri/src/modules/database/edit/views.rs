@@ -4,19 +4,22 @@
 use super::{from_json, list_mut, set_key, string, word, TOP_ORDER};
 use crate::modules::database::definition::{
     self, CardSize, DatabaseView, FilterGroup, GroupSort, OpenPagesIn, ViewFilter, ViewFilterNode,
-    ViewGroupBy, ViewSort, ViewType,
+    ViewGroupBy, ViewSort, ViewType, ViewWrap,
 };
 use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::Schemas;
-use serde::{Deserialize, Deserializer};
+use kioku_format::yaml;
+use serde::ser::SerializeMap;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use yaml_rust2::yaml::Hash;
 use yaml_rust2::Yaml;
 
 /// What a view edit sets, by the names `read_database` gives a view's settings. A setting left out stays as it is,
-/// and `null` takes it out, as does an empty list or map, or a setting's default.
-#[derive(Debug, Clone, Default, Deserialize, specta::Type)]
+/// and `null` takes it out, as does an empty list or map, or a setting's default. What a view block sets over its saved
+/// view is one too, where `null` turns the saved view's setting off.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ViewPatch {
     #[serde(default)]
@@ -47,8 +50,14 @@ pub struct ViewPatch {
     #[specta(optional, type = Option<Vec<String>>)]
     pub order: Option<Option<Vec<String>>>,
     #[serde(default, deserialize_with = "some")]
-    #[specta(optional, type = Option<Vec<String>>)]
-    pub wrap: Option<Option<Vec<String>>>,
+    #[specta(optional, type = Option<ViewWrap>)]
+    pub wrap: Option<Option<ViewWrap>>,
+    #[serde(default, deserialize_with = "some")]
+    #[specta(optional, type = Option<bool>)]
+    pub show_vertical_lines: Option<Option<bool>>,
+    #[serde(default, deserialize_with = "some")]
+    #[specta(optional, type = Option<bool>)]
+    pub show_page_icon: Option<Option<bool>>,
     #[serde(default, deserialize_with = "some")]
     #[specta(optional, type = Option<OpenPagesIn>)]
     pub open: Option<Option<OpenPagesIn>>,
@@ -66,6 +75,42 @@ pub struct ViewPatch {
     pub card_size: Option<Option<CardSize>>,
 }
 
+/// Only what it sets, so the window tells a setting left out from one taken out, `null`. Written by hand because the
+/// bindings' generator takes no `skip_serializing_if`.
+impl Serialize for ViewPatch {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(None)?;
+        macro_rules! put {
+            ($($key:literal: $field:ident),+ $(,)?) => {
+                let ViewPatch { $($field),+ } = self;
+                $(if let Some(value) = $field {
+                    map.serialize_entry($key, value)?;
+                })+
+            };
+        }
+        put! {
+            "name": name,
+            "type": kind,
+            "filters": filters,
+            "groups": groups,
+            "sorts": sorts,
+            "groupBy": group_by,
+            "subGroup": sub_group,
+            "columns": columns,
+            "order": order,
+            "wrap": wrap,
+            "showVerticalLines": show_vertical_lines,
+            "showPageIcon": show_page_icon,
+            "open": open,
+            "widths": widths,
+            "calculate": calculate,
+            "preview": preview,
+            "cardSize": card_size,
+        }
+        return map.end();
+    }
+}
+
 /// A setting that is there, `null` included, so `null` can take it out
 fn some<'de, T: Deserialize<'de>, D: Deserializer<'de>>(d: D) -> Result<Option<T>, D::Error> {
     return T::deserialize(d).map(Some);
@@ -73,7 +118,7 @@ fn some<'de, T: Deserialize<'de>, D: Deserializer<'de>>(d: D) -> Result<Option<T
 
 impl ViewPatch {
     /// `view` with the patch's settings
-    fn applied(&self, view: &DatabaseView) -> DatabaseView {
+    pub fn applied(&self, view: &DatabaseView) -> DatabaseView {
         let mut next = view.clone();
         fn take<T: Clone>(slot: &mut T, value: &Option<T>) {
             if let Some(value) = value {
@@ -90,6 +135,8 @@ impl ViewPatch {
         take(&mut next.columns, &self.columns);
         take(&mut next.order, &self.order);
         take(&mut next.wrap, &self.wrap);
+        take(&mut next.show_vertical_lines, &self.show_vertical_lines);
+        take(&mut next.show_page_icon, &self.show_page_icon);
         take(&mut next.open, &self.open);
         take(&mut next.widths, &self.widths);
         take(&mut next.calculate, &self.calculate);
@@ -99,8 +146,10 @@ impl ViewPatch {
     }
 }
 
-/// The keys of a view in the order a new one is put among them
-const VIEW_ORDER: &[&str] = &[
+/// The keys of a view in the order a new one is put among them, those only a view block has included
+pub(super) const VIEW_ORDER: &[&str] = &[
+    "database",
+    "view",
     "name",
     "type",
     "filter",
@@ -110,11 +159,16 @@ const VIEW_ORDER: &[&str] = &[
     "columns",
     "order",
     "wrap",
+    "show_vertical_lines",
+    "show_page_icon",
     "open",
     "widths",
     "calculate",
     "preview",
     "card_size",
+    "limit",
+    "show_title",
+    "tabs",
 ];
 
 pub fn add(
@@ -264,8 +318,13 @@ pub(super) fn write_patch(
     }
     let layout = (!is_block).then(|| next.kind.unwrap_or(ViewType::Table));
     let grouping = |group: &ViewGroupBy| group_by_yaml(group, layout);
+    let [old_filter, old_sort] = ["filter", "sort"].map(|key| match item.get(&string(key)) {
+        Some(Yaml::Array(entries)) => entries.clone(),
+        None | Some(Yaml::Null) => Vec::new(),
+        Some(entry) => vec![entry.clone()],
+    });
     let mut set = |key: &str, value: Option<Yaml>| {
-        let value = value.map(|value| short_group_by(key, item.get(&string(key)), value));
+        let value = value.map(|value| as_grouped(key, item.get(&string(key)), value));
         set_key(item, key, value, VIEW_ORDER);
     };
     if next.name != view.name {
@@ -284,21 +343,18 @@ pub(super) fn write_patch(
                 .and_then(|s| s.property(property))
                 .is_some_and(|p| p.kind.is_date());
         };
-        let conditions = next.filters.iter().map(|f| condition_yaml(f, &is_date));
-        let groups = next
-            .groups
-            .iter()
-            .flatten()
-            .map(|g| group_yaml(g, &is_date));
-        let filter: Vec<Yaml> = conditions.chain(groups).collect();
-        set(
-            "filter",
-            (!filter.is_empty()).then_some(Yaml::Array(filter)),
-        );
+        let conditions = next.filters.iter().cloned().map(ViewFilterNode::Condition);
+        let groups = next.groups.iter().flatten().cloned();
+        let nodes = conditions.chain(groups.map(ViewFilterNode::Group));
+        let filter = with_unread(&old_filter, nodes, definition::read_filter, |node| {
+            node_yaml(node, &is_date)
+        });
+        set("filter", filter);
     }
     if next.sorts != view.sorts {
-        let sorts: Vec<Yaml> = next.sorts.iter().map(sort_yaml).collect();
-        set("sort", (!sorts.is_empty()).then_some(Yaml::Array(sorts)));
+        let sorts = next.sorts.iter().cloned();
+        let sort = with_unread(&old_sort, sorts, definition::read_sort, sort_yaml);
+        set("sort", sort);
     }
     if next.group_by != view.group_by {
         set("group_by", next.group_by.as_ref().map(grouping));
@@ -316,10 +372,25 @@ pub(super) fn write_patch(
         );
     }
     if next.wrap != view.wrap {
-        set(
-            "wrap",
-            next.wrap.as_deref().filter(|w| !w.is_empty()).map(names),
-        );
+        let wrap = match &next.wrap {
+            Some(ViewWrap::All(true)) => Some(Yaml::Boolean(true)),
+            Some(ViewWrap::Columns(columns)) if !columns.is_empty() => Some(names(columns)),
+            _ => None,
+        };
+        set("wrap", wrap);
+    }
+    // Each is shown without its key, as in Notion, so only `false` is written
+    for (key, next, was) in [
+        (
+            "show_vertical_lines",
+            next.show_vertical_lines,
+            view.show_vertical_lines,
+        ),
+        ("show_page_icon", next.show_page_icon, view.show_page_icon),
+    ] {
+        if next != was {
+            set(key, (next == Some(false)).then_some(Yaml::Boolean(false)));
+        }
     }
     if next.open != view.open {
         set(
@@ -366,15 +437,52 @@ pub(super) fn write_patch(
     }
 }
 
+/// A view's filter or sorts, `old` as the file has them, changed to `entries`: an entry the file has stays as it is
+/// written there, and those Kioku can't read, such as a condition with an operator of a newer version, stay after
+/// the others. `None` for an empty list.
+fn with_unread<T: PartialEq>(
+    old: &[Yaml],
+    entries: impl Iterator<Item = T>,
+    read: impl Fn(&Value) -> Option<T>,
+    write: impl Fn(&T) -> Yaml,
+) -> Option<Yaml> {
+    let old: Vec<(Option<T>, &Yaml)> = old
+        .iter()
+        .map(|entry| (read(&yaml::value_json(entry.clone())), entry))
+        .collect();
+    let mut list: Vec<Yaml> = entries
+        .map(|entry| {
+            let written = old.iter().find(|(read, _)| read.as_ref() == Some(&entry));
+            return written.map_or_else(|| write(&entry), |(_, yaml)| (*yaml).clone());
+        })
+        .collect();
+    let unread = old.iter().filter(|(read, _)| read.is_none());
+    list.extend(unread.map(|(_, yaml)| (*yaml).clone()));
+    return (!list.is_empty()).then_some(Yaml::Array(list));
+}
+
+/// The keys of a grouping
+const GROUP_KEYS: &[&str] = &["property", "hide_empty", "sort", "colors", "hidden"];
+
+/// A grouping, the value of `key`, over `old`, the one the file has: it keeps the keys Kioku doesn't read, and
 /// `group_by: Status` and `sub_group: Area` stay the short form while the grouping is by a property alone
-fn short_group_by(key: &str, old: Option<&Yaml>, value: Yaml) -> Yaml {
-    let is_group = key == "group_by" || key == "sub_group";
-    if !is_group || !matches!(old, Some(Yaml::String(_))) {
+fn as_grouped(key: &str, old: Option<&Yaml>, value: Yaml) -> Yaml {
+    if key != "group_by" && key != "sub_group" {
         return value;
     }
-    return match &value {
-        Yaml::Hash(map) if map.len() == 1 => map.get(&string("property")).cloned().unwrap_or(value),
-        _ => value,
+    return match (old, value) {
+        (Some(Yaml::String(_)), Yaml::Hash(map)) if map.len() == 1 => map
+            .get(&string("property"))
+            .cloned()
+            .unwrap_or(Yaml::Hash(map)),
+        (Some(Yaml::Hash(old)), Yaml::Hash(mut map)) => {
+            let unread = old
+                .iter()
+                .filter(|(key, _)| !key.as_str().is_some_and(|key| GROUP_KEYS.contains(&key)));
+            map.extend(unread.map(|(key, value)| (key.clone(), value.clone())));
+            Yaml::Hash(map)
+        }
+        (_, value) => value,
     };
 }
 
@@ -406,18 +514,19 @@ fn condition_yaml(filter: &ViewFilter, is_date: &dyn Fn(&str) -> bool) -> Yaml {
     return Yaml::Hash(out);
 }
 
+fn node_yaml(node: &ViewFilterNode, is_date: &dyn Fn(&str) -> bool) -> Yaml {
+    return match node {
+        ViewFilterNode::Group(group) => group_yaml(group, is_date),
+        ViewFilterNode::Condition(filter) => condition_yaml(filter, is_date),
+    };
+}
+
 fn group_yaml(group: &FilterGroup, is_date: &dyn Fn(&str) -> bool) -> Yaml {
     let (key, nodes) = match group {
         FilterGroup::Any { any } => ("any", any),
         FilterGroup::All { all } => ("all", all),
     };
-    let items = nodes
-        .iter()
-        .map(|node| match node {
-            ViewFilterNode::Group(group) => group_yaml(group, is_date),
-            ViewFilterNode::Condition(filter) => condition_yaml(filter, is_date),
-        })
-        .collect();
+    let items = nodes.iter().map(|node| node_yaml(node, is_date)).collect();
     let mut out = Hash::new();
     out.insert(string(key), Yaml::Array(items));
     return Yaml::Hash(out);
@@ -491,8 +600,10 @@ pub fn forget_property(view: &mut Hash, name: &str) {
             view.remove(&string(key));
         }
     }
-    if view.get(&string("preview")).is_some_and(is_it) {
-        view.remove(&string("preview"));
+    for key in ["date", "end_date", "preview"] {
+        if view.get(&string(key)).is_some_and(is_it) {
+            view.remove(&string(key));
+        }
     }
     for key in ["sort", "filter"] {
         let Some(value) = view.get_mut(&string(key)) else {

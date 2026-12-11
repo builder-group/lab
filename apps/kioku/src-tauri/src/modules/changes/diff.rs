@@ -1,9 +1,12 @@
-//! Line diffs for splitting a change into parts, crediting its lines and pairing renames, on `similar`'s Myers diff.
-//! It works in linear space, and on huge or very different texts, or past `DEADLINE`, it settles for an edit a little
-//! longer than the shortest, so a rewrite of a huge page, or a line-ending change that touches every line, never
-//! takes long or much memory.
+//! Line diffs for splitting a change into parts, crediting its lines and pairing renames, on `similar`'s histogram
+//! diff, git's `--histogram`. It lines the two sides up on the lines that occur least, so a paragraph that stays
+//! anchors the diff and blank lines, which every page repeats, never do: removing a list item and adding one further
+//! down reads as that, not as the paragraph between them rewritten twice. Where no line is rare, as in a rewrite of
+//! every paragraph, it falls back to Myers' shortest edit, which works in linear space, and on huge or very different
+//! texts, or past `DEADLINE`, settles for an edit a little longer, so a rewrite of a huge page, or a line-ending
+//! change that touches every line, never takes long or much memory.
 
-use similar::algorithms::{myers, DiffHook};
+use similar::algorithms::{histogram, DiffHook};
 use std::hash::Hash;
 use std::time::{Duration, Instant};
 
@@ -18,13 +21,78 @@ pub enum Run {
 // For one diff. Pages of a few thousand lines diff in milliseconds.
 const DEADLINE: Duration = Duration::from_millis(500);
 
-/// The shortest edit from `old` to `new`, or one close to it, as runs in order. Between two kept runs, removals come
-/// before additions.
+/// The edit from `old` to `new` as runs in order, anchored on the rarest lines both sides keep, each change ending
+/// as soon as it can (`split_changes`). Between two kept runs, removals come before additions.
 pub fn diff<T: Hash + Eq>(old: &[T], new: &[T]) -> Vec<Run> {
     let mut runs = Runs::default();
     let deadline = Some(Instant::now() + DEADLINE);
-    let Ok(()) = myers::diff_deadline(&mut runs, old, 0..old.len(), new, 0..new.len(), deadline);
-    return runs.runs;
+    let Ok(()) =
+        histogram::diff_deadline(&mut runs, old, 0..old.len(), new, 0..new.len(), deadline);
+    return split_changes(old, new, &runs.runs);
+}
+
+/// Splits a change that both removes and adds where it can end sooner, for an edit as long. When lines one side of it
+/// has after its first line repeat the kept lines that follow it, those kept lines are taken as that earlier copy, and
+/// what came between goes after them as a removal or an addition of its own. So a paragraph edited and the list item
+/// under it removed are two changes, with the blank line between them kept, rather than one change that runs from the
+/// paragraph to the blank line before the next one.
+fn split_changes<T: Eq>(old: &[T], new: &[T], runs: &[Run]) -> Vec<Run> {
+    let mut out = Runs::default();
+    let (mut i, mut j) = (0, 0);
+    let mut at = 0;
+    while at < runs.len() {
+        if let [Run::Removed(r), Run::Added(a), Run::Same(s), ..] = runs[at..] {
+            // Kept lines stay between this change and the next, so removals still come first
+            let most = if at + 3 < runs.len() { s - 1 } else { s };
+            if let Some((k, d)) = repeat(old, i, r, most) {
+                out.extend([
+                    Run::Removed(k),
+                    Run::Added(a),
+                    Run::Same(d),
+                    Run::Removed(r - k),
+                ]);
+                out.push(Run::Same(s - d));
+            } else if let Some((k, d)) = repeat(new, j, a, most) {
+                out.extend([
+                    Run::Removed(r),
+                    Run::Added(k),
+                    Run::Same(d),
+                    Run::Added(a - k),
+                ]);
+                out.push(Run::Same(s - d));
+            } else {
+                out.extend([Run::Removed(r), Run::Added(a), Run::Same(s)]);
+            }
+            i += r + s;
+            j += a + s;
+            at += 3;
+            continue;
+        }
+        let run = runs[at];
+        match run {
+            Run::Same(n) => {
+                i += n;
+                j += n;
+            }
+            Run::Removed(n) => i += n,
+            Run::Added(n) => j += n,
+        }
+        out.push(run);
+        at += 1;
+    }
+    return out.runs;
+}
+
+/// Where one side of a change, the `len` lines from `start`, repeats the kept lines after it from a line past its
+/// first: that line's offset and how many of up to `most` kept lines it repeats
+fn repeat<T: Eq>(side: &[T], start: usize, len: usize, most: usize) -> Option<(usize, usize)> {
+    let kept = start + len;
+    return (1..len).find_map(|k| {
+        let count = (0..most.min(len - k))
+            .take_while(|t| side[start + k + t] == side[kept + t])
+            .count();
+        return (count > 0).then_some((k, count));
+    });
 }
 
 /// Collects the diff's runs, holding removals and additions until the next kept run
@@ -36,6 +104,12 @@ struct Runs {
 }
 
 impl Runs {
+    fn extend(&mut self, runs: impl IntoIterator<Item = Run>) {
+        for run in runs {
+            self.push(run);
+        }
+    }
+
     fn flush(&mut self) {
         let (removed, added) = (self.removed, self.added);
         self.removed = 0;
@@ -114,7 +188,7 @@ mod tests {
     }
 
     #[test]
-    fn a_diff_turns_the_old_side_into_the_new_one_in_the_fewest_steps() {
+    fn a_diff_turns_the_old_side_into_the_new_one() {
         let cases: [(&[&str], &[&str]); 6] = [
             (&[], &[]),
             (&["a"], &[]),
@@ -130,19 +204,33 @@ mod tests {
             let runs = diff(old, new);
             assert_eq!(replay(old, new, &runs), new.to_vec());
         }
-        // Myers' example: an edit of 5 steps
-        let runs = diff(
-            &["a", "b", "c", "a", "b", "b", "a"],
-            &["c", "b", "a", "b", "a", "c"],
+    }
+
+    #[test]
+    fn a_diff_keeps_a_paragraph_that_stays_rather_than_the_blank_lines_around_it() {
+        // A list item removed above a paragraph and a to-do added below it. Keeping both blank lines would be as short
+        // an edit, and would read as the paragraph removed and written again.
+        let old = ["Tomatoes.", "", "- Peas", "", "Water on Sundays.", ""];
+        let new = [
+            "Tomatoes, sunny.",
+            "",
+            "Water on Sundays.",
+            "",
+            "- [ ] Mulch",
+            "",
+        ];
+        assert_eq!(
+            diff(&old, &new),
+            vec![
+                Run::Removed(1),
+                Run::Added(1),
+                Run::Same(1),
+                Run::Removed(2),
+                Run::Same(1),
+                Run::Added(2),
+                Run::Same(1),
+            ]
         );
-        let steps: usize = runs
-            .iter()
-            .map(|r| match r {
-                Run::Removed(n) | Run::Added(n) => *n,
-                Run::Same(_) => 0,
-            })
-            .sum();
-        assert_eq!(steps, 5);
     }
 
     #[test]

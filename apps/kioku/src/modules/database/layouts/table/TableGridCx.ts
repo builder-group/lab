@@ -1,8 +1,16 @@
 import { createState } from 'feature-state';
-import type { Row, RowPage } from '@/environment';
+import type { Row, RowGroup, RowPage } from '@/environment';
 import type { TProperty } from '../../database';
 import { isEditable, isTextType } from '../../properties/PropertyField';
-import { rowAt, rowIndex, type TRowItem } from '../../rows/row-window';
+import {
+	groupKeyAt,
+	groupSpanAt,
+	rowAt,
+	rowIndex,
+	rowsAt,
+	type TRowItem
+} from '../../rows/row-window';
+import type { TNewRowCells } from '../../rows/rows';
 import { cellText, fromTsv, pastedValue, toHtmlTable, toTsv } from './cell-clipboard';
 
 /**
@@ -21,10 +29,16 @@ export class TableGridCx {
 	private input: TTableGridInput = EMPTY_INPUT;
 	// The lines of `input.items` holding rows, which the keys move between
 	private lines: number[] = [];
-	// Whether the key last pressed in the grid or its editors ends editing, see `takeEndedByKey`
-	private isEndedByKey = false;
+	// What the person did last, when it ends editing, see `takeEnding`
+	private ending: TEnding | null = null;
+	// The cell the keys were on as focus left the grid, which they come back to, see `focus`
+	private left: TCell | null = null;
 	// The row ticked last, which a Shift-click ticks every row from
 	private tickedLast: string | null = null;
+	// The cell of a new row's name just typed, as `$cursor` holds it, see `noteNamed`
+	private named: TCell | null = null;
+	// The key that starts the name of the row about to show, see `startNaming`
+	private firstKey: string | null = null;
 	// The range a fill handle's drag started from, and the cells it spans so far
 	private fill: { source: TArea; target: TArea } | null = null;
 
@@ -53,11 +67,30 @@ export class TableGridCx {
 		return this.lines;
 	}
 
-	/** The line showing the row at `path`, `-1` when the fetched rows don't hold it */
-	lineOf(path: string): number {
-		const { page, items } = this.input;
-		const index = rowIndex(page, path);
+	/**
+	 * The line showing the row at `path`, `-1` when the fetched rows don't hold it. Either can be a path the row had
+	 * before a rename: rows show at theirs until they are read again, and a cell stays at the one it was selected at.
+	 * A row in several groups shows on a line in each, of which it is the one in `group`, else the first.
+	 */
+	lineOf(path: string, group: string | null = null): number {
+		const { page, items, latestPath } = this.input;
+		const now = latestPath(path);
+		const row = page.rows.find((each) => latestPath(each.path) === now);
+		const index = row == null ? -1 : rowIndex(page, row.path, group);
 		return index < 0 ? -1 : items.findIndex((item) => item.kind === 'row' && item.index === index);
+	}
+
+	/** The cell of `column` on `line`, `null` when it isn't a fetched row's line */
+	cellOn(line: number, column: number): TCell | null {
+		const row = this.rowOfLine(line);
+		const group = this.groupOfLine(line);
+		return row == null ? null : { path: row.path, column, ...(group == null ? {} : { group }) };
+	}
+
+	/** The key of the group the row on `line` is listed in there, `null` without grouping */
+	groupOfLine(line: number): string | null {
+		const item = this.input.items[line];
+		return item?.kind === 'row' ? groupKeyAt(this.input.page.groups, item.index) : null;
 	}
 
 	/** The row on `line`, when it is a row's line and fetched */
@@ -73,8 +106,8 @@ export class TableGridCx {
 			return null;
 		}
 		const end = this.$rangeEnd.get() ?? cursor;
-		const at = this.lines.indexOf(this.lineOf(cursor.path));
-		const to = this.lines.indexOf(this.lineOf(end.path));
+		const at = this.lines.indexOf(this.lineOf(cursor.path, cursor.group));
+		const to = this.lines.indexOf(this.lineOf(end.path, end.group));
 		if (at < 0 || to < 0) {
 			return null;
 		}
@@ -100,7 +133,11 @@ export class TableGridCx {
 	fillCorner(): TArea | null {
 		const area = this.area();
 		const isShown =
-			area != null && area.left > 0 && this.$editing.get() == null && !this.input.selected.size;
+			!this.input.isReadOnly &&
+			area != null &&
+			area.left > 0 &&
+			this.$editing.get() == null &&
+			!this.input.selected.size;
 		return isShown ? area : null;
 	}
 
@@ -120,8 +157,11 @@ export class TableGridCx {
 	/** Edits `cell`, its text replaced by `initialText` when a key started it; a checkbox ticks instead */
 	startEditing(cell: TCell, initialText: string | null): void {
 		const property = this.propertyAt(cell.column);
-		const row = this.input.page.rows.find((r) => r.path === cell.path);
+		const row = this.rowOfLine(this.lineOf(cell.path, cell.group));
 		this.$cursor.set(cell);
+		if (this.input.isReadOnly) {
+			return;
+		}
 		if (property?.type === 'checkbox' && row != null && isEditable(property)) {
 			this.input.onSetValue(row, property.name, row.properties[property.name] !== true);
 			return;
@@ -137,31 +177,112 @@ export class TableGridCx {
 		this.$editing.set(null);
 	}
 
+	/**
+	 * The name of the row just added at `path` is typed, so typing on with its cell selected names the next row rather
+	 * than this one again, until the keys go elsewhere
+	 */
+	noteNamed(path: string): void {
+		const { latestPath } = this.input;
+		const cursor = this.$cursor.get();
+		const isOnIt = cursor?.column === 0 && latestPath(cursor.path) === latestPath(path);
+		this.named = isOnIt ? cursor : null;
+	}
+
+	/** Takes the keys into the name of the row just added at `path`, after the one that added it */
+	startNaming(path: string): void {
+		const name = { path, column: 0 };
+		this.select(name, false);
+		this.startEditing(name, this.firstKey);
+		this.firstKey = null;
+	}
+
+	/** Adds a row below the cursor's, in its group, as Notion's ⇧Enter does, its name starting with `firstKey` */
+	addBelow(firstKey: string | null = null): void {
+		const cursor = this.$cursor.get();
+		const line = cursor == null ? -1 : this.lineOf(cursor.path, cursor.group);
+		const row = this.rowOfLine(line);
+		if (row == null || this.input.isReadOnly) {
+			return;
+		}
+		const { page, items } = this.input;
+		const span = groupSpanAt(page.groups, rowIndex(page, row.path, cursor?.group));
+		// The last row's goes last, as "New page" adds one, so the view keeps no order for it
+		const isLast = items[line + 1]?.kind !== 'row';
+		this.firstKey = firstKey;
+		this.input.onAddRow(span?.group, span?.sub, isLast ? null : row.path);
+	}
+
 	/** Notes a key pressed in the grid, also in a cell's editor, before the editor acts on it */
-	noteKey(key: string): void {
-		this.isEndedByKey = ['Enter', 'Escape', 'Tab'].includes(key);
+	noteKey({ key, shiftKey }: TEndingKey): void {
+		this.ending = ['Enter', 'Escape', 'Tab'].includes(key) ? { key, shiftKey } : null;
+	}
+
+	/** Notes a press, in the table, its cells' popups included, or outside it */
+	notePress(isInTable: boolean): void {
+		this.ending = isInTable ? null : 'outside';
 	}
 
 	/**
-	 * Whether the editing that ends now ended by Enter, Escape or Tab, so the grid takes the keys back at once, rather
-	 * than by a click elsewhere. Asking forgets it.
+	 * What the editing that ends now ended by: Enter, Escape or Tab, so the grid takes the keys back at once, or a press
+	 * `outside` the table on a text being typed, which leaves it; `null` for a press elsewhere in it, and one outside
+	 * that only closes a cell's picker. Asking forgets it.
 	 */
-	takeEndedByKey(): boolean {
-		const isEnded = this.isEndedByKey;
-		this.isEndedByKey = false;
-		return isEnded;
+	takeEnding(): TEnding | null {
+		const { ending } = this;
+		this.ending = null;
+		const editing = this.$editing.get();
+		const property = editing == null ? null : this.propertyAt(editing.column);
+		const isPicker = property != null && !isTextType(property.type);
+		return ending === 'outside' && isPicker ? null : ending;
+	}
+
+	/** Goes on to the next cell, or back to the one before, as Tab and ⇧Tab do */
+	moveOn(isBack: boolean): void {
+		this.move({ key: 'Tab', shiftKey: isBack }, 0, isBack ? -1 : 1);
 	}
 
 	/** The grid lost focus to something outside it: the cursor goes, unless a cell's editor took the focus */
 	blur(): void {
 		if (this.$editing.get() == null) {
+			this.left = this.$cursor.get() ?? this.left;
 			this.$cursor.set(null);
 		}
 	}
 
+	/** The grid got focus: the cursor is back on the cell it was on as focus left, such as for a menu that closed */
+	focus(): void {
+		if (this.$cursor.get() == null) {
+			this.$cursor.set(this.left);
+		}
+		this.left = null;
+	}
+
+	/** A press in the grid chooses its own cell, so the one focus left from is forgotten */
+	forgetPlace(): void {
+		this.left = null;
+	}
+
+	/** Rows are moved to Trash: the keys stay in the table, on the next row that stays, or the one before */
+	goOnPast(paths: readonly string[]): void {
+		const { latestPath } = this.input;
+		const gone = new Set(paths.map(latestPath));
+		const isGone = (line: number): boolean => {
+			const row = this.rowOfLine(line);
+			return row != null && gone.has(latestPath(row.path));
+		};
+		const last = this.lines.findLastIndex(isGone);
+		const stays = (line: number): boolean => this.rowOfLine(line) != null && !isGone(line);
+		const next =
+			this.lines.slice(last + 1).find(stays) ??
+			this.lines.slice(0, Math.max(last, 0)).findLast(stays);
+		const { column } = this.$cursor.get() ?? this.left ?? { column: 0 };
+		this.$rangeEnd.set(null);
+		this.$cursor.set(next == null ? null : this.cellOn(next, column));
+	}
+
 	/**
 	 * A key pressed on the grid itself, not in an editor: arrows and Tab move, Shift with an arrow spans a range, Enter
-	 * and typing edit, Space ticks a checkbox, Backspace clears, ⌘C copies and ⌘V pastes, and Escape turns a range
+	 * and typing edit, ⇧Enter adds a row below, Space ticks a checkbox, Backspace clears, ⌘C copies and ⌘V pastes, and Escape turns a range
 	 * into its rows selected, then lets go of them. Returns whether the browser's own action is prevented.
 	 */
 	key(event: TGridKey): boolean {
@@ -170,7 +291,7 @@ export class TableGridCx {
 		}
 		const cursor = this.$cursor.get();
 		const { selected } = this.input;
-		const isOnRow = cursor != null && this.lineOf(cursor.path) >= 0;
+		const isOnRow = cursor != null && this.lineOf(cursor.path, cursor.group) >= 0;
 		const property = cursor == null ? null : this.propertyAt(cursor.column);
 		const isCommand = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey;
 		if (isCommand && event.code === 'KeyC' && (cursor != null || selected.size > 0)) {
@@ -222,6 +343,10 @@ export class TableGridCx {
 				if (cursor == null || !isOnRow) {
 					return false;
 				}
+				if (event.shiftKey) {
+					this.addBelow();
+					return true;
+				}
 				this.startEditing(cursor, null);
 				return true;
 			case ' ':
@@ -244,6 +369,10 @@ export class TableGridCx {
 			property == null ||
 			isTextType(property.type) ||
 			['select', 'status', 'multi_select', 'relation'].includes(property.type);
+		if (cursor === this.named) {
+			this.addBelow(event.key);
+			return true;
+		}
 		if (typesText && (property == null || isEditable(property))) {
 			this.startEditing(cursor, event.key);
 			return true;
@@ -255,8 +384,7 @@ export class TableGridCx {
 	copy(): void {
 		const { page, selected } = this.input;
 		const area = this.area();
-		const rows =
-			selected.size > 0 ? page.rows.filter((r) => selected.has(r.path)) : this.areaRows();
+		const rows = selected.size > 0 ? rowsAt(page, selected) : this.areaRows();
 		const [left, right] =
 			selected.size > 0 ? [0, this.columnCount() - 1] : [area?.left ?? 0, area?.right ?? 0];
 		const cells = rows.map((row) => {
@@ -272,43 +400,68 @@ export class TableGridCx {
 		}
 	}
 
-	/** Pasted cells from the range's or the cell's corner on, right and down; one value fills the whole range */
+	/**
+	 * Pasted cells from the range's or the cell's corner on, right and down; one value fills the whole range. Lines past
+	 * the last row add rows, as Notion's do, and so do all of them right after a new row is named, as typing does.
+	 */
 	paste(text: string): void {
 		const area = this.area();
-		if (area == null) {
+		if (area == null || this.input.isReadOnly) {
 			return;
 		}
 		const grid = fromTsv(text);
 		const isFill = grid.length === 1 && grid[0]?.length === 1 && this.isRange();
-		const rows = this.lines.slice(area.top).flatMap((line) => this.rowOfLine(line) ?? []);
-		const writes: TCellWrite[] = [];
+		const isNamed = this.$cursor.get() === this.named && area.top === this.lines.length - 1;
+		const top = area.top + (isNamed ? 1 : 0);
 		const height = isFill ? area.bottom - area.top + 1 : grid.length;
-		for (let r = 0; r < height && r < rows.length; r++) {
-			const row = rows[r];
-			const line = isFill ? null : grid[r];
+		const pasted: TPaste = { renames: [], writes: [], rows: [] };
+		let left = 0;
+		for (let r = 0; r < height; r++) {
+			const line = isFill ? undefined : grid[r];
 			const width = isFill ? area.right - area.left + 1 : (line?.length ?? 0);
+			const isPastLast = top + r >= this.lines.length;
+			const row = isPastLast ? undefined : this.rowOfLine(this.lines[top + r] ?? -1);
+			const added: TNewRowCells = { title: '', values: {} };
 			for (let c = 0; c < width; c++) {
 				const column = area.left + c;
 				const property = this.propertyAt(column);
-				const pasted = isFill ? (grid[0]?.[0] ?? '') : (line?.[c] ?? '');
-				if (row == null || column >= this.columnCount()) {
-					continue;
-				}
-				if (property == null) {
-					const title = pasted.trim();
-					if (title !== '' && title !== row.title) {
-						this.input.onRename(row, title);
+				const cell = (isFill ? grid[0]?.[0] : line?.[c])?.trim() ?? '';
+				if (column >= this.columnCount() || (row == null && !isPastLast)) {
+					left += cell === '' ? 0 : 1;
+				} else if (property == null) {
+					const title = cell.replace(/\s*\n\s*/g, ' ');
+					if (row == null) {
+						added.title = title;
+					} else if (title !== '' && title !== row.title) {
+						pasted.renames.push([row, title]);
 					}
 				} else if (isEditable(property)) {
-					writes.push([row, property.name, pastedValue(pasted, property)]);
+					const value = pastedValue(cell, property);
+					// Text that isn't a value of the column's type, such as a word in a number's, leaves the cell as it was
+					if (cell !== '' && value == null) {
+						left++;
+					} else if (row != null) {
+						pasted.writes.push([row, property.name, value]);
+					} else if (cell !== '') {
+						added.values[property.name] = value;
+					}
 				}
 			}
+			if (added.title !== '' || Object.keys(added.values).length > 0) {
+				pasted.rows.push(added);
+			}
 		}
-		this.input.onSetValues(writes);
+		this.input.onPaste(pasted);
+		if (left > 0) {
+			this.host.tellLeftOut(left);
+		}
 	}
 
 	/** Backspace and Delete: the range's or the cell's values, not the title, as Notion clears them */
 	clear(): void {
+		if (this.input.isReadOnly) {
+			return;
+		}
 		const area = this.area();
 		const writes: TCellWrite[] = [];
 		for (const row of this.areaRows()) {
@@ -340,12 +493,12 @@ export class TableGridCx {
 	}
 
 	/** The fill handle's drag over `cell`, which spans down or right from the range, whichever it went further */
-	fillTo(cell: TCell): void {
+	fillTo(cell: { line: number; column: number }): void {
 		if (this.fill == null) {
 			return;
 		}
 		const { source, target } = this.fill;
-		const line = this.lines.indexOf(this.lineOf(cell.path));
+		const line = this.lines.indexOf(cell.line);
 		const down = line - source.bottom;
 		const right = cell.column - source.right;
 		const next =
@@ -358,11 +511,11 @@ export class TableGridCx {
 			return;
 		}
 		this.fill = { source, target: next };
-		const top = this.rowOfLine(this.lines[next.top] ?? -1);
-		const bottom = this.rowOfLine(this.lines[next.bottom] ?? -1);
+		const top = this.cellOn(this.lines[next.top] ?? -1, next.left);
+		const bottom = this.cellOn(this.lines[next.bottom] ?? -1, next.right);
 		if (top != null && bottom != null) {
-			this.$cursor.set({ path: top.path, column: next.left });
-			this.$rangeEnd.set({ path: bottom.path, column: next.right });
+			this.$cursor.set(top);
+			this.$rangeEnd.set(bottom);
 		}
 	}
 
@@ -410,32 +563,33 @@ export class TableGridCx {
 
 	/** The selected rows to Trash, and the selection let go */
 	trashSelected(): void {
+		if (this.input.isReadOnly) {
+			return;
+		}
 		this.input.onTrash([...this.input.selected]);
 		this.input.onSelectRows(new Set());
 	}
 
 	// An arrow or Tab: Shift with an arrow moves the range's far corner, as in a spreadsheet, and Tab wraps to the next
 	// or previous row
-	private move(event: TGridKey, rowDelta: number, columnDelta: number): boolean {
+	private move(event: TEndingKey, rowDelta: number, columnDelta: number): boolean {
 		const cursor = this.$cursor.get();
 		const lastLine = this.lines.length - 1;
 		const lastColumn = this.columnCount() - 1;
 		if (event.shiftKey && event.key !== 'Tab' && cursor != null) {
 			const end = this.$rangeEnd.get() ?? cursor;
-			const at = this.lines.indexOf(this.lineOf(end.path));
-			const row = this.rowOfLine(this.lines[clamp(at + rowDelta, 0, lastLine)] ?? -1);
-			this.$rangeEnd.set({
-				path: row?.path ?? end.path,
-				column: clamp(end.column + columnDelta, 0, lastColumn)
-			});
+			const at = this.lines.indexOf(this.lineOf(end.path, end.group));
+			const line = this.lines[clamp(at + rowDelta, 0, lastLine)] ?? -1;
+			const column = clamp(end.column + columnDelta, 0, lastColumn);
+			this.$rangeEnd.set(this.cellOn(line, column) ?? { ...end, column });
 			return true;
 		}
 		this.$rangeEnd.set(null);
-		const at = cursor == null ? -1 : this.lines.indexOf(this.lineOf(cursor.path));
+		const at = cursor == null ? -1 : this.lines.indexOf(this.lineOf(cursor.path, cursor.group));
 		if (cursor == null || at < 0) {
-			const first = this.rowOfLine(this.lines[0] ?? -1);
+			const first = this.cellOn(this.lines[0] ?? -1, 0);
 			if (first != null) {
-				this.$cursor.set({ path: first.path, column: 0 });
+				this.$cursor.set(first);
 			}
 			return true;
 		}
@@ -448,9 +602,14 @@ export class TableGridCx {
 			column = lastColumn;
 			next--;
 		}
+		// Tab past the table's last cell, or back past its first, stays there
+		if (event.key === 'Tab' && (next < 0 || next > lastLine)) {
+			return true;
+		}
 		// A row not fetched yet, after a jump down the table, keeps the cursor where it is
-		const row = this.rowOfLine(this.lines[clamp(next, 0, lastLine)] ?? -1);
-		this.$cursor.set({ path: row?.path ?? cursor.path, column: clamp(column, 0, lastColumn) });
+		const line = this.lines[clamp(next, 0, lastLine)] ?? -1;
+		column = clamp(column, 0, lastColumn);
+		this.$cursor.set(this.cellOn(line, column) ?? { ...cursor, column });
 		return true;
 	}
 
@@ -514,6 +673,8 @@ export class TableGridCx {
 
 export interface TCell {
 	path: string;
+	/** The key of the group its row is listed in there, for a row in several; left out, the row's first line */
+	group?: string | null;
 	/** 0 is the title, then the shown properties */
 	column: number;
 }
@@ -522,6 +683,12 @@ export interface TEditing extends TCell {
 	/** The key that started editing, which replaces the text */
 	initialText: string | null;
 }
+
+/** A key, as far as ending editing and moving on from it go */
+type TEndingKey = Pick<TGridKey, 'key' | 'shiftKey'>;
+
+/** What ends editing, see `TableGridCx.takeEnding` */
+type TEnding = TEndingKey | 'outside';
 
 /** Cells as the table's row lines and columns, top to bottom and left to right */
 export interface TArea {
@@ -533,6 +700,13 @@ export interface TArea {
 
 /** A cell's new value: the row, the property's name and the value */
 export type TCellWrite = [Row, string, unknown];
+
+/** What pasted cells change: rows' new titles, rows' values, and the rows they add */
+export interface TPaste {
+	renames: [Row, string][];
+	writes: TCellWrite[];
+	rows: TNewRowCells[];
+}
 
 /** What a key press says, as a keyboard event has it */
 export interface TGridKey {
@@ -551,6 +725,8 @@ export interface TTableGridHost {
 	/** Focuses the hidden field a paste goes to, since WebKit pastes only where text can be typed */
 	focusPaste: () => void;
 	copy: (text: string, html: string) => void;
+	/** Says that `count` pasted values weren't pasted, past the last column or not of their column's type */
+	tellLeftOut: (count: number) => void;
 }
 
 export interface TTableGridInput {
@@ -560,18 +736,25 @@ export interface TTableGridInput {
 	items: TRowItem[];
 	/** The shown properties, in order, after the title */
 	columns: TProperty[];
+	/** Where the row at a path is after its renames, see `PathFollower.latestPath` */
+	latestPath: (path: string) => string;
 	/** Rows ticked or selected from a range */
 	selected: ReadonlySet<string>;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	/** Writes several cells as one step for ⌘Z */
 	onSetValues: (writes: TCellWrite[]) => void;
-	onRename: (row: Row, title: string) => void;
+	/** Writes pasted cells and adds their rows, as one step for ⌘Z */
+	onPaste: (paste: TPaste) => void;
+	/** Adds a row below the one at `below`, or last for `null`, see `TLayoutProps.onAddRow` */
+	onAddRow: (group?: RowGroup, sub?: RowGroup | null, below?: string | null) => void;
 	onSelectRows: (paths: ReadonlySet<string>) => void;
 	onTrash: (paths: string[]) => void;
 	/** Opens a row as a click on its Open does */
 	onOpen: (path: string) => void;
 	/** Whether a rollup's cell opens its setup, on a database's own page */
 	canSetUp?: boolean;
+	/** Whether cells only show, see `useIsReadOnly` */
+	isReadOnly: boolean;
 }
 
 const EMPTY_INPUT: TTableGridInput = {
@@ -588,19 +771,23 @@ const EMPTY_INPUT: TTableGridInput = {
 	},
 	items: [],
 	columns: [],
+	latestPath: (path) => path,
 	selected: new Set(),
 	onSetValue: () => undefined,
 	onSetValues: () => undefined,
-	onRename: () => undefined,
+	onPaste: () => undefined,
+	onAddRow: () => undefined,
 	onSelectRows: () => undefined,
 	onTrash: () => undefined,
-	onOpen: () => undefined
+	onOpen: () => undefined,
+	isReadOnly: false
 };
 
 const NO_HOST: TTableGridHost = {
 	focus: () => undefined,
 	focusPaste: () => undefined,
-	copy: () => undefined
+	copy: () => undefined,
+	tellLeftOut: () => undefined
 };
 
 function clamp(value: number, min: number, max: number): number {

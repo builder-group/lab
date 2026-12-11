@@ -23,11 +23,18 @@ export function tabCard(page: Page): Locator {
 }
 
 /** One of the sidebar's tabs, one per mode: Pages, Versions or Settings */
-export function sidebarTab(page: Page, name: 'Pages' | 'Versions' | 'Settings'): Locator {
+export function sidebarTab(page: Page, name: 'Pages' | 'Versions' | 'Workspace settings'): Locator {
 	return sidebar(page).getByRole('tablist', { name: 'Sidebar tabs' }).getByRole('tab', { name });
 }
 
-/** The window's tabs, without the sidebar's */
+/** The Kioku settings tab, beside the house in the window's own track, since it belongs to no workspace */
+export function settingsTab(page: Page): Locator {
+	return page
+		.getByRole('tablist', { name: 'App', exact: true })
+		.getByRole('tab', { name: 'Kioku settings', exact: true });
+}
+
+/** The workspace's tabs in the window, without the sidebar's or Kioku settings' */
 export function windowTabs(page: Page): Locator {
 	return page.getByRole('tablist', { name: 'Tabs', exact: true }).getByRole('tab');
 }

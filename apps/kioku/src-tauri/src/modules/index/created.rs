@@ -1,14 +1,15 @@
 //! When each page was made, which a database view lists rows its sorts tie by, as Notion's does, and a `created`
 //! property shows. A page's `created:` says it first, as an import writes it from its source's record
-//! (`kioku_format::frontmatter::created`), and the index keeps it with the page's entry (`recorded`). Without one,
-//! the index's `created` table holds the time. Kioku saves a page by writing a new file and renaming it over the old
-//! one, so a file's birth time says when it was last saved, and asking git per query is too slow. So the index looks
-//! a page's time up once, when it first sees the file: the version that first added it, else, for a file in no
-//! version yet, its birth time then. Kioku's own renames and moves carry the time to the new path (`before_move`,
-//! `carry`), and a page's time goes with its entry. Like the rest of the index, it is a cache: rebuilt, the times
-//! come from the pages, versions and files again.
+//! (`kioku_format::frontmatter::created`), and the index keeps it with the page's entry (`recorded`). Without one, the
+//! index's `created` table holds the time. Kioku saves a page by writing a new file and renaming it over the old one,
+//! so a file's birth time says when it was last saved, and asking git per query is too slow. So the index looks a
+//! page's time up once, when it first sees the file: the version that first added it, else, for a file in no version
+//! yet, its birth time then. A page Kioku makes gets the time it made it (`made_now`), its own renames and moves carry
+//! the time to the new path (`before_move`, `carry`), and a page's time goes with its entry. Like the rest of the
+//! index, it is a cache: rebuilt, the times come from the pages, versions and files again.
 
 use super::{sql, with_index};
+use crate::common::clock;
 use crate::environment::git;
 use chrono::Local;
 use kioku_format::frontmatter;
@@ -17,12 +18,21 @@ use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
-use std::time::UNIX_EPOCH;
 
 /// When each page was made, as SQL over `pages`, in nanoseconds since the epoch: its `created:`, else the `created`
 /// table's time; NULL for a page with neither yet
 pub const MADE_AT: &str =
     "coalesce(pages.created, (SELECT at FROM created WHERE created.path = pages.path))";
+
+/// When the page at `path` was made, in nanoseconds since the epoch, `None` while the index has no time for it
+pub fn made_at(conn: &Connection, path: &str) -> Result<Option<i64>, String> {
+    let sql_text = format!("SELECT {MADE_AT} FROM pages WHERE path = ?1");
+    let made: Option<Option<i64>> = conn
+        .prepare_cached(&sql_text)
+        .and_then(|mut made| made.query_row(params![path], |r| r.get(0)).optional())
+        .map_err(sql)?;
+    return Ok(made.flatten());
+}
 
 /// When a page's `created:` says it was made, its day's start for a day, in local time, in nanoseconds since the
 /// epoch
@@ -41,7 +51,7 @@ const NAMED_PATHS: usize = 64;
 
 /// Records when each page of `paths` the index holds and has no time for was made, by one look-up for all of them.
 /// Run after the refresh's transaction, so git runs while the index is free to write; a page dropped meanwhile gets no
-/// time.
+/// time, and one Kioku made or moved meanwhile keeps the one it was given.
 pub(super) fn fill(conn: &mut Connection, root: &Path, paths: &[&str]) -> Result<(), String> {
     let mut missing = Vec::new();
     {
@@ -71,7 +81,7 @@ pub(super) fn fill(conn: &mut Connection, root: &Path, paths: &[&str]) -> Result
     {
         let mut insert = tx
             .prepare_cached(
-                "INSERT OR REPLACE INTO created (path, at) SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM pages WHERE path = ?1)",
+                "INSERT OR IGNORE INTO created (path, at) SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM pages WHERE path = ?1)",
             )
             .map_err(sql)?;
         for path in missing {
@@ -146,6 +156,14 @@ pub fn carry(root: &Path, times: &[(String, i64)]) -> Result<(), String> {
         }
         return tx.commit().map_err(sql);
     });
+}
+
+/// Gives the pages at `paths`, which Kioku just made, this time, so the index needn't ask git about them when it
+/// first sees them: a page Kioku makes is in no version yet
+pub fn made_now(root: &Path, paths: &[String]) -> Result<(), String> {
+    let now = clock::nanos(std::time::SystemTime::now());
+    let times: Vec<(String, i64)> = paths.iter().map(|path| (path.clone(), now)).collect();
+    return carry(root, &times);
 }
 
 /// When the version that first added each of `paths` was made, in nanoseconds since the epoch, from one `git log`
@@ -232,10 +250,7 @@ fn literal(root: &Path, args: &[&str]) -> Option<String> {
 fn birth_time(root: &Path, path: &str) -> Option<i64> {
     let meta = fs::metadata(root.join(path)).ok()?;
     let time = meta.created().or_else(|_| meta.modified()).ok()?;
-    return time
-        .duration_since(UNIX_EPOCH)
-        .ok()
-        .map(|d| d.as_nanos() as i64);
+    return Some(clock::nanos(time));
 }
 
 const SECOND: i64 = 1_000_000_000;
@@ -297,6 +312,7 @@ mod tests {
     fn rows(root: &str) -> Vec<String> {
         let query = RowQuery {
             folder: "Books".into(),
+            path: None,
             filters: vec![],
             sorts: vec![],
             group_by: None,

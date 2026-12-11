@@ -1,11 +1,12 @@
-//! Files a page links by relative path: images and attachments in its text, and an image `icon` or `cover` in its
-//! frontmatter, read by `kioku_format::media`. When pages move, `follow` points them at their files' new places,
-//! keeping how each segment was written.
+//! Files a page links by relative path: images and attachments in its text, the pictures of its bookmarks and embeds,
+//! and an image `icon` or `cover` in its frontmatter, read by `kioku_format::media`. When pages move, `follow` points
+//! them at their files' new places, keeping how each segment was written.
 
-use kioku_format::block_settings;
 use kioku_format::frontmatter::{self, Refusal};
 use kioku_format::media::{self, LinkForm};
-use kioku_markdown::{walk, Block, BlockKind, Inline, InlineKind};
+use kioku_markdown::{
+    attributes_text, shown_link, walk, Attr, Block, BlockKind, Inline, InlineKind, Span,
+};
 use serde_json::{Map, Value};
 
 /// Points what a page links by relative path at where its files went, after the page moved from `before` to
@@ -39,7 +40,7 @@ pub fn follow(
         if !media::names_a_file(value) {
             continue;
         }
-        if let Some(next) = place(value, LinkForm::Yaml) {
+        if let Some(next) = place(value, LinkForm::Value) {
             set.insert(key.to_string(), Value::String(next));
         }
     }
@@ -50,36 +51,66 @@ pub fn follow(
     };
     let current = text_now.as_deref().unwrap_or(text);
     let document = kioku_markdown::parse(current);
-    let destinations = destinations(current, &document.blocks);
+    let mut changes: Vec<(Span, String)> = destinations(current, &document.blocks)
+        .into_iter()
+        .filter_map(|span| Some((span, place(span.of(current), LinkForm::Markdown)?)))
+        .collect();
+    changes.extend(shown_link_pictures(&document.blocks, &|src| {
+        place(src, LinkForm::Value)
+    }));
+    changes.sort_by_key(|(span, _)| span.start);
+    if changes.is_empty() {
+        return Ok(text_now);
+    }
     let mut out = String::with_capacity(current.len());
     let mut copied = 0;
-    for (start, end) in destinations {
-        let Some(next) = place(&current[start..end], LinkForm::Markdown) else {
-            continue;
-        };
-        out.push_str(&current[copied..start]);
+    for (span, next) in changes {
+        out.push_str(&current[copied..span.start]);
         out.push_str(&next);
-        copied = end;
+        copied = span.end;
     }
-    let linked = if copied == 0 {
-        text_now
-    } else {
-        out.push_str(&current[copied..]);
-        Some(out)
-    };
-    // A bookmark's image and icon and an embed's poster, in their fence's YAML, written as YAML links are
-    let current = linked.as_deref().unwrap_or(text);
-    let in_fences = super::links::rewrite_fence_keys(
-        current,
-        &block_settings::BLOCKS,
-        &block_settings::FILE_KEYS,
-        &|value| place(value, LinkForm::Yaml),
-    );
-    return Ok(in_fences.or(linked));
+    out.push_str(&current[copied..]);
+    return Ok(Some(out));
+}
+
+/// The attributes of a bookmark or an embed that name a file, a bookmark's card's pictures and an embed's poster
+pub(crate) const PICTURE_KEYS: [&str; 2] = ["image", "icon"];
+
+/// The attributes of each bookmark and embed with a picture `place` moves, by where they are in the page
+fn shown_link_pictures(
+    blocks: &[Block],
+    place: &dyn Fn(&str) -> Option<String>,
+) -> Vec<(Span, String)> {
+    return walk(blocks)
+        .filter(|block| shown_link(block).is_some())
+        .filter_map(|block| {
+            let BlockKind::Paragraph {
+                attrs: Some(attrs), ..
+            } = &block.kind
+            else {
+                return None;
+            };
+            let mut entries = attrs.entries.clone();
+            let mut is_changed = false;
+            for entry in &mut entries {
+                if let Attr::Pair { key, value } = entry {
+                    if let Some(next) =
+                        place(value).filter(|_| PICTURE_KEYS.contains(&key.as_str()))
+                    {
+                        *value = next;
+                        is_changed = true;
+                    }
+                }
+            }
+            // A path is one line, which is all an attribute's value asks
+            let text = attributes_text(&entries).ok().filter(|_| is_changed)?;
+            return Some((attrs.span, text));
+        })
+        .collect();
 }
 
 /// The byte ranges of the destinations of links and images in `blocks`, in page order
-pub(super) fn destinations(text: &str, blocks: &[Block]) -> Vec<(usize, usize)> {
+pub(super) fn destinations(text: &str, blocks: &[Block]) -> Vec<Span> {
     let mut out = Vec::new();
     for block in walk(blocks) {
         match &block.kind {
@@ -102,7 +133,7 @@ pub(super) fn destinations(text: &str, blocks: &[Block]) -> Vec<(usize, usize)> 
     return out;
 }
 
-fn push_inline_destinations(text: &str, nodes: &[Inline], out: &mut Vec<(usize, usize)>) {
+fn push_inline_destinations(text: &str, nodes: &[Inline], out: &mut Vec<Span>) {
     for node in nodes {
         match &node.kind {
             InlineKind::Image { url, children, .. }
@@ -116,7 +147,7 @@ fn push_inline_destinations(text: &str, nodes: &[Inline], out: &mut Vec<(usize, 
                 if let Some((start, end)) = destination(source) {
                     // Only where the source reads as the crate read it, such as not a reference link
                     if media::decode(&source[start..end]) == media::decode(url) {
-                        out.push((node.span.start + start, node.span.start + end));
+                        out.push(Span::new(node.span.start + start, node.span.start + end));
                     }
                 }
                 push_inline_destinations(text, children, out);
@@ -238,7 +269,7 @@ mod tests {
 
     #[test]
     fn follows_a_bookmarks_image_and_icon_and_an_embeds_poster() {
-        let text = "![Beach](Lisbon/beach.png)\n\n```kioku-bookmark\nurl: https://example.com/tides\ntitle: Tides\nimage: Lisbon/example.com tides.jpg\nicon: \"Lisbon/example.com.png\" # shared\n```\n\n> ```kioku-embed\n> url: https://youtu.be/QEcGImetsBc\n> image: Lisbon/youtube.com QEcGImetsBc.jpg\n> ```\n\n```yaml\nimage: Lisbon/kept.png\n```\n";
+        let text = "![Beach](Lisbon/beach.png)\n\n[Tides](https://example.com/tides) {show=card image=\"Lisbon/example.com tides.jpg\" icon=Lisbon/example.com.png}\n\n> Seen\n>\n> https://youtu.be/QEcGImetsBc {show=embed image=Lisbon/youtube.com.jpg} ^film\n\nBeach {image=Lisbon/kept.png}\n";
         let renamed = follow(
             text,
             "Trips/Lisbon.md",
@@ -250,7 +281,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             renamed,
-            "![Beach](Porto/beach.png)\n\n```kioku-bookmark\nurl: https://example.com/tides\ntitle: Tides\nimage: Porto/example.com tides.jpg\nicon: \"Porto/example.com.png\" # shared\n```\n\n> ```kioku-embed\n> url: https://youtu.be/QEcGImetsBc\n> image: Porto/youtube.com QEcGImetsBc.jpg\n> ```\n\n```yaml\nimage: Lisbon/kept.png\n```\n"
+            "![Beach](Porto/beach.png)\n\n[Tides](https://example.com/tides) {show=card image=\"Porto/example.com tides.jpg\" icon=Porto/example.com.png}\n\n> Seen\n>\n> https://youtu.be/QEcGImetsBc {show=embed image=Porto/youtube.com.jpg} ^film\n\nBeach {image=Lisbon/kept.png}\n"
         );
     }
 

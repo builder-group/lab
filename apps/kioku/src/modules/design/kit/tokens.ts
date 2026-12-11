@@ -7,7 +7,7 @@ import React from 'react';
  */
 
 /** Every custom property the stylesheets declare on `:root`, in source order */
-export function tokenNames(): string[] {
+function tokenNames(): string[] {
 	const names = new Set<string>();
 	for (const sheet of Array.from(document.styleSheets)) {
 		let rules: CSSRuleList;
@@ -35,6 +35,9 @@ export function themeRoleNames(): string[] {
 	return [...names];
 }
 
+// A custom property's name where it is declared: first, after a `;`, or first in a nested block such as `@supports`
+const DECLARED = /(?:^|[;{}])\s*(--[\w-]+)\s*:/g;
+
 function collect(
 	rules: CSSRuleList,
 	names: Set<string>,
@@ -43,8 +46,11 @@ function collect(
 ): void {
 	for (const rule of Array.from(rules)) {
 		if (rule instanceof CSSStyleRule && isTokenRule(rule.selectorText.replaceAll('"', "'"))) {
-			for (const property of Array.from(rule.style)) {
-				if (property.startsWith('--')) {
+			// Read from the rule's text, since the build wraps a `color-mix(…)` in a nested `@supports` block, where
+			// WebKit's list of the rule's own properties, and its style's text, stop
+			const declarations = rule.cssText.slice(rule.cssText.indexOf('{') + 1);
+			for (const [, property] of declarations.matchAll(DECLARED)) {
+				if (property != null) {
 					names.add(property);
 				}
 			}
@@ -71,8 +77,27 @@ export function useTokens(
 		const style = getComputedStyle(element);
 		return names()
 			.filter((name) => name.startsWith(prefix))
-			.map((name) => ({ name, value: style.getPropertyValue(name).trim() }));
+			.map((name) => ({
+				name,
+				value: resolve(element, name, style.getPropertyValue(name).trim())
+			}));
 	}, [element, prefix, names]);
+}
+
+/**
+ * A length written as a calculation, such as a size that follows Interface size, `round(calc(24px * var(--ui-scale)),
+ * 1px)`, as the px it comes to here, so it reads and sorts as the plain lengths do
+ */
+function resolve(element: Element, name: string, value: string): string {
+	if (!/^(calc|round)\(/.test(value)) {
+		return value;
+	}
+	const probe = document.createElement('div');
+	probe.style.cssText = `position:absolute;visibility:hidden;width:var(${name})`;
+	element.append(probe);
+	const width = probe.getBoundingClientRect().width;
+	probe.remove();
+	return `${String(Math.round(width * 100) / 100)}px`;
 }
 
 export interface TToken {

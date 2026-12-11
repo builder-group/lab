@@ -5,6 +5,7 @@ import {
 	editor,
 	expect,
 	expectPage,
+	historyList,
 	showChanges,
 	shownPane,
 	sidebar,
@@ -76,7 +77,7 @@ test.describe('outside changes', () => {
 		await showChanges(page);
 		const row = changeRow(page, 'Garden plan');
 		await expect(row.getByRole('img', { name: 'Changed outside Kioku' })).toBeVisible();
-		await clickOnHover(row, row.getByRole('button', { name: 'Discard changes' }));
+		await clickOnHover(row, row.getByRole('button', { name: "Discard Outside Kioku's change" }));
 
 		// Discard takes out only the outside change: the person's typing stays, not the last version
 		await expectPage(workspace, 'garden-plan.md', yourText);
@@ -127,6 +128,195 @@ test.describe('review in the page', () => {
 		await expect.poll(() => workspace.read('garden-plan.md')).not.toContain('Mulch');
 		expect(await workspace.read('garden-plan.md')).toContain('sunny fence');
 		await expect(changes).toHaveCount(1);
+	});
+
+	test('should draw a block that didn’t change as the page does, a green background too', async ({
+		page,
+		workspace
+	}) => {
+		const text = (word: string): string =>
+			`---\ntitle: Garden plan\n---\nTomatoes along the ${word} fence.\n\nWater on Sundays. {background=green}\n`;
+		await workspace.write('garden-plan.md', text('old'));
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
+		const fill = (): Promise<string> =>
+			shownPane(page)
+				.locator('.kk-block[data-background="green"]')
+				.evaluate((element) => getComputedStyle(element, '::before').backgroundColor);
+		const onPage = await fill();
+		await workspace.agent().edit('garden-plan.md', text('sunny'), 'Garden notes');
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+		await expect(shownPane(page).locator('ins')).toHaveText(/sunny/);
+		expect(await fill()).toBe(onPage);
+	});
+
+	test('should color a changed section’s bar by what happened, as the Changes list colors its letter', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'garden-plan.md',
+			'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\n- Peas by the gate\n\nWater on Sundays.\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await workspace
+			.agent()
+			.edit(
+				'garden-plan.md',
+				'---\ntitle: Garden plan\n---\nTomatoes along the sunny fence.\n\nWater on Sundays.\n\n- [ ] Mulch in May\n',
+				'Garden notes'
+			);
+		await workspace.write('beds.md', '---\ntitle: Beds\n---\nThree raised beds.\n');
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+
+		// As VS Code's gutter: blue where a section changes, green where it only adds, red where it only removes, never
+		// the color of who made it, which its avatar says
+		const color = (value: string): Promise<string> =>
+			page.evaluate((css) => {
+				const probe = document.createElement('span');
+				probe.style.color = css;
+				document.body.append(probe);
+				const resolved = getComputedStyle(probe).color;
+				probe.remove();
+				return resolved;
+			}, value);
+		const BARS: Record<string, string> = {
+			change: await color('var(--info)'),
+			add: await color('var(--success)'),
+			del: await color('var(--error)')
+		};
+		// Which edits make a section only add or only remove is held by diff-rows' unit test
+		const bars = (): Promise<[string, string][]> =>
+			shownPane(page)
+				.locator('[data-change]')
+				.evaluateAll((sections) =>
+					sections.map((section) => {
+						const bar = section.querySelector('[data-change-bar]');
+						return [
+							section.getAttribute('data-change') ?? '',
+							bar == null ? '' : getComputedStyle(bar, '::before').backgroundColor
+						];
+					})
+				);
+		await expect(shownPane(page).locator('[data-change="change"]').first()).toBeVisible();
+		for (const [mark, shown] of await bars()) {
+			expect(shown).toBe(BARS[mark]);
+		}
+		// A file's letter in Changes says the same in the same colors
+		const letter = (name: string, status: string): Promise<string> =>
+			changeRow(page, name)
+				.getByLabel(status, { exact: true })
+				.evaluate((element) => getComputedStyle(element).color);
+		expect(await letter('Garden plan', 'Edited')).toBe(await color('var(--info-ink)'));
+		expect(await letter('Beds', 'New')).toBe(await color('var(--success-ink)'));
+	});
+
+	test('should mark only what changed: one removed block, one new block, and the paragraph between them unmarked', async ({
+		page,
+		workspace
+	}) => {
+		// "- Peas by the gate" removed above a paragraph that stays, and a to-do added under it. Lined up on the blank
+		// lines, the paragraph read as removed and written again, with a removed marker for each.
+		await workspace.write(
+			'garden-plan.md',
+			'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\n- Peas by the gate\n\nWater on Sundays.\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await workspace
+			.agent()
+			.edit(
+				'garden-plan.md',
+				'---\ntitle: Garden plan\n---\nTomatoes along the sunny fence.\n\nWater on Sundays.\n\n- [ ] Mulch in May\n',
+				'Garden notes'
+			);
+		const main = shownPane(page);
+		const expectMarks = async (): Promise<void> => {
+			const changes = main.getByRole('group', { name: 'Change' });
+			await expect(changes).toHaveCount(3);
+			await expect(main.getByRole('button', { name: /removed$/ })).toHaveCount(1);
+			await expect(main.getByRole('button', { name: /removed$/ })).toHaveText('1 block removed');
+			await expect(main.locator('ins')).toHaveText(['sunny', 'Mulch in May']);
+			// The paragraph that stays is outside every change
+			await expect(main.getByText('Water on Sundays.')).toHaveCount(1);
+			await expect(changes.getByText('Water on Sundays.')).toHaveCount(0);
+		};
+
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+		await expectMarks();
+
+		// A version of the same change reads the same in History
+		workspace.commit('Garden notes');
+		const history = historyList(page);
+		await history.getByRole('button', { name: /^Garden notes/ }).click();
+		await history
+			.getByRole('group', { name: 'Files in Garden notes' })
+			.getByRole('button', { name: /^Garden plan/ })
+			.click();
+		await expect(page.getByRole('tab', { name: 'History: Garden plan' })).toBeVisible();
+		await expectMarks();
+	});
+
+	test("should show a page's title from its leading heading once, in its header", async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('plans.md', '# Garden plan\n\nTomatoes along the fence.\n');
+		workspace.commit();
+		await workspace.open(page);
+		await workspace
+			.agent()
+			.edit('plans.md', '# Garden plan\n\nTomatoes along the sunny fence.\n', 'Sun');
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+
+		const main = shownPane(page);
+		await expect(main.getByRole('group', { name: 'Change' }).locator('ins')).toHaveText('sunny');
+		// The header shows it, and the page's first section doesn't repeat it as a block
+		await expect(main.getByRole('heading', { name: 'Garden plan', level: 1 })).toBeVisible();
+		await expect(main.getByRole('textbox')).toHaveCount(1);
+		await expect(main.getByRole('textbox').getByText('Garden plan', { exact: true })).toHaveCount(
+			0
+		);
+	});
+
+	test('should keep a list’s rhythm around an item added in it, the change’s mark adding no height @visual', async ({
+		page,
+		workspace
+	}) => {
+		const list = '- [ ] Sow the peas\n- [ ] Water the beds\n- [ ] Turn the compost\n';
+		await workspace.write('garden-plan.md', `---\ntitle: Garden plan\n---\n${list}`);
+		workspace.commit();
+		await workspace.open(page);
+		await workspace
+			.agent()
+			.edit(
+				'garden-plan.md',
+				`---\ntitle: Garden plan\n---\n${list.replace('beds\n', 'beds\n- [ ] Mulch in May\n')}`,
+				'Mulch'
+			);
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+
+		const main = shownPane(page);
+		await expect(main.locator('ins')).toHaveText('Mulch in May');
+		// Each item's line top, read again until the parts have drawn
+		const tops = (): Promise<number[]> =>
+			main
+				.locator('.kk-line')
+				.evaluateAll((lines) => lines.map((line) => Math.round(line.getBoundingClientRect().top)));
+		await expect
+			.poll(async () => {
+				const [peas = 0, beds = 0, mulch = 0, compost = 0] = await tops();
+				const step = beds - peas;
+				return [mulch - beds, compost - mulch].map((gap) => Math.abs(gap - step) <= 1);
+			})
+			.toEqual([true, true]);
 	});
 
 	test('should show a removed nested item as its own struck line under its parent', async ({

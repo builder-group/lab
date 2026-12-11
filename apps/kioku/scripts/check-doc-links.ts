@@ -11,6 +11,8 @@ import ts from 'typescript';
  * - a link to a test whose text is `suite › title` names a test with that title in the file, inside the `describe` of
  *   that name, or `outer › inner › title` for nested ones, as the test runner shows it
  * - a `docs/….md#anchor` named in code or a comment exists too
+ * - a sentence that names a size token doesn't also state its value in px, which a change of the token would leave
+ *   wrong: the stylesheet owns the value, and the doc names the token
  *
  * Example workspaces, fixtures and corpora hold Markdown that isn't Kioku's docs, so they're left out. Prints each
  * broken link and exits with 1 when there is one.
@@ -37,15 +39,57 @@ for (const file of files.filter((name) => name.endsWith('.md'))) {
 for (const file of files.filter((name) => CODE.test(name))) {
 	checkCode(file);
 }
+const tokenValues = pxTokens();
+for (const file of files.filter((name) => name.endsWith('.md'))) {
+	checkTokenValues(file);
+}
 
 if (problems.length > 0) {
 	console.error(problems.join('\n'));
-	console.error(`\n${problems.length} broken doc link${problems.length === 1 ? '' : 's'}`);
+	console.error(`\n${problems.length} doc problem${problems.length === 1 ? '' : 's'}`);
 	process.exit(1);
 }
-console.log('Every doc link resolves');
+console.log("Every doc link resolves, and no doc states a token's value");
 
 // MARK: - Checks
+
+/** The tokens whose value is a length in px, by name, from the library's and the app's stylesheets */
+function pxTokens(): Map<string, string> {
+	const values = new Map<string, string>();
+	for (const sheet of [
+		'src/components/tokens/macos.css',
+		'src/components/tokens/tokens.css',
+		'src/styles.css'
+	]) {
+		const text = readFileSync(path.join(APP, sheet), 'utf8');
+		// `--x: 2px;`, or a size that follows Interface size, `--x: round(calc(40px * var(--ui-scale)), 1px);`
+		for (const match of text.matchAll(
+			/^\s*(--[\w-]+)\s*:\s*(?:round\(calc\()?(\d+(?:\.\d+)?px)(?:\s*\*\s*var\(--ui-scale\)\),\s*1px\))?\s*;/gm
+		)) {
+			values.set(match[1] ?? '', match[2] ?? '');
+		}
+	}
+	return values;
+}
+
+function checkTokenValues(file: string): void {
+	const source = readFileSync(path.join(APP, file), 'utf8');
+	// A sentence ends at a full stop, a semicolon or a line's end
+	for (const sentence of source.matchAll(/[^\n.;]+(?:\.(?=\S)[^\n.;]*)*/g)) {
+		const text = sentence[0];
+		const stated = new Set(text.match(/(?<![\w.-])\d+(?:\.\d+)?px/g));
+		for (const token of new Set(
+			[...text.matchAll(/`[^`]*?(--[\w-]+)[^`]*`/g)].map((match) => match[1] ?? '')
+		)) {
+			const value = tokenValues.get(token);
+			if (value != null && stated.has(value)) {
+				problems.push(
+					`${file}:${lineOf(source, sentence.index)}: names ${token} with its value, ${value}; name the token alone`
+				);
+			}
+		}
+	}
+}
 
 /**
  * The app's files that git doesn't ignore. Outside a git checkout, such as an unpacked source download, every file

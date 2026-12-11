@@ -12,21 +12,13 @@ import { cn } from '../lib';
  *
  * A row is a label with a leading icon in a muted tone, then what sits at its end, `RowTrailing`: a shortcut, a value,
  * a check for the chosen one or a submenu's `›`. Rows abut, as AppKit's, and the highlighted one, by the pointer or
- * the keys alike, takes `--menu-highlight`'s look, see `list-row`. `size` is the list's kind: `menu`, AppKit's 24 for
- * menus, context menus and a select's list; `picker`, Notion's 28 for a list with a search field; `blocks`, 32 with
- * 20px icons for the `/` menu and other lists of blocks. `intent="error"` is a row that destroys, red and highlighted
- * red. `isChecked` puts a check at its end for the current choice.
+ * the keys alike, takes the hover fill with its own colors, see `list-row`. Its size is its place's, see "Sizes by
+ * place" in tokens.css: AppKit's 24 with 16px icons in every popup, the `/` menu's too, with a search field or without;
+ * what it holds, such as an option's ⋯, is a row's small control. `intent="error"` is a row that destroys, its text red
+ * on the same gray highlight. `isChecked` puts a check at its end for the current choice.
  */
 export const Row: React.FC<TRowProps> = (props) => {
-	const {
-		size = 'menu',
-		intent = 'neutral',
-		isChecked = false,
-		render,
-		className,
-		children,
-		...rest
-	} = props;
+	const { intent = 'neutral', isChecked = false, render, className, children, ...rest } = props;
 	return useRender({
 		defaultTagName: 'div',
 		render,
@@ -34,7 +26,7 @@ export const Row: React.FC<TRowProps> = (props) => {
 			{
 				'data-slot': 'row',
 				'data-intent': intent,
-				'className': cn(rowVariants({ size, intent }), isChecked && 'pr-7', className),
+				'className': cn(rowVariants({ intent }), isChecked && 'pr-7', className),
 				'children': (
 					<>
 						{children}
@@ -48,16 +40,13 @@ export const Row: React.FC<TRowProps> = (props) => {
 };
 
 export type TRowProps = useRender.ComponentProps<'div'> & {
-	size?: TRowSize;
 	intent?: TRowIntent;
 	/** The current choice, such as a filter's chosen value */
 	isChecked?: boolean;
 };
 
-// The axes, which Settings › Components shows each of
-export const ROW_SIZES = ['menu', 'picker', 'blocks'] as const;
+// The axis, which Settings › Components shows each of
 export const ROW_INTENTS = ['neutral', 'error'] as const;
-export type TRowSize = (typeof ROW_SIZES)[number];
 export type TRowIntent = (typeof ROW_INTENTS)[number];
 
 /*
@@ -67,26 +56,23 @@ export type TRowIntent = (typeof ROW_INTENTS)[number];
 export const rowVariants = cva(
 	[
 		'list-row text-base-content relative flex w-full min-w-0 shrink-0 items-center rounded-(--radius-row) px-2 text-left text-sm font-normal outline-none select-none',
+		// An icon is muted unless it has a color of its own: a class that starts with `text-`, not Lucide's name for an icon,
+		// such as `lucide-text-wrap`
+		// Its place's row, and what it holds, such as an option's ⋯, a row's small control
+		"control-small h-(--row-h) gap-(--row-gap) [--icon-stroke:var(--icon-stroke-row)] [&_svg:not([class*='size-'])]:size-(--row-icon)",
 		'disabled:pointer-events-none data-disabled:pointer-events-none',
 		'data-disabled:text-disabled data-disabled:[--base-content:var(--disabled)] data-disabled:[--faint:var(--disabled)] data-disabled:[--muted:var(--disabled)]',
 		'disabled:text-disabled disabled:[--base-content:var(--disabled)] disabled:[--faint:var(--disabled)] disabled:[--muted:var(--disabled)]',
-		"[&>svg:not([class*='text-'])]:text-faint [&_svg]:pointer-events-none [&_svg]:shrink-0"
+		"[&>svg:not([class^='text-'],[class*='_text-'])]:text-muted [&_svg]:pointer-events-none [&_svg]:shrink-0"
 	],
 	{
 		variants: {
-			size: {
-				menu: "h-(--h-menu-row) gap-1.5 [--icon-stroke:var(--icon-stroke-row)] [&_svg:not([class*='size-'])]:size-(--icon-row)",
-				picker:
-					"h-(--h-picker-row) gap-2 [--icon-stroke:var(--icon-stroke-row)] [&_svg:not([class*='size-'])]:size-(--icon-row)",
-				blocks:
-					"h-(--h-row-lg) gap-2.5 [--icon-stroke:var(--icon-stroke-large)] [&>svg:not([class*='size-'])]:size-(--icon-xl)"
-			} satisfies Record<TRowSize, string>,
 			intent: {
 				neutral: '',
 				error: 'text-error-ink [&_svg]:text-error-ink!'
 			} satisfies Record<TRowIntent, string>
 		},
-		defaultVariants: { size: 'menu', intent: 'neutral' }
+		defaultVariants: { intent: 'neutral' }
 	}
 );
 
@@ -122,7 +108,7 @@ export const SubmenuTrailing: React.FC<{ value?: React.ReactNode }> = (props) =>
 		{props.value != null && props.value !== '' ? (
 			<span className="max-w-32 truncate">{props.value}</span>
 		) : null}
-		<ChevronRightIcon className="text-faint size-(--icon-xs)" />
+		<ChevronRightIcon className="text-faint size-icon-xs" />
 	</RowTrailing>
 );
 

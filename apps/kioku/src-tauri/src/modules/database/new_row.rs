@@ -76,13 +76,13 @@ pub struct RowLink {
 }
 
 /// What a new row added at `place` starts with. A filter sets a value where it names one the row can hold: `is` a
-/// value, a date's `is`, `on_or_before` or `on_or_after` its day, a relative day as the day, a status's `in_group` its group's first option, a multi-select's
-/// `contains` an item, and a relation's `contains` a link, `$this` to the page showing the view. A reverse side's
-/// `is` or `contains` gives a link from the row it names, `$this` the page showing the view when that is a row of
-/// the database declaring the relation; `row` finds a row of a database by its name, as a relation's link names
-/// it. Of several values the first counts, and `any:` sets nothing, since any one of its conditions would do. A
-/// group with a value gives it over the filters'; the group without one leaves what they set. Other computed
-/// properties get nothing.
+/// value, a date's `is`, `on_or_before` or `on_or_after` its day, a relative day as the day, a status's `in_group` its
+/// group's first option, a multi-select's `contains` an item, and a relation's `contains` a link, `$this` to the page
+/// showing the view. A reverse side's `is` or `contains` gives a link from the row it names, `$this` the page showing
+/// the view when that is a row of the database declaring the relation; `row` finds a row of a database by its name, as
+/// a relation's link names it. Of several values the first counts, and `any:` sets nothing, since any one of its
+/// conditions would do. A group with a value gives it over the filters'; the group without one leaves what they set.
+/// Other computed properties get nothing.
 pub fn values(
     schema: &Schema,
     place: &NewRowPlace,

@@ -2,7 +2,12 @@ import type React from 'react';
 import { defineBlock, optionValue, type TBlockPartProps, type TChoiceOption } from '../../spec';
 import { MermaidDiagram, MermaidToolbar } from './MermaidDiagram';
 
-/** What a diagram shows, Notion's Code, Preview and Split in its hover toolbar: its code, the diagram or both */
+/**
+ * What a diagram shows, Notion's Code, Preview and Split in its hover toolbar: its code, the diagram, or the code with
+ * the diagram under it. How the page is arranged for whoever reads it, so it is the block's, written in its fence as
+ * `{show=…}` as Notion keeps it in the block, and Split, Notion's own, by default, written as nothing; in Preview the
+ * code shows while the caret is in it.
+ */
 const SHOW: TChoiceOption = {
 	key: 'show',
 	label: 'Show',
@@ -14,7 +19,6 @@ const SHOW: TChoiceOption = {
 		{ value: 'split', label: 'Split', icon: 'rows-2' }
 	],
 	default: 'split',
-	stored: 'attribute',
 	place: 'toolbar'
 };
 
@@ -29,9 +33,12 @@ const MermaidToolbarPart: React.FC<TBlockPartProps> = (props) => {
 	);
 };
 
-/** The diagram under its code, or alone, and nothing in Code; `data-show` tells the card's CSS when its code shows */
+/**
+ * The diagram alone, or under its code in Split, and nothing in Code; `data-show` tells the card's CSS when its code
+ * shows
+ */
 const MermaidPreview: React.FC<TBlockPartProps> = (props) => {
-	const show = optionValue(SHOW, props.attrs, null);
+	const show = optionValue(SHOW, props.attrs);
 	return (
 		<div data-show={show}>
 			{show !== 'code' ? <MermaidDiagram source={props.source} isDeferred /> : null}
@@ -44,7 +51,7 @@ export const mermaid = defineBlock({
 	id: 'mermaid',
 	label: 'Mermaid diagram',
 	description:
-		'A Mermaid diagram, drawn from its source under its code, or with `show=code` or `show=preview` only one of them.',
+		'A Mermaid diagram drawn from its source, with its code above it, or with `show=preview` alone, its code showing while the caret is in it, and with `show=code` only its code.',
 	examples: [
 		'```mermaid\ngraph TD\n  Seed --> Sprout\n```\n',
 		'```mermaid {show=preview}\ngraph TD\n  Seed --> Sprout\n```\n'

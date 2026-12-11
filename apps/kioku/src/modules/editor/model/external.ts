@@ -33,7 +33,7 @@ export function planExternal(
 		);
 	};
 
-	const plan: TExternalPlan = { kept: [], replace: [], conflicts: 0 };
+	const plan: TExternalPlan = { kept: [], replace: [], conflicts: 0, clashes: [] };
 	for (const hunk of hunksOf(base, theirs)) {
 		if (hunk.kind === 'same') {
 			for (let i = 0; i < hunk.count; i++) {
@@ -58,7 +58,7 @@ export function planExternal(
 		const from = sorted[0] ?? 0;
 		const to = (sorted.at(-1) ?? -1) + 1;
 		const isRemovedByPerson = range(hunk.base, hunk.base + hunk.baseCount).some(
-			(b) => !oursOf.has(b)
+			(b) => oursOf.get(b) == null
 		);
 		const isTogether = to - from === sorted.length;
 		const isUntouched = sorted.every((index) => !isChanged(index));
@@ -68,6 +68,18 @@ export function planExternal(
 		}
 		if (!isTogether || !isUntouched || (isRemovedByPerson && hunk.theirsCount > 0)) {
 			plan.conflicts += 1;
+			if (
+				sorted.length === 1 &&
+				hunk.baseCount === 1 &&
+				hunk.theirsCount === 1 &&
+				!isRemovedByPerson
+			) {
+				plan.clashes.push({
+					ours: from,
+					base: hunk.base,
+					theirs: hunk.theirs
+				});
+			}
 			continue;
 		}
 		plan.replace.push({ from, to, theirs: theirsRange });
@@ -113,6 +125,11 @@ export interface TExternalPlan {
 	replace: { from: number; to: number; theirs: [number, number] }[];
 	/** Changes of the new text left out, because the person changed the same blocks or the blocks around them */
 	conflicts: number;
+	/**
+	 * The conflicts of one block the person changed that the new text changed too, each by its index in the editor,
+	 * `base` and the new text, for a caller that can take part of the new block, such as an anchor Rust added
+	 */
+	clashes: { ours: number; base: number; theirs: number }[];
 }
 
 type THunk =
@@ -197,7 +214,7 @@ function hunksOf(base: readonly string[], theirs: readonly string[]): THunk[] {
 function insertionPoint(
 	at: number,
 	baseCount: number,
-	oursOf: ReadonlyMap<number, number[]>,
+	oursOf: ReadonlyMap<number, readonly number[]>,
 	oursCount: number
 ): number | null {
 	const next = oursOf.get(at);

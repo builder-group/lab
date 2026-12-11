@@ -1,23 +1,16 @@
 /*
- * The row open in the peek, as Notion's: a faint tint and a 1.5px ring in the accent around the whole row, drawn by
- * its cells, the first and last closing it at the sides. Among the utilities, so a selected row's tint still wins.
+ * The row open in the peek, and one whose menu is open, as Notion's: a wash of the accent over its cells and nothing
+ * more, the strength a board's card open in the peek takes. Lines over and under it read as a focus ring cut off where
+ * the peek covers the row, and as a box where a menu is open.
+ * Among the utilities, so a selected row's tint still wins.
  */
 @layer utilities {
-	tr[data-peeked] > td {
-		--peeked-edges: inset 0 1.5px 0 var(--primary), inset 0 -1.5px 0 var(--primary);
-		background-color: color-mix(in oklch, var(--primary) 3%, var(--table-fill));
-		box-shadow: var(--peeked-edges);
+	tr:is([data-peeked], [data-context-open]) > td {
+		background-color: color-mix(in oklab, var(--primary) 7%, var(--table-fill));
 	}
+}
 
-	tr[data-peeked] > td:first-child {
-		box-shadow:
-			inset 1.5px 0 0 var(--primary),
-			var(--peeked-edges);
-	}
-
-	tr[data-peeked] > td:last-child {
-		box-shadow:
-			inset -1.5px 0 0 var(--primary),
-			var(--peeked-edges);
-	}
+/* The wash marks the row whose menu is open, rather than the library's context ring */
+:where(tr[data-context-open]) {
+	outline: none;
 }

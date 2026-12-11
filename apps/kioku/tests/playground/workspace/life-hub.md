@@ -6,26 +6,26 @@ title: Life Hub
 
 ## Pillars
 
-```kioku-view
+```kioku.view
 database: Pillars
 view: Active
 ```
 
 ## In focus
 
-```kioku-view
+```kioku.view
 database: goal-outcomes
 view: In focus
 ```
 
 ## This week
 
-```kioku-view
+```kioku.view
 database: Daily
 view: This week
 ```
 
-```kioku-view
+```kioku.view
 database: weekly-reviews
 view: Recent
 type: list
@@ -33,7 +33,7 @@ type: list
 
 ## Inbox
 
-```kioku-view
+```kioku.view
 database: Notes
 view: Inbox
 ```

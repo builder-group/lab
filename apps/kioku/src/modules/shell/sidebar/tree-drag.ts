@@ -1,6 +1,6 @@
 import { useEventCallback } from 'feature-react/state';
 import React from 'react';
-import { clearSelection, holdSelection } from '@/lib';
+import { holdSelection } from '@/lib';
 import { findHolder, orderName, type TTreeNode } from '../../workspace';
 
 /*
@@ -111,7 +111,7 @@ export function useTreeDrag(options: TTreeDragOptions): TTreeDrag {
 					return;
 				}
 				if (!isActive) {
-					clearSelection();
+					selection.carry();
 				}
 				isActive = true;
 				e.preventDefault();
@@ -149,7 +149,7 @@ export function useTreeDrag(options: TTreeDragOptions): TTreeDrag {
 				window.removeEventListener('pointerup', up);
 				window.removeEventListener('pointercancel', stop);
 				window.removeEventListener('keydown', key, true);
-				releaseSelection();
+				selection.release();
 				stopRef.current = null;
 				setState(null);
 			};
@@ -158,7 +158,7 @@ export function useTreeDrag(options: TTreeDragOptions): TTreeDrag {
 			window.addEventListener('pointercancel', stop);
 			window.addEventListener('keydown', key, true);
 			// A drag never selects text, such as the "Pages" label it passes
-			const releaseSelection = holdSelection();
+			const selection = holdSelection();
 			stopRef.current = stop;
 		},
 		[containerRef, dropOf, onDrop, onRest]

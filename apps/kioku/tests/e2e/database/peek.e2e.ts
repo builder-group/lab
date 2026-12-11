@@ -3,12 +3,16 @@ import {
 	block,
 	box,
 	clickOnHover,
+	deviceSettings,
 	expect,
 	expectPage,
+	openDatabase,
 	openRow,
 	overlaps,
 	pageColumn,
+	settled,
 	sidebar,
+	tableRow,
 	tabPane,
 	test
 } from '../test';
@@ -77,6 +81,72 @@ test.describe('row peek', () => {
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	});
 
+	test('should bring a page’s side peek back with Back and Forward, and leave one that was closed closed', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		const peeked = peek.getByRole('textbox', { name: 'Page title' });
+		const back = page.getByRole('button', { name: 'Back', exact: true });
+		const forward = page.getByRole('button', { name: 'Forward', exact: true });
+		await openRow(page, 'Piranesi');
+		await expect(peeked).toHaveText('Piranesi');
+
+		// Another page in the tab, here the peek's own in full, leaves the peek with the page before
+		await peek.getByRole('button', { name: 'Open as full page' }).click();
+		await expect(peek).toBeHidden();
+		await back.click();
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+		await expect(peeked).toHaveText('Piranesi');
+		await forward.click();
+		await expect(peek).toBeHidden();
+
+		// Closed on its page, it stays closed
+		await back.click();
+		await peek.getByRole('button', { name: 'Close side peek' }).click();
+		await expect(peek).toBeHidden();
+		await forward.click();
+		await back.click();
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+		await settled(page);
+		await expect(peek).toBeHidden();
+	});
+
+	test('should close the side peek on the first Escape after it opens, wherever the keys are, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+
+		// Opened by the row's Open, the keys go into the peek with it, so the first Escape closes it
+		await openRow(page, 'Piranesi');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
+		await page.keyboard.press('Escape');
+		await expect(peek).toBeHidden();
+
+		// And again at once, before the peek has finished easing open
+		await openRow(page, 'The Dispossessed');
+		await page.keyboard.press('Escape');
+		await expect(peek).toBeHidden();
+
+		// Wherever the keys are, as long as nothing else takes Escape: here a click on the page beside it left them on
+		// the window
+		await openRow(page, 'Piranesi');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
+		const pane = await box(tabPane(page));
+		await page.mouse.click(pane.x + pane.width / 2, pane.y + pane.height - 40);
+		await expect
+			.poll(() => page.evaluate(() => document.activeElement?.closest('[data-peek]') == null))
+			.toBe(true);
+		await page.keyboard.press('Escape');
+		await expect(peek).toBeHidden();
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+	});
+
 	test('should close the peek on a second Escape once the caret was in its text, as Notion does', async ({
 		page,
 		workspace
@@ -124,6 +194,20 @@ test.describe('row peek', () => {
 			''
 		);
 		expect(await workspace.exists('reading-list/untitled.md')).toBe(false);
+	});
+
+	test('should name a new row “New page” in its row before a title is typed, as its peek and Notion do', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await page.getByRole('button', { name: 'New page in Reading list' }).click();
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toBeFocused();
+		await expect.poll(() => workspace.exists('reading-list/untitled.md')).toBe(true);
+		await expect(tableRow(page, 'New page')).toHaveAttribute('data-peeked', '');
+		await expect(tableRow(page, 'Untitled')).toHaveCount(0);
 	});
 
 	test('should apply Markdown shortcuts and the / menu to keys typed right after a new row’s title in the peek', async ({
@@ -176,10 +260,14 @@ test.describe('row peek', () => {
 			['Full page', 'lucide-full-page'],
 			['Side peek', 'lucide-side-peek']
 		] as const) {
-			await page.getByRole('button', { name: 'All books' }).click();
-			const item = page.getByRole('menuitemradio', { name: label });
+			// View settings › Layout › Open pages in, as Notion's
+			await page.getByRole('button', { name: 'View settings' }).click();
+			await page.getByRole('menuitem', { name: /^Layout/ }).click();
+			await page.getByRole('combobox', { name: 'Open pages in' }).click();
+			const item = page.getByRole('option', { name: label });
 			await expect(item.locator('svg').first()).toHaveClass(new RegExp(icon));
 			await item.click();
+			await page.keyboard.press('Escape');
 			await expect.poll(iconOf).toContain(icon);
 		}
 	});
@@ -221,6 +309,7 @@ test.describe('row peek', () => {
 	}) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const nav = await box(sidebar(page));
 		await openRow(page, 'Piranesi');
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		const title = peek.getByRole('textbox', { name: 'Page title' });
@@ -240,6 +329,11 @@ test.describe('row peek', () => {
 		const height = page.viewportSize()?.height ?? 0;
 		await expect.poll(async () => Math.round((await box(center)).y)).toBe(72);
 		await expect.poll(async () => Math.round((await box(center)).height)).toBe(height - 144);
+		// Its edge never sits near the sidebar's, where it reads as cut against it: clear of it, or well over it. The
+		// sidebar is measured before a peek opens: the side peek takes its room, and the modal one hides it from the keys
+		await expect
+			.poll(async () => Math.abs((await box(center)).x - (nav.x + nav.width)))
+			.toBeGreaterThanOrEqual(24);
 	});
 
 	test('should show the peek as a panel of its own that resizes, swaps and closes', async ({
@@ -297,6 +391,22 @@ test.describe('row peek', () => {
 		await peek.getByRole('button', { name: 'Close' }).click();
 		await expect(peek).toBeHidden();
 		await expect.poll(async () => (await box(panel)).width).toBeGreaterThan(besidePeek);
+	});
+
+	test('should keep the shown view’s tab whole beside the peek in a narrow window, its menu listing the other views', async ({
+		page,
+		playground
+	}) => {
+		await page.setViewportSize({ width: 900, height: 700 });
+		await playground.open(page);
+		await openDatabase(page, 'Projects');
+		await openRow(page, 'Chapter outline');
+		await expect(page.getByRole('complementary', { name: 'Side peek' })).toBeVisible();
+		await expect(page.getByRole('button', { name: /more…$/ })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Doing', exact: true }).click();
+		await page.getByRole('menuitem', { name: 'Done', exact: true }).click();
+		await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Doing', exact: true })).toHaveCount(0);
 	});
 
 	test('should peek a page from a link and the sidebar with ⌥-click', async ({
@@ -370,9 +480,7 @@ test.describe('row peek', () => {
 			page.getByRole('group', { name: 'Recent' }).getByRole('button', { name: '🌱' })
 		).toBeVisible();
 		await page.getByRole('button', { name: 'Skin tone' }).click();
-		await expect
-			.poll(() => page.evaluate(() => localStorage.getItem('kioku:emoji-skin-tone')))
-			.toBe(JSON.stringify({ $schema: 'emoji-skin-tone@1', value: 'light' }));
+		await expect.poll(async () => (await deviceSettings(page))['emojiSkinTone']).toBe('light');
 	});
 
 	test('should open a view block’s database in the side peek and as a page from its block menu, as Notion does', async ({
@@ -381,7 +489,7 @@ test.describe('row peek', () => {
 	}) => {
 		await workspace.write(
 			'shelf.md',
-			'---\ntitle: Shelf\n---\nBooks\n\n```kioku-view\ndatabase: reading-list\n```\n'
+			'---\ntitle: Shelf\n---\nBooks\n\n```kioku.view\ndatabase: reading-list\n```\n'
 		);
 		workspace.commit();
 		await workspace.open(page);

@@ -1,5 +1,7 @@
-import { useCompute } from 'feature-react/state';
-import type React from 'react';
+import { useCompute, useFeatureState } from 'feature-react/state';
+import React from 'react';
+import type { TLine } from '../editor';
+import { pageName } from './page-file';
 import { useWorkspace } from './WorkspaceProvider';
 
 /**
@@ -16,7 +18,7 @@ export function useShownTitle(path: string | null | undefined, title: string): s
 	if (typed == null) {
 		return title;
 	}
-	return typed.trim() === '' ? 'Untitled' : typed;
+	return pageName(typed);
 }
 
 /** A page's title as text, as `useShownTitle` gives it, for rows and cards that name a page */
@@ -25,3 +27,26 @@ export const ShownTitle: React.FC<{ path: string }> = (props) => {
 	const workspace = useWorkspace();
 	return useShownTitle(path, workspace.tree.pageTitle(path));
 };
+
+/**
+ * The title of the page at `path` where it is typed, with its mentions and links: the one its field holds while the
+ * rename to it is on its way, else the one read
+ */
+export function useTitleLine(path: string): TLine {
+	const workspace = useWorkspace();
+	const typed = useCompute(workspace.$titles, (titles) => titles[path], [path]);
+	const read = useFeatureState(workspace.tree.$fileTitles);
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- read again as either changes
+	return React.useMemo(() => workspace.titleLine(path), [workspace, path, typed, read]);
+}
+
+/**
+ * The title of the page or database at `path` as its file holds it, with its mentions and links, for a field that
+ * keeps what is typed in it until it renames
+ */
+export function useWrittenTitle(path: string): TLine {
+	const workspace = useWorkspace();
+	const read = useFeatureState(workspace.tree.$fileTitles);
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- read again as the files' titles are
+	return React.useMemo(() => workspace.tree.titleLine(path), [workspace, path, read]);
+}

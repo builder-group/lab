@@ -55,23 +55,24 @@ test.describe('search in a view', () => {
 		await expect(editFilters).toBeVisible();
 		await expect(page.getByRole('columnheader', { name: 'Author', exact: true })).toBeVisible();
 		await expect(page.getByText(/No pages match/)).toHaveCount(0);
-		await expect(page.getByRole('textbox', { name: 'New page', exact: true })).toHaveCount(0);
+		await expect(
+			page.getByRole('main').getByRole('button', { name: 'New page', exact: true })
+		).toHaveCount(0);
 
 		// Edit filters opens the first filter's chip
 		await editFilters.click();
 		await expect(page.getByRole('textbox', { name: 'Filter value' })).toHaveValue('Nobody');
 		await page.keyboard.press('Escape');
 
-		// New adds a page with the value the filter asks for, which the view then shows, opened in the peek
+		// New adds a row with the value the filter asks for in its place, which opens nothing
 		await page.getByRole('button', { name: 'New', exact: true }).click();
 		await page.keyboard.type('Lost book');
 		await page.keyboard.press('Enter');
-		const peek = page.getByRole('complementary', { name: 'Side peek' });
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Lost book');
 		await expect.poll(() => rowTitles(page)).toEqual(['Lost book']);
+		await expect(page.getByRole('complementary', { name: 'Side peek' })).toBeHidden();
 		await expect(editFilters).toBeHidden();
 		await expect
-			.poll(() => workspace.read('reading-list/lost-book.md'))
+			.poll(() => workspace.read('reading-list/lost-book.md').catch(() => ''))
 			.toContain('Author: Nobody');
 	});
 });

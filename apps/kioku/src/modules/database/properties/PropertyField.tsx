@@ -3,7 +3,6 @@ import {
 	DatePicker,
 	EllipsisIcon,
 	IconButton,
-	PLACE_ICONS,
 	Popover,
 	PopoverContent,
 	PopoverItem,
@@ -17,7 +16,18 @@ import {
 	type TSearchListItem
 } from '@/components';
 import { cn, rankMatch } from '@/lib';
-import { baseName, openTargetOf, PageIcon, useWorkspace } from '../../workspace';
+import { PLACE_ICONS } from '@/ui';
+import type { TLine, TLineEdit } from '../../editor';
+import { TypedLine } from '../../links';
+import {
+	baseName,
+	hasNoSyntax,
+	openTargetOf,
+	PageIcon,
+	useIsReadOnly,
+	useTextLine,
+	useWorkspace
+} from '../../workspace';
 import {
 	isComputedType,
 	parseInput,
@@ -52,6 +62,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 		property,
 		value,
 		row,
+		paths = [row.path],
 		isEditing,
 		onEditingChange,
 		initialText = null,
@@ -65,9 +76,22 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 	} = props;
 	const workspace = useWorkspace();
 	const anchorRef = React.useRef<HTMLDivElement>(null);
-	const canEdit = !readOnly && (isEditable(property) || setup != null);
+	const isReadOnly = useIsReadOnly();
+	const canEdit = !readOnly && !isReadOnly && (isEditable(property) || setup != null);
 	const editing = isEditing && canEdit;
 	const close = (): void => onEditingChange(false);
+	// A text typed with mentions or links, until Rust has written it as a value
+	const [typed, setTyped] = React.useState<TLine | null>(null);
+	const commitLine = (edit: TLineEdit): void => {
+		if (edit.text != null && hasNoSyntax(edit.text)) {
+			onChange(parseInput('text', edit.text));
+			return;
+		}
+		setTyped(edit);
+		void tryOrTell(`Couldn't change ${property.name}`, async () =>
+			onChange(await workspace.texts.write(edit.content))
+		).finally(() => setTyped(null));
+	};
 
 	const display = (
 		<PropertyValue
@@ -85,30 +109,46 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 			isChipOpenedByModifier={variant === 'cell' || (variant === 'card' && canEdit)}
 			onToggle={canEdit ? (checked) => onChange(checked) : undefined}
 			rowPath={row.path}
+			typed={typed}
 		/>
 	);
-	const isEmpty = !hasValue(property, value);
+	const isEmpty = !hasValue(property, value) && typed == null;
 
 	const isOptionEditor = ['select', 'multi_select', 'status'].includes(property.type);
-	const textEditor = (isWrapping: boolean): React.ReactNode => (
-		<TextEditor
-			property={property}
-			value={value}
-			initialText={initialText}
-			isWrapping={isWrapping}
-			onCommit={(next) => {
-				close();
-				if (next !== undefined) {
-					onChange(next);
-				}
-			}}
-		/>
-	);
+	const textEditor = (isWrapping: boolean): React.ReactNode =>
+		property.type === 'text' ? (
+			<TextLineEditor
+				label={property.name}
+				text={value == null ? '' : String(value)}
+				path={row.path}
+				initialText={initialText}
+				isPageProperty={variant === 'property'}
+				onEnd={(edit) => {
+					close();
+					if (edit != null) {
+						commitLine(edit);
+					}
+				}}
+			/>
+		) : (
+			<TextEditor
+				property={property}
+				value={value}
+				initialText={initialText}
+				isWrapping={isWrapping}
+				onCommit={(next) => {
+					close();
+					if (next !== undefined) {
+						onChange(next);
+					}
+				}}
+			/>
+		);
 	let editor: React.ReactNode = null;
 	if (editing && setup != null) {
 		// A worked-out value's setup under its cell, as Notion's rollup cell opens it
 		editor = (
-			<Popover open onOpenChange={(isOpen) => !isOpen && close()}>
+			<Popover open opener={anchorRef} onOpenChange={(isOpen) => !isOpen && close()}>
 				<PopoverContent
 					anchor={anchorRef}
 					finalFocus={variant === 'cell' ? false : undefined}
@@ -124,11 +164,12 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 		// Notion's cell editor: a box over the cell, as wide as it, whose text wraps so a long value reads whole. On a
 		// card the box is over the value, at least a menu wide and at most as wide as the text, at the card's size.
 		editor = (
-			<Popover open>
+			// It covers its cell, and ends as its field loses focus
+			<Popover open opener={null}>
 				<PopoverContent
 					anchor={anchorRef}
 					finalFocus={variant === 'cell' ? false : undefined}
-					sideOffset={({ anchor }) => -anchor.height}
+					isInPlace
 					className={cn(
 						'transition-none',
 						variant === 'cell'
@@ -142,18 +183,19 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 		);
 	} else if (editing && property.type !== 'checkbox' && !isTextType(property.type)) {
 		editor = (
-			<Popover open onOpenChange={(isOpen) => !isOpen && close()}>
+			<Popover open opener={anchorRef} onOpenChange={(isOpen) => !isOpen && close()}>
 				<PopoverContent
 					anchor={anchorRef}
 					// A table takes the focus back itself, so the keys go on moving between cells
 					finalFocus={variant === 'cell' ? false : undefined}
-					// An option picker opens over its cell or card value, its chips where the value was, as Notion's does
+					// An option picker opens over its cell or card value, its chips where the value was, as Notion's does; it
+					// keeps a menu's corners, being a menu of rows
 					sideOffset={
 						variant === 'property' ? 4 : isOptionEditor ? ({ anchor }) => -anchor.height : 0
 					}
 					className={cn(
 						'flex w-(--w-menu) flex-col overflow-hidden p-0',
-						// The date picker is as tall as Notion's; lists scroll inside their 22rem
+						// size: the date picker is as tall as Notion's; lists scroll inside their 22rem
 						property.type === 'date'
 							? 'overflow-y-auto'
 							: 'max-h-[min(22rem,var(--available-height))]'
@@ -174,7 +216,8 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 						<RelationEditor
 							property={property}
 							value={value}
-							row={row}
+							folder={row.folder}
+							paths={paths}
 							initialQuery={initialText ?? ''}
 						/>
 					) : (
@@ -222,6 +265,8 @@ export interface TPropertyFieldProps {
 	value: unknown;
 	/** The row the value belongs to, for relations and new options */
 	row: { folder: string; path: string };
+	/** The rows a relation's pick links, several while they are selected; left out, `row` alone */
+	paths?: readonly string[];
 	isEditing: boolean;
 	onEditingChange: (isEditing: boolean) => void;
 	/** A key typed on a selected cell, which replaces the text as editing starts */
@@ -245,9 +290,32 @@ export interface TPropertyFieldProps {
 	className?: string;
 }
 
+/** A text property typed in place, with the `@` and `[[` menu of a page's text, once what it holds is read */
+const TextLineEditor: React.FC<{
+	label: string;
+	text: string;
+	path: string;
+	initialText: string | null;
+	/** Among a page's properties, where it keeps the lines it shows in and Tab goes on to the next field */
+	isPageProperty: boolean;
+	onEnd: (typed: TLineEdit | null) => void;
+}> = (props) => {
+	const { text, isPageProperty, ...rest } = props;
+	const line = useTextLine(text);
+	return line == null ? null : (
+		<TypedLine
+			line={line}
+			{...rest}
+			hasTab={!isPageProperty}
+			hasLineBreaks
+			className={cn('w-full break-words', isPageProperty ? 'text-value' : 'leading-5')}
+		/>
+	);
+};
+
 /**
- * Text, numbers and links typed in place, on one line or wrapping as a cell's box does. Enter, Escape and leaving
- * the field save what was typed, as Notion's do.
+ * Numbers, web addresses, emails and phones typed in place, on one line or wrapping as a cell's box does. Enter,
+ * Escape and leaving the field save what was typed, as Notion's do.
  */
 const TextEditor: React.FC<{
 	property: TProperty;
@@ -356,6 +424,7 @@ const OptionEditor: React.FC<{
 	// A page outside a database adds its options itself and has no Edit property
 	const hasEditProperty = onCreate == null;
 	const listRef = React.useRef<HTMLDivElement>(null);
+	const editPropertyRef = React.useRef<HTMLButtonElement>(null);
 	const rowOf = (option: string): Element | null =>
 		listRef.current?.querySelector(`[role="option"][aria-label="${CSS.escape(option)}"]`) ?? null;
 	const isOption = (option: string): boolean => options.includes(option);
@@ -363,12 +432,11 @@ const OptionEditor: React.FC<{
 		value: option,
 		label: option,
 		group: groupOf(option),
-		isSelected: chosen.includes(option),
+		isChecked: chosen.includes(option),
 		content: <OptionBadge property={property} option={option} />,
 		trailing: isOption(option) ? (
 			<IconButton
 				label={`Edit ${option}`}
-				size="small"
 				// Out of the Tab order, so Tab doesn't walk every option; → or ⌘Enter opens it from the search
 				tabIndex={-1}
 				onPointerDown={(e) => e.preventDefault()}
@@ -442,7 +510,8 @@ const OptionEditor: React.FC<{
 				renderCreate={(name) => (
 					<OptionBadge property={property} option={name} className="min-w-0" />
 				)}
-				hint={property.type === 'status' ? 'Select a status' : 'Select an option or create one'}
+				// A status's options are under their groups' labels, which say it already
+				hint={property.type === 'status' ? undefined : 'Select an option or create one'}
 				placeholder={property.type === 'status' ? 'Search status' : 'Search or create'}
 				emptyText="No options"
 				header={
@@ -463,6 +532,8 @@ const OptionEditor: React.FC<{
 					key={editing}
 					place="beside"
 					anchor={() => rowOf(editing)}
+					// The row's ⋯
+					opener={() => rowOf(editing)?.querySelector('button') ?? null}
 					isOpen
 					onOpenChange={(isOpen) => !isOpen && setEditing(null)}
 					// The keys go back to the picker's search
@@ -475,12 +546,9 @@ const OptionEditor: React.FC<{
 				/>
 			) : null}
 			{hasEditProperty ? (
-				<div className="p-1 pt-0">
+				<div className="px-(--menu-inset) pb-(--menu-inset)">
 					<PopoverSeparator className="mt-0" />
-					<PopoverItem
-						data-popup-open={isEditingProperty ? '' : undefined}
-						onClick={() => setIsEditingProperty(true)}
-					>
+					<PopoverItem ref={editPropertyRef} onClick={() => setIsEditingProperty(true)}>
 						<Settings2Icon />
 						Edit property
 					</PopoverItem>
@@ -488,6 +556,7 @@ const OptionEditor: React.FC<{
 						folder={folder}
 						property={property}
 						anchor={listRef}
+						opener={editPropertyRef}
 						isOpen={isEditingProperty}
 						onOpenChange={setIsEditingProperty}
 						finalFocus={() => listRef.current?.querySelector('input') ?? null}
@@ -535,7 +604,7 @@ const DateEditor: React.FC<{
 						<PopoverSubTrigger value={DATE_FORMATS.find((f) => f.value === format)?.label}>
 							Date format
 						</PopoverSubTrigger>
-						<PopoverSubContent aria-label="Date format" closeOnClick className="w-(--w-menu-sm)">
+						<PopoverSubContent aria-label="Date format" closeOnClick>
 							{DATE_FORMATS.map((f) => (
 								<PopoverItem
 									key={f.value}
@@ -554,16 +623,17 @@ const DateEditor: React.FC<{
 };
 
 /**
- * Pages of the related database, searched by title. Picking one links it and picking a linked one unlinks it,
- * written to whichever row holds the relation.
+ * Pages of the related database, searched by title. Picking one links it to the rows at `paths` and picking a linked
+ * one unlinks it, written to whichever row holds the relation.
  */
 const RelationEditor: React.FC<{
 	property: TProperty;
 	value: unknown;
-	row: { folder: string; path: string };
+	folder: string;
+	paths: readonly string[];
 	initialQuery: string;
 }> = (props) => {
-	const { property, value, row, initialQuery } = props;
+	const { property, value, folder, paths, initialQuery } = props;
 	const workspace = useWorkspace();
 	const [query, setQuery] = React.useState(initialQuery);
 	// Each row by the title tables show it with, such as a day's page as the day
@@ -576,11 +646,11 @@ const RelationEditor: React.FC<{
 
 	const linkedPaths = new Set(linked.map((l) => l.path));
 	const needle = query.trim();
-	const toItem = (link: TFoundRow, group: string): TSearchListItem<string> => ({
+	const toItem = (link: TFoundRow, group?: string): TSearchListItem<string> => ({
 		value: link.path,
 		label: link.title,
 		group,
-		isSelected: linkedPaths.has(link.path),
+		isChecked: linkedPaths.has(link.path),
 		content: (
 			<>
 				<PageIcon path={link.path} />
@@ -588,13 +658,13 @@ const RelationEditor: React.FC<{
 				{linkedPaths.has(link.path) ? (
 					<IconButton
 						label={`Open ${link.title}`}
-						size="small"
 						onPointerDown={(e) => e.stopPropagation()}
 						onClick={(e) => {
 							e.stopPropagation();
 							workspace.tabs.open(link.path);
 						}}
-						className="text-faint ml-auto"
+						// Shown on the row under the pointer or the keys, as every open icon on a linked page
+						className="text-faint ml-auto opacity-0 group-hover/item:opacity-100 group-data-highlighted/item:opacity-100 focus-visible:opacity-100"
 					>
 						<PLACE_ICONS.full_page />
 					</IconButton>
@@ -611,9 +681,9 @@ const RelationEditor: React.FC<{
 					rankMatch(baseName(l.path), needle) != null
 			)
 			.map((l) => toItem(l, 'Linked')),
-		...results
+		...(results ?? [])
 			.filter((r) => !linkedPaths.has(r.path))
-			.map((r) => toItem(r, linked.length > 0 ? 'Link another page' : ''))
+			.map((r) => toItem(r, linked.length > 0 ? 'Link another page' : undefined))
 	];
 
 	if (target == null) {
@@ -633,17 +703,17 @@ const RelationEditor: React.FC<{
 				onQueryChange={setQuery}
 				onSelect={(path) =>
 					void tryOrTell(`Couldn't change ${property.name}`, () =>
-						workspace.content.linkRow(
-							row.folder,
-							row.path,
+						workspace.content.relate(
+							folder,
+							paths,
 							property.name,
-							path,
-							!linkedPaths.has(path)
+							linkedPaths.has(path) ? { link: [], unlink: [path] } : { link: [path], unlink: [] }
 						)
 					)
 				}
 				placeholder={`Link a page from ${workspace.tree.titleOf(target)}`}
 				emptyText="No pages"
+				isLoading={results == null}
 			/>
 		</div>
 	);

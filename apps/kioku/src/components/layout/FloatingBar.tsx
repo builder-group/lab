@@ -1,17 +1,18 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { XIcon } from '../display/icons';
-import { IconButton } from '../input/Button';
 import { cn, useWhileShown } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
+import { Toolbar, ToolbarButton } from './Toolbar';
 
 /**
  * Where floating bars show: bottom-center of a page's card, or of the peek's. It shows one bar at a time, the one with
  * the highest `priority`, the latest on a tie, and keeps the caret's line above it: the page's scroll gets room under
- * its end while a bar shows, and a caret moving under the bar scrolls up into view.
+ * its end while a bar shows, and a caret moving under the bar scrolls up into view, in the element `scrollerOf` finds for
+ * it.
  */
 export const FloatingBarHost: React.FC<TFloatingBarHostProps> = (props) => {
-	const { className, children } = props;
+	const { scrollerOf, className, children } = props;
 	const [bars, setBars] = React.useState<TBarEntry[]>([]);
 	const [slot, setSlot] = React.useState<HTMLDivElement | null>(null);
 	const hostRef = React.useRef<HTMLDivElement>(null);
@@ -33,7 +34,7 @@ export const FloatingBarHost: React.FC<TFloatingBarHostProps> = (props) => {
 		}),
 		[slot, shown]
 	);
-	useCaretAboveBar(hostRef, slot, shown != null);
+	useCaretAboveBar(hostRef, slot, shown != null, scrollerOf);
 	return (
 		<FloatingBarContext value={context}>
 			<div
@@ -52,15 +53,17 @@ export const FloatingBarHost: React.FC<TFloatingBarHostProps> = (props) => {
 };
 
 interface TFloatingBarHostProps {
+	/** The element that scrolls the content around `node`, such as a page's, which keeps the caret above the bar */
+	scrollerOf?: (node: Element) => Element | null;
 	className?: string;
 	children: React.ReactNode;
 }
 
 /**
- * Kioku's bar for a temporary mode or a selection, floating at the bottom center of the page: what is going on on
- * the left, then its actions, and × when it can be left, which Escape does too. A bar that waits for a decision, such
- * as a page changed on both devices, has no ×. Only the host's highest `priority` shows, see `BAR_PRIORITY`; without
- * a host it renders nothing.
+ * The bar for a temporary mode or a selection, the one `Toolbar` placed at the bottom center of the page, on its
+ * plate: what is going on on the left, quiet, then its actions, and × when it can be left, which Escape does too. A
+ * bar that waits for a decision, such as a page changed on both devices, has no ×. Only the host's highest `priority`
+ * shows, an order the app gives; without a host it renders nothing.
  */
 export const FloatingBar: React.FC<TFloatingBarProps> = (props) => {
 	const { label, priority, onClose, closeLabel: closeLabelProp, className, children } = props;
@@ -98,27 +101,17 @@ export const FloatingBar: React.FC<TFloatingBarProps> = (props) => {
 		return null;
 	}
 	return createPortal(
-		<div
-			role="toolbar"
+		<Toolbar
 			aria-label={label}
-			className={cn(
-				'bg-overlay text-base-content shadow-overlay border-separator animate-bar-in pointer-events-auto flex h-10 max-w-full min-w-0 items-center gap-0.5 rounded-(--radius-card) border-[0.5px] p-1 text-sm',
-				className
-			)}
+			className={cn('animate-popover-in pointer-events-auto max-w-full', className)}
 		>
 			{children}
 			{onClose != null ? (
-				<IconButton
-					label={closeLabel}
-					shortcut="Esc"
-					size="regular"
-					onClick={onClose}
-					className="ml-0.5"
-				>
+				<ToolbarButton label={closeLabel} shortcut="Esc" onClick={onClose}>
 					<XIcon />
-				</IconButton>
+				</ToolbarButton>
 			) : null}
-		</div>,
+		</Toolbar>,
 		host.slot
 	);
 };
@@ -135,28 +128,21 @@ interface TFloatingBarProps {
 	children: React.ReactNode;
 }
 
-/** What the bar is about, on its left: a mark and a short line, which gives way before the actions do */
+/**
+ * What the bar is about, on its left: a mark and a short line in the secondary tone, quieter than the actions in the
+ * label color beside it, which gives way before the actions do
+ */
 export const FloatingBarLead: React.FC<{ children: React.ReactNode; title?: string }> = (props) => {
 	const { children, title } = props;
 	return (
-		<span title={title} className="flex min-w-0 items-center gap-1.5 pr-1.5 pl-2">
+		<span
+			title={title}
+			className="text-muted flex min-w-0 items-center gap-1.5 pr-1.5 pl-2.5 text-sm whitespace-nowrap"
+		>
 			{children}
 		</span>
 	);
 };
-
-/**
- * Which bar shows when several want to: the mode the person entered over what it hides, then what they selected,
- * then what waits for them, the most pressing first
- */
-export const BAR_PRIORITY = {
-	/** An old version shown in place of the page, which hides everything else on it */
-	version: 40,
-	/** Selected rows in a database */
-	selection: 30,
-	/** The open page changed on this Mac and on another device */
-	conflict: 20
-} as const;
 
 interface TBarEntry {
 	id: string;
@@ -179,11 +165,12 @@ const CARET_GAP = 8;
 function useCaretAboveBar(
 	hostRef: React.RefObject<HTMLElement | null>,
 	slot: HTMLElement | null,
-	isShown: boolean
+	isShown: boolean,
+	scrollerOf: ((node: Element) => Element | null) | undefined
 ): void {
 	React.useEffect(() => {
 		const host = hostRef.current;
-		if (!isShown || host == null || slot == null) {
+		if (!isShown || host == null || slot == null || scrollerOf == null) {
 			return;
 		}
 		const keepAbove = (): void => {
@@ -201,17 +188,17 @@ function useCaretAboveBar(
 			if (caret == null || caret.bottom <= top) {
 				return;
 			}
-			const scroller = (
+			const node =
 				range.endContainer instanceof Element
 					? range.endContainer
-					: range.endContainer.parentElement
-			)?.closest('[data-page-scroll]');
+					: range.endContainer.parentElement;
+			const scroller = node == null ? null : scrollerOf(node);
 			scroller?.scrollBy({ top: caret.bottom - top });
 		};
 		document.addEventListener('selectionchange', keepAbove);
 		keepAbove();
 		return () => document.removeEventListener('selectionchange', keepAbove);
-	}, [hostRef, slot, isShown]);
+	}, [hostRef, slot, isShown, scrollerOf]);
 }
 
 /** The caret's line, or for a collapsed caret in an empty line, the line's element */

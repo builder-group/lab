@@ -7,7 +7,7 @@ const ROWS = 1500;
 
 /** Writes a database of `ROWS` rows into the workspace, titled `Row 0001` on, and saves it as a version */
 async function writeBigDatabase(workspace: TWorkspace): Promise<void> {
-	await workspace.write('Dashboard.md', '```kioku-view\ndatabase: Big\n```\n');
+	await workspace.write('Dashboard.md', '```kioku.view\ndatabase: Big\n```\n');
 	await fs.mkdir(path.join(workspace.root, 'Big'));
 	await workspace.write(
 		'Big/database.yaml',
@@ -94,7 +94,8 @@ test.describe('big databases', () => {
 			await scrollPage(grid, 'end');
 			await expect(last).toBeVisible({ timeout: 1000 });
 		}).toPass();
-		await expect(page.getByRole('textbox', { name: 'New page' })).toBeVisible();
+		const newPage = page.getByRole('main').getByRole('button', { name: 'New page', exact: true });
+		await expect(newPage).toBeVisible();
 		expect((await rowTitles(page)).length).toBeLessThan(150);
 
 		// A cell at the end edits like one at the top, at once and on disk. Rows measured late can still move the end
@@ -127,7 +128,7 @@ test.describe('big databases', () => {
 		await expect.poll(() => rowTitles(page)).toEqual(['Row 1234']);
 	});
 
-	test('should add a row at the end of a scrolled table without writing the rows in view as its order', async ({
+	test('should add a row at the end of a scrolled table without writing an order', async ({
 		page,
 		workspace
 	}) => {
@@ -143,8 +144,8 @@ test.describe('big databases', () => {
 			await expect(last).toBeVisible({ timeout: 1000 });
 		}).toPass();
 
-		// Only the rows near the end are fetched, so the view's order isn't written from them
-		await page.getByRole('textbox', { name: 'New page', exact: true }).fill('Row 1501');
+		await page.getByRole('main').getByRole('button', { name: 'New page', exact: true }).click();
+		await page.keyboard.type('Row 1501');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('Big/row-1501.md')).toBe(true);
 		expect(await workspace.read('Big/database.yaml')).toBe(definition);
@@ -192,5 +193,38 @@ test.describe('big databases', () => {
 		await expect
 			.poll(async () => (await rowTitles(page)).slice(0, 2))
 			.toEqual(['Row 0001', 'Row 0002']);
+	});
+
+	test('should keep every row as the sort showed it when a drop removes the sort, also those not read yet', async ({
+		page,
+		workspace
+	}) => {
+		test.slow();
+		await writeBigDatabase(workspace);
+		const schema = await workspace.read('Big/database.yaml');
+		const sort = '    sort:\n      - { property: Steps, order: descending }\n';
+		await workspace.write('Big/database.yaml', `${schema}views:\n  - name: All\n${sort}`);
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Big', exact: true }).click();
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		await expect(tableRow(page, 'Row 1498')).toBeVisible();
+
+		await dragRow(page, 'Row 1498', 'Row 0700');
+		const question = page.getByRole('dialog', { name: 'Would you like to remove sorting?' });
+		await question.getByRole('button', { name: 'Remove', exact: true }).click();
+
+		await expect
+			.poll(async () => (await rowTitles(page)).slice(0, 4))
+			.toEqual(['Row 1498', 'Row 0700', 'Row 1500', 'Row 1499']);
+		await expect
+			.poll(() => workspace.read('Big/database.yaml'))
+			.toMatch(/order:\n\s+- Row 1498\n\s+- Row 0700\n[^]*- Row 0002\n\s+- Row 0001\n/);
+		// The end moves as the rows near it are read
+		await expect
+			.poll(async () => {
+				await scrollPage(grid, 'end');
+				return (await rowTitles(page)).slice(-2);
+			})
+			.toEqual(['Row 0002', 'Row 0001']);
 	});
 });

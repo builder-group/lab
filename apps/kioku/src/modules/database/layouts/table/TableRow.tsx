@@ -2,17 +2,26 @@ import React from 'react';
 import { Button } from '@/components';
 import type { Row } from '@/environment';
 import { cn } from '@/lib';
-import { PageIcon, ShownTitle, type TOpenMode } from '../../../workspace';
+import {
+	PageIcon,
+	ShownTitle,
+	useIsReadOnly,
+	useWorkspace,
+	type TOpenMode,
+	type TTypedTitle
+} from '../../../workspace';
 import { isComputedType, TITLE, type TProperty } from '../../database';
 import { PropertyField } from '../../properties/PropertyField';
-import { NewRow } from '../../rows/NewRow';
-import { BODY_ROW, CELL_LINE, PINNED } from './table-classes';
+import { NewRow } from '../../rows/FootRow';
+import { NameEditor } from '../parts/NameEditor';
+import { BODY_ROW, CELL_LINE, NAME_CLEAR, PINNED, WRAPPED_CELL } from './table-classes';
 import type { TCell, TEditing } from './TableGridCx';
 
 /** One row of cells; only rows whose cursor or editor changes render again, so moving stays quick in big tables */
 export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 	const {
 		line,
+		group,
 		measureRef,
 		folder,
 		row,
@@ -22,6 +31,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		isPeeked,
 		openAs,
 		wrapped,
+		hasPageIcon,
 		cursorColumn,
 		rangeColumns,
 		fillColumn,
@@ -36,6 +46,8 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		setupOf,
 		onOpen
 	} = props;
+	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	// The columns near the visible part, and always the selected cell's, so a move or an edit finds it
 	const selected = (editing?.column ?? cursorColumn ?? 0) - 1;
 	const from = selected >= 0 ? Math.min(firstColumn, selected) : firstColumn;
@@ -45,19 +57,24 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 	const cell = (column: number): string =>
 		cn(
 			// Clear of the sticky header when the cursor scrolls a cell into view
-			'h-9 scroll-mt-10 p-0',
+			'h-(--content-table-row) scroll-mt-10 p-0',
+			column > 0 && NAME_CLEAR,
 			CELL_LINE,
-			(editing?.column === column || cursorColumn === column) && SELECTED,
+			// The ring marks the cell the keys are on, and the title being renamed in place; a value's editor floats over its
+			// cell and covers it, so the ring doesn't show at the editor's round corners, see `SELECTED`
+			(editing?.column === column ? column === 0 : cursorColumn === column) && SELECTED,
 			column >= (rangeLeft ?? -1) && column <= (rangeRight ?? -2) && IN_RANGE,
 			fillColumn === column && 'relative'
 		);
+	// A wrapped title keeps its lines, so Open lies over it rather than taking the end of one
+	const isOpenInLine = !wrapped.has(TITLE);
 	// Shift-click spans a range instead of editing or opening, as in a spreadsheet
 	const onPress = (column: number) => (e: React.PointerEvent) => {
 		// Never the browser's text selection across the rows
 		if (e.shiftKey) {
 			e.preventDefault();
 		}
-		onSelect({ path: row.path, column }, e.shiftKey);
+		onSelect({ path: row.path, group, column }, e.shiftKey);
 	};
 	const keepShiftClick = (e: React.MouseEvent): void => {
 		if (e.shiftKey) {
@@ -82,29 +99,30 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 				onClickCapture={keepShiftClick}
 			>
 				{editing?.column === 0 ? (
-					<div className="px-2">
-						<TitleEditor
-							title={row.title}
+					// The icon stays and the text where it was, so renaming moves nothing, as in Notion
+					<div className="flex h-(--content-table-row) items-center gap-1.5 pr-4 pl-2">
+						{hasPageIcon ? <PageIcon path={row.path} className="shrink-0" /> : null}
+						<NameEditor
+							row={row}
 							initialText={editing.initialText}
-							onCommit={(title) => {
-								onStopEditing();
-								if (title != null) {
-									onRename(row, title);
-								}
-							}}
+							// The title an emptied one keeps
+							placeholder={workspace.tree.pageTitle(row.path)}
+							onLeave={onStopEditing}
+							onRename={(title) => onRename(row, title)}
+							className="flex-1"
 						/>
 					</div>
 				) : (
-					<>
+					<div className="flex items-center">
 						{/*
 						 * A click renames the row in place, as Notion's title cell does; ⌘-click and a middle click open it in a
-						 * tab behind, and Open, ⌘Enter and the row's menu open it
+						 * tab behind, and Open, ⌘Enter and the row's menu open it. One that can't be renamed opens
 						 */}
 						<div
 							onClick={(e) =>
-								e.metaKey || e.ctrlKey
+								e.metaKey || e.ctrlKey || isReadOnly
 									? onOpen(row.path, e)
-									: onStartEditing({ path: row.path, column: 0 }, null)
+									: onStartEditing({ path: row.path, group, column: 0 }, null)
 							}
 							onMouseDown={(e) => {
 								if (e.button === 1) {
@@ -117,35 +135,46 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 								}
 							}}
 							className={cn(
-								'flex cursor-text items-center pr-4 pl-2',
-								wrapped.has(TITLE) ? 'min-h-9 py-2' : cn('h-9', FADE)
+								'flex min-w-0 flex-1 items-center pr-4 pl-2',
+								!isReadOnly && 'cursor-text',
+								isOpenInLine ? cn('h-(--content-table-row)', FADE) : WRAPPED_CELL
 							)}
 						>
 							<span
 								data-row-title=""
 								className={cn(
 									'text-base-content flex items-center gap-1.5 text-left font-medium',
-									!wrapped.has(TITLE) && 'whitespace-nowrap'
+									isOpenInLine && 'whitespace-nowrap'
 								)}
 							>
-								<PageIcon path={row.path} className="shrink-0" />
+								{hasPageIcon ? <PageIcon path={row.path} className="shrink-0" /> : null}
 								<ShownTitle path={row.path} />
 							</span>
 						</div>
-						{/* Notion's Open on the hovered row's title */}
+						{/*
+						 * Notion's Open on the hovered row's title, and on the title the keys are on. On the row the peek shows it
+						 * reads Close and closes the peek, as every trigger closes what it opened. It takes the end of the title's
+						 * line, so a long title fades out before it rather than running into it. A wrapped title keeps its lines, so
+						 * there it lies over their end, on a plate of its own, as Notion's.
+						 */}
 						<Button
-							variant="solid"
-							size="regular"
+							variant="default"
 							tabIndex={-1}
 							data-row-open={openAs.mode}
-							title={`Open in ${openAs.label.toLowerCase()}`}
-							onClick={(e) => onOpen(row.path, e)}
-							className="text-muted absolute top-1/2 right-1.5 h-5 -translate-y-1/2 gap-1 px-1.5 text-xs opacity-0 transition-opacity duration-100 group-hover:opacity-100"
+							title={isPeeked ? 'Close the peek' : `Open in ${openAs.label.toLowerCase()}`}
+							onClick={(e) => (isPeeked ? workspace.peek(null) : onOpen(row.path, e))}
+							className={cn(
+								'text-muted control-small bg-base-100 shadow-card absolute top-1/2 right-1.5 -translate-y-1/2 px-1.5 opacity-0 transition-opacity duration-100 group-hover:opacity-100',
+								isOpenInLine && 'group-hover:static group-hover:mx-1.5 group-hover:translate-y-0',
+								// And while the keys are on the title, which ⌘Enter opens
+								cursorColumn === 0 && 'opacity-100',
+								cursorColumn === 0 && isOpenInLine && 'static mx-1.5 translate-y-0'
+							)}
 						>
 							<openAs.icon />
-							Open
+							{isPeeked ? 'Close' : 'Open'}
 						</Button>
-					</>
+					</div>
 				)}
 			</td>
 			{from > 0 ? <td colSpan={from} className={CELL_LINE} /> : null}
@@ -171,15 +200,15 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							isEditing={isEditing}
 							initialText={isEditing ? editing.initialText : null}
 							onEditingChange={(next) =>
-								next ? onStartEditing({ path: row.path, column }, null) : onStopEditing()
+								next ? onStartEditing({ path: row.path, group, column }, null) : onStopEditing()
 							}
 							onChange={(value) => onSetValue(row, property.name, value)}
 							setup={setupOf(property)}
 							className={cn(
 								'pl-2',
-								isWrapped && !isEditing ? 'min-h-9 py-2' : 'h-9',
+								isWrapped && !isEditing ? WRAPPED_CELL : 'h-(--content-table-row)',
 								fades ? cn(FADE, 'pr-4') : 'overflow-hidden pr-2',
-								!isComputedType(property.type) && 'cursor-text',
+								!isReadOnly && !isComputedType(property.type) && 'cursor-text',
 								property.type === 'number' && 'justify-end'
 							)}
 						/>
@@ -207,6 +236,8 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 interface TTableRowProps {
 	/** The row's place among the table's lines, which the virtualizer measures it by */
 	line: number;
+	/** The key of the group it is listed in there, `null` without grouping */
+	group: string | null;
 	measureRef: (element: HTMLTableRowElement | null) => void;
 	folder: string;
 	row: Row;
@@ -219,6 +250,8 @@ interface TTableRowProps {
 	/** Where Open opens the row, whose icon it shows */
 	openAs: TOpenMode;
 	wrapped: ReadonlySet<string>;
+	/** The page icon before the title, the view's Show page icon */
+	hasPageIcon: boolean;
 	cursorColumn: number | null;
 	/** The columns of a range across this row, as `left:right`, so the row renders again only when it changes */
 	rangeColumns: string | null;
@@ -231,7 +264,7 @@ interface TTableRowProps {
 	onStartEditing: (cell: TCell, initialText: string | null) => void;
 	onStopEditing: () => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
-	onRename: (row: Row, title: string) => void;
+	onRename: (row: Row, title: TTypedTitle) => void;
 	/** What a click on a worked-out value's cell opens, see `TPropertyFieldProps.setup` */
 	setupOf: (property: TProperty) => React.ReactNode;
 	onOpen: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
@@ -242,71 +275,40 @@ const FADE = 'overflow-hidden mask-fade-r';
 // Types whose cells end in a button or align right, so they keep an ellipsis
 const NO_FADE = new Set(['url', 'email', 'phone', 'number', 'checkbox']);
 
-// Cells in a range and rows selected, tinted like Notion's
-const IN_RANGE = 'bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--table-fill))]!';
-const ROW_SELECTED = '[&>td]:bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--table-fill))]!';
+// Cells in a range and rows selected, tinted in the accent like Notion's, stronger in dark where a light tint
+// disappears on the page, as the page's text selection is; mixed in oklab, since oklch turns a gray's hue pink
+const IN_RANGE =
+	'bg-[color:color-mix(in_oklab,var(--primary)_10%,var(--table-fill))]! dark:bg-[color:color-mix(in_oklab,var(--primary)_18%,var(--table-fill))]!';
+const ROW_SELECTED =
+	'[&>td]:bg-[color:color-mix(in_oklab,var(--primary)_10%,var(--table-fill))]! dark:[&>td]:bg-[color:color-mix(in_oklab,var(--primary)_18%,var(--table-fill))]!';
 
-const SELECTED = 'shadow-[inset_0_0_0_1.5px_color-mix(in_oklch,var(--primary)_60%,transparent)]';
-
-/** Renames the row's page; Enter, Escape and leaving save what was typed, as Notion's do */
-const TitleEditor: React.FC<{
-	title: string;
-	initialText: string | null;
-	onCommit: (title: string | null) => void;
-}> = (props) => {
-	const { title, initialText, onCommit } = props;
-	const [draft, setDraft] = React.useState(initialText ?? title);
-	const doneRef = React.useRef(false);
-	const commit = (): void => {
-		if (doneRef.current) {
-			return;
-		}
-		doneRef.current = true;
-		const next = draft.trim();
-		onCommit(next === '' || next === title ? null : next);
-	};
-	return (
-		<input
-			autoFocus
-			value={draft}
-			aria-label="Page title"
-			onChange={(e) => setDraft(e.target.value)}
-			// The caret after the text, as Notion's editors open, so a click and a key add to the value
-			onFocus={(e) => {
-				const end = e.currentTarget.value.length;
-				e.currentTarget.setSelectionRange(end, end);
-			}}
-			onBlur={commit}
-			onKeyDown={(e) => {
-				e.stopPropagation();
-				if (e.key === 'Enter' || e.key === 'Escape') {
-					commit();
-				}
-			}}
-			className="text-base-content h-9 w-full bg-transparent font-medium outline-none"
-		/>
-	);
-};
+/*
+ * The cell the keys are on: a 2px ring of the accent inside its lines, as Notion's and Numbers' selected cell and a
+ * page table's selected cell (`kk-cell-selected`) draw it, over the peeked row's wash. Being edited, a value's editor
+ * lifts over the cell as a surface of its own and a title keeps the ring with its caret, so editing reads apart without
+ * a second color.
+ */
+const SELECTED = 'selected-ring!';
 
 /**
- * An empty table's rows, as Notion's: "New page" across the first row, which takes a title from a click anywhere on
- * it, then two blank rows that carry the lines on, none of them a page
+ * An empty table's rows, as Notion's: "New page" across the first row, then two blank rows that carry the lines on,
+ * none of them a page
  */
 export const EmptyRows: React.FC<{
 	columns: TProperty[];
-	onCreate: (title: string) => Promise<void>;
+	onAdd: () => void;
 }> = (props) => {
-	const { columns, onCreate } = props;
+	const { columns, onAdd } = props;
 	return (
 		<>
 			<tr className={BODY_ROW}>
 				<td colSpan={columns.length + 2} className="p-0">
-					<NewRow onCreate={onCreate} className="h-9" />
+					<NewRow onAdd={onAdd} />
 				</td>
 			</tr>
 			{[0, 1].map((blank) => (
 				<tr key={blank} aria-hidden className={BODY_ROW}>
-					<td className={cn('h-9', CELL_LINE, PINNED)} />
+					<td className={cn('h-(--content-table-row)', CELL_LINE, PINNED)} />
 					{columns.map((property) => (
 						<td key={property.name} className={CELL_LINE} />
 					))}

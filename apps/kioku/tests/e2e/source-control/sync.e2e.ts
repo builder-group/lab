@@ -116,9 +116,9 @@ async function connect(page: Page, workspace: TWorkspace, backup: TBackup): Prom
 	await expect(await backupBadge(page, /Backed up/)).toBeVisible();
 }
 
-/** Settings › Versions and backup, the one place to set the backup up, opened with ⌘, */
+/** Workspace settings › Versions and backup, the one place to set the backup up, opened from the sidebar's gear */
 async function openBackUp(page: Page): Promise<void> {
-	await page.keyboard.press('Meta+Comma');
+	await sidebarTab(page, 'Workspace settings').click();
 	await sidebar(page)
 		.getByRole('navigation', { name: 'Settings sections' })
 		.getByRole('button', { name: 'Versions and backup' })
@@ -145,7 +145,8 @@ test.describe('sync', () => {
 		const address = page
 			.getByRole('main', { name: 'Settings: Versions and backup' })
 			.getByRole('textbox', { name: 'Repository address' });
-		await expect(address).toBeFocused();
+		// Arriving at the section leaves focus where it was; only ⌘K's jump to a setting focuses its control
+		await expect(address).not.toBeFocused();
 		await address.fill('https://example.com/notes.git');
 		await settled(page);
 		await expect(address).toHaveValue('https://example.com/notes.git');
@@ -169,6 +170,9 @@ test.describe('sync', () => {
 		await openBackUp(page);
 		const dialog = page.getByRole('main', { name: 'Settings: Versions and backup' });
 		const address = dialog.getByRole('textbox', { name: 'Repository address' });
+		// Backing up after each version waits for the backup, then shows its choice
+		const backupAfter = dialog.getByRole('switch', { name: 'Back up after each version' });
+		await expect(backupAfter).toBeDisabled();
 		await address.fill(path.join(path.dirname(backup.remote), 'missing.git'));
 		await dialog.getByRole('button', { name: 'Connect' }).click();
 		await expect(dialog.getByRole('alert')).toContainText('no repository');
@@ -177,6 +181,8 @@ test.describe('sync', () => {
 		await dialog.getByRole('button', { name: 'Connect' }).click();
 
 		await expect(dialog.getByText('Backed up just now')).toBeVisible();
+		await expect(backupAfter).toBeEnabled();
+		await expect(backupAfter).toBeChecked();
 		await expect(await backupBadge(page, /Backed up just now/)).toBeVisible();
 		expect(backup.log()).toEqual(['Create workspace']);
 	});

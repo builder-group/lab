@@ -4,13 +4,13 @@ import {
 	EmptyState,
 	IconButton,
 	MenuItem,
-	RotateCcwIcon,
 	tellError,
+	ToolbarButton,
 	Undo2Icon
 } from '@/components';
 import type { Version, VersionFile } from '@/environment';
 import { fullTime, recentTime, relativeTime } from '@/lib';
-import { isSameReview, useWorkspace, type TReviewTarget } from '../../workspace';
+import { isSameReview, useIsReadOnly, useWorkspace, type TReviewTarget } from '../../workspace';
 import {
 	authorWords,
 	changeVerb,
@@ -19,12 +19,12 @@ import {
 	versionByline,
 	type TAuthor
 } from '../authors';
-import { FileLine, VersionFileList } from '../changes/FileLine';
-import { discardChange, isText, useReviewKeys } from '../changes/review-actions';
+import { discardChange, discardLabel } from '../changes/review-actions';
 import { changeCount, partIds, partsText, type TPart } from '../diff/parts';
+import { FileLine, VersionFileList } from '../FileLine';
 import { CompareWith } from '../history/CompareWith';
 import { usePageVersion } from '../history/use-page-version';
-import { findItem, type TReviewItem } from '../review-items';
+import { fileStatus, findItem, isMixed, isText, type TReviewItem } from '../review-items';
 import { useChangeParts, useReviewItems, useVersion } from '../use-review-data';
 import { ConflictReview } from './ConflictReview';
 import { FileChange } from './FileChange';
@@ -35,6 +35,7 @@ import {
 	type TActivity,
 	type TAuthorLine
 } from './ReviewFrame';
+import { useReviewKeys } from './use-review-keys';
 import { useReviewSettings, type TReviewSettings } from './use-review-settings';
 
 /**
@@ -67,7 +68,7 @@ export const ReviewView: React.FC<{ target: TReviewTarget }> = (props) => {
 	}
 	if (item == null) {
 		return (
-			<ReviewFrame target={target} authors={[]} details={null} settings={settings}>
+			<ReviewFrame target={target} authors={[]} details={null} settings={settings} hasModes={false}>
 				<NothingChanged path={target.path} />
 			</ReviewFrame>
 		);
@@ -79,16 +80,20 @@ export const ReviewView: React.FC<{ target: TReviewTarget }> = (props) => {
 const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 	const { item, settings } = props;
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const change = useChangeParts(isText(item.path) ? item.path : null, item.revision);
 	const parts = change?.parts ?? NO_PARTS;
 	const before = item.before == null ? null : partsText(parts, 'before');
 	const after = item.after == null ? null : partsText(parts, 'after');
 	const isFullWidth = useIsFullWidth(after ?? before);
-	const canDiscardParts = item.status === 'modified' && isText(item.path) && changeCount(parts) > 1;
+	const canDiscardParts =
+		!isReadOnly && item.status === 'modified' && isText(item.path) && changeCount(parts) > 1;
 
+	// Your own edits stay when only a credited change goes, so the review stays on them
 	const discard = (): void => {
+		const isWhole = !isMixed(item);
 		void discardChange(workspace, item).then((isDiscarded) => {
-			if (isDiscarded) {
+			if (isDiscarded && isWhole) {
 				workspace.tabs.clearReview();
 			}
 		});
@@ -104,6 +109,9 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 		});
 	};
 	useReviewKeys((changes) => {
+		if (isReadOnly) {
+			return;
+		}
 		if (changes != null && canDiscardParts) {
 			discardParts(changes);
 		} else {
@@ -119,10 +127,12 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 			details={<AuthorDetails lines={changeLines(item)} />}
 			settings={settings}
 			isFullWidth={isFullWidth}
-			action={
-				<IconButton label="Discard changes" shortcut="⌘⌫" size="regular" onClick={discard}>
-					<Undo2Icon />
-				</IconButton>
+			tools={
+				isReadOnly ? null : (
+					<IconButton label={discardLabel(item)} shortcut="⌘⌫" onClick={discard}>
+						<Undo2Icon />
+					</IconButton>
+				)
 			}
 		>
 			{change !== undefined ? (
@@ -137,10 +147,13 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 					renderActions={
 						canDiscardParts
 							? (changes) => (
-									<Button variant="ghost" size="regular" onClick={() => discardParts(changes)}>
+									<ToolbarButton
+										label="Discard this change"
+										shortcut="⌘⌫"
+										onClick={() => discardParts(changes)}
+									>
 										<Undo2Icon />
-										Discard
-									</Button>
+									</ToolbarButton>
 								)
 							: undefined
 					}
@@ -157,15 +170,23 @@ interface TChangeReviewProps {
 
 const NO_PARTS: TPart[] = [];
 
+// "Claude Code and you", "Claude Code, Codex, and you"
+const AUTHOR_LIST = new Intl.ListFormat('en', { type: 'conjunction' });
+
 /**
- * "You edited Life Hub · Not in a version yet", "Claude Code edited Life Hub · 5 min ago" or "Something outside Kioku
- * edited Life Hub"
+ * "You edited Life Hub · Not in a version yet", "Claude Code edited Life Hub · 5 min ago", "Claude Code and you edited
+ * Life Hub · 5 min ago" or "Something outside Kioku edited Life Hub": everyone whose edits are in it, as the marks
+ * beside it show them
  */
 function changeActivity(item: TReviewItem): TActivity {
 	const lead = item.authors[0];
 	const agentTime = item.agents[0]?.time ?? 0;
+	const names = item.authors.map((author, i) =>
+		i > 0 && author.kind === 'you' ? 'you' : authorWords(author)
+	);
 	return {
-		who: lead == null ? 'You' : authorWords(lead),
+		who: names.length > 0 ? AUTHOR_LIST.format(names) : 'You',
+		isEveryone: true,
 		did: changeVerb(item.status),
 		page: item.path,
 		when:
@@ -193,7 +214,7 @@ const NothingChanged: React.FC<{ path: string | null }> = (props) => {
 	return (
 		<EmptyState variant="boxed" title="No changes" className="mx-auto mt-12 w-full max-w-md">
 			{path != null && workspace.tree.isPage(path) ? (
-				<Button variant="solid" onClick={() => workspace.tabs.open(path)}>
+				<Button variant="default" onClick={() => workspace.tabs.open(path)}>
 					Open page
 				</Button>
 			) : null}
@@ -235,7 +256,7 @@ const VersionReview: React.FC<TVersionReviewProps> = (props) => {
 			hasModes={false}
 		>
 			{version === undefined ? null : version == null ? (
-				<EmptyState variant="panel" title="Not in the history any more" />
+				<EmptyState variant="default" title="Not in the history any more" />
 			) : (
 				<div className="flex flex-col pt-8">
 					<h1 className="text-base-content mb-4 text-(length:--content-h1) leading-tight font-bold tracking-[-0.01em]">
@@ -248,7 +269,7 @@ const VersionReview: React.FC<TVersionReviewProps> = (props) => {
 							<FileLine
 								key={f.path}
 								path={f.path}
-								status={f.from != null ? 'renamed' : f.state}
+								status={fileStatus(f)}
 								isActive={false}
 								onClick={() =>
 									workspace.tabs.openReview({ ...target, path: f.path, message: version.message })
@@ -281,11 +302,7 @@ function versionLines(version: Version, user: string): TAuthorLine[] {
 const PageVersion: React.FC<TPageVersionProps> = (props) => {
 	const { target, version, file, settings } = props;
 	const workspace = useWorkspace();
-	const { shown, isSameAsNow, canRestore, restore } = usePageVersion(
-		version,
-		file,
-		settings.compareWith
-	);
+	const { shown, canRestore, restore } = usePageVersion(version, file, settings.compareWith);
 	const isFullWidth = useIsFullWidth(shown?.after);
 	const authors: TAuthor[] = versionAuthors(version, workspace.info.user);
 	// A restored page shows as your change, which Discard takes back
@@ -301,7 +318,7 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 			authors={authors}
 			activity={{
 				who: versionActivity(version, workspace.info.user).who,
-				did: changeVerb(file.from != null ? 'renamed' : file.state),
+				did: changeVerb(fileStatus(file)),
 				page: file.path,
 				when: recentTime(version.time * 1000)
 			}}
@@ -314,17 +331,13 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 					<CompareWith value={settings.compareWith} onChange={settings.setCompareWith} />
 				)
 			}
-			action={
-				<Button
-					variant="solid"
-					intent="primary"
-					size="regular"
-					disabled={!canRestore}
-					title={isSameAsNow ? 'The page is the same as this version' : undefined}
-					onClick={() => void restoreAndShow()}
-				>
-					<RotateCcwIcon />
-					Restore version
+			tools={
+				/*
+				 * On the header's plate, where a change's Discard is, so a change and a version share one header; labeled, since
+				 * restoring is what a version is opened for and a glyph alone isn't found, as Notion labels its own
+				 */
+				<Button variant="ghost" isDisabled={!canRestore} onClick={() => void restoreAndShow()}>
+					Restore
 				</Button>
 			}
 			menu={

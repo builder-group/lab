@@ -5,9 +5,10 @@ import { ThemeProvider, type TTheme } from './ThemeProvider';
 
 /**
  * What the library takes from the app that uses it, so no part of it reaches into the app: the words its parts say,
- * where it keeps what a person chose on this device, how the app writes a day, the day its weeks start on, and what
- * follows the theme outside the page, such as a native window's. The library's own parts read it with `useLibrary`.
- * It also provides the theme, the tooltips' shared delay and the toasts to everything below.
+ * where it keeps the person's settings and what they chose lately on this device, how the app writes a day, the day its
+ * weeks start on, and what follows the theme outside the page, such as a native window's. The library's own parts read
+ * it with `useLibrary`. It also provides the theme, the tooltips' shared delay and the toasts to everything below, and
+ * marks <html> with `data-window-inactive` while the window is in the background, so parts dim as macOS's do.
  */
 export const LibraryProvider: React.FC<TLibraryProviderProps> = (props) => {
 	const { labels, storage, dates, weekStartsOn, onThemeChange, children } = props;
@@ -15,6 +16,8 @@ export const LibraryProvider: React.FC<TLibraryProviderProps> = (props) => {
 		() => ({ labels, storage, dates, weekStartsOn, onThemeChange }),
 		[labels, storage, dates, weekStartsOn, onThemeChange]
 	);
+	useWindowActivity();
+	usePointerRest();
 	return (
 		<LibraryContext value={library}>
 			<ThemeProvider>
@@ -27,6 +30,63 @@ export const LibraryProvider: React.FC<TLibraryProviderProps> = (props) => {
 };
 
 export type TLibraryProviderProps = TLibrary & { children: React.ReactNode };
+
+/** Keeps `data-window-inactive` on <html> while the window is in the background, from the page's own focus events */
+function useWindowActivity(): void {
+	React.useEffect(() => {
+		const root = document.documentElement;
+		const update = (): void => {
+			root.toggleAttribute('data-window-inactive', !document.hasFocus());
+		};
+		update();
+		window.addEventListener('focus', update);
+		window.addEventListener('blur', update);
+		return () => {
+			window.removeEventListener('focus', update);
+			window.removeEventListener('blur', update);
+			root.removeAttribute('data-window-inactive');
+		};
+	}, []);
+}
+
+/**
+ * Keeps `data-pointer-still` on <html> from an Escape until the pointer moves or presses, so a popup's trigger closed
+ * by Escape, or what else sits under the pointer then, shows no hover plate it would keep only because the pointer
+ * happens to rest there, as a native control shows none after a key; see the `hover` variant. A move to the same
+ * spot, such as WebKit's after a layout change, isn't the pointer moving.
+ */
+function usePointerRest(): void {
+	React.useEffect(() => {
+		const root = document.documentElement;
+		let at = { x: -1, y: -1 };
+		let restsAt: { x: number; y: number } | null = null;
+		const onKeyDown = (e: KeyboardEvent): void => {
+			if (e.key === 'Escape') {
+				restsAt = at;
+				root.setAttribute('data-pointer-still', '');
+			}
+		};
+		const onPointerMove = (e: PointerEvent): void => {
+			at = { x: e.clientX, y: e.clientY };
+			if (restsAt != null && (at.x !== restsAt.x || at.y !== restsAt.y)) {
+				wake();
+			}
+		};
+		const wake = (): void => {
+			restsAt = null;
+			root.removeAttribute('data-pointer-still');
+		};
+		window.addEventListener('keydown', onKeyDown, { capture: true });
+		window.addEventListener('pointermove', onPointerMove, { capture: true, passive: true });
+		window.addEventListener('pointerdown', wake, { capture: true });
+		return () => {
+			window.removeEventListener('keydown', onKeyDown, { capture: true });
+			window.removeEventListener('pointermove', onPointerMove, { capture: true });
+			window.removeEventListener('pointerdown', wake, { capture: true });
+			root.removeAttribute('data-pointer-still');
+		};
+	}, []);
+}
 
 export interface TLibrary {
 	labels: TLibraryLabels;
@@ -50,6 +110,10 @@ export interface TLibraryLabels {
 	create: string;
 	noResults: string;
 	noOptions: string;
+	/** An action menu's search field, its name and its placeholder, and its list with nothing found */
+	searchActions: string;
+	searchActionsPlaceholder: string;
+	noActions: string;
 	today: string;
 	previousMonth: string;
 	nextMonth: string;
@@ -80,9 +144,25 @@ export interface TEmojiLabels {
 	groups: readonly [string, string, string, string, string, string, string, string];
 }
 
-/** Where the library keeps a value a person chose on this device, such as the theme or the emoji picked last */
+/**
+ * Where the library keeps what a person chose on this device: `setting` for a setting they expect to keep, such as
+ * the theme, which other windows follow, and `record` for view state, such as the emoji picked last
+ */
 export interface TLibraryStorage {
+	setting: <GValue>(spec: TSettingSpec<GValue>) => TStoredSetting<GValue>;
 	record: <GValue>(spec: TStoredSpec<GValue>) => TStoredValue<GValue>;
+}
+
+export interface TSettingSpec<GValue> {
+	/** Names the setting, unique among the app's settings */
+	name: string;
+	is: (value: unknown) => value is GValue;
+	fallback: GValue;
+}
+
+export interface TStoredSetting<GValue> extends TStoredValue<GValue> {
+	/** Calls `listener` with the value another window changed it to; returns how to stop */
+	listen: (listener: (value: GValue) => void) => () => void;
 }
 
 export interface TStoredSpec<GValue> {
@@ -131,6 +211,26 @@ export function useStoredState<GValue>(
 			setValue(() => next);
 		},
 		[record]
+	);
+	return [value, set];
+}
+
+/** A setting of the person's through the library's storage, as React state that follows other windows */
+export function useStoredSetting<GValue>(
+	spec: TSettingSpec<GValue>
+): [GValue, (value: GValue) => void] {
+	const { storage } = useLibrary();
+	// The spec is a constant of the part that keeps it
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	const setting = React.useMemo(() => storage.setting(spec), [storage]);
+	const [value, setValue] = React.useState(setting.read);
+	React.useEffect(() => setting.listen((next) => setValue(() => next)), [setting]);
+	const set = React.useCallback(
+		(next: GValue) => {
+			setting.write(next);
+			setValue(() => next);
+		},
+		[setting]
 	);
 	return [value, set];
 }

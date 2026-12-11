@@ -23,39 +23,42 @@
 :root,
 [data-theme-preview] {
 	/*
-	 * An agent's hue as an avatar's muted fill and its ink, and as the marks of its changes, see `agent-avatar` and
-	 * `agent-tint`: each a lightness and chroma, with the hue from the agent
+	 * An agent's hue as an avatar's muted fill and its ink, see `agent-avatar`: each a lightness and chroma, with the hue
+	 * from the agent. The fill is the `avatar` tile's lightness, so an agent's tile stands out from the page and the
+	 * sidebar as a person's does
 	 */
-	--agent-fill-lc: 93% 0.035;
-	--agent-ink-lc: 44% 0.09;
-	--agent-mark-lc: 62% 0.13;
+	--agent-fill-lc: 88% 0.06;
+	--agent-ink-lc: 40% 0.1;
 	/*
-	 * Notion's blue on selected blocks, and on a table's selected row: a content color, which stays Notion's whatever
-	 * the system's accent, stronger in dark where a light tint disappears
+	 * What is selected in a page, in Notion's blue: blocks and a table's rows in its tint, text a step stronger, both
+	 * stronger in dark where a light tint disappears. Content colors, which stay Notion's whatever the system's accent.
 	 */
+	--selection-blue: #2383e2;
 	--block-selected: light-dark(
-		color-mix(in oklab, var(--blue-500) 14%, transparent),
-		color-mix(in oklab, var(--blue-450) 20%, transparent)
+		rgb(from var(--selection-blue) r g b / 0.14),
+		rgb(from var(--selection-blue) r g b / 0.2)
+	);
+	--content-selected: light-dark(
+		rgb(from var(--selection-blue) r g b / 0.25),
+		rgb(from var(--selection-blue) r g b / 0.42)
 	);
 	/*
-	 * Marks of a change in the color of who made it, `--author-color`: secondary until one of these sets it, an agent's
-	 * hue, set as `--agent-hue` on the element like its avatar's, and faint for you, another person or a change made
-	 * outside Kioku
+	 * The tint blocks an outside change just brought take for a moment in the open page, see arrivals.ts in the editor
 	 */
 	--author-color: var(--secondary);
 }
 
 :root.dark,
 [data-theme-preview='dark'] {
-	--agent-fill-lc: 34% 0.04;
-	--agent-ink-lc: 86% 0.07;
-	--agent-mark-lc: 70% 0.12;
+	--agent-fill-lc: 40% 0.05;
+	--agent-ink-lc: 90% 0.06;
 }
 
 @theme inline {
 	/*
-	 * A property value's text, `text-value`: the app's 13px in lists and a page's properties, in a table's cells the
-	 * table's 14px and on a card the card's 12px, which they set as `--value-text` and `--value-line`
+	 * A property value's text, `text-value`, at the size of the text it sits in, as Notion's: page content's 14px in a
+	 * table's cells, a list's rows and a page's properties, the card's 12px on a card, which they set as `--value-text`
+	 * and `--value-line`, and the chrome's 13px in pickers, menus and the filter bar
 	 */
 	--text-value: var(--value-text, var(--text-sm));
 	--text-value--line-height: var(--value-line, var(--text-sm--line-height));
@@ -66,42 +69,51 @@
 
 :root {
 	/*
-	 * Page content's type scale, Notion's sizes: a page's title, and the smaller one of a peek and a database's own
-	 * page, body, headings, code (blocks, and inline code at 0.9em), tables, property rows, a block's smaller text (a
-	 * caption, a bookmark's title, Contents' rows), and muted meta with its line (a file's size, a bookmark's address, a
-	 * note under a block). The editor, read-only parts of review and history, and properties all read these. Controls
-	 * drawn inside a block, such as a code block's language or an empty image's bar, use the library's `--text-*` scale
-	 * instead.
+	 * Page content's type scale, every size a ratio of one body size, `--content-body-base`: a page's title, and the
+	 * smaller one of a peek and a database's own page, body, headings, code (blocks, and inline code at 0.9em), tables,
+	 * property rows, a block's smaller text (a caption, a bookmark's title, Contents' rows), and muted meta with its line
+	 * (a file's size, a bookmark's address, a note under a block). The body is 15, as Tolaria's beside its 13pt chrome,
+	 * so a page keeps Notion's proportion of page to chrome (16 to 14) beside the Mac's 13pt chrome; the headings step
+	 * down from a 32 title so H1, H2 and H3 stay clearly apart, see docs/decisions/page-text-as-ratios.md. The editor,
+	 * read-only parts of review and history, and properties all read these. Controls drawn inside a block, such as a
+	 * code block's language or an empty image's bar, use the library's `--text-*` scale and Interface size instead.
+	 * Every size here follows Page text size, `--page-text-scale` on <html>, which the app sets from the person's
+	 * setting on this device, 0.85 to 1.3 in 0.05 steps. Heights are whole pixels, as the chrome's.
 	 */
-	--content-body: 16px;
+	--page-text-scale: 1;
+	--content-body-base: 15px;
+	--content-body: calc(var(--content-body-base) * var(--page-text-scale));
 	--content-line: 1.5;
 	/* Page content's text weight, Notion's 400 */
 	--content-weight: 400;
-	--content-title: 40px;
-	--content-title-sm: 32px;
-	--content-h1: 30px;
-	--content-h2: 24px;
-	--content-h3: 20px;
-	--content-code: 13.6px;
-	--content-table: 14px;
-	--content-property: 14px;
-	--content-caption: 14px;
-	--content-caption-line: 20px;
-	--content-meta: 12px;
-	--content-meta-line: 16px;
+	--content-title: calc(var(--content-body) * 2.125);
+	--content-title-sm: calc(var(--content-body) * 1.875);
+	--content-h1: calc(var(--content-body) * 1.75);
+	--content-h2: calc(var(--content-body) * 1.4);
+	--content-h3: calc(var(--content-body) * 1.2);
+	--content-code: calc(var(--content-body) * 0.85);
+	--content-table: calc(var(--content-body) * 0.875);
+	--content-property: calc(var(--content-body) * 0.875);
+	--content-caption: calc(var(--content-body) * 0.875);
+	--content-caption-line: round(calc(var(--content-body) * 1.25), 1px);
+	--content-meta: calc(var(--content-body) * 0.75);
+	--content-meta-line: round(calc(var(--content-body) * 1), 1px);
 	/* A board's or gallery's card: its title, and its values in the text's color, Notion's */
-	--content-card-title: 15px;
-	--content-card-title-line: 22.5px;
-	--content-card: 12px;
-	--content-card-line: 18px;
+	--content-card-title: calc(var(--content-body) * 0.9375);
+	--content-card-title-line: round(calc(var(--content-body) * 1.40625), 1px);
+	--content-card: calc(var(--content-body) * 0.75);
+	--content-card-line: round(calc(var(--content-body) * 1.125), 1px);
 	/* A property row under a page's title, and its name column, Notion's */
-	--content-property-row: 34px;
+	--content-property-row: round(calc(var(--content-body) * 2.125), 1px);
 	--content-property-name: 154px;
+	/* A table's row, which holds page text, Notion's 36 at a 16 body, and its foot of calculations, Notion's 50 */
+	--content-table-row: round(calc(var(--content-body) * 2.25), 1px);
+	--content-table-foot: round(calc(var(--content-body) * 3.125), 1px);
 	/*
 	 * A block's lead, the box left of its line that holds a bullet, a number, a to-do's check box, a toggle's triangle
 	 * or a callout's emoji
 	 */
-	--content-lead: 24px;
+	--content-lead: round(calc(var(--content-body) * 1.5), 1px);
 	/* A page's boxes, callouts and code, Notion's 10px */
 	--radius-content-box: 10px;
 	/* The tallest the `/` menu and other lists of blocks grow, as Notion's, so about eleven rows show */
@@ -110,24 +122,46 @@
 	--w-card-sm: 180px;
 	--w-card: 240px;
 	--w-card-lg: 320px;
-	--h-card-preview-sm: 96px;
+	--h-card-preview-sm: var(--h-tile-preview);
 	--h-card-preview: 136px;
 	--h-card-preview-lg: 184px;
-	/* Move to, and ⌘K, as wide as Notion's for its list and the preview beside it */
-	--w-dialog: 720px;
+	/*
+	 * A database's bar of views, tabs and tools over its layout, and a view block's lines in its place while it loads
+	 * or fails: chrome in a page, so it follows Interface size, Notion's 40 and 36
+	 */
+	/* The window's band of tabs, above the panes' bars */
+	--h-tab-band: round(calc(40px * var(--ui-scale)), 1px);
+	/* Settings' column, System Settings': 640px inside 20px margins */
+	--w-settings-column: 680px;
+	/* Between Settings' groups, a card 56px below the one above with its heading between, as System Settings' */
+	--gap-settings-group: 30px;
+	--h-view-bar: round(calc(40px * var(--ui-scale)), 1px);
+	--h-view-bar-compact: round(calc(36px * var(--ui-scale)), 1px);
+	/* ⌘K, as wide as Notion's for its list and the preview beside it */
 	--w-palette: 1000px;
-	/* A page's text column without full width, Notion's 708px of text inside 48px of padding on each side */
-	--w-page-column: 804px;
+	/*
+	 * A page's text column without full width, at the body's ratio of Notion's 708px of text inside 48px of padding on
+	 * each side: 754 at a 15 body, Tolaria's 760. It keeps its width as Page text size changes, as Notion's does.
+	 */
+	--w-page-column: round(calc(var(--content-body-base) * 50.25), 1px);
 	/* A page that holds tables, which need the room */
 	--w-page-wide: 1096px;
-	/* A line that marks a place: where a drop lands, a changed block's bar, a column's resize edge */
-	--w-indicator: 3px;
+	/*
+	 * A column of ways to start, ActionRow's, as Settings › Components shows them, and the one column of Home's welcome
+	 * on a first start and of the New tab, wide enough that the welcome's line on what Kioku is takes two lines
+	 */
+	--w-action-rows: 264px;
+	--w-welcome: 440px;
+	/*
+	 * The page panel's one column of names, Properties' and Info's alike, as Get Info and Notion's property list keep
+	 * one, so every value starts at one x
+	 */
+	--w-panel-name: 112px;
 	/*
 	 * Icon sizes by where they sit, shared by Lucide icons, emoji and image icons so a page's icon matches the icons
-	 * around it: inside running text, a breadcrumb, a page link chip, a database's title and a page's header
+	 * around it: inside running text, a page link chip, a database's title and a page's header
 	 */
 	--icon-inline: 1.125em;
-	--icon-crumb: var(--icon-sm);
 	--icon-link: var(--icon-sm);
 	--icon-title: 32px;
 	--icon-header: 78px;
@@ -158,25 +192,20 @@
 	}
 }
 
-/* Room under a page's end while a floating bar shows, so its last line can scroll above the bar, see `FloatingBar` */
+/*
+ * Room under a page's end while a floating bar shows, so its last line can scroll above the bar, see `FloatingBar`:
+ * the bar, its 16px off the card's foot and 8px above it
+ */
 [data-floating-bar] [data-page-scroll]::after {
 	content: '';
 	display: block;
-	height: 64px;
+	height: calc(var(--h-toolbar) + 24px);
 }
 
 /* An agent's avatar in its own hue, `--agent-hue` on the element, as a muted fill with darker or lighter ink */
 @utility agent-avatar {
 	background-color: oklch(var(--agent-fill-lc) var(--agent-hue, 250));
 	color: oklch(var(--agent-ink-lc) var(--agent-hue, 250));
-}
-
-@utility agent-tint {
-	--author-color: oklch(var(--agent-mark-lc) var(--agent-hue, 292));
-}
-
-@utility person-tint {
-	--author-color: var(--faint);
 }
 
 @layer base {
@@ -193,16 +222,16 @@
 		cursor: pointer;
 	}
 
-	/* Page content's selection, Notion's: a blue behind the text, stronger in dark where a light tint disappears */
 	.kioku-kernel ::selection {
-		background: light-dark(
-			color-mix(in oklab, var(--blue-500) 20%, transparent),
-			color-mix(in oklab, var(--blue-450) 42%, transparent)
-		);
+		background: var(--content-selected);
 	}
 }
 
-/* A row page's properties at the content's property size, their values included, see database/properties/PropertyList.tsx */
+/* A row page's properties at the content's property size, their values and options included, see database/properties/PropertyList.tsx */
+.kioku-properties {
+	--value-text: var(--content-property);
+}
+
 .kioku-properties,
 .kioku-properties .text-sm {
 	font-size: var(--content-property);
@@ -218,7 +247,7 @@
 	--diffs-bg-context-override: var(--base-100);
 	--diffs-bg-context-gutter-override: var(--base-100);
 	--diffs-bg-separator-override: var(--base-100);
-	--diffs-addition-color-override: var(--success);
+	--diffs-addition-color-override: var(--success-ink);
 	--diffs-deletion-color-override: var(--error-ink);
 	--diffs-bg-addition-override: var(--success);
 	--diffs-bg-deletion-override: var(--error);
@@ -236,13 +265,21 @@
 	background-color: var(--base-100);
 }
 
-/* Find in page's matches, see page/FindInPage.tsx: every match in a soft yellow, the current one stronger */
+/*
+ * Find in page's matches, see page/FindInPage.tsx: every match in a soft yellow, and the current one, as macOS's find
+ * indicator draws it, in the full yellow with dark text, so it stands apart from the others at a glance in both themes.
+ * ⌘K's preview marks the words searched for in a page in the same soft yellow, see page/PagePreviewPane.tsx.
+ */
+:root {
+	--find-match: color-mix(in oklch, var(--warning) 25%, transparent);
+}
+
 ::highlight(kioku-find) {
-	background-color: color-mix(in oklch, var(--warning) 25%, transparent);
+	background-color: var(--find-match);
 	color: inherit;
 }
 
 ::highlight(kioku-find-current) {
-	background-color: color-mix(in oklch, var(--warning) 60%, transparent);
-	color: inherit;
+	background-color: var(--warning);
+	color: var(--warning-content);
 }

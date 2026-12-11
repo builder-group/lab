@@ -4,10 +4,13 @@ import {
 	commands,
 	onFilesChanged,
 	type FilesChanged,
+	type PageRead,
 	type WorkspaceInfo,
 	type WorkspaceStart
 } from '@/environment';
 import { isoDay } from '@/lib';
+import type { TLine } from '../editor';
+import { pageAncestors } from './ancestors';
 import { BlockReferences } from './BlockReferences';
 import { ChangeWrites } from './ChangeWrites';
 import { DatabaseWrites } from './DatabaseWrites';
@@ -22,13 +25,15 @@ import { PageCx, type TPageOptions } from './PageCx';
 import { PageFiles } from './PageFiles';
 import { PageMaker } from './PageMaker';
 import { PathFollower } from './PathFollower';
+import { PropertyTexts } from './PropertyTexts';
 import { recentPagesIn, visitPage } from './recent-pages';
 import { RepeatsCx } from './RepeatsCx';
 import { ScreenPlaces } from './ScreenPlaces';
 import { SyncCx } from './SyncCx';
 import type { TOpenTarget } from './tabs/open-target';
-import type { TPeekTarget } from './tabs/peek';
+import { movedPeek, type TPeekTarget } from './tabs/peek';
 import { TabsCx } from './tabs/TabsCx';
+import { titleInput, type TTypedTitle } from './typed-title';
 import { VersionsCx } from './VersionsCx';
 import { WorkspaceMedia } from './WorkspaceMedia';
 import { WorkspaceSettings } from './WorkspaceSettings';
@@ -58,6 +63,8 @@ export class WorkspaceCx {
 
 	/** What `[[links]]` name, kept until pages or databases come, go or move, see `LinkResolver` */
 	readonly links: LinkResolver;
+	/** Text properties' values with the mentions and links in them, see `PropertyTexts` */
+	readonly texts = new PropertyTexts();
 	/** Follows pages through renames and moves in this window: who each page is and where it went, see `PathFollower` */
 	readonly paths = new PathFollower(
 		(path) => this.tree.has(path),
@@ -89,7 +96,10 @@ export class WorkspaceCx {
 
 	/** Pages and databases opened lately in this workspace, the latest first, kept on this device, see `recent-pages` */
 	readonly $recent: ReturnType<typeof createState<string[]>>;
-	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
+	/**
+	 * The page in the side or center peek, `null` while none is open. It belongs to the page in the tab, see
+	 * `TabsCx.keptPeek`.
+	 */
 	readonly $peek = createState<TPeekTarget | null>(null);
 	/**
 	 * The page or database "Move to…" is choosing a place for, asked from any of its menus, a page's ⋯ or a database
@@ -106,6 +116,8 @@ export class WorkspaceCx {
 	 * rows show them as they are typed, as Notion does. See `showTitle`.
 	 */
 	readonly $titles = createState<Readonly<Record<string, string>>>({});
+	// Those titles with their mentions and links, as their fields hold them
+	private readonly typedTitles = new Map<string, TTypedTitle>();
 
 	/** The one way writes reach Rust, which also keeps the pages that wait in memory, see `WriteGateway` */
 	private readonly writes = new WriteGateway(this);
@@ -139,7 +151,8 @@ export class WorkspaceCx {
 			async (paths) => {
 				await Promise.all(paths.map((path) => this.openPages.flushBelow(path)));
 			},
-			info.isWatched
+			info.isWatched,
+			() => this.tree.$isReadOnly.get()
 		);
 		this.sync = new SyncCx(info.path, this.versions);
 		this.repeats = new RepeatsCx(this);
@@ -174,9 +187,15 @@ export class WorkspaceCx {
 		});
 		const unmountTabs = this.tabs.mount();
 		const unmountRepeats = this.repeats.mount();
-		// Tabs on a page deleted here, by an agent or by a pull close
+		// Tabs on a page deleted here, by an agent or by a pull show its parent, go back or close
 		const unlistenFiles = this.tree.$files.listen(() =>
-			this.tabs.keepExisting((p) => this.tree.has(p) || this.paths.isMoving(p))
+			this.tabs.keepExisting(
+				(p) => this.tree.has(p) || this.paths.isMoving(p),
+				(p) =>
+					pageAncestors(p, this.tree)
+						.reverse()
+						.find((ancestor) => ancestor.target != null)?.target ?? null
+			)
 		);
 		const visit = (path: string | null): void => {
 			if (path != null) {
@@ -185,7 +204,11 @@ export class WorkspaceCx {
 		};
 		visit(this.tabs.$path.get());
 		const unlistenRecent = this.tabs.$path.listen(({ value }) => visit(value));
-		const unlistenPeek = this.tabs.$path.listen(() => this.$peek.set(null));
+		const unlistenPeek = this.tabs.$path.listen(() => {
+			const peek = this.tabs.keptPeek();
+			// Not one of a page deleted since
+			this.$peek.set(peek != null && this.tree.has(peek.path) ? peek : null);
+		});
 		// Titles say a mention's day in words, Today while it is one, so they are read again when the day changes
 		let day = isoDay(new Date());
 		const dayTimer = window.setInterval(() => {
@@ -285,21 +308,15 @@ export class WorkspaceCx {
 
 	/** Shows a page in the peek, such as a row a view opened or the row after it; `null` closes the peek */
 	peek(target: TPeekTarget | null): void {
+		this.tabs.keepPeek(target);
 		this.$peek.set(target);
 	}
 
 	/** The peek keeps showing a page renamed or moved, such as a new row named in it, and its rows follow */
 	followRenameInPeek(from: string, to: string): void {
 		const peek = this.$peek.get();
-		if (peek == null) {
-			return;
-		}
-		const rename = (path: string): string =>
-			path === from ? to : path.startsWith(`${from}/`) ? to + path.slice(from.length) : path;
-		const path = rename(peek.path);
-		const rows = peek.rows.map(rename);
-		if (path !== peek.path || rows.some((row, i) => row !== peek.rows[i])) {
-			this.$peek.set({ ...peek, path, rows });
+		if (peek != null) {
+			this.$peek.set(movedPeek(peek, { from, to }));
 		}
 	}
 
@@ -314,6 +331,11 @@ export class WorkspaceCx {
 
 	read(path: string): Promise<string> {
 		return commands.readText(this.root, path);
+	}
+
+	/** A page's text, split as `read_page_file` splits it and its body parsed, in one call, for showing the page */
+	readPage(path: string): Promise<PageRead> {
+		return commands.readPage(this.root, path);
 	}
 
 	/**
@@ -332,8 +354,9 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Opens the page a `[[link]]` in the page at `from` names, see `LinkResolver`, and a link to a block, `page#^id`,
-	 * at that block. A link to no page creates it at the top level, like Obsidian. A link more than one page fits opens none: its chip in the page asks which one.
+	 * Opens the page a `[[link]]` in the page at `from` names, see `LinkResolver`, and a link to a block, `page#^id`, at
+	 * that block. A link to no page creates it at the top level, like Obsidian. A link more than one page fits opens
+	 * none: its chip in the page asks which one.
 	 */
 	async openLink(link: string, openIn: TOpenTarget = 'current-tab', from = ''): Promise<void> {
 		const { target: value, anchor } = splitBlockLink(link);
@@ -352,7 +375,8 @@ export class WorkspaceCx {
 		if (found.kind === 'ambiguous') {
 			toasts.add({
 				title: `${found.paths.length} pages are called ${baseName(found.paths[0] ?? value)}`,
-				description: 'Click the link to pick the one it means.'
+				description: 'Click the link to pick the one it means.',
+				type: 'warning'
 			});
 			return;
 		}
@@ -363,16 +387,44 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Shows `title` as the page's title everywhere it is named while it is typed, before the rename to it is written;
-	 * `null` shows the file's name again
+	 * Shows `title` as the page's title everywhere it is named while it is typed, before the rename to it is written:
+	 * its text as it is, or its words as Rust reads them while it holds a mention or a link. `null` shows the file's
+	 * title again.
 	 */
-	showTitle(path: string, title: string | null): void {
+	showTitle(path: string, title: TTypedTitle | null): void {
+		if (title == null) {
+			this.typedTitles.delete(path);
+			this.showWords(path, null);
+			return;
+		}
+		this.typedTitles.set(path, title);
+		if (title.text != null) {
+			this.showWords(path, title.text);
+			return;
+		}
+		void commands.shownTitle(this.root, path, titleInput(title), isoDay(new Date())).then(
+			// Unless the title was typed on meanwhile
+			(words) => this.typedTitles.get(path) === title && this.showWords(path, words),
+			(error: unknown) => console.error(error)
+		);
+	}
+
+	/** A page's title where it is typed: the one typed last while the rename to it is on its way, see `showTitle` */
+	titleLine(path: string): TLine {
+		const typed = this.typedTitles.get(path);
+		if (typed == null) {
+			return this.tree.titleLine(path);
+		}
+		return typed.text != null ? { text: typed.text } : { content: typed.content ?? '[]' };
+	}
+
+	private showWords(path: string, words: string | null): void {
 		const titles = this.$titles.get();
-		if (titles[path] === (title ?? undefined)) {
+		if (titles[path] === (words ?? undefined)) {
 			return;
 		}
 		const { [path]: _shown, ...rest } = titles;
-		this.$titles.set(title == null ? rest : { ...rest, [path]: title });
+		this.$titles.set(words == null ? rest : { ...rest, [path]: words });
 	}
 
 	/**

@@ -10,7 +10,6 @@ import {
 	MoveHorizontalIcon,
 	PanelTopOpenIcon,
 	PencilIcon,
-	PLACE_ICONS,
 	PlusIcon,
 	SearchIcon,
 	StarIcon,
@@ -18,9 +17,10 @@ import {
 	Table2Icon,
 	Trash2Icon,
 	tryOrTell,
-	type TIcon
+	type TAction
 } from '@/components';
 import { commands, isNative } from '@/environment';
+import { PLACE_ICONS } from '@/ui';
 import {
 	moveToTrash,
 	nodeOf,
@@ -144,7 +144,7 @@ export function pageActions(input: TPageActionInput): TPageAction[][] {
 						id: 'history',
 						label: 'Version history',
 						icon: HistoryIcon,
-						run: () => shell.openPageHistory(path)
+						run: () => shell.pagePanel.showHistory(path)
 					}
 				]
 			: []),
@@ -220,8 +220,14 @@ export function pageActions(input: TPageActionInput): TPageAction[][] {
 		run: () => void moveToTrash(workspace, nodeOf(workspace, path))
 	};
 
-	return [common, look, tools, open, [trash]].filter((group) => group.length > 0);
+	const isReadOnly = workspace.tree.$isReadOnly.get();
+	return [common, look, tools, open, [trash]]
+		.map((group) => (isReadOnly ? group.filter((action) => READS.has(action.id)) : group))
+		.filter((group) => group.length > 0);
 }
+
+// What is left while nothing in the workspace can change, see `useIsReadOnly`
+const READS = new Set(['peek', 'new-tab', 'copy-link', 'history', 'reveal', 'find']);
 
 export interface TPageActionInput {
 	workspace: WorkspaceCx;
@@ -246,15 +252,5 @@ export interface TPageActionInput {
 /** Where a page's menu opens: its sidebar row, the open page's top bar, or the peek's */
 export type TPageMenuPlace = 'sidebar' | 'page' | 'peek';
 
-export interface TPageAction {
-	id: string;
-	label: string;
-	icon: TIcon;
-	run: () => void;
-	/** A key or click that does the same, shown at the row's end as Notion's menus do */
-	shortcut?: string;
-	/** A switch's state; flipping it keeps the menu open, as Notion's Full width and Lock page do */
-	checked?: boolean;
-	isDisabled?: boolean;
-	isDanger?: boolean;
-}
+/** A page's action, an `ActionMenu`'s */
+export type TPageAction = TAction;

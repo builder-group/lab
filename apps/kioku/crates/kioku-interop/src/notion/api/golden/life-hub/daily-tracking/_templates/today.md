@@ -1,4 +1,4 @@
 ---
-title: "@{{date:iso}}"
+title: "@{{date}}"
 ---
 ![[life-hub#^synced-text]]

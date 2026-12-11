@@ -6,9 +6,10 @@ import {
 	isErrorKind,
 	LOCKED_KEY,
 	type Icon,
+	type PageRead,
 	type PropertyChanges
 } from '@/environment';
-import { blurActive, errorMessage, isoDay, TYPING_SAVE_MS } from '@/lib';
+import { blurActive, busyUntil, errorMessage, isoDay, TYPING_SAVE_MS, watchBusy } from '@/lib';
 import { KeyHold } from './key-hold';
 import { pageText, propertyChange, type TPageFile } from './page-file';
 import { pageSettings } from './page-settings';
@@ -102,11 +103,16 @@ export class PageCx {
 	private propertyChanges = 0;
 	// The property change being shown, which the next one waits for, so it is shown and checked after this one
 	private shownChange: Promise<void> = Promise.resolve();
+	// Property changes on their way, from asked for to answered, and when all of them are answered
+	private changing = 0;
+	private changed: Promise<void> = Promise.resolve();
 	private isMounted = false;
 	private isReading = false;
 	private isReadQueued = false;
 	// The read of the file on its way to Rust, which a rename of the page waits for, see `whenRead`
 	private reading: Promise<unknown> = Promise.resolve();
+	// The body of the file as last read, with its tree as Rust parsed it in the same call, see `parsedBody`
+	private readBody: { body: string; parsed: string } | null = null;
 	// The text's first block takes the caret once the editor is there, after an Enter in the title, see `goOnInText`
 	private goOn: { rest: string; hold: KeyHold | null } | null = null;
 	// Typing a save couldn't write, with the text it was made from, `null` for a page deleted meanwhile; see
@@ -130,12 +136,17 @@ export class PageCx {
 	mount(): () => void {
 		this.isMounted = true;
 		const leave = this.workspace.openPages.add(this);
+		const stopBusy = watchBusy(
+			`the page ${this.path}`,
+			() => this.pending != null || this.saving != null || this.isReading || this.changing > 0
+		);
 		this.reload();
 		return () => {
 			this.isMounted = false;
 			this.goOn?.hold?.release();
 			this.goOn = null;
-			leave(this.flush());
+			stopBusy();
+			leave(busyUntil(`closing the page ${this.path}`, this.flush()));
 		};
 	}
 
@@ -353,8 +364,8 @@ export class PageCx {
 	}
 
 	/**
-	 * Tells that typing couldn't be written, with Write it again, which `retry` does. The toast stays until it is
-	 * closed or the typing is written, and a later one replaces it, such as when writing it again fails too.
+	 * Tells that typing couldn't be written, with Write it again, which `retry` does. The toast, as any error's, stays
+	 * until it is closed, or the typing is written, and a later one replaces it, such as when writing it again fails too.
 	 */
 	private tellUnsaved(
 		title: string,
@@ -367,8 +378,7 @@ export class PageCx {
 		const id = toasts.add({
 			title,
 			description,
-			type: 'warning',
-			timeout: 0,
+			type: 'error',
 			actionProps: {
 				children: 'Write it again',
 				onClick: () => {
@@ -445,16 +455,21 @@ export class PageCx {
 	private async read(): Promise<void> {
 		for (let tries = 0; tries < MAX_TRIES && this.isMounted; tries++) {
 			let text: string | null;
+			let read: PageRead | null;
 			// The editor's text the file read holds: one it reports later, such as during the read, makes the read stale
 			let written: string | null;
 			do {
+				// A changed property shows before the file has it, so the file is read once it does
+				await this.changed;
 				written = await this.writeTyped();
 				// A read as the page is renamed waits for the rename
 				const path = await this.workspace.paths.pathAfterMoves(this.path);
-				const reading = this.workspace.read(path).catch(() => null);
+				// The file, split and its body parsed in one call, as the page shows it and its editor reads it
+				const reading = this.workspace.readPage(path).catch(() => null);
 				this.reading = reading;
-				text = await reading;
-			} while (this.pending != null && this.isMounted);
+				read = await reading;
+				text = read?.text ?? null;
+			} while ((this.pending != null || this.changing > 0) && this.isMounted);
 			if (!this.isMounted) {
 				return;
 			}
@@ -468,7 +483,17 @@ export class PageCx {
 			if (text == null && this.file != null) {
 				return;
 			}
-			const parsed = text == null ? null : await commands.readPageFile(text);
+			const parsed =
+				text == null
+					? null
+					: read != null && text === read.text
+						? read.file
+						: await commands.readPageFile(text);
+			if (this.changing > 0) {
+				continue;
+			}
+			this.readBody =
+				read != null && parsed === read.file ? { body: read.file.body, parsed: read.body } : null;
 			if (this.isMarkdownMode && text != null && parsed != null) {
 				// Every text Markdown mode had is written, so its text is what this page last wrote
 				this.isEditorBehind = true;
@@ -498,7 +523,7 @@ export class PageCx {
 				return;
 			}
 			const received = await receive(parsed.body, written);
-			if (!this.isMounted || received === 'stale') {
+			if (!this.isMounted || received === 'stale' || this.changing > 0) {
 				continue;
 			}
 			if (received !== 'conflict') {
@@ -511,6 +536,14 @@ export class PageCx {
 			this.$markdown.set(null);
 			return;
 		}
+	}
+
+	/**
+	 * `body`'s tree as Rust parsed it with the last read of the file, JSON as `parse_page` answers it, for the editor
+	 * made from that body; `null` for another body
+	 */
+	parsedBody(body: string): string | null {
+		return this.readBody?.body === body ? this.readBody.parsed : null;
 	}
 
 	private show(file: TPageFile | null): void {
@@ -544,21 +577,44 @@ export class PageCx {
 	 * Rust reads the new text. Changes show in the order they were made, each from what the one before shows.
 	 */
 	setProperties(changes: PropertyChanges, shown: Partial<Pick<TPageFile, 'icon'>> = {}): void {
+		this.changing += 1;
+		let written: Promise<void> = Promise.resolve();
 		this.shownChange = this.shownChange.then(async () => {
-			const before = this.file;
-			if (before == null || before.isUnreadable) {
+			const before = await this.showProperties(changes, shown);
+			if (before == null) {
 				return;
 			}
-			const preview = await this.previewProperties(before, changes);
-			if (preview != null && this.file === before) {
-				this.show({ ...before, ...preview, ...shown });
-			}
-			if (this.isEditorBehind) {
-				void this.setPropertiesInText(changes);
-			} else {
-				void this.setPropertiesInPlace(changes, before);
-			}
+			// Not waited for: the next change shows from these values before Rust answers this one
+			written = this.isEditorBehind
+				? this.setPropertiesInText(changes)
+				: this.setPropertiesInPlace(changes, before);
 		});
+		const answered = this.shownChange.then(() => written).finally(() => (this.changing -= 1));
+		this.changed = Promise.all([this.changed, answered]).then(() => undefined);
+	}
+
+	/**
+	 * Shows `changes` on the page and answers the page before them, `null` for one whose properties can't be set. The
+	 * page can change meanwhile, as when the change before this one is answered; this one is then shown on what it is
+	 * now, since the next change is checked against what the page shows, and refused where that lacks this one.
+	 */
+	private async showProperties(
+		changes: PropertyChanges,
+		shown: Partial<Pick<TPageFile, 'icon'>>
+	): Promise<TPageFile | null> {
+		for (;;) {
+			const before = this.file;
+			if (before == null || before.isUnreadable) {
+				return null;
+			}
+			const preview = await this.previewProperties(before, changes);
+			if (this.file === before) {
+				if (preview != null) {
+					this.show({ ...before, ...preview, ...shown });
+				}
+				return before;
+			}
+		}
 	}
 
 	// The properties and frontmatter `changes` give `file`, as Rust writes them; `null` for a frontmatter it refuses,

@@ -1,7 +1,6 @@
 import { Fragment, type Node } from 'prosemirror-model';
 import { Selection, type Transaction } from 'prosemirror-state';
-import { toasts } from '@/components';
-import { errorMessage } from '@/lib';
+import { tellError } from '@/components';
 import { blocksHtml, writeClipboard } from '../../clipboard/clipboard';
 import { blockAttrs, linkOf, linkTo, nodeType } from '../../model/schema';
 import {
@@ -18,8 +17,7 @@ import {
 	type TBlockRange
 } from '../../ops/blocks';
 import { runBlockAction } from '../../spec/actions';
-import { fenceWritten } from '../../spec/identity';
-import { optionValue, settingChange, withOption, type TOptionValue } from '../../spec/options';
+import { optionValue, withOption, type TOptionValue } from '../../spec/options';
 import { colorAttrs, shownColors, type BlockRegistry } from '../../spec/registry';
 import type { TBlockAction, TBlockAttrs, TBlockDefinition, TBlockOption } from '../../spec/types';
 import { rememberColor } from '../../state/last-color';
@@ -67,8 +65,19 @@ export class BlockActions {
 
 	// MARK: - What the menu shows
 
-	describe(range: TBlockRange): { block: TBlock; spec: TMenuEntry | null }[] {
-		return this.selection.blocksOf(range).map((block) => ({ block, spec: this.menuSpec(block) }));
+	/**
+	 * What the menu says its blocks are, a block by its row of the / menu, such as "Heading 1", or else by its own
+	 * label, and that row, `null` for several blocks or a block the / menu has none for, such as a synced block's copy
+	 */
+	describe(range: TBlockRange): { label: string; entry: TMenuEntry | null } {
+		const only = this.onlyBlock(range);
+		if (only == null) {
+			return { label: `${this.selection.blocksOf(range).length} blocks`, entry: null };
+		}
+		const { kind, data } = blockAttrs(only.node);
+		const spec = this.registry.get(kind);
+		const entry = spec != null ? this.menus.entryOf(kind, data) : null;
+		return { label: entry?.label ?? spec?.label ?? 'Block', entry };
 	}
 
 	/** The block's own rows for the block menu, such as an image's Caption, when the range is one block */
@@ -95,20 +104,15 @@ export class BlockActions {
 		return (options ?? []).filter((option) => (option.place ?? 'menu') === 'menu');
 	}
 
-	/** The values of the block's options by key, those stored in a fence's YAML as the format reads it */
-	async optionValues(range: TBlockRange): Promise<Record<string, TOptionValue>> {
+	/** The values of the block's options by key */
+	optionValues(range: TBlockRange): Record<string, TOptionValue> {
 		const only = this.onlyBlock(range);
 		const options = this.optionsOf(range);
 		if (only == null || !options.length) {
 			return {};
 		}
 		const { data } = blockAttrs(only.node);
-		const settings = options.some((option) => option.stored === 'setting')
-			? await this.env.settings.read(settingsText(only.node))
-			: null;
-		return Object.fromEntries(
-			options.map((option) => [option.key, optionValue(option, data, settings)])
-		);
+		return Object.fromEntries(options.map((option) => [option.key, optionValue(option, data)]));
 	}
 
 	turnIntoTargets(range: TBlockRange): TMenuEntry[] {
@@ -175,14 +179,10 @@ export class BlockActions {
 			return;
 		}
 		try {
-			const anchor = await references.anchor(this.env.places([block]));
+			const anchor = await references.anchor(this.env.places([[block]]));
 			references.copyLink({ anchor, isEmbed: false });
 		} catch (error) {
-			toasts.add({
-				title: "Couldn't copy the link",
-				description: errorMessage(error),
-				type: 'error'
-			});
+			tellError("Couldn't copy the link", error);
 		}
 	}
 
@@ -235,42 +235,15 @@ export class BlockActions {
 		rememberColor(key, color);
 	}
 
-	/**
-	 * Sets an option of the one block `range` holds: an attribute at once, or a key of the fence's YAML once the format
-	 * has written it, while the block is still as it was
-	 */
+	/** Sets an option of the one block `range` holds */
 	setOption(range: TBlockRange, option: TBlockOption, value: TOptionValue): void {
-		if (option.stored === 'attribute') {
-			this.change(range, (tr, block) => {
-				const attrs = blockAttrs(block.node);
-				tr.setNodeMarkup(block.pos, undefined, {
-					...attrs,
-					data: withOption(attrs.data, option, value)
-				});
+		this.change(range, (tr, block) => {
+			const attrs = blockAttrs(block.node);
+			tr.setNodeMarkup(block.pos, undefined, {
+				...attrs,
+				data: withOption(attrs.data, option, value)
 			});
-			return;
-		}
-		const only = this.onlyBlock(range);
-		const spec = only != null ? this.registry.get(blockAttrs(only.node).kind) : null;
-		const fence = spec != null ? fenceWritten(spec, null) : null;
-		if (only == null || fence == null) {
-			return;
-		}
-		this.env.settings
-			.write(fence.name, settingsText(only.node), settingChange(option, value))
-			.then((text) => {
-				const view = this.attached.view;
-				if (view?.state.doc.nodeAt(only.pos) === only.node) {
-					view.dispatch(view.state.tr.setNodeMarkup(only.pos + 1, undefined, { text }));
-				}
-			})
-			.catch((error: unknown) =>
-				toasts.add({
-					title: "Couldn't change the block",
-					description: errorMessage(error),
-					type: 'error'
-				})
-			);
+		});
 	}
 
 	/**
@@ -318,19 +291,13 @@ export class BlockActions {
 		const references = this.env.references;
 		const doc = this.attached.view?.state.doc;
 		const blocks = doc != null ? rangeBlocks(doc, range) : [];
-		const first = blocks[0];
-		const last = blocks.at(-1);
-		if (references == null || first == null || last == null) {
+		if (references == null || blocks.length === 0) {
 			return;
 		}
 		try {
-			await references.sync(this.env.places([first, last]));
+			await references.sync(this.env.places([blocks]));
 		} catch (error) {
-			toasts.add({
-				title: "Couldn't turn the blocks into a synced block",
-				description: errorMessage(error),
-				type: 'error'
-			});
+			tellError("Couldn't turn the blocks into a synced block", error);
 		}
 	}
 
@@ -417,7 +384,7 @@ export class BlockActions {
 			this.registry
 		);
 		writeClipboard(this.markdownOf(range), html).catch((error: unknown) =>
-			toasts.add({ title: "Couldn't copy", description: errorMessage(error), type: 'error' })
+			tellError("Couldn't copy", error)
 		);
 	}
 
@@ -445,7 +412,7 @@ export class BlockActions {
 			event.clipboardData.setData('text/html', html);
 		} else {
 			writeClipboard(bytes ?? this.markdownOf(range), html).catch((error: unknown) =>
-				toasts.add({ title: "Couldn't copy", description: errorMessage(error), type: 'error' })
+				tellError("Couldn't copy", error)
 			);
 		}
 		if (isCut) {
@@ -464,24 +431,14 @@ export class BlockActions {
 		if (doc == null) {
 			return;
 		}
-		// Each run by its first and last block
-		const ends = this.selection.runsFor(range).flatMap((run) => {
-			const blocks = rangeBlocks(doc, run);
-			const first = blocks[0];
-			const last = blocks.at(-1);
-			return first != null && last != null ? [first, last] : [];
-		});
+		const runs = this.selection.runsFor(range).map((run) => rangeBlocks(doc, run));
 		try {
 			await this.history.takeFrom(
-				() => this.host.moveTo(path, this.env.places(ends)),
+				() => this.host.moveTo(path, this.env.places(runs)),
 				(moved) => ({ title: `Moved to ${moved.title}`, what: 'the move' })
 			);
 		} catch (error) {
-			toasts.add({
-				title: "Couldn't move the blocks",
-				description: errorMessage(error),
-				type: 'error'
-			});
+			tellError("Couldn't move the blocks", error);
 		}
 	}
 
@@ -534,11 +491,7 @@ export class BlockActions {
 				what: 'turning it into a page'
 			});
 		} catch (error) {
-			toasts.add({
-				title: "Couldn't turn it into a page",
-				description: errorMessage(error),
-				type: 'error'
-			});
+			tellError("Couldn't turn it into a page", error);
 		}
 	}
 
@@ -555,15 +508,11 @@ export class BlockActions {
 		}
 		try {
 			await this.history.takeFrom(
-				() => turn(this.env.places([block])),
+				() => turn(this.env.places([[block]])),
 				() => ({ title: 'Turned into a database', what: 'turning it into a database' })
 			);
 		} catch (error) {
-			toasts.add({
-				title: "Couldn't turn the table into a database",
-				description: errorMessage(error),
-				type: 'error'
-			});
+			tellError("Couldn't turn the table into a database", error);
 		}
 	}
 
@@ -600,18 +549,6 @@ export class BlockActions {
 		const blocks = this.selection.blocksOf(range);
 		return blocks.length === 1 ? (blocks[0] ?? null) : null;
 	}
-
-	private menuSpec(block: TBlock): TMenuEntry | null {
-		const attrs = blockAttrs(block.node);
-		const spec = this.registry.get(attrs.kind);
-		return spec != null ? this.menus.entryOf(attrs.kind, attrs.data) : null;
-	}
-}
-
-/** A fenced block's YAML, its atom's text */
-function settingsText(block: Node): string {
-	const first = block.firstChild;
-	return first?.type.name === 'atom' ? String(first.attrs['text'] ?? '') : '';
 }
 
 /** The action a block with the `synced` trait hears for Delete, see `TBlockTraits.synced` */

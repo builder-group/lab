@@ -1,16 +1,7 @@
 import React from 'react';
-import {
-	Avatar,
-	ClaudeIcon,
-	CursorIcon,
-	GithubIcon,
-	NotionIcon,
-	OpenAIIcon,
-	OutsideEditIcon,
-	Tooltip,
-	type TIcon
-} from '@/components';
+import { Avatar, avatarTile, Tooltip, type TAvatarSize, type TIcon } from '@/components';
 import { cn } from '@/lib';
+import { ClaudeIcon, CursorIcon, GithubIcon, NotionIcon, OpenAIIcon, OutsideEditIcon } from '@/ui';
 import {
 	agentBrand,
 	agentHue,
@@ -28,7 +19,8 @@ import {
  * - Notion, for an import, is its logo on the tile, and a change made outside Kioku a quiet glyph on it
  *
  * `row` is 16px, for History, Changes and the background-work card; `panel` 20px, for the page panel's history;
- * `header` 24px, for a version's header. Hovering an agent or an outside change names it.
+ * `header` 24px, for a version's header, each an avatar's size, so every tile follows the avatar's one rule,
+ * `avatarTile`. Hovering an agent or an outside change names it.
  */
 export const ActorMark: React.FC<TActorMarkProps> = (props) => {
 	const { author, size = 'row', hasTooltip = author.kind === 'agent', className } = props;
@@ -66,34 +58,20 @@ const Mark: React.FC<{ author: TAuthor; size: TActorSize; className?: string }> 
 	switch (author.kind) {
 		case 'you':
 		case 'person':
-			return (
-				<Avatar
-					name={author.name}
-					size={null}
-					aria-label={author.name}
-					className={cn(SLOT[size], PERSON_TEXT[size], className)}
-				/>
-			);
+			return <PersonMark name={author.name} size={size} className={className} />;
 		case 'outside':
 			return (
 				<LogoTile label="Changed outside Kioku" size={size} className={cn('text-muted', className)}>
-					<OutsideEditIcon />
+					<OutsideEditIcon className={LOGO} />
 				</LogoTile>
 			);
 		case 'service':
 			if (author.name !== 'Notion') {
-				return (
-					<Avatar
-						name={author.name}
-						size={null}
-						aria-label={author.name}
-						className={cn(SLOT[size], PERSON_TEXT[size], className)}
-					/>
-				);
+				return <PersonMark name={author.name} size={size} className={className} />;
 			}
 			return (
 				<LogoTile label={author.name} size={size} className={className}>
-					<NotionIcon />
+					<NotionIcon className={LOGO} />
 				</LogoTile>
 			);
 		case 'agent': {
@@ -102,7 +80,7 @@ const Mark: React.FC<{ author: TAuthor; size: TActorSize; className?: string }> 
 				const Icon = BRANDS[brand];
 				return (
 					<LogoTile label={author.name} brand={brand} size={size} className={className}>
-						<Icon />
+						<Icon className={LOGO} />
 					</LogoTile>
 				);
 			}
@@ -112,9 +90,8 @@ const Mark: React.FC<{ author: TAuthor; size: TActorSize; className?: string }> 
 					aria-label={author.name}
 					style={{ '--agent-hue': agentHue(author.name) } as React.CSSProperties}
 					className={cn(
-						SLOT[size],
-						AGENT_TEXT[size],
-						'agent-avatar relative flex shrink-0 items-center justify-center rounded font-semibold select-none',
+						avatarTile(AVATAR_SIZE[size]),
+						'agent-avatar relative flex shrink-0 items-center justify-center font-semibold select-none',
 						className
 					)}
 				>
@@ -127,6 +104,12 @@ const Mark: React.FC<{ author: TAuthor; size: TActorSize; className?: string }> 
 	}
 };
 
+/** The initials of a name on its tile */
+const PersonMark: React.FC<{ name: string; size: TActorSize; className?: string }> = (props) => {
+	const { name, size, className } = props;
+	return <Avatar name={name} size={AVATAR_SIZE[size]} aria-label={name} className={className} />;
+};
+
 /** A logo or glyph on the tile a person's initials have, smaller than the tile so its corners stay clear */
 const LogoTile: React.FC<TLogoTileProps> = (props) => {
 	const { label, brand, size, className, children } = props;
@@ -136,8 +119,8 @@ const LogoTile: React.FC<TLogoTileProps> = (props) => {
 			aria-label={label}
 			data-brand={brand}
 			className={cn(
-				SLOT[size],
-				'bg-neutral text-neutral-content flex shrink-0 items-center justify-center [&_svg]:size-[62%]',
+				avatarTile(AVATAR_SIZE[size]),
+				'bg-avatar text-avatar-content flex shrink-0 items-center justify-center',
 				className
 			)}
 		>
@@ -154,27 +137,15 @@ interface TLogoTileProps {
 	children: React.ReactNode;
 }
 
-const SLOT: Record<TActorSize, string> = {
-	row: 'size-4 rounded',
-	panel: 'size-5 rounded',
-	header: 'size-6 rounded'
+// Each size's avatar
+const AVATAR_SIZE: Record<TActorSize, TAvatarSize> = {
+	row: 'mini',
+	panel: 'small',
+	header: 'regular'
 };
 
-// `Avatar`'s initials for each size, sized to their box as a glyph is, below the type scale
-/* eslint-disable design/no-raw-px */
-const PERSON_TEXT: Record<TActorSize, string> = {
-	row: 'text-[8px]',
-	panel: 'text-[9px]',
-	header: 'text-[10px]'
-};
-
-// An agent's two letters, a touch smaller than a person's one or two
-const AGENT_TEXT: Record<TActorSize, string> = {
-	row: 'text-[7.5px]',
-	panel: 'text-[8.5px]',
-	header: 'text-[10px]'
-};
-/* eslint-enable design/no-raw-px */
+// A logo inside its tile, smaller so its corners stay clear; a class of its own, so a row's icon size never reaches it
+const LOGO = 'size-[62%]';
 
 // Claude's logo keeps its orange; the monochrome logos take the tile's text color
 const BRANDS: Record<TAgentBrand, TIcon> = {
@@ -206,7 +177,11 @@ export const ActorStack: React.FC<TActorStackProps> = (props) => {
 				<span
 					key={`${author.kind}:${authorName(author)}`}
 					style={{ zIndex: authors.length - i }}
-					className={cn('relative rounded', i > 0 && '-ml-1 outline-2 outline-(--base-300)')}
+					className={cn(
+						avatarTile(AVATAR_SIZE[size]),
+						'relative',
+						i > 0 && '-ml-1 outline-2 outline-(--base-300)'
+					)}
 				>
 					<ActorMark author={author} size={size} hasTooltip={hasTooltips} />
 				</span>

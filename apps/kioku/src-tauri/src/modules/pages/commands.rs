@@ -2,6 +2,7 @@
 //! file, removing, renaming or moving with what belongs to them and what points at them, resolving links, and
 //! changing properties. Changes go through `pages::apply`.
 
+use crate::common::clock;
 use crate::common::timing::lap;
 use crate::common::{format_words, KiokuError};
 use crate::environment::workspace::root;
@@ -40,7 +41,7 @@ pub fn file_entries(root_path: String) -> Result<Vec<FileEntry>, KiokuError> {
 #[specta::specta]
 pub fn page_titles(root_path: String, today: String) -> Result<shown::PageTitles, KiokuError> {
     let root = root(&root_path)?;
-    let today = day_of(&today)?;
+    let today = clock::day(&today)?;
     return Ok(index::read(&root, index::Scope::All, |conn| {
         shown::page_titles(conn, &root, today)
     })?);
@@ -51,7 +52,7 @@ pub fn page_titles(root_path: String, today: String) -> Result<shown::PageTitles
 #[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum TitleInput {
-    /// Text as it is, such as one typed in the sidebar's rename field, which a mention or link in it doesn't start
+    /// Text as it is, such as one pasted in a table's Name cell, which a mention or link in it doesn't start
     Text(String),
     /// The editor's inline nodes as JSON of `kioku_markdown::EditInline`s: text, date mentions and page links
     Content(String),
@@ -97,15 +98,9 @@ pub fn shown_title(
     let root = root(&root_path)?;
     let written = title.written()?;
     let days = Days::Shown {
-        today: day_of(&today)?,
+        today: clock::day(&today)?,
     };
     return Ok(shown::words_in(&root, &path, &written, days)?);
-}
-
-/// The window's day, `YYYY-MM-DD`, which shows a title's mentions as Today, Tomorrow or Yesterday
-fn day_of(today: &str) -> Result<chrono::NaiveDate, KiokuError> {
-    return chrono::NaiveDate::parse_from_str(today, "%Y-%m-%d")
-        .map_err(|_| KiokuError::invalid(format!("{today} isn't a day, YYYY-MM-DD")));
 }
 
 /// Icons of pages and databases by path, see `pages::shown`
@@ -328,9 +323,9 @@ pub fn create_page(
     };
 }
 
-/// Makes a database in `folder` and returns its folder's path and link, named for `title` as a page is, with `-2` added when
-/// that is taken there: a `database.yaml` with no property but the title, and one table view, see
-/// `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
+/// Makes a database titled the text `title` in `folder` and returns its folder's path and link, named for `title` as a
+/// page is, with `-2` added when that is taken there: a `database.yaml` with no property but the title, and one table
+/// view, see `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn create_database(
@@ -342,7 +337,7 @@ pub fn create_database(
     let root = root(&root_path)?;
     let op = Op::CreateDatabase {
         folder,
-        title,
+        title: title::escaped(&title),
         last_among,
     };
     return match apply::apply_one(&root, &Author::You, op)? {
@@ -812,15 +807,21 @@ pub fn set_properties(
 }
 
 /// The page as it is with the changed properties as the person saw them, which `SetProperties` checks the change
-/// against property by property under the lock. A number seen as `5` where the file has `5.0` counts as the same, and
-/// a date seen as the window handed it, `{ start, end }`, as the format writes it.
+/// against property by property under the lock. A number seen as `5` where the file has `5.0` counts as the same, a
+/// date seen as the window handed it, `{ start, end }`, as the format writes it, and a relation's rows, `{ path, title }`,
+/// as the links that name them, however they are written.
 fn seen_base(root: &Path, path: &str, seen: &Map<String, Value>) -> String {
     // A page that isn't there or can't be read is refused by `apply` before its base counts
     let Ok(current) = files::read(root, path) else {
         return String::new();
     };
     let (now, _) = frontmatter::parse(&current);
-    let seen = apply::written_dates(seen.clone());
+    let seen: Map<String, Value> = seen
+        .iter()
+        .filter(|(key, value)| !shows_rows(root, path, key, &now, value))
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect();
+    let seen = apply::written_values(seen);
     let differs: Map<String, Value> = seen
         .iter()
         .filter(|(key, value)| !is_same(now.get(key.as_str()).unwrap_or(&Value::Null), value))
@@ -831,6 +832,29 @@ fn seen_base(root: &Path, path: &str, seen: &Map<String, Value>) -> String {
     }
     // A `null` removes the property, as the person saw none
     return frontmatter::set(&current, &differs, &[]).unwrap_or(current);
+}
+
+/// Whether the relation `key` of the page at `path` still shows the rows `seen`
+fn shows_rows(root: &Path, path: &str, key: &str, now: &Map<String, Value>, seen: &Value) -> bool {
+    let rows = match seen {
+        Value::Null => Some(Vec::new()),
+        Value::Array(rows) => rows
+            .iter()
+            .map(|row| row.get("path").and_then(Value::as_str))
+            .collect(),
+        _ => None,
+    };
+    let Some(rows) = rows else {
+        return false;
+    };
+    let now = now.get(key).unwrap_or(&Value::Null);
+    if now.is_null() || links::in_value(now).is_empty() {
+        return false;
+    }
+    return apply::related_rows(root, path, key, now)
+        .ok()
+        .flatten()
+        .is_some_and(|shown| shown == rows);
 }
 
 fn is_same(a: &Value, b: &Value) -> bool {
@@ -880,6 +904,10 @@ pub struct PageFile {
     /// `title:`'s inline nodes, text, date mentions and page links, as JSON of `kioku_markdown::Inline`s, which the
     /// page's title edits (`kioku_format::title::parts`); `None` without the key
     pub title: Option<String>,
+    /// The body's leading level-1 heading is the page's title, on a page without `title:`
+    /// (`kioku_format::title::is_heading_title`), so where the page shows its title the heading isn't a block. Every
+    /// other page shows a leading heading as the block it is.
+    pub is_heading_title: bool,
 }
 
 /// A page link in a property's value
@@ -899,7 +927,31 @@ pub fn read_page_file(text: String) -> Result<PageFile, KiokuError> {
     return Ok(page_file(&text));
 }
 
+/// A page's file as opening it needs it, in one call: its text as `read_text` reads it, split as `read_page_file`
+/// splits it, and its body as `parse_page` reads it. `NotFound` when there is no file at `path`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_page(root_path: String, path: String) -> Result<PageRead, KiokuError> {
+    let text = files::commands::read_text(root_path, path)?;
+    let file = page_file(&text);
+    let body = serde_json::to_string(&kioku_markdown::parse(&file.body))
+        .map_err(|e| KiokuError::from(e.to_string()))?;
+    return Ok(PageRead { text, file, body });
+}
+
+/// What `read_page` answers
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PageRead {
+    pub text: String,
+    pub file: PageFile,
+    /// The file's body as `parse_page` answers it, JSON of `kioku_markdown::Document`
+    pub body: String,
+}
+
 fn page_file(text: &str) -> PageFile {
+    let is_heading_title =
+        title::is_heading_title(&frontmatter::parse(text).0, &kioku_markdown::parse(text));
     let Some(split) = frontmatter::split(text) else {
         return PageFile {
             properties: Map::new(),
@@ -909,6 +961,7 @@ fn page_file(text: &str) -> PageFile {
             icon: None,
             links: HashMap::new(),
             title: None,
+            is_heading_title,
         };
     };
     let read = frontmatter::read(text);
@@ -943,6 +996,7 @@ fn page_file(text: &str) -> PageFile {
         frontmatter: Some(text[..text.len() - split.body.len()].to_string()),
         body: split.body.to_string(),
         icon,
+        is_heading_title,
     };
 }
 
@@ -981,12 +1035,12 @@ mod tests {
         assert_eq!(star("Garden.md", true).unwrap(), ["Garden.md"]);
         assert_eq!(
             read(&dir, "kioku.yaml"),
-            "$kioku: workspace@1\nfavorites:\n  - Garden.md\n"
+            "format: 1\nfavorites:\n  - Garden.md\n"
         );
         assert_eq!(star("Books", true).unwrap(), ["Garden.md", "Books"]);
         assert_eq!(star("Garden.md", false).unwrap(), ["Books"]);
         assert_eq!(star("Books", false).unwrap(), Vec::<String>::new());
-        assert_eq!(read(&dir, "kioku.yaml"), "$kioku: workspace@1\n");
+        assert_eq!(read(&dir, "kioku.yaml"), "format: 1\n");
         assert_eq!(origin_of(&root, "kioku.yaml"), Some(trust::Origin::You));
 
         // Written by hand, half done
@@ -1039,6 +1093,55 @@ mod tests {
         assert_eq!(
             read(&dir, path),
             "---\nStage: draft\nicon: 🍅\nDue: 2026-12-02\n---\nBody\n"
+        );
+    }
+
+    #[test]
+    fn a_relation_is_set_to_the_rows_a_view_shows_however_the_links_seen_are_written() {
+        let (dir, root) = workspace();
+        let relation =
+            "---\nproperties:\n  - name: Project\n    type: relation\n    database: Projects\n";
+        for (path, text) in [
+            ("Projects/database.yaml", "properties: []\n"),
+            ("Tasks/database.yaml", relation),
+            ("Projects/Website.md", "Site\n"),
+            ("Projects/Garden.md", "Beds\n"),
+            (
+                "Tasks/Paint.md",
+                "---\nProject: \"[[Website]]\"\n---\nWalls\n",
+            ),
+        ] {
+            write_text(root.clone(), path.into(), text.into()).unwrap();
+        }
+        let path = "Tasks/Paint.md";
+        let row = |path: &str| json!({ "path": path, "title": path });
+        let set = |value: Value, seen: Value| {
+            let seen = Map::from_iter([("Project".to_string(), seen)]);
+            let changes = props(&[("Project", value)]);
+            return set_properties(root.clone(), path.into(), changes, SeenValues(seen));
+        };
+        let (site, garden) = (row("Projects/Website.md"), row("Projects/Garden.md"));
+
+        // Seen as the row its short link names
+        set(json!([garden, site]), json!([site])).unwrap();
+        assert_eq!(
+            read(&dir, path),
+            "---\nProject:\n  - \"[[Projects/Garden]]\"\n  - \"[[Projects/Website]]\"\n---\nWalls\n"
+        );
+        // Other rows than were seen are there
+        let refused = set(json!([site]), json!([site])).unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::ChangedSinceRead);
+        // A link that names no row shows none
+        write_text(
+            root.clone(),
+            path.into(),
+            "---\nProject: \"[[Shed]]\"\n---\nWalls\n".into(),
+        )
+        .unwrap();
+        set(json!([site]), json!(null)).unwrap();
+        assert_eq!(
+            read(&dir, path),
+            "---\nProject:\n  - \"[[Projects/Website]]\"\n---\nWalls\n"
         );
     }
 
@@ -1258,7 +1361,8 @@ mod tests {
             ]
         );
 
-        // The window shows the date in words for the day, and keeps each title as written for Undo
+        // The window shows the date in words for the day, and has each title as written, for where it is edited and for
+        // Undo
         let titles = index::read(
             &crate::environment::workspace::root(&root).unwrap(),
             index::Scope::All,
@@ -1273,7 +1377,11 @@ mod tests {
         .unwrap();
         assert_eq!(titles.shown[&dated.path], "Notes for Today");
         assert_eq!(titles.shown[&linked.path], "Review of Health");
-        assert_eq!(titles.written[&dated.path], "Notes for @2026-12-03");
+        assert_eq!(titles.written[&dated.path].title, "Notes for @2026-12-03");
+        assert_eq!(
+            titles.written[&dated.path].parts,
+            serde_json::to_string(&title::parts("Notes for @2026-12-03")).unwrap()
+        );
         assert!(!titles.written.contains_key("Journal.md"));
 
         // A day written as text stays text, and the link in a title follows its page when it is renamed
@@ -1290,6 +1398,85 @@ mod tests {
         )
         .unwrap();
         assert!(read(&linked.path).starts_with("---\ntitle: Review of [[Pillars/Body]]\n---\n"));
+    }
+
+    #[test]
+    fn a_databases_title_holds_mentions_and_links_as_a_pages_does() {
+        let (_dir, root) = workspace();
+        let at = crate::environment::workspace::root(&root).unwrap();
+        let make = |title: &str| {
+            let made = create_database(root.clone(), "".into(), title.into(), None);
+            return made.unwrap().answer.path;
+        };
+        let content = r#"[{"type": "text", "text": "Log of "}, {"type": "wiki_link", "target": "Pillars/Health", "children": []},
+            {"type": "text", "text": " for "}, {"type": "date", "start": "2026-12-03"}]"#;
+        let title = TitleInput::Content(content.to_string());
+        let log = retitle_page(root.clone(), make(""), title)
+            .unwrap()
+            .answer
+            .path;
+        let file = |folder: &str| {
+            read_text(root.clone(), kioku_format::names::database_file(folder)).unwrap()
+        };
+
+        // Named and linked by its words, and shown with the day in words
+        assert_eq!(log, "log-of-health-for-2026-12-03");
+        let written = "Log of [[Pillars/Health]] for @2026-12-03";
+        assert!(file(&log).starts_with(&format!("title: {written}\n")));
+        let named = resolve_links(
+            root.clone(),
+            "Journal.md".into(),
+            vec!["Log of Health for 2026-12-03".into()],
+        );
+        assert_eq!(named.unwrap(), [LinkTarget::Page { path: log.clone() }]);
+        let titles = index::read(&at, index::Scope::All, |conn| {
+            let today = chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
+            shown::page_titles(conn, &at, today)
+        })
+        .unwrap();
+        assert_eq!(titles.shown[&log], "Log of Health for Today");
+        assert_eq!(titles.written[&log].title, written);
+
+        // A link in it counts and follows its page
+        let health = backlinks(root.clone(), "Pillars/Health.md".into()).unwrap();
+        assert!(health.iter().any(|b| b.path == log && b.property.is_none()));
+        rename_path(
+            root.clone(),
+            "Pillars/Health.md".into(),
+            "Pillars/Body.md".into(),
+        )
+        .unwrap();
+        assert!(file(&log).starts_with("title: Log of [[Pillars/Body]] for @2026-12-03\n"));
+
+        // Text typed where no mention shows stays text
+        let text = make("Plan @2026-12-04");
+        assert_eq!(text, "plan-2026-12-04");
+        assert!(file(&text).starts_with("title: Plan \\@2026-12-04\n"));
+    }
+
+    #[test]
+    fn a_link_in_a_texts_words_counts_as_a_link_and_follows_its_page() {
+        let (_dir, root) = workspace();
+        let text = "---\nNote: See [[Pillars/Health]] or \\[[Health]]\nMail: a@b.c\n---\n";
+        write_text(root.clone(), "Call.md".into(), text.into()).unwrap();
+        let listed = index::read(
+            &crate::environment::workspace::root(&root).unwrap(),
+            index::Scope::All,
+            |conn| index::links_in(conn, "Call.md"),
+        )
+        .unwrap();
+        assert_eq!(listed, [(Some("Note".into()), "Pillars/Health".into())]);
+
+        rename_path(
+            root.clone(),
+            "Pillars/Health.md".into(),
+            "Pillars/Body.md".into(),
+        )
+        .unwrap();
+        assert_eq!(
+            read_text(root.clone(), "Call.md".into()).unwrap(),
+            "---\nNote: See [[Pillars/Body]] or \\[[Health]]\nMail: a@b.c\n---\n"
+        );
     }
 
     #[test]
@@ -1352,7 +1539,7 @@ mod tests {
     fn renaming_a_database_folder_rewrites_what_names_it() {
         let (_dir, root) = workspace();
         let dashboard =
-            "# Home\n\n```kioku-view\ndatabase: Pillars # all of them\nview: All\n```\n";
+            "# Home\n\n```kioku.view\ndatabase: Pillars # all of them\nview: All\n```\n";
         write_text(root.clone(), "Home.md".into(), dashboard.into()).unwrap();
 
         rename_path(root.clone(), "Pillars".into(), "Life/Areas".into()).unwrap();
@@ -1362,7 +1549,7 @@ mod tests {
         assert!(read("Goals/database.yaml").contains("    database: Life/Areas\n"));
         assert_eq!(
             read("Home.md"),
-            "# Home\n\n```kioku-view\ndatabase: Life/Areas # all of them\nview: All\n```\n"
+            "# Home\n\n```kioku.view\ndatabase: Life/Areas # all of them\nview: All\n```\n"
         );
         assert_eq!(
             read("Journal.md"),
@@ -1464,7 +1651,7 @@ mod tests {
         let add = |page: &str, name: &str, bytes: &[u8], form: media::LinkForm| {
             add_file(root.clone(), page.into(), name.into(), bytes.to_vec(), form)
         };
-        let first = add("Trip.md", "pho/to.PNG", b"a", media::LinkForm::Yaml).unwrap();
+        let first = add("Trip.md", "pho/to.PNG", b"a", media::LinkForm::Value).unwrap();
         assert_eq!(
             (first.path.as_str(), first.link.as_str()),
             ("Trip/pho-to.png", "Trip/pho-to.png")
@@ -1494,7 +1681,7 @@ mod tests {
             "Books/database.yaml",
             "cover 1.png",
             b"x",
-            media::LinkForm::Yaml,
+            media::LinkForm::Value,
         )
         .unwrap();
         assert_eq!(
@@ -1502,9 +1689,9 @@ mod tests {
             ("Books/cover-1.png", "cover-1.png")
         );
         // But never a page or settings, which would be read as one
-        assert!(add("", "notes.md", b"x", media::LinkForm::Yaml).is_err());
-        assert!(add("Trip.md", "database.yaml", b"x", media::LinkForm::Yaml).is_err());
-        assert!(add("../out.md", "a.png", b"x", media::LinkForm::Yaml).is_err());
+        assert!(add("", "notes.md", b"x", media::LinkForm::Value).is_err());
+        assert!(add("Trip.md", "database.yaml", b"x", media::LinkForm::Value).is_err());
+        assert!(add("../out.md", "a.png", b"x", media::LinkForm::Value).is_err());
     }
 
     #[test]
@@ -1700,6 +1887,31 @@ mod tests {
     }
 
     #[test]
+    fn a_page_reads_in_one_call_as_its_text_its_split_and_its_parsed_body() {
+        let (_dir, root) = workspace();
+        write_text(
+            root.clone(),
+            "Note.md".into(),
+            "---\nStatus: Done\n---\nBody text\n".into(),
+        )
+        .unwrap();
+        let read = read_page(root.clone(), "Note.md".into()).unwrap();
+        assert_eq!(
+            read.text,
+            read_text(root.clone(), "Note.md".into()).unwrap()
+        );
+        assert_eq!(read.file, read_page_file(read.text.clone()).unwrap());
+        assert_eq!(
+            read.body,
+            serde_json::to_string(&kioku_markdown::parse("Body text\n")).unwrap()
+        );
+        assert_eq!(
+            read_page(root, "Missing.md".into()).unwrap_err().kind,
+            ErrorKind::NotFound
+        );
+    }
+
+    #[test]
     fn a_page_file_keeps_its_frontmatter_as_written_and_reads_a_broken_one_as_unreadable() {
         let page = page_file("\u{feff}---\r\nStatus: Done # by hand\r\n---\r\nBody\n");
         assert_eq!(
@@ -1718,6 +1930,18 @@ mod tests {
             (plain.frontmatter, plain.body.as_str()),
             (None, "No frontmatter\n")
         );
+    }
+
+    #[test]
+    fn a_page_files_leading_heading_is_its_title_only_without_title() {
+        // Another tool's README takes its title from the heading, which the page then doesn't show as a block
+        assert!(page_file("# Project\n\nInstall it.\n").is_heading_title);
+        assert!(page_file("---\nStatus: Done\n---\n# Project\n").is_heading_title);
+        // A page with `title:`, every page Kioku writes, shows its leading heading as the block it is
+        assert!(!page_file("---\ntitle: Notes\n---\n# Soil\n\nBeds.\n").is_heading_title);
+        assert!(!page_file("---\ntitle: \"\"\n---\n# Soil\n").is_heading_title);
+        assert!(!page_file("---\ntitle: Notes\n---\nBeds.\n").is_heading_title);
+        assert!(!page_file("Intro\n\n# Later\n").is_heading_title);
     }
 
     #[test]

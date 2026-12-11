@@ -1,4 +1,6 @@
-$kioku: workspace@1
+format: 1
+# The pages here are Markdown with a few additions of Kioku's, such as :::toggle, {color=red} and ```kioku.view:
+# https://github.com/builder-group/lab/tree/develop/apps/kioku/crates/kioku-markdown
 order:
   - welcome-to-kioku
   - reading-list

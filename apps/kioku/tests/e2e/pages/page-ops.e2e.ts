@@ -1,6 +1,16 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { clickOnHover, editor, expect, expectPage, openRow, settled, sidebar, test } from '../test';
+import {
+	clickOnHover,
+	editor,
+	expect,
+	expectPage,
+	openRow,
+	openTemplateMore,
+	settled,
+	sidebar,
+	test
+} from '../test';
 
 /*
  * Renaming and moving pages as one Rust op with what belongs to them, links that more than one page fits, and
@@ -21,7 +31,7 @@ test.describe('page ops', () => {
 		await workspace.write('lisbon/beach.png', 'png');
 		await workspace.write('lisbon/day-1.md', '---\ntitle: Day 1\n---\nTrams up the hill.\n');
 		await workspace.write('plans.md', '---\ntitle: Plans\n---\nOff to [[lisbon]] in spring.\n');
-		await workspace.write('kioku.yaml', '$kioku: workspace@1\nfavorites:\n  - lisbon.md\n');
+		await workspace.write('kioku.yaml', 'format: 1\nfavorites:\n  - lisbon.md\n');
 		await workspace.write(
 			'reading-list/_templates/book.md',
 			'---\ntitle: Book\nStatus: To read\n---\n'
@@ -35,7 +45,7 @@ test.describe('page ops', () => {
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		await expect(title).toHaveText('Lisbon');
 		await title.fill('Porto');
-		await title.press('Enter');
+		await title.press('ArrowDown');
 
 		// The page, its folder and what points at them move as one, the file named for the new title. The files
 		// land one after another, so each is waited for rather than read once after the first. A link that no longer
@@ -53,15 +63,16 @@ test.describe('page ops', () => {
 		});
 		await expect
 			.poll(() => workspace.read('kioku.yaml'))
-			.toBe('$kioku: workspace@1\nfavorites:\n  - porto.md\n');
+			.toBe('format: 1\nfavorites:\n  - porto.md\n');
 		const favorites = sidebar(page).getByRole('tree', { name: 'Favorites' });
 		await expect(favorites.getByRole('treeitem', { name: 'Porto' })).toBeVisible();
 		await expect(editor(page)).toContainText('Day 1');
+		await settled(page);
 
 		// A renamed template stays its database's default
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
-		await page.getByRole('menuitem', { name: 'More for Book' }).click();
+		await openTemplateMore(page, 'Book');
 		await page.getByRole('menuitem', { name: 'Edit' }).click();
 		await expect(title).toHaveText('Book');
 		await title.fill('Novel');

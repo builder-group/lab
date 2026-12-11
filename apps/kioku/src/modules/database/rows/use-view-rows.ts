@@ -1,10 +1,12 @@
 import React from 'react';
 import type { RowPage, RowQuery } from '@/environment';
+import { useWorkspace, type PathFollower } from '../../workspace';
 import { allProperties, type TDatabaseSchema, type TProperty } from '../database';
 import { layoutOf } from '../layouts';
 import { PAGE_SIZE, useDatabaseRows } from '../use-database';
 import type { TShownView } from '../views/view-query';
-import { rowWindow, type TRowWindow } from './row-window';
+import { listedCount, rowWindow, withHeld, type TRowWindow } from './row-window';
+import { useHeldRow, type THeldRowState } from './use-held-row';
 
 /**
  * The rows a view shows, with every property the database has, its own and the reverse sides other databases
@@ -43,29 +45,60 @@ export function useViewRows(
 			return null;
 		}
 		const base = { ...shown.query, limit };
-		return { ...(isCounted ? countedGroups(base, properties) : base), offset };
-	}, [shown, properties, limit, offset, isCounted]);
-	const { page, shownQuery, revision, error, reload } = useDatabaseRows(query);
+		return { ...base, offset };
+	}, [shown, limit, offset]);
+	const read = useDatabaseRows(query);
+	const { shownQuery, error, reload } = read;
 	const showRows = React.useCallback(
 		(start: number, end: number) => setInView((current) => rowWindow(current, start, end)),
 		[]
 	);
-	const matching = page?.matching ?? 0;
+	const held = useHeldRow(schema, shown, read);
+	const { inPage, isMoving } = held;
+	// The rows read just after the held row's file is made or renamed list it at a path that isn't known to be its
+	// yet, as a row of its own, so those read before show until it is, or until some read list only rows those had: kept
+	// longer, the page the next untitled row is made at would be one of theirs, renamed since
+	const { paths } = useWorkspace();
+	const [settled, setSettled] = React.useState(read.page);
+	if (settled !== read.page && (!isMoving || listsOnly(read.page, settled, paths))) {
+		setSettled(read.page);
+	}
+	const readPage = isMoving ? settled : read.page;
+	const listed = readPage == null ? 0 : listedCount(readPage);
+	const readCount = rowCap == null ? listed : Math.min(listed, rowCap);
+	const { page, count } = React.useMemo(
+		() =>
+			readPage == null || inPage == null || isCounted
+				? { page: readPage, count: readCount }
+				: withHeld(readPage, inPage, readCount),
+		[readPage, inPage, isCounted, readCount]
+	);
 	return {
 		page,
 		error,
 		// Rows of another window are no reason to dim the view, only those of other filters or sorts
 		isStale: !isSameView(shownQuery, query),
-		revision,
+		revision: held.revision,
 		reload,
 		properties,
-		count: rowCap == null ? matching : Math.min(matching, rowCap),
+		count,
+		held,
 		showRows,
-		loadMore: () => setCap({ key: capKey, rows: (rowCap ?? matching) + step })
+		loadMore: () => setCap({ key: capKey, rows: (rowCap ?? listed) + step })
 	};
 }
 
+/** Whether `page` lists only rows `before` did, at the paths they have now, and counts no more */
+function listsOnly(page: RowPage | null, before: RowPage | null, paths: PathFollower): boolean {
+	if (page == null || before == null || page.matching > before.matching) {
+		return false;
+	}
+	const known = new Set(before.rows.map((row) => paths.latestPath(row.path)));
+	return page.rows.every((row) => known.has(row.path));
+}
+
 interface TViewRowsState {
+	/** Those fetched, with the row it holds in its place, see `useHeldRow` */
 	page: RowPage | null;
 	error: string | null;
 	isStale: boolean;
@@ -75,23 +108,11 @@ interface TViewRowsState {
 	properties: TProperty[];
 	/** Rows the view shows before "Load more", of which `page` holds those around the part in view */
 	count: number;
+	/** The row just added, which the view holds at its end, and how it adds one */
+	held: THeldRowState;
 	/** Tells which rows are in view, `end` exclusive, so the rows around them are fetched */
 	showRows: (start: number, end: number) => void;
 	loadMore: () => void;
-}
-
-/**
- * The query that counts a layout's groups, which fetches each group's rows itself. Its multi-select groups are its
- * options, each queried for the rows that have it, so they count their own rows and hide empty ones by those
- * counts, see BoardView: here none is hidden.
- */
-function countedGroups(query: RowQuery, properties: TProperty[]): RowQuery {
-	const isMulti = properties.some(
-		(p) => p.name === query.groupBy?.property && p.type === 'multi_select'
-	);
-	return isMulti && query.groupBy != null
-		? { ...query, groupBy: { ...query.groupBy, hideEmpty: false } }
-		: query;
 }
 
 function isSameView(a: RowQuery | null, b: RowQuery | null): boolean {

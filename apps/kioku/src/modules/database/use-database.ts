@@ -12,7 +12,7 @@ import {
 	type RowQuery
 } from '@/environment';
 import { usePaneShown } from '@/hooks';
-import { errorMessage, isoDay, MATCH_KINDS, rankMatch } from '@/lib';
+import { errorMessage, isoDay, MATCH_KINDS, rankMatch, watchBusy } from '@/lib';
 import { baseName, joinPath, useWorkspace, type WorkspaceCx } from '../workspace';
 import type { TDatabaseSchema, TProperty } from './database';
 
@@ -156,7 +156,7 @@ export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 
 /**
  * The folders of the databases `names` name, as view blocks' `database:` name them, through Rust's one reading
- * (`commands.findDatabases`): a folder's path, or a folder's name or title only one database has, compared as names.
+ * (`commands.findDatabases`): a folder's path, or a folder's name only one database has, compared as names.
  * Each name maps to its folder or `null` for none; the map is `null` until the first answer. Read again when
  * `schemas`, `useDatabaseSchemas`' map, changes, since a title or a new database changes what a name names.
  */
@@ -229,7 +229,10 @@ function useChangesTo(
 				waiting = { change };
 				return;
 			}
-			timerRef.current = window.setTimeout(() => setToken(change), SETTLE_MS);
+			timerRef.current = window.setTimeout(() => {
+				timerRef.current = undefined;
+				setToken(change);
+			}, SETTLE_MS);
 		};
 		const stopFiles = workspace.onFilesChanged((change) => {
 			if (change.paths.some((path) => touchedRef.current(path))) {
@@ -254,7 +257,12 @@ function useChangesTo(
 			stopShown();
 		};
 	}, [workspace, shown]);
-	const settle = React.useCallback(() => window.clearTimeout(timerRef.current), []);
+	// A change waiting to be read counts as on its way, for the e2e tests' `whenIdle`
+	React.useEffect(() => watchBusy('a change for a database', () => timerRef.current != null), []);
+	const settle = React.useCallback(() => {
+		window.clearTimeout(timerRef.current);
+		timerRef.current = undefined;
+	}, []);
 	return { token, settle };
 }
 
@@ -484,48 +492,59 @@ const SEARCH_RESULTS = 50;
 const SEARCH_ROWS = 10_000;
 
 /**
- * Rows of `folder` for relation pickers, by the title a table shows them with, such as "Today" for today's
- * `2026-11-30`, newest first: by the database's first date property, else when they were edited or made. A
- * query keeps the rows whose shown title or file name it matches, the best match first, as every search field
- * matches (`rankMatch`).
+ * Rows of `folder` a relation can link, by the title a table shows them with, such as "Today" for today's
+ * `2026-11-30`, newest first: by the database's first date property, else when they were edited or made
  */
-export function useRowSearch(folder: string | null, query: string): TFoundRow[] {
+export async function readFoundRows(workspace: WorkspaceCx, folder: string): Promise<TFoundRow[]> {
+	const schema = await commands.readDatabase(workspace.root, folder).catch(() => null);
+	const byType = (type: string): TProperty | undefined =>
+		schema?.properties.find((p) => p.type === type);
+	const newest = byType('date') ?? byType('edited') ?? byType('created');
+	const page = await commands.queryRows(workspace.root, {
+		folder,
+		filters: [],
+		sorts:
+			newest != null
+				? [
+						{ property: newest.name, descending: true },
+						{ property: null, descending: true }
+					]
+				: [{ property: null, descending: false }],
+		groupBy: null,
+		limit: SEARCH_ROWS,
+		this: null,
+		today: isoDay(new Date())
+	});
+	return page.rows.map((r) => ({ path: r.path, title: workspace.tree.pageTitle(r.path) }));
+}
+
+/**
+ * Rows of `folder` for relation pickers, see `readFoundRows`. A query keeps the rows whose shown title or file name it matches, the best match first, as every search field
+ * matches (`rankMatch`). `null` until the rows first arrive, so a picker never says it found nothing before it looked.
+ */
+export function useRowSearch(folder: string | null, query: string): TFoundRow[] | null {
 	const workspace = useWorkspace();
-	const [rows, setRows] = React.useState<TFoundRow[]>([]);
+	const [read, setRead] = React.useState<{ folder: string; rows: TFoundRow[] } | null>(null);
 	React.useEffect(() => {
 		if (folder == null) {
 			return;
 		}
 		let isCurrent = true;
 		void (async () => {
-			const schema = await commands.readDatabase(workspace.root, folder).catch(() => null);
-			const byType = (type: string): TProperty | undefined =>
-				schema?.properties.find((p) => p.type === type);
-			const newest = byType('date') ?? byType('edited') ?? byType('created');
-			const page = await commands.queryRows(workspace.root, {
-				folder,
-				filters: [],
-				sorts:
-					newest != null
-						? [
-								{ property: newest.name, descending: true },
-								{ property: null, descending: true }
-							]
-						: [{ property: null, descending: false }],
-				groupBy: null,
-				limit: SEARCH_ROWS,
-				this: null,
-				today: isoDay(new Date())
-			});
+			const rows = await readFoundRows(workspace, folder);
 			if (isCurrent) {
-				setRows(page.rows.map((r) => ({ path: r.path, title: workspace.tree.pageTitle(r.path) })));
+				setRead({ folder, rows });
 			}
 		})().catch(() => {});
 		return () => {
 			isCurrent = false;
 		};
 	}, [workspace, folder]);
+	const rows = read != null && read.folder === folder ? read.rows : null;
 	return React.useMemo(() => {
+		if (rows == null) {
+			return null;
+		}
 		const text = query.trim();
 		if (text === '') {
 			return rows.slice(0, SEARCH_RESULTS);
@@ -536,7 +555,7 @@ export function useRowSearch(folder: string | null, query: string): TFoundRow[] 
 					const match = rankMatch(row.title, text) ?? rankMatch(baseName(row.path), text);
 					return match != null ? [{ row, at, kind: MATCH_KINDS.indexOf(match.kind) }] : [];
 				})
-				// The better kind of match first, then the newest, so "29 November" lists this year's first
+				// The better kind of match first, then the newest, so "November 29" lists this year's first
 				.sort((a, b) => a.kind - b.kind || a.at - b.at)
 				.slice(0, SEARCH_RESULTS)
 				.map((found) => found.row)

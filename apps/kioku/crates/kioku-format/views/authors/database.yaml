@@ -1,0 +1,10 @@
+title: Authors
+properties:
+  - name: Country
+    type: select
+    options: [Austria, England, France]
+  - name: Books read
+    type: rollup
+    relation: Books
+    property: Owned
+    function: checked

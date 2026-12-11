@@ -25,11 +25,11 @@ import {
 import type { TPortalContext } from './BlockPortals';
 
 /**
- * A table's hover handles, as Notion's simple table has them: a grip above the hovered column and left of the hovered
- * row, each opening its menu, Notion's Insert, Duplicate, Clear contents and Delete, with Align for a column, and `+`
- * bars right against the table's right edge and under it that add a column and a row. Notion's Color is left out, as
- * a Markdown table has no place for a row's or a column's color. The table view owns the operations; these only point
- * at a row or column.
+ * A table's hover handles, as Notion's simple table has them: a grip on the table's top line over the hovered column
+ * and on its left line beside the hovered row, a dash until the pointer is on it, each opening its menu, Notion's
+ * Insert, Duplicate, Clear contents and Delete, with Align for a column, and `+` bars right against the table's right
+ * edge and under it that add a column and a row. Notion's Color is left out, as a Markdown table has no place for a
+ * row's or a column's color. The table view owns the operations; these only point at a row or column.
  */
 export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 	const { frame, align, act, readOnly } = props;
@@ -83,6 +83,7 @@ export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 				<>
 					<Menu
 						open={openMenu === 'column'}
+						opener="trigger"
 						onOpenChange={(isOpen) => setOpenMenu(isOpen ? 'column' : null)}
 					>
 						<MenuTrigger
@@ -142,6 +143,7 @@ export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 					</Menu>
 					<Menu
 						open={openMenu === 'row'}
+						opener="trigger"
 						onOpenChange={(isOpen) => setOpenMenu(isOpen ? 'row' : null)}
 					>
 						<MenuTrigger

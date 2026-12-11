@@ -2,9 +2,11 @@ import React from 'react';
 import { cn } from '../lib';
 
 /**
- * Picks one of a few options that read best by their icon, as tiles three to a row, as Notion's View settings › Layout
- * shows its layouts: an icon above a short label, the chosen tile edged and labeled in primary. Its tiles are radios,
- * so the arrows move the choice among them and Tab leaves the group.
+ * Picks one of a few options that read best by their icon, as tiles three to a row unless `className` lays them
+ * otherwise, as Notion's View settings › Layout shows its layouts: an icon above a short label, the chosen tile edged
+ * and labeled in primary. Its tiles are radios, so the arrows move the choice among them and Tab leaves the group:
+ * ← and → to the tile before and after, ↑ and ↓ to the tile above and below by the grid's columns as laid out, and
+ * along the row as ← and → when the tiles fit one row.
  */
 export const ChoiceTiles = <GValue extends string>(
 	props: TChoiceTilesProps<GValue>
@@ -14,7 +16,7 @@ export const ChoiceTiles = <GValue extends string>(
 	const at = options.findIndex((option) => option.value === value);
 
 	const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
-		const step = STEPS[event.key];
+		const step = arrowStep(event.key, columnCount(event.currentTarget), options.length);
 		if (step == null || options.length === 0) {
 			return;
 		}
@@ -48,7 +50,7 @@ export const ChoiceTiles = <GValue extends string>(
 						tabIndex={isChecked || (at === -1 && index === 0) ? 0 : -1}
 						onClick={() => onValueChange(option.value)}
 						className={cn(
-							'focus-visible:outline-ring text-muted hover:bg-fill-hover flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-(--radius-card) border-[0.5px] px-1 text-xs transition-colors duration-100 outline-none select-none [&_svg]:size-(--icon-base) [&_svg]:shrink-0',
+							'focus-visible:outline-ring text-muted hover:bg-fill-hover active:bg-fill-pressed [&_svg]:size-icon-base flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-(--radius-card) border-[0.5px] px-1 text-xs transition-colors duration-100 outline-none select-none [&_svg]:shrink-0',
 							isChecked
 								? 'border-primary text-primary-ink shadow-[inset_0_0_0_1px_var(--primary)]'
 								: 'border-separator'
@@ -78,5 +80,27 @@ export interface TChoiceTile<GValue extends string> {
 	icon: React.ReactNode;
 }
 
-// The arrows move the choice round the tiles, as a radio group's do, ↑ and ↓ by a row of three
-const STEPS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 3, ArrowUp: -3 };
+/** How far an arrow moves the choice round the tiles: a tile for ← and →, a row of `columns` for ↑ and ↓ */
+function arrowStep(key: string, columns: number, count: number): number | null {
+	const row = columns < count ? columns : 1;
+	switch (key) {
+		case 'ArrowRight':
+			return 1;
+		case 'ArrowLeft':
+			return -1;
+		case 'ArrowDown':
+			return row;
+		case 'ArrowUp':
+			return -row;
+		default:
+			return null;
+	}
+}
+
+/** The columns `grid` lays its tiles in, as the layout resolved them, whatever class set them */
+function columnCount(grid: HTMLElement): number {
+	const tracks = getComputedStyle(grid)
+		.gridTemplateColumns.split(' ')
+		.filter((track) => track !== '');
+	return Math.max(1, tracks.length);
+}

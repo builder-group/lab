@@ -25,12 +25,48 @@ test.describe('new databases', () => {
 		// Its folder is named for the title, which its file keeps, and the view names it by its folder
 		await expect.poll(() => workspace.exists('welcome/pantry/database.yaml')).toBe(true);
 		expect(await workspace.read('welcome/pantry/database.yaml')).toBe(
-			'$kioku: database@1\ntitle: Pantry\nviews:\n  - name: Table\n    type: table\n'
+			'title: Pantry\nviews:\n  - name: Table\n    type: table\n'
 		);
 		await expect(page.getByRole('region', { name: /^Pantry · / })).toBeVisible();
 		await expect
 			.poll(() => workspace.read('welcome.md'))
-			.toContain('```kioku-view@1\ndatabase: welcome/pantry\n```');
+			.toContain('```kioku.view\ndatabase: welcome/pantry\n```');
+	});
+
+	test('should offer the databases there are before a new one, for what is typed and for a linked view', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		await editor(page).getByText('The pantry still has one jar of marmalade.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/database');
+		await page.keyboard.press('Enter');
+		const picker = page.getByRole('region', { name: 'View block' });
+		const options = picker.getByRole('option');
+		await expect(options.first()).toHaveAccessibleName('New database');
+		await page.keyboard.type('read');
+		await expect(options).toHaveText(['Reading list', 'New database “read”']);
+		await picker.getByRole('button', { name: 'Delete' }).click();
+		await expect(picker).toHaveCount(0);
+
+		// Notion's Linked view of data source: the databases first, and a pick links that one
+		await editor(page).getByText('The pantry still has one jar of marmalade.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/linked');
+		await expect(page.getByRole('option').first()).toContainText('Linked view of database');
+		await page.keyboard.press('Enter');
+		await expect(picker).toContainText('Linked view of database');
+		await expect(options.last()).toHaveAccessibleName('New database');
+		await page.keyboard.type('reading');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('region', { name: /^Reading list · / })).toBeVisible();
+		await expect
+			.poll(() => workspace.read('welcome.md'))
+			.toContain('```kioku.view\ndatabase: reading-list\n```');
 	});
 
 	test('should name a database made in the page in its title, with its + and no tab repeating its view, as Notion does', async ({
@@ -61,15 +97,17 @@ test.describe('new databases', () => {
 		await expect.poll(() => workspace.exists('welcome/untitled')).toBe(false);
 		await expect
 			.poll(() => workspace.read('welcome.md'))
-			.toContain('```kioku-view@1\ndatabase: welcome/trips\n```');
+			.toContain('```kioku.view\ndatabase: welcome/trips\n```');
 		// The title lands just after the link that names the database's folder
 		await expect
 			.poll(() => workspace.read('welcome/trips/database.yaml'))
-			.toContain('\ntitle: Trips\n');
+			.toContain('title: Trips\n');
 
 		const view = page.getByRole('region', { name: 'Trips · Table' });
 		await expect(view.getByRole('button', { name: 'Add a property' })).toBeVisible();
 		await expect(view.getByRole('button', { name: 'All', exact: true })).toHaveCount(0);
+		// Without an icon it shows none, its name starting at the text's edge, as Notion's does
+		await expect(view.locator('h3').locator('..').locator('.icon-glyph')).toHaveCount(0);
 		// With one view, no tab names it, and its toolbar sits on the title's row, as Notion's does
 		await expect(view.getByRole('button', { name: /^Table/ })).toHaveCount(0);
 		await view.hover();
@@ -93,7 +131,7 @@ test.describe('new databases', () => {
 	}) => {
 		await workspace.write(
 			'shelf.md',
-			'---\ntitle: Shelf\n---\nBooks\n\n```kioku-view\ndatabase: reading-list\n```\n'
+			'---\ntitle: Shelf\n---\nBooks\n\n```kioku.view\ndatabase: reading-list\n```\n'
 		);
 		workspace.commit();
 		await workspace.open(page);
@@ -125,7 +163,7 @@ test.describe('new databases', () => {
 
 		const title = page.getByRole('textbox', { name: 'Database title' });
 		await expect(title).toBeFocused();
-		await expect(title).toHaveAttribute('placeholder', 'New database');
+		await expect(title).toHaveAttribute('data-placeholder', 'New database');
 		await page.keyboard.type('Trips');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('welcome/trips/database.yaml')).toBe(true);
@@ -174,7 +212,7 @@ test.describe('new databases', () => {
 		await palette
 			.getByRole('textbox', { name: 'Search pages or type a command' })
 			.fill('New database');
-		await palette.getByRole('button', { name: /^New database/ }).click();
+		await palette.getByRole('option', { name: /^New database/ }).click();
 		const title = page.getByRole('textbox', { name: 'Database title' });
 		await expect(title).toBeFocused();
 		await page.keyboard.type('Inbox');

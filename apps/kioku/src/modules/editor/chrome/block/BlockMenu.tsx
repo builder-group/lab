@@ -3,15 +3,16 @@ import React from 'react';
 import {
 	ArrowDownIcon,
 	ArrowUpIcon,
-	CheckIcon,
-	ChevronRightIcon,
 	CopyIcon,
 	CornerUpRightIcon,
+	EmptyState,
 	FileCodeIcon,
 	LinkIcon,
 	ListRow,
 	ListSubmenu,
+	MenuFoot,
 	MenuSearch,
+	MenuShortcut,
 	MenuTrailing,
 	PaletteIcon,
 	Popover,
@@ -19,17 +20,19 @@ import {
 	PopoverLabel,
 	PopoverSeparator,
 	Repeat2Icon,
+	RowCheck,
+	SubmenuTrailing,
 	TrashIcon,
 	useListNavigation,
 	useSubmenuAim,
 	type TIcon,
+	type TPopoverContentProps,
 	type TSubmenuAim
 } from '@/components';
-import { focusOnMount, keysLabel, relativeTime } from '@/lib';
+import { counted, focusOnMount, keysLabel, relativeTime } from '@/lib';
 import type { TBlockRange } from '../../ops/blocks';
 import { LAST_COLOR_KEYS } from '../../ops/marks';
 import { BlockIcon, blockIcon } from '../../spec/icons';
-import type { TOptionValue } from '../../spec/options';
 import type { TBlockOption } from '../../spec/types';
 import type { TMenuEntry } from '../catalog';
 import type { TBlockEdit } from '../chrome-host';
@@ -59,19 +62,40 @@ import type { TBlockMenu } from './BlockMenuCx';
 export const BlockMenu: React.FC<TBlockMenuProps> = (props) => {
 	const { chrome } = props;
 	const menu = useFeatureState(chrome.menu.$menu);
+	// The menu shown, kept while it fades out as every popup does. A menu opened anew mounts its popup anew, and one
+	// that changes while open, as its search does, keeps it.
+	const [shown, setShown] = React.useState<TShownMenu | null>(null);
+	if (menu != null && menu !== shown?.menu) {
+		const key = shown?.isOpen === true ? shown.key : (shown?.key ?? 0) + 1;
+		setShown({ menu, key, isOpen: true });
+	} else if (menu == null && shown?.isOpen === true) {
+		setShown({ ...shown, isOpen: false });
+	}
 	return (
 		<Popover
 			open={menu != null}
+			opener={menu?.opener ?? null}
 			onOpenChange={(open) => {
 				if (!open) {
 					chrome.menu.close();
 				}
 			}}
+			onOpenChangeComplete={(open) => {
+				if (!open) {
+					setShown(null);
+				}
+			}}
 		>
-			{menu != null ? <BlockMenuPopup chrome={chrome} menu={menu} /> : null}
+			{shown != null ? <BlockMenuPopup key={shown.key} chrome={chrome} menu={shown.menu} /> : null}
 		</Popover>
 	);
 };
+
+interface TShownMenu {
+	menu: TBlockMenu;
+	key: number;
+	isOpen: boolean;
+}
 
 interface TBlockMenuProps {
 	chrome: BlockChromeCx;
@@ -86,15 +110,14 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 	// Move to swaps the actions for a page search
 	const [isMoving, setIsMoving] = React.useState(menu.isMoving === true);
 	const lastColor = useLastColorRow();
-	const values = useOptionValues(chrome, range);
+	const [values] = React.useState(() => chrome.actions.optionValues(range));
 
 	// What the menu acts on, read once when it opens
 	const [info] = React.useState(() => {
-		const blocks = chrome.actions.describe(range);
-		const first = blocks[0];
+		const { label, entry } = chrome.actions.describe(range);
 		return {
-			label: blocks.length === 1 ? (first?.spec?.label ?? 'Block') : `${blocks.length} blocks`,
-			current: blocks.length === 1 ? (first?.spec?.id ?? null) : null,
+			label,
+			current: entry?.id ?? null,
 			targets: chrome.actions.turnIntoTargets(range),
 			// The block's own rows, such as an image's Caption
 			own: chrome.actions.actionsOf(range),
@@ -394,7 +417,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 		setSubTop(row != null ? row.offsetTop - (listRef.current?.scrollTop ?? 0) - 4 : null);
 	}, [openKind]);
 
-	const onKeyDown = (event: React.KeyboardEvent): void => {
+	const onKeyDown: TPopoverContentProps['onKeyDown'] = (event) => {
 		const key = event.key;
 		// The page search takes its own keys
 		if (isMoving) {
@@ -406,7 +429,8 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			} else if (key === 'Enter') {
 				sub[subNavigation.active]?.run();
 			} else if (key === 'ArrowLeft' || key === 'Escape') {
-				// Closes only the submenu, not the menu
+				// Closes only the submenu: not the menu, by the popover's own handler or the document's, nor what is under it
+				event.preventBaseUIHandler();
 				event.nativeEvent.stopImmediatePropagation();
 				event.stopPropagation();
 				setSubmenu(null);
@@ -512,17 +536,20 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 											<span className="text-faint"> · {row.detail}</span>
 										) : null}
 									</span>
-									{row.submenu != null || row.shortcut != null || row.isOn === true ? (
+									{row.submenu != null ? (
+										<SubmenuTrailing />
+									) : row.shortcut != null ? (
+										<MenuShortcut>{row.shortcut}</MenuShortcut>
+									) : null}
+									{row.isOn === true ? (
 										<MenuTrailing>
-											{row.shortcut}
-											{row.submenu != null ? <ChevronRightIcon /> : null}
-											{row.isOn === true ? <CheckIcon /> : null}
+											<RowCheck />
 										</MenuTrailing>
 									) : null}
 								</ListRow>
 							</React.Fragment>
 						))}
-						{!rows.length ? <p className="text-subtle px-2 py-1.5 text-sm">No actions</p> : null}
+						{!rows.length ? <EmptyState variant="list" title="No actions" /> : null}
 						{needle === '' ? <BlockFooter chrome={chrome} range={range} /> : null}
 					</div>
 					{openKind != null && subTop != null ? (
@@ -569,24 +596,24 @@ const BlockFooter: React.FC<{ chrome: BlockChromeCx; range: TBlockRange }> = (pr
 	}, [chrome, range]);
 
 	return (
-		<div
-			role="note"
-			aria-label="Last edited"
-			className="border-separator text-subtle -mx-1 mt-1 border-t px-3 pt-2 pb-1.5 text-xs leading-[1.6]"
-		>
-			<div>Last edited</div>
-			{/* Kept one line high while git answers, so the menu doesn't grow */}
-			<div className="text-muted min-h-[1.6em] truncate">
-				{edit != null
-					? // The edit is on disk already; "unsaved" read as if it could be lost
-						`${edit.who} · ${edit.isUnsaved ? 'not in a version yet' : relativeTime(edit.time * 1000)}`
-					: null}
-			</div>
-			<div>
-				{count.words === 1 ? '1 word' : `${count.words} words`},{' '}
-				{count.characters === 1 ? '1 character' : `${count.characters} characters`}
-			</div>
-		</div>
+		<>
+			<PopoverSeparator />
+			{/* The menu's foot, its lines one under another as Notion's */}
+			<MenuFoot role="note" aria-label="Last edited" className="flex-col items-stretch gap-0 py-1">
+				<div>Last edited</div>
+				{/* Kept one line high while git answers, so the menu doesn't grow */}
+				<div className="min-h-[1lh] truncate">
+					{edit != null
+						? // The edit is on disk already; "unsaved" read as if it could be lost
+							`${edit.who} · ${edit.isUnsaved ? 'not in a version yet' : relativeTime(edit.time * 1000)}`
+						: null}
+				</div>
+				<div>
+					{counted(count.words, 'word', 'words')},{' '}
+					{counted(count.characters, 'character', 'characters')}
+				</div>
+			</MenuFoot>
+		</>
 	);
 };
 
@@ -621,7 +648,7 @@ const Submenu: React.FC<{
 					>
 						{row.icon}
 						<span className="min-w-0 flex-1 truncate">{row.label}</span>
-						{row.shortcut != null ? <MenuTrailing>{row.shortcut}</MenuTrailing> : null}
+						{row.shortcut != null ? <MenuShortcut>{row.shortcut}</MenuShortcut> : null}
 					</ListRow>
 				</React.Fragment>
 			))}
@@ -634,29 +661,6 @@ type TSubmenu = 'turn' | 'color' | `option-${string}`;
 
 function optionSubmenu(option: TBlockOption): TSubmenu {
 	return `option-${option.key}`;
-}
-
-/** The values of the menu's block's options, `null` until read, since a fence's settings are read by the format */
-function useOptionValues(
-	chrome: BlockChromeCx,
-	range: TBlockRange
-): Record<string, TOptionValue> | null {
-	const [values, setValues] = React.useState<Record<string, TOptionValue> | null>(null);
-	React.useEffect(() => {
-		let isCurrent = true;
-		chrome.actions.optionValues(range).then(
-			(next) => {
-				if (isCurrent) {
-					setValues(next);
-				}
-			},
-			(error: unknown) => console.error(error)
-		);
-		return () => {
-			isCurrent = false;
-		};
-	}, [chrome, range]);
-	return values;
 }
 
 interface TSubRow {

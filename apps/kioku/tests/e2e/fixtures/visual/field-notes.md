@@ -57,9 +57,4 @@ The right column.
 
 [Trail map.pdf](field-notes/Trail%20map.pdf "A file with its caption")
 
-```kioku-bookmark
-url: https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa
-title: The Great Wave off Kanagawa - Wikipedia
-description: A woodblock print by the Japanese artist Hokusai.
-image: field-notes/wave.png
-```
+[The Great Wave off Kanagawa - Wikipedia](https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa "A woodblock print by the Japanese artist Hokusai.") {show=card image=field-notes/wave.png}

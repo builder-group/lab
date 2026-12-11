@@ -6,7 +6,8 @@
 
 use super::index::Carried;
 use super::{
-    attrs_out, attrs_text, escape, BlockCtx, Lead, NodeKind, Placed, Result, Unwritable, Writer,
+    attributes_text, attrs_out, edges, escape, BlockCtx, Lead, NodeKind, Placed, Result,
+    Unwritable, Writer,
 };
 use crate::ast::{Align, Attrs, Block, BlockKind, Inline, InlineKind, Span, CELL_BREAK, UNDERLINE};
 use crate::date;
@@ -188,6 +189,7 @@ impl<'d> Writer<'d> {
             }
             _ => (None, Carried::default()),
         };
+        let content = edges::outside(content, &self.ix);
         // Breaks at the end would end the lead text early, so its attributes go after the last piece of text
         let mut end = content.len();
         while end > 0 && Piece::Inline(&content[end - 1]).is_break() {
@@ -289,6 +291,7 @@ impl<'d> Writer<'d> {
         } else {
             (hashes + " ", String::new())
         };
+        let content = edges::outside(content, &self.ix);
         let mut pieces: Vec<Piece> = content.iter().map(Piece::Inline).collect();
         push_tail(&mut pieces, lead, tail);
         let ictx = Ictx {
@@ -327,6 +330,7 @@ impl<'d> Writer<'d> {
         block_start: bool,
     ) -> Result<()> {
         let orig_attrs = tail.attrs;
+        let title = edges::outside(title, &self.ix);
         let mut pieces: Vec<Piece> = title.iter().map(Piece::Inline).collect();
         push_tail(&mut pieces, lead, tail);
         let ictx = Ictx {
@@ -410,7 +414,11 @@ impl<'d> Writer<'d> {
             let next = pieces.get(i + 1);
             let at = At {
                 line_start,
-                line_end: next.is_none_or(ends_line),
+                // A mark's closing delimiters stand after its last piece
+                line_end: match next {
+                    Some(next) => ends_line(next),
+                    None => close.is_empty() || close.starts_with(['\n', '\r']),
+                },
                 block_end: next.is_none()
                     && starts_line
                     && ictx.lines
@@ -431,7 +439,7 @@ impl<'d> Writer<'d> {
                         self.copy(span.start, span.end)
                     }
                     _ => {
-                        let text = attrs_text(&attrs.entries)?;
+                        let text = attributes_text(&attrs.entries)?;
                         self.push(&text);
                     }
                 },
@@ -482,8 +490,8 @@ impl<'d> Writer<'d> {
     /// The first character a piece is written with, as far as it can be known before writing it
     fn first_char(&self, piece: &Piece) -> Option<char> {
         let node = match piece {
-            Piece::Attrs(_) => return Some('{'),
-            Piece::Anchor(..) => return Some('^'),
+            // Each after a space
+            Piece::Attrs(_) | Piece::Anchor(..) => return Some(' '),
             Piece::Inline(EditInline::Keep(keep)) => {
                 return self.ix.text.get(keep.span.start..)?.chars().next()
             }
@@ -1209,7 +1217,8 @@ pub(super) fn table(
                             .span
                             .and_then(|s| orig.and_then(|r| r.cells.iter().find(|c| c.span == s)));
                         let cell_layout = orig_cell.map(|c| Layout::of(c.span, &c.content));
-                        let pieces: Vec<Piece> = cell.content.iter().map(Piece::Inline).collect();
+                        let content = edges::outside(&cell.content, &w.ix);
+                        let pieces: Vec<Piece> = content.iter().map(Piece::Inline).collect();
                         w.sequence(&pieces, cell_layout.as_ref(), "", "", &ictx, false, None)?;
                     }
                     cells.push(Span::new(cell_start, w.out.len()));
@@ -1224,12 +1233,12 @@ pub(super) fn table(
         let children = cells
             .iter()
             .map(|&span| Placed {
-                span: cell_span(&w.out, span),
+                span: Some(cell_span(&w.out, span)),
                 children: Vec::new(),
             })
             .collect();
         placed.push(Placed {
-            span: Span::new(row_start, w.out.len()),
+            span: Some(Span::new(row_start, w.out.len())),
             children,
         });
         prev = here;

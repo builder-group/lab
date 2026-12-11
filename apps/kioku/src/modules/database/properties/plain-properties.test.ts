@@ -22,9 +22,14 @@ describe('plainProperty function', () => {
 	it('should show page links where Rust reads only page links in the value', () => {
 		const links = [{ text: '[[Garden plan]]', name: 'Garden plan' }];
 
-		expect(plainProperty('x', '[[Garden plan]]', new Map(), links)).toEqual({
+		expect(plainProperty('x', ['[[Garden plan]]'], new Map(), links)).toEqual({
 			kind: 'links',
 			links
+		});
+		// A link alone is a text with a link in it
+		expect(plainProperty('x', '[[Garden plan]]', new Map(), links)).toEqual({
+			kind: 'field',
+			property: { name: 'x', type: 'text' }
 		});
 	});
 
@@ -40,11 +45,10 @@ describe('plainProperty function', () => {
 });
 
 describe('plainListValue function', () => {
-	it('should split items at commas outside links and keep one item plain', () => {
-		expect(plainListValue('a, b ,c', true)).toEqual(['a', 'b', 'c']);
-		expect(plainListValue('[[One, two]], [[Three]]', true)).toEqual(['[[One, two]]', '[[Three]]']);
-		expect(plainListValue('[[Only]]', false)).toBe('[[Only]]');
-		expect(plainListValue(' , ', true)).toBeNull();
+	it('should split items at commas outside links', () => {
+		expect(plainListValue('a, b ,c')).toEqual(['a', 'b', 'c']);
+		expect(plainListValue('[[One, two]], [[Three]]')).toEqual(['[[One, two]]', '[[Three]]']);
+		expect(plainListValue(' , ')).toBeNull();
 	});
 });
 

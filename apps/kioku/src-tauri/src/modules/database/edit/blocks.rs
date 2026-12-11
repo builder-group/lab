@@ -1,16 +1,19 @@
-//! A page's ` ```kioku-view ` block edited as the view it shows: which database and saved view, and the block's own
+//! A page's ` ```kioku.view ` block edited as the view it shows: which database and saved view, and the block's own
 //! settings, its filters added to the view's and a layout, sort, grouping, columns, order and widths replacing the
 //! view's. A setting is written in the words `database.yaml`'s views use (`views::write_patch`), and the block's YAML
 //! changes only in the lines of what changes (`lines::rewrite`), keeping its comments and the keys Kioku doesn't read.
 //! A view an embed shows is edited in its original's page by its anchor (`in_page`), where its fence is.
 
-use super::views::{self, ViewPatch};
-use super::{lines, set_key, string, word};
-use crate::modules::database::definition;
+use super::views::{self, ViewPatch, VIEW_ORDER};
+use super::{from_json, lines, set_key, string};
+use crate::modules::database::definition::{self, CardSize, DatabaseView, OpenPagesIn, ViewType};
 use crate::modules::database::schema::Schemas;
+use kioku_format::views::VIEW_BLOCK;
 use kioku_format::yaml;
 use kioku_markdown::BlockKind;
 use serde::{Deserialize, Deserializer};
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
 use yaml_rust2::yaml::Hash;
 use yaml_rust2::Yaml;
 
@@ -31,42 +34,45 @@ pub struct ViewBlockChange {
     #[serde(default, deserialize_with = "some")]
     #[specta(optional, type = Option<u32>)]
     pub limit: Option<Option<u32>>,
-    /// Turns the saved view's grouping off, `group_by: none`
-    #[serde(default)]
-    #[specta(optional)]
-    pub is_ungrouped: bool,
     /// Hides or shows the database's name over the block, `show_title: false`, the block's own also with tabs
     #[serde(default)]
     #[specta(optional)]
     pub is_title_hidden: Option<bool>,
-    /// The block's own settings by the names `read_database` gives a view's. Its layout is written whatever it is,
-    /// since a table can replace a saved board.
+    /// The block's own settings by the names `read_database` gives a view's. One the saved view has too, or has none
+    /// of either, goes back to it, so the block stays as short as it can.
     #[serde(default)]
     #[specta(optional)]
     pub patch: ViewPatch,
+    /// The saved view the settings are over; every row without one
+    #[serde(default)]
+    #[specta(optional)]
+    pub over: Option<String>,
 }
 
 fn some<'de, T: Deserialize<'de>, D: Deserializer<'de>>(d: D) -> Result<Option<T>, D::Error> {
     return T::deserialize(d).map(Some);
 }
 
-/// The keys of a block in the order a new one is put among them
-const BLOCK_ORDER: &[&str] = &[
-    "database",
-    "view",
-    "name",
-    "type",
-    "filter",
-    "sort",
-    "group_by",
-    "sub_group",
-    "columns",
-    "order",
-    "widths",
-    "limit",
-    "show_title",
-    "tabs",
-];
+/// A view's settings as a block keeps them: each by its name in `ViewPatch`, its key, and what the key holds to turn
+/// the saved view's off, `null` for a setting without an off.
+fn settings() -> [(&'static str, &'static str, Value); 14] {
+    return [
+        ("type", "type", json!(ViewType::Table)),
+        ("sorts", "sort", json!([])),
+        ("groupBy", "group_by", json!("none")),
+        ("subGroup", "sub_group", json!("none")),
+        ("columns", "columns", Value::Null),
+        ("order", "order", json!([])),
+        ("wrap", "wrap", json!(false)),
+        ("showVerticalLines", "show_vertical_lines", json!(true)),
+        ("showPageIcon", "show_page_icon", json!(true)),
+        ("open", "open", json!(OpenPagesIn::SidePeek)),
+        ("widths", "widths", Value::Null),
+        ("calculate", "calculate", json!({})),
+        ("preview", "preview", Value::Null),
+        ("cardSize", "card_size", json!(CardSize::Medium)),
+    ];
+}
 
 /// The new YAML of a view block, `source`, with `change` made, of the tab at `tab` under `tabs:` for a block with
 /// tabs. A block of one view that doesn't read as YAML, as halfway through a hand edit, starts again from `change`.
@@ -81,14 +87,14 @@ pub fn in_block(
     let (mut doc, json, base) = match read {
         Some((Yaml::Hash(doc), json)) => (doc, json, source),
         Some((Yaml::Null, json)) => (Hash::new(), json, source),
-        _ if tab.is_none() => (Hash::new(), serde_json::Value::Null, ""),
+        _ if tab.is_none() => (Hash::new(), Value::Null, ""),
         _ => {
             return Err(
                 "This view block's settings can't be read. Fix them in Markdown.".to_string(),
             )
         }
     };
-    let shown = |item: &serde_json::Value| item["database"].as_str().map(str::to_string);
+    let shown = |item: &Value| item["database"].as_str().map(str::to_string);
     let (item, item_json) = match tab {
         None => (&mut doc, &json),
         Some(i) => {
@@ -110,38 +116,97 @@ pub fn in_block(
         .and_then(|name| schemas.find_folder(&name))
         .unwrap_or_default();
     if let Some(database) = &change.database {
-        set_key(item, "database", Some(string(database)), BLOCK_ORDER);
+        set_key(item, "database", Some(string(database)), VIEW_ORDER);
     }
     if let Some(view) = &change.view {
-        set_key(item, "view", view.as_deref().map(string), BLOCK_ORDER);
+        set_key(item, "view", view.as_deref().map(string), VIEW_ORDER);
     }
-    if let Some(kind) = &change.patch.kind {
-        set_key(item, "type", kind.map(word), BLOCK_ORDER);
-    }
+    let saved = change
+        .over
+        .as_ref()
+        .and_then(|over| {
+            let read = schemas.definition(&folder)?;
+            return read.views.iter().find(|view| &view.name == over).cloned();
+        })
+        .unwrap_or_else(DatabaseView::all);
     let own = definition::read_view(item_json, "");
-    let patch = ViewPatch {
-        kind: None,
-        ..change.patch.clone()
-    };
-    views::write_patch(item, &own, &patch, &folder, schemas, true);
-    if change.is_ungrouped {
-        set_key(item, "group_by", Some(string("none")), BLOCK_ORDER);
-    }
+    write_settings(item, own, saved, &change.patch, &folder, schemas)?;
     if let Some(limit) = change.limit {
         set_key(
             item,
             "limit",
             limit.map(|n| Yaml::Integer(i64::from(n))),
-            BLOCK_ORDER,
+            VIEW_ORDER,
         );
     }
     if let Some(hidden) = change.is_title_hidden {
         let value = hidden.then_some(Yaml::Boolean(false));
-        set_key(&mut doc, "show_title", value, BLOCK_ORDER);
+        set_key(&mut doc, "show_title", value, VIEW_ORDER);
     }
     let written = lines::rewrite(base, &Yaml::Hash(doc))?;
     // A fence's text has no final line ending
     return Ok(written.trim_end().to_string());
+}
+
+/// Writes `patch` into `item`, a block's or tab's YAML read as `own`, over the saved view the block shows: a setting the
+/// saved view has too goes, and one only the saved view has is turned off
+fn write_settings(
+    item: &mut Hash,
+    mut own: DatabaseView,
+    mut saved: DatabaseView,
+    patch: &ViewPatch,
+    folder: &str,
+    schemas: &Schemas,
+) -> Result<(), String> {
+    own.kind = own.kind.or(saved.kind);
+    let mut patch = patch.clone();
+    // Only the widths the saved view doesn't have
+    if let Some(Some(widths)) = &mut patch.widths {
+        let saved = saved.widths.take().unwrap_or_default();
+        widths.retain(|name, width| saved.get(name) != Some(width));
+    }
+    if patch
+        .widths
+        .as_ref()
+        .is_some_and(|w| w.as_ref().is_none_or(BTreeMap::is_empty))
+    {
+        patch.widths = Some(None);
+    }
+    // A grouping that leaves hiding empty groups to its layout says what that does, to compare
+    let layout = patch.applied(&own).kind;
+    for group in [
+        saved.group_by.as_mut(),
+        saved.sub_group.as_mut(),
+        patch.group_by.as_mut().and_then(Option::as_mut),
+        patch.sub_group.as_mut().and_then(Option::as_mut),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        group.hide_empty = Some(group.hides_empty(layout));
+    }
+    views::write_patch(item, &own, &patch, folder, schemas, true);
+    let set = serde_json::to_value(&patch).map_err(|e| e.to_string())?;
+    let saved = serde_json::to_value(&saved).map_err(|e| e.to_string())?;
+    for (name, key, off) in settings() {
+        let Some(value) = set.get(name) else {
+            continue;
+        };
+        let or_off = |value: &Value| {
+            if value.is_null() {
+                off.clone()
+            } else {
+                value.clone()
+            }
+        };
+        let value = or_off(value);
+        if value == or_off(&saved[name]) {
+            set_key(item, key, None, VIEW_ORDER);
+        } else if value == off && !off.is_null() {
+            set_key(item, key, Some(from_json(&off)), VIEW_ORDER);
+        }
+    }
+    return Ok(());
 }
 
 /// The page `text` with a view block changed as `in_block` changes its YAML: the `view`th one in page order of the
@@ -165,7 +230,7 @@ pub fn in_page(
     };
     let fence = kioku_markdown::walk(blocks)
         .filter(
-            |block| matches!(&block.kind, BlockKind::FencedBlock { name, .. } if name == "view"),
+            |block| matches!(&block.kind, BlockKind::FencedBlock { name, .. } if name == VIEW_BLOCK),
         )
         .nth(view)
         .ok_or("This view isn't in its page any more.")?;
@@ -179,10 +244,9 @@ pub fn in_page(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::database::definition::{ViewFilter, ViewSort, ViewType};
+    use crate::modules::database::definition::{ViewFilter, ViewSort};
     use crate::modules::database::query::FilterOp;
     use crate::modules::testing;
-    use serde_json::json;
 
     fn schemas() -> (tempfile::TempDir, Schemas) {
         let (dir, root) = testing::workspace();
@@ -198,7 +262,7 @@ mod tests {
         let source = "database: Books # the shelf\nview: All\nsort:\n  - { property: Read, order: descending }";
         let change = ViewBlockChange {
             patch: ViewPatch {
-                kind: Some(Some(ViewType::Table)),
+                kind: Some(Some(ViewType::Board)),
                 filters: Some(vec![ViewFilter {
                     property: "Read".into(),
                     op: FilterOp::Above,
@@ -213,7 +277,76 @@ mod tests {
 
         assert_eq!(
             written,
-            "database: Books # the shelf\nview: All\ntype: table\nfilter:\n  - property: Read\n    after: today\nsort:\n  - { property: Read, order: descending }"
+            "database: Books # the shelf\nview: All\ntype: board\nfilter:\n  - property: Read\n    after: today\nsort:\n  - { property: Read, order: descending }"
+        );
+    }
+
+    #[test]
+    fn a_block_keeps_what_differs_from_its_saved_view_and_goes_back_to_what_doesnt() {
+        let (dir, root) = testing::workspace();
+        let text = "properties:\n  - { name: Status, type: select, options: [Reading, Done] }\n  - { name: Area, type: select, options: [Home] }\nviews:\n  - name: Shelf\n    sort:\n      - { property: Status, order: ascending }\n    group_by: Status\n    sub_group: Area\n    order: [Dune]\n    wrap: true\n    show_vertical_lines: false\n    show_page_icon: false\n    open: center_peek\n    widths: { title: 240 }\n    calculate: { title: count }\n    preview: cover\n    card_size: small\n";
+        testing::write_text(root, "Books/database.yaml".into(), text.into()).unwrap();
+        let schemas = Schemas::load(dir.path()).unwrap();
+        let written = |source: &str, tab: Option<usize>, patch: Value| {
+            let change = ViewBlockChange {
+                patch: serde_json::from_value(patch).unwrap(),
+                over: Some("Shelf".into()),
+                ..ViewBlockChange::default()
+            };
+            return in_block(source, tab, &schemas, &change).unwrap();
+        };
+        let source = "database: Books\nview: Shelf";
+        let differing = json!({
+            "wrap": ["Status"],
+            "open": "full_page",
+            "preview": "content",
+            "cardSize": "large",
+            "calculate": { "title": "count", "Status": "empty" },
+            "widths": { "title": 240, "Status": 180 },
+        });
+        let differs = "database: Books\nview: Shelf\n\nwrap:\n  - Status\nopen: full_page\n\nwidths:\n  Status: 180\n\ncalculate:\n  Status: empty\n  title: count\npreview: content\ncard_size: large";
+        assert_eq!(written(source, None, differing.clone()), differs);
+
+        // Turning the saved view's off is kept too, and is read back as off
+        let off = json!({
+            "sorts": [],
+            "groupBy": null,
+            "subGroup": null,
+            "order": null,
+            "wrap": null,
+            "showVerticalLines": null,
+            "showPageIcon": null,
+            "open": null,
+            "calculate": null,
+            "cardSize": null,
+        });
+        let is_off = "database: Books\nview: Shelf\nsort: []\ngroup_by: none\nsub_group: none\norder: []\nwrap: false\nshow_vertical_lines: true\nshow_page_icon: true\nopen: side_peek\ncalculate: {}\ncard_size: medium";
+        assert_eq!(written(source, None, off), is_off);
+
+        // A value equal to the saved view's goes back to it
+        let same = json!({
+            "type": "table",
+            "sorts": [{ "property": "Status", "descending": false }],
+            "groupBy": { "property": "Status", "hideEmpty": true },
+            "subGroup": { "property": "Area" },
+            "order": ["Dune"],
+            "wrap": true,
+            "showVerticalLines": false,
+            "showPageIcon": false,
+            "open": "center_peek",
+            "widths": { "title": 240 },
+            "calculate": { "title": "count" },
+            "preview": "cover",
+            "cardSize": "small",
+        });
+        assert_eq!(written(is_off, None, same.clone()), source);
+        assert_eq!(written(differs, None, same), source);
+
+        // In its tab
+        let tabs = "database: Books\ntabs:\n  - name: One\n    view: Shelf\n  - name: Two";
+        assert_eq!(
+            written(tabs, Some(0), json!({ "cardSize": "large" })),
+            "database: Books\ntabs:\n  - name: One\n    view: Shelf\n    card_size: large\n  - name: Two"
         );
     }
 

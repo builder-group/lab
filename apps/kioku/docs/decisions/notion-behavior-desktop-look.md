@@ -1,7 +1,7 @@
 # Behave Like Notion, Look Like a Desktop App
 
 Date: 2026-11-27
-Last reviewed: 2026-11-29
+Last reviewed: 2026-12-08
 Status: accepted
 
 ## Context
@@ -30,6 +30,7 @@ This is the current fit.
 
 - **Behavior follows Notion.** Keys, blocks, menus, databases, views and templates behave as Notion's do, each kept in the [behavior](../behavior.md) checklist with the e2e test that holds it. Where Notion's behavior needs something the file can't hold, such as a block nested under text, the file format wins. Behavior Kioku adds is marked as its own.
 - **The look follows the desktop reference.** Spacing, type scale, surfaces and component shapes follow it, on Base UI, in `src/components`, named by role rather than after it. Page content uses the same spacing and colors at a reading scale.
+- **The chrome is macOS 27's, measured.** Controls, fills, colors and type are what macOS draws, read from AppKit and from captures at 1x, and kept in their own layer, `src/components/tokens/macos.css`, which only the roles read. Kioku goes beyond the Mac where that serves people better, such as a hover on push buttons, and the role that differs says why.
 - **Changes follow VS Code.** Changes is a tree of files with status letters, versions sit below it, and a change opens as a diff of the page.
 - The references are studied in the real apps, not from memory, and taken where they work, not copied where Kioku's files, versions or agents need something else.
 - The interface explains itself through familiar behavior rather than captions and hints.

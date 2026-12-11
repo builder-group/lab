@@ -2,10 +2,10 @@ import { useEventCallback, useFeatureState } from 'feature-react/state';
 import type { Node as ProseNode } from 'prosemirror-model';
 import type { Decoration } from 'prosemirror-view';
 import React from 'react';
-import { toasts } from '@/components';
-import { commands, openLink, type PreviewFor } from '@/environment';
+import { tellError } from '@/components';
+import { openLink, type PreviewFor } from '@/environment';
 import { useWhileShown } from '@/hooks';
-import { cn, errorMessage } from '@/lib';
+import { cn } from '@/lib';
 import { BUILT_IN_REGISTRY } from './built-in';
 import { BlockChromeCx } from './chrome/block/BlockChromeCx';
 import { BlockGutter } from './chrome/block/BlockGutter';
@@ -32,8 +32,7 @@ import { SlashMenu } from './chrome/SlashMenu';
 import { SlashMenuCx } from './chrome/SlashMenuCx';
 import { BUILT_IN_INLINES } from './inline/inline';
 import { KernelEditorCx, type TFocusAt, type TReceived } from './KernelEditorCx';
-import { markdownHost } from './markdown/host';
-import type { THeadingEntry } from './model/outline';
+import { markdownHost, readMarkdownHost } from './markdown/host';
 import {
 	type TBlockHost,
 	type TDatabaseCapability,
@@ -45,7 +44,7 @@ import {
 	type TReferencesCapability
 } from './spec/host';
 import type { BlockRegistry } from './spec/registry';
-import type { TBlockPlaces } from './spec/types';
+import type { TBlockPlaces, TOutlineHeading } from './spec/types';
 import { $codeWrap } from './state/code-wrap';
 import { EMBED_LOADING } from './state/embed-loading';
 import { BlockPortalOutlet, BlockPortals } from './view/BlockPortals';
@@ -59,6 +58,7 @@ import { holdScroll } from './view/hold-scroll';
 export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const {
 		initial,
+		initialParsed,
 		path,
 		readOnly,
 		isPart = false,
@@ -87,7 +87,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		webPdf,
 		openFrameSettings,
 		isTemplate = false,
-		hasTitleKey = false,
+		isHeadingTitle = false,
 		viewStateKey,
 		registry = BUILT_IN_REGISTRY,
 		DatabaseView,
@@ -103,18 +103,12 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	} = props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const frameRef = React.useRef<HTMLDivElement>(null);
-	// Read when text comes in, which a retitle that adds `title:` follows
-	const handleHasTitleKey = useEventCallback(() => hasTitleKey);
+	// Read when text comes in, which a retitle that moves the heading into `title:` follows
+	const handleIsHeadingTitle = useEventCallback(() => isHeadingTitle);
 	const handleChange = useEventCallback(onChange);
 	const handleWritten = useEventCallback((text: string) => (onWritten ?? onChange)(text));
 	const handleSaveRefused = useEventCallback(
-		(error: unknown) =>
-			onSaveRefused?.(error) ??
-			toasts.add({
-				title: "Couldn't save this page",
-				description: errorMessage(error),
-				type: 'error'
-			})
+		(error: unknown) => onSaveRefused?.(error) ?? tellError("Couldn't save this page", error)
 	);
 	const handleReadText = useEventCallback(() => readText?.() ?? Promise.resolve(null));
 	const handleLastEdit = useEventCallback(lastEdit);
@@ -171,10 +165,6 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			openUrl: (url) => openLink('url', url),
 			watchIcon: (value, onIcon) => handleWatchLinkIcon(value, onIcon)
 		},
-		settings: {
-			read: (body) => commands.blockSettings(body),
-			write: (name, body, change) => commands.withBlockSettings(name, body, change)
-		},
 		files: {
 			add: addFile != null ? (file) => handleAddFile(file) : undefined,
 			reveal: revealFile != null ? (src) => handleRevealFile(src) : undefined,
@@ -197,7 +187,11 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		database: DatabaseView != null ? { View: DatabaseView } : undefined,
 		references:
 			references != null
-				? liveReferences(handleReferences, (change, what) => link.take(change, what))
+				? liveReferences(
+						handleReferences,
+						(change, what) => link.take(change, what),
+						(at, write) => link.holding(at, write)
+					)
 				: undefined
 	}));
 	// Parts render as their blocks come near the visible part of the page, so a long page opens quickly
@@ -241,11 +235,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 						return lines != null ? handleLastEdit(lines.text, lines.from, lines.to) : null;
 					},
 					acceptsFiles: () => addFile != null && !link.isReadOnly,
-					settings: host.settings,
-					places: (blocks) => async () => {
-						const places = await link.editor?.placesAt(blocks.map((b) => b.pos));
-						return places?.every((place) => place != null) === true ? places : null;
-					},
+					places: (runs) => async () =>
+						(await link.editor?.placesAt(runs.map((blocks) => blocks.map((b) => b.pos)))) ?? null,
 					receiveStep: (text, step) =>
 						link.editor?.receiveStep(text, step) ?? Promise.resolve(false),
 					tieTo: (text) => link.editor?.tieTo(text),
@@ -260,7 +251,6 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		() =>
 			new PasteMenuCx(
 				registry,
-				host.settings,
 				linkPreview != null
 					? async (url) => (await handleLinkPreview(url, 'mention')).title
 					: undefined
@@ -292,7 +282,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		}
 		const editor = new KernelEditorCx({
 			registry,
-			host: markdownHost,
+			host: initialParsed == null ? markdownHost : readMarkdownHost(initial, initialParsed),
 			// A part of a page in review keeps no open toggles, which would take the place of the page's
 			rememberAs: isPart || before != null ? null : (viewStateKey ?? path),
 			label: before != null ? 'Changed text' : isPart ? 'Unchanged text' : 'Page text',
@@ -300,12 +290,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			addFile: addFile != null ? (file) => handleAddFile(file) : undefined,
 			dropTarget: (x, y) => chrome.drag.fileDropAt(x, y)?.target ?? null,
 			onPasteUrl: (from, to, url) => pasteMenu.open(from, to, url),
-			onFileError: (name, error) =>
-				toasts.add({
-					title: `Couldn't add “${name}”`,
-					description: errorMessage(error),
-					type: 'error'
-				}),
+			onFileError: (name, error) => tellError(`Couldn't add “${name}”`, error),
 			linkForUrl: (url) => handleLinkForUrl(url),
 			// Key handlers run in this order: the page search, the / menu, then block selection's keys
 			plugins: [
@@ -319,18 +304,13 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			],
 			views: { host, portals, imageUrl: (src) => handleImageUrl(src) },
 			isReadOnly: () => link.isReadOnly,
-			hasTitleKey: () => handleHasTitleKey(),
+			isHeadingTitle: () => handleIsHeadingTitle(),
 			onLeaveTop: () => handleLeaveTop(),
 			onChange: (text) => handleChange(text),
 			onWritten: (text) => handleWritten(text),
 			readText: () => handleReadText(),
 			onSaveRefused: (error) => handleSaveRefused(error),
-			onError: (error) =>
-				toasts.add({
-					title: "Couldn't add the file",
-					description: errorMessage(error),
-					type: 'error'
-				})
+			onError: (error) => tellError("Couldn't add the file", error)
 		});
 		link.attach(editor);
 		const unmount = editor.mount(root, initial);
@@ -341,10 +321,11 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			settle: () => editor.settle(),
 			receive: (text, written) => editor.receive(text, written),
 			outline: () => editor.outline(),
+			onOutlineChange: (listener) => editor.onOutlineChange(listener),
+			headingElement: (index) => editor.headingElement(index),
+			revealHeading: (index) => editor.revealHeading(index),
 			words: () => editor.words(),
 			onDocChange: (listener) => editor.onDocChange(listener),
-			blockElement: (pos) => editor.blockElement(pos),
-			reveal: (pos) => editor.reveal(pos),
 			revealAnchor: (anchor) => editor.revealAnchor(anchor)
 		};
 		let isCurrent = true;
@@ -393,6 +374,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 					data-code-wrap={isCodeWrapped ? '' : undefined}
 					className={cn(
 						'kioku-kernel',
+						// size: room below a page's last block, so a click under it lands in the page, as Notion's
 						isPart ? 'kioku-part' : 'min-h-[50vh]',
 						'duration-fast opacity-0 transition-opacity data-ready:opacity-100'
 					)}
@@ -414,6 +396,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 /** A page's text and what the editor asks of the page around it */
 export interface TKernelEditorProps {
 	initial: string;
+	/** `initial` as `parse_page` answers it, when the page read it with its text, so the editor needn't ask again */
+	initialParsed?: string | null;
 	path: string;
 	readOnly: boolean;
 	/**
@@ -423,8 +407,12 @@ export interface TKernelEditorProps {
 	isPart?: boolean;
 	/** The part's text before a change, to mark what changed in it with `markChanges` */
 	before?: string;
-	/** Whether the page has `title:`, so its text's leading level-1 heading shows, see `TKernelEditorOptions` */
-	hasTitleKey?: boolean;
+	/**
+	 * Whether the text's leading level-1 heading is the page's title, which the page shows above it, so it isn't a block
+	 * here: Rust's `PageFile.isHeadingTitle`. Left out, as for a part of a page, every block shows, see
+	 * `TKernelEditorOptions`
+	 */
+	isHeadingTitle?: boolean;
 	/** Decorates the changes from one document to the other, the review's `pageMarkDecorations` */
 	markChanges?: (before: ProseNode, after: ProseNode) => Decoration[];
 	/** The page's text, once typing pauses */
@@ -520,22 +508,24 @@ export interface TKernelEditorHandle {
 	settle: () => Promise<void>;
 	/** Takes the page's text from disk without remounting, see `KernelEditorCx.receive` */
 	receive: (text: string, written?: string | null) => Promise<TReceived>;
-	/** The page's headings as typed, see `KernelEditorCx.outline` */
-	outline: () => THeadingEntry[];
+	/** The page's headings as typed, the same array while none changes, see `KernelEditorCx.outline` */
+	outline: () => readonly TOutlineHeading[];
+	/** Calls `listener` after every change of `outline`; returns what stops it */
+	onOutlineChange: (listener: () => void) => () => void;
+	/** The element of the heading at `index` of `outline` */
+	headingElement: (index: number) => HTMLElement | null;
+	/** Scrolls to the heading at `index` of `outline`, opening the toggles it is in, without moving the caret */
+	revealHeading: (index: number) => void;
 	/** How many words the page has as typed */
 	words: () => number;
 	/** Calls `listener` after every change of the page's document; returns what stops it */
 	onDocChange: (listener: () => void) => () => void;
-	/** The element of the block at `pos`, such as a heading of `outline` */
-	blockElement: (pos: number) => HTMLElement | null;
-	/** Scrolls to the block at `pos`, opening the toggles it is in, without moving the caret */
-	reveal: (pos: number) => void;
 	/** Selects and shows the block anchored `anchor`, as a link to it opens it; `false` when the page has none */
 	revealAnchor: (anchor: string) => boolean;
 }
 
 export type { TFocusAt, TReceived } from './KernelEditorCx';
-export type { THeadingEntry } from './model/outline';
+export type { TOutlineHeading } from './spec/types';
 
 /** The page's editor and its chrome once they are made, and whether it is read-only, for callbacks made before them */
 class EditorLink {
@@ -558,9 +548,41 @@ class EditorLink {
 		}
 	}
 
-	/** Asks for a change Rust writes in the page and takes it as a step of the editor's history, see `BlockHistory.takeFrom` */
+	/**
+	 * Asks for a change Rust writes in the page and takes it as a step of the editor's history, see
+	 * `BlockHistory.takeFrom`
+	 */
 	take(change: () => Promise<TPageChange>, what: string): Promise<TPageChange> {
 		return this.chrome?.history.takeFrom(change, () => ({ what })) ?? change();
+	}
+
+	/**
+	 * Runs `write`, a write of Rust's in the page at the blocks `at` names, such as an anchor, with the typing held back
+	 * from saves from when the blocks are placed, which saves the typing so far, until the editor took the page as
+	 * Rust wrote it, see `KernelEditorCx.holdSaves`
+	 */
+	async holding<T>(at: TBlockPlaces, write: (at: TBlockPlaces) => Promise<T>): Promise<T> {
+		const editor = this.editor;
+		if (editor == null) {
+			return write(at);
+		}
+		const held: { release?: () => void } = {};
+		try {
+			return await write(async () => {
+				const places = await at();
+				held.release ??= editor.holdSaves();
+				return places;
+			});
+		} finally {
+			if (held.release != null) {
+				try {
+					await editor.reload();
+				} finally {
+					// A failed reading still lets the typing save
+					held.release();
+				}
+			}
+		}
 	}
 
 	detach(editor: KernelEditorCx): void {
@@ -580,7 +602,8 @@ class EditorLink {
  */
 function liveReferences(
 	get: () => TReferencesCapability | undefined,
-	take: (change: () => Promise<TPageChange>, what: string) => Promise<TPageChange>
+	take: (change: () => Promise<TPageChange>, what: string) => Promise<TPageChange>,
+	hold: <T>(at: TBlockPlaces, write: (at: TBlockPlaces) => Promise<T>) => Promise<T>
 ): TReferencesCapability {
 	const current = (): TReferencesCapability => {
 		const references = get();
@@ -594,7 +617,7 @@ function liveReferences(
 	const Embed: TReferencesCapability['Embed'] = (props) =>
 		React.createElement(current().Embed, props);
 	return {
-		anchor: (at) => current().anchor(at),
+		anchor: (at) => hold(at, (placed) => current().anchor(placed)),
 		sync: (blocks) => take(() => current().sync(blocks), 'turning it into a synced block'),
 		unsync: (at, anchor) => take(() => current().unsync(at, anchor), 'the unsync'),
 		deleteOriginal: (at, anchor) =>

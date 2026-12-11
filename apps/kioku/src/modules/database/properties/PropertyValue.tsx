@@ -4,6 +4,7 @@ import {
 	Badge,
 	CalendarClockIcon,
 	CalendarIcon,
+	CaseSensitiveIcon,
 	Checkbox,
 	CheckSquareIcon,
 	Chip,
@@ -14,7 +15,6 @@ import {
 	HashIcon,
 	IconButton,
 	LinkIcon,
-	ListIcon,
 	MailIcon,
 	PaperclipIcon,
 	PhoneIcon,
@@ -26,7 +26,9 @@ import {
 } from '@/components';
 import { openLink } from '@/environment';
 import { cn, dateText } from '@/lib';
-import { PageIcon, useWorkspace } from '../../workspace';
+import type { TLine } from '../../editor';
+import { LineText } from '../../links';
+import { PageIcon, useTextLine, useWorkspace } from '../../workspace';
 import type { TProperty, TPropertyType } from '../database';
 import { FilesValue } from './FilesField';
 import {
@@ -36,6 +38,7 @@ import {
 	readError,
 	readLinks,
 	readList,
+	urlAddress,
 	urlHost,
 	type TLinkedRow
 } from './format';
@@ -56,6 +59,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		isChipOpenedByModifier = false,
 		onToggle,
 		rowPath,
+		typed = null,
 		className
 	} = props;
 	const wrap = isWrapped ? 'flex-wrap' : isClipped ? 'overflow-hidden' : '';
@@ -73,7 +77,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 					className={cn('text-faint text-value inline-flex items-center gap-1', className)}
 					aria-label={`Error: ${error}`}
 				>
-					<CircleAlertIcon className="size-(--icon-sm) shrink-0" />
+					<CircleAlertIcon className="size-icon-sm shrink-0" />
 					Error
 				</span>
 			</Tooltip>
@@ -86,7 +90,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 				<Checkbox
 					checked={value === true}
 					onCheckedChange={onToggle}
-					disabled={onToggle == null}
+					isReadOnly={onToggle == null}
 					aria-label={property.name}
 					onClick={(e) => e.stopPropagation()}
 					className={className}
@@ -145,7 +149,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 				return null;
 			}
 			const type = property.type;
-			const shown = type === 'url' && !isFullLink ? urlHost(text) : text;
+			const shown = type !== 'url' ? text : isFullLink ? urlAddress(text) : urlHost(text);
 			const label = (
 				<span className="text-base-content decoration-base-content/17 text-value truncate underline underline-offset-2">
 					{shown}
@@ -153,7 +157,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 			);
 			return (
 				<span className={cn('flex min-w-0 items-center gap-1', className)}>
-					{shown === text ? (
+					{shown === text || isFullLink ? (
 						label
 					) : (
 						<Tooltip content={text} className="max-w-96 break-all">
@@ -162,6 +166,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 					)}
 					<IconButton
 						label={`Open ${text}`}
+						// size: an action inside a value, as in a row
 						size="small"
 						onClick={(e) => {
 							e.stopPropagation();
@@ -183,7 +188,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		case 'rollup':
 			if (typeof value === 'boolean') {
 				return (
-					<Checkbox checked={value} disabled aria-label={property.name} className={className} />
+					<Checkbox checked={value} isReadOnly aria-label={property.name} className={className} />
 				);
 			}
 			if (Array.isArray(value) && value.some((v) => typeof v === 'object' && v != null)) {
@@ -215,10 +220,20 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 				<span className={cn('text-base-content text-value', clip, className)}>{String(value)}</span>
 			);
 		case 'text':
-			return value == null || value === '' ? null : (
-				<span className={cn('text-base-content text-value', clip, className)}>
-					{formatValue(value)}
-				</span>
+			return value == null && typed == null ? null : (
+				<TextValue
+					text={formatValue(value)}
+					typed={typed}
+					path={rowPath ?? ''}
+					linkOpens={isChipOpenedByModifier ? 'modifier' : 'click'}
+					className={cn(
+						'text-base-content text-value',
+						clip,
+						// Its line breaks show
+						isWrapped && 'whitespace-pre-wrap',
+						className
+					)}
+				/>
 			);
 	}
 };
@@ -235,15 +250,30 @@ interface TPropertyValueProps {
 	 * instead.
 	 */
 	isClipped?: boolean;
-	/** Shows a link's whole address; otherwise its site, with the address on hover */
+	/** Shows a link's whole address, without its `https://`; otherwise its site, with the address on hover */
 	isFullLink?: boolean;
 	/** Makes related pages open on click, or with `isChipOpenedByModifier` on ⌘-click */
 	onOpenRow?: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	/** A table cell's chips, which leave a click to the cell and open only on ⌘-click or a middle click */
 	isChipOpenedByModifier?: boolean;
+	/** What was typed in a text, shown until it is the value */
+	typed?: TLine | null;
 	/** Makes a checkbox toggle in place */
 	onToggle?: (checked: boolean) => void;
 	className?: string;
+}
+
+/** A text property's value with its date mentions and page links, nothing until Rust has read one that may hold some */
+const TextValue: React.FC<TTextValueProps> = (props) => {
+	const { text, typed, ...rest } = props;
+	const read = useTextLine(text);
+	const line = typed ?? read;
+	return line == null ? null : <LineText line={line} {...rest} />;
+};
+
+interface TTextValueProps extends Omit<React.ComponentProps<typeof LineText>, 'line'> {
+	text: string;
+	typed: TLine | null;
 }
 
 /** A rollup of checkboxes as a share is a percentage, like in Notion */
@@ -254,9 +284,9 @@ function numberFormat(property: TProperty): TProperty {
 }
 
 /**
- * An option as a badge in its color, see `optionColor`. Status options also have a dot in the badge's color
- * whose fill shows the group, so to-do, in progress and complete read apart whatever their options' colors: an
- * empty ring, half filled, then full. With `onRemove`, a picker's chosen option, its × sits inside it.
+ * An option as a badge in its color, see `optionColor`: a tag with small corners, and a status Notion's round pill
+ * with a dot, so the two read apart everywhere. A status's groups read apart by the headings its picker lists them
+ * under. With `onRemove`, a picker's chosen option, its × sits inside it.
  */
 export const OptionBadge: React.FC<{
 	property: TProperty;
@@ -266,32 +296,26 @@ export const OptionBadge: React.FC<{
 }> = (props) => {
 	const { property, option, onRemove, className } = props;
 	const isStatus = property.type === 'status';
-	const group = property.groups?.[option] ?? 'todo';
 	return (
 		<Badge
 			variant="ghost"
-			size="sm"
+			size="small"
 			style={optionStyle(optionColor(property, option))}
 			onRemove={onRemove}
 			removeLabel={`Remove ${option}`}
 			// From the left, so a long value ends in an ellipsis rather than being cut at both ends. At the value's size,
-			// a table's 14px, on Notion's 3px corners
+			// a table's 14px
 			className={cn(
 				OPTION_PILL,
-				'text-value justify-start rounded-(--radius-inline)',
-				isStatus && 'gap-1.5',
+				'text-value justify-start',
+				isStatus
+					? cn('gap-1.25 pl-1.75', onRemove == null && 'pr-2.25')
+					: 'rounded-(--radius-inline)',
 				className
 			)}
 		>
 			{isStatus ? (
-				<span
-					data-group={group}
-					className={cn(
-						'size-2 shrink-0 rounded-full border-[1.25px] border-current',
-						group === 'doing' && 'bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]',
-						group === 'done' && 'bg-current'
-					)}
-				/>
+				<span data-status-dot="" className="size-2 shrink-0 rounded-full bg-(--option-dot)" />
 			) : null}
 			<span className="min-w-0 truncate">{option}</span>
 		</Badge>
@@ -392,11 +416,11 @@ export const PROPERTY_TYPES: { type: TPropertyType; label: string }[] = [
 	{ type: 'edited', label: 'Last edited time' }
 ];
 
-/** The icon of a property, or of the title */
+/** The icon of a property, or of the title, Notion's "Aa" */
 export const PropertyIcon: React.FC<{ property: TProperty | null; className?: string }> = (
 	props
 ) => {
 	const { property, className } = props;
-	const Icon = property == null ? ListIcon : PROPERTY_ICONS[property.type];
-	return <Icon className={cn('text-faint size-(--icon-sm) shrink-0', className)} />;
+	const Icon = property == null ? CaseSensitiveIcon : PROPERTY_ICONS[property.type];
+	return <Icon className={cn('text-faint size-icon-sm shrink-0', className)} />;
 };

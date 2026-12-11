@@ -39,7 +39,7 @@ export class BlockSelection {
 		return view != null ? (blockSelection(view.state) ?? []) : [];
 	}
 
-	select(range: TBlockRange | null): void {
+	select(range: TBlockRange | TBlockRange[] | null): void {
 		const view = this.attached.view;
 		if (view != null) {
 			this.dispatch(view.state.tr, range);
@@ -164,6 +164,18 @@ export function blockSelectionDecorations(state: EditorState): DecorationSet | n
 	);
 }
 
+/** What the page's element says of the selection to its CSS: that blocks are selected, and that several are */
+export function blockSelectionAttributes(state: EditorState): Record<string, string> {
+	const runs = blockSelection(state);
+	if (runs == null) {
+		return {};
+	}
+	const count = runs.reduce((sum, run) => sum + rangeBlocks(state.doc, run).length, 0);
+	return {
+		class: `kioku-has-block-selection${count > 1 ? ' kioku-has-blocks-selected' : ''}`
+	};
+}
+
 /**
  * The runs after ⌘⇧click on `block`, see `BlockSelection.toggle`; `null` when the click changes nothing, as on a block
  * nested in a selected one
@@ -226,6 +238,23 @@ export function mapRun(
 
 function sortRuns(runs: TBlockRange[]): TBlockRange[] {
 	return [...runs].sort((a, b) => a.from - b.from);
+}
+
+/**
+ * What Escape selects from a block selection, as Notion's: the block holding the selected ones, such as a toggle, a
+ * synced block or a row of columns, a column's own frame skipped as it is no block of its own to a person; `null` at
+ * the page's top level, where Escape clears the selection
+ */
+export function escapeSelection(
+	doc: Node,
+	selected: TBlockRange,
+	isLayoutColumn: (block: TBlock) => boolean
+): TBlockRange | null {
+	let parent = parentBlock(doc, selected.from);
+	while (parent != null && isLayoutColumn(parent)) {
+		parent = parentBlock(doc, parent.pos);
+	}
+	return parent != null ? blockRange(parent) : null;
 }
 
 /** The block after a block, or after the nearest block holding it that has one */

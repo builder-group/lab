@@ -21,7 +21,7 @@ const PAGE = [
 	'    * Pegs and _lines_',
 	'  - Stove',
 	'',
-	':::toggle Day 1: Arrival {level=2}',
+	':::toggle Day 1: Arrival {heading=2}',
 	'Check in',
 	':::',
 	'',

@@ -11,7 +11,7 @@ const ENTRY = path.join(SRC, 'main.tsx');
  * as `../<module>` or `@/modules/<module>`, never a file inside it. Within a module, imports are direct. Modules
  * don't import each other in a cycle: an import of another module is reported when that module already reaches
  * the importing one, counting type-only imports and tests, see `moduleGraph`. What the modules build on,
- * `components`, `lib`, `hooks` and `environment`, imports no module, and only the entry, `main.tsx`, does.
+ * `components`, `ui`, `lib`, `hooks` and `environment`, imports no module, and only the entry, `main.tsx`, does.
  *
  * @type {import('eslint').Rule.RuleModule}
  */
@@ -147,9 +147,13 @@ function pathBetween(graph, from, to) {
 const EDITOR = path.join(MODULES, 'editor');
 const BLOCKS = path.join(EDITOR, 'blocks');
 
-/** What every block may import from the app besides the block core: its UI components, their helpers and hooks */
+/**
+ * What every block may import from the app besides the block core: the UI library, Kioku's own marks and parts on it,
+ * their helpers and hooks
+ */
 const BLOCK_APP_IMPORTS = [
 	path.join(SRC, 'components'),
+	path.join(SRC, 'ui'),
 	path.join(SRC, 'lib'),
 	path.join(SRC, 'hooks')
 ];
@@ -158,12 +162,12 @@ const BLOCK_APP_IMPORTS = [
 const BLOCK_PACKAGES = ['react', 'lucide-react'];
 
 /** The render libraries a block folder brings for itself, by folder */
-const BLOCK_LIBRARIES = { math: ['katex'], mermaid: ['mermaid'], media: ['yaml'] };
+const BLOCK_LIBRARIES = { math: ['katex'], mermaid: ['mermaid'] };
 
 /**
  * `kioku/block-imports`: a block folder under `editor/blocks/` builds only on the block core, `editor/spec`'s
  * `index.ts`. Besides it, a block imports its own folder, the media blocks' shared parts in `blocks/media`,
- * `@/components`, `@/lib` and `@/hooks`, React, Lucide's icons and its own render library from `BLOCK_LIBRARIES`. Never the
+ * `@/components`, `@/ui`, `@/lib` and `@/hooks`, React, Lucide's icons and its own render library from `BLOCK_LIBRARIES`. Never the
  * kernel (`model`, `markdown`, `view`, `ops`, `chrome`, `state`), ProseMirror, another module or `@/environment`,
  * so a block could later come from outside the app. `blocks/index.ts` lists the block folders.
  *

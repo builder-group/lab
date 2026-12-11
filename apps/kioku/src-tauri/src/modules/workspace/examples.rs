@@ -1,6 +1,6 @@
 //! The example workspaces read as Kioku reads them: the tour in `seed/`, which a new workspace starts with, and the
 //! playground in `tests/playground/workspace/`, the developers' workspace with one of everything. In each, every page
-//! parses and saves untouched byte for byte, its frontmatter reads, its ` ```kioku-view ` blocks name databases,
+//! parses and saves untouched byte for byte, its frontmatter reads, its ` ```kioku.view ` blocks name databases,
 //! views and properties that exist, and its page links name one page each; every `database.yaml` reads without a
 //! problem. The playground's edge cases that fail on purpose are listed in `PLAYGROUND_EXPECTED`.
 
@@ -8,10 +8,12 @@ use super::set_up::{SEED, SEED_FILES};
 use crate::modules::database::definition;
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
+use crate::modules::pages::images::PICTURE_KEYS;
 use crate::modules::pages::resolve;
+use kioku_format::frontmatter;
 use kioku_format::names::{asset_name, name_of, NameStyle};
-use kioku_format::{block_settings, frontmatter};
-use kioku_markdown::{extract, parse, serialize, walk, BlockKind, EditDocument};
+use kioku_format::views::VIEW_BLOCK;
+use kioku_markdown::{extract, parse, serialize, shown_link, walk, BlockKind, EditDocument};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
@@ -64,23 +66,23 @@ fn page_problems(root: &Path, schemas: &Schemas, path: &str, text: &str) -> Vec<
     }
     for block in walk(&document.blocks) {
         if let BlockKind::FencedBlock { name, text, .. } = &block.kind {
-            if name == "view" {
+            if name == VIEW_BLOCK {
                 if let Err(error) = definition::check_block(schemas, text) {
                     out.push(format!("{path}: {error}"));
                 }
             }
-            // A bookmark's image and icon and an embed's poster are files beside the page
-            if block_settings::BLOCKS.contains(&name.as_str()) {
-                let settings = block_settings::read(text);
-                for key in block_settings::FILE_KEYS {
-                    let file = settings
-                        .get(key)
-                        .and_then(|src| kioku_format::media::resolve(path, src));
-                    if let Some(file) = file.filter(|file| !root.join(file).is_file()) {
-                        out.push(format!(
-                            "{path}: its {name} names {file}, which isn't there"
-                        ));
-                    }
+        }
+        // A bookmark's pictures and an embed's poster are files beside the page
+        if let (Some(kind), BlockKind::Paragraph { attrs, .. }) = (shown_link(block), &block.kind) {
+            for key in PICTURE_KEYS {
+                let file = attrs
+                    .as_ref()
+                    .and_then(|attrs| attrs.get(key))
+                    .and_then(|src| kioku_format::media::resolve(path, src));
+                if let Some(file) = file.filter(|file| !root.join(file).is_file()) {
+                    out.push(format!(
+                        "{path}: its {kind} names {file}, which isn't there"
+                    ));
                 }
             }
         }

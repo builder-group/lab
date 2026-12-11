@@ -14,6 +14,7 @@ import {
 	ListFilterIcon,
 	Popover,
 	PopoverContent,
+	PopoverControlRow,
 	PopoverDrillItem,
 	PopoverHeader,
 	PopoverItem,
@@ -25,10 +26,12 @@ import {
 	PopoverTrigger,
 	RefreshCwIcon,
 	Rows3Icon,
+	Switch,
 	tellError,
 	toasts,
 	toastWithUndo,
 	Tooltip,
+	TooltipSide,
 	Trash2Icon,
 	useDrillIn,
 	type TToastType
@@ -49,7 +52,7 @@ export const Floating: React.FC = () => (
 				<Popover>
 					<PopoverTrigger render={<Button variant="outline" />}>Rename…</PopoverTrigger>
 					<PopoverContent className="w-(--w-menu-lg)">
-						<Input size="large" defaultValue="Field notes" aria-label="Title" />
+						<Input defaultValue="Field notes" aria-label="Title" />
 					</PopoverContent>
 				</Popover>
 				<Popover>
@@ -99,7 +102,7 @@ export const Floating: React.FC = () => (
 								<RefreshCwIcon />
 								Change type
 							</PopoverSubTrigger>
-							<PopoverSubContent aria-label="Change type" closeOnClick className="w-(--w-menu-sm)">
+							<PopoverSubContent aria-label="Change type" closeOnClick>
 								<PopoverItem>Text</PopoverItem>
 								<PopoverItem isChecked>Select</PopoverItem>
 								<PopoverItem>Status</PopoverItem>
@@ -124,8 +127,8 @@ export const Floating: React.FC = () => (
 			doc="A modal window for a decision or a flow of its own; Escape and × close it"
 		>
 			<Row
-				label="Sizes"
-				rule="base for a question or a flow such as Import; ⌘K is the palette size"
+				label="Variants"
+				rule="default for a question or a flow such as Import; ⌘K and Move to are palette, near the top"
 			>
 				<DialogExample />
 			</Row>
@@ -142,14 +145,24 @@ export const Floating: React.FC = () => (
 					<Button variant="ghost">Label alone</Button>
 				</Tooltip>
 			</Row>
+			<Row
+				label="TooltipSide"
+				rule="Below by default; a region whose tooltips would cover what it acts on asks for another side, as the selection bar's open above it"
+			>
+				<TooltipSide side="top">
+					<Tooltip content="Bold" shortcut="⌘B">
+						<Button variant="ghost">Opens above</Button>
+					</Tooltip>
+				</TooltipSide>
+			</Row>
 		</Section>
 		<Section
 			title="Toasts"
-			doc="News in the window's corner, in the app's theme; three at most, the latest in front"
+			doc="News in the window's corner, in the app's theme, with the time it has left around its ×; three at most, the latest alone in front with the others counted behind it, spread under the pointer"
 		>
 			<Row
 				label="Types"
-				rule="success, warning, error and loading, then plain; a title, and a reason under it when there is one"
+				rule="success and plain go after 6 seconds, a warning after 20, an error and loading stay; a title, and a reason under it when there is one"
 			>
 				{TOAST_TYPES.map((type) => (
 					<Button
@@ -166,7 +179,7 @@ export const Floating: React.FC = () => (
 			</Row>
 			<Row
 				label="With Undo"
-				rule="toastWithUndo: an action that can be taken back says what happened in its own words"
+				rule="toastWithUndo: an action that can be taken back says what happened in its own words, for 20 seconds"
 			>
 				<Button
 					variant="outline"
@@ -183,7 +196,10 @@ export const Floating: React.FC = () => (
 					Move to Trash
 				</Button>
 			</Row>
-			<Row label="tellError" rule="A failure says what didn't happen, then why">
+			<Row
+				label="tellError"
+				rule="A failure says what didn't happen, then why, and stays until it is closed"
+			>
 				<Button
 					variant="outline"
 					size="regular"
@@ -203,6 +219,7 @@ const DrillInExample: React.FC = () => {
 	return (
 		<Popover
 			open={isOpen}
+			opener="trigger"
 			onOpenChange={(next) => {
 				setIsOpen(next);
 				drill.reset();
@@ -225,6 +242,10 @@ const DrillInExample: React.FC = () => {
 						<>
 							<PopoverItem isChecked>Table</PopoverItem>
 							<PopoverItem>Board</PopoverItem>
+							<PopoverSeparator />
+							<PopoverControlRow control={<Switch defaultChecked />}>
+								Show database title
+							</PopoverControlRow>
 						</>
 					)}
 				</div>

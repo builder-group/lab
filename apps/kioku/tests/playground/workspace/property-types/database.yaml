@@ -1,4 +1,3 @@
-$kioku: database@1
 title: Property types
 icon: 🧬
 # One property of every type, and views of every layout
@@ -72,7 +71,7 @@ properties:
   - name: Related count
     type: rollup
     relation: Related
-    property: Name
+    property: title
     function: count
   - name: Related total
     type: rollup
@@ -87,7 +86,7 @@ properties:
   - name: Related names
     type: rollup
     relation: Related
-    property: Name
+    property: title
     function: show
   - name: Total
     type: formula
@@ -95,7 +94,7 @@ properties:
     format: currency
   - name: Label
     type: formula
-    formula: prop("Name").upper() + " · " + prop("Stage")
+    formula: prop("title").upper() + " · " + prop("Stage")
   - name: Overdue
     type: formula
     formula: not prop("Done") and not empty(prop("When")) and dateBetween(today(), prop("When"), "days") > 0
@@ -108,14 +107,14 @@ views:
     type: table
     wrap: [Notes]
     widths:
-      Name: 240
+      title: 240
       Notes: 260
   - name: Board
     type: board
     group_by:
       property: Stage
     columns: [Size, Tags]
-    order: [Everything filled, Date and time]
+    order: [everything-filled, date-and-time]
   - name: Board by size
     type: board
     group_by:
@@ -151,7 +150,7 @@ views:
                 at_least: 1
               - property: Tags
                 contains: [Alpha, Beta]
-          - property: Name
+          - property: title
             starts_with: Date
       - property: Notes
         does_not_contain: secret

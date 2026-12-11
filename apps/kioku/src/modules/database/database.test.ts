@@ -5,7 +5,9 @@ import {
 	conditionsFor,
 	defaultOp,
 	parseInput,
-	relativeDay
+	relativeDay,
+	withWrap,
+	wraps
 } from './database';
 import { formatValue } from './properties/format';
 import { testSchema } from './test-schema';
@@ -38,7 +40,7 @@ const NOTES = testSchema(
 				{
 					any: [
 						{ property: 'Status', op: 'is_empty', value: null },
-						{ property: 'Name', op: 'contains', value: '<<' },
+						{ property: 'title', op: 'contains', value: '<<' },
 						{ all: [{ property: 'Pillar', op: 'contains', value: '$this' }] }
 					]
 				}
@@ -76,7 +78,7 @@ describe('databases', () => {
 				{ path: null, title: 'Wealth' }
 			])
 		).toBe('Health, Wealth');
-		expect(formatValue({ start: '2026-11-23', end: '2026-11-29' })).toBe('23 Nov → 29 Nov 2026');
+		expect(formatValue({ start: '2026-11-23', end: '2026-11-29' })).toBe('Nov 23 → Nov 29, 2026');
 		expect(formatValue({ error: 'A depends on itself' })).toBe('Error: A depends on itself');
 		expect(formatValue(8123.4567)).toBe('8123.46');
 	});
@@ -102,5 +104,22 @@ describe('databases', () => {
 			short: 'Checked'
 		});
 		expect(calculationNamed('constructor')).toBeNull();
+	});
+});
+
+describe('withWrap function', () => {
+	const all = ['title', 'Status', 'Author'];
+	const view = { name: 'All', filters: [], sorts: [] };
+
+	it('should list the other columns when one stops wrapping under Wrap all content, and be it again once all wrap', () => {
+		const unwrapped = withWrap({ ...view, wrap: true }, 'Author', false, all);
+		expect(unwrapped).toEqual(['title', 'Status']);
+		expect(wraps({ ...view, wrap: unwrapped }, 'Status')).toBe(true);
+		expect(withWrap({ ...view, wrap: unwrapped }, 'Author', true, all)).toBe(true);
+	});
+
+	it('should take wrap out once no column wraps', () => {
+		expect(withWrap({ ...view, wrap: ['Author'] }, 'Author', false, all)).toBeNull();
+		expect(withWrap(view, 'Status', true, all)).toEqual(['Status']);
 	});
 });

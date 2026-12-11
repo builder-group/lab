@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { invoke } from './calls';
+import { invoke, settled } from './calls';
 import { box } from './layout';
 import { editor, historyList, sidebar, sidebarTab, tableRow, windowTabs } from './locators';
 import { titled } from './page-files';
@@ -19,8 +19,71 @@ export async function clickOnHover(
 		// From elsewhere, since a pointer already resting there moves nowhere and shows nothing
 		await hovered.page().mouse.move(0, 0);
 		await hovered.hover();
-		// eslint-disable-next-line no-restricted-syntax -- this is the one place a hover is followed by a click
+		// eslint-disable-next-line e2e/hover-then-click -- this is the one place a hover is followed by a click
 		await control.click({ timeout: 2000, ...options });
+	}).toPass();
+}
+
+/** Opens a template's ⋯ menu in New's ▾ menu, from the ⋯ at its row's end, as a person clicks it */
+export async function openTemplateMore(scope: Page | Locator, title: string): Promise<void> {
+	await scope.getByRole('menuitem', { name: `More for ${title}` }).click();
+}
+
+/**
+ * Moves the pointer onto `target` as a person's pointer does. Playwright's WebKit reports each move with no movement,
+ * `movementX` and `movementY` 0, which Base UI's menus and selects take for content moving under a still pointer and
+ * ignore, so their rows never highlight under Playwright's pointer alone; the move ends with the movement a real
+ * pointer's last step has.
+ */
+export async function pointAt(target: Locator): Promise<void> {
+	await target.hover();
+	await target.dispatchEvent('mousemove', { movementX: 0, movementY: 1 });
+}
+
+/**
+ * Opens ⌘K and returns it, with `query` typed when given. It waits for a ⌘K closed a moment ago to go, presses ⌘K
+ * again when the window didn't take it, until its field has the keys, and types the query again until the field
+ * still holds it once the window settled.
+ */
+export async function openPalette(page: Page, query?: string): Promise<Locator> {
+	const palette = page.getByRole('dialog', { name: 'Search' });
+	const field = palette.getByRole('textbox', { name: 'Search pages or type a command' });
+	await expect(palette).toHaveCount(0);
+	await expect(async () => {
+		if ((await palette.count()) === 0) {
+			await page.keyboard.press('Meta+k');
+		}
+		await expect(field).toBeFocused({ timeout: 5000 });
+	}).toPass();
+	if (query != null) {
+		await expect(async () => {
+			if ((await field.inputValue()) !== query) {
+				await field.fill(query);
+			}
+			await settled(page, 0);
+			await expect(field).toHaveValue(query, { timeout: 0 });
+		}).toPass();
+	}
+	return palette;
+}
+
+/**
+ * Opens `trigger`'s popup and picks `option`, again until `isPicked` holds, by default the trigger showing the
+ * option's words: a write's answer can draw the popup again and close it between the two clicks, as a view's
+ * filter saved a moment before does.
+ */
+export async function pick(
+	trigger: Locator,
+	option: Locator,
+	isPicked?: () => Promise<void>
+): Promise<void> {
+	await expect(async () => {
+		if (!(await option.isVisible())) {
+			await trigger.click({ timeout: 2000 });
+		}
+		const words = ((await option.textContent({ timeout: 2000 })) ?? '').trim();
+		await option.click({ timeout: 2000 });
+		await (isPicked ?? (() => expect(trigger).toContainText(words, { timeout: 1000 })))();
 	}).toPass();
 }
 
@@ -169,14 +232,28 @@ export async function dragRow(
 	target: string,
 	at: 'top' | 'bottom' = 'top'
 ): Promise<void> {
-	const from = await box(await rowHandle(page, title));
+	const handle = await rowHandle(page, title);
+	const from = await box(handle);
+	const to = await box(tableRow(page, target));
+	await drag(page, handle, {
+		x: from.x + from.width / 2 + 40,
+		y: at === 'top' ? to.y + 6 : to.y + to.height - 6
+	});
+}
+
+/**
+ * Drags `item` by its middle to `to` as a person does: presses, moves a little to lift it, moves there in steps, and
+ * lets go once the drop line shows where it lands, since on a loaded run the moves can reach the window after a
+ * release sent at once
+ */
+export async function drag(page: Page, item: Locator, to: { x: number; y: number }): Promise<void> {
+	const from = await box(item);
 	const x = from.x + from.width / 2;
 	const y = from.y + from.height / 2;
 	await page.mouse.move(x, y);
 	await page.mouse.down();
 	await page.mouse.move(x + 8, y + 8, { steps: 2 });
-	const to = await box(tableRow(page, target));
-	await page.mouse.move(x + 40, at === 'top' ? to.y + 6 : to.y + to.height - 6, { steps: 8 });
+	await page.mouse.move(to.x, to.y, { steps: 8 });
 	await expect(page.locator('[data-drop-line]')).toBeVisible();
 	await page.mouse.up();
 }

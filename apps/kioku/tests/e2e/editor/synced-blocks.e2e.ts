@@ -1,5 +1,16 @@
 import type { Locator, Page } from '@playwright/test';
-import { block, box, clickOnHover, editor, expect, openPage, paste, sidebar, test } from '../test';
+import {
+	block,
+	box,
+	clickOnHover,
+	editor,
+	expect,
+	openPage,
+	paste,
+	settled,
+	sidebar,
+	test
+} from '../test';
 
 // A synced block in its own page, as Notion's import and Turn into write one
 const ORIGINAL = ':::synced ^read-my-commitment\n\n> [!tip] Read my commitment\n\n:::\n';
@@ -15,9 +26,6 @@ test.describe('synced blocks', () => {
 		await openPage(page, workspace, 'Daily', `## Morning\n\n${COPY}\n`);
 		const copy = block(page, 'embedded');
 		await expect(copy).toContainText('Read my commitment');
-		// Notion's label over a copy: how many other pages show the original, its own page and Weekly
-		await copy.hover();
-		await expect(copy.getByRole('button', { name: 'Synced to 2 other pages' })).toBeVisible();
 
 		// A click in its text opens the original at the block in the side peek
 		await copy.getByText('Read my commitment').click();
@@ -63,7 +71,7 @@ test.describe('synced blocks', () => {
 		page,
 		workspace
 	}) => {
-		const view = '```kioku-view\ndatabase: Reading list\n```';
+		const view = '```kioku.view\ndatabase: reading-list\n```';
 		await workspace.write('Shelf.md', `:::synced ^shelf\n\n${view}\n\n:::\n`);
 		await openPage(page, workspace, 'Home', '![[Shelf#^shelf]]\n');
 		const shown = page.getByRole('region', { name: 'Reading list · All' });
@@ -73,7 +81,7 @@ test.describe('synced blocks', () => {
 		await expect
 			.poll(() => workspace.read('Shelf.md'))
 			.toBe(
-				':::synced ^shelf\n\n```kioku-view\ndatabase: Reading list\nview: Finished\n```\n\n:::\n'
+				':::synced ^shelf\n\n```kioku.view\ndatabase: reading-list\nview: Finished\n```\n\n:::\n'
 			);
 		await expect(page.getByRole('region', { name: 'Reading list · Finished' })).toBeVisible();
 		expect(await workspace.read('Home.md')).toBe('![[Shelf#^shelf]]\n');
@@ -112,8 +120,7 @@ test.describe('synced blocks', () => {
 		await workspace.write('Daily.md', `Morning\n\n${COPY}\n`);
 		await openPage(page, workspace, 'Commitment', `Kept here.\n\n${ORIGINAL}`);
 		const original = block(page, 'synced');
-		await original.hover();
-		await expect(original.getByRole('button', { name: 'Editing original' })).toBeVisible();
+		await expect(original).toContainText('Read my commitment');
 
 		const menu = await syncedMenu(page);
 		await expect(menu.getByText('Synced block', { exact: true })).toBeVisible();
@@ -179,23 +186,74 @@ test.describe('synced blocks', () => {
 			.toBe('Plans:\n\n![[Notes#^call-the-garage]]\n');
 	});
 
-	test('should make a synced block from the / menu, written with its anchor', async ({
+	test('should make a synced block from the / menu, written with its anchor, and type into it at once', async ({
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Notes', 'Intro\n');
+		const code = '```js\nconst steps = 1;\n```\n';
+		await openPage(page, workspace, 'Notes', `Intro\n\n${code}`);
 		await editor(page).getByText('Intro').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('/synced');
 		await page.keyboard.press('Enter');
-		await page.keyboard.type('Water the plants');
+		// Typed at once and key by key, so keys land before, while and after its anchor is written: it keeps them all,
+		// and the anchor, which Rust names from what the block holds when it writes it
+		await page.keyboard.type('Water the plants', { delay: 25 });
 		await expect(block(page, 'synced')).toContainText('Water the plants');
-		// Its anchor is made from its words once it has some, else from its kind
-		await expect
-			.poll(() => workspace.read('Notes.md'))
-			.toMatch(/^Intro\n\n:::synced \^(synced|water-the-plants)\n\nWater the plants\n\n:::\n$/);
+		// Its anchor's id as `^id`, so a missing anchor still fails
+		const file = async (): Promise<string> =>
+			(await workspace.read('Notes.md')).replace(/^(:::synced) \^[a-z0-9-]+$/m, '$1 ^id');
+		const written = `Intro\n\n:::synced ^id\n\nWater the plants\n\n:::\n\n${code}`;
+		await expect.poll(file).toBe(written);
+		await settled(page);
+		expect(await file()).toBe(written);
 	});
+
+	for (const [where, text, line, keys, after] of [
+		[
+			'after leaving a quote',
+			'> A quote to keep\n\n> The next quote\n',
+			'A quote to keep',
+			['Enter', 'Enter'],
+			'> The next quote\n'
+		],
+		[
+			'after leaving a quote, just before a code block',
+			'> A quote, set apart\n\n```js\nconst steps = 1;\n```\n',
+			'A quote, set apart',
+			['Enter', 'Enter'],
+			'```js\nconst steps = 1;\n```\n'
+		]
+	] as const) {
+		test(`should put the caret in a synced block made from the / menu ${where}, also once its anchor is written`, async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'Notes', text);
+			await editor(page).getByText(line).click();
+			await page.keyboard.press('End');
+			for (const key of keys) {
+				await page.keyboard.press(key);
+			}
+			await page.keyboard.type('/synced');
+			await page.keyboard.press('Enter');
+			// The anchor is written while the block is still empty, before the first key, as a pause after Enter gives
+			await expect.poll(() => workspace.read('Notes.md')).toMatch(/^:::synced \^[a-z0-9-]+$/m);
+			await settled(page);
+			await page.keyboard.type('Water the beds');
+			await expect(block(page, 'synced')).toContainText('Water the beds');
+			// The empty line before it stays, in the page and in the file
+			await expect(editor(page).locator(':scope > .kk-block[data-kind="text"]')).toHaveCount(1);
+			const file = async (): Promise<string> =>
+				(await workspace.read('Notes.md')).replace(/^(:::synced) \^[a-z0-9-]+$/m, '$1 ^id');
+			await expect
+				.poll(file)
+				.toBe(
+					`${text.slice(0, text.length - after.length)}\n:::synced ^id\n\nWater the beds\n\n:::\n\n${after}`
+				);
+		});
+	}
 
 	test('should say why a copy shows nothing', async ({ page, workspace }) => {
 		await workspace.write('Wiring.md', 'Fuses\n');
@@ -211,7 +269,118 @@ test.describe('synced blocks', () => {
 		await expect(copies.nth(2)).toHaveText("There's no page “Nowhere”");
 	});
 
-	test('should list the pages a synced block shows in from its label, reached from its frame, and open them', async ({
+	test('should show a synced block’s frame and label while the caret is in it or it is selected, never on hover', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Commitment.md', `Kept here.\n\n${ORIGINAL}`);
+		await openPage(page, workspace, 'Daily', `Morning\n\n${COPY}\n`);
+		const copy = block(page, 'embedded');
+		await expect(copy).toContainText('Read my commitment');
+		const copyLabel = copy.getByRole('button', { name: 'Synced to 1 other page' });
+
+		// Matches Notion: a hovered copy shows only the gutter's handle; selected, its frame and label
+		await copy.hover();
+		await settled(page);
+		expect(await shows(copyLabel)).toBe(false);
+		await expect(copy).toHaveCSS('outline-color', TRANSPARENT);
+		await page.getByText('Morning').click();
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('ArrowDown');
+		await expect(copy).toHaveClass(/kioku-block-selected/);
+		await expect.poll(() => shows(copyLabel)).toBe(true);
+		await expect(copy).not.toHaveCSS('outline-color', TRANSPARENT);
+
+		// The original shows them while the caret is in it, and while it or a block in it is selected
+		await sidebar(page).getByRole('treeitem', { name: 'Commitment', exact: true }).click();
+		const original = block(page, 'synced');
+		const label = original.getByRole('button', { name: 'Editing original' });
+		await expect(original).toContainText('Read my commitment');
+		await original.hover();
+		await settled(page);
+		expect(await shows(label)).toBe(false);
+		await expect(original).toHaveCSS('outline-color', TRANSPARENT);
+		await original.getByText('Read my commitment').click();
+		await expect.poll(() => shows(label)).toBe(true);
+		await expect(original).not.toHaveCSS('outline-color', TRANSPARENT);
+		await page.getByText('Kept here.').click();
+		await expect.poll(() => shows(label)).toBe(false);
+		await original.getByText('Read my commitment').click();
+		await page.keyboard.press('Escape');
+		await expect(block(page, 'callout')).toHaveClass(/kioku-block-selected/);
+		await expect.poll(() => shows(label)).toBe(true);
+	});
+
+	test('should show no frame and no bar over a synced block or its copy while several blocks are selected, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Commitment', `${ORIGINAL}\n${COPY}\n`);
+		// The first, as its copy shows it once more
+		const original = block(page, 'synced').first();
+		const copy = block(page, 'embedded');
+		await expect(copy).toContainText('Read my commitment');
+		const bars = page.getByRole('toolbar', { name: 'Synced block' });
+		await original.getByText('Read my commitment').click();
+		await expect.poll(() => shows(bars.first())).toBe(true);
+
+		// The text's blocks, then the page's, both synced ones
+		await page.keyboard.press('Meta+a');
+		await page.keyboard.press('Meta+a');
+		await expect(original).toHaveClass(/kioku-block-selected/);
+		await expect(copy).toHaveClass(/kioku-block-selected/);
+		for (const [at, one] of [original, copy].entries()) {
+			await expect.poll(() => shows(bars.nth(at))).toBe(false);
+			await expect(one).toHaveCSS('outline-color', TRANSPARENT);
+		}
+	});
+
+	test('should offer Unsync first in a synced block’s menu, opened from its first line’s handle, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Commitment', `${ORIGINAL}\n${COPY}\n`);
+		await expect(block(page, 'embedded')).toContainText('Read my commitment');
+
+		for (const [kind, unsync] of [
+			['synced', 'Unsync all'],
+			['embedded', 'Unsync']
+		] as const) {
+			const menu = await blockMenu(page, block(page, kind).getByText('Read my commitment').first());
+			await expect(menu.getByText('Synced block', { exact: true })).toBeVisible();
+			await expect(menu.getByRole('option').first()).toHaveText(unsync);
+			await page.keyboard.press('Escape');
+			await expect(menu).toBeHidden();
+		}
+	});
+
+	test('should end the bar over a selected synced block and its copy in Copy and sync and the block menu’s ⋯, as Notion’s', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Commitment.md', `Kept here.\n\n${ORIGINAL}`);
+		await openPage(page, workspace, 'Daily', `Morning\n\n${COPY}\n`);
+		const copy = block(page, 'embedded');
+		await expect(copy).toContainText('Read my commitment');
+		await page.getByText('Morning').click();
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('ArrowDown');
+		const ofCopy = copy.getByRole('toolbar', { name: 'Synced block' }).getByRole('button');
+		await expect(ofCopy).toHaveText(['Synced to 1 other page', '', '']);
+		await expect.poll(() => shows(ofCopy.last())).toBe(true);
+
+		await sidebar(page).getByRole('treeitem', { name: 'Commitment', exact: true }).click();
+		const bar = block(page, 'synced').getByRole('toolbar', { name: 'Synced block' });
+		await block(page, 'synced').getByText('Read my commitment').click();
+		const copySynced = bar.getByRole('button', { name: 'Copy and sync' });
+		await expect.poll(() => shows(copySynced)).toBe(true);
+		await copySynced.click();
+		await expect(page.getByText(/Copied .*synced block/)).toBeVisible();
+		await bar.getByRole('button', { name: 'More actions' }).click();
+		await expect(page.getByRole('option', { name: 'Unsync all' })).toBeVisible();
+	});
+
+	test('should list the pages a synced block shows in from its label and open them', async ({
 		page,
 		workspace
 	}) => {
@@ -221,11 +390,12 @@ test.describe('synced blocks', () => {
 		const copy = block(page, 'embedded');
 		await expect(copy).toContainText('Read my commitment');
 
-		// The pointer goes up from the frame to its label over its corner, which stays shown on the way, as Notion's
+		// The copy selected from the keys shows its label, which stays while the pointer goes up to it
+		await page.getByText('Morning').click();
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('ArrowDown');
 		const label = copy.getByRole('button', { name: 'Synced to 2 other pages' });
-		const frame = await box(copy);
-		await page.mouse.move(frame.x + frame.width - 8, frame.y + frame.height / 2);
-		await expect(label).toBeVisible();
+		await expect.poll(() => shows(label)).toBe(true);
 		const target = await box(label);
 		await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 8 });
 		await page.mouse.down();
@@ -242,7 +412,10 @@ test.describe('synced blocks', () => {
 		// The original's label lists the pages showing it the same way
 		await sidebar(page).getByRole('treeitem', { name: 'Commitment', exact: true }).click();
 		const original = block(page, 'synced');
-		await clickOnHover(original, original.getByRole('button', { name: 'Editing original' }));
+		await original.getByText('Read my commitment').click();
+		const originalLabel = original.getByRole('button', { name: 'Editing original' });
+		await expect.poll(() => shows(originalLabel)).toBe(true);
+		await originalLabel.click();
 		await page
 			.getByRole('menu')
 			.getByRole('group', { name: 'Shown in 2 pages' })
@@ -310,7 +483,7 @@ test.describe('block links', () => {
 		await page.getByRole('option', { name: 'Van' }).click();
 		await expect.poll(() => workspace.read('Van.md')).toBe('Parts\n\nThe fuse list. ^fuses\n');
 		await expect.poll(() => workspace.read('Wiring.md')).toBe('Intro\n');
-		expect(await workspace.read('Links.md')).toBe('See [[Van#^fuses]].\n');
+		await expect.poll(() => workspace.read('Links.md')).toBe('See [[Van#^fuses]].\n');
 
 		await sidebar(page).getByRole('treeitem', { name: 'Links', exact: true }).click();
 		await editor(page).locator('a[data-type="wikilink"]').click();
@@ -340,7 +513,8 @@ test.describe('block links', () => {
 		await page.getByRole('option', { name: 'Van' }).click();
 		await expect.poll(() => workspace.read('Van.md')).toBe(moved);
 		await expect.poll(() => workspace.read('Wiring.md')).toBe('Intro\n');
-		expect(await workspace.read('Links.md')).toBe('See [[Van#^relays]].\n');
+		// One op, whose pages are written one after another
+		await expect.poll(() => workspace.read('Links.md')).toBe('See [[Van#^relays]].\n');
 		// ⌘Z once the page shows the move
 		await expect(editor(page).getByText('Relays', { exact: true })).toHaveCount(0);
 
@@ -366,26 +540,23 @@ async function blockMenu(page: Page, target: Locator): Promise<Locator> {
 	return menu;
 }
 
-/** Opens the block menu of the page's synced block from its handle, at its frame's top edge above its blocks */
-async function syncedMenu(page: Page): Promise<Locator> {
-	const synced = block(page, 'synced');
-	const menu = page.getByRole('listbox', { name: 'Block actions' });
-	// The handle is the hovered block's, so a pointer the page moved under while it settled opens the menu of a block
-	// inside; that menu is closed and the frame's edge hovered again
-	await expect(async () => {
-		if (await menu.isVisible()) {
-			await page.keyboard.press('Escape');
-			await expect(menu).toBeHidden({ timeout: 2000 });
+/** Opens the block menu of the page's synced block, from its first line's handle */
+function syncedMenu(page: Page): Promise<Locator> {
+	return blockMenu(page, block(page, 'synced').locator('.kk-block').first());
+}
+
+const TRANSPARENT = 'rgba(0, 0, 0, 0)';
+
+/** Whether a part shows: a synced block's label fades out rather than leaving, so its opacity and its parents' */
+function shows(part: Locator): Promise<boolean> {
+	return part.evaluate((element) => {
+		for (let at: Element | null = element; at != null; at = at.parentElement) {
+			if (Number(getComputedStyle(at).opacity) < 1) {
+				return false;
+			}
 		}
-		await page.mouse.move(0, 0);
-		await synced.hover({ position: { x: 24, y: 2 } });
-		// eslint-disable-next-line no-restricted-syntax -- clickOnHover hovers a block's middle, its blocks' place
-		await page
-			.getByRole('button', { name: 'Drag to move, click for block actions' })
-			.click({ timeout: 2000 });
-		await expect(menu.getByText('Synced block', { exact: true })).toBeVisible({ timeout: 2000 });
-	}).toPass();
-	return menu;
+		return true;
+	});
 }
 
 // Records what the page copies, since WebKit's clipboard can't be read in tests

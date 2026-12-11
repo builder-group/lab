@@ -2,7 +2,7 @@ import { useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
 	ListRow,
-	MenuTrailing,
+	MenuShortcut,
 	PopoverItem,
 	PopoverLabel,
 	PopoverSeparator,
@@ -134,7 +134,7 @@ export const SlashMenuPreview: React.FC<{ query?: string; hasText?: boolean }> =
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const navigation = useListNavigation({ count: rowCount(groups), resetKey: query, listRef });
 	return (
-		<PopupSurface className="flex h-(--h-menu-blocks) w-(--w-menu-xl) flex-col overflow-hidden">
+		<PopupSurface className="flex max-h-(--h-menu-blocks) w-(--w-menu-xl) flex-col overflow-hidden">
 			<SlashMenuList
 				listRef={listRef}
 				groups={groups}
@@ -161,13 +161,12 @@ const SlashMenuList: React.FC<{
 				ref={listRef}
 				role="listbox"
 				aria-label="Blocks"
-				// Notion's block rows are taller than a menu's, 32px at 14px
-				className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 [--h-menu-row:var(--h-row-lg)] empty:hidden"
+				className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-(--menu-inset) empty:hidden"
 			>
 				{groups.map((group, groupIndex) => (
 					<div key={group.label} role="group" aria-label={group.label}>
 						{groupIndex > 0 ? <PopoverSeparator /> : null}
-						<PopoverLabel className="h-(--h-row-sm)">{group.label}</PopoverLabel>
+						<PopoverLabel>{group.label}</PopoverLabel>
 						{group.items.map((row, offset) => {
 							const index = group.start + offset;
 							const item = row.block;
@@ -178,7 +177,6 @@ const SlashMenuList: React.FC<{
 									aria-label={row.isTurnInto ? `${item.label} · Turn into` : item.label}
 									{...navigation.row(index)}
 									onClick={() => onPick(row)}
-									size="blocks"
 								>
 									<item.icon />
 									<span className="min-w-0 flex-1 truncate">
@@ -186,9 +184,7 @@ const SlashMenuList: React.FC<{
 										{row.isTurnInto ? <span className="text-faint"> · Turn into</span> : null}
 									</span>
 									{item.hint != null && !row.isTurnInto ? (
-										<MenuTrailing className="text-faint font-mono text-xs">
-											{item.hint}
-										</MenuTrailing>
+										<MenuShortcut>{item.hint}</MenuShortcut>
 									) : null}
 								</ListRow>
 							);
@@ -196,10 +192,10 @@ const SlashMenuList: React.FC<{
 					</div>
 				))}
 			</div>
-			<div className="border-separator border-t p-1">
+			<div className="border-separator border-t p-(--menu-inset)">
 				<PopoverItem className="text-muted" onClick={onClose}>
 					<span className="flex-1">Close menu</span>
-					<MenuTrailing>esc</MenuTrailing>
+					<MenuShortcut>esc</MenuShortcut>
 				</PopoverItem>
 			</div>
 		</>

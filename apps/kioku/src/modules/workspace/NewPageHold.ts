@@ -25,14 +25,6 @@ export class NewPageHold {
 		this.held = { path: null, hold: new KeyHold() };
 	}
 
-	/** Lets the keys held for a page about to be made go, for one whose title takes none, such as one its template names */
-	letGo(): void {
-		if (this.held?.path === null) {
-			this.held.hold.release();
-			this.held = null;
-		}
-	}
-
 	/** Gives the keys held for a page about to be made to the page just made at `path` */
 	giveTo(path: string): void {
 		if (this.held?.path === null) {

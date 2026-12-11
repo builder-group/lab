@@ -34,7 +34,8 @@ export const SearchList = <GValue extends string>(
 		placeholder: placeholderProp,
 		emptyText: emptyTextProp,
 		isFiltered = false,
-		initialHighlight = 0,
+		isLoading = false,
+		initialHighlight: initialHighlightProp,
 		className
 	} = props;
 	const { labels } = useLibrary();
@@ -52,6 +53,9 @@ export const SearchList = <GValue extends string>(
 		onCreate != null && needle !== '' && !items.some((item) => foldText(item.label) === needle);
 	const count = shown.length + (canCreate ? 1 : 0);
 	// The highlight goes back to `initialHighlight` as the query changes, which callers give for the query
+	const initialHighlight =
+		initialHighlightProp ??
+		(needle === '' && items.some((item) => item.isChecked === true) ? -1 : 0);
 	const navigation = useListNavigation({
 		count,
 		resetKey: query,
@@ -95,33 +99,44 @@ export const SearchList = <GValue extends string>(
 
 	return (
 		<div className={cn('flex min-h-0 flex-col', className)}>
-			<MenuSearch
-				ref={focusOnMount}
-				leading={header}
-				value={query}
-				onChange={(e) => onQueryChange(e.target.value)}
-				onKeyDown={onKeyDown}
-				// Beside chosen values' chips the field takes only what is typed, as Notion's, so no hint is cut short
-				placeholder={header == null ? placeholder : undefined}
-				aria-label={placeholder}
-				className="mx-(--menu-inset) mt-(--menu-inset)"
-			/>
+			{/* Once the rows scroll under the field, a line marks where they go, as a picker's does, unless what is below
+			    the field draws its own */}
+			<div
+				className={cn(
+					'shrink-0 border-b-[0.5px] border-transparent p-(--menu-inset) transition-colors duration-100',
+					below == null && edges['data-overflow-start'] != null && 'border-separator',
+					below != null && 'pb-0'
+				)}
+			>
+				<MenuSearch
+					ref={focusOnMount}
+					leading={header}
+					value={query}
+					onChange={(e) => onQueryChange(e.target.value)}
+					onKeyDown={onKeyDown}
+					// Beside chosen values' chips the field takes only what is typed, as Notion's, so no hint is cut short
+					placeholder={header == null ? placeholder : undefined}
+					aria-label={placeholder}
+				/>
+			</div>
 			{below}
 			<div
 				ref={listRef}
 				role="listbox"
-				// A list that scrolls fades at an edge with more beyond it, so one cut by the popover's foot reads as more
-				{...edges}
-				className="scroll-fade-y min-h-0 flex-1 overflow-y-auto overscroll-contain p-(--menu-inset)"
+				// It ends on a whole row where the popup cuts it, see `useWholeRowLists`
+				className={cn(
+					'min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--menu-inset) pb-(--menu-inset)',
+					below != null && 'pt-(--menu-inset)'
+				)}
 			>
 				{hint != null && query === '' && count > 0 ? <PopoverLabel>{hint}</PopoverLabel> : null}
 				{shown.map((item, index) => {
 					const groupLabel = item.group !== shown[index - 1]?.group ? item.group : undefined;
 					return (
 						<React.Fragment key={item.value}>
-							{groupLabel != null ? <PopoverLabel>{groupLabel}</PopoverLabel> : null}
+							{groupLabel ? <PopoverLabel>{groupLabel}</PopoverLabel> : null}
 							<ListRow
-								aria-selected={item.isSelected === true}
+								aria-selected={item.isChecked === true}
 								aria-label={item.label}
 								{...navigation.row(index)}
 								onClick={() => pick(index)}
@@ -130,7 +145,7 @@ export const SearchList = <GValue extends string>(
 								<span className="flex min-w-0 flex-1 items-center gap-2 truncate">
 									{item.content ?? item.label}
 								</span>
-								{item.isSelected === true ? (
+								{item.isChecked === true ? (
 									<CheckIcon
 										className={cn('text-base-content', item.trailing == null && 'absolute right-2')}
 									/>
@@ -160,7 +175,9 @@ export const SearchList = <GValue extends string>(
 						)}
 					</ListRow>
 				) : null}
-				{count === 0 ? <div className="text-subtle px-2 py-1.5 text-sm">{emptyText}</div> : null}
+				{count === 0 && !isLoading ? (
+					<div className="text-subtle px-2 py-1.5 text-sm">{emptyText}</div>
+				) : null}
 			</div>
 		</div>
 	);
@@ -191,9 +208,12 @@ export interface TSearchListProps<GValue extends string> {
 	placeholder?: string;
 	emptyText?: string;
 	isFiltered?: boolean;
+	/** The items are still on their way, so an empty list says nothing rather than that nothing was found */
+	isLoading?: boolean;
 	/**
-	 * The item highlighted at first and again as the query changes, the first by default; -1 for none, as a picker
-	 * that opens on its chosen value, checked, with the highlight only where the pointer or the keys put it
+	 * The item highlighted at first and again as the query changes, the first by default, so Enter picks it. A list
+	 * with a chosen value opens on it, checked, with nothing highlighted until the pointer or the keys put it somewhere
+	 * or something is typed, as Notion's pickers do
 	 */
 	initialHighlight?: number;
 	className?: string;
@@ -204,9 +224,9 @@ export interface TSearchListItem<GValue extends string> {
 	/** Matched by the search and read by screen readers */
 	label: string;
 	content?: React.ReactNode;
-	/** Items with the same group follow each other under its label */
+	/** Items with the same group follow each other under its label; without one, or with an empty one, under none */
 	group?: string;
-	isSelected?: boolean;
+	isChecked?: boolean;
 	/** A control at the row's end shown on hover, such as an option's ⋯ */
 	trailing?: React.ReactNode;
 }

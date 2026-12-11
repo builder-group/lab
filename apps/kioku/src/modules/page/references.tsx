@@ -2,7 +2,6 @@ import { useEventCallback } from 'feature-react/state';
 import React from 'react';
 import {
 	Button,
-	ChevronDownIcon,
 	copyText,
 	Menu,
 	MenuContent,
@@ -10,10 +9,12 @@ import {
 	MenuItem,
 	MenuLabel,
 	MenuTrigger,
-	tellError
+	tellError,
+	Toolbar,
+	ToolbarMenuButton
 } from '@/components';
 import { commands, type EmbedTarget, type Shown, type ViewBlockChange } from '@/environment';
-import { cn } from '@/lib';
+import { counted } from '@/lib';
 import { ViewBlockView } from '../database';
 import {
 	KernelEditor,
@@ -24,8 +25,8 @@ import {
 	type TReferencesCapability,
 	type TShownInProps
 } from '../editor';
+import { linkIcon, linkTitle } from '../links';
 import { PageIcon, useWorkspace, type WorkspaceCx } from '../workspace';
-import { linkIcon, linkTitle } from './link-icon';
 import { PagePreview } from './PagePreview';
 
 /**
@@ -71,22 +72,22 @@ function linkTarget(path: string): string {
 // MARK: - Labels
 
 /**
- * Notion's label over a synced block in its own page, "Editing original", whose menu lists the pages showing it and
- * opens them; "Synced block" while none does
+ * Notion's label in the bar over a synced block in its own page, "Editing original", whose menu lists the pages showing
+ * it and opens them; nothing while none does
  */
 const OriginalLabel: React.FC<TShownInProps & { path: string }> = (props) => {
 	const { path, anchor } = props;
 	const workspace = useWorkspace();
 	const pages = useFollowed(() => workspace.references.shownIn(path, anchor), [path, anchor]);
 	if (pages == null || pages.length === 0) {
-		return <span className={LABEL}>Synced block</span>;
+		return null;
 	}
 	return <PagesMenu label="Editing original" heading={shownInWords(pages.length)} pages={pages} />;
 };
 
 /**
- * Notion's label over a copy: how many other pages show its original, its own page among them, whose menu lists them
- * and opens them, the original at its block
+ * Notion's label in the bar over a copy: how many other pages show its original, its own page among them, whose menu
+ * lists them and opens them, the original at its block
  */
 const CopyLabel: React.FC<{ hostPath: string; original: string; anchor: string | null }> = (
 	props
@@ -102,7 +103,7 @@ const CopyLabel: React.FC<{ hostPath: string; original: string; anchor: string |
 	}
 	const others = copies.filter((page) => page !== hostPath);
 	const count = others.length + (original !== hostPath ? 1 : 0);
-	const label = `Synced to ${count === 1 ? '1 other page' : `${String(count)} other pages`}`;
+	const label = `Synced to ${counted(count, 'other page', 'other pages')}`;
 	return (
 		<PagesMenu
 			label={label}
@@ -123,10 +124,8 @@ const PagesMenu: React.FC<{
 	const workspace = useWorkspace();
 	return (
 		<Menu>
-			<MenuTrigger className={cn(LABEL, 'hover:bg-fill-hover')}>
-				{label}
-				<ChevronDownIcon className="size-3" />
-			</MenuTrigger>
+			{/* A content toolbar's menu button, as Turn into's over selected text */}
+			<MenuTrigger render={<ToolbarMenuButton />}>{label}</MenuTrigger>
 			<MenuContent align="end">
 				{original != null ? (
 					<MenuGroup>
@@ -167,7 +166,7 @@ const PageRow: React.FC<{ workspace: WorkspaceCx; path: string; onOpen: () => vo
 };
 
 function shownInWords(count: number): string {
-	return count === 1 ? 'Shown in 1 page' : `Shown in ${String(count)} pages`;
+	return `Shown in ${counted(count, 'page', 'pages')}`;
 }
 
 /** Opens the page at `path` in the tab, at its block anchored `anchor` */
@@ -176,16 +175,13 @@ function openAt(workspace: WorkspaceCx, path: string, anchor: string | null): vo
 	workspace.tabs.open(path);
 }
 
-const LABEL =
-	'border-separator bg-base-100 text-subtle shadow-sm inline-flex h-6 items-center gap-1 rounded-(--radius-handle) border px-2 text-xs whitespace-nowrap';
-
 // MARK: - Embeds
 
 /** What an embed shows, read again whenever its original changes, or any page while it shows why it shows nothing */
 const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Shown[] }> = (
 	props
 ) => {
-	const { target, block, hostPath, around, readOnly, onPoint } = props;
+	const { target, block, hostPath, around, readOnly, tools, onPoint } = props;
 	const workspace = useWorkspace();
 	const link = block != null ? `${target}#^${block}` : target;
 	const [shown, setShown] = React.useState<TShown | null>(null);
@@ -238,7 +234,12 @@ const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Sho
 	}, [workspace, hostPath, link, around]);
 
 	if (shown == null) {
-		return <div className="min-h-6" />;
+		return (
+			<div
+				// size: the room an embed takes while it loads, a line of page text
+				className="min-h-6"
+			/>
+		);
 	}
 	const { target: what, markdown } = shown;
 	if (what.kind === 'block' || what.kind === 'page') {
@@ -248,15 +249,21 @@ const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Sho
 				className="kioku-embed relative"
 				data-embed-root=""
 				onClick={(event) => {
-					// Text opens the original at the block in the side peek; views, links and buttons do what they do
+					// Text opens the original at the block in the side peek; views, links and buttons do what they do, and so
+					// do the menus they open, whose clicks React brings here too
 					const clicked = event.target as HTMLElement;
-					if (clicked.closest(INTERACTIVE) == null) {
+					const isText =
+						event.currentTarget.contains(clicked) && clicked.closest(INTERACTIVE) == null;
+					if (isText) {
 						workspace.peekPage(what.path, anchor);
 					}
 				}}
 			>
 				<div className="kioku-synced-label">
-					<CopyLabel hostPath={hostPath} original={what.path} anchor={anchor} />
+					<Toolbar variant="block" aria-label="Synced block">
+						<CopyLabel hostPath={hostPath} original={what.path} anchor={anchor} />
+						{tools}
+					</Toolbar>
 				</div>
 				<EmbeddedText
 					key={what.path}
@@ -271,13 +278,15 @@ const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Sho
 		);
 	}
 	return (
-		<p className="text-subtle flex min-h-8 items-center gap-2 px-1 text-sm">
+		<p
+			// size: a line saying why nothing shows, tall enough for its button
+			className="text-subtle flex min-h-8 items-center gap-2 px-1 text-sm"
+		>
 			<span className="min-w-0 flex-1 truncate">{whyNothing(workspace, what, target)}</span>
 			{what.kind === 'blockMissing' && what.foundIn != null ? (
 				<Button
 					variant="ghost"
-					size="regular"
-					disabled={readOnly}
+					isDisabled={readOnly}
 					onClick={() => what.foundIn != null && onPoint(linkTarget(what.foundIn))}
 				>
 					Show it here

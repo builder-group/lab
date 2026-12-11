@@ -6,6 +6,7 @@ import {
 	expectPage,
 	openRow,
 	openTitledPage,
+	settled,
 	sidebar,
 	test,
 	titled,
@@ -90,7 +91,7 @@ test.describe('page content', () => {
 		await expect.poll(fill).toBe(gray);
 	});
 
-	test('should paint colored blocks of every kind across one width, with room between their colors', async ({
+	test('should paint colored blocks of every kind across one width, with room between their colors @visual', async ({
 		page,
 		workspace
 	}) => {
@@ -168,8 +169,12 @@ test.describe('page content', () => {
 		expect(item.top - green.bottom).toBe(2);
 		expect(blue.top - quote.bottom).toBeGreaterThan(2);
 		expect(text.top - item.bottom).toBeGreaterThan(2);
-		// A toggle's color is its 28px line, Notion's, and the quote's bar is the color's left edge, as tall
-		expect(blue.bottom - blue.top).toBe(28);
+		// A toggle's color is its line and 2px above and below, Notion's 28 at its 16px body, and the quote's bar is the
+		// color's left edge, as tall
+		const line = await editor(page).evaluate((root) =>
+			Number.parseFloat(getComputedStyle(root).lineHeight)
+		);
+		expect(blue.bottom - blue.top).toBeCloseTo(line + 4, 1);
 		const bar = await editor(page)
 			.locator('.kk-quote > .kk-content')
 			.evaluate((content) => {
@@ -188,6 +193,132 @@ test.describe('page content', () => {
 		expect(gray.x).toBe(plain.x);
 	});
 
+	test('should paint open colored toggles as tall, the last in a column too', async ({
+		page,
+		workspace
+	}) => {
+		const beds = (color: string): string =>
+			`:::toggle Beds {background=${color}}\n\n- Peas\n- Beans\n\n:::\n`;
+		await openTitledPage(
+			page,
+			workspace,
+			'Content',
+			`${beds('red')}\n${beds('blue')}\n${beds('gray')}\nAfter the beds\n`
+		);
+		for (let opened = 0; opened < 3; opened += 1) {
+			await editor(page).getByRole('button', { name: 'Open toggle' }).first().click();
+		}
+		const heights = await editor(page)
+			.locator('.kk-block[data-background]')
+			.evaluateAll((blocks) => blocks.map((block) => getComputedStyle(block, '::before').height));
+		expect(heights).toHaveLength(3);
+		expect(new Set(heights).size).toBe(1);
+	});
+
+	test('should end a colored block as far under a colored one last in it as right of it, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await openTitledPage(
+			page,
+			workspace,
+			'Content',
+			'- [ ] A to-do {background=blue}\n\n  A line {background=red}\n\n- [ ] Another {background=gray}\n\n  > [!tip] A callout\n'
+		);
+		// How far each color's right and bottom edges lie outside what is nested last in it
+		const rooms = (): Promise<{ right: number; bottom: number }[]> =>
+			editor(page)
+				.locator('[data-kind="todo"]')
+				.evaluateAll((blocks) =>
+					blocks.map((block) => {
+						const edges = (element: Element): { right: number; bottom: number } => {
+							const { right, bottom } = element.getBoundingClientRect();
+							const color = getComputedStyle(element, '::before');
+							const room = color.content === 'none' ? 0 : Number.parseFloat(color.bottom);
+							return { right, bottom: bottom - room };
+						};
+						const outer = edges(block);
+						const inner = edges(block.querySelector('.kk-group > .kk-block:last-child') as Element);
+						return {
+							right: Math.round(outer.right - inner.right),
+							bottom: Math.round(outer.bottom - inner.bottom)
+						};
+					})
+				);
+		await expect.poll(rooms).toEqual([
+			{ right: 8, bottom: 8 },
+			{ right: 8, bottom: 8 }
+		]);
+	});
+
+	test('should keep what is nested in a colored block clear of its color’s right edge, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		const view = '```kioku.view\ndatabase: reading-list\n```';
+		const row = `|${' A column wider than a word |'.repeat(8)}`;
+		const wide = `${row}\n|${' --- |'.repeat(8)}\n${row}`;
+		await workspace.write(
+			'wide.svg',
+			'<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="400"><rect width="2000" height="400"/></svg>'
+		);
+		const indented = (text: string, prefix: string): string =>
+			text.replace(/^(?=.)/gm, prefix).replace(/^$/gm, prefix.trimEnd());
+		const nested = ['A nested line', '![](wide.svg)', view, wide].join('\n\n');
+		await openTitledPage(
+			page,
+			workspace,
+			'Content',
+			[
+				`::::::toggle A toggle {background=blue}\n${nested}`,
+				':::::toggle A nested toggle {background=red}\nA line in both\n:::::',
+				':::::columns\n::::column\nOne\n::::\n\n::::column\nTwo\n::::\n:::::',
+				':::::synced ^parts\nA synced line\n:::::\n::::::',
+				`:::toggle A heading {heading=2 background=green}\n${nested}\n:::`,
+				`- An item {background=pink}\n\n${indented(nested, '  ')}`,
+				`- [ ] A to-do {background=orange}\n\n${indented(nested, '  ')}`,
+				`> A quote {background=yellow}\n>\n${indented(nested, '> ')}`
+			].join('\n\n')
+		);
+		const colored = editor(page).locator('.kk-block[data-background]');
+		await expect(colored).toHaveCount(6);
+		const closed = editor(page).getByRole('button', { name: 'Open toggle' });
+		for (const left of [2, 1, 0]) {
+			await closed.first().click();
+			await expect(closed).toHaveCount(left);
+		}
+		await expect(editor(page).locator('[data-slot="table-scroll"]')).toHaveCount(5);
+		await expect(editor(page).locator('img')).toHaveCount(5);
+
+		// How far each colored block's nested blocks end from its color's right edge, the furthest right of what shows in
+		// them, where a table scrolls sideways inside itself
+		const rooms = (): Promise<number[]> =>
+			colored.evaluateAll((blocks) =>
+				blocks.map((block) => {
+					const group = block.querySelector(':scope > .kk-content > .kk-group');
+					const isClipped = (element: Element): boolean => {
+						for (
+							let up = element.parentElement;
+							up != null && up !== group;
+							up = up.parentElement
+						) {
+							if (getComputedStyle(up).overflowX !== 'visible') {
+								return true;
+							}
+						}
+						return false;
+					};
+					const rights = [...(group?.querySelectorAll('*') ?? [])]
+						.filter((element) => !isClipped(element))
+						.map((element) => element.getBoundingClientRect())
+						.filter((rect) => rect.width > 0)
+						.map((rect) => rect.right);
+					return Math.round(block.getBoundingClientRect().right - Math.max(...rights));
+				})
+			);
+		await expect.poll(rooms).toEqual([8, 8, 8, 8, 8, 8]);
+	});
+
 	test('should format and color selected text from the selection toolbar', async ({
 		page,
 		workspace
@@ -199,6 +330,11 @@ test.describe('page content', () => {
 			.dblclick({ position: { x: 90, y: 10 } });
 		await expect(toolbar).toBeVisible();
 		await expect(toolbar.getByRole('button', { name: 'Turn into' })).toHaveText('Text');
+		// Above the selected line where there is room, as Notion's and Pages' are, so the text being read stays in view
+		const line = await box(editor(page).getByText('Water the tomatoes'));
+		await expect
+			.poll(async () => (await box(toolbar)).y + (await box(toolbar)).height)
+			.toBeLessThan(line.y);
 
 		await toolbar.getByRole('button', { name: 'Color' }).click();
 		await page
@@ -210,8 +346,17 @@ test.describe('page content', () => {
 			.toBe(titled('Content', 'Water the [tomatoes]{color=red} early.\n'));
 		await expect(editor(page).locator('span[data-color="red"]')).toHaveText('tomatoes');
 
+		// Its tooltips open above it, off the selected text
+		const bold = toolbar.getByRole('button', { name: 'Bold' });
+		await bold.hover();
+		const tip = page.locator('[data-slot="tooltip"]', { hasText: 'Bold' });
+		await expect(tip).toBeVisible();
+		const [tipBox, boldBox] = [await tip.boundingBox(), await bold.boundingBox()];
+		expect((tipBox?.y ?? 0) + (tipBox?.height ?? 0)).toBeLessThanOrEqual(boldBox?.y ?? 0);
+
 		// The selection stays, so bold applies to the same word; a background replaces the text color
-		await toolbar.getByRole('button', { name: 'Bold' }).click();
+		// eslint-disable-next-line e2e/hover-then-click -- the toolbar's buttons show without a hover, hovered for the tooltip
+		await bold.click();
 		await toolbar.getByRole('button', { name: 'Color' }).click();
 		await page
 			.getByRole('listbox', { name: 'Color' })
@@ -252,6 +397,8 @@ test.describe('page content', () => {
 		const callout = editor(page).locator('.kioku-callout');
 		const icon = callout.getByRole('button', { name: 'Change callout icon' });
 		await icon.click();
+		// The page icon's header: a tab row, Emoji, with Remove beside it at the header's end, then the filter row
+		await expect(page.getByRole('tablist').getByRole('tab', { name: 'Emoji' })).toBeVisible();
 		await page.getByRole('button', { name: 'Remove' }).click();
 		await expect
 			.poll(() => workspace.read('content.md'))
@@ -435,7 +582,7 @@ test.describe('text formatting', () => {
 		).toBeVisible();
 	});
 
-	test('should keep the toolbar off the selected text, under a wrapped line rather than over its next line', async ({
+	test('should keep the toolbar off the selected text, above it over the top bar, and under its last line where the window has no room', async ({
 		page,
 		workspace
 	}) => {
@@ -444,18 +591,25 @@ test.describe('text formatting', () => {
 		await openTitledPage(page, workspace, 'Content', `Intro\n\n${long}\n\n${filler}\n`);
 		const paragraph = editor(page).locator('.kk-block', { hasText: 'Plant the seedlings' });
 		const text = paragraph.locator('.kk-line');
-		// At the top of the page's scroll, so there is no room above it
+		// At the top of the page's scroll, its content area has no room above it and the window has
 		await paragraph.evaluate((element) => element.scrollIntoView({ block: 'start' }));
-		await text.dblclick({ position: { x: 10, y: 10 } });
 		const toolbar = page.getByRole('toolbar', { name: 'Format text' });
+		const place = async (): Promise<string> => {
+			const bar = await box(toolbar);
+			const lines = await box(text);
+			const isBelow = bar.y >= lines.y + lines.height - 1;
+			return bar.y + bar.height <= lines.y + 1 ? 'above' : isBelow ? 'below' : 'over';
+		};
+		await text.dblclick({ position: { x: 10, y: 10 } });
 		await expect(toolbar).toBeVisible();
-		await expect
-			.poll(async () => {
-				const bar = await toolbar.boundingBox();
-				const lines = await text.boundingBox();
-				return bar != null && lines != null && bar.y >= lines.y + lines.height - 1;
-			})
-			.toBe(true);
+		await expect.poll(place).toBe('above');
+
+		// With the whole paragraph selected and its first line near the window's top, below its last line
+		await page.mouse.wheel(0, 60);
+		await settled(page);
+		const { height } = await box(text);
+		await text.click({ clickCount: 3, position: { x: 10, y: height - 10 } });
+		await expect.poll(place).toBe('below');
 	});
 
 	test('should turn a toggle into a page holding its blocks, leaving a link, with Undo @smoke', async ({

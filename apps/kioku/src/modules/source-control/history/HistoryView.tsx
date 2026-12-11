@@ -1,17 +1,18 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Button, ChevronRightIcon, EmptyState } from '@/components';
+import { ChevronRightIcon, EmptyState, SidebarRow, SidebarSection } from '@/components';
 import type { Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { clock, cn, counted, fullTime } from '@/lib';
 import { isSameReview, useWorkspace, versionTarget } from '../../workspace';
 import { ActorMark } from '../ActorMark';
-import { versionActivity, versionAuthors, versionByline, type TAuthor } from '../authors';
-import { FileLine, VersionFileList } from '../changes/FileLine';
+import { saverOf, versionActivity, versionAuthors, versionByline } from '../authors';
+import { FileLine, VersionFileList } from '../FileLine';
+import { fileStatus } from '../review-items';
 import { onTreeKeyDown } from '../tree-keys';
 import { useVersion } from '../use-review-data';
 import { historyDays, runTimes, type THistoryDay, type THistoryRow } from './history-days';
-import { useIsSlow, type THistory } from './use-history';
+import type { THistory } from './use-history';
 
 /**
  * The workspace's versions, newest first, under a header per day, as a plain list without a graph's line. A
@@ -31,18 +32,18 @@ export const HistoryView: React.FC<{ history: THistory }> = (props) => {
 		[versions, workspace, now]
 	);
 	const scrollRef = React.useRef<HTMLDivElement>(null);
-	const isSlow = useIsSlow(versions == null);
 
 	if (versions == null) {
-		return isSlow ? <Skeleton /> : null;
+		// Loading shows where the empty list's line would, after a moment so a quick load shows nothing
+		return <EmptyState variant="list" isLoading className="px-4.5" />;
 	}
 	if (!versions.length) {
 		return (
-			<EmptyState variant="list" title="No versions yet. Save one with ⌘S." className="px-4" />
+			<EmptyState variant="list" title="No versions yet. Save one with ⌘S." className="px-4.5" />
 		);
 	}
 	return (
-		<div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+		<div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2">
 			<div role="list" aria-label="Versions" className="flex flex-col" onKeyDown={onTreeKeyDown}>
 				{days.map((day) => (
 					<Day key={day.key} day={day} branch={branch} />
@@ -57,8 +58,9 @@ export const HistoryView: React.FC<{ history: THistory }> = (props) => {
 };
 
 /**
- * A day: its header, which sticks while the day scrolls, then its versions, the first `DAY_ROWS` until asked. The
- * header is a light band and a gap ends the day before the next, with no rules between.
+ * A day: its header, the sidebar's section band with the day's count in the lighter tone, which sticks while the day
+ * scrolls, then its versions, the first `DAY_ROWS` until asked. The band's room above its label parts one day from the
+ * next, with no rules between, as a sidebar's sections are parted.
  */
 const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 	const { day, branch } = props;
@@ -67,19 +69,12 @@ const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 	const hidden = day.rows
 		.slice(rows.length)
 		.reduce((n, row) => n + (row.kind === 'run' ? row.versions.length : 1), 0);
-	const count = `${day.count} ${day.count === 1 ? 'version' : 'versions'}`;
+	const count = counted(day.count, 'version', 'versions');
 	return (
-		<section
-			role="listitem"
-			aria-label={`${day.label} · ${count}`}
-			className="flex flex-col not-first:mt-3"
-		>
+		<section role="listitem" aria-label={`${day.label} · ${count}`} className="flex flex-col">
 			{/* The sidebar's color behind the band, so rows scrolling under it don't show through */}
 			<div aria-hidden className="bg-base-300 sticky top-0 z-10 pb-0.5 select-none">
-				<div className="text-subtle flex h-(--h-row) items-center justify-between gap-2 px-2 text-xs font-semibold">
-					<span className="truncate">{day.label}</span>
-					<span className="text-faint shrink-0 font-normal tabular-nums">{day.count}</span>
-				</div>
+				<SidebarSection label={day.label} count={day.count} />
 			</div>
 			<div role="list" aria-label={day.label} className="flex flex-col">
 				{rows.map((row) => (
@@ -91,16 +86,14 @@ const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 				))}
 			</div>
 			{hidden > 0 ? (
-				<Button
-					variant="bare"
-					size="auto"
+				<SidebarRow
 					data-tree-row
 					data-level={0}
 					onClick={() => setIsShowingAll(true)}
-					className={cn(ROW, 'text-subtle h-(--h-row) text-xs')}
+					className="text-subtle text-xs"
 				>
 					Show {hidden} more
-				</Button>
+				</SidebarRow>
 			) : null}
 		</section>
 	);
@@ -133,19 +126,15 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 	const workspace = useWorkspace();
 	const times = runTimes(versions);
 	const label = `${versions.length} versions by ${by}`;
-	const saver = versions[0]?.author ?? by;
-	const author: TAuthor =
-		saver === workspace.info.user ? { kind: 'you', name: saver } : { kind: 'person', name: saver };
+	const author = saverOf(versions[0]?.author ?? by, workspace.info.user);
 	return (
 		<div role="listitem" aria-label={label} className="list-row">
-			<Button
-				variant="bare"
-				size="auto"
+			<SidebarRow
 				data-tree-row
 				data-level={0}
 				aria-expanded={isOpen}
 				onClick={() => setIsOpen(!isOpen)}
-				className={cn(ROW, VERSION_ROW, 'group/version')}
+				className={cn(VERSION_ROW, 'group/version')}
 			>
 				<span className="flex min-w-0 items-center gap-1.5">
 					<ActorMark author={author} />
@@ -159,7 +148,7 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 						</span>
 					) : null}
 				</span>
-			</Button>
+			</SidebarRow>
 			{isOpen ? (
 				<div role="list" aria-label={label}>
 					{versions.map((version) => (
@@ -187,9 +176,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 	const { who, did } = versionActivity(version, user);
 	return (
 		<div role="listitem" aria-label={version.message} className="list-row">
-			<Button
-				variant="bare"
-				size="auto"
+			<SidebarRow
 				data-tree-row
 				data-level={level}
 				aria-expanded={isOpen}
@@ -197,7 +184,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 				title={`${version.message}\n${versionByline(version, user)} · ${when}`}
 				onClick={() => setIsOpen(!isOpen)}
 				style={{ paddingLeft: 8 + level * NEST }}
-				className={cn(ROW, VERSION_ROW, 'group/version')}
+				className={cn(VERSION_ROW, 'group/version')}
 			>
 				<span className="flex min-w-0 items-center gap-1.5">
 					{lead != null ? <ActorMark author={lead} hasTooltip={false} /> : null}
@@ -222,7 +209,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 					<span className="text-faint shrink-0 tabular-nums">{clock(version.time * 1000)}</span>
 					<FileCounts version={version} />
 				</span>
-			</Button>
+			</SidebarRow>
 			{isOpen ? <VersionFiles version={version} level={level + 1} /> : null}
 		</div>
 	);
@@ -258,7 +245,7 @@ const Chevron: React.FC<{ isOpen: boolean }> = (props) => {
 		<ChevronRightIcon
 			aria-hidden
 			className={cn(
-				'text-faint size-(--icon-sm) shrink-0 transition-[rotate,opacity] duration-100',
+				'text-faint size-icon-sm shrink-0 transition-[rotate,opacity] duration-100',
 				isOpen
 					? 'rotate-90 opacity-100'
 					: 'opacity-0 group-hover/version:opacity-100 group-focus-visible/version:opacity-100'
@@ -292,7 +279,7 @@ const VersionFiles: React.FC<{ version: Version; level: number }> = (props) => {
 						<FileLine
 							key={file.path}
 							path={file.path}
-							status={file.from != null ? 'renamed' : file.state}
+							status={fileStatus(file)}
 							isActive={isSameReview(openReview, target)}
 							indent={indent}
 							level={level}
@@ -309,16 +296,7 @@ const VersionFiles: React.FC<{ version: Version; level: number }> = (props) => {
 const FILES_INDENT = 20;
 const NEST = 12;
 
-/** Skeleton rows for a first load that takes longer than a moment */
-const Skeleton: React.FC = () => (
-	<div aria-hidden className="flex flex-col gap-3 px-4 py-3">
-		{[62, 44, 78].map((width) => (
-			<span key={width} style={{ width: `${width}%` }} className="bg-fill-subtle h-2 rounded" />
-		))}
-	</div>
-);
-
-/** Skeleton rows at the list's end that load the next page once they come within reach of the view */
+/** The list's end, loading the next page once it comes within reach of the view, the loading line meanwhile */
 const LoadMore: React.FC<TLoadMoreProps> = (props) => {
 	const { scrollRef, onVisible } = props;
 	const ref = React.useRef<HTMLDivElement>(null);
@@ -339,10 +317,8 @@ const LoadMore: React.FC<TLoadMoreProps> = (props) => {
 		return () => observer.disconnect();
 	}, [scrollRef, onVisible]);
 	return (
-		<div ref={ref} aria-hidden className="flex flex-col gap-3 px-2 py-3">
-			{[54, 38].map((width) => (
-				<span key={width} style={{ width: `${width}%` }} className="bg-fill-subtle h-2 rounded" />
-			))}
+		<div ref={ref}>
+			<EmptyState variant="list" isLoading />
 		</div>
 	);
 };
@@ -352,8 +328,5 @@ interface TLoadMoreProps {
 	onVisible: () => void;
 }
 
-// A `Button`'s row: the body's text color, its content from the start
-const ROW =
-	'hover:bg-fill-hover focus-visible:outline-ring-inset text-base-content flex w-full min-w-0 shrink-0 items-center justify-start rounded px-2 text-left transition-colors duration-100 outline-none';
-
-const VERSION_ROW = 'min-h-11 flex-col items-stretch justify-center gap-0.5 py-1.5';
+// A version's two lines on a sidebar row, which answers the pointer as the Changes and Pages rows beside it do
+const VERSION_ROW = 'h-auto min-h-(--row-2-h) flex-col items-stretch justify-center gap-0.5 py-1.5';

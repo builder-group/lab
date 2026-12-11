@@ -2,29 +2,31 @@
 //! the day the person sees.
 
 use crate::common::timing::lap;
-use crate::common::KiokuError;
+use crate::common::{clock, KiokuError};
 use crate::environment::workspace::root;
 use crate::modules::database::new_row::RowLink;
-use crate::modules::database::schema::Schemas;
+use crate::modules::database::schema::{not_a_database, Schemas};
 use crate::modules::pages::apply::Author;
+use crate::modules::pages::commands::TitleInput;
 use crate::modules::pages::listing::Listed;
 use crate::modules::templates::repeats::{self, RepeatsRun};
 use crate::modules::templates::{self, render, FromTemplate, Made, Template};
-use chrono::{Local, NaiveDate, NaiveDateTime};
+use chrono::{Local, NaiveDateTime};
 use serde::{Deserialize, Serialize};
 
-/// Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`. A title the
-/// window gives is text as typed, which a mention or link in it doesn't start.
+/// Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`, titled `title`,
+/// the title as the person typed it
 #[tauri::command(async)]
 #[specta::specta]
 pub fn create_from_template(
     root_path: String,
     args: FromTemplate,
+    title: Option<TitleInput>,
 ) -> Result<Listed<Made>, KiokuError> {
     let root = root(&root_path)?;
     let today = Local::now().date_naive();
     let args = FromTemplate {
-        title: args.title.as_deref().map(kioku_format::title::escaped),
+        title: title.map(|title| title.written()).transpose()?,
         ..args
     };
     let made = templates::create_from_template(&root, &Author::You, args, today)?;
@@ -45,7 +47,7 @@ pub struct StartFromTemplate {
     pub path: String,
     /// The page's text, its frontmatter if any
     pub text: String,
-    /// The day the template's `{{date:iso}}` means, `YYYY-MM-DD`
+    /// The day the template's `{{date}}` means, `YYYY-MM-DD`
     pub at: String,
 }
 
@@ -70,12 +72,12 @@ pub fn start_from_template(
     let schemas = Schemas::load(&root)?;
     let folder = schemas
         .find_folder(&args.database)
-        .ok_or_else(|| KiokuError::not_found(format!("{} isn't a database", args.database)))?;
+        .ok_or_else(|| not_a_database(&args.database))?;
     let template = templates::template_path(&folder, &args.template);
     let source = crate::modules::files::read(&root, &template)?;
     let title = kioku_format::names::stem_of(&args.path);
-    let started =
-        render::start(&args.text, &source, day(&args.at)?, title).map_err(KiokuError::invalid)?;
+    let started = render::start(&args.text, &source, clock::day(&args.at)?, title)
+        .map_err(KiokuError::invalid)?;
     let (text, links) = templates::reverse_presets(&root, &schemas, &folder, &template, started)?;
     return Ok(Started { text, links });
 }
@@ -103,9 +105,4 @@ pub fn database_templates(
 fn moment(now: &str) -> Result<NaiveDateTime, KiokuError> {
     return NaiveDateTime::parse_from_str(now, "%Y-%m-%dT%H:%M")
         .map_err(|_| KiokuError::invalid(format!("{now} isn't a local YYYY-MM-DDTHH:MM")));
-}
-
-fn day(at: &str) -> Result<NaiveDate, KiokuError> {
-    return NaiveDate::parse_from_str(at, "%Y-%m-%d")
-        .map_err(|_| KiokuError::invalid(format!("{at} isn't a day, YYYY-MM-DD")));
 }

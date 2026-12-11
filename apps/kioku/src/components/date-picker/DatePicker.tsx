@@ -1,5 +1,6 @@
 import React from 'react';
 import { Switch } from '../input/Switch';
+import { OVERLAY_SEPARATOR } from '../internal';
 import { cn } from '../lib/cn';
 import {
 	isoDay,
@@ -10,15 +11,15 @@ import {
 	type TDateRange
 } from '../lib/dates';
 import { focusOnMount } from '../lib/popup-scroll';
-import { OVERLAY_SEPARATOR } from '../overlay/classes';
 import { Row } from '../overlay/Row';
 import { useLibrary } from '../provider/LibraryProvider';
 import { Calendar } from './Calendar';
 
 /**
  * Notion's date picker, the one way Kioku picks a date: a field that reads typed dates, a calendar, End date for a
- * range, the owner's settings such as Date format, Include time, and Clear. It goes inside a popover; every change reports at once through `onChange`.
- * Picking a single day without a time is done, so it calls `onDone`, as do Enter in the field and Clear.
+ * range, the owner's settings such as Date format, Include time, and Clear. It goes inside a popover; every change
+ * reports at once through `onChange`. Picking a single day without a time is done, so it calls `onDone`, as do Enter in
+ * the field and Clear.
  */
 export const DatePicker: React.FC<TDatePickerProps> = (props) => {
 	const { labels } = useLibrary();
@@ -155,7 +156,6 @@ export const DatePicker: React.FC<TDatePickerProps> = (props) => {
 			<div className={cn(OVERLAY_SEPARATOR, 'mx-0')} />
 			<div className="flex flex-col px-1 pb-1">
 				<Row
-					size="picker"
 					className="list-row-hover"
 					render={
 						<button
@@ -303,7 +303,7 @@ const DateField: React.FC<{
 };
 
 const FIELD =
-	'bg-base-100 border-separator focus:outline-field text-base-content placeholder:text-faint selection:bg-primary/20 h-(--h-control-large) w-full min-w-0 flex-1 rounded border-[0.5px] px-2 text-sm outline-none disabled:opacity-55';
+	'bg-base-100 border-separator focus:outline-field text-base-content placeholder:text-faint selection:bg-primary/20 h-(--field-h) w-full min-w-0 flex-1 rounded border-[0.5px] px-2 text-sm outline-none disabled:opacity-55';
 
 /** A row with a switch at its end, like Notion's End date and Include time */
 const SwitchRow: React.FC<{
@@ -313,7 +313,7 @@ const SwitchRow: React.FC<{
 }> = (props) => {
 	const { label, checked, onCheckedChange } = props;
 	return (
-		<Row size="picker" className="list-row-hover" render={<label />}>
+		<Row className="list-row-hover" render={<label />}>
 			<span className="flex-1">{label}</span>
 			<Switch checked={checked} onCheckedChange={onCheckedChange} aria-label={label} />
 		</Row>

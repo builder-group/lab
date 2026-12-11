@@ -11,19 +11,16 @@ export function optionColor(property: TProperty, option: string): OptionColor {
 	return property.optionColors?.[option] ?? 'default';
 }
 
-/** The color as CSS variables for `OPTION_PILL`, a fill and a text color per theme, see option-colors.css */
+/** The color as CSS variables: `OPTION_PILL`'s fill and text color, and a status's dot, see option-colors.css */
 export function optionStyle(color: OptionColor): React.CSSProperties {
 	return {
 		'--option-bg': `var(--option-${color}-bg)`,
-		'--option-fg': `var(--option-${color}-fg)`
+		'--option-fg': `var(--option-${color}-fg)`,
+		'--option-dot': `var(--option-${color}-dot)`
 	} as React.CSSProperties;
 }
 
-/**
- * An option's fill, as an image over `--row-value-surface`, so a translucent one, Default's, keeps its look on a
- * highlighted row's blue rather than tinting with it
- */
-export const OPTION_FILL =
-	'bg-(--row-value-surface,transparent) bg-[image:linear-gradient(var(--option-bg),var(--option-bg))]';
+/** An option's fill */
+export const OPTION_FILL = 'bg-(--option-bg)';
 
 export const OPTION_PILL = `${OPTION_FILL} text-(--option-fg)`;

@@ -1,6 +1,6 @@
 import React from 'react';
+import { ChipRemove } from '../internal';
 import { cn } from '../lib';
-import { ChipRemove } from './chip-remove';
 
 /**
  * A thing named in a value, such as a related page in a relation or the branch versions are saved on: its icon and
@@ -24,7 +24,7 @@ export const Chip: React.FC<TChipProps> = (props) => {
 		<span
 			data-slot="chip"
 			className={cn(
-				'bg-fill-subtle text-value inline-flex h-5 max-w-56 shrink-0 items-center gap-0.5 rounded pl-1.5 transition-colors duration-100',
+				'bg-fill-subtle text-value inline-flex h-(--h-chip) max-w-56 shrink-0 items-center gap-0.5 rounded pl-1.5 transition-colors duration-100',
 				onRemove != null ? 'pr-0.5' : 'pr-1.5',
 				onOpen != null && 'hover:bg-fill-hover',
 				isMuted ? 'text-subtle' : 'text-base-content',

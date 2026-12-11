@@ -5,7 +5,7 @@ import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
 import { cn } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
-import { RememberFocus, useFocusReturn } from './focus-return';
+import { dialogFocusIn, RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
 
 /** A modal window. Compose it as `<Dialog open onOpenChange><DialogContent>…</DialogContent></Dialog>`. */
@@ -13,20 +13,30 @@ export const Dialog: React.FC<DialogPrimitive.Root.Props> = (props) => {
 	return <DialogPrimitive.Root {...props} />;
 };
 
-/** A dialog: centered, or for the command palette 15% from the top so results grow downwards */
+/**
+ * A dialog: centered, or `variant="palette"`, a command palette's, 15% from the top so results grow downwards. It opens
+ * with focus on its first field, else on itself, so no button shows a ring until Tab moves into it, as a macOS sheet,
+ * see `dialogFocusIn`.
+ */
 export const DialogContent: React.FC<TDialogContentProps> = (props) => {
-	const { size = 'base', finalFocus, className, children, ...rest } = props;
+	const { variant = 'default', initialFocus, finalFocus, className, children, ...rest } = props;
 	// Closing gives focus back to what had it, see `useFocusReturn`
 	const focusReturn = useFocusReturn();
+	const popupRef = React.useRef<HTMLDivElement>(null);
 	return (
 		<DialogPrimitive.Portal container={usePortalContainer()}>
-			<DialogPrimitive.Backdrop className="duration-base data-ending-style:duration-fast fixed inset-0 z-(--z-dialog) bg-black/40 transition-opacity ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
+			<DialogPrimitive.Backdrop className="overlay-motion fixed inset-0 z-(--z-dialog) bg-black/40" />
 			{/* The window stays draggable by its top edge while a dialog is open, like a native sheet */}
-			<div data-tauri-drag-region className="fixed inset-x-0 top-0 z-(--z-dialog) h-11" />
-			<DialogPrimitive.Viewport className={dialogViewportVariants({ size })}>
+			<div
+				data-tauri-drag-region
+				className="fixed inset-x-0 top-0 z-(--z-dialog) h-(--h-pane-header)"
+			/>
+			<DialogPrimitive.Viewport className={dialogViewportVariants({ variant })}>
 				<DialogPrimitive.Popup
 					data-slot="dialog"
-					className={cn(dialogVariants({ size }), className)}
+					ref={popupRef}
+					className={cn(dialogVariants({ variant }), className)}
+					initialFocus={initialFocus ?? (() => dialogFocusIn(popupRef.current))}
 					finalFocus={finalFocus ?? focusReturn.finalFocus}
 					{...rest}
 				>
@@ -44,25 +54,26 @@ const dialogViewportVariants = cva(
 	'pointer-events-none fixed inset-0 z-(--z-dialog) flex h-dvh px-4',
 	{
 		variants: {
-			size: {
-				base: 'items-center justify-center py-4',
+			variant: {
+				default: 'items-center justify-center py-4',
 				palette: 'flex-col items-center pt-[15dvh] pb-4'
 			}
 		},
-		defaultVariants: { size: 'base' }
+		defaultVariants: { variant: 'default' }
 	}
 );
 
 const dialogVariants = cva(
-	'bg-overlay text-base-content border-separator shadow-overlay duration-base ease-out-quint data-ending-style:duration-fast pointer-events-auto relative flex w-full flex-col rounded-(--radius-panel) border-[0.5px] text-left transition-[opacity,scale] outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
+	'bg-overlay text-base-content shadow-overlay overlay-motion pointer-events-auto relative flex w-full flex-col rounded-(--radius-panel) text-left outline-none',
 	{
 		variants: {
-			size: {
-				base: 'max-w-lg overflow-y-auto',
-				palette: 'max-h-full min-h-0 max-w-(--w-dialog) origin-top overflow-hidden'
+			variant: {
+				default: 'density-popup max-w-lg overflow-y-auto',
+				palette:
+					'density-palette max-h-full min-h-0 max-w-(--w-dialog-palette) origin-top overflow-hidden'
 			}
 		},
-		defaultVariants: { size: 'base' }
+		defaultVariants: { variant: 'default' }
 	}
 );
 
@@ -80,6 +91,7 @@ export const DialogHeader: React.FC<TDialogHeaderProps> = (props) => {
 				<DialogPrimitive.Close
 					render={
 						<IconButton
+							data-close=""
 							label={labels.close}
 							className="text-faint col-start-2 row-start-1 -mt-0.5 -mr-1.5 self-start justify-self-end"
 						/>

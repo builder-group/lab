@@ -5,15 +5,17 @@
 //! a rollup over 10,000 rows reads each related row once. Computing a property that is already being
 //! computed means the schema has a cycle, which becomes an error value instead of endless recursion.
 
-use crate::environment::git;
 use crate::modules::database::dates::{self, DateValue};
+use crate::modules::database::edited::Edits;
 use crate::modules::database::formula::{self, Context, Val};
 use crate::modules::database::property_types::CalculationFunction;
 use crate::modules::database::schema::{Kind, RollupFunction, Schemas};
+use crate::modules::index::{created, sql};
 use chrono::NaiveDateTime;
 use kioku_format::frontmatter;
 use kioku_format::links as format_links;
-use kioku_format::names::{fold, name_of};
+use kioku_format::names::fold;
+use kioku_format::title::TITLE_KEY;
 use rusqlite::{params, Connection};
 use serde_json::{Map, Value};
 use std::cell::OnceCell;
@@ -39,6 +41,9 @@ pub struct TableRow {
     /// Frontmatter as JSON, parsed on first use: a query showing 100 of 10,000 rows reads only those
     json: String,
     parsed: OnceCell<Map<String, Value>>,
+    /// The frontmatter as JSON with its texts in words, where they differ
+    words: Option<String>,
+    worded: OnceCell<Map<String, Value>>,
     /// File modification time in nanoseconds
     modified: i64,
 }
@@ -49,11 +54,23 @@ impl TableRow {
             .parsed
             .get_or_init(|| serde_json::from_str(&self.json).unwrap_or_default());
     }
+
+    /// The frontmatter with its texts in words, as the index has them
+    fn properties_in_words(&self) -> &Map<String, Value> {
+        let Some(words) = &self.words else {
+            return self.properties();
+        };
+        return self
+            .worded
+            .get_or_init(|| serde_json::from_str(words).unwrap_or_default());
+    }
 }
 
 impl Table {
-    /// The row a relation's link names within this database, as `kioku_format::links::resolve_row` reads it. The
-    /// cell shows a link that names no row by its text, and filters match it that way, see `query.rs`.
+    /// The row a relation's link names within this database, as `kioku_format::links::resolve_row` reads it. A link
+    /// that names no row, such as one to a deleted row or a template's variable left as written, is no value: the
+    /// relation shows only the rows that exist, as Notion hides a deleted page from every relation, and shows the row
+    /// again once its file is back.
     pub fn resolve(&self, target: &str) -> Option<usize> {
         return format_links::resolve_row(self, target);
     }
@@ -91,7 +108,7 @@ pub struct Engine<'a> {
     values: HashMap<(String, String), Vec<Option<Val>>>,
     related: HashMap<(String, String), Related>,
     computing: HashSet<(String, String)>,
-    git_times: HashMap<String, Rc<GitTimes>>,
+    edits: HashMap<String, Rc<Edits>>,
 }
 
 impl<'a> Engine<'a> {
@@ -110,7 +127,7 @@ impl<'a> Engine<'a> {
             values: HashMap::new(),
             related: HashMap::new(),
             computing: HashSet::new(),
-            git_times: HashMap::new(),
+            edits: HashMap::new(),
         };
     }
 
@@ -122,7 +139,7 @@ impl<'a> Engine<'a> {
             .conn
             .prepare_cached(
                 // Unsorted: sorting by the `fold` collation would fold titles on every comparison
-                "SELECT id, path, title, properties, modified FROM pages WHERE folder = ?1",
+                "SELECT id, path, title, properties, modified, words FROM pages WHERE folder = ?1",
             )
             .map_err(sql)?;
         let rows = statement
@@ -135,6 +152,8 @@ impl<'a> Engine<'a> {
                     json: r.get(3)?,
                     parsed: OnceCell::new(),
                     modified: r.get(4)?,
+                    words: r.get(5)?,
+                    worded: OnceCell::new(),
                 });
             })
             .map_err(sql)?
@@ -174,8 +193,14 @@ impl<'a> Engine<'a> {
             .map(|p| p.kind.clone());
         let kind = match kind {
             Some(kind) if kind.is_computed() => kind,
-            None if name == "Name" => return Ok(Val::Text(page.title.clone())),
-            other => return Ok(stored(other.as_ref(), page.properties().get(name))),
+            None if name == TITLE_KEY => return Ok(Val::Text(page.title.clone())),
+            other => {
+                let properties = match other {
+                    Some(Kind::Text) => page.properties_in_words(),
+                    _ => page.properties(),
+                };
+                return Ok(stored(other.as_ref(), properties.get(name)));
+            }
         };
         let key = (folder.to_string(), name.to_string());
         if let Some(Some(value)) = self.values.get(&key).and_then(|v| v.get(row)) {
@@ -203,52 +228,29 @@ impl<'a> Engine<'a> {
         kind: &Kind,
     ) -> Result<Val, String> {
         return match kind {
-            Kind::Created | Kind::Edited => {
+            Kind::Created => {
                 let table = self.table(folder)?;
                 let page = &table.rows[row];
-                // A page's `created:` says when it was made before its versions do
-                if let (Kind::Created, Some(made)) = (kind, frontmatter::created(page.properties()))
-                {
-                    return Ok(Val::Date(made));
-                }
-                let times = self.git_times(folder)?;
-                let seconds = match (times.commits.get(&page.path), kind) {
-                    // A page with changes since its last version was edited when its file was
-                    (Some(_), Kind::Edited) if times.dirty.contains(&page.path) => {
-                        page.modified / 1_000_000_000
-                    }
-                    (Some((_, last)), Kind::Edited) => *last,
-                    (Some((first, _)), _) => *first,
-                    (None, _) => page.modified / 1_000_000_000,
+                // A page's own `created:` may say only the day
+                let made = match frontmatter::created(page.properties()) {
+                    Some(made) => Some(made),
+                    None => dates::from_unix(
+                        created::made_at(self.conn, &page.path)?.unwrap_or(page.modified)
+                            / NANOS_PER_SECOND,
+                    ),
                 };
+                Ok(made.map(Val::Date).unwrap_or(Val::Empty))
+            }
+            Kind::Edited => {
+                let table = self.table(folder)?;
+                let page = &table.rows[row];
+                let seconds = self.edits(folder).at(&page.path, page.modified);
                 Ok(dates::from_unix(seconds)
                     .map(Val::Date)
                     .unwrap_or(Val::Empty))
             }
-            Kind::Relation { database, .. } => {
-                // Unresolved links still show, by their text, so a typo isn't silently hidden
-                let table = self.table(folder)?;
-                let target = self.table(database)?;
-                let targets = format_links::in_value(
-                    table.rows[row]
-                        .properties()
-                        .get(name)
-                        .unwrap_or(&Value::Null),
-                );
-                Ok(Val::List(
-                    targets
-                        .iter()
-                        .map(|t| match target.resolve(t) {
-                            Some(j) => page_val(&target.rows[j]),
-                            None => Val::Page {
-                                path: String::new(),
-                                title: name_of(t).to_string(),
-                            },
-                        })
-                        .collect(),
-                ))
-            }
-            Kind::Reverse { .. } => {
+            // A relation and its reverse side list the rows its links name, as `related` finds them
+            Kind::Relation { .. } | Kind::Reverse { .. } => {
                 let related = self.related(folder, name)?;
                 let target = self.table(&related.folder)?;
                 Ok(Val::List(
@@ -265,7 +267,7 @@ impl<'a> Engine<'a> {
             } => {
                 let related = self.related(folder, relation)?;
                 // The title of related rows reads as the pages themselves, so `show` lists them as links
-                let is_title = property == "Name"
+                let is_title = property == TITLE_KEY
                     && self
                         .schemas
                         .get(&related.folder)
@@ -304,7 +306,8 @@ impl<'a> Engine<'a> {
         };
     }
 
-    /// Rows each row links to through a relation or its reverse side
+    /// Rows each row links to through a relation or its reverse side, each once, in the order the links name them, a
+    /// reverse side's by title; a link that names no row adds none
     fn related(&mut self, folder: &str, name: &str) -> Result<Related, String> {
         let key = (folder.to_string(), name.to_string());
         if let Some(related) = self.related.get(&key) {
@@ -370,13 +373,13 @@ impl<'a> Engine<'a> {
         return Ok(related);
     }
 
-    fn git_times(&mut self, folder: &str) -> Result<Rc<GitTimes>, String> {
-        if let Some(times) = self.git_times.get(folder) {
-            return Ok(times.clone());
+    fn edits(&mut self, folder: &str) -> Rc<Edits> {
+        if let Some(edits) = self.edits.get(folder) {
+            return edits.clone();
         }
-        let times = Rc::new(GitTimes::load(self.root, folder));
-        self.git_times.insert(folder.to_string(), times.clone());
-        return Ok(times);
+        let edits = Rc::new(Edits::read(self.root, folder));
+        self.edits.insert(folder.to_string(), edits.clone());
+        return edits;
     }
 
     /// Computed values of every row in `folder` into `temp.computed`, so SQL can filter and sort by them
@@ -406,24 +409,35 @@ impl<'a> Engine<'a> {
         return tx.commit().map_err(sql);
     }
 
-    /// Each row's pages of the relations in `names`, their titles in order as one text, into `temp.titles`, so a sort
-    /// compares a relation's whole list as Notion does: a row linking only Craft before one linking Craft and Garden.
-    /// The titles are the ones its cell shows, a link naming no row by its text; the unit separator between them sorts
-    /// before any letter, and a row without pages has none.
-    pub fn materialize_titles(&mut self, folder: &str, names: &[String]) -> Result<(), String> {
+    /// Each row's pages of the relations in `names`, the ones its cell shows: into `temp.related` their titles in
+    /// order as one text, so a sort compares a relation's whole list as Notion does, a row linking only Craft before
+    /// one linking Craft and Garden, with the unit separator between them, which sorts before any letter; and into
+    /// `temp.related_rows` each one's link and title, which the rows group by. A row without pages has none.
+    pub fn materialize_related(&mut self, folder: &str, names: &[String]) -> Result<(), String> {
         let table = self.table(folder)?;
         self.conn
             .execute_batch(
-                "CREATE TEMP TABLE IF NOT EXISTS titles
-                     (id INTEGER NOT NULL, property TEXT NOT NULL, titles TEXT NOT NULL, PRIMARY KEY (id, property));
-                 DELETE FROM temp.titles;",
+                "CREATE TEMP TABLE IF NOT EXISTS related
+                     (id INTEGER NOT NULL, property TEXT NOT NULL, titles TEXT NOT NULL,
+                      PRIMARY KEY (id, property));
+                 CREATE TEMP TABLE IF NOT EXISTS related_rows
+                     (id INTEGER NOT NULL, property TEXT NOT NULL, link TEXT NOT NULL, title TEXT NOT NULL,
+                      PRIMARY KEY (id, property, link));
+                 DELETE FROM temp.related;
+                 DELETE FROM temp.related_rows;",
             )
             .map_err(sql)?;
         let tx = self.conn.unchecked_transaction().map_err(sql)?;
         {
             let mut insert = tx
                 .prepare_cached(
-                    "INSERT INTO temp.titles (id, property, titles) VALUES (?1, ?2, ?3)",
+                    "INSERT INTO temp.related (id, property, titles) VALUES (?1, ?2, ?3)",
+                )
+                .map_err(sql)?;
+            let mut insert_row = tx
+                .prepare_cached(
+                    "INSERT OR IGNORE INTO temp.related_rows (id, property, link, title)
+                     VALUES (?1, ?2, ?3, ?4)",
                 )
                 .map_err(sql)?;
             for (i, page) in table.rows.iter().enumerate() {
@@ -431,16 +445,24 @@ impl<'a> Engine<'a> {
                     let Val::List(items) = self.value(folder, i, name)? else {
                         continue;
                     };
-                    let titles: Vec<&str> = items
+                    let pages: Vec<(&str, &str)> = items
                         .iter()
                         .filter_map(|item| match item {
-                            Val::Page { title, .. } => Some(title.as_str()),
+                            Val::Page { path, title } => Some((path.as_str(), title.as_str())),
                             _ => None,
                         })
                         .collect();
-                    if !titles.is_empty() {
-                        insert
-                            .execute(params![page.id, name, titles.join("\u{1f}")])
+                    if pages.is_empty() {
+                        continue;
+                    }
+                    let titles: Vec<&str> = pages.iter().map(|(_, title)| *title).collect();
+                    insert
+                        .execute(params![page.id, name, titles.join("\u{1f}")])
+                        .map_err(sql)?;
+                    for (path, title) in pages {
+                        let link = format!("[[{}]]", format_links::target_for(path));
+                        insert_row
+                            .execute(params![page.id, name, link, title])
                             .map_err(sql)?;
                     }
                 }
@@ -633,50 +655,4 @@ fn rollup(function: RollupFunction, values: Vec<Val>) -> Val {
     };
 }
 
-/// First and last version time of each file in a folder, and the files changed since their last version
-struct GitTimes {
-    commits: HashMap<String, (i64, i64)>,
-    dirty: HashSet<String>,
-}
-
-impl GitTimes {
-    /// Without git or versions every time comes from the files
-    fn load(root: &Path, folder: &str) -> GitTimes {
-        let mut commits: HashMap<String, (i64, i64)> = HashMap::new();
-        let args = [
-            "-c",
-            "core.quotePath=false",
-            "log",
-            "--format=@%ct",
-            "--name-only",
-            "--relative",
-            "--",
-            folder,
-        ];
-        let log = if git::has_commits(root) {
-            git::run_ok(root, &args).unwrap_or_default()
-        } else {
-            String::new()
-        };
-        let mut time = 0;
-        // Newest first, so the first time seen is the last edit and the last one the creation
-        for line in log.lines() {
-            if let Some(seconds) = line.strip_prefix('@') {
-                time = seconds.parse().unwrap_or(0);
-            } else if !line.is_empty() {
-                commits
-                    .entry(line.to_string())
-                    .and_modify(|(first, _)| *first = time)
-                    .or_insert((time, time));
-            }
-        }
-        let dirty = git::status(root)
-            .map(|entries| entries.into_iter().map(|e| e.path).collect())
-            .unwrap_or_default();
-        return GitTimes { commits, dirty };
-    }
-}
-
-fn sql(error: rusqlite::Error) -> String {
-    return format!("Index: {error}");
-}
+const NANOS_PER_SECOND: i64 = 1_000_000_000;

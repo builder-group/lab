@@ -1,6 +1,95 @@
-import { box, expect, openRow, rowTitles, sidebar, test } from '../test';
+import type { Locator } from '@playwright/test';
+import {
+	box,
+	expect,
+	openDatabase,
+	openRow,
+	recordAfterRelease,
+	rowTitles,
+	settled,
+	sidebar,
+	tableRow,
+	test
+} from '../test';
 
 test.describe('databases', () => {
+	test('should show or hide a table’s vertical lines and page icons and wrap all its content from its Layout settings, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'reading-list/piranesi.md',
+			'---\ntitle: Piranesi\nicon: 📚\nStatus: Done\nAuthor: Susanna Clarke, who also wrote Jonathan Strange and Mr Norrell, a long novel of English magic\nRating: 5\n---\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const yaml = (): Promise<string> => workspace.read('reading-list/database.yaml');
+		// By its file, since its title cell reads with its icon
+		const row = page.locator('tr[data-row-path="reading-list/piranesi.md"]');
+		const icon = row.locator('[data-row-title] .icon-glyph');
+		await expect(icon).toHaveCount(1);
+		const oneLine = (await box(row)).height;
+		const short = page.locator('tr[data-row-path="reading-list/the-dispossessed.md"]');
+		const shortHeight = (await box(short)).height;
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		const layout = async (): Promise<void> => {
+			await page.getByRole('button', { name: 'View settings' }).click();
+			await page.getByRole('menuitem', { name: /^Layout/ }).click();
+		};
+
+		// The three after the tiles, in Notion's order, the lines and icons on and wrapping off by default
+		await layout();
+		const switches = page.getByRole('switch');
+		await expect(switches).toHaveCount(3);
+		for (const [i, name] of [
+			'Show vertical lines',
+			'Show page icon',
+			'Wrap all content'
+		].entries()) {
+			await expect(switches.nth(i)).toHaveAccessibleName(name);
+		}
+		await expect(page.getByRole('switch', { name: 'Show vertical lines' })).toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Show page icon' })).toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Wrap all content' })).not.toBeChecked();
+
+		// Off, each is written as `false`, and the table shows it at once
+		await page.getByRole('switch', { name: 'Show vertical lines' }).click();
+		await expect(grid).toHaveAttribute('data-no-lines', '');
+		await page.getByRole('switch', { name: 'Show page icon' }).click();
+		await expect(icon).toHaveCount(0);
+		await expect
+			.poll(yaml)
+			.toMatch(/- name: All books\n\s+show_vertical_lines: false\n\s+show_page_icon: false\n/);
+
+		// Wrap all content wraps every column, the long author onto more lines, written `wrap: true`
+		await page.getByRole('switch', { name: 'Wrap all content' }).click();
+		await expect.poll(async () => (await box(row)).height).toBeGreaterThan(oneLine * 1.5);
+		await expect.poll(yaml).toContain('    wrap: true\n');
+		// A row of one line keeps its height, so wrapping moves no row that needn't grow
+		expect((await box(short)).height).toBe(shortHeight);
+		await page.keyboard.press('Escape');
+
+		// A column's menu shows it wrapped, and unwrapping it lists the others, which keep wrapping, and turns Wrap all
+		// content off, as Notion's does
+		await page
+			.getByRole('columnheader', { name: 'Author', exact: true })
+			.getByRole('button')
+			.click();
+		await page.getByRole('button', { name: 'Unwrap content' }).click();
+		await expect.poll(yaml).toMatch(/wrap:\n\s+- title\n\s+- Status\n\s+- Rating\n/);
+		await expect.poll(async () => (await box(row)).height).toBeLessThan(oneLine * 1.5);
+		await layout();
+		await expect(page.getByRole('switch', { name: 'Wrap all content' })).not.toBeChecked();
+
+		// On again, the lines and the icon come back and their keys go
+		await page.getByRole('switch', { name: 'Show vertical lines' }).click();
+		await page.getByRole('switch', { name: 'Show page icon' }).click();
+		await expect(grid).not.toHaveAttribute('data-no-lines');
+		await expect(icon).toHaveCount(1);
+		await expect.poll(yaml).not.toMatch(/show_vertical_lines|show_page_icon/);
+	});
+
 	test('should show rows, filter by view and sort from a column header', async ({
 		page,
 		workspace
@@ -97,6 +186,7 @@ test.describe('databases', () => {
 			await page.mouse.move(at.x + at.width / 2 + dx, at.y + at.height / 2, { steps: 5 });
 			await page.mouse.up();
 		};
+		const frames = await recordAfterRelease(page.getByRole('columnheader', { name: 'Author' }));
 		await drag(60);
 		const wider = width + 60;
 		await expect(edge).toHaveAttribute('aria-valuenow', String(wider));
@@ -109,6 +199,9 @@ test.describe('databases', () => {
 					`  - name: All books\n    widths:\n      Author: ${wider}\n`
 				)
 			);
+		// The width it was let go at stays from the release on, with no frame of the old one in between
+		await settled(page);
+		expect(new Set((await frames()).map((at) => at.width))).toEqual(new Set([wider]));
 
 		// The width is the view's: it comes back when the database opens again, and the other view has its own
 		await page.reload();
@@ -149,26 +242,46 @@ test.describe('databases', () => {
 			await page.mouse.move(to.x, to.y, { steps: 8 });
 		};
 
-		// Escape puts it back, writing nothing
+		// The drop line every drag lands on shows where it goes; Escape puts it back, writing nothing
 		const status = await centerOf('Status');
 		await carry('Rating', { x: status.x - 20, y: status.y });
+		// At Status's left edge, from the header down through the last row, as Notion's
+		const line = page.locator('[data-drop-line]');
+		await expect
+			.poll(async () => {
+				const [at, header, last] = [
+					await box(line),
+					await box(page.getByRole('columnheader', { name: 'Status', exact: true })),
+					await box(page.getByRole('row').last())
+				];
+				return (
+					Math.abs(at.x + at.width / 2 - header.x) <= 2 &&
+					at.y <= header.y &&
+					at.y + at.height >= last.y + last.height
+				);
+			})
+			.toBe(true);
 		await page.keyboard.press('Escape');
 		await page.mouse.up();
 		await expect(headers).toHaveText([/Name/, /Status/, /Author/, /Rating/, /.*/]);
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 
-		// Dropped before Status, the view keeps the order in its columns
+		// Dropped before Status, the view keeps the order in its columns, which shows from the release on
+		const frames = await recordAfterRelease(page.getByRole('columnheader', { name: 'Rating' }));
 		await carry('Rating', { x: status.x - 20, y: status.y });
 		await page.mouse.up();
 		await expect(headers).toHaveText([/Name/, /Rating/, /Status/, /Author/, /.*/]);
 		await expect
 			.poll(() => workspace.read(file))
 			.toMatch(/- name: All books\n {4}columns:\n {6}- Rating\n {6}- Status\n {6}- Author\n/);
+		await settled(page);
+		const left = (await box(page.getByRole('columnheader', { name: 'Rating' }))).x;
+		expect(new Set((await frames()).map((at) => at.x))).toEqual(new Set([left]));
 		// The drop's click opens no menu
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 	});
 
-	test('should scroll a wide table sideways with the Name column pinned', async ({
+	test('should scroll a wide table sideways with the Name column pinned, its columns cut at the edge without a fade', async ({
 		page,
 		playground
 	}) => {
@@ -183,21 +296,75 @@ test.describe('databases', () => {
 			(await locator.boundingBox())?.x ?? Number.NaN;
 		const [nameBefore, stageBefore] = [await x(name), await x(stage)];
 
-		// The right edge fades while columns are out of view
-		await expect(grid).toHaveAttribute('data-overflow-end', '');
+		// Columns past the right edge are cut there plainly, as a board's are, Notion's and a native scroll view's
+		const rows = grid.locator('[data-slot="table-scroll"]');
+		await expect.poll(() => rows.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+		expect(await rows.evaluate((el) => getComputedStyle(el).webkitMaskImage)).toBe('none');
 		await grid.hover();
 		await page.mouse.wheel(300, 0);
 		await expect.poll(() => x(stage)).toBeLessThan(stageBefore - 100);
 		expect(await x(name)).toBe(nameBefore);
 		await expect(grid).toHaveAttribute('data-scrolled', '');
-		// At the end the fade leaves, so Add a property reads and can be clicked
-		await grid
-			.locator('[data-slot="table-scroll"]')
-			.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
-		await expect(grid).not.toHaveAttribute('data-overflow-end');
+		// At the end Add a property reads and can be clicked
+		await rows.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
 		expect(await x(name)).toBe(nameBefore);
 		await grid.getByRole('button', { name: 'Add a property' }).click();
 		await expect(page.getByRole('textbox', { name: 'New property name' })).toBeVisible();
+	});
+
+	test('should keep each header over its column however a wide table scrolls sideways: focus, the wheel or the keys', async ({
+		page,
+		playground
+	}) => {
+		await page.setViewportSize({ width: 1000, height: 720 });
+		await playground.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Projects' }).click();
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		const rows = grid.locator('[data-slot="table-scroll"]');
+		await expect.poll(() => rows.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+		// The headers whose left edge isn't their column's in the first row, by the cells that row draws
+		const misplaced = (): Promise<string[]> =>
+			grid.evaluate((table) => {
+				const row = table.querySelector('[data-slot="table-scroll"] tr[data-row-path]');
+				return [...table.querySelectorAll('thead th')].flatMap((th, i) => {
+					const td = row?.querySelector(`[data-cell$=":${String(i)}"]`);
+					const left = (element: Element): number => element.getBoundingClientRect().left;
+					return td != null && Math.abs(left(th) - left(td)) > 0.5 ? [th.textContent] : [];
+				});
+			});
+		const scrolled = (): Promise<number> => rows.evaluate((el) => el.scrollLeft);
+		await expect.poll(misplaced).toEqual([]);
+
+		// Tab into a header out of view, at the end: the rows come along with it
+		const add = grid.getByRole('button', { name: 'Add a property' });
+		await grid.getByRole('columnheader', { name: 'Name' }).getByRole('button').focus();
+		for (let i = 0; i < 20 && !(await add.evaluate((el) => el === document.activeElement)); i++) {
+			await page.keyboard.press('Tab');
+		}
+		await expect(add).toBeFocused();
+		await expect(add).toBeInViewport();
+		await expect.poll(scrolled).toBeGreaterThan(0);
+		await expect.poll(misplaced).toEqual([]);
+
+		// The wheel over the rows back to the start
+		await rows.hover();
+		await page.mouse.wheel(-2000, 0);
+		await expect.poll(scrolled).toBe(0);
+		await expect.poll(misplaced).toEqual([]);
+
+		// The keys move the selected cell to the last column and back
+		await grid.focus();
+		await page.keyboard.press('ArrowDown');
+		for (let i = 0; i < 10; i++) {
+			await page.keyboard.press('ArrowRight');
+		}
+		await expect.poll(scrolled).toBeGreaterThan(0);
+		await expect.poll(misplaced).toEqual([]);
+		for (let i = 0; i < 10; i++) {
+			await page.keyboard.press('ArrowLeft');
+		}
+		await expect.poll(scrolled).toBe(0);
+		await expect.poll(misplaced).toEqual([]);
 	});
 
 	test('should run a full-page database’s table to the window’s edge, as Notion’s, with its toolbar in the column @visual', async ({
@@ -239,7 +406,6 @@ test.describe('databases', () => {
 		]);
 		const rows = grid.locator('[data-slot="table-scroll"]');
 		await expect.poll(() => rows.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-		await expect(grid).not.toHaveAttribute('data-overflow-end');
 		// A link shows its site, the whole address on hover
 		const link = grid.getByRole('row').filter({ hasText: 'Newsletter' }).getByText('example.com');
 		await expect(link).toHaveText('example.com');
@@ -247,7 +413,7 @@ test.describe('databases', () => {
 		await expect(page.getByText('https://example.com/newsletter')).toBeVisible();
 	});
 
-	test('should show an empty table as its header and New page across its first row, which takes a title from a click anywhere on it, as Notion does', async ({
+	test('should show an empty table as its header and New page across its first row, as Notion does', async ({
 		page,
 		workspace
 	}) => {
@@ -267,21 +433,48 @@ test.describe('databases', () => {
 
 		// New page is the table's first row, the header's row aside; the blank rows after it, which carry the lines on,
 		// are no rows to a screen reader
-		const add = page.getByRole('textbox', { name: 'New page', exact: true });
+		const add = grid.getByRole('button', { name: 'New page', exact: true });
 		await expect(grid.getByRole('row')).toHaveCount(2);
 		await expect(
-			grid.getByRole('row').nth(1).getByRole('textbox', { name: 'New page' })
+			grid.getByRole('row').nth(1).getByRole('button', { name: 'New page' })
 		).toBeVisible();
-		// The row's + is part of it, so a click there takes the title too
-		await add.locator('..').click({ position: { x: 10, y: 16 } });
-		await expect(add).toBeFocused();
+		// A press anywhere on the row adds one in its place, its name typed there
+		await add.click();
 		await page.keyboard.type('Dune');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => rowTitles(page)).toEqual(['Dune']);
 		await expect.poll(() => workspace.exists('shelf/dune.md')).toBe(true);
-		// With a row, New page is a button under the rows, out of the grid
-		await expect(grid.getByRole('textbox', { name: 'New page' })).toHaveCount(0);
-		await expect(add).toHaveValue('');
+		// With a row, New page is a row under the rows, out of the grid
+		await expect(add).toHaveCount(0);
+		await expect(
+			page.getByRole('main').getByRole('button', { name: 'New page', exact: true })
+		).toBeVisible();
+	});
+
+	test('should draw New page as a row under the rows, its icon and words in line with theirs', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const row = tableRow(page, 'Piranesi');
+		const add = page.getByRole('main').getByRole('button', { name: 'New page', exact: true });
+
+		const wordsLeft = (text: Locator): Promise<number> =>
+			text.evaluate((el) => {
+				const range = document.createRange();
+				const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+				while (words.nextNode()?.textContent?.trim() === '');
+				range.selectNodeContents(words.currentNode);
+				return range.getBoundingClientRect().left;
+			});
+		const center = ({ x, width }: { x: number; width: number }): number => x + width / 2;
+		const icon = center(await box(row.locator('[data-row-title] svg')));
+		expect(Math.abs(center(await box(add.locator('svg'))) - icon)).toBeLessThanOrEqual(1);
+		const name = await wordsLeft(row.locator('[data-row-title]'));
+		expect(Math.abs((await wordsLeft(add)) - name)).toBeLessThanOrEqual(1);
+		// As tall, but for the line under a row
+		expect(Math.abs((await box(add)).height - (await box(row)).height)).toBeLessThanOrEqual(1);
 	});
 
 	test('should keep a row added with New page at the table’s end, where it was typed, as Notion does', async ({
@@ -294,14 +487,13 @@ test.describe('databases', () => {
 		const before = await rowTitles(page);
 
 		// Its title sorts first, but the view has no sort, so it stays last
-		await page.getByRole('textbox', { name: 'New page', exact: true }).fill('A new book');
+		await page.getByRole('main').getByRole('button', { name: 'New page', exact: true }).click();
+		await page.keyboard.type('A new book');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => rowTitles(page)).toEqual([...before, 'A new book']);
-		await expect
-			.poll(() => workspace.read('reading-list/database.yaml'))
-			.toMatch(/order:[\s\S]*A new book/);
 
-		// And there when the table is read again from its files
+		// And there when the table is read again from its files, as the row made last, with no order written
+		expect(await workspace.read('reading-list/database.yaml')).not.toContain('order:');
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await expect.poll(() => rowTitles(page)).toEqual([...before, 'A new book']);

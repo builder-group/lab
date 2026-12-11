@@ -44,7 +44,11 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 	const names = plainNames(values);
 
 	if (isUnreadable) {
-		return <p className="text-subtle px-2 py-1.5 text-xs">The properties can't be read</p>;
+		return (
+			<p className="text-subtle px-2 py-1.5 text-(length:--row-text) leading-(--row-leading)">
+				The properties can't be read
+			</p>
+		);
 	}
 	const setValue = (name: string, value: unknown): void => {
 		const isEmpty = value == null || value === '' || (Array.isArray(value) && !value.length);
@@ -72,7 +76,7 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 						key={name}
 						role="listitem"
 						aria-label={name}
-						className="flex min-h-(--h-row) items-start gap-1"
+						className="flex min-h-(--property-row-h) items-start gap-1"
 					>
 						<PlainPropertyMenu
 							name={name}
@@ -109,9 +113,9 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 						<Button
 							variant="ghost"
 							size="auto"
-							className="text-subtle flex h-(--h-row) gap-1.5 px-2 text-xs"
+							className="text-subtle flex h-(--property-row-h) px-2 text-(length:--row-text) leading-(--row-leading)"
 						>
-							<PlusIcon className="size-(--icon-sm)" />
+							<PlusIcon className="size-icon-sm" />
 							Add a property
 						</Button>
 					}
@@ -159,17 +163,15 @@ const PlainPropertyMenu: React.FC<{
 }> = (props) => {
 	const { name, plain, taken, types, readOnly, onChange, onType } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
-	const icon = (
-		<PropertyIcon property={{ name, type: iconType(plain) }} className="size-(--icon-sm)" />
-	);
+	const icon = <PropertyIcon property={{ name, type: iconType(plain) }} className="size-icon-sm" />;
 	const label = (
 		<>
 			{icon}
 			<span className="truncate">{name}</span>
 		</>
 	);
-	const box =
-		'text-subtle flex h-(--h-row) w-28 shrink-0 items-center gap-1.5 rounded px-2 text-xs';
+	// The page panel's one text size, its rows', names in the secondary color and values in the label color
+	const box = `text-subtle flex h-(--property-row-h) w-(--w-panel-name) shrink-0 items-center gap-1.5 rounded px-2 ${ROW_TEXT}`;
 	if (readOnly) {
 		return (
 			<span title={name} className={box}>
@@ -190,7 +192,7 @@ const PlainPropertyMenu: React.FC<{
 		}
 	};
 	return (
-		<Popover open={isOpen} onOpenChange={setIsOpen}>
+		<Popover open={isOpen} opener="trigger" onOpenChange={setIsOpen}>
 			<PopoverTrigger
 				title={name}
 				aria-label={`${name} property`}
@@ -203,9 +205,8 @@ const PlainPropertyMenu: React.FC<{
 			</PopoverTrigger>
 			<PopoverContent align="start" className="w-(--w-menu) p-(--menu-inset)">
 				<div className="flex items-center gap-1 p-1">
-					<span className="flex size-7 shrink-0 items-center justify-center">{icon}</span>
+					<span className="flex size-(--field-h) shrink-0 items-center justify-center">{icon}</span>
 					<Input
-						size="large"
 						autoFocus
 						defaultValue={name}
 						aria-label="Property name"
@@ -312,7 +313,7 @@ const PlainValue: React.FC<TPlainValueProps> = (props) => {
 				onDone={(text) => {
 					onEditingChange(false);
 					if (text != null) {
-						onChange(plainListValue(text, Array.isArray(value)));
+						onChange(plainListValue(text));
 					}
 				}}
 			/>
@@ -337,7 +338,7 @@ const PlainValue: React.FC<TPlainValueProps> = (props) => {
 							}}
 							className="text-base-content hover:bg-fill-hover max-w-full gap-1 px-1 underline decoration-[color:color-mix(in_oklab,var(--base-content)_17%,transparent)] underline-offset-2"
 						>
-							<FileTextIcon className="text-faint size-(--icon-sm) shrink-0" />
+							<FileTextIcon className="text-faint size-icon-sm shrink-0" />
 							<span className="truncate">{link.name}</span>
 						</Button>
 					))
@@ -389,10 +390,13 @@ const TextInput: React.FC<{
 					done(draft === initial ? null : draft);
 				}
 			}}
-			className="text-base-content placeholder:text-faint h-(--h-control-large) min-w-0 flex-1 bg-transparent text-sm outline-none"
+			// A name edited in place, its property line high
+			className="text-base-content placeholder:text-faint h-(--property-row-h) min-w-0 flex-1 bg-transparent text-sm outline-none"
 		/>
 	);
 };
 
-const VALUE =
-	'hover:bg-fill-hover flex min-h-(--h-row) min-w-0 flex-1 items-center rounded px-1.5 py-0.5 text-sm';
+// The text of the panel's rows, which follows the Mac's sidebar size as the panel's lists do
+const ROW_TEXT = 'text-(length:--row-text) leading-(--row-leading)';
+
+const VALUE = `hover:bg-fill-hover flex min-h-(--property-row-h) min-w-0 flex-1 items-center rounded px-1.5 py-0.5 ${ROW_TEXT}`;

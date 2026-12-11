@@ -19,10 +19,10 @@ export const CalloutIcon: React.FC<TCalloutIconProps> = (props) => {
 		return true;
 	});
 	return (
-		<Popover open={isOpen} onOpenChange={setIsOpen}>
+		<Popover open={isOpen} opener="trigger" onOpenChange={setIsOpen}>
 			<PopoverTrigger
 				ref={ref}
-				disabled={readOnly}
+				isDisabled={readOnly}
 				aria-label="Change callout icon"
 				className="kioku-callout-emoji"
 				data-empty={isEmpty ? '' : undefined}

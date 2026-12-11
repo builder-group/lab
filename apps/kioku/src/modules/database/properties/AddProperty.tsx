@@ -7,20 +7,28 @@ import {
 	PopoverLabel,
 	PopoverTrigger
 } from '@/components';
+import { cn } from '@/lib';
+import { useWorkspace } from '../../workspace';
 import { freeName, type TPropertyType } from '../database';
 import { PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
+import { RelatedTo } from './RelatedTo';
 
 /**
  * Notion's "Add a property": a name field over the types. Picking a type with a name typed adds the property at once;
  * without one, the property takes the type's name, "Number" or "Number 2", in the field selected for typing over,
- * and is added on Enter or as the popover closes, as Notion keeps it. A database page and a page outside a database
- * use the same popover, each with the types it can hold.
+ * and is added on Enter or as the popover closes, as Notion keeps it. A relation asks which database it links to
+ * first, whose title it takes as its name. A database page and a page outside a database use the same popover, each
+ * with the types it can hold.
  */
 export const AddPropertyPopover: React.FC<TAddPropertyPopoverProps> = (props) => {
-	const { types, taken, existing = [], trigger, align = 'start', onAdd } = props;
+	const { types, taken, existing = [], trigger, align = 'start', related, onAdd } = props;
+	const workspace = useWorkspace();
 	const [isOpen, setIsOpen] = React.useState(false);
 	const [name, setName] = React.useState('');
 	const [picked, setPicked] = React.useState<TPropertyType | null>(null);
+	// A relation's database, `null` until it is picked
+	const [relatedTo, setRelatedTo] = React.useState<string | null>(null);
+	const isRelating = picked === 'relation' && relatedTo == null;
 	const inputRef = React.useRef<HTMLInputElement>(null);
 	const offered = PROPERTY_TYPES.filter((t) => types.includes(t.type));
 	const needle = name.trim().toLowerCase();
@@ -37,23 +45,38 @@ export const AddPropertyPopover: React.FC<TAddPropertyPopoverProps> = (props) =>
 		setIsOpen(false);
 		setName('');
 		setPicked(null);
+		setRelatedTo(null);
 	};
-	const add = (finalName: string, type: TPropertyType): void => {
+	const add = (finalName: string, type: TPropertyType, database = relatedTo): void => {
 		reset();
-		void onAdd(freeName(taken, finalName), type);
+		void onAdd(freeName(taken, finalName), type, database);
+	};
+	const proposeName = (proposed: string): void => {
+		setName(freeName(taken, proposed));
+		requestAnimationFrame(() => inputRef.current?.select());
 	};
 	const pick = (type: TPropertyType): void => {
+		if (type === 'relation') {
+			setPicked(type);
+			return;
+		}
 		if (name.trim() !== '') {
 			add(name.trim(), type);
 			return;
 		}
-		const label = offered.find((t) => t.type === type)?.label ?? 'Property';
 		setPicked(type);
-		setName(freeName(taken, label));
-		requestAnimationFrame(() => inputRef.current?.select());
+		proposeName(offered.find((t) => t.type === type)?.label ?? 'Property');
+	};
+	const relate = (database: string): void => {
+		if (name.trim() !== '') {
+			add(name.trim(), 'relation', database);
+			return;
+		}
+		setRelatedTo(database);
+		proposeName(workspace.tree.titleOf(database));
 	};
 	const finish = (): void => {
-		if (picked != null) {
+		if (picked != null && !isRelating) {
 			add(name.trim() || (offered.find((t) => t.type === picked)?.label ?? 'Property'), picked);
 		} else {
 			reset();
@@ -63,6 +86,7 @@ export const AddPropertyPopover: React.FC<TAddPropertyPopoverProps> = (props) =>
 	return (
 		<Popover
 			open={isOpen}
+			opener="trigger"
 			onOpenChange={(open) => {
 				if (open) {
 					setIsOpen(true);
@@ -73,13 +97,13 @@ export const AddPropertyPopover: React.FC<TAddPropertyPopoverProps> = (props) =>
 		>
 			<PopoverTrigger render={trigger} />
 			<PopoverContent align={align} className="w-(--w-popover) p-(--menu-inset)">
-				<div className="flex items-center gap-1.5 p-1">
+				{isRelating && related != null ? <RelatedTo {...related} onPick={relate} /> : null}
+				<div className={cn('flex items-center gap-1.5 p-1', isRelating && 'hidden')}>
 					{picked != null ? (
 						<PropertyIcon property={{ name, type: picked }} className="ml-1" />
 					) : null}
 					<Input
 						ref={inputRef}
-						size="large"
 						autoFocus
 						value={name}
 						placeholder="Property name"
@@ -142,5 +166,8 @@ interface TAddPropertyPopoverProps {
 	existing?: readonly { name: string; type: TPropertyType }[];
 	trigger: React.ReactElement;
 	align?: 'start' | 'end';
-	onAdd: (name: string, type: TPropertyType) => void | Promise<void>;
+	/** The databases a relation can link to, left out where `types` has none */
+	related?: { folder: string; folders: readonly string[] };
+	/** `database` is a relation's */
+	onAdd: (name: string, type: TPropertyType, database: string | null) => void | Promise<void>;
 }

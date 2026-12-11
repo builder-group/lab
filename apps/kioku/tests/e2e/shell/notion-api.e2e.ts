@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
-import { expect, settled, sidebar, test, windowTabs } from '../test';
+import { expect, expectStill, settled, sidebar, test, windowTabs } from '../test';
 
 /**
  * A stand-in for Notion's API, answering from `fixtures/notion-api` the way `kioku notion-record` records answers.
@@ -11,10 +11,32 @@ import { expect, settled, sidebar, test, windowTabs } from '../test';
 class FakeNotion {
 	/** Each request by its key, or a file's path, with the secret it came with */
 	readonly requests: { key: string; authorization: string | undefined }[] = [];
-	/** Each answer waits this long, for stopping an import halfway */
-	delay = 0;
 	private server: http.Server | null = null;
 	private answers = new Map<string, TExchange>();
+	// From which request on answers are held, see `hold`, and the held ones' answers, oldest first
+	private heldFrom: number | null = null;
+	private held: (() => void)[] = [];
+
+	/**
+	 * Holds the answers to requests after the next `count` until `release`, so an import still runs while the test
+	 * follows it, such as stopping it halfway, however fast or slow the machine
+	 */
+	hold(count: number): void {
+		this.heldFrom = this.requests.length + count;
+	}
+
+	/** Answers the oldest request held, if one is, and holds the rest */
+	answerOne(): void {
+		this.held.shift()?.();
+	}
+
+	/** Answers what `hold` held, and every request from now on at once */
+	release(): void {
+		this.heldFrom = null;
+		for (const answer of this.held.splice(0)) {
+			answer();
+		}
+	}
 
 	async start(port: number): Promise<void> {
 		const text = await fs.readFile(
@@ -36,8 +58,9 @@ class FakeNotion {
 				const asked = isApi
 					? key(request.method ?? 'GET', url.pathname, url.searchParams, parsed)
 					: url.pathname;
+				const isHeld = this.heldFrom != null && this.requests.length >= this.heldFrom;
 				this.requests.push({ key: asked, authorization: request.headers.authorization });
-				setTimeout(() => {
+				const answer = (): void => {
 					if (!isApi) {
 						response.end(Buffer.from('89504e47', 'hex'));
 						return;
@@ -51,13 +74,20 @@ class FakeNotion {
 						.replaceAll('https://www.notion.so/images/', `${base}/images/`);
 					response.writeHead(status, { 'Content-Type': 'application/json' });
 					response.end(text);
-				}, this.delay);
+				};
+				if (isHeld) {
+					this.held.push(answer);
+				} else {
+					answer();
+				}
 			});
 		});
 		await new Promise<void>((resolve) => this.server?.listen(port, '127.0.0.1', resolve));
 	}
 
 	async stop(): Promise<void> {
+		// A test that failed while answers were held leaves them waiting, which would keep the server open
+		this.release();
 		await new Promise<void>((resolve) => this.server?.close(() => resolve()));
 	}
 }
@@ -118,7 +148,7 @@ test.describe.serial('import from Notion through the API', () => {
 			.getByRole('dialog', { name: 'Search' })
 			.getByRole('textbox', { name: 'Search pages or type a command' })
 			.fill('Import from Notion');
-		await page.getByRole('button', { name: /^Import from Notion/ }).click();
+		await page.getByRole('option', { name: /^Import from Notion/ }).click();
 
 		const dialog = page.getByRole('dialog', { name: 'Import from Notion' });
 		await expect(dialog.getByRole('button', { name: 'From Notion (API)' })).toBeVisible();
@@ -127,13 +157,29 @@ test.describe.serial('import from Notion through the API', () => {
 			/^This workspace already has \d+ pages, and Notion's pages go in beside them\./
 		);
 		await expect(dialog.getByRole('button', { name: 'New workspace…' })).toBeVisible();
-		// Slow answers, so the import is still reading when stopped
-		notion.delay = 150;
+		// The sheet keeps one size across its two sources, so its switch never jumps, as a native sheet's tabs
+		const api = dialog.getByRole('button', { name: 'From Notion (API)' });
+		await expectStill(page, { dialog, switch: api }, async () => {
+			await dialog.getByRole('button', { name: 'From an export' }).click();
+			await expect(dialog.getByRole('button', { name: 'Choose the export…' })).toBeVisible();
+		});
+		await api.click();
+		// The bridge keeps a secret given for as long as it runs, so this test run again finds the one given before
+		await settled(page);
+		const another = dialog.getByRole('button', { name: 'Use another secret' });
+		if (await another.isVisible()) {
+			await another.click();
+		}
+		// Answers held, so the import is still reading when stopped
+		notion.hold(6);
 		await dialog.getByRole('textbox', { name: 'Integration secret' }).fill(SECRET);
 		await dialog.getByRole('button', { name: 'Import' }).click();
 		await expect(dialog.getByRole('status', { name: 'Import progress' })).toBeVisible();
-		await expect.poll(() => notion.requests.length).toBeGreaterThan(5);
+		await expect.poll(() => notion.requests.length).toBeGreaterThan(6);
 		await dialog.getByRole('button', { name: 'Stop' }).click();
+		// Taken, so what the held answers bring is the last before it stops
+		await expect(dialog.getByRole('button', { name: 'Stop' })).toBeDisabled();
+		notion.release();
 		await expect(dialog.getByRole('button', { name: 'Resume' })).toBeVisible({ timeout: 15_000 });
 		await expect(dialog.getByText(/^Stopped after \d+ pages/)).toBeVisible();
 		expect(await workspace.exists('life-hub.md')).toBe(false);
@@ -143,7 +189,6 @@ test.describe.serial('import from Notion through the API', () => {
 		// The secret is kept: resuming asks only for what the first run didn't get
 		const asked = new Set(notion.requests.map((r) => r.key));
 		const before = notion.requests.length;
-		notion.delay = 0;
 		await expect(dialog.getByRole('textbox', { name: 'Integration secret' })).toHaveCount(0);
 		await dialog.getByRole('button', { name: 'Resume' }).click();
 		await expect(dialog.getByText('Imported 4 pages, 8 databases and 12 rows.')).toBeVisible({
@@ -162,7 +207,7 @@ test.describe.serial('import from Notion through the API', () => {
 		const nav = sidebar(page);
 		await expect(nav.getByText('Life Hub', { exact: true }).first()).toBeVisible();
 		const lifeHub = await workspace.read('life-hub.md');
-		expect(lifeHub).toContain(':::toggle Plans {level=2}');
+		expect(lifeHub).toContain(':::toggle Plans {heading=2}');
 		expect(lifeHub).toContain('> [!note] {background=green icon=🌱}');
 		expect(lifeHub).toContain('[[life-hub/weekly-review|the review]]');
 		expect(lifeHub).not.toContain(SECRET);
@@ -180,28 +225,38 @@ test.describe.serial('import from Notion through the API', () => {
 			.getByRole('dialog', { name: 'Search' })
 			.getByRole('textbox', { name: 'Search pages or type a command' })
 			.fill('Import from Notion');
-		await page.getByRole('button', { name: /^Import from Notion/ }).click();
+		await page.getByRole('option', { name: /^Import from Notion/ }).click();
 		const dialog = page.getByRole('dialog', { name: 'Import from Notion' });
 		const secret = dialog.getByRole('textbox', { name: 'Integration secret' });
-		// Slow answers, so the import runs long enough to follow
-		notion.delay = 120;
+		// The bridge asks for no secret once it was given one, by a test run before this one
+		await expect(dialog).toBeVisible();
+		await settled(page);
+		// Answers held, so the import runs until the test has followed it
+		notion.hold(3);
 		if (await secret.isVisible()) {
 			await secret.fill(SECRET);
 		}
+		// A Mac sheet: Cancel beside Import at its foot, no × at its top
+		await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
+		await expect(dialog.getByRole('button', { name: 'Close' })).toHaveCount(0);
 		await dialog.getByRole('button', { name: 'Import' }).click();
 		await expect(dialog.getByRole('status', { name: 'Import progress' })).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(dialog).toBeHidden();
 
-		// One calm line while it runs, with how far it is
+		// One calm line while it runs, with how far it is. The import tells how far it is at most every quarter second,
+		// as answers come, so they come one at a time until it told
 		const line = sidebar(page).getByRole('status', { name: /^Importing from Notion/ });
-		await expect(line).toHaveAccessibleName(/^Importing from Notion · \d+/);
+		await expect(async () => {
+			notion.answerOne();
+			await expect(line).toHaveAccessibleName(/^Importing from Notion · \d+/, { timeout: 1000 });
+		}).toPass();
 		await page.reload();
 		await expect(line).toHaveAccessibleName(/^Importing from Notion · \d+/);
 
 		await line.click();
 		await expect(dialog.getByRole('status', { name: 'Import progress' })).toBeVisible();
-		notion.delay = 0;
+		notion.release();
 		await dialog.getByRole('button', { name: 'Continue in background' }).click();
 		await expect(dialog).toBeHidden();
 		await expect(line).toBeHidden({ timeout: 30_000 });

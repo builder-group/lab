@@ -2,10 +2,11 @@ import { open, save } from '@tauri-apps/plugin-dialog';
 import React from 'react';
 import { ErrorBoundary, tellError, toasts } from '@/components';
 import { commands, onAppClosing, type WorkspaceStart } from '@/environment';
-import { errorMessage } from '@/lib';
+import { blurActive, errorMessage, folderName } from '@/lib';
 import { WorkspaceCx, WorkspaceProvider } from '../workspace';
 import type { THomeActions } from './home/Home';
 import { HomeWindow } from './home/HomeWindow';
+import { followSidebarSize } from './sidebar/sidebar-size';
 import { Opening } from './start/Opening';
 import {
 	forgetFolder,
@@ -15,10 +16,16 @@ import {
 	startFolder
 } from './start/start-folders';
 import { WindowFailed } from './start/WindowFailed';
+import { WindowCx } from './window/WindowCx';
 import { Workbench } from './Workbench';
 
 export const App: React.FC = () => {
+	// The window outlives the workspaces it opens: Home, Kioku settings and ⌘K work with none open
+	const [place] = React.useState(() => new WindowCx());
+	React.useEffect(() => place.mount(), [place]);
 	const [workspace, setWorkspace] = React.useState<WorkspaceCx | null>(null);
+	// A workspace that opens shows, from Home or Kioku settings too
+	React.useEffect(() => place.setWorkspaceOpen(workspace != null), [place, workspace]);
 	const [recent, setRecent] = React.useState(recentFolders);
 	// The folder being opened, shown while there is no workspace yet, and why it failed
 	const [opening, setOpening] = React.useState<TOpeningState | null>({ path: null, error: null });
@@ -31,9 +38,15 @@ export const App: React.FC = () => {
 	React.useEffect(() => {
 		workspaceRef.current = workspace;
 	}, [workspace]);
-	// Closing the window or quitting writes the open pages' typing first, also without a workspace open
+	React.useEffect(() => followSidebarSize(), []);
+	// Closing the window or quitting leaves the field being typed in, which keeps what it was given as it is left, and
+	// writes the open pages' typing first, also without a workspace open
 	React.useEffect(
-		() => onAppClosing(async () => workspaceRef.current?.openPages.flushBelow('')),
+		() =>
+			onAppClosing(async () => {
+				blurActive();
+				await workspaceRef.current?.openPages.flushBelow('');
+			}),
 		[]
 	);
 
@@ -61,7 +74,7 @@ export const App: React.FC = () => {
 					setOpening({ path, error: errorMessage(e) });
 					// While another workspace shows, the window keeps it and tells
 					if (workspaceRef.current != null) {
-						tellError(`Couldn't open ${path.split('/').pop() ?? path}`, e);
+						tellError(`Couldn't open ${folderName(path)}`, e);
 					}
 				}
 				return null;
@@ -79,8 +92,9 @@ export const App: React.FC = () => {
 			forgetFolder(path);
 			setRecent(recentFolders());
 			toasts.add({
-				title: `${path.split('/').pop() ?? path} isn't there any more`,
-				description: 'It may have been moved or deleted. Open it from where it is now.'
+				title: `${folderName(path)} isn't there any more`,
+				description: 'It may have been moved or deleted. Open it from where it is now.',
+				type: 'error'
 			});
 			return null;
 		},
@@ -95,30 +109,29 @@ export const App: React.FC = () => {
 		}
 	}, [openPath]);
 
-	// A new folder, named in the save panel as any new document is, which opening sets up as `start` says: bare for
-	// a new workspace, or the example for the tour
-	const newFolder = React.useCallback(
-		async (start: WorkspaceStart) => {
-			const kind = start === 'sample' ? 'sample workspace' : 'workspace';
-			const path = await save({
-				title: start === 'sample' ? 'New sample workspace' : 'New workspace',
-				defaultPath: start === 'sample' ? 'Sample workspace' : 'Notes'
+	// A new folder, named in the save panel as any new document is, which opening sets up bare
+	const newFolder = React.useCallback(async () => {
+		const path = await save({ title: 'New workspace', defaultPath: 'Notes' });
+		if (path == null) {
+			return;
+		}
+		// Only a new folder is set up, so a folder chosen again in the panel is left as it is
+		if (await commands.folderExists(path)) {
+			toasts.add({
+				title: `“${folderName(path)}” is already there`,
+				description: 'Choose a new name for the workspace.',
+				type: 'error'
 			});
-			if (path == null) {
-				return;
-			}
-			// Only a new folder is set up, so a folder chosen again in the panel is left as it is
-			if (await commands.folderExists(path)) {
-				toasts.add({
-					title: `“${path.split('/').pop() ?? path}” is already there`,
-					description: `Choose a new name for the ${kind}.`
-				});
-				return;
-			}
-			await openPath(path, start);
-		},
-		[openPath]
-	);
+			return;
+		}
+		await openPath(path, 'bare');
+	}, [openPath]);
+
+	// The tour asks nothing, as a sample shouldn't: it opens in Kioku's own folder for it, set up as the example the
+	// first time and as it was left after that
+	const takeTour = React.useCallback(async () => {
+		await openPath(await commands.tourFolder(), 'sample');
+	}, [openPath]);
 
 	const importNew = React.useCallback(async () => {
 		const path = await open({
@@ -177,14 +190,18 @@ export const App: React.FC = () => {
 			void openRecent(folder).then((cx) => {
 				cx?.tabs.open(page);
 			}),
-		onNewWorkspace: () => void newFolder('bare'),
+		onNewWorkspace: () => void newFolder(),
 		onOpenFolder: () => void choose(),
 		onImport: () => void importNew(),
-		onTour: () => void newFolder('sample'),
+		onTour: () => void takeTour().catch((e: unknown) => tellError("Couldn't start the tour", e)),
 		onRemove: (path) => {
 			forgetFolder(path);
 			setRecent(recentFolders());
-		}
+		},
+		onOpenSettings: (path) =>
+			void openRecent(path).then((cx) => {
+				cx?.tabs.openSettings('workspace');
+			})
 	};
 
 	// Switching workspaces shows the new one opening instead of leaving the old one on screen without a sign
@@ -194,6 +211,7 @@ export const App: React.FC = () => {
 			<ErrorBoundary fallback={windowFailed}>
 				<WorkspaceProvider key={workspace.root} workspace={workspace}>
 					<Workbench
+						window={place}
 						isImportPending={isImportPending}
 						onImportShown={() => setIsImportPending(false)}
 						onImportNew={() => void importNew()}
@@ -218,7 +236,7 @@ export const App: React.FC = () => {
 			/>
 		);
 	}
-	return <HomeWindow home={home} />;
+	return <HomeWindow window={place} home={home} />;
 };
 
 function windowFailed(message: string): React.ReactNode {

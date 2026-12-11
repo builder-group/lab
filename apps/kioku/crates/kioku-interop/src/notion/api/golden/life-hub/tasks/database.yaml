@@ -1,4 +1,3 @@
-$kioku: database@1
 title: Tasks
 icon: ✅
 properties:
@@ -30,7 +29,7 @@ properties:
     formula: if(empty(prop("Due")), "", formatDate(dateAdd(dateStart(prop("Due")), 1, "weeks"), "MMM D") + " · " + format(dateBetween(dateEnd(prop("Due")), dateStart(prop("Due")), "days")) + " days")
   - name: Label
     type: formula
-    formula: prop("Name").upper()
+    formula: prop("title").upper()
   - name: Link
     type: url
   - name: Owner
@@ -56,14 +55,14 @@ views:
       - Due
       - Priority
     wrap:
-      - Name
+      - title
       - Status
       - Priority
     widths:
-      Name: 276
+      title: 276
       Due: 140
     order:
-      - Write report
+      - write-report
   - name: Board
     type: board
     filter:
@@ -72,9 +71,9 @@ views:
     group_by:
       property: Status
       hide_empty: true
-  # From Notion: a calendar in Notion, a table here
   - name: Calendar
-    type: table
+    type: calendar
+    date: Due
   - name: Due soon
     type: table
     filter:
@@ -90,10 +89,11 @@ views:
         order: ascending
       - property: Created
         order: descending
-  # From Notion: filtered by Name starts_with "W"
   - name: Odd
     type: list
     filter:
+      - property: title
+        starts_with: W
       - property: Due
         within: past_7_days
   - name: This week
@@ -101,9 +101,9 @@ views:
     filter:
       - property: Due
         within: this_week
-  # From Notion: a timeline in Notion, a table here
   - name: Timeline
-    type: table
+    type: timeline
+    date: Due
     columns: []
 
 templates:

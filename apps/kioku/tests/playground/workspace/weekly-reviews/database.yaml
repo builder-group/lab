@@ -34,7 +34,7 @@ properties:
   - name: Days tracked
     type: rollup
     relation: Tracking
-    property: Name
+    property: title
     function: count
   - name: Open actions
     type: rollup
@@ -48,7 +48,7 @@ views:
       any:
         - property: Date
           within: past_30_days
-        - property: Name
+        - property: title
           contains: "<<"
     sort:
       - property: Date

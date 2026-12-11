@@ -14,11 +14,13 @@ import { fileKind, isWebLink } from '../media/file-kinds';
 import { FileFacts, FileKindIcon, useFileInfo } from '../media/FileFacts';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
+import { openFile, revealFile } from '../media/open-file';
 
 /**
  * A file beside the page, as Notion's file block: one row with an icon by the file's kind, its name and its size,
- * tinted on hover, which a click opens in its default app. On hover, Reveal in Finder and ⋯ show on the right, and a
- * file too large for GitHub says it stays on this Mac. Empty, Notion's "Upload or embed a file" bar.
+ * tinted on hover, which a click opens in its default app. On hover, Reveal in Finder and ⋯ show on the row's right, as
+ * a row's actions do, and a file too large for GitHub says it stays on this Mac. Empty, Notion's "Upload or embed a
+ * file" bar.
  */
 const FilePart: React.FC<TBlockPartProps> = (props) => {
 	const { attrs, setAttrs, host, readOnly, isNew, openMenu, select } = props;
@@ -31,23 +33,8 @@ const FilePart: React.FC<TBlockPartProps> = (props) => {
 	const isRemote = isWebLink(src);
 	const info = useFileInfo(host, src);
 
-	const open = (): boolean => {
-		if (isRemote) {
-			host.links.openUrl(src);
-			return true;
-		}
-		host.files?.open?.(src);
-		return host.files?.open != null;
-	};
-
-	const reveal = (): boolean => {
-		if (isRemote) {
-			host.links.openUrl(src);
-			return true;
-		}
-		host.files?.reveal?.(src);
-		return host.files?.reveal != null;
-	};
+	const open = (): boolean => openFile(host, src);
+	const reveal = (): boolean => revealFile(host, src);
 
 	useBlockAction(rootRef, (id) => {
 		switch (id) {
@@ -105,7 +92,7 @@ const FilePart: React.FC<TBlockPartProps> = (props) => {
 						<span className="kioku-file-name">{label}</span>
 						<FileFacts info={info} />
 					</Button>
-					<BlockToolbar onMore={readOnly ? undefined : openMenu}>
+					<BlockToolbar variant="bare" onMore={readOnly ? undefined : openMenu}>
 						{isRemote ? (
 							<ToolbarButton label="View original" onClick={reveal}>
 								<ExternalLinkIcon />
@@ -121,12 +108,8 @@ const FilePart: React.FC<TBlockPartProps> = (props) => {
 					value={title}
 					isEditing={isCaptioning}
 					readOnly={readOnly}
-					onDone={(text) => {
-						setIsCaptioning(false);
-						if (text !== title) {
-							setAttrs({ title: text });
-						}
-					}}
+					onChange={(text) => setAttrs({ title: text })}
+					onDone={() => setIsCaptioning(false)}
 					onEscape={select}
 				/>
 			</div>

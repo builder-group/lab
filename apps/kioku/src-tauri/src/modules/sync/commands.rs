@@ -4,7 +4,7 @@ use crate::common::KiokuError;
 use crate::environment::git::{self, FileState};
 use crate::environment::workspace::{self, root};
 use crate::modules::changes::agent_edits;
-use crate::modules::files::{self, trust};
+use crate::modules::files::{self, trust, version};
 use crate::modules::sync::failure::{self, Failure};
 use crate::modules::sync::merge::{self, Conflict, Keep};
 use crate::modules::sync::remote::{self, Pull, SyncResult, SyncStatus, MERGE_MESSAGE};
@@ -110,6 +110,11 @@ fn sync_now(root: &Path) -> Result<SyncResult, KiokuError> {
     let root = root.to_path_buf();
     if remote::remote_url(&root).is_none() {
         return Ok(SyncResult::Synced { pulled: false });
+    }
+    if version::is_newer(&root) {
+        return Ok(SyncResult::Failed {
+            message: remote::NEWER.to_string(),
+        });
     }
     let mut pulled_before = false;
     for attempt in 0..2 {
@@ -318,6 +323,7 @@ fn resolve_and_push(
     let root = root.to_path_buf();
     let prefix = workspace::get(&root).prefix().map_err(KiokuError::git)?;
     let resolved = workspace::locked(&root, || {
+        version::check(&root)?;
         let head = git::run_ok(&root, &["rev-parse", "HEAD"]).map_err(KiokuError::git)?;
         if head.trim() != ours {
             return Err(KiokuError::invalid(

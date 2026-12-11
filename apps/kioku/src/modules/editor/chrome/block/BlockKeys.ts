@@ -9,15 +9,15 @@ import {
 	flipCheck,
 	indent,
 	lineEnd,
-	lineStart,
 	outdent,
 	shiftRange,
 	type TBlock,
 	type TBlockRange
 } from '../../ops/blocks';
+import { cellSelectionKey } from '../../ops/cell-selection';
 import { lineAbove, lineBelow, TOGGLE_AND_CHECK_KEYS } from '../../ops/keys';
 import { LAST_COLOR_KEYS } from '../../ops/marks';
-import { cellAt, cellSelectionKey } from '../../ops/table';
+import { cellAt } from '../../ops/table';
 import { isKeys } from '../../spec/actions';
 import type { BlockRegistry } from '../../spec/registry';
 import type { TBlockAttrs, TBlockDefinition } from '../../spec/types';
@@ -27,7 +27,13 @@ import type { TBlockChromeHost } from '../chrome-host';
 import type { BlockActions } from './BlockActions';
 import type { BlockGutterCx } from './BlockGutterCx';
 import type { BlockMenuCx } from './BlockMenuCx';
-import { mapRun, setBlockSelection, stepSelection, type BlockSelection } from './BlockSelection';
+import {
+	escapeSelection,
+	mapRun,
+	setBlockSelection,
+	stepSelection,
+	type BlockSelection
+} from './BlockSelection';
 import type { TBlockContext } from './context';
 
 /**
@@ -47,7 +53,7 @@ export const BLOCK_KEYS = {
  * The block chrome's keys, as Notion's, first in the editor's keymap after the page search and the `/` menu: the
  * block menu's search while it shows; ⌘/ and ⌘⇧P for the menu; ⌘D, ⌘⇧↑↓, ⌘⇧H, ⌘C and ⌘X, the blocks' own
  * shortcuts and Turn into's on selected blocks or the caret's; ⌘A, ⌘Enter and arrows past blocks without text; and
- * on selected blocks, Escape, Delete, Enter, Space, arrows and Tab. A table's selected cell or row takes the keys
+ * on selected blocks, Escape, Delete, Enter, Space, arrows and Tab. A table's selected cells take the keys
  * first, see `cellSelectionKey`.
  */
 export class BlockKeys {
@@ -156,10 +162,21 @@ export class BlockKeys {
 
 	private selectedKey(view: EditorView, event: KeyboardEvent, selected: TBlockRange): boolean {
 		switch (event.key) {
-			case 'Escape':
+			case 'Escape': {
+				// Up to the block holding it, as Notion's; at the top level it clears and leaves the page's text
+				const container = escapeSelection(
+					view.state.doc,
+					selected,
+					(block) => this.registry.get(blockAttrs(block.node).kind)?.traits?.layout === 'column'
+				);
+				if (container != null) {
+					this.selection.select(container);
+					return true;
+				}
 				view.dispatch(setBlockSelection(view.state.tr, null));
 				this.host.onEscapeOut?.();
 				return true;
+			}
 			case 'Backspace':
 			case 'Delete':
 				this.actions.remove(selected);
@@ -326,23 +343,20 @@ export class BlockKeys {
 		return true;
 	}
 
-	/** ⌘A selects the line's text, and once it is all selected, every block */
+	/**
+	 * ⌘A selects the text the caret is in, a line's, code's or a table cell's, and once it is all selected, every block
+	 */
 	private selectAll(view: EditorView): boolean {
 		const { state } = view;
-		const block = blockAround(state.doc, state.selection.from);
-		const start = block != null ? lineStart(block) : null;
-		const end = block != null ? lineEnd(block) : null;
-		const isLineSelected =
-			start != null && end != null && state.selection.from === start && state.selection.to === end;
-		if (
-			this.selection.selected() == null &&
-			start != null &&
-			end != null &&
-			!isLineSelected &&
-			end > start
-		) {
-			view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, start, end)));
-			return true;
+		const { selection } = state;
+		if (this.selection.selected() == null && selection instanceof TextSelection) {
+			const start = selection.$from.start();
+			const end = selection.$from.end();
+			const isSelected = selection.from === start && selection.to === end;
+			if (!isSelected && end > start) {
+				view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, start, end)));
+				return true;
+			}
 		}
 		this.selection.select({ from: 0, to: state.doc.content.size });
 		return true;

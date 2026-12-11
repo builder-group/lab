@@ -1,5 +1,18 @@
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, expectPage, openPage, settled, sidebar, test } from '../test';
+import {
+	box,
+	changesList,
+	editor,
+	expect,
+	expectPage,
+	openPage,
+	pointAt,
+	settled,
+	showChanges,
+	shownPane,
+	sidebar,
+	test
+} from '../test';
 
 /** The open page's file as Markdown text */
 function markdownText(page: Page): Locator {
@@ -35,9 +48,17 @@ test.describe('markdown mode', () => {
 		await page.keyboard.press('Meta+Shift+Backslash');
 		await expect(markdownText(page)).toContainText('status: draft');
 		await expect(markdownText(page)).toContainText('Tomatoes along the fence.');
-		// The title is the file's name, not a line of the text, so it isn't edited here
-		await expect(page.getByRole('heading', { name: 'Garden plan', level: 1 })).toBeVisible();
+		// No Page or Markdown switch in the page's bar: the ⋯ and ⇧⌘\ go in and out, as Notion's page has no tabs
+		const modes = page.getByRole('tablist', { name: 'Show as' });
+		await expect(modes).toHaveCount(0);
+		// The file in place of the page, as a code editor across the content area's whole width, its line numbers at the
+		// left edge; the title, the file's name, is the tab's and the breadcrumb's
+		await expect(page.getByRole('heading', { name: 'Garden plan', level: 1 })).toHaveCount(0);
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveCount(0);
+		const area = await box(shownPane(page).locator('[data-page-scroll]'));
+		const source = await box(page.getByRole('region', { name: 'Markdown' }));
+		expect(Math.abs(source.x - area.x)).toBeLessThanOrEqual(1);
+		expect(source.width).toBeGreaterThan(area.width - 20);
 
 		await textLine(page, 'status: draft').click();
 		await page.keyboard.press('End');
@@ -54,8 +75,10 @@ test.describe('markdown mode', () => {
 		// The panel's properties follow the text
 		await expect(properties.getByRole('listitem', { name: 'status' })).toContainText('done');
 
-		await page.getByRole('button', { name: 'Done', exact: true }).click();
+		await page.getByRole('button', { name: 'Page actions' }).click();
+		await page.getByRole('menuitem', { name: 'Edit as page' }).click();
 		await expect(markdownText(page)).toHaveCount(0);
+		await expect(modes).toHaveCount(0);
 		await expect(editor(page)).toContainText('Tomatoes along the fence. And basil.');
 		await expect(editor(page)).toHaveAttribute('contenteditable', 'true');
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
@@ -90,7 +113,7 @@ test.describe('markdown mode', () => {
 		await expect
 			.poll(() => workspace.read('garden-plan.md'))
 			.toBe(`${text}\n<!-- Ask about the seeds -->\n`);
-		await page.getByRole('button', { name: 'Done', exact: true }).click();
+		await page.keyboard.press('Meta+Shift+Backslash');
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans.');
@@ -133,7 +156,7 @@ test.describe('markdown mode', () => {
 			);
 	});
 
-	test('should switch from the page menu and ⇧⌘\\, stay on across a reload and leave ⌘\\ to the sidebar', async ({
+	test('should switch from the page menu and ⇧⌘\\ for the page in front, keep it when the tab goes back to the page and leave ⌘\\ to the sidebar', async ({
 		page,
 		workspace
 	}) => {
@@ -141,12 +164,24 @@ test.describe('markdown mode', () => {
 		await page.getByRole('button', { name: 'Page actions' }).click();
 		await page.getByRole('menuitem', { name: 'Edit as Markdown' }).click();
 		await expect(markdownText(page)).toContainText('Tomatoes along the fence.');
+		// The ⋯ names the way back while the file shows
+		await page.getByRole('button', { name: 'Page actions' }).click();
+		await expect(page.getByRole('menuitem', { name: 'Edit as page' })).toBeVisible();
+		await expect(page.getByRole('menuitem', { name: 'Edit as Markdown' })).toHaveCount(0);
+		await page.keyboard.press('Escape');
 
-		// Kept on this device, for every page tab
-		await page.reload();
-		await expect(markdownText(page)).toContainText('Tomatoes along the fence.');
+		// Another page opens as its page, as VS Code's preview is its own editor's
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome', exact: true }).click();
+		await expect(editor(page)).toContainText('Pages save as you type');
+		await expect(markdownText(page)).toHaveCount(0);
+		await page.keyboard.press('Meta+Shift+Backslash');
 		await expect(markdownText(page)).toContainText('Pages save as you type');
+		await page.keyboard.press('Meta+Shift+Backslash');
+		await expect(markdownText(page)).toHaveCount(0);
+
+		// Back in the same tab, the page shows as it was left
+		await page.keyboard.press('Meta+BracketLeft');
+		await expect(markdownText(page)).toContainText('Tomatoes along the fence.');
 
 		await page.keyboard.press('Meta+Backslash');
 		await expect(sidebar(page)).toBeHidden();
@@ -155,7 +190,7 @@ test.describe('markdown mode', () => {
 
 		await page.getByRole('button', { name: 'Page actions' }).click();
 		await page.getByRole('menuitem', { name: 'Edit as page' }).click();
-		await expect(editor(page)).toContainText('Pages save as you type');
+		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 		await expect(markdownText(page)).toHaveCount(0);
 	});
 
@@ -193,8 +228,42 @@ test.describe('markdown mode', () => {
 		await expect(markdownText(page)).toHaveAttribute('contenteditable', 'true');
 		await expect(page.getByRole('toolbar', { name: 'Changed outside Kioku' })).toHaveCount(0);
 
-		// Done leaves to the page, with the change in it
-		await page.getByRole('button', { name: 'Done', exact: true }).click();
+		// Leaving shows the page, with the change in it
+		await page.keyboard.press('Meta+Shift+Backslash');
 		await expect(editor(page)).toContainText('Another app added peppers.');
+	});
+
+	test('should switch a review between Page and Markdown with ⇧⌘\\, as a page tab, and name the key on the other tab', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await workspace
+			.agent()
+			.edit(
+				'garden-plan.md',
+				'---\ntitle: Garden plan\n---\nTomatoes by the wall.\n\nPeas by the gate.\n',
+				'Sunnier'
+			);
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+		const modes = page.getByRole('main').getByRole('tablist', { name: 'Show as' });
+		const tab = (name: string) => modes.getByRole('tab', { name, exact: true });
+		// Kept per device, so the review opens on whichever it was left on
+		const isMarkdown = (await tab('Markdown').getAttribute('aria-selected')) === 'true';
+		const [from, to] = isMarkdown ? ['Markdown', 'Page'] : ['Page', 'Markdown'];
+
+		await page.keyboard.press('Meta+Shift+Backslash');
+		await expect(tab(to)).toHaveAttribute('aria-selected', 'true');
+		await page.keyboard.press('Meta+Shift+Backslash');
+		await expect(tab(from)).toHaveAttribute('aria-selected', 'true');
+		await page.keyboard.press('Meta+Shift+Backslash');
+		await expect(tab('Page')).toHaveAttribute('aria-selected', String(to === 'Page'));
+
+		// The tab that isn't current says what it shows and the key
+		await pointAt(tab(from));
+		const tooltip = page.locator('[data-slot="tooltip"]');
+		await expect(tooltip).toContainText(from === 'Page' ? 'Show as page' : 'Show as Markdown');
+		await expect(tooltip.locator('kbd')).toHaveText('⇧⌘\\');
 	});
 });

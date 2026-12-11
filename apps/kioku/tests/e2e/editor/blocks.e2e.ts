@@ -6,6 +6,7 @@ import {
 	clickOnHover,
 	editor,
 	expect,
+	motionSettled,
 	openPage,
 	overlaps,
 	settled,
@@ -14,6 +15,33 @@ import {
 	toggle,
 	type TBox
 } from '../test';
+
+// A view in each place it can be edited in: a block of one view, a tab of one, and an embed showing one, whose block
+// `file` holds
+const VIEW_PLACES = [
+	{
+		where: 'in a block',
+		pages: { 'Shelf.md': '```kioku.view\ndatabase: reading-list\nview: Cards\n```\n' },
+		file: 'Shelf.md'
+	},
+	{
+		where: 'in a tab of a block',
+		pages: {
+			'Shelf.md':
+				'```kioku.view\ndatabase: reading-list\ntabs:\n  - name: Cards\n    view: Cards\n  - name: Finished\n    view: Finished\n```\n'
+		},
+		file: 'Shelf.md'
+	},
+	{
+		where: 'in an embed of a block',
+		pages: {
+			'Original.md':
+				':::synced ^shelf\n\n```kioku.view\ndatabase: reading-list\nview: Cards\n```\n\n:::\n',
+			'Shelf.md': '![[Original#^shelf]]\n'
+		},
+		file: 'Original.md'
+	}
+];
 
 test.describe('blocks', () => {
 	test('should show the dashboard view blocks with their rows', async ({ page, playground }) => {
@@ -34,7 +62,7 @@ test.describe('blocks', () => {
 		);
 
 		// The embed's name is its heading, and ↗ opens its database
-		await expect(pillars.getByRole('textbox', { name: 'Database title' })).toHaveValue('Pillars');
+		await expect(pillars.getByRole('textbox', { name: 'Database title' })).toHaveText('Pillars');
 		await clickOnHover(pillars, pillars.getByRole('button', { name: 'Open Pillars' }));
 		await expect(page.getByRole('heading', { name: 'Pillars' })).toBeVisible();
 		expect(await playground.read('life-hub.md')).toBe(before);
@@ -70,13 +98,13 @@ test.describe('blocks', () => {
 			[
 				'## ⚡ Tracking',
 				'',
-				'```kioku-view',
+				'```kioku.view',
 				'database: "Plans & Reviews/Daily Tracking"',
 				'```',
 				'',
 				'- Inside a list',
 				'',
-				'  ```kioku-view',
+				'  ```kioku.view',
 				'  database: "Plans & Reviews/Daily Tracking"',
 				'  sort:',
 				'    - property: Habit 3',
@@ -172,7 +200,7 @@ test.describe('blocks', () => {
 		await expect(page.getByRole('region', { name: 'Notes · All' })).toBeVisible();
 		await expect
 			.poll(() => playground.read('life-hub.md'))
-			.toContain('## Inbox\n\n```kioku-view\ndatabase: Notes\n```\n');
+			.toContain('## Inbox\n\n```kioku.view\ndatabase: Notes\n```\n');
 		// Every other block stays as written
 		expect(await playground.read('life-hub.md')).toContain(
 			'> [!note] Pillars, pipelines and vaults\n> Everything links up to a pillar.\n\n## Pillars'
@@ -195,7 +223,7 @@ test.describe('blocks', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Books.md', 'Shelf:\n\n```kioku-view\ndatabase: Reading list\n```\n');
+		await workspace.write('Books.md', 'Shelf:\n\n```kioku.view\ndatabase: reading-list\n```\n');
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Books' }).click();
@@ -216,8 +244,8 @@ test.describe('blocks', () => {
 		workspace
 	}) => {
 		const block = [
-			'```kioku-view',
-			'database: Reading list',
+			'```kioku.view',
+			'database: reading-list',
 			'tabs:',
 			'  - name: Finished',
 			'    view: Finished',
@@ -255,7 +283,7 @@ test.describe('blocks', () => {
 		workspace
 	}) => {
 		const text =
-			'---\ntitle: Allotment\n---\n# Plan\n\n```kioku-contents\n```\n\n## Beds\n\nSoil\n\n:::toggle Paths {level=2}\nGravel\n:::\n';
+			'---\ntitle: Allotment\n---\n# Plan\n\n```kioku.contents\n```\n\n## Beds\n\nSoil\n\n:::toggle Paths {heading=2}\nGravel\n:::\n';
 		await workspace.write('Allotment.md', text);
 		workspace.commit();
 		await workspace.open(page);
@@ -282,7 +310,7 @@ test.describe('blocks', () => {
 		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => workspace.read('Allotment.md'))
-			.toContain('### Water tank\n\n```kioku-contents@1\n```\n');
+			.toContain('### Water tank\n\n```kioku.contents\n```\n');
 		await expect(page.getByRole('navigation', { name: 'Table of contents' })).toHaveCount(2);
 	});
 
@@ -290,7 +318,7 @@ test.describe('blocks', () => {
 		page,
 		playground
 	}) => {
-		await playground.write('Days.md', 'Every day:\n\n```kioku-view\ndatabase: Daily\n```\n');
+		await playground.write('Days.md', 'Every day:\n\n```kioku.view\ndatabase: Daily\n```\n');
 		playground.commit();
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Days' }).click();
@@ -308,12 +336,71 @@ test.describe('blocks', () => {
 		await page.getByRole('option', { name: '25' }).click();
 		await expect
 			.poll(() => playground.read('Days.md'))
-			.toBe('Every day:\n\n```kioku-view\ndatabase: Daily\nlimit: 25\n```\n');
-		// Its foot in view, so the table draws its last rows
+			.toBe('Every day:\n\n```kioku.view\ndatabase: Daily\nlimit: 25\n```\n');
+		// Its foot in view, so the table draws its last rows: the 25th is the last, whatever rows above the window the
+		// table leaves unmounted as it scrolls
 		await page.keyboard.press('Escape');
 		await days.getByRole('button', { name: 'Load more' }).scrollIntoViewIfNeeded();
-		await expect(shownRows).toHaveCount(25);
+		await expect(days.locator('[data-index="24"]').locator('[data-row-title]')).toHaveCount(1);
+		await expect(days.locator('[data-index="25"]')).toHaveCount(0);
 	});
+
+	for (const { where, pages, file } of VIEW_PLACES) {
+		test(`should keep every option of a view ${where}, as the database’s page does, until it is the saved view’s again`, async ({
+			page,
+			workspace
+		}) => {
+			const schema = await workspace.read('reading-list/database.yaml');
+			await workspace.write(
+				'reading-list/database.yaml',
+				schema.replace(
+					'views:\n',
+					'views:\n  - name: Cards\n    type: gallery\n    open: center_peek\n    sort:\n      - { property: Rating, order: descending }\n'
+				)
+			);
+			for (const [name, text] of Object.entries(pages)) {
+				await workspace.write(name, text);
+			}
+			workspace.commit();
+			await workspace.open(page);
+			await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+			const view = page.getByRole('region', { name: 'Reading list · Cards' });
+			const card = view.getByRole('link', { name: 'The Dispossessed', exact: true });
+			await expect(card).toContainText('The ansible chapter is the one to reread.');
+			const layout = async (): Promise<void> => {
+				await clickOnHover(view, view.getByRole('button', { name: 'View settings' }));
+				await page.getByRole('menuitem', { name: /^Layout/ }).click();
+			};
+			const choose = async (setting: string, option: string): Promise<void> => {
+				await page.getByRole('combobox', { name: setting }).click();
+				await page.getByRole('option', { name: option }).click();
+			};
+			const block = (): Promise<string> => workspace.read(file);
+
+			await layout();
+			await choose('Card preview', 'None');
+			await expect(card).not.toContainText('The ansible chapter');
+			await expect.poll(block).toContain('preview: none');
+			await choose('Card size', 'Large');
+			await expect.poll(block).toContain('card_size: large');
+			// Side peek is a view's default, which the block says, since its saved view opens elsewhere
+			await choose('Open pages in', 'Side peek');
+			await expect.poll(block).toContain('open: side_peek');
+
+			// What the saved view has goes back to it
+			await choose('Card size', 'Medium');
+			await choose('Open pages in', 'Center peek');
+			await expect.poll(block).not.toContain('open:');
+			expect(await block()).not.toContain('card_size');
+			await page.keyboard.press('Escape');
+
+			// A sort taken away stays away, though its saved view has one
+			await view.getByRole('button', { name: 'Sort' }).click();
+			await page.getByRole('button', { name: 'Rating' }).click();
+			await page.getByRole('button', { name: 'Delete sort' }).click();
+			await expect.poll(block).toContain('sort: []');
+		});
+	}
 
 	test('should keep a view’s sticky header within its table, leaving with its last row', async ({
 		page,
@@ -322,7 +409,7 @@ test.describe('blocks', () => {
 		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join('\n\n');
 		await playground.write(
 			'Days.md',
-			`Every day:\n\n\`\`\`kioku-view\ndatabase: Daily\n\`\`\`\n\n${lines}\n`
+			`Every day:\n\n\`\`\`kioku.view\ndatabase: Daily\n\`\`\`\n\n${lines}\n`
 		);
 		playground.commit();
 		await playground.open(page);
@@ -352,12 +439,34 @@ test.describe('blocks', () => {
 			.toBeLessThanOrEqual(1);
 	});
 
+	test('should show every tool of a view block’s toolbar without the pointer over it, as far apart as its neighbors', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Shelf.md', '```kioku.view\ndatabase: reading-list\n```\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+		const embed = page.getByRole('region', { name: 'Reading list · All books' });
+		await expect(embed.getByText('Piranesi')).toBeVisible();
+		await page.mouse.move(0, 0);
+		await settled(page);
+		const lefts: number[] = [];
+		for (const name of ['Filter', 'Sort', 'Search in view', 'Open Reading list', 'View settings']) {
+			const tool = embed.getByRole('button', { name, exact: true });
+			await expect(tool).toHaveCSS('opacity', '1');
+			lefts.push((await box(tool)).x);
+		}
+		const steps = lefts.slice(1).map((left, at) => Math.round(left - (lefts[at] ?? 0)));
+		expect(new Set(steps).size).toBe(1);
+	});
+
 	test('should keep a view’s toolbar in a narrow column, its settings in one menu and New as +', async ({
 		page,
 		workspace
 	}) => {
 		const view =
-			'```kioku-view\ndatabase: Reading list\nfilter:\n  - property: Status\n    is: Done\n```';
+			'```kioku.view\ndatabase: reading-list\nfilter:\n  - property: Status\n    is: Done\n```';
 		await workspace.write(
 			'Shelf.md',
 			`::::columns\n:::column\n${view}\n:::\n\n:::column\nMiddle\n:::\n\n:::column\nRight\n:::\n::::\n`
@@ -398,14 +507,14 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('toolbar', { name: 'Filters and sorts' })).toHaveCount(0);
 		await embed.getByRole('button', { name: 'View settings' }).click();
 		await page.getByRole('menuitem', { name: /^Filter/ }).click();
-		await expect(embed.getByRole('group', { name: 'Status is Done' })).toBeVisible();
+		await expect(embed.getByRole('button', { name: 'Status: Done' })).toBeVisible();
 	});
 
 	test('should keep a wide view in a callout or a toggle inside it, scrolling sideways there, as Notion does', async ({
 		page,
 		playground
 	}) => {
-		const view = ['```kioku-view', 'database: Projects', '```'];
+		const view = ['```kioku.view', 'database: Projects', '```'];
 		await playground.write(
 			'Boxed views.md',
 			[
@@ -462,7 +571,7 @@ test.describe('blocks', () => {
 		workspace
 	}) => {
 		const view = (name: string): string =>
-			`\`\`\`kioku-view\ndatabase: Reading list\nview: ${name}\ntype: list\n\`\`\``;
+			`\`\`\`kioku.view\ndatabase: reading-list\nview: ${name}\ntype: list\n\`\`\``;
 		await workspace.write(
 			'Focus.md',
 			`::::columns\n:::column\n${view('Finished')}\n:::\n\n:::column\n${view('All books')}\n:::\n\n:::column\nRight\n:::\n::::\n`
@@ -487,10 +596,8 @@ test.describe('blocks', () => {
 					.evaluate((text) => text.scrollWidth <= text.clientWidth)
 			)
 			.toBe(true);
-		await expect(embed.getByRole('textbox', { name: 'Database title' })).toHaveValue(
-			'Reading list'
-		);
-		await clickOnHover(embed, embed.getByRole('button', { name: 'Open Reading list' }));
+		await expect(embed.getByRole('textbox', { name: 'Database title' })).toHaveText('Reading list');
+		await embed.getByRole('button', { name: 'Open Reading list' }).click();
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	});
 
@@ -504,7 +611,7 @@ test.describe('blocks', () => {
 			'properties:\n  - name: Country\n    type: text\nviews:\n  - name: All\n'
 		);
 		await workspace.write('Packing for trips/Rome.md', '---\nCountry: Italy\n---\n');
-		const view = '```kioku-view\ndatabase: Packing for trips\n```';
+		const view = '```kioku.view\ndatabase: Packing for trips\n```';
 		await workspace.write(
 			'Shelf.md',
 			`::::columns\n:::column\n${view}\n:::\n\n:::column\nRight\n:::\n::::\n`
@@ -517,11 +624,9 @@ test.describe('blocks', () => {
 		await expect(embed.getByText('Rome')).toBeVisible();
 
 		const name = embed.getByRole('textbox', { name: 'Database title' });
-		await expect(name).toHaveValue('Packing for trips');
+		await expect(name).toHaveText('Packing for trips');
 		await expect
-			.poll(() =>
-				name.evaluate((field) => (field as HTMLInputElement).scrollWidth <= field.clientWidth)
-			)
+			.poll(() => name.evaluate((field) => field.scrollWidth <= field.clientWidth))
 			.toBe(true);
 		await expect(embed.getByRole('button', { name: /^All/ })).toHaveCount(0);
 
@@ -535,13 +640,23 @@ test.describe('blocks', () => {
 			.click();
 		await expect.poll(() => workspace.read('Shelf.md')).toContain('type: list');
 		await expect(page.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true');
+		// The four tiles are one row, so ↓ and ↑ step along it as → and ← do, rather than by a row of three
+		await page.getByRole('radio', { name: 'List' }).press('ArrowDown');
+		await expect(page.getByRole('radio', { name: 'Gallery' })).toBeFocused();
+		await expect(page.getByRole('radio', { name: 'Gallery' })).toHaveAttribute(
+			'aria-checked',
+			'true'
+		);
+		await page.keyboard.press('ArrowUp');
+		await expect(page.getByRole('radio', { name: 'List' })).toBeFocused();
+		await expect.poll(() => workspace.read('Shelf.md')).toContain('type: list');
 	});
 
 	test('should hide a view’s database title from its Layout settings, kept in its block, its tabs staying, as Notion does', async ({
 		page,
 		workspace
 	}) => {
-		const block = '```kioku-view\ndatabase: Reading list\n```';
+		const block = '```kioku.view\ndatabase: reading-list\n```';
 		await workspace.write('Shelf.md', `${block}\n`);
 		workspace.commit();
 		await workspace.open(page);
@@ -559,7 +674,7 @@ test.describe('blocks', () => {
 		await setTitleShown();
 		await expect
 			.poll(() => workspace.read('Shelf.md'))
-			.toBe('```kioku-view\ndatabase: Reading list\nshow_title: false\n```\n');
+			.toBe('```kioku.view\ndatabase: reading-list\nshow_title: false\n```\n');
 		await expect(title).toHaveCount(0);
 		await expect(embed.getByRole('button', { name: /^All books/ })).toBeVisible();
 		await expect(embed.getByRole('button', { name: 'Finished' })).toBeVisible();
@@ -574,7 +689,7 @@ test.describe('blocks', () => {
 		workspace
 	}) => {
 		const block =
-			'```kioku-view\ndatabase: Reading list\nfilter:\n  - property: Status\n    is: Done\nsort:\n  - property: Rating\n    order: descending\n```';
+			'```kioku.view\ndatabase: reading-list\nfilter:\n  - property: Status\n    is: Done\nsort:\n  - property: Rating\n    order: descending\n```';
 		await workspace.write('Books.md', `Shelf:\n\n${block}\n`);
 		workspace.commit();
 		await workspace.open(page);
@@ -584,7 +699,7 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('toolbar', { name: 'Filters and sorts' })).toHaveCount(0);
 
 		await clickOnHover(embed, embed.getByRole('button', { name: 'Sort', exact: true }));
-		await expect(embed.getByRole('group', { name: 'Status is Done' })).toBeVisible();
+		await expect(embed.getByRole('button', { name: 'Status: Done' })).toBeVisible();
 		await expect(
 			embed
 				.getByRole('toolbar', { name: 'Filters and sorts' })
@@ -594,7 +709,7 @@ test.describe('blocks', () => {
 		// The database's own page shows its view's chips at once
 		await embed.getByRole('button', { name: 'Open Reading list' }).click();
 		await page.getByRole('button', { name: 'Finished' }).click();
-		await expect(page.getByRole('group', { name: 'Status is Done' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Status: Done' })).toBeVisible();
 	});
 
 	test('should group an embed and choose its columns from its own toolbar', async ({
@@ -603,7 +718,7 @@ test.describe('blocks', () => {
 	}) => {
 		await workspace.write(
 			'Books.md',
-			'Shelf:\n\n```kioku-view\ndatabase: Reading list\nview: All books\ncolumns: [Status, Author]\n```\n'
+			'Shelf:\n\n```kioku.view\ndatabase: reading-list\nview: All books\ncolumns: [Status, Author]\n```\n'
 		);
 		workspace.commit();
 		await workspace.open(page);
@@ -640,10 +755,11 @@ test.describe('blocks', () => {
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await expect(page.getByRole('menuitem', { name: /^Today/ })).toContainText('Default');
 		await page.getByRole('menuitem', { name: /^Today/ }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Today');
+		// Beside the one its repeat made as the workspace opened
 		await expect
-			.poll(() => playground.read('daily/untitled.md'))
-			.toMatch(/^---\ntitle: ""\nArchived: false\n---\n## Plan\n\n- \[ \] Three priorities\n/);
+			.poll(() => playground.read('daily/today-2.md'))
+			.toMatch(/^---\ntitle: Today\nArchived: false\n---\n## Plan\n\n- \[ \] Three priorities\n/);
 	});
 
 	test('should number a list from the number it is written with', async ({ page, workspace }) => {
@@ -805,6 +921,27 @@ test.describe('blocks', () => {
 		await expect(search.getByRole('option', { name: 'More results' })).toBeHidden();
 	});
 
+	test('should offer the page visited last first among pages the [[ search finds alike, as ⌘K does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Links.md', 'Read\n');
+		await workspace.write('Garden log.md', 'Sowed.\n');
+		await workspace.write('Garden notes.md', 'Mulch.\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Garden notes' }).click();
+		await expect(editor(page).getByText('Mulch.')).toBeVisible();
+		await sidebar(page).getByRole('treeitem', { name: 'Links' }).click();
+		await editor(page).getByText('Read').click();
+		await page.keyboard.press('End');
+
+		await page.keyboard.type(' [[Garden');
+
+		const search = page.getByRole('listbox', { name: 'Link to page' });
+		await expect(search.getByRole('option').first()).toHaveAccessibleName(/^Garden notes/);
+	});
+
 	test('should offer a database in the [[ search, as Notion does, and link it by its folder', async ({
 		page,
 		workspace
@@ -830,12 +967,9 @@ test.describe('blocks', () => {
 	}) => {
 		// Each database has a page beside its folder that introduces it, as a Notion import's do; Notes has no icon
 		await workspace.write('Books.md', 'What I read.\n');
-		await workspace.write(
-			'Books/database.yaml',
-			'$kioku: database@1\nicon: "📚"\nproperties: []\n'
-		);
+		await workspace.write('Books/database.yaml', 'icon: "📚"\nproperties: []\n');
 		await workspace.write('Notes.md', 'Loose notes.\n');
-		await workspace.write('Notes/database.yaml', '$kioku: database@1\nproperties: []\n');
+		await workspace.write('Notes/database.yaml', 'properties: []\n');
 		await workspace.write(
 			'Links.md',
 			'[[Notes|Jottings]]\n\n[[Books|Library]]\n\n[[Garden plan]]\n\n[[Welcome|👋 Welcome]]\n\n[[Welcome|🌱 Start here]]\n\n⭕ [[Welcome|Today]]\n\nSee [[Welcome|the welcome]]\n'
@@ -876,8 +1010,19 @@ test.describe('blocks', () => {
 		await page.keyboard.type(' @Zinnia');
 		const menu = page.getByRole('listbox', { name: 'Mention' });
 		await expect(menu.getByRole('option').last()).toHaveAccessibleName('New page Zinnia');
+		// What was typed is on the gray pill the / menu's has, until the menu closes
+		const pill = editor(page).locator('.kioku-query-pill');
+		await expect(pill).toHaveText('@Zinnia');
+		await page.keyboard.press('Escape');
+		await expect(menu).toBeHidden();
+		await expect(pill).toHaveCount(0);
+		await page.keyboard.type('s');
+		await expect(pill).toHaveText('@Zinnias');
+		await page.keyboard.press('Backspace');
+		await expect(menu.getByRole('option').last()).toHaveAccessibleName('New page Zinnia');
 		await page.keyboard.press('Enter');
 		await expect(menu).toBeHidden();
+		await expect(pill).toHaveCount(0);
 		await expect.poll(() => workspace.read('Seeds.md')).toContain('Sow in March. [[Zinnia]]');
 	});
 
@@ -885,7 +1030,7 @@ test.describe('blocks', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('kioku.yaml', '$kioku: workspace@1\nname: Allotment\n');
+		await workspace.write('kioku.yaml', 'format: 1\nname: Allotment\n');
 		await workspace.write('Seeds.md', 'Sow in March.\n');
 		await workspace.write('Beds.md', '# Beds\n');
 		await workspace.write('Beds/Raised beds.md', 'Two by four.\n');
@@ -945,6 +1090,36 @@ test.describe('block chrome', () => {
 				return Math.abs(grip.y + grip.height / 2 - (row.y + row.height / 2));
 			})
 			.toBeLessThanOrEqual(1);
+	});
+
+	test('should stand the + and the handle at their block’s own indent, also in a callout, a colored toggle or a synced block, as Notion does [H2]', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(
+			page,
+			workspace,
+			'Blocks',
+			'Plain\n\n> [!tip] Callout\n>\n> In callout\n\n- [ ] To-do {background=red}\n\n  In color\n\n:::synced ^shared\n\nSynced\n\nIn synced\n\n:::\n'
+		);
+		const add = page.getByRole('button', { name: 'Add a block below' });
+		/** How far the handle ends before the block holding `text`, `null` until it is level with it */
+		const room = async (text: string): Promise<number | null> => {
+			const own = editor(page).locator('.kk-block', { hasText: text }).last();
+			const [grip, at] = await Promise.all([box(handle(page)), box(own)]);
+			const isLevel = grip.y < at.y + at.height && grip.y + grip.height > at.y;
+			return isLevel ? at.x - (grip.x + grip.width) : null;
+		};
+		await editor(page).getByText('Plain').hover();
+		await expect.poll(() => room('Plain')).not.toBeNull();
+		const plain = await room('Plain');
+		for (const text of ['In callout', 'In color', 'In synced']) {
+			await editor(page).getByText(text).hover();
+			await expect.poll(() => room(text), text).toBeCloseTo(plain ?? 0, 0);
+			// Over the frame's edge too it is there to press
+			await add.hover();
+			await expect(add).toBeVisible();
+		}
 	});
 
 	test('should close the + menu and the block menu on a click elsewhere or Escape', async ({
@@ -1118,23 +1293,62 @@ test.describe('block chrome', () => {
 		}
 	});
 
-	test('should move a submenu up to fit the window rather than scroll it', async ({
+	test('should open a submenu level with its row where it fits whole, else slide it up to show whole, as AppKit’s and Notion’s', async ({
 		page,
 		workspace
 	}) => {
-		await page.setViewportSize({ width: 1280, height: 760 });
 		await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n\nThree\n\nFour\n\nFive\n\nSix\n');
-		await clickOnHover(editor(page).getByText('Four'), handle(page));
-		await page.getByRole('option', { name: 'Turn into' }).hover();
 		const turn = page.getByRole('listbox', { name: 'Turn into' });
-		await expect(turn).toBeVisible();
-		await expect
-			.poll(async () => {
-				const { y, height } = await box(turn);
-				return y + height;
-			})
-			.toBeLessThanOrEqual(760 - 7);
-		expect(await turn.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+		const open = async (block: string): Promise<{ row: TBox; list: TBox }> => {
+			await clickOnHover(editor(page).getByText(block, { exact: true }), handle(page));
+			const row = page.getByRole('option', { name: 'Turn into' });
+			await expect(row).toBeVisible();
+			await motionSettled(page);
+			await row.hover();
+			await expect(turn).toBeVisible();
+			return { row: await box(row), list: await box(turn) };
+		};
+		const close = async (): Promise<void> => {
+			await page.keyboard.press('Escape');
+			await page.keyboard.press('Escape');
+			await expect(turn).toBeHidden();
+		};
+		// Every row it shows is whole, but for the few pixels of the next one under its bottom inset
+		const rowsWhole = (): Promise<boolean> =>
+			turn.evaluate((element) => {
+				const shown = element.getBoundingClientRect();
+				return [...element.querySelectorAll('[role="option"]')].every((row) => {
+					const { top, bottom, height } = row.getBoundingClientRect();
+					const visible = Math.min(bottom, shown.bottom) - Math.max(top, shown.top);
+					return visible <= 5.5 || visible >= height - 0.5;
+				});
+			});
+		const scrolls = (): Promise<boolean> =>
+			turn.evaluate((element) => element.scrollHeight > element.clientHeight + 1);
+
+		// Room for it whole below its row: level with the row
+		await page.setViewportSize({ width: 1280, height: 760 });
+		let placed = await open('One');
+		expect(Math.abs(placed.list.y - placed.row.y)).toBeLessThanOrEqual(5);
+		expect(await scrolls()).toBe(false);
+		await close();
+
+		// Not whole below its row: it slides up to show every row, the edge's margin above the window's bottom, as
+		// Notion's Color shows its twenty
+		placed = await open('Four');
+		expect(placed.list.y).toBeLessThan(placed.row.y - 24);
+		expect(placed.list.y + placed.list.height).toBeGreaterThan(760 - 14);
+		expect(placed.list.y + placed.list.height).toBeLessThanOrEqual(760 - 11);
+		expect(await scrolls()).toBe(false);
+		await close();
+
+		// Taller than the window: only what doesn't fit scrolls, ending on a whole row
+		await page.setViewportSize({ width: 1280, height: 400 });
+		placed = await open('One');
+		expect(placed.list.y).toBeLessThan(placed.row.y - 24);
+		expect(placed.list.y + placed.list.height).toBeGreaterThan(400 - 14);
+		expect(placed.list.y + placed.list.height).toBeLessThanOrEqual(400 - 11);
+		expect(await rowsWhole()).toBe(true);
 	});
 
 	test('should open every menu near the page’s bottom without scrolling the page', async ({
@@ -1346,7 +1560,7 @@ test.describe('block chrome', () => {
 		const lines = Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`);
 		await openPage(page, workspace, 'Blocks', `${lines.join('\n\n')}\n`);
 		const menu = page.getByRole('listbox', { name: 'Blocks' });
-		const pill = editor(page).locator('.kioku-slash-pill');
+		const pill = editor(page).locator('.kioku-query-pill');
 
 		// With room below the line, the menu opens below it, and shows Quote and Callout without scrolling
 		await editor(page).getByText('Line 2', { exact: true }).click();

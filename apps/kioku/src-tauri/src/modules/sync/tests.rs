@@ -6,7 +6,7 @@ use crate::modules::sync::commands::{
     connect_backup, resolve_conflicts, stop_connecting, sync, sync_conflicts, ConflictChoice,
     ConflictKeep, Resolved,
 };
-use crate::modules::sync::remote::{remote_url, SyncResult};
+use crate::modules::sync::remote::{remote_url, SyncResult, NEWER};
 use crate::modules::testing::write_text;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -87,6 +87,31 @@ fn a_version_saved_on_one_device_arrives_on_the_other() {
     assert_eq!(sync(d.there.clone()).unwrap(), synced(true));
 
     assert_eq!(read(&d.there, "Note.md"), "two\n");
+}
+
+#[test]
+fn a_sync_stops_at_a_workspace_a_newer_kioku_saved() {
+    let d = two_devices();
+    save(&d.there, "Note.md", "two\n");
+    // As a newer Kioku upgrades it there, and syncs
+    let there = Path::new(&d.there);
+    fs::write(there.join("kioku.yaml"), "format: 2\n").unwrap();
+    crate::modules::history::git::commit(there, &["kioku.yaml".into()], "Update").unwrap();
+    run_ok(there, &["push", "-q", "origin", "main"]).unwrap();
+    let stopped = SyncResult::Failed {
+        message: NEWER.to_string(),
+    };
+
+    assert_eq!(sync(d.here.clone()).unwrap(), stopped);
+    assert_eq!(read(&d.here, "Note.md"), "one\n");
+
+    // Nor with a version of its own to bring together with the other's
+    save(&d.here, "Plan.md", "Third\n");
+    assert_eq!(sync(d.here.clone()).unwrap(), stopped);
+    assert_eq!(read(&d.here, "Note.md"), "one\n");
+
+    // Nor from the upgraded one, back on a Kioku that doesn't know its version
+    assert_eq!(sync(d.there.clone()).unwrap(), stopped);
 }
 
 #[test]
@@ -627,7 +652,10 @@ fn deletions_of_pages_never_in_a_version_survive_syncs_versions_and_gc() {
 
     // Each comes back byte for byte, from the toast's Undo and from Trash
     assert_eq!(
-        bring_back(d.here.clone(), vec!["Today.md".into()]).unwrap(),
+        bring_back(d.here.clone(), vec!["Today.md".into()])
+            .unwrap()
+            .answer
+            .files,
         vec!["Today.md".to_string()]
     );
     assert_eq!(read(&d.here, "Today.md"), agents);
@@ -641,6 +669,7 @@ fn deletions_of_pages_never_in_a_version_survive_syncs_versions_and_gc() {
     assert!(trash_items(d.here.clone()).unwrap().is_empty());
     assert!(bring_back(d.here.clone(), vec!["Morning.md".into()])
         .unwrap()
+        .files
         .is_empty());
 }
 

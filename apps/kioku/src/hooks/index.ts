@@ -8,4 +8,4 @@ export {
 	usePaneShown,
 	useWhileShown,
 	type TPaneShown
-} from '../components/lib/use-pane-shown';
+} from '@/components';

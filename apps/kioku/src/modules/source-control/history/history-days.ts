@@ -1,5 +1,6 @@
 import type { Version } from '@/environment';
 import { isoDay, recentDay } from '@/lib';
+import { versionActivity } from '../authors';
 
 /** A day of History: its versions newest first, as rows, under a header such as "Today · 3 versions" */
 export interface THistoryDay {
@@ -8,7 +9,7 @@ export interface THistoryDay {
 	 * date order such as a rebase leaves, gets `#2` and so on.
 	 */
 	key: string;
-	/** "Today", "Yesterday", "17 Oct", or "17 Oct 2025" in another year */
+	/** "Today", "Yesterday", "Oct 17", or "Oct 17, 2025" in another year */
 	label: string;
 	/** How many versions the day has, also those folded into runs */
 	count: number;
@@ -21,10 +22,11 @@ export type THistoryRow =
 	| { kind: 'run'; versions: Version[]; by: string };
 
 /**
- * Versions grouped by the local day they were made, newest first. Within a day, versions saved one after another by
- * the same person with no agent's writes, such as versions saved after a pause, fold into "4 versions by you" from
- * `RUN_MIN` on, so many small versions don't bury the others. The newest version always shows on its own, since it
- * carries the branch. `user` is the name your versions are saved under.
+ * Versions grouped by the local day they were made, newest first. Within a day, versions saved one after another by the
+ * same person with no agent's writes, such as versions saved after a pause, fold into "4 versions by you" from
+ * `RUN_MIN` on, so many small versions don't bury the others. A version someone named shows on its own, its name being
+ * what it is found by, and so does the newest, since it carries the branch. `user` is the name your versions are saved
+ * under.
  */
 export function historyDays(versions: Version[], user: string, now = Date.now()): THistoryDay[] {
 	const days: THistoryDay[] = [];
@@ -75,12 +77,15 @@ function dayRows(versions: Version[], user: string, hasNewest: boolean): THistor
 			return;
 		}
 		const last = run.at(-1);
-		const isCredited = version.agents.length > 0 || version.outside.length > 0;
-		const isSameRun = last != null && last.author === version.author && !isCredited;
+		const isOnItsOwn =
+			version.agents.length > 0 ||
+			version.outside.length > 0 ||
+			versionActivity(version, user).did == null;
+		const isSameRun = last != null && last.author === version.author && !isOnItsOwn;
 		if (!isSameRun) {
 			endRun();
 		}
-		if (isCredited) {
+		if (isOnItsOwn) {
 			rows.push({ kind: 'version', version, isNewest: false });
 		} else {
 			run.push(version);

@@ -1,9 +1,11 @@
 //! The schema's edits: `properties:` of a `database.yaml`, and the `templates:` section
 
 use super::{kept_order, list_mut, set_key, string, word, TOP_ORDER};
-use crate::modules::database::definition::{OptionColor, Period, PropertyType, Repeat};
+use crate::modules::database::definition::{OptionColor, PropertyType};
 use crate::modules::database::schema::StatusGroup;
-use kioku_format::database::{OPTION_KEYS, PROPERTY_KEYS, TEMPLATE_KEYS};
+use kioku_format::database::{is_title_name, OPTION_KEYS, PROPERTY_KEYS};
+use kioku_format::frontmatter::is_reserved_key;
+use kioku_format::yaml;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use yaml_rust2::yaml::Hash;
@@ -55,6 +57,9 @@ pub struct PropertyOption {
     pub color: Option<OptionColor>,
 }
 
+/// The option every row of a new status starts at, its first
+pub const STATUS_START: &str = STATUS_OPTIONS[0].0;
+
 /// The options a new status starts with, like Notion's
 const STATUS_OPTIONS: [(&str, StatusGroup); 3] = [
     ("Not started", StatusGroup::Todo),
@@ -92,6 +97,7 @@ pub fn duplicate(doc: &mut Hash, title: &str, name: &str, copy: &str) -> Result<
     set_key(&mut item, "name", Some(string(copy)), PROPERTY_KEYS);
     item.remove(&string("reverse"));
     properties.insert(at + 1, Yaml::Hash(item));
+    super::page::list_after(doc, name, copy);
     return Ok(());
 }
 
@@ -122,10 +128,11 @@ pub fn set(
     return Ok(());
 }
 
-/// Takes the property out, and out of every view naming it
+/// Takes the property out, and out of `page:` and every view naming it
 pub fn remove(doc: &mut Hash, title: &str, name: &str) -> Result<(), String> {
     let at = index(doc, title, name)?;
     list_mut(doc, "properties", TOP_ORDER).remove(at);
+    super::page::forget_property(doc, name);
     if let Some(Yaml::Array(views)) = doc.get_mut(&string("views")) {
         for view in views.iter_mut() {
             if let Yaml::Hash(view) = view {
@@ -148,11 +155,19 @@ fn index(doc: &Hash, title: &str, name: &str) -> Result<usize, String> {
 }
 
 fn check_free(doc: &Hash, title: &str, name: &str) -> Result<(), String> {
+    return check_name(title, name, index(doc, title, name).is_ok());
+}
+
+/// Refuses a name a property of the database `title` can't get: one `is_taken` by another, the title's, or one a
+/// page's own keys may have
+pub fn check_name(title: &str, name: &str, is_taken: bool) -> Result<(), String> {
     if name.trim().is_empty() || name != name.trim() {
         return Err("A property's name can't be empty or start or end with a space.".to_string());
     }
-    // The title column is `title:` in rows and Name in views
-    if name == "Name" || name == "title" || index(doc, title, name).is_ok() {
+    if is_reserved_key(name) {
+        return Err("A property's name can't start with $.".to_string());
+    }
+    if is_taken || is_title_name(name) {
         return Err(format!("{title} has a property called {name} already."));
     }
     return Ok(());
@@ -245,8 +260,8 @@ fn options_of(item: &Hash) -> Vec<PropertyOption> {
         .iter()
         .filter_map(|option| {
             let (name, map) = match option {
-                Yaml::Hash(map) => (scalar_text(map.get(&string("name"))?)?, Some(map)),
-                other => (scalar_text(other)?, None),
+                Yaml::Hash(map) => (yaml::scalar_text(map.get(&string("name"))?)?, Some(map)),
+                other => (yaml::scalar_text(other)?, None),
             };
             let text = |key: &str| map?.get(&string(key))?.as_str();
             return Some(PropertyOption {
@@ -256,10 +271,6 @@ fn options_of(item: &Hash) -> Vec<PropertyOption> {
             });
         })
         .collect();
-}
-
-fn scalar_text(value: &Yaml) -> Option<String> {
-    return super::lines::key_name(value);
 }
 
 /// `options:` as `options` lists them, each written as before where it was there: a name alone where it has no color
@@ -273,9 +284,12 @@ fn set_options(item: &mut Hash, kind: PropertyType, options: &[PropertyOption]) 
     let find = |name: &str| {
         return written.iter().find(|w| match w {
             Yaml::Hash(map) => {
-                map.get(&string("name")).and_then(scalar_text).as_deref() == Some(name)
+                map.get(&string("name"))
+                    .and_then(yaml::scalar_text)
+                    .as_deref()
+                    == Some(name)
             }
-            other => scalar_text(other).as_deref() == Some(name),
+            other => yaml::scalar_text(other).as_deref() == Some(name),
         });
     };
     let items = options
@@ -309,82 +323,4 @@ fn set_options(item: &mut Hash, kind: PropertyType, options: &[PropertyOption]) 
     let old = item.get(&string("options")).cloned();
     let value = kept_order(old.as_ref(), Yaml::Array(items));
     set_key(item, "options", Some(value), PROPERTY_KEYS);
-}
-
-// MARK: - Templates
-
-/// Sets the template New starts from
-pub fn set_default_template(doc: &mut Hash, template: Option<&str>) {
-    let mut section = section(doc);
-    set_key(&mut section, "default", template.map(string), TEMPLATE_KEYS);
-    put_section(doc, section);
-}
-
-pub fn set_repeat(doc: &mut Hash, template: &str, repeat: Option<&Repeat>) {
-    let mut section = section(doc);
-    let mut list = match section.get(&string("repeat")) {
-        Some(Yaml::Array(items)) => items.clone(),
-        _ => Vec::new(),
-    };
-    let at = list.iter().position(|item| {
-        return matches!(item, Yaml::Hash(h) if h.get(&string("template")).and_then(Yaml::as_str) == Some(template));
-    });
-    match (at, repeat) {
-        (Some(at), None) => {
-            list.remove(at);
-        }
-        (Some(at), Some(repeat)) => {
-            list[at] = kept_order(Some(&list[at]), repeat_yaml(template, repeat))
-        }
-        (None, Some(repeat)) => list.push(repeat_yaml(template, repeat)),
-        (None, None) => {}
-    }
-    let list = (!list.is_empty()).then_some(Yaml::Array(list));
-    set_key(&mut section, "repeat", list, TEMPLATE_KEYS);
-    put_section(doc, section);
-}
-
-fn repeat_yaml(template: &str, repeat: &Repeat) -> Yaml {
-    let mut out = Hash::new();
-    out.insert(string("template"), string(template));
-    out.insert(string("every"), word(repeat.every));
-    if repeat.every == Period::Week {
-        let days = repeat
-            .weekdays
-            .clone()
-            .unwrap_or_default()
-            .into_iter()
-            .map(word)
-            .collect::<Vec<_>>();
-        let days = if days.is_empty() {
-            vec![string("monday")]
-        } else {
-            days
-        };
-        out.insert(string("on"), Yaml::Array(days));
-    }
-    if let Some(day) = repeat
-        .day
-        .filter(|d| repeat.every == Period::Month && *d != 1)
-    {
-        out.insert(string("on"), Yaml::Integer(i64::from(day)));
-    }
-    if let Some(at) = &repeat.at {
-        out.insert(string("at"), string(at));
-    }
-    return Yaml::Hash(out);
-}
-
-/// `templates:`, empty when missing
-fn section(doc: &Hash) -> Hash {
-    return match doc.get(&string("templates")) {
-        Some(Yaml::Hash(section)) => section.clone(),
-        _ => Hash::new(),
-    };
-}
-
-/// Puts `templates:` back, or takes it out once empty, rather than leaving `{}`
-fn put_section(doc: &mut Hash, section: Hash) {
-    let value = (!section.is_empty()).then_some(Yaml::Hash(section));
-    set_key(doc, "templates", value, TOP_ORDER);
 }

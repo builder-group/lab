@@ -19,7 +19,7 @@ const fileEntries = vi.mocked(commands.fileEntries);
 // A write's answer without titles or icons
 const NO_NAMES = { titles: { shown: {}, written: {} }, icons: {} };
 
-const NO_SETTINGS = { name: null, favorites: [], propertyTypes: [] };
+const NO_SETTINGS = { name: null, favorites: [], propertyTypes: [], isNewer: false };
 
 function page(path: string): FileEntry {
 	return {
@@ -32,6 +32,9 @@ function page(path: string): FileEntry {
 		templateOf: null
 	};
 }
+
+// A title's inline nodes as Rust reads them
+const TODAY = [{ type: 'date', start: '2026-12-03', span: { start: 0, end: 11 } }];
 
 describe('FileTree class', () => {
 	beforeEach(() => {
@@ -62,6 +65,37 @@ describe('FileTree class', () => {
 		expect(listed).toEqual([2]);
 	});
 
+	it('should show the page that introduces a database as the database, with its icon unless it has its own', async () => {
+		// Prepare
+		const tree = new FileTree('/workspace', 'Workspace', () => {});
+		const database = (path: string): FileEntry => ({
+			...page(path),
+			isDir: true,
+			kind: 'database',
+			companion: `${path}.md`
+		});
+		fileEntries.mockResolvedValue([
+			database('Daily'),
+			{ ...page('Daily.md'), companion: 'Daily' },
+			database('Weekly'),
+			{ ...page('Weekly.md'), companion: 'Weekly' },
+			{ ...page('Trips.md'), companion: 'Trips' }
+		]);
+		const sun = { value: '☀️', isFile: false };
+		vi.mocked(commands.pageIcons).mockResolvedValue({ 'Daily': sun, 'Weekly.md': sun });
+
+		// Act
+		await tree.refresh();
+
+		// Assert
+		expect(tree.iconOwner('Daily.md')).toBe('Daily');
+		expect(tree.iconOwner('Weekly.md')).toBe('Weekly.md');
+		expect(tree.iconOwner('Weekly')).toBe('Weekly.md');
+		expect(tree.iconOwner('Trips.md')).toBeNull();
+		expect(tree.shownKind('Daily.md')).toBe('database');
+		expect(tree.shownKind('Trips.md')).toBe('page');
+	});
+
 	it('should keep the file list when a read lists the same files', async () => {
 		// Prepare
 		const tree = new FileTree('/workspace', 'Workspace', () => {});
@@ -86,7 +120,7 @@ describe('FileTree class', () => {
 			.mockResolvedValueOnce({ shown: { 'garden-plan.md': 'Garden plan' }, written: {} })
 			.mockResolvedValueOnce({
 				shown: { 'ideas/garden-plan.md': 'Garden plan', 'Journal/today.md': 'Today' },
-				written: { 'Journal/today.md': '@2026-12-03' }
+				written: { 'Journal/today.md': { title: '@2026-12-03', parts: JSON.stringify(TODAY) } }
 			});
 		await tree.refresh();
 
@@ -98,10 +132,22 @@ describe('FileTree class', () => {
 		expect(tree.titleOf('garden-plan.md')).toBe('Garden plan');
 		expect(tree.pageTitle('Journal/2026-11-27')).toBe('2026-11-27');
 		expect(tree.titleOf('ideas')).toBe('ideas');
-		// A title shows in words, and keeps how `title:` holds it for an Undo
+		// A title shows in words, and keeps how `title:` holds it for an Undo and for where it is edited
 		expect(tree.pageTitle('Journal/today.md')).toBe('Today');
 		expect(tree.writtenTitleOf('Journal/today.md')).toBe('@2026-12-03');
+		expect(tree.titleLine('Journal/today.md')).toEqual({ parts: TODAY });
 		expect(tree.writtenTitleOf('ideas/garden-plan.md')).toBe('Garden plan');
+		expect(tree.titleLine('ideas/garden-plan.md')).toEqual({ text: 'Garden plan' });
+
+		// Act: a rename of the same file answers a title that is its words
+		tree.take({
+			gone: [],
+			entries: [],
+			names: { titles: { shown: { 'Journal/today.md': 'A day' }, written: {} }, icons: {} }
+		});
+
+		// Assert
+		expect(tree.titleLine('Journal/today.md')).toEqual({ text: 'A day' });
 	});
 
 	it("should list a write's change at once, with titles following moves, and drop a read asked before it", async () => {

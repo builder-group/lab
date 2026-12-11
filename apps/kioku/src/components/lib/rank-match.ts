@@ -16,28 +16,20 @@ export function foldText(text: string): string {
  * How well `query` matches `text`, without case or accents: text that starts with the query first, then text
  * with a word that does, then text whose words start with each of the query's words in any order, as "review
  * weekly" finds Weekly review, then the query anywhere, the shorter text or the earlier place winning within a kind.
- * With `wordStarts`, as ⌘K asks, the query in parts that each start a word, one word after another, also matches,
- * after every other kind, so "wrr" finds Weekly Review & Retro and "lifeho" Life Hub Overview, but "lifeh"
- * never finds The Life Podcast. Every kind marks
- * runs of the query's letters at the start of a word or the text, never single letters scattered through it. `null`
- * when it doesn't match, or the query is empty.
+ * A match never runs across a space the query doesn't have, so "plant" doesn't find Plan the spring beds. `null` when
+ * it doesn't match, or the query is empty.
  */
-export function rankMatch(text: string, query: string, options: TRankOptions = {}): TMatch | null {
+export function rankMatch(text: string, query: string): TMatch | null {
 	const needle = folded(query.trim()).text;
 	if (needle === '') {
 		return null;
 	}
 	const haystack = folded(text);
-	const found = matchFolded(haystack.text, needle, options.wordStarts === true);
+	const found = matchFolded(haystack.text, needle);
 	if (found == null || haystack.origins == null) {
 		return found;
 	}
 	return { ...found, positions: textPositions(found.positions, haystack.origins, text.length) };
-}
-
-export interface TRankOptions {
-	/** Whether the query in parts that each start a word of the text, in order, matches too */
-	wordStarts?: boolean;
 }
 
 export interface TMatch {
@@ -49,13 +41,13 @@ export interface TMatch {
 }
 
 /** The kinds of match, best first */
-export const MATCH_KINDS = ['prefix', 'word', 'words', 'substring', 'wordStarts'] as const;
+export const MATCH_KINDS = ['prefix', 'word', 'words', 'substring'] as const;
 export type TMatchKind = (typeof MATCH_KINDS)[number];
 
-// Each kind of match outranks every score of the kinds below it; word starts score below 1000
+// Each kind of match outranks every score of the kinds below it
 const TIER = { prefix: 5000, word: 4000, words: 3000, substring: 2000 } as const;
 
-function matchFolded(haystack: string, needle: string, isWordStarts: boolean): TMatch | null {
+function matchFolded(haystack: string, needle: string): TMatch | null {
 	const run = (at: number, length = needle.length): number[] =>
 		Array.from({ length }, (_, i) => at + i);
 	if (haystack.startsWith(needle)) {
@@ -73,7 +65,7 @@ function matchFolded(haystack: string, needle: string, isWordStarts: boolean): T
 	if (at >= 0) {
 		return { kind: 'substring', score: TIER.substring - at, positions: run(at) };
 	}
-	return isWordStarts ? wordStarts(haystack, needle) : null;
+	return null;
 }
 
 // What comes before a word: the start of the text, or a space, dash, underscore, slash, bracket or dot
@@ -101,7 +93,7 @@ function everyWord(haystack: string, needle: string): number[] | null {
 	if (words.length < 2) {
 		return null;
 	}
-	const starts = wordStarts(haystack, '')?.positions ?? [];
+	const starts = wordStarts(haystack);
 	const used = new Set<number>();
 	const positions: number[] = [];
 	// Longer words first, so "re review" gives "review" its own word before "re" takes it
@@ -116,61 +108,15 @@ function everyWord(haystack: string, needle: string): number[] | null {
 	return positions.sort((a, b) => a - b);
 }
 
-/**
- * The query, spaces left out, as parts that each start a word of `haystack`, one word after another, fewer and
- * earlier parts scoring more. With an empty query, every word's start, as positions.
- */
-function wordStarts(haystack: string, needle: string): TMatch | null {
+/** Where each word of `haystack` starts, with a letter or digit, so "&" in "Review & Retro" is no word */
+function wordStarts(haystack: string): number[] {
 	const starts: number[] = [];
 	for (let at = 0; at < haystack.length; at++) {
-		// A word starts with a letter or digit, so "&" in "Review & Retro" is no word to skip
 		if (isWordStart(haystack, at) && /[\p{L}\p{N}]/u.test(haystack[at] ?? '')) {
 			starts.push(at);
 		}
 	}
-	const query = needle.replace(/\s+/g, '');
-	if (query === '') {
-		return { kind: 'wordStarts', score: 0, positions: starts };
-	}
-	// The first part starts any word and each next part the word after, so the parts read as the title's words
-	// rather than letters picked from far apart. The longest part is tried first, so "weekrev" takes "week" before
-	// "w", and places known to fail are skipped, so a long title stays quick.
-	const failed = new Set<number>();
-	const search = (from: number, word: number): number[][] | null => {
-		if (from === query.length) {
-			return [];
-		}
-		const key = from * (starts.length + 1) + word;
-		if (failed.has(key)) {
-			return null;
-		}
-		const lastWord = from === 0 ? starts.length - 1 : Math.min(word, starts.length - 1);
-		for (let w = word; w <= lastWord; w++) {
-			const at = starts[w] ?? 0;
-			let length = 0;
-			while (from + length < query.length && haystack[at + length] === query[from + length]) {
-				length++;
-			}
-			for (let part = length; part > 0; part--) {
-				const rest = search(from + part, w + 1);
-				if (rest != null) {
-					return [Array.from({ length: part }, (_, i) => at + i), ...rest];
-				}
-			}
-		}
-		failed.add(key);
-		return null;
-	};
-	const parts = search(0, 0);
-	if (parts == null) {
-		return null;
-	}
-	const first = parts[0]?.[0] ?? 0;
-	return {
-		kind: 'wordStarts',
-		score: Math.max(0, 999 - parts.length * 50 - first),
-		positions: parts.flat()
-	};
+	return starts;
 }
 
 /**

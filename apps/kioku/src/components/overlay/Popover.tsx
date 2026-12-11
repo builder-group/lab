@@ -2,40 +2,83 @@ import { mergeProps } from '@base-ui/react/merge-props';
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import { useRender } from '@base-ui/react/use-render';
 import React from 'react';
-import { ArrowLeftIcon, XIcon } from '../display/icons';
+import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
-import { cn } from '../lib';
-import { useLibrary } from '../provider/LibraryProvider';
-import { OVERLAY_LABEL, OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
-import { RememberFocus, useFocusReturn } from './focus-return';
-import { usePortalContainer } from './portal-container';
+import { NavButton } from '../input/NavButton';
 import {
-	Row,
-	SUBMENU_DELAY,
-	SUBMENU_OFFSET,
-	SubmenuTrailing,
-	type TRowIntent,
-	type TRowSize
-} from './Row';
+	OVERLAY_LABEL,
+	OVERLAY_MOTION,
+	OVERLAY_SEPARATOR,
+	OVERLAY_SURFACE,
+	SUBMENU_COLLISIONS,
+	SUBMENU_EDGE,
+	usePopupOpener,
+	useSubmenuHeight,
+	type TWithIsDisabled,
+	type TWithOpener
+} from '../internal';
+import { blurActive, cn, isTypingTarget, useWholeRowLists } from '../lib';
+import { useLibrary } from '../provider/LibraryProvider';
+import { initialFocusIn, RememberFocus, useFocusReturn } from './focus-return';
+import { usePortalContainer } from './portal-container';
+import { Row, SUBMENU_DELAY, SUBMENU_OFFSET, SubmenuTrailing, type TRowIntent } from './Row';
 import { useSubmenuAim, type TSubmenuAim } from './submenu-aim';
 
-/** A floating panel opened by its trigger. Closes on a click outside or Escape. */
+/**
+ * A floating panel opened by its trigger. Closes on a click outside, Escape or a press on what opened it: its
+ * `PopoverTrigger`, or where the caller keeps `open`, its `opener`, see `TPopupOpener`.
+ */
 export const Popover: React.FC<TPopoverProps> = (props) => {
-	return <PopoverPrimitive.Root {...props} />;
+	const { opener, actionsRef, onOpenChange, ...rest } = props;
+	const ownRef = React.useRef<PopoverPrimitive.Root.Actions | null>(null);
+	const popupRef = actionsRef ?? ownRef;
+	usePopupOpener(opener, props.open === true, () => popupRef.current?.close());
+	return (
+		<PopoverPrimitive.Root
+			{...rest}
+			actionsRef={popupRef}
+			onOpenChange={(isOpen, details) => {
+				const change = (): void => onOpenChange?.(isOpen, details);
+				if (!isOpen && details.reason === 'focus-out') {
+					// Base UI closes before React hears that focus left, so a popover its caller takes away at once would
+					// go with the field that was left, and what it keeps as it is left would be lost
+					window.setTimeout(change);
+					return;
+				}
+				if (!isOpen && details.reason === 'imperative-action') {
+					leaveField();
+				}
+				change();
+			}}
+		/>
+	);
 };
 
-export type TPopoverProps = PopoverPrimitive.Root.Props;
+/**
+ * Takes focus out of a popover's field as a press on its opener closes it, which keeps focus where it is, so a field
+ * that keeps what is typed as it is left, such as a date's, keeps it
+ */
+function leaveField(): void {
+	const field = document.activeElement;
+	if (isTypingTarget(field) && field?.closest('[data-slot="popover"]') != null) {
+		blurActive();
+	}
+}
+
+export type TPopoverProps = TWithOpener<PopoverPrimitive.Root.Props>;
 
 export const PopoverTrigger: React.FC<TPopoverTriggerProps> = (props) => {
-	return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />;
+	const { isDisabled, ...rest } = props;
+	return <PopoverPrimitive.Trigger data-slot="popover-trigger" disabled={isDisabled} {...rest} />;
 };
 
-export type TPopoverTriggerProps = PopoverPrimitive.Trigger.Props;
+export type TPopoverTriggerProps = TWithIsDisabled<PopoverPrimitive.Trigger.Props>;
 
 /**
  * A popover: the menu surface with a panel's 10px inset, at most 60% of the window high. A popover of rows, like a
- * menu, passes `p-(--menu-inset)`, a menu's 5px; ↑ and ↓ move through its rows as a menu's keys do, from a text field above them too, such as a
- * column menu's name, see `moveAmongRows`. Closing gives focus back to what had it, see `useFocusReturn`.
+ * menu, passes `p-(--menu-inset)`, a menu's 5px; ↑ and ↓ move through its rows as a menu's keys do, from a text field
+ * above them too, such as a column menu's name, see `moveAmongRows`. Closing gives focus back to what had it, see
+ * `useFocusReturn`.
  */
 export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 	const {
@@ -48,20 +91,54 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 		collisionPadding = 12,
 		collisionAvoidance = AVOID_COLLISIONS,
 		hasArrow = false,
+		isInPlace = false,
+		initialFocus,
 		finalFocus,
 		className,
 		children,
 		onKeyDown,
+		ref,
 		...rest
 	} = props;
 	const focusReturn = useFocusReturn();
 	const submenus = useSubmenuGroup();
+	const popupRef = React.useRef<HTMLDivElement | null>(null);
+	const wholeRows = useWholeRowLists();
+	const setPopup = React.useCallback(
+		(element: HTMLDivElement | null) => {
+			popupRef.current = element;
+			const unfit = wholeRows(element);
+			// The caller's ref, with its cleanup, such as a submenu's that stops following the window's size
+			const cleanup = typeof ref === 'function' ? ref(element) : null;
+			if (ref != null && typeof ref !== 'function') {
+				ref.current = element;
+			}
+			return () => {
+				popupRef.current = null;
+				unfit?.();
+				if (typeof cleanup === 'function') {
+					cleanup();
+				} else if (typeof ref === 'function') {
+					ref(null);
+				} else if (ref != null) {
+					ref.current = null;
+				}
+			};
+		},
+		[ref, wholeRows]
+	);
 	return (
 		<PopoverPrimitive.Portal container={usePortalContainer()}>
 			<PopoverPrimitive.Positioner
 				side={side}
 				align={align}
-				sideOffset={hasArrow && typeof sideOffset === 'number' ? sideOffset + 4 : sideOffset}
+				sideOffset={
+					isInPlace
+						? ({ anchor: box }) => -box.height
+						: hasArrow && typeof sideOffset === 'number'
+							? sideOffset + 4
+							: sideOffset
+				}
 				alignOffset={alignOffset}
 				anchor={anchor}
 				collisionBoundary={collisionBoundary}
@@ -70,13 +147,17 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 				className="z-(--z-overlay-content) outline-none"
 			>
 				<PopoverPrimitive.Popup
+					ref={setPopup}
 					data-slot="popover"
+					data-in-place={isInPlace ? '' : undefined}
 					className={cn(
 						OVERLAY_SURFACE,
 						OVERLAY_MOTION,
 						'max-h-[min(60dvh,var(--available-height))] max-w-(--available-width) overflow-y-auto p-(--popover-inset)',
+						isInPlace && 'rounded-(--radius-in-place)',
 						className
 					)}
+					initialFocus={initialFocus ?? (() => initialFocusIn(popupRef.current))}
 					finalFocus={finalFocus ?? focusReturn.finalFocus}
 					onKeyDown={(event) => {
 						onKeyDown?.(event);
@@ -113,6 +194,11 @@ export type TPopoverContentProps = PopoverPrimitive.Popup.Props &
 		| 'collisionAvoidance'
 	> & {
 		hasArrow?: boolean;
+		/**
+		 * Opens over its anchor rather than beside it, its top on the anchor's, with a cell's barely rounded corners, as
+		 * Notion's editor over a table cell or a card's value
+		 */
+		isInPlace?: boolean;
 	};
 
 // Slides along its side and flips to the other, but never to another axis
@@ -140,10 +226,14 @@ function moveAmongRows(event: React.KeyboardEvent<HTMLElement>): void {
 		(stop) => stop.closest('[data-slot="popover"]') === popup
 	);
 	const at = stops.indexOf(target);
-	if (at === -1 || !stops.some((stop) => !(stop instanceof HTMLInputElement))) {
+	// From the popover itself, which has focus when it holds no field or control to start on, ↓ starts at the top
+	const isFromPopup = target === popup;
+	if ((at === -1 && !isFromPopup) || !stops.some((stop) => !(stop instanceof HTMLInputElement))) {
 		return;
 	}
-	const next = stops[(at + (event.key === 'ArrowDown' ? 1 : -1) + stops.length) % stops.length];
+	const next = isFromPopup
+		? stops.at(event.key === 'ArrowDown' ? 0 : -1)
+		: stops[(at + (event.key === 'ArrowDown' ? 1 : -1) + stops.length) % stops.length];
 	if (next != null && next !== target) {
 		event.preventDefault();
 		next.focus();
@@ -159,8 +249,8 @@ function moveAmongRows(event: React.KeyboardEvent<HTMLElement>): void {
 export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 	const {
 		intent,
-		size,
 		isChecked = false,
+		isDisabled,
 		className,
 		children,
 		onPointerEnter,
@@ -171,13 +261,13 @@ export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 	return (
 		<Row
 			data-slot="popover-item"
-			size={size}
 			intent={intent}
 			isChecked={isChecked}
 			className={cn(ROW_HOVER, className)}
 			render={
 				<button
 					type="button"
+					disabled={isDisabled}
 					// Resting on another row closes a submenu open beside the popover, as a menu's does
 					onPointerEnter={(event) => {
 						submenus?.leave();
@@ -196,9 +286,8 @@ export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 	);
 };
 
-export interface TPopoverItemProps extends React.ComponentProps<'button'> {
+export interface TPopoverItemProps extends TWithIsDisabled<React.ComponentProps<'button'>> {
 	intent?: TRowIntent;
-	size?: TRowSize;
 	/** The current choice, such as a filter's chosen value */
 	isChecked?: boolean;
 }
@@ -242,6 +331,45 @@ export const PopoverLabel: React.FC<useRender.ComponentProps<'div'>> = (props) =
 		render,
 		props: mergeProps<'div'>({ className: cn(OVERLAY_LABEL, className) }, rest)
 	});
+};
+
+/**
+ * A setting in a popover: its name, with any icon before it, and its control at the row's end, such as View settings'
+ * Show database title with its switch or Load limit with its ⌄ choice, at a row's height and inset, so it lines up
+ * with the popover's rows. A ⌄ choice's plate ends with the row and its ⌄ where a switch does. It isn't highlighted, since its control answers the pointer. A `label` by default, so a
+ * press on the name flips a switch; `isDisabled` draws the name at the disabled text color, as a disabled row's.
+ */
+export const PopoverControlRow: React.FC<TPopoverControlRowProps> = (props) => {
+	const { control, isDisabled = false, render, className, children, ...rest } = props;
+	return useRender({
+		defaultTagName: 'label',
+		render,
+		props: mergeProps<'label'>(
+			{
+				'data-slot': 'popover-control-row',
+				'data-disabled': isDisabled ? '' : undefined,
+				'className': cn(
+					'text-base-content data-disabled:text-disabled flex h-(--row-h) min-w-0 shrink-0 items-center gap-(--row-gap) rounded-(--radius-row) pr-1 pl-2 text-sm',
+					"[&>svg:not([class^='text-'],[class*='_text-'])]:text-muted [&>svg]:shrink-0 [&>svg:not([class*='size-'])]:size-(--row-icon)",
+					'[&>[data-kind=dropdown]]:-mr-1 [&>[data-kind=dropdown]]:pr-px',
+					className
+				),
+				'children': (
+					<>
+						<span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">{children}</span>
+						{control}
+					</>
+				)
+			} as React.ComponentProps<'label'>,
+			rest
+		)
+	});
+};
+
+export type TPopoverControlRowProps = useRender.ComponentProps<'label'> & {
+	/** What sets it, at the row's end: a `Switch`, a `Select`, an `IconButton` */
+	control: React.ReactNode;
+	isDisabled?: boolean;
 };
 
 // MARK: - Submenus
@@ -310,9 +438,10 @@ function useSubmenu(): TSubmenu {
 /**
  * A row of a popover that opens more choices beside it, as `MenuSubmenu` does in a `Menu`, for a popover of rows that
  * holds fields, such as a column's menu. It opens on a short hover without taking the keys, or on a click, Enter or →
- * with the keys in it; it sits beside the popover, flips to its other side where there is no room and slides to stay
- * in the window. ←, Escape, a click elsewhere in the popover or resting on another row close it, and the popover
- * stays; a row crossed on the way to the submenu leaves it open, see `useSubmenuAim`. Compose it as `<PopoverSubmenu><PopoverSubTrigger value="Table">Layout</PopoverSubTrigger>
+ * with the keys in it; it sits beside the popover, flips to its other side where there is no room and slides to stay in
+ * the window. ←, Escape, a click elsewhere in the popover or resting on another row close it, and the popover stays; a
+ * row crossed on the way to the submenu leaves it open, see `useSubmenuAim`. Compose it as
+ * `<PopoverSubmenu><PopoverSubTrigger value="Table">Layout</PopoverSubTrigger>
  * <PopoverSubContent>…</PopoverSubContent></PopoverSubmenu>` inside a `PopoverContent`.
  */
 export const PopoverSubmenu: React.FC<{ children: React.ReactNode }> = (props) => {
@@ -345,7 +474,7 @@ export const PopoverSubmenu: React.FC<{ children: React.ReactNode }> = (props) =
 
 /** The row that opens a `PopoverSubmenu`: a popover row with the current choice and `›` at its end */
 export const PopoverSubTrigger: React.FC<TPopoverSubTriggerProps> = (props) => {
-	const { value, className, children, ...rest } = props;
+	const { value, isDisabled, className, children, ...rest } = props;
 	const { group, id, triggerRef } = useSubmenu();
 	return (
 		<Row
@@ -354,6 +483,7 @@ export const PopoverSubTrigger: React.FC<TPopoverSubTriggerProps> = (props) => {
 			render={
 				<PopoverPrimitive.Trigger
 					ref={triggerRef}
+					disabled={isDisabled}
 					onPointerEnter={() => group.enter(id)}
 					onPointerMove={(event) => takeHighlight(event.currentTarget)}
 					onKeyDown={(event) => {
@@ -372,9 +502,8 @@ export const PopoverSubTrigger: React.FC<TPopoverSubTriggerProps> = (props) => {
 	);
 };
 
-export type TPopoverSubTriggerProps = Omit<
-	PopoverPrimitive.Trigger.Props,
-	'value' | 'className'
+export type TPopoverSubTriggerProps = TWithIsDisabled<
+	Omit<PopoverPrimitive.Trigger.Props, 'value' | 'className'>
 > & {
 	className?: string;
 	/** The current choice, shown before the `›`, such as "Table" */
@@ -388,9 +517,17 @@ export type TPopoverSubTriggerProps = Omit<
 export const PopoverSubContent: React.FC<TPopoverSubContentProps> = (props) => {
 	const { closeOnClick = false, className, onKeyDown, onPointerEnter, onClick, ...rest } = props;
 	const { reason, group, id, triggerRef } = useSubmenu();
+	const height = useSubmenuHeight(triggerRef, popoverList);
 	return (
 		<PopoverContent
-			ref={(element) => group.aim.bind(element)}
+			ref={(element) => {
+				const unbind = group.aim.bind(element);
+				const unfit = height(element);
+				return () => {
+					unbind?.();
+					unfit?.();
+				};
+			}}
 			onClick={(event) => {
 				onClick?.(event);
 				if (
@@ -405,6 +542,8 @@ export const PopoverSubContent: React.FC<TPopoverSubContentProps> = (props) => {
 			align="start"
 			sideOffset={SUBMENU_OFFSET.side}
 			alignOffset={SUBMENU_OFFSET.align}
+			collisionPadding={SUBMENU_EDGE}
+			collisionAvoidance={SUBMENU_COLLISIONS}
 			// Opened by a hover, the keys stay where they were, as in a menu
 			initialFocus={reason === 'hover' ? false : undefined}
 			finalFocus={triggerRef}
@@ -414,14 +553,15 @@ export const PopoverSubContent: React.FC<TPopoverSubContentProps> = (props) => {
 			}}
 			onKeyDown={(event) => {
 				// ← closes it back to its row, but moves the caret in a field
-				if (event.key === 'ArrowLeft' && !isTextField(event.target)) {
+				if (event.key === 'ArrowLeft' && !isTypingTarget(event.target)) {
 					event.preventDefault();
 					event.stopPropagation();
 					group.hide(id);
 				}
 				onKeyDown?.(event);
 			}}
-			className={cn('p-(--menu-inset)', className)}
+			// It fits its rows, at least a menu's least width, as a menu's submenu does
+			className={cn('min-w-(--w-menu-min) p-(--menu-inset)', className)}
 			{...rest}
 		/>
 	);
@@ -429,16 +569,20 @@ export const PopoverSubContent: React.FC<TPopoverSubContentProps> = (props) => {
 
 export type TPopoverSubContentProps = Omit<
 	TPopoverContentProps,
-	'side' | 'align' | 'anchor' | 'sideOffset' | 'alignOffset'
+	| 'side'
+	| 'align'
+	| 'anchor'
+	| 'sideOffset'
+	| 'alignOffset'
+	| 'collisionPadding'
+	| 'collisionAvoidance'
 > & {
 	closeOnClick?: boolean;
 };
 
-function isTextField(target: EventTarget): boolean {
-	return (
-		target instanceof HTMLElement &&
-		(target.isContentEditable || target.closest('input, textarea') != null)
-	);
+// A submenu of a popover scrolls as a whole
+function popoverList(popup: HTMLElement): HTMLElement {
+	return popup;
 }
 
 // MARK: - Drill-ins
@@ -467,10 +611,12 @@ export interface TDrillIn<GPage extends string> {
 }
 
 /**
- * A panel page's header, Notion's `← Title ×`: ← back to the page before, which the root has none of, the page's
- * title, and × to close the panel. Every drill-in shows it, so each page says where it is and how to leave it. It
- * sits apart from the page's rows as a header, over a line, and on a page below the root the whole row is Back,
- * highlighted as one, as a menu row is; × keeps its own button at its end.
+ * A panel page's header, `← Title ×`: the page's title, `←` with it back to the page before, which the root has none
+ * of, and × to close the panel. Every drill-in shows it, so each page says where it is and how to leave it, over a
+ * line apart from the page's rows. Below the root, ← and the title are one `NavButton`, Back, as a Mac's navigation
+ * back button carries the title it leads from, so its hover covers them and not the row; × is an icon button of its
+ * own. Both are the popup's regular controls, so the header holds one height. An arrow, not a chevron, since the
+ * page's rows open with `›`.
  */
 export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 	const { title, onBack, onClose, className } = props;
@@ -479,40 +625,26 @@ export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 		<div
 			data-slot="popover-header"
 			className={cn(
-				'border-separator mb-(--menu-inset) flex shrink-0 items-center border-b-[0.5px] p-(--menu-inset)',
+				'border-separator mb-(--menu-inset) flex shrink-0 items-center gap-1 border-b-[0.5px] p-(--menu-inset)',
 				className
 			)}
 		>
-			<div
-				className={cn(
-					'relative flex h-(--h-picker-row) min-w-0 flex-1 items-center gap-2 rounded-(--radius-row) px-2',
-					onBack != null && 'list-row [--icon-stroke:var(--icon-stroke-row)]'
-				)}
-			>
-				{onBack != null ? (
-					// Under the arrow and the title, so the pointer anywhere on the row highlights and presses it; the row
-					// around it takes the highlight, so the arrow and the title follow it
-					<button
-						type="button"
-						aria-label={labels.back}
+			{onBack != null ? (
+				<>
+					<h2 className="sr-only">{title}</h2>
+					<NavButton
+						title={<span aria-hidden>{title}</span>}
+						label={labels.back}
 						onClick={onBack}
-						className="list-row-proxy absolute inset-0 rounded-(--radius-row) outline-none"
+						className="text-base-content min-w-0 gap-1 px-1.5 font-semibold"
 					/>
-				) : null}
-				{onBack != null ? (
-					<ArrowLeftIcon className="text-muted pointer-events-none relative size-(--icon-row) shrink-0" />
-				) : null}
-				<span
-					role="heading"
-					aria-level={2}
-					className="text-base-content pointer-events-none relative min-w-0 flex-1 truncate text-sm font-semibold"
-				>
-					{title}
-				</span>
-				<IconButton label={labels.close} size="small" onClick={onClose} className="relative -mr-1">
-					<XIcon />
-				</IconButton>
-			</div>
+				</>
+			) : (
+				<h2 className="text-base-content min-w-0 truncate px-2 text-sm font-semibold">{title}</h2>
+			)}
+			<IconButton data-close="" label={labels.close} onClick={onClose} className="ml-auto">
+				<XIcon />
+			</IconButton>
 		</div>
 	);
 };

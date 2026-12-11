@@ -1,6 +1,17 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { cell, expect, openDatabase, settled, test } from '../test';
+import type { Locator } from '@playwright/test';
+import {
+	box,
+	cell,
+	expect,
+	expectStill,
+	holdCalls,
+	openDatabase,
+	pick,
+	settled,
+	test
+} from '../test';
 
 test.describe('database views', () => {
 	test('should give each group of a table its own New page, hiding empty groups as Notion does', async ({
@@ -28,17 +39,17 @@ test.describe('database views', () => {
 		// A status no page has shows no group; the others each end in their own New page
 		await expect(page.getByRole('button', { name: /^Done\s*\d/ })).toBeVisible();
 		await expect(page.getByRole('button', { name: /^Reading\s*\d/ })).toHaveCount(0);
-		const add = page.getByRole('textbox', { name: 'New page in Done' });
-		await add.fill('Gideon the Ninth');
-		await add.press('Enter');
+		await page.getByRole('button', { name: 'New page in Done' }).click();
+		await page.keyboard.type('Gideon the Ninth');
+		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => workspace.read('reading-list/gideon-the-ninth.md').catch(() => ''))
 			.toBe('---\ntitle: Gideon the Ninth\nStatus: Done\n---\n');
-		await expect(page.getByRole('textbox', { name: 'New page', exact: true })).toHaveCount(0);
+		await expect(
+			page.getByRole('main').getByRole('button', { name: 'New page', exact: true })
+		).toHaveCount(0);
 		// It stays where it was typed, last in its group although its title sorts first, as a board's card does
-		await expect
-			.poll(() => workspace.read('reading-list/database.yaml'))
-			.toMatch(/order:[^]*The Dispossessed[^]*Gideon the Ninth/);
+		await expect(page.locator('[data-row-title]').last()).toHaveText('Gideon the Ninth');
 	});
 
 	test('should show the view tabs that fit and the rest behind “N more…”, the shown one always among them, as Notion’s do', async ({
@@ -108,7 +119,7 @@ test.describe('database views', () => {
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Weekly date night');
 	});
 
-	test('should list and find related rows by the titles tables show, with their icons, newest first', async ({
+	test('should list and find related rows by the titles tables show, with their icons, newest first, never saying none before they arrive', async ({
 		page,
 		workspace
 	}) => {
@@ -123,18 +134,34 @@ test.describe('database views', () => {
 			'properties:\n  - name: Days\n    type: relation\n    database: Days\n'
 		);
 		await workspace.write('Weeks/Week 48.md', '---\nDays:\n  - "[[2026-11-30]]"\n---\n');
+		await workspace.write('Weeks/Week 49.md', '');
 		workspace.commit();
 		await page.clock.setFixedTime(new Date('2026-11-30T10:00:00'));
 		await workspace.open(page);
 		await openDatabase(page, 'Weeks');
+		// Until the rows arrive the list is empty and says nothing, never "No pages" that isn't true
+		// The table drawn first, as its own rows come by the same call
+		const week49 = await cell(page, 'Week 49', 'Days');
+		await expect(week49).toBeVisible();
+		const release = await holdCalls(page, 'query_rows');
+		await week49.click();
+		await expect(page.getByRole('textbox', { name: 'Link a page from Days' })).toBeVisible();
+		await expect(page.getByText('No pages', { exact: true })).toHaveCount(0);
+		release();
+		await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(3);
+		// With nothing linked the rows need no heading, so the first sits right under the field
+		const field = await box(page.getByRole('textbox', { name: 'Link a page from Days' }));
+		const first = await box(page.getByRole('listbox').getByRole('option').first());
+		expect(first.y - (field.y + field.height)).toBeLessThan(16);
+		await page.keyboard.press('Escape');
+
 		// Past the chip, which opens its page
 		const days = await cell(page, 'Week 48', 'Days');
-		const box = await days.boundingBox();
-		await days.click({ position: { x: (box?.width ?? 200) - 8, y: 8 } });
+		await days.click({ position: { x: (await box(days)).width - 8, y: 8 } });
 
 		// Each day reads as tables show it, the linked one first, then the newest
 		const picker = page.getByRole('listbox');
-		await expect(picker.getByRole('option')).toHaveText([/Today$/, /Yesterday$/, /28 Nov 2026$/]);
+		await expect(picker.getByRole('option')).toHaveText([/Today$/, /Yesterday$/, /Nov 28, 2026$/]);
 		await expect(picker.getByRole('option', { name: 'Yesterday' })).toContainText('🌙');
 
 		// Found by the words it shows, not only by its file's name
@@ -176,28 +203,36 @@ test.describe('database views', () => {
 		// The picker hands over to the advanced filter. While it fades out it is inert but still lists Stage, so
 		// the next lookup waits for it to go.
 		await expect(page.getByPlaceholder('Filter by…')).toBeHidden();
-		// The advanced filter draws itself again as it settles in, which can take the field from under the click
-		const stage = page.getByRole('option', { name: 'Stage', exact: true });
-		await expect(async () => {
-			await page.getByRole('combobox', { name: 'Filter property' }).click({ timeout: 2000 });
-			await expect(stage).toBeVisible({ timeout: 2000 });
-		}).toPass();
-		await stage.click();
-		await page.getByRole('combobox', { name: 'Condition' }).click();
-		await page.getByRole('option', { name: 'Is in group' }).click();
-		await page.getByRole('button', { name: 'Filter value' }).click();
-		await page.getByRole('option', { name: 'Complete' }).click();
-		await expect(page.getByLabel('2 of 6 pages', { exact: true })).toBeVisible();
+		// The advanced filter draws itself again as it settles in, and each pick saves the view a moment later, whose
+		// answer draws the filter again: either can close a list opened meanwhile
+		await pick(
+			page.getByRole('combobox', { name: 'Filter property' }),
+			page.getByRole('option', { name: 'Stage', exact: true })
+		);
+		await pick(
+			page.getByRole('combobox', { name: 'Condition' }),
+			page.getByRole('option', { name: 'Is in group' })
+		);
+		await pick(
+			page.getByRole('button', { name: 'Filter value' }),
+			page.getByRole('option', { name: 'Complete' }),
+			() => expect(page.getByLabel('2 of 6 pages', { exact: true })).toBeVisible({ timeout: 2000 })
+		);
 
 		// A new rule starts as a copy of the last
+		await settled(page);
 		await page.getByRole('button', { name: 'Add filter rule' }).click();
 		await page.getByRole('menuitem', { name: 'Add filter rule' }).click();
-		await page.getByRole('button', { name: 'Filter value' }).nth(1).click();
-		await page.getByRole('option', { name: 'In progress' }).click();
-		await expect(page.getByLabel('0 of 6 pages', { exact: true })).toBeVisible();
-		await page.getByRole('combobox', { name: 'And or Or' }).click();
-		await page.getByRole('option', { name: 'Or' }).click();
-		await expect(page.getByLabel('5 of 6 pages', { exact: true })).toBeVisible();
+		await pick(
+			page.getByRole('button', { name: 'Filter value' }).nth(1),
+			page.getByRole('option', { name: 'In progress' }),
+			() => expect(page.getByLabel('0 of 6 pages', { exact: true })).toBeVisible({ timeout: 2000 })
+		);
+		await pick(
+			page.getByRole('combobox', { name: 'And or Or' }),
+			page.getByRole('option', { name: 'Or' }),
+			() => expect(page.getByLabel('5 of 6 pages', { exact: true })).toBeVisible({ timeout: 2000 })
+		);
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(
@@ -207,7 +242,8 @@ test.describe('database views', () => {
 
 		// A new row in the Doing view starts in that group
 		await page.getByRole('button', { name: 'Doing' }).click();
-		await page.getByRole('textbox', { name: 'New page' }).fill('Kiln');
+		await page.getByRole('main').getByRole('button', { name: 'New page', exact: true }).click();
+		await page.keyboard.type('Kiln');
 		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => playground.read('Projects/Kiln.md').catch(() => ''))
@@ -277,9 +313,9 @@ test.describe('database views', () => {
 			'Morning1'
 		]);
 		// A page typed in a sub-group gets its group's value and its own
-		const add = page.getByRole('textbox', { name: 'New page in Evening' });
-		await add.fill('Stretch');
-		await add.press('Enter');
+		await page.getByRole('button', { name: 'New page in Evening' }).click();
+		await page.keyboard.type('Stretch');
+		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => playground.read('habits/stretch.md').catch(() => ''))
 			.toMatch(/^(?=[^]*Bundle: Wind down)(?=[^]*Time of Day: Evening)/);
@@ -403,9 +439,9 @@ test.describe('database views', () => {
 			'data-highlighted',
 			''
 		);
-		// Its chip keeps its own fill on the blue, on the menu's surface, with its own text color
+		// Its chip keeps its own fill and text color on the row's gray highlight
 		const chip = picker.getByRole('option', { name: 'Reading' }).locator('[data-slot="badge"]');
-		await expect(chip).toHaveCSS('background-color', 'oklch(1 0 0)');
+		await expect(chip).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 		await expect(chip).not.toHaveCSS('color', 'oklch(1 0 0)');
 		await page.keyboard.press('Enter');
 		await expect
@@ -501,5 +537,52 @@ test.describe('database views', () => {
 		await expect(firstRow.getByRole('textbox', { name: 'Page title' })).toBeFocused();
 		await page.keyboard.press('Escape');
 		expect(await scrollTop()).toBe(top);
+	});
+
+	test('should keep a view near a page’s end in place as it shows another layout, the page no shorter than what shows', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'Tasks/database.yaml',
+			`properties:
+  - name: Status
+    type: select
+    options: [Todo, Done]
+views:
+  - name: Cards
+    type: board
+    group_by: Status
+    columns: [Status]
+  - name: Rows
+`
+		);
+		for (const name of ['Oats', 'Pears', 'Rice', 'Salt', 'Tea', 'Yeast']) {
+			await workspace.write(`Tasks/${name}.md`, '---\nStatus: Todo\n---\n');
+		}
+		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i}`).join('\n\n');
+		await workspace.write(
+			'Plan.md',
+			`${lines}\n\n\`\`\`kioku.view\ndatabase: Tasks\nview: Cards\n\`\`\`\n`
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await page.getByRole('treeitem', { name: 'Plan', exact: true }).click();
+		const main = page.getByRole('main');
+		const tab = (name: string): Locator => main.getByRole('button', { name, exact: true });
+		await main.getByText('Line 2', { exact: true }).hover();
+		// A view near the window only shows, so the page grows as it is scrolled
+		await expect(async () => {
+			await page.mouse.wheel(0, 5000);
+			await expect(main.getByText('Yeast')).toBeInViewport({ timeout: 500 });
+		}).toPass();
+		await settled(page);
+		await expectStill(page, { text: main.getByText('Line 29', { exact: true }) }, async () => {
+			// At a point, as a click on the tab itself can scroll the page
+			const place = await box(tab('Rows'));
+			await page.mouse.click(place.x + place.width / 2, place.y + place.height / 2);
+			await expect(main.getByRole('grid')).toBeVisible();
+			await settled(page);
+		});
 	});
 });

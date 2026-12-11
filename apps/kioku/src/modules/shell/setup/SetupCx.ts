@@ -5,11 +5,11 @@ import { isImportReport, setupState, type TSetupState } from './setup-steps';
 
 /**
  * "Finish setting up": which steps the workspace has done, read from its pages, backup, agents and favorites, and
- * whether the person put the card away. Putting it away and an agent connected from this window are this device's,
+ * whether the person put the row away. Putting it away and an agent connected from this window are this device's,
  * kept by the window per workspace like other personal state.
  */
 export class SetupCx {
-	/** Whether the card was put away with ×; the workspace menu's "Finish setting up" brings it back */
+	/** Whether the row was put away with Hide setup; the workspace menu's "Finish setting up" brings it back */
 	readonly $isDismissed: ReturnType<typeof createState<boolean>>;
 	/** Agents that have used the workspace through `kioku mcp`, from this device's records */
 	readonly $agents = createState<string[]>([]);
@@ -65,7 +65,7 @@ export class SetupCx {
 		};
 	}
 
-	/** Whether the card shows: there is a step left and it wasn't put away */
+	/** Whether the row shows: there is a step left and it wasn't put away */
 	isShown(state: TSetupState, isDismissed: boolean): boolean {
 		return !isDismissed && state.open.length > 0;
 	}

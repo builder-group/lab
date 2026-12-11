@@ -4,6 +4,7 @@ export * from './diff/page-marks';
 export * from './review/PageConflictBar';
 export * from './history/PageVersionInPlace';
 export * from './review-items';
+export * from './review/PageModeTabs';
 export * from './review/ReviewFrame';
 export * from './review/ReviewView';
 export * from './history/use-history';

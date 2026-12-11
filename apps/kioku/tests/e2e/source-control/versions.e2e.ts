@@ -83,7 +83,7 @@ test.describe('versions', () => {
 		await expect(row('Compost').getByLabel('New')).toHaveText('N');
 		await expect(row('Garden plan').getByLabel('Edited')).toHaveText('E');
 		await expect(row('Garden plan').getByRole('img', { name: 'Kioku Test' })).toBeVisible();
-		await expect(changesList(page).getByRole('button', { name: 'Save version' })).toBeVisible();
+		await expect(sidebar(page).getByRole('button', { name: 'Save version' })).toBeEnabled();
 		// No captions: the sections say what they hold by their names
 		for (const part of ['Changes', 'History'] as const) {
 			await expect(versionsPart(page, part).getByRole('paragraph')).toHaveCount(0);
@@ -166,6 +166,45 @@ test.describe('versions', () => {
 			.toBe(Math.round(after));
 	});
 
+	test('should keep Save version in view under the changes, the list scrolling above it, and still as the first change comes', async ({
+		page,
+		workspace
+	}) => {
+		await page.setViewportSize({ width: 1200, height: 700 });
+		await workspace.open(page);
+		await showChanges(page);
+		const changes = changesList(page);
+		const save = changes.getByRole('button', { name: 'Save version' });
+		const heading = changes.getByRole('button', { name: 'Changes', exact: true });
+		const none = changes.getByText('No changes');
+		await expect(none).toBeVisible();
+		expect((await box(none)).y).toBeGreaterThan((await box(heading)).y);
+		const first = await box(save);
+		expect(first.y).toBeGreaterThan((await box(none)).y);
+
+		// The first change takes the line's place
+		await workspace.write('Note 1.md', 'Note 1.\n');
+		await expect(changes.getByRole('treeitem')).toHaveCount(1);
+		expect(await box(save)).toEqual(first);
+
+		for (let i = 2; i <= 40; i++) {
+			await workspace.write(`Note ${i}.md`, `Note ${i}.\n`);
+		}
+		const rows = changes.getByRole('treeitem');
+		await expect(rows).toHaveCount(40);
+		const tree = changes.getByRole('tree', { name: 'Changed files' });
+		await tree.hover();
+		await page.mouse.wheel(0, 5000);
+		await settled(page);
+		// The last row, scrolled to, ends above the button, and the button above History
+		const last = await box(rows.last());
+		const button = await box(save);
+		expect(last.y + last.height).toBeLessThanOrEqual(button.y);
+		expect(button.y + button.height).toBeLessThanOrEqual((await box(historyList(page))).y);
+		await save.click();
+		await expect(none).toBeVisible();
+	});
+
 	test("should version your edits, then an agent's as its own", async ({ page, workspace }) => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
@@ -199,11 +238,14 @@ test.describe('versions', () => {
 		);
 	});
 
-	test('should make a named version from Save version’s ▾', async ({ page, workspace }) => {
+	test('should make a named version from Save version’s ▾, and keep Changes’ heading once nothing waits', async ({
+		page,
+		workspace
+	}) => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
-		const changes = await showChanges(page);
-		await changes.getByRole('button', { name: 'More ways to save' }).click();
+		await showChanges(page);
+		await sidebar(page).getByRole('button', { name: 'More ways to save' }).click();
 		await page.getByRole('menuitem', { name: 'Save with a name…' }).click();
 		const name = page
 			.getByRole('dialog', { name: 'Save with a name' })
@@ -217,8 +259,13 @@ test.describe('versions', () => {
 			.poll(() => workspace.versions())
 			.toEqual(['Before restructuring', 'Create workspace']);
 		await expect(name).toBeHidden();
-		// Nothing waits now, so Save version goes with Changes
-		await expect(changes.getByRole('button', { name: 'Save version' })).toHaveCount(0);
+		// Nothing waits now: Changes keeps its heading over a line that says so, and Save version under it, disabled
+		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
+		await expect(
+			changesList(page).getByRole('button', { name: 'Changes', exact: true })
+		).toBeVisible();
+		await expect(changesList(page).getByText('No changes')).toBeVisible();
+		await expect(sidebar(page).getByRole('button', { name: 'Save version' })).toBeDisabled();
 	});
 
 	test('should make no version on its own when only saving by hand', async ({
@@ -286,7 +333,7 @@ test.describe('versions', () => {
 		await palette
 			.getByRole('textbox', { name: 'Search pages or type a command' })
 			.fill('Close workspace');
-		await palette.getByRole('button', { name: /^Close workspace/ }).click();
+		await palette.getByRole('option', { name: /^Close workspace/ }).click();
 
 		await expect
 			.poll(() => workspace.versions())
@@ -310,7 +357,7 @@ test.describe('versions', () => {
 
 		// Shown before any hover: no ancestor fades it out
 		await page.mouse.move(800, 600);
-		const save = changesList(page).getByRole('button', { name: 'Save version' });
+		const save = sidebar(page).getByRole('button', { name: 'Save version' });
 		const opacity = await save.evaluate((element) => {
 			let value = 1;
 			for (let node: Element | null = element; node != null; node = node.parentElement) {
@@ -323,7 +370,8 @@ test.describe('versions', () => {
 		await expect
 			.poll(() => workspace.versions())
 			.toEqual(['Edited Garden plan', 'Create workspace']);
-		await expect(save).toBeHidden();
+		// Saved, it stays in its place, disabled
+		await expect(save).toBeDisabled();
 		// On the main branch, History names no branch
 		const history = await showHistory(page);
 		// How many pages it holds, in words rather than counts of lines or files
@@ -337,7 +385,7 @@ test.describe('versions', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('kioku.yaml', '$kioku: workspace@1\norder: [Welcome, Garden plan]\n');
+		await workspace.write('kioku.yaml', 'format: 1\norder: [Welcome, Garden plan]\n');
 		workspace.commit('Order the sidebar');
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
@@ -368,9 +416,9 @@ test.describe('versions', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('kioku.yaml', '$kioku: workspace@1\nproperties:\n  Mood: select\n');
+		await workspace.write('kioku.yaml', 'format: 1\nproperties:\n  Mood: select\n');
 		workspace.commit('Type Mood');
-		await workspace.write('kioku.yaml', '$kioku: workspace@1\nproperties:\n  Mood: text\n');
+		await workspace.write('kioku.yaml', 'format: 1\nproperties:\n  Mood: text\n');
 		await workspace.open(page);
 
 		await showChanges(page);
@@ -382,6 +430,53 @@ test.describe('versions', () => {
 		await expect(main.getByText('Property “Mood”')).toBeVisible();
 		await expect(main.getByText('Mood (text)')).toBeVisible();
 		await expect(main.getByText('Other settings changed')).toHaveCount(0);
+	});
+
+	test('should name changes by their pages’ titles, telling two pages of one title apart, and a link by its page’s title', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('balcony.md', '---\ntitle: Balcony garden\n---\nPlans.\n');
+		await workspace.write('balcony/today.md', '---\ntitle: Today\n---\nWater the beans.\n');
+		await workspace.write('weekly.md', '---\ntitle: Weekly review\n---\nNotes.\n');
+		await workspace.write('weekly/today.md', '---\ntitle: Today\n---\nLook back.\n');
+		workspace.commit('Add the plans');
+		await workspace.open(page);
+		const agent = workspace.agent();
+		await agent.edit(
+			'balcony/today.md',
+			'---\ntitle: Today\n---\nWater the beans twice.\n',
+			'Water more'
+		);
+		await agent.edit(
+			'weekly/today.md',
+			'---\ntitle: Today\n---\nLook back and ahead.\n',
+			'Look ahead'
+		);
+		const piranesi = await workspace.read('reading-list/piranesi.md');
+		await agent.edit(
+			'reading-list/piranesi.md',
+			piranesi.replace('Rating: 5\n', 'Rating: 5\nRelated: "[[the-dispossessed]]"\n'),
+			'Relate the books'
+		);
+
+		// A folder of subpages is named by its page, as its breadcrumb names it, and so is each file's folder
+		await showChanges(page);
+		await expect(
+			changesList(page).getByRole('treeitem', { name: 'Balcony garden', exact: true })
+		).toBeVisible();
+		await expect(
+			changesList(page).getByRole('treeitem', { name: 'Weekly review', exact: true })
+		).toBeVisible();
+		await expect(changesList(page).getByText('balcony', { exact: true })).toHaveCount(0);
+
+		// A link in a property reads as the title of the page it names, never the name it's written with
+		await changesList(page)
+			.getByRole('button', { name: /^Piranesi/ })
+			.click();
+		const main = page.getByRole('main');
+		await expect(main.getByText('The Dispossessed', { exact: true })).toBeVisible();
+		await expect(main.getByText('the-dispossessed', { exact: true })).toHaveCount(0);
 	});
 
 	test("should name a database's change by the database, close a saved change's tab and ask before discarding a new page", async ({
@@ -402,8 +497,13 @@ test.describe('versions', () => {
 			reason: 'Note the errands'
 		});
 
-		// A database's change is named by the database in its tab and breadcrumb, never by its file
+		// A database's change is named by the database in its tab and breadcrumb, never by its file, and its folder in
+		// Changes by the database's title, never the folder's name
 		await showChanges(page);
+		await expect(
+			changesList(page).getByRole('treeitem', { name: 'Reading list', exact: true })
+		).toBeVisible();
+		await expect(changesList(page).getByText('reading-list', { exact: true })).toHaveCount(0);
 		await changesList(page)
 			.getByRole('button', { name: 'Reading list properties and views', exact: true })
 			.click();
@@ -421,7 +521,7 @@ test.describe('versions', () => {
 		expect(await workspace.exists('Errands.md')).toBe(true);
 
 		// Saved in a version, the change's review leaves rather than staying empty
-		await changesList(page).getByRole('button', { name: 'Save version' }).click();
+		await sidebar(page).getByRole('button', { name: 'Save version' }).click();
 		await expect(page.getByRole('tab', { name: 'Changes: Reading list' })).toHaveCount(0);
 		await expect(windowTabs(page).filter({ hasText: /^Changes: / })).toHaveCount(0);
 	});

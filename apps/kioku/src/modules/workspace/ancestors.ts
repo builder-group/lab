@@ -25,19 +25,28 @@ export interface TAncestorFiles {
  * `Journal`, open nothing.
  */
 export function pageAncestors(path: string, files: TAncestorFiles): TAncestor[] {
-	const tree = files.$tree.get();
 	const parts = path.split('/').slice(0, -1);
-	return parts.map((_part, i) => {
-		const folder = parts.slice(0, i + 1).join('/');
-		const title = files.pageTitle(folder);
-		if (findNode(tree, folder)?.kind === 'database') {
-			return { folder, title, target: folder, kind: 'database' };
-		}
-		// The folder of a page's subpages is that page, by its title
-		const page = files.entry(folder)?.companion;
-		if (page != null && files.has(page)) {
-			return { folder, title: files.pageTitle(page), target: page, kind: 'page' };
-		}
-		return { folder, title, target: null, kind: 'folder' };
-	});
+	return parts.map((_part, i) => folderAncestor(parts.slice(0, i + 1).join('/'), files));
+}
+
+/**
+ * A folder as a breadcrumb names it: a database's folder by the database's title, the folder of a page's subpages by
+ * that page's title, else by its name. Every list that names a folder or a page's parent says it this way: crumbs,
+ * ⌘K, the pickers, Changes and History.
+ */
+export function folderTitle(folder: string, files: TAncestorFiles): string {
+	return folderAncestor(folder, files).title;
+}
+
+function folderAncestor(folder: string, files: TAncestorFiles): TAncestor {
+	const title = files.pageTitle(folder);
+	if (findNode(files.$tree.get(), folder)?.kind === 'database') {
+		return { folder, title, target: folder, kind: 'database' };
+	}
+	// The folder of a page's subpages is that page, by its title
+	const page = files.entry(folder)?.companion;
+	if (page != null && files.has(page)) {
+		return { folder, title: files.pageTitle(page), target: page, kind: 'page' };
+	}
+	return { folder, title, target: null, kind: 'folder' };
 }

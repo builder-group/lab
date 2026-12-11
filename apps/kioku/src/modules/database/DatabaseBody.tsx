@@ -1,4 +1,5 @@
 import React from 'react';
+import { useIsReadOnly } from '../workspace';
 import type { TDatabaseSchema } from './database';
 import { DatabaseContent } from './DatabaseContent';
 import { openFilterChip, openFilters, useChipBar } from './filters/FilterBar';
@@ -18,6 +19,7 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 	const { folder, schema, database } = props;
 	const { edit, editSchema, reload } = database;
 	const schemas = useDatabaseSchemas();
+	const isReadOnly = useIsReadOnly();
 	const saved = useViews(folder, schema, edit);
 	// Not saved in the view, as in Notion
 	const [search, setSearch] = React.useState('');
@@ -35,13 +37,15 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 	const chips = useChipBar();
 
 	const { page } = rows;
-	const controls: TDatabaseControls = {
-		views,
-		editSchema,
-		reload,
-		openFilter: (property) => openFilterChip(views, chips, property, rows.properties),
-		editFilters: () => openFilters(views, chips)
-	};
+	const controls: TDatabaseControls | null = isReadOnly
+		? null
+		: {
+				views,
+				editSchema,
+				reload,
+				openFilter: (property) => openFilterChip(views, chips, property, rows.properties),
+				editFilters: () => openFilters(views, chips)
+			};
 	const matching = page?.matching ?? 0;
 	const total = page?.total ?? 0;
 	const count = matching === total ? String(total) : `${matching} of ${total}`;
@@ -56,15 +60,18 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 					chips={chips}
 					search={search}
 					onSearch={setSearch}
-					trailing={() => (
-						<NewRowButton
-							folder={folder}
-							schema={schema}
-							properties={rows.properties}
-							view={views.view}
-							onCreated={rows.reload}
-						/>
-					)}
+					toolbarOf={folder}
+					trailing={
+						isReadOnly
+							? undefined
+							: () => (
+									<NewRowButton
+										folder={folder}
+										schema={schema}
+										onNew={(template) => rows.held.addRow({ template, isOpened: true })}
+									/>
+								)
+					}
 				/>
 			</div>
 			<DatabaseContent
@@ -74,7 +81,7 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 				shown={shown}
 				rows={rows}
 				controls={controls}
-				views={views}
+				views={isReadOnly ? null : views}
 				search={search}
 				onClearSearch={() => setSearch('')}
 			/>

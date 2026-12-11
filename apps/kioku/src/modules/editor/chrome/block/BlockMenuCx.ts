@@ -22,16 +22,22 @@ export class BlockMenuCx {
 		({ attached: this.attached, registry: this.registry, selection: this.selection } = context);
 	}
 
-	/** Opens the menu of `range` from `anchor`, selecting the blocks unless they are one of several selected runs */
-	open(range: TBlockRange, anchor: TRect, isMoving = false): void {
+	/**
+	 * Opens the menu of `range` from `from`, the button pressed or where the handle would be, selecting the blocks unless
+	 * they are one of several selected runs
+	 */
+	open(range: TBlockRange, from: Element | TRect, isMoving = false): void {
 		if (this.selection.runsFor(range).length === 1) {
 			this.selection.select(range);
 		}
+		const opener = from instanceof Element ? from : null;
+		const anchor = from instanceof Element ? from.getBoundingClientRect() : from;
 		const view = this.attached.view;
 		const blocks = view != null ? boxAround(new ViewLayout(view, this.registry), range) : null;
 		// The page never scrolls for the menu: it opens where there is room, and its actions scroll inside it
 		this.$menu.set({
 			range,
+			opener,
 			anchor,
 			blocks: blocks ?? anchor,
 			bounds: belowHeader(this.attached.frame),
@@ -74,7 +80,9 @@ export class BlockMenuCx {
 
 export interface TBlockMenu {
 	range: TBlockRange;
-	/** The handle the menu opened from */
+	/** The handle or ⋯ it opened from, which a press on closes again; `null` where the keys opened it and no handle shows */
+	opener: Element | null;
+	/** Where it opened from, the handle's place or the ⋯'s */
 	anchor: TRect;
 	/** The blocks it acts on, which it never covers */
 	blocks: TRect;

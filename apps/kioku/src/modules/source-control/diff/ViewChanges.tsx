@@ -14,10 +14,11 @@ import {
 	type TViewBlockSpec
 } from '../../database';
 import { parentPath, useWorkspace } from '../../workspace';
+import { ADDED_WORDS, REMOVED_WORDS } from '../change-colors';
 import { DiffView } from './DiffView';
 
 /**
- * A changed ` ```kioku-view ` block in words, "Media › Inbox · Gallery · Date is within next 7 days" before and
+ * A changed ` ```kioku.view ` block in words, "Media › Inbox · Gallery · Date is within next 7 days" before and
  * after, with its YAML behind Show YAML
  */
 export const ViewBlockChange: React.FC<TViewBlockChangeProps> = (props) => {
@@ -62,46 +63,36 @@ function useViewWords(blocks: (ViewBlock | null)[]): (block: ViewBlock | null) =
 			.map(({ name, view }) => {
 				const folder = view.database == null ? null : (named?.get(view.database) ?? null);
 				const schema = folder == null ? null : schemas.get(folder);
-				return describeViewBlock(view, schema == null ? [] : allProperties(schema), name);
+				return describeViewBlock(
+					view,
+					schema == null ? [] : allProperties(schema),
+					schema?.title,
+					name
+				);
 			})
 			.join('; ');
 	};
 }
 
-/** A database.yaml change in words, "View “Inbox” added" or "Filter added: Status is Done", with its YAML behind Show YAML */
+/**
+ * A database.yaml change in words, "View “Inbox” added" or "Filter added: Status is Done", with its YAML behind Show
+ * YAML
+ */
 export const SchemaChanges: React.FC<TSchemaChangesProps> = (props) => {
 	const { path, before, after } = props;
 	const workspace = useWorkspace();
-	const [read, setRead] = React.useState<{ key: string; changes: TSchemaChange[] } | null>(null);
-	const key = JSON.stringify([path, before, after]);
-
 	// Both texts as Rust reads them, as the database's file in its folder
-	React.useEffect(() => {
-		let isCurrent = true;
+	const changes = useChanges(JSON.stringify([path, before, after]), async () => {
 		const folder = parentPath(path);
-		void Promise.all([
+		const [old, next] = await Promise.all([
 			commands.checkDatabase(workspace.root, folder, before),
 			commands.checkDatabase(workspace.root, folder, after)
-		])
-			.then(([old, next]) => describeSchemaChange(old, next))
-			.catch((error: unknown) => {
-				console.error(error);
-				return [];
-			})
-			.then((changes) => {
-				if (isCurrent) {
-					setRead({ key, changes });
-				}
-			});
-		return () => {
-			isCurrent = false;
-		};
-	}, [workspace, key, path, before, after]);
-
-	if (read?.key !== key) {
+		]);
+		return describeSchemaChange(old, next);
+	});
+	if (changes == null) {
 		return null;
 	}
-	const { changes } = read;
 	if (!changes.length) {
 		// Only comments or formatting changed, which only the YAML shows
 		return <DiffView before={before} after={after} />;
@@ -141,23 +132,14 @@ const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
 						</span>
 					) : null}
 					{detail.before != null ? (
-						<del
-							className={cn(
-								'line-through',
-								detail.after == null ? 'text-error-ink decoration-error-ink/70' : 'text-muted'
-							)}
-						>
+						<del className={detail.after == null ? REMOVED_WORDS : 'text-muted line-through'}>
 							{detail.before}
 						</del>
 					) : null}
 					{detail.before != null && detail.after != null ? (
 						<ArrowRightIcon aria-label="becomes" className="text-subtle size-3 self-center" />
 					) : null}
-					{detail.after != null ? (
-						<span className="bg-success/20 dark:bg-success/32 rounded-(--radius-inline)">
-							{detail.after}
-						</span>
-					) : null}
+					{detail.after != null ? <span className={ADDED_WORDS}>{detail.after}</span> : null}
 				</p>
 			))}
 		</div>
@@ -172,31 +154,13 @@ const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
 export const SettingsChanges: React.FC<{ before: string; after: string }> = (props) => {
 	const { before, after } = props;
 	const workspace = useWorkspace();
-	const [read, setRead] = React.useState<{ key: string; changes: SettingsChange[] } | null>(null);
-	const key = JSON.stringify([before, after]);
-
-	React.useEffect(() => {
-		let isCurrent = true;
-		void commands
-			.describeSettingsChange(before, after)
-			.catch((error: unknown) => {
-				console.error(error);
-				return [];
-			})
-			.then((changes) => {
-				if (isCurrent) {
-					setRead({ key, changes });
-				}
-			});
-		return () => {
-			isCurrent = false;
-		};
-	}, [key, before, after]);
-
-	if (read?.key !== key) {
+	const read = useChanges(JSON.stringify([before, after]), () =>
+		commands.describeSettingsChange(before, after)
+	);
+	if (read == null) {
 		return null;
 	}
-	const changes = read.changes.map((change) =>
+	const changes = read.map((change) =>
 		settingsWords(change, (path) => workspace.tree.pageTitle(path))
 	);
 	if (!changes.length) {
@@ -210,16 +174,12 @@ export const SettingsChanges: React.FC<{ before: string; after: string }> = (pro
 					<p className="text-base-content text-sm font-medium">{change.label}</p>
 					{change.added?.map((title) => (
 						<p key={`added:${title}`} className="text-base-content pl-3 text-sm">
-							Added{' '}
-							<span className="bg-success/20 dark:bg-success/32 rounded-(--radius-inline)">
-								{title}
-							</span>
+							Added <span className={ADDED_WORDS}>{title}</span>
 						</p>
 					))}
 					{change.removed?.map((title) => (
 						<p key={`removed:${title}`} className="text-base-content pl-3 text-sm">
-							Removed{' '}
-							<span className="text-error-ink decoration-error-ink/70 line-through">{title}</span>
+							Removed <span className={REMOVED_WORDS}>{title}</span>
 						</p>
 					))}
 					{change.before !== undefined || change.after !== undefined ? (
@@ -272,6 +232,32 @@ function settingsWords(
 	}
 }
 
+/**
+ * The changes `read` finds between the two texts `key` stands for, `null` until it has and none when it can't, so the
+ * texts show as they are
+ */
+function useChanges<GChange>(key: string, read: () => Promise<GChange[]>): GChange[] | null {
+	const [found, setFound] = React.useState<{ key: string; changes: GChange[] } | null>(null);
+	const readNow = React.useEffectEvent(read);
+	React.useEffect(() => {
+		let isCurrent = true;
+		void readNow()
+			.catch((error: unknown) => {
+				console.error(error);
+				return [];
+			})
+			.then((changes) => {
+				if (isCurrent) {
+					setFound({ key, changes });
+				}
+			});
+		return () => {
+			isCurrent = false;
+		};
+	}, [key]);
+	return found?.key === key ? found.changes : null;
+}
+
 /** A change in words, with its raw text one click away */
 const Explained: React.FC<{ before: string; after: string; children: React.ReactNode }> = (
 	props
@@ -283,7 +269,6 @@ const Explained: React.FC<{ before: string; after: string; children: React.React
 			{children}
 			<Button
 				variant="ghost"
-				size="regular"
 				aria-expanded={isShowingYaml}
 				className="text-muted -ml-2 self-start"
 				onClick={() => setIsShowingYaml(!isShowingYaml)}
@@ -309,22 +294,18 @@ const BeforeAfter: React.FC<{ before: string | null; after: string | null }> = (
 				<p
 					className={cn(
 						'w-fit rounded-(--radius-inline)',
-						after == null
-							? 'text-error-ink decoration-error-ink/70 line-through'
-							: 'text-muted line-through'
+						after == null ? REMOVED_WORDS : 'text-muted line-through'
 					)}
 				>
 					{before}
 				</p>
 			) : null}
 			{before != null && after != null ? (
-				<ArrowRightIcon aria-label="becomes" className="text-subtle size-(--icon-xs)" />
+				<ArrowRightIcon aria-label="becomes" className="text-subtle size-icon-xs" />
 			) : null}
 			{after != null ? (
 				<p>
-					<span className="bg-success/20 dark:bg-success/32 rounded-(--radius-inline)">
-						{after}
-					</span>
+					<span className={ADDED_WORDS}>{after}</span>
 				</p>
 			) : null}
 		</div>

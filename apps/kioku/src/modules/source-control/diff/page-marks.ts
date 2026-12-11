@@ -1,10 +1,13 @@
 import { diffArrays, diffWordsWithSpace } from 'diff';
 import { DOMSerializer, Fragment, type Node as ProseNode, type Schema } from 'prosemirror-model';
 import { Decoration } from 'prosemirror-view';
+import { counted } from '@/lib';
+import { ADDED_WORDS, REMOVED_WORDS } from '../change-colors';
+import { isMostlyKept } from './words';
 
 /**
  * Marks a page part's changes against `before`, in the editor's own read-only rendering so the page keeps its exact
- * look: new words highlighted, removed words small and struck through beside them, blocks that only changed their
+ * look: new words highlighted, removed words struck through beside them at the text's size, blocks that only changed their
  * formatting, settings or type labeled "Changed", and whole removed blocks as a slim marker that shows them on a
  * click. Both documents are the editor's reading of the part, so both sides read alike. The marks are decorations
  * on `after`.
@@ -28,7 +31,8 @@ export type TPageMark =
 /**
  * Lines up the two documents' top-level blocks, pairing a block with its edited self, or a block of the same kind
  * that takes its place, and marks each pair: words inside, or "Changed" when only its formatting, settings or type
- * changed. Blocks only `after` has are new, blocks only `before` has are removed.
+ * changed. Blocks only `after` has are new, blocks only `before` has are removed. An empty line is neither, so a
+ * bullet typed where the page had an empty line reads as new, not as that line changed.
  */
 export function diffMarks(before: ProseNode, after: ProseNode): TPageMark[] {
 	return alignMarks(topBlocks(before, 0), topBlocks(after, 0), after.content.size, 'removedBlocks');
@@ -67,7 +71,7 @@ function alignMarks(
 			let paired = 0;
 			for (const block of news.slice(ni, ni + count)) {
 				const old = removed[paired];
-				if (old == null || old.type !== block.node.type) {
+				if (old == null || !isSameKind(old, block.node)) {
 					break;
 				}
 				marks.push(...pairMarks(old, block));
@@ -103,17 +107,40 @@ interface TBlock {
 }
 
 /**
- * A document's top-level blocks, or a group's, without empty lines, which the editor keeps for typing. `start` is
+ * A document's top-level blocks, or a group's, without empty lines, whose change has no words to mark. `start` is
  * the position of the parent's content.
  */
 function topBlocks(parent: ProseNode, start: number): TBlock[] {
 	const blocks: TBlock[] = [];
 	parent.forEach((node, offset) => {
-		if (!(node.isTextblock && node.content.size === 0)) {
+		if (!isEmptyLine(node)) {
 			blocks.push({ node, pos: start + offset });
 		}
 	});
 	return blocks;
+}
+
+/**
+ * An empty line: an empty text block, or a plain text block holding only one, as the editor reads a blank line.
+ * An empty list item or to-do is a block the page shows, so it isn't one.
+ */
+function isEmptyLine(node: ProseNode): boolean {
+	if (node.isTextblock) {
+		return node.content.size === 0;
+	}
+	const line = node.firstChild;
+	return (
+		node.attrs['kind'] === 'text' &&
+		node.childCount === 1 &&
+		line != null &&
+		line.isTextblock &&
+		line.content.size === 0
+	);
+}
+
+/** Blocks of one kind, a paragraph and a paragraph or a bullet and a bullet, which can take each other's place */
+function isSameKind(a: ProseNode, b: ProseNode): boolean {
+	return a.type === b.type && a.attrs['kind'] === b.attrs['kind'];
 }
 
 /** The blocks nested in a block, such as a list item's items, `null` when it holds none */
@@ -129,16 +156,14 @@ function isSameBlock(a: ProseNode, b: ProseNode): boolean {
 	}
 	const before = textOf(a, 0).text;
 	const after = textOf(b, 0).text;
-	return before === after || (a.type === b.type && isMostlyKept(before, after));
+	return (
+		before === after ||
+		(a.type === b.type && isMostlyKept(diffWordsWithSpace(before, after), before, after))
+	);
 }
 
-/** Whether at least about half of the longer text stays, so marking words inside it helps */
-function isMostlyKept(before: string, after: string): boolean {
-	const kept = diffWordsWithSpace(before, after)
-		.filter((w) => !w.added && !w.removed)
-		.reduce((sum, w) => sum + w.value.trim().length, 0);
-	return kept > 0 && kept >= Math.max(before.trim().length, after.trim().length) * 0.45;
-}
+// A line keeping less than this share of its words reads as rewritten, its old words as one run
+const REWRITTEN_BELOW = 0.3;
 
 function insertedMarks(block: TBlock): TPageMark[] {
 	const { text, pos } = textOf(block.node, block.pos + 1);
@@ -217,11 +242,25 @@ function sameAttrs(a: ProseNode, b: ProseNode): boolean {
 	return JSON.stringify(a.attrs) === JSON.stringify(b.attrs);
 }
 
-/** New words as ranges in the document, removed words where they were */
+/**
+ * New words as ranges in the document, removed words where they were. A line rewritten rather than edited, keeping
+ * less than about a third of its words, reads as its old words struck through as one run before its new ones, as a
+ * suggestion that replaces a sentence does, rather than the two interleaved word by word.
+ */
 function wordMarks(before: string, after: TText): TPageMark[] {
 	const marks: TPageMark[] = [];
 	const end = (after.pos.at(-1) ?? 0) + 1;
 	const at = (index: number): number => after.pos[index] ?? end;
+	if (!isMostlyKept(diffWordsWithSpace(before, after.text), before, after.text, REWRITTEN_BELOW)) {
+		const old = before.replace(/\uFFFC\{[^\n]*?\}/g, '').replace(/\s*\n\s*/g, ' ');
+		if (old.trim() !== '') {
+			marks.push({ kind: 'removed', at: at(0), text: old });
+		}
+		if (after.text.trim() !== '') {
+			marks.push({ kind: 'inserted', from: at(0), to: end });
+		}
+		return marks;
+	}
 	let index = 0;
 	for (const word of diffWordsWithSpace(before, after.text)) {
 		if (word.removed) {
@@ -310,7 +349,7 @@ function toDecorations(marks: TPageMark[], schema: Schema): Decoration[] {
 	return marks.map((mark) => {
 		switch (mark.kind) {
 			case 'inserted':
-				return Decoration.inline(mark.from, mark.to, { nodeName: 'ins', class: INSERTED });
+				return Decoration.inline(mark.from, mark.to, { nodeName: 'ins', class: ADDED_WORDS });
 			case 'insertedBlock':
 				return Decoration.node(mark.from, mark.to, { class: INSERTED_BLOCK });
 			case 'removed':
@@ -381,19 +420,15 @@ function listMarker(node: ProseNode): string {
 }
 
 // A removed line, struck through in the removal color, at the text's size so its nesting reads
-const REMOVED_LINE =
-	'text-error-ink decoration-error-ink/70 block line-through opacity-80 select-none';
+const REMOVED_LINE = `${REMOVED_WORDS} block opacity-80 select-none`;
 
-// Like a suggestion in a shared document: new words highlighted, removed words small and struck through
-const INSERTED =
-	'bg-success/20 dark:bg-success/32 rounded-(--radius-inline) no-underline box-decoration-clone';
 const INSERTED_BLOCK = 'outline-success/60 rounded-(--radius-inline) outline-2 outline-offset-2';
-const REMOVED_WORDS =
-	'text-error-ink decoration-error-ink/70 mr-[0.3em] text-[0.8em] line-through select-none';
+// Struck through at the text's size, so a line keeps its height and its words their baseline
+const REMOVED_RUN = `${REMOVED_WORDS} mr-[0.3em] select-none`;
 
 function removedWords(text: string): HTMLElement {
 	const del = document.createElement('del');
-	del.className = REMOVED_WORDS;
+	del.className = REMOVED_RUN;
 	del.textContent = text.trim();
 	return del;
 }
@@ -434,10 +469,11 @@ function removedBlocks(nodes: ProseNode[], schema: Schema): HTMLElement {
 }
 
 export function removedLabel(count: number): string {
-	return count === 1 ? '1 block removed' : `${count} blocks removed`;
+	return counted(count, 'block removed', 'blocks removed');
 }
 
 // A slim marker in the removal color, quiet until hovered
+// size: a marker inline in page text, a small control's height
 export const REMOVED_MARKER =
-	'text-error-ink/80 hover:text-error-ink focus-visible:outline-primary flex h-5 items-center gap-1.5 rounded-(--radius-inline) text-xs font-medium transition-colors duration-100 outline-none select-none before:size-1.5 before:rounded-full before:bg-current';
+	'text-error-ink/80 hover:text-error-ink focus-visible:outline-ring flex h-5 items-center gap-1.5 rounded-(--radius-inline) text-xs font-medium transition-colors duration-100 outline-none select-none before:size-1.5 before:rounded-full before:bg-current';
 export const REMOVED_BLOCKS = 'text-muted decoration-error-ink/60 mt-1 line-through opacity-80';

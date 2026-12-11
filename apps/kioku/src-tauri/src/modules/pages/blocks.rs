@@ -227,20 +227,19 @@ pub fn glimpse(root: &Path, host: &str, link: &str) -> Result<Option<PageGlimpse
     }));
 }
 
-/// The first lines of the page `text` without its title, as much as a card shows, such as Home's preview of a page
-pub fn page_lines(text: &str) -> Vec<String> {
-    let document = kioku_markdown::parse(text);
-    return glimpse_lines(body_blocks(&document, text));
-}
-
 /// The blocks of `document`, the page `text`, without its title: a page's leading heading is its title while it has
 /// no `title:`, which a card shows already
 fn body_blocks<'a>(document: &'a Document, text: &str) -> &'a [kioku_markdown::Block] {
-    let is_title = document.leading_heading.is_some()
-        && !kioku_format::frontmatter::parse(text)
-            .0
-            .contains_key("title");
-    return &document.blocks[usize::from(is_title)..];
+    let is_title =
+        kioku_format::title::is_heading_title(&kioku_format::frontmatter::parse(text).0, document);
+    let title_at = document
+        .blocks
+        .iter()
+        .position(|block| !block.is_empty_line());
+    return match title_at {
+        Some(at) if is_title => &document.blocks[at + 1..],
+        _ => &document.blocks,
+    };
 }
 
 /// The first lines of `blocks` as plain text, as much as a card shows
@@ -248,7 +247,12 @@ fn glimpse_lines(blocks: &[kioku_markdown::Block]) -> Vec<String> {
     let first = Document {
         frontmatter: None,
         leading_heading: None,
-        blocks: blocks.iter().take(GLIMPSE_LINES).cloned().collect(),
+        blocks: blocks
+            .iter()
+            .filter(|block| !block.is_empty_line())
+            .take(GLIMPSE_LINES)
+            .cloned()
+            .collect(),
     };
     let mut chars = 0;
     return kioku_markdown::search_text(&first)
@@ -406,7 +410,7 @@ pub fn with_copies(
 
 /// `text` with `blocks`, Markdown of their own, after its body's last block and a blank line, its frontmatter as
 /// written, as Move to sends blocks to the end of another page
-pub fn appended(text: &str, blocks: &str) -> String {
+fn appended(text: &str, blocks: &str) -> String {
     let body_at =
         kioku_format::frontmatter::split(text).map_or(0, |split| text.len() - split.body.len());
     let body = text[body_at..].trim_end();
@@ -642,13 +646,13 @@ mod tests {
         assert_eq!(database, "garden/untitled");
         assert_eq!(
             read(&dir, "garden.md"),
-            "---\ntitle: Garden\n---\nBeds:\n\n```kioku-view@1\ndatabase: garden/untitled\n```\n\nAfter\n"
+            "---\ntitle: Garden\n---\nBeds:\n\n```kioku.view\ndatabase: garden/untitled\n```\n\nAfter\n"
         );
-        // The first column is the Name, the others text properties by the header, an empty or taken name made unique,
+        // The first column is the title, the others text properties by the header, an empty or taken name made unique,
         // and the rows keep the table's order
         assert_eq!(
             read(&dir, "garden/untitled/database.yaml"),
-            "$kioku: database@1\ntitle: \"\"\nproperties:\n  - name: Crop\n    type: text\n  - name: Column 3\n    type: text\n  - name: crop 2\n    type: text\nviews:\n  - name: Table\n    type: table\n    order:\n      - North\n      - South\n"
+            "title: \"\"\nproperties:\n  - name: Crop\n    type: text\n  - name: Column 3\n    type: text\n  - name: crop 2\n    type: text\nviews:\n  - name: Table\n    type: table\n    order:\n      - north\n      - south\n"
         );
         assert_eq!(
             read(&dir, "garden/untitled/north.md"),
@@ -714,7 +718,7 @@ mod tests {
         write_text(
             root.clone(),
             "notes.md".into(),
-            "# Notes\n\nFirst **line**.\n\n```kioku-view\ndatabase: x\n```\n".into(),
+            "# Notes\n\nFirst **line**.\n\n```kioku.view\ndatabase: x\n```\n".into(),
         )
         .unwrap();
         let glimpse = |link: &str| {
@@ -1151,7 +1155,7 @@ mod tests {
             "properties: []\n".into(),
         )
         .unwrap();
-        let text = ":::synced ^shelf\n\n```kioku-view@1\ndatabase: Books\n```\n\n:::\n";
+        let text = ":::synced ^shelf\n\n```kioku.view\ndatabase: Books\n```\n\n:::\n";
         write_text(root.clone(), "shelf.md".into(), text.into()).unwrap();
         let change = ViewBlockChange {
             limit: Some(Some(5)),
@@ -1170,12 +1174,11 @@ mod tests {
         };
 
         edit(text).unwrap();
-        let limited =
-            ":::synced ^shelf\n\n```kioku-view@1\ndatabase: Books\nlimit: 5\n```\n\n:::\n";
+        let limited = ":::synced ^shelf\n\n```kioku.view\ndatabase: Books\nlimit: 5\n```\n\n:::\n";
         assert_eq!(read(&dir, "shelf.md"), limited);
 
         // A view put before it since is no reason to change that one: the embed's text names the view it showed
-        let before = format!("```kioku-view@1\ndatabase: Books\nview: Mine\n```\n\n{limited}");
+        let before = format!("```kioku.view\ndatabase: Books\nview: Mine\n```\n\n{limited}");
         write_text(root.clone(), "shelf.md".into(), before.clone()).unwrap();
         let change = ViewBlockChange {
             limit: Some(Some(9)),

@@ -76,15 +76,15 @@ describe('rowsOf function', () => {
 		{ kind: 'change', index: 0, before: 'Line 10\n', after: 'Line ten\n' }
 	];
 
-	it('should show every unchanged line of the whole page but its frontmatter', () => {
-		const rows = rowsOf(parts, true);
+	it('should show every unchanged line of a page but its frontmatter', () => {
+		const rows = rowsOf(parts, 'page');
 
 		expect(rows.some((r) => r.kind === 'skip')).toBe(false);
 		expect(rows.filter((r) => r.kind === 'same')).toHaveLength(9);
 	});
 
-	it('should collapse unchanged lines beyond two next to a change, counting the frontmatter', () => {
-		const rows = rowsOf(parts, false);
+	it('should collapse a text’s unchanged lines beyond two next to a change', () => {
+		const rows = rowsOf(parts, 'text');
 
 		// Three frontmatter lines and nine body lines, two of them shown above the change
 		const skip = rows.find((r) => r.kind === 'skip');

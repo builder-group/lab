@@ -2,8 +2,6 @@ import { Fragment, type Node } from 'prosemirror-model';
 import type { EditorState, Transaction } from 'prosemirror-state';
 import { emptyLine } from '../model/read';
 import { blockAttrs, nodeType, schema } from '../model/schema';
-import type { TBlockHost } from '../spec/host';
-import { fenceWritten } from '../spec/identity';
 import {
 	colorAttrs,
 	nativeOf,
@@ -143,7 +141,7 @@ export function lineEnd(block: TBlock): number | null {
 
 // MARK: - Making blocks
 
-/** A new block of `spec` with `line` as its text, a new key for its line's origins */
+/** A new block of `spec` with `line` as its text, or as the settings of one without a line */
 export function newBlock(spec: TBlockDefinition, attrs: TBlockAttrs = {}, line?: Fragment): Node {
 	const data = withDefaults(spec, attrs);
 	if (typeof spec.content === 'object' && 'table' in spec.content) {
@@ -160,7 +158,9 @@ export function newBlock(spec: TBlockDefinition, attrs: TBlockAttrs = {}, line?:
 		);
 	}
 	if (!hasLine(spec)) {
-		return nodeType('block').create({ kind: spec.id, data }, nodeType('atom').create());
+		const text = line?.textBetween(0, line.size, '\n', ' ') ?? '';
+		const atom = nodeType('atom').create(text === '' ? null : { text });
+		return nodeType('block').create({ kind: spec.id, data }, atom);
 	}
 	const first = emptyLine().copy(line ?? Fragment.empty);
 	return nodeType('block').create(
@@ -181,24 +181,6 @@ export function newHolding(spec: TBlockDefinition, blocks: readonly Node[]): Nod
 		emptyLine(),
 		nodeType('group').create(null, blocks)
 	]);
-}
-
-/**
- * A new block of the fenced `spec`, such as a bookmark, made from the web address `url`: its settings are `url:`,
- * written by the format's writer
- */
-export async function blockFromUrl(
-	spec: TBlockDefinition,
-	url: string,
-	settings: TBlockHost['settings']
-): Promise<Node> {
-	const fence = fenceWritten(spec, null);
-	if (fence == null) {
-		throw new Error(`A ${spec.id} isn't made from a link`);
-	}
-	const body = await settings.write(fence.name, '', { url });
-	const made = newBlock(spec);
-	return made.copy(made.content.replaceChild(0, nodeType('atom').create({ text: body })));
 }
 
 /** A new empty block like the one at the caret makes on Enter: another item of a list, text after anything else */

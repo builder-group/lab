@@ -1,7 +1,7 @@
 import React from 'react';
 import * as library from '@/components';
 import { InputGroup, SearchIcon, SegmentedControl, Tooltip, type TIcon } from '@/components';
-import { foldText } from '@/lib';
+import { foldText } from '@/components';
 import { Row, Section } from '../kit/Section';
 import { shortName, useTokens } from '../kit/tokens';
 
@@ -16,7 +16,7 @@ export const TypeFoundations: React.FC = () => {
 		<div ref={setElement} className="contents">
 			<Section
 				title="Type"
-				doc="The system font, SF Pro on a Mac, for everything, and the system's monospace for code. The chrome reads macOS's text styles in the --text-* scale, with no tracking, and page content Notion's --content-* sizes."
+				doc="The system font, SF Pro on a Mac, for everything, and the system's monospace for code. The chrome reads macOS's text styles in the --text-* scale, with no tracking, and page content the --content-* sizes, each a ratio of one body size, --content-body-base."
 			>
 				<Row
 					label="App scale"
@@ -50,7 +50,12 @@ const TypeList: React.FC<{ tokens: { name: string; value: string }[]; prefix: st
 					<span className="text-subtle w-28 shrink-0 text-xs">
 						{shortName(token, prefix)} · {token.value}
 					</span>
-					<span className="text-base-content truncate" style={{ fontSize: `var(${token.name})` }}>
+					{/* A line as tall as its size, so a large sample isn't cut through its glyphs, and wrapping, so a
+					specimen always shows its whole sample */}
+					<span
+						className="text-base-content min-w-0 leading-[1.3] text-pretty"
+						style={{ fontSize: `var(${token.name})` }}
+					>
 						Notes in plain files you own
 					</span>
 				</div>
@@ -61,7 +66,9 @@ const TypeList: React.FC<{ tokens: { name: string; value: string }[]; prefix: st
 
 /** A size token rather than a color or a line height, such as `--text-sm` or `--content-h1` */
 function isSize(token: { name: string; value: string }): boolean {
-	return /^\d+(\.\d+)?(px|rem)$/.test(token.value) && !/line|lead|row|name/.test(token.name);
+	return (
+		/^\d+(\.\d+)?(px|rem)$/.test(token.value) && !/line|lead|row|room|name|radius/.test(token.name)
+	);
 }
 
 /** A size's pixels, a rem at the window's 16px */
@@ -94,7 +101,6 @@ const IconGrid: React.FC = () => {
 				/>
 				<InputGroup
 					icon={<SearchIcon />}
-					size="large"
 					value={query}
 					onChange={(e) => setQuery(e.target.value)}
 					placeholder={`Search ${String(ICONS.length)} icons`}

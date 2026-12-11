@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { DataHistory } from './DataHistory';
 import { WriteGateway, type TWriteParts } from './WriteGateway';
 
-vi.mock('@/components', () => ({
+vi.mock('@/components', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@/components')>()),
 	tellError: vi.fn(),
 	toasts: { add: vi.fn(), close: vi.fn() },
 	toastWithUndo: vi.fn()

@@ -31,8 +31,7 @@
 //! ```
 
 use crate::title::TITLE_KEY;
-use crate::versions::{Family, TAG_KEY};
-use crate::views::ViewType;
+use crate::views::{ViewType, VIEW_BLOCK};
 use crate::yaml::{self, Hash, Yaml};
 use std::collections::BTreeMap;
 
@@ -191,12 +190,12 @@ words! {
 }
 
 words! {
-    /// A date's `format:`, Notion's Date format: `full` "30 November 2026", `short` "30/11/2026", `relative` Today or
-    /// Yesterday near today, `iso` "2026-11-30". Without one, "30 Nov 2026".
+    /// A date's `format:`, Notion's Date format: `full` "November 30, 2026", `short` "11/30/2026", `relative` Today or
+    /// Yesterday near today, `iso` "2026-11-30". Without one, "Nov 30, 2026".
     DateFormat {
-        /// "30 November 2026"
+        /// "November 30, 2026"
         Full = "full",
-        /// "30/11/2026"
+        /// "11/30/2026"
         Short = "short",
         /// Today, Tomorrow or Yesterday on those days, else the day
         Relative = "relative",
@@ -279,12 +278,12 @@ pub const COVER_POSITION_KEY: &str = "cover_position";
 
 /// The file's top-level keys, in the order a writer puts them
 pub const TOP_KEYS: &[&str] = &[
-    TAG_KEY,
     TITLE_KEY,
     "icon",
     "cover",
     COVER_POSITION_KEY,
     "properties",
+    "page",
     "views",
     "templates",
 ];
@@ -298,6 +297,9 @@ pub const PROPERTY_KEYS: &[&str] = &[
 /// An option's keys, in the order a writer puts them
 pub const OPTION_KEYS: &[&str] = &["name", "group", "color"];
 
+/// `page:`'s keys, how a row's page shows the properties, in the order a writer puts them
+pub const PAGE_KEYS: &[&str] = &["order", "hide_when_empty", "hide"];
+
 /// The keys every view has; each layout adds its own, `ViewType::keys`
 pub const VIEW_KEYS: &[&str] = &[
     "name",
@@ -306,6 +308,8 @@ pub const VIEW_KEYS: &[&str] = &[
     "sort",
     "group_by",
     "sub_group",
+    "date",
+    "end_date",
     "columns",
     "order",
     "open",
@@ -319,9 +323,9 @@ pub const REPEAT_KEYS: &[&str] = &["template", "every", "on", "at"];
 
 // MARK: - Title
 
-/// A database's title, `title:` of its `database.yaml` read as `doc`, by the spec's "Titles": a number or `true` as
-/// written, so `title: 2026` is "2026", and an empty `title:` an empty title. `None` without the key or with a list
-/// or mapping there, which a reader names by the database's folder.
+/// A database's title as `title:` of its `database.yaml`, read as `doc`, holds it, a title as a page's is
+/// ([`crate::title`]): a number or `true` as written, so `title: 2026` is "2026", and an empty `title:` an empty
+/// title. `None` without the key or with a list or mapping there, which a reader names by the database's folder.
 ///
 /// ```
 /// use kioku_format::yaml::{Hash, Yaml};
@@ -393,19 +397,32 @@ fn picked_index(name: &str, len: usize) -> usize {
     (hash as usize) % len
 }
 
+/// Whether `name` is taken by the title's column, so no property is called it: `title` in files and Name to people, in
+/// any letter case, as Obsidian reads a property's name
+///
+/// ```
+/// use kioku_format::database::is_title_name;
+///
+/// assert!(is_title_name("title") && is_title_name("Name"));
+/// assert!(!is_title_name("Subtitle"));
+/// ```
+#[must_use]
+pub fn is_title_name(name: &str) -> bool {
+    name.eq_ignore_ascii_case(TITLE_KEY) || name.eq_ignore_ascii_case("name")
+}
+
 // MARK: - Writing
 
 /// The keys whose lists of names are written `[A, B]` where they are new, as the spec writes them; other lists are
 /// written one item per line, so a later change of one item is one line
 const FLOW_KEYS: &[&str] = &["options", "on"];
 
-/// A new database's `database.yaml` by section 7.1: its tag, its title and one table view, so its only column is
-/// the Name
+/// A new database's `database.yaml` by section 7.1: its title and one table view, so its only column is the title
 ///
 /// ```
 /// assert_eq!(
 ///     kioku_format::database::new_file("Reading list"),
-///     "$kioku: database@1\ntitle: Reading list\nviews:\n  - name: Table\n    type: table\n"
+///     "title: Reading list\nviews:\n  - name: Table\n    type: table\n"
 /// );
 /// ```
 #[must_use]
@@ -414,13 +431,13 @@ pub fn new_file(title: &str) -> String {
 }
 
 /// A new `database.yaml` as [`new_file`] writes one, with a `text` property for each of `properties` and its table
-/// view's `order:` listing the rows' titles `order`, as a simple table turned into a database keeps its columns and
+/// view's `order:` listing the rows' file names `order`, as a simple table turned into a database keeps its columns and
 /// the order of its rows
 ///
 /// ```
 /// assert_eq!(
-///     kioku_format::database::new_file_with("", &["Crop".into()], &["North".into(), "South".into()]),
-///     "$kioku: database@1\ntitle: \"\"\nproperties:\n  - name: Crop\n    type: text\nviews:\n  - name: Table\n    type: table\n    order:\n      - North\n      - South\n"
+///     kioku_format::database::new_file_with("", &["Crop".into()], &["north".into(), "south".into()]),
+///     "title: \"\"\nproperties:\n  - name: Crop\n    type: text\nviews:\n  - name: Table\n    type: table\n    order:\n      - north\n      - south\n"
 /// );
 /// ```
 #[must_use]
@@ -432,14 +449,10 @@ pub fn new_file_with(title: &str, properties: &[String], order: &[String]) -> St
     if !order.is_empty() {
         view.insert(
             text("order"),
-            Yaml::Array(order.iter().map(|title| text(title)).collect()),
+            Yaml::Array(order.iter().map(|name| text(name)).collect()),
         );
     }
     let mut file = Hash::new();
-    file.insert(
-        text(TAG_KEY),
-        text(&Family::Database.tag(Family::Database.current())),
-    );
     file.insert(text(TITLE_KEY), text(title));
     if !properties.is_empty() {
         let properties = properties
@@ -457,13 +470,12 @@ pub fn new_file_with(title: &str, properties: &[String], order: &[String]) -> St
     write(&file)
 }
 
-/// A ` ```kioku-view ` block showing the database at `database`, its folder path, in the version this build writes,
-/// as Markdown of its own for a page
+/// A ` ```kioku.view ` block showing the database at `database`, its folder path, as Markdown of its own for a page
 ///
 /// ```
 /// assert_eq!(
 ///     kioku_format::database::view_block("garden/beds"),
-///     "```kioku-view@1\ndatabase: garden/beds\n```\n"
+///     "```kioku.view\ndatabase: garden/beds\n```\n"
 /// );
 /// ```
 #[must_use]
@@ -473,16 +485,12 @@ pub fn view_block(database: &str) -> String {
         Yaml::String("database".to_string()),
         Yaml::String(database.to_string()),
     );
-    format!(
-        "```kioku-{}\n{}```\n",
-        Family::View.tag(Family::View.current()),
-        write(&settings)
-    )
+    format!("```{VIEW_BLOCK}\n{}```\n", write(&settings))
 }
 
-/// The databases a ` ```kioku-view ` block's YAML names, as written: its own `database:` and each tab's, a number or
-/// a boolean read as its words. A name is a database's folder, or its folder's name when only one database has it. Empty for YAML
-/// that doesn't read as a mapping.
+/// The databases a ` ```kioku.view ` block's YAML names, as written: its own `database:` and each tab's, a number or a
+/// boolean read as its words. A name is a database's folder, or its folder's name when only one database has it. Empty
+/// for YAML that doesn't read as a mapping.
 ///
 /// ```
 /// assert_eq!(
@@ -513,7 +521,7 @@ pub fn view_block_databases(source: &str) -> Vec<String> {
         .collect()
 }
 
-/// A new `database.yaml`, or a ` ```kioku-view ` block's YAML, from its content, in the style of [`write_entry`]
+/// A new `database.yaml`, or a ` ```kioku.view ` block's YAML, from its content, in the style of [`write_entry`]
 #[must_use]
 pub fn write(doc: &Hash) -> String {
     doc.iter()
@@ -577,14 +585,9 @@ pub fn write_item(value: &Yaml, dash: usize, is_flow: bool) -> String {
     out
 }
 
-/// A mapping's key as text
+/// A mapping's key as text, none for a list or a mapping as one
 fn key_name(key: &Yaml) -> String {
-    match key {
-        Yaml::String(s) | Yaml::Real(s) => s.clone(),
-        Yaml::Integer(i) => i.to_string(),
-        Yaml::Boolean(b) => b.to_string(),
-        _ => String::new(),
-    }
+    yaml::scalar_text(key).unwrap_or_default()
 }
 
 /// A key: Kioku's own, such as `on:` of a repeat, plain as they are written, others as a string is
@@ -717,7 +720,6 @@ mod tests {
             ),
         ]);
         let Yaml::Hash(file) = map(&[
-            ("$kioku", s("database@1")),
             ("title", s("true")),
             ("properties", Yaml::Array(vec![status])),
             ("views", Yaml::Array(vec![view])),
@@ -727,7 +729,7 @@ mod tests {
         let text = write(&file);
         assert_eq!(
             text,
-            "$kioku: database@1\ntitle: \"true\"\nproperties:\n  - name: Status\n    type: status\n    options:\n      - { name: Not started, group: todo }\n      - Done\nviews:\n  - name: Due soon\n    columns:\n      - Status\n      - Due\n    filter:\n      - property: Due\n        on_or_after: \"2026-12-04\"\n"
+            "title: \"true\"\nproperties:\n  - name: Status\n    type: status\n    options:\n      - { name: Not started, group: todo }\n      - Done\nviews:\n  - name: Due soon\n    columns:\n      - Status\n      - Due\n    filter:\n      - property: Due\n        on_or_after: \"2026-12-04\"\n"
         );
         assert_eq!(
             yaml::to_json(&text).unwrap()["title"],

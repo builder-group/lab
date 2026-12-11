@@ -22,13 +22,15 @@ const GalleryLayout: React.FC<TLayoutProps> = (props) => (
 			onToggleGroup={props.onToggleGroup}
 			onOpenRow={props.onOpenRow}
 			onSetValue={props.onSetValue}
-			onCreateIn={props.onCreateIn}
+			onRename={props.onRename}
+			onRowMenu={props.onRowMenu}
+			onAddRow={props.onAddRow}
 		/>
 		<div>{props.foot}</div>
 	</>
 );
 
-/** Rows as cards with a preview, like Notion's gallery, each group ending in a "New page" card */
+/** Rows as cards with a preview, like Notion's gallery, each group ending in a "New page" card, which opens the page */
 export const gallery: TLayout = {
 	type: 'gallery',
 	label: 'Gallery',
@@ -38,6 +40,7 @@ export const gallery: TLayout = {
 	groups: 'optional',
 	subGroups: false,
 	newPage: 'groups',
+	opensNewPage: true,
 	rows: 'pages',
 	calculates: false,
 	breaksOut: false,

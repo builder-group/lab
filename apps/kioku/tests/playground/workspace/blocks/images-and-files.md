@@ -38,53 +38,23 @@ A file with a caption, and a file linked by a path that isn't there:
 
 A bookmark with its image and icon, one whose page said nothing, and one with a caption:
 
-```kioku-bookmark
-url: https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa
-title: The Great Wave off Kanagawa - Wikipedia
-image: images-and-files/great-wave.png
-icon: images-and-files/globe.png
-```
+[The Great Wave off Kanagawa - Wikipedia](https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa) {show=card image=images-and-files/great-wave.png icon=images-and-files/globe.png}
 
-```kioku-bookmark
-url: https://example.com/notes/tides
-```
+https://example.com/notes/tides {show=card}
 
-```kioku-bookmark
-url: https://en.wikipedia.org/wiki/Mount_Fuji
-title: Mount Fuji - Wikipedia
-description: Mount Fuji is an active stratovolcano on the Japanese island of Honshu, and the tallest peak in Japan.
-icon: images-and-files/globe.png
-caption: Seen from the wave
-```
+[Mount Fuji - Wikipedia](https://en.wikipedia.org/wiki/Mount_Fuji "Mount Fuji is an active stratovolcano on the Japanese island of Honshu, and the tallest peak in Japan.") {show=card icon=images-and-files/globe.png caption="Seen from the wave"}
 
 A YouTube video with its poster, one without, a Spotify track, a map and a page framed as it is:
 
-```kioku-embed
-url: https://www.youtube.com/watch?v=aqz-KE-bpKQ
-title: Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film
-image: images-and-files/meadow-at-sunrise.png
-caption: Big Buck Bunny by Blender Foundation, CC BY 3.0, creativecommons.org/licenses/by/3.0
-```
+[Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film](https://www.youtube.com/watch?v=aqz-KE-bpKQ) {show=embed image=images-and-files/meadow-at-sunrise.png caption="Big Buck Bunny by Blender Foundation, CC BY 3.0, creativecommons.org/licenses/by/3.0"}
 
-```kioku-embed
-url: https://vimeo.com/22439234
-title: The Mountain
-```
+[The Mountain](https://vimeo.com/22439234) {show=embed}
 
-```kioku-embed
-url: https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC
-title: A song
-```
+[A song](https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC) {show=embed}
 
-```kioku-embed@1 {height=300}
-url: https://www.google.com/maps/place/Kyoto+Station/@34.985,135.758,17z
-title: Kyoto Station
-```
+[Kyoto Station](https://www.google.com/maps/place/Kyoto+Station/@34.985,135.758,17z) {show=embed height=300}
 
-```kioku-embed
-url: https://example.com/
-title: Example Domain
-```
+[Example Domain](https://example.com/) {show=embed}
 
 An empty image, file, bookmark and embed:
 
@@ -92,8 +62,6 @@ An empty image, file, bookmark and embed:
 
 []()
 
-```kioku-bookmark
-```
+[]() {show=card}
 
-```kioku-embed
-```
+[]() {show=embed}

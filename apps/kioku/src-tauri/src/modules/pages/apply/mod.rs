@@ -22,7 +22,7 @@
 //!   another app's write after it.
 //!
 //! A workspace whose `kioku.yaml` names a newer format than this build reads is read-only: every op is refused, see
-//! `check_workspace_format`.
+//! `files::version`.
 //!
 //! Ops of one call run in order and stop at the first refusal; the ops before it stay applied and recorded. An op that
 //! fails after it changed files, such as a delete the disk stopped halfway, is recorded for what it did, so nothing is
@@ -35,22 +35,20 @@ mod remove;
 mod settings;
 mod write;
 
-pub use properties::{with_properties, written_dates};
+pub use properties::{related_rows, with_properties, written_values};
 
 use crate::common::timing::lap;
-use crate::common::{format_words, ErrorKind, KiokuError};
+use crate::common::{ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
 use crate::modules::changes::agent_edits::{self, Agent};
 use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited, ViewBlockChange};
 use crate::modules::database::new_row::RowLink;
-use crate::modules::files::{self, trust, watcher, FilesChanged};
+use crate::modules::files::{self, trust, version, watcher, FilesChanged};
 use crate::modules::pages::rename as pages_rename;
 use crate::modules::pages::settings::TypeChange;
 use crate::modules::trash;
 use kioku_format::frontmatter;
-use kioku_format::layout::SETTINGS_FILE;
-use kioku_format::names::{stem_of, NameStyle};
-use kioku_format::versions::{Family, Tag};
+use kioku_format::names::stem_of;
 use kioku_markdown::Span;
 use properties::{edit_database, link, rename_option, rename_property, set_properties};
 use relocate::{
@@ -461,31 +459,12 @@ pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, Kiok
     let waiting = lap("apply: waiting for the lock");
     let result = workspace::locked(root, || {
         drop(waiting);
-        for op in ops {
-            check_workspace_format(root)?;
-            let running = lap("apply: op");
-            let ran = run(root, author, op);
-            drop(running);
-            let step = match ran {
-                Ok(step) => step,
-                Err(Failed { error, touched }) => {
-                    return match took(root, author, &touched, &mut applied.paths) {
-                        Ok(()) => Err(error),
-                        Err(unrecorded) => Err(KiokuError::new(
-                            error.kind,
-                            format!(
-                                "{} Recording what it changed failed too: {}",
-                                error.message, unrecorded.message
-                            ),
-                        )),
-                    };
-                }
-            };
-            let _recording = lap("apply: record");
-            took(root, author, &step.touched, &mut applied.paths)?;
-            applied.done.push(step.done);
-        }
-        return Ok::<(), KiokuError>(());
+        // A panic, such as a bug in the Markdown engine while a rename plans, answers an error, so the caller's call
+        // settles; the ops before it stay applied and recorded
+        return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            return run_all(root, author, ops, &mut applied);
+        }))
+        .unwrap_or_else(|_| Err(panicked()));
     });
     if !applied.paths.is_empty() {
         events::emit(&FilesChanged {
@@ -500,6 +479,47 @@ pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, Kiok
     }
     result?;
     return Ok(applied);
+}
+
+/// The ops of one `apply` in order, under its lock, adding what each did to `applied`
+fn run_all(
+    root: &Path,
+    author: &Author,
+    ops: Vec<Op>,
+    applied: &mut Applied,
+) -> Result<(), KiokuError> {
+    for op in ops {
+        version::check(root)?;
+        let running = lap("apply: op");
+        let ran = run(root, author, op);
+        drop(running);
+        let step = match ran {
+            Ok(step) => step,
+            Err(Failed { error, touched }) => {
+                return match took(root, author, &touched, &mut applied.paths) {
+                    Ok(()) => Err(error),
+                    Err(unrecorded) => Err(KiokuError::new(
+                        error.kind,
+                        format!(
+                            "{} Recording what it changed failed too: {}",
+                            error.message, unrecorded.message
+                        ),
+                    )),
+                };
+            }
+        };
+        let _recording = lap("apply: record");
+        took(root, author, &step.touched, &mut applied.paths)?;
+        applied.done.push(step.done);
+    }
+    return Ok(());
+}
+
+/// The error a panicking op answers. The panic's own message goes to the log.
+fn panicked() -> KiokuError {
+    return KiokuError::invalid(
+        "Kioku ran into a bug in this change and stopped. Changes shows what it changed.",
+    );
 }
 
 /// `apply` of one op, answering with what it did
@@ -937,34 +957,6 @@ fn then(first: Vec<Touched>, second: Vec<Touched>) -> Vec<Touched> {
     return out;
 }
 
-/// How the workspace names its files from titles. Kioku has the slug style alone; a workspace option would be read
-/// here.
-fn style(_root: &Path) -> NameStyle {
-    return NameStyle::Slug;
-}
-
-/// Refuses every op while the workspace's `kioku.yaml` names a newer format than this build reads, until Kioku is
-/// updated
-fn check_workspace_format(root: &Path) -> Result<(), KiokuError> {
-    let Some(tag) = workspace_tag(root) else {
-        return Ok(());
-    };
-    if tag.is_newer() {
-        return Err(KiokuError::invalid(format_words::newer(
-            "This workspace",
-            Family::Workspace,
-            tag.version,
-        )));
-    }
-    return Ok(());
-}
-
-/// The tag of the workspace's `kioku.yaml`, `None` without the file or for one that doesn't read as YAML
-fn workspace_tag(root: &Path) -> Option<Tag> {
-    let text = std::fs::read_to_string(root.join(SETTINGS_FILE)).ok()?;
-    return Tag::read(&text, Family::Workspace);
-}
-
 fn resolve(root: &Path, path: &str) -> Result<std::path::PathBuf, KiokuError> {
     return files::resolve(root, path).map_err(KiokuError::invalid);
 }
@@ -1007,7 +999,7 @@ fn refused(author: &Author, kind: ErrorKind, path: &str) -> KiokuError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::agents::mcp::{
+    use crate::modules::agents::tools::{
         self, CreatePageArgs, EditPageArgs, ReadPageArgs, RenamePageArgs,
     };
     use crate::modules::changes::commands::{bring_back, changes, discard_change, revert_change};
@@ -1020,6 +1012,25 @@ mod tests {
         agent, agent_writes, origin_of, read, saved_plan, seen, workspace, PLAN,
     };
     use std::path::PathBuf;
+
+    #[test]
+    fn a_panic_in_an_op_answers_an_error_and_lets_go_of_the_lock() {
+        let (dir, root) = workspace();
+        let journal = read(&dir, "Journal.md");
+        // A bug, in the first git call the write makes
+        crate::environment::git::faults::before(&[], || panic!("A bug"));
+
+        let failed = write_text(
+            root.clone(),
+            "Journal.md".into(),
+            "Rested\n".into(),
+            Some(journal.clone()),
+        );
+
+        assert_eq!(failed.unwrap_err().kind, ErrorKind::Invalid);
+        write_text(root, "Journal.md".into(), "Rested\n".into(), Some(journal)).unwrap();
+        assert_eq!(read(&dir, "Journal.md"), "Rested\n");
+    }
 
     #[test]
     fn a_create_whose_link_fails_writes_nothing_and_takes_back_the_links_before_it() {
@@ -1066,7 +1077,7 @@ mod tests {
 
     /// An agent's `read_page`, for its base_id
     fn base_id(root: &Path, path: &str) -> String {
-        let page = mcp::read_page(
+        let page = tools::read_page(
             root,
             ReadPageArgs {
                 path: path.to_string(),
@@ -1085,7 +1096,7 @@ mod tests {
         base_id: String,
         text: String,
     ) -> Result<String, String> {
-        return mcp::edit_page(
+        return tools::edit_page(
             root,
             &agent(session),
             EditPageArgs {
@@ -1305,7 +1316,7 @@ mod tests {
         let back = bring_back(root.clone(), paths.to_vec()).unwrap();
 
         assert_eq!(
-            back,
+            back.files,
             vec!["Trip/Plan.md".to_string(), "Trip/photo.png".to_string()]
         );
         assert_eq!(read(&dir, "Trip/Plan.md"), "Tent and stove\n");
@@ -1348,7 +1359,7 @@ mod tests {
                             reason: "Start it".to_string(),
                             summary: None,
                         };
-                        mcp::create_page(&dir, &agent(&session), create).unwrap();
+                        tools::create_page(&dir, &agent(&session), create).unwrap();
                     }
                     for _ in 0..50 {
                         // An agent's base is read before the text it edits, as `read_page` gives both, so a write
@@ -1487,7 +1498,7 @@ mod tests {
         let (dir, root) = workspace();
         make_version(root.clone(), Some("Start".into())).unwrap();
 
-        let answer = mcp::rename_page(
+        let answer = tools::rename_page(
             dir.path(),
             &agent("s1"),
             RenamePageArgs {

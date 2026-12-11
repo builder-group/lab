@@ -18,7 +18,7 @@ use crate::error::{ImportError, Phase};
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::join;
 use kioku_format::title::TITLE_KEY;
-use kioku_format::versions::Family;
+use kioku_format::versions;
 use kioku_format::yaml;
 use std::collections::HashSet;
 use std::fs;
@@ -80,7 +80,7 @@ pub struct Summary {
     pub page_links: usize,
     /// Links in text whose page the source doesn't have
     pub unresolved_page_links: usize,
-    /// Linked views written as ` ```kioku-view ` blocks
+    /// Linked views written as ` ```kioku.view ` blocks
     pub views: usize,
     /// Linked views of databases the source doesn't have, left out
     pub missing_views: usize,
@@ -296,18 +296,13 @@ pub(crate) fn page_text(title: &str, keys: &str, body: &str) -> String {
     }
 }
 
-/// The start of a `database.yaml`: its format's tag and its title
-pub(crate) fn database_head(title: &str) -> String {
-    format!("{}{}", Family::Database.tag_line(), title_line(title))
-}
-
-/// `kioku.yaml` with the format's tag, written when the workspace at `root` has none
+/// `kioku.yaml` with the format's version, written when the workspace at `root` has none
 pub(crate) fn write_manifest(root: &Path, files: &mut Files) -> Result<(), ImportError> {
     let file = SETTINGS_FILE;
     if root.join(file).exists() {
         return Ok(());
     }
-    files.write(file, Family::Workspace.tag_line().as_bytes())
+    files.write(file, versions::line().as_bytes())
 }
 
 /// A path from the folder `from` to `to`, both in the workspace, as YAML holds it: as it is, never URL-escaped
@@ -362,7 +357,6 @@ mod tests {
             "---\ntitle: \"Q1: plan\"\nicon: 🌱\n---\nText\n"
         );
         assert_eq!(page_text("", "", ""), "---\ntitle: \"\"\n---\n");
-        assert_eq!(database_head("Tasks"), "$kioku: database@1\ntitle: Tasks\n");
     }
 
     #[test]

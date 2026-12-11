@@ -1,8 +1,5 @@
 import React from 'react';
 import {
-	CheckIcon,
-	CopyIcon,
-	copyText,
 	Dialog,
 	DialogBody,
 	DialogContent,
@@ -14,6 +11,7 @@ import {
 } from '@/components';
 import type { TBlockAttrs, TChoiceOption } from '../../spec';
 import { BlockToolbar, ToolbarOption } from '../media/BlockToolbar';
+import { CopyCodeButton, useCopyCode } from '../media/copy-code';
 import { renderMermaid, type TMermaidResult } from './render-mermaid';
 
 /**
@@ -23,34 +21,25 @@ import { renderMermaid, type TMermaidResult } from './render-mermaid';
 export const MermaidToolbar: React.FC<TMermaidToolbarProps> = (props) => {
 	const { source, show, onMore } = props;
 	const [isExpanded, setIsExpanded] = React.useState(false);
-	const [isCopied, setIsCopied] = React.useState(false);
-
-	React.useEffect(() => {
-		if (!isCopied) {
-			return;
-		}
-		const timer = window.setTimeout(() => setIsCopied(false), 2000);
-		return () => window.clearTimeout(timer);
-	}, [isCopied]);
+	const copyCode = useCopyCode(() => source);
 
 	return (
 		<>
 			<BlockToolbar onMore={onMore}>
-				<span className="kioku-code-language">Mermaid</span>
+				{/* Its language, which can't change, as a toolbar's label at its buttons' text size */}
+				<span className="text-muted px-2 text-sm select-none">Mermaid</span>
 				<ToolbarSeparator />
 				{show != null ? <ToolbarOption {...show} /> : null}
 				<ToolbarButton label="Expand" onClick={() => setIsExpanded(true)}>
 					<Maximize2Icon />
 				</ToolbarButton>
-				<ToolbarButton
-					label={isCopied ? 'Copied' : 'Copy code'}
-					onClick={() => void copyText(source).then(setIsCopied)}
-				>
-					{isCopied ? <CheckIcon /> : <CopyIcon />}
-				</ToolbarButton>
+				<CopyCodeButton {...copyCode} />
 			</BlockToolbar>
 			<Dialog open={isExpanded} onOpenChange={setIsExpanded}>
-				<DialogContent className="h-[calc(100dvh-3rem)] w-[calc(100dvw-3rem)] max-w-none">
+				<DialogContent
+					// size: the expanded view fills the window less a margin
+					className="h-[calc(100dvh-3rem)] w-[calc(100dvw-3rem)] max-w-none"
+				>
 					<DialogHeader>
 						<DialogTitle>Diagram</DialogTitle>
 					</DialogHeader>

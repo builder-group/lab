@@ -14,10 +14,12 @@ import { isWebLink } from '../media/file-kinds';
 import { FileFacts, useFileInfo } from '../media/FileFacts';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
+import { revealFile } from '../media/open-file';
+import { AudioPlayer } from './AudioPlayer';
 
 /**
- * A recording or a song, as Notion's audio block: the window's own player, which seeks through `kioku-file:`'s byte
- * ranges, in a quiet card under the file's name and size. On hover, the toolbar has Caption and Reveal in Finder.
+ * A recording or a song, as Notion's audio block: a player of the library's parts, `AudioPlayer`, in a quiet card under
+ * the file's name and size. On hover, the toolbar has Caption and Reveal in Finder.
  */
 const AudioPart: React.FC<TBlockPartProps> = (props) => {
 	const { attrs, setAttrs, host, readOnly, isNew, imageUrl, openMenu, select } = props;
@@ -32,14 +34,7 @@ const AudioPart: React.FC<TBlockPartProps> = (props) => {
 	const name = alt !== '' ? alt : fileName(src);
 	const info = useFileInfo(host, src);
 
-	const reveal = (): boolean => {
-		if (isRemote) {
-			host.links.openUrl(src);
-			return true;
-		}
-		host.files?.reveal?.(src);
-		return host.files?.reveal != null;
-	};
+	const reveal = (): boolean => revealFile(host, src);
 
 	useBlockAction(rootRef, (id) => {
 		switch (id) {
@@ -86,7 +81,7 @@ const AudioPart: React.FC<TBlockPartProps> = (props) => {
 						<span className="kioku-file-name">{name}</span>
 						<FileFacts info={info} />
 					</div>
-					<audio src={url} controls preload="metadata" aria-label={name} />
+					<AudioPlayer src={url} name={name} />
 					<BlockToolbar onMore={readOnly ? undefined : openMenu}>
 						{!readOnly ? (
 							<ToolbarButton
@@ -112,12 +107,8 @@ const AudioPart: React.FC<TBlockPartProps> = (props) => {
 					value={title}
 					isEditing={isCaptioning}
 					readOnly={readOnly}
-					onDone={(text) => {
-						setIsCaptioning(false);
-						if (text !== title) {
-							setAttrs({ title: text });
-						}
-					}}
+					onChange={(text) => setAttrs({ title: text })}
+					onDone={() => setIsCaptioning(false)}
 					onEscape={select}
 				/>
 			</div>

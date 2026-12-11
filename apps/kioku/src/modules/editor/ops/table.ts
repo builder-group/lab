@@ -1,15 +1,13 @@
 import { keymap } from 'prosemirror-keymap';
-import type { Node } from 'prosemirror-model';
+import type { Node, ResolvedPos } from 'prosemirror-model';
 import {
 	Plugin,
-	PluginKey,
 	TextSelection,
 	type Command,
 	type EditorState,
 	type Transaction
 } from 'prosemirror-state';
-import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
-import { PLACED } from '../model/page-source';
+import type { EditorView } from 'prosemirror-view';
 import { newLineKey, nodeType } from '../model/schema';
 import { removeRange } from './blocks';
 
@@ -17,9 +15,8 @@ import { removeRange } from './blocks';
  * Tables, cell by cell, as Notion's simple tables: a click puts the caret in a cell, Tab and Shift+Tab go to the next
  * and previous cell, the arrows move between rows, and Enter goes to the cell below, adding a row at the end.
  * Shift+Enter breaks the line in the cell, which the file writes as `<br>`, and Backspace and Delete never join two
- * cells. Escape selects
- * the caret's cell and then its row, as Notion's does, and the block chrome selects the table after that. Rows and
- * columns are added and removed through the handles of `view/table-view.ts`, which call the operations below.
+ * cells. Cells selected whole are `cell-selection.ts`. Rows and columns are added and removed through the handles of
+ * `view/table-view.ts`, which call the operations below.
  */
 
 /** The table holding the caret's cell, and where the cell is in it */
@@ -31,8 +28,12 @@ export interface TCellAt {
 	column: number;
 }
 
-export function cellAt(state: EditorState, pos = state.selection.head): TCellAt | null {
-	const $pos = state.doc.resolve(pos);
+export function cellAt(state: EditorState): TCellAt | null {
+	return cellOf(state.selection.$head);
+}
+
+/** The cell holding a position, `null` outside a table */
+export function cellOf($pos: ResolvedPos): TCellAt | null {
 	for (let depth = $pos.depth; depth >= 3; depth--) {
 		if ($pos.node(depth).type.name === 'table_cell') {
 			return {
@@ -263,7 +264,8 @@ function copiedCells(row: Node, keep: (index: number) => boolean): Node[] {
 	return cells;
 }
 
-function copiedCell(cell: Node): Node {
+/** A copy of a cell as a new line, so it keeps its own identity */
+export function copiedCell(cell: Node): Node {
 	return cell.type.create({ ...cell.attrs, key: newLineKey() }, cell.content, cell.marks);
 }
 
@@ -325,39 +327,7 @@ export function tableKeysPlugin(): Plugin[] {
 			'Backspace': cellDelete(-1),
 			'Delete': cellDelete(1)
 		}),
-		new Plugin<TCellSelection | null>({
-			key: CELL_SELECTION,
-			state: {
-				init: () => null,
-				apply: (tr, selected) => {
-					const meta = tr.getMeta(CELL_SELECTION) as TCellSelection | null | undefined;
-					if (meta !== undefined) {
-						return meta;
-					}
-					if (selected != null && tr.getMeta(PLACED) != null) {
-						return { ...selected, tablePos: tr.mapping.map(selected.tablePos) };
-					}
-					return tr.docChanged || tr.selectionSet ? null : selected;
-				}
-			},
-			props: {
-				decorations: cellSelectionDecorations,
-				attributes: (state): Record<string, string> =>
-					cellSelection(state) != null ? { class: 'kk-has-cell-selection' } : {}
-			}
-		}),
 		new Plugin({
-			props: {
-				// Typing over a selection across cells clears those cells' text and types into the first
-				handleTextInput: (view, from, to, text) => {
-					if (!isAcrossCells(view.state, from, to)) {
-						return false;
-					}
-					const tr = clearCells(view.state.tr, from, to);
-					view.dispatch(tr.insertText(text, tr.selection.from));
-					return true;
-				}
-			},
 			// A cut or drop across cells can leave a row short; it gets empty cells back, so every row has the header's
 			appendTransaction: (transactions, _before, state) =>
 				fillRows(state, changedRanges(transactions))
@@ -365,142 +335,7 @@ export function tableKeysPlugin(): Plugin[] {
 	];
 }
 
-// MARK: - Cell selection
-
-/** A cell or a row selected with Escape; the caret stays hidden at the end of the cell */
-export interface TCellSelection {
-	/** The position before the table node, inside its block */
-	tablePos: number;
-	row: number;
-	column: number;
-	isRow: boolean;
-}
-
-const CELL_SELECTION = new PluginKey<TCellSelection | null>('kioku-cell-selection');
-
-export function cellSelection(state: EditorState): TCellSelection | null {
-	return CELL_SELECTION.getState(state) ?? null;
-}
-
-/** Selects a cell or a row, with the caret hidden at the end of the cell */
-function selectCell(tr: Transaction, selected: TCellSelection): Transaction {
-	return caretInto(tr, selected.tablePos, selected.row, selected.column, 'end').setMeta(
-		CELL_SELECTION,
-		selected
-	);
-}
-
-function cellSelectionDecorations(state: EditorState): DecorationSet | null {
-	const selected = cellSelection(state);
-	const table = selected != null ? state.doc.nodeAt(selected.tablePos) : null;
-	const range =
-		selected != null && table != null
-			? cellRange(table, selected.tablePos, selected.row, selected.column)
-			: null;
-	if (selected == null || table == null || range == null) {
-		return null;
-	}
-	if (selected.isRow) {
-		const rowPos = range.from - 1 - offsetInRow(table.child(selected.row), selected.column) - 1;
-		const rowEnd = rowPos + table.child(selected.row).nodeSize;
-		return DecorationSet.create(state.doc, [
-			Decoration.node(rowPos, rowEnd, { class: 'kk-row-selected' })
-		]);
-	}
-	return DecorationSet.create(state.doc, [
-		Decoration.node(range.from - 1, range.to + 1, { class: 'kk-cell-selected' })
-	]);
-}
-
-function offsetInRow(row: Node, column: number): number {
-	let offset = 0;
-	for (let i = 0; i < column; i++) {
-		offset += row.child(i).nodeSize;
-	}
-	return offset;
-}
-
-/**
- * Keys on a selected cell or row, as Notion's simple tables have them, and Escape in a cell; `true` when they were
- * the table's. On a cell: Escape selects its row, Enter edits it with the caret at its end, Backspace and Delete
- * clear it, the arrows select the cell beside it, and typing replaces its text. On a row: Escape lets the block chrome
- * select the table, Backspace and Delete remove the row, and ↑ and ↓ select the row beside it.
- */
-export function cellSelectionKey(view: EditorView, event: KeyboardEvent): boolean {
-	const { state } = view;
-	const selected = cellSelection(state);
-	const isMod = event.metaKey || event.ctrlKey || event.altKey;
-	if (selected == null) {
-		const at = cellAt(state);
-		const { from, to } = state.selection;
-		const isEscape = event.key === 'Escape' && !isMod && !event.shiftKey;
-		if (!isEscape || at == null || isAcrossCells(state, from, to)) {
-			return false;
-		}
-		view.dispatch(selectCell(state.tr, { ...at, isRow: false }));
-		return true;
-	}
-	const table = state.doc.nodeAt(selected.tablePos);
-	const range =
-		table != null ? cellRange(table, selected.tablePos, selected.row, selected.column) : null;
-	if (table == null || range == null || isMod) {
-		return false;
-	}
-	const tr = state.tr;
-	switch (event.key) {
-		case 'Escape':
-			if (!selected.isRow) {
-				view.dispatch(selectCell(tr, { ...selected, isRow: true }));
-				return true;
-			}
-			view.dispatch(tr.setMeta(CELL_SELECTION, null));
-			return false;
-		case 'Enter':
-			if (!selected.isRow && !event.shiftKey) {
-				view.dispatch(tr.setMeta(CELL_SELECTION, null));
-			}
-			return true;
-		case 'Backspace':
-		case 'Delete':
-			if (selected.isRow) {
-				view.dispatch(removeRow(tr, selected.tablePos, selected.row).scrollIntoView());
-				return true;
-			}
-			view.dispatch(selectCell(tr.delete(range.from, range.to), selected));
-			return true;
-		case 'ArrowUp':
-		case 'ArrowDown':
-		case 'ArrowLeft':
-		case 'ArrowRight': {
-			const step = event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1;
-			const isVertical = event.key === 'ArrowUp' || event.key === 'ArrowDown';
-			if (selected.isRow && !isVertical) {
-				return true;
-			}
-			const row = isVertical ? selected.row + step : selected.row;
-			const column = isVertical ? selected.column : selected.column + step;
-			if (cellRange(table, selected.tablePos, row, column) != null) {
-				view.dispatch(selectCell(tr, { ...selected, row, column }));
-			}
-			return true;
-		}
-		default:
-			// A character typed on a cell replaces its text; one on a row does nothing, as on selected blocks
-			if (event.key.length !== 1) {
-				return false;
-			}
-			if (!selected.isRow) {
-				view.dispatch(
-					tr
-						.delete(range.from, range.to)
-						.setSelection(TextSelection.create(tr.doc, range.from))
-						.setMeta(CELL_SELECTION, null)
-				);
-				return false;
-			}
-			return true;
-	}
-}
+// MARK: - Filling rows
 
 /**
  * Gives rows of the tables in `ranges` that are shorter than their table's alignments empty cells at their end,
@@ -601,14 +436,12 @@ const cellBelow: Command = (state, dispatch) => {
 	return true;
 };
 
-/** Shift+Enter: a line break in the cell, as Notion's; over a selection across cells, it clears their text first */
+/** Shift+Enter: a line break in the cell, as Notion's */
 const cellBreak: Command = (state, dispatch) => {
 	if (cellAt(state) == null) {
 		return false;
 	}
-	const { from, to } = state.selection;
-	const tr = isAcrossCells(state, from, to) ? clearCells(state.tr, from, to) : state.tr;
-	dispatch?.(tr.replaceSelectionWith(nodeType('hard_break').create()).scrollIntoView());
+	dispatch?.(state.tr.replaceSelectionWith(nodeType('hard_break').create()).scrollIntoView());
 	return true;
 };
 
@@ -631,14 +464,10 @@ function verticalCell(direction: 1 | -1): Command {
 	};
 }
 
-/** Backspace at a cell's start and Delete at its end do nothing; across cells they clear the selected text */
+/** Backspace at a cell's start and Delete at its end do nothing */
 function cellDelete(direction: 1 | -1): Command {
-	return (state, dispatch) => {
-		const { from, to, empty } = state.selection;
-		if (isAcrossCells(state, from, to)) {
-			dispatch?.(clearCells(state.tr, from, to));
-			return true;
-		}
+	return (state) => {
+		const { from, empty } = state.selection;
 		const at = cellAt(state);
 		if (at == null || !empty) {
 			return false;
@@ -646,39 +475,4 @@ function cellDelete(direction: 1 | -1): Command {
 		const range = cellRange(at.table, at.tablePos, at.row, at.column);
 		return range != null && (direction === -1 ? from === range.from : from === range.to);
 	};
-}
-
-/** Whether a range starts and ends in different cells of one table */
-function isAcrossCells(state: EditorState, from: number, to: number): boolean {
-	if (from === to) {
-		return false;
-	}
-	const start = cellAt(state, from);
-	const end = cellAt(state, to);
-	return (
-		start != null &&
-		end != null &&
-		start.tablePos === end.tablePos &&
-		(start.row !== end.row || start.column !== end.column)
-	);
-}
-
-/** Deletes the text of a range across cells, leaving every cell in place, with the caret where it started */
-function clearCells(tr: Transaction, from: number, to: number): Transaction {
-	const cuts: { from: number; to: number }[] = [];
-	tr.doc.nodesBetween(from, to, (node, pos) => {
-		if (node.type.name !== 'table_cell') {
-			return true;
-		}
-		const start = Math.max(from, pos + 1);
-		const end = Math.min(to, pos + 1 + node.content.size);
-		if (start < end) {
-			cuts.push({ from: start, to: end });
-		}
-		return false;
-	});
-	for (const cut of cuts.reverse()) {
-		tr.delete(cut.from, cut.to);
-	}
-	return tr.setSelection(TextSelection.create(tr.doc, from));
 }

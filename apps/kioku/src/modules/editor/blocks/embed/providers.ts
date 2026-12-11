@@ -194,11 +194,6 @@ function withQuery(base: string, params: Record<string, string | null>): string 
 	return query !== '' ? `${base}?${query}` : base;
 }
 
-/** The host a card names for `url`, without `www.` */
-export function hostOf(url: string): string {
-	return parse(url)?.host ?? url;
-}
-
 function parse(
 	url: string
 ): { protocol: string; host: string; path: string; params: URLSearchParams } | null {

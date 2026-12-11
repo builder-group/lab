@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+	ActionMenu,
 	Badge,
 	Button,
 	ChevronDownIcon,
@@ -29,7 +30,9 @@ import {
 	MenuTrailing,
 	MenuTrigger,
 	PencilIcon,
+	PointerActionMenu,
 	PointerMenu,
+	PopupSurface,
 	StarIcon,
 	Trash2Icon,
 	TypeIcon
@@ -49,7 +52,7 @@ export const Menus: React.FC = () => (
 			isWide
 		>
 			<Pinned className="h-88">
-				<Menu open modal={false}>
+				<Menu open opener="trigger" modal={false}>
 					<MenuTrigger render={<Button variant="ghost" data-popup-open="" />}>
 						Page actions
 						<ChevronDownIcon />
@@ -97,7 +100,7 @@ export const Menus: React.FC = () => (
 		</Row>
 		<Row
 			label="Search"
-			rule="A searchable menu or picker heads its list with one bordered field, 28px, its chips inside it where it has them"
+			rule="A searchable menu or picker heads its list with one bordered field, a regular field's 26, its chips inside it where it has them"
 		>
 			<MenuSearch placeholder="Search actions…" aria-label="Search actions" className="w-64" />
 			<MenuSearch
@@ -127,8 +130,56 @@ export const Menus: React.FC = () => (
 		>
 			<PointerMenuExample />
 		</Row>
+		<Row
+			label="ActionMenu"
+			rule="The menu every handle and ⋯ opens, a page's, a block's and a row's: Search actions… first with the caret, then the actions in groups, the matches alone once something is typed. Props: label, groups, onClose; PointerActionMenu opens it at a point"
+		>
+			<Pinned>
+				<PopupSurface className="flex w-(--w-menu) flex-col p-(--menu-inset)">
+					<ActionMenu label="Row actions" groups={ACTIONS} onClose={() => undefined} />
+				</PopupSurface>
+			</Pinned>
+		</Row>
+		<Row
+			label="PointerActionMenu"
+			rule="An ActionMenu at a point, as a row's ⋮⋮ and right-click open it"
+		>
+			<PointerActionMenuExample />
+		</Row>
 	</Section>
 );
+
+const ACTIONS = [
+	[
+		{ id: 'link', label: 'Copy link', icon: LinkIcon, run: () => undefined },
+		{ id: 'duplicate', label: 'Duplicate', icon: CopyIcon, run: () => undefined }
+	],
+	[{ id: 'trash', label: 'Move to Trash', icon: Trash2Icon, isDanger: true, run: () => undefined }]
+];
+
+const PointerActionMenuExample: React.FC = () => {
+	const [at, setAt] = React.useState<React.ComponentProps<typeof PointerMenu>['at']>(null);
+	return (
+		<>
+			<div
+				onContextMenu={(event) => {
+					event.preventDefault();
+					setAt({ x: event.clientX, y: event.clientY, owner: event.currentTarget });
+				}}
+				className="border-separator-strong text-subtle flex h-16 w-56 items-center justify-center rounded border border-dashed text-sm"
+			>
+				Right-click a row here
+			</div>
+			<PointerActionMenu
+				label="Row actions"
+				groups={ACTIONS}
+				at={at}
+				onClose={() => setAt(null)}
+				className="w-(--w-menu-sm)"
+			/>
+		</>
+	);
+};
 
 const MenuRows: React.FC = () => {
 	const [isFavorite, setIsFavorite] = React.useState(true);
@@ -148,7 +199,7 @@ const MenuRows: React.FC = () => {
 					Copy link
 					<MenuShortcut>⌘L</MenuShortcut>
 				</MenuItem>
-				<MenuItem disabled>
+				<MenuItem isDisabled>
 					<PencilIcon />
 					Rename
 				</MenuItem>
@@ -191,13 +242,13 @@ const MenuRows: React.FC = () => {
 };
 
 const PointerMenuExample: React.FC = () => {
-	const [at, setAt] = React.useState<{ x: number; y: number } | null>(null);
+	const [at, setAt] = React.useState<React.ComponentProps<typeof PointerMenu>['at']>(null);
 	return (
 		<>
 			<div
 				onContextMenu={(event) => {
 					event.preventDefault();
-					setAt({ x: event.clientX, y: event.clientY });
+					setAt({ x: event.clientX, y: event.clientY, owner: event.currentTarget });
 				}}
 				className="border-separator-strong text-subtle flex h-16 w-56 items-center justify-center rounded border border-dashed text-sm"
 			>

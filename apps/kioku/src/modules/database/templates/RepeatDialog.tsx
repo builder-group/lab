@@ -113,6 +113,7 @@ const RepeatForm: React.FC<
 										aria-label={weekday[0]?.toUpperCase() + weekday.slice(1)}
 										onClick={() => toggleDay(weekday)}
 										className={cn(
+											// size: a weekday's round toggle, Reminders' 28
 											'size-7 rounded-full text-xs font-medium',
 											isOn
 												? 'bg-primary text-primary-content hover:text-primary-content'
@@ -155,7 +156,7 @@ const RepeatForm: React.FC<
 				<Button type="button" variant="ghost" onClick={onClose}>
 					Cancel
 				</Button>
-				<Button type="submit" variant="solid" intent="primary">
+				<Button type="submit" variant="default" intent="primary">
 					Save
 				</Button>
 			</DialogFooter>
@@ -166,7 +167,10 @@ const RepeatForm: React.FC<
 const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = (props) => {
 	const { label, hint, children } = props;
 	return (
-		<div className="border-separator flex min-h-12 items-center gap-4 border-b-[0.5px] py-2">
+		<div
+			// size: a form row with a name and a hint, macOS 27's two-line form row
+			className="border-separator flex min-h-12 items-center gap-4 border-b-[0.5px] py-2"
+		>
 			<div className="min-w-0 flex-1">
 				<p className="text-base-content text-sm">{label}</p>
 				{hint != null ? <p className="text-subtle truncate text-xs">{hint}</p> : null}

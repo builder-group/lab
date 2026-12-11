@@ -1,4 +1,5 @@
 import React from 'react';
+import { followPointer } from '@/components';
 
 /**
  * A box's width that the pills on its side edges drag, as an image's or an embed's: the width while dragged, and the
@@ -24,24 +25,21 @@ export function useWidthDrag(
 		}
 		event.preventDefault();
 		event.stopPropagation();
-		const handle = event.currentTarget;
-		handle.setPointerCapture(event.pointerId);
 		const startX = event.clientX;
 		const startWidth = box.getBoundingClientRect().width;
 		const factor = isCentered ? 2 : 1;
 		const widthAt = (x: number): number =>
 			Math.round(Math.min(room, Math.max(minWidth, startWidth + side * factor * (x - startX))));
-		const onMove = (move: PointerEvent): void => setDragged(widthAt(move.clientX));
-		const onUp = (up: PointerEvent): void => {
-			handle.removeEventListener('pointermove', onMove);
-			handle.removeEventListener('pointerup', onUp);
-			setDragged(null);
-			const next = widthAt(up.clientX);
-			// As wide as the page is no width of its own
-			onDone(next >= room ? undefined : next);
-		};
-		handle.addEventListener('pointermove', onMove);
-		handle.addEventListener('pointerup', onUp);
+		followPointer(
+			event,
+			(at) => setDragged(widthAt(at.clientX)),
+			(at) => {
+				setDragged(null);
+				const next = widthAt(at.clientX);
+				// As wide as the page is no width of its own
+				onDone(next >= room ? undefined : next);
+			}
+		);
 	};
 	return { width: dragged, start };
 }

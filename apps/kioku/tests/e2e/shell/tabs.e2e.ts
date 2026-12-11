@@ -1,12 +1,16 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
+	box,
 	clickOnHover,
 	editor,
 	expect,
+	openDatabase,
+	openRow,
 	openTwoTabs,
 	settled,
 	sidebar,
+	tabPane,
 	test,
 	windowTab,
 	windowTabs
@@ -37,6 +41,36 @@ test.describe('tabs', () => {
 		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
 	});
 
+	test('should reach the tabs with Tab as one stop, move between them with the arrows and select with Enter', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openTwoTabs(page);
+		const welcome = windowTab(page, 'Welcome');
+		const garden = windowTab(page, 'Garden plan');
+
+		// After Home in the band, the current tab is the strip's one stop, without the close buttons, then New tab
+		await page.getByRole('button', { name: 'Home', exact: true }).focus();
+		await page.keyboard.press('Tab');
+		await expect(welcome).toBeFocused();
+		await expect(welcome).toHaveAttribute('aria-selected', 'true');
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: 'New tab', exact: true })).toBeFocused();
+
+		// The arrows move the focus without selecting, and Enter selects
+		await page.keyboard.press('Shift+Tab');
+		await expect(welcome).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await expect(garden).toBeFocused();
+		await expect(welcome).toHaveAttribute('aria-selected', 'true');
+		await page.keyboard.press('Enter');
+		await expect(garden).toHaveAttribute('aria-selected', 'true');
+		await expect(editor(page)).toContainText('Tomatoes along the fence.');
+		await page.keyboard.press('Home');
+		await expect(welcome).toBeFocused();
+	});
+
 	test('should show a tab again as it was left, its page kept while hidden taking no keys', async ({
 		page,
 		workspace
@@ -54,7 +88,7 @@ test.describe('tabs', () => {
 
 		// ⌘F and typing reach the page shown, and nothing of the hidden one
 		await page.keyboard.press('Meta+f');
-		await expect(page.getByRole('textbox', { name: 'Find in page' })).toHaveCount(1);
+		await expect(page.getByRole('searchbox', { name: 'Find in page' })).toHaveCount(1);
 		await page.keyboard.press('Escape');
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
@@ -94,6 +128,28 @@ test.describe('tabs', () => {
 		await expect(page.getByRole('group', { name: 'Quick actions' })).toBeVisible();
 	});
 
+	test('should keep what a field was given when a key closes its tab or leaves its page', async ({
+		page,
+		workspace
+	}) => {
+		const schema = (): Promise<string> => workspace.read('reading-list/database.yaml');
+		await workspace.open(page);
+		await openTwoTabs(page);
+		await openDatabase(page, 'Reading list');
+		await page.getByRole('columnheader', { name: 'Rating' }).getByRole('button').first().click();
+		await page.getByRole('textbox', { name: 'Property name' }).fill('Stars');
+		await page.keyboard.press('Meta+BracketLeft');
+		await expect.poll(schema).toContain('- name: Stars');
+
+		await openDatabase(page, 'Reading list');
+		await page.getByRole('button', { name: 'All books', exact: true }).click();
+		await page.getByRole('menuitem', { name: 'Rename' }).click();
+		await page.getByRole('textbox', { name: 'View name' }).fill('Every book');
+		await page.keyboard.press('Meta+w');
+		await expect(windowTab(page, 'Reading list')).toBeHidden();
+		await expect.poll(schema).toContain('- name: Every book');
+	});
+
 	test('should open a new tab with ⌘T without creating a file', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
@@ -106,12 +162,28 @@ test.describe('tabs', () => {
 		await page.keyboard.press('Meta+t');
 		await expect(windowTabs(page)).toHaveCount(2);
 		await expect(windowTab(page, 'New tab')).toHaveAttribute('aria-selected', 'true');
-		const actions = page.getByRole('group', { name: 'Quick actions' });
-		await expect(actions.getByRole('button', { name: /^New page/ })).toBeVisible();
-		await expect(actions.getByRole('button', { name: /^Search/ })).toBeVisible();
+		// Home's rows in Home's order: new, open, import
+		const actions = page.getByRole('group', { name: 'Quick actions' }).getByRole('button');
+		for (const [i, name] of ['New page', 'Search', 'Import from Notion…'].entries()) {
+			await expect(actions.nth(i)).toHaveAccessibleName(name);
+		}
+		await expect(actions).toHaveCount(3);
 		// The pages opened last, the latest first, open in this tab
-		const recent = page.getByRole('region', { name: 'Recent pages' }).getByRole('button');
+		const recent = page.getByRole('region', { name: 'Recently visited' }).getByRole('button');
 		await expect(recent.first()).toHaveAccessibleName(/^Garden plan/);
+		// Centered in the whole pane, its empty header included, as an empty state is
+		await expect
+			.poll(async () => {
+				const [first, last, pane] = [
+					await box(page.getByRole('group', { name: 'Quick actions' })),
+					await box(page.getByRole('region', { name: 'Recently visited' })),
+					await box(tabPane(page))
+				];
+				return Math.round(
+					Math.abs(first.y + last.y + last.height - (2 * pane.y + pane.height)) / 2
+				);
+			})
+			.toBeLessThanOrEqual(1);
 		await settled(page);
 		expect(await files()).toEqual(before);
 
@@ -221,12 +293,43 @@ test.describe('tabs', () => {
 		await title.press('Enter');
 		await expect(windowTab(page, 'Hello')).toHaveAttribute('aria-selected', 'true');
 
-		// The sidebar sorts the renamed page into place, which can move the row from under the pointer
+		// The sidebar sorts the renamed page into place, which can move the row from under the pointer, so its menu
+		// opens once the rename and the reads after it are done
 		await expect(sidebar(page).getByRole('treeitem', { name: 'Hello' })).toBeVisible();
+		await settled(page);
 		const item = sidebar(page).getByRole('treeitem', { name: 'Vegetable plan' });
 		await clickOnHover(item, item.getByRole('button', { name: 'More' }));
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect(windowTabs(page)).toHaveCount(1);
 		await expect(windowTab(page, 'Hello')).toBeVisible();
+	});
+
+	test('should show the parent of a page moved to Trash in its tab, a row’s database, else go back, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const trashShown = async (): Promise<void> => {
+			await page.getByRole('button', { name: 'Page actions' }).click();
+			await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
+		};
+
+		// Matches Notion: a row's page, open as a full page, gives its tab to its database
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await openRow(page, 'Piranesi');
+		await page.getByRole('button', { name: 'Open as full page' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
+		await trashShown();
+		await expect(page.getByRole('grid', { name: 'Pages' })).toBeVisible();
+		await expect(windowTabs(page)).toHaveCount(1);
+		await expect(windowTab(page, 'Reading list')).toHaveAttribute('aria-selected', 'true');
+
+		// A page without a parent goes back to the page before it in the tab, never to an empty tab
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
+		await trashShown();
+		await expect(page.getByRole('grid', { name: 'Pages' })).toBeVisible();
+		await expect(windowTab(page, 'Reading list')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTab(page, 'New tab')).toBeHidden();
 	});
 });

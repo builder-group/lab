@@ -6,11 +6,13 @@
 	border-top: 5px solid transparent;
 	border-bottom: 5px solid transparent;
 	border-left: 8px solid currentColor;
-	transition: rotate var(--duration-base) ease-out;
+	/* Opens by the moves' tier and closes faster, see docs/components.md */
+	transition: rotate var(--duration-fast) ease-out;
 }
 
 .kioku-kernel [data-kind='toggle'][data-open] > .kk-lead::before {
 	rotate: 90deg;
+	transition-duration: var(--duration-base);
 }
 
 .kioku-kernel [data-kind='toggle'][data-empty] > .kk-lead {
@@ -19,4 +21,10 @@
 
 .kioku-kernel [data-kind='toggle']:not([data-open]) > .kk-content > .kk-group {
 	display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.kioku-kernel [data-kind='toggle'] > .kk-lead::before {
+		transition: none;
+	}
 }

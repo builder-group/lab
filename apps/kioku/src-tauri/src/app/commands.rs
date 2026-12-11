@@ -5,15 +5,15 @@
 //! the TypeScript bindings in `src/environment/host/bindings.gen.ts` and, in debug builds, the dev bridge's routes
 //! (`bridge.rs`). `cargo test export_bindings` writes the bindings and fails when they were stale.
 
-use crate::app::{closing, menu};
+use crate::app::{closing, menu, window};
 use crate::modules::files::watcher::VersionsChanged;
 use crate::modules::files::FilesChanged;
 use crate::modules::import::ImportProgress;
 use crate::modules::index::IndexProgress;
 use crate::modules::sync::remote::BackupProgress;
 use crate::modules::{
-    agents, changes, database, files, history, import, index, link_previews, markdown, pages, sync,
-    templates, trash, workspace,
+    agents, changes, database, device_settings, files, history, import, index, link_previews,
+    markdown, pages, sync, templates, trash, workspace,
 };
 use tauri_specta::collect_events;
 
@@ -38,6 +38,7 @@ macro_rules! commands {
 commands![
     workspace::commands::launch_workspace,
     workspace::commands::folder_exists,
+    workspace::commands::tour_folder,
     workspace::commands::workspace_glimpse,
     workspace::commands::open_workspace,
     workspace::commands::own_page_count,
@@ -77,6 +78,7 @@ commands![
     pages::commands::set_properties,
     pages::commands::with_properties,
     pages::commands::read_page_file,
+    pages::commands::read_page,
     pages::commands::read_settings,
     pages::commands::describe_settings_change,
     pages::commands::set_favorite,
@@ -145,8 +147,8 @@ commands![
     index::commands::pages_by_edit,
     markdown::commands::parse_page,
     markdown::commands::serialize_page,
-    markdown::commands::block_settings,
-    markdown::commands::with_block_settings,
+    markdown::commands::read_property_texts,
+    markdown::commands::write_property_text,
     agents::commands::connect_agent,
     agents::commands::agent_setup,
     agents::commands::agents_seen,
@@ -161,6 +163,10 @@ commands![
     menu::reveal_workspace,
     menu::open_file,
     menu::open_url,
+    menu::set_menu_state,
+    window::window_settings,
+    device_settings::commands::device_settings,
+    device_settings::commands::set_device_setting,
 ];
 
 /// The commands and events, for the Tauri handler and the bindings
@@ -174,7 +180,8 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
             FilesChanged,
             VersionsChanged,
             closing::AppClosing,
-            menu::AppMenu
+            menu::AppMenu,
+            device_settings::commands::DeviceSettingChanged
         ])
         // What each property type takes in a view: its filter conditions, calculations and grouping
         .constant("PROPERTY_TYPE_RULES", database::property_types::rules())
@@ -199,14 +206,14 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .constant("LOCKED_KEY", kioku_format::frontmatter::LOCKED_KEY)
         // The report a Notion import writes, which search leaves out
         .constant("IMPORT_REPORT", import::report_page())
+        // The title's column, as a view, filter and formula names it
+        .constant("TITLE", kioku_format::title::TITLE_KEY)
         // A filter's value for the page showing a view
         .constant("THIS_PAGE", kioku_format::views::THIS_PAGE)
         // What a date mention in a template holds for the day a page is made from it
         .constant("TEMPLATE_TODAY", kioku_markdown::TEMPLATE_TODAY)
         // The layouts a view can have, which the window has one layout for each of
         .constant("VIEW_TYPES", kioku_format::views::ViewType::ALL)
-        // Each Kioku fenced block's current version by its name after `kioku-`, which a new block is written with
-        .constant("FENCE_VERSIONS", fence_versions())
         // Every command answers with a `Result` whose error is a `KiokuError`. The window's `typedError` turns it into
         // a thrown `CommandError`, see `src/environment/host/errors.ts`, the one place an error's shape meets the
         // window.
@@ -216,15 +223,6 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .dangerously_cast_bigints_to_number()
         // One type per Rust type: the window reads what Rust writes, and what it sends Rust reads leniently
         .disable_serde_phases();
-}
-
-/// Each fenced block family's current version, by its name, as `kioku_format::versions` has them
-fn fence_versions() -> std::collections::BTreeMap<&'static str, u32> {
-    use kioku_format::versions::Family;
-    return Family::FENCES
-        .iter()
-        .map(|family| (family.name(), family.current()))
-        .collect();
 }
 
 #[cfg(test)]

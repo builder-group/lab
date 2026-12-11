@@ -1,10 +1,18 @@
 import { useFeatureState } from 'feature-react/state';
-import { createState } from 'feature-state';
-import { commands, deviceRecord, isListOf, isNullOr, isOneOf, isString } from '@/environment';
+import {
+	commands,
+	deviceRecord,
+	isListOf,
+	isNullOr,
+	isOneOf,
+	isString,
+	settingState
+} from '@/environment';
 
 /*
  * The workspaces this device remembers: the last one opened, the eight opened most recently for Home, and
- * whether the app opens the last one on start, Notion's "Open on start". Device state in the window's storage, see
+ * whether the app opens the last one on start, Notion's "Open on start". The workspaces are device records in the
+ * window's storage, and Open on start a setting of the person's, see
  * docs/decisions/personal-state-stays-on-the-device.md.
  */
 
@@ -23,9 +31,8 @@ const RECENT_WORKSPACES = deviceRecord<string[]>({
 	is: isListOf(isString),
 	fallback: []
 });
-const OPEN_ON_START = deviceRecord<TOpenOnStart>({
-	name: 'open-on-start',
-	version: 1,
+const OPEN_ON_START = settingState<TOpenOnStart>({
+	name: 'openOnStart',
 	is: isOneOf(['last', 'choose']),
 	fallback: 'last'
 });
@@ -33,10 +40,8 @@ const OPEN_ON_START = deviceRecord<TOpenOnStart>({
 // Workspaces Home lists at most, two rows of cards in a wide window
 const RECENT_LIMIT = 8;
 
-const $openOnStart = createState<TOpenOnStart>(OPEN_ON_START.read());
-
 export function useOpenOnStart(): { value: TOpenOnStart; set: (value: TOpenOnStart) => void } {
-	return { value: useFeatureState($openOnStart), set: setOpenOnStart };
+	return { value: useFeatureState(OPEN_ON_START.$value), set: OPEN_ON_START.set };
 }
 
 /** Remembers `path` as the last workspace and the first of the recent ones */
@@ -70,7 +75,7 @@ export function recentFolders(): string[] {
  */
 export async function startFolder(): Promise<string | null> {
 	const last = LAST_WORKSPACE.read();
-	if (last == null || $openOnStart.get() !== 'last') {
+	if (last == null || OPEN_ON_START.$value.get() !== 'last') {
 		return null;
 	}
 	if (await commands.folderExists(last)) {
@@ -78,9 +83,4 @@ export async function startFolder(): Promise<string | null> {
 	}
 	forgetFolder(last);
 	return null;
-}
-
-function setOpenOnStart(value: TOpenOnStart): void {
-	$openOnStart.set(value);
-	OPEN_ON_START.write(value);
 }

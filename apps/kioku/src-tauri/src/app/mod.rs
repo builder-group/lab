@@ -1,6 +1,6 @@
 use crate::environment;
 use crate::modules::workspace::media;
-use crate::modules::{history, link_previews, pages};
+use crate::modules::{files, link_previews, pages};
 use tauri::{Emitter, Manager};
 
 // Note: the HTTP bridge is for development and tests, so release builds leave it out
@@ -9,6 +9,8 @@ pub mod bridge;
 pub mod closing;
 pub mod commands;
 pub mod menu;
+#[cfg(target_os = "macos")]
+pub mod terminate;
 pub mod window;
 
 pub fn run() {
@@ -57,24 +59,31 @@ pub fn run() {
             // The page embeds play YouTube videos through, framed only by the window
             link_previews::player::start(window::origins(app.handle()));
             window::show_main(app.handle())?;
+            #[cfg(target_os = "macos")]
+            terminate::ask_first(app.handle());
             return Ok(());
         })
-        // Closing the window or quitting is a natural break, so the person's edits become a version, once the
-        // window has written its typing, see `closing.rs`
-        .on_window_event(|window, event| {
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+        // Closing the window is a natural break, as quitting is, so the person's edits become a version, once the window
+        // has written its typing, see `closing.rs`
+        .on_window_event(|window, event| match event {
+            tauri::WindowEvent::CloseRequested { api, .. } => {
                 if let Some(webview) = window.app_handle().get_webview_window(window.label()) {
                     api.prevent_close();
                     closing::close_window(webview);
                 }
             }
+            // The watchers check that FSEvents keeps up while the person may be looking
+            tauri::WindowEvent::Focused(is_focused) => files::watcher::window_active(*is_focused),
+            // Into or out of full screen, which View's Full Screen says
+            tauri::WindowEvent::Resized(_) => menu::follow_full_screen(window),
+            _ => {}
         })
         .build(tauri::generate_context!())
         .expect("Error while building tauri application")
         .run(|_app, event| {
-            // Also for ends that don't ask the window, such as Quit in the Dock or logging out
+            // Also for an end that didn't ask the window
             if let tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit = event {
-                history::commands::close_version();
+                closing::save_version();
             }
         });
 }

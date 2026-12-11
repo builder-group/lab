@@ -13,7 +13,7 @@ import {
 	Spinner
 } from '@/components';
 import { commands, openLink } from '@/environment';
-import { count, counted } from '@/lib';
+import { cn, count, counted } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
 import { importedCounts, importFromNotion } from './import-notion';
@@ -23,7 +23,8 @@ const INTEGRATIONS_URL = 'https://www.notion.so/profile/integrations';
 
 /**
  * Import from Notion: an export's zip, or Notion's API with an integration's secret. Into a workspace with pages of its
- * own it says first that Notion's pages go beside them, and offers a new workspace instead.
+ * own it says first that Notion's pages go beside them, and offers a new workspace instead. A sheet as macOS draws one:
+ * no × in its header, Cancel beside its default button, Escape as Cancel.
  */
 export const ImportDialog: React.FC<TImportDialogProps> = (props) => {
 	const { shell, onImportNew } = props;
@@ -93,6 +94,7 @@ const ImportBody: React.FC<TImportDialogProps> = (props) => {
 	};
 
 	const isBusy = state.kind === 'running' || state.kind === 'loading';
+	const isExport = source === 'export' && !isBusy;
 	// Not for resuming an import that already went here
 	const isResuming = (state.kind === 'ready' || state.kind === 'failed') && state.stoppedAt != null;
 	const isStart = source === 'export' ? !isBusy : state.kind === 'ready' || state.kind === 'failed';
@@ -103,7 +105,7 @@ const ImportBody: React.FC<TImportDialogProps> = (props) => {
 	};
 	return (
 		<>
-			<DialogHeader>
+			<DialogHeader hasClose={false}>
 				<DialogTitle>Import from Notion</DialogTitle>
 			</DialogHeader>
 			<DialogBody>
@@ -111,22 +113,30 @@ const ImportBody: React.FC<TImportDialogProps> = (props) => {
 					<SegmentedControl value={source} onValueChange={setSource} options={SOURCES} />
 				) : null}
 				{hasPages ? <HasPagesNote count={ownPages} /> : null}
-				{source === 'export' && !isBusy ? (
-					<p className="text-subtle text-sm">Notion's Markdown & CSV export, with subpages.</p>
-				) : (
-					<ApiBody
-						state={state}
-						secret={needsSecret ? secret : null}
-						onSecret={setSecret}
-						onReplace={() => setIsReplacing(true)}
-						onStart={start}
-					/>
-				)}
+				{/* Both panes in one place, the other one hidden, so the sheet keeps the taller one's height and its
+				switch stays put across them, as a native sheet keeps one size across its tabs */}
+				<div className="grid *:col-start-1 *:row-start-1">
+					{!isBusy ? (
+						<p className={cn('text-subtle text-sm', !isExport && 'invisible')} inert={!isExport}>
+							Notion's Markdown & CSV export, with subpages.
+						</p>
+					) : null}
+					<div className={cn('flex flex-col gap-3', isExport && 'invisible')} inert={isExport}>
+						<ApiBody
+							state={state}
+							secret={needsSecret ? secret : null}
+							onSecret={setSecret}
+							onReplace={() => setIsReplacing(true)}
+							onStart={start}
+						/>
+					</div>
+				</div>
 			</DialogBody>
-			{source === 'export' && !isBusy ? (
+			{isExport ? (
 				<DialogFooter>
 					{hasPages ? <NewWorkspaceButton onClick={importNew} /> : null}
-					<Button variant="solid" intent="primary" size="regular" onClick={fromExport}>
+					<CancelButton onClick={() => shell.$isImportOpen.set(false)} />
+					<Button variant="default" intent="primary" onClick={fromExport}>
 						Choose the export…
 					</Button>
 				</DialogFooter>
@@ -155,11 +165,21 @@ const HasPagesNote: React.FC<{ count: number }> = (props) => {
 	);
 };
 
+/** The other way to go, at the sheet's leading edge, a push button as macOS's sheets have it */
 const NewWorkspaceButton: React.FC<{ onClick: () => void }> = (props) => {
 	const { onClick } = props;
 	return (
-		<Button variant="ghost" size="regular" className="mr-auto" onClick={onClick}>
+		<Button variant="default" className="mr-auto" onClick={onClick}>
 			New workspace…
+		</Button>
+	);
+};
+
+const CancelButton: React.FC<{ onClick: () => void }> = (props) => {
+	const { onClick } = props;
+	return (
+		<Button variant="default" onClick={onClick}>
+			Cancel
 		</Button>
 	);
 };
@@ -205,20 +225,21 @@ const ApiBody: React.FC<TApiBodyProps> = (props) => {
 				<>
 					{secret != null ? (
 						<div className="flex flex-col gap-1.5">
-							<Input
-								autoFocus
-								type="password"
-								autoComplete="off"
-								value={secret}
-								onChange={(e) => onSecret(e.target.value)}
-								onKeyDown={(e) => e.key === 'Enter' && onStart()}
-								placeholder="ntn_…"
-								aria-label="Integration secret"
-								font="mono"
-							/>
+							<label className="flex flex-col gap-1.5">
+								<span className="text-base-content text-sm">Integration secret</span>
+								<Input
+									autoFocus
+									type="password"
+									autoComplete="off"
+									value={secret}
+									onChange={(e) => onSecret(e.target.value)}
+									onKeyDown={(e) => e.key === 'Enter' && onStart()}
+									placeholder="ntn_…"
+									font="mono"
+								/>
+							</label>
 							<Button
 								variant="link"
-								size="regular"
 								className="self-start px-0"
 								onClick={() => openLink('url', INTEGRATIONS_URL)}
 							>
@@ -230,7 +251,7 @@ const ApiBody: React.FC<TApiBodyProps> = (props) => {
 							{state.stoppedAt != null
 								? `Stopped after ${state.stoppedAt} pages.`
 								: 'Imports every page shared with your integration.'}{' '}
-							<Button variant="link" size="regular" className="h-auto px-0" onClick={onReplace}>
+							<Button variant="link" className="h-auto px-0" onClick={onReplace}>
 								Use another secret
 							</Button>
 						</p>
@@ -259,19 +280,18 @@ const ApiFooter: React.FC<TApiFooterProps> = (props) => {
 	const { state, cx, onStart, onClose, onImportNew } = props;
 	switch (state.kind) {
 		case 'loading':
-			return <DialogFooter />;
+			return (
+				<DialogFooter>
+					<CancelButton onClick={onClose} />
+				</DialogFooter>
+			);
 		case 'running':
 			return (
 				<DialogFooter>
-					<Button
-						variant="ghost"
-						size="regular"
-						disabled={state.isStopping}
-						onClick={() => void cx.stop()}
-					>
+					<Button variant="ghost" isDisabled={state.isStopping} onClick={() => void cx.stop()}>
 						Stop
 					</Button>
-					<Button variant="solid" size="regular" onClick={onClose}>
+					<Button variant="default" onClick={onClose}>
 						Continue in background
 					</Button>
 				</DialogFooter>
@@ -279,7 +299,7 @@ const ApiFooter: React.FC<TApiFooterProps> = (props) => {
 		case 'done':
 			return (
 				<DialogFooter>
-					<Button variant="solid" intent="primary" size="regular" onClick={onClose}>
+					<Button variant="default" intent="primary" onClick={onClose}>
 						Done
 					</Button>
 				</DialogFooter>
@@ -290,11 +310,12 @@ const ApiFooter: React.FC<TApiFooterProps> = (props) => {
 				<DialogFooter>
 					{onImportNew != null ? <NewWorkspaceButton onClick={onImportNew} /> : null}
 					{state.stoppedAt != null ? (
-						<Button variant="ghost" size="regular" onClick={() => void cx.startOver()}>
+						<Button variant="default" onClick={() => void cx.startOver()}>
 							Start over
 						</Button>
 					) : null}
-					<Button variant="solid" intent="primary" size="regular" onClick={onStart}>
+					<CancelButton onClick={onClose} />
+					<Button variant="default" intent="primary" onClick={onStart}>
 						{state.stoppedAt != null ? 'Resume' : 'Import'}
 					</Button>
 				</DialogFooter>

@@ -10,17 +10,18 @@ import {
 	type Transaction
 } from 'prosemirror-state';
 import { Mapping } from 'prosemirror-transform';
-import { EditorView, type Decoration } from 'prosemirror-view';
-import { fileName, scrollParent, TYPING_SAVE_MS } from '@/lib';
+import type { Decoration, EditorView } from 'prosemirror-view';
+import { busyUntil, fileName, scrollParent, TYPING_SAVE_MS, watchBusy } from '@/lib';
 import { copyPlugin, isPageMarkdown, ownCopy } from './clipboard/clipboard';
 import { htmlToBlocks } from './clipboard/from-html';
-import type { TMdDocument } from './markdown/ast';
+import { bulletsAsMarkdown, isBullet } from './clipboard/plain-text';
+import type { TMdBlock, TMdDocument } from './markdown/ast';
 import type { TMarkdownHost } from './markdown/host';
 import { AttrsStep } from './model/attrs-step';
 import { sliceBytes, spanText } from './model/bytes';
 import { oursByContent, planExternal, type TExternalPlan } from './model/external';
-import { pageOutline, wordCount, type THeadingEntry } from './model/outline';
-import { PageSource, PLACED, shownBlocks } from './model/page-source';
+import { headingKeys, PageOutline, wordCount } from './model/outline';
+import { PageSource, PLACED, shownBlocks, titleBlocks } from './model/page-source';
 import { emptyBlock, readBlock, readDocument } from './model/read';
 import { rebind } from './model/rebind';
 import {
@@ -34,13 +35,14 @@ import {
 	SPANNED
 } from './model/schema';
 import { blockAround, insertAt, newBlock, type TDropTarget } from './ops/blocks';
+import { cellSelectionPlugin, pasteCells } from './ops/cell-selection';
 import { keysPlugin } from './ops/keys';
 import { autolinkPlugin, webAddress } from './ops/links';
 import { marksPlugins } from './ops/marks';
 import { tableKeysPlugin } from './ops/table';
 import { type TBlockHost } from './spec/host';
 import type { BlockRegistry } from './spec/registry';
-import type { TBlockAttrs, TBlockDefinition, TBlockPlace } from './spec/types';
+import type { TBlockAttrs, TBlockDefinition, TBlockPlace, TOutlineHeading } from './spec/types';
 import {
 	isClosed,
 	keepOpenByKey,
@@ -56,7 +58,9 @@ import { decorationsPlugin } from './view/decorations';
 import { codeHighlight } from './view/highlight';
 import { inlineInputRules, inlineViews, linkClicks } from './view/inline-views';
 import { LineView } from './view/line-view';
+import { PageEditorView } from './view/PageEditorView';
 import { TableView } from './view/table-view';
+import { WRITING_ATTRIBUTES } from './view/writing-attributes';
 
 /**
  * One page's editor on the kernel: the ProseMirror view over the page's blocks, saving and outside changes.
@@ -90,15 +94,23 @@ export class KernelEditorCx {
 	private isReceiving = false;
 	// Ties to a text asked for and not done yet, which no save starts before, see `tieTo`
 	private tying = 0;
+	// Saves wait while Rust writes in the page and the editor hasn't taken what it wrote yet, see `holdSaves`
+	private holds = 0;
 	private readonly docListeners = new Set<() => void>();
+	private readonly outlineListeners = new Set<() => void>();
+	private readonly pageOutline: PageOutline;
+	// The headings the outline's listeners were last told of
+	private toldOutline: readonly TOutlineHeading[] | null = null;
 	private readying: Promise<void> = Promise.resolve();
 
 	constructor(private readonly options: TKernelEditorOptions) {
 		this.source = new PageSource(options.registry);
+		this.pageOutline = new PageOutline(options.registry);
 	}
 
 	/** Reads `initial` and shows it in `root`, see `ready` */
 	mount(root: HTMLElement, initial: string): () => void {
+		const stopBusy = watchBusy('an editor', () => this.isBusy());
 		const before = this.options.changes?.before;
 		this.readying = Promise.all([
 			this.parse(initial),
@@ -121,7 +133,21 @@ export class KernelEditorCx {
 			}
 			// A change typed just now still saves, from the last state
 			this.flushSoon(0);
+			stopBusy();
+			void busyUntil('a closed editor saving', Promise.resolve(this.saving));
 		};
+	}
+
+	// Typing waiting for its save, a save or a reading on its way, or a hold Rust's write ends, for the e2e tests'
+	// `whenIdle`; edits the engine refused wait for the person
+	private isBusy(): boolean {
+		return (
+			(this.isDirty && !this.isRefused) ||
+			this.saving != null ||
+			this.isReceiving ||
+			this.tying > 0 ||
+			this.holds > 0
+		);
 	}
 
 	/** Resolves once the editor `mount` made is ready */
@@ -151,6 +177,7 @@ export class KernelEditorCx {
 				autolinkPlugin(),
 				copyPlugin(registry),
 				...tableKeysPlugin(),
+				cellSelectionPlugin(),
 				...keysPlugin(registry, { onLeaveTop: this.options.onLeaveTop }),
 				...marksPlugins(),
 				history(),
@@ -178,16 +205,18 @@ export class KernelEditorCx {
 			imageUrl: views?.imageUrl ?? ((src: string) => src),
 			outline: {
 				headings: () => this.outline(),
-				watch: (listener: () => void) => this.onDocChange(listener),
-				reveal: (pos: number) => this.reveal(pos)
+				watch: (listener: () => void) => this.onOutlineChange(listener),
+				reveal: (index: number) => this.revealHeading(index),
+				keys: headingKeys
 			},
 			settle: () => this.settle(),
 			placeOf: (node: Node) => this.placeOf(node)
 		};
-		this.view = new EditorView(root, {
+		this.view = new PageEditorView(root, {
 			state: this.state,
 			editable: () => !this.options.isReadOnly(),
 			attributes: {
+				...WRITING_ATTRIBUTES,
 				'role': 'textbox',
 				'aria-multiline': 'true',
 				'aria-label': this.options.label
@@ -217,6 +246,7 @@ export class KernelEditorCx {
 		this.view?.updateState(next);
 		if (tr.docChanged) {
 			this.docListeners.forEach((listener) => listener());
+			this.tellOutline();
 		}
 		if (tr.docChanged && tr.getMeta(PLACED) == null) {
 			this.savingMapping?.appendMapping(tr.mapping);
@@ -242,7 +272,7 @@ export class KernelEditorCx {
 		for (
 			let i = 0;
 			i < 20 &&
-			((this.isDirty && !this.isRefused) ||
+			((this.isDirty && !this.isRefused && this.holds === 0) ||
 				this.saving != null ||
 				this.isReceiving ||
 				this.tying > 0);
@@ -270,7 +300,7 @@ export class KernelEditorCx {
 	 * `onSaveRefused`, and the edits stay waiting, unsaved, until the next change or `settle` saves them.
 	 */
 	private save(): void {
-		const isWaiting = (this.isReceiving || this.tying > 0) && !this.isDisposed;
+		const isWaiting = (this.isReceiving || this.tying > 0 || this.holds > 0) && !this.isDisposed;
 		if (this.saving != null || this.state == null || !this.isDirty || this.isRefused || isWaiting) {
 			return;
 		}
@@ -292,6 +322,27 @@ export class KernelEditorCx {
 					this.flushSoon(TYPING_SAVE_MS);
 				}
 			});
+	}
+
+	/**
+	 * Holds the typing back from saves until the answered function is called, while Rust writes in the page, such as a
+	 * block's anchor: a save sent before the editor took what Rust wrote would merge the typing over it, typing first,
+	 * and lose it. Typed in the meantime, it stays in the editor, the reading takes the anchor under it (`applyExternal`),
+	 * and it saves once the hold ends. `settle` doesn't wait for it meanwhile.
+	 */
+	holdSaves(): () => void {
+		this.holds += 1;
+		let isHeld = true;
+		return () => {
+			if (!isHeld) {
+				return;
+			}
+			isHeld = false;
+			this.holds -= 1;
+			if (this.isDirty && this.holds === 0) {
+				this.flushSoon(0);
+			}
+		};
 	}
 
 	/** Whether edits wait that the engine refused, see `save` */
@@ -357,6 +408,7 @@ export class KernelEditorCx {
 		this.view?.updateState(next);
 		if (tr.docChanged) {
 			this.docListeners.forEach((listener) => listener());
+			this.tellOutline();
 		}
 		return next;
 	}
@@ -477,9 +529,10 @@ export class KernelEditorCx {
 	}
 
 	/**
-	 * Puts a new reading of the page into the document per top-level block, in one step outside the undo history, so
-	 * undo maps the person's own steps past it (`planExternal`), or with `step` as a step of the history it marks. Blocks it keeps stay the same nodes, with their
-	 * caret, open toggles and undo; blocks the person changed since the last save stay as typed.
+	 * Puts a new reading of the page into the document per top-level block, in one step outside the undo history, so undo
+	 * maps the person's own steps past it (`planExternal`), or with `step` as a step of the history it marks. Blocks it
+	 * keeps stay the same nodes, with their caret, open toggles and undo; blocks the person changed since the last save
+	 * stay as typed.
 	 *
 	 * Which of the editor's blocks the person changed since the last save comes from their spans, or with `before`, a
 	 * text their blocks show as, such as the text they were last read or saved from read again, or the page's text
@@ -522,17 +575,17 @@ export class KernelEditorCx {
 		const isBlank =
 			base.length === 0 && only != null && only.childCount === 1 && only.textContent === '';
 		const plan: TExternalPlan = isBlank
-			? { kept: [], replace: [{ from: 0, to: 1, theirs: [0, theirs.length] }], conflicts: 0 }
+			? {
+					kept: [],
+					replace: [{ from: 0, to: 1, theirs: [0, theirs.length] }],
+					conflicts: 0,
+					clashes: []
+				}
 			: planExternal(base, theirs, ours);
 		const oldRev = source.rev;
 		const oldText = source.text;
 		const oldSpans = source.blocks;
-		source.next(
-			text,
-			document.frontmatter?.span ?? null,
-			shown,
-			document.leading_heading?.span ?? null
-		);
+		source.next(text, document.frontmatter?.span ?? null, shown, titleBlocks(document));
 		const placed = state.tr.setMeta(PLACED, true);
 		const tr = keepOpenByKey(step != null ? placed : placed.setMeta('addToHistory', false));
 		// Kept blocks first, which keeps every position, then the replaced runs from the end
@@ -561,17 +614,53 @@ export class KernelEditorCx {
 				pristine.push(block.pos);
 			}
 		}
+		// A block the person is typing in that the new text gave only an anchor, as Rust gives a synced block made from
+		// / while it is typed in: it keeps the typing and takes the new reading's origin, whose lead line holds the
+		// anchor, so the save writes both. The window never writes an anchor itself.
+		let anchored = 0;
+		for (const clash of plan.clashes) {
+			const block = old[clash.ours];
+			const reading = shown[clash.theirs];
+			const was = base[clash.base];
+			if (block == null || reading == null || was == null || block.node.attrs['anchor'] != null) {
+				continue;
+			}
+			if (withoutAnchor(text, reading) !== was) {
+				continue;
+			}
+			const fresh = source.readBlocks([reading])[0];
+			if (fresh == null || fresh.attrs['kind'] !== block.node.attrs['kind']) {
+				continue;
+			}
+			const { span, rev, read: form, attrsOrigin, anchor } = fresh.attrs;
+			shifts.set(block.pos, { ...block.node.attrs, span, rev, read: form, attrsOrigin, anchor });
+			anchored += 1;
+		}
 		if (shifts.size > 0) {
 			tr.step(new AttrsStep(shifts));
 		}
 		const replace = [...plan.replace].sort((a, b) => b.from - a.from);
 		const arrived = new Set<Node>();
+		const { selection } = state;
+		// The caret in a block the reading replaces, which stays where it was when the new blocks read the same, such as
+		// a synced block that only took its anchor; else it would map past them
+		let caret: { anchor: number; head: number; after: number } | null = null;
 		for (const run of replace) {
 			const from = old[run.from]?.pos ?? doc.content.size;
 			const to = old[run.to]?.pos ?? doc.content.size;
 			const blocks = source.readBlocks(shown.slice(...run.theirs));
 			blocks.forEach((block) => arrived.add(block));
+			const isCaretInside =
+				selection instanceof TextSelection && selection.from > from && selection.to < to;
+			const isSame = isCaretInside && readsTheSame(doc.slice(from, to).content, blocks);
 			tr.replaceWith(from, to, blocks);
+			if (isSame) {
+				caret = { anchor: selection.anchor, head: selection.head, after: tr.steps.length };
+			}
+		}
+		if (caret != null) {
+			const later = tr.mapping.slice(caret.after);
+			tr.setSelection(TextSelection.create(tr.doc, later.map(caret.anchor), later.map(caret.head)));
 		}
 		// What arrived from elsewhere shows for a moment where it stands, unless it fills a page that was empty
 		if (!isBlank && step == null) {
@@ -587,7 +676,7 @@ export class KernelEditorCx {
 				source.rememberAll(node);
 			}
 		}
-		if (plan.conflicts > 0) {
+		if (plan.conflicts > anchored) {
 			return 'conflict';
 		}
 		// The editor now holds the text, typing since aside, which reports on the next save
@@ -620,14 +709,15 @@ export class KernelEditorCx {
 	 * - in code, the plain text
 	 * - a page's Copy link becomes a link to the page, as a Notion page link does
 	 * - a web address alone links the selected text, or goes in as a link
-	 * - in a table cell, the plain text on one line
-	 * - text copied in this window, with everything it had
+	 * - in a table cell, copied cells as cells, else the plain text on one line
+	 * - cells or text copied in this window, with everything they had
 	 * - Markdown as a page's file has it, from Kioku's copied blocks or from Notion
 	 * - a web page's HTML, as blocks with its headings, lists, quotes, code, tables and formatting
-	 * - plain text with more than one line, or a block's syntax, as Markdown
+	 * - plain text with more than one line, or a block's syntax, as Markdown, whose list items other apps' bullets are too
 	 *
-	 * Markdown is read by the engine, as the file would be, and HTML by `htmlToBlocks`. Blocks go in place of an empty line, else below the caret's
-	 * block, and a single paragraph goes into the line at the caret. Any other plain text goes in as it reads.
+	 * Markdown is read by the engine, as the file would be, and HTML by `htmlToBlocks`. Blocks go in place of an empty
+	 * line, else below the caret's block, and a single paragraph goes into the line at the caret. Any other plain text
+	 * goes in as it reads.
 	 */
 	private paste(view: EditorView, event: ClipboardEvent): boolean {
 		const data = event.clipboardData;
@@ -658,54 +748,66 @@ export class KernelEditorCx {
 		const address = webAddress(text);
 		if (address != null) {
 			event.preventDefault();
-			const isEmptyLine = selection.empty && isOnlyLine(view.state, this.options.registry);
+			// Over selected text it links the text, and a table's cell holds no blocks
+			const canOffer =
+				selection.empty && isTextLine(selection.$from.parent) && parent !== 'table_cell';
 			const from = view.state.selection.from;
 			view.dispatch(pasteAddress(view.state, address).scrollIntoView());
-			if (isEmptyLine && /^https?:\/\//i.test(address)) {
+			if (canOffer && /^https?:\/\//i.test(address)) {
 				this.options.onPasteUrl?.(from, view.state.selection.from, address);
 			}
 			return true;
 		}
-		// In a cell, pasted text goes in as it reads, its lines joined by spaces; Shift+Enter is what breaks a cell's line
+		const own = ownCopy(data);
+		const blocks =
+			own == null && html !== '' && !isPageMarkdown(data)
+				? htmlToBlocks(html, this.options.registry)
+				: closedBlocks(own);
+		// In a cell, copied cells go in cell by cell, and text as it reads, its lines joined by spaces; Shift+Enter is
+		// what breaks a cell's line
 		if (parent === 'table_cell') {
 			event.preventDefault();
+			const only = blocks.length === 1 ? blocks[0]?.firstChild : null;
+			const cells = only?.type.name === 'table' ? pasteCells(view.state, only) : null;
 			view.dispatch(
-				view.state.tr.insertText(text.trim().replace(/\s*\n\s*/g, ' ')).scrollIntoView()
+				cells ?? view.state.tr.insertText(text.trim().replace(/\s*\n\s*/g, ' ')).scrollIntoView()
 			);
 			return true;
 		}
-		const own = ownCopy(data);
+		if (blocks.length > 0) {
+			event.preventDefault();
+			this.pasteBlocks(view, blocks);
+			return true;
+		}
 		if (own != null) {
 			event.preventDefault();
 			view.dispatch(view.state.tr.replaceSelection(own).scrollIntoView());
 			return true;
 		}
-		const fromHtml =
-			html !== '' && !isPageMarkdown(data) ? htmlToBlocks(html, this.options.registry) : [];
-		if (fromHtml.length > 0) {
-			event.preventDefault();
-			this.pasteBlocks(view, fromHtml);
-			return true;
-		}
 		// A page link alone, such as a copied link to a block, goes in as a link, and an embed alone, a synced block's
 		// copy, as its block
 		const isBlocks =
-			text.trim().includes('\n') || BLOCK_START.test(text.trim()) || LINK_ALONE.test(text.trim());
-		if (!isBlocks && !(isPageMarkdown(data) && text !== '')) {
+			text.trim().includes('\n') ||
+			BLOCK_START.test(text.trim()) ||
+			LINK_ALONE.test(text.trim()) ||
+			isBullet(text);
+		const isMarkdown = isPageMarkdown(data);
+		if (!isBlocks && !(isMarkdown && text !== '')) {
 			return false;
 		}
 		event.preventDefault();
-		void this.pasteMarkdown(text);
+		void this.pasteMarkdown(isMarkdown ? text : bulletsAsMarkdown(text));
 		return true;
 	}
 
 	/**
-	 * The page's text as the crate reads it. The editor holds only the text after the frontmatter, so the crate can't
-	 * see `title:` there: while the page has one, its leading level-1 heading is a block like any other (the format's COMPATIBILITY, "Titles").
+	 * The page's text as the crate reads it, with `leading_heading` only while that heading is the page's title. The
+	 * editor holds only the text after the frontmatter, and the crate reports a leading level-1 heading either way,
+	 * so whether it is the title comes from `isHeadingTitle` (the format's COMPATIBILITY, "Titles").
 	 */
 	private async parse(text: string): Promise<TMdDocument> {
 		const document = await this.options.host.parse(text);
-		if (this.options.hasTitleKey?.() !== true) {
+		if (this.options.isHeadingTitle?.() === true) {
 			return document;
 		}
 		const { leading_heading: _heading, ...rest } = document;
@@ -906,7 +1008,7 @@ export class KernelEditorCx {
 
 	/**
 	 * Where the caret is while the editor has focus, for `focus` to put it back in the same page read again. An empty
-	 * text line at the top, which the file doesn't keep, is `start`.
+	 * text line at the top, which the file keeps only above other blocks, is `start`.
 	 */
 	caret(): Exclude<TFocusAt, 'end' | 'top'> | null {
 		const view = this.view;
@@ -938,9 +1040,53 @@ export class KernelEditorCx {
 
 	// MARK: - Outline
 
-	/** The page's headings as the editor holds them now, typing included, see `pageOutline` */
-	outline(): THeadingEntry[] {
-		return this.state != null ? pageOutline(this.state.doc, this.options.registry) : [];
+	/**
+	 * The page's headings as the editor holds them now, typing included: the same array while no heading's level, text
+	 * or order changes, see `PageOutline`
+	 */
+	outline(): readonly TOutlineHeading[] {
+		return this.state != null ? this.pageOutline.read(this.state.doc) : [];
+	}
+
+	/** Calls `listener` after every change of `outline`, not of the rest of the page; returns what stops it */
+	onOutlineChange(listener: () => void): () => void {
+		if (!this.outlineListeners.size) {
+			this.toldOutline = this.outline();
+		}
+		this.outlineListeners.add(listener);
+		return () => void this.outlineListeners.delete(listener);
+	}
+
+	/** The element of the heading at `index` of `outline` */
+	headingElement(index: number): HTMLElement | null {
+		const pos = this.headingPos(index);
+		return pos != null ? this.blockElement(pos) : null;
+	}
+
+	/** Shows the heading at `index` of `outline`, see `reveal` */
+	revealHeading(index: number): void {
+		const pos = this.headingPos(index);
+		if (pos != null) {
+			this.reveal(pos);
+		}
+	}
+
+	private headingPos(index: number): number | null {
+		return this.state != null
+			? (this.pageOutline.positionsIn(this.state.doc)[index] ?? null)
+			: null;
+	}
+
+	// Tells the outline's listeners when a change of the document changed the headings
+	private tellOutline(): void {
+		if (!this.outlineListeners.size) {
+			return;
+		}
+		const headings = this.outline();
+		if (headings !== this.toldOutline) {
+			this.toldOutline = headings;
+			this.outlineListeners.forEach((listener) => listener());
+		}
 	}
 
 	/** How many words the page's text has as the editor holds it now */
@@ -1025,15 +1171,22 @@ export class KernelEditorCx {
 	}
 
 	/**
-	 * Where the blocks at `positions` are in the page's text once every change is saved, each `null` once it is gone.
-	 * A save moves no block, so the positions hold through it.
+	 * Where runs of blocks, each by its blocks' positions, are in the page's text once every change is saved: of each
+	 * run the first and the last block the text holds, so not an empty line at an end. A save moves no block, so the
+	 * positions hold through it.
 	 */
-	async placesAt(positions: readonly number[]): Promise<(TBlockPlace | null)[]> {
+	async placesAt(runs: readonly (readonly number[])[]): Promise<TBlockPlace[]> {
 		await this.settle();
 		const doc = this.state?.doc;
-		return positions.map((pos) => {
-			const node = doc != null && pos < doc.content.size ? doc.nodeAt(pos) : null;
-			return node?.type.name === 'block' ? this.placeOf(node) : null;
+		return runs.flatMap((positions) => {
+			const places = positions.flatMap((pos) => {
+				const node = doc != null && pos < doc.content.size ? doc.nodeAt(pos) : null;
+				const place = node?.type.name === 'block' ? this.placeOf(node) : null;
+				return place != null ? [place] : [];
+			});
+			const first = places[0];
+			const last = places.at(-1);
+			return first != null && last != null ? [first, last] : [];
 		});
 	}
 
@@ -1097,7 +1250,8 @@ export type TStepMark = (tr: Transaction, before: string, after: string) => Tran
  * - `conflict`: applied, except where the person changed the same blocks since the last save, which stay as typed.
  *   The caller writes the next save from the text it had before this one, so the save merges with it and the typing
  *   takes those lines, as `save_page` does (answering `replaced`).
- * - `stale`: not applied, since the editor reported text the caller hadn't written when it read the file. The caller writes it and reads again.
+ * - `stale`: not applied, since the editor reported text the caller hadn't written when it read the file. The caller
+ *   writes it and reads again.
  */
 export type TReceived = 'applied' | 'unchanged' | 'conflict' | 'stale';
 
@@ -1111,10 +1265,12 @@ export interface TKernelEditorOptions {
 	plugins: Plugin[];
 	isReadOnly: () => boolean;
 	/**
-	 * Whether the page's frontmatter names its title in `title:`, so a leading level-1 heading shows as a block; left
-	 * out or false, that heading is the title and doesn't show (the format's COMPATIBILITY, "Titles")
+	 * Whether the text's leading level-1 heading is the page's title, as on a page without `title:`, which the page
+	 * shows as its title instead of as a block (the format's COMPATIBILITY, "Titles"). Rust decides it,
+	 * `PageFile.isHeadingTitle`; left out or false, a leading heading is a block like any other, so a part of a page,
+	 * such as a review's section past the body's start or a card's start, never loses its first heading.
 	 */
-	hasTitleKey?: () => boolean;
+	isHeadingTitle?: () => boolean;
 	/** Hands the caret to the page's title, see `TKeysEnv` */
 	onLeaveTop?: () => boolean;
 	onChange: (text: string) => void;
@@ -1259,8 +1415,8 @@ function insertBlocks(tr: Transaction, pos: number, blocks: readonly Node[]): bo
 
 /**
  * A web address pasted alone: over selected text in one line it links the text, as in Notion; elsewhere it goes in
- * as a link, written as the address itself. On an empty line the chrome's paste menu then offers a mention, a
- * bookmark or an embed, through `onPasteUrl`.
+ * as a link, written as the address itself. The chrome's paste menu then offers a mention, a bookmark or an embed,
+ * through `onPasteUrl`.
  */
 function pasteAddress(state: EditorState, address: string): Transaction {
 	const { selection } = state;
@@ -1278,17 +1434,17 @@ function pasteAddress(state: EditorState, address: string): Transaction {
 	);
 }
 
-/** Whether the caret is in an empty line of a text block, which a pasted address may turn into a block of its own */
-function isOnlyLine(state: EditorState, registry: BlockRegistry): boolean {
-	const { $from } = state.selection;
-	const block = blockAround(state.doc, $from.pos);
-	return (
-		block != null &&
-		registry.isDefault(blockAttrs(block.node).kind) &&
-		isTextLine($from.parent) &&
-		$from.parent.content.size === 0 &&
-		block.node.childCount === 1
-	);
+/** The blocks of a copied slice that holds them whole, as selected cells' does; none for a slice of text */
+function closedBlocks(slice: Slice | null): Node[] {
+	const blocks: Node[] = [];
+	if (slice?.openStart === 0) {
+		slice.content.forEach((node) => {
+			if (node.type.name === 'block') {
+				blocks.push(node);
+			}
+		});
+	}
+	return blocks;
 }
 
 // Text that starts a block other than a paragraph, which pastes as blocks even on one line
@@ -1297,17 +1453,55 @@ const BLOCK_START = /^(#{1,6} |[-*+] |\d+[.)] |> |:::|```|\$\$|---$)/;
 const LINK_ALONE = /^!?\[\[[^\n\]]+\]\]$/;
 
 /** The `performance` measure of each save, from writing the edit tree to placing the answer */
-export const SAVE_MEASURE = 'kioku-kernel-save';
-export const SAVE_EDITOR_MEASURE = 'kioku-kernel-save-editor';
+const SAVE_MEASURE = 'kioku-kernel-save';
+const SAVE_EDITOR_MEASURE = 'kioku-kernel-save-editor';
 
 // An outside change waits at most a minute, in checks 50 ms apart, for an IME to end its composition
 const COMPOSING_CHECKS = 1200;
 
 /**
  * Moves the spans of a block whose bytes moved unchanged to the next revision of the text, and those of everything in
- * it, as updates for one `AttrsStep`. Only spans of revision `from` move: a part with an older one, such as a block undo brought back, stays written
- * out rather than copied.
+ * it, as updates for one `AttrsStep`. Only spans of revision `from` move: a part with an older one, such as a block
+ * undo brought back, stays written out rather than copied.
  */
+/**
+ * Whether `blocks` read as the run `was` does, the same nodes and text whatever their attributes, so every position
+ * in one stands for the same place in the other
+ */
+/**
+ * A block's text in `text` without its anchor, ` ^id` ending its lead line, as it read before Rust gave it the anchor;
+ * `null` for a block without one
+ */
+function withoutAnchor(text: string, block: TMdBlock): string | null {
+	const anchor = 'anchor' in block ? block.anchor : null;
+	if (anchor == null) {
+		return null;
+	}
+	const before = spanText(text, [block.span[0], anchor.span[0]]);
+	if (!before.endsWith(' ')) {
+		return null;
+	}
+	return before.slice(0, -1) + spanText(text, [anchor.span[1], block.span[1]]);
+}
+
+function readsTheSame(was: Fragment, blocks: readonly Node[]): boolean {
+	const same = (a: Node, b: Node): boolean => {
+		if (a.type !== b.type || a.childCount !== b.childCount) {
+			return false;
+		}
+		if (a.isText) {
+			return a.text === b.text;
+		}
+		for (let i = 0; i < a.childCount; i++) {
+			if (!same(a.child(i), b.child(i))) {
+				return false;
+			}
+		}
+		return true;
+	};
+	return was.childCount === blocks.length && blocks.every((block, i) => same(was.child(i), block));
+}
+
 function shiftSpans(
 	updates: Map<number, Record<string, unknown>>,
 	pos: number,

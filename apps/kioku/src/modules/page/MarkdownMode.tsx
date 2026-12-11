@@ -1,25 +1,17 @@
 import React from 'react';
-import { Button, Kbd } from '@/components';
 import { MarkdownText, type TMarkdownTextHandle } from '../editor';
 
 /**
- * A page's file as Markdown text, in place of its editor below the title: the whole file, frontmatter included,
- * under a bar with Done. The page view writes the typing 300 ms after it pauses and hands the file to its editor once
- * the mode is left, see `PageView` and `PageCx`.
+ * A page's file as Markdown text, in place of the page: the whole file, frontmatter included, as a code editor across
+ * the content area's whole width, as VS Code and Tolaria show a file, its line numbers at the area's left edge and long
+ * lines wrapping. The page's ⋯ says "Edit as page" to go back, as ⇧⌘\ does; the page's bar shows no switch. The page view
+ * writes the typing 300 ms after it pauses, through the one write pipeline as the page's editor does, and hands the
+ * file to its editor once the mode is left, see `PageView` and `PageCx`.
  */
 export const MarkdownMode: React.FC<TMarkdownModeProps> = (props) => {
-	const { initial, readOnly, autoFocus, caret, onReady, onChange, onDone } = props;
+	const { initial, readOnly, autoFocus, caret, onReady, onChange } = props;
 	return (
-		<section aria-label="Markdown" className="mt-3">
-			<div className="border-separator flex h-(--h-row-lg) items-center justify-between border-b-[0.5px]">
-				<span className="text-subtle text-xs">Markdown</span>
-				{/* The shortcut shows beside Done, so the way back and forth is learned */}
-				<Button variant="soft" size="large" onClick={onDone}>
-					Done
-					<Kbd aria-hidden>⇧⌘\</Kbd>
-				</Button>
-			</div>
-			{/* Pulled into the page's padding by its line numbers, so the text lines up with the title */}
+		<section aria-label="Markdown" className="mt-3 pb-24">
 			<MarkdownText
 				initial={initial}
 				readOnly={readOnly}
@@ -27,7 +19,6 @@ export const MarkdownMode: React.FC<TMarkdownModeProps> = (props) => {
 				caret={caret}
 				onReady={onReady}
 				onChange={onChange}
-				className="-ml-9"
 			/>
 		</section>
 	);
@@ -41,5 +32,4 @@ interface TMarkdownModeProps {
 	caret: number;
 	onReady: (handle: TMarkdownTextHandle | null) => void;
 	onChange: (text: string) => void;
-	onDone: () => void;
 }

@@ -1,4 +1,4 @@
-//! The layouts a database's view shows its rows in, as a view's `type:` in `database.yaml` or a ` ```kioku-view `
+//! The layouts a database's view shows its rows in, as a view's `type:` in `database.yaml` or a ` ```kioku.view `
 //! block names them. A view without `type:` is a table. Everything that names a layout asks [`ViewType`], so a
 //! reader, a writer and a checker never disagree on the list.
 //!
@@ -15,11 +15,30 @@
 //! assert_eq!(ViewType::parse("kanban"), None);
 //! ```
 
+use kioku_markdown::is_identity;
 use std::fmt;
+
+/// The fenced block that shows a view in a page, ` ```kioku.view `
+pub const VIEW_BLOCK: &str = "kioku.view";
 
 /// A filter's value for the page showing the view, `contains: $this` for a relation to it. The word `this` is only a
 /// word.
 pub const THIS_PAGE: &str = "$this";
+
+/// Whether `name` is a layout a view may have that isn't one of [`ViewType`]'s: `calendar` and `timeline`, which no
+/// reader has yet, and another owner's, named as a block of theirs is. A reader shows such a view as a table, saying
+/// so, and a writer keeps its `type:`.
+///
+/// ```
+/// use kioku_format::views::is_other_layout;
+///
+/// assert!(is_other_layout("calendar") && is_other_layout("acme.map"));
+/// assert!(!is_other_layout("gallery") && !is_other_layout("kanban"));
+/// ```
+#[must_use]
+pub fn is_other_layout(name: &str) -> bool {
+    matches!(name, "calendar" | "timeline") || is_identity(name)
+}
 
 /// A view's layout
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -106,7 +125,13 @@ impl ViewType {
     #[must_use]
     pub fn keys(self) -> &'static [&'static str] {
         match self {
-            ViewType::Table => &["wrap", "widths", "calculate"],
+            ViewType::Table => &[
+                "wrap",
+                "show_vertical_lines",
+                "show_page_icon",
+                "widths",
+                "calculate",
+            ],
             ViewType::Gallery => &["preview", "card_size"],
             ViewType::Board | ViewType::List => &[],
         }

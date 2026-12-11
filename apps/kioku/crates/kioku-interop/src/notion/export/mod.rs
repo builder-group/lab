@@ -13,7 +13,7 @@
 //! - **Relations** are wikilinks to row titles, resolved by Notion's ids. Notion exports both sides of a
 //!   two-way relation; the side with fewer links per row is stored, with the other one as its `reverse:`.
 //! - **Links** between pages become wikilinks, attachments are copied, and database links on their own
-//!   line, how Notion exports inline databases and linked views, become ` ```kioku-view ` blocks.
+//!   line, how Notion exports inline databases and linked views, become ` ```kioku.view ` blocks.
 //! - **Date mentions** become `@2026-12-02`, and pages titled with only a mention of their day are named by
 //!   it, see `mentions.rs`. Callouts keep their emoji, see `callouts.rs`.
 //! - **Toggles** become `:::toggle`, where the export tells them from bullets, see `toggles.rs`.
@@ -33,13 +33,15 @@ use super::ids as names;
 use super::{mentions, property_name, values};
 use crate::stage::names::dangling;
 use crate::stage::{
-    database_head, page_text, relative_url, write_manifest, Files, Names, Progress, Staged,
-    Summary, REPORT_TITLE,
+    page_text, relative_url, title_line, write_manifest, Files, Names, Progress, Staged, Summary,
+    REPORT_TITLE,
 };
 use crate::{ImportError, Phase};
 use kioku_format::database::{self, NumberFormat, PropertyType};
 use kioku_format::links::target_for;
 use kioku_format::names::{database_file, fold, join, name_of, parent};
+use kioku_format::property_text;
+use kioku_format::title::TITLE_KEY;
 use kioku_format::title::{self, Days};
 use kioku_format::views::THIS_PAGE;
 use kioku_format::yaml::{self, Hash, Yaml};
@@ -173,7 +175,7 @@ struct Database {
     title_column: Option<String>,
     /// Folder in the workspace
     folder: String,
-    /// Its title, its page's, or the title of the page whose place it took
+    /// Its title in words, its page's, or the title of the page whose place it took
     title: String,
     properties: Vec<Prop>,
     views: Vec<ViewNote>,
@@ -584,6 +586,14 @@ impl<'a> Import<'a> {
         self.layout_dir(&rows_dir, &folder);
     }
 
+    /// A database's title as `title:` holds it, see [`Database::title`]
+    fn written_title(&self, database: &Database) -> String {
+        match database.wrapper.or(database.page) {
+            Some(page) => self.pages[page].written.clone(),
+            None => title::escaped(&database.title),
+        }
+    }
+
     fn layout_rows(&mut self, database: usize, dir: &str, out: &str) {
         let mut rows = self.databases[database].rows.clone();
         rows.sort_by_key(|p| (fold(&self.pages[*p].title), *p));
@@ -936,7 +946,7 @@ impl<'a> Import<'a> {
             }
             let folder = self.databases[d].folder.clone();
             if self.databases[d].has_note && !note.is_empty() {
-                let text = page_text(&self.databases[d].title, "", &note);
+                let text = page_text(&self.written_title(&self.databases[d]), "", &note);
                 files.write(&format!("{folder}.md"), text.as_bytes())?;
             }
             let yaml = self.database_yaml(d);
@@ -1181,7 +1191,7 @@ impl<'a> Import<'a> {
         let mut out = Vec::new();
         for (name, descending) in sorts {
             let property = if Some(name.as_str()) == title_column || name == "Name" {
-                Some("Name".to_string())
+                Some(TITLE_KEY.to_string())
             } else {
                 self.view_property(d, name).map(|p| p.name.clone())
             };
@@ -1238,7 +1248,7 @@ impl<'a> Import<'a> {
             }
             properties.push(Yaml::Hash(item));
         }
-        let mut out = database_head(&database.title);
+        let mut out = title_line(&self.written_title(database));
         out.push_str(&database::write_entry(
             "properties",
             &Yaml::Array(properties),
@@ -1306,6 +1316,7 @@ impl<'a> Import<'a> {
                                 .collect();
                             format!("[{}]", items.join(", "))
                         }
+                        Inferred::Text => yaml::text_scalar(&property_text::escaped(value)),
                         _ => yaml::string_scalar(value, false),
                     };
                     out.push_str(&format!("{key}: {yaml}\n"));

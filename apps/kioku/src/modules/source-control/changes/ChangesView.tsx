@@ -1,9 +1,8 @@
-import { useFeatureState } from 'feature-react/state';
+import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
 	ArrowRightIcon,
 	Button,
-	ChevronDownIcon,
 	ChevronRightIcon,
 	Dialog,
 	DialogContent,
@@ -14,57 +13,57 @@ import {
 	FileTextIcon,
 	IconButton,
 	Input,
-	Menu,
-	MenuContent,
+	Kbd,
 	MenuItem,
-	MenuTrigger,
 	Popover,
 	PopoverContent,
+	SaveIcon,
+	SidebarRow,
+	SplitButton,
 	Tooltip,
-	Undo2Icon
+	Undo2Icon,
+	useScrollEdges
 } from '@/components';
-import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
 import {
 	baseName,
+	folderTitle,
+	isDatabaseFile,
 	isSameReview,
 	PageIcon,
+	pageName,
 	parentPath,
-	titleOrUntitled,
+	useIsReadOnly,
 	useWorkspace,
 	type WorkspaceCx
 } from '../../workspace';
 import { ActorStack } from '../ActorMark';
+import { StatusBadge } from '../FileLine';
 import type { TReviewItem } from '../review-items';
 import { onTreeKeyDown } from '../tree-keys';
 import { changeTree, type TChangeNode } from './change-tree';
-import { StatusBadge } from './FileLine';
-import { discardChange } from './review-actions';
+import { discardChange, discardLabel } from './review-actions';
 
-/**
- * Changes, like VS Code's: every file not in a version yet as a tree with who changed it, and Save version under it,
- * which stays in view however long the list is. Shown only while there are changes.
- */
+/** Changes, like VS Code's: every file not in a version yet as a tree with who changed it, under its heading */
 export const ChangesView: React.FC<{ items: TReviewItem[] }> = (props) => {
 	const { items } = props;
+	const boxRef = React.useRef<HTMLDivElement>(null);
+	const edges = useScrollEdges(boxRef, 'y');
 	return (
-		<div className="flex min-h-0 flex-1 flex-col">
-			<div className="min-h-0 flex-1 overflow-y-auto px-2 pb-1">
-				<ChangeTree items={items} />
-			</div>
-			<div className="shrink-0 px-2 pt-1 pb-2">
-				<SaveVersion />
-			</div>
+		<div ref={boxRef} {...edges} className="scroll-fade-y min-h-0 flex-1 overflow-y-auto px-2.5">
+			<ChangeTree items={items} />
 		</div>
 	);
 };
 
 /**
- * Save version under the changes, as VS Code has its button there, with the name Kioku gives it; its ▾ offers "Save
- * with a name…", as New's ▾ offers templates. ⌘S saves the same way. It is the neutral split, so an old version's
- * Restore version stays the one blue action in Versions.
+ * Save version, the Versions view's main action, as VS Code's Commit is Source Control's: a filled `SplitButton` across
+ * the sidebar at the foot of Changes, at the sidebar's row height, ⌘S on it, and a ▾ that offers "Save with a name…",
+ * as New's ▾ offers templates. It always shows, dimmed while nothing waits for a version, which the line above it says.
+ * Its tooltip says the name Kioku will give the version.
  */
-const SaveVersion: React.FC = () => {
+export const SaveVersion: React.FC<{ isDisabled: boolean }> = (props) => {
+	const { isDisabled } = props;
 	const { versions } = useWorkspace();
 	const message = useFeatureState(versions.$message);
 	const [isNaming, setIsNaming] = React.useState(false);
@@ -76,38 +75,25 @@ const SaveVersion: React.FC = () => {
 		setName('');
 	};
 	return (
-		<div ref={rowRef} className="flex items-center">
-			<Tooltip content={message ?? 'Save version'} shortcut="⌘S">
-				<Button
-					shape="segment-start"
-					size="large"
-					className="min-w-0 flex-1"
+		<div ref={rowRef} className="flex w-full">
+			<Tooltip content={message ?? 'Save version'}>
+				<SplitButton
+					isFullWidth
+					isDisabled={isDisabled}
 					onClick={() => void versions.save()}
+					menuLabel="More ways to save"
+					menuClassName="min-w-(--w-menu-sm)"
+					menu={<MenuItem onClick={() => setIsNaming(true)}>Save with a name…</MenuItem>}
 				>
+					<SaveIcon />
 					Save version
-				</Button>
+					{isDisabled ? null : <Kbd variant="onFill">⌘S</Kbd>}
+				</SplitButton>
 			</Tooltip>
-			<Menu>
-				<MenuTrigger
-					render={
-						<Button
-							shape="segment-end"
-							size="large"
-							className="px-1"
-							aria-label="More ways to save"
-						/>
-					}
-				>
-					<ChevronDownIcon />
-				</MenuTrigger>
-				<MenuContent align="end" className="min-w-(--w-menu-sm)">
-					<MenuItem onClick={() => setIsNaming(true)}>Save with a name…</MenuItem>
-				</MenuContent>
-			</Menu>
-			<Popover open={isNaming} onOpenChange={setIsNaming}>
+			<Popover open={isNaming} opener={null} onOpenChange={setIsNaming}>
 				<PopoverContent
 					anchor={rowRef}
-					side="top"
+					side="bottom"
 					align="start"
 					aria-label="Save with a name"
 					className="w-(--w-menu-xl) p-1.5"
@@ -121,14 +107,13 @@ const SaveVersion: React.FC = () => {
 					>
 						<Input
 							autoFocus
-							size="large"
 							value={name}
 							onChange={(e) => setName(e.target.value)}
 							placeholder={message ?? 'Version name'}
 							aria-label="Version name"
 							className="min-w-0 flex-1"
 						/>
-						<Button type="submit" variant="solid" intent="primary" size="regular">
+						<Button type="submit" variant="default" intent="primary">
 							Save
 						</Button>
 					</form>
@@ -151,34 +136,59 @@ const ChangeTree: React.FC<{ items: TReviewItem[] }> = (props) => {
 	);
 };
 
+/**
+ * A folder row's name as the sidebar, tabs and ⌘K call it, see `folderTitle`: a database's folder by its database's
+ * title, "Reading list" rather than "reading-list", a folder of subpages by its page's title, and a plain folder by its
+ * name; a compacted row, "Areas / Health", names each of its folders
+ */
+function useFolderTitle(node: Extract<TChangeNode, { kind: 'folder' }> | null): string {
+	const workspace = useWorkspace();
+	return useCompute(
+		workspace.tree.$fileTitles,
+		() => {
+			if (node == null) {
+				return '';
+			}
+			const parts = node.path.split('/');
+			const shown = node.name.split('/').length;
+			return parts
+				.slice(parts.length - shown)
+				.map((_, i) =>
+					folderTitle(parts.slice(0, parts.length - shown + i + 1).join('/'), workspace.tree)
+				)
+				.join(' / ');
+		},
+		[node?.path, node?.name]
+	);
+}
+
 const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 	const { node, depth } = props;
 	const [isOpen, setIsOpen] = React.useState(true);
+	const name = useFolderTitle(node.kind === 'folder' ? node : null);
 	if (node.kind === 'file') {
 		return <FileRow item={node.item} depth={depth} />;
 	}
 	return (
-		<div role="treeitem" aria-expanded={isOpen} aria-label={node.name}>
-			<Button
-				variant="bare"
-				size="auto"
+		<div role="treeitem" aria-expanded={isOpen} aria-label={name}>
+			<SidebarRow
 				data-tree-row
 				data-level={depth}
 				onClick={() => setIsOpen(!isOpen)}
 				title={node.path}
-				style={{ paddingLeft: indent(depth) - 16 }}
-				className={cn(
-					ROW,
-					'text-muted hover:text-muted focus-visible:outline-ring-inset w-full justify-start'
-				)}
+				style={{ paddingLeft: indent(depth) }}
+				className="text-muted hover:text-muted"
 			>
-				{isOpen ? (
-					<ChevronDownIcon className="size-(--icon-sm) shrink-0" />
-				) : (
-					<ChevronRightIcon className="size-(--icon-sm) shrink-0" />
-				)}
-				<span className="label-fade">{node.name}</span>
-			</Button>
+				<span className="flex size-(--icon-sidebar) shrink-0 items-center justify-center">
+					<ChevronRightIcon
+						className={cn(
+							'text-faint ease-out-quint size-icon-sm transition-transform duration-150 motion-reduce:transition-none',
+							isOpen && 'rotate-90'
+						)}
+					/>
+				</span>
+				<span className="label-fade">{name}</span>
+			</SidebarRow>
 			{isOpen ? (
 				<div role="group">
 					{node.children.map((child) => (
@@ -198,6 +208,7 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 	const { item, depth } = props;
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const openReview = useFeatureState(workspace.tabs.$review);
 	const [isConfirming, setIsConfirming] = React.useState(false);
 	const isActive = isSameReview(openReview, item.target);
@@ -211,14 +222,10 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 		}
 	};
 	return (
-		<div
-			role="treeitem"
-			aria-selected={isActive}
-			data-active={isActive ? '' : undefined}
-			className={cn(
-				ROW,
-				'group/file hover:bg-fill-hover data-active:bg-fill-selected relative pr-1.5'
-			)}
+		<SidebarRow
+			render={<div role="treeitem" aria-selected={isActive} />}
+			isCurrent={isActive}
+			className="group/file relative pr-1.5 pl-0"
 		>
 			<Button
 				variant="bare"
@@ -228,9 +235,9 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 				title={item.from != null ? `${item.from} → ${item.path}` : item.path}
 				onClick={() => workspace.tabs.openReview(item.target)}
 				style={{ paddingLeft: indent(depth) }}
-				className="focus-visible:outline-ring-inset flex h-full min-w-0 flex-1 justify-start gap-1.5 text-left"
+				className="focus-visible:outline-ring-inset flex h-full min-w-0 flex-1 justify-start gap-2 rounded-[inherit] text-left font-[inherit]"
 			>
-				<PageIcon path={item.path} className="size-(--icon-sm)" />
+				<PageIcon path={item.path} size="sidebar" />
 				{item.from != null ? (
 					<RenamedTitle from={item.from} fromTitle={item.baseTitle} to={item.path} />
 				) : (
@@ -241,7 +248,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 						)}
 					>
 						{item.baseTitle != null && item.status === 'deleted'
-							? titleOrUntitled(item.baseTitle)
+							? pageName(item.baseTitle)
 							: fileTitle(workspace, item.path)}
 					</span>
 				)}
@@ -251,13 +258,15 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 			</span>
 			<span className="hidden shrink-0 items-center gap-0.5 group-focus-within/file:flex group-hover/file:flex">
 				{canOpenPage ? (
-					<IconButton label="Open page" size="small" onClick={() => workspace.tabs.open(item.path)}>
+					<IconButton label="Open page" onClick={() => workspace.tabs.open(item.path)}>
 						<FileTextIcon />
 					</IconButton>
 				) : null}
-				<IconButton label="Discard changes" size="small" onClick={discard}>
-					<Undo2Icon />
-				</IconButton>
+				{isReadOnly ? null : (
+					<IconButton label={discardLabel(item)} onClick={discard}>
+						<Undo2Icon />
+					</IconButton>
+				)}
 			</span>
 			<StatusBadge status={item.status} />
 			<Dialog open={isConfirming} onOpenChange={setIsConfirming}>
@@ -273,7 +282,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 							Cancel
 						</Button>
 						<Button
-							variant="solid"
+							variant="default"
 							intent="error"
 							onClick={() => {
 								setIsConfirming(false);
@@ -285,15 +294,13 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
-		</div>
+		</SidebarRow>
 	);
 };
 
-const ROW =
-	'flex h-(--h-row) min-w-0 shrink-0 items-center gap-1.5 rounded text-left text-sm transition-colors duration-100';
-
-function indent(depth: number): number {
-	return 24 + depth * 12;
+/** Where a row's content starts, the Pages tree's: 8 in, and a step further per folder */
+function indent(depth: number): string {
+	return `calc(${String(depth)} * var(--tree-indent) + 8px)`;
 }
 
 function nodeKey(node: TChangeNode): string {
@@ -308,7 +315,7 @@ const RenamedTitle: React.FC<{ from: string; fromTitle: string | null; to: strin
 	const { from, fromTitle, to } = props;
 	const workspace = useWorkspace();
 	const titles = new Map([
-		[from, fromTitle != null ? titleOrUntitled(fromTitle) : fileTitle(workspace, from)],
+		[from, fromTitle != null ? pageName(fromTitle) : fileTitle(workspace, from)],
 		[to, fileTitle(workspace, to)]
 	]);
 	const isSameTitle = titles.get(from) === titles.get(to);
@@ -326,7 +333,7 @@ const RenamedTitle: React.FC<{ from: string; fromTitle: string | null; to: strin
 	return (
 		<span className="flex min-w-0 items-center gap-1">
 			<span className="text-muted min-w-0 shrink truncate">{name(from)}</span>
-			<ArrowRightIcon aria-label="renamed to" className="text-faint size-(--icon-xs) shrink-0" />
+			<ArrowRightIcon aria-label="renamed to" className="text-faint size-icon-xs shrink-0" />
 			<span className="text-base-content min-w-0 shrink-[0.5] truncate">{name(to)}</span>
 		</span>
 	);
@@ -334,8 +341,7 @@ const RenamedTitle: React.FC<{ from: string; fromTitle: string | null; to: strin
 
 /** A page's title, or for a database's `database.yaml`, what it holds */
 function fileTitle(workspace: WorkspaceCx, path: string): string {
-	const isSchema = path === DATABASE_FILE || path.endsWith(`/${DATABASE_FILE}`);
-	return isSchema
+	return isDatabaseFile(path)
 		? `${workspace.tree.pageTitle(parentPath(path)) || 'Database'} properties and views`
 		: workspace.tree.pageTitle(path);
 }

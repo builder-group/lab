@@ -45,7 +45,7 @@ A workspace is a folder of plain files in a git repository. Its rules are the sp
 - Images and attachments are files beside their pages, linked by relative path, see [media in plain git](media-in-plain-git.md).
 - Computed values are never written to files: reverse relations, rollups, formulas, created and edited times and search live in the index, a cache that rebuilds itself when deleted.
 - A page is identified by its path. There is no `id:` in frontmatter, and blocks carry no ids in the file.
-- `database.yaml` and `kioku.yaml` name their format with a `$kioku:` tag, and `kioku.yaml`'s covers every page. Files are read tolerantly. A file in a newer format is never written. A format change that an older reader would misread comes with a migration in `kioku-format` and an update step the person runs as one version, the first after release. See [format versions](format-versions.md).
+- `kioku.yaml` names the version of the workspace's files, `format: 1`. Files are read tolerantly, what Kioku doesn't know in them is kept, and a workspace a newer Kioku saved is never written. See [format versions](format-versions.md).
 
 ## Consequences
 

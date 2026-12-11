@@ -7,6 +7,8 @@
 //! - kept, and written out with origins, it comes back byte for byte and passes the write guard
 //! - one block edited, the guard passes, which holds every other block to its bytes, and the edit reads back
 //! - its tree written new, as a writer writes new blocks, reads back as the same tree (`written_new`)
+//! - blocks deleted, cleared, moved and typed, and empty lines added, it reads back as the edited tree
+//!   (`edited_around_empty_lines`)
 //!
 //! Arbitrary text, pieces of syntax with lone `\r`s, control characters and nestings thousands deep, never panics or
 //! overflows the stack, every span is in the text, kept it comes back byte for byte, and written with origins it
@@ -25,9 +27,9 @@
 mod support;
 
 use kioku_markdown::{
-    extract, outline, parse, search_text, serialize_unchecked, Block, BlockKind, Document,
-    EditBlock, EditDocument, EditFrontmatter, EditInline, EditInlineKind, EditInlineNode, EditKind,
-    EditNode, Inline, InlineKind, Span,
+    block_at, extract, outline, parse, search_text, serialize, serialize_unchecked, walk, Block,
+    BlockKind, Document, EditBlock, EditDocument, EditFrontmatter, EditInline, EditInlineKind,
+    EditInlineNode, EditKind, EditNode, Inline, InlineKind, SaveError, SerializeError, Span,
 };
 use serde_json::Value;
 use support::{save, untouched, written};
@@ -47,6 +49,21 @@ fn random_pages_written_new_read_back_as_the_same_tree() {
 #[ignore = "thousands of pages; runs in check:release"]
 fn random_pages_written_new_keep_their_tree() {
     run(written_new);
+}
+
+#[test]
+fn edits_around_empty_lines_read_back() {
+    run_on(
+        |seed| Page::new(seed).text(),
+        300,
+        edited_around_empty_lines,
+    );
+}
+
+#[test]
+#[ignore = "thousands of pages; runs in check:release"]
+fn random_edits_around_empty_lines_read_back() {
+    run(edited_around_empty_lines);
 }
 
 #[test]
@@ -415,6 +432,286 @@ fn edit_one(document: &Document, text: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Deletes each empty line of the page, then edits it as a person would around empty lines, blocks deleted, cleared, moved, typed and kept, and empty
+/// lines added between them at every depth, and checks that it reads back as the edited tree, but for the empty
+/// lines the spec's section 2.2 gives no meaning
+fn edited_around_empty_lines(text: &str) -> Result<Outcome, String> {
+    let document = parse(text);
+    let seed = text.bytes().fold(0xcbf2_9ce4_8422_2325, |hash: u64, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    });
+    deleted_empty_lines(text, &document)?;
+    let mut rng = Rng(seed | 1);
+    let mut edit = untouched(&document);
+    edit.blocks = edited(&document.blocks, &mut rng);
+    let check = |edit: &EditDocument| -> Result<Outcome, String> {
+        let output = match serialize(edit, text) {
+            Ok(output) => output,
+            Err(SaveError::Serialize(SerializeError::Unwritable(_))) => {
+                return Ok(Outcome::Unwritable)
+            }
+            Err(error) => {
+                let written = serialize_unchecked(edit, text).map(|output| output.text);
+                let edit = serde_json::to_string(edit).expect("an edit tree serializes");
+                return Err(format!(
+                    "edited: {error}\n--- edit\n{edit}\n--- written\n{}",
+                    written.unwrap_or_default()
+                ));
+            }
+        };
+        let (mut expected, mut read) = (Vec::new(), Vec::new());
+        edited_lines(&edit.blocks, None, false, &document, &mut expected, 0);
+        read_lines(&parse(&output.text).blocks, &mut read, 0);
+        if expected != read {
+            return Err(format!(
+                "edited, it reads otherwise:\n--- written\n{}--- expected\n{expected:?}\n--- read\n{read:?}",
+                output.text
+            ));
+        }
+        Ok(Outcome::Checked)
+    };
+    check(&edit).or_else(|error| {
+        // What fails without the empty lines too, or with text on them, isn't theirs. Nor is a paragraph of an anchor or a definition alone,
+        // which any blank line beside it turns into one.
+        let (mut without, mut filled) = (edit.clone(), edit.clone());
+        remove_empty_lines(&mut without.blocks);
+        fill_empty_lines(&mut filled.blocks);
+        let turns = [
+            "different anchor line",
+            "different link reference definition",
+        ];
+        let is_theirs = !turns.iter().any(|turn| error.contains(turn))
+            && [&without, &filled]
+                .into_iter()
+                .all(|edit| matches!(check(edit), Ok(Outcome::Checked)));
+        match is_theirs {
+            true => Err(error),
+            false => Ok(Outcome::Unwritable),
+        }
+    })
+}
+
+/// Deletes each of the page's empty lines in turn, and checks that exactly its line goes
+fn deleted_empty_lines(text: &str, document: &Document) -> Result<(), String> {
+    fn without(blocks: &[Block], at: Span) -> Vec<EditBlock> {
+        let others = blocks.iter().filter(|block| block.span != at);
+        others
+            .map(|block| {
+                let mut node = EditNode::from_block(block, EditBlock::keep);
+                match held(&mut node.kind) {
+                    Some(children) if block.span.start < at.start && at.end < block.span.end => {
+                        *children = without(block.children(), at);
+                        EditBlock::Node(Box::new(node))
+                    }
+                    _ => EditBlock::keep(block),
+                }
+            })
+            .collect()
+    }
+    // An item that starts with a definition ends at two blank lines, but not at the one left of them
+    let is_definition = |block: &&Block| matches!(block.kind, BlockKind::Definition { .. });
+    let is_odd = |block: &Block| {
+        matches!(block.kind, BlockKind::Item { .. })
+            && block.children().first().filter(is_definition).is_some()
+    };
+    if walk(&document.blocks).any(is_odd) {
+        return Ok(());
+    }
+    for block in walk(&document.blocks).filter(|block| block.is_empty_line()) {
+        let at = block.span;
+        let mut edit = untouched(document);
+        edit.blocks = without(&document.blocks, at);
+        let output = serialize(&edit, text).map_err(|e| format!("deleting {at:?}: {e}"))?;
+        let start = text[..at.start].rfind(['\n', '\r']).map_or(0, |i| i + 1);
+        let end = at.end
+            + if text[at.end..].starts_with("\r\n") {
+                2
+            } else {
+                1
+            };
+        let expected = [&text[..start], &text[end..]].concat();
+        if output.text != expected {
+            return Err(format!(
+                "deleting {at:?}:\n{}\n--- text\n{text}",
+                output.text
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn paragraph(span: Option<Span>, words: &str) -> EditBlock {
+    let content = (!words.is_empty()).then(|| {
+        EditInline::Node(Box::new(EditInlineNode {
+            span: None,
+            kind: EditInlineKind::Text { text: words.into() },
+        }))
+    });
+    EditBlock::Node(Box::new(EditNode {
+        span,
+        kind: EditKind::Paragraph {
+            content: content.into_iter().collect(),
+            attrs: None,
+            anchor: None,
+        },
+    }))
+}
+
+/// `blocks` after a person's edits, at every depth
+fn edited(blocks: &[Block], rng: &mut Rng) -> Vec<EditBlock> {
+    let mut out = Vec::new();
+    for block in blocks {
+        if rng.chance(12) {
+            out.push(paragraph(None, ""));
+        }
+        match rng.below(10) {
+            // Deleted, cleared and typed
+            0 => continue,
+            1 if matches!(block.kind, BlockKind::Paragraph { .. }) => {
+                out.push(paragraph(Some(block.span), ""));
+            }
+            2 if block.is_empty_line() => out.push(paragraph(Some(block.span), "zebra")),
+            _ if !block.children().is_empty() && rng.chance(50) => {
+                let mut node = EditNode::from_block(block, EditBlock::keep);
+                if let EditKind::Item { children, .. }
+                | EditKind::Quote { children, .. }
+                | EditKind::Callout { children, .. }
+                | EditKind::Container { children, .. } = &mut node.kind
+                {
+                    *children = edited(block.children(), rng);
+                }
+                out.push(EditBlock::Node(Box::new(node)));
+            }
+            3 => out.push(EditBlock::written(block)),
+            _ => out.push(EditBlock::keep(block)),
+        }
+    }
+    if rng.chance(12) {
+        out.push(paragraph(None, ""));
+    }
+    if out.len() > 1 && rng.chance(15) {
+        let moved = out.remove(rng.below(out.len()));
+        out.insert(rng.below(out.len() + 1), moved);
+    }
+    out
+}
+
+fn is_empty_line(block: &EditBlock) -> bool {
+    match block {
+        EditBlock::Keep(keep) => keep.span.is_empty(),
+        EditBlock::Node(node) => matches!(
+            &node.kind,
+            EditKind::Paragraph { content, attrs: None, anchor: None } if content.is_empty()
+        ),
+    }
+}
+
+fn held(kind: &mut EditKind) -> Option<&mut Vec<EditBlock>> {
+    match kind {
+        EditKind::Item { children, .. }
+        | EditKind::Quote { children, .. }
+        | EditKind::Callout { children, .. }
+        | EditKind::Container { children, .. } => Some(children),
+        _ => None,
+    }
+}
+
+fn fill_empty_lines(blocks: &mut [EditBlock]) {
+    for block in blocks {
+        if is_empty_line(block) {
+            *block = paragraph(None, "zebra");
+        } else if let EditBlock::Node(node) = block {
+            if let Some(held) = held(&mut node.kind) {
+                fill_empty_lines(held);
+            }
+        }
+    }
+}
+
+fn remove_empty_lines(blocks: &mut Vec<EditBlock>) {
+    blocks.retain(|block| !is_empty_line(block));
+    for block in blocks {
+        if let EditBlock::Node(node) = block {
+            held(&mut node.kind).map(remove_empty_lines);
+        }
+    }
+}
+
+/// The kinds of an edit tree's blocks as they should read, in order and each with its depth, with the empty lines the
+/// spec's section 2.2 gives a meaning. `leads` when the attributes of what holds them make a paragraph of the first.
+fn edited_lines(
+    blocks: &[EditBlock],
+    holder: Option<&EditKind>,
+    leads: bool,
+    document: &Document,
+    out: &mut Vec<(usize, String)>,
+    depth: usize,
+) {
+    let last = blocks.iter().rposition(|block| !is_empty_line(block));
+    let mut has_room = matches!(holder, None | Some(EditKind::Container { .. }));
+    for (i, block) in blocks.iter().enumerate() {
+        let is_lead = leads && i == 0;
+        if is_empty_line(block) && !is_lead {
+            if has_room && Some(i) < last {
+                out.push((depth, "empty".into()));
+            }
+            continue;
+        }
+        let mut is_definition = false;
+        match block {
+            // Where the holder's attributes go
+            EditBlock::Keep(keep) if keep.span.is_empty() => out.push((depth, "paragraph".into())),
+            EditBlock::Keep(keep) => {
+                let block = block_at(&document.blocks, keep.span).expect("a kept block");
+                is_definition = matches!(block.kind, BlockKind::Definition { .. });
+                read_lines(std::slice::from_ref(block), out, depth);
+            }
+            EditBlock::Node(node) => {
+                out.push((depth, kind_name(&node.kind)));
+                let has_lead = match &node.kind {
+                    EditKind::Item { attrs, anchor, .. }
+                    | EditKind::Quote { attrs, anchor, .. } => {
+                        is_lead || attrs.is_some() || anchor.is_some()
+                    }
+                    _ => false,
+                };
+                let mut kind = node.kind.clone();
+                if let Some(children) = held(&mut kind) {
+                    edited_lines(
+                        children,
+                        Some(&node.kind),
+                        has_lead,
+                        document,
+                        out,
+                        depth + 1,
+                    );
+                }
+            }
+        }
+        has_room |= !(is_definition && matches!(holder, Some(EditKind::Item { .. })));
+    }
+}
+
+fn read_lines(blocks: &[Block], out: &mut Vec<(usize, String)>, depth: usize) {
+    for block in blocks {
+        let name = match block.is_empty_line() {
+            true => "empty".into(),
+            false => kind_name(&block.kind),
+        };
+        out.push((depth, name));
+        read_lines(block.children(), out, depth + 1);
+    }
+}
+
+/// A block's kind as its JSON names it. A paragraph of an anchor or a definition alone is the same as one.
+fn kind_name(kind: &impl serde::Serialize) -> String {
+    let value = serde_json::to_value(kind).expect("a kind serializes");
+    match value["type"].as_str().expect("a kind has a name") {
+        "anchor_line" | "definition" => "paragraph".into(),
+        name => name.into(),
+    }
+}
+
 /// The tree written out without spans, so nothing is copied
 fn canonical(document: &Document, text: &str) -> EditDocument {
     fn strip(value: &mut Value) {
@@ -516,7 +813,7 @@ fn arbitrary(seed: u64) -> String {
         ":::toggle_x",
         "```",
         "~~~",
-        "```kioku-view@1",
+        "```kioku.view",
         "$$",
         "$",
         "%%",
@@ -653,6 +950,8 @@ const INLINE: &[&str] = &[
     "[^1]",
     "<span>raw</span>",
     "{5}",
+    "{name}",
+    "{a=\"b",
     "2^10",
     "\\*",
 ];
@@ -662,9 +961,12 @@ const ATTRS: &[&str] = &[
     "{background=gray}",
     "{color=blue #intro}",
     "{ratio=2}",
-    "{level=2}",
+    "{heading=2}",
     "{.wide}",
-    "{acme-x=1}",
+    "{acme.x=1}",
+    "{.acme.due@2}",
+    "{caption=\"a *b* [c](d) {e=f}\"}",
+    "{caption=\"a \\\"b\\\" `c\"}",
 ];
 
 impl Page {
@@ -684,7 +986,7 @@ impl Page {
         for _ in 0..blocks {
             self.block(0, &mut lines);
             if self.rng.chance(85) {
-                lines.push(String::new());
+                self.blank(&mut lines);
             }
         }
         out.push_str(&lines.join("\n"));
@@ -708,6 +1010,14 @@ impl Page {
             }
         }
         parts.join(" ")
+    }
+
+    /// A blank line, and now and then empty lines after it
+    fn blank(&mut self, lines: &mut Vec<String>) {
+        lines.push(String::new());
+        while self.rng.chance(25) {
+            lines.push(self.rng.pick(&["", "", "", "  "]).to_string());
+        }
     }
 
     /// A lead text's ending: attributes, an anchor, both or neither
@@ -750,12 +1060,12 @@ impl Page {
                     "js",
                     "text {.x}",
                     "md",
-                    "kioku-view@1",
-                    "kioku-embed {width=420}",
-                    "acme-chart@2",
-                    "kioku-contents",
+                    "kioku.view",
+                    "acme.map {width=420}",
+                    "acme.chart@2",
+                    "kioku.contents",
                     "bash ^setup",
-                    "kioku-view@1 ^view",
+                    "kioku.view ^view",
                 ]);
                 lines.push(format!("{fence}{info}"));
                 for _ in 0..self.rng.below(3) {
@@ -783,7 +1093,7 @@ impl Page {
                     let mut inner = Vec::new();
                     self.lead_block(depth + 1, &mut inner);
                     if self.rng.chance(25) {
-                        inner.push(String::new());
+                        self.blank(&mut inner);
                         self.block(depth + 1, &mut inner);
                     }
                     let indent = " ".repeat(marker.len());
@@ -797,7 +1107,7 @@ impl Page {
                         }
                     }
                     if loose && i + 1 < items {
-                        lines.push(String::new());
+                        self.blank(lines);
                     }
                 }
             }
@@ -816,7 +1126,7 @@ impl Page {
                 } else {
                     self.lead_block(depth + 1, &mut inner);
                     if self.rng.chance(30) {
-                        inner.push(String::new());
+                        self.blank(&mut inner);
                         self.block(depth + 1, &mut inner);
                     }
                 }
@@ -892,8 +1202,8 @@ impl Page {
             "column",
             "synced",
             "Toggle",
-            "acme-quiz@1",
-            "toggle@1",
+            "acme.quiz",
+            "acme.quiz@2",
         ]);
         let space = if self.rng.chance(10) { " " } else { "" };
         let title = if self.rng.chance(50) {
@@ -909,13 +1219,13 @@ impl Page {
         let anchor = if self.rng.chance(20) { " ^plan" } else { "" };
         lines.push(format!("{colons}{space}{name}{title}{attrs}{anchor}"));
         if self.rng.chance(60) {
-            lines.push(String::new());
+            self.blank(lines);
         }
         let blocks = self.rng.below(3);
         for _ in 0..blocks {
             self.block(depth + 1, lines);
             if self.rng.chance(60) {
-                lines.push(String::new());
+                self.blank(lines);
             }
         }
         if self.rng.chance(85) {

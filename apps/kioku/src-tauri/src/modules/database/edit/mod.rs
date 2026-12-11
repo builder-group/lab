@@ -2,20 +2,24 @@
 //! to change, never the file's text. A rename of a property or an option touches rows and other databases too, so
 //! those are `Op::RenameProperty` and `Op::RenameOption` (`property_rename`, `option_rename`).
 //!
-//! An edit reads the file, changes what it is about (`properties` for the schema, `views` for the views), and writes
-//! it with `lines::rewrite`, which changes only the lines of what changed and refuses a file whose text can't be
-//! changed so. Comments, the order of keys and keys Kioku doesn't read stay as written.
+//! An edit reads the file, changes what it is about (`properties` for the schema, `page` for how a row's page shows it,
+//! `views` for the views, `templates` for New's template and what repeats), and writes it with `lines::rewrite`, which
+//! changes only the lines of what changed and refuses a file whose text can't be changed so. Comments, the order of
+//! keys and keys Kioku doesn't read stay as written.
 
 mod blocks;
 mod lines;
+mod page;
 mod properties;
+pub use properties::STATUS_START;
+mod templates;
 mod views;
 
 pub use blocks::{in_block, in_page, ViewBlockChange};
-pub use properties::{PropertyOption, Setting};
+pub use properties::{check_name as check_property_name, PropertyOption, Setting};
 pub use views::ViewPatch;
 
-use super::definition::{PropertyType, Repeat};
+use super::definition::{PropertyType, PropertyVisibility, Repeat};
 use super::schema::Schemas;
 use kioku_format::yaml;
 use serde::{Deserialize, Serialize};
@@ -29,7 +33,8 @@ use yaml_rust2::Yaml;
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum DatabaseEdit {
     // MARK: Properties
-    /// A new property at the end, with its type's settings; a status starts with Notion's three options
+    /// A new property at the end, with its type's settings; a status starts with Notion's three options,
+    /// and every row without one at the first, "Not started"
     AddProperty {
         name: String,
         #[serde(rename = "type")]
@@ -56,10 +61,19 @@ pub enum DatabaseEdit {
         #[specta(optional)]
         options: Option<Vec<PropertyOption>>,
     },
-    /// Takes a property out, and out of its views' columns, sorts, grouping, filters, widths and calculations. Rows
-    /// keep their values. Rollups and formulas reading it, of any database, are left as they are and named in
-    /// `DatabaseEdited::broken`, as Notion leaves them broken.
+    /// Takes a property out, and out of `page:` and its views' columns, sorts, grouping, filters, widths and
+    /// calculations. Rows keep their values. Rollups and formulas reading it, of any database, are left as they are
+    /// and named in `DatabaseEdited::broken`, as Notion leaves them broken.
     RemoveProperty { name: String },
+
+    // MARK: A row's page
+    /// The order a row's page lists its properties in, reverse sides included
+    SetPageOrder { order: Vec<String> },
+    /// When a row's page shows a property, its own or a reverse side
+    SetVisibility {
+        name: String,
+        visibility: PropertyVisibility,
+    },
 
     // MARK: Views
     /// A new view at the end named `name`: a copy of the view `like` when given, with `patch` set
@@ -102,6 +116,15 @@ pub struct DatabaseEdited {
     pub after: String,
     /// Rollups and formulas that read a removed property, of this database and others
     pub broken: Vec<BrokenProperty>,
+    /// The rows a new status starts, see `DatabaseEdit::AddProperty`
+    pub started: Vec<StartedRow>,
+}
+
+/// A row a new status gave its first option
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct StartedRow {
+    pub path: String,
+    pub value: String,
 }
 
 /// A property that reads one that is gone, such as a rollup of another database
@@ -149,6 +172,14 @@ pub fn in_file(
             options,
         } => properties::set(&mut doc, &title, name, *kind, settings, options.as_deref())?,
         DatabaseEdit::RemoveProperty { name } => properties::remove(&mut doc, &title, name)?,
+        DatabaseEdit::SetPageOrder { order } => {
+            let properties = schemas.get(folder).map_or(&[][..], |s| &s.properties);
+            let unordered: Vec<&str> = properties.iter().map(|p| p.name.as_str()).collect();
+            page::set_order(&mut doc, &unordered, order);
+        }
+        DatabaseEdit::SetVisibility { name, visibility } => {
+            page::set_visibility(&mut doc, name, *visibility);
+        }
         DatabaseEdit::AddView { name, like, patch } => {
             views::add(
                 &mut doc,
@@ -178,10 +209,10 @@ pub fn in_file(
             );
         }
         DatabaseEdit::SetDefaultTemplate { template } => {
-            properties::set_default_template(&mut doc, template.as_deref());
+            templates::set_default_template(&mut doc, template.as_deref());
         }
         DatabaseEdit::SetRepeat { template, repeat } => {
-            properties::set_repeat(&mut doc, template, repeat.as_ref());
+            templates::set_repeat(&mut doc, template, repeat.as_ref());
         }
     }
     return lines::rewrite(text, &Yaml::Hash(doc));
@@ -312,6 +343,20 @@ fn kept_order(old: Option<&Yaml>, value: Yaml) -> Yaml {
         ),
         (_, value) => value,
     };
+}
+
+/// The mapping `key` at the top of the file, such as `page:`, empty when missing
+fn section(doc: &Hash, key: &str) -> Hash {
+    return match doc.get(&string(key)) {
+        Some(Yaml::Hash(section)) => section.clone(),
+        _ => Hash::new(),
+    };
+}
+
+/// Puts the mapping `key` back, or takes it out once empty, rather than leaving `{}`
+fn put_section(doc: &mut Hash, key: &str, section: Hash) {
+    let value = (!section.is_empty()).then_some(Yaml::Hash(section));
+    set_key(doc, key, value, TOP_ORDER);
 }
 
 /// Sets `key` of `map` to `value`, or takes it out for `None`. A new key goes before the first key `order` puts after

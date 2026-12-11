@@ -7,7 +7,7 @@
 
 use crate::modules::database::definition::{self, DatabaseProperty};
 use kioku_format::frontmatter::{self, Refusal};
-use kioku_format::versions::TAG_KEY;
+use kioku_format::versions;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -181,6 +181,8 @@ pub struct WorkspaceSettings {
     pub favorites: Vec<String>,
     /// `properties:`, the types of the properties of pages outside a database, see `definition::plain_types`
     pub property_types: Vec<DatabaseProperty>,
+    /// A newer Kioku saved the workspace, so the window shows it and changes nothing, see `files::version`
+    pub is_newer: bool,
 }
 
 /// The settings in the text of a `kioku.yaml`; a file that doesn't read has none
@@ -190,6 +192,7 @@ pub fn read(text: &str) -> WorkspaceSettings {
         name: name_of(&keys),
         favorites: favorites_of(&keys),
         property_types: definition::plain_types(text),
+        is_newer: versions::is_newer(text),
     };
 }
 
@@ -272,7 +275,13 @@ pub fn describe_change(before: &str, after: &str) -> Vec<SettingsChange> {
     let types = property_type_changes(before, after);
     let is_types_only = !types.is_empty() || old.get(PROPERTIES) == new.get(PROPERTIES);
     changes.extend(types);
-    let known = [TAG_KEY, KEY, kioku_format::order::KEY, NAME, PROPERTIES];
+    let known = [
+        versions::KEY,
+        KEY,
+        kioku_format::order::KEY,
+        NAME,
+        PROPERTIES,
+    ];
     let is_other_changed = old
         .keys()
         .chain(new.keys())
@@ -312,7 +321,7 @@ mod tests {
 
     #[test]
     fn reads_the_name_favorites_and_property_types() {
-        let workspace = read("$kioku: workspace@1\nname: \" Garden \"\nfavorites: [life-hub.md, 7, Projects]\nproperties:\n  Due: date\n");
+        let workspace = read("format: 1\nname: \" Garden \"\nfavorites: [life-hub.md, 7, Projects]\nproperties:\n  Due: date\n");
         assert_eq!(workspace.name.as_deref(), Some("Garden"));
         assert_eq!(workspace.favorites, ["life-hub.md", "Projects"]);
         assert_eq!(workspace.property_types.len(), 1);
@@ -322,8 +331,8 @@ mod tests {
 
     #[test]
     fn says_a_property_type_change_as_one_rather_than_other_settings() {
-        let before = "$kioku: workspace@1\nproperties:\n  Status: select\n  Due: date\n";
-        let after = "$kioku: workspace@2\nproperties:\n  Status: text\n  Due: date\n";
+        let before = "format: 1\nproperties:\n  Status: select\n  Due: date\n";
+        let after = "format: 2\nproperties:\n  Status: text\n  Due: date\n";
 
         let changes = describe_change(before, after);
 
@@ -381,7 +390,7 @@ mod tests {
 
     #[test]
     fn writes_only_the_lists_lines() {
-        let text = "$kioku: workspace@1\n# pinned\ntheme: dark # by hand\n";
+        let text = "format: 1\n# pinned\ntheme: dark # by hand\n";
         let added = with_favorites(text, &list(&["life-hub.md", "Projects"])).unwrap();
         assert_eq!(
             added,
@@ -402,7 +411,7 @@ mod tests {
 
     #[test]
     fn a_setting_changes_only_its_line() {
-        let text = "$kioku: workspace@1\n# pinned\nfavorites: [A.md]\n";
+        let text = "format: 1\n# pinned\nfavorites: [A.md]\n";
         let mut set = Map::new();
         set.insert("name".into(), Value::String("Garden notes".into()));
         let named = with_keys(text, &set).unwrap();
@@ -413,12 +422,12 @@ mod tests {
 
     #[test]
     fn a_property_type_changes_only_its_line() {
-        let text = "$kioku: workspace@1\n# types\nproperties:\n  Due: date # by hand\n  Mood: { type: select, options: [Good] }\nname: Garden\n";
+        let text = "format: 1\n# types\nproperties:\n  Due: date # by hand\n  Mood: { type: select, options: [Good] }\nname: Garden\n";
         let to = |kind: &str| TypeChange::Type { to: kind.into() };
         let typed = with_property_type(text, "Owner", &to("text")).unwrap();
         assert_eq!(
             typed,
-            "$kioku: workspace@1\n# types\nproperties:\n  Due: date # by hand\n  Mood: { type: select, options: [Good] }\n  Owner: text\nname: Garden\n"
+            "format: 1\n# types\nproperties:\n  Due: date # by hand\n  Mood: { type: select, options: [Good] }\n  Owner: text\nname: Garden\n"
         );
         // Options stay while the new type has some
         let multi = with_property_type(text, "Mood", &to("multi_select")).unwrap();
@@ -436,8 +445,8 @@ mod tests {
         let back = TypeChange::Entry { entry: None };
         assert_eq!(with_property_type(&typed, "Owner", &back).unwrap(), text);
         assert_eq!(
-            with_property_type("$kioku: workspace@1\n", "Due", &to("date")).unwrap(),
-            "$kioku: workspace@1\nproperties:\n  Due: date\n"
+            with_property_type("format: 1\n", "Due", &to("date")).unwrap(),
+            "format: 1\nproperties:\n  Due: date\n"
         );
         assert_eq!(
             with_property_type("properties:\n  Due: date\n", "Due", &back).unwrap(),

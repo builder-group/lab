@@ -1,20 +1,28 @@
-import { useEventCallback } from 'feature-react/state';
+import { useCompute, useEventCallback } from 'feature-react/state';
 import React from 'react';
-import { ArrowDownIcon, Button, ListFilterIcon, TriangleAlertIcon, tryOrTell } from '@/components';
+import { Button, ListFilterIcon, PlusIcon, TriangleAlertIcon, tryOrTell } from '@/components';
 import type { Row, RowGroup } from '@/environment';
 import { cn } from '@/lib';
-import { openMode, useWorkspace } from '../workspace';
+import {
+	moveToTrash,
+	nodeOf,
+	openMode,
+	useIsReadOnly,
+	useWorkspace,
+	type TOpenPagesIn,
+	type TTypedTitle
+} from '../workspace';
 import { DEFAULT_VIEW, viewProblems, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
-import { NewRow } from './rows/NewRow';
-import { NewRowButton } from './rows/NewRowButton';
-import { rowItems, withEdits, type TPendingEdit } from './rows/row-window';
+import { LoadMoreRow, NewRow } from './rows/FootRow';
+import { listedCount, rowItems, withEdits, type TPendingEdit } from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
-import { addRowIn, groupRun, isFilteredOut, setRowValue } from './rows/rows';
+import { isFilteredOut, renameRow, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
 import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
+import { useHeld } from './use-held';
 import type { TShownView } from './views/view-query';
 
 /**
@@ -34,18 +42,20 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		views = null,
 		search = '',
 		onClearSearch,
+		problems = [],
 		isInPage = false
 	} = props;
-	const { properties } = rows;
+	const { properties, held } = rows;
 	// The view as Rust works out its layout shows it, and the properties it shows
 	const view = shown?.view ?? DEFAULT_VIEW;
 	const layout = layoutOf(view);
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());
 	const { error, isStale, revision, reload, count, showRows, loadMore } = rows;
 	// Edits show at once, until the rows read after their write arrive
 	const [edits, setEdits] = React.useState<TPendingEdit[]>([]);
-	const page = React.useMemo(
+	const withValues = React.useMemo(
 		() =>
 			rows.page == null
 				? null
@@ -55,18 +65,32 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					),
 		[rows.page, edits, revision]
 	);
+	// Rust's rows once no value is being written, since rows read before a write lands still show the old values
+	const isWriting = edits.some((edit) => edit.until > revision);
+	const [answer, setAnswer] = React.useState(rows.page);
+	if (!isWriting && answer !== rows.page) {
+		setAnswer(rows.page);
+	}
+	// The rows as a drop put them, into another group with its value too, until Rust's rows after it, see `useHeld`
+	const [page, holdPage] = useHeld(withValues, answer);
 	const columns = React.useMemo(
 		() => (shown?.columns ?? []).flatMap((name) => properties.find((p) => p.name === name) ?? []),
 		[shown, properties]
 	);
 	const groups = page?.groups;
+	// The rows of a layout that fetches them itself, see `TLayoutProps.onListRows`
+	const listedRef = React.useRef<readonly string[] | null>(null);
+	const onListRows = React.useCallback((listed: readonly string[] | null): void => {
+		listedRef.current = listed;
+	}, []);
+	// From the view as it is when the peek's mode changes, not as it was when the row opened
+	const setOpenMode = useEventCallback((open: TOpenPagesIn) =>
+		views?.updateView((v) => ({ ...v, open }))
+	);
 	const openRow = useOpenRow(
 		view,
-		() => page?.rows.map((row) => row.path) ?? [],
-		// Only a database's own page keeps the view's setting; a view block's block has no place for it
-		controls == null || views == null
-			? undefined
-			: (open) => views.updateView((v) => ({ ...v, open }))
+		() => listedRef.current ?? page?.rows.map((row) => row.path) ?? [],
+		views == null ? undefined : setOpenMode
 	);
 	const items = React.useMemo(() => rowItems(groups, count, collapsed), [groups, count, collapsed]);
 	// A full-page database's table runs to the window's edge, as Notion's does, so wide tables show more columns.
@@ -74,22 +98,43 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const contentRef = React.useRef<HTMLDivElement>(null);
 	const breakOut = useBreakOut(contentRef, controls != null && layout.breaksOut && page != null, 0);
 	// Rows picked by their checkboxes or a cell range, which bulk actions and the row menu act on
-	const [selected, setSelected] = React.useState<ReadonlySet<string>>(NO_ROWS);
+	const [picked, setPicked] = React.useState<ReadonlySet<string>>(NO_ROWS);
+	// A row moved to Trash or away leaves the selection, as Notion's does, so the bar and the checkboxes count only rows
+	// that are there
+	const paths = useCompute(workspace.tree.$files, (files) => new Set(files.map((f) => f.path)));
+	const selected = React.useMemo(() => {
+		const kept = [...picked].filter((path) => paths.has(path));
+		return kept.length === picked.size ? picked : new Set(kept);
+	}, [picked, paths]);
+	// For good, so one brought back from Trash isn't selected again
+	if (selected !== picked) {
+		setPicked(selected);
+	}
+	const [trashed, setTrashed] = React.useState<readonly string[]>([]);
+	const onTrash = useEventCallback((rows: string[]): void => {
+		setTrashed(rows);
+		void moveToTrash(workspace, ...rows.map((path) => nodeOf(workspace, path)));
+	});
 	const rowMenu = useRowMenu();
-	// A right-click on a row or card opens its menu; on one of the selected rows, the menu acts on all of them
+	// A right-click on a row or card opens its menu, marking it while open; on one of the selected rows, the menu acts
+	// on all of them. A field being typed in keeps the system's menu; only one inside the row counts, since a view block
+	// sits inside the page's editor, whose whole body is editable.
 	const onContextMenu = (event: React.MouseEvent): void => {
 		const target = event.target as HTMLElement;
-		const path = target.closest('[data-row-path]')?.getAttribute('data-row-path');
-		if (path == null || target.closest('input, textarea, [contenteditable="true"]') != null) {
+		const row = target.closest('[data-row-path]');
+		const path = row?.getAttribute('data-row-path');
+		const field = target.closest('input, textarea, [contenteditable="true"]');
+		if (row == null || path == null || (field != null && row.contains(field))) {
 			return;
 		}
-		rowMenu.open(event, selected.has(path) ? [...selected] : [path]);
+		rowMenu.open(event, selected.has(path) ? [...selected] : [path], row);
 	};
 	const menu = (
 		<RowMenu
 			target={rowMenu.target}
 			onClose={rowMenu.close}
 			onOpen={openRow}
+			onTrash={onTrash}
 			openAs={openMode(view.open)}
 		/>
 	);
@@ -100,18 +145,18 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		const edit: TPendingEdit = { path: row.path, name, value, until: Number.POSITIVE_INFINITY };
 		const isOther = (e: TPendingEdit): boolean => e.path !== row.path || e.name !== name;
 		setEdits((list) => [...list.filter((e) => isOther(e) && e.until > revision), edit]);
-		void tryOrTell(`Couldn't change ${name}`, () => setRowValue(workspace, row, name, value)).then(
-			() => {
-				const until = reload();
-				setEdits((list) => list.map((e) => (e === edit ? { ...e, until } : e)));
-			}
+		const write = tryOrTell(`Couldn't change ${name}`, () =>
+			setRowValue(workspace, schema, row, name, value)
 		);
+		void held.cx.write(row.path, write).then((until) => {
+			setEdits((list) => list.map((e) => (e === edit ? { ...e, until } : e)));
+		});
 	});
-	const onRename = useEventCallback((row: Row, title: string) => {
-		void tryOrTell("Couldn't rename the page", () => workspace.pages.rename(row.path, title)).then(
-			reload
-		);
+	const onRename = useEventCallback(async (row: Row, title: TTypedTitle): Promise<void> => {
+		const write = tryOrTell("Couldn't rename the page", () => renameRow(workspace, row, title));
+		await held.cx.write(row.path, write);
 	});
+	const onFocusRow = React.useCallback((path: string | null) => held.cx.focus(path), [held.cx]);
 	const onToggleGroup = useEventCallback((key: string): void =>
 		setCollapsed((current) => {
 			const next = new Set(current);
@@ -141,28 +186,11 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const groupProperty = properties.find((p) => p.name === groupName);
 	const subGroupName = view.subGroup?.property ?? '';
 	const subGroupProperty = properties.find((p) => p.name === subGroupName);
-	// A new row where it was typed, in a group or at the foot, as every layout adds one (`addRowIn`)
-	const createIn = async (
-		group: RowGroup | null,
-		title: string,
-		sub: RowGroup | null = null
-	): Promise<void> => {
-		await addRowIn(
-			workspace,
-			{
-				folder,
-				schema: { ...schema, properties },
-				view,
-				views,
-				group: group == null ? null : { property: groupName, value: group.value },
-				subGroup: sub == null ? null : { property: subGroupName, value: sub.value },
-				run: groupRun(page, group, sub),
-				thisPath
-			},
-			title
-		);
-		reload();
-	};
+	const addRow = (
+		group: RowGroup | null = null,
+		sub: RowGroup | null = null,
+		below: string | null = null
+	): void => held.addRow({ group, sub, below, isOpened: layout.opensNewPage });
 	const isHiddenByFilters = isFilteredOut(page, search);
 	const foot = (
 		<>
@@ -170,31 +198,25 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				<FilteredOut
 					onEditFilters={controls?.editFilters}
 					newPage={
-						<NewRowButton
-							folder={folder}
-							schema={schema}
-							properties={properties}
-							view={view}
-							thisPath={thisPath}
-							variant="outline"
-							onCreated={reload}
-						/>
+						isReadOnly ? null : (
+							<Button
+								variant="outline"
+								onClick={() => addRow()}
+								className="text-subtle text-(length:--content-table)"
+							>
+								<PlusIcon />
+								New
+							</Button>
+						)
 					}
 				/>
 			) : page.matching === 0 && page.total > 0 ? (
 				<NoMatches search={search} onClearSearch={onClearSearch} />
 			) : null}
-			{page.matching > count ? (
-				<div className="flex h-(--h-row-lg) items-center gap-0.5 px-1">
-					<Button variant="ghost" size="regular" onClick={loadMore} className="text-muted">
-						<ArrowDownIcon />
-						Load more
-					</Button>
-				</div>
-			) : null}
+			{listedCount(page) > count ? <LoadMoreRow onLoad={loadMore} /> : null}
 			{/* A grouped view has a "New page" in each group instead, as Notion's */}
 			{groups == null && layout.newPage === 'foot' && !isHiddenByFilters ? (
-				<NewRow onCreate={(title) => createIn(null, title)} />
+				<NewRow onAdd={() => addRow()} />
 			) : null}
 		</>
 	);
@@ -212,7 +234,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			onContextMenu={onContextMenu}
 		>
 			{menu}
-			<ViewProblems messages={viewProblems(schema, view.name)} />
+			<ViewProblems messages={[...viewProblems(schema, view.name), ...problems]} />
 			<layout.View
 				folder={folder}
 				schema={schema}
@@ -222,6 +244,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				properties={properties}
 				columns={columns}
 				page={page}
+				onLand={holdPage}
 				items={items}
 				revision={revision}
 				groupProperty={groupProperty}
@@ -235,17 +258,25 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				search={search}
 				isInPage={isInPage}
 				selected={selected}
-				onSelectRows={setSelected}
+				onSelectRows={setPicked}
 				foot={foot}
 				reload={reload}
+				onListRows={onListRows}
 				onOpenRow={openRow}
+				onTrash={onTrash}
+				trashed={trashed}
 				onRowMenu={rowMenu.openAt}
 				onShowRows={showRows}
 				onToggleGroup={onToggleGroup}
 				edits={edits}
 				onSetValue={onSetValue}
 				onRename={onRename}
-				onCreateIn={createIn}
+				newRow={held.newRow}
+				isNewRowPlaced={held.isNewRowPlaced}
+				held={held.inPage}
+				onAddRow={addRow}
+				onAddRows={held.addRows}
+				onFocusRow={onFocusRow}
 			/>
 		</div>
 	);
@@ -270,6 +301,8 @@ interface TDatabaseContentProps {
 	search?: string;
 	/** Empties the view's search, which a search that finds nothing offers */
 	onClearSearch?: () => void;
+	/** What a view block sets that Kioku doesn't read and that changes what it shows, as Rust says it */
+	problems?: string[];
 	/** A view block, whose left is the page's block handles rather than room for row checkboxes */
 	isInPage?: boolean;
 }
@@ -278,10 +311,10 @@ interface TDatabaseContentProps {
 const NoMatches: React.FC<{ search: string; onClearSearch?: () => void }> = (props) => {
 	const { search, onClearSearch } = props;
 	return (
-		<div className="flex min-h-(--h-row-lg) flex-wrap items-center gap-x-1 py-1 pr-2 pl-2">
+		<div className="flex min-h-(--row-h) flex-wrap items-center gap-x-1 py-1 pr-2 pl-2">
 			<span className="text-subtle text-sm">No pages match “{search.trim()}”</span>
 			{onClearSearch != null ? (
-				<Button variant="ghost" size="regular" onClick={onClearSearch} className="text-muted">
+				<Button variant="ghost" onClick={onClearSearch} className="text-muted">
 					Clear search
 				</Button>
 			) : null}
@@ -329,7 +362,7 @@ const ViewProblems: React.FC<{ messages: string[] }> = (props) => {
 					role="note"
 					className="text-muted flex items-start gap-1.5 text-xs leading-snug"
 				>
-					<TriangleAlertIcon className="text-accent mt-px size-(--icon-sm) shrink-0" />
+					<TriangleAlertIcon className="text-accent size-icon-sm mt-px shrink-0" />
 					<span>{message}</span>
 				</p>
 			))}

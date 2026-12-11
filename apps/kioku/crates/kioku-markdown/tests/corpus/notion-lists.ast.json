@@ -220,8 +220,8 @@
             "type": "item"
           },
           {
-            "info": "kioku-view",
-            "name": "view",
+            "info": "kioku.view",
+            "name": "kioku.view",
             "source": [
               218,
               237
@@ -431,7 +431,7 @@
     "dates": [],
     "fences": [
       {
-        "name": "view",
+        "name": "kioku.view",
         "span": [
           204,
           244

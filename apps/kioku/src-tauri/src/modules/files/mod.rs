@@ -3,6 +3,7 @@ pub mod fresh;
 pub mod media;
 pub mod names;
 pub mod trust;
+pub mod version;
 pub mod watcher;
 
 pub use media::{is_image, read_media, Media, Part};
@@ -144,14 +145,9 @@ fn walk(root: &Path, folder: &str, deep: bool, out: &mut Vec<FileEntry>) -> Resu
     let dir = root.join(folder);
     let read = fs::read_dir(&dir).map_err(|e| format!("Can't read {}: {}", dir.display(), e))?;
     for entry in read.flatten() {
-        let name = entry.file_name().to_string_lossy().to_string();
-        // Symlinks are skipped: a loop would never end and a link could point outside the workspace
-        let Ok(file_type) = entry.file_type() else {
+        let Some((name, file_type)) = listed(&entry) else {
             continue;
         };
-        if name.starts_with('.') || file_type.is_symlink() {
-            continue;
-        }
         let path = join(folder, &name);
         let is_dir = file_type.is_dir();
         if is_dir && deep {
@@ -162,6 +158,15 @@ fn walk(root: &Path, folder: &str, deep: bool, out: &mut Vec<FileEntry>) -> Resu
         }
     }
     return Ok(());
+}
+
+/// The name and type of a file or folder the workspace shows, `None` for one it skips: a hidden one, and a symlink,
+/// since a loop would never end and a link could point outside the workspace
+pub fn listed(entry: &fs::DirEntry) -> Option<(String, fs::FileType)> {
+    let name = entry.file_name().to_string_lossy().to_string();
+    let file_type = entry.file_type().ok()?;
+    let is_skipped = name.starts_with('.') || file_type.is_symlink();
+    return (!is_skipped).then_some((name, file_type));
 }
 
 /// The git blob id of `bytes`, as `git hash-object` names them, worked out without git
@@ -677,7 +682,7 @@ mod tests {
     fn names_blobs_like_git() {
         let dir = tempfile::tempdir().unwrap();
         crate::environment::git::run_ok(dir.path(), &["init", "-q"]).unwrap();
-        let id = crate::modules::changes::agent_edits::store_text(dir.path(), "Hello\n").unwrap();
+        let id = git::store_bytes(dir.path(), b"Hello\n").unwrap();
         assert_eq!(blob_id(b"Hello\n"), id);
     }
 }

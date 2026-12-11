@@ -8,7 +8,7 @@ use crate::modules::database::definition::{self, Database};
 use crate::modules::database::edit::{self, DatabaseEdit, DatabaseEdited, ViewBlockChange};
 use crate::modules::database::new_row::{self, NewRowPlace, NewRowValues};
 use crate::modules::database::query::{self, RowPage, RowQuery};
-use crate::modules::database::schema::Schemas;
+use crate::modules::database::schema::{not_a_database, Schemas};
 use crate::modules::database::view_blocks::{self, ViewBlock};
 use crate::modules::database::view_query::{self, ViewDatabase, ViewQuery, ViewSource};
 use crate::modules::files;
@@ -29,20 +29,17 @@ pub fn read_database(root_path: String, database: String) -> Result<Database, Ki
     let root = root(&root_path)?;
     let schemas = Schemas::load(&root)?;
     let Some(folder) = schemas.find_folder(&database) else {
-        return Err(KiokuError::not_found(format!(
-            "{} isn't a database",
-            database.trim_matches('/')
-        )));
+        return Err(not_a_database(&database));
     };
     let read = schemas
         .definition(&folder)
-        .ok_or_else(|| KiokuError::not_found(format!("{folder} isn't a database")))?;
+        .ok_or_else(|| not_a_database(&folder))?;
     return Ok(definition::database(&folder, &read, &schemas));
 }
 
 /// The folder of the database each of `names` names, as a view's `database:` names it: its folder's path, or its
-/// folder's name or its title when only one database has it, compared as names (`Schemas::find_folder`). `None`
-/// where no database or more than one fits.
+/// folder's name when only one database has it, compared as names (`Schemas::find_folder`). `None` where no database
+/// or more than one fits.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn find_databases(
@@ -85,7 +82,7 @@ pub fn check_database(
     let schemas = Schemas::load_with(&root, &texts)?;
     let read = schemas
         .definition(&folder)
-        .ok_or_else(|| KiokuError::not_found(format!("{folder} isn't a database")))?;
+        .ok_or_else(|| not_a_database(&folder))?;
     return Ok(definition::database(&folder, &read, &schemas));
 }
 
@@ -188,7 +185,7 @@ pub fn edit_database(
     };
 }
 
-/// `source`, a page's ` ```kioku-view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
+/// `source`, a page's ` ```kioku.view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
 /// changing only the lines of what changes. The page's editor writes it into the block, as typing; see
 /// `edit::in_block`.
 #[tauri::command(async)]
@@ -231,7 +228,7 @@ pub fn edit_embedded_view(
     return Ok(());
 }
 
-/// Pages' ` ```kioku-view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read`
+/// Pages' ` ```kioku.view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read`
 #[tauri::command(async)]
 #[specta::specta]
 pub fn read_view_blocks(sources: Vec<String>) -> Result<Vec<ViewBlock>, KiokuError> {
@@ -302,9 +299,7 @@ pub fn new_row_values(root_path: String, place: NewRowPlace) -> Result<NewRowVal
     let root = root(&root_path)?;
     let schemas = Schemas::load(&root)?;
     let folder = place.database.trim_matches('/');
-    let Some(schema) = schemas.get(folder) else {
-        return Err(KiokuError::not_found(format!("{folder} isn't a database")));
-    };
+    let schema = schemas.require(folder)?;
     let today = place
         .today
         .as_deref()
@@ -558,10 +553,10 @@ mod tests {
             FromTemplate {
                 database: "Pillars".into(),
                 template: Some("area".into()),
-                title: Some("Mind".into()),
                 links: Some(values.links.clone()),
                 ..FromTemplate::default()
             },
+            Some("Mind".into()),
         )
         .unwrap();
         assert_eq!(made.path, "Pillars/mind.md");
@@ -603,28 +598,31 @@ mod tests {
     }
 
     #[test]
-    fn a_database_is_found_by_its_title_or_folder_without_case() {
+    fn a_view_names_a_database_by_its_folder_without_case() {
         let (_dir, root) = workspace();
         write_text(
             root.clone(),
-            "timings/database.yaml".into(),
+            "trip/timings/database.yaml".into(),
             "title: Lap times\n".into(),
         )
         .unwrap();
-        // How names compare beyond ASCII is `kioku_format::names`'
+        // Not by its title, as a view wouldn't follow it. How names compare beyond ASCII is `kioku_format::names`'
         let found = find_databases(
             root,
-            vec!["LAP TIMES".into(), "/Goals/".into(), "Nothing".into()],
+            vec!["TIMINGS".into(), "/Goals/".into(), "Lap times".into()],
         )
         .unwrap();
-        assert_eq!(found, [Some("timings".into()), Some("Goals".into()), None]);
+        assert_eq!(
+            found,
+            [Some("trip/timings".into()), Some("Goals".into()), None]
+        );
     }
 
     #[test]
     fn renaming_a_property_or_an_option_renames_it_in_the_databases_templates() {
         let (dir, root) = workspace();
         with_term(&root);
-        let template = "---\n# preset\nTerm: Short\nStarted: {{date:iso}}\nTopic: {{title}} plan\n---\n## {{date}}\n";
+        let template = "---\n# preset\nTerm: Short\nStarted: {{date}}\nTopic: {{title}} plan\n---\n## {{topic}}\n";
         write_text(
             root.clone(),
             "Goals/_templates/Quarter.md".into(),

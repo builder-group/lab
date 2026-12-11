@@ -322,8 +322,8 @@
         "type": "container"
       },
       {
-        "info": "kioku-view",
-        "name": "view",
+        "info": "kioku.view",
+        "name": "kioku.view",
         "source": [
           260,
           273
@@ -508,7 +508,7 @@
     ],
     "fences": [
       {
-        "name": "view",
+        "name": "kioku.view",
         "span": [
           245,
           276

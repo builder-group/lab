@@ -3,6 +3,7 @@ import {
 	ChevronRightIcon,
 	CopyIcon,
 	FilePlusIcon,
+	foldText,
 	Input,
 	ListRow,
 	ListSubmenu,
@@ -12,7 +13,6 @@ import {
 	useListNavigation,
 	useSubmenuAim
 } from '@/components';
-import { foldText } from '@/lib';
 import { Row, Section } from '../kit/Section';
 
 /**
@@ -39,7 +39,7 @@ export const Lists: React.FC = () => {
 					<ListRow data-popup-open="">
 						Turn into
 						<MenuTrailing>
-							<ChevronRightIcon className="text-faint size-(--icon-sm)" />
+							<ChevronRightIcon className="text-faint size-icon-sm" />
 						</MenuTrailing>
 					</ListRow>
 					<ListSubmenu label="Turn into" top={32} aim={aim}>
@@ -88,7 +88,6 @@ const LiveList: React.FC = () => {
 	return (
 		<PopupSurface className="flex w-(--w-menu) flex-col p-(--menu-inset)">
 			<Input
-				size="large"
 				value={query}
 				placeholder="Search actions…"
 				aria-label="Search actions"

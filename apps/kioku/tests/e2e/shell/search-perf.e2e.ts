@@ -151,7 +151,7 @@ test.describe('performance', { tag: '@perf' }, () => {
 			keys.push(Math.round(Math.max(...gaps)));
 		}
 		await expect(
-			palette.getByRole('group', { name: 'Pages' }).getByRole('button').first()
+			palette.getByRole('group', { name: 'Pages' }).getByRole('option').first()
 		).toHaveAccessibleName(/^weekly/i);
 
 		const measured = {

@@ -5,10 +5,9 @@ import {
 	EmptyState,
 	FileTextIcon,
 	IconButton,
-	Input,
 	Popover,
 	PopoverContent,
-	Spinner,
+	SearchField,
 	Table2Icon,
 	tellError,
 	toasts,
@@ -18,15 +17,22 @@ import {
 } from '@/components';
 import { commands, DATABASE_FILE, type TrashItem } from '@/environment';
 import { useNow } from '@/hooks';
-import { rankMatch, relativeTime } from '@/lib';
-import { pageAncestors, titleOrUntitled, useWorkspace, type TAncestorFiles } from '../../workspace';
+import { counted, rankMatch, relativeTime } from '@/lib';
+import {
+	pageAncestors,
+	pageName,
+	useIsReadOnly,
+	useWorkspace,
+	type TAncestorFiles
+} from '../../workspace';
 import type { ShellCx } from '../ShellCx';
 
 /**
- * Notion's Trash: a popover beside the sidebar's foot, opened from the workspace menu or ⌘K, with a search field and
- * the deleted pages, newest first, each with where it was and when, Restore and Delete forever. A row opens the
- * deletion in the Versions tab, where the page reads as it was. Nothing is held in a trash folder: Rust reads the list
- * from history and the changes not in a version yet, see docs/decisions/trash-from-history.md.
+ * Notion's Trash: a popover beside the sidebar's foot, opened from the workspace menu or ⌘K, as tall as its list up to
+ * 480, with a search field and the deleted pages, newest first, each with where it was and when, Restore and Delete
+ * forever. A row opens the deletion in the Versions tab, where the page reads as it was. Nothing is held in a trash
+ * folder: Rust reads the list from history and the changes not in a version yet, see
+ * docs/decisions/trash-from-history.md.
  */
 export const Trash: React.FC<{ shell: ShellCx; anchor: React.RefObject<HTMLElement | null> }> = (
 	props
@@ -34,14 +40,16 @@ export const Trash: React.FC<{ shell: ShellCx; anchor: React.RefObject<HTMLEleme
 	const { shell, anchor } = props;
 	const isOpen = useFeatureState(shell.$isTrashOpen);
 	return (
-		<Popover open={isOpen} onOpenChange={(open) => shell.$isTrashOpen.set(open)}>
+		// Opened from a menu's row or ⌘K
+		<Popover open={isOpen} opener={null} onOpenChange={(open) => shell.$isTrashOpen.set(open)}>
 			<PopoverContent
 				anchor={anchor}
 				side="right"
 				align="end"
 				sideOffset={8}
 				aria-label="Trash"
-				className="flex h-[min(480px,70dvh)] w-(--w-popover) flex-col gap-0 overflow-hidden p-0"
+				// size: the trash's popover at most Notion's height, its list scrolling inside
+				className="flex max-h-[min(480px,70dvh)] w-(--w-popover) flex-col gap-0 overflow-hidden p-0"
 			>
 				{isOpen ? (
 					<TrashList
@@ -131,10 +139,9 @@ const TrashList: React.FC<{ initialQuery: string; onClose: () => void }> = (prop
 
 	return (
 		<>
-			<div className="shrink-0 p-2">
-				<Input
+			<div className="shrink-0 p-(--menu-inset) pb-1">
+				<SearchField
 					autoFocus
-					size="large"
 					placeholder="Search pages in Trash"
 					aria-label="Search pages in Trash"
 					value={query}
@@ -144,15 +151,13 @@ const TrashList: React.FC<{ initialQuery: string; onClose: () => void }> = (prop
 			<div
 				role="list"
 				aria-label="Deleted pages"
-				className="min-h-0 flex-1 overflow-y-auto px-1 pb-1"
+				className="min-h-0 flex-1 overflow-y-auto px-(--menu-inset) pb-(--menu-inset)"
 			>
 				{items == null ? (
-					<div className="flex justify-center py-10">
-						<Spinner />
-					</div>
+					<EmptyState variant="default" isLoading />
 				) : shown.length === 0 ? (
 					<EmptyState
-						variant="panel"
+						variant="default"
 						title={items.length === 0 ? 'No deleted pages yet' : 'No results'}
 					/>
 				) : (
@@ -184,6 +189,7 @@ const TrashList: React.FC<{ initialQuery: string; onClose: () => void }> = (prop
 const TrashRow: React.FC<TTrashRowProps> = (props) => {
 	const { item, now, isConfirming, onOpen, onRestore, onDelete, onConfirm, onCancel } = props;
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const title = titleOf(item);
 	const Icon = item.isDatabase ? Table2Icon : FileTextIcon;
 	if (isConfirming) {
@@ -191,15 +197,15 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 			<div
 				role="listitem"
 				aria-label={title}
-				className="bg-fill-subtle flex min-h-11 items-center gap-2 rounded px-2 py-1.5"
+				className="bg-fill-subtle flex min-h-(--row-2-h) items-center gap-2 rounded px-2 py-1.5"
 			>
 				<span className="min-w-0 flex-1 text-sm">
 					Delete <span className="font-medium">{title}</span> forever?
 				</span>
-				<Button variant="ghost" size="regular" onClick={onCancel}>
+				<Button variant="ghost" onClick={onCancel}>
 					Cancel
 				</Button>
-				<Button variant="solid" intent="error" size="regular" autoFocus onClick={onConfirm}>
+				<Button variant="default" intent="error" autoFocus onClick={onConfirm}>
 					Delete forever
 				</Button>
 			</div>
@@ -209,7 +215,7 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 		<div
 			role="listitem"
 			aria-label={title}
-			className="group/trash hover:bg-fill-hover flex min-h-11 items-center gap-2 rounded px-2 py-1.5"
+			className="group/trash hover:bg-fill-hover flex min-h-(--row-2-h) items-center gap-2 rounded px-2 py-1.5"
 		>
 			<Button
 				variant="bare"
@@ -217,7 +223,7 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 				onClick={onOpen}
 				className="focus-visible:outline-ring-inset flex min-w-0 flex-1 items-start justify-start gap-2 text-left"
 			>
-				<Icon className="text-faint mt-0.5 size-(--icon-row) shrink-0" />
+				<Icon className="text-faint size-icon-row mt-0.5 shrink-0" />
 				<span className="flex min-w-0 flex-col">
 					<span className="text-base-content label-fade text-sm font-medium">{title}</span>
 					<span className="text-subtle truncate text-xs">
@@ -225,12 +231,16 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 					</span>
 				</span>
 			</Button>
-			<IconButton label="Restore" size="regular" onClick={onRestore}>
-				<Undo2Icon />
-			</IconButton>
-			<IconButton label="Delete forever" size="regular" onClick={onDelete}>
-				<Trash2Icon />
-			</IconButton>
+			{isReadOnly ? null : (
+				<>
+					<IconButton label="Restore" onClick={onRestore}>
+						<Undo2Icon />
+					</IconButton>
+					<IconButton label="Delete forever" onClick={onDelete}>
+						<Trash2Icon />
+					</IconButton>
+				</>
+			)}
 		</div>
 	);
 };
@@ -252,7 +262,7 @@ function keyOf(item: TrashItem): string {
 
 /** The title it had when it went, shown as a page's is */
 function titleOf(item: TrashItem): string {
-	return titleOrUntitled(item.title);
+	return pageName(item.title);
 }
 
 /**
@@ -271,9 +281,7 @@ function detailOf(item: TrashItem, now: number, files: TAncestorFiles): string {
 	const by =
 		item.agent != null ? `by ${item.agent}` : item.isOutside ? 'Deleted outside Kioku' : null;
 	const inside =
-		item.pagesInside > 0
-			? `${item.pagesInside} ${item.pagesInside === 1 ? 'page' : 'pages'} inside`
-			: null;
+		item.pagesInside > 0 ? `${counted(item.pagesInside, 'page', 'pages')} inside` : null;
 	return [whereOf(item, files) || null, [by, when].filter(Boolean).join(' '), inside]
 		.filter((part) => part != null && part !== '')
 		.join(' · ');

@@ -33,7 +33,9 @@ test.describe('bringing back what was deleted', () => {
 		// The page and its folder come back one after the other, as one undo step
 		await expect.poll(() => workspace.read('Trips.md').catch(() => '')).toContain('Where to next.');
 		await expect.poll(() => photo(workspace)).toEqual(PHOTO);
-		expect(await workspace.read('Trips/Lisbon.md')).toBe('Trams up the hill.\n');
+		await expect
+			.poll(() => workspace.read('Trips/Lisbon.md').catch(() => ''))
+			.toBe('Trams up the hill.\n');
 		await expect(sidebar(page).getByRole('treeitem', { name: 'Trips', exact: true })).toBeVisible();
 	});
 });

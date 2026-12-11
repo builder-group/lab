@@ -1,37 +1,9 @@
-import { createLucideIcon, type LucideIconNode } from 'lucide-react';
-import React from 'react';
-import type { TIconProps } from './types';
+import { createLucideIcon } from 'lucide-react';
 
 /*
- * Kioku's own glyphs, drawn for Kioku on Lucide's 24px grid with its round caps and joins, in the `lucide` class, so
- * their stroke follows `--icon-stroke` as Lucide's do and they sit beside Lucide's icons without showing a seam
+ * The library's own glyphs, drawn on Lucide's 24px grid with its round caps and joins, in the `lucide` class, so their
+ * stroke follows `--icon-stroke` as Lucide's do and they sit beside Lucide's icons without showing a seam
  */
-
-/**
- * A change made outside Kioku, by another editor, a script or git: a page with a dashed edge, since Kioku didn't
- * write it, and a pen
- */
-export const OutsideEditIcon: React.FC<TIconProps> = (props) => {
-	const { size = 24, absoluteStrokeWidth: _, className, ...rest } = props;
-	return (
-		<svg
-			className={className == null ? 'lucide' : `lucide ${className}`}
-			width={size}
-			height={size}
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			aria-hidden
-			{...rest}
-		>
-			<path d="M10 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v2" strokeDasharray="3 3.2" />
-			<path d="M14 2v6h6" />
-			<path d="M19.4 12.6a1.9 1.9 0 0 1 2.7 2.7L16 21.4l-3.5 1 1-3.5z" />
-		</svg>
-	);
-};
 
 /*
  * The Mac's own shapes where Lucide's read as a web app's, drawn after SF Symbols: the sidebar toggle, the settings gear
@@ -58,6 +30,12 @@ export const SettingsIcon = createLucideIcon('settings', [
 	['circle', { cx: '12', cy: '12', r: '3.25', key: 'hole' }]
 ]);
 
+/** A pop-up button's glyph, SF's `chevron.up.chevron.down`: two flat chevrons close together, 8 by 11 at 14px */
+export const PopUpChevronsIcon = createLucideIcon('pop-up-chevrons', [
+	['path', { d: 'M6.5 9.75 12 4.75 17.5 9.75', key: 'up' }],
+	['path', { d: 'M6.5 14.25 12 19.25 17.5 14.25', key: 'down' }]
+]);
+
 /** A folder, Lucide's widened to SF's `folder`, about 1.3 times as wide as tall */
 export const FolderIcon = createLucideIcon('folder', [
 	[
@@ -67,70 +45,4 @@ export const FolderIcon = createLucideIcon('folder', [
 			key: 'folder'
 		}
 	]
-]);
-
-// Where a page opens, and the page panel, drawn with Lucide's own `createLucideIcon`
-
-// A window with the page it opens drawn filled inside, as Notion shows where a database row opens
-const WINDOW = [
-	'rect',
-	{ x: '3', y: '5', width: '18', height: '14', rx: '2', key: 'window' }
-] as const;
-const FILLED = { fill: 'currentColor', stroke: 'none' } as const;
-
-/** Opens a page in the side peek: the page on the window's right */
-export const SidePeekIcon = createLucideIcon('side-peek', [
-	[...WINDOW],
-	['rect', { x: '12', y: '8', width: '6', height: '8', rx: '1', ...FILLED, key: 'page' }]
-]);
-
-/** Opens a page in the center peek: the page in the window's middle */
-export const CenterPeekIcon = createLucideIcon('center-peek', [
-	[...WINDOW],
-	['rect', { x: '7', y: '8.5', width: '10', height: '7', rx: '1', ...FILLED, key: 'page' }]
-]);
-
-/** Opens a page as a full page: the page filling the window */
-export const FullPageIcon = createLucideIcon('full-page', [
-	[...WINDOW],
-	['rect', { x: '5.5', y: '7.5', width: '13', height: '9', rx: '0.5', ...FILLED, key: 'page' }]
-]);
-
-/** The page panel: a column on the window's right holding a page's details */
-export const PagePanelIcon = createLucideIcon('page-panel', [
-	[...WINDOW],
-	['path', { d: 'M13 5v14', key: 'divider' }],
-	['path', { d: 'M16 9.5h2', key: 'line-1' }],
-	['path', { d: 'M16 13h2', key: 'line-2' }]
-]);
-
-/*
- * Toggle headings' icons, like Notion's: a triangle before Lucide's heading glyph, whose H moves right to make room.
- * The level's digit is Lucide's own.
- */
-
-const TRIANGLE: LucideIconNode = ['path', { d: 'm3 9.5 2.5 2.5L3 14.5', key: 'triangle' }];
-const H: LucideIconNode[] = [
-	['path', { d: 'M8 12h6', key: 'bar' }],
-	['path', { d: 'M8 18V6', key: 'left' }],
-	['path', { d: 'M14 18V6', key: 'right' }]
-];
-
-export const ToggleHeading1Icon = createLucideIcon('ToggleHeading1', [
-	TRIANGLE,
-	...H,
-	['path', { d: 'm17 12 3-2v8', key: 'one' }]
-]);
-
-export const ToggleHeading2Icon = createLucideIcon('ToggleHeading2', [
-	TRIANGLE,
-	...H,
-	['path', { d: 'M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1', key: 'two' }]
-]);
-
-export const ToggleHeading3Icon = createLucideIcon('ToggleHeading3', [
-	TRIANGLE,
-	...H,
-	['path', { d: 'M17.5 10.5c1.7-1 3.5 0 3.5 1.5a2 2 0 0 1-2 2', key: 'three-top' }],
-	['path', { d: 'M17 17.5c2 1.5 4 .3 4-1.5a2 2 0 0 0-2-2', key: 'three-bottom' }]
 ]);

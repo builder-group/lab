@@ -1,4 +1,5 @@
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
+import { useRender } from '@base-ui/react/use-render';
 import React from 'react';
 import { Kbd } from '../display/Kbd';
 import { cn } from '../lib';
@@ -9,7 +10,9 @@ import { usePortalContainer } from './portal-container';
  * regular on the popup surface with a hairline, fading in over 140ms
  */
 export const Tooltip: React.FC<TTooltipProps> = (props) => {
-	const { content, shortcut, side = 'bottom', children, className } = props;
+	const { content, shortcut, children, className } = props;
+	const regionSide = React.use(TooltipSideContext);
+	const side = props.side ?? regionSide;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const triggerRef = React.useRef<HTMLButtonElement>(null);
 	return (
@@ -29,7 +32,10 @@ export const Tooltip: React.FC<TTooltipProps> = (props) => {
 				setIsOpen(open);
 			}}
 		>
-			<TooltipPrimitive.Trigger ref={triggerRef} render={children} />
+			<TooltipPrimitive.Trigger
+				ref={triggerRef}
+				render={(triggerProps) => <TooltipTarget element={children} props={triggerProps} />}
+			/>
 			<TooltipPrimitive.Portal container={usePortalContainer()}>
 				<TooltipPrimitive.Positioner
 					side={side}
@@ -40,7 +46,7 @@ export const Tooltip: React.FC<TTooltipProps> = (props) => {
 					<TooltipPrimitive.Popup
 						data-slot="tooltip"
 						className={cn(
-							'bg-overlay border-separator shadow-overlay text-base-content data-open:animate-tooltip-in w-fit max-w-xs rounded-(--radius-row) border-[0.5px] px-1.5 py-0.75 text-xs font-normal text-balance data-instant:animate-none',
+							'bg-tooltip text-tooltip-content shadow-plate overlay-motion w-fit max-w-xs rounded-(--radius-tooltip) py-0.75 pr-2 pl-1.5 text-xs font-normal text-balance data-[instant=delay]:animate-none data-[instant=delay]:transition-none',
 							shortcut != null && 'flex items-center gap-1.5',
 							className
 						)}
@@ -62,20 +68,55 @@ export const Tooltip: React.FC<TTooltipProps> = (props) => {
 	);
 };
 
+/**
+ * The tooltip's child with the trigger's props, without the `data-popup-open` Base UI puts on a trigger while its popup
+ * shows: a tooltip isn't a popup its trigger opens, so a tab or a button under the pointer keeps its hover look rather
+ * than taking its open or current one once the tooltip shows. A child that opens a popup of its own, such as a menu's
+ * trigger, still marks that one.
+ */
+const TooltipTarget: React.FC<{
+	element: React.ReactElement;
+	props: React.HTMLAttributes<HTMLElement> & {
+		'ref'?: React.Ref<HTMLElement>;
+		'data-popup-open'?: string;
+	};
+}> = (props) => {
+	const { element } = props;
+	const { ref, 'data-popup-open': _open, ...rest } = props.props;
+	return useRender({ render: element, props: rest, ref });
+};
+
 export interface TTooltipProps {
 	/** The element that shows the tooltip. It must forward its ref and props, like the components here. */
 	children: React.ReactElement;
 	content: React.ReactNode;
 	shortcut?: string;
-	side?: 'top' | 'bottom' | 'left' | 'right';
+	/** Where it opens; by default the side its region asks for with `TooltipSide`, else below */
+	side?: TTooltipSide;
 	className?: string;
 }
 
-/** Shares the hover delay across tooltips, so moving between buttons shows the next one at once */
+export type TTooltipSide = 'top' | 'bottom' | 'left' | 'right';
+
+const TooltipSideContext = React.createContext<TTooltipSide>('bottom');
+
+/**
+ * The side the tooltips inside open on, for a region whose own tooltips would cover what it acts on, such as the
+ * selection bar's over the selected text, which open above it
+ */
+export const TooltipSide: React.FC<{ side: TTooltipSide; children: React.ReactNode }> = (props) => {
+	const { side, children } = props;
+	return <TooltipSideContext value={side}>{children}</TooltipSideContext>;
+};
+
+/**
+ * Shares the hover delay across tooltips: the first shows 200ms after the pointer rests, about Notion's, and moving
+ * between buttons shows the next one at once, as macOS's do
+ */
 export const TooltipProvider: React.FC<{ children: React.ReactNode }> = (props) => {
 	const { children } = props;
 	return (
-		<TooltipPrimitive.Provider delay={500} closeDelay={0}>
+		<TooltipPrimitive.Provider delay={200} closeDelay={0}>
 			{children}
 		</TooltipPrimitive.Provider>
 	);

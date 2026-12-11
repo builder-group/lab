@@ -1,9 +1,10 @@
-//! `parse_page` and `serialize_page`, for the editor kernel in `src/modules/editor`. Neither touches a file: the page
-//! view reads and saves through `files`, and these only turn text into the tree and back.
+//! `parse_page` and `serialize_page`, for the editor kernel in `src/modules/editor`, and the same for a text property's
+//! value. None touches a file: the page view reads and saves through `files`, and these only turn text into the tree
+//! and back.
 
 use crate::common::KiokuError;
-use kioku_markdown::{EditDocument, Output, SaveError};
-use std::collections::BTreeMap;
+use kioku_format::property_text;
+use kioku_markdown::{EditDocument, EditInline, Output, SaveError};
 
 /// The text as `kioku_markdown::Document`, as JSON: frontmatter, then blocks and inline nodes with their byte spans
 #[tauri::command(async)]
@@ -27,28 +28,36 @@ pub fn serialize_page(edit: String, original: String) -> Result<String, KiokuErr
     });
 }
 
-/// The settings of a fenced block such as a bookmark, `body` its YAML, as their text; see `kioku_format::block_settings`
+/// The text, date mentions and page links in each of `values`, a text property's values, as JSON of
+/// `kioku_markdown::Inline`s, see `kioku_format::property_text::parts`
 #[tauri::command(async)]
 #[specta::specta]
-pub fn block_settings(body: String) -> Result<BTreeMap<String, String>, KiokuError> {
-    return Ok(kioku_format::block_settings::read(&body));
+pub fn read_property_texts(values: Vec<String>) -> Result<Vec<String>, KiokuError> {
+    return values
+        .iter()
+        .map(|value| {
+            return answered(|| {
+                return serde_json::to_string(&property_text::parts(value))
+                    .map_err(|e| KiokuError::from(e.to_string()));
+            });
+        })
+        .collect();
 }
 
-/// `body`, the YAML of the fenced block `name`, such as `bookmark`, with `change` made line by line: a key with
-/// text set, one with `null` or `""` removed. The page's editor writes it into the block, as typing.
+/// The value of a text property that holds `content`, the editor's inline nodes as JSON of
+/// `kioku_markdown::EditInline`s
 #[tauri::command(async)]
 #[specta::specta]
-pub fn with_block_settings(
-    name: String,
-    body: String,
-    change: BTreeMap<String, Option<String>>,
-) -> Result<String, KiokuError> {
-    let change: Vec<(&str, Option<&str>)> = change
-        .iter()
-        .map(|(key, value)| (key.as_str(), value.as_deref()))
-        .collect();
-    return kioku_format::block_settings::with(&body, &name, &change)
-        .map_err(|e| KiokuError::invalid(format!("The block's settings can't change: {e}")));
+pub fn write_property_text(content: String) -> Result<String, KiokuError> {
+    return answered(|| {
+        let content: Vec<EditInline> = serde_json::from_str(&content)
+            .map_err(|e| KiokuError::invalid(format!("The text doesn't read: {e}")))?;
+        return property_text::write(&content).map_err(|_| {
+            KiokuError::invalid(
+                "A text property holds text, date mentions and page links only".to_string(),
+            )
+        });
+    });
 }
 
 /// A panic in the crate answered as an `Invalid` error, so a bug in it refuses the call instead of leaving the
@@ -76,6 +85,18 @@ fn serialize(edit: &str, original: &str) -> Result<Output, KiokuError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_property_text_reads_and_writes_as_the_editor_has_it() {
+        let read = read_property_texts(vec!["On @2026-12-03".into(), "a@b.c".into()]).unwrap();
+        assert!(read[0].contains(r#""type":"date""#), "{}", read[0]);
+        assert!(!read[1].contains("date"), "{}", read[1]);
+        let typed = r#"[{"type": "text", "text": "@2026-12-03 "}, {"type": "date", "start": "2026-12-03"}]"#;
+        assert_eq!(
+            write_property_text(typed.into()).unwrap(),
+            r"\@2026-12-03 @2026-12-03"
+        );
+    }
 
     #[test]
     fn edit_writes_only_its_block() {

@@ -12,6 +12,7 @@ crates/*/SPEC.md
 crates/*/COMPATIBILITY.md
 
 # Pages as people, agents and Kioku write them, such as `*` lists, compared byte for byte by the tests
+crates/kioku-format/views/
 crates/kioku-markdown/tests/corpus/
 crates/kioku-interop/src/notion/api/golden/
 src-tauri/src/modules/workspace/seed/

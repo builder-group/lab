@@ -86,10 +86,10 @@
 			"directive": "toggle"
 		},
 		"identity": "toggle",
-		"description": "A toggle that opens and closes, holding blocks under its title; with a level it is a toggle heading, which the outline lists.",
+		"description": "A toggle that opens and closes, holding blocks under its title; with `heading` it is a toggle heading, which the outline lists.",
 		"examples": [
 			":::toggle Questions for the landlord {color=purple}\n\n- Who services the boiler?\n- Is there a bike shed?\n\n:::\n",
-			":::toggle Week 49 {level=2}\n\nNothing planned yet.\n\n:::\n"
+			":::toggle Week 49 {heading=2}\n\nNothing planned yet.\n\n:::\n"
 		],
 		"options": []
 	},
@@ -217,7 +217,6 @@
 					}
 				],
 				"default": "center",
-				"stored": "attribute",
 				"place": "toolbar"
 			}
 		]
@@ -262,7 +261,6 @@
 					}
 				],
 				"default": "center",
-				"stored": "attribute",
 				"place": "toolbar"
 			}
 		]
@@ -331,12 +329,13 @@
 		"icon": "bookmark",
 		"group": "Media",
 		"markdown": {
-			"fence": "bookmark"
+			"native": "link",
+			"show": "card"
 		},
-		"identity": "kioku-bookmark@1",
+		"identity": null,
 		"description": "A web link shown as a card with what its page says about itself, fetched once.",
 		"examples": [
-			"```kioku-bookmark@1\nurl: https://www.gov.uk/council-tax\ntitle: Council Tax - GOV.UK\ncaption: For the new flat\n```\n"
+			"[Council Tax](https://www.gov.uk/council-tax \"Bands and how to pay\") {show=card image=\"lisbon/gov.uk council-tax.png\" caption=\"For the new flat\"}\n"
 		],
 		"options": []
 	},
@@ -346,12 +345,13 @@
 		"icon": "app-window",
 		"group": "Media",
 		"markdown": {
-			"fence": "embed"
+			"native": "link",
+			"show": "embed"
 		},
-		"identity": "kioku-embed@1",
+		"identity": null,
 		"description": "Another site's page, such as a video or a map, in a frame that loads as it comes into view or on a click.",
 		"examples": [
-			"```kioku-embed@1 {align=left width=560 height=315}\nurl: https://www.youtube.com/watch?v=aqz-KE-bpKQ\ncaption: The opening scene\n```\n"
+			"[Big Buck Bunny](https://www.youtube.com/watch?v=aqz-KE-bpKQ) {show=embed caption=\"The opening scene\" align=left width=560 height=315}\n"
 		],
 		"options": []
 	},
@@ -364,7 +364,7 @@
 			"code": "mermaid"
 		},
 		"identity": null,
-		"description": "A Mermaid diagram, drawn from its source under its code, or with `show=code` or `show=preview` only one of them.",
+		"description": "A Mermaid diagram drawn from its source, with its code above it, or with `show=preview` alone, its code showing while the caret is in it, and with `show=code` only its code.",
 		"examples": [
 			"```mermaid\ngraph TD\n  Seed --> Sprout\n```\n",
 			"```mermaid {show=preview}\ngraph TD\n  Seed --> Sprout\n```\n"
@@ -389,7 +389,6 @@
 					}
 				],
 				"default": "split",
-				"stored": "attribute",
 				"place": "toolbar"
 			}
 		]
@@ -402,10 +401,10 @@
 		"markdown": {
 			"fence": "view"
 		},
-		"identity": "kioku-view@1",
+		"identity": "kioku.view",
 		"description": "A database's rows in the page, as a saved view shows them or with the block's own filter, sort and grouping, and tabs of views.",
 		"examples": [
-			"```kioku-view@1\ndatabase: work/projects\nview: Active\nfilter:\n  - property: Owner\n    contains: $this\nlimit: 25\n```\n"
+			"```kioku.view\ndatabase: work/projects\nview: Active\nfilter:\n  - property: Owner\n    contains: $this\nlimit: 25\n```\n"
 		],
 		"options": []
 	},
@@ -417,10 +416,10 @@
 		"markdown": {
 			"fence": "contents"
 		},
-		"identity": "kioku-contents@1",
+		"identity": "kioku.contents",
 		"description": "The page's headings and toggle headings as links, kept up to date as the page changes.",
 		"examples": [
-			"```kioku-contents@1\n```\n"
+			"```kioku.contents\n```\n"
 		],
 		"options": []
 	},
@@ -496,7 +495,7 @@
 		"identity": null,
 		"description": "A container no block here claims, such as another app's block this device doesn't have, kept as written with its title and Markdown editable.",
 		"examples": [
-			":::acme-quiz@1 Capitals\n\nWhich is the capital of **France**?\n\n:::\n"
+			":::acme.quiz Capitals\n\nWhich is the capital of **France**?\n\n:::\n"
 		],
 		"options": []
 	}

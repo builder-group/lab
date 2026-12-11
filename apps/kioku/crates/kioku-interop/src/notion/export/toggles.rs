@@ -90,9 +90,8 @@ fn toggle_parts<'a>(
     else {
         return None;
     };
-    let [first, second, ..] = children.as_slice() else {
-        return None;
-    };
+    let (first, inside) = children.split_first()?;
+    let second = inside.iter().find(|block| !block.is_empty_line())?;
     let is_list_after_blank = matches!(second.kind, BlockKind::Item { .. })
         && text[first.span.end..second.span.start]
             .matches('\n')
@@ -126,11 +125,11 @@ fn toggle_parts<'a>(
         });
         attrs.span = None;
         attrs.entries.push(kioku_markdown::Attr::Pair {
-            key: "level".to_string(),
+            key: "heading".to_string(),
             value: level.to_string(),
         });
     }
-    Some((fresh(content)?, attrs, &children[1..]))
+    Some((fresh(content)?, attrs, inside))
 }
 
 /// A list item of a toggle's blocks as a new item holding its blocks, so it starts at the toggle's margin. Notion
@@ -229,7 +228,7 @@ mod tests {
             ..
         } = restore(text);
         assert_eq!(count, 1);
-        assert_eq!(written, ":::toggle Plans {level=2}\n\n- Tent\n\n:::\n");
+        assert_eq!(written, ":::toggle Plans {heading=2}\n\n- Tent\n\n:::\n");
         let headings = kioku_markdown::outline(&kioku_markdown::parse(&written));
         assert_eq!(headings[0].level, 2);
     }

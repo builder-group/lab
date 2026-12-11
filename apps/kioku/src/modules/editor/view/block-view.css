@@ -5,7 +5,8 @@
 
 /*
  * Notion's rhythm: a block pads 6px above and below its line, which pads 2px more, so a line of text is a 40px
- * block; media and cards pad 8px. A block holding blocks ends 1px under its last one, which brings its own padding.
+ * block; media and cards pad 8px, and a block whose own fill is a box keeps as much outside it, see "Boxes" below. A
+ * block holding blocks ends 1px under its last one, which brings its own padding.
  * Lists are denser, see "The list family" below. A block that can take a color sets its room above and below as
  * `--kk-room-top` and `--kk-room-bottom`, which its color leaves out, see "Colored blocks" below.
  */
@@ -28,7 +29,9 @@
  * The list family, `data-list`: bulleted, numbered and to-do items and toggles pad 1px toward a neighbor of the
  * family instead of 6px, as Notion's do, so consecutive items sit 30px apart, a nested item 30px under its parent's
  * line, and a run of them keeps 6px against the blocks around it. An item whose nested items show ends with its last
- * one, whose bottom pads for both: 1px when the item after the holder is of the family, else 6px.
+ * one, whose bottom pads for both: 1px when the item after the holder is of the family, else 6px. A colored one pads
+ * its own bottom, outside its color, as without nested items, and its last one 1px inside it, so its color is as tall
+ * whatever comes after it.
  */
 .kioku-kernel [data-list]:has(+ [data-list]),
 .kioku-kernel [data-list]:has(+ [data-list]) .kk-group > [data-list]:last-child {
@@ -43,8 +46,64 @@
 	--kk-room-top: 2px;
 }
 
-.kioku-kernel [data-list][data-nested]:has(> .kk-content > .kk-group > [data-list]:last-child) {
+.kioku-kernel
+	[data-list][data-nested]:not([data-background]):has(
+		> .kk-content > .kk-group > [data-list]:last-child
+	) {
 	--kk-room-bottom: 0px;
+}
+
+.kioku-kernel [data-list][data-background][data-nested]:not(:has(+ [data-list])) {
+	--kk-room-bottom: 6px;
+}
+
+.kioku-kernel [data-list][data-background] > .kk-content > .kk-group > [data-list]:last-child,
+.kioku-kernel
+	[data-list][data-background]
+	> .kk-content
+	> .kk-group
+	> [data-list]:last-child
+	> .kk-content
+	> .kk-group
+	> [data-list]:last-child {
+	--kk-room-bottom: 1px;
+}
+
+/*
+ * A page shown in parts, `kioku-parts`, as review and a version's Page diff show a change: each part is an editor of
+ * its own, so a list running from one part into the next keeps the rhythm it has in one, its items 1px toward each
+ * other across the parts' edge
+ */
+.kioku-parts
+	> :has(.kioku-part > .ProseMirror > [data-list]:last-child)
+	+ *
+	.kioku-part
+	> .ProseMirror
+	> [data-list]:first-child {
+	--kk-room-top: 1px;
+}
+
+.kioku-parts
+	> :has(+ * .kioku-part > .ProseMirror > [data-list]:first-child)
+	.kioku-part
+	> .ProseMirror
+	> [data-list]:last-child {
+	--kk-room-bottom: 1px;
+}
+
+/*
+ * Boxes: a callout, code and Mermaid, whose fill is the block itself, so their room is a margin. Two in a row sit both
+ * rooms apart, as Notion's, where margins alone would share one.
+ */
+.kioku-kernel .ProseMirror :is(.kioku-callout, .kioku-code, .kioku-source[data-type='mermaid']) {
+	margin-block: 8px;
+}
+
+.kioku-kernel
+	.ProseMirror
+	:is(.kioku-callout, .kioku-code, .kioku-source[data-type='mermaid'])
+	+ :is(.kioku-callout, .kioku-code, .kioku-source[data-type='mermaid']) {
+	margin-top: 16px;
 }
 
 /*
@@ -52,7 +111,9 @@
  * rectangle, the block's content without its room above and below, across the block's whole width as a callout's box
  * is, with one radius. So colored blocks of every kind line up at both edges, with each other and with callouts, and
  * neighbors keep their room between their colors: 2px in a run of list items or toggles, as in Notion. The color only
- * paints, so a block takes one without moving. A callout's color is its box, see callout.css.
+ * paints, so a block's own line takes one without moving. The blocks nested in it keep clear of its right edge, and a
+ * colored one or a callout last in it of its bottom edge, as Notion's do, so an image, an embed, a database's bar or a
+ * color of their own never runs to the edge as if cut off. A callout's color is its box, see callout.css.
  */
 .kioku-kernel .kk-block[data-background] {
 	isolation: isolate;
@@ -66,6 +127,27 @@
 	border-radius: var(--content-block-color-radius);
 	background: var(--content-background);
 	pointer-events: none;
+}
+
+.kioku-kernel .kk-block[data-background]:not(.kioku-callout) > .kk-content > .kk-group {
+	padding-right: var(--content-block-color-room);
+}
+
+/* A color's room under it counts, which a callout's box doesn't have */
+.kioku-kernel
+	.kk-block[data-background]:not(.kioku-callout)
+	> .kk-content
+	> .kk-group
+	> :is([data-background], .kioku-callout):last-child {
+	margin-bottom: calc(var(--content-block-color-room) - var(--kk-room-bottom));
+}
+
+.kioku-kernel
+	.kk-block[data-background]:not(.kioku-callout)
+	> .kk-content
+	> .kk-group
+	> .kioku-callout:last-child {
+	margin-bottom: var(--content-block-color-room);
 }
 
 .kioku-kernel .kk-content {
@@ -100,12 +182,27 @@
 	user-select: none;
 }
 
+/*
+ * A lead that is a button answers as the library's buttons do: a toggle's triangle takes the hover fill and darkens
+ * while pressed, Notion's gray; a to-do's box is the library's check box, which keeps its look under the pointer, as
+ * macOS's and Notion's do
+ */
 .kioku-kernel button.kk-lead {
 	border-radius: var(--radius-handle);
+	outline: none;
+	transition: background-color 100ms;
 }
 
-.kioku-kernel button.kk-lead:hover {
-	background: color-mix(in oklab, var(--base-content) 10%, transparent);
+.kioku-kernel button.kk-lead:not([data-lead='checkbox']):hover {
+	background: var(--fill-hover);
+}
+
+.kioku-kernel button.kk-lead:not([data-lead='checkbox']):active {
+	background: var(--fill-pressed);
+}
+
+.kioku-kernel button.kk-lead:focus-visible {
+	@apply outline-ring-inset;
 }
 
 .kioku-kernel .kk-empty-hint {

@@ -7,7 +7,9 @@ import {
 	isString,
 	type TDeviceRecord
 } from '@/environment';
+import { movedPath } from '../PathFollower';
 import type { TOpenTarget } from './open-target';
+import { movedPeek, type TPeekTarget } from './peek';
 import {
 	isReviewPlace,
 	parseReviewPlace,
@@ -28,7 +30,7 @@ import {
 
 /**
  * The open tabs of a workspace, like Notion's: each shows a page, a database, a review or Settings, and has its own
- * back and forward history. The current tab's place is what the window shows, see `WorkspaceCx.$openPath`.
+ * back and forward history. The current tab's place is what the window shows, see `$current`.
  *
  * Every tab has a mode, Pages, Versions or Settings, and the sidebar shows the current tab's. Versions and Settings
  * have one tab each, which their sidebar reuses and which isn't kept across a restart. See
@@ -48,7 +50,10 @@ export class TabsCx {
 	readonly $settingsSection = createComputed(this.$current, (tab) => parseSettingsPlace(tab.path));
 	/** The part of that section it shows, such as a category of Components */
 	readonly $settingsPart = createComputed(this.$current, (tab) => parseSettingsPart(tab.path));
-	/** The setting a link landed on, such as ⌘K's or an embed's Change in Settings, which Settings brings into view and highlights */
+	/**
+	 * The setting a link landed on, such as ⌘K's or an embed's Change in Settings, which Settings brings into view and
+	 * highlights
+	 */
 	readonly $settingsFocus = createState<{ id: string; at: number } | null>(null);
 
 	// Tabs closed by the person, the latest last, for Reopen Closed Tab
@@ -60,6 +65,8 @@ export class TabsCx {
 	private lastPlace: Partial<Record<TTabMode, string>> = {};
 	// How far each tab's pages were scrolled, by tab and path, in memory, so Back and Forward return to the place
 	private readonly scrolls = new Map<string, number>();
+	// The peeks the tabs' pages were left with, in memory, so each comes back with its page
+	private peeks: TKeptPeek[] = [];
 	// The tab and place Back or Forward went to last, until the view takes its scroll offset
 	private returnedTo: { id: string; path: string } | null = null;
 
@@ -158,7 +165,7 @@ export class TabsCx {
 		if (tab != null) {
 			this.select(tab.id);
 		} else {
-			const fallback = mode === 'versions' ? VERSIONS_PLACE : settingsPlace('preferences');
+			const fallback = mode === 'versions' ? VERSIONS_PLACE : settingsPlace('workspace');
 			this.show(this.lastPlace[mode] ?? fallback);
 		}
 		const leftMode = modeOf(left.path);
@@ -209,20 +216,13 @@ export class TabsCx {
 		this.update((tabs) => (tabs.list.some((t) => t.id === id) ? { ...tabs, currentId: id } : tabs));
 	}
 
-	/** Selects a tab by its place, counting from 0. `-1` is the last tab. */
+	/** Selects a tab by its place, counting from 0. `-1` is the last tab. The window's strip walks them, see `WindowCx`. */
 	selectAt(index: number): void {
 		const { list } = this.$tabs.get();
 		const tab = index < 0 ? list.at(-1) : list[index];
 		if (tab != null) {
 			this.select(tab.id);
 		}
-	}
-
-	/** Selects the next tab, or the previous one with `-1`, going round at the ends */
-	selectNext(step: 1 | -1): void {
-		const { list, currentId } = this.$tabs.get();
-		const index = list.findIndex((t) => t.id === currentId);
-		this.selectAt((index + step + list.length) % list.length);
 	}
 
 	close(id: string): void {
@@ -317,6 +317,24 @@ export class TabsCx {
 		return this.scrolls.get(scrollKey(tab.id, returned.path)) ?? null;
 	}
 
+	/** Keeps the peek the current place shows, `null` once the person closed it, see `keptPeek` */
+	keepPeek(peek: TPeekTarget | null): void {
+		const { id, path } = this.$current.get();
+		if (path != null) {
+			this.forgetPeek(id, path);
+			this.peeks = peek == null ? this.peeks : [...this.peeks, { id, path, peek }];
+		}
+	}
+
+	/**
+	 * The peek the current place was left with, which belongs to it as it does in Notion's address: Back, Forward and
+	 * coming back to the tab bring it back. A page opened anew, such as from a link, has none.
+	 */
+	keptPeek(): TPeekTarget | null {
+		const { id, path } = this.$current.get();
+		return this.peeks.find((kept) => kept.id === id && kept.path === path)?.peek ?? null;
+	}
+
 	back(): void {
 		this.updateCurrent((tab) => {
 			const previous = tab.back.at(-1);
@@ -351,8 +369,7 @@ export class TabsCx {
 
 	/** Follows a renamed page or folder in every tab, its history and the closed tabs */
 	followRename(from: string, to: string): void {
-		const renamePath = (path: string): string =>
-			path === from ? to : path.startsWith(`${from}/`) ? to + path.slice(from.length) : path;
+		const renamePath = (path: string): string => movedPath(path, [{ from, to }]);
 		const rename = (place: string): string =>
 			isReviewPlace(place) ? renameReviewPlace(place, renamePath) : renamePath(place);
 		const renameTab = (tab: TTab): TTab => ({
@@ -361,22 +378,29 @@ export class TabsCx {
 			back: tab.back.map(rename),
 			forward: tab.forward.map(rename)
 		});
+		this.peeks = this.peeks.map(({ id, path, peek }) => ({
+			id,
+			path: rename(path),
+			peek: movedPeek(peek, { from, to })
+		}));
 		this.closed = this.closed.map((closed) => ({ ...closed, tab: renameTab(closed.tab) }));
 		this.update((tabs) => ({ ...tabs, list: tabs.list.map(renameTab) }));
 	}
 
 	/**
-	 * Closes tabs whose page no longer exists, such as one deleted here, by an agent or by a pull, and forgets it
-	 * in every history. These aren't offered by Reopen Closed Tab. Versions and Settings stay, since a review can show
-	 * a deleted page.
+	 * Follows pages that no longer exist, such as one moved to Trash here, deleted by an agent or by a pull, as
+	 * Notion's tabs do: a tab on one shows its parent, `parentOf`, such as a row's database, else goes back in its
+	 * history, else closes, so a tab never turns empty while there are others. Every history forgets them, and the
+	 * tabs closed aren't offered by Reopen Closed Tab. Versions and Settings stay, since a review can show a deleted
+	 * page.
 	 */
-	keepExisting(isPage: (path: string) => boolean): void {
+	keepExisting(isPage: (path: string) => boolean, parentOf: (path: string) => string | null): void {
 		const exists = (place: string): boolean => isModePlace(place) || isPage(place);
 		this.closed = this.closed.filter(
 			(closed) => closed.tab.path == null || exists(closed.tab.path)
 		);
 		this.update((tabs) => {
-			const list = tabs.list.map((tab) => pruneHistory(tab, exists));
+			const list = tabs.list.map((tab) => leaveGone(pruneHistory(tab, exists), exists, parentOf));
 			return list.every((tab, i) => tab === tabs.list[i]) ? tabs : { ...tabs, list };
 		});
 		this.closeWhere((tab) => tab.path != null && !exists(tab.path), { canReopen: false });
@@ -421,16 +445,22 @@ export class TabsCx {
 	}
 
 	private navigate(path: string): void {
-		this.updateCurrent((tab) =>
-			tab.path === path
-				? tab
-				: {
-						...tab,
-						path,
-						back: tab.path == null ? tab.back : [...tab.back, tab.path].slice(-HISTORY_LIMIT),
-						forward: []
-					}
-		);
+		this.updateCurrent((tab) => {
+			if (tab.path === path) {
+				return tab;
+			}
+			this.forgetPeek(tab.id, path);
+			return {
+				...tab,
+				path,
+				back: tab.path == null ? tab.back : [...tab.back, tab.path].slice(-HISTORY_LIMIT),
+				forward: []
+			};
+		});
+	}
+
+	private forgetPeek(id: string, path: string): void {
+		this.peeks = this.peeks.filter((kept) => kept.id !== id || kept.path !== path);
 	}
 
 	/**
@@ -528,6 +558,13 @@ interface TClosedTab {
 	index: number;
 }
 
+/** A peek the place `path` was left with in the tab `id` */
+interface TKeptPeek {
+	id: string;
+	path: string;
+	peek: TPeekTarget;
+}
+
 const HISTORY_LIMIT = 50;
 const CLOSED_LIMIT = 20;
 
@@ -560,6 +597,23 @@ function withoutOpener(tab: TTab): TTab {
 function insertAt<T>(list: T[], index: number, item: T): T[] {
 	const at = Math.max(0, Math.min(index, list.length));
 	return [...list.slice(0, at), item, ...list.slice(at)];
+}
+
+/** A tab on a page that is gone, on its parent instead, else back in its history; as it is when it has neither */
+function leaveGone(
+	tab: TTab,
+	exists: (path: string) => boolean,
+	parentOf: (path: string) => string | null
+): TTab {
+	if (tab.path == null || exists(tab.path)) {
+		return tab;
+	}
+	const parent = parentOf(tab.path);
+	if (parent != null && exists(parent)) {
+		return { ...tab, path: parent };
+	}
+	const previous = tab.back.at(-1);
+	return previous == null ? tab : { ...tab, path: previous, back: tab.back.slice(0, -1) };
 }
 
 function pruneHistory(tab: TTab, exists: (path: string) => boolean): TTab {

@@ -1,19 +1,23 @@
 //! The app's commands for versions: saving them, the version on close, branches, and when a page or
 //! some of its lines last changed and who changed them.
 
-use crate::common::KiokuError;
+use crate::common::timing::lap;
+use crate::common::{clock, KiokuError};
 use crate::environment::git;
 use crate::environment::workspace::{self, root};
 use crate::modules::changes::agent_edits;
 use crate::modules::changes::renames;
+use crate::modules::database::edited::edited_at;
 use crate::modules::files;
 use crate::modules::files::trust::{self, Change};
+use crate::modules::files::version;
 use crate::modules::history;
 use crate::modules::history::git::Version;
 use crate::modules::history::versions;
 use crate::modules::index::created;
 use kioku_format::frontmatter;
 use serde::Serialize;
+use std::collections::HashSet;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -58,7 +62,12 @@ pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, Ki
 
 /// Git's failures are `git`; a record that doesn't read, or anything else, keeps its own kind
 fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, KiokuError> {
-    let (own, kept) = pending_versions(root, agent_edits::credited_changes(root)?)?;
+    version::check(root)?;
+    let listing = lap("version: changes");
+    let listed = agent_edits::credited_changes(root)?;
+    let mut changed: HashSet<String> = listed.iter().map(|c| c.path.clone()).collect();
+    let (own, kept) = pending_versions(root, listed)?;
+    drop(listing);
     if own.is_empty() && kept.is_empty() {
         return Ok(0);
     }
@@ -93,6 +102,7 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Kioku
                 .iter()
                 .map(|(path, _, blob)| (path.clone(), blob.clone())),
         );
+        let _saving = lap("version: commit");
         history::git::commit_with(root, &[], &blobs, &message).map_err(KiokuError::git)?;
         saved += 1;
     }
@@ -117,9 +127,16 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Kioku
             .map_err(KiokuError::git)?;
         saved += 1;
     }
-    trust::prune_clean_locked(root)?;
+    // The versions hold each saved file as the list read it, so what is left changed is the rest of the list, and
+    // git's status isn't read again. A file an app outside Kioku writes meanwhile counts as saved here, and its
+    // change shows as an outside one either way.
+    let _records = lap("version: records");
+    for path in own.iter().map(|c| &c.path).chain(&credited) {
+        changed.remove(path);
+    }
+    trust::prune_clean_but_locked(root, &changed)?;
     agent_edits::forget_versioned_locked(root, &credited)?;
-    agent_edits::prune_attribution_locked(root)?;
+    agent_edits::prune_attribution_but_locked(root, &changed)?;
     return Ok(saved);
 }
 
@@ -226,7 +243,9 @@ fn title_at(root: &Path, path: &str) -> Option<String> {
             .ok()?
             .into_iter()
             .next()?;
-        return kioku_format::database::title(&doc);
+        return kioku_format::database::title(&doc).map(|written| {
+            kioku_format::title::words_alone(&written, crate::modules::pages::shown::today())
+        });
     }
     return None;
 }
@@ -257,7 +276,8 @@ struct VersionOnClose(AtomicBool);
 pub fn close_version() {
     let watched = workspace::all()
         .into_iter()
-        .filter(|w| w.state::<VersionOnClose>().0.load(Ordering::SeqCst));
+        .filter(|w| w.state::<VersionOnClose>().0.load(Ordering::SeqCst))
+        .filter(|w| !version::is_newer(&w.root));
     for workspace in watched {
         let root_path = workspace.root.to_string_lossy().to_string();
         if let Err(error) = make_version(root_path, None) {
@@ -345,32 +365,30 @@ pub struct LastEdit {
 
 /// When a page, or a database by its folder, last changed and who changed it. Unsaved changes count first,
 /// at their files' modification time and named by their credits; otherwise the last version that touched it, named
-/// by its `Kioku-Agent:` and `Kioku-Outside:` trailers. `None` for a path with neither.
+/// by its `Kioku-Agent:` and `Kioku-Outside:` trailers, at a page's own time, see
+/// `edited_at`. `None` for a path with neither.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, KiokuError> {
     let root = root(&root_path)?;
     files::resolve(&root, &path).map_err(KiokuError::invalid)?;
-    let unsaved: Vec<String> = git::status_of(&root, std::slice::from_ref(&path))
-        .map_err(KiokuError::git)?
+    return last_edit_in(&root, &path).map_err(KiokuError::git);
+}
+
+/// The last edit of `path` in the workspace at `root` by the rule `last_edit` answers with, the one source of every
+/// "Edited" the app shows, Home's cards too: it reads git and the credits, and writes nothing
+pub fn last_edit_in(root: &Path, path: &str) -> Result<Option<LastEdit>, String> {
+    let unsaved: Vec<String> = git::status_of(root, &[path.to_string()])?
         .into_iter()
         .map(|entry| entry.path)
         .collect();
     if !unsaved.is_empty() {
-        let modified = unsaved
+        let time = unsaved
             .iter()
-            .filter_map(|rel| {
-                std::fs::metadata(root.join(rel))
-                    .and_then(|m| m.modified())
-                    .ok()
-            })
+            .filter_map(|rel| changed_at(&root.join(rel)))
             .max()
-            .unwrap_or_else(std::time::SystemTime::now);
-        let time = modified
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs() as i64)
-            .unwrap_or(0);
-        let credited = agent_edits::credited(&root, &unsaved)?;
+            .unwrap_or_else(|| clock::secs(std::time::SystemTime::now()));
+        let credited = agent_edits::credited(root, &unsaved)?;
         return Ok(Some(LastEdit {
             time,
             agents: credited.agents,
@@ -379,11 +397,21 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, Ki
             is_unsaved: true,
         }));
     }
-    let version = history::git::log(&root, Some(&path), None, 1)
-        .map_err(KiokuError::git)?
-        .into_iter()
-        .next();
-    return Ok(version.map(|v| saved_edit(v, &path)));
+    let Some(version) = history::git::last(root, path)? else {
+        return Ok(None);
+    };
+    let mut edit = saved_edit(version, path);
+    let file = root.join(path);
+    if file.is_file() {
+        edit.time = edited_at(edit.time, changed_at(&file).unwrap_or(edit.time));
+    }
+    return Ok(Some(edit));
+}
+
+/// When the file at `full` was last changed, in seconds since the epoch
+fn changed_at(full: &Path) -> Option<i64> {
+    let modified = std::fs::metadata(full).and_then(|m| m.modified());
+    return modified.ok().map(clock::secs);
 }
 
 /// A version as the last edit of the page or database folder at `path`, as that version named it
@@ -432,9 +460,7 @@ pub fn page_created(root_path: String, path: String) -> Result<Option<LastEdit>,
         .created()
         .or_else(|_| meta.modified())
         .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0);
+        .map_or(0, clock::secs);
     let credited = agent_edits::credited(&root, std::slice::from_ref(&path))?;
     return Ok(Some(LastEdit {
         time,
@@ -477,10 +503,7 @@ pub fn block_edit(
     if !unsaved.is_empty() {
         let time = std::fs::metadata(root.join(&path))
             .and_then(|m| m.modified())
-            .unwrap_or_else(|_| std::time::SystemTime::now())
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs() as i64)
-            .unwrap_or(0);
+            .map_or_else(|_| clock::secs(std::time::SystemTime::now()), clock::secs);
         let credited = agent_edits::credited_with_lines(&root, &path, &unsaved)?;
         return Ok(Some(LastEdit {
             time,
@@ -555,7 +578,8 @@ mod tests {
 
         // An agent's write is credited until the next version, which then carries the trailer
         write_text(root.clone(), "Journal.md".into(), "Slept well\n".into()).unwrap();
-        let attribution = r#"{"Journal.md":[{"agent":"Claude Code","session":"s1"}]}"#;
+        let attribution =
+            r#"{"version":1,"record":{"Journal.md":[{"agent":"Claude Code","session":"s1"}]}}"#;
         std::fs::write(
             workspace::local_dir(dir.path())
                 .unwrap()
@@ -600,7 +624,8 @@ mod tests {
         assert!(unsaved.is_unsaved && unsaved.author.is_none() && unsaved.agents.is_empty());
 
         // An agent's page, saved, then edited and renamed in later versions by the person
-        let attribution = r#"{"Plan.md":[{"agent":"Claude Code","session":"s1"}]}"#;
+        let attribution =
+            r#"{"version":1,"record":{"Plan.md":[{"agent":"Claude Code","session":"s1"}]}}"#;
         std::fs::write(
             workspace::local_dir(dir.path())
                 .unwrap()
@@ -731,7 +756,8 @@ mod tests {
         write_text(root.clone(), "Pillars/Health.md".into(), "Body\n".into()).unwrap();
         // Written by an agent, as `pages::apply` leaves it
         write_text(root.clone(), "Goals/Run.md".into(), "Run a 10k\n".into()).unwrap();
-        let attribution = r#"{"Goals/Run.md":[{"agent":"Claude Code","session":"s1"}]}"#;
+        let attribution =
+            r#"{"version":1,"record":{"Goals/Run.md":[{"agent":"Claude Code","session":"s1"}]}}"#;
         std::fs::write(
             workspace::local_dir(dir.path())
                 .unwrap()

@@ -1,4 +1,5 @@
 import type { PageCard, WorkspaceGlimpse } from '@/environment';
+import { folderName } from '@/lib';
 import type { TRecentPage } from '../../workspace';
 
 /** What Home knows of a remembered workspace: still reading, read, or not there any more */
@@ -40,12 +41,28 @@ export function homeRecents(
 	return out;
 }
 
+/**
+ * Whether every workspace a page of `recent` is in has been read, so Home shows Recently visited with the workspaces'
+ * cards at once, rather than above them a moment later, moving them under the pointer
+ */
+export function areRecentsRead(
+	recent: readonly TRecentPage[],
+	workspaces: readonly string[],
+	glimpses: Readonly<Record<string, TGlimpseState>>
+): boolean {
+	return recent.every(
+		({ workspace }) =>
+			!workspaces.includes(workspace) ||
+			(glimpses[workspace] != null && glimpses[workspace].status !== 'loading')
+	);
+}
+
 /** The page a workspace's card shows in small: the one visited last there, else the one edited last */
 export function previewPage(glimpse: WorkspaceGlimpse): PageCard | null {
 	return glimpse.pages[0] ?? glimpse.latest;
 }
 
-/** A folder's path as Finder's path bar reads it from the home folder, `~/Notes` */
-export function shortPath(path: string): string {
-	return path.replace(/^\/Users\/[^/]+(?=\/|$)/, '~');
+/** A workspace's name as Home shows it: the one its glimpse read, else its folder's while it reads or is gone */
+export function glimpseName(state: TGlimpseState | undefined, path: string): string {
+	return state?.status === 'ready' ? state.glimpse.name : folderName(path);
 }

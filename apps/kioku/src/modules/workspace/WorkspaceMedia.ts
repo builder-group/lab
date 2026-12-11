@@ -52,8 +52,8 @@ export class WorkspaceMedia {
 	async addImage(base: string, file: TAddedFile): Promise<string> {
 		const added =
 			'source' in file
-				? await commands.copyFile(this.root, base, file.source, 'yaml')
-				: await addFileBytes(this.root, base, file.name, file.bytes, 'yaml');
+				? await commands.copyFile(this.root, base, file.source, 'value')
+				: await addFileBytes(this.root, base, file.name, file.bytes, 'value');
 		await this.afterWrite([added.path]);
 		return added.link;
 	}

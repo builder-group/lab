@@ -10,6 +10,7 @@ import {
 	PopoverTrigger,
 	randomEmoji,
 	SmileIcon,
+	Toolbar,
 	UploadIcon
 } from '@/components';
 import { cn } from '@/lib';
@@ -27,9 +28,10 @@ import { useImageUpload } from './image-upload';
  * The top of a page as in Notion: an icon, and on hover "Add icon" and "Add cover". Both are frontmatter keys,
  * `icon:` and `cover:`, so they travel with the file. The cover itself is `PageCover`, placed above the page's
  * column since it spans the whole width. A page's icon, Notion's 78px, sits above its title and a database's 32px
- * icon beside it, so a database's table starts high, as in Notion. On a page the hover actions take a line of their
- * own above the title, under the icon when there is one, as tall whether shown or not, so they never push the title
- * down and leave Notion's room between the icon and the title. Add icon opens the picker on the emoji it picked.
+ * icon beside it, as in Notion. The hover actions take a line of their own above the title, under a page's icon when
+ * there is one, as tall whether shown or not, so they never push the title down and leave Notion's room between the
+ * icon and the title. Add icon opens the picker on the emoji it picked.
+ * They are the library's ghost buttons at the regular size, as every control in a page is, on the row Notion keeps.
  */
 export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 	const {
@@ -55,6 +57,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 	};
 	const hasIcon = icon != null;
 	const isInline = layout === 'inline';
+	const hasIconAbove = hasIcon && !isInline;
 	const upload = useImageUpload(iconBase(owner), 'Upload icon', (value) => {
 		onSetIcon({ value, isFile: true });
 		setIsPickingIcon(false);
@@ -69,9 +72,9 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 	};
 
 	const iconPicker = hasIcon ? (
-		<Popover open={isPickingIcon} onOpenChange={showPicker}>
+		<Popover open={isPickingIcon} opener="trigger" onOpenChange={showPicker}>
 			<PopoverTrigger
-				disabled={readOnly}
+				isDisabled={readOnly}
 				aria-label="Change icon"
 				className={cn(
 					'hover:bg-fill-hover -ml-1 flex shrink-0 items-center justify-center rounded p-1 transition-colors duration-100 disabled:hover:bg-transparent'
@@ -92,7 +95,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 					}}
 					upload={
 						<div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-center">
-							<Button variant="solid" size="large" onClick={upload.pick}>
+							<Button variant="default" onClick={upload.pick}>
 								<UploadIcon />
 								Upload an image
 							</Button>
@@ -108,9 +111,9 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 
 	const actions =
 		readOnly || (hasIcon && hasCover) ? null : (
-			<div className="flex h-(--h-row) items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover/header:opacity-100 focus-within:opacity-100">
+			<div className="flex h-(--property-row-h) items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover/header:opacity-100 focus-within:opacity-100">
 				{!hasIcon ? (
-					<Button variant="ghost" size="large" className="text-subtle text-sm" onClick={addIcon}>
+					<Button variant="ghost" onClick={addIcon}>
 						<SmileIcon />
 						Add icon
 					</Button>
@@ -118,8 +121,6 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 				{!hasCover ? (
 					<Button
 						variant="ghost"
-						size="large"
-						className="text-subtle text-sm"
 						onClick={() =>
 							onSet('cover', COVERS[Math.floor(Math.random() * COVERS.length)]?.name ?? null)
 						}
@@ -134,28 +135,25 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 	return (
 		<div className="group/header">
 			{upload.input}
+			{hasIconAbove ? (
+				// Over a cover's bottom edge, as in Notion: positioned, since the cover is, so it draws on top, and as
+				// wide as the icon only, so the cover's controls beside it stay in reach
+				<div className={cn('flex w-fit', hasCover ? 'relative z-[1] -mt-8' : top)}>
+					{iconPicker}
+				</div>
+			) : null}
+			{/* Add icon and Add cover take a line above the title, as tall whether shown or not, on a page, in the peek
+			    and on a database's page alike, as Notion's */}
+			<div className={cn('-ml-2', hasIconAbove ? 'pt-2' : hasCover ? 'pt-3' : top)}>
+				{actions ?? <div className="h-(--property-row-h)" />}
+			</div>
 			{hasIcon && isInline ? (
-				<div className={cn('flex items-center gap-2', top)}>
+				<div className="flex items-center gap-2">
 					{iconPicker}
 					<div className="min-w-0 flex-1">{children}</div>
-					{actions}
 				</div>
 			) : (
-				<>
-					{hasIcon ? (
-						// Over a cover's bottom edge, as in Notion: positioned, since the cover is, so it draws on top, and as
-						// wide as the icon only, so the cover's controls beside it stay in reach
-						<div className={cn('flex w-fit', hasCover ? 'relative z-[1] -mt-8' : top)}>
-							{iconPicker}
-						</div>
-					) : null}
-					{/* Add icon and Add cover take a line above the title, under the icon, as tall whether shown or not,
-					    on a page and in the peek alike, as Notion's */}
-					<div className={cn('-ml-2', hasIcon ? 'pt-2' : hasCover ? 'pt-3' : top)}>
-						{actions ?? <div className="h-(--h-row)" />}
-					</div>
-					{children}
-				</>
+				children
 			)}
 		</div>
 	);
@@ -180,7 +178,8 @@ interface TPageHeaderProps {
 }
 
 /**
- * A cover across the whole page, above its column, with Change cover, Reposition for an image and Remove on hover.
+ * A cover across the whole page, above its column, with Change cover, Reposition for an image and Remove on hover, on
+ * a toolbar as an image's tools are.
  * Reposition drags the image up or down inside the cover, or moves it with ↑ and ↓, until Save position;
  * `cover_position` keeps where, from 0 for the image's top to 1 for its bottom. Change cover offers the built-in
  * colors, an upload and an image's web address, which must be `https:` to load under the window's content security
@@ -225,6 +224,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 			data-page-cover=""
 			className={cn(
 				'group/cover relative w-full',
+				// size: Notion's cover heights, in the peek and on a page
 				// eslint-disable-next-line design/no-raw-px -- Notion's sizes, above
 				isInPeek ? 'h-[190px]' : 'h-[30vh] max-h-[280px] min-h-[160px]'
 			)}
@@ -274,11 +274,9 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 				) : null}
 			</div>
 			{readOnly ? null : isRepositioning ? (
-				<div className="absolute right-12 bottom-3 flex gap-px">
+				<Toolbar aria-label="Cover" className={COVER_TOOLS}>
 					<Button
-						size="regular"
-						variant="solid"
-						className="rounded-r-none"
+						variant="ghost"
 						autoFocus
 						onClick={save}
 						onKeyDown={(event) => {
@@ -294,27 +292,25 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 					>
 						Save position
 					</Button>
-					<Button
-						size="regular"
-						variant="solid"
-						className="rounded-l-none"
-						onClick={() => setDraft(null)}
-					>
+					<Button variant="ghost" onClick={() => setDraft(null)}>
 						Cancel
 					</Button>
-				</div>
+				</Toolbar>
 			) : (
-				<div className="absolute right-12 bottom-3 flex gap-px opacity-0 transition-opacity duration-150 group-hover/cover:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100">
-					<Popover open={isOpen} onOpenChange={setIsOpen}>
-						<PopoverTrigger
-							render={<Button size="regular" variant="solid" className="rounded-r-none" />}
-						>
-							Change cover
-						</PopoverTrigger>
+				<Toolbar
+					variant="block"
+					aria-label="Cover"
+					className={cn(
+						COVER_TOOLS,
+						'opacity-0 transition-opacity duration-100 group-hover/cover:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100'
+					)}
+				>
+					<Popover open={isOpen} opener="trigger" onOpenChange={setIsOpen}>
+						<PopoverTrigger render={<Button variant="ghost" />}>Change cover</PopoverTrigger>
 						<PopoverContent align="end" className="w-(--w-picker) p-(--popover-inset)">
 							<div className="flex items-center justify-between gap-2 pr-0.5">
 								<PopoverLabel className="px-1">Colors and gradients</PopoverLabel>
-								<Button variant="ghost" size="regular" onClick={upload.pick}>
+								<Button variant="ghost" onClick={upload.pick}>
 									<UploadIcon />
 									Upload…
 								</Button>
@@ -329,6 +325,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 										onClick={() => onSet('cover', c.name)}
 										// As wide as its cell of the grid
 										className={cn(
+											// size: a cover's preview tile, Notion's, no control
 											'h-12 w-auto shadow-[inset_0_0_0_0.5px_var(--separator)] transition-transform active:scale-97',
 											c.name === cover && 'ring-primary ring-2 ring-offset-1'
 										)}
@@ -345,24 +342,14 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 						</PopoverContent>
 					</Popover>
 					{src != null ? (
-						<Button
-							size="regular"
-							variant="solid"
-							className="rounded-none"
-							onClick={() => setDraft(shown)}
-						>
+						<Button variant="ghost" onClick={() => setDraft(shown)}>
 							Reposition
 						</Button>
 					) : null}
-					<Button
-						size="regular"
-						variant="solid"
-						className="rounded-l-none"
-						onClick={() => onSet('cover', null)}
-					>
+					<Button variant="ghost" onClick={() => onSet('cover', null)}>
 						Remove
 					</Button>
-				</div>
+				</Toolbar>
 			)}
 		</div>
 	);
@@ -379,6 +366,12 @@ interface TPageCoverProps {
 	isInPeek?: boolean;
 	onSet: TPageHeaderProps['onSet'];
 }
+
+/*
+ * The cover's actions, a toolbar of the library's over the cover's bottom-right corner, as an image's tools sit over
+ * the image: the overlay's surface reads on any cover, light or dark, where a push button's see-through fill wouldn't
+ */
+const COVER_TOOLS = 'absolute right-12 bottom-3';
 
 /** The keys of a page's or database's header: its icon, its cover and where the cover's image is cut */
 export type THeaderKey = 'cover' | 'cover_position';
@@ -406,7 +399,6 @@ const CoverLink: React.FC<{ onPick: (url: string) => void }> = (props) => {
 			<PopoverLabel className="px-0">Link</PopoverLabel>
 			<div className="flex gap-1.5">
 				<Input
-					size="large"
 					value={text}
 					placeholder="Paste an image link…"
 					aria-label="Image link"
@@ -416,7 +408,7 @@ const CoverLink: React.FC<{ onPick: (url: string) => void }> = (props) => {
 						setIsRefused(false);
 					}}
 				/>
-				<Button type="submit" size="regular" disabled={text.trim() === ''}>
+				<Button type="submit" isDisabled={text.trim() === ''}>
 					Add
 				</Button>
 			</div>

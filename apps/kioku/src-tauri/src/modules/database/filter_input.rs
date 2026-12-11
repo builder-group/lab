@@ -9,6 +9,8 @@ use crate::modules::database::definition::{GroupSort, OpenPagesIn, ViewType};
 use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::{Kind, Schema, StatusGroup};
 use crate::modules::database::view_query;
+use kioku_format::title::TITLE_KEY;
+use kioku_format::views::is_other_layout;
 use serde_json::{json, Value};
 
 /// Operators as database.yaml writes them, and the index's name for each. A view reads the first of them its
@@ -86,7 +88,7 @@ fn checked_filter(
         }
     }
     let property = property(schema, folder, item.get("property"))?;
-    let label = property.as_deref().unwrap_or("Name");
+    let label = property.as_deref().unwrap_or(TITLE_KEY);
     let (written, mut value) = match item.get("op") {
         Some(op) => {
             let Some(op) = op.as_str() else {
@@ -219,7 +221,7 @@ pub fn sort(schema: &Schema, folder: &str, sort: &Value) -> Result<Value, String
     return Ok(json!({ "property": property, "descending": descending }));
 }
 
-/// The property a filter or sort names: `None` for the title, which views call `Name`
+/// The property a filter or sort names: `None` for the title, which views call `title`
 fn property(
     schema: &Schema,
     folder: &str,
@@ -233,7 +235,7 @@ fn property(
     if schema.property(name).is_some() {
         return Ok(Some(name.to_string()));
     }
-    if name == "Name" {
+    if name == TITLE_KEY {
         return Ok(None);
     }
     return Err(format!(
@@ -252,7 +254,7 @@ fn database_name<'a>(schema: &'a Schema, folder: &'a str) -> &'a str {
     };
 }
 
-/// "Its properties are Name (the title), Status, …", reverse sides and computed ones included
+/// "Its properties are title, Status, …", reverse sides and computed ones included
 fn property_list(schema: &Schema) -> String {
     let names: Vec<&str> = schema.properties.iter().map(|p| p.name.as_str()).collect();
     let others = if names.is_empty() {
@@ -260,10 +262,10 @@ fn property_list(schema: &Schema) -> String {
     } else {
         format!(", {}", names.join(", "))
     };
-    return format!("Its properties are Name (the title){others}.");
+    return format!("Its properties are title{others}.");
 }
 
-/// Checks a view in database.yaml or a ```kioku-view block as written there: its type, and the properties its
+/// Checks a view in database.yaml or a ```kioku.view block as written there: its type, and the properties its
 /// filter, sort, group_by and columns name
 pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
     let Some(view) = view.as_object() else {
@@ -272,7 +274,10 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
         ));
     };
     if let Some(written) = view.get("type").filter(|k| !k.is_null()) {
-        if written.as_str().and_then(ViewType::parse).is_none() {
+        let is_layout = written
+            .as_str()
+            .is_some_and(|name| ViewType::parse(name).is_some() || is_other_layout(name));
+        if !is_layout {
             return Err(format!(
                 "{written} isn't a view type. Use {}.",
                 crate::common::format_words::view_types()
@@ -284,7 +289,7 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
         Some(Value::Array(items)) if items.iter().all(Value::is_string) => {}
         Some(other) => {
             return Err(format!(
-                "`order` is a list of page titles in the order they show, not {other}"
+                "`order` is a list of the rows' file names in the order they show, not {other}"
             ))
         }
     }
@@ -325,8 +330,24 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
             ))
         }
     }
-    for key in ["columns", "wrap"] {
-        check_names(schema, folder, key, view.get(key))?;
+    for key in ["date", "end_date"] {
+        match view.get(key) {
+            None | Some(Value::Null) => {}
+            Some(name) => {
+                property(schema, folder, Some(name))?;
+            }
+        }
+    }
+    check_names(schema, folder, "columns", view.get("columns"))?;
+    // `wrap: true` wraps every column, `false` none
+    if !matches!(view.get("wrap"), Some(Value::Bool(_))) {
+        check_names(schema, folder, "wrap", view.get("wrap"))?;
+    }
+    for key in ["show_vertical_lines", "show_page_icon"] {
+        match view.get(key) {
+            None | Some(Value::Null | Value::Bool(_)) => {}
+            Some(other) => return Err(format!("`{key}` is true or false, not {other}")),
+        }
     }
     match view.get("widths") {
         None | Some(Value::Null) => {}
@@ -344,7 +365,7 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`widths` maps property names to widths in px, such as {{ Name: 280, Status: 120 }}, not {other}"
+                "`widths` maps property names to widths in px, such as {{ title: 280, Status: 120 }}, not {other}"
             ))
         }
     }
@@ -415,7 +436,7 @@ fn check_names(
                 .iter()
                 .filter(|item| {
                     let name = item.as_str().unwrap_or_default();
-                    return name != "Name" && schema.property(name).is_none();
+                    return name != TITLE_KEY && schema.property(name).is_none();
                 })
                 .map(|item| match item {
                     Value::String(name) => format!("{name:?}"),
@@ -471,7 +492,7 @@ mod tests {
             json!("above")
         );
         assert_eq!(
-            check(json!({ "property": "Name", "is_empty": false })).unwrap(),
+            check(json!({ "property": "title", "is_empty": false })).unwrap(),
             json!({ "property": null, "op": "is_not_empty", "value": null })
         );
         let nested = check(json!({ "any": [
@@ -524,12 +545,12 @@ mod tests {
     fn views_name_unknown_columns_groups_and_sorts() {
         let schema = schema();
         let check = |view: Value| view_check(&schema, view);
-        check(json!({ "name": "Inbox", "type": "gallery", "columns": ["Name", "Status"], "group_by": "none",
+        check(json!({ "name": "Inbox", "type": "gallery", "columns": ["title", "Status"], "group_by": "none",
             "filter": { "any": [{ "property": "Status", "in_group": "doing" }] } }))
         .unwrap();
         let error = check(json!({ "columns": ["Status", "Score"] })).unwrap_err();
         assert!(
-            error.contains("\"Score\"") && error.contains("Name (the title), Status, Date, Rating"),
+            error.contains("\"Score\"") && error.contains("title, Status, Date, Rating"),
             "{error}"
         );
         assert!(check(json!({ "group_by": { "property": "Stage" } }))
@@ -551,7 +572,12 @@ mod tests {
         assert!(check(json!({ "wrap": ["Notes"] }))
             .unwrap_err()
             .contains("`wrap`"));
-        check(json!({ "widths": { "Name": 280, "Status": 120 } })).unwrap();
+        check(json!({ "wrap": true, "show_vertical_lines": false, "show_page_icon": false }))
+            .unwrap();
+        assert!(check(json!({ "show_page_icon": "no" }))
+            .unwrap_err()
+            .contains("`show_page_icon`"));
+        check(json!({ "widths": { "title": 280, "Status": 120 } })).unwrap();
         assert!(check(json!({ "widths": { "Notes": 120 } }))
             .unwrap_err()
             .contains("`widths`"));
@@ -580,7 +606,7 @@ mod tests {
             json!({ "property": "Date", "descending": true })
         );
         assert_eq!(
-            sort(&schema, "Media", &json!({ "property": "Name" })).unwrap(),
+            sort(&schema, "Media", &json!({ "property": "title" })).unwrap(),
             json!({ "property": null, "descending": false })
         );
         assert!(sort(

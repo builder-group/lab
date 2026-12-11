@@ -1,11 +1,11 @@
 import type { SyncStatus } from '@/environment';
-import { relativeTime } from '@/lib';
+import { counted, relativeTime } from '@/lib';
 import { ownerPath, type TSyncState } from '../../workspace';
 
 /**
- * How syncing stands, in the words History's backup badge, the workspace menu and Settings › Versions and backup use: backed up,
- * syncing, offline and trying again on its own, or needing the person, with what they need to do. `null` without a
- * backup.
+ * How syncing stands, in the words History's backup badge, the workspace menu and Settings › Versions and backup use:
+ * backed up, syncing, offline and trying again on its own, or needing the person, with what they need to do. `null`
+ * without a backup.
  */
 export function syncView(
 	state: TSyncState,
@@ -20,7 +20,7 @@ export function syncView(
 	const remote = status.remote;
 	const waiting =
 		status.ahead > 0
-			? `${status.ahead} ${status.ahead === 1 ? 'version waits' : 'versions wait'} to be backed up.`
+			? `${counted(status.ahead, 'version waits', 'versions wait')} to be backed up.`
 			: null;
 	const needs = (need: TSyncNeed, detail: string, action: string): TSyncView => ({
 		tone: 'needs',
@@ -55,7 +55,7 @@ export function syncView(
 		case 'conflict':
 			return needs(
 				'conflict',
-				`${state.files} ${state.files === 1 ? 'page' : 'pages'} changed on this Mac and on another device. Choose what to keep.`,
+				`${counted(state.files, 'page', 'pages')} changed on this Mac and on another device. Choose what to keep.`,
 				'Choose'
 			);
 		case 'unsaved':

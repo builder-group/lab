@@ -7,5 +7,5 @@ properties:
   - name: Quarter count
     type: rollup
     relation: Quarters
-    property: Name
+    property: title
     function: count

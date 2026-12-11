@@ -98,6 +98,11 @@ function blockHtml(node: Node, registry: BlockRegistry, isItem: boolean): string
 						? `<p>${escape(alt)}</p>`
 						: '';
 			}
+			case 'link': {
+				const src = String(data['src'] ?? '');
+				const name = String(data['name'] ?? '') || src;
+				return src !== '' ? `<p><a href="${escape(src)}">${escape(name)}</a></p>` : '';
+			}
 			case 'file':
 				return `<p>${escape(String(data['name'] ?? data['src'] ?? ''))}</p>`;
 			default:

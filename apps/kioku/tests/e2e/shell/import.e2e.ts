@@ -26,7 +26,7 @@ test.describe('import from Notion', () => {
 		await page.keyboard.press('Meta+k');
 		await search.fill('Goals');
 		await palette
-			.getByRole('button', { name: /^Goals/ })
+			.getByRole('option', { name: /^Goals/ })
 			.first()
 			.click();
 		await expect

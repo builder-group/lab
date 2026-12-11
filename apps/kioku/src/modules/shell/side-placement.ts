@@ -16,10 +16,10 @@ export const PEEK_BESIDE_PANEL = 280;
  */
 export const PAGE_BESIDE_PEEK = 240;
 
-/** What of the tab's page stays in view beside the side peek while the sidebar shows; with less, the sidebar gives way */
-export const PAGE_BESIDE_PEEK_AND_SIDEBAR = 400;
-
-/** The main area's inset around the tab's card, which holds the side peek, `Workbench`'s `pr-2`, and `pl-2` without the sidebar */
+/**
+ * The main area's inset around the tab's card, which holds the side peek, `Workbench`'s `pr-2`, and `pl-2` without the
+ * sidebar
+ */
 export const ROOM_INSET = 8;
 
 /**
@@ -34,7 +34,7 @@ export function sideWidth(paneWidth: number, surfaceWidth: number, reserve: numb
  * How wide the side peek shows in the tab's card `cardWidth` wide, which it shares with the tab's page: its page
  * `page` and its page panel `panel`. The peek keeps its width, as Notion's does, while the tab's page narrows to its
  * strip, `PAGE_BESIDE_PEEK`; where the card is shorter still, the peek narrows, its page down to `PEEK_BESIDE_PANEL`
- * beside its panel, see `PagePane`. The tab's own panel gives the peek its place, see `ShellCx.showsPanel`.
+ * beside its panel, see `PagePane`. The tab's own panel gives the peek its place, see `PagePanelCx.isShown`.
  */
 export function sidePeekWidth(cardWidth: number, widths: { page: number; panel: number }): number {
 	return sideWidth(cardWidth, widths.page + widths.panel, PAGE_BESIDE_PEEK);
@@ -42,7 +42,7 @@ export function sidePeekWidth(cardWidth: number, widths: { page: number; panel: 
 
 /**
  * What of the tab's card stays beside the sidebar at the least, without a side peek: 600px keeps 504px of a page's
- * text, about 65 characters a line, inside the 45 to 75 that read comfortably, where the page's own column is 708px.
+ * text, about 65 characters a line, inside the 45 to 75 that read comfortably, where the page's own column holds about 75.
  * With less, the sidebar gives way: at its first width only in the narrowest windows the app allows, and sooner as the
  * person widens it.
  */
@@ -51,20 +51,20 @@ export const PAGE_BESIDE_SIDEBAR = 600;
 /**
  * Whether the sidebar gives way in a window `windowWidth` wide while it shows at `sidebar` wide, as Notion's does: the
  * tab's card beside it would be narrower than `PAGE_BESIDE_SIDEBAR`, a page no longer comfortable to read, or, with a
- * side peek `peek` wide with its panel, the tab's page beside it would keep less than `PAGE_BESIDE_PEEK_AND_SIDEBAR`.
- * The sidebar gives way first and the tab's page narrows after it, see `sidePeekWidth`; `ShellCx.fitSidebar` collapses
+ * side peek `peek` wide with its panel, the tab's page beside it would be narrower than a normal page, `page`.
+ * The sidebar gives way first and the tab's page narrows after it, see `sidePeekWidth`; `SidebarFrameCx.fit` collapses
  * it and brings it back.
  */
 export function sidebarGivesWay(
 	windowWidth: number,
-	widths: { sidebar: number; peek: number | null }
+	widths: { sidebar: number; peek: number | null; page: number }
 ): boolean {
-	const { sidebar, peek } = widths;
+	const { sidebar, peek, page } = widths;
 	const room = windowWidth - sidebar - ROOM_INSET;
 	if (peek == null) {
 		return room < PAGE_BESIDE_SIDEBAR;
 	}
-	return room - peek < PAGE_BESIDE_PEEK_AND_SIDEBAR;
+	return room - peek < page;
 }
 
 /**
@@ -90,4 +90,33 @@ export function useSideWidth(pane: HTMLElement | null, fit: (paneWidth: number) 
 		return () => observer.disconnect();
 	}, [pane, fit]);
 	return width;
+}
+
+/** The center peek's widest, Notion's */
+export const CENTER_PEEK_MAX = 1000;
+/** The center peek's least margin to the window's edges */
+const CENTER_PEEK_MARGIN = 48;
+/** How far the center peek's edge stays from the sidebar's, either side of it, so it never reads as cut against it */
+const CENTER_PEEK_CLEAR = 24;
+
+/**
+ * Where the center peek sits in a window `windowWidth` wide beside a sidebar `sidebar` wide, 0 while hidden: its left
+ * edge and width. Where the pane beside the sidebar holds it with room either side, it centers there, clear of the
+ * sidebar; where it doesn't, it centers in the window and widens as needed to cover the sidebar's edge well past it.
+ * Either way its edge never sits near the sidebar's, where it read as clipped.
+ */
+export function centerPeekBox(
+	windowWidth: number,
+	sidebar: number
+): { left: number; width: number } {
+	const width = Math.max(0, Math.min(CENTER_PEEK_MAX, windowWidth - 2 * CENTER_PEEK_MARGIN));
+	const pane = windowWidth - sidebar;
+	if (sidebar === 0 || pane >= width + 2 * CENTER_PEEK_MARGIN) {
+		return { left: sidebar + (pane - width) / 2, width };
+	}
+	const covering = Math.min(
+		windowWidth - 2 * CENTER_PEEK_MARGIN,
+		Math.max(width, windowWidth - 2 * (sidebar - CENTER_PEEK_CLEAR))
+	);
+	return { left: (windowWidth - covering) / 2, width: covering };
 }

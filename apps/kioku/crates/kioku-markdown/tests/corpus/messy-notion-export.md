@@ -9,14 +9,14 @@ Created: 2026-01-04T10:15
 
 ---
 
-```kioku-view
+```kioku.view
 database: Folders/Reviews
 ```
 
 - 👥 Weekly review
     
     
-    ```kioku-view
+    ```kioku.view
     database: Folders/Reviews
     # The export doesn't say how Notion sorted it
     ```

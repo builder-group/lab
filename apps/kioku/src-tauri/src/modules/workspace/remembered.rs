@@ -1,7 +1,8 @@
 //! The folders this device opened as workspaces, so a command that reads a folder that isn't open, such as Home's
 //! glimpse, reads only one of those and never a folder the window names otherwise. Device state, a list of paths in
-//! the app's state folder (`agents::mcp::state_dir`), the most recent first.
+//! the app's state folder (`app::state_dir`), the most recent first.
 
+use crate::common::whole_file;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -18,9 +19,7 @@ pub fn remember(dir: &Path, folder: &str) {
     list.insert(0, real);
     list.truncate(LIMIT);
     let text: String = list.iter().map(|p| format!("{}\n", p.display())).collect();
-    if fs::create_dir_all(dir).is_ok() {
-        let _ = fs::write(dir.join(FILE), text);
-    }
+    let _ = whole_file::write(&dir.join(FILE), &text);
 }
 
 /// Whether this device opened `folder` as a workspace, however its path is written

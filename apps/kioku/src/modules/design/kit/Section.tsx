@@ -1,6 +1,5 @@
 import React from 'react';
-import { PortalContainerContext, SettingRow, SettingsGroup } from '@/components';
-import { cn } from '@/lib';
+import { cn, PortalContainerContext, SettingRow, SettingsGroup } from '@/components';
 
 /**
  * One component on Settings › Components: its name, the one line it is for, then a card of rows. The page is built
@@ -12,7 +11,12 @@ export const Section: React.FC<TSectionProps> = (props) => {
 	return (
 		<SettingsGroup title={title} description={doc}>
 			{signature != null ? (
-				<SettingRow label="Props" description={signature} isAligned isPath />
+				<SettingRow
+					label="Props"
+					description={<code className="font-mono">{signature}</code>}
+					isAligned
+					isPath
+				/>
 			) : null}
 			{children}
 		</SettingsGroup>
@@ -35,7 +39,8 @@ export function axis(name: string, values: readonly string[]): string {
 
 /**
  * The same part in each of its states, side by side and named: at rest, under the pointer, pressed, with keyboard
- * focus, selected and disabled. Hover, press and focus are pinned with `data-pin`, which the library's variants match,
+ * focus, selected, marked while its context menu is open, and disabled. Hover, press and focus are pinned with
+ * `data-pin`, which the library's variants match,
  * so each is the real part drawn with the classes of the live state; the live part beside them answers the pointer
  * and Tab.
  */
@@ -53,12 +58,14 @@ export const States: React.FC<TStatesProps> = (props) => {
 	);
 };
 
-export type TState = 'rest' | 'hover' | 'pressed' | 'focus' | 'selected' | 'disabled';
+export type TState = 'rest' | 'hover' | 'pressed' | 'focus' | 'current' | 'menu open' | 'disabled';
 
 export interface TStateProps {
 	'data-pin'?: 'hover' | 'active' | 'focus';
-	'data-selected'?: '';
-	'disabled'?: boolean;
+	'data-current'?: '';
+	/** The item a context menu belongs to, while the menu is open */
+	'data-context-open'?: '';
+	'isDisabled'?: boolean;
 }
 
 interface TStatesProps {
@@ -72,15 +79,16 @@ export function pinned(state: TState): TStateProps {
 	return STATE_PROPS[state];
 }
 
-const STATES = ['rest', 'hover', 'pressed', 'focus', 'selected', 'disabled'] as const;
+const STATES = ['rest', 'hover', 'pressed', 'focus', 'current', 'disabled'] as const;
 
 const STATE_PROPS: Record<TState, TStateProps> = {
-	rest: {},
-	hover: { 'data-pin': 'hover' },
-	pressed: { 'data-pin': 'active' },
-	focus: { 'data-pin': 'focus' },
-	selected: { 'data-selected': '' },
-	disabled: { disabled: true }
+	'rest': {},
+	'hover': { 'data-pin': 'hover' },
+	'pressed': { 'data-pin': 'active' },
+	'focus': { 'data-pin': 'focus' },
+	'current': { 'data-current': '' },
+	'menu open': { 'data-context-open': '' },
+	'disabled': { isDisabled: true }
 };
 
 /**

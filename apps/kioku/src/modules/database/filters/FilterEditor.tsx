@@ -30,6 +30,7 @@ import { THIS_PAGE } from '@/environment';
 import { cn, isoDay } from '@/lib';
 import { baseName } from '../../workspace';
 import {
+	columnName,
 	conditionsFor,
 	isDateType,
 	isDaySpan,
@@ -161,7 +162,6 @@ const TextValue: React.FC<{
 	const [text, setText] = React.useState(value == null ? '' : String(value));
 	return (
 		<Input
-			size="large"
 			autoFocus={autoFocus}
 			inputMode={isNumber ? 'decimal' : undefined}
 			value={text}
@@ -242,7 +242,13 @@ const OptionsValue: React.FC<{
 	// In the order they show, groups and all
 	const shown = groups != null ? groups.flatMap((g) => g.options) : options;
 	const listRef = React.useRef<HTMLDivElement>(null);
-	const navigation = useListNavigation({ count: shown.length, resetKey: query, listRef });
+	// Opens with nothing highlighted, as a picker of values does, and highlights the first match once something is typed
+	const navigation = useListNavigation({
+		count: shown.length,
+		resetKey: query,
+		initial: needle === '' ? -1 : 0,
+		listRef
+	});
 
 	const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
 		if (event.nativeEvent.isComposing || !shown.length) {
@@ -280,8 +286,9 @@ const OptionsValue: React.FC<{
 	return (
 		<div className="flex min-h-0 flex-col">
 			<div className="flex flex-wrap items-center gap-1 p-1">
+				{/* Typing filters the options, so the field draws no ring, as a picker's search doesn't */}
 				<Input
-					size="large"
+					variant="filter"
 					autoFocus
 					value={query}
 					placeholder={ticked.length > 0 ? 'Select more options…' : 'Select one or more options…'}
@@ -322,12 +329,7 @@ const OptionsValue: React.FC<{
 				) : null}
 			</div>
 			{ticked.length > 0 ? (
-				<Button
-					variant="ghost"
-					size="regular"
-					className="mt-1 justify-start"
-					onClick={() => set([])}
-				>
+				<Button variant="ghost" className="mt-1 justify-start" onClick={() => set([])}>
 					Clear selection
 				</Button>
 			) : null}
@@ -347,10 +349,10 @@ const RowValue: React.FC<{
 	const page = (title: string, label = title): TPageItem => ({
 		value: title,
 		label,
-		isSelected: title === value,
+		isChecked: title === value,
 		content: (
 			<>
-				<FileTextIcon className="text-faint size-(--icon-sm)" />
+				<FileTextIcon className="text-faint size-icon-sm" />
 				<span className="truncate">{label}</span>
 			</>
 		)
@@ -362,9 +364,10 @@ const RowValue: React.FC<{
 			items={[
 				...(isThis ? [page(THIS_PAGE, 'This page')] : []),
 				// Stored by its file's name, shown as tables show it
-				...results.map((r) => page(baseName(r.path), r.title))
+				...(results ?? []).map((r) => page(baseName(r.path), r.title))
 			]}
 			isFiltered
+			isLoading={results == null}
 			query={query}
 			onQueryChange={setQuery}
 			onSelect={onPick}
@@ -377,7 +380,7 @@ const RowValue: React.FC<{
 interface TPageItem {
 	value: string;
 	label: string;
-	isSelected: boolean;
+	isChecked: boolean;
 	content: React.ReactNode;
 }
 
@@ -404,7 +407,7 @@ const DayValue: React.FC<{
 		>
 			<div className="flex px-2 pb-1">
 				<Select
-					size="regular"
+					kind="dropdown"
 					label="Relative date"
 					value={isRelative ? value : EXACT_DATE}
 					options={[
@@ -478,7 +481,7 @@ export const AdvancedFilterEditor: React.FC<TAdvancedFilterEditorProps> = (props
 			<RuleList root={root} onChange={setRoot} properties={properties} depth={0} />
 			<div className="flex items-center gap-1">
 				<Menu>
-					<MenuTrigger render={<Button variant="ghost" size="regular" />}>
+					<MenuTrigger render={<Button variant="ghost" />}>
 						<PlusIcon />
 						Add filter rule
 					</MenuTrigger>
@@ -513,7 +516,7 @@ export const AdvancedFilterEditor: React.FC<TAdvancedFilterEditorProps> = (props
 					</MenuContent>
 				</Menu>
 				<span className="flex-1" />
-				<Button variant="ghost" size="regular" intent="error" onClick={onDelete}>
+				<Button variant="ghost" intent="error" onClick={onDelete}>
 					<Trash2Icon />
 					Delete filter
 				</Button>
@@ -548,17 +551,18 @@ const RuleList: React.FC<{
 				// Rules have no identity beyond their place in the list
 				// eslint-disable-next-line @eslint-react/no-array-index-key
 				<div key={i} className="flex items-start gap-1">
-					<div className="text-subtle flex h-(--h-row) w-16 shrink-0 items-center text-sm">
+					<div className="text-subtle flex h-(--property-row-h) w-16 shrink-0 items-center text-sm">
 						{i === 0 ? (
 							<span className="px-2">Where</span>
 						) : i === 1 ? (
 							<Select
+								kind="dropdown"
 								variant="ghost"
 								value={root.conjunction}
 								label="And or Or"
 								options={CONJUNCTIONS}
 								onValueChange={(conjunction) => onChange({ ...root, conjunction })}
-								className="text-muted w-16"
+								className="w-16 pl-2"
 							/>
 						) : (
 							<span className="px-2">{root.conjunction === 'all' ? 'And' : 'Or'}</span>
@@ -576,7 +580,6 @@ const RuleList: React.FC<{
 							/>
 							<Button
 								variant="ghost"
-								size="regular"
 								className="self-start"
 								onClick={() => {
 									const group = groupOf(node);
@@ -597,7 +600,7 @@ const RuleList: React.FC<{
 							</Button>
 						</div>
 					) : (
-						<p className="text-muted flex h-(--h-row) min-w-0 flex-1 items-center truncate px-2 text-sm">
+						<p className="text-muted flex h-(--property-row-h) min-w-0 flex-1 items-center truncate px-2 text-sm">
 							{groupOf(node).items.length} rules
 						</p>
 					)}
@@ -606,7 +609,6 @@ const RuleList: React.FC<{
 							render={
 								<IconButton
 									label={isCondition(node) ? 'Rule options' : 'Group options'}
-									size="regular"
 									className="mt-0.5"
 								/>
 							}
@@ -663,6 +665,7 @@ const RuleRow: React.FC<{
 	return (
 		<div className="flex min-w-0 flex-1 items-center gap-1">
 			<Select
+				kind="dropdown"
 				value={filter.property}
 				label="Filter property"
 				options={[
@@ -670,7 +673,7 @@ const RuleRow: React.FC<{
 					...(names.includes(filter.property)
 						? []
 						: [{ value: filter.property, label: `${filter.property} (removed)` }]),
-					...names.map((name) => ({ value: name, label: name }))
+					...names.map((name) => ({ value: name, label: columnName(name) }))
 				]}
 				onValueChange={(name) => onChange(newFilter(name, properties))}
 				className="w-36"
@@ -696,28 +699,34 @@ const RuleRow: React.FC<{
 	);
 };
 
-/** The condition of a filter; a day stays when "Is" becomes "Is before", other values go */
+/**
+ * The condition of a filter; a day stays when "Is" becomes "Is before", other values go. A chip's editor shows it as
+ * Notion's quiet "Is ⌄" in its heading line, `ghost` and `small` as a button in a line; the advanced filter's rule as
+ * a field beside its property's.
+ */
 export const OperatorSelect: React.FC<{
 	filter: TFilter;
 	properties: TProperty[];
 	onChange: (filter: TFilter) => void;
-	variant?: 'solid' | 'ghost';
-	size?: 'small' | 'regular';
+	variant?: 'default' | 'ghost';
 	className?: string;
 }> = (props) => {
-	const { filter, properties, onChange, variant, size, className } = props;
+	const { filter, properties, onChange, variant = 'default', className } = props;
 	const conditions = conditionsFor(filterType(filter.property, properties));
 	const known = conditions.some((c) => c.op === filter.op);
+	const options = [
+		...(known ? [] : [{ value: filter.op, label: filter.op.replaceAll('_', ' ') }]),
+		...conditions.map((c) => ({ value: c.op, label: c.label }))
+	];
 	return (
 		<Select
+			kind="dropdown"
 			variant={variant}
-			size={size}
+			// size: a rule's quiet Is ⌄ is a row's, its field a regular control
+			size={variant === 'ghost' ? 'small' : 'regular'}
 			value={filter.op}
 			label="Condition"
-			options={[
-				...(known ? [] : [{ value: filter.op, label: filter.op.replaceAll('_', ' ') }]),
-				...conditions.map((c) => ({ value: c.op, label: c.label }))
-			]}
+			options={options}
 			onValueChange={(op) => onChange(withOperator(filter, op))}
 			className={className}
 		/>
@@ -743,7 +752,7 @@ const FilterValueEditorInline: React.FC<{
 };
 
 const VALUE_TRIGGER = cn(
-	buttonVariants({ variant: 'solid', size: 'regular' }),
+	buttonVariants({ variant: 'default', size: 'regular' }),
 	'min-w-0 flex-1 justify-start text-left text-sm font-normal'
 );
 
@@ -757,7 +766,7 @@ const ValueButton: React.FC<{
 	const [isOpen, setIsOpen] = React.useState(false);
 	const text = filterValueText(filter, property);
 	return (
-		<Popover open={isOpen} onOpenChange={setIsOpen}>
+		<Popover open={isOpen} opener="trigger" onOpenChange={setIsOpen}>
 			<PopoverTrigger aria-label="Filter value" className={VALUE_TRIGGER}>
 				{property != null ? <PropertyIcon property={property} /> : null}
 				{filter.value == null || text === '' ? (

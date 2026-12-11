@@ -119,7 +119,7 @@ const Resolved: React.FC<{ copies: string[] }> = (props) => {
 		>
 			<div className="flex flex-col items-center gap-0.5">
 				<p className="text-base-content flex items-center gap-1.5 text-sm font-medium">
-					<CheckIcon className="text-success size-(--icon-sm)" />
+					<CheckIcon className="text-success-ink size-icon-sm" />
 					All chosen · Saved
 				</p>
 				<p className="text-subtle text-sm">Both devices have the same pages now.</p>
@@ -132,11 +132,7 @@ const Resolved: React.FC<{ copies: string[] }> = (props) => {
 							Kept both: the other device&apos;s copy is “{workspace.tree.pageTitle(copy)}”
 							{folder === '' ? '' : ` in ${workspace.tree.pageTitle(folder)}`}.
 						</p>
-						<Button
-							variant="ghost"
-							size="regular"
-							onClick={() => workspace.tabs.open(copy, 'current-tab')}
-						>
+						<Button variant="ghost" onClick={() => workspace.tabs.open(copy, 'current-tab')}>
 							Open
 						</Button>
 					</div>
@@ -155,6 +151,7 @@ const ChoiceBar: React.FC<TChoiceBarProps> = (props) => {
 		<div
 			role="group"
 			aria-label="Choose what to keep"
+			// size: a floating bar of choices, the floating bar's height
 			className="bg-base-100 shadow-overlay flex min-h-10 flex-wrap items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-edge) py-1 pr-1.5 pl-3 text-sm"
 		>
 			<span className="text-base-content min-w-0 flex-1">
@@ -171,24 +168,24 @@ const ChoiceBar: React.FC<TChoiceBarProps> = (props) => {
 			</span>
 			<span className="flex shrink-0 flex-wrap items-center gap-1">
 				{choice != null ? (
-					<Button variant="ghost" size="regular" onClick={onChangeChoice}>
+					<Button variant="ghost" onClick={onChangeChoice}>
 						Choose again
 					</Button>
 				) : isEditing ? null : (
 					<>
-						<Button variant="ghost" size="regular" onClick={() => onChoose({ kind: 'here' })}>
+						<Button variant="ghost" onClick={() => onChoose({ kind: 'here' })}>
 							{keepLabel('This Mac', file.here)}
 						</Button>
-						<Button variant="ghost" size="regular" onClick={() => onChoose({ kind: 'there' })}>
+						<Button variant="ghost" onClick={() => onChoose({ kind: 'there' })}>
 							{keepLabel('Other device', file.there)}
 						</Button>
 						{file.canKeepBoth ? (
-							<Button variant="ghost" size="regular" onClick={() => onChoose({ kind: 'both' })}>
+							<Button variant="ghost" onClick={() => onChoose({ kind: 'both' })}>
 								Keep both
 							</Button>
 						) : null}
 						{file.isText ? (
-							<Button variant="solid" size="regular" onClick={onEdit}>
+							<Button variant="default" onClick={onEdit}>
 								Edit
 							</Button>
 						) : null}
@@ -233,8 +230,7 @@ const FilePicker: React.FC<TFilePickerProps> = (props) => {
 				<Button
 					key={f.path}
 					variant="ghost"
-					size="regular"
-					data-selected={f.path === current ? '' : undefined}
+					isCurrent={f.path === current}
 					aria-current={f.path === current ? 'page' : undefined}
 					onClick={() => workspace.tabs.openReview({ kind: 'conflict', path: f.path })}
 				>
@@ -388,14 +384,13 @@ const ConflictEditor: React.FC<TConflictEditorProps> = (props) => {
 				</div>
 			) : null}
 			<div className="flex justify-end gap-1">
-				<Button variant="ghost" size="regular" onClick={onCancel}>
+				<Button variant="ghost" onClick={onCancel}>
 					Cancel
 				</Button>
 				<Button
-					variant="solid"
+					variant="default"
 					intent="primary"
-					size="regular"
-					disabled={draft == null}
+					isDisabled={draft == null}
 					onClick={() => onDone(textRef.current)}
 				>
 					Use this text

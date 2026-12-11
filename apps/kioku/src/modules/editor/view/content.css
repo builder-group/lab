@@ -38,6 +38,11 @@
 		);
 	}
 
+	/* A selected block takes the block selection's one tint, see chrome.css, and no second wash under it */
+	.kioku-kernel .ProseMirror .ProseMirror-selectednode.kioku-block-selected {
+		background: none;
+	}
+
 	.kioku-kernel .ProseMirror .ProseMirror-selectednode::selection,
 	.kioku-kernel .ProseMirror .ProseMirror-selectednode ::selection {
 		background: transparent;
@@ -80,13 +85,6 @@
 	padding: 0;
 }
 
-.kioku-kernel .ProseMirror ::selection {
-	background: light-dark(
-		color-mix(in oklab, var(--primary) 20%, transparent),
-		color-mix(in oklab, var(--primary) 42%, transparent)
-	);
-}
-
 /*
  * Rhythm: paragraphs in blocks' parts, such as a diagram's error or a database view's empty state, keep Notion's
  * compact gap. The first block sits at the top and a cell's last child ends it.
@@ -110,27 +108,34 @@
 	font-weight: var(--font-weight-semibold);
 }
 
-/* Web links read as Notion's, in the text's color with a gray underline that darkens on hover, as page links do */
+/*
+ * Web links read as Notion's, in the text's color with an underline in a lighter tone, the secondary text's, that takes
+ * the text's color on hover, as page links do; in colored text the underline is a tint of that color
+ */
 .kioku-kernel .ProseMirror a:not(.kioku-wikilink) {
 	color: inherit;
 	text-decoration: underline;
-	text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+	text-decoration-color: var(--content-link-underline);
 	text-decoration-thickness: 1px;
 	text-underline-offset: 2px;
 	transition: text-decoration-color 100ms;
+}
+
+.kioku-kernel .ProseMirror [data-color] a:not(.kioku-wikilink) {
+	text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
 }
 
 .kioku-kernel .ProseMirror a:not(.kioku-wikilink):hover {
 	text-decoration-color: currentColor;
 }
 
-/* Inline code: a quiet pill in the text color */
+/* Inline code: Notion's red on a quiet gray pill */
 .kioku-kernel .ProseMirror :not(pre) > code {
 	display: inline;
 	padding: 0.5px 4px;
 	border-radius: var(--radius-inline);
 	background: var(--content-code-bg);
-	color: var(--content-text);
+	color: var(--content-code-text);
 	font-family: var(--font-mono);
 	font-size: 0.9em;
 	line-height: inherit;

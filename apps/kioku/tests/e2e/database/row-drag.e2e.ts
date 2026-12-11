@@ -1,11 +1,14 @@
 import type { Page } from '@playwright/test';
 import {
+	box,
 	clickOnHover,
 	dragRow,
 	expect,
 	openDatabase,
+	recordAfterRelease,
 	rowHandle,
 	rowTitles,
+	settled,
 	tableRow,
 	test,
 	type TWorkspace
@@ -47,7 +50,9 @@ test.describe('row drag', () => {
 		await withView(page, playground, 'All', ALL);
 		await expect.poll(() => rowTitles(page)).toEqual(BY_TITLE);
 
-		// The drop line shows where the row lands, and the drop keeps the order in the view
+		// The drop line shows where the row lands, and the drop keeps the order in the view, the row showing there from
+		// the release on
+		const frames = await recordAfterRelease(tableRow(page, 'Race plan'));
 		await dragRow(page, 'Race plan', 'Budget spreadsheet');
 		await expect
 			.poll(() => rowTitles(page))
@@ -62,7 +67,10 @@ test.describe('row drag', () => {
 		await expect(page.locator('[data-drop-line]')).toBeHidden();
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- Balcony garden\n\s+- Race plan\n\s+- Budget spreadsheet/);
+			.toMatch(/order:\n\s+- balcony-garden\n\s+- race-plan\n\s+- budget-spreadsheet/);
+		await settled(page);
+		const top = (await box(tableRow(page, 'Race plan'))).y;
+		expect(new Set((await frames()).map((at) => at.y))).toEqual(new Set([top]));
 
 		// Ticked rows go together, in their order, wherever the one dragged is among them
 		for (const title of ['Chapter outline', 'Newsletter']) {
@@ -93,7 +101,7 @@ test.describe('row drag', () => {
 		const menu = page.getByRole('menu');
 		await expect(menu.getByRole('menuitem')).toHaveText([
 			'Open',
-			'Open in side peek',
+			'Open as full page',
 			'Open in new tab',
 			'Add to Favorites',
 			'Edit icon',
@@ -156,7 +164,7 @@ test.describe('row drag', () => {
 		await expect.poll(() => rowTitles(page)).toEqual(dropped);
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- Chapter outline\n\s+- Balcony garden\n\s+- Gym routine v2/);
+			.toMatch(/order:\n\s+- chapter-outline\n\s+- balcony-garden\n\s+- gym-routine-v2/);
 		expect(await playground.read('projects/database.yaml')).not.toContain('order: descending');
 	});
 
@@ -175,6 +183,8 @@ test.describe('row drag', () => {
 `
 		);
 		await expect(tableRow(page, 'Balcony garden')).toBeVisible();
+		// From the release on it shows in Shipped, its own group gone as the table hides an empty one
+		const frames = await recordAfterRelease(tableRow(page, 'Balcony garden'));
 		await dragRow(page, 'Balcony garden', 'Race plan');
 		await expect
 			.poll(() => playground.read('projects/balcony-garden.md'))
@@ -192,7 +202,10 @@ test.describe('row drag', () => {
 			]);
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- Budget spreadsheet\n\s+- Balcony garden\n\s+- Race plan/);
+			.toMatch(/order:\n\s+- budget-spreadsheet\n\s+- balcony-garden\n\s+- race-plan/);
+		await settled(page);
+		const top = (await box(tableRow(page, 'Balcony garden'))).y;
+		expect(new Set((await frames()).map((at) => at.y))).toEqual(new Set([top]));
 
 		// The value and the order undo as one step
 		await page.keyboard.press('Meta+z');

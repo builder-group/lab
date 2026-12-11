@@ -3,7 +3,6 @@ import React from 'react';
 import {
 	Button,
 	CheckIcon,
-	CopyIcon,
 	copyText,
 	Dialog,
 	DialogBody,
@@ -20,7 +19,11 @@ import { errorMessage } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
 
-/** Adds Kioku to Claude Code, or gives the setup for other apps such as the Claude desktop app */
+/**
+ * Adds Kioku to Claude Code, or gives the setup for other apps such as the Claude desktop app. It reads as a Mac's
+ * sheet: no close button in its corner, its buttons push buttons in one row, the one that only copies at the start,
+ * Cancel, or Done once connected, and Connect Claude Code, the default, at the end.
+ */
 export const ConnectAgentDialog: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
 	const isOpen = useFeatureState(shell.$isConnectOpen);
@@ -87,7 +90,7 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 
 	return (
 		<>
-			<DialogHeader>
+			<DialogHeader hasClose={false}>
 				<DialogTitle>Connect an agent</DialogTitle>
 				<DialogDescription>
 					Agents read and edit your pages. Their edits show under Changes with their name until they
@@ -102,28 +105,35 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 					</span>
 					<Switch
 						checked={isReadOnly}
-						disabled={state.kind === 'connecting'}
+						isDisabled={state.kind === 'connecting'}
 						onCheckedChange={changeReadOnly}
 					/>
 				</label>
 				{state.kind === 'connected' ? (
 					<p className="text-base-content flex items-center gap-1.5">
-						<CheckIcon className="text-success size-(--icon-base)" />
+						<CheckIcon className="text-success-ink size-icon-base" />
 						Connected. Start a new Claude Code session to use Kioku.
 					</p>
 				) : state.kind === 'failed' ? (
-					<p className="text-accent break-words">{state.message}</p>
+					<p className="text-error-ink break-words">{state.message}</p>
 				) : null}
 			</DialogBody>
 			<DialogFooter>
-				<Button variant="ghost" disabled={setup == null} onClick={() => void copy()}>
-					{hasCopied ? <CheckIcon /> : <CopyIcon />}
+				<Button
+					variant="default"
+					isDisabled={setup == null}
+					onClick={() => void copy()}
+					className="mr-auto"
+				>
 					{hasCopied ? 'Copied' : 'Copy setup for other apps'}
 				</Button>
+				<Button variant="default" onClick={() => shell.$isConnectOpen.set(false)}>
+					{state.kind === 'connected' ? 'Done' : 'Cancel'}
+				</Button>
 				<Button
-					variant="solid"
+					variant="default"
 					intent="primary"
-					disabled={state.kind === 'connecting'}
+					isDisabled={state.kind === 'connecting'}
 					onClick={() => void connect()}
 				>
 					{state.kind === 'connecting' ? <Spinner /> : null}

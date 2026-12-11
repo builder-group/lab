@@ -1,7 +1,8 @@
 /*
  * Images and videos, as Notion's: 8px around the block, the media at its width with 2px corners, aligned by
  * `data-align`, centered by default. A dark pill on each side edge resizes it (image.css) and the toolbar sits in its
- * top-right corner, both on hover. The caption sits right under it. Selected, the blue covers media and caption only.
+ * top-right corner, both on hover. The caption sits right under it. Selected, it takes every block's one tint over the
+ * whole block, the picture and caption included, as Notion's does, see chrome.css.
  */
 .kioku-kernel .kk-media {
 	padding-block: 8px;
@@ -15,7 +16,7 @@
 	z-index: 2;
 	color: var(--subtle);
 	opacity: 0;
-	transition: opacity 120ms;
+	transition: opacity var(--duration-overlay-in);
 }
 
 .kioku-kernel .kioku-media-frame:hover .kioku-block-toolbar,
@@ -43,21 +44,6 @@
 	pointer-events: none;
 }
 
-/* The blue of a selected media block covers the media and its caption, inset like Notion's */
-.kioku-kernel .ProseMirror .kk-media.kioku-block-selected::after {
-	content: none;
-}
-
-.kioku-kernel .kk-media.kioku-block-selected :is(.kioku-media-box, .kioku-media-empty)::after {
-	content: '';
-	position: absolute;
-	inset: -2px;
-	z-index: 1;
-	border-radius: var(--radius-handle);
-	background: var(--block-selected);
-	pointer-events: none;
-}
-
 /*
  * The empty bar of an image, a video or an equation: Notion's tinted 49px bar with the block's icon and what to
  * add, the whole bar a button. Selected, it keeps its tint under the blue.
@@ -78,7 +64,7 @@
 	font-size: var(--text-base);
 	text-align: left;
 	user-select: none;
-	transition: background-color 120ms;
+	transition: background-color 100ms;
 }
 
 .kioku-kernel .ProseMirror .kioku-media-bar:hover,
@@ -95,52 +81,6 @@
 	flex-shrink: 0;
 	color: var(--faint);
 	stroke-width: 1.5;
-}
-
-/* The media popover's tabs, Notion's: text tabs on a hairline, the current one underlined */
-.kioku-media-tabs {
-	display: flex;
-	align-items: stretch;
-	gap: 2px;
-	height: 40px;
-	padding: 0 8px;
-	box-shadow: inset 0 -0.5px color-mix(in oklab, var(--base-content) 13%, transparent);
-}
-
-.kioku-media-tab {
-	position: relative;
-	display: flex;
-	align-items: center;
-	padding: 0 8px;
-	color: var(--subtle);
-	font-size: var(--text-base);
-	font-weight: var(--font-weight-medium);
-}
-
-.kioku-media-tab::before {
-	content: '';
-	position: absolute;
-	inset: 6px 0;
-	z-index: -1;
-	border-radius: var(--radius-button);
-}
-
-.kioku-media-tab:hover::before {
-	background: color-mix(in oklab, var(--base-content) 7%, transparent);
-}
-
-.kioku-media-tab[aria-selected='true'] {
-	color: var(--base-content);
-}
-
-.kioku-media-tab[aria-selected='true']::after {
-	content: '';
-	position: absolute;
-	right: 8px;
-	bottom: 0;
-	left: 8px;
-	height: 2px;
-	background: var(--base-content);
 }
 
 /*
@@ -165,7 +105,7 @@
 	height: 14px;
 	cursor: row-resize;
 	opacity: 0;
-	transition: opacity 120ms;
+	transition: opacity var(--duration-overlay-in);
 	touch-action: none;
 }
 
@@ -183,8 +123,9 @@
 }
 
 /*
- * A frame that waits or can't show, `FrameWaiting`, fills its frame: on the frame's quiet fill, or over a video's poster in a frosted card, which
- * reads in both themes whatever the poster's colors; its mark and name, why it waits and what to do, centered
+ * A frame that waits or can't show, `FrameWaiting`, fills its frame: on the frame's quiet fill, or over a video's
+ * poster in a frosted card, which reads in both themes whatever the poster's colors; its mark and name, why it waits
+ * and what to do, centered
  */
 .kioku-kernel .kioku-frame-waiting {
 	position: relative;

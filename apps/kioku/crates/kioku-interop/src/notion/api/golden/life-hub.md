@@ -7,7 +7,7 @@ created: 2026-01-01T10:00
 ---
 # Dashboard {color=blue}
 
-Plan with **focus** and [*care*]{color=red}, see [[life-hub/weekly-review]] on @2026-12-02 and @2026-12-02T09:30 over @2026-11-23/2026-11-29, [[life-hub/weekly-review|the review]], [Kioku](https://example.com), `x`, $E=mc^2$, [marked]{background=yellow} and Untitled.
+Plan with **focus** and [*care*]{color=red}, see [[life-hub/weekly-review]] on @2026-12-02 and @2026-12-02T09:30 over @2026-11-23/2026-11-29, [[life-hub/weekly-review|the review]], [Kioku](https://example.com), `x`, $E=mc^2$, [marked]{background=yellow} and [Untitled](https://www.notion.so/90000000000000000000000000000001).
 
 > [!note] {background=green icon=🌱}
 > Grow daily
@@ -27,7 +27,7 @@ Plan with **focus** and [*care*]{color=red}, see [[life-hub/weekly-review]] on @
 
 :::
 
-:::toggle Plans {level=2}
+:::toggle Plans {heading=2}
 
 - [x] Pack
 - [ ] Book
@@ -43,7 +43,7 @@ Left
 
 :::column {ratio=1.5}
 
-```kioku-view@1
+```kioku.view
 # From Notion, High first: In progress is a status and a status group in Notion; the filter on Status reads it as the group
 # From Notion, High first: grouped by status group, here by each status
 database: life-hub/tasks
@@ -92,29 +92,19 @@ $$
 
 [Plan.pdf](life-hub/plan.pdf)
 
-```kioku-bookmark@1
-url: https://example.com/article
-caption: Article
-```
+https://example.com/article {show=card caption=Article}
 
-```kioku-embed@1
-url: https://www.youtube.com/watch?v=abc
-```
+https://www.youtube.com/watch?v=abc {show=embed}
 
 ![Itinerary.pdf](life-hub/itinerary.pdf "Day by day")
 
 ![Birdsong.m4a](life-hub/birdsong.m4a)
 
-```kioku-embed@1
-url: https://youtu.be/QEcGImetsBc?t=42
-caption: The talk
-```
+https://youtu.be/QEcGImetsBc?t=42 {show=embed caption="The talk"}
 
 ![surf.mp4](https://example.com/clips/surf.mp4)
 
-```kioku-bookmark@1
-url: https://github.com/example/repo/pull/1
-```
+https://github.com/example/repo/pull/1 {show=card}
 
 [notes.zip](https://example.com/files/notes.zip "Notes: all of them")
 
@@ -132,11 +122,11 @@ Synced text
 
 [[life-hub/projects]]
 
-```kioku-view@1
+```kioku.view
 database: life-hub/archive
 ```
 
-```kioku-view@1
+```kioku.view
 database: life-hub/tasks
 view: All tasks
 ```
@@ -146,7 +136,7 @@ view: All tasks
 1. First
 2. Second
 
-```kioku-contents@1
+```kioku.contents
 ```
 
 #### Small print
@@ -171,7 +161,7 @@ Shared commitment
 
 :::synced ^inbox
 
-```kioku-view@1
+```kioku.view
 database: life-hub/tasks
 tabs:
   - name: Inbox

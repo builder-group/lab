@@ -87,7 +87,10 @@ impl Pages for IndexPages<'_> {
             .schemas
             .databases
             .iter()
-            .map(|(folder, schema)| (folder.clone(), schema.title.clone()))
+            .map(|(folder, schema)| {
+                let title = index::title_words(self.conn, folder, &schema.written_title);
+                return (folder.clone(), title);
+            })
             .collect();
     }
 
@@ -114,16 +117,17 @@ pub fn resolve_links(root: &Path, from: &str, links: &[String]) -> Result<Vec<Li
     });
 }
 
-/// A page that links to another, once however many links it has
+/// A page, or a database in its title, that links to another, once however many links it has
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Backlink {
     pub path: String,
-    /// The property its link is in, such as a relation, `None` for a link in the page's text
+    /// The property its link is in, such as a relation, `None` for a link in the page's text or its title
     pub property: Option<String>,
 }
 
-/// The pages whose links name the page at `path` as `resolve_links` reads them, most recently changed first. An
+/// The pages whose links name the page at `path` as `resolve_links` reads them, most recently changed first, then the
+/// databases whose titles' links do. An
 /// ambiguous link doesn't count. For a row of a database, pages its own properties already show in a reverse
 /// relation are left out, so a project doesn't list its actions twice.
 pub fn backlinks(root: &Path, path: &str) -> Result<Vec<Backlink>, String> {
@@ -146,7 +150,10 @@ pub fn backlinks(root: &Path, path: &str) -> Result<Vec<Backlink>, String> {
         .unwrap_or_default();
     return index::with_index(root, |conn| {
         index::refresh(conn, root, None)?;
-        let candidates = linking(conn, path)?;
+        let mut candidates = linking(conn, path)?;
+        for (folder, target) in schemas.title_links().filter(|(folder, _)| *folder != path) {
+            candidates.push((folder.to_string(), None, target));
+        }
         let pages = IndexPages::new(conn, &schemas);
         let mut found: Vec<Backlink> = Vec::new();
         let mut hidden: HashSet<String> = HashSet::new();

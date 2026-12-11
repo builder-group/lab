@@ -40,6 +40,7 @@ export const InlineMath: React.FC<TInlineMathProps> = (props) => {
 			</span>
 			<Popover
 				open={draft != null}
+				opener={anchorRef}
 				onOpenChange={(isOpen, details) => {
 					if (!isOpen) {
 						close(details.reason !== 'escape-key');
@@ -52,7 +53,6 @@ export const InlineMath: React.FC<TInlineMathProps> = (props) => {
 				>
 					<Input
 						ref={focusOnMount}
-						size="large"
 						font="mono"
 						aria-label="Equation"
 						placeholder="E = mc^2"
@@ -65,7 +65,7 @@ export const InlineMath: React.FC<TInlineMathProps> = (props) => {
 							}
 						}}
 					/>
-					<Button size="regular" intent="primary" onClick={() => close(true)}>
+					<Button intent="primary" onClick={() => close(true)}>
 						Done
 					</Button>
 				</PopoverContent>

@@ -1,9 +1,12 @@
+import { useCompute } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { PAGE_TITLE, PageFrame } from '@/components';
-import { cn, errorMessage } from '@/lib';
+import { cn } from '@/lib';
+import { PAGE_TITLE, PageFrame } from '@/ui';
 import { DatabaseBody, useDatabaseSchema } from '../database';
-import { useWorkspace, type TPageIcon } from '../workspace';
+import type { TLineEditorHandle } from '../editor';
+import { LineText, TitleField } from '../links';
+import { useIsReadOnly, useWorkspace, useWrittenTitle, type TPageIcon } from '../workspace';
 import { PageCover, PageHeader, type THeaderKey } from './PageHeader';
 import { DatabasePanel, type TPagePanelSlot } from './PagePanel';
 
@@ -14,6 +17,7 @@ import { DatabasePanel, type TPagePanelSlot } from './PagePanel';
 export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 	const { folder, panel = null } = props;
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const database = useDatabaseSchema(folder);
 	const { schema, editSchema } = database;
 
@@ -43,7 +47,7 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 					path={coverBase}
 					cover={schema.cover}
 					position={schema.coverPosition ?? null}
-					readOnly={false}
+					readOnly={isReadOnly}
 					onSet={setKey}
 				/>
 			) : null}
@@ -52,13 +56,13 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 					owner={folder}
 					icon={schema.icon ?? null}
 					hasCover={schema.cover != null}
-					readOnly={false}
+					readOnly={isReadOnly}
 					layout="inline"
 					isTight
 					onSet={setKey}
 					onSetIcon={setIcon}
 				>
-					<DatabaseTitle folder={folder} readOnly={schema.isReadOnly} />
+					<DatabaseTitle folder={folder} readOnly={isReadOnly} />
 				</PageHeader>
 				<DatabaseBody folder={folder} schema={schema} database={database} />
 			</PageFrame>
@@ -76,95 +80,52 @@ interface TDatabasePageProps {
 }
 
 /**
- * The database's name, which renames its folder as Notion's database title renames the database. An untitled one
- * shows "New database" as Notion's does, and one just made takes the caret. Enter and Esc leave it, keeping what was
- * typed. A refused rename, such as a name a page there has, keeps the old name and says why under it.
+ * The database's title, typed as a page's is and with the same mentions and links, which renames its folder as
+ * Notion's database title renames the database. An untitled one shows "New database" as Notion's does, and one just
+ * made takes the caret. Enter and Esc leave it, keeping what was typed.
  */
 const DatabaseTitle: React.FC<TDatabaseTitleProps> = (props) => {
 	const { folder, readOnly } = props;
 	const workspace = useWorkspace();
-	const inputRef = React.useRef<HTMLInputElement>(null);
-	const title = workspace.tree.titleOf(folder);
-	const [draft, setDraft] = React.useState(title);
-	const [draftFor, setDraftFor] = React.useState(title);
-	const [refusal, setRefusal] = React.useState<string | null>(null);
-	if (draftFor !== title) {
-		setDraftFor(title);
-		setDraft(title);
-		setRefusal(null);
-	}
-	const edit = (next: string): void => {
-		setDraft(next);
-		// The tab, the sidebar and links show the name as it is typed, before the rename writes it
-		workspace.showTitle(folder, next.trim() === title ? null : next);
-	};
+	const editorRef = React.useRef<TLineEditorHandle>(null);
+	const line = useWrittenTitle(folder);
+	const title = useCompute(workspace.tree.$fileTitles, () => workspace.tree.titleOf(folder), [
+		folder
+	]);
 
 	// A database just made takes the keys typed since it was asked for
 	React.useEffect(() => {
+		const editor = editorRef.current;
 		const held = workspace.newPageHold.take(folder);
-		const input = inputRef.current;
 		const typed = held?.release() ?? '';
-		if (held == null || input == null) {
+		if (held == null || editor == null) {
 			return;
 		}
-		input.focus();
-		const [title = ''] = typed.split('\n');
-		if (title !== '') {
-			// eslint-disable-next-line react-hooks/set-state-in-effect -- the held keys are read once the title is on screen
-			edit(title);
-		}
+		editor.focusEnd();
+		editor.typeAtEnd(typed.split('\n')[0] ?? '');
 		// Note: once per opening, as `NewPageHold.take` answers once
-		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [workspace, folder]);
 
-	const commit = (next: string): void => {
-		if (next.trim() === title) {
-			edit(title);
-			return;
-		}
-		void workspace.pages.rename(folder, next).catch((error: unknown) => {
-			edit(title);
-			setRefusal(errorMessage(error));
-		});
-	};
-
+	// The heading names the database for screen readers, as a page's title does
+	const name = title === '' ? 'New database' : title;
+	const className = cn(PAGE_TITLE, DATABASE_TITLE);
 	if (readOnly) {
 		return (
-			<h1 className={cn(PAGE_TITLE, DATABASE_TITLE)}>{title === '' ? 'New database' : title}</h1>
+			<h1 className={className}>
+				{title === '' ? name : <LineText line={line} path={folder} linkOpens="click" />}
+			</h1>
 		);
 	}
-	// The heading names the database for screen readers, as a page's title does
 	return (
-		<h1 aria-label={title === '' ? 'New database' : title}>
-			<input
-				ref={inputRef}
-				value={draft}
-				onChange={(e) => {
-					edit(e.target.value);
-					setRefusal(null);
-				}}
-				onBlur={(e) => commit(e.currentTarget.value)}
-				onKeyDown={(e) => {
-					if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'Escape') {
-						e.preventDefault();
-						e.currentTarget.blur();
-					}
-				}}
+		<h1 aria-label={name}>
+			<TitleField
+				line={line}
+				path={folder}
 				placeholder="New database"
-				aria-label="Database title"
-				aria-invalid={refusal != null}
-				aria-describedby={refusal != null ? 'database-title-refusal' : undefined}
-				className={cn(PAGE_TITLE, DATABASE_TITLE)}
+				label="Database title"
+				className={className}
+				handleRef={editorRef}
 			/>
-			{refusal != null ? (
-				<span
-					id="database-title-refusal"
-					role="alert"
-					className="text-error-ink mt-1 block text-sm font-normal"
-				>
-					{refusal}
-				</span>
-			) : null}
 		</h1>
 	);
 };

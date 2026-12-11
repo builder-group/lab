@@ -5,17 +5,19 @@ import {
 	ChevronDownIcon,
 	DatePicker,
 	DragHandle,
+	EmojiCell,
 	EmojiPicker,
 	GutterHint,
+	isoDay,
 	Picker,
 	PopoverItem,
 	PopoverSubContent,
 	PopoverSubmenu,
 	PopoverSubTrigger,
 	SearchList,
+	type TDateRange,
 	type TSearchListItem
 } from '@/components';
-import { isoDay, type TDateRange } from '@/lib';
 import { Row, Section } from '../kit/Section';
 
 /** The panels that pick a day, an emoji or an item, drawn here on a card as their popover holds them */
@@ -27,7 +29,7 @@ export const Pickers: React.FC = () => (
 		>
 			<Row
 				label="One day"
-				rule="Today is ringed, the day filled; the week starts as Preferences say"
+				rule="Today is ringed, the day filled; the week starts as Kioku settings say"
 				isWide
 			>
 				<DateExample hasEnd hasTime hasFormat />
@@ -62,6 +64,13 @@ export const Pickers: React.FC = () => (
 						className="h-(--h-picker)"
 					/>
 				</div>
+			</Row>
+			<Row
+				label="EmojiCell"
+				rule="One emoji of a grid, the picker's and the : menu's, highlighted as a list's row by the pointer or the keys"
+			>
+				<EmojiCell className="list-row-hover">🌱</EmojiCell>
+				<EmojiCell data-highlighted="">🌿</EmojiCell>
 			</Row>
 		</Section>
 		<Section
@@ -139,7 +148,7 @@ const DateExample: React.FC<{
 							<PopoverSubTrigger value={DATE_FORMATS.find((f) => f.value === format)?.label}>
 								Date format
 							</PopoverSubTrigger>
-							<PopoverSubContent aria-label="Date format" closeOnClick className="w-(--w-menu-sm)">
+							<PopoverSubContent aria-label="Date format" closeOnClick>
 								{DATE_FORMATS.map((f) => (
 									<PopoverItem
 										key={f.value}
@@ -169,7 +178,7 @@ const SearchExample: React.FC<{ query?: string; onCreate?: boolean }> = (props) 
 	return (
 		<div className="bg-overlay border-separator shadow-overlay flex h-56 w-(--w-menu) flex-col rounded-(--radius-overlay) border-[0.5px]">
 			<SearchList
-				items={STATUSES.map((item) => ({ ...item, isSelected: item.value === chosen }))}
+				items={STATUSES.map((item) => ({ ...item, isChecked: item.value === chosen }))}
 				query={query}
 				onQueryChange={setQuery}
 				onSelect={setChosen}

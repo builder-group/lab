@@ -5,7 +5,7 @@ import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { toasts } from '@/components';
 import { deviceRecord, isListOf, isString } from '@/environment';
 import { emptyBlock } from '../model/read';
-import { blockAttrs, linkTo, nodeType } from '../model/schema';
+import { blockAttrs, linkTo, nodeType, schema } from '../model/schema';
 import { blockAround, newBlock, newHolding, turnInto } from '../ops/blocks';
 import { newColumns } from '../ops/columns';
 import type { BlockRegistry } from '../spec/registry';
@@ -149,7 +149,7 @@ export class SlashMenuCx {
 			toasts.add({ title: `${block.label} can't be added here` });
 			return;
 		}
-		const { spec, attrs } = found;
+		const { spec, attrs, source } = found;
 		const isEmptyLine =
 			line.node.firstChild?.type.name === 'line' && line.node.firstChild.content.size === 0;
 		if (spec.traits?.layout === 'columns') {
@@ -193,7 +193,8 @@ export class SlashMenuCx {
 		}
 		// A block goes below a line with text; one without text, such as a divider, takes an empty line's place
 		// and typing goes on in a line below it
-		const made = newBlock(spec, attrs);
+		const settings = source == null ? undefined : Fragment.from(schema.text(source));
+		const made = newBlock(spec, attrs, settings);
 		const after = line.pos + line.node.nodeSize;
 		const at = isEmptyLine && !isText ? line.pos : after;
 		if (isEmptyLine && !isText) {
@@ -429,7 +430,7 @@ function decorations(state: EditorState): DecorationSet | null {
 	if (head > anchor.from) {
 		items.push(
 			Decoration.inline(anchor.from, head, {
-				class: isEmpty ? 'kioku-slash-pill kioku-slash-pill-open' : 'kioku-slash-pill'
+				class: isEmpty ? 'kioku-query-pill kioku-query-pill-open' : 'kioku-query-pill'
 			})
 		);
 	}

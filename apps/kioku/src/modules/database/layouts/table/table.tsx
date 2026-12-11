@@ -1,26 +1,38 @@
 import React from 'react';
 import { Table2Icon } from '@/components';
+import { TITLE } from '../../database';
 import { isFilteredOut } from '../../rows/rows';
 import { useRowOrder } from '../../rows/use-row-order';
 import type { TLayout, TLayoutProps } from '../types';
+import { TableSettings } from './TableSettings';
 import { TableView } from './TableView';
 
 /**
- * A table from what every layout gets: its view's wraps and widths, where its rows are dragged to (`useRowOrder`), its
- * own "New page", and the foot under its rows.
- * "New page" fills an empty table's first row, is a button under the rows, and leaves where each group has its own or
- * where the filters hide every row, as Notion's.
+ * A table from what every layout gets: its view's wraps, lines, page icons and widths, where its rows are dragged to
+ * (`useRowOrder`), its own "New page", and the foot under its rows. "New page" fills an empty table's first row, is a
+ * button under the rows, and leaves where each group has its own or where the filters hide every row, as Notion's.
  */
 const TableLayout: React.FC<TLayoutProps> = (props) => {
 	const { view, page, controls, views, isInPage, foot } = props;
-	const wrapped = React.useMemo(() => new Set(view.wrap ?? []), [view.wrap]);
-	const rowOrder = useRowOrder(view, views);
+	const wrapped = React.useMemo(
+		() =>
+			new Set(
+				view.wrap === true
+					? [TITLE, ...props.columns.map((p) => p.name)]
+					: Array.isArray(view.wrap)
+						? view.wrap
+						: []
+			),
+		[view.wrap, props.columns]
+	);
+	const rowOrder = useRowOrder(view, views, props.query);
 	return (
 		<TableView
 			folder={props.folder}
 			query={props.query}
 			rowOrder={rowOrder}
 			page={props.page}
+			onLand={props.onLand}
 			items={props.items}
 			columns={props.columns}
 			properties={props.properties}
@@ -31,6 +43,8 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			subGroupName={props.subGroupName}
 			controls={controls}
 			wrapped={wrapped}
+			hasVerticalLines={view.showVerticalLines !== false}
+			hasPageIcons={view.showPageIcon !== false}
 			widths={view.widths}
 			// Only a database's own page keeps widths; a view block's block has no place for them yet
 			onResizeColumn={
@@ -41,6 +55,8 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			}
 			openIn={view.open}
 			onOpenRow={props.onOpenRow}
+			onTrash={props.onTrash}
+			trashed={props.trashed}
 			onRowMenu={props.onRowMenu}
 			onShowRows={props.onShowRows}
 			onToggleGroup={props.onToggleGroup}
@@ -50,13 +66,17 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			onSelectRows={props.onSelectRows}
 			// Only a database's own page has room left of its table; a view block's is the page's block handles
 			hasRowBoxes={controls != null && !isInPage}
-			onCreateIn={props.onCreateIn}
+			newRow={props.newRow}
+			isNewRowPlaced={props.isNewRowPlaced}
+			onAddRow={props.onAddRow}
+			onAddRows={props.onAddRows}
+			onFocusRow={props.onFocusRow}
 			newPage={
 				page.total === 0
 					? 'first-row'
 					: page.groups != null || isFilteredOut(page, props.search)
 						? null
-						: 'button'
+						: 'foot'
 			}
 			foot={foot}
 		/>
@@ -69,9 +89,11 @@ export const table: TLayout = {
 	label: 'Table',
 	icon: Table2Icon,
 	View: TableLayout,
+	Settings: TableSettings,
 	groups: 'optional',
 	subGroups: true,
 	newPage: 'groups',
+	opensNewPage: false,
 	rows: 'window',
 	calculates: true,
 	breaksOut: true,

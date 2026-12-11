@@ -14,7 +14,8 @@ import type { TPlan, TRowPlan } from './write';
  *
  * A line keeps its key, so its pieces' origins stay valid, when its bytes were copied and it is as long as before;
  * a title's new place is found by its bytes on the block's first line. Any other line gets a new key, and its
- * pieces count as new. Returns the positions, in `tr.doc`, of blocks and lines that equal what was saved.
+ * pieces count as new. A block the text doesn't hold, an empty line at an end, loses its place. Returns the
+ * positions, in `tr.doc`, of blocks and lines that equal what was saved.
  */
 export function placeOutput(
 	tr: Transaction,
@@ -51,6 +52,13 @@ export function placeOutput(
 			unchanged.push(mapped.pos);
 		}
 		const attrs = blockAttrs(node);
+		if (at.span == null) {
+			updates.set(mapped.pos, { ...attrs, span: null, rev, read: null, attrsOrigin: null });
+			if (node.firstChild?.type.name === 'line') {
+				updates.set(mapped.pos + 1, { span: null, rev, key: newLineKey() });
+			}
+			return;
+		}
 		const shift = attrs.span != null ? at.span[0] - attrs.span[0] : 0;
 		// A copied block's `{attrs}` sit on its first line, where nothing moves against the block's start
 		const attrsOrigin =

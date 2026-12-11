@@ -3,7 +3,6 @@ import {
 	DatabaseIcon,
 	ErrorBoundary,
 	IconButton,
-	PLACE_ICONS,
 	PlusIcon,
 	SearchList,
 	tellError,
@@ -19,13 +18,17 @@ import {
 	type ViewSource
 } from '@/environment';
 import { useWhileShown } from '@/hooks';
-import { cn, foldText, rankMatch } from '@/lib';
-import { PageIcon, useWorkspace } from '../../workspace';
+import { cn } from '@/lib';
+import { PLACE_ICONS } from '@/ui';
+import type { TLineEditorHandle } from '../../editor';
+import { LineText, TitleField } from '../../links';
+import { PageIcon, usePageIcon, useWorkspace, useWrittenTitle } from '../../workspace';
 import { databaseChoices, DEFAULT_VIEW, type TDatabaseChoice, type TView } from '../database';
 import { DatabaseContent } from '../DatabaseContent';
 import { openFilterChip, openFilters, useChipBar } from '../filters/FilterBar';
 import { layoutOf } from '../layouts';
 import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
+import { databaseItem, isNamed } from '../properties/RelatedTo';
 import { NewRowButton } from '../rows/NewRowButton';
 import { useViewRows } from '../rows/use-view-rows';
 import {
@@ -34,21 +37,16 @@ import {
 	useDatabaseSchemas,
 	VIEW_BLOCK_ROWS
 } from '../use-database';
-import {
-	blockChange,
-	useViewBlocks,
-	viewBlockChange,
-	type TViewBlockChange,
-	type TViewBlockSpec,
-	type TViewBlockTab
-} from './view-block';
+import { showView } from './shown-view';
+import { viewPatch } from './use-views';
+import { useViewBlocks, type TViewBlockSpec, type TViewBlockTab } from './view-block';
 import { inLayout, useShownViews, viewRequest } from './view-query';
 import { ViewBar } from './ViewBar';
 
 /**
- * A database view inside a page, from a ` ```kioku-view ` block, like Notion's linked view: the database's name as a
+ * A database view inside a page, from a ` ```kioku.view ` block, like Notion's linked view: the database's name as a
  * heading, which renames it, then the same toolbar and header menus as the database's page, the rows and a new row
- * at the end. Its view, filters, sorts, grouping, columns and their widths are written back into the block. A view
+ * at the end. Its view and every option set over the view are written back into the block. A view
  * that fails to show says why in its place, and the rest of the page stays.
  */
 export const ViewBlockView: React.FC<TViewBlockViewProps> = (props) => (
@@ -59,7 +57,12 @@ export const ViewBlockView: React.FC<TViewBlockViewProps> = (props) => (
 );
 
 // What a block shows before Rust first reads it
-const UNREAD: TViewBlockSpec = { database: null, view: null, filters: [], isUngrouped: false };
+const UNREAD: TViewBlockSpec = {
+	database: null,
+	view: null,
+	own: {},
+	problems: []
+};
 
 // The tab of every row without a saved view's settings, shown when no saved view shows every row
 const ALL_LABEL = 'All';
@@ -145,9 +148,10 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	// A block that changes the layout, such as a board of a database whose first view is a table, keeps its All
 	const allRows = React.useMemo(
 		() =>
-			views.find((v) => isAllRows(v) && (spec.type == null || layoutOf(v).type === spec.type)) ??
-			null,
-		[views, spec.type]
+			views.find(
+				(v) => isAllRows(v) && (spec.own.type == null || layoutOf(v).type === spec.own.type)
+			) ?? null,
+		[views, spec.own.type]
 	);
 	const shownSpec = React.useMemo(
 		() => (spec.view == null && allRows != null ? { ...spec, view: allRows.name } : spec),
@@ -194,20 +198,15 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	React.useEffect(() => {
 		sourceRef.current = source;
 	}, [source]);
-	const change = (next: TViewBlockChange): void => {
+	const change = (next: ViewBlockChange): void => {
 		const tab = tabs == null ? null : tabIndex;
 		writingRef.current = writingRef.current
 			.then(async () => {
 				if (writeChange != null) {
-					await writeChange(tab, blockChange(next));
+					await writeChange(tab, next);
 					return;
 				}
-				const written = await commands.withViewBlock(
-					workspace.root,
-					sourceRef.current,
-					tab,
-					blockChange(next)
-				);
+				const written = await commands.withViewBlock(workspace.root, sourceRef.current, tab, next);
 				sourceRef.current = written;
 				onSourceChange(written);
 			})
@@ -231,6 +230,8 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 			<DatabasePicker
 				choices={choices}
 				missing={spec.database}
+				// Settings that name no database yet, as the / menu's Linked view of database starts with
+				isLinking={source.trim() !== ''}
 				isLoading={!schemas.size || named == null}
 				readOnly={readOnly}
 				isSelected={isSelected}
@@ -245,13 +246,13 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 		shownSpec.view == null ? null : (views.find((v) => v.name === shownSpec.view) ?? null);
 	const viewLabel = tab?.name ?? saved?.name ?? ALL_LABEL;
 	const title = workspace.tree.pageTitle(folder);
-	// The editors change this block only: its own filters, and a sort, grouping and columns replacing the view's
+	// The editors change this block only: its own filters, and the rest replacing the view's
 	const { groups: _viewGroups, ...composed } = view;
 	const local: TView = {
 		...composed,
 		name: viewLabel,
-		filters: spec.filters,
-		...(spec.groups != null ? { groups: spec.groups } : {})
+		filters: spec.own.filters ?? [],
+		...(spec.own.groups != null ? { groups: spec.own.groups } : {})
 	};
 	// A block with tabs shows its own tabs. A block of one view shows the database's saved views, after All when
 	// none of them shows every row.
@@ -286,7 +287,19 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 			change({ view: isAll ? null : name });
 		},
 		flush: () => Promise.resolve(),
-		updateView: (update) => change(viewBlockChange(local, update(local), saved ?? DEFAULT_VIEW)),
+		updateView: (update) =>
+			change({ patch: viewPatch(local, update(local)), over: saved?.name ?? null }),
+		saved:
+			saved == null
+				? undefined
+				: {
+						view: saved,
+						database: title,
+						open: () => {
+							showView(workspace.root, folder, saved.name);
+							workspace.tabs.open(folder);
+						}
+					},
 		columns: shownView?.columns ?? [],
 		inLayout: (next, layout) => inLayout(folder, schema, next, layout.type),
 		addView: () => '',
@@ -322,7 +335,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 					)}
 					<header
 						className={cn(
-							'flex h-9 items-center gap-1',
+							'flex h-(--h-view-bar-compact) items-center gap-1',
 							!layoutOf(view).hasTopLine && 'border-separator border-b-[0.5px]'
 						)}
 					>
@@ -363,11 +376,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 						onChange: (next) => change({ limit: next === VIEW_BLOCK_ROWS ? null : next })
 					}}
 					open={
-						<IconButton
-							size="large"
-							label={`Open ${title}`}
-							onClick={() => workspace.tabs.open(folder)}
-						>
+						<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
 							<PLACE_ICONS.full_page />
 						</IconButton>
 					}
@@ -376,11 +385,8 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 						<NewRowButton
 							folder={folder}
 							schema={schema}
-							properties={rows.properties}
-							view={view}
-							thisPath={thisPath}
 							variant={isNarrow ? 'icon' : 'split'}
-							onCreated={rows.reload}
+							onNew={(template) => rows.held.addRow({ template, isOpened: true })}
 						/>
 					)}
 				/>
@@ -394,6 +400,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 				thisPath={thisPath}
 				search={search}
 				onClearSearch={() => setSearch('')}
+				problems={spec.problems}
 				isInPage
 				controls={controls}
 				views={readOnly ? null : localViews}
@@ -403,67 +410,42 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 };
 
 /**
- * The database's name over its view, a heading as Notion's linked view has, which renames the database's folder as
- * the title of its page does. One just made here takes the caret. Enter and Esc leave it, keeping what was typed; a
- * refused rename keeps the old name and says why.
+ * The database's title over its view, a heading as Notion's linked view has, typed as on the database's own page. One
+ * just made here takes the caret.
  */
 const ViewBlockTitle: React.FC<TViewBlockTitleProps> = (props) => {
 	const { folder, readOnly, isNaming, onNamed } = props;
 	const workspace = useWorkspace();
-	const inputRef = React.useRef<HTMLInputElement>(null);
+	const hasIcon = usePageIcon(folder) != null;
+	const editorRef = React.useRef<TLineEditorHandle>(null);
+	const line = useWrittenTitle(folder);
 	const title = workspace.tree.titleOf(folder);
-	const [draft, setDraft] = React.useState(title);
-	const [draftFor, setDraftFor] = React.useState(title);
-	if (draftFor !== title) {
-		setDraftFor(title);
-		setDraft(title);
-	}
 
 	React.useEffect(() => {
-		const input = inputRef.current;
-		if (isNaming && input != null) {
-			input.focus();
-			input.setSelectionRange(input.value.length, input.value.length);
+		if (isNaming && editorRef.current != null) {
+			editorRef.current.focusEnd();
 			onNamed();
 		}
 	}, [isNaming, onNamed]);
 
-	const commit = (next: string): void => {
-		if (next.trim() === title || next.trim() === '') {
-			setDraft(title);
-			return;
-		}
-		void tryOrTell("Couldn't rename the database", () => workspace.pages.rename(folder, next)).then(
-			(isRenamed) => {
-				if (!isRenamed) {
-					setDraft(title);
-				}
-			}
-		);
-	};
-
 	const shown = title === '' ? 'New database' : title;
 	return (
-		<div className="flex h-10 min-w-0 items-center gap-1.5">
-			<PageIcon path={folder} kind="database" size="title" className="shrink-0" />
+		<div className="flex h-(--h-view-bar) min-w-0 items-center gap-1.5 pl-0.5 text-(length:--content-h2)">
+			{/* Only its own, as Notion's: without one the name starts at the text's edge */}
+			{hasIcon ? <PageIcon path={folder} size="inline" className="shrink-0" /> : null}
 			{readOnly ? (
-				<h3 className={cn(VIEW_BLOCK_TITLE, 'truncate')}>{shown}</h3>
+				<h3 className={cn(VIEW_BLOCK_TITLE, 'truncate')}>
+					{title === '' ? shown : <LineText line={line} path={folder} linkOpens="click" />}
+				</h3>
 			) : (
 				<h3 aria-label={shown} className="min-w-0 flex-1">
-					<input
-						ref={inputRef}
-						value={draft}
-						onChange={(e) => setDraft(e.target.value)}
-						onBlur={(e) => commit(e.currentTarget.value)}
-						onKeyDown={(e) => {
-							if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'Escape') {
-								e.preventDefault();
-								e.currentTarget.blur();
-							}
-						}}
+					<TitleField
+						line={line}
+						path={folder}
 						placeholder="New database"
-						aria-label="Database title"
-						className={cn(VIEW_BLOCK_TITLE, 'w-full')}
+						label="Database title"
+						className={cn(VIEW_BLOCK_TITLE, 'kioku-line-single w-full')}
+						handleRef={editorRef}
 					/>
 				</h3>
 			)}
@@ -479,9 +461,9 @@ interface TViewBlockTitleProps {
 	onNamed: () => void;
 }
 
-// Notion's linked view's title: the page's third heading size, bold
+// Notion's linked view's title: the page's second heading's look
 const VIEW_BLOCK_TITLE =
-	'text-base-content placeholder:text-faint bg-transparent text-(length:--content-h3) leading-tight font-bold outline-none';
+	'text-base-content placeholder:text-faint bg-transparent leading-[1.3] font-semibold outline-none';
 
 /** The folder a block's `database:` names, from `useDatabaseFolders`' answer */
 function folderOf(
@@ -530,65 +512,50 @@ const SHOWN_TAB = deviceRecord({
 
 function viewFailed(message: string): React.ReactNode {
 	return (
-		<p role="alert" className="text-muted flex h-9 items-center gap-1.5 text-sm">
-			<DatabaseIcon className="text-faint size-(--icon-sm) shrink-0" />
+		<p
+			role="alert"
+			className="text-muted flex h-(--h-view-bar-compact) items-center gap-1.5 text-sm"
+		>
+			<DatabaseIcon className="text-faint size-icon-sm shrink-0" />
 			Couldn't show this view: {message}
 		</p>
 	);
 }
 
 /**
- * A new database view's choices, like Notion's `/database` panel: a new database named for what is typed, or one of
- * the workspace's databases. A view whose database is gone says so
- * and offers the same.
+ * A new database view's choices, like Notion's `/database` panel: a new database, or one of the workspace's
+ * databases. Databases that match what is typed come before a new one named for it, as do all of them for a linked
+ * view. A view whose database is gone says so and offers the same.
  */
 const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
-	const { choices, missing, isLoading, readOnly, isSelected, onPick, onCreate, onRemove } = props;
+	const { choices, missing, isLinking, isLoading, readOnly, isSelected } = props;
+	const { onPick, onCreate, onRemove } = props;
 	const [query, setQuery] = React.useState('');
 	if (isLoading && missing != null) {
 		return (
-			<p className="text-subtle flex h-9 animate-pulse items-center gap-1.5 text-sm">
-				<DatabaseIcon className="text-faint size-(--icon-sm) shrink-0" />
+			<p className="text-subtle flex h-(--h-view-bar-compact) animate-pulse items-center gap-1.5 text-sm">
+				<DatabaseIcon className="text-faint size-icon-sm shrink-0" />
 				{missing}
 			</p>
 		);
 	}
 	const typed = query.trim();
 	const named = typed === '' ? '' : ` “${typed}”`;
-	const needle = foldText(typed);
-	const items: TSearchListItem<string>[] = [
-		{
-			value: NEW_DATABASE,
-			label: `New database${named}`,
-			content: (
-				<>
-					<PlusIcon />
-					{`New database${named}`}
-				</>
-			)
-		},
-		...choices
-			.filter(
-				(c) =>
-					needle === '' || rankMatch(c.title, needle) != null || rankMatch(c.folder, needle) != null
-			)
-			.map((c) => ({
-				value: c.folder,
-				label: c.title,
-				group: 'Link to a database',
-				content: (
-					<>
-						<PageIcon path={c.folder} kind="database" />
-						<span className="truncate">{c.title}</span>
-						{c.detail != null ? (
-							<span className="text-subtle ml-auto max-w-[50%] shrink-0 truncate pl-2 text-xs">
-								{c.detail}
-							</span>
-						) : null}
-					</>
-				)
-			}))
-	];
+	const making: TSearchListItem<string> = {
+		value: NEW_DATABASE,
+		label: `New database${named}`,
+		content: (
+			<>
+				<PlusIcon />
+				{`New database${named}`}
+			</>
+		)
+	};
+	const linking = choices
+		.filter((c) => isNamed(c, query))
+		.map((c): TSearchListItem<string> => ({ ...databaseItem(c), group: 'Link to a database' }));
+	const isLinkFirst = isLinking || typed !== '';
+	const items = isLinkFirst ? [...linking, making] : [making, ...linking];
 	return (
 		<section
 			aria-label="View block"
@@ -597,13 +564,17 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 				isSelected && 'ring-primary/40 ring-2'
 			)}
 		>
-			<div className="flex h-(--h-row-lg) items-center gap-1.5 px-2">
-				<DatabaseIcon className="text-faint size-(--icon-sm)" />
+			<div className="flex h-(--row-h) items-center gap-1.5 px-2">
+				<DatabaseIcon className="text-faint size-icon-sm" />
 				<p className="text-muted flex-1 text-sm">
-					{missing == null ? 'New database' : `No database named “${missing}”`}
+					{missing != null
+						? `No database named “${missing}”`
+						: isLinking
+							? 'Linked view of database'
+							: 'New database'}
 				</p>
 				{readOnly ? null : (
-					<IconButton label="Delete" size="regular" onClick={onRemove}>
+					<IconButton label="Delete" onClick={onRemove}>
 						<Trash2Icon />
 					</IconButton>
 				)}
@@ -622,7 +593,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 							onPick(value);
 						}
 					}}
-					placeholder="Name a new database, or search…"
+					placeholder={isLinking ? 'Search for a database…' : 'Name a new database, or search…'}
 					emptyText="No databases"
 				/>
 			)}
@@ -637,6 +608,8 @@ interface TDatabasePickerProps {
 	/** The databases to link to, by title, see `databaseChoices` */
 	choices: TDatabaseChoice[];
 	missing: string | null;
+	/** A linked view, which offers the databases there are before a new one */
+	isLinking: boolean;
 	isLoading: boolean;
 	readOnly: boolean;
 	isSelected: boolean;

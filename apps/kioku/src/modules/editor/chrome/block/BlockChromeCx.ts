@@ -20,8 +20,8 @@ import { BlockKeys } from './BlockKeys';
 import { BlockMenuCx } from './BlockMenuCx';
 import {
 	BLOCK_SELECTION,
-	blockSelection,
 	BlockSelection,
+	blockSelectionAttributes,
 	blockSelectionDecorations,
 	blockSelectionState
 } from './BlockSelection';
@@ -83,7 +83,7 @@ export class BlockChromeCx {
 			const doc = this.attached.view?.state.doc;
 			const block = doc != null ? blockAt(doc, pos) : null;
 			if (block != null) {
-				this.menu.open(blockRange(block), anchor.getBoundingClientRect());
+				this.menu.open(blockRange(block), anchor);
 			}
 		};
 		frame.addEventListener(OPEN_MENU_EVENT, onOpenMenu);
@@ -127,7 +127,7 @@ export class BlockChromeCx {
 		const range = this.handleRange(block);
 		this.drag.press(event, range, {
 			start: () => this.gutter.hide(),
-			click: () => this.menu.open(range, handle.getBoundingClientRect())
+			click: () => this.menu.open(range, handle)
 		});
 	}
 
@@ -135,7 +135,7 @@ export class BlockChromeCx {
 	openMenuFromHandle(handle: HTMLElement): void {
 		const block = this.gutter.block();
 		if (block != null) {
-			this.menu.open(this.handleRange(block), handle.getBoundingClientRect());
+			this.menu.open(this.handleRange(block), handle);
 		}
 	}
 
@@ -173,8 +173,7 @@ export class BlockChromeCx {
 			},
 			props: {
 				decorations: (state) => blockSelectionDecorations(state),
-				attributes: (state): Record<string, string> =>
-					blockSelection(state) != null ? { class: 'kioku-has-block-selection' } : {},
+				attributes: (state) => blockSelectionAttributes(state),
 				handleDOMEvents: {
 					keydown: (view, event) => {
 						const isHandled = this.history.holdKey(event) || this.keys.keyDown(view, event);

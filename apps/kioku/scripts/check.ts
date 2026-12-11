@@ -5,10 +5,10 @@ import path from 'node:path';
  * Kioku's checks in three tiers, see docs/testing.md:
  *
  * - `check`, after every change: typecheck, lint, formatting, unit tests and the docs' links side by side, the Rust
- *   tests and clippy when the branch changed Rust, then the e2e tests tagged `@smoke`. The branch changed Rust when
- *   something under `src-tauri/` or `crates/` differs from `HEAD`, new files included, or `HEAD` differs there from
- *   where the branch left its upstream or `develop`, each that exists; so a change only to the window skips Rust,
- *   and committed Rust changes don't
+ *   tests and clippy when the branch changed Rust, the watcher's tests on real FSEvents when it changed `files`, then
+ *   the e2e tests tagged `@smoke`. The branch changed a folder when something under it differs from `HEAD`, new
+ *   files included, or `HEAD` differs there from where the branch left its upstream or `develop`, each that exists;
+ *   so a change only to the window skips Rust, and committed Rust changes don't
  * - `check:full`, before a merge: the same with the Rust tests and clippy always, a check that
  *   THIRD_PARTY_NOTICES.md lists the dependencies as they are, and every e2e test of the `app` project
  * - `check:release`, before a release: `check:full`, the screenshots, the budgets, the app's scale tests and the
@@ -46,7 +46,21 @@ const NOTICES: TStep = {
 	command: 'node',
 	args: ['scripts/third-party-notices.ts', '--check']
 };
-const RUST: TStep = { name: 'rust', command: 'cargo', args: ['test', '--workspace', '--quiet'] };
+const WATCHING = 'files::watcher::tests::watching';
+// What the watcher's tests on real FSEvents hold: the watcher and the index's paths it names
+const WATCHER = 'src-tauri/src/modules/files';
+const RUST: TStep = {
+	name: 'rust',
+	command: 'cargo',
+	args: ['test', '--workspace', '--quiet', '--', '--skip', WATCHING]
+};
+// The watcher's tests on real FSEvents, which wait seconds for what it tells and for silence, so they run in a process
+// of their own, one at a time, away from the suite's own file work that keeps FSEvents busy
+const RUST_WATCHING: TStep = {
+	name: 'rust watching',
+	command: 'cargo',
+	args: ['test', '--quiet', '-p', 'kioku', '--lib', WATCHING, '--', '--test-threads=1']
+};
 // The whole workspace; the app allows only its explicit `return`, in its `[lints]`
 const CLIPPY: TStep = {
 	name: 'clippy',
@@ -72,8 +86,13 @@ await Promise.all(STATIC.map(run));
 if (tier !== 'check') {
 	await run(NOTICES);
 }
-if (tier !== 'check' || rustChanged()) {
+if (tier !== 'check' || changed(['src-tauri', 'crates'])) {
 	await run(RUST);
+	if (tier !== 'check' || changed([WATCHER])) {
+		await run(RUST_WATCHING);
+	} else {
+		console.log('rust watching: skipped, the branch changed nothing under the files module');
+	}
 	await run(CLIPPY);
 } else {
 	console.log('rust: skipped, the branch changed nothing under src-tauri/ or crates/');
@@ -159,11 +178,11 @@ function playwright(name: string, args: string[]): TStep {
 	return { name, command: 'pnpm', args: ['exec', 'playwright', 'test', ...args] };
 }
 
-/** Whether the branch changed Rust, see the header; without git's answer, it did */
-function rustChanged(): boolean {
+/** Whether the branch changed something under `folders`, see the header; without git's answer, it did */
+function changed(folders: string[]): boolean {
 	const git = (...args: string[]) => spawnSync('git', args, { cwd: APP, encoding: 'utf8' });
-	const rust = ['--', 'src-tauri', 'crates'];
-	const status = git('status', '--porcelain', ...rust);
+	const paths = ['--', ...folders];
+	const status = git('status', '--porcelain', ...paths);
 	if (status.status !== 0 || status.stdout.trim() !== '') {
 		return true;
 	}
@@ -171,7 +190,7 @@ function rustChanged(): boolean {
 		const base = git('merge-base', 'HEAD', ref);
 		// A ref that isn't there, such as a branch without an upstream, says nothing
 		return (
-			base.status === 0 && git('diff', '--quiet', base.stdout.trim(), 'HEAD', ...rust).status !== 0
+			base.status === 0 && git('diff', '--quiet', base.stdout.trim(), 'HEAD', ...paths).status !== 0
 		);
 	});
 }

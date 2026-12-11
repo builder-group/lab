@@ -6,7 +6,8 @@ import {
 	type BackupProgress,
 	type FilesChanged,
 	type ImportProgress,
-	type IndexProgress
+	type IndexProgress,
+	type MenuState
 } from './host';
 
 /** Runs inside the Tauri app, so native menus, window controls and Finder are there */
@@ -138,6 +139,16 @@ export function onAppClosing(flush: () => Promise<void>): () => void {
 			.finally(() => void commands.closingFlushed(event.payload));
 	});
 	return () => void unlisten.then((stop) => stop());
+}
+
+/**
+ * Tells the app menu what the window shows, so View's toggles say Show or Hide and Find is on only where a page can
+ * find. Nothing in the browser build, which has no app menu. See src-tauri/src/app/menu.rs
+ */
+export function setMenuState(state: MenuState): void {
+	if (isNative) {
+		void commands.setMenuState(state).catch((error: unknown) => console.error(error));
+	}
 }
 
 /** Calls `handler` when the person picks an app menu item that acts in the window. See src-tauri/src/app/menu.rs */

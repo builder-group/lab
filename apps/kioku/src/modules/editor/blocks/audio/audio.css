@@ -1,4 +1,4 @@
-/* Audio: the file's name and size over the window's player, in a quiet card as wide as the page */
+/* Audio: the file's name and size over its player, in a quiet card as wide as the page */
 .kioku-kernel .kioku-audio-box {
 	width: 100%;
 }
@@ -22,8 +22,20 @@
 	font-size: var(--content-caption);
 }
 
-.kioku-kernel .ProseMirror .kioku-media audio {
-	display: block;
-	width: 100%;
-	height: 36px;
+/* The player: play, the time played, the position and the length on one row, pulled to the card's left edge */
+.kioku-kernel .kioku-audio-player {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-left: -4px;
+}
+
+.kioku-kernel .kioku-audio-time {
+	flex-shrink: 0;
+	min-width: 30px;
+	color: var(--subtle);
+	font-size: var(--content-meta);
+	line-height: var(--content-meta-line);
+	font-variant-numeric: tabular-nums;
+	user-select: none;
 }

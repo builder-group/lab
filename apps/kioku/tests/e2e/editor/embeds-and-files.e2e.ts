@@ -88,6 +88,10 @@ test.describe('files', () => {
 			);
 		await expect(block(page, 'pdf').locator('iframe')).toHaveAttribute('src', /report\.pdf$/);
 		await expect(block(page, 'audio').locator('audio')).toHaveAttribute('src', /memo\.m4a$/);
+		// Played through the app's own player, not WebKit's control strip
+		await expect(block(page, 'audio').locator('audio')).not.toHaveAttribute('controls');
+		await expect(block(page, 'audio').getByRole('button', { name: 'Play' })).toBeVisible();
+		await expect(block(page, 'audio').getByRole('slider', { name: 'Position' })).toBeAttached();
 		const row = block(page, 'file').getByRole('button', { name: 'notes.zip' });
 		await expect(row).toContainText('9 bytes');
 		await expect(block(page, 'image').locator('img')).toBeVisible();
@@ -227,7 +231,7 @@ test.describe('files', () => {
 });
 
 test.describe('paste menu and bookmarks', () => {
-	test('should offer Mention, URL and Bookmark for a pasted address, and keep the link on Escape', async ({
+	test('should offer Mention, Bookmark and URL for a pasted address, and keep the link on Escape', async ({
 		page,
 		workspace
 	}) => {
@@ -237,11 +241,15 @@ test.describe('paste menu and bookmarks', () => {
 		await paste(editor(page), { 'text/plain': site.page });
 
 		const menu = page.getByRole('listbox', { name: 'Paste as' });
-		await expect(menu.getByRole('option')).toHaveText(['Mention', 'URL', 'Bookmark']);
+		await expect(menu.getByRole('option')).toHaveText(['Mention', 'Bookmark', 'URL']);
 		await expect(menu.getByRole('option', { name: 'Mention' })).toHaveAttribute(
 			'aria-selected',
 			'true'
 		);
+		// It stays through the page's save, a moment after the paste
+		await expect.poll(() => workspace.read('content.md')).toContain(site.page);
+		await settled(page);
+		await expect(menu).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(menu).toBeHidden();
 		await expect(editor(page).getByRole('link', { name: site.page })).toBeVisible();
@@ -285,13 +293,7 @@ test.describe('paste menu and bookmarks', () => {
 					[
 						'Intro',
 						'',
-						'```kioku-bookmark@1',
-						`url: ${site.page}`,
-						'title: Tide tables & moons',
-						'description: When the sea comes in.',
-						`image: content/${slug}-tide-tables.png`,
-						`icon: content/${slug}.png`,
-						'```',
+						`[Tide tables & moons](${site.page} "When the sea comes in.") {show=card image=content/${slug}-tide-tables.png icon=content/${slug}.png}`,
 						''
 					].join('\n')
 				)
@@ -325,14 +327,25 @@ test.describe('paste menu and bookmarks', () => {
 		site.close();
 	});
 
-	test('should not offer the menu for an address pasted into text', async ({ page, workspace }) => {
+	test('should offer the menu for an address pasted after text, whose bookmark goes below it', async ({
+		page,
+		workspace
+	}) => {
+		const site = await serveSite();
 		await openTitledPage(page, workspace, 'Content', 'See\n');
 		await editor(page).getByText('See').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' ');
-		await paste(editor(page), { 'text/plain': 'https://example.org/a' });
-		await settled(page);
-		await expect(page.getByRole('listbox', { name: 'Paste as' })).toBeHidden();
+		await paste(editor(page), { 'text/plain': site.page });
+		await page
+			.getByRole('listbox', { name: 'Paste as' })
+			.getByRole('option', { name: 'Bookmark' })
+			.click();
+		await expect(block(page, 'bookmark')).toContainText('Tide tables & moons');
+		await expect
+			.poll(() => workspace.read('content.md'))
+			.toContain(`See\n\n[Tide tables & moons](${site.page}`);
+		site.close();
 	});
 });
 
@@ -353,11 +366,7 @@ test.describe('embeds', () => {
 			[
 				'Intro',
 				'',
-				'```kioku-embed',
-				'url: https://www.youtube.com/watch?v=QEcGImetsBc&t=42',
-				'title: A talk about painting',
-				'image: content/youtube.com QEcGImetsBc.png',
-				'```',
+				'[A talk about painting](https://www.youtube.com/watch?v=QEcGImetsBc&t=42) {show=embed image="content/youtube.com QEcGImetsBc.png"}',
 				''
 			].join('\n')
 		);
@@ -366,9 +375,9 @@ test.describe('embeds', () => {
 		const menu = page.getByRole('listbox', { name: 'Paste as' });
 		await expect(menu.getByRole('option')).toHaveText([
 			'Mention',
-			'URL',
 			'Bookmark',
-			'Embed YouTube video'
+			'Embed YouTube video',
+			'URL'
 		]);
 		await page.keyboard.press('Escape');
 
@@ -382,6 +391,13 @@ test.describe('embeds', () => {
 		);
 		await expect(video.locator('img')).toHaveCount(0);
 		await expect(frame).toHaveAttribute('sandbox', /allow-scripts/);
+		// Its toolbar shows in the frame's top-right corner, as an image's and Notion's do
+		await video.locator('.kioku-embed-frame').hover();
+		const toolbar = video.getByRole('toolbar', { name: 'Block tools' });
+		await expect(toolbar).toHaveCSS('opacity', '1');
+		const shown = await box(video.locator('.kioku-embed-frame'));
+		const bar = await box(toolbar);
+		expect([bar.y - shown.y, shown.x + shown.width - (bar.x + bar.width)]).toEqual([4, 4]);
 		// Only the app's window may frame the player page
 		const src = (await frame.getAttribute('src')) ?? '';
 		const answer = await page.request.get(src);
@@ -394,7 +410,7 @@ test.describe('embeds', () => {
 		);
 	});
 
-	test('should wait for a click when Preferences say so, saying so, and load each embed as asked', async ({
+	test('should wait for a click when Kioku settings say so, saying so, and load each embed as asked', async ({
 		page,
 		workspace
 	}) => {
@@ -405,16 +421,9 @@ test.describe('embeds', () => {
 			workspace,
 			'Content',
 			[
-				'```kioku-embed',
-				'url: https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
-				'title: A song',
-				'```',
+				'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC {show=embed caption="A song"}',
 				'',
-				'```kioku-embed',
-				'url: https://vimeo.com/22439234',
-				'title: A short film',
-				'image: content/vimeo.com 22439234.png',
-				'```',
+				'https://vimeo.com/22439234 {show=embed image="content/vimeo.com 22439234.png" caption="A short film"}',
 				''
 			].join('\n')
 		);
@@ -431,7 +440,7 @@ test.describe('embeds', () => {
 		);
 
 		await page.keyboard.press('Meta+Comma');
-		const settings = page.getByRole('main', { name: 'Settings: Preferences' });
+		const settings = page.getByRole('main', { name: 'Settings: General' });
 		await expect(settings.getByText(/^Videos, maps, playlists and other pages/)).toBeVisible();
 		await settings.getByRole('combobox', { name: 'Load embeds' }).click();
 		await page.getByRole('option', { name: 'On click' }).click();
@@ -520,15 +529,9 @@ test.describe('embeds', () => {
 			workspace,
 			'Content',
 			[
-				'```kioku-embed',
-				'url: https://vimeo.com/22439234',
-				'title: A short film',
-				'```',
+				'https://vimeo.com/22439234 {show=embed caption="A short film"}',
 				'',
-				'```kioku-embed@1 {height=300}',
-				'url: https://www.google.com/maps/place/Kyoto+Station/@34.985,135.758,17z',
-				'title: Kyoto Station',
-				'```',
+				'https://www.google.com/maps/place/Kyoto+Station/@34.985,135.758,17z {show=embed caption="Kyoto Station" height=300}',
 				''
 			].join('\n')
 		);
@@ -570,13 +573,9 @@ test.describe('embeds', () => {
 			page,
 			workspace,
 			'Content',
-			[
-				'```kioku-embed@1',
-				'url: https://www.google.com/maps/place/Kyoto+Station',
-				'title: Kyoto Station',
-				'```',
-				''
-			].join('\n')
+			['[Kyoto Station](https://www.google.com/maps/place/Kyoto+Station) {show=embed}', ''].join(
+				'\n'
+			)
 		);
 		const frame = block(page, 'embed').locator('.kioku-embed-frame');
 		await expect(frame).toBeVisible();
@@ -595,7 +594,7 @@ test.describe('embeds', () => {
 		await page.mouse.up();
 		await expect
 			.poll(() => workspace.read('content.md'))
-			.toMatch(new RegExp(`kioku-embed@1 \\{height=${Math.round(drawn.height - 300)}\\}`));
+			.toContain(` {show=embed height=${Math.round(drawn.height - 300)}}`);
 	});
 
 	test('should make a video block given a YouTube link the embed of that video, as Notion does', async ({
@@ -616,7 +615,7 @@ test.describe('embeds', () => {
 		await expect(block(page, 'video')).toHaveCount(0);
 		await expect
 			.poll(() => workspace.read('content.md'))
-			.toContain('```kioku-embed@1\nurl: https://youtu.be/QEcGImetsBc\n');
+			.toContain('\nhttps://youtu.be/QEcGImetsBc {show=embed}\n');
 	});
 
 	test('should drag an embed’s width with the pills on its sides, kept centered', async ({
@@ -627,13 +626,9 @@ test.describe('embeds', () => {
 			page,
 			workspace,
 			'Content',
-			[
-				'```kioku-embed',
-				'url: https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
-				'title: A song',
-				'```',
-				''
-			].join('\n')
+			['[A song](https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC) {show=embed}', ''].join(
+				'\n'
+			)
 		);
 		const embed = block(page, 'embed');
 		const frame = embed.locator('.kioku-media-frame');
@@ -645,10 +640,10 @@ test.describe('embeds', () => {
 		await page.mouse.move(pill.x - 100, pill.y + pill.height / 2, { steps: 5 });
 		await page.mouse.up();
 
-		// The width is the block's attribute, on its opening line
+		// The width is the block's attribute, at its line's end
 		await expect
 			.poll(() => workspace.read('content.md'))
-			.toMatch(/^---\ntitle: Content\n---\n```kioku-embed@1 \{width=\d+\}\nurl: /);
+			.toMatch(/\[A song\]\(.*\) \{show=embed width=\d+\}\n$/);
 		// Narrower, with as much room on either side
 		await expect
 			.poll(async () => {
@@ -675,7 +670,7 @@ test.describe('embeds', () => {
 		// Named by the host and the image's name, as a file name is written
 		const slug = new URL(site.page).hostname.replace(/\./g, '-');
 		const first = `content/${slug}-tide-tables.png`;
-		await expect.poll(() => workspace.read('content.md')).toContain(`image: ${first}\n`);
+		await expect.poll(() => workspace.read('content.md')).toContain(`image=${first} `);
 
 		const refresh = async (): Promise<void> => {
 			await clickOnHover(
@@ -687,7 +682,7 @@ test.describe('embeds', () => {
 		// The same image: the same file, and no copy
 		await refresh();
 		await settled(page);
-		expect(await workspace.read('content.md')).toContain(`image: ${first}\n`);
+		expect(await workspace.read('content.md')).toContain(`image=${first} `);
 		expect(await workspace.exists(`content/${slug}-tide-tables-2.png`)).toBe(false);
 
 		// A new image: a file of its own, and the one it replaced gone
@@ -695,7 +690,7 @@ test.describe('embeds', () => {
 		await refresh();
 		await expect
 			.poll(() => workspace.read('content.md'))
-			.toContain(`image: content/${slug}-tide-tables-2.png\n`);
+			.toContain(`image=content/${slug}-tide-tables-2.png `);
 		await expect.poll(() => workspace.exists(first)).toBe(false);
 		site.close();
 	});

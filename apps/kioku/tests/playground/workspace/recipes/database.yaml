@@ -1,4 +1,3 @@
-$kioku: database@1
 title: Recipes
 icon: 🍳
 properties:
@@ -33,7 +32,7 @@ properties:
   - name: Ingredient list
     type: rollup
     relation: Ingredients
-    property: Name
+    property: title
     function: show
   - name: Quick
     type: formula

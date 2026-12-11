@@ -24,20 +24,15 @@ export class PageSource {
 	/** The spans of the text's top-level blocks the editor shows, in order */
 	blocks: readonly TSpan[] = [];
 	private frontmatter: TSpan | null = null;
-	// A leading level-1 heading that is the page's title, which the editor doesn't show and a save keeps
-	private title: TSpan | null = null;
+	// What the editor doesn't show and a save keeps, see `titleBlocks`
+	private title: readonly TSpan[] = [];
 	private pristine = new WeakMap<Node, number>();
 
 	constructor(readonly registry: BlockRegistry) {}
 
 	read(document: TMdDocument, text: string): Node {
 		const blocks = shownBlocks(document);
-		this.next(
-			text,
-			document.frontmatter?.span ?? null,
-			blocks,
-			document.leading_heading?.span ?? null
-		);
+		this.next(text, document.frontmatter?.span ?? null, blocks, titleBlocks(document));
 		const doc = readDocument({ ...document, blocks }, text, this.registry, this.rev);
 		this.rememberAll(doc);
 		return doc;
@@ -52,18 +47,18 @@ export class PageSource {
 
 	/**
 	 * Moves on to a new text, as an outside change brings; nodes read before count as changed. `blocks` are those the
-	 * editor shows, without `title`, a leading heading that is the page's title.
+	 * editor shows, without `title`, those of a leading heading that is the page's title.
 	 */
 	next(
 		text: string,
 		frontmatter: TSpan | null,
-		blocks: readonly { span: TSpan }[],
-		title: TSpan | null
+		blocks: readonly { span: TSpan | null }[],
+		title: readonly { span: TSpan | null }[]
 	): void {
 		this.text = text;
 		this.frontmatter = frontmatter;
-		this.title = title;
-		this.blocks = blocks.map((block) => block.span);
+		this.title = spansOf(title);
+		this.blocks = spansOf(blocks);
 		this.rev += 1;
 	}
 
@@ -100,11 +95,9 @@ export class PageSource {
 			frontmatter: this.frontmatter,
 			isPristine: (node) => this.isPristine(node)
 		});
-		const title = isPage ? this.title : null;
-		if (title != null) {
-			edit.blocks = [{ span: title }, ...edit.blocks];
-		}
-		return { doc, edit, plan, original: this.text, hasTitle: title != null };
+		const title = isPage ? this.title : [];
+		edit.blocks = [...title.map((span) => ({ span })), ...edit.blocks];
+		return { doc, edit, plan, original: this.text, titleCount: title.length };
 	}
 
 	isPristine(node: Node): boolean {
@@ -116,10 +109,9 @@ export class PageSource {
 	 * `settle` with the transaction's document once it is applied.
 	 */
 	place(tr: Transaction, save: TSave, output: TMdOutput, mapping: Mapping): number[] {
-		const [title, ...rest] = output.blocks;
-		const blocks = save.hasTitle ? rest : output.blocks;
-		const titleSpan = save.hasTitle ? (title?.span ?? null) : null;
-		this.next(output.text, output.frontmatter ?? null, blocks, titleSpan);
+		const title = output.blocks.slice(0, save.titleCount);
+		const blocks = output.blocks.slice(save.titleCount);
+		this.next(output.text, output.frontmatter ?? null, blocks, title);
 		return placeOutput(
 			tr,
 			save.plan,
@@ -174,14 +166,24 @@ export interface TSave {
 	edit: TEditDocument;
 	plan: TPlan[];
 	original: string;
-	/** Whether the edit's first block is the page's title heading, which the plan doesn't hold */
-	hasTitle: boolean;
+	/** How many of the edit's first blocks are the title's, which the plan doesn't hold */
+	titleCount: number;
+}
+
+/** The page's blocks as the editor shows them: without `titleBlocks` */
+export function shownBlocks(document: TMdDocument): TMdBlock[] {
+	return document.blocks.slice(titleBlocks(document).length);
 }
 
 /**
- * The page's blocks as the editor shows them: without the leading level-1 heading that is the page's title when it
- * has no `title:` (the format's COMPATIBILITY, "Titles"), which the page shows as its title instead
+ * The page's first blocks up to its `leading_heading`, after any empty lines above it, which the editor's parse keeps
+ * only while that heading is the page's title (`isHeadingTitle`), shown as the title instead
  */
-export function shownBlocks(document: TMdDocument): TMdBlock[] {
-	return document.leading_heading != null ? document.blocks.slice(1) : document.blocks;
+export function titleBlocks(document: TMdDocument): TMdBlock[] {
+	const heading = document.leading_heading?.span;
+	return heading != null ? document.blocks.filter((block) => block.span[1] <= heading[1]) : [];
+}
+
+function spansOf(blocks: readonly { span: TSpan | null }[]): TSpan[] {
+	return blocks.flatMap(({ span }) => (span != null ? [span] : []));
 }
