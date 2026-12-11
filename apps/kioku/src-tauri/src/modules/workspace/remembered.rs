@@ -5,6 +5,7 @@
 use crate::common::whole_file;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 const FILE: &str = "workspaces";
 
@@ -15,6 +16,9 @@ const LIMIT: usize = 64;
 /// again, so a failed write isn't an error.
 pub fn remember(dir: &Path, folder: &str) {
     let real = real(folder);
+    // One change at a time, so two opens at once never read the same list and the later write loses the earlier one
+    static WRITING: Mutex<()> = Mutex::new(());
+    let _writing = WRITING.lock().unwrap_or_else(|e| e.into_inner());
     let mut list: Vec<PathBuf> = read(dir).into_iter().filter(|p| *p != real).collect();
     list.insert(0, real);
     list.truncate(LIMIT);
