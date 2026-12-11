@@ -388,6 +388,11 @@ test.describe('databases', () => {
 		await page.setViewportSize({ width: 1000, height: 720 });
 		await playground.open(page);
 		await openDatabase(page, 'Projects');
+		// The rows' sideways scroll bar takes room under them, as macOS's do with a mouse or when always shown
+		await page.addStyleTag({
+			content:
+				'[data-slot="table-scroll"] { scrollbar-width: auto; scrollbar-color: auto; } [data-slot="table-scroll"]::-webkit-scrollbar { height: 15px; }'
+		});
 		const grid = page.getByRole('grid', { name: 'Pages' });
 		const name = grid.getByRole('columnheader', { name: 'Name', exact: true });
 		await expect(name).toBeVisible();
@@ -414,12 +419,27 @@ test.describe('databases', () => {
 		const [edge] = await shadows();
 		const head = await box(name);
 		const last = await box(grid.getByRole('row').last());
-		// Under the rows, New page has none
-		const foot = await box(page.getByRole('main').getByText('New page', { exact: true }));
 		expect(edge?.top).toBeLessThanOrEqual(head.y);
-		expect(edge?.bottom).toBeGreaterThanOrEqual(last.y + last.height - 1);
-		expect(edge?.bottom).toBeLessThanOrEqual(foot.y);
-		expect(Math.abs((edge?.right ?? 0) - (head.x + head.width))).toBeLessThan(1);
+		// It ends with the last row, above the scroll bar
+		expect(Math.abs((edge?.bottom ?? 0) - (last.y + last.height))).toBeLessThan(1);
+		// One straight line: the frozen cells end at it, in the header and the rows alike, and draw no line of their own
+		const ends = await grid.evaluate((table) =>
+			[...table.querySelectorAll('tr')].flatMap((tr) => {
+				const cell = [...tr.querySelectorAll(':scope > .sticky')].at(-1);
+				if (cell == null) {
+					return [];
+				}
+				const style = getComputedStyle(cell);
+				const hasLine =
+					style.borderRightWidth !== '0px' && style.borderRightColor !== 'rgba(0, 0, 0, 0)';
+				return [{ right: cell.getBoundingClientRect().right, hasLine }];
+			})
+		);
+		expect(ends.length).toBeGreaterThan(1);
+		for (const end of ends) {
+			expect(Math.abs(end.right - (edge?.right ?? 0))).toBeLessThan(0.5);
+			expect(end.hasLine).toBe(false);
+		}
 	});
 
 	test('should keep each header over its column however a wide table scrolls sideways: focus, the wheel or the keys', async ({
