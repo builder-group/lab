@@ -132,9 +132,7 @@ Synced text
 
 [[life-hub/projects]]
 
-```kioku.view@1
-database: life-hub/archive
-```
+[[life-hub/archive]]
 
 ```kioku.view@1
 database: life-hub/tasks

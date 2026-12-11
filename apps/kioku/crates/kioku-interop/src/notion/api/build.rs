@@ -1311,16 +1311,12 @@ impl<'a> Build<'a> {
             .get(database)
             .is_some_and(|s| !s.is_empty());
         let yaml = if is_own {
-            let object = &self.model.databases[database];
-            if object["is_inline"].as_bool() != Some(true) {
-                self.changed(
-                    Area::Views,
-                    "Full-page databases in a page, a link in Notion and now their first view",
-                );
+            // A full-page database is a link in its page, as a subpage is
+            if self.model.databases[database]["is_inline"].as_bool() != Some(true) {
+                return Some(blocks::link_line(&self.link_to(database)?));
             }
-            let source = self.database_source.get(database)?.clone();
-            let folder = self.source_folder.get(&source)?.clone();
-            views::inline_yaml(&folder)
+            let source = self.database_source.get(database)?;
+            views::inline_yaml(self.source_folder.get(source)?)
         } else {
             // A linked view: Notion answers its database with no data sources of its own, and each of its views
             // names the data source it shows
@@ -1846,14 +1842,6 @@ impl Cx for PageCx<'_, '_> {
             return None;
         }
         self.build.database_view(database, &self.page.clone())
-    }
-
-    fn subpage_block(&mut self, page: &str) -> Option<EditBlock> {
-        if !self.build.bare_wrappers.contains(page) {
-            return None;
-        }
-        let database = self.build.wrapper.get(page)?.clone();
-        self.build.database_view(&database, &self.page.clone())
     }
 
     fn date(&self, text: &str) -> Option<DateValue> {
