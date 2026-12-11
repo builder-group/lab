@@ -730,7 +730,11 @@ const NewViewPicker: React.FC<TNewViewPickerProps> = (props) => {
 	];
 	return (
 		<Popover open opener={null} onOpenChange={(isOpen) => !isOpen && onClose()}>
-			<PopoverContent anchor={anchor} aria-label="New view" className="flex w-(--w-menu) flex-col p-0">
+			<PopoverContent
+				anchor={anchor}
+				aria-label="New view"
+				className="flex w-(--w-menu) flex-col p-0"
+			>
 				<SearchList
 					className="max-h-64"
 					items={items}
