@@ -21,17 +21,18 @@
 }
 
 /*
- * The / menu's query on Notion's faint chip, 5.5px around the text without moving it, with "Type to search" after
+ * The / menu's query, and a typed `[[` or `@` search, on Notion's faint chip, 5.5px around the text without moving it,
+ * the / menu's with "Type to search" after
  * the slash until something is typed
  */
-.kioku-kernel .ProseMirror .kioku-slash-pill {
+.kioku-kernel .ProseMirror .kioku-query-pill {
 	margin: 0 -5.5px;
 	padding: 5.5px;
 	border-radius: var(--radius-button);
 	background: color-mix(in oklab, var(--base-content) 3%, transparent);
 }
 
-.kioku-kernel .ProseMirror .kioku-slash-pill-open {
+.kioku-kernel .ProseMirror .kioku-query-pill-open {
 	margin-right: 0;
 	padding-right: 0;
 	border-radius: var(--radius-button) 0 0 var(--radius-button);

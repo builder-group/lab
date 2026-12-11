@@ -108,8 +108,13 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 	});
 
 	React.useEffect(() => search.handleKeys(onKey), [search, onKey]);
+	const isShown = query != null && !isHidden;
+	React.useEffect(() => {
+		search.setMarked?.(isShown);
+		return () => search.setMarked?.(false);
+	}, [search, isShown]);
 
-	if (query == null || isHidden) {
+	if (!isShown) {
 		return null;
 	}
 	// Below the line, as Notion's, and above it only when not even four rows fit below
@@ -117,7 +122,8 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 		width: 352,
 		maxHeight: 320,
 		minBelow: 150,
-		gap: 4
+		// Clear of the typed text's pill, as the `/` menu
+		gap: 6
 	});
 	const label = query.trigger === '@' ? 'Mention' : 'Link to page';
 	return (

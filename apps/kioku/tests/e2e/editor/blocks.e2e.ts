@@ -1010,8 +1010,19 @@ test.describe('blocks', () => {
 		await page.keyboard.type(' @Zinnia');
 		const menu = page.getByRole('listbox', { name: 'Mention' });
 		await expect(menu.getByRole('option').last()).toHaveAccessibleName('New page Zinnia');
+		// What was typed is on the gray pill the / menu's has, until the menu closes
+		const pill = editor(page).locator('.kioku-query-pill');
+		await expect(pill).toHaveText('@Zinnia');
+		await page.keyboard.press('Escape');
+		await expect(menu).toBeHidden();
+		await expect(pill).toHaveCount(0);
+		await page.keyboard.type('s');
+		await expect(pill).toHaveText('@Zinnias');
+		await page.keyboard.press('Backspace');
+		await expect(menu.getByRole('option').last()).toHaveAccessibleName('New page Zinnia');
 		await page.keyboard.press('Enter');
 		await expect(menu).toBeHidden();
+		await expect(pill).toHaveCount(0);
 		await expect.poll(() => workspace.read('Seeds.md')).toContain('Sow in March. [[Zinnia]]');
 	});
 
@@ -1549,7 +1560,7 @@ test.describe('block chrome', () => {
 		const lines = Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`);
 		await openPage(page, workspace, 'Blocks', `${lines.join('\n\n')}\n`);
 		const menu = page.getByRole('listbox', { name: 'Blocks' });
-		const pill = editor(page).locator('.kioku-slash-pill');
+		const pill = editor(page).locator('.kioku-query-pill');
 
 		// With room below the line, the menu opens below it, and shows Quote and Callout without scrolling
 		await editor(page).getByText('Line 2', { exact: true }).click();

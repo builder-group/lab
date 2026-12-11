@@ -430,7 +430,7 @@ function decorations(state: EditorState): DecorationSet | null {
 	if (head > anchor.from) {
 		items.push(
 			Decoration.inline(anchor.from, head, {
-				class: isEmpty ? 'kioku-slash-pill kioku-slash-pill-open' : 'kioku-slash-pill'
+				class: isEmpty ? 'kioku-query-pill kioku-query-pill-open' : 'kioku-query-pill'
 			})
 		);
 	}
