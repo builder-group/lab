@@ -30,7 +30,7 @@ export function rankPages(
 	const folded = foldText(query.trim());
 	const found: TRanked[] = [];
 	for (const page of pages) {
-		const byTitle = rankMatch(page.title, query, { wordStarts: true });
+		const byTitle = rankMatch(page.title, query);
 		const match = byTitle ?? (page.name != null ? rankMatch(page.name, query) : null);
 		if (match != null) {
 			found.push({

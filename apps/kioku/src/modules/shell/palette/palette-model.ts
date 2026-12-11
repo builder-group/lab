@@ -94,7 +94,7 @@ export function rankNamed(items: TItem[], query: string): { items: TItem[]; isNa
 	let isNamed = false;
 	const ranked = items
 		.flatMap((item) => {
-			const found = rankMatch(item.label, query, { wordStarts: true });
+			const found = rankMatch(item.label, query);
 			if (found != null) {
 				isNamed = isNamed || isStart(found);
 				return [{ item: { ...item, matches: found.positions }, score: found.score }];

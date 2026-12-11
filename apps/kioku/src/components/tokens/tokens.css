@@ -1021,8 +1021,8 @@
 }
 
 /*
- * ⌘K's results list the sidebar's pages, so they take its Medium row and gap, one line each, Spotlight's taller than a
- * menu's
+ * ⌘K's results list the sidebar's pages, so they take its Medium row and gap, Spotlight's taller than a menu's, with a
+ * two-line row for a page found by its text
  */
 @utility density-palette {
 	@apply control-regular rows-menu;

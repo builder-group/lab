@@ -321,14 +321,7 @@ export { addDays, addMonths, isoDay, parseDateText, type TDateRange, twoDigits }
 export { errorMessage } from './lib/error-message';
 export { followPointer } from './lib/follow-pointer';
 export { focusInPlace, focusOnMount, keepScroll, wholeRowsHeight } from './lib/popup-scroll';
-export {
-	foldText,
-	MATCH_KINDS,
-	rankMatch,
-	type TMatch,
-	type TMatchKind,
-	type TRankOptions
-} from './lib/rank-match';
+export { foldText, MATCH_KINDS, rankMatch, type TMatch, type TMatchKind } from './lib/rank-match';
 export { capitalize } from './lib/text';
 export { isTypingTarget } from './lib/typing-target';
 export {
