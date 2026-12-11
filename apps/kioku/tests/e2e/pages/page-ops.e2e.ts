@@ -45,7 +45,7 @@ test.describe('page ops', () => {
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		await expect(title).toHaveText('Lisbon');
 		await title.fill('Porto');
-		await title.press('Enter');
+		await title.press('ArrowDown');
 
 		// The page, its folder and what points at them move as one, the file named for the new title. The files
 		// land one after another, so each is waited for rather than read once after the first. A link that no longer

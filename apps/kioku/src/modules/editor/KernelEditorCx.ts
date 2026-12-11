@@ -1171,9 +1171,9 @@ export class KernelEditorCx {
 	}
 
 	/**
-	 * Where runs of blocks, each by its blocks' positions, are in the page's text once every change is saved: the first
-	 * and the last block of each the text holds, which it doesn't an empty line at an end. A save moves no block, so
-	 * the positions hold through it.
+	 * Where runs of blocks, each by its blocks' positions, are in the page's text once every change is saved: of each
+	 * run the first and the last block the text holds, so not an empty line at an end. A save moves no block, so the
+	 * positions hold through it.
 	 */
 	async placesAt(runs: readonly (readonly number[])[]): Promise<TBlockPlace[]> {
 		await this.settle();

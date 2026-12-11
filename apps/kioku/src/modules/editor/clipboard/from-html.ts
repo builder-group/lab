@@ -24,12 +24,12 @@ export function htmlToBlocks(html: string, registry: BlockRegistry): Node[] {
 	const document = new DOMParser().parseFromString(html, 'text/html');
 	clean(document.body);
 	const blocks = new HtmlBlocks(registry).blocksOf(document.body);
-	const isRoom = (block: Node): boolean =>
+	const isEmptyLine = (block: Node): boolean =>
 		registry.isDefault(block.attrs['kind']) &&
 		block.childCount === 1 &&
 		block.firstChild?.childCount === 0;
-	const first = blocks.findIndex((block) => !isRoom(block));
-	const last = blocks.findLastIndex((block) => !isRoom(block));
+	const first = blocks.findIndex((block) => !isEmptyLine(block));
+	const last = blocks.findLastIndex((block) => !isEmptyLine(block));
 	return first < 0 ? [] : blocks.slice(first, last + 1);
 }
 
@@ -107,8 +107,8 @@ class HtmlBlocks {
 			const spec = this.registry.claimWith(this.registry.require('image'), attrs);
 			return newBlock(spec, attrs);
 		}
-		const isRoom = line.content.content.every((node) => node.type.name === 'hard_break');
-		return newBlock(this.registry.defaultBlock, {}, isRoom ? Fragment.empty : line.content);
+		const isEmptyLine = line.content.content.every((node) => node.type.name === 'hard_break');
+		return newBlock(this.registry.defaultBlock, {}, isEmptyLine ? Fragment.empty : line.content);
 	}
 
 	// Inline nodes as a line, read by ProseMirror's parser with the marks below

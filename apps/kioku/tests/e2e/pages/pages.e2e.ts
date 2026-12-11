@@ -138,7 +138,7 @@ test.describe('pages', () => {
 		await expect(title).toHaveText('Garden plan');
 
 		await title.fill('Allotment');
-		await title.press('Enter');
+		await title.press('ArrowDown');
 
 		// The file and its links follow the title in one change. Its files land one after another, the moved file
 		// before its new title, so each is waited for rather than read once after the first
@@ -193,7 +193,7 @@ test.describe('pages', () => {
 		await expect(editor(page).getByRole('heading', { name: 'Project' })).toHaveCount(0);
 
 		await title.fill('Project tools');
-		await title.press('Enter');
+		await title.press('ArrowDown');
 		// The file takes its new name before its title is written
 		await expect
 			.poll(() => workspace.read('project-tools.md').catch(() => null))
