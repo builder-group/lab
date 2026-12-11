@@ -30,7 +30,7 @@ pub enum AppMenu {
     ToggleSidebar,
     ShowChanges,
     TogglePagePanel,
-    ToggleMarkdownMode,
+    ToggleTextMode,
     NextTab,
     PreviousTab,
     OpenSettings,
@@ -92,8 +92,8 @@ const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 13] = [
     ),
     // ⇧⌘\, since ⌘\ toggles the sidebar, as in Notion
     (
-        AppMenu::ToggleMarkdownMode,
-        "toggle_markdown_mode",
+        AppMenu::ToggleTextMode,
+        "toggle_text_mode",
         "Edit as Markdown",
         "Backslash",
         true,
@@ -146,7 +146,10 @@ const MENU_ONLY_COMMANDS: [(AppMenu, &str, &str, Option<&str>); 3] = [
 pub struct MenuState {
     pub is_sidebar_shown: bool,
     pub is_page_panel_shown: bool,
-    pub is_markdown_mode: bool,
+    /// Whether the page or database in front shows as its file's text
+    pub is_text_mode: bool,
+    /// Whether a database is in front, whose file is YAML
+    pub is_database: bool,
     /// Whether a page in front can find in its text
     pub can_find: bool,
 }
@@ -173,8 +176,10 @@ fn toggle_label(id: &str, state: &MenuState) -> Option<&'static str> {
         } else {
             "Show Page Info"
         }),
-        "toggle_markdown_mode" => Some(if state.is_markdown_mode {
+        "toggle_text_mode" => Some(if state.is_text_mode {
             "Edit as Page"
+        } else if state.is_database {
+            "Edit as YAML"
         } else {
             "Edit as Markdown"
         }),
@@ -256,7 +261,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     };
     let sidebar_toggle = item("toggle_sidebar")?;
     let page_panel_toggle = item("toggle_page_panel")?;
-    let markdown_toggle = item("toggle_markdown_mode")?;
+    let markdown_toggle = item("toggle_text_mode")?;
     let find = menu_only("find")?;
     let full_screen = PredefinedMenuItem::fullscreen(app, Some("Enter Full Screen"))?;
 
@@ -352,7 +357,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         toggles: vec![
             ("toggle_sidebar", sidebar_toggle),
             ("toggle_page_panel", page_panel_toggle),
-            ("toggle_markdown_mode", markdown_toggle),
+            ("toggle_text_mode", markdown_toggle),
         ],
         find,
         full_screen,
@@ -544,22 +549,20 @@ mod tests {
         let shown = MenuState {
             is_sidebar_shown: true,
             is_page_panel_shown: true,
-            is_markdown_mode: true,
+            is_text_mode: true,
+            is_database: false,
             can_find: false,
         };
         let hidden = MenuState {
             is_sidebar_shown: false,
             is_page_panel_shown: false,
-            is_markdown_mode: false,
+            is_text_mode: false,
+            is_database: false,
             can_find: true,
         };
         let words = |state: &MenuState| {
-            return [
-                "toggle_sidebar",
-                "toggle_page_panel",
-                "toggle_markdown_mode",
-            ]
-            .map(|id| toggle_label(id, state).unwrap_or(""));
+            return ["toggle_sidebar", "toggle_page_panel", "toggle_text_mode"]
+                .map(|id| toggle_label(id, state).unwrap_or(""));
         };
         assert_eq!(
             words(&shown),
@@ -569,6 +572,11 @@ mod tests {
             words(&hidden),
             ["Show Sidebar", "Show Page Info", "Edit as Markdown"]
         );
+        let database = MenuState {
+            is_database: true,
+            ..hidden
+        };
+        assert_eq!(words(&database)[2], "Edit as YAML");
         // Each toggle is built with the words of the window as it opens, the sidebar shown, the rest not
         let opening = MenuState {
             is_sidebar_shown: true,

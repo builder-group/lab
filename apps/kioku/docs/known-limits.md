@@ -30,12 +30,12 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 ## The editor
 
 - Adding, duplicating or removing a table column rewrites the whole table, and a simple table has no row or column colors, header column or Fit to width, which GFM tables can't hold; a table with a row holding more cells than its header is edited as its Markdown; and inline code inside bold or italic text reads as code alone.
-- The caret moves into and out of page columns as the browser moves it. A file block links files in the workspace only, and an image's alt text is edited in its Markdown only, such as in Markdown mode. The import from Notion fetches no previews, so its bookmarks show their host and its videos no poster until Refresh preview.
+- The caret moves into and out of page columns as the browser moves it. A file block links files in the workspace only, and an image's alt text is edited in its Markdown only, such as in text mode. The import from Notion fetches no previews, so its bookmarks show their host and its videos no poster until Refresh preview.
 - Code blocks have no in-block search and no line numbers.
 - A synced block's copy is read-only: its original edits in its own page, which a click in the copy opens in the side peek.
 - Turn into Page makes the page and leaves a link at once. The new page's title is the block's text without its formatting, its mentions and links included.
 - The icon picker has emoji and uploads but no icon set of its own.
-- Typing in Markdown mode isn't in the page's undo history once the mode is left, and its own history is gone then. Its highlighting is CodeMirror's grammar, so it can differ in places from a Markdown code block's.
+- Typing in text mode isn't in the page's undo history once the mode is left, and its own history is gone then. Its highlighting is CodeMirror's grammar, so it can differ in places from a Markdown code block's.
 
 ## Databases
 

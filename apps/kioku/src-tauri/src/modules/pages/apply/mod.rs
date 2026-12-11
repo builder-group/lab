@@ -47,12 +47,12 @@ use crate::modules::database::new_row::RowLink;
 use crate::modules::files::{self, trust, version, watcher, FilesChanged};
 use crate::modules::pages::rename as pages_rename;
 use crate::modules::trash;
-use kioku_format::frontmatter;
 use kioku_format::names::stem_of;
 use kioku_markdown::Span;
 use properties::{edit_database, link, rename_option, rename_property, set_properties};
 use relocate::{
-    duplicate, move_into, new_title, place, put_last, rename, retitle, with_title, write_with_title,
+    duplicate, move_into, name_by_title, new_title, new_title_in, place, put_last, rename, retitle,
+    with_title, write_with_title,
 };
 use remove::{delete, restore, revert_changes, undiscard};
 use serde::Serialize;
@@ -138,6 +138,9 @@ pub enum Op {
     /// name is the page's own leaves the name as it is, such as one only its case changed in, or the name a page
     /// renamed outside Kioku has until its title next changes.
     Retitle { from: String, title: String },
+    /// Renames a page or database to the name its title gives it, as `Retitle` does, for a title typed into its file,
+    /// which the typing's saves leave where it is
+    NameByTitle { path: String },
     /// Deletes a page or a folder with everything in it
     Delete { path: String },
     /// Takes changes not in a version yet out of files, each `(path, scope)`, in order, as one change: one file's
@@ -599,10 +602,10 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             base,
             merge,
         } => {
-            // A new `title:` renames the page too, as the title field does, except while typing in Markdown mode,
-            // where the file follows the title once it is committed in the title field
+            // A new `title:` renames the page or database too, as the title field does, except while typing in the
+            // file's text, where each letter would be a new name
             let title = (merge != Merge::KeepNew)
-                .then(|| new_title(root, &path, &frontmatter::parse(&text).0))
+                .then(|| new_title_in(root, author, &path, &text))
                 .flatten();
             let Some(title) = title else {
                 return Ok(write(root, author, path, text, base, merge)?);
@@ -656,6 +659,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             index,
         } => place(root, author, from, folder, others, index),
         Op::Retitle { from, title } => Ok(retitle(root, author, from, title)?),
+        Op::NameByTitle { path } => Ok(name_by_title(root, author, path)?),
         Op::Anchor { path, block, base } => blocks::anchor(root, author, path, block, base),
         Op::Sync {
             path,
@@ -843,6 +847,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
     let paths = match op {
         Op::Write { path, .. }
         | Op::Delete { path }
+        | Op::NameByTitle { path }
         | Op::Undiscard { path, to: None, .. }
         | Op::SetProperties { path, .. }
         | Op::SetFavorite { path, .. }
@@ -1006,7 +1011,7 @@ mod tests {
     use crate::modules::database::commands::rename_option;
     use crate::modules::files::commands::read_text;
     use crate::modules::history::commands::{make_version, switch_branch};
-    use crate::modules::pages::commands::{add_file, write_text};
+    use crate::modules::pages::commands::{self, add_file, write_text};
     use crate::modules::pages::commands::{place_path, remove_path, rename_path};
     use crate::modules::testing::{
         agent, agent_writes, origin_of, read, saved_plan, seen, workspace, PLAN,
@@ -1460,6 +1465,50 @@ mod tests {
 
         assert_eq!(read(&dir, "garden-notes.md"), titled);
         assert_eq!(read(&dir, "Other.md"), "See [[garden-notes]].\n");
+    }
+
+    #[test]
+    fn a_new_title_in_a_databases_file_renames_its_folder() {
+        let (dir, root) = saved_plan();
+        let books = "title: Books\nviews: []\n";
+        write_text(
+            root.clone(),
+            "books/database.yaml".into(),
+            books.into(),
+            None,
+        )
+        .unwrap();
+        write_text(
+            root.clone(),
+            "Other.md".into(),
+            "See [[books]].\n".into(),
+            None,
+        )
+        .unwrap();
+        make_version(root.clone(), None).unwrap();
+
+        // An agent's edit at once
+        let first = base_id(dir.path(), "books/database.yaml");
+        let shelf = books.replace("Books", "Shelf");
+        agent_edit(
+            dir.path(),
+            "s1",
+            "books/database.yaml",
+            first,
+            shelf.clone(),
+        )
+        .unwrap();
+        assert_eq!(read(&dir, "shelf/database.yaml"), shelf);
+        assert_eq!(read(&dir, "Other.md"), "See [[shelf]].\n");
+
+        // Typing only once it is done
+        let file = "shelf/database.yaml".to_string();
+        let typed = books.replace("Books", "Library");
+        commands::save_page(root.clone(), file, typed.clone(), Some(shelf)).unwrap();
+        let named = commands::name_by_title(root.clone(), "shelf".into()).unwrap();
+        assert_eq!(named.answer.path, "library");
+        assert_eq!(read(&dir, "library/database.yaml"), typed);
+        assert_eq!(read(&dir, "Other.md"), "See [[library]].\n");
     }
 
     #[test]

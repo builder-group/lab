@@ -454,7 +454,7 @@ fn write(
     };
 }
 
-/// The reply to an edit whose new title renamed the page
+/// The reply to an edit whose new title renamed the page or database
 fn retitled(relocated: &apply::Relocated) -> String {
     let mut out = reply(&relocated.path, Wrote::Written);
     if !relocated.moves.is_empty() {

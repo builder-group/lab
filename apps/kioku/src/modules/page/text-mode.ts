@@ -7,39 +7,39 @@ import { createState } from 'feature-state';
  * open, as how far each page was scrolled is, and never written to a file.
  */
 
-/** The pages shown as Markdown, each by its place, see `markdownPlace` */
-export const $markdownPlaces = createState<ReadonlySet<string>>(new Set());
+/** The pages shown as Markdown, each by its place, see `textPlace` */
+export const $textPlaces = createState<ReadonlySet<string>>(new Set());
 
-/** Where a page shows for its Markdown mode: the tab `tab` and the page by its key, which its renames keep */
-export function markdownPlace(tab: string, pageKey: string): string {
+/** Where a page shows for its text mode: the tab `tab` and the page by its key, which its renames keep */
+export function textPlace(tab: string, pageKey: string): string {
 	return `${tab}\n${pageKey}`;
 }
 
-export function toggleMarkdownMode(place: string): void {
-	setMarkdownMode(place, !$markdownPlaces.get().has(place));
+export function toggleTextMode(place: string): void {
+	setTextMode(place, !$textPlaces.get().has(place));
 }
 
-export function setMarkdownMode(place: string, isMarkdown: boolean): void {
-	const places = $markdownPlaces.get();
-	if (places.has(place) === isMarkdown) {
+export function setTextMode(place: string, isText: boolean): void {
+	const places = $textPlaces.get();
+	if (places.has(place) === isText) {
 		return;
 	}
 	const next = new Set(places);
-	if (isMarkdown) {
+	if (isText) {
 		next.add(place);
 	} else {
 		next.delete(place);
 	}
-	$markdownPlaces.set(next);
+	$textPlaces.set(next);
 }
 
 /**
- * Where Markdown mode puts the caret in a page's file, `text`, for the caret the page's editor had: at the same place
+ * Where text mode puts the caret in a page's file, `text`, for the caret the page's editor had: at the same place
  * in the line that holds its block's text, else after the text before the caret, else at the start of the body,
  * after the frontmatter. A block's text with marks, such as bold, isn't in the file as it reads, so the text before
  * the caret finds its line.
  */
-export function markdownCaret(text: string, caret: TEditorCaret | null): number {
+export function textCaret(text: string, caret: TEditorCaret | null): number {
 	const body = bodyStart(text);
 	if (caret == null || typeof caret === 'string') {
 		return body;

@@ -404,6 +404,14 @@ pub fn retitle_page(
     return relocated(&root(&root_path)?, op, &[]);
 }
 
+/// Renames a database to the name its title gives it, once a title typed into its `database.yaml` is done, see
+/// `Op::NameByTitle`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn name_by_title(root_path: String, path: String) -> Result<Listed<Relocated>, KiokuError> {
+    return relocated(&root(&root_path)?, Op::NameByTitle { path }, &[]);
+}
+
 /// Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
 /// favorites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
 /// has there is refused with `createdMeanwhile`.

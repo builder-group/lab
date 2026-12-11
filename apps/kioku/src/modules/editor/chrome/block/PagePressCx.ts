@@ -133,7 +133,7 @@ export class PagePressCx {
 		if (!isPage || event.altKey || event.metaKey || event.ctrlKey) {
 			return null;
 		}
-		// The editor stays mounted, hidden, while Markdown mode or a review shows
+		// The editor stays mounted, hidden, while text mode or a review shows
 		if (!view.dom.getClientRects().length) {
 			return null;
 		}

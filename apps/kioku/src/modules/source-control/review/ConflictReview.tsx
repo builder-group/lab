@@ -3,7 +3,7 @@ import React from 'react';
 import { Button, CheckIcon, EmptyState, tellError } from '@/components';
 import type { ConflictFile, ConflictKeep, FileState, SyncConflicts } from '@/environment';
 import { cn } from '@/lib';
-import { MarkdownText } from '../../editor';
+import { FileText } from '../../editor';
 import {
 	ownerPath,
 	parentPath,
@@ -380,7 +380,7 @@ const ConflictEditor: React.FC<TConflictEditorProps> = (props) => {
 			</p>
 			{draft != null ? (
 				<div className="rounded-(--radius-card) border-[0.5px] border-(--card-edge)">
-					<MarkdownText initial={draft} autoFocus onChange={(t) => (textRef.current = t)} />
+					<FileText initial={draft} autoFocus onChange={(t) => (textRef.current = t)} />
 				</div>
 			) : null}
 			<div className="flex justify-end gap-1">

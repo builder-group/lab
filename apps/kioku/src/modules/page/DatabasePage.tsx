@@ -1,25 +1,49 @@
-import { useCompute } from 'feature-react/state';
+import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { toasts, tryOrTell } from '@/components';
+import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
 import { PAGE_TITLE, PageFrame } from '@/ui';
 import { DatabaseBody, useDatabaseSchema } from '../database';
 import type { TLineEditorHandle } from '../editor';
 import { LineText, TitleField } from '../links';
-import { useIsReadOnly, useWorkspace, useWrittenTitle, type TPageIcon } from '../workspace';
+import {
+	joinPath,
+	ownerPath,
+	useIsReadOnly,
+	useWorkspace,
+	useWrittenTitle,
+	type PageCx,
+	type TPageIcon,
+	type WorkspaceCx
+} from '../workspace';
 import { PageCover, PageHeader, type THeaderKey } from './PageHeader';
 import { DatabasePanel, type TPagePanelSlot } from './PagePanel';
+import { $textPlaces, setTextMode, textPlace as textPlaceOf } from './text-mode';
+import { TextMode } from './TextMode';
 
 /**
  * A database folder's page: its cover, icon and title like a page's, then its views and rows. With `panel`, it also
- * renders its page panel there.
+ * renders its page panel there. With `textPlace`, it shows its `database.yaml` as text in place of itself while text
+ * mode is on for it there, see `TextMode`.
  */
 export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
-	const { folder, panel = null } = props;
+	const { folder, panel = null, textPlace = null } = props;
 	const workspace = useWorkspace();
 	const isReadOnly = useIsReadOnly();
 	const database = useDatabaseSchema(folder);
 	const { schema, editSchema } = database;
+	const isTextMode = useCompute(
+		$textPlaces,
+		(places) => textPlace != null && places.has(textPlace),
+		[textPlace]
+	);
+	// Once the page showed, text mode is the person's to switch on, and takes the caret
+	const [hasShown, setHasShown] = React.useState(!isTextMode);
+	if (!isTextMode && !hasShown) {
+		setHasShown(true);
+	}
 
 	if (schema == null) {
 		return null;
@@ -38,6 +62,18 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 		void editSchema({ kind: 'setIcon', icon: icon?.value ?? null });
 		workspace.tree.showIcon(folder, icon);
 	};
+	const pagePanel =
+		panel != null
+			? createPortal(<DatabasePanel folder={folder} slot={panel} />, panel.element)
+			: null;
+	if (isTextMode && !isReadOnly) {
+		return (
+			<>
+				<DatabaseText folder={folder} autoFocus={hasShown} />
+				{pagePanel}
+			</>
+		);
+	}
 	// The cover's image path is relative to the database folder, as a page's is to the page
 	const coverBase = `${folder}/database.yaml`;
 	return (
@@ -66,9 +102,7 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 				</PageHeader>
 				<DatabaseBody folder={folder} schema={schema} database={database} />
 			</PageFrame>
-			{panel != null
-				? createPortal(<DatabasePanel folder={folder} slot={panel} />, panel.element)
-				: null}
+			{pagePanel}
 		</>
 	);
 };
@@ -77,6 +111,88 @@ interface TDatabasePageProps {
 	folder: string;
 	/** Where the page panel shows, while it does */
 	panel?: TPagePanelSlot | null;
+	/** Where the database follows text mode, see `textPlace`: a tab's does, and the side peek's doesn't */
+	textPlace?: string | null;
+}
+
+/**
+ * A database's `database.yaml` as text. Its typing is saved and merged as a page's in text mode is, by a `PageCx` of the
+ * file. YAML that doesn't read stays typed, and the bar says why; leaving it, also by closing the page, tells so and
+ * keeps it for the next time. A title typed here gives the folder its name once the mode is left.
+ */
+const DatabaseText: React.FC<{ folder: string; autoFocus: boolean }> = (props) => {
+	const { folder, autoFocus } = props;
+	const workspace = useWorkspace();
+	const [page] = React.useState(() =>
+		workspace.openPage(joinPath(folder, DATABASE_FILE), { isTab: true, isTextMode: true })
+	);
+	const text = useFeatureState(page.$text);
+	const problem = useFeatureState(page.$problem);
+	// The text as last typed, `null` before any typing
+	const typedRef = React.useRef<string | null>(null);
+	React.useEffect(() => {
+		const leave = page.mount();
+		return () => {
+			leave();
+			void leaveText(workspace, page, typedRef.current);
+		};
+	}, [workspace, page]);
+
+	if (text == null) {
+		return null;
+	}
+	return (
+		<TextMode
+			initial={text}
+			language="yaml"
+			problem={problem}
+			readOnly={false}
+			autoFocus={autoFocus}
+			caret={0}
+			onReady={(handle) => page.setText(handle)}
+			onChange={(next) => {
+				typedRef.current = next;
+				page.saveText(next);
+			}}
+		/>
+	);
+};
+
+async function leaveText(
+	workspace: WorkspaceCx,
+	page: PageCx,
+	typed: string | null
+): Promise<void> {
+	const before = page.$text.get();
+	await page.flush();
+	const folder = ownerPath(page.path);
+	const unsaved = page.unsavedOnClose();
+	if (unsaved != null) {
+		const id = toasts.add({
+			title: `“${workspace.tree.pageTitle(folder)}” wasn't saved`,
+			description: `${unsaved.problem}. Your typing is kept here until you go on with it.`,
+			type: 'error',
+			actionProps: {
+				children: 'Edit as YAML',
+				onClick: () => {
+					workspace.tabs.open(folder);
+					const tab = workspace.tabs.$current.get().id;
+					setTextMode(textPlaceOf(tab, workspace.paths.pageKey(folder)), true);
+				}
+			}
+		});
+		workspace.openPages.keepTyping(page.path, { ...unsaved, toast: id });
+		return;
+	}
+	if (before != null && typed != null && titleLine(typed) !== titleLine(before)) {
+		await tryOrTell("Couldn't rename the database", async () => {
+			await workspace.pages.nameByTitle(folder);
+		});
+	}
+}
+
+function titleLine(yaml: string): string | undefined {
+	return /^title:.*$/m.exec(yaml)?.[0];
 }
 
 /**

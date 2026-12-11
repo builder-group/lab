@@ -114,7 +114,7 @@ describe('PageCx class', () => {
 			async (kind) => {
 				// Prepare
 				const files = workspace(kind);
-				const page = new PageCx(files, 'garden-plan.md', { isTab: true, isMarkdownMode: false });
+				const page = new PageCx(files, 'garden-plan.md', { isTab: true, isTextMode: false });
 				page.mount();
 				await settled();
 				const typing = editor();
@@ -168,7 +168,7 @@ describe('PageCx class', () => {
 					return text;
 				}
 			);
-			const page = new PageCx(files, 'garden-plan.md', { isTab: true, isMarkdownMode: false });
+			const page = new PageCx(files, 'garden-plan.md', { isTab: true, isTextMode: false });
 			page.mount();
 			await settled();
 			const set = (day: string) =>
@@ -209,7 +209,7 @@ describe('PageCx class', () => {
 		it('should write the text before it back from it when ⌘Z takes it back at once', async () => {
 			// Prepare
 			const files = workspace();
-			const page = new PageCx(files, 'garden-plan.md', { isTab: true, isMarkdownMode: false });
+			const page = new PageCx(files, 'garden-plan.md', { isTab: true, isTextMode: false });
 			page.mount();
 			await settled();
 			page.setEditor(editor());

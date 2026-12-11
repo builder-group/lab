@@ -129,6 +129,11 @@ export const commands = {
 	/**  Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path` */
 	retitlePage: (rootPath: string, path: string, title: TitleInput) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title })),
 	/**
+	 *  Renames a database to the name its title gives it, once a title typed into its `database.yaml` is done, see
+	 *  `Op::NameByTitle`
+	 */
+	nameByTitle: (rootPath: string, path: string) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("name_by_title", { rootPath, path })),
+	/**
 	 *  Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
 	 *  favorites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
 	 *  has there is refused with `createdMeanwhile`.
@@ -727,7 +732,7 @@ export const IMPORT_REPORT = "imported-from-notion.md" as const;
 
 export const LOCKED_KEY = "locked" as const;
 
-export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
+export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_text_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
 
 export const OPENABLE_LINKS = ["https://","http://","mailto:","tel:"] as const;
 
@@ -794,7 +799,7 @@ export type AgentSetup = {
 export type AppClosing = number;
 
 /**  An app menu item that acts in the window, sent to it as an `app-menu` event */
-export type AppMenu = "new_page" | "new_tab" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_markdown_mode" | "next_tab" | "previous_tab" | "open_settings" | "close_workspace" | "find" | "show_shortcuts";
+export type AppMenu = "new_page" | "new_tab" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_text_mode" | "next_tab" | "previous_tab" | "open_settings" | "close_workspace" | "find" | "show_shortcuts";
 
 /**  A page, or a database in its title, that links to another, once however many links it has */
 export type Backlink = {
@@ -1535,7 +1540,10 @@ export type Made = {
 export type MenuState = {
 	isSidebarShown: boolean,
 	isPagePanelShown: boolean,
-	isMarkdownMode: boolean,
+	/**  Whether the page or database in front shows as its file's text */
+	isTextMode: boolean,
+	/**  Whether a database is in front, whose file is YAML */
+	isDatabase: boolean,
 	/**  Whether a page in front can find in its text */
 	canFind: boolean,
 };

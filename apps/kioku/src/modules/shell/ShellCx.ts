@@ -11,7 +11,7 @@ import {
 	type ImportSummary
 } from '@/environment';
 import { blurActive, isTypingTarget } from '@/lib';
-import { $markdownPlaces, markdownPlace, toggleMarkdownMode } from '../page';
+import { $textPlaces, textPlace, toggleTextMode } from '../page';
 import { toggleShownReviewMode } from '../source-control';
 import {
 	pageAncestors,
@@ -257,15 +257,14 @@ export class ShellCx {
 			case 'toggle_page_panel':
 				this.pagePanel.toggle();
 				break;
-			// Page or Markdown, in a page tab the Markdown mode of the page in front and in a review the review's tabs
-			case 'toggle_markdown_mode':
+			// Page or Markdown, in a page or database tab the text mode of what is in front and in a review the review's tabs
+			case 'toggle_text_mode':
 				if (this.isPageTab()) {
-					const tab = tabs.$current.get();
-					if (tab.path != null) {
-						toggleMarkdownMode(markdownPlace(tab.id, this.workspace.paths.pageKey(tab.path)));
-					}
-				} else {
+					toggleTextMode(this.tabTextPlace());
+				} else if (!this.isDatabaseTab()) {
 					toggleShownReviewMode();
+				} else if (!this.workspace.tree.$isReadOnly.get()) {
+					toggleTextMode(this.tabTextPlace());
 				}
 				break;
 			// The window's own, which it runs before it hands a command here; asked for directly, it runs them still
@@ -396,15 +395,14 @@ export class ShellCx {
 			const isHome = this.isAway();
 			const tab = this.workspace.tabs.$current.get();
 			const isPage = !isHome && tab.path != null && this.isPageTab();
-			const isMarkdownMode =
-				isPage &&
-				tab.path != null &&
-				$markdownPlaces.get().has(markdownPlace(tab.id, this.workspace.paths.pageKey(tab.path)));
+			const isDatabase = !isHome && this.isDatabaseTab();
+			const isTextMode = (isPage || isDatabase) && $textPlaces.get().has(this.tabTextPlace());
 			const state = {
 				isSidebarShown: this.window.sidebar.$isOpen.get(),
 				isPagePanelShown: !isHome && this.pagePanel.isShown(this.pagePanel.frontPane()),
-				isMarkdownMode,
-				canFind: isPage && !isMarkdownMode
+				isTextMode,
+				isDatabase,
+				canFind: isPage && !isTextMode
 			};
 			const next = JSON.stringify(state);
 			if (next !== sent) {
@@ -419,7 +417,7 @@ export class ShellCx {
 			this.pagePanel.$state.listen(send),
 			this.workspace.$peek.listen(send),
 			this.workspace.tabs.$tabs.listen(send),
-			$markdownPlaces.listen(send)
+			$textPlaces.listen(send)
 		];
 		window.addEventListener('focusin', send);
 		return () => {
@@ -430,9 +428,20 @@ export class ShellCx {
 		};
 	}
 
-	/** Whether the current tab shows a page, the only kind of tab with Markdown mode and page shortcuts */
+	/** Whether the current tab shows a page, the only kind of tab with page shortcuts */
 	isPageTab(): boolean {
 		return this.workspace.tree.isPage(this.workspace.tabs.$path.get());
+	}
+
+	private isDatabaseTab(): boolean {
+		const path = this.workspace.tabs.$path.get();
+		return path != null && this.workspace.tree.$databases.get().has(path);
+	}
+
+	// Where the page or database of the current tab has its text mode
+	private tabTextPlace(): string {
+		const tab = this.workspace.tabs.$current.get();
+		return textPlace(tab.id, this.workspace.paths.pageKey(tab.path ?? ''));
 	}
 }
 

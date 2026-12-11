@@ -35,7 +35,7 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [What Rust owns and what the window owns](rust-and-the-window.md): what must hold with the window closed is Rust's
 - [One Markdown engine, in Rust](one-markdown-engine.md): `kioku-markdown` on comrak, with byte spans and a write guard
 - [Kioku's own editor kernel on ProseMirror](editor-kernel.md): one block node for every kind, blocks declared as data
-- [CodeMirror for Markdown mode](codemirror-for-markdown-mode.md): a page's file as text, byte for byte, back to the page through `receive`
+- [CodeMirror for text mode](codemirror-for-text-mode.md): a page's file as text, byte for byte, back to the page through `receive`
 - [One write pipeline for the app and agents](one-write-pipeline.md): `pages::apply` under one file lock
 - [The watcher checks that FSEvents keeps up](the-watcher-checks-it-keeps-up.md): a probe on the stream every 2 seconds while someone may be looking, and changes found by their stamps while it is late
 - [Undo for data is the window's inverse ops](data-undo.md): ⌘Z on cells, cards, properties and views through the same ops, the editor keeping its own

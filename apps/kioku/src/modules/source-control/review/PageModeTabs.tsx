@@ -6,7 +6,7 @@ export type TPageMode = 'page' | 'markdown';
 
 /**
  * Page or Markdown in a review of a page in Changes and History: comparing a change two ways is a review tool, so the
- * review's bar keeps the switch, where a page tab has none and leaves Markdown mode to its ⋯ and ⇧⌘\. It switches
+ * review's bar keeps the switch, where a page tab has none and leaves text mode to its ⋯ and ⇧⌘\. It switches
  * what is shown, so it is a row of `Tab`s on a track, in the bar before its other controls, where a change of the
  * content's width below can't move it. ⇧⌘\ switches it, `toggleShownReviewMode`, and the tab that isn't current names
  * the key in its tooltip, so the key is learned. ← and → move between the two, as in every tab row.

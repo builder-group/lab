@@ -62,6 +62,7 @@ commands![
     pages::commands::duplicate_path,
     pages::commands::remove_path,
     pages::commands::retitle_page,
+    pages::commands::name_by_title,
     pages::commands::rename_path,
     pages::commands::move_path,
     pages::commands::place_path,

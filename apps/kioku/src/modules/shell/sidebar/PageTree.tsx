@@ -239,7 +239,7 @@ const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 		isFavorite,
 		page: null,
 		settings: null,
-		isMarkdownMode: false,
+		isTextMode: false,
 		sidebar: {
 			rename: canRename ? () => setIsRenaming(true) : undefined,
 			newPageInside: canHoldPages ? newPageInside : undefined,

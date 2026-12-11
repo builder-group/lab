@@ -1,6 +1,6 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
-import { yamlFrontmatter } from '@codemirror/lang-yaml';
+import { yaml, yamlFrontmatter } from '@codemirror/lang-yaml';
 import { syntaxHighlighting, syntaxTree } from '@codemirror/language';
 import { search, searchKeymap } from '@codemirror/search';
 import {
@@ -23,14 +23,15 @@ import {
 	type ViewUpdate
 } from '@codemirror/view';
 import React from 'react';
-import { markdownTextHighlight } from './highlight';
-import type { TMarkdownTextHandle, TMarkdownTextProps } from './MarkdownText';
+import type { TFileTextHandle, TFileTextLanguage, TFileTextProps } from './FileText';
+import { fileTextHighlight } from './highlight';
 import { textChanges } from './text-changes';
 
-/** The CodeMirror editor behind `MarkdownText`, loaded with it */
-export const MarkdownTextView: React.FC<TMarkdownTextProps> = (props) => {
+/** The CodeMirror editor behind `FileText`, loaded with it */
+export const FileTextView: React.FC<TFileTextProps> = (props) => {
 	const {
 		initial,
+		language = 'markdown',
 		readOnly = false,
 		autoFocus = false,
 		caret = 0,
@@ -60,6 +61,7 @@ export const MarkdownTextView: React.FC<TMarkdownTextProps> = (props) => {
 				doc: initial,
 				extensions: [
 					EXTENSIONS,
+					LANGUAGES[language],
 					editable.of(readOnlyExtension(readOnly)),
 					EditorView.updateListener.of((update) => {
 						const isOwn = update.transactions.some(
@@ -73,7 +75,7 @@ export const MarkdownTextView: React.FC<TMarkdownTextProps> = (props) => {
 			})
 		});
 		viewRef.current = view;
-		const handle: TMarkdownTextHandle = {
+		const handle: TFileTextHandle = {
 			text: () => view.state.doc.toString(),
 			receive: (text) => {
 				const changes = textChanges(view.state.doc.toString(), text);
@@ -109,7 +111,7 @@ export const MarkdownTextView: React.FC<TMarkdownTextProps> = (props) => {
 		viewRef.current?.dispatch({ effects: editable.reconfigure(readOnlyExtension(readOnly)) });
 	}, [editable, readOnly]);
 
-	return <div ref={hostRef} className={className} data-markdown-text />;
+	return <div ref={hostRef} className={className} data-file-text />;
 };
 
 function readOnlyExtension(readOnly: boolean): Extension {
@@ -154,7 +156,7 @@ function frontmatterLines(state: EditorState): DecorationSet {
 
 // MARK: - Setup
 
-// ⇧⌘\ leaves Markdown mode and ⇧⌘G opens Versions, so CodeMirror's bindings of them go
+// ⇧⌘\ leaves text mode and ⇧⌘G opens Versions, so CodeMirror's bindings of them go
 function withoutAppKeys(bindings: readonly KeyBinding[]): KeyBinding[] {
 	return bindings.filter((b) => b.key !== 'Shift-Mod-\\' && b.key !== 'Shift-Mod-g');
 }
@@ -251,11 +253,7 @@ const EXTENSIONS: Extension = [
 	history(),
 	drawSelection(),
 	EditorView.lineWrapping,
-	yamlFrontmatter({
-		content: markdown({ base: markdownLanguage, completeHTMLTags: false, pasteURLAsLink: false })
-	}),
-	syntaxHighlighting(markdownTextHighlight),
-	frontmatterTint,
+	syntaxHighlighting(fileTextHighlight),
 	search({ top: true }),
 	// The search panel's words in Kioku's sentence case
 	EditorState.phrases.of({
@@ -270,6 +268,18 @@ const EXTENSIONS: Extension = [
 		'close': 'Close'
 	}),
 	keymap.of(withoutAppKeys([...searchKeymap, ...historyKeymap, ...defaultKeymap])),
-	EditorView.contentAttributes.of({ 'aria-label': 'Markdown text', 'spellcheck': 'false' }),
+	EditorView.contentAttributes.of({ spellcheck: 'false' }),
 	theme
 ];
+
+/** What each kind of file adds: its syntax and its name for screen readers */
+const LANGUAGES: Record<TFileTextLanguage, Extension> = {
+	markdown: [
+		yamlFrontmatter({
+			content: markdown({ base: markdownLanguage, completeHTMLTags: false, pasteURLAsLink: false })
+		}),
+		frontmatterTint,
+		EditorView.contentAttributes.of({ 'aria-label': 'Markdown text' })
+	],
+	yaml: [yaml(), EditorView.contentAttributes.of({ 'aria-label': 'YAML text' })]
+};
