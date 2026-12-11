@@ -309,7 +309,9 @@ impl Ctx<'_> {
         ) else {
             return (None, None);
         };
-        let tail = syntax::tail(&self.text[start..end], first == 0);
+        // The node after an escape starts after its `\\`, as in `\{color=red}`, whose braces are text
+        let is_escaped = self.text[..start].ends_with('\\');
+        let tail = syntax::tail(&self.text[start..end], first == 0 && !is_escaped);
         if tail.attrs.is_none() && tail.anchor.is_none() {
             return (None, None);
         }
@@ -321,7 +323,7 @@ impl Ctx<'_> {
                 let Some(map) = self.map(node) else {
                     return (None, None);
                 };
-                let Some(to) = map.iter().position(|at| node.span.start + at == text_end) else {
+                let Some(to) = map.iter().position(|&at| at == text_end - node.span.start) else {
                     return (None, None);
                 };
                 piece(node, &map, 0, to)
