@@ -67,7 +67,6 @@ test.describe('page ops', () => {
 		const favorites = sidebar(page).getByRole('tree', { name: 'Favorites' });
 		await expect(favorites.getByRole('treeitem', { name: 'Porto' })).toBeVisible();
 		await expect(editor(page)).toContainText('Day 1');
-		await settled(page);
 
 		// A renamed template stays its database's default
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();

@@ -191,6 +191,26 @@ describe('FileTree class', () => {
 		expect(listed).toEqual([1, 3]);
 	});
 
+	it('should keep a favorite that moved among the favorites at its new path', async () => {
+		// Prepare
+		const tree = new FileTree('/workspace', 'Workspace', () => {});
+		fileEntries.mockResolvedValueOnce([page('garden.md'), page('lisbon.md')]);
+		vi.mocked(commands.readSettings).mockResolvedValueOnce({
+			...NO_SETTINGS,
+			favorites: ['garden.md', 'lisbon.md']
+		});
+		await tree.refresh();
+
+		// Act
+		tree.take(
+			{ gone: ['lisbon.md'], entries: [{ ...page('porto.md'), after: null }], names: NO_NAMES },
+			[{ from: 'lisbon.md', to: 'porto.md' }]
+		);
+
+		// Assert
+		expect(tree.$favorites.get()).toEqual(['garden.md', 'porto.md']);
+	});
+
 	it('should name the workspace by kioku.yaml, else by its folder', async () => {
 		const tree = new FileTree('/workspace', 'Workspace', () => {});
 		fileEntries.mockResolvedValue([]);
