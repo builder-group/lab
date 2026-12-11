@@ -291,4 +291,46 @@ test.describe('dates', () => {
 		await page.keyboard.press('Escape');
 		await expect(finished).toContainText('Today');
 	});
+
+	test('should close the Date format submenu once the pointer rests on another row, and keep it while the pointer heads there, as Notion’s', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openToday(page);
+		await page.locator('[data-property="Date"]').click();
+		const formatRow = page.getByRole('button', { name: 'Date format' });
+		const formats = page.getByRole('dialog', { name: 'Date format' });
+		// Include time, a row with a switch rather than a button, right under Date format
+		const timeRow = page
+			.locator('label')
+			.filter({ has: page.getByRole('switch', { name: 'Include time' }) });
+
+		// With the real pointer in steps: straight down from Date format onto Include time closes the submenu
+		const start = await box(formatRow);
+		const from = { x: start.x + start.width / 2, y: start.y + start.height / 2 };
+		await page.mouse.move(from.x - 24, from.y);
+		await page.mouse.move(from.x, from.y, { steps: 4 });
+		await expect(formats).toBeVisible();
+		const below = await box(timeRow);
+		await page.mouse.move(from.x, below.y + below.height / 2, { steps: 8 });
+		await expect(formats).toBeHidden();
+
+		// A diagonal from Date format into the submenu, crossing Include time on the way, keeps it, and its option
+		// takes the click
+		await page.mouse.move(from.x, from.y, { steps: 4 });
+		await expect(formats).toBeVisible();
+		const into = await box(formats);
+		expect(into.x).toBeGreaterThan(from.x);
+		const via = { x: below.x + below.width * 0.75, y: below.y + below.height / 2 };
+		const x = into.x + 16;
+		const to = { x, y: from.y + ((via.y - from.y) / (via.x - from.x)) * (x - from.x) };
+		expect(to.y).toBeLessThan(into.y + into.height);
+		await page.mouse.move(to.x, to.y, { steps: 16 });
+		await expect(formats).toBeVisible();
+		await formats.getByRole('button', { name: 'Relative', exact: true }).click();
+		await expect
+			.poll(() => playground.read('daily/database.yaml'))
+			.toContain('  - name: Date\n    type: date\n    format: relative\n');
+	});
 });
