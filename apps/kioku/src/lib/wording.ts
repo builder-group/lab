@@ -1,8 +1,10 @@
-import { addDays, isoDay, twoDigits, type TDateRange } from './dates';
+import { addDays, isoDay, twoDigits, type TDateRange } from '@/components';
+
+export { capitalize } from '@/components';
 
 /*
- * How the window writes dates, times and numbers, one style on every device whatever its region: American English
- * names, the day before the month, "2 Dec 2026", and a 24-hour clock, "09:24", see docs/writing-ui.md. Dates are
+ * How the window writes dates, times and numbers, one style on every device whatever its region: American English,
+ * the month before the day, "Dec 2, 2026", and a 24-hour clock, "09:24", see docs/writing-ui.md. Dates are
  * written from the names below rather than by `Intl`, whose words change with the engine's ICU version ("Sept" or
  * "Sep", "," or "at"); numbers use `Intl` in `LOCALE`.
  */
@@ -12,20 +14,19 @@ export type TWhen = number | string;
 
 // MARK: - Days
 
-/** "2 Dec 2026" */
+/** "Dec 2, 2026" */
 export function fullDay(when: TWhen): string {
 	const day = dayParts(when);
-	return day == null ? String(when) : `${day.date} ${MONTHS[day.month]} ${day.year}`;
+	return day == null ? String(when) : monthDay(day, true);
 }
 
-/** "2 Dec", with the year in another year than `now`'s: "2 Dec 2025" */
+/** "Dec 2", with the year in another year than `now`'s: "Dec 2, 2025" */
 export function shortDay(when: TWhen, now = Date.now()): string {
 	const day = dayParts(when);
 	if (day == null) {
 		return String(when);
 	}
-	const year = day.year === new Date(now).getFullYear() ? '' : ` ${day.year}`;
-	return `${day.date} ${MONTHS[day.month]}${year}`;
+	return monthDay(day, day.year !== new Date(now).getFullYear());
 }
 
 /** "Wednesday" */
@@ -64,22 +65,22 @@ export function clock(when: TWhen): string {
 	return `${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
 }
 
-/** A moment in full, "2 Dec 2026 at 09:24": in tooltips, menus and the page panel */
+/** A moment in full, "Dec 2, 2026 at 09:24": in tooltips, menus and the page panel */
 export function fullTime(ms: number): string {
 	return `${fullDay(ms)} at ${clock(ms)}`;
 }
 
-/** A day of History: "Today", "Yesterday", "17 Oct", or "17 Oct 2025" in another year */
+/** A day of History: "Today", "Yesterday", "Oct 17", or "Oct 17, 2025" in another year */
 export function recentDay(ms: number, now = Date.now()): string {
 	return nearDay(ms, isoDay(new Date(now))) ?? shortDay(ms, now);
 }
 
-/** When a version was made, as its header says it: "Today at 09:24", "17 Oct at 09:24" */
+/** When a version was made, as its header says it: "Today at 09:24", "Oct 17 at 09:24" */
 export function recentTime(ms: number, now = Date.now()): string {
 	return `${recentDay(ms, now)} at ${clock(ms)}`;
 }
 
-/** "just now", "5 min ago", "3 h ago", then the day: "12 Nov" */
+/** "just now", "5 min ago", "3 h ago", then the day: "Nov 12" */
 export function relativeTime(ms: number, now = Date.now()): string {
 	const seconds = Math.round((now - ms) / 1000);
 	if (seconds < 45) {
@@ -96,7 +97,7 @@ export function relativeTime(ms: number, now = Date.now()): string {
 	return shortDay(ms, now);
 }
 
-/** An age for a narrow place: "now", "5m", "2h", "3d", then the day: "17 Oct" */
+/** An age for a narrow place: "now", "5m", "2h", "3d", then the day: "Oct 17" */
 export function shortAge(ms: number, now = Date.now()): string {
 	const minutes = Math.round((now - ms) / 60_000);
 	if (minutes < 1) {
@@ -123,8 +124,8 @@ export type TDateStyle = 'full' | 'short' | 'iso' | 'relative';
 
 /**
  * A stored day or range as a date property or a date mention shows it, with each day's time after it, like Notion:
- * "12 Oct 2026 14:30" and "1 Jul → 30 Sep 2026" by default, the start's year only when it differs. In other styles:
- * "12 October 2026" full, "12/10/2026" short, "2026-10-12" ISO, and Today, Tomorrow or Yesterday relative on those
+ * "Oct 12, 2026 14:30" and "Jul 1 → Sep 30, 2026" by default, the start's year only when it differs. In other styles:
+ * "October 12, 2026" full, "10/12/2026" short, "2026-10-12" ISO, and Today, Tomorrow or Yesterday relative on those
  * days, from `today`. A value that isn't a stored day shows as written.
  */
 export function dateText(
@@ -153,22 +154,16 @@ function dateValueDay(
 	const [month, date] = [twoDigits(day.month + 1), twoDigits(day.date)];
 	switch (style) {
 		case 'full':
-			return `${day.date} ${FULL_MONTHS[day.month]} ${day.year}${time}`;
+			return `${FULL_MONTHS[day.month]} ${day.date}, ${day.year}${time}`;
 		case 'short':
-			return `${date}/${month}/${day.year}${time}`;
+			return `${month}/${date}/${day.year}${time}`;
 		case 'iso':
 			return `${day.year}-${month}-${date}${time}`;
 		default: {
 			const near = style === 'relative' ? nearDay(value, today) : null;
-			const year = withYear ? ` ${day.year}` : '';
-			return `${near ?? `${day.date} ${MONTHS[day.month]}${year}`}${time}`;
+			return `${near ?? monthDay(day, withYear)}${time}`;
 		}
 	}
-}
-
-/** `text` with its first letter upper case, for a label that starts a sentence */
-export function capitalize(text: string): string {
-	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 // MARK: - Numbers
@@ -234,6 +229,11 @@ export function fileName(file: string): string {
 	}
 }
 
+/** A folder's name, the last part of its path, which names a workspace that isn't open */
+export function folderName(path: string): string {
+	return path.split('/').findLast(Boolean) ?? path;
+}
+
 // MARK: - Names
 
 // Grouping and currency follow American English, the app's words: "1,234.5", "$1,234.50"
@@ -270,6 +270,12 @@ interface TDayParts {
 	weekday: number;
 	/** `HH:MM`, `null` for a stored day without a time */
 	time: string | null;
+}
+
+/** "Dec 2", with its year "Dec 2, 2026" */
+function monthDay(day: TDayParts, withYear: boolean): string {
+	const monthAndDay = `${MONTHS[day.month]} ${day.date}`;
+	return withYear ? `${monthAndDay}, ${day.year}` : monthAndDay;
 }
 
 /** A moment's local day, or a stored day's parts; `null` for text that isn't a stored day */

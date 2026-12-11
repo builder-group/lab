@@ -1,8 +1,8 @@
 import React from 'react';
 import { Button, cardVariants, FolderOpenIcon, LoaderCircleIcon } from '@/components';
 import { onIndexProgress, type IndexProgress } from '@/environment';
-import { cn, count } from '@/lib';
-import { SIDEBAR_WIDTH } from '../ShellCx';
+import { cn, count, folderName } from '@/lib';
+import { SIDEBAR_WIDTH } from '../sidebar/SidebarFrameCx';
 
 /**
  * The window while a workspace opens: the shell's outline and the folder's name, so it is never blank. A big
@@ -18,7 +18,7 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 	// reads as stuck
 	const step = `${path ?? ''}:${reading?.done ?? -1}`;
 	const [slowStep, setSlowStep] = React.useState<string | null>(null);
-	const name = path?.split('/').filter(Boolean).pop() ?? null;
+	const name = path == null ? null : folderName(path);
 
 	React.useEffect(() => onIndexProgress(setReading), []);
 
@@ -48,7 +48,7 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 						>
 							<LoaderCircleIcon
 								aria-hidden
-								className="text-faint size-(--icon-sm) shrink-0 animate-spin"
+								className="text-faint size-icon-sm shrink-0 animate-spin"
 							/>
 							{isReading
 								? `Reading ${count(reading.total)} pages… ${count(reading.done)} done`
@@ -70,11 +70,11 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 									'Git may be waiting for permission to read this folder, or another app is using it.'}
 							</p>
 							<div className="mt-3 flex gap-1">
-								<Button variant="solid" intent="primary" size="base" onClick={onChoose}>
+								<Button variant="default" intent="primary" size="xl" onClick={onChoose}>
 									<FolderOpenIcon />
 									Choose another folder
 								</Button>
-								<Button variant="ghost" size="base" onClick={onBack}>
+								<Button variant="ghost" size="xl" onClick={onBack}>
 									Back
 								</Button>
 							</div>

@@ -84,6 +84,15 @@ test.describe('visual', { tag: '@visual' }, () => {
 				...WINDOW,
 				mask: changing(page)
 			});
+			// The code block hovered: its tools bare and muted in the card's padding, as Notion's
+			const code = page.locator('.kk-block[data-kind="code"]').first();
+			await code.scrollIntoViewIfNeeded();
+			await code.locator('code').hover();
+			await expect(code.getByRole('toolbar', { name: 'Block tools' })).toHaveCSS('opacity', '1');
+			await expect(page).toHaveScreenshot(`page-code-hovered-${scheme}.png`, {
+				...WINDOW,
+				mask: changing(page)
+			});
 		});
 
 		test(`should draw a table, ${scheme}`, async ({ page, visual }) => {
@@ -93,14 +102,38 @@ test.describe('visual', { tag: '@visual' }, () => {
 				...WINDOW,
 				mask: changing(page)
 			});
+			// A cell selected with the keys, ringed in the accent
+			await page.getByRole('grid', { name: 'Pages' }).focus();
+			await page.keyboard.press('ArrowDown');
+			await page.keyboard.press('ArrowRight');
+			await expect(page).toHaveScreenshot(`table-cell-selected-${scheme}.png`, {
+				...WINDOW,
+				mask: changing(page)
+			});
 		});
 
 		test(`should draw Settings, ${scheme}`, async ({ page, visual }) => {
 			await page.emulateMedia({ colorScheme: scheme });
+			// Named, as Home's is, since Kioku settings names the workspace in its Workspaces, and a folder's name is made
+			// anew each run
+			await visual.write('kioku.yaml', 'name: Field journal\n');
 			await open(page, visual, 'Field notes');
 			await page.keyboard.press('Meta+Comma');
-			await expect(page.getByRole('main', { name: 'Settings: Preferences' })).toBeVisible();
+			await expect(page.getByRole('main', { name: 'Settings: General' })).toBeVisible();
+			await expect(
+				sidebar(page).getByRole('button', { name: 'Field journal', exact: true })
+			).toBeVisible();
+			// The pointer leaves the sidebar row it opened the page from, which now holds a settings section
+			await page.mouse.move(1200, 880);
 			await expect(page).toHaveScreenshot(`settings-${scheme}.png`, WINDOW);
+			// Appearance, whose Theme is macOS 27's form control, the chosen segment on the accent
+			await sidebar(page)
+				.getByRole('navigation', { name: 'Settings sections' })
+				.getByRole('button', { name: 'Appearance', exact: true })
+				.click();
+			await expect(page.getByRole('main', { name: 'Settings: Appearance' })).toBeVisible();
+			await page.mouse.move(1200, 880);
+			await expect(page).toHaveScreenshot(`settings-appearance-${scheme}.png`, WINDOW);
 		});
 
 		test(`should draw Home, ${scheme}`, async ({ page, visual }) => {
@@ -114,11 +147,13 @@ test.describe('visual', { tag: '@visual' }, () => {
 			await expect(workspaces.getByRole('button', { name: 'Field journal' })).toContainText(
 				'Field notes'
 			);
-			await expect(page.getByRole('region', { name: 'Recent' }).getByRole('button')).toHaveCount(2);
-			// The folder's path, which differs from run to run
+			await expect(
+				page.getByRole('region', { name: 'Recently visited' }).getByRole('button')
+			).toHaveCount(2);
+			// The folder's path, which differs from run to run, cut in its middle to fit
 			await expect(page).toHaveScreenshot(`home-${scheme}.png`, {
 				...WINDOW,
-				mask: [workspaces.getByText(visual.root)]
+				mask: [workspaces.getByTitle(visual.root)]
 			});
 		});
 	}
@@ -131,10 +166,13 @@ test.describe('visual', { tag: '@visual' }, () => {
 		await visual.write('Morning.md', 'Before anything else:\n\n![[Promise#^promise]]\n');
 		visual.commit();
 		await open(page, visual, 'Morning');
-		// The copy with its label, as the pointer over it shows them
+		// The copy selected, with its frame and label, as the selection shows them
 		const copy = page.locator('.kk-block[data-kind="embedded"]');
 		await expect(copy).toContainText('Walk before work.');
-		await copy.hover({ position: { x: 400, y: 4 } });
+		await page.getByText('Before anything else:').click();
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('ArrowDown');
+		await page.mouse.move(0, 0);
 		await expect(copy.getByRole('button', { name: 'Synced to 1 other page' })).toBeVisible();
 		await expect(page).toHaveScreenshot('synced-copy-light.png', {
 			...WINDOW,
@@ -142,13 +180,52 @@ test.describe('visual', { tag: '@visual' }, () => {
 		});
 
 		await sidebar(page).getByRole('treeitem', { name: 'Promise', exact: true }).click();
+		// The original with the caret in it, its frame and label showing
 		const original = page.locator('.kk-block[data-kind="synced"]');
-		await original.hover({ position: { x: 400, y: 4 } });
+		await original.getByText('Walk before work.').click();
+		await page.mouse.move(0, 0);
 		await expect(original.getByRole('button', { name: 'Editing original' })).toBeVisible();
 		await expect(page).toHaveScreenshot('synced-original-light.png', {
 			...WINDOW,
 			mask: changing(page)
 		});
+	});
+
+	test('should draw bullets by depth, starting at • again in a callout and a column, light', async ({
+		page,
+		visual
+	}) => {
+		await visual.write(
+			'Lists.md',
+			[
+				'- One',
+				'  - Two',
+				'    - Three',
+				'      - Four',
+				'',
+				'> [!note] Beds',
+				'>',
+				'> - Cover the beds',
+				'>   - With straw',
+				'',
+				'::::columns',
+				':::column',
+				'- Left',
+				'  - Under it',
+				':::',
+				'',
+				':::column',
+				'Right',
+				':::',
+				'::::',
+				''
+			].join('\n')
+		);
+		visual.commit();
+		await open(page, visual, 'Lists');
+		const text = page.getByRole('textbox', { name: 'Page text' });
+		await expect(text).toContainText('Under it');
+		await expect(text).toHaveScreenshot('bullets-by-depth-light.png', SURFACE);
 	});
 
 	test('should draw a board, a list and a gallery', async ({ page, visual }) => {
@@ -267,7 +344,8 @@ test.describe('visual components', { tag: '@visual' }, () => {
 		'Display',
 		'Layout and shell',
 		'Editor surfaces',
-		'Database surfaces'
+		'Database surfaces',
+		'Composites'
 	];
 
 	for (const category of CATEGORIES) {
@@ -280,7 +358,7 @@ test.describe('visual components', { tag: '@visual' }, () => {
 			await palette
 				.getByRole('textbox', { name: 'Search pages or type a command' })
 				.fill(`Components: ${category}`);
-			await palette.getByRole('button', { name: new RegExp(`^Components: ${category}`) }).click();
+			await palette.getByRole('option', { name: new RegExp(`^Components: ${category}`) }).click();
 			const main = page.getByRole('main', { name: 'Settings: Components' });
 			await expect(main.getByRole('heading', { name: category, exact: true })).toBeVisible();
 			await expect(main.getByRole('region', { name: 'Dark' })).toBeVisible();
@@ -289,7 +367,7 @@ test.describe('visual components', { tag: '@visual' }, () => {
 
 			// The window as tall as the category, so the shot holds all of it
 			const height = await main.evaluate((element) => element.scrollHeight);
-			await page.setViewportSize({ width: 1440, height: Math.min(height + 120, 9000) });
+			await page.setViewportSize({ width: 1440, height: Math.min(height + 120, 12000) });
 			const hovered = HOVERED[category];
 			if (hovered != null) {
 				await main

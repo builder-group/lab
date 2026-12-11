@@ -245,8 +245,8 @@
             307
           ]
         },
-        "info": "kioku-view@1 ^view",
-        "name": "view",
+        "info": "kioku.view@1 ^view",
+        "name": "kioku.view@1",
         "source": [
           308,
           324
@@ -256,8 +256,7 @@
           327
         ],
         "text": "database: parts\n",
-        "type": "fenced_block",
-        "version": 1
+        "type": "fenced_block"
       },
       {
         "anchor": {
@@ -530,7 +529,7 @@
     "dates": [],
     "fences": [
       {
-        "name": "view",
+        "name": "kioku.view@1",
         "span": [
           286,
           327

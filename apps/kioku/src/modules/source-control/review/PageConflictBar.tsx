@@ -1,6 +1,7 @@
 import { useCompute } from 'feature-react/state';
 import React from 'react';
-import { BAR_PRIORITY, Button, CloudAlertIcon, FloatingBar, FloatingBarLead } from '@/components';
+import { Button, CloudAlertIcon, FloatingBar, FloatingBarLead } from '@/components';
+import { BAR_PRIORITY } from '@/lib';
 import { useWorkspace } from '../../workspace';
 
 /**
@@ -21,14 +22,13 @@ export const PageConflictBar: React.FC<{ path: string }> = (props) => {
 	return (
 		<FloatingBar label="Changed on both devices" priority={BAR_PRIORITY.conflict}>
 			<FloatingBarLead>
-				<CloudAlertIcon className="text-error-ink size-(--icon-base) shrink-0" />
-				<span className="text-base-content truncate font-medium">Changed on both devices</span>
+				<CloudAlertIcon className="text-error-ink size-icon-base shrink-0" />
+				<span className="truncate">Changed on both devices</span>
 			</FloatingBarLead>
 			<Button
-				variant="solid"
+				variant="default"
 				intent="primary"
-				size="xs"
-				className="ml-1 shrink-0"
+				className="shrink-0"
 				onClick={() => workspace.tabs.openReview({ kind: 'conflict', path })}
 			>
 				Choose

@@ -1,4 +1,5 @@
 import type React from 'react';
+import { type TActionPress } from '@/components';
 import { appConfig } from '@/environment/configs';
 import type { TBlockPlaces } from './types';
 
@@ -11,12 +12,14 @@ import type { TBlockPlaces } from './types';
  */
 export interface TBlockHost {
 	links: TLinksCapability;
-	settings: TSettingsCapability;
 	files?: TFilesCapability;
 	web?: TWebCapability;
 	database?: TDatabaseCapability;
 	references?: TReferencesCapability;
 }
+
+/** The click on a link, whose ⌘, ⇧ and button say where its page opens */
+export type TLinkPress = Pick<MouseEvent, 'metaKey' | 'shiftKey' | 'button'>;
 
 /** Pages a `[[link]]` names, and web links */
 export interface TLinksCapability {
@@ -24,7 +27,7 @@ export interface TLinksCapability {
 	 * Opens the page a `[[link]]` names by its target, the part before `#` and `|` as the engine read it, and for a
 	 * link to a block its anchor after it, `page#^id`, which opens the page at the block
 	 */
-	openPage: (target: string) => void;
+	openPage: (target: string, press?: TLinkPress) => void;
 	/** Opens a web link, such as a linked image's or file's `https://…`, in the browser */
 	openUrl: (url: string) => void;
 	/**
@@ -37,17 +40,6 @@ export interface TLinksCapability {
 		target: string,
 		onIcon: (icon: TLinkIcon | null, title: string | null) => void
 	) => () => void;
-}
-
-/** A fenced block's YAML, read and changed by the format's writer, never by the window */
-export interface TSettingsCapability {
-	/** The settings of a fenced block's YAML `body`, as their text, as the format reads them */
-	read: (body: string) => Promise<Record<string, string>>;
-	/**
-	 * `body`, the YAML of the fenced block `name`, such as `bookmark` or `acme-chart@1`, with `change` written into it:
-	 * a key with text set, one with `null` or `''` removed, every other line kept
-	 */
-	write: (name: string, body: string, change: Record<string, string | null>) => Promise<string>;
 }
 
 /** Files beside the page, which a block links by `src` as the page writes it; each is left out where it can't be */
@@ -119,7 +111,7 @@ export interface TWatched<T> {
 
 /** A database's rows, as the database module shows them */
 export interface TDatabaseCapability {
-	/** The database module's view of a database, from a ` ```kioku-view ` block's settings */
+	/** The database module's view of a database, from a ` ```kioku.view ` block's settings */
 	View: React.FC<TDatabaseViewProps>;
 }
 
@@ -153,8 +145,8 @@ export interface TReferencesCapability {
 	/** The pages, other than this one, that show this page's block anchored `anchor`, as asked before deleting it */
 	shownIn: (anchor: string) => Promise<string[]>;
 	/**
-	 * Notion's label over a synced block in its own page, "Editing original", which lists the pages showing this
-	 * page's block anchored `anchor` and opens them
+	 * Notion's label in the bar over a synced block in its own page, "Editing original", which lists the pages showing
+	 * this page's block anchored `anchor` and opens them; nothing while none does
 	 */
 	ShownIn: React.FC<TShownInProps>;
 	/** What an embed shows, read from its original as it is now and again whenever that changes */
@@ -195,6 +187,8 @@ export interface TEmbedProps {
 	isSelected: boolean;
 	/** Whether the page showing it can't change, so the copy can't be pointed elsewhere and its views can't change */
 	readOnly: boolean;
+	/** What the bar over it ends in, after the pages it is synced to */
+	tools: React.ReactNode;
 	/** Points the embed at another page holding its block, as a block moved in another editor asks */
 	onPoint: (target: string) => void;
 }
@@ -224,7 +218,7 @@ export type TLinkIcon =
 
 /** What a database view block's view gets: its settings as written, and the page it is on */
 export interface TDatabaseViewProps {
-	/** The ` ```kioku-view ` block's YAML */
+	/** The ` ```kioku.view ` block's YAML */
 	source: string;
 	isSelected: boolean;
 	onSourceChange: (source: string) => void;
@@ -236,7 +230,7 @@ export interface TDatabaseViewProps {
 	 * Where the view puts how it runs the block menu's own actions, `open-page` and `open-peek`, which open its
 	 * database; answers whether it ran one
 	 */
-	actionsRef: React.RefObject<((id: string) => boolean) | null>;
+	actionsRef: React.RefObject<((id: string, press?: TActionPress) => boolean) | null>;
 }
 
 /** The `/` menu's group of the app's own blocks, named after the app */

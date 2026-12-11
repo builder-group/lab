@@ -45,7 +45,9 @@ export function useVirtualRows(
 		count,
 		getScrollElement: () => scroller,
 		estimateSize,
-		overscan: 12,
+		// Lines past each edge, about a fifth of a screen: a sort or a filter mounts every line it changes anew, and WebKit's
+		// style for each one is most of their cost
+		overscan: 6,
 		scrollMargin: margin,
 		// Off until the scrolling box is known. The virtualizer keeps the first offset it reads and scrolls the box to
 		// it once attached, so a read before, as 0, would throw a page already scrolled down, such as to a view below

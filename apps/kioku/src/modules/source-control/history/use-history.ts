@@ -78,19 +78,3 @@ export function useHistory(): THistory {
 
 	return { versions: loaded?.versions ?? null, hasMore: loaded?.hasMore ?? false, loadMore };
 }
-
-/**
- * Whether a first load has lasted `ms`, so results that arrive quickly never flash a loading state. Loads after the
- * first, which show what they had meanwhile, count as slow at once.
- */
-export function useIsSlow(isLoading: boolean, ms = 150): boolean {
-	const [isSlow, setIsSlow] = React.useState(false);
-	React.useEffect(() => {
-		if (!isLoading) {
-			return;
-		}
-		const timer = window.setTimeout(() => setIsSlow(true), ms);
-		return () => window.clearTimeout(timer);
-	}, [isLoading, ms]);
-	return isLoading && isSlow;
-}

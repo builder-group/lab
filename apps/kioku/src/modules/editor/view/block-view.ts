@@ -1,11 +1,12 @@
 import type { Node } from 'prosemirror-model';
 import { NodeSelection, TextSelection } from 'prosemirror-state';
 import type { Decoration, EditorView, NodeView } from 'prosemirror-view';
-import { tellError } from '@/components';
+import { followPointer } from '@/components';
+import type { TMdBlock } from '../markdown/ast';
 import { blockAttrs } from '../model/schema';
-import { blockFromUrl, flipCheck, removeRange } from '../ops/blocks';
+import { flipCheck, newBlock, removeRange } from '../ops/blocks';
 import type { TBlockHost } from '../spec/host';
-import { directiveName, isAnyDirective, type BlockRegistry } from '../spec/registry';
+import { headingLevel, isAnyDirective, nameWritten, type BlockRegistry } from '../spec/registry';
 import {
 	isTable,
 	type TBlockAttrs,
@@ -13,8 +14,8 @@ import {
 	type TBlockPartProps,
 	type TBlockPlace,
 	type TBlockView,
-	type TPageOutline,
-	type TSetSourceOptions
+	type TChangeOptions,
+	type TPageOutline
 } from '../spec/types';
 import { toggleOpen } from '../state/view-state';
 import { type BlockPortals, type TPortalContext, type TPortalHandle } from './BlockPortals';
@@ -139,13 +140,18 @@ export class BlockView implements NodeView {
 		setData(dom, 'type', view?.dataType ?? null);
 		setData(dom, 'source', view?.source === 'popover' ? 'popover' : null);
 		setData(dom, 'align', attrs.data['align'] || null);
-		setData(dom, 'level', attrs.data['level']);
-		// The name a frame of a block from elsewhere is labeled with, such as `acme-quiz@1`
+		const level = spec != null ? headingLevel(spec, attrs.data) : null;
+		setData(dom, 'level', level);
+		// The name a frame of a block from elsewhere is labeled with, such as `acme.quiz`
 		const isFrame = spec != null && isAnyDirective(spec);
-		setData(dom, 'directive', isFrame ? directiveName(spec, attrs.form) : null);
+		setData(dom, 'directive', isFrame ? nameWritten(spec, attrs.form) : null);
+		// Of Kioku's blocks, only one a newer Kioku wrote is kept as its source
+		const isNewer =
+			attrs.kind === 'source' && (attrs.md as TMdBlock | null)?.type === 'fenced_block';
+		setData(dom, 'note', isNewer ? 'This block needs a newer Kioku' : null);
 		// Lists, to-dos and toggles sit closer to each other than other blocks, and a block's spacing depends on
 		// whether its nested blocks show, see block-view.css
-		const isList = lead != null && LIST_LEADS.has(lead) && attrs.data['level'] == null;
+		const isList = lead != null && LIST_LEADS.has(lead) && level == null;
 		setData(dom, 'list', isList ? '' : null);
 		setData(dom, 'nested', hasChildren && (spec?.traits?.open == null || isOpen) ? '' : null);
 		setData(dom, 'color', attrs.data['color'] || null);
@@ -244,8 +250,8 @@ export class BlockView implements NodeView {
 			attrs: blockAttrs(this.node).data,
 			source: sourceOf(this.node),
 			isSelected: decorations.some((d) => (d.spec as { selected?: boolean }).selected === true),
-			setAttrs: (change) => this.setAttrs(change),
-			setSource: (source, options) => this.setSource(source, options),
+			setAttrs: (change, options) => this.setAttrs(change, options),
+			setSource: (source) => this.setSource(source),
 			remove: () => this.remove(),
 			replaceFromUrl: (kind, url) => this.replaceFromUrl(kind, url),
 			edit: () => this.edit(),
@@ -266,7 +272,7 @@ export class BlockView implements NodeView {
 		return at != null ? [at] : null;
 	}
 
-	private setAttrs(change: TBlockAttrs): void {
+	private setAttrs(change: TBlockAttrs, options?: TChangeOptions): void {
 		const pos = this.getPos();
 		if (pos == null || !this.view.editable) {
 			return;
@@ -277,26 +283,24 @@ export class BlockView implements NodeView {
 		// The kind follows the data as a reload would read it, so a code block's language may make it Mermaid and an
 		// image's file a video. Focus stays where the part has it, such as in its own popover's field.
 		const kind = spec != null ? this.env.registry.claimWith(spec, data).id : attrs.kind;
-		this.view.dispatch(this.view.state.tr.setNodeMarkup(pos, undefined, { ...attrs, kind, data }));
+		const tr = this.view.state.tr.setNodeMarkup(pos, undefined, { ...attrs, kind, data });
+		this.view.dispatch(options?.isUndone === false ? tr.setMeta('addToHistory', false) : tr);
 	}
 
 	/** A settings block's new settings, such as a database view's YAML, or a block's new code */
-	private setSource(source: string, options?: TSetSourceOptions): void {
+	private setSource(source: string): void {
 		const pos = this.getPos();
 		const first = this.node.firstChild;
 		if (pos == null || first == null || !this.view.editable) {
 			return;
 		}
-		const isUndone = options?.isUndone ?? true;
 		if (first.type.name === 'code_text' && first.textContent !== source) {
 			const content = source !== '' ? this.view.state.schema.text(source) : [];
-			const tr = this.view.state.tr.replaceWith(pos + 2, pos + first.nodeSize, content);
-			this.view.dispatch(isUndone ? tr : tr.setMeta('addToHistory', false));
+			this.view.dispatch(this.view.state.tr.replaceWith(pos + 2, pos + first.nodeSize, content));
 			return;
 		}
 		if (first.type.name === 'atom' && first.attrs['text'] !== source) {
-			const tr = this.view.state.tr.setNodeMarkup(pos + 1, undefined, { text: source });
-			this.view.dispatch(isUndone ? tr : tr.setMeta('addToHistory', false));
+			this.view.dispatch(this.view.state.tr.setNodeMarkup(pos + 1, undefined, { text: source }));
 		}
 	}
 
@@ -338,24 +342,16 @@ export class BlockView implements NodeView {
 	private replaceFromUrl(kind: string, url: string): boolean {
 		const pos = this.getPos();
 		const spec = this.env.registry.get(kind);
-		const host = this.env.host;
-		if (pos == null || host == null || spec?.fromUrl?.label(url) == null || !this.view.editable) {
+		if (pos == null || spec?.fromUrl?.label(url) == null || !this.view.editable) {
 			return false;
 		}
-		// In place of the block as it is once its settings are written, unless it went meanwhile
-		const node = this.node;
-		void blockFromUrl(spec, url, host.settings).then(
-			(block) => {
-				const at = this.getPos();
-				if (at == null || this.node !== node || !this.view.editable) {
-					return;
-				}
-				const tr = this.view.state.tr.replaceWith(at, at + node.nodeSize, block);
-				this.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, at)));
-				this.view.focus();
-			},
-			(error: unknown) => tellError("Couldn't make the block", error)
+		const tr = this.view.state.tr.replaceWith(
+			pos,
+			pos + this.node.nodeSize,
+			newBlock(spec, { src: url })
 		);
+		this.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, pos)));
+		this.view.focus();
 		return true;
 	}
 
@@ -388,9 +384,7 @@ export class BlockView implements NodeView {
 			element.setAttribute('role', 'separator');
 			element.setAttribute('aria-orientation', 'vertical');
 			element.setAttribute('aria-label', 'Resize columns');
-			element.addEventListener('pointerdown', (event) =>
-				this.resizeColumns(event as PointerEvent, element)
-			);
+			element.addEventListener('pointerdown', (event) => this.resizeColumns(event as PointerEvent));
 		}
 		if (element instanceof HTMLButtonElement) {
 			element.type = 'button';
@@ -417,7 +411,7 @@ export class BlockView implements NodeView {
 	 * Dragging a column's left bar shares the two columns' room anew, as Notion's: both show their new widths while
 	 * dragged and are written as `{ratio=…}` shares when it ends, the pair's total kept
 	 */
-	private resizeColumns(event: PointerEvent, handle: HTMLElement): void {
+	private resizeColumns(event: PointerEvent): void {
 		const pos = this.getPos();
 		const previous = this.dom.previousElementSibling;
 		if (
@@ -435,7 +429,6 @@ export class BlockView implements NodeView {
 		}
 		event.preventDefault();
 		event.stopPropagation();
-		handle.setPointerCapture(event.pointerId);
 		const share = (node: Node): number => {
 			const value = blockAttrs(node).data['ratio'];
 			return typeof value === 'number' && value > 0 ? value : 1;
@@ -454,11 +447,8 @@ export class BlockView implements NodeView {
 			previous.style.setProperty('--kk-width', String(first));
 			this.dom.style.setProperty('--kk-width', String(second));
 		};
-		const onMove = (move: PointerEvent): void => show(move.clientX);
-		const onUp = (up: PointerEvent): void => {
-			handle.removeEventListener('pointermove', onMove);
-			handle.removeEventListener('pointerup', onUp);
-			const [first, second] = sharesAt(up.clientX);
+		const write = (x: number): void => {
+			const [first, second] = sharesAt(x);
 			const at = this.getPos();
 			if (at == null) {
 				return;
@@ -474,8 +464,11 @@ export class BlockView implements NodeView {
 			set(this.node, at, second);
 			this.view.dispatch(tr);
 		};
-		handle.addEventListener('pointermove', onMove);
-		handle.addEventListener('pointerup', onUp);
+		followPointer(
+			event,
+			(at) => show(at.clientX),
+			(at) => write(at.clientX)
+		);
 	}
 
 	private paintLead(isOpen: boolean): void {

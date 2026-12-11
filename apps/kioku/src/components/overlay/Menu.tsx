@@ -1,7 +1,6 @@
 import { ContextMenu as ContextMenuPrimitive } from '@base-ui/react/context-menu';
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import React from 'react';
-import { cn } from '@/lib';
 import { CheckIcon } from '../display/icons';
 import { Kbd } from '../display/Kbd';
 import { SwitchMark } from '../input/Switch';
@@ -13,30 +12,52 @@ import {
 	OVERLAY_LABEL,
 	OVERLAY_LIST,
 	OVERLAY_MOTION,
-	OVERLAY_ROW,
 	OVERLAY_SEPARATOR,
 	OVERLAY_SURFACE,
-	OVERLAY_TRAILING
-} from './classes';
+	SUBMENU_COLLISIONS,
+	useComposedRef,
+	usePointAnchor,
+	usePopupOpener,
+	useSubmenuHeight,
+	type TMenuPoint,
+	type TWithIsDisabled,
+	type TWithOpener
+} from '../internal';
+import { cn, useWholeRowLists } from '../lib';
 import { RememberFocus, useFocusReturn } from './focus-return';
-import { SUBMENU_OFFSET } from './Popover';
 import { usePortalContainer } from './portal-container';
-import { SubmenuTrailing } from './submenu-trailing';
+import {
+	Row,
+	RowCheck,
+	RowTrailing,
+	SUBMENU_OFFSET,
+	SubmenuTrailing,
+	type TRowIntent
+} from './Row';
+import { isAimingAt, isPointerOver, useMenuAim, useSubmenuAim } from './submenu-aim';
 
 /**
  * A dropdown menu. Compose it as
  * `<Menu><MenuTrigger render={<Button variant="ghost" />} /><MenuContent>…</MenuContent></Menu>`.
- * Rows are 28px with 14px icons; a leading icon is muted, shortcuts and values sit at the end.
+ * Its rows are the library's `Row` at AppKit's 24px; a leading icon is muted, shortcuts and values sit at the end. A
+ * press on what opened it closes it, as a `Popover`.
  */
 export const Menu: React.FC<TMenuProps> = (props) => {
-	return <MenuPrimitive.Root {...props} />;
+	const { opener, actionsRef, ...rest } = props;
+	const ownRef = React.useRef<MenuPrimitive.Root.Actions | null>(null);
+	const menuRef = actionsRef ?? ownRef;
+	usePopupOpener(opener, props.open === true, () => menuRef.current?.close());
+	return <MenuPrimitive.Root {...rest} actionsRef={menuRef} />;
 };
 
-export type TMenuProps = MenuPrimitive.Root.Props;
+export type TMenuProps = TWithOpener<MenuPrimitive.Root.Props>;
 
-export const MenuTrigger: React.FC<MenuPrimitive.Trigger.Props> = (props) => {
-	return <MenuPrimitive.Trigger data-slot="menu-trigger" {...props} />;
+export const MenuTrigger: React.FC<TMenuTriggerProps> = (props) => {
+	const { isDisabled, ...rest } = props;
+	return <MenuPrimitive.Trigger data-slot="menu-trigger" disabled={isDisabled} {...rest} />;
 };
+
+export type TMenuTriggerProps = TWithIsDisabled<MenuPrimitive.Trigger.Props>;
 
 export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 	const {
@@ -44,14 +65,10 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 		align = 'start',
 		sideOffset = 4,
 		alignOffset,
+		anchor,
 		collisionAvoidance,
-		finalFocus,
-		className,
-		children,
 		...rest
 	} = props;
-	// Closing gives focus back to what had it, see `useFocusReturn`
-	const focusReturn = useFocusReturn();
 	return (
 		<MenuPrimitive.Portal container={usePortalContainer()}>
 			<MenuPrimitive.Positioner
@@ -59,21 +76,12 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 				align={align}
 				sideOffset={sideOffset}
 				alignOffset={alignOffset}
+				anchor={anchor}
 				collisionAvoidance={collisionAvoidance}
 				collisionPadding={12}
 				className="z-(--z-overlay-content) outline-none"
 			>
-				<MenuPrimitive.Popup
-					data-slot="menu"
-					className={cn(MENU_POPUP, className)}
-					finalFocus={finalFocus ?? focusReturn.finalFocus}
-					{...rest}
-				>
-					<RememberFocus onOpen={focusReturn.remember} />
-					<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
-						{children}
-					</div>
-				</MenuPrimitive.Popup>
+				<MenuPopup {...rest} />
 			</MenuPrimitive.Positioner>
 		</MenuPrimitive.Portal>
 	);
@@ -82,57 +90,110 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 export type TMenuContentProps = MenuPrimitive.Popup.Props &
 	Pick<
 		MenuPrimitive.Positioner.Props,
-		'side' | 'align' | 'sideOffset' | 'alignOffset' | 'collisionAvoidance'
+		'side' | 'align' | 'sideOffset' | 'alignOffset' | 'anchor' | 'collisionAvoidance'
 	>;
 
-const MENU_POPUP = cn(OVERLAY_SURFACE, OVERLAY_MOTION, OVERLAY_FRAME, 'min-w-(--w-menu-sm) p-1');
-
-/** A row. `intent="error"` makes it red, with a red highlight. */
-export const MenuItem: React.FC<TMenuItemProps> = (props) => {
-	const { intent = 'neutral', className, ...rest } = props;
+/**
+ * The surface of every menu, and its rows. Closing gives focus back to what had it, or by a key to `owner`, the item
+ * the menu belongs to, see `useFocusReturn`.
+ */
+const MenuPopup: React.FC<TMenuPopupProps> = (props) => {
+	const { owner, finalFocus, className, children, ref, ...rest } = props;
+	const focusReturn = useFocusReturn(owner);
+	const popupRef = useComposedRef(ref, useWholeRowLists());
+	const aimMove = useMenuAim();
 	return (
-		<MenuPrimitive.Item
-			data-slot="menu-item"
-			data-intent={intent}
-			className={cn(OVERLAY_ROW, className)}
+		<MenuPrimitive.Popup
+			ref={popupRef}
+			data-slot="menu"
+			className={cn(MENU_POPUP, className)}
+			finalFocus={finalFocus ?? focusReturn.finalFocus}
+			onMouseMoveCapture={aimMove}
 			{...rest}
-		/>
+		>
+			<RememberFocus onOpen={focusReturn.remember} />
+			<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
+				{children}
+			</div>
+		</MenuPrimitive.Popup>
 	);
 };
 
-export type TMenuItemProps = MenuPrimitive.Item.Props & { intent?: 'neutral' | 'error' };
+type TMenuPopupProps = MenuPrimitive.Popup.Props & {
+	owner?: () => Element | null;
+};
+
+// A menu fits its rows, at least 160px wide, as AppKit's do
+const MENU_POPUP = cn(
+	OVERLAY_SURFACE,
+	OVERLAY_MOTION,
+	OVERLAY_FRAME,
+	'min-w-(--w-menu-min) p-(--menu-inset)'
+);
+
+/** A row, the library's `Row` on Base UI's menu item. `intent="error"` makes its text red, on the same gray highlight. */
+export const MenuItem: React.FC<TMenuItemProps> = (props) => {
+	const { intent, isDisabled, className, children, ...rest } = props;
+	return (
+		<Row
+			data-slot="menu-item"
+			intent={intent}
+			className={className}
+			render={<MenuPrimitive.Item disabled={isDisabled} {...rest} />}
+		>
+			{children}
+		</Row>
+	);
+};
+
+export type TMenuItemProps = TWithIsDisabled<Omit<MenuPrimitive.Item.Props, 'className'>> & {
+	intent?: TRowIntent;
+	className?: string;
+};
 
 /** A row with a leading checkbox, for settings that are each on or off */
-export const MenuCheckboxItem: React.FC<MenuPrimitive.CheckboxItem.Props> = (props) => {
-	const { className, children, ...rest } = props;
+export const MenuCheckboxItem: React.FC<TMenuCheckableProps> = (props) => {
+	const { isDisabled, className, children, ...rest } = props;
 	return (
-		<MenuPrimitive.CheckboxItem className={cn(OVERLAY_ROW, className)} {...rest}>
+		<Row
+			className={className}
+			render={<MenuPrimitive.CheckboxItem disabled={isDisabled} {...rest} />}
+		>
 			<span className={OVERLAY_ICON_SLOT}>
 				<MenuPrimitive.CheckboxItemIndicator
 					keepMounted
-					className={cn(CHECKBOX_BOX, '[&>*]:hidden data-checked:[&>*]:block')}
+					className={cn(CHECKBOX_BOX, 'size-3.5 [&>*]:hidden data-checked:[&>*]:block')}
 				>
-					<CheckIcon className="size-(--icon-xs)" strokeWidth={2.5} />
+					<CheckIcon className="size-2.5 [--icon-stroke:var(--icon-stroke-check)]" />
 				</MenuPrimitive.CheckboxItemIndicator>
 			</span>
 			{children}
-		</MenuPrimitive.CheckboxItem>
+		</Row>
 	);
+};
+
+export type TMenuCheckableProps = TWithIsDisabled<
+	Omit<MenuPrimitive.CheckboxItem.Props, 'className'>
+> & {
+	className?: string;
 };
 
 /**
  * A row with a switch at its end, like Notion's Full width and Lock page in a page's menu: a setting of what the menu
  * is for, which stays open as it flips
  */
-export const MenuSwitchItem: React.FC<MenuPrimitive.CheckboxItem.Props> = (props) => {
-	const { className, children, ...rest } = props;
+export const MenuSwitchItem: React.FC<TMenuCheckableProps> = (props) => {
+	const { isDisabled, className, children, ...rest } = props;
 	return (
-		<MenuPrimitive.CheckboxItem className={cn(OVERLAY_ROW, 'group/switch', className)} {...rest}>
+		<Row
+			className={cn('group/switch', className)}
+			render={<MenuPrimitive.CheckboxItem disabled={isDisabled} {...rest} />}
+		>
 			{children}
-			<MenuTrailing>
+			<RowTrailing>
 				<SwitchMark />
-			</MenuTrailing>
-		</MenuPrimitive.CheckboxItem>
+			</RowTrailing>
+		</Row>
 	);
 };
 
@@ -144,18 +205,24 @@ export const MenuRadioGroup: React.FC<MenuPrimitive.RadioGroup.Props> = (props) 
 	return <MenuPrimitive.RadioGroup {...props} />;
 };
 
-export const MenuRadioItem: React.FC<MenuPrimitive.RadioItem.Props> = (props) => {
-	const { className, children, ...rest } = props;
+export const MenuRadioItem: React.FC<TMenuRadioItemProps> = (props) => {
+	const { isDisabled, className, children, ...rest } = props;
 	return (
-		<MenuPrimitive.RadioItem className={cn(OVERLAY_ROW, className)} {...rest}>
+		<Row className={className} render={<MenuPrimitive.RadioItem disabled={isDisabled} {...rest} />}>
 			{children}
-			<MenuTrailing>
-				<MenuPrimitive.RadioItemIndicator className={OVERLAY_ICON_SLOT}>
-					<CheckIcon className="text-base-content" strokeWidth={2.25} />
+			<RowTrailing>
+				<MenuPrimitive.RadioItemIndicator className="flex">
+					<RowCheck />
 				</MenuPrimitive.RadioItemIndicator>
-			</MenuTrailing>
-		</MenuPrimitive.RadioItem>
+			</RowTrailing>
+		</Row>
 	);
+};
+
+export type TMenuRadioItemProps = TWithIsDisabled<
+	Omit<MenuPrimitive.RadioItem.Props, 'className'>
+> & {
+	className?: string;
 };
 
 export const MenuGroup: React.FC<MenuPrimitive.Group.Props> = (props) => {
@@ -179,18 +246,18 @@ export const MenuSeparator: React.FC<MenuPrimitive.Separator.Props> = (props) =>
 	);
 };
 
-/** The end of a row: a value such as "Default", or `<Kbd>` keys */
-export const MenuTrailing: React.FC<React.ComponentProps<'span'>> = (props) => {
-	const { className, ...rest } = props;
-	return <span className={cn(OVERLAY_TRAILING, className)} {...rest} />;
-};
+/** The end of a row: a value such as "Default", or `<Kbd>` keys, see `RowTrailing` */
+export const MenuTrailing = RowTrailing;
 
-/** A row's shortcut, such as ⌘N */
+/**
+ * A row's shortcut, such as ⌘N: at the label's 13 in the faint tone, as macOS's key equivalents, so it matches a value
+ * such as "Default" at the same end; Notion sets its shortcuts a size smaller
+ */
 export const MenuShortcut: React.FC<{ children: string }> = (props) => {
 	const { children } = props;
 	return (
 		<MenuTrailing>
-			<Kbd>{children}</Kbd>
+			<Kbd className="text-faint text-sm">{children}</Kbd>
 		</MenuTrailing>
 	);
 };
@@ -210,7 +277,7 @@ export const MenuFootLink: React.FC<MenuPrimitive.Item.Props> = (props) => {
 	return (
 		<MenuPrimitive.Item
 			className={cn(
-				'hover:text-base-content data-highlighted:text-base-content cursor-pointer rounded-(--radius-inline) outline-none data-highlighted:underline',
+				'hover:text-base-content data-highlighted:text-base-content rounded-(--radius-inline) outline-none data-highlighted:underline',
 				className
 			)}
 			{...rest}
@@ -218,53 +285,137 @@ export const MenuFootLink: React.FC<MenuPrimitive.Item.Props> = (props) => {
 	);
 };
 
-/** A row that opens a menu to its side. Compose it as `<MenuSubmenu><MenuSubTrigger /><MenuSubContent /></MenuSubmenu>`. */
+/**
+ * A row that opens a menu to its side. Compose it as `<MenuSubmenu><MenuSubTrigger /><MenuSubContent /></MenuSubmenu>`.
+ * Base UI closes a submenu opened by hover once the pointer leaves its row and rests for a moment or slows down on
+ * the way, quicker than macOS's menu aim; while the pointer still heads for the submenu, the close waits until it
+ * rests, turns away or arrives, see `useSubmenuAim`.
+ */
 export const MenuSubmenu: React.FC<MenuPrimitive.SubmenuRoot.Props> = (props) => {
-	return <MenuPrimitive.SubmenuRoot {...props} />;
-};
-
-export const MenuSubTrigger: React.FC<TMenuSubTriggerProps> = (props) => {
-	const { value, className, children, ...rest } = props;
+	const { open: openProp, defaultOpen = false, onOpenChange, ...rest } = props;
+	const rowRef = React.useRef<HTMLElement | null>(null);
+	const [openState, setOpenState] = React.useState(defaultOpen);
+	const aim = useSubmenuAim();
+	const change = (isOpen: boolean, details: MenuPrimitive.SubmenuRoot.ChangeEventDetails): void => {
+		setOpenState(isOpen);
+		onOpenChange?.(isOpen, details);
+	};
 	return (
-		<MenuPrimitive.SubmenuTrigger className={cn(OVERLAY_ROW, className)} {...rest}>
-			{children}
-			<SubmenuTrailing value={value} />
-		</MenuPrimitive.SubmenuTrigger>
+		<SubmenuRowContext value={rowRef}>
+			<MenuPrimitive.SubmenuRoot
+				{...rest}
+				open={openProp ?? openState}
+				onOpenChange={(isOpen, details) => {
+					const submenu = submenuOf(rowRef.current);
+					if (!isOpen && details.reason === 'trigger-hover' && isAimingAt(submenu)) {
+						aim.bind(submenu);
+						aim.settle(() => {
+							if (!isPointerOver(rowRef.current, submenu)) {
+								change(false, details);
+							}
+						});
+						return;
+					}
+					aim.cancel();
+					change(isOpen, details);
+				}}
+			/>
+		</SubmenuRowContext>
 	);
 };
 
-export type TMenuSubTriggerProps = MenuPrimitive.SubmenuTrigger.Props & {
+/** The popup a submenu's row opens, which Base UI links to the row */
+function submenuOf(row: HTMLElement | null): HTMLElement | null {
+	const id = row?.getAttribute('aria-controls');
+	return id == null ? null : document.getElementById(id);
+}
+
+// The submenu's row, which `MenuSubContent` sits level with, see `placeSubmenu`
+const SubmenuRowContext = React.createContext<React.RefObject<HTMLElement | null> | null>(null);
+
+export const MenuSubTrigger: React.FC<TMenuSubTriggerProps> = (props) => {
+	const { value, isDisabled, className, children, ...rest } = props;
+	const rowRef = React.use(SubmenuRowContext);
+	return (
+		<Row
+			className={className}
+			render={<MenuPrimitive.SubmenuTrigger ref={rowRef} disabled={isDisabled} {...rest} />}
+		>
+			{children}
+			<SubmenuTrailing value={value} />
+		</Row>
+	);
+};
+
+export type TMenuSubTriggerProps = TWithIsDisabled<
+	Omit<MenuPrimitive.SubmenuTrigger.Props, 'className' | 'ref'>
+> & {
+	className?: string;
 	/** The current choice, shown before the chevron, such as "Recently updated" */
 	value?: React.ReactNode;
 };
 
-export const MenuSubContent: React.FC<
-	Omit<TMenuContentProps, 'side' | 'align' | 'sideOffset' | 'alignOffset'>
-> = (props) => {
+/**
+ * The menu a `MenuSubTrigger` opens beside its row, placed and sized by `placeSubmenu`. Its row is its trigger, or
+ * `anchor` where the trigger is only a part of the row, such as a row's ⋯: it then sits beside the whole row, level
+ * with it, as every submenu does.
+ */
+export const MenuSubContent: React.FC<TMenuSubContentProps> = (props) => {
+	const { anchor, ...rest } = props;
+	const triggerRef = React.use(SubmenuRowContext) ?? NO_ROW;
+	const height = useSubmenuHeight(anchor ?? triggerRef, menuList);
 	return (
 		<MenuContent
+			ref={height}
 			side="right"
 			align="start"
 			sideOffset={SUBMENU_OFFSET.side}
 			alignOffset={SUBMENU_OFFSET.align}
-			{...props}
+			anchor={anchor}
+			collisionAvoidance={SUBMENU_COLLISIONS}
+			{...rest}
 		/>
 	);
 };
 
+export type TMenuSubContentProps = Omit<
+	TMenuContentProps,
+	'side' | 'align' | 'sideOffset' | 'alignOffset' | 'anchor' | 'collisionAvoidance'
+> & {
+	/** The row it sits beside when that isn't its trigger, such as the row a ⋯ trigger sits at the end of */
+	anchor?: React.RefObject<HTMLElement | null>;
+};
+
+const NO_ROW: React.RefObject<HTMLElement | null> = { current: null };
+
+function menuList(popup: HTMLElement): HTMLElement {
+	return popup.querySelector<HTMLElement>('[data-menu-list]') ?? popup;
+}
+
 /**
  * A menu at a point, such as where a row was right-clicked, with the same rows as `Menu`. Open while `at` is set;
- * `onClose` clears it. For rows of a list or table, where one menu serves every row.
+ * `onClose` clears it. For rows of a list or table, where one menu serves every row. `at.owner`, the item the menu
+ * belongs to, such as the right-clicked row, is its opener, and marked with `data-context-open` while the menu is open,
+ * which draws macOS's accent ring inside it, see `tokens.css`. Closing gives focus back to what had it, as
+ * `MenuContent` does, and a key that closes it, Escape or Enter on a row, gives focus to the owner where it can take
+ * it.
  */
 export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 	const { at, onClose, className, children } = props;
-	const anchor = React.useMemo(
-		() => (at == null ? null : { getBoundingClientRect: () => new DOMRect(at.x, at.y, 0, 0) }),
-		[at]
-	);
+	// The owner outlives `at`, which is cleared as the menu starts to close, so a key that closed it gives it focus
+	const ownerRef = React.useRef<Element | null>(null);
+	const ownerOf = React.useCallback(() => ownerRef.current, []);
+	const anchor = usePointAnchor(at);
+	const owner = at?.owner ?? null;
+	React.useEffect(() => {
+		if (owner != null) {
+			ownerRef.current = owner;
+		}
+	}, [owner]);
 	return (
-		<MenuPrimitive.Root
+		<Menu
 			open={at != null}
+			opener={owner}
 			onOpenChange={(isOpen) => {
 				if (!isOpen) {
 					onClose();
@@ -280,51 +431,68 @@ export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 					collisionPadding={12}
 					className="z-(--z-overlay-content) outline-none"
 				>
-					<MenuPrimitive.Popup data-slot="menu" className={cn(MENU_POPUP, className)}>
-						<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
-							{children}
-						</div>
-					</MenuPrimitive.Popup>
+					<MenuPopup owner={ownerOf} className={className}>
+						{children}
+					</MenuPopup>
 				</MenuPrimitive.Positioner>
 			</MenuPrimitive.Portal>
-		</MenuPrimitive.Root>
+		</Menu>
 	);
 };
 
 export interface TPointerMenuProps {
-	/** Where the menu opens, in the window's coordinates; `null` closes it */
-	at: { x: number; y: number } | null;
+	/**
+	 * Where the menu opens, in the window's coordinates, and the item it belongs to, marked while it is open; `null`
+	 * closes it
+	 */
+	at: TMenuPoint | null;
 	onClose: () => void;
 	className?: string;
 	children: React.ReactNode;
 }
 
-/** A menu at the pointer on right click, with the same rows as `Menu` */
+/**
+ * A menu at the pointer on right click, with the same rows as `Menu`. Its trigger is marked while it is open, as
+ * `PointerMenu`'s owner is, see `tokens.css`, and closing gives focus back as `PointerMenu`'s does: to what had it, or
+ * to the trigger when a key closed it.
+ */
 export const ContextMenu: React.FC<ContextMenuPrimitive.Root.Props> = (props) => {
-	return <ContextMenuPrimitive.Root {...props} />;
+	const triggerRef = React.useRef<HTMLElement | null>(null);
+	return (
+		<ContextTriggerContext value={triggerRef}>
+			<ContextMenuPrimitive.Root {...props} />
+		</ContextTriggerContext>
+	);
 };
 
+// The trigger a `ContextMenuContent` belongs to, which a key that closes it gives focus to, see `useFocusReturn`
+const ContextTriggerContext = React.createContext<React.RefObject<HTMLElement | null> | null>(null);
+
 export const ContextMenuTrigger: React.FC<ContextMenuPrimitive.Trigger.Props> = (props) => {
-	return <ContextMenuPrimitive.Trigger data-slot="context-menu-trigger" {...props} />;
+	const triggerRef = React.use(ContextTriggerContext);
+	return (
+		<ContextMenuPrimitive.Trigger
+			data-slot="context-menu-trigger"
+			{...props}
+			ref={(element: HTMLElement | null) => {
+				if (triggerRef != null) {
+					triggerRef.current = element;
+				}
+			}}
+		/>
+	);
 };
 
 export const ContextMenuContent: React.FC<ContextMenuPrimitive.Popup.Props> = (props) => {
-	const { className, children, ...rest } = props;
+	const triggerRef = React.use(ContextTriggerContext);
+	const owner = React.useCallback(() => triggerRef?.current ?? null, [triggerRef]);
 	return (
 		<ContextMenuPrimitive.Portal container={usePortalContainer()}>
 			<ContextMenuPrimitive.Positioner
 				collisionPadding={12}
 				className="z-(--z-overlay-content) outline-none"
 			>
-				<ContextMenuPrimitive.Popup
-					data-slot="menu"
-					className={cn(MENU_POPUP, className)}
-					{...rest}
-				>
-					<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
-						{children}
-					</div>
-				</ContextMenuPrimitive.Popup>
+				<MenuPopup owner={owner} {...props} />
 			</ContextMenuPrimitive.Positioner>
 		</ContextMenuPrimitive.Portal>
 	);

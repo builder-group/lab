@@ -1,12 +1,22 @@
 import React from 'react';
-import { CopyIcon, copyText, FolderOpenIcon, IconButton, Tooltip } from '@/components';
+import {
+	Button,
+	CopyIcon,
+	copyText,
+	FolderOpenIcon,
+	IconButton,
+	PathText,
+	SidebarRow,
+	Tooltip
+} from '@/components';
 import {
 	commands,
 	isNative,
 	type Backlink,
 	type LastEdit,
 	type PropertyChanges,
-	type PropertyLink
+	type PropertyLink,
+	type Version
 } from '@/environment';
 import { cn, count, fullDay, fullTime } from '@/lib';
 import { plainNames, PlainPropertyList } from '../database';
@@ -66,7 +76,7 @@ interface TPagePanelProps {
 	/** A plain page's frontmatter and how to change it, `null` for a row, whose properties are under its title */
 	properties: TPanelProperties | null;
 	/** The version History shows in place of the page, and how to show another or the page again */
-	history: { shown: string | null; onShow: (id: string | null) => void };
+	history: { shown: string | null; onShow: (version: Version | null) => void };
 }
 
 interface TPanelProperties {
@@ -96,23 +106,39 @@ export const DatabasePanel: React.FC<{ folder: string; slot: TPagePanelSlot }> =
 
 // MARK: - Sections
 
+/**
+ * The panel's one text size, its rows': labels in the secondary color and values in the label color, as a pane's
+ * rows are, at the Mac's sidebar size as the panel's lists are, 13 at the default. Only a section's heading is 11, as
+ * the sidebar's section bands are.
+ */
+const PANEL_TEXT = 'text-(length:--row-text) leading-(--row-leading)';
+
+/**
+ * A row's name, in the panel's one column of names, so Info's values start at the x Properties' do, all left-aligned, as
+ * Get Info's and Notion's property list's
+ */
+const NAME = cn(
+	'text-subtle flex h-(--property-row-h) w-(--w-panel-name) shrink-0 items-center px-2',
+	PANEL_TEXT
+);
+
 const Section: React.FC<{
 	label: string | null;
 	count?: number;
 	isFirst?: boolean;
+	/** The heading names the region only, where the tab above already says it, such as Info under the Info tab */
+	isHeadingHidden?: boolean;
 	children: React.ReactNode;
 }> = (props) => {
-	const { label, count, isFirst = false, children } = props;
+	const { label, count, isFirst = false, isHeadingHidden = false, children } = props;
 	return (
 		<section
 			aria-label={label ?? undefined}
-			className={cn(
-				'flex flex-col',
-				!isFirst && 'border-base-content/8 mt-3 border-t-[0.5px] pt-1'
-			)}
+			className={cn('flex flex-col', !isFirst && 'border-separator mt-3 border-t-[0.5px]')}
 		>
-			{label != null ? (
-				<h2 className="text-subtle flex h-(--h-row) shrink-0 items-center px-2 text-xs font-medium select-none">
+			{/* On the sidebar's section band, its label at the band's foot, as every list's heading in a side surface */}
+			{label != null && !isHeadingHidden ? (
+				<h2 className="text-subtle flex h-(--sidebar-section-header) shrink-0 items-end px-2 pb-0.5 text-xs font-semibold select-none">
 					{label}
 					{count != null && count > 0 ? <span className="text-faint">&nbsp;· {count}</span> : null}
 				</h2>
@@ -163,38 +189,28 @@ const InfoSection: React.FC<{
 	const user = workspace.info.user;
 	const edit = useLastEdit(path);
 	const created = usePageCreated(path);
-	const folder = parentPath(path);
-	const name = path.slice(folder === '' ? 0 : folder.length + 1);
-	// The extension stays whole while the name before it gives way
-	const dot = name.lastIndexOf('.');
-	const [stem, extension] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
 	return (
-		<Section label="Info" isFirst={isFirst}>
+		<Section label="Info" isFirst={isFirst} isHeadingHidden={isFirst}>
 			<InfoRow label="Edited">{edit != null ? editLine(edit, user, true) : null}</InfoRow>
 			<InfoRow label="Created">{created != null ? editLine(created, user, false) : null}</InfoRow>
 			{children}
-			<div className="flex h-(--h-row) items-center gap-2 pr-0.5 pl-2">
-				<span className="text-subtle w-16 shrink-0 text-xs">Path</span>
+			<div className="flex h-(--property-row-h) items-center gap-1 pr-0.5">
+				<span className={NAME}>Path</span>
 				<Tooltip content={path}>
 					{/*
-					 * The folder gives way first, so the file's name stays readable, then the name before its extension,
-					 * so a long one never runs under the buttons: "Folders/Pro… long name….md"
+					 * Cut as Finder cuts a path, its folders first, then the name's middle, keeping its extension, so a long
+					 * one never runs under the buttons. In the one value column, as the group's other values are.
 					 */}
 					<span
 						aria-label={`Path ${path}`}
-						className="text-base-content flex min-w-0 flex-1 overflow-hidden font-mono text-xs whitespace-nowrap"
+						className={cn('text-base-content flex min-w-0 flex-1 px-1.5', PANEL_TEXT)}
 					>
-						{folder !== '' ? (
-							<span className="min-w-[3ch] shrink-[1000] truncate">{folder}/</span>
-						) : null}
-						<span className="min-w-[3ch] truncate">{stem}</span>
-						<span className="shrink-0">{extension}</span>
+						<PathText path={path} isTitled={false} className="flex-1" />
 					</span>
 				</Tooltip>
 				{isNative ? (
 					<IconButton
 						label="Reveal in Finder"
-						size="xs"
 						onClick={() => void commands.revealInFinder(workspace.root, path)}
 					>
 						<FolderOpenIcon />
@@ -202,7 +218,6 @@ const InfoSection: React.FC<{
 				) : null}
 				<IconButton
 					label="Copy path"
-					size="xs"
 					onClick={() => void copyText(`${workspace.root}/${path}`, 'path')}
 				>
 					<CopyIcon />
@@ -225,32 +240,36 @@ const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) 
 		<div
 			role="group"
 			aria-label={label}
-			className="flex min-h-(--h-row) items-start gap-2 px-2 py-1.5"
+			className="flex min-h-(--property-row-h) items-start gap-1"
 		>
-			<span className="text-subtle w-16 shrink-0 text-xs">{label}</span>
-			{children != null ? (
-				<span className="text-base-content flex min-w-0 flex-1 flex-col items-end text-right text-xs tabular-nums">
-					{children}
-				</span>
-			) : (
-				// Loading: a bar where the value comes, so nothing jumps when it does, shown only after 150 ms
-				<span
-					aria-hidden
-					className="bg-base-content/5 animate-delayed-in mt-0.5 ml-auto h-2 w-20 rounded"
-				/>
-			)}
+			<span className={NAME}>{label}</span>
+			{/* Its first line level with the name, the lines after it below */}
+			<span
+				className={cn(
+					'text-base-content flex min-w-0 flex-1 flex-col items-start px-1.5 py-[calc((var(--property-row-h)-var(--row-leading))/2)] tabular-nums',
+					PANEL_TEXT
+				)}
+			>
+				{children ?? (
+					// Loading: a bar where the value comes, so nothing jumps when it does, shown only after 150 ms
+					<span aria-hidden className="bg-fill-subtle animate-delayed-in my-1 h-2 w-20 rounded" />
+				)}
+			</span>
 		</div>
 	);
 };
 
-/** "29 Nov 2026 at 14:02 · Claude", with "Not in a version yet" under it while it isn't */
+/**
+ * "Nov 29, 2026 at 14:02" over who made it, "Claude", with "Not in a version yet" under them while it isn't: a line
+ * each, so the panel's 13pt text fits its column without cutting a name
+ */
 function editLine(edit: LastEdit, user: string, hasTime: boolean): React.ReactNode {
 	return (
 		<>
 			<span className="max-w-full truncate">
-				{hasTime ? fullTime(edit.time * 1000) : fullDay(edit.time * 1000)} ·{' '}
-				{editAuthor(edit, user)}
+				{hasTime ? fullTime(edit.time * 1000) : fullDay(edit.time * 1000)}
 			</span>
+			<span className="text-muted max-w-full truncate">{editAuthor(edit, user)}</span>
 			{edit.isUnsaved ? <span className="text-faint">Not in a version yet</span> : null}
 		</>
 	);
@@ -270,10 +289,10 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 			{backlinks == null ? (
 				<span
 					aria-hidden
-					className="bg-base-content/5 animate-delayed-in mx-2 my-2.5 h-2 w-1/2 rounded"
+					className="bg-fill-subtle animate-delayed-in mx-2 my-2.5 h-2 w-1/2 rounded"
 				/>
 			) : !backlinks.length ? (
-				<p className="text-subtle px-2 py-1.5 text-sm">No pages link here</p>
+				<p className={cn('text-subtle px-2 py-1.5', PANEL_TEXT)}>No pages link here</p>
 			) : (
 				<div role="list" aria-label="Linked from" className="flex flex-col">
 					{shown?.map((link) => (
@@ -290,13 +309,14 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 						/>
 					))}
 					{!isShowingAll && backlinks.length > FIRST_LINKS ? (
-						<button
-							type="button"
+						<Button
+							variant="bare"
+							size="auto"
 							onClick={() => setIsShowingAll(true)}
-							className="text-subtle hover:text-base-content text-2xs flex h-(--h-row) w-fit items-center px-2 font-medium transition-colors duration-100"
+							className={cn('text-subtle flex h-(--property-row-h) px-2 font-medium', PANEL_TEXT)}
 						>
 							Show all {backlinks.length}
-						</button>
+						</Button>
 					) : null}
 				</div>
 			)}
@@ -310,21 +330,17 @@ const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void 
 	const folder = parentPath(link.path);
 	return (
 		<div role="listitem" aria-label={workspace.tree.pageTitle(link.path)} className="list-row">
-			<button
-				type="button"
-				onClick={onOpen}
-				title={link.path}
-				className="text-base-content hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
-			>
-				<PageIcon path={link.path} size="row" />
+			{/* The sidebar's row, as every side list's */}
+			<SidebarRow onClick={onOpen} title={link.path}>
+				<PageIcon path={link.path} size="sidebar" />
 				<span className="min-w-0 truncate">{workspace.tree.pageTitle(link.path)}</span>
 				{link.property != null ? (
-					<span className="text-subtle shrink-0 text-xs">via {link.property}</span>
+					<span className="text-subtle shrink-0">via {link.property}</span>
 				) : null}
-				<span className="text-faint ml-auto min-w-0 shrink truncate pl-2 text-xs">
+				<span className="text-faint ml-auto min-w-0 shrink truncate pl-2">
 					{folder.split('/').pop()}
 				</span>
-			</button>
+			</SidebarRow>
 		</div>
 	);
 };
@@ -391,5 +407,5 @@ interface THistorySectionProps {
 	focus: number;
 	/** A page's version shown in its place and how to show another; without, a version opens its review */
 	shown?: string | null;
-	onShow?: (id: string | null) => void;
+	onShow?: (version: Version | null) => void;
 }

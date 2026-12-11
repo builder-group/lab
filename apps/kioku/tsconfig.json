@@ -2,6 +2,8 @@
 	"extends": "@blgc/config/typescript/tanstack",
 	"compilerOptions": {
 		"noEmit": true,
+		// What Node runs as it is, such as tests/playground/generate.ts, names the files it imports in full
+		"allowImportingTsExtensions": true,
 		// The window runs in macOS's WKWebView, which has ES2023's arrays, such as findLast
 		"lib": ["es2023", "dom", "dom.iterable"],
 		"paths": {

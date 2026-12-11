@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { TProperty, TView } from '../database';
-import { chipWords } from '../filters/filter-words';
+import { chipWords, pillText } from '../filters/filter-words';
 import { testSchema } from '../test-schema';
 import {
 	describeFilter,
+	describeLinkedView,
 	describeSchemaChange,
-	describeView,
-	describeViewBlock
+	describeView
 } from './describe-view';
-import type { TViewBlockSpec } from './view-block';
 
 const PROPERTIES: TProperty[] = [
 	{
@@ -25,7 +24,7 @@ const UPCOMING: TView = {
 	name: 'Upcoming',
 	type: 'gallery',
 	filters: [{ property: 'Date', op: 'within', value: 'next_7_days' }],
-	sorts: [{ property: 'Date', descending: true }]
+	sorts: [{ property: 'Date', direction: 'descending' }]
 };
 
 // What Rust sends for a database without saved views
@@ -60,24 +59,18 @@ describe('describeView function', () => {
 			)
 		).toBe('(Date is on or after today or Status is in group Complete or Rating > 3)');
 		expect(describeFilter({ property: 'Date', op: 'below', value: '2026-11-27' }, PROPERTIES)).toBe(
-			'Date is before 27 Nov 2026'
+			'Date is before Nov 27, 2026'
 		);
 	});
 });
 
-describe('describeViewBlock function', () => {
-	it('should name the database and view, then what the block sets', () => {
-		const spec: TViewBlockSpec = {
-			database: 'Media',
-			view: 'Upcoming',
-			type: 'list',
-			filters: [{ property: 'Status', op: 'is_empty', value: null }],
-			isUngrouped: true,
-			columns: ['Status']
-		};
-		expect(describeViewBlock(spec, PROPERTIES)).toBe(
-			'Media › Upcoming · List · Status is empty · not grouped · shows Status'
-		);
+describe('describeLinkedView function', () => {
+	it('should name the database and view, then what the view shows', () => {
+		const view: TView = { ...UPCOMING, database: 'work/media', columns: ['Status'] };
+		const words =
+			'Upcoming · Gallery · Date is within next 7 days · sorted by Date, newest first · shows Status';
+		expect(describeLinkedView(view, PROPERTIES)).toBe(`media › ${words}`);
+		expect(describeLinkedView(view, PROPERTIES, 'Media')).toBe(`Media › ${words}`);
 	});
 });
 
@@ -88,7 +81,7 @@ describe('describeSchemaChange function', () => {
 			{
 				...UPCOMING,
 				filters: [...UPCOMING.filters, { property: 'Status', op: 'is', value: 'Done' }],
-				sorts: [{ property: 'Date', descending: false }]
+				sorts: [{ property: 'Date', direction: 'ascending' }]
 			}
 		]);
 
@@ -106,13 +99,38 @@ describe('describeSchemaChange function', () => {
 	});
 
 	it('should say a view’s columns were resized', () => {
-		const before = testSchema(PROPERTIES, [{ ...UPCOMING, widths: { Name: 240 } }]);
-		const after = testSchema(PROPERTIES, [{ ...UPCOMING, widths: { Name: 240, Date: 180 } }]);
+		const before = testSchema(PROPERTIES, [{ ...UPCOMING, widths: { title: 240 } }]);
+		const after = testSchema(PROPERTIES, [{ ...UPCOMING, widths: { title: 240, Date: 180 } }]);
 
 		expect(describeSchemaChange(before, after)).toEqual([
 			{
 				label: 'View “Upcoming”',
 				details: [{ label: 'Column widths changed', before: null, after: null }]
+			}
+		]);
+	});
+
+	it('should say what a row’s page hides and the order it lists its properties in', () => {
+		const before = testSchema(PROPERTIES);
+		const after = testSchema(PROPERTIES, undefined, {
+			page: [
+				{ name: 'Rating', visibility: 'hide' },
+				{ name: 'Status', visibility: 'show' },
+				{ name: 'Date', visibility: 'show' }
+			]
+		});
+
+		expect(describeSchemaChange(before, after)).toEqual([
+			{
+				label: 'Properties on a page',
+				details: [
+					{
+						label: 'Order changed',
+						before: 'Status, Date, Rating',
+						after: 'Rating, Status, Date'
+					},
+					{ label: 'Rating changed', before: 'Always show', after: 'Always hide' }
+				]
 			}
 		]);
 	});
@@ -180,5 +198,20 @@ describe('chipWords function', () => {
 			operator: 'is empty',
 			value: null
 		});
+	});
+
+	it('should read a pill as its value where the condition is “is”, else with the condition first', () => {
+		expect(pillText({ property: 'Sleep', op: 'is', value: ['GREAT', 'OKAY'] }, sleep)).toBe(
+			'GREAT, OKAY'
+		);
+		expect(pillText({ property: 'Sleep', op: 'is_not', value: 'BAD' }, sleep)).toBe('Is not BAD');
+		expect(pillText({ property: 'Rating', op: 'on_or_after', value: 5 }, PROPERTIES[2])).toBe(
+			'≥ 5'
+		);
+		expect(pillText({ property: 'Date', op: 'within', value: 'this_week' }, PROPERTIES[1])).toBe(
+			'This week'
+		);
+		expect(pillText({ property: 'Sleep', op: 'is_empty', value: null }, sleep)).toBe('Is empty');
+		expect(pillText({ property: 'Sleep', op: 'is', value: null }, sleep)).toBeNull();
 	});
 });

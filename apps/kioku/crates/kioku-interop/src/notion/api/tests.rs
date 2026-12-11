@@ -759,9 +759,6 @@ impl blocks::Cx for Plain {
     fn database_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
         None
     }
-    fn subpage_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
-        None
-    }
     fn date(&self, text: &str) -> Option<crate::notion::values::DateValue> {
         build::local_date(
             text,
@@ -811,9 +808,6 @@ impl blocks::Cx for OnePage {
     fn database_block(&mut self, database: &str) -> Option<kioku_markdown::EditBlock> {
         Plain.database_block(database)
     }
-    fn subpage_block(&mut self, page: &str) -> Option<kioku_markdown::EditBlock> {
-        Plain.subpage_block(page)
-    }
     fn date(&self, text: &str) -> Option<crate::notion::values::DateValue> {
         Plain.date(text)
     }
@@ -837,7 +831,7 @@ fn a_title_keeps_its_date_and_page_mentions_as_the_texts_and_drops_its_formattin
     ]);
     let written = kioku_format::title::written_from(&blocks::rich_text(&mut OnePage, &rich));
     assert_eq!(written, "Review of [[garden-plan]] for @2026-12-03");
-    // A page the import doesn't have is its text, and a title that holds text alone is escaped as text
+    // A page the import doesn't have is its text, since a title holds no link to Notion, and a title that holds text alone is escaped as text
     let rich = json!([
         { "type": "mention", "plain_text": "Elsewhere",
           "mention": { "type": "page", "page": { "id": "10000000-0000-0000-0000-000000000098" } } },
@@ -908,12 +902,323 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
     let text = paragraph_text(&mut Plain, &rich);
     assert_eq!(
         text,
-        "**Bold _and both_** plain, [red]{color=red}at <u>under</u> @2026-12-02T09:30, @2026-12-02T00:00/2026-12-03T11:00\n"
+        "**Bold _and both_** plain, [red]{color=red}at<u> under </u>@2026-12-02T09:30, @2026-12-02T00:00/2026-12-03T11:00\n"
     );
     let parsed = kioku_markdown::parse(&text);
     assert_eq!(
         kioku_markdown::extract(&parsed).dates[0].value,
         "2026-12-02T09:30"
+    );
+}
+
+#[test]
+fn keeps_the_space_at_the_end_of_colored_and_linked_text_and_drops_color_around_nothing() {
+    let linked = json!({ "type": "text", "plain_text": "the map ", "annotations": { "color": "default" },
+        "text": { "content": "the map ", "link": { "url": "https://example.com/map" } } });
+    let rich = json!([
+        run("Sow ", true, false, "green"),
+        run("the ", false, false, "red"),
+        run("beans", false, false, "default"),
+        run(" ", false, false, "blue"),
+        run("by", false, false, "default"),
+        run(" noon", false, false, "gray_background"),
+        run(", see ", false, false, "default"),
+        linked,
+        run("first", false, false, "default"),
+    ]);
+    assert_eq!(
+        paragraph_text(&mut Plain, &rich),
+        "[**Sow**]{color=green} [the]{color=red} beans by[ noon]{background=gray}, see [the map ](https://example.com/map)first\n"
+    );
+}
+
+#[test]
+fn links_and_mentions_of_pages_the_import_lacks_stay_links_to_notion() {
+    let id = "1000000000000000000000000000009a";
+    let dashed = "10000000-0000-0000-0000-00000000009a";
+    let linked = |url: String| {
+        json!([{ "type": "text", "plain_text": "Plan", "annotations": {},
+                 "text": { "content": "Plan", "link": { "url": url } } }])
+    };
+    let kept = format!("[Plan](https://www.notion.so/{id})\n");
+    assert_eq!(
+        paragraph_text(&mut Plain, &linked(format!("/{id}"))),
+        kept,
+        "a link within Notion, which the API writes as a path"
+    );
+    let elsewhere = "https://example.com/plan".to_string();
+    assert_eq!(
+        paragraph_text(&mut Plain, &linked(elsewhere)),
+        "[Plan](https://example.com/plan)\n"
+    );
+    for kind in ["page", "database"] {
+        let rich = json!([{ "type": "mention", "plain_text": "Plan",
+            "mention": { "type": kind, kind: { "id": dashed } } }]);
+        assert_eq!(
+            paragraph_text(&mut Plain, &rich),
+            kept,
+            "a mentioned {kind}"
+        );
+    }
+    let block =
+        json!({ "type": "link_to_page", "link_to_page": { "type": "page_id", "page_id": dashed } });
+    let edit = kioku_markdown::EditDocument {
+        frontmatter: None,
+        blocks: blocks::blocks(&mut Plain, &[block]),
+    };
+    assert_eq!(
+        kioku_markdown::serialize(&edit, "").unwrap().text,
+        format!("https://www.notion.so/{id}\n")
+    );
+}
+
+/// A recording of a workspace with these pages, each `(id, title, parent)`, the blocks of each, and these databases,
+/// each a data source by its container's id, both as Notion's API answers them
+fn made_up(
+    pages: &[(&str, &str, Value)],
+    blocks: &[(&str, Value)],
+    databases: &[(Value, Value)],
+    rows: &[Value],
+) -> tempfile::TempDir {
+    let list = |results: Value| json!({ "object": "list", "results": results, "has_more": false, "next_cursor": null });
+    let get = |path: String, response: Value| json!({ "method": "GET", "path": path, "response": response });
+    let text = |text: &str| json!([{ "type": "text", "text": { "content": text }, "plain_text": text, "annotations": {} }]);
+    let page = |id: &str, title: &str, parent: &Value| {
+        json!({ "object": "page", "id": id, "parent": parent,
+                "properties": { "title": { "id": "title", "type": "title", "title": text(title) } } })
+    };
+    let mut found: Vec<Value> = pages.iter().map(|(id, t, p)| page(id, t, p)).collect();
+    found.extend(databases.iter().map(|(_, source)| source.clone()));
+    found.extend(rows.iter().cloned());
+    let mut out = vec![
+        json!({ "method": "POST", "path": "/v1/search", "body": {}, "response": list(json!(found)) }),
+    ];
+    let with_blocks = |id: &str| blocks.iter().find(|(page, _)| *page == id);
+    let row_ids = rows.iter().filter_map(|row| row["id"].as_str());
+    for id in pages.iter().map(|(id, ..)| *id).chain(row_ids) {
+        let children = with_blocks(id).map_or(json!([]), |(_, blocks)| blocks.clone());
+        out.push(get(format!("/v1/blocks/{id}/children"), list(children)));
+    }
+    for (container, source) in databases {
+        let id = container["id"].as_str().unwrap();
+        let source_id = source["id"].as_str().unwrap();
+        out.push(get(format!("/v1/databases/{id}"), container.clone()));
+        out.push(get(format!("/v1/data_sources/{source_id}"), source.clone()));
+        out.push(json!({ "method": "GET", "path": "/v1/views", "query": { "database_id": id }, "response": list(json!([])) }));
+        let of_source: Vec<&Value> = rows
+            .iter()
+            .filter(|row| row["parent"]["data_source_id"] == source["id"])
+            .collect();
+        out.push(json!({ "method": "POST", "path": format!("/v1/data_sources/{source_id}/query"),
+            "body": { "sorts": [{ "timestamp": "created_time", "direction": "ascending" }] }, "response": list(json!(of_source)) }));
+        out.push(get(
+            format!("/v1/data_sources/{source_id}/templates"),
+            json!({ "templates": [], "has_more": false }),
+        ));
+    }
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("exchanges.json"), json!(out).to_string()).unwrap();
+    dir
+}
+
+/// A workspace imported from such a recording
+fn imported(recorded: tempfile::TempDir) -> Workspace {
+    let workspace = Workspace::new();
+    let source = Source::Replay(recorded.path().to_path_buf());
+    workspace.import(source, utc(), no_stop()).unwrap();
+    workspace
+}
+
+/// A database of the page `page`, its container titled `titles.0` with the icon `icons.0`, and its data source titled
+/// `titles.1` with the icon `icons.1`
+fn database_of(n: usize, page: &str, titles: (&str, &str), icons: (&str, &str)) -> (Value, Value) {
+    let id = format!("2000000000000000000000000000000{n}");
+    let source = format!("3000000000000000000000000000000{n}");
+    let icon = |emoji: &str| match emoji {
+        "" => Value::Null,
+        emoji => json!({ "type": "emoji", "emoji": emoji }),
+    };
+    let text = |text: &str| json!([{ "type": "text", "plain_text": text }]);
+    (
+        json!({ "object": "database", "id": id, "title": text(titles.0), "icon": icon(icons.0), "is_inline": false,
+                "parent": { "type": "page_id", "page_id": page }, "data_sources": [{ "id": source }] }),
+        json!({ "object": "data_source", "id": source, "title": text(titles.1), "icon": icon(icons.1),
+                "parent": { "type": "database_id", "database_id": id },
+                "properties": { "Name": { "id": "title", "name": "Name", "type": "title", "title": {} } } }),
+    )
+}
+
+#[test]
+fn a_database_keeps_its_own_title_and_icon_and_takes_its_pages_place_only_by_that_title() {
+    let daily = "10000000000000000000000000000001";
+    let weekly = "10000000000000000000000000000002";
+    let top = json!({ "type": "workspace", "workspace": true });
+    let child = |n: usize| json!([{ "object": "block", "id": format!("2000000000000000000000000000000{n}"), "type": "child_database", "child_database": {} }]);
+    let workspace = imported(made_up(
+        &[(daily, "Daily", top.clone()), (weekly, "Weekly", top)],
+        &[(daily, child(1)), (weekly, child(2))],
+        &[
+            // As of a database renamed and given a new icon, whose container keeps what it had
+            database_of(1, daily, ("", "Daily (DB)"), ("🔋", "📅")),
+            database_of(2, weekly, ("Weekly (old)", "Weekly"), ("🌮", "")),
+        ],
+        &[],
+    ));
+    let root = workspace.root();
+    let read =
+        |path: &str| fs::read_to_string(root.join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let database = read("daily/daily-db/database.yaml");
+    assert!(
+        database.starts_with("title: Daily (DB)\nicon: 📅\n"),
+        "{database}"
+    );
+    let page = read("daily.md");
+    assert!(page.starts_with("---\ntitle: Daily\n"), "{page}");
+    assert!(page.contains("\n[[daily/daily-db]]\n"), "{page}");
+    // The page of its title is the database, which has an icon of its container's where it has none
+    let database = read("weekly/database.yaml");
+    assert!(
+        database.starts_with("title: Weekly\nicon: 🌮\n"),
+        "{database}"
+    );
+    assert!(!root.join("weekly.md").exists());
+}
+
+#[test]
+fn a_databases_title_keeps_its_mentions_as_a_pages_does() {
+    let page = "10000000000000000000000000000001";
+    let top = json!({ "type": "workspace", "workspace": true });
+    let (container, mut source) = database_of(1, page, ("Log", ""), ("", ""));
+    source["title"] = json!([
+        run("Log of ", true, false, "default"),
+        { "type": "mention", "plain_text": "Garden", "mention": { "type": "page", "page": { "id": page } } },
+        run(" from ", false, false, "default"),
+        { "type": "mention", "plain_text": "2026-12-03",
+          "mention": { "type": "date", "date": { "start": "2026-12-03", "end": null } } }
+    ]);
+    let workspace = imported(made_up(
+        &[(page, "Garden", top)],
+        &[],
+        &[(container, source)],
+        &[],
+    ));
+    let path = "garden/log-of-garden-from-2026-12-03/database.yaml";
+    let database = fs::read_to_string(workspace.root().join(path)).unwrap();
+    assert!(
+        database.starts_with("title: Log of [[garden]] from @2026-12-03\n"),
+        "{database}"
+    );
+}
+
+#[test]
+fn the_report_counts_each_thing_that_isnt_as_in_notion() {
+    let page = "10000000000000000000000000000001";
+    let (mut container, mut source) = database_of(1, page, ("Tasks", "Tasks"), ("", ""));
+    container["description"] = json!([{ "plain_text": "What to do" }]);
+    let property = |id: &str, kind: &str, description: &str| json!({ "id": id, "type": kind, kind: {}, "description": description });
+    source["properties"] = json!({
+        "Task": property("title", "title", ""),
+        "Name": property("n", "rich_text", "Who it is for"),
+        "Who": property("w", "people", ""),
+        "Made by": property("m", "created_by", ""),
+        "Number": property("u", "unique_id", ""),
+        "Where": property("p", "place", ""),
+        "Stage": { "id": "s", "type": "select", "select": { "options": [{ "name": "A", "description": "First" }] } },
+    });
+    let run = |text: &str, bold: bool| json!({ "type": "text", "plain_text": text, "annotations": { "bold": bold, "color": "default" } });
+    let row = json!({ "object": "page", "id": "40000000000000000000000000000001",
+        "parent": { "type": "data_source_id", "data_source_id": source["id"] },
+        "properties": {
+            "Task": { "type": "title", "title": [run("Rake", false), { "type": "mention", "plain_text": "Garden",
+                "mention": { "type": "page", "page": { "id": "90000000000000000000000000000001" } } }] },
+            "Name": { "type": "rich_text", "rich_text": [run("Ada", true)] },
+        } });
+    let block = |kind: &str, content: Value| json!({ "object": "block", "id": "70000000000000000000000000000001", "type": kind, kind: content });
+    let blocks = json!([
+        block("code", json!({ "rich_text": [run("ls", false)], "caption": [run("Lists", false)], "language": "shell" })),
+        block("paragraph", json!({ "rich_text": [] })),
+        block("paragraph", json!({ "rich_text": [run("Rake", false)] })),
+        { "object": "block", "id": container["id"], "type": "child_database", "child_database": {} },
+    ]);
+    let workspace = imported(made_up(
+        &[(
+            page,
+            "Garden",
+            json!({ "type": "page_id", "page_id": "90000000000000000000000000000002" }),
+        )],
+        &[(page, blocks)],
+        &[(container, source)],
+        &[row],
+    ));
+    let report = fs::read_to_string(workspace.root().join(REPORT_FILE)).unwrap();
+    let changed = report
+        .split("## Changed or left out\n")
+        .nth(1)
+        .unwrap_or(&report);
+    let changed = changed.split("\nA comment above").next().unwrap();
+    assert_eq!(
+        changed,
+        "
+### Pages
+
+- Captions of code, left out: 1
+- Mentions in titles and text properties of pages that weren't imported, now text: 1
+- Pages and databases now at the top, since the page they are in wasn't imported: 1
+
+### Databases
+
+- Created by and Last edited by properties, now text: 1
+- Descriptions of databases, left out: 1
+- Descriptions of options, left out: 1
+- Descriptions of properties, left out: 1
+- ID properties, now text: 1
+- People properties, now a multi-select of their names: 1
+- Place properties, now text: 1
+- Properties called Name or Title beside the title, with (Notion) after it: 1
+- Title columns with a name of their own, now called Name: 1
+- Values of text properties with formatting or links to the web, now plain text: 1
+"
+    );
+}
+
+#[test]
+fn a_text_property_keeps_its_date_and_page_mentions_and_everything_else_as_text() {
+    let page = "10000000000000000000000000000001";
+    let (container, mut source) = database_of(1, page, ("Tasks", "Tasks"), ("", ""));
+    source["properties"] = json!({
+        "Task": { "id": "title", "type": "title", "title": {} },
+        "Note": { "id": "n", "type": "rich_text", "rich_text": {} },
+    });
+    let mention = |text: &str, mention: Value| json!({ "type": "mention", "plain_text": text, "mention": mention });
+    let row = json!({ "object": "page", "id": "40000000000000000000000000000001",
+        "parent": { "type": "data_source_id", "data_source_id": source["id"] },
+        "properties": {
+            "Task": { "type": "title", "title": [run("Rake", false, false, "default")] },
+            "Note": { "type": "rich_text", "rich_text": [
+                run("Not [[x]] *but*", true, false, "default"),
+                mention("Garden", json!({ "type": "page", "page": { "id": page } })),
+                run(" on\n", false, false, "default"),
+                mention("2026-12-03", json!({ "type": "date", "date": { "start": "2026-12-03", "end": null } })),
+            ] },
+        } });
+    let workspace = imported(made_up(
+        &[(
+            page,
+            "Garden",
+            json!({ "type": "workspace", "workspace": true }),
+        )],
+        &[(
+            page,
+            json!([{ "object": "block", "id": container["id"], "type": "child_database", "child_database": {} }]),
+        )],
+        &[(container, source)],
+        &[row],
+    ));
+    let row = fs::read_to_string(workspace.root().join("garden/tasks/rake.md")).unwrap();
+    let (properties, _) = kioku_format::frontmatter::parse(&row);
+    assert_eq!(
+        properties["Note"],
+        "Not \\[[x]] *but*[[garden]] on\n@2026-12-03"
     );
 }
 
@@ -933,5 +1238,35 @@ fn keeps_each_line_break_of_a_paragraph_also_before_and_inside_a_bold_run() {
     assert_eq!(
         text,
         "Goal: a quiet garden\\\n**Today:** sow the beans\\\n**This week:**\\\nweed\n"
+    );
+}
+
+#[test]
+fn keeps_the_empty_lines_between_blocks_without_their_color() {
+    let block = |kind: &str, text: &str, color: &str| {
+        let rich = match text {
+            "" => json!([]),
+            _ => json!([run(text, false, false, "default")]),
+        };
+        json!({ "type": kind, kind: { "rich_text": rich, "color": color } })
+    };
+    let list = [
+        block("paragraph", "Beans", "default"),
+        block("paragraph", "", "red"),
+        block("paragraph", " ", "default"),
+        block("numbered_list_item", "Dig", "default"),
+        block("paragraph", "", "default"),
+        block("numbered_list_item", "Sow", "default"),
+        block("paragraph", "", "default"),
+    ];
+
+    let edit = kioku_markdown::EditDocument {
+        frontmatter: None,
+        blocks: blocks::blocks(&mut Plain, &list),
+    };
+
+    assert_eq!(
+        kioku_markdown::serialize(&edit, "").unwrap().text,
+        "Beans\n\n\n\n1. Dig\n\n\n1. Sow\n"
     );
 }

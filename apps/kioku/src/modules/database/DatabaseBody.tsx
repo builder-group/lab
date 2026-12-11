@@ -1,12 +1,13 @@
 import React from 'react';
-import type { TDatabaseSchema } from './database';
+import { useIsReadOnly } from '../workspace';
+import { viewProblems, type TDatabaseSchema } from './database';
 import { DatabaseContent } from './DatabaseContent';
 import { openFilterChip, openFilters, useChipBar } from './filters/FilterBar';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { NewRowButton } from './rows/NewRowButton';
 import { useViewRows } from './rows/use-view-rows';
 import { useDatabaseSchemas, type TDatabaseSchemaState } from './use-database';
-import { useViews } from './views/use-views';
+import { useDatabaseViews } from './views/use-views';
 import { inLayout, useShownView, viewRequest } from './views/view-query';
 import { ViewBar } from './views/ViewBar';
 
@@ -18,7 +19,8 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 	const { folder, schema, database } = props;
 	const { edit, editSchema, reload } = database;
 	const schemas = useDatabaseSchemas();
-	const saved = useViews(folder, schema, edit);
+	const isReadOnly = useIsReadOnly();
+	const saved = useDatabaseViews(folder, schema.views, edit);
 	// Not saved in the view, as in Notion
 	const [search, setSearch] = React.useState('');
 	const request = React.useMemo(
@@ -26,7 +28,7 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 		[folder, schema, saved.view, search]
 	);
 	const shown = useShownView(request);
-	const rows = useViewRows(schema, shown);
+	const rows = useViewRows(schema, shown, saved.view.limit);
 	const views: TViews = {
 		...saved,
 		columns: shown?.columns ?? [],
@@ -35,13 +37,15 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 	const chips = useChipBar();
 
 	const { page } = rows;
-	const controls: TDatabaseControls = {
-		views,
-		editSchema,
-		reload,
-		openFilter: (property) => openFilterChip(views, chips, property, rows.properties),
-		editFilters: () => openFilters(views, chips)
-	};
+	const controls: TDatabaseControls | null = isReadOnly
+		? null
+		: {
+				views,
+				editSchema,
+				reload,
+				openFilter: (property) => openFilterChip(views, chips, property, rows.properties),
+				editFilters: () => openFilters(views, chips)
+			};
 	const matching = page?.matching ?? 0;
 	const total = page?.total ?? 0;
 	const count = matching === total ? String(total) : `${matching} of ${total}`;
@@ -56,15 +60,18 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 					chips={chips}
 					search={search}
 					onSearch={setSearch}
-					trailing={() => (
-						<NewRowButton
-							folder={folder}
-							schema={schema}
-							properties={rows.properties}
-							view={views.view}
-							onCreated={rows.reload}
-						/>
-					)}
+					toolbarOf={folder}
+					trailing={
+						isReadOnly
+							? undefined
+							: () => (
+									<NewRowButton
+										folder={folder}
+										schema={schema}
+										onNew={(template) => rows.held.addRow({ template, isOpened: true })}
+									/>
+								)
+					}
 				/>
 			</div>
 			<DatabaseContent
@@ -74,8 +81,9 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 				shown={shown}
 				rows={rows}
 				controls={controls}
-				views={views}
+				views={isReadOnly ? null : views}
 				search={search}
+				problems={viewProblems(schema.diagnostics, saved.view.name)}
 				onClearSearch={() => setSearch('')}
 			/>
 		</>

@@ -21,3 +21,9 @@ opt-level = 2
 
 [profile.dev.package.kioku-interop]
 opt-level = 2
+
+# `pnpm bench`'s bridge: the release build's optimizations, with `debug_assertions` on, since `kioku serve` is part of
+# debug builds only; `KIOKU_TRACE_TIMING` prints `common::timing`'s laps in it too. See docs/testing.md's Performance.
+[profile.bench-bridge]
+inherits = "release"
+debug-assertions = true

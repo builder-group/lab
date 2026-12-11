@@ -6,6 +6,10 @@ import {
 	editor,
 	expect,
 	expectPage,
+	holdCalls,
+	linkedView,
+	noteTints,
+	settled,
 	showChanges,
 	shownPane,
 	sidebar,
@@ -58,7 +62,7 @@ test.describe('agent edits', () => {
 		await expect.poll(() => workspace.read('garden-plan.md')).toBe(PEPPERS);
 	});
 
-	test("should keep your typing in the page when discarding an agent's change", async ({
+	test("should name you and the agent on a change you both made, and keep your typing when discarding the agent's", async ({
 		page,
 		workspace
 	}) => {
@@ -69,27 +73,35 @@ test.describe('agent edits', () => {
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
-		await workspace
-			.agent()
-			.edit(
-				'garden-plan.md',
-				'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n',
-				'Dry summer'
-			);
-		await expect(editor(page)).toContainText('Wednesdays');
+		// Typed before the agent writes, so the file is then just as the agent wrote it
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans.');
 		await expect.poll(() => workspace.read('garden-plan.md')).toContain('Beans.');
+		// The save's answer and what follows it are done, so the agent's write comes after all of it
+		await settled(page);
+		const typed = await workspace.read('garden-plan.md');
+		await workspace
+			.agent()
+			.edit('garden-plan.md', typed.replace('Sundays.', 'Sundays and Wednesdays.'), 'Dry summer');
+		await expect(editor(page)).toContainText('Wednesdays');
 
 		await showChanges(page);
 		const row = changeRow(page, 'Garden plan');
-		await clickOnHover(row, row.getByRole('button', { name: 'Discard changes' }));
+		await page.mouse.move(800, 600);
+		await expect(row.getByRole('img', { name: 'Claude Code' })).toBeVisible();
+		await row.getByRole('button', { name: 'Garden plan', exact: true }).click();
+		const main = shownPane(page);
+		await expect(main.locator('header')).toContainText('Claude Code and you edited Garden plan');
+		// Discard says it takes only the agent's change, and its toast that your edits stay
+		await main.getByRole('button', { name: "Discard Claude Code's change" }).click();
+		await expect(page.getByText('Your own edits stay.')).toBeVisible();
 
 		const yours =
 			'---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans.\n\nPeas by the gate.\n\nWater on Sundays.\n';
 		await expect.poll(() => workspace.read('garden-plan.md')).toBe(yours);
-		// Still your change, no longer the agent's
+		// Still your change, no longer the agent's, and the review stays on it
+		await expect(main.locator('header')).toContainText('You edited Garden plan');
 		await expect(row.getByRole('img', { name: 'Claude Code' })).toBeHidden();
 		await expect(row.getByLabel('Edited')).toBeVisible();
 		await sidebarTab(page, 'Pages').click();
@@ -168,7 +180,12 @@ test.describe('agent edits', () => {
 		await showChanges(page);
 		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
 		const main = page.getByRole('main');
-		await main.getByRole('button', { name: 'Markdown', exact: true }).click();
+		// Page or Markdown sits in the header, where a page in text mode has it
+		await main
+			.locator('header')
+			.getByRole('tablist', { name: 'Show as' })
+			.getByRole('tab', { name: 'Markdown', exact: true })
+			.click();
 
 		// The line diff draws inside its own shadow root
 		const line = (type: string) =>
@@ -202,7 +219,7 @@ test.describe('agent edits', () => {
 		});
 		expect(looks.color).toBe(looks.text);
 		expect(looks.background).toBe(looks.card);
-		await main.getByRole('button', { name: 'Page', exact: true }).click();
+		await main.getByRole('tab', { name: 'Page', exact: true }).click();
 		await expect(main.locator('diffs-container')).toHaveCount(0);
 	});
 
@@ -210,9 +227,10 @@ test.describe('agent edits', () => {
 		page,
 		workspace
 	}) => {
-		const view = (lines: string): string =>
-			`\`\`\`kioku-view\ndatabase: Reading list\n${lines}\n\`\`\`\n`;
-		await workspace.write('Books.md', `Shelf:\n\n${view('view: All books')}\nThe end.\n`);
+		await workspace.write(
+			'Books.md',
+			`Shelf:\n\n${linkedView('All books', 'reading-list')}\nThe end.\n`
+		);
 		workspace.commit();
 		await workspace.open(page);
 		const schema = await workspace.read('reading-list/database.yaml');
@@ -224,7 +242,7 @@ test.describe('agent edits', () => {
 		);
 		await agent.edit(
 			'Books.md',
-			`Shelf:\n\n${view('view: Finished\ntype: gallery\nsort:\n  - property: Rating\n    order: descending')}\nThe end. Read more.\n`,
+			`Shelf:\n\n${linkedView('Finished', 'reading-list', 'type: gallery', 'sort:', '  - property: Rating', '    direction: descending')}\nThe end. Read more.\n`,
 			'Match the Notion page'
 		);
 
@@ -232,7 +250,9 @@ test.describe('agent edits', () => {
 		await changesList(page).getByRole('button', { name: 'Books', exact: true }).click();
 		const main = page.getByRole('main');
 		const viewChange = main.getByRole('group', { name: 'Change' }).first();
-		await expect(viewChange.getByText('Reading list › All books', { exact: true })).toBeVisible();
+		await expect(
+			viewChange.getByText('Reading list › All books · Table', { exact: true })
+		).toBeVisible();
 		await expect(
 			viewChange.getByText('Reading list › Finished · Gallery · sorted by Rating, highest first')
 		).toBeVisible();
@@ -302,21 +322,7 @@ test.describe('agent edits while you type', () => {
 			await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 			await editor(page).getByText('Tomatoes along the fence.').click();
 			await page.keyboard.press('End');
-			// The tint lasts a moment, which a loaded run can miss, so the window notes each block it lands on
-			await editor(page).evaluate((element) => {
-				const tinted = new Set<string>();
-				Object.assign(window, { tinted });
-				new MutationObserver(() => {
-					for (const block of element.querySelectorAll('.kk-arrived')) {
-						tinted.add(block.textContent ?? '');
-					}
-				}).observe(element, {
-					subtree: true,
-					childList: true,
-					attributes: true,
-					attributeFilter: ['class']
-				});
-			});
+			const tinted = await noteTints(page);
 
 			const typing = page.keyboard.type(' Beans and squash.', { delay: 30 });
 			await workspace
@@ -329,9 +335,7 @@ test.describe('agent edits while you type', () => {
 				);
 			await expect(editor(page)).toContainText('Wednesdays', budget(500));
 			// The agent's block is tinted for a moment where it stands, and only that block
-			await expect
-				.poll(() => page.evaluate(() => [...((window as { tinted?: Set<string> }).tinted ?? [])]))
-				.toEqual(['Water on Sundays and Wednesdays.']);
+			await expect.poll(tinted).toEqual(['Water on Sundays and Wednesdays.']);
 			await typing;
 			await page.keyboard.type(' Done.');
 			await expect(editor(page).locator('.kk-arrived')).toHaveCount(0);
@@ -367,14 +371,7 @@ test.describe('agent edits while you type', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		// The typing reaches the file only after the agent wrote, as when the agent is quicker than the save
-		let release = (): void => undefined;
-		const held = new Promise<void>((resolve) => {
-			release = resolve;
-		});
-		await page.route('**/invoke/save_page', async (route) => {
-			await held;
-			await route.continue();
-		});
+		const release = await holdCalls(page, 'save_page');
 		await editor(page).getByText('Peas by the gate.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' And beans.');

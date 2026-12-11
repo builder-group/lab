@@ -1,10 +1,18 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Button, FloatingBarHost, InfoIcon, TableOfContentsIcon, Tooltip } from '@/components';
+import {
+	FloatingBarHost,
+	InfoIcon,
+	Tab,
+	TableOfContentsIcon,
+	TabTrack,
+	Tooltip
+} from '@/components';
 import { cn } from '@/lib';
 import type { TPagePanelSlot, TPagePanelView } from '../page';
 import { useWorkspace } from '../workspace';
-import { PAGE_PANEL_WIDTH, type ShellCx } from './ShellCx';
+import { PAGE_PANEL_WIDTH } from './PagePanelCx';
+import type { ShellCx } from './ShellCx';
 import {
 	PAGE_BESIDE_SURFACE,
 	PEEK_BESIDE_PANEL,
@@ -16,19 +24,19 @@ import { SideSurface, SideSurfaceBar, type TSideResize } from './SideSurface';
 
 /**
  * A pane that shows a page, a database or anything else a tab or a peek holds: its header across the top, then the
- * page, scrolling, with its own page panel on its right while it shows, see `ShellCx.showsPanel`. The tab's card and a
+ * page, scrolling, with its own page panel on its right while it shows, see `PagePanelCx.isShown`. The tab's card and a
  * peek are each one, so the panel looks and behaves the same in both. The panel is a side surface, docked as part of the
  * pane behind a separator, the pane's full height beside the header and the page, which narrows beside it, as Notion's
  * does. The page renders the panel's body into the slot `children` gets. Beside a side peek, the tab's page lays out
- * by `BESIDE_PEEK_LAYOUT`.
+ * by `BESIDE_PEEK_LAYOUT`, and its header runs on under the peek, which covers its right end with its own bar.
  */
 export const PagePane: React.FC<TPagePaneProps> = (props) => {
 	const { shell, pane, header, panel, isPage = false, scrollRef, children } = props;
 	const workspace = useWorkspace();
-	const state = useFeatureState(shell.$pagePanel);
-	// What `showsPanel` reads besides the panel's state: whether a peek is open
+	const state = useFeatureState(shell.pagePanel.$state);
+	// What `isShown` reads besides the panel's state: whether a peek is open
 	const peek = useFeatureState(workspace.$peek);
-	const historyFocus = useFeatureState(shell.$historyFocus);
+	const historyFocus = useFeatureState(shell.pagePanel.$historyFocus);
 	const [slot, setSlot] = React.useState<HTMLElement | null>(null);
 	const [frame, setFrame] = React.useState<HTMLDivElement | null>(null);
 	const [scroller, setScroller] = React.useState<HTMLDivElement | null>(null);
@@ -39,8 +47,13 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 		[state.width, reserve]
 	);
 	const width = useSideWidth(frame, fit);
-	const isShown = panel != null && shell.showsPanel(pane);
-	const isBesidePeek = isPage && pane === 'tab' && peek?.mode === 'side_peek';
+	const isShown = panel != null && shell.pagePanel.isShown(pane);
+	const isUnderPeek = pane === 'tab' && peek?.mode === 'side_peek';
+	const isBesidePeek = isPage && isUnderPeek;
+	// Under a side peek, the tab's header keeps the card's whole width and runs on under the peek, as Notion's top bar
+	// does, so the peek's bar is the one toolbar at the top right rather than a second one beside the page's
+	const card = isUnderPeek ? (frame?.closest<HTMLElement>('[data-slot="card"]') ?? null) : null;
+	const cardWidth = useSideWidth(card, wholeWidth);
 	// A database has Info alone
 	const view = panel?.views.includes(state.view) === true ? state.view : 'info';
 	const resize = React.useMemo(() => panelResize(shell), [shell]);
@@ -51,8 +64,11 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 
 	useScrollBarsRedrawn(scroller, isBesidePeek);
 
+	// The panel's body, Info or Contents, renders once its frame is moving and stays while it eases shut, so drawing
+	// the body never holds the first frame of the motion, as `SideSurface`'s width starts with the key
+	const isBodyShown = React.useDeferredValue(isShown);
 	const slotValue: TPagePanelSlot | null =
-		isShown && slot != null
+		isBodyShown && panel != null && slot != null
 			? {
 					element: slot,
 					view,
@@ -65,11 +81,17 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 			ref={setFrame}
 			className="relative grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)]"
 		>
-			<div className="col-start-1 row-start-1 min-w-0">
+			<div
+				style={isUnderPeek && Number.isFinite(cardWidth) ? { width: cardWidth } : undefined}
+				className="col-start-1 row-start-1 min-w-0"
+			>
 				<PanePanelContext value={paneState}>{header}</PanePanelContext>
 			</div>
 			{/* Floating bars, such as a version's or selected rows', show at the page's foot */}
-			<FloatingBarHost className="col-start-1 row-start-2 flex min-h-0 min-w-0 flex-col">
+			<FloatingBarHost
+				scrollerOf={pageScrollOf}
+				className="col-start-1 row-start-2 flex min-h-0 min-w-0 flex-col"
+			>
 				<div
 					ref={(element) => {
 						setScroller(element);
@@ -78,7 +100,12 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 						}
 					}}
 					data-page-scroll
-					className={cn('relative min-h-0 flex-1 overflow-auto', isBesidePeek && 'scrollbar-x')}
+					className={cn(
+						'relative min-h-0 flex-1 overflow-auto',
+						// Where macOS always shows scroll bars, as with a mouse, the bar's room is kept, so a page that grows past the
+						// window doesn't move its column; bars over the page take none
+						isBesidePeek ? 'scrollbar-x' : '[scrollbar-gutter:stable]'
+					)}
 				>
 					{/* The page's layout, a size container, so what the page sizes by its width, such as a full-width page's
 					margins or a database's table running to the pane's right padding, follows the width it lays out at */}
@@ -93,28 +120,27 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 					isShown={isShown}
 					width={width}
 					resize={resize}
-					onClose={() => shell.hidePagePanel(pane)}
+					onClose={() => shell.pagePanel.hide(pane)}
 					closeShortcut="⇧⌘I"
 					// Its own column, the pane's full height
 					className="col-start-2 row-span-2 row-start-1"
 				>
 					<SideSurfaceBar>
-						{/* Icon and word, as segmented tabs: two icons alone didn't say what they held */}
-						{VIEWS.filter((v) => panel.views.includes(v.view)).map((v) => (
-							<Tooltip key={v.view} content={v.hint}>
-								<Button
-									variant="ghost"
-									size="sm"
-									data-selected={v.view === view ? '' : undefined}
-									aria-pressed={v.view === view}
-									onClick={() => shell.showPagePanel(v.view, pane)}
-									className="text-muted gap-1.5 text-sm"
-								>
-									<v.icon />
-									{v.label}
-								</Button>
-							</Tooltip>
-						))}
+						{/* Icon and word on a track: two icons alone didn't say what they held */}
+						<TabTrack>
+							{VIEWS.filter((v) => panel.views.includes(v.view)).map((v) => (
+								<Tooltip key={v.view} content={v.hint}>
+									<Tab
+										isCurrent={v.view === view}
+										aria-pressed={v.view === view}
+										onClick={() => shell.pagePanel.show(v.view, pane)}
+									>
+										<v.icon />
+										{v.label}
+									</Tab>
+								</Tooltip>
+							))}
+						</TabTrack>
 					</SideSurfaceBar>
 					<div ref={setSlot} data-page-panel-body className="min-h-0 flex-1 overflow-y-auto px-2" />
 				</SideSurface>
@@ -122,6 +148,9 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 		</div>
 	);
 };
+
+// A pane's whole inner width, for `useSideWidth` to follow
+const wholeWidth = (width: number): number => width;
 
 /**
  * Draws the scroll bars of `scroller` anew as `style` changes, so its new bars show. WebKit keeps the bars an element
@@ -146,10 +175,10 @@ function useScrollBarsRedrawn(scroller: HTMLElement | null, style: unknown): voi
  * normal page's width, `--w-page-column`, its column with its padding, and below that the page's one scroll area
  * scrolls sideways as well as down, as Notion's does, under a scroll bar that keeps its room and shows under the
  * pointer, as a wide board's does, so the part cut at the peek's edge can be reached, with the bar down its side at the
- * edge in view. A full-width page keeps that width too, where Notion keeps its whole width hidden behind the
- * peek. Its columns, tables and callouts then never squash, while the pane's header keeps to the width in view, so its
- * actions stay in reach. A database's own page narrows as it does elsewhere, since its views scroll sideways
- * themselves, one scroll for each thing; the page panel, a narrow window and the peeks' own pages narrow as Notion's do.
+ * edge in view. A full-width page keeps that width too, where Notion keeps its whole width hidden behind the peek. Its
+ * columns, tables and callouts then never squash. A database's own page narrows as it does elsewhere, since its views
+ * scroll sideways themselves, one scroll for each thing; the page panel, a narrow window and the peeks' own pages
+ * narrow as Notion's do.
  */
 const BESIDE_PEEK_LAYOUT = 'min-w-(--w-page-column)';
 
@@ -159,10 +188,10 @@ function panelResize(shell: ShellCx): TSideResize {
 		label: 'Resize page panel',
 		min: PAGE_PANEL_WIDTH.min,
 		max: PAGE_PANEL_WIDTH.max,
-		onResize: (next) => shell.resizePagePanel(next),
+		onResize: (next) => shell.pagePanel.resize(next),
 		onResizeEnd: (next) => {
-			shell.resizePagePanel(next);
-			shell.savePagePanelWidth();
+			shell.pagePanel.resize(next);
+			shell.pagePanel.saveWidth();
 		}
 	};
 }
@@ -216,3 +245,8 @@ const VIEWS: { view: TPagePanelView; label: string; hint: string; icon: React.FC
 	{ view: 'info', label: 'Info', hint: 'Properties, links and history', icon: InfoIcon },
 	{ view: 'contents', label: 'Contents', hint: "The page's headings", icon: TableOfContentsIcon }
 ];
+
+// The page's own scroll, which keeps the caret above a floating bar
+function pageScrollOf(node: Element): Element | null {
+	return node.closest('[data-page-scroll]');
+}

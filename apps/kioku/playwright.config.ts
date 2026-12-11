@@ -8,8 +8,8 @@ import { defineConfig, devices } from '@playwright/test';
 const port = Number(process.env['KIOKU_E2E_PORT'] ?? '1462');
 const bridgePort = port + 1;
 
-// Kioku's records on this Mac, `KIOKU_STATE_DIR`, such as the agents seen through `kioku mcp`, go to a folder of this
-// run's, never the developer's Application Support. The bridge gets it here and `kioku mcp` in
+// Kioku's records on this Mac, `KIOKU_STATE_DIR`, such as the agents seen through `kioku mcp` and the bridge's settings
+// files, one per test's browser context, go to a folder of this run's, never the developer's Application Support. The bridge gets it here and `kioku mcp` in
 // tests/e2e/support/mcp.ts. Workers load this config again and inherit the runner's folder, so only the runner makes
 // and removes it.
 // eslint-disable-next-line turbo/no-undeclared-env-vars
@@ -68,7 +68,10 @@ export default defineConfig({
 				KIOKU_NOTION_API_URL: `http://127.0.0.1:${port + 2}`,
 				// The sites the embed tests serve on this Mac count as the web, which the app's fetches are kept to
 				KIOKU_LOCAL_SITES: '1',
-				KIOKU_NOTION_RATE: '50'
+				KIOKU_NOTION_RATE: '50',
+				// The sidebar at the Mac's default size whatever this Mac is set to; a test switches it through the
+				// window's dev hook, see tests/e2e/shell/sizes.e2e.ts
+				KIOKU_SIDEBAR_SIZE: 'medium'
 			}
 		},
 		{

@@ -1,13 +1,23 @@
 //! The app's commands for opening a workspace
 
-use crate::common::KiokuError;
+use crate::common::{clock, KiokuError};
+use crate::environment;
+use crate::environment::configs::app;
 use crate::modules::agents;
+use crate::modules::files;
 use crate::modules::workspace::glimpse::{self, WorkspaceGlimpse};
 use crate::modules::workspace::remembered;
 use crate::modules::workspace::{self, WorkspaceInfo, WorkspaceStart};
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+/// The workspace the app's window shows. The app has one window, which shows one workspace at a time; the dev bridge,
+/// which serves many windows, opens workspaces its own way and keeps every one followed.
+static SHOWN: Mutex<Option<PathBuf>> = Mutex::new(None);
 
 /// Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp`. An empty folder starts
-/// as `start` says, the sample without it.
+/// as `start` says, the sample without it. The workspace the window showed before is no longer followed by its
+/// watcher, so its index checks stamps again, as `kioku mcp`'s does.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn open_workspace(
@@ -17,7 +27,15 @@ pub fn open_workspace(
     let info = workspace::open(path, start.unwrap_or_default())?;
     // So `kioku mcp` finds the workspace while the app is closed, and Home reads it while it isn't open
     agents::mcp::remember_workspace(&info.path);
-    remembered::remember(&agents::mcp::state_dir(), &info.path);
+    remembered::remember(&app::state_dir(), &info.path);
+    let root = environment::workspace::root(&info.path)?;
+    let before = SHOWN
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .replace(root.clone());
+    if let Some(before) = before.filter(|before| *before != root) {
+        files::watcher::stop_following(&before);
+    }
     return Ok(info);
 }
 
@@ -53,6 +71,19 @@ pub fn folder_exists(path: String) -> Result<bool, KiokuError> {
     return Ok(path.is_absolute() && path.is_dir());
 }
 
+/// Where Home's tour is: a folder of the app's own beside its records on this device (`app::state_dir`), so
+/// taking the tour asks nothing, as a sample shouldn't, and taking it again opens the same one. Opening it with the
+/// sample start sets it up the first time.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn tour_folder() -> Result<String, KiokuError> {
+    let folder = app::state_dir().join(TOUR_FOLDER);
+    return Ok(folder.to_string_lossy().to_string());
+}
+
+/// The tour's folder's name, which names its workspace on Home
+pub const TOUR_FOLDER: &str = "Kioku Tour";
+
 /// What Home shows of the workspace in `folder`, which needn't be open but must be one this device opened (see
 /// `remembered`): its name, when it was last edited, and the cards of `pages` that are there, titles in words for
 /// `today`, `YYYY-MM-DD`. See `workspace::glimpse`.
@@ -64,14 +95,13 @@ pub fn workspace_glimpse(
     today: String,
 ) -> Result<WorkspaceGlimpse, KiokuError> {
     workspace::check_folder(std::path::Path::new(&folder))?;
-    if !remembered::is_remembered(&agents::mcp::state_dir(), &folder) {
+    if !remembered::is_remembered(&app::state_dir(), &folder) {
         return Err(KiokuError::invalid(format!(
             "{folder} isn't a workspace opened on this device"
         )));
     }
     let root = crate::environment::workspace::folder(&folder)?;
-    let today = chrono::NaiveDate::parse_from_str(&today, "%Y-%m-%d")
-        .map_err(|_| KiokuError::invalid(format!("{today} isn't a day, YYYY-MM-DD")))?;
+    let today = clock::day(&today)?;
     return Ok(glimpse::glimpse(&root, &pages, today)?);
 }
 

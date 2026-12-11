@@ -14,7 +14,9 @@ import type { TPlan, TRowPlan } from './write';
  *
  * A line keeps its key, so its pieces' origins stay valid, when its bytes were copied and it is as long as before;
  * a title's new place is found by its bytes on the block's first line. Any other line gets a new key, and its
- * pieces count as new. Returns the positions, in `tr.doc`, of blocks and lines that equal what was saved.
+ * pieces count as new. A block the text doesn't hold, an empty line at an end or one that `isPlain` says may be
+ * written as plain text, loses its place. Returns the positions, in `tr.doc`, of blocks and lines that equal what was
+ * saved.
  */
 export function placeOutput(
 	tr: Transaction,
@@ -24,7 +26,8 @@ export function placeOutput(
 	mapping: Mapping,
 	before: string,
 	after: string,
-	rev: number
+	rev: number,
+	isPlain: boolean
 ): number[] {
 	const unchanged: number[] = [];
 	const saved = nodesByPos(doc);
@@ -47,10 +50,18 @@ export function placeOutput(
 			return;
 		}
 		const mapped = { pos };
-		if (node === old) {
+		// A block holding one written as plain text doesn't equal its bytes
+		if (node === old && !(isPlain && holdsUnplaced(at))) {
 			unchanged.push(mapped.pos);
 		}
 		const attrs = blockAttrs(node);
+		if (at.span == null) {
+			updates.set(mapped.pos, { ...attrs, span: null, rev, read: null, attrsOrigin: null });
+			if (node.firstChild?.type.name === 'line') {
+				updates.set(mapped.pos + 1, { span: null, rev, key: newLineKey() });
+			}
+			return;
+		}
 		const shift = attrs.span != null ? at.span[0] - attrs.span[0] : 0;
 		// A copied block's `{attrs}` sit on its first line, where nothing moves against the block's start
 		const attrsOrigin =
@@ -73,7 +84,9 @@ export function placeOutput(
 			}
 			const span = lineAttrs(lineNode).span;
 			let next: TSpan | null = null;
-			if (line.place === 'child') {
+			// An empty line that wasn't sent has a place when its block's attributes were written on it
+			const isLead = line.place === 'none' && children.length > plan.children.length;
+			if (line.place === 'child' || isLead) {
 				next = children[0]?.span ?? null;
 				first = 1;
 			} else if (line.place === 'self') {
@@ -109,6 +122,10 @@ export function placeOutput(
 		tr.step(new AttrsStep(updates));
 	}
 	return unchanged;
+}
+
+function holdsUnplaced(at: TPlaced): boolean {
+	return at.children?.some((child) => child.span == null || holdsUnplaced(child)) === true;
 }
 
 function shifted(span: TSpan, by: number): TSpan {

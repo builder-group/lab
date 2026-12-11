@@ -37,19 +37,18 @@ The `specta` feature derives `serde::Serialize`, `serde::Deserialize` and `spect
 - **Links** (`links`): a link's target, the links a property's value holds, which page a link names over any `Pages`, by path, row, path end, then title or alias, with ambiguity, and the form a writer writes.
 - **Anchors** (`anchors`): a new block anchor's id, from the block's first words, unique in its page compared without case, and the anchor a link's `#^id` names.
 - **Frontmatter** (`frontmatter`): a page's properties as JSON values, set, removed and renamed line by line. A change that wouldn't read back exactly as meant is refused with a `Refusal`.
-- **Block settings** (`block_settings`): the settings a fenced block such as a bookmark or an embed holds, read as text and changed line by line as frontmatter is, new keys in the order the block's spec lists them.
-- **Media** (`media`): the files a page links by path, read relative to the page with each segment percent-decoded, the folder a page's new files go in, and the link a page writes to one, in Markdown or in YAML.
+- **Media** (`media`): the files a page links by path, read relative to the page with each segment percent-decoded, the folder a page's new files go in, and the link a page writes to one, in Markdown or as a value.
 - **YAML** (`yaml`, `yaml_merge`): YAML 1.2 core schema read as JSON, strings written plain or quoted by the spec, and the three-way merge of YAML that two devices changed, entry by entry.
-- **Versions** (`versions`): the families `workspace`, `database` and the fenced blocks' (`view`, `embed`, `bookmark`, `contents`), the `$kioku:` tag, the refusal of a write in a newer version, and the migrations between versions.
+- **Versions** (`versions`): the one version of a workspace's files, `format:` in its `kioku.yaml`, and whether it is one this build doesn't know.
 - **Views** (`views`): the layouts a database's view shows its rows in, `ViewType`, and the keys each layout reads.
 - **Dates** (`dates`): a date property's value, a day, a day and time or a range of either, as every writer writes and every reader reads it.
 - **Databases** (`database`): the words `database.yaml` takes, such as a property's type, an option's color or a repeat's period, its keys, its title, the color each option shows in, and the writer of new entries in the style people write by hand.
-- **Templates** (`template`): a template's variables, `{{date:iso}}`, and its frontmatter read and changed with them in it.
+- **Templates** (`template`): a template's variables, `{{date}}`, and its frontmatter read and changed with them in it.
 - **Layout and order** (`layout`, `order`): the names of the format's own files, and a folder's `order:` list.
 
-`schemas/` holds the JSON Schemas of `database.yaml` and `kioku.yaml`, for editors and agents. The app writes them from the types it reads those files into, and a test fails when they are stale.
+`schemas/` holds the JSON Schemas of `database.yaml`, `kioku.yaml` and a page's view block, for editors and agents. The app writes them from the types it reads those files into, and a test fails when they are stale.
 
-Errors are typed (`Refusal`, `WriteError`, `TagProblem`, `MigrateError`, `YamlError`, `Conflict`) with a neutral `Display`; the words a person reads belong to the app.
+Errors are typed (`Refusal`, `YamlError`, `Conflict`) with a neutral `Display`; the words a person reads belong to the app.
 
 ## What it isn't
 
@@ -63,6 +62,8 @@ The rules are normative in two documents beside the crate, and `tests/spec.rs` r
 
 - [SPEC.md](SPEC.md): the workspace format a writer writes
 - [COMPATIBILITY.md](COMPATIBILITY.md): how a reader takes files from other tools
+
+[views/](views/README.md) is a small workspace of views with the rows each must show, for anyone's reader. Kioku's engine runs it in the app's tests.
 
 A page's body is `kioku-markdown`'s [SPEC.md](../kioku-markdown/SPEC.md).
 

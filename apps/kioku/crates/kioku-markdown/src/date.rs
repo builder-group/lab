@@ -1,9 +1,9 @@
 //! Date mentions, `@` and an ISO 8601 day: `@2026-12-02`, `@2026-12-02T09:30`, or a range
-//! `@2026-11-23/2026-11-29` whose ends may have times. A template's `@{{date:iso}}` is a mention too. The `@` must
+//! `@2026-11-23/2026-11-29` whose ends may have times. A template's `@{{date}}` is a mention too. The `@` must
 //! start a word, and the mention must end one, so `me@2026-12-02.com` stays text, as do days that don't exist.
 
-/// The template variable a mention can hold instead of a day, `@{{date:iso}}`: the day a page is made from the template
-pub const TEMPLATE_TODAY: &str = "{{date:iso}}";
+/// The template variable a mention can hold instead of a day, `@{{date}}`: the day a page is made from the template
+pub const TEMPLATE_TODAY: &str = "{{date}}";
 
 /// What follows the `@` of a mention from `start` to `end`: the day alone when there is no end or it is the same, and
 /// `TEMPLATE_TODAY` without a start
@@ -136,10 +136,7 @@ mod tests {
             value("@2028-02-29", Some(' ')).as_deref(),
             Some("2028-02-29")
         );
-        assert_eq!(
-            value("@{{date:iso}}", Some('(')).as_deref(),
-            Some("{{date:iso}}")
-        );
+        assert_eq!(value("@{{date}}", Some('(')).as_deref(), Some("{{date}}"));
         let range = mention_at("@2026-11-23T08:00/2026-11-29", 0, None).unwrap();
         assert_eq!(range.start.as_deref(), Some("2026-11-23T08:00"));
         assert_eq!(range.end.as_deref(), Some("2026-11-29"));

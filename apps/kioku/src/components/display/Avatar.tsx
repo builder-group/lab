@@ -1,10 +1,10 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { cn } from '@/lib';
+import { cn } from '../lib';
 
 /**
- * An avatar for a person, an agent or a workspace: a rounded square, never a circle, with initials on the muted
- * fill rather than the accent color
+ * An avatar for a person, an agent or a workspace: a rounded square, never a circle, with initials on the avatar
+ * gray rather than the accent color, its corners and letters by one rule at every size, see `avatarTile`
  */
 export const Avatar: React.FC<TAvatarProps> = (props) => {
 	const { name, src, size, className, 'aria-label': label } = props;
@@ -33,25 +33,46 @@ export type TAvatarProps = VariantProps<typeof avatarVariants> & {
 	'className'?: string;
 };
 
-// The sizes, which Settings › Components shows each of
-export const AVATAR_SIZES = ['2xs', 'xs', 'sm', 'base', 'lg'] as const;
+// The sizes, the library's one scale, which Settings › Components shows each of
+export const AVATAR_SIZES = ['mini', 'small', 'regular', 'large', 'xl'] as const;
+export type TAvatarSize = (typeof AVATAR_SIZES)[number];
+
+/**
+ * An avatar's tile at a size, for a mark drawn on the same tile, such as an agent's logo: one rule for every size, the
+ * corners at a quarter of the side, as macOS's 4, 5 and 6 radii go with its 16, 20 and 24 controls, so the smallest
+ * still reads as a square, and letters at 45% of it, as a Mac's monograms are. The smallest tile keeps its letters at
+ * 9px at least, macOS's smallest text, so its initials stay legible.
+ */
+export function avatarTile(size: TAvatarSize): string {
+	return cn(AVATAR_SIDES[size], AVATAR_TILE);
+}
+
+// The tile's side for each size
+const AVATAR_SIDES: Record<TAvatarSize, string> = {
+	mini: '[--tile:calc(var(--spacing)*4)] [--letters-floor:9px]',
+	small: '[--tile:calc(var(--spacing)*5)]',
+	regular: '[--tile:calc(var(--spacing)*6)]',
+	large: '[--tile:calc(var(--spacing)*8)]',
+	xl: '[--tile:calc(var(--spacing)*16)]'
+};
+
+// Letters below the type scale, sized to their box as a glyph is
+const AVATAR_TILE =
+	'size-(--tile) rounded-[calc(var(--tile)/4)] text-[max(var(--letters-floor,0px),calc(var(--tile)*0.45))] leading-none';
 
 const avatarVariants = cva(
-	'bg-neutral text-neutral-content relative flex shrink-0 items-center justify-center overflow-hidden rounded font-medium select-none',
+	'bg-avatar text-avatar-content relative flex shrink-0 items-center justify-center overflow-hidden font-medium select-none',
 	{
 		variants: {
-			// Initials sized to their box, as a glyph is, below the type scale
-			/* eslint-disable design/no-raw-px */
 			size: {
-				'2xs': 'size-2.5 rounded-(--radius-inner) text-[7px]',
-				'xs': 'size-4 text-[8px]',
-				'sm': 'size-6 text-[10px]',
-				'base': 'size-8 text-xs',
-				'lg': 'size-16 rounded text-lg'
-			} satisfies Record<(typeof AVATAR_SIZES)[number], string>
-			/* eslint-enable design/no-raw-px */
+				mini: avatarTile('mini'),
+				small: avatarTile('small'),
+				regular: avatarTile('regular'),
+				large: avatarTile('large'),
+				xl: avatarTile('xl')
+			} satisfies Record<TAvatarSize, string>
 		},
-		defaultVariants: { size: 'base' }
+		defaultVariants: { size: 'regular' }
 	}
 );
 

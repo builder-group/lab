@@ -4,9 +4,8 @@
  */
 @layer theme, base, editor, components, utilities;
 @import 'tailwindcss';
-/* The optical size axis gives large titles Inter's display cut */
-@import '@fontsource-variable/inter/opsz.css';
-@import '@fontsource-variable/geist-mono';
+/* The UI library's tokens, utilities and base rules, see docs/components.md */
+@import './components/tokens/tokens.css';
 /* The editor's look and the page's colors, after the layer order it fills; see the file for its own order */
 @import './modules/editor/kernel.css';
 /* A database option's colors */
@@ -15,461 +14,164 @@
 @import './modules/database/layouts/table/table.css';
 
 /*
- * `.dark` on <html> is set by index.html before the first paint and kept current by ThemeProvider. A box marked
- * `data-theme-preview` shows its inside in the other theme, such as Settings › Components' Both, see `ThemeIsland`.
- */
-@custom-variant dark (&:where(.dark, .dark *, [data-theme-preview='dark'], [data-theme-preview='dark'] *):not(:where([data-theme-preview='light'], [data-theme-preview='light'] *)));
-/* While the window is in the background, see ShellCx */
-@custom-variant inactive (&:where([data-window-inactive], [data-window-inactive] *));
-
-/*
- * Color comes in two layers. The palette holds raw colors and is never used by components. Each theme gives the
- * roles below their colors from the palette, so a fork rethemes by editing the two theme blocks. Components use
- * roles only, and hovers, washes, selection and diff tints are a role with an opacity modifier, such as
- * `hover:bg-base-content/5` or `bg-primary/20`, rather than tokens of their own. See docs/writing-ui.md.
+ * The app's own on top of the library's tokens: page content's scale, which follows Notion, Kioku's layouts, the
+ * colors of who made a change, and the styles of the diff and find in page
  */
 
-/* MARK: - Palette */
+/* MARK: - Colors */
 
-:root {
-	/* Neutrals, from white to the darkest window background, with a trace of violet */
-	--gray-0: oklch(100% 0 0);
-	--gray-100: oklch(96.2% 0.0025 290);
-	--gray-150: oklch(94.04% 0.0013 286.4);
-	--gray-200: oklch(93.2% 0.0028 290);
-	--gray-700: oklch(32.93% 0.0017 286.3);
-	--gray-750: oklch(28.5% 0.0019 286.3);
-	--gray-800: oklch(25% 0.0019 286.2);
-	--gray-850: oklch(23.5% 0.0038 290);
-	/* Notion's dark page, #191919, without the trace of violet, as the page's surface reads as paper */
-	--gray-900: oklch(21.34% 0 0);
-	--gray-950: oklch(18.5% 0.0022 286.1);
-	--blue-300: oklch(70% 0.15 267.8);
-	--blue-450: oklch(58% 0.213 267.8);
-	--blue-500: oklch(54% 0.213 267.8);
-	--blue-600: oklch(43.74% 0.1725 267.8);
-	--sky-500: oklch(60% 0.2 250);
-	--purple-500: oklch(60% 0.21 292);
-	--purple-400: oklch(68% 0.17 292);
-	--orange-450: oklch(72% 0.19 41);
-	--green-500: oklch(56% 0.15 142.85);
-	--green-400: oklch(68% 0.14 142.85);
-	--yellow-200: oklch(87% 0.145 96);
-	--yellow-300: oklch(85% 0.155 96);
-	--amber-600: oklch(62% 0.125 85);
-	--red-500: oklch(55% 0.185 27);
-	--coral-400: oklch(66% 0.14 25);
-	--coral-500: oklch(55% 0.15 27);
-}
-
-/* MARK: - Light theme */
-
-/* Also every theme preview, so a dark one starts from light's values and the derived roles below follow its own */
 :root,
 [data-theme-preview] {
-	color-scheme: light;
-
 	/*
-	 * Surfaces, lightest to darkest in both themes: cards, inputs and buttons on the page (base-100), the page's
-	 * panel (base-200), and the window behind it with the sidebar and tabs (base-300). Text on all of them is
-	 * base-content, which also tints hovers, borders and washes through opacity modifiers. The page's panel is page
-	 * content's paper, Notion's white, beside the chrome's off-white.
+	 * An agent's hue as an avatar's muted fill and its ink, see `agent-avatar`: each a lightness and chroma, with the hue
+	 * from the agent. The fill is the `avatar` tile's lightness, so an agent's tile stands out from the page and the
+	 * sidebar as a person's does
 	 */
-	--base-100: var(--gray-0);
-	--base-200: var(--gray-0);
-	--base-300: var(--gray-100);
-	--base-content: var(--gray-850);
-	/* Menus, popovers and dialogs. In dark they are lighter than base-100, so they lift off the page. */
-	--overlay: var(--gray-0);
-	/* A quiet solid fill that isn't a surface: avatars, an off switch, a chip in running text */
-	--neutral: var(--gray-200);
-	--neutral-content: var(--gray-850);
-	/* Actions, selection and focus */
-	--primary: var(--blue-500);
-	--primary-content: var(--gray-0);
+	--agent-fill-lc: 88% 0.06;
+	--agent-ink-lc: 40% 0.1;
 	/*
-	 * Color as text on a surface, where the fill's color doesn't read: primary's, such as an active filter's icon,
-	 * a link in a page, warning's, such as a warning's icon, and error's, such as deleted text in a diff and an error
-	 * message. Dark needs them lighter than the fill.
+	 * What is selected in a page, in Notion's blue: blocks and a table's rows in its tint, text a step stronger, both
+	 * stronger in dark where a light tint disappears. Content colors, which stay Notion's whatever the system's accent.
 	 */
-	--primary-ink: var(--blue-500);
-	--link: var(--blue-600);
-	--warning-ink: var(--amber-600);
-	--error-ink: var(--coral-500);
-	/* Who made a change: its margin bar and the graph's dots, until an agent's own hue replaces it */
-	--secondary: var(--purple-500);
-	--secondary-content: var(--gray-0);
-	/* What waits for the person */
-	--accent: var(--orange-450);
-	--accent-content: var(--gray-850);
-	--info: var(--sky-500);
-	--info-content: var(--gray-0);
-	/* Also added text in a diff */
-	--success: var(--green-500);
-	--success-content: var(--gray-0);
-	/* Also favorites and matches of a search */
-	--warning: var(--yellow-300);
-	--warning-content: var(--gray-850);
-	/* Also deleted text in a diff */
-	--error: var(--red-500);
-	--error-content: var(--gray-0);
-
+	--selection-blue: #2383e2;
+	--block-selected: light-dark(
+		rgb(from var(--selection-blue) r g b / 0.14),
+		rgb(from var(--selection-blue) r g b / 0.2)
+	);
+	--content-selected: light-dark(
+		rgb(from var(--selection-blue) r g b / 0.25),
+		rgb(from var(--selection-blue) r g b / 0.42)
+	);
 	/*
-	 * Depth: the shadows of a card's edge, a raised plate such as a button, floating surfaces, a sheet, an open
-	 * row and the composer, then a button's top highlight and a card's hairline, which only dark shows
+	 * The tint blocks an outside change just brought take for a moment in the open page, see arrivals.ts in the editor
 	 */
-	--sh-card: 0 0 0 0.5px oklch(0% 0 0 / 0.11);
-	--sh-plate: 0 1px 2px oklch(0% 0 0 / 0.05);
-	--sh-overlay:
-		0 6px 18px oklch(0% 0 0 / 0.03), 0 3px 9px oklch(0% 0 0 / 0.04), 0 1px 1px oklch(0% 0 0 / 0.05);
-	--sh-highlight: transparent;
-	--card-edge: transparent;
-	/*
-	 * A card of rows draws its edge as a border, which WebKit puts on whole device pixels, where the 0.5px ring of
-	 * `--sh-card` falls between pixels on a 1x screen and loses whole sides; dark keeps its ring outside the border
-	 */
-	--card-edge-line: oklch(0% 0 0 / 0.11);
-	--card-edge-shadow: none;
-
-	/*
-	 * An agent's hue as an avatar's muted fill and its ink, and as the marks of its changes, see `agent-avatar` and
-	 * `agent-tint`: each a lightness and chroma, with the hue from the agent
-	 */
-	--agent-fill-lc: 93% 0.035;
-	--agent-ink-lc: 44% 0.09;
-	--agent-mark-lc: 62% 0.13;
+	--author-color: var(--secondary);
 }
 
-/* MARK: - Dark theme */
-
-/* The surfaces sit a few steps above black, so the window reads as a dark gray layer under the page */
 :root.dark,
 [data-theme-preview='dark'] {
-	color-scheme: dark;
-
-	--base-100: var(--gray-800);
-	--base-200: var(--gray-900);
-	--base-300: var(--gray-950);
-	--base-content: var(--gray-150);
-	--overlay: var(--gray-750);
-	--neutral: var(--gray-700);
-	--neutral-content: var(--gray-150);
-	--primary: var(--blue-450);
-	--primary-content: var(--gray-0);
-	--primary-ink: var(--blue-300);
-	--link: var(--blue-300);
-	--warning-ink: var(--yellow-200);
-	--error-ink: var(--coral-400);
-	--secondary: var(--purple-400);
-	--secondary-content: var(--gray-0);
-	--accent: var(--orange-450);
-	--accent-content: var(--gray-850);
-	--info: var(--sky-500);
-	--info-content: var(--gray-0);
-	--success: var(--green-400);
-	--success-content: var(--gray-0);
-	--warning: var(--yellow-300);
-	--warning-content: var(--gray-950);
-	--error: var(--red-500);
-	--error-content: var(--gray-0);
-
-	--sh-card: 0 0 0 1px oklch(0% 0 0 / 0.3);
-	--sh-plate: 0 0.5px 1px 1px oklch(0% 0 0 / 0.3);
-	/* Deeper than light's, so menus and popovers lift off a dark page */
-	--sh-overlay:
-		0 8px 24px oklch(0% 0 0 / 0.4), 0 2px 6px oklch(0% 0 0 / 0.25), 0 1px 1px oklch(0% 0 0 / 0.2);
-	--sh-highlight: oklch(100% 0 0 / 0.04);
-	--card-edge: color-mix(in oklab, var(--base-content) 8%, transparent);
-	--card-edge-line: var(--card-edge);
-	--card-edge-shadow: var(--sh-card);
-
-	--agent-fill-lc: 34% 0.04;
-	--agent-ink-lc: 86% 0.07;
-	--agent-mark-lc: 70% 0.12;
-}
-
-/* MARK: - Derived roles */
-
-/*
- * Quieter text, worked out from the roles the same way in every theme, so a theme never sets it: base-content mixed
- * toward the window for secondary text, then hints and meta, then icons, placeholders and the faintest marks. Unlike
- * `text-base-content/60`, each stays one color on any surface. A theme preview works them out again from its own roles.
- */
-:root,
-[data-theme-preview] {
-	--muted: color-mix(in oklab, var(--base-content) 65%, var(--base-300));
-	--subtle: color-mix(in oklab, var(--base-content) 50%, var(--base-300));
-	--faint: color-mix(in oklab, var(--base-content) 39%, var(--base-300));
-}
-
-/*
- * Notion's blue on selected blocks, and on a table's selected row: primary at a strength per scheme, stronger in dark
- * where a light tint disappears, so it is a role of its own rather than an opacity modifier
- */
-:root,
-[data-theme-preview] {
-	--block-selected: light-dark(
-		color-mix(in oklab, var(--primary) 14%, transparent),
-		color-mix(in oklab, var(--primary) 20%, transparent)
-	);
-}
-
-/*
- * A menu row's highlight under the pointer or keyboard, Capy's `base-content` at 4%, doubled in dark where it
- * disappears. A danger row sets its own.
- */
-:root,
-[data-theme-preview] {
-	--menu-row-highlight: light-dark(
-		color-mix(in oklab, var(--base-content) 4%, transparent),
-		color-mix(in oklab, var(--base-content) 8%, transparent)
-	);
+	--agent-fill-lc: 40% 0.05;
+	--agent-ink-lc: 90% 0.06;
 }
 
 @theme inline {
-	--color-base-100: var(--base-100);
-	--color-base-200: var(--base-200);
-	--color-base-300: var(--base-300);
-	--color-base-content: var(--base-content);
-	--color-overlay: var(--overlay);
-	--color-neutral: var(--neutral);
-	--color-neutral-content: var(--neutral-content);
-	--color-primary: var(--primary);
-	--color-primary-content: var(--primary-content);
-	--color-primary-ink: var(--primary-ink);
-	--color-link: var(--link);
-	--color-secondary: var(--secondary);
-	--color-secondary-content: var(--secondary-content);
-	--color-accent: var(--accent);
-	--color-accent-content: var(--accent-content);
-	--color-info: var(--info);
-	--color-info-content: var(--info-content);
-	--color-success: var(--success);
-	--color-success-content: var(--success-content);
-	--color-warning: var(--warning);
-	--color-warning-content: var(--warning-content);
-	--color-warning-ink: var(--warning-ink);
-	--color-error: var(--error);
-	--color-error-content: var(--error-content);
-	--color-error-ink: var(--error-ink);
-	--color-muted: var(--muted);
-	--color-subtle: var(--subtle);
-	--color-faint: var(--faint);
-	--shadow-card: var(--sh-card);
-	--shadow-plate: var(--sh-plate);
-	--shadow-overlay: var(--sh-overlay);
 	/*
-	 * A property value's text, `text-value`: the app's 13px in lists and a page's properties, in a table's cells the
-	 * table's 14px and on a card the card's 12px, which they set as `--value-text` and `--value-line`
+	 * A property value's text, `text-value`, at the size of the text it sits in, as Notion's: page content's 14px in a
+	 * table's cells, a list's rows and a page's properties, the card's 12px on a card, which they set as `--value-text`
+	 * and `--value-line`, and the chrome's 13px in pickers, menus and the filter bar
 	 */
 	--text-value: var(--value-text, var(--text-sm));
-	--text-value--line-height: var(--value-line, 1.25);
-	--text-value--letter-spacing: -0.01em;
+	--text-value--line-height: var(--value-line, var(--text-sm--line-height));
+	--text-code-block: 0.8125rem;
 }
 
 /* MARK: - Sizes */
 
-/* The same in every theme */
 :root {
 	/*
-	 * Page content's type scale, Notion's sizes: a page's title, and the smaller one of a peek and a database's own
-	 * page, body, headings, code (blocks, and
-	 * inline code at 0.9em), tables, property rows, a block's smaller text (a caption, a bookmark's title, Contents'
-	 * rows), and muted meta with its line (a file's size, a bookmark's address, a note under a block). The editor,
-	 * read-only parts of review and history, and properties all read these. Controls drawn inside a block, such as
-	 * a code block's language or an empty image's bar, use the app's `--text-*` scale instead.
+	 * Page content's type scale, every size a ratio of one body size, `--content-body-base`: a page's title, and the
+	 * smaller one of a peek and a database's own page, body, headings, code (blocks, and inline code at 0.9em), tables,
+	 * property rows, a block's smaller text (a caption, a bookmark's title, Contents' rows), and muted meta with its line
+	 * (a file's size, a bookmark's address, a note under a block). The body is 15, as Tolaria's beside its 13pt chrome,
+	 * so a page keeps Notion's proportion of page to chrome (16 to 14) beside the Mac's 13pt chrome; the headings step
+	 * down from a 32 title so H1, H2 and H3 stay clearly apart, see docs/decisions/page-text-as-ratios.md. The editor,
+	 * read-only parts of review and history, and properties all read these. Controls drawn inside a block, such as a
+	 * code block's language or an empty image's bar, use the library's `--text-*` scale and Interface size instead.
+	 * Every size here follows Page text size, `--page-text-scale` on <html>, which the app sets from the person's
+	 * setting on this device, 0.85 to 1.3 in 0.05 steps. Heights are whole pixels, as the chrome's.
 	 */
-	--content-body: 16px;
+	--page-text-scale: 1;
+	--content-body-base: 15px;
+	--content-body: calc(var(--content-body-base) * var(--page-text-scale));
 	--content-line: 1.5;
-	/* Page content's text weight, Notion's 400, where the app's chrome keeps Capy's 450 */
+	/* Page content's text weight, Notion's 400 */
 	--content-weight: 400;
-	--content-title: 40px;
-	--content-title-sm: 32px;
-	--content-h1: 30px;
-	--content-h2: 24px;
-	--content-h3: 20px;
-	--content-code: 14px;
-	--content-table: 14px;
-	--content-property: 14px;
-	--content-caption: 14px;
-	--content-caption-line: 20px;
-	--content-meta: 12px;
-	--content-meta-line: 16px;
+	--content-title: calc(var(--content-body) * 2.125);
+	--content-title-sm: calc(var(--content-body) * 1.875);
+	--content-h1: calc(var(--content-body) * 1.75);
+	--content-h2: calc(var(--content-body) * 1.4);
+	--content-h3: calc(var(--content-body) * 1.2);
+	--content-code: calc(var(--content-body) * 0.85);
+	--content-table: calc(var(--content-body) * 0.875);
+	--content-property: calc(var(--content-body) * 0.875);
+	--content-caption: calc(var(--content-body) * 0.875);
+	--content-caption-line: round(calc(var(--content-body) * 1.25), 1px);
+	--content-meta: calc(var(--content-body) * 0.75);
+	--content-meta-line: round(calc(var(--content-body) * 1), 1px);
 	/* A board's or gallery's card: its title, and its values in the text's color, Notion's */
-	--content-card-title: 15px;
-	--content-card-title-line: 22.5px;
-	--content-card: 12px;
-	--content-card-line: 18px;
+	--content-card-title: calc(var(--content-body) * 0.9375);
+	--content-card-title-line: round(calc(var(--content-body) * 1.40625), 1px);
+	--content-card: calc(var(--content-body) * 0.75);
+	--content-card-line: round(calc(var(--content-body) * 1.125), 1px);
 	/* A property row under a page's title, and its name column, Notion's */
-	--content-property-row: 34px;
+	--content-property-row: round(calc(var(--content-body) * 2.125), 1px);
 	--content-property-name: 154px;
+	/* A table's row, which holds page text, Notion's 36 at a 16 body, and its foot of calculations, Notion's 50 */
+	--content-table-row: round(calc(var(--content-body) * 2.25), 1px);
+	--content-table-foot: round(calc(var(--content-body) * 3.125), 1px);
 	/*
 	 * A block's lead, the box left of its line that holds a bullet, a number, a to-do's check box, a toggle's triangle
 	 * or a callout's emoji
 	 */
-	--content-lead: 24px;
-
-	/*
-	 * Radii, density and layers, as plain variables for `rounded-(--radius-card)`, `h-(--h-control-sm)` and the like.
-	 * Radii grow with the size of what they round: marks, inline code, checkboxes and option chips, small targets
-	 * inside rows and page content, controls and rows, cards and floating surfaces, a page's boxes (callouts and
-	 * code, Notion's 10px), then panels and dialogs. Controls and rows round by bare `rounded`, which is
-	 * `--radius-button`, and CSS names it `var(--radius-button)`.
-	 */
-	--radius-inner: 2px;
-	--radius-inline: 3px;
-	--radius-handle: 4px;
-	--radius-button: 6px;
-	--radius-card: 8px;
-	--radius-overlay: 8px;
+	--content-lead: round(calc(var(--content-body) * 1.5), 1px);
+	/* A page's boxes, callouts and code, Notion's 10px */
 	--radius-content-box: 10px;
-	--radius-panel: 12px;
-	--duration-fast: 0.15s;
-	--duration-base: 0.2s;
-	--duration-slow: 0.3s;
-	--h-control-xs: 24px;
-	--h-control-sm: 28px;
-	--h-control-base: 32px;
-	--h-control-lg: 44px;
-	/*
-	 * Rows of a list: compact ones inside a review's file tree, the 28px row of the sidebar, menus, pickers and
-	 * panels, the taller row of lists scanned with the keyboard, such as the `/` menu, and ⌘K's 40px row, Capy's
-	 */
-	--h-row-sm: 24px;
-	--h-row: 28px;
-	--h-row-lg: 32px;
-	--h-menu-row: var(--h-row);
-	--h-palette-row: 40px;
-	--h-badge-xs: 18px;
-	--h-badge-sm: 20px;
-	--h-badge-base: 24px;
-	--h-badge-count: 16px;
-	/*
-	 * Icons are 14px inside controls, chips, breadcrumbs and menu rows, 16px in the sidebar and for a page's icon, and
-	 * 20px where an icon stands for a whole thing, such as an empty state or a type picker's tiles. 12px is for marks
-	 * only: chevrons, carets and a chip's remove ×.
-	 */
-	--icon-xs: 12px;
-	--icon-sm: 14px;
-	--icon-base: 16px;
-	--icon-lg: 20px;
-	/*
-	 * Widths of floating surfaces: a short list of choices (Notion's column menu, Turn into and an option's menu), the
-	 * usual menu (Notion's page menu), a menu that edits a rule or shows values beside names (Notion's filter menu and
-	 * Edit property), the `/` menu and other lists of blocks, and a popover that holds a panel's worth, such as Trash or
-	 * a grid of property types
-	 */
-	--w-menu-sm: 220px;
-	--w-menu: 256px;
-	--w-menu-lg: 300px;
-	--w-menu-xl: 320px;
 	/* The tallest the `/` menu and other lists of blocks grow, as Notion's, so about eleven rows show */
 	--h-menu-blocks: 448px;
-	--w-popover: 400px;
-	--w-popover-lg: 600px;
 	/* A gallery's cards by their size, Notion's Card size, and the height of their preview */
 	--w-card-sm: 180px;
 	--w-card: 240px;
 	--w-card-lg: 320px;
-	--h-card-preview-sm: 96px;
+	--h-card-preview-sm: var(--h-tile-preview);
 	--h-card-preview: 136px;
 	--h-card-preview-lg: 184px;
-	/* The emoji picker, and the cover picker beside it */
-	--w-picker: 348px;
-	--h-picker: 380px;
-	/* Move to, and ⌘K, as wide as Notion's for its list and the preview beside it */
-	--w-dialog: 720px;
+	/*
+	 * A database's bar of views, tabs and tools over its layout, and a view block's lines in its place while it loads
+	 * or fails: chrome in a page, so it follows Interface size, Notion's 40 and 36
+	 */
+	/* The window's band of tabs, above the panes' bars */
+	--h-tab-band: round(calc(40px * var(--ui-scale)), 1px);
+	/* Settings' column, System Settings': 640px inside 20px margins */
+	--w-settings-column: 680px;
+	/* Between Settings' groups, a card 56px below the one above with its heading between, as System Settings' */
+	--gap-settings-group: 30px;
+	--h-view-bar: round(calc(40px * var(--ui-scale)), 1px);
+	--h-view-bar-compact: round(calc(36px * var(--ui-scale)), 1px);
+	/* ⌘K, as wide as Notion's for its list and the preview beside it */
 	--w-palette: 1000px;
-	/* A page's text column without full width, Notion's 708px of text inside 48px of padding on each side */
-	--w-page-column: 804px;
+	/*
+	 * A page's text column without full width, at the body's ratio of Notion's 708px of text inside 48px of padding on
+	 * each side: 754 at a 15 body, Tolaria's 760. It keeps its width as Page text size changes, as Notion's does.
+	 */
+	--w-page-column: round(calc(var(--content-body-base) * 50.25), 1px);
 	/* A page that holds tables, which need the room */
 	--w-page-wide: 1096px;
-	/* Settings' column, 720px of text inside 40px of padding on each side, Capy's; its cards reach 16px into that */
-	--w-settings-column: 800px;
-	/* The text column of a row of examples on Settings › Components, so the examples of every row start in one line */
-	--w-setting-label: 240px;
-	/* The shortest a setting's text gets beside its control before the control wraps under it */
-	--w-setting-text: 192px;
-	/* A line that marks a place: where a drop lands, a changed block's bar, a column's resize edge */
-	--w-indicator: 3px;
 	/*
-	 * Icon sizes by where they sit, shared by Lucide icons, emoji and image icons so a page's icon matches the
-	 * icons around it: inside running text, a 28px row (sidebar, menus, search, tabs), a breadcrumb, a page link
-	 * chip, a database's title and a page's header
+	 * A column of ways to start, ActionRow's, as Settings › Components shows them, and the one column of Home's welcome
+	 * on a first start and of the New tab, wide enough that the welcome's line on what Kioku is takes two lines
+	 */
+	--w-action-rows: 264px;
+	--w-welcome: 440px;
+	/*
+	 * The page panel's one column of names, Properties' and Info's alike, as Get Info and Notion's property list keep
+	 * one, so every value starts at one x
+	 */
+	--w-panel-name: 112px;
+	/*
+	 * Icon sizes by where they sit, shared by Lucide icons, emoji and image icons so a page's icon matches the icons
+	 * around it: inside running text, a page link chip, a database's title and a page's header
 	 */
 	--icon-inline: 1.125em;
-	--icon-row: var(--icon-base);
-	--icon-crumb: var(--icon-sm);
 	--icon-link: var(--icon-sm);
 	--icon-title: 32px;
 	--icon-header: 78px;
-	/*
-	 * An emoji's ink fills about 96% of its font size, a Lucide icon's strokes about 85% of its box, and a solid
-	 * emoji reads larger than thin strokes. These fit an emoji and an image icon to the box so both look as big as
-	 * a Lucide icon of that size.
-	 */
-	--emoji-scale: 0.9;
-	--image-icon-scale: 0.86;
-	--sidebar-section-gap: 12px;
-	--sidebar-section-header: 28px;
-	/*
-	 * The window's layers, lowest first: dialogs and the center peek, Base UI's popovers,
-	 * menus and selects, the editor's popups placed by hand over them (the `/` menu, page search, Paste as), toasts,
-	 * what the pointer carries (a dragged block, page or card, and the marquee), then tooltips. Stacking inside one
-	 * part, such as a gutter over its block, uses Tailwind's small `z-*` steps instead.
-	 */
-	--z-dialog: 500;
-	--z-overlay-content: 550;
-	--z-popup: 560;
-	--z-toast: 600;
-	--z-drag: 650;
-	--z-tooltip: 700;
 }
 
 @theme {
-	--font-sans: 'Inter Variable', -apple-system, BlinkMacSystemFont, sans-serif;
-	--font-mono: 'Geist Mono Variable', ui-monospace, monospace;
-	--font-weight-normal: 450;
-	--font-weight-medium: 500;
-	--font-weight-semibold: 560;
-	--font-weight-bold: 700;
-	--text-2xs: 11px;
-	--text-2xs--line-height: 1.3;
-	--text-xs: 12px;
-	--text-xs--line-height: 1.3;
-	--text-sm: 13px;
-	--text-sm--line-height: 1.25;
-	--text-sm--letter-spacing: -0.01em;
-	--text-base: 14px;
-	--text-base--line-height: 1.2;
-	--text-base--letter-spacing: -0.02em;
-	--text-lg: 18px;
-	--text-lg--line-height: 1.2;
-	--text-lg--letter-spacing: -0.02em;
-	--text-xl: 22px;
-	--text-xl--line-height: 1.2;
-	--text-xl--letter-spacing: -0.02em;
-	--text-2xl: 26px;
-	--text-2xl--line-height: 1.2;
-	--text-2xl--letter-spacing: -0.025em;
-	--text-code-block: 0.8125rem;
-	--text-code-block--letter-spacing: -0.01em;
-	--text-count-chip: 11px;
-	/* Bare `rounded` is `--radius-button`, 6px, not Tailwind's 4px */
-	--radius: var(--radius-button);
-	--ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
-	--default-transition-duration: 150ms;
-	--animate-tooltip-in: fade-in 0.14s var(--ease-out);
-	/* Appears after a moment, so something that finishes fast never flashes */
-	--animate-delayed-in: fade-in 0.2s var(--ease-out) 0.15s both;
 	/* A sidebar row whose move is still on its way dims after a moment, so a fast move never flickers */
 	--animate-moving: moving 0.2s var(--ease-out) 0.3s both;
 	/* Its spinner, which comes in as the row dims */
 	--animate-moving-in: fade-in 0.2s var(--ease-out) 0.3s both;
-	/* Popups placed by hand, such as the `/` menu, come in like Base UI's from their anchor, see OVERLAY_MOTION */
-	--animate-popover-in: popover-in 0.15s var(--ease-out-quint);
-	/* A floating bar rises a little into place from the page's foot */
-	--animate-bar-in: bar-in 0.18s var(--ease-out-quint);
 	/* Each dot of the background-work loader: a slow wave of light across a 3×3 grid */
 	--animate-dot-wave: dot-wave 1.6s ease-in-out infinite;
 
@@ -483,230 +185,21 @@
 		}
 	}
 
-	@keyframes popover-in {
-		from {
-			opacity: 0;
-			scale: 0.97;
-		}
-	}
-
 	@keyframes moving {
 		to {
 			opacity: 0.5;
 		}
 	}
-
-	@keyframes fade-in {
-		from {
-			opacity: 0;
-		}
-	}
-
-	@keyframes bar-in {
-		from {
-			opacity: 0;
-			translate: 0 6px;
-		}
-	}
 }
 
-/* Room under a page's end while a floating bar shows, so its last line can scroll above the bar, see `FloatingBar` */
+/*
+ * Room under a page's end while a floating bar shows, so its last line can scroll above the bar, see `FloatingBar`:
+ * the bar, its 16px off the card's foot and 8px above it
+ */
 [data-floating-bar] [data-page-scroll]::after {
 	content: '';
 	display: block;
-	height: 64px;
-}
-
-@utility duration-fast {
-	transition-duration: var(--duration-fast);
-}
-
-/*
- * A row of a list, such as a menu's, a picker's or Contents': rows that follow each other keep 1px between them, so a
- * selected row and a hovered one never touch, as in Notion's menus and the sidebar. A row the keys highlighted, while
- * `data-keyboard-nav` is set (see AppProvider), adds Notion's keyboard ring to its fill: 2px of primary 2px off its
- * edge, the gap in the popup's own color, which the list's 4px inset holds. The pointer's highlight is the fill alone.
- */
-@utility list-row {
-	& + & {
-		margin-top: 1px;
-	}
-
-	:where([data-keyboard-nav]) &:is([data-highlighted], :focus-visible) {
-		box-shadow:
-			0 0 0 2px var(--overlay),
-			0 0 0 4px var(--primary);
-	}
-}
-
-@utility duration-base {
-	transition-duration: var(--duration-base);
-}
-
-@utility duration-slow {
-	transition-duration: var(--duration-slow);
-}
-
-/*
- * The focus ring, one for every control and only on keyboard focus: 2px of primary at full strength, as Notion's,
- * which reads at 3:1 or more on every surface in both themes. Rows, cells and tabs draw it inside their edge, so a
- * list or a scrolling box never clips it; buttons and switches draw it outside, 1px off their edge, so it never sits
- * on their fill.
- */
-@utility outline-ring-inset {
-	outline: 2px solid var(--primary);
-	outline-offset: -2px;
-}
-
-@utility outline-ring {
-	outline: 2px solid var(--primary);
-	outline-offset: 1px;
-}
-
-/* A text field's edge while it has the caret, by click or by keyboard: 1px inside, as Notion's fields have */
-@utility outline-field {
-	outline: 1px solid var(--primary);
-	outline-offset: -1px;
-}
-
-@utility scrollbar-hide {
-	scrollbar-width: none;
-
-	&::-webkit-scrollbar {
-		display: none;
-	}
-}
-
-/*
- * A thin sideways scroll bar under a wide table or board in a page, and under the tab's page beside a side peek, shown
- * while the pointer is over it, like Notion's and macOS's, so a dashboard of views stays calm. Its room stays, so rows
- * don't move as it shows. Styling the bar is what lets WebKit draw it on hover; the standard properties would bring
- * back the overlay bar. The bar down a styled element's side is styled too, so it is as thin.
- */
-@utility scrollbar-x {
-	scrollbar-width: auto;
-	scrollbar-color: auto;
-
-	&::-webkit-scrollbar {
-		width: 6px;
-		height: 6px;
-		background: transparent;
-	}
-
-	&::-webkit-scrollbar-thumb {
-		border-radius: calc(infinity* 1px);
-		background: transparent;
-	}
-
-	&:hover::-webkit-scrollbar-thumb {
-		background: color-mix(in oklch, var(--subtle) 35%, transparent);
-	}
-
-	&::-webkit-scrollbar-thumb:hover {
-		background: color-mix(in oklch, var(--subtle) 55%, transparent);
-	}
-}
-
-/* Long titles fade out at the end instead of an ellipsis */
-@utility mask-fade-r {
-	-webkit-mask-image: linear-gradient(
-		to right,
-		black calc(100% - var(--mask-fade-ramp, 16px)),
-		transparent 100%
-	);
-	mask-image: linear-gradient(
-		to right,
-		black calc(100% - var(--mask-fade-ramp, 16px)),
-		transparent 100%
-	);
-}
-
-/*
- * A one-line label that fades out at its end only when it doesn't fit, instead of ending in "…". The fade lies in
- * the label's end padding, which text reaches only when it overflows; a caller takes the padding back with a
- * negative end margin where the gap matters.
- */
-@utility label-fade {
-	min-width: 0;
-	overflow: hidden;
-	white-space: nowrap;
-	padding-inline-end: var(--mask-fade-ramp, 16px);
-	-webkit-mask-image: linear-gradient(
-		to right,
-		black calc(100% - var(--mask-fade-ramp, 16px)),
-		transparent 100%
-	);
-	mask-image: linear-gradient(
-		to right,
-		black calc(100% - var(--mask-fade-ramp, 16px)),
-		transparent 100%
-	);
-}
-
-@utility mask-fade-l {
-	-webkit-mask-image: linear-gradient(to right, transparent 0, black var(--mask-fade-ramp, 16px));
-	mask-image: linear-gradient(to right, transparent 0, black var(--mask-fade-ramp, 16px));
-}
-
-/*
- * A box that scrolls fades at an edge with more beyond it, as a cue that it scrolls. `useScrollEdges` sets
- * `data-overflow-start` and `-end`.
- */
-@utility scroll-fade-x {
-	--fade-start: 0px;
-	--fade-end: 0px;
-	-webkit-mask-image: linear-gradient(
-		to right,
-		transparent,
-		black var(--fade-start),
-		black calc(100% - var(--fade-end)),
-		transparent
-	);
-	mask-image: linear-gradient(
-		to right,
-		transparent,
-		black var(--fade-start),
-		black calc(100% - var(--fade-end)),
-		transparent
-	);
-
-	&[data-overflow-start] {
-		--fade-start: 40px;
-	}
-
-	&[data-overflow-end] {
-		--fade-end: 40px;
-	}
-}
-
-/*
- * A page's emoji or image icon in a box sized by one of the `--icon-*` sizes. The box is a size container, so the
- * glyph scales from the box alone and a caller's font size never changes it. See `IconGlyph`.
- */
-@utility icon-glyph {
-	container-type: size;
-	display: inline-flex;
-	flex-shrink: 0;
-	align-items: center;
-	justify-content: center;
-	line-height: 1;
-	text-decoration: none;
-
-	& > span {
-		font-size: calc(100cqh * var(--emoji-scale));
-	}
-
-	& > img {
-		width: calc(100cqh * var(--image-icon-scale));
-		height: calc(100cqh * var(--image-icon-scale));
-		border-radius: 12%;
-		object-fit: cover;
-	}
-
-	& > svg {
-		width: 100%;
-		height: 100%;
-	}
+	height: calc(var(--h-toolbar) + 24px);
 }
 
 /* An agent's avatar in its own hue, `--agent-hue` on the element, as a muted fill with darker or lighter ink */
@@ -715,128 +208,33 @@
 	color: oklch(var(--agent-ink-lc) var(--agent-hue, 250));
 }
 
-/*
- * Marks of a change in the color of who made it, `--author-color`: secondary until one of these sets it, an agent's
- * hue, set as `--agent-hue` on the element like its avatar's, and faint for you, another person or a change made
- * outside Kioku
- */
-:root,
-[data-theme-preview] {
-	--author-color: var(--secondary);
-}
-
-@utility agent-tint {
-	--author-color: oklch(var(--agent-mark-lc) var(--agent-hue, 292));
-}
-
-@utility person-tint {
-	--author-color: var(--faint);
-}
-
-@utility scroll-fade-y {
-	--fade-start: 0px;
-	--fade-end: 0px;
-	-webkit-mask-image: linear-gradient(
-		to bottom,
-		transparent,
-		black var(--fade-start),
-		black calc(100% - var(--fade-end)),
-		transparent
-	);
-	mask-image: linear-gradient(
-		to bottom,
-		transparent,
-		black var(--fade-start),
-		black calc(100% - var(--fade-end)),
-		transparent
-	);
-
-	&[data-overflow-start] {
-		--fade-start: 16px;
-	}
-
-	&[data-overflow-end] {
-		--fade-end: 24px;
-	}
-}
-
-/* In the base layer, so utilities such as `outline-none` on a popup still win */
 @layer base {
-	html,
-	body,
-	#root {
-		height: 100%;
-	}
-
-	* {
-		outline-color: var(--color-primary);
-	}
-
-	body {
-		margin: 0;
-		background: var(--base-300);
-		color: var(--base-content);
-		font-family: var(--font-sans);
-		font-size: var(--text-base);
-		font-weight: 450;
-		-webkit-font-smoothing: antialiased;
-		user-select: none;
-		cursor: default;
-		overflow: hidden;
-		overscroll-behavior-y: none;
-	}
-
-	/*
-	 * Notion's selection: a blue background behind the text, which keeps its own color, stronger in dark where a
-	 * light tint disappears
-	 */
-	::selection {
-		background: light-dark(
-			color-mix(in oklab, var(--primary) 20%, transparent),
-			color-mix(in oklab, var(--primary) 42%, transparent)
-		);
-	}
-
-	input,
-	textarea,
 	.kioku-kernel {
 		user-select: text;
 	}
 
-	button,
-	a {
-		cursor: default;
+	/*
+	 * The hand only on a link inside page content, as Notion's: a link, a page link and its line, a bookmark and a
+	 * table of contents' entry; everything else keeps the library's arrow, see docs/components.md
+	 */
+	.kioku-kernel
+		:is(a.kk-link, a.kioku-wikilink, a.kioku-bookmark, .kioku-link-row, .kioku-contents-row) {
+		cursor: pointer;
 	}
 
-	/* The focus ring of `outline-ring`, only when focus came from the keyboard. Text fields draw their own focus. */
-	:focus-visible {
-		outline: 2px solid var(--primary);
-		outline-offset: 1px;
-	}
-
-	:focus:not(:focus-visible),
-	input:focus-visible,
-	textarea:focus-visible,
-	[contenteditable]:focus-visible {
-		outline: none;
-	}
-
-	/* Scrollbars that stay out of the way */
-	* {
-		scrollbar-width: thin;
-		scrollbar-color: color-mix(in oklch, var(--neutral) 50%, transparent) transparent;
-	}
-
-	:where(.dark, [data-theme-preview='dark']) * {
-		scrollbar-color: color-mix(in oklch, var(--subtle) 30%, transparent) transparent;
+	.kioku-kernel ::selection {
+		background: var(--content-selected);
 	}
 }
 
-/* A row page's properties at the content's property size, their values included, see database/properties/PropertyList.tsx */
+/* A row page's properties at the content's property size, their values and options included, see database/properties/PropertyList.tsx */
+.kioku-properties {
+	--value-text: var(--content-property);
+}
+
 .kioku-properties,
 .kioku-properties .text-sm {
 	font-size: var(--content-property);
-	letter-spacing: -0.01em;
 }
 
 /* The line diff's tokens, which `@pierre/diffs` reads through its shadow root. See source-control/diff/SourceDiff.tsx */
@@ -849,7 +247,7 @@
 	--diffs-bg-context-override: var(--base-100);
 	--diffs-bg-context-gutter-override: var(--base-100);
 	--diffs-bg-separator-override: var(--base-100);
-	--diffs-addition-color-override: var(--success);
+	--diffs-addition-color-override: var(--success-ink);
 	--diffs-deletion-color-override: var(--error-ink);
 	--diffs-bg-addition-override: var(--success);
 	--diffs-bg-deletion-override: var(--error);
@@ -867,13 +265,21 @@
 	background-color: var(--base-100);
 }
 
-/* Find in page's matches, see page/FindInPage.tsx: every match in a soft yellow, the current one stronger */
+/*
+ * Find in page's matches, see page/FindInPage.tsx: every match in a soft yellow, and the current one, as macOS's find
+ * indicator draws it, in the full yellow with dark text, so it stands apart from the others at a glance in both themes.
+ * ⌘K's preview marks the words searched for in a page in the same soft yellow, see page/PagePreviewPane.tsx.
+ */
+:root {
+	--find-match: color-mix(in oklch, var(--warning) 25%, transparent);
+}
+
 ::highlight(kioku-find) {
-	background-color: color-mix(in oklch, var(--warning) 25%, transparent);
+	background-color: var(--find-match);
 	color: inherit;
 }
 
 ::highlight(kioku-find-current) {
-	background-color: color-mix(in oklch, var(--warning) 60%, transparent);
-	color: inherit;
+	background-color: var(--warning);
+	color: var(--warning-content);
 }

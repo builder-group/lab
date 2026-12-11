@@ -1,13 +1,13 @@
 //! A property's new name in every `database.yaml` that names it, for `Op::RenameProperty`:
 //!
 //! - in its own database: the property itself, or a relation's `reverse:` in another database when it is that other
-//!   side; a rollup's `relation:`; and its views' sorts, groups, filters, columns,
-//!   wrapped columns, widths, calculations and a gallery's `preview:`
+//!   side; a rollup's `relation:`; the lists of `page:`; and its views' sorts, groups, filters, columns, wrapped
+//!   columns, widths, calculations and a gallery's `preview:`
 //! - in any database: a rollup's `property:` that reads it through its relation, and a formula's `prop("…")` that
 //!   reads it, of the formula's own row or of a related row, such as `current.prop("…")` in `map`
 //!
 //! What a name refers to comes from the databases' relations, so a property of the same name in another database
-//! stays as it is, and a related row whose database a formula doesn't say stays too.
+//! stays as it is, and a related row whose database a formula doesn't say, such as one of either database, stays too.
 //!
 //! A file changes only the lines of the names it renames, each written in its own quotes, and the result must read
 //! as the file read as YAML with those names renamed, so a file whose YAML can't be changed so is refused rather
@@ -16,6 +16,7 @@
 use super::formula::{self, Expr};
 use super::scalars::{self, Scalar, Seg};
 use super::schema::{Kind, RollupFunction, Schemas};
+use kioku_format::title::TITLE_KEY;
 use kioku_format::yaml;
 use serde_json::Value;
 
@@ -145,6 +146,9 @@ impl Rename<'_> {
                 };
                 renames.then(|| self.to.to_string())
             }
+            [Seg::Key(top), Seg::Key(_), Seg::Index(_)] if top == "page" && is_own && names => {
+                Some(self.to.to_string())
+            }
             [Seg::Key(top), Seg::Index(_), view @ ..] if top == "views" && is_own && names => {
                 is_view_name(view, scalar.is_key).then(|| self.to.to_string())
             }
@@ -224,7 +228,10 @@ pub fn is_view_name(path: &[Seg], is_key: bool) -> bool {
     return match path {
         // Sorts, `group_by: { property }` and filters at any depth
         [.., Seg::Key(last)] if last == "property" => true,
-        [Seg::Key(key)] => key == "group_by" || key == "sub_group" || key == "preview",
+        [Seg::Key(key)] => matches!(
+            key.as_str(),
+            "group_by" | "sub_group_by" | "date" | "end_date" | "preview"
+        ),
         [Seg::Key(key), Seg::Index(_)] => key == "columns" || key == "wrap",
         _ => false,
     };
@@ -239,7 +246,7 @@ fn rows_of(schemas: &Schemas, folder: &str, name: &str) -> Option<String> {
             relation,
             property,
             function: RollupFunction::Show,
-        } if property == "Name" => rows_of(schemas, folder, relation),
+        } if property == TITLE_KEY => rows_of(schemas, folder, relation),
         _ => None,
     };
 }
@@ -267,8 +274,8 @@ const ITEM_FUNCTIONS: [&str; 8] = [
 ];
 
 /// The functions whose value holds rows of their first argument's database
-const ROW_FUNCTIONS: [&str; 9] = [
-    "first", "last", "at", "filter", "find", "sort", "reverse", "unique", "slice",
+const ROW_FUNCTIONS: [&str; 10] = [
+    "first", "last", "at", "filter", "find", "sort", "reverse", "unique", "slice", "flat",
 ];
 
 impl FormulaScope<'_> {
@@ -335,6 +342,24 @@ impl FormulaScope<'_> {
             Expr::Call(name, args) if ROW_FUNCTIONS.contains(&name.as_str()) => {
                 self.rows(args.first()?)
             }
+            Expr::Call(name, args) => match (name.as_str(), args.as_slice()) {
+                ("if", [_, branches @ ..]) => self.common_rows(branches),
+                // Conditions and values in turn, then the value when none holds
+                ("ifs", args) => {
+                    let values = args.chunks(2).map(|pair| &pair[pair.len() - 1]);
+                    self.common_rows(values)
+                }
+                ("concat", lists) => self.common_rows(lists),
+                ("map", [items, body]) => {
+                    let item = self.rows(items);
+                    self.current.push(item);
+                    let rows = self.rows(body);
+                    self.current.pop();
+                    rows
+                }
+                _ => None,
+            },
+            Expr::List(items) => self.common_rows(items),
             Expr::Let(pairs, body) => {
                 let depth = self.bound.len();
                 for (name, value) in pairs {
@@ -347,6 +372,28 @@ impl FormulaScope<'_> {
             }
             _ => None,
         };
+    }
+
+    /// The database of the rows that `exprs` are, one of which a formula takes, `None` unless all that can be rows are
+    /// of one
+    fn common_rows<'e>(&mut self, exprs: impl IntoIterator<Item = &'e Expr>) -> Option<String> {
+        let mut common = None;
+        for expr in exprs {
+            // Such as the empty value of an `if` without rows
+            let is_never_rows = match expr {
+                Expr::Number(_) | Expr::Text(_) | Expr::Bool(_) => true,
+                Expr::List(items) => items.is_empty(),
+                _ => false,
+            };
+            if is_never_rows {
+                continue;
+            }
+            let rows = self.rows(expr)?;
+            if *common.get_or_insert_with(|| rows.clone()) != rows {
+                return None;
+            }
+        }
+        return common;
     }
 }
 
@@ -373,6 +420,10 @@ mod tests {
     formula: prop( "Rating" ) * 2 + prop("Director").map(current.prop("Rating")).sum()
   - name: Poster
     type: files
+page:
+  order: [Poster, Rating]
+  hide:
+    - Rating
 views:
   - name: Best
     type: gallery
@@ -418,6 +469,8 @@ views:
             .replace("prop( \"Rating\" ) * 2", "prop( \"Stars\" ) * 2")
             .replace("- property: Rating\n", "- property: Stars\n")
             .replace("group_by: Rating", "group_by: Stars")
+            .replace("[Poster, Rating]", "[Poster, Stars]")
+            .replace("    - Rating\nviews", "    - Stars\nviews")
             .replace("columns: [Rating,", "columns: [Stars,")
             .replace("      - Rating\n", "      - Stars\n")
             .replace("      Rating: 120", "      Stars: 120")
@@ -442,6 +495,67 @@ views:
             )
             .replace("current.prop(\"Rating\")", "current.prop(\"Stars\")");
         assert_eq!(films.as_deref(), Some(expected.as_str()));
+    }
+
+    /// A formula of Films with the property Rating of People renamed, Films' own Rating left as it is
+    fn renamed_in_formula(formula: &str) -> String {
+        let films = format!(
+            "properties:\n  - name: Director\n    type: relation\n    database: People\n  - name: Sequel\n    type: relation\n    database: Films\n  - name: Rating\n    type: number\n  - name: Score\n    type: formula\n    formula: {formula}\n"
+        );
+        let (dir, root) = testing::workspace();
+        for (path, text) in [
+            ("People/database.yaml", PEOPLE),
+            ("Films/database.yaml", &films),
+        ] {
+            testing::write_text(root.clone(), path.into(), text.into()).unwrap();
+        }
+        let schemas = Schemas::load(dir.path()).unwrap();
+        let next = in_file(&films, "Films", &schemas, "People", "Rating", "Stars").unwrap();
+        let next = next.unwrap_or(films);
+        return next.split("formula: ").last().unwrap().trim().to_string();
+    }
+
+    #[test]
+    fn a_rename_follows_into_a_formula_wherever_its_related_rows_are_of_one_database() {
+        for formula in [
+            "if(prop(\"Rating\") > 3, prop(\"Director\").first(), prop(\"Director\").last()).prop(\"Rating\")",
+            "(prop(\"Rating\") > 3 ? prop(\"Director\") : []).map(current.prop(\"Rating\"))",
+            "ifs(prop(\"Rating\") > 3, prop(\"Director\").first(), \"\").prop(\"Rating\")",
+            "concat(prop(\"Director\"), prop(\"Director\")).map(current.prop(\"Rating\"))",
+            "[prop(\"Director\").first()].map(current.prop(\"Rating\"))",
+            "prop(\"Sequel\").map(current.prop(\"Director\")).flat().map(current.prop(\"Rating\"))",
+        ] {
+            let quoted = format!("'{formula}'");
+            let expected = quoted.replace(".prop(\"Rating\")", ".prop(\"Stars\")");
+            assert_eq!(renamed_in_formula(&quoted), expected);
+        }
+    }
+
+    #[test]
+    fn a_rename_leaves_a_formula_whose_related_rows_may_be_of_either_database() {
+        let formula = "'if(prop(\"Rating\") > 3, prop(\"Director\"), prop(\"Sequel\")).map(current.prop(\"Rating\"))'";
+        assert_eq!(renamed_in_formula(formula), formula);
+    }
+
+    #[test]
+    fn a_rename_writes_the_view_blocks_of_pages_and_templates_too() {
+        use crate::modules::pages::apply::{self, Author, Op};
+        let (dir, root) = testing::workspace();
+        let block = "```kioku.view@1\nviews:\n  - name: Best\n    database: People\n    filter:\n      - property: Rating\n        at_least: 4\n    sort:\n      - property: Rating\n        direction: descending\n    group_by: Rating\n    columns: [Rating]\n    widths:\n      Rating: 120\n```\n";
+        let pages = ["Best.md", "People/Ana.md", "People/_templates/Actor.md"];
+        testing::write_text(root.clone(), "People/database.yaml".into(), PEOPLE.into()).unwrap();
+        for path in pages {
+            testing::write_text(root.clone(), path.into(), block.into()).unwrap();
+        }
+        let op = Op::RenameProperty {
+            database: "People".into(),
+            from: "Rating".into(),
+            to: "Stars".into(),
+        };
+        apply::apply_one(dir.path(), &Author::You, op).unwrap();
+        for path in pages {
+            assert_eq!(testing::read(&dir, path), block.replace("Rating", "Stars"));
+        }
     }
 
     #[test]

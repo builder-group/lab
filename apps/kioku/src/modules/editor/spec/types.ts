@@ -76,13 +76,12 @@ export interface TBlockDefinition {
 	/** The files a paste or a drop makes this block for, the first block accepting a file taking it */
 	files?: TBlockFiles;
 	/**
-	 * A row of the menu a web address pasted alone on an empty line opens, after Mention and URL, as a bookmark's
-	 * and an embed's
+	 * A row of the menu a pasted web address opens, between Mention and URL, as a bookmark's and an embed's
 	 */
 	fromUrl?: TBlockFromUrl;
 }
 
-/** How a pasted web address makes a block of a fence's form, whose settings start with the address as `url:` */
+/** How a pasted web address makes a block of a link's form */
 export interface TBlockFromUrl {
 	/** The row's label for `url`, such as "Embed YouTube video", or `null` when the block can't show it */
 	label: (url: string) => string | null;
@@ -101,10 +100,11 @@ export interface TBlockFiles {
 
 /**
  * Which node of the Markdown tree the block is. `native` names a CommonMark or GFM form, `image` a paragraph holding
- * only an image, `embed` one holding only `![[page]]` or `![[page#^id]]`, `directive` a `:::name Title {attrs}` … `:::` container, `fence` a ```` ```kioku-name ```` settings
- * block, `code` a code fence by its language, `*` for any language not claimed by another block. A third party's
- * directive or fence names its `owner` and the `version` of its format, `:::acme-quiz@1` and ```` ```acme-chart@2 ````;
- * Kioku's own leave both out, see `spec/identity.ts`.
+ * only an image, `embed` one holding only `![[page]]` or `![[page#^id]]`, `link` one holding only a web address with
+ * `{show=…}`, `directive` a `:::name Title {attrs}` … `:::` container, `fence` a ```` ```kioku.name@N ```` block of
+ * data, Kioku's alone, since another owner's fence reads as code, `code` a code fence by its language, `*` for any
+ * language not claimed by another block. A fence names the `version` of its own format, as another owner's directive
+ * does with its `owner`, `:::acme.quiz@2`; Kioku's own directives leave both out, see `spec/identity.ts`.
  */
 export type TBlockMarkdown =
 	| {
@@ -125,15 +125,20 @@ export type TBlockMarkdown =
 			extensions?: string[];
 	  }
 	| { native: 'item'; list: 'bullet' | 'ordered' | 'todo' }
+	| { native: 'link'; show: 'card' | 'embed' }
 	| ({ directive: string } & TBlockOwner)
-	| ({ fence: string } & TBlockOwner)
+	| {
+			fence: string;
+			/** The newest version of the block's format the spec reads, and the one it writes; a newer one stays as written */
+			version: number;
+	  }
 	| { code: string };
 
-/** Who owns a directive or a fence, and the newest version of it the spec reads; Kioku's own leave both out */
+/** Who owns a directive, and the newest version of it the spec reads; Kioku's own leave both out */
 export interface TBlockOwner {
-	/** A third party's name, such as `acme`, letters and digits; never `kioku` */
+	/** Another owner's name, such as `acme` or `com.acme`; never `kioku` */
 	owner?: string;
-	/** The newest version of the block's format the spec reads; a block written in a newer one stays as written */
+	/** The newest version of the block's format the spec reads, 1 left out; a block in a newer one stays as written */
 	version?: number;
 }
 
@@ -167,8 +172,17 @@ export interface TSlashEntry {
 	id: string;
 	label: string;
 	attrs?: TBlockAttrs;
+	/** What the settings of a block without a line start with, such as a database view's YAML */
+	source?: string;
+	/**
+	 * What the host makes first, whose settings the block then takes in place of `source`, such as Database - Inline's
+	 * new database, see `TBlockChromeHost.createSubPage`
+	 */
+	makes?: TSubPageKind;
 	/** The Markdown shortcut shown on the right */
 	hint?: string;
+	/** What it is in one short sentence, shown beside its row once that rests, where the label alone doesn't say it */
+	about?: string;
 	keywords?: string[];
 	/** Its own icon in menus, such as H2 for Heading 2; the block's when left out */
 	icon?: TBlockIcon;
@@ -219,10 +233,18 @@ export interface TBlockView {
 	/**
 	 * Where the gutter's handle and `+` sit on a block drawn as a box, as Notion's: `top` lines the handle up with the
 	 * top of the element it names, such as a code block's card, and `center` centers it on the element, such as a
-	 * table's header row. A CSS selector inside the block's element, or `:scope` for the element itself. Left out, the
-	 * handle is centered on the block's first line of text.
+	 * table's header row. A CSS selector inside the block's element, or `:scope` for the element itself. `first-block`
+	 * has it stand on the line of the first block inside, whose own handle it takes the place of, as a synced block's.
+	 * Left out, the handle is centered on the block's first line of text.
 	 */
-	handle?: { top: string } | { center: string };
+	handle?: { top: string } | { center: string } | 'first-block';
+	/**
+	 * `data-caret-within` on the block's element while the caret is in it, which a block selected in it or the block
+	 * itself selected puts there too, so its CSS can show what Notion shows only then, such as a synced block's frame
+	 * and label. The CSS reads it under `.ProseMirror-focused`, since a page opened without a caret still has a
+	 * selection.
+	 */
+	marksCaret?: boolean;
 }
 
 /** What the kernel's keys, menus and drops do with a block, declared rather than keyed on its id */
@@ -238,8 +260,8 @@ export interface TBlockTraits {
 	/** Enter on an empty one turns it into text, as an empty list item leaves its list */
 	exitsWhenEmpty?: boolean;
 	/**
-	 * The number attribute that makes the block a heading of the page's outline at that level, as a heading's or a
-	 * toggle heading's `level`, which Contents, a table of contents and `[[Page#Heading]]` list. A block without it
+	 * The number attribute that makes the block a heading of the page's outline at that level, as a heading's `level` or
+	 * a toggle heading's `heading`, which Contents, a table of contents and `[[Page#Heading]]` list. A block without it
 	 * set, nor a default for it, is no heading.
 	 */
 	heading?: string;
@@ -274,12 +296,12 @@ export interface TBlockAction {
 
 /**
  * A setting of a block, as data: a choice of values or a switch, stored as one of the block's `attrs`, written as
- * `{key=value}`, or as a key of a fenced block's YAML. The value at `default` is written as nothing.
+ * `{key=value}`. The value at `default` is written as nothing.
  */
 export type TBlockOption = TChoiceOption | TSwitchOption;
 
 interface TOptionBase {
-	/** The attribute's key, or the key in the fence's YAML */
+	/** The attribute's key */
 	key: string;
 	/** Its row in the block menu or its button in the toolbar, such as Align */
 	label: string;
@@ -297,15 +319,11 @@ export interface TChoiceOption extends TOptionBase {
 	choices: TOptionChoice[];
 	/** The value a block without the key has, one of `choices` */
 	default: string;
-	/** `attribute`, one of the block's string `attrs`; `setting`, a key of a fenced block's YAML */
-	stored: 'attribute' | 'setting';
 }
 
 export interface TSwitchOption extends TOptionBase {
 	type: 'boolean';
 	default: boolean;
-	/** One of the block's boolean `attrs`; a fence's YAML holds text, so a switch is an attribute */
-	stored: 'attribute';
 }
 
 export interface TOptionChoice {
@@ -322,9 +340,9 @@ export interface TBlockPartProps extends TPortalContext {
 	source: string;
 	/** Whether the block is in the block selection */
 	isSelected: boolean;
-	setAttrs: (change: TBlockAttrs) => void;
+	setAttrs: (change: TBlockAttrs, options?: TChangeOptions) => void;
 	/** A block without a line's new settings, or a block's new code */
-	setSource: (source: string, options?: TSetSourceOptions) => void;
+	setSource: (source: string) => void;
 	remove: () => void;
 	/**
 	 * Puts a block of `kind` made from a link in this one's place, as a pasted link's block is made, such as an embed
@@ -366,7 +384,7 @@ export interface TBlockPlace {
 	text: string;
 }
 
-export interface TSetSourceOptions {
+export interface TChangeOptions {
 	/**
 	 * `false` for what completes the change that made the block rather than a change of its own, such as a bookmark's
 	 * fetched title, which Undo takes back with the block. `true` when left out.
@@ -376,20 +394,23 @@ export interface TSetSourceOptions {
 
 /** The page's headings, live, and a way to show one */
 export interface TPageOutline {
-	/** The headings now: headings and toggle headings, also nested ones, in page order */
-	headings: () => TOutlineHeading[];
-	/** Calls `listener` after every change of the page, until the returned function is called */
+	/**
+	 * The headings now: headings and toggle headings, also nested ones, in page order. The same array while no
+	 * heading's level, text or order changes, so typing elsewhere changes nothing.
+	 */
+	headings: () => readonly TOutlineHeading[];
+	/** Calls `listener` after every change of `headings`, until the returned function is called */
 	watch: (listener: () => void) => () => void;
-	/** Scrolls to the heading at `pos`, opening the toggles it is in; the caret stays */
-	reveal: (pos: number) => void;
+	/** Scrolls to the heading at `index` of `headings`, opening the toggles it is in; the caret stays */
+	reveal: (index: number) => void;
+	/** A key per heading for the rows that list them, see `headingKeys` */
+	keys: (headings: readonly TOutlineHeading[]) => string[];
 }
 
 export interface TOutlineHeading {
 	/** 1 for `#`, deeper levels as written */
 	level: number;
 	text: string;
-	/** Where the heading is, for `reveal` */
-	pos: number;
 }
 
 /**
@@ -402,6 +423,8 @@ export interface TInlineDefinition {
 	icon: TIcon;
 	group?: TBlockGroup;
 	hint?: string;
+	/** What it is in one short sentence, see `TSlashEntry.about` */
+	about?: string;
 	keywords?: string[];
 	/**
 	 * Text typed at the caret, which opens its search such as `[[`, an empty node made in place, or a new page inside

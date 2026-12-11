@@ -1,6 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
+	Button,
 	Chip,
 	CloudAlertIcon,
 	CloudCheckIcon,
@@ -19,9 +20,9 @@ import { useSyncView } from './use-sync-view';
 
 /**
  * How the backup stands, on the right of History's header: a cloud and how long ago the last version was backed up,
- * "2m", with the details on hover. Its icon changes while syncing and offline, and turns red when the backup needs
- * the person. A click opens Settings › Versions and backup, where its action is. Without a backup there is no badge: the setup
- * card, the workspace menu and Settings › Versions and backup offer one.
+ * "2m", with the details on hover. Its icon changes while syncing and offline, and turns red when the backup needs the
+ * person. A click opens Settings › Versions and backup, where its action is. Without a backup there is no badge: the
+ * setup card, the workspace menu and Settings › Versions and backup offer one.
  */
 export const BackupBadge: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
@@ -48,19 +49,21 @@ export const BackupBadge: React.FC<{ shell: ShellCx }> = (props) => {
 				</span>
 			}
 		>
-			<button
-				type="button"
+			<Button
+				variant="ghost"
+				size="auto"
 				aria-label={`Backup: ${syncLabel(view)}`}
 				data-state={view.tone}
 				onClick={() => shell.openSettings('sync')}
 				className={cn(
-					'text-subtle hover:text-base-content hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-(--h-control-xs) shrink-0 items-center gap-1 rounded px-1 text-xs tabular-nums transition-colors duration-100 outline-none select-none',
+					// As tall as its section heading's controls, so it lines up with the heading's text
+					'text-subtle focus-visible:outline-ring-inset flex h-(--control-h) gap-1 px-1 text-xs tabular-nums',
 					className
 				)}
 			>
-				<Icon className="size-(--icon-sm)" />
+				<Icon className="size-icon-sm" />
 				{age != null ? <span>{age}</span> : null}
-			</button>
+			</Button>
 		</Tooltip>
 	);
 };

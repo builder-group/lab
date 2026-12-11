@@ -1,5 +1,5 @@
 import type { TBlockIcon } from './icons';
-import { KIOKU_OWNER, specIdentity } from './identity';
+import { identityWritten } from './identity';
 import type { BlockRegistry } from './registry';
 import type { TBlockDefinition, TBlockMarkdown, TBlockOption } from './types';
 
@@ -14,7 +14,7 @@ export interface TBlockData {
 	icon: TBlockIcon;
 	group: string;
 	markdown: TBlockMarkdown;
-	/** How a directive or a fence names itself in a file, such as `kioku-view@1`, `toggle` or `acme-quiz@1` */
+	/** How a directive or a fence names itself in a file, such as `kioku.view@1`, `toggle` or `acme.quiz@2` */
 	identity: string | null;
 	description: string;
 	examples: readonly string[];
@@ -27,7 +27,6 @@ export interface TOptionData {
 	type: TBlockOption['type'];
 	choices: { value: string; label: string }[];
 	default: string | boolean;
-	stored: TBlockOption['stored'];
 	place: NonNullable<TBlockOption['place']>;
 }
 
@@ -43,7 +42,7 @@ function blockData(spec: TBlockDefinition): TBlockData {
 		icon: spec.icon,
 		group: spec.group ?? 'Basic blocks',
 		markdown: spec.markdown,
-		identity: writtenIdentity(spec),
+		identity: identityWritten(spec),
 		description: spec.description,
 		examples: spec.examples,
 		options: (spec.options ?? []).map((option) => ({
@@ -55,20 +54,7 @@ function blockData(spec: TBlockDefinition): TBlockData {
 					? option.choices.map((choice) => ({ value: choice.value, label: choice.label }))
 					: [],
 			default: option.default,
-			stored: option.stored,
 			place: option.place ?? 'menu'
 		}))
 	};
-}
-
-function writtenIdentity(spec: TBlockDefinition): string | null {
-	const identity = specIdentity(spec);
-	if (identity == null) {
-		return null;
-	}
-	const version = identity.version != null ? `@${String(identity.version)}` : '';
-	if (identity.owner !== KIOKU_OWNER) {
-		return `${identity.owner}-${identity.name}${version}`;
-	}
-	return 'fence' in spec.markdown ? `kioku-${identity.name}${version}` : identity.name;
 }

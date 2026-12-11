@@ -4,7 +4,7 @@ icon: 📜
 ---
 A long page, generated, for scrolling, typing and saving at length. Each section holds a few of the common blocks.
 
-```kioku-contents
+```kioku.contents@1
 
 ```
 

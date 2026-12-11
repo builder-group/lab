@@ -28,17 +28,17 @@ const at = (year: number, month: number, day: number, hours = 12, minutes = 0): 
 
 describe('wording', () => {
 	describe('days', () => {
-		it('should write a moment and a stored day the same way, the day before the month', () => {
-			expect(fullDay(at(2026, 12, 2))).toBe('2 Dec 2026');
-			expect(fullDay('2026-12-02T09:00')).toBe('2 Dec 2026');
-			expect(fullDay('2026-09-17')).toBe('17 Sep 2026');
+		it('should write a moment and a stored day the same way, the month before the day', () => {
+			expect(fullDay(at(2026, 12, 2))).toBe('Dec 2, 2026');
+			expect(fullDay('2026-12-02T09:00')).toBe('Dec 2, 2026');
+			expect(fullDay('2026-09-17')).toBe('Sep 17, 2026');
 			expect(weekday('2026-11-29')).toBe('Sunday');
 			expect(monthTitle('2026-12-02')).toBe('Dec 2026');
 		});
 
 		it('should name the year of a short day only in another year', () => {
-			expect(shortDay(at(2026, 10, 17), NOW)).toBe('17 Oct');
-			expect(shortDay(at(2025, 10, 17), NOW)).toBe('17 Oct 2025');
+			expect(shortDay(at(2026, 10, 17), NOW)).toBe('Oct 17');
+			expect(shortDay(at(2025, 10, 17), NOW)).toBe('Oct 17, 2025');
 		});
 
 		it('should name today, tomorrow and yesterday', () => {
@@ -51,39 +51,41 @@ describe('wording', () => {
 	describe('moments', () => {
 		it('should write a moment in full with a 24-hour clock', () => {
 			expect(clock(at(2026, 11, 30, 9, 5))).toBe('09:05');
-			expect(fullTime(at(2026, 11, 30, 12, 54))).toBe('30 Nov 2026 at 12:54');
+			expect(fullTime(at(2026, 11, 30, 12, 54))).toBe('Nov 30, 2026 at 12:54');
 		});
 
 		it('should write History’s days and a version’s time', () => {
 			expect(recentDay(at(2026, 11, 28, 9), NOW)).toBe('Today');
 			expect(recentDay(at(2026, 11, 27, 23), NOW)).toBe('Yesterday');
-			expect(recentDay(at(2025, 10, 17), NOW)).toBe('17 Oct 2025');
-			expect(recentTime(at(2026, 10, 17, 9, 24), NOW)).toBe('17 Oct at 09:24');
+			expect(recentDay(at(2025, 10, 17), NOW)).toBe('Oct 17, 2025');
+			expect(recentTime(at(2026, 10, 17, 9, 24), NOW)).toBe('Oct 17 at 09:24');
 		});
 
 		it('should write how long ago, then the day', () => {
 			expect(relativeTime(NOW - 30_000, NOW)).toBe('just now');
 			expect(relativeTime(NOW - 5 * 60_000, NOW)).toBe('5 min ago');
 			expect(relativeTime(NOW - 3 * 3_600_000, NOW)).toBe('3 h ago');
-			expect(relativeTime(at(2026, 11, 12), NOW)).toBe('12 Nov');
+			expect(relativeTime(at(2026, 11, 12), NOW)).toBe('Nov 12');
 			expect(shortAge(NOW - 5 * 60_000, NOW)).toBe('5m');
 			expect(shortAge(NOW - 3 * 86_400_000, NOW)).toBe('3d');
-			expect(shortAge(at(2025, 10, 17), NOW)).toBe('17 Oct 2025');
+			expect(shortAge(at(2025, 10, 17), NOW)).toBe('Oct 17, 2025');
 		});
 	});
 
 	describe('dateText function', () => {
 		it('should write a day or a range, the start’s year only when it differs', () => {
-			expect(dateText({ start: '2026-10-12', end: null })).toBe('12 Oct 2026');
-			expect(dateText({ start: '2026-10-12T09:30', end: null })).toBe('12 Oct 2026 09:30');
-			expect(dateText({ start: '2026-07-01', end: '2026-09-30' })).toBe('1 Jul → 30 Sep 2026');
-			expect(dateText({ start: '2026-12-28', end: '2027-01-03' })).toBe('28 Dec 2026 → 3 Jan 2027');
+			expect(dateText({ start: '2026-10-12', end: null })).toBe('Oct 12, 2026');
+			expect(dateText({ start: '2026-10-12T09:30', end: null })).toBe('Oct 12, 2026 09:30');
+			expect(dateText({ start: '2026-07-01', end: '2026-09-30' })).toBe('Jul 1 → Sep 30, 2026');
+			expect(dateText({ start: '2026-12-28', end: '2027-01-03' })).toBe(
+				'Dec 28, 2026 → Jan 3, 2027'
+			);
 		});
 
 		it('should write a day in a date property’s style', () => {
 			const day = { start: '2026-10-02T09:30', end: null };
-			expect(dateText(day, 'full')).toBe('2 October 2026 09:30');
-			expect(dateText(day, 'short')).toBe('02/10/2026 09:30');
+			expect(dateText(day, 'full')).toBe('October 2, 2026 09:30');
+			expect(dateText(day, 'short')).toBe('10/02/2026 09:30');
 			expect(dateText(day, 'iso')).toBe('2026-10-02 09:30');
 			expect(dateText({ start: '2026-07-01', end: '2026-09-30' }, 'iso')).toBe(
 				'2026-07-01 → 2026-09-30'
@@ -96,7 +98,14 @@ describe('wording', () => {
 				'Tomorrow 09:00'
 			);
 			expect(dateText({ start: '2026-11-27', end: '2026-12-04' }, 'relative', TODAY)).toBe(
-				'Yesterday → 4 Dec 2026'
+				'Yesterday → Dec 4, 2026'
+			);
+			// Across a year's end, and once the day has passed, the date again
+			expect(dateText({ start: '2027-01-01', end: null }, 'relative', '2026-12-31')).toBe(
+				'Tomorrow'
+			);
+			expect(dateText({ start: '2026-12-31', end: null }, 'relative', '2027-01-02')).toBe(
+				'Dec 31, 2026'
 			);
 		});
 

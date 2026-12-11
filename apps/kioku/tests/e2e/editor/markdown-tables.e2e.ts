@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { clickOnHover, editor, expect, openPage, test } from '../test';
+import { box, clickOnHover, editor, expect, openPage, test, type TBox } from '../test';
 
 const PAGE = [
 	'Packing',
@@ -42,6 +42,92 @@ test.describe('markdown tables', () => {
 			.toBe(PAGE.replace('| Tent   |   1 |', '| Big Tent (2p)   |   10 |'));
 	});
 
+	test('should select the cell’s text with ⌘A, then the whole table and then the page, from an empty cell too', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Trip', PAGE);
+		await cell(page, 'Stove').click();
+
+		await page.keyboard.press('Meta+a');
+		expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('Stove');
+		const selected = editor(page).locator('.kioku-block-selected');
+		await page.keyboard.press('Meta+a');
+		await expect(selected).toHaveCount(1);
+		await expect(selected).toContainText('Stove');
+		await page.keyboard.press('Meta+a');
+		// Packing, the table and After
+		await expect(selected).toHaveCount(3);
+
+		// A cell without text goes on to the table at once
+		await cell(page, 'Tent').click();
+		await page.keyboard.press('Meta+a');
+		await page.keyboard.press('Backspace');
+		await expect(cell(page, 'Tent')).toHaveCount(0);
+		await page.keyboard.press('Meta+a');
+		await expect(selected).toHaveCount(1);
+		await expect(selected).toContainText('Stove');
+		await page.keyboard.press('Meta+a');
+		await expect(selected).toHaveCount(3);
+	});
+
+	test('should ring the cell being edited while the page has the keys, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Trip', PAGE);
+		const ring = (text: string) =>
+			cell(page, text).evaluate((element) => getComputedStyle(element).boxShadow);
+		await expect.poll(() => ring('Tent')).toBe('none');
+		await cell(page, 'Tent').click();
+		await expect.poll(() => ring('Tent')).toContain('inset');
+		await expect.poll(() => ring('Stove')).toBe('none');
+		// The ring follows the caret, and goes with the focus
+		await page.keyboard.press('ArrowDown');
+		await expect.poll(() => ring('Stove')).toContain('inset');
+		await expect.poll(() => ring('Tent')).toBe('none');
+		await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+		await expect.poll(() => ring('Stove')).toBe('none');
+	});
+
+	test('should select whole cells by dragging across them, in one box without the text bar, and copy, clear and paste them', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Trip', PAGE);
+		const dragTo = async (from: Locator, to: Locator): Promise<void> => {
+			await from.hover();
+			await page.mouse.down();
+			await to.hover();
+			await page.mouse.up();
+		};
+		const selected = editor(page).locator('td.kk-cell-selected');
+		await dragTo(cell(page, 'Tent'), cell(page, '2'));
+		await expect(selected).toHaveText(['Tent', '1', 'Stove', '2']);
+		// The ring is the box's, each cell drawing only the edges it has of it
+		const edges = await selected.evaluateAll((cells) =>
+			cells.map((element) => element.getAttribute('data-edges'))
+		);
+		expect(edges).toEqual(['top left', 'top right', 'bottom left', 'bottom right']);
+		await expect(page.locator('[data-selection-toolbar]')).toHaveCount(0);
+
+		await page.keyboard.press('ControlOrMeta+c');
+		await page.keyboard.press('Backspace');
+		await expect.poll(() => workspace.read('Trip.md')).not.toMatch(/Tent|Stove/);
+		await expect(selected).toHaveCount(4);
+		await page.keyboard.press('ControlOrMeta+v');
+		await expect.poll(() => workspace.read('Trip.md')).toMatch(/Tent.*1.*\n.*Stove.*2/);
+
+		// Inside one cell a drag selects its text, as before
+		const box = await cell(page, 'Stove').boundingBox();
+		await page.mouse.move((box?.x ?? 0) + 10, (box?.y ?? 0) + 17);
+		await page.mouse.down();
+		await page.mouse.move((box?.x ?? 0) + 40, (box?.y ?? 0) + 17, { steps: 4 });
+		await page.mouse.up();
+		await expect(selected).toHaveCount(0);
+		await expect(page.locator('[data-selection-toolbar]')).toBeVisible();
+	});
+
 	test('should add a row with Enter in the last row and with the + below the table', async ({
 		page,
 		workspace
@@ -82,6 +168,26 @@ test.describe('markdown tables', () => {
 		await page.getByRole('menuitemradio', { name: 'Align center' }).click();
 		await expect.poll(() => workspace.read('Trip.md')).toContain('| :-: | --: | --- |');
 		await expect(cell(page, 'Stove')).toHaveCSS('text-align', 'center');
+	});
+
+	test('should show a column’s and a row’s handle as a dash on the table’s line, and as a handle under the pointer, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Trip', PAGE);
+		const table = await box(editor(page).locator('table'));
+		for (const [name, isOnLine] of [
+			['Column actions', (grip: TBox) => grip.y + grip.height / 2 - table.y],
+			['Row actions', (grip: TBox) => grip.x + grip.width / 2 - table.x]
+		] as const) {
+			const grip = page.getByRole('button', { name });
+			await cell(page, 'Tent').hover();
+			await expect(grip).toBeVisible();
+			await expect(grip.locator('svg')).toBeHidden();
+			expect(Math.abs(isOnLine(await box(grip)))).toBeLessThanOrEqual(1);
+			await grip.hover();
+			await expect(grip.locator('svg')).toBeVisible();
+		}
 	});
 
 	test('should duplicate and clear a row and a column from their menus, and add a column beside the table, as Notion does', async ({
@@ -136,7 +242,7 @@ test.describe('markdown tables', () => {
 			.toBe(
 				PAGE.replace(
 					/\| Item[^]*\| Stove {2}\| {3}2 \|\n/,
-					'```kioku-view@1\ndatabase: Trip/untitled\n```\n'
+					'```kioku.view@1\ndatabase: Trip/untitled\n```\n'
 				)
 			);
 		// The first column is the rows' Name and the others text properties, the rows in the table's order
@@ -151,7 +257,7 @@ test.describe('markdown tables', () => {
 
 		await page.keyboard.press('Meta+z');
 		await expect(cell(page, 'Tent')).toBeVisible();
-		await expect.poll(() => workspace.read('Trip.md')).not.toContain('kioku-view');
+		await expect.poll(() => workspace.read('Trip.md')).not.toContain('kioku.view');
 		expect(await workspace.read('Trip.md')).toMatch(/\| Tent +\| +1 \|/);
 		await expect.poll(() => workspace.exists('Trip/untitled')).toBe(false);
 	});

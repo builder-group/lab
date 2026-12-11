@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-	BAR_PRIORITY,
 	Button,
 	FloatingBar,
 	FloatingBarLead,
@@ -11,6 +10,7 @@ import {
 	Trash2Icon
 } from '@/components';
 import type { Row } from '@/environment';
+import { BAR_PRIORITY } from '@/lib';
 import type { TProperty } from '../../database';
 import { PropertyPicker } from '../../filters/FilterBar';
 import { isEditable, PropertyField } from '../../properties/PropertyField';
@@ -24,8 +24,7 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 	const { folder, rows, count, properties, onSet, onTrash, onClear } = props;
 	const [setting, setSetting] = React.useState<TProperty | null>(null);
 	const [isPicking, setIsPicking] = React.useState(false);
-	// Relations link rows one by one, so they aren't set for several here
-	const settable = properties.filter((p) => isEditable(p) && p.type !== 'relation');
+	const settable = properties.filter(isEditable);
 	const [first] = rows;
 	const shared = setting == null || first == null ? null : sharedValue(rows, setting.name);
 	return (
@@ -36,9 +35,7 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 			closeLabel="Clear selection"
 		>
 			<FloatingBarLead>
-				<span className="text-base-content font-medium whitespace-nowrap tabular-nums">
-					{count} selected
-				</span>
+				<span className="tabular-nums">{count} selected</span>
 			</FloatingBarLead>
 			{setting != null && first != null ? (
 				<div className="flex min-w-(--w-menu-sm) items-center gap-1 px-1">
@@ -47,19 +44,21 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 						property={setting}
 						value={shared}
 						row={{ folder, path: first.path }}
+						paths={rows.map((row) => row.path)}
 						variant="property"
 						isEditing
 						onEditingChange={(isEditing) => !isEditing && setSetting(null)}
 						onChange={(value) => onSet(rows, setting.name, value)}
-						className="h-(--h-control-sm) min-w-24 flex-1"
+						// As tall as the bar's plates
+						className="h-(--field-h) min-w-24 flex-1"
 					/>
 				</div>
 			) : (
 				// One line per property, its name ending in an ellipsis, and a search over them, as Notion's
-				<Popover open={isPicking} onOpenChange={setIsPicking}>
+				<Popover open={isPicking} opener="trigger" onOpenChange={setIsPicking}>
 					<PopoverTrigger
 						render={
-							<Button variant="ghost" size="xs" className="shrink-0">
+							<Button variant="ghost" className="shrink-0">
 								<ListIcon />
 								Set property
 							</Button>
@@ -78,7 +77,7 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 					</PopoverContent>
 				</Popover>
 			)}
-			<Button variant="ghost" size="xs" className="shrink-0" onClick={onTrash}>
+			<Button variant="ghost" className="shrink-0" onClick={onTrash}>
 				<Trash2Icon />
 				Move to Trash
 			</Button>

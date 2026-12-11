@@ -1,19 +1,19 @@
 import type { Page } from '@playwright/test';
 import { box, editor, expect, openRow, sidebar, test } from '../test';
 
-/** Opens today's daily in the playground from search, on Saturday 28 November 2026, which its repeating template made */
+/** Opens today's daily in the playground from search, on Saturday, November 28, 2026, which its repeating template made */
 async function openToday(page: Page): Promise<void> {
 	await page.keyboard.press('Meta+k');
 	const palette = page.getByRole('dialog', { name: 'Search' });
 	await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('Today');
 	await palette
 		.getByRole('group', { name: 'Pages' })
-		.getByRole('button', { name: /^Today Daily/ })
+		.getByRole('option', { name: /^Today Daily/ })
 		.click();
-	await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('@Today');
+	await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Today');
 }
 
-const TODAY = 'Daily/2026-11-28.md';
+const TODAY = 'Daily/today.md';
 
 test.describe('dates', () => {
 	test.beforeEach(async ({ page }) => {
@@ -32,8 +32,8 @@ test.describe('dates', () => {
 
 		// Picking a day writes it and closes the picker
 		await date.click();
-		await expect(field).toHaveValue('28 Nov 2026');
-		await page.getByRole('gridcell', { name: '2 Dec 2026', exact: true }).click();
+		await expect(field).toHaveValue('Nov 28, 2026');
+		await page.getByRole('gridcell', { name: 'Dec 2, 2026', exact: true }).click();
 		await expect(field).toBeHidden();
 		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-02\n/);
 
@@ -43,6 +43,11 @@ test.describe('dates', () => {
 		await field.press('Escape');
 		await expect(field).toBeHidden();
 		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-03\n/);
+		// Numbers read month first, as the window writes a day
+		await date.click();
+		await field.fill('12/5/2026');
+		await field.press('Enter');
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-05\n/);
 		await date.click();
 		await field.fill('next fri');
 		await field.press('Enter');
@@ -57,11 +62,38 @@ test.describe('dates', () => {
 		await time.press('Enter');
 		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-04T14:30\n/);
 		await page.keyboard.press('Escape');
-		await expect(date).toContainText('4 Dec 2026 14:30');
+		await expect(date).toContainText('Dec 4, 2026 14:30');
 
 		await date.click();
 		await page.getByRole('button', { name: 'Clear', exact: true }).click();
 		await expect.poll(() => playground.read(TODAY)).not.toContain('Date:');
+	});
+
+	test('should keep a typed day when a press elsewhere or on its value closes the picker', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openToday(page);
+		const date = page.locator('[data-property="Date"]');
+		const field = page.getByRole('textbox', { name: 'Date', exact: true });
+		const typed = async (day: string): Promise<void> => {
+			await date.click();
+			await expect(field).toBeFocused();
+			await page.keyboard.type(day);
+		};
+
+		await typed('11 Dec');
+		// Beside the page's text
+		const text = await box(editor(page));
+		await page.mouse.click(text.x + text.width - 4, text.y + 4);
+		await expect(field).toBeHidden();
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-11\n/);
+
+		await typed('12 Dec');
+		await date.click();
+		await expect(field).toBeHidden();
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-12\n/);
 	});
 
 	test("should set a weekly review's week as a range", async ({ page, playground }) => {
@@ -69,30 +101,30 @@ test.describe('dates', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews', exact: true }).click();
 		const row = page.getByRole('row').filter({ hasText: '2026-W45' });
 		await row.locator('[data-property="Date"]').click();
-		await expect(page.getByRole('textbox', { name: 'Start date' })).toHaveValue('2 Nov 2026');
-		await expect(page.getByRole('textbox', { name: 'End date' })).toHaveValue('8 Nov 2026');
+		await expect(page.getByRole('textbox', { name: 'Start date' })).toHaveValue('Nov 2, 2026');
+		await expect(page.getByRole('textbox', { name: 'End date' })).toHaveValue('Nov 8, 2026');
 		await expect(page.getByRole('switch', { name: 'End date' })).toBeChecked();
 
 		// With End date on, the first pick is the start and the next the end, the range to the hovered day tinted
-		await page.getByRole('gridcell', { name: '9 Nov 2026', exact: true }).click();
-		await page.getByRole('gridcell', { name: '13 Nov 2026', exact: true }).hover();
-		await expect(page.getByRole('gridcell', { name: '11 Nov 2026', exact: true })).toHaveAttribute(
+		await page.getByRole('gridcell', { name: 'Nov 9, 2026', exact: true }).click();
+		await page.getByRole('gridcell', { name: 'Nov 13, 2026', exact: true }).hover();
+		await expect(page.getByRole('gridcell', { name: 'Nov 11, 2026', exact: true })).toHaveAttribute(
 			'data-in-band'
 		);
 		await expect(
-			page.getByRole('gridcell', { name: '14 Nov 2026', exact: true })
+			page.getByRole('gridcell', { name: 'Nov 14, 2026', exact: true })
 		).not.toHaveAttribute('data-in-band');
-		await page.getByRole('gridcell', { name: '15 Nov 2026', exact: true }).click();
+		await page.getByRole('gridcell', { name: 'Nov 15, 2026', exact: true }).click();
 		await expect
 			.poll(() => playground.read('weekly-reviews/2026-w45.md'))
 			.toMatch(
 				/^---\ntitle: 2026-W45\nDate: \{ start: 2026-11-09, end: 2026-11-15 \}\nFocus: Sleep earlier\n/
 			);
-		await expect(page.getByRole('gridcell', { name: '12 Nov 2026', exact: true })).toHaveAttribute(
+		await expect(page.getByRole('gridcell', { name: 'Nov 12, 2026', exact: true })).toHaveAttribute(
 			'data-in-band'
 		);
 		await page.keyboard.press('Escape');
-		await expect(row).toContainText('9 Nov → 15 Nov 2026');
+		await expect(row).toContainText('Nov 9 → Nov 15, 2026');
 	});
 
 	test('should mention today and pages with @, and change a mention in the picker', async ({
@@ -100,7 +132,7 @@ test.describe('dates', () => {
 		playground
 	}) => {
 		await playground.open(page);
-		// The repeating Daily template's @{{date:iso}} became the day of the page it made
+		// The repeating Daily template's @{{date}} became the day of the page it made
 		await expect
 			.poll(() => playground.read(TODAY).catch(() => ''))
 			.toContain('Started @2026-11-28.');
@@ -128,7 +160,7 @@ test.describe('dates', () => {
 
 		// A typed date is offered too, and an @ in an email opens nothing
 		await page.keyboard.type('or @dec 9');
-		await expect(menu.getByRole('option', { name: '9 Dec 2026' })).toBeVisible();
+		await expect(menu.getByRole('option', { name: 'Dec 9, 2026' })).toBeVisible();
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('mail sam@example.com');
 		await expect(menu).toBeHidden();
@@ -137,12 +169,12 @@ test.describe('dates', () => {
 			.toContain('[[projects/race-plan]] or @2026-12-09 mail sam');
 
 		// Clicking a mention opens the picker on its day
-		await editor(page).getByRole('button', { name: 'Date 9 Dec 2026' }).click();
+		await editor(page).getByRole('button', { name: 'Date Dec 9, 2026' }).click();
 		await expect(page.getByRole('textbox', { name: 'Date', exact: true })).toHaveValue(
-			'9 Dec 2026'
+			'Dec 9, 2026'
 		);
-		await page.getByRole('gridcell', { name: '10 Dec 2026', exact: true }).click();
-		await expect(editor(page).getByRole('button', { name: 'Date 10 Dec 2026' })).toBeVisible();
+		await page.getByRole('gridcell', { name: 'Dec 10, 2026', exact: true }).click();
+		await expect(editor(page).getByRole('button', { name: 'Date Dec 10, 2026' })).toBeVisible();
 		await expect.poll(() => playground.read(TODAY)).toContain('or @2026-12-10 mail');
 	});
 
@@ -218,9 +250,9 @@ test.describe('dates', () => {
 		await page.keyboard.press('Meta+k');
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('bank');
-		await palette.getByRole('button', { name: /2026-11-05/ }).click();
+		await palette.getByRole('option', { name: /2026-11-05/ }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('2026-11-05');
-		await expect(editor(page).getByRole('button', { name: 'Date 5 Nov 2026' })).toBeVisible();
+		await expect(editor(page).getByRole('button', { name: 'Date Nov 5, 2026' })).toBeVisible();
 	});
 
 	test('should show a date property in the Date format set in its picker, as Notion does', async ({
@@ -247,7 +279,7 @@ test.describe('dates', () => {
 		const finished = page
 			.getByRole('complementary', { name: 'Side peek' })
 			.locator('[data-property="Finished"]');
-		await expect(finished).toContainText('28 Nov 2026');
+		await expect(finished).toContainText('Nov 28, 2026');
 
 		await finished.click();
 		// Notion's Date format ›, its formats beside the picker
@@ -258,5 +290,47 @@ test.describe('dates', () => {
 			.toContain('  - name: Finished\n    type: date\n    format: relative\n');
 		await page.keyboard.press('Escape');
 		await expect(finished).toContainText('Today');
+	});
+
+	test('should close the Date format submenu once the pointer rests on another row, and keep it while the pointer heads there, as Notion’s', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openToday(page);
+		await page.locator('[data-property="Date"]').click();
+		const formatRow = page.getByRole('button', { name: 'Date format' });
+		const formats = page.getByRole('dialog', { name: 'Date format' });
+		// Include time, a row with a switch rather than a button, right under Date format
+		const timeRow = page
+			.locator('label')
+			.filter({ has: page.getByRole('switch', { name: 'Include time' }) });
+
+		// With the real pointer in steps: straight down from Date format onto Include time closes the submenu
+		const start = await box(formatRow);
+		const from = { x: start.x + start.width / 2, y: start.y + start.height / 2 };
+		await page.mouse.move(from.x - 24, from.y);
+		await page.mouse.move(from.x, from.y, { steps: 4 });
+		await expect(formats).toBeVisible();
+		const below = await box(timeRow);
+		await page.mouse.move(from.x, below.y + below.height / 2, { steps: 8 });
+		await expect(formats).toBeHidden();
+
+		// A diagonal from Date format into the submenu, crossing Include time on the way, keeps it, and its option
+		// takes the click
+		await page.mouse.move(from.x, from.y, { steps: 4 });
+		await expect(formats).toBeVisible();
+		const into = await box(formats);
+		expect(into.x).toBeGreaterThan(from.x);
+		const via = { x: below.x + below.width * 0.75, y: below.y + below.height / 2 };
+		const x = into.x + 16;
+		const to = { x, y: from.y + ((via.y - from.y) / (via.x - from.x)) * (x - from.x) };
+		expect(to.y).toBeLessThan(into.y + into.height);
+		await page.mouse.move(to.x, to.y, { steps: 16 });
+		await expect(formats).toBeVisible();
+		await formats.getByRole('button', { name: 'Relative', exact: true }).click();
+		await expect
+			.poll(() => playground.read('daily/database.yaml'))
+			.toContain('  - name: Date\n    type: date\n    format: relative\n');
 	});
 });

@@ -15,7 +15,7 @@ The engine needs to:
 - be the only reader and writer of Markdown, used by Rust code and the editor alike
 - run without the window, for `kioku mcp` and the importers
 - give every block and inline node its byte span, so untouched bytes can be copied
-- know Kioku's grammar, including directives inside list items and quotes, see [a fixed grammar](fixed-grammar.md)
+- know Kioku's grammar, including containers inside list items and quotes, see [why pages are written this way](../../crates/kioku-markdown/DESIGN.md)
 - parse a 5,000-block page and answer the editor well within its open and save budgets
 
 ## Options Considered
@@ -53,7 +53,7 @@ This is the current fit.
 - `parse` reads a page into generic blocks and inline nodes, each with its byte span. comrak decides all block structure in one parse, containers included as its block directives, and Kioku only interprets the nodes it made. `extract`, `outline` and `search_text` give the index and agents what they need from it.
 - `serialize` writes the editor's tree over the page it was read from. Nodes the person didn't touch are sent as their span and copied byte for byte, at any depth. Changed nodes keep their origin's formatting where it still fits, and new ones match their neighbors.
 - `check`, the write guard, refuses a save that would change a block the person didn't change. Every save runs it before the file is written.
-- The editor calls it over Tauri IPC, `parse_page` when a page opens and `serialize_page` on a save, and never parses Markdown itself.
+- The editor calls it over Tauri IPC, `read_page` when a page opens, which reads the file and parses its body in one call, `parse_page` for other text and `serialize_page` on a save, and never parses Markdown itself.
 - The crate does no I/O and keeps no state. Frontmatter has its own reader and writer in the `kioku-format` crate.
 
 The crate's [spec](../../crates/kioku-markdown/SPEC.md) holds the grammar, and its [README](../../crates/kioku-markdown/README.md) and API docs the payload and the guarantees.

@@ -1,26 +1,40 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toasts } from '@/components';
-import { CommandError, type ErrorKind } from '@/environment';
+import { CommandError, commands, type ErrorKind, type PropertyChanges } from '@/environment';
 import { PageCx, type TPageEditor } from './PageCx';
 import type { WorkspaceCx } from './WorkspaceCx';
 
-// Rust splits the pages, which here have one line of frontmatter
+// Rust splits the pages, whose frontmatter here is lines of `key: value`, and writes properties into it
 vi.mock('@/environment', async (importOriginal) => {
 	const original = await importOriginal<typeof import('@/environment')>();
-	const readPageFile = (text: string) => {
-		const frontmatter = '---\ntitle: Garden plan\n---\n';
-		return Promise.resolve({
-			properties: { title: 'Garden plan' },
+	const fileOf = (text: string) => {
+		const end = text.indexOf('---\n', 4) + 4;
+		const frontmatter = text.slice(0, end);
+		const lines = frontmatter.split('\n').filter((line) => line.includes(': '));
+		return {
+			properties: Object.fromEntries(lines.map((line) => line.split(': '))),
+			links: {},
 			frontmatter,
 			isUnreadable: false,
-			body: text.slice(frontmatter.length)
-		});
+			isHeadingTitle: false,
+			body: text.slice(end)
+		};
 	};
-	return { ...original, commands: { readPageFile } };
+	const commands = {
+		readPageFile: (text: string) => Promise.resolve(fileOf(text)),
+		withProperties: (text: string, changes: { set: Record<string, string> }) => {
+			const { properties, body } = fileOf(text);
+			const lines = Object.entries({ ...properties, ...changes.set });
+			const written = lines.map(([key, value]) => `${key}: ${value}\n`).join('');
+			return Promise.resolve(`---\n${written}---\n${body}`);
+		}
+	};
+	return { ...original, commands };
 });
 
-vi.mock('@/components', () => ({
+vi.mock('@/components', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@/components')>()),
 	toasts: { add: vi.fn(() => 'toast'), close: vi.fn() },
 	tellError: vi.fn(),
 	tryOrTell: vi.fn()
@@ -52,10 +66,16 @@ function workspace(kind?: ErrorKind) {
 		});
 	}
 	const fake = {
-		openPages: { add: () => () => {} },
+		openPages: { add: () => () => {}, takeTyping: () => null },
 		paths: { pathAfterMoves: (path: string) => Promise.resolve(path) },
-		read: () => (disk != null ? Promise.resolve(disk) : Promise.reject(new Error('No such file'))),
-		content: { savePage },
+		readPage: async () => {
+			if (disk == null) {
+				throw new Error('No such file');
+			}
+			const { commands } = await import('@/environment');
+			return { text: disk, file: await commands.readPageFile(disk), body: '' };
+		},
+		content: { savePage, setProperties: vi.fn() },
 		tabs: { open: vi.fn() },
 		tree: { pageTitle: (path: string) => path },
 		versions: { $changes: { get: () => [] } }
@@ -94,7 +114,7 @@ describe('PageCx class', () => {
 			async (kind) => {
 				// Prepare
 				const files = workspace(kind);
-				const page = new PageCx(files, 'garden-plan.md', { isTab: true, isMarkdownMode: false });
+				const page = new PageCx(files, 'garden-plan.md', { isTab: true, isTextMode: false });
 				page.mount();
 				await settled();
 				const typing = editor();
@@ -120,11 +140,76 @@ describe('PageCx class', () => {
 		);
 	});
 
+	describe('property changes', () => {
+		/**
+		 * The page with its date set to three days in a row, where `meanwhile` happens as each next one is asked for,
+		 * and the changes Rust refused, since what the page showed wasn't what is on disk
+		 */
+		async function changeTwice(meanwhile: (page: PageCx, answer: () => void) => void) {
+			const files = workspace();
+			let disk = '---\ntitle: Garden plan\nDate: 1 Dec\n---\nTomatoes.\n';
+			const fileOf = async () => ({
+				text: disk,
+				file: await commands.readPageFile(disk),
+				body: ''
+			});
+			files.readPage = fileOf;
+			const answers: (() => void)[] = [];
+			const refused: unknown[] = [];
+			files.content.setProperties.mockImplementation(
+				async (_path: string, changes: PropertyChanges, shown: Record<string, unknown>) => {
+					if (shown['Date'] !== (await fileOf()).file.properties['Date']) {
+						refused.push(changes.set);
+						throw new Error('It changed since it was read');
+					}
+					disk = await commands.withProperties(disk, changes);
+					const text = disk;
+					await new Promise<void>((resolve) => answers.push(resolve));
+					return text;
+				}
+			);
+			const page = new PageCx(files, 'garden-plan.md', { isTab: true, isTextMode: false });
+			page.mount();
+			await settled();
+			const set = (day: string) =>
+				page.setProperties({ set: { Date: day }, remove: [], empty: [], rename: [] });
+			set('2 Dec');
+			await settled();
+			meanwhile(page, () => answers.shift()?.());
+			set('3 Dec');
+			await settled();
+			meanwhile(page, () => answers.shift()?.());
+			set('4 Dec');
+			await settled();
+			while (answers.length > 0) {
+				answers.shift()?.();
+				await settled();
+			}
+			return { page, refused, disk: () => disk };
+		}
+
+		it('should keep every one where the page is read again between two', async () => {
+			const { page, refused, disk } = await changeTwice((page) => page.reload());
+
+			expect(refused).toEqual([]);
+			expect(disk()).toContain('Date: 4 Dec\n');
+			expect(page.$file.get()?.properties['Date']).toBe('4 Dec');
+		});
+
+		it('should keep every one where the one before is answered as the next is asked for', async () => {
+			const { page, refused, disk } = await changeTwice((_page, answer) => answer());
+
+			expect(refused).toEqual([]);
+			expect(disk()).toContain('Date: 4 Dec\n');
+			expect(page.$file.get()?.properties['Date']).toBe('4 Dec');
+		});
+	});
+
 	describe('a change Rust wrote', () => {
 		it('should write the text before it back from it when ⌘Z takes it back at once', async () => {
 			// Prepare
 			const files = workspace();
-			const page = new PageCx(files, 'garden-plan.md', { isTab: true, isMarkdownMode: false });
+			const page = new PageCx(files, 'garden-plan.md', { isTab: true, isTextMode: false });
 			page.mount();
 			await settled();
 			page.setEditor(editor());

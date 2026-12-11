@@ -23,9 +23,18 @@
 	transition: background-color 100ms;
 }
 
+/* A long name ends before the actions, a reveal and ⋯ on the bare toolbar, which has no plate to mask it */
+.kioku-kernel .ProseMirror .kioku-file-frame:has(.kioku-block-toolbar) .kioku-file-row {
+	padding-right: calc(6px + 2 * var(--h-toolbar));
+}
+
 .kioku-kernel .ProseMirror .kioku-file-row:hover,
 .kioku-kernel .ProseMirror .kioku-file-frame:has(.kioku-block-toolbar:hover) .kioku-file-row {
-	background: color-mix(in oklab, var(--base-content) 6%, transparent);
+	background: var(--fill-hover);
+}
+
+.kioku-kernel .ProseMirror .kioku-file-row:active {
+	background: var(--fill-pressed);
 }
 
 .kioku-kernel .ProseMirror .kioku-file-row:focus-visible {
@@ -33,8 +42,8 @@
 }
 
 .kioku-kernel .kioku-file-icon {
-	width: var(--icon-lg);
-	height: var(--icon-lg);
+	width: var(--icon-xl);
+	height: var(--icon-xl);
 	flex-shrink: 0;
 	color: var(--muted);
 	stroke-width: 1.5;
@@ -78,9 +87,10 @@
 	color: var(--warning-ink);
 }
 
-/* The toolbar sits centered on the row's right, over the end of a long name */
+/* Its actions, a bare toolbar, sit centered on the row's right, 6px in as the row pads its end */
 .kioku-kernel .kioku-file-frame .kioku-block-toolbar {
 	top: 50%;
+	right: 6px;
 	transform: translateY(-50%);
 }
 

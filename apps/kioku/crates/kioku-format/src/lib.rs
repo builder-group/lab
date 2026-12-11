@@ -13,14 +13,14 @@
 //! - [`media`]: the files a page links by path, where its new files go and how it links them
 //! - [`frontmatter`]: a page's properties, read and changed line by line
 //! - [`yaml`]: YAML values as JSON, and strings written as YAML
-//! - [`block_settings`]: the settings a fenced block such as a bookmark holds, read and changed line by line
 //! - [`yaml_merge`]: the three-way merge of YAML entry by entry
-//! - [`versions`]: the format's families, the `$kioku:` tag and the migrations between versions
-//! - [`views`]: the layouts a database's view shows its rows in
+//! - [`versions`]: the format's version, `format:` in `kioku.yaml`
+//! - [`views`]: the layouts a database's view shows its rows in, and the block that shows one in a page
 //! - [`database`]: `database.yaml`'s words and keys, option colors, and the writer of new entries
 //! - [`dates`]: a date property's value as a row stores it
 //! - [`layout`]: the names of the format's own files and folders
 //! - [`order`]: a folder's `order:` list
+//! - [`property_text`]: a text property's value, its mentions and links, and its words
 //! - [`template`]: a template's variables, and its frontmatter read with them in it
 //! - [`text`]: text compared without case or accents, as filters and option lists compare it
 //!
@@ -46,15 +46,16 @@
 #![warn(missing_docs)]
 
 pub mod anchors;
-pub mod block_settings;
 pub mod database;
 pub mod dates;
 pub mod frontmatter;
+mod inline;
 pub mod layout;
 pub mod links;
 pub mod media;
 pub mod names;
 pub mod order;
+pub mod property_text;
 pub mod template;
 pub mod text;
 pub mod title;

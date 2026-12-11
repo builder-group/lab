@@ -96,14 +96,18 @@ export function clearFormatting(tr: Transaction, from: number, to: number): Tran
 	return tr;
 }
 
-/** ⌘⇧H: the color picked last, on the selected text of a line */
+/** ⌘⇧H: the color picked last, on the selected text of a line or of selected cells */
 const lastColor: Command = (state, dispatch) => {
 	const last = $lastColor.get();
-	const { from, to, empty, $from } = state.selection;
+	const { ranges, empty, $from } = state.selection;
 	if (last == null || empty || !isTextLine($from.parent)) {
 		return false;
 	}
-	dispatch?.(colorText(state.tr, from, to, last.key, last.color));
+	const tr = state.tr;
+	for (const range of ranges) {
+		colorText(tr, range.$from.pos, range.$to.pos, last.key, last.color);
+	}
+	dispatch?.(tr);
 	return true;
 };
 
@@ -134,7 +138,7 @@ function markRule(pattern: RegExp, mark: MarkType): InputRule {
 /**
  * A typed `"` or `'` as its curly form, opening after a space, an opening bracket or the line's start and closing
  * elsewhere, so it's gets ’. Never in code, a code block or an equation being typed between `$`, and not while
- * Preferences turned it off. ⌘Z right after puts the straight quote back, as for every input rule.
+ * Kioku settings turned it off. ⌘Z right after puts the straight quote back, as for every input rule.
  */
 function quoteRule(typed: string, open: string, close: string): InputRule {
 	return new InputRule(new RegExp(`${typed}$`), (state, _match, start, end) => {

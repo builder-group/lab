@@ -1,5 +1,7 @@
 import { diffLines, diffWordsWithSpace, type Change } from 'diff';
+import type { TChangeKind } from '../change-colors';
 import type { TPart } from './parts';
+import { isMostlyKept } from './words';
 
 /**
  * A page's change as the rendered diff shows it: its lines, grouped into the page's top-level blocks as the crate
@@ -7,7 +9,7 @@ import type { TPart } from './parts';
  * a changed line stays one block, so the page's renderer draws it whole and the changed section marks all of it.
  */
 export function diffSegments(parts: TPart[], blocks: TPageBlocks): TDiffSegment[] {
-	return segmentsOf(blocksOf(rowsOf(parts, true), blocks));
+	return segmentsOf(blocksOf(rowsOf(parts, 'page'), blocks));
 }
 
 /**
@@ -37,7 +39,7 @@ export interface TDiffBlock {
 
 export type TDiffSegment =
 	| { kind: 'same'; blocks: TDiffBlock[] }
-	| { kind: 'change'; blocks: TDiffBlock[]; changes: number[]; mark: 'add' | 'del' | 'change' };
+	| { kind: 'change'; blocks: TDiffBlock[]; changes: number[]; mark: TChangeKind };
 
 /** Unchanged lines a review shows next to each change. Source's line diff uses the same, so both count alike. */
 export const CONTEXT_LINES = 2;
@@ -45,32 +47,29 @@ export const CONTEXT_LINES = 2;
 // MARK: - Rows
 
 /**
- * The lines of every part. A review collapses unchanged lines beyond `CONTEXT_LINES` from a change like a line
- * diff does, counting frontmatter it never shows; the whole page shows every line but the frontmatter, whose
- * properties show above it. Properties and view blocks are changes in words, unless `isText` asks for every line as
- * written, frontmatter too.
+ * The lines of every part. As a `page`, every line but unchanged frontmatter, whose properties show above it, with
+ * changes of properties and view blocks in words. As `text`, every line as written, unchanged ones beyond
+ * `CONTEXT_LINES` from a change collapsed as a line diff does.
  */
-export function rowsOf(parts: TPart[], isWhole: boolean, isText = false): TDiffRow[] {
+export function rowsOf(parts: TPart[], as: 'page' | 'text'): TDiffRow[] {
 	const rows: TDiffRow[] = [];
 	const at = new LineCounter();
 	// Unchanged lines waiting for the next change
 	let run: TSameLine[] = [];
 	const endRun = (isLast: boolean): void => {
-		if (isWhole) {
-			rows.push(...run.filter((l) => !l.isHidden).map(sameRow));
-		} else {
-			rows.push(...collapse(run, !rows.length, isLast));
-		}
+		rows.push(...(as === 'page' ? run.map(sameRow) : collapse(run, !rows.length, isLast)));
 		run = [];
 	};
 	for (const part of parts) {
 		if (part.kind === 'same') {
-			const isHidden = !isText && part.isFrontmatter === true;
-			run.push(...lines(part.text).map((text) => ({ text, isHidden, at: at.next('same') })));
+			const same = lines(part.text).map((text) => ({ text, at: at.next('same') }));
+			if (as === 'text' || part.isFrontmatter !== true) {
+				run.push(...same);
+			}
 			continue;
 		}
 		endRun(false);
-		if (part.kind !== 'change' && !isText) {
+		if (part.kind !== 'change' && as === 'page') {
 			const start: TLineAt = {
 				before: part.before === '' ? null : at.before,
 				after: part.after === '' ? null : at.after
@@ -85,10 +84,9 @@ export function rowsOf(parts: TPart[], isWhole: boolean, isText = false): TDiffR
 	return rows;
 }
 
-/** An unchanged line; `isHidden` for frontmatter, which only counts */
+/** An unchanged line */
 interface TSameLine {
 	text: string;
-	isHidden: boolean;
 	at: TLineAt;
 }
 
@@ -117,19 +115,18 @@ function sameRow(line: TSameLine): TDiffRow {
 function collapse(run: TSameLine[], isFirst: boolean, isLast: boolean): TDiffRow[] {
 	const keepStart = isFirst ? 0 : CONTEXT_LINES;
 	const keepEnd = isLast ? 0 : CONTEXT_LINES;
-	const shown = (slice: TSameLine[]): TDiffRow[] => slice.filter((l) => !l.isHidden).map(sameRow);
 	if (run.length <= keepStart + keepEnd + 1) {
-		return shown(run);
+		return run.map(sameRow);
 	}
 	return [
-		...shown(run.slice(0, keepStart)),
+		...run.slice(0, keepStart).map(sameRow),
 		{
 			kind: 'skip',
 			lines: run.slice(keepStart, run.length - keepEnd).map((l) => l.text),
 			change: null,
 			at: { before: null, after: null }
 		},
-		...shown(run.slice(run.length - keepEnd))
+		...run.slice(run.length - keepEnd).map(sameRow)
 	];
 }
 
@@ -186,14 +183,6 @@ function changeRows(before: string, after: string, change: number, at: LineCount
 	return rows;
 }
 
-/** Whether at least about half of the longer line stays, so marking words inside it helps */
-function isMostlyKept(words: Change[], before: string, after: string): boolean {
-	const kept = words
-		.filter((w) => !w.added && !w.removed)
-		.reduce((sum, w) => sum + w.value.trim().length, 0);
-	return kept >= Math.max(before.trim().length, after.trim().length) * 0.45;
-}
-
 /** A text's lines, without the empty one after its last line break */
 function lines(text: string): string[] {
 	if (text === '') {
@@ -236,7 +225,7 @@ export function lineBlocks(text: string, spans: [number, number][]): number[] {
  * same block, on either side. So a block keeps its lines together when lines inside it change, and when a change
  * joins or splits blocks, both sides' blocks stay whole.
  */
-export function blocksOf(rows: TDiffRow[], blocks: TPageBlocks): TDiffBlock[] {
+function blocksOf(rows: TDiffRow[], blocks: TPageBlocks): TDiffBlock[] {
 	// The first row holding a line of each block, by side and the block's index
 	const first = { before: new Map<number, number>(), after: new Map<number, number>() };
 	const reaches = rows.map((row, i) => {
@@ -300,7 +289,7 @@ function blockChanges(block: TDiffBlock): number[] {
 
 /**
  * Unchanged stretches and changed sections. Blocks next to each other that hold lines of the same change are one
- * section, marked green when it only adds, red when it only removes, and in the review accent otherwise.
+ * section, marked as added when it only adds, removed when it only removes, and changed otherwise, see `CHANGE_BAR`.
  */
 function segmentsOf(blocks: TDiffBlock[]): TDiffSegment[] {
 	const segments: TDiffSegment[] = [];
@@ -330,7 +319,7 @@ function segmentsOf(blocks: TDiffBlock[]): TDiffSegment[] {
 	return segments;
 }
 
-function markOf(rows: TDiffRow[]): 'add' | 'del' | 'change' {
+function markOf(rows: TDiffRow[]): TChangeKind {
 	const adds = (r: TDiffRow): boolean =>
 		r.kind === 'added' || r.kind === 'edited' || (r.kind === 'part' && r.part.after !== '');
 	const removes = (r: TDiffRow): boolean =>
@@ -338,6 +327,20 @@ function markOf(rows: TDiffRow[]): 'add' | 'del' | 'change' {
 	const isAdding = rows.some(adds);
 	const isRemoving = rows.some(removes);
 	return isAdding && isRemoving ? 'change' : isAdding ? 'add' : 'del';
+}
+
+/** Whether the blocks hold no line on `side` but of the side's first top-level block, such as a leading heading */
+export function holdsOnlyFirstBlock(
+	blocks: TDiffBlock[],
+	lines: TPageBlocks,
+	side: 'before' | 'after'
+): boolean {
+	return blocks
+		.flatMap((b) => b.rows)
+		.every((row) => {
+			const line = row.at[side];
+			return line == null || (lines[side][line] ?? -1) <= 0;
+		});
 }
 
 /** The Markdown of unchanged blocks, for the page's own renderer */

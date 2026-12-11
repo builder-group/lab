@@ -22,7 +22,7 @@
 //!   another app's write after it.
 //!
 //! A workspace whose `kioku.yaml` names a newer format than this build reads is read-only: every op is refused, see
-//! `check_workspace_format`.
+//! `files::version`.
 //!
 //! Ops of one call run in order and stop at the first refusal; the ops before it stay applied and recorded. An op that
 //! fails after it changed files, such as a delete the disk stopped halfway, is recorded for what it did, so nothing is
@@ -35,26 +35,24 @@ mod remove;
 mod settings;
 mod write;
 
-pub use properties::{with_properties, written_dates};
+pub use properties::{related_rows, with_properties, written_values};
 
 use crate::common::timing::lap;
-use crate::common::{format_words, ErrorKind, KiokuError};
+use crate::common::{ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
 use crate::modules::changes::agent_edits::{self, Agent};
-use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited, ViewBlockChange};
+use crate::modules::database::edit::TypeChange;
+use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited, ViewBlockEdit};
 use crate::modules::database::new_row::RowLink;
-use crate::modules::files::{self, trust, watcher, FilesChanged};
+use crate::modules::files::{self, trust, version, watcher, FilesChanged};
 use crate::modules::pages::rename as pages_rename;
-use crate::modules::pages::settings::TypeChange;
 use crate::modules::trash;
-use kioku_format::frontmatter;
-use kioku_format::layout::SETTINGS_FILE;
-use kioku_format::names::{stem_of, NameStyle};
-use kioku_format::versions::{Family, Tag};
+use kioku_format::names::stem_of;
 use kioku_markdown::Span;
 use properties::{edit_database, link, rename_option, rename_property, set_properties};
 use relocate::{
-    duplicate, move_into, new_title, place, put_last, rename, retitle, with_title, write_with_title,
+    duplicate, move_into, name_by_title, new_title, new_title_in, place, put_last, rename, retitle,
+    with_title, write_with_title,
 };
 use remove::{delete, restore, revert_changes, undiscard};
 use serde::Serialize;
@@ -140,6 +138,9 @@ pub enum Op {
     /// name is the page's own leaves the name as it is, such as one only its case changed in, or the name a page
     /// renamed outside Kioku has until its title next changes.
     Retitle { from: String, title: String },
+    /// Renames a page or database to the name its title gives it, as `Retitle` does, for a title typed into its file,
+    /// which the typing's saves leave where it is
+    NameByTitle { path: String },
     /// Deletes a page or a folder with everything in it
     Delete { path: String },
     /// Takes changes not in a version yet out of files, each `(path, scope)`, in order, as one change: one file's
@@ -296,10 +297,9 @@ pub enum Op {
         path: String,
         anchor: Option<String>,
         view: usize,
-        tab: Option<usize>,
         base: Base,
         // Boxed, as most ops are much smaller
-        change: Box<ViewBlockChange>,
+        edit: Box<ViewBlockEdit>,
     },
 }
 
@@ -461,31 +461,12 @@ pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, Kiok
     let waiting = lap("apply: waiting for the lock");
     let result = workspace::locked(root, || {
         drop(waiting);
-        for op in ops {
-            check_workspace_format(root)?;
-            let running = lap("apply: op");
-            let ran = run(root, author, op);
-            drop(running);
-            let step = match ran {
-                Ok(step) => step,
-                Err(Failed { error, touched }) => {
-                    return match took(root, author, &touched, &mut applied.paths) {
-                        Ok(()) => Err(error),
-                        Err(unrecorded) => Err(KiokuError::new(
-                            error.kind,
-                            format!(
-                                "{} Recording what it changed failed too: {}",
-                                error.message, unrecorded.message
-                            ),
-                        )),
-                    };
-                }
-            };
-            let _recording = lap("apply: record");
-            took(root, author, &step.touched, &mut applied.paths)?;
-            applied.done.push(step.done);
-        }
-        return Ok::<(), KiokuError>(());
+        // A panic, such as a bug in the Markdown engine while a rename plans, answers an error, so the caller's call
+        // settles; the ops before it stay applied and recorded
+        return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            return run_all(root, author, ops, &mut applied);
+        }))
+        .unwrap_or_else(|_| Err(panicked()));
     });
     if !applied.paths.is_empty() {
         events::emit(&FilesChanged {
@@ -500,6 +481,47 @@ pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, Kiok
     }
     result?;
     return Ok(applied);
+}
+
+/// The ops of one `apply` in order, under its lock, adding what each did to `applied`
+fn run_all(
+    root: &Path,
+    author: &Author,
+    ops: Vec<Op>,
+    applied: &mut Applied,
+) -> Result<(), KiokuError> {
+    for op in ops {
+        version::check(root)?;
+        let running = lap("apply: op");
+        let ran = run(root, author, op);
+        drop(running);
+        let step = match ran {
+            Ok(step) => step,
+            Err(Failed { error, touched }) => {
+                return match took(root, author, &touched, &mut applied.paths) {
+                    Ok(()) => Err(error),
+                    Err(unrecorded) => Err(KiokuError::new(
+                        error.kind,
+                        format!(
+                            "{} Recording what it changed failed too: {}",
+                            error.message, unrecorded.message
+                        ),
+                    )),
+                };
+            }
+        };
+        let _recording = lap("apply: record");
+        took(root, author, &step.touched, &mut applied.paths)?;
+        applied.done.push(step.done);
+    }
+    return Ok(());
+}
+
+/// The error a panicking op answers. The panic's own message goes to the log.
+fn panicked() -> KiokuError {
+    return KiokuError::invalid(
+        "Kioku ran into a bug in this change and stopped. Changes shows what it changed.",
+    );
 }
 
 /// `apply` of one op, answering with what it did
@@ -579,10 +601,10 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             base,
             merge,
         } => {
-            // A new `title:` renames the page too, as the title field does, except while typing in Markdown mode,
-            // where the file follows the title once it is committed in the title field
+            // A new `title:` renames the page or database too, as the title field does, except while typing in the
+            // file's text, where each letter would be a new name
             let title = (merge != Merge::KeepNew)
-                .then(|| new_title(root, &path, &frontmatter::parse(&text).0))
+                .then(|| new_title_in(root, author, &path, &text))
                 .flatten();
             let Some(title) = title else {
                 return Ok(write(root, author, path, text, base, merge)?);
@@ -636,6 +658,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             index,
         } => place(root, author, from, folder, others, index),
         Op::Retitle { from, title } => Ok(retitle(root, author, from, title)?),
+        Op::NameByTitle { path } => Ok(name_by_title(root, author, path)?),
         Op::Anchor { path, block, base } => blocks::anchor(root, author, path, block, base),
         Op::Sync {
             path,
@@ -654,10 +677,9 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             path,
             anchor,
             view,
-            tab,
             base,
-            change,
-        } => blocks::edit_embedded_view(root, author, path, (anchor, view, tab), base, &change),
+            edit,
+        } => blocks::edit_embedded_view(root, author, path, (anchor, view), base, &edit),
         Op::MoveBlocks {
             path,
             runs,
@@ -823,6 +845,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
     let paths = match op {
         Op::Write { path, .. }
         | Op::Delete { path }
+        | Op::NameByTitle { path }
         | Op::Undiscard { path, to: None, .. }
         | Op::SetProperties { path, .. }
         | Op::SetFavorite { path, .. }
@@ -937,34 +960,6 @@ fn then(first: Vec<Touched>, second: Vec<Touched>) -> Vec<Touched> {
     return out;
 }
 
-/// How the workspace names its files from titles. Kioku has the slug style alone; a workspace option would be read
-/// here.
-fn style(_root: &Path) -> NameStyle {
-    return NameStyle::Slug;
-}
-
-/// Refuses every op while the workspace's `kioku.yaml` names a newer format than this build reads, until Kioku is
-/// updated
-fn check_workspace_format(root: &Path) -> Result<(), KiokuError> {
-    let Some(tag) = workspace_tag(root) else {
-        return Ok(());
-    };
-    if tag.is_newer() {
-        return Err(KiokuError::invalid(format_words::newer(
-            "This workspace",
-            Family::Workspace,
-            tag.version,
-        )));
-    }
-    return Ok(());
-}
-
-/// The tag of the workspace's `kioku.yaml`, `None` without the file or for one that doesn't read as YAML
-fn workspace_tag(root: &Path) -> Option<Tag> {
-    let text = std::fs::read_to_string(root.join(SETTINGS_FILE)).ok()?;
-    return Tag::read(&text, Family::Workspace);
-}
-
 fn resolve(root: &Path, path: &str) -> Result<std::path::PathBuf, KiokuError> {
     return files::resolve(root, path).map_err(KiokuError::invalid);
 }
@@ -1007,19 +1002,38 @@ fn refused(author: &Author, kind: ErrorKind, path: &str) -> KiokuError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::agents::mcp::{
+    use crate::modules::agents::tools::{
         self, CreatePageArgs, EditPageArgs, ReadPageArgs, RenamePageArgs,
     };
     use crate::modules::changes::commands::{bring_back, changes, discard_change, revert_change};
     use crate::modules::database::commands::rename_option;
     use crate::modules::files::commands::read_text;
     use crate::modules::history::commands::{make_version, switch_branch};
-    use crate::modules::pages::commands::{add_file, write_text};
+    use crate::modules::pages::commands::{self, add_file, write_text};
     use crate::modules::pages::commands::{place_path, remove_path, rename_path};
     use crate::modules::testing::{
         agent, agent_writes, origin_of, read, saved_plan, seen, workspace, PLAN,
     };
     use std::path::PathBuf;
+
+    #[test]
+    fn a_panic_in_an_op_answers_an_error_and_lets_go_of_the_lock() {
+        let (dir, root) = workspace();
+        let journal = read(&dir, "Journal.md");
+        // A bug, in the first git call the write makes
+        crate::environment::git::faults::before(&[], || panic!("A bug"));
+
+        let failed = write_text(
+            root.clone(),
+            "Journal.md".into(),
+            "Rested\n".into(),
+            Some(journal.clone()),
+        );
+
+        assert_eq!(failed.unwrap_err().kind, ErrorKind::Invalid);
+        write_text(root, "Journal.md".into(), "Rested\n".into(), Some(journal)).unwrap();
+        assert_eq!(read(&dir, "Journal.md"), "Rested\n");
+    }
 
     #[test]
     fn a_create_whose_link_fails_writes_nothing_and_takes_back_the_links_before_it() {
@@ -1066,7 +1080,7 @@ mod tests {
 
     /// An agent's `read_page`, for its base_id
     fn base_id(root: &Path, path: &str) -> String {
-        let page = mcp::read_page(
+        let page = tools::read_page(
             root,
             ReadPageArgs {
                 path: path.to_string(),
@@ -1085,7 +1099,7 @@ mod tests {
         base_id: String,
         text: String,
     ) -> Result<String, String> {
-        return mcp::edit_page(
+        return tools::edit_page(
             root,
             &agent(session),
             EditPageArgs {
@@ -1305,7 +1319,7 @@ mod tests {
         let back = bring_back(root.clone(), paths.to_vec()).unwrap();
 
         assert_eq!(
-            back,
+            back.files,
             vec!["Trip/Plan.md".to_string(), "Trip/photo.png".to_string()]
         );
         assert_eq!(read(&dir, "Trip/Plan.md"), "Tent and stove\n");
@@ -1348,7 +1362,7 @@ mod tests {
                             reason: "Start it".to_string(),
                             summary: None,
                         };
-                        mcp::create_page(&dir, &agent(&session), create).unwrap();
+                        tools::create_page(&dir, &agent(&session), create).unwrap();
                     }
                     for _ in 0..50 {
                         // An agent's base is read before the text it edits, as `read_page` gives both, so a write
@@ -1452,6 +1466,50 @@ mod tests {
     }
 
     #[test]
+    fn a_new_title_in_a_databases_file_renames_its_folder() {
+        let (dir, root) = saved_plan();
+        let books = "title: Books\nviews: []\n";
+        write_text(
+            root.clone(),
+            "books/database.yaml".into(),
+            books.into(),
+            None,
+        )
+        .unwrap();
+        write_text(
+            root.clone(),
+            "Other.md".into(),
+            "See [[books]].\n".into(),
+            None,
+        )
+        .unwrap();
+        make_version(root.clone(), None).unwrap();
+
+        // An agent's edit at once
+        let first = base_id(dir.path(), "books/database.yaml");
+        let shelf = books.replace("Books", "Shelf");
+        agent_edit(
+            dir.path(),
+            "s1",
+            "books/database.yaml",
+            first,
+            shelf.clone(),
+        )
+        .unwrap();
+        assert_eq!(read(&dir, "shelf/database.yaml"), shelf);
+        assert_eq!(read(&dir, "Other.md"), "See [[shelf]].\n");
+
+        // Typing only once it is done
+        let file = "shelf/database.yaml".to_string();
+        let typed = books.replace("Books", "Library");
+        commands::save_page(root.clone(), file, typed.clone(), Some(shelf)).unwrap();
+        let named = commands::name_by_title(root.clone(), "shelf".into()).unwrap();
+        assert_eq!(named.answer.path, "library");
+        assert_eq!(read(&dir, "library/database.yaml"), typed);
+        assert_eq!(read(&dir, "Other.md"), "See [[library]].\n");
+    }
+
+    #[test]
     fn an_edit_that_sets_a_new_title_renames_the_page_and_writes_it() {
         let (dir, root) = saved_plan();
         write_text(
@@ -1487,7 +1545,7 @@ mod tests {
         let (dir, root) = workspace();
         make_version(root.clone(), Some("Start".into())).unwrap();
 
-        let answer = mcp::rename_page(
+        let answer = tools::rename_page(
             dir.path(),
             &agent("s1"),
             RenamePageArgs {

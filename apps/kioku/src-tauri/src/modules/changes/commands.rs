@@ -13,7 +13,7 @@ use crate::modules::files::trust::{self, Change};
 use crate::modules::pages::apply::{
     self, Author, Base, Done, Merge, Moved, Op, Relocated, Revert, Reverted,
 };
-use crate::modules::pages::listing::{self, TreeChange};
+use crate::modules::pages::listing::{self, Listed, TreeChange};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -254,24 +254,34 @@ fn relocations(root: &Path, applied: apply::Applied) -> Relocations {
     return relocations;
 }
 
+/// What the Undo of a delete brought back
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct Brought {
+    pub files: Vec<String>,
+}
+
 /// Brings back deleted files as they were deleted, from their entries in the trust record, for the window's Undo of
 /// a delete: the person's edits and the changes credited to agents or Outside Kioku, still credited, also a file
-/// never in a version. A file made again meanwhile stays as it is. Answers the files brought back.
+/// never in a version. A file made again meanwhile stays as it is. Answers the files brought back, with how the file
+/// list is now there, so the window doesn't read it all again.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn bring_back(root_path: String, paths: Vec<String>) -> Result<Vec<String>, KiokuError> {
+pub fn bring_back(root_path: String, paths: Vec<String>) -> Result<Listed<Brought>, KiokuError> {
+    let root = root(&root_path)?;
     let changes = paths
         .into_iter()
         .map(|path| (path, Revert::Deleted))
         .collect();
     let op = Op::Revert { changes };
-    return Ok(apply::apply(&root(&root_path)?, &Author::You, vec![op])?.paths);
+    let files = apply::apply(&root, &Author::You, vec![op])?.paths;
+    let at = files.clone();
+    return Ok(Listed::at(&root, Brought { files }, &at));
 }
 
-/// Discards a file's change not in a version yet. In a file with credits, agents' writes or outside changes, only
-/// their change goes: it is taken out of the file by a three-way merge, keeping the person's edits before, between
-/// and after them, see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file only
-/// the person changed goes back to its last version, like `revert_change`, and like it acts only while the file is
+/// Discards a file's change not in a version yet. In a file with credits, agents' writes or outside changes, only their
+/// change goes: it is taken out of the file by a three-way merge, keeping the person's edits before, between and after
+/// them, see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file
+/// only the person changed goes back to its last version, like `revert_change`, and like it acts only while the file is
 /// `seen`.
 #[tauri::command(async)]
 #[specta::specta]
@@ -472,6 +482,9 @@ pub struct FileChange {
     pub change: Change,
     /// Empty when only the person changed it
     pub agents: Vec<AgentEdit>,
+    /// The person's own edits are in it, beside any credited ones, see `agent_edits::has_persons_edits`. Discard of
+    /// a file with credits keeps them.
+    pub has_yours: bool,
     /// For a file added by renaming or moving one, the path it had in the last version, which `base` is then of
     pub renamed_from: Option<String>,
     /// For a page deleted, or added by renaming or moving one, its title in the last version, which the window no
@@ -538,19 +551,26 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
     drop(crediting);
     let _pairing = lap("changes: renames and titles");
     let renames = renames::renames(&root, &list);
+    // A renamed file's last version is under the path it had
+    let heads: std::collections::HashMap<String, Option<String>> = list
+        .iter()
+        .map(|c| (c.path.clone(), c.head().map(str::to_string)))
+        .collect();
     return Ok(list
         .into_iter()
         .map(|mut change| {
-            let agents = attribution
-                .remove(&change.path)
-                .unwrap_or_default()
-                .into_iter()
-                .map(AgentEdit::from)
-                .collect();
+            let credits = attribution.remove(&change.path).unwrap_or_default();
             let renamed_from = renames
                 .iter()
                 .find(|r| r.to == change.path)
                 .map(|r| r.from.clone());
+            let head = match &renamed_from {
+                Some(from) => heads.get(from).cloned().flatten(),
+                None => change.head().map(str::to_string),
+            };
+            let has_yours =
+                agent_edits::has_persons_edits(&credits, change.id.as_deref(), head.as_deref());
+            let agents = credits.into_iter().map(AgentEdit::from).collect();
             let renamed_to = renames
                 .iter()
                 .find(|r| r.from == change.path)
@@ -567,6 +587,7 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
             return FileChange {
                 change,
                 agents,
+                has_yours,
                 renamed_from,
                 base_title,
                 renamed_to,
@@ -895,6 +916,37 @@ mod tests {
     }
 
     #[test]
+    fn a_change_says_whether_the_persons_edits_are_in_it_beside_an_agents() {
+        let (dir, root) = saved_plan();
+        let has_yours = || changes(root.clone()).unwrap().pop().unwrap().has_yours;
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            &PLAN.replace("Two\n", "Two by agent\n"),
+        );
+        assert!(!has_yours());
+
+        // Typed before the agent's next write, so the file is as the agent wrote it
+        let before = read(&dir, "Plan.md");
+        let typed = before.replace("One\n", "One typed\n");
+        save_page(root.clone(), "Plan.md".into(), typed.clone(), Some(before)).unwrap();
+        assert!(has_yours());
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            &typed.replace("Four\n", "Four by agent\n"),
+        );
+        assert!(has_yours());
+
+        // Once the agent's change is discarded, only the person's is left
+        discard_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
+        let change = changes(root.clone()).unwrap().pop().unwrap();
+        assert!(change.agents.is_empty() && change.has_yours);
+    }
+
+    #[test]
     fn discarding_an_agents_change_that_overlaps_the_typing_changes_nothing() {
         let (dir, root) = saved_plan();
         agent_writes(
@@ -1042,7 +1094,7 @@ mod tests {
 
     #[test]
     fn split_texts_gives_the_pieces_change_parts_gives() {
-        let view = |filter: &str| format!("```kioku-view\ndatabase: Books\n{filter}```\n");
+        let view = |database: &str| format!("```kioku.view@1\ndatabase: {database}\n```\n");
         let fixtures = [
             (
                 "---\nStatus: Reading\n---\nOne\n\nTwo\n\nThree\n".to_string(),
@@ -1053,8 +1105,8 @@ mod tests {
                 "---\nA: 1\n---\nOne\nTwo\n".to_string(),
             ),
             (
-                format!("Intro\n{}Outro\n", view("")),
-                format!("Intro changed\n{}Outro\n", view("filter: Done\n")),
+                format!("Intro\n{}Outro\n", view("books")),
+                format!("Intro changed\n{}Outro\n", view("films")),
             ),
         ];
         for (before, after) in fixtures {

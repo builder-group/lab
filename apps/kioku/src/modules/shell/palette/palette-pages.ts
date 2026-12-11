@@ -1,11 +1,13 @@
 import { IMPORT_REPORT, type FileEntry } from '@/environment';
-import { foldText, MATCH_KINDS, rankMatch } from '@/lib';
+import { dateText } from '@/lib';
 import { parentPath } from '../../workspace';
 
 /** A page or database ⌘K can open, with its title as the query is matched against it */
 export interface TPalettePage {
 	path: string;
 	title: string;
+	/** The title with its dates in full, where they show as Today, Tomorrow or Yesterday, so a day's date finds it too */
+	name?: string;
 }
 
 /**
@@ -15,7 +17,7 @@ export interface TPalettePage {
  */
 export function palettePages(
 	files: FileEntry[],
-	pageTitle: (path: string) => string
+	titles: { pageTitle: (path: string) => string; writtenTitleOf: (path: string) => string }
 ): TPalettePage[] {
 	const seen = new Set<string>();
 	const pages: TPalettePage[] = [];
@@ -26,73 +28,22 @@ export function palettePages(
 		...shown.filter((f) => f.kind === 'page').map((f) => f.path)
 	];
 	for (const path of paths) {
-		const title = pageTitle(path);
+		const title = titles.pageTitle(path);
 		const key = `${parentPath(path)}/${title}`;
 		if (path === IMPORT_REPORT || seen.has(key)) {
 			continue;
 		}
 		seen.add(key);
-		pages.push({ path, title });
+		const name = datedTitle(titles.writtenTitleOf(path));
+		pages.push(name == null ? { path, title } : { path, title, name });
 	}
 	return pages;
 }
 
-/**
- * The `limit` pages whose titles match `query` best, with the characters it matched, as Notion ranks by relevance
- * and recency. The kind of match decides, see `rankMatch`: a title that is the query first, then
- * the pages opened lately among the same kind of match, the latest first, then the pages edited last, then the
- * shorter title or earlier place.
- */
-export function rankPages(
-	pages: TPalettePage[],
-	query: string,
-	limit: number,
-	context: TRankContext = {}
-): { path: string; positions: number[] }[] {
-	const { recent = [], edited = new Map<string, number>() } = context;
-	const recentRank = new Map(recent.map((path, i) => [path, i]));
-	const folded = foldText(query.trim());
-	const found: TRanked[] = [];
-	for (const page of pages) {
-		const match = rankMatch(page.title, query, { wordStarts: true });
-		if (match != null) {
-			found.push({
-				path: page.path,
-				positions: match.positions,
-				kind: MATCH_KINDS.indexOf(match.kind),
-				isExact: foldText(page.title) === folded,
-				recent: recentRank.get(page.path) ?? Infinity,
-				edited: edited.get(page.path) ?? Infinity,
-				score: match.score
-			});
-		}
-	}
-	return found
-		.sort(
-			(a, b) =>
-				a.kind - b.kind ||
-				Number(b.isExact) - Number(a.isExact) ||
-				a.recent - b.recent ||
-				a.edited - b.edited ||
-				b.score - a.score
-		)
-		.slice(0, limit)
-		.map(({ path, positions }) => ({ path, positions }));
-}
-
-export interface TRankContext {
-	/** Pages and databases opened lately, the latest first */
-	recent?: string[];
-	/** Each page's and database's place by its last edit, the latest 0, see `pages_by_edit` in Rust */
-	edited?: ReadonlyMap<string, number>;
-}
-
-interface TRanked {
-	path: string;
-	positions: number[];
-	kind: number;
-	isExact: boolean;
-	recent: number;
-	edited: number;
-	score: number;
+// A title as written with its date mentions, such as `@2026-12-10`, in full, "Dec 10, 2026"; `null` without one
+function datedTitle(written: string): string | null {
+	const dated = written.replace(/@(\d{4}-\d{2}-\d{2})/g, (_mention, day: string) =>
+		dateText({ start: day, end: null })
+	);
+	return dated === written ? null : dated;
 }

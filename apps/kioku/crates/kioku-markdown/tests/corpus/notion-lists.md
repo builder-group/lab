@@ -9,7 +9,7 @@ Notion writes an item's blocks four spaces in, two more than its marker needs.
     
     - Pan after a blank line with spaces
     
-    ```kioku-view
+    ```kioku.view@1
     database: Gear
     ```
         

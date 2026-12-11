@@ -16,11 +16,11 @@ import { openEditor, type TTestEditor } from '../testing/test-editor';
 
 /*
  * The keyboard spec's rows that need no window, by their id (TX3, Q1 and the like, see docs/behavior.md): Enter,
- * Shift+Enter, Backspace, Delete, Tab and Shift+Tab at a line's edges, and typed characters. Backspace inside a
- * line's text is the browser's, not a key command, so a row that deletes text that way needs the window. Each case opens a page,
- * puts the caret in the line reading `at.line`, `at.offset` characters in or at its end, presses `keys` and types
- * `X`, so the saved text shows where the caret went. The rows that need arrows, block selection, the title or
- * dialogs are in tests/e2e/editor/keyboard.e2e.ts.
+ * Shift+Enter, Backspace, Delete, Tab and Shift+Tab at a line's edges, and typed characters. Backspace inside a line's
+ * text is the browser's, not a key command, so a row that deletes text that way needs the window. Each case opens a
+ * page, puts the caret in the line reading `at.line`, `at.offset` characters in or at its end, presses `keys` and types
+ * `X`, so the saved text shows where the caret went. The rows that need arrows, block selection, the title or dialogs
+ * are in tests/e2e/editor/keyboard.e2e.ts.
  */
 
 interface TKeyCase {
@@ -44,7 +44,7 @@ const KEY_CASES: TKeyCase[] = [
 	// MARK: Text
 	{ id: 'TX1', does: 'Enter at the end starts a text line below', md: 'One\n', at: { line: 'One' }, keys: ['Enter'], expect: 'One\n\nX\n' },
 	{ id: 'TX2', does: 'Enter in the middle splits the line', md: 'Hello\n', at: { line: 'Hello', offset: 2 }, keys: ['Enter'], expect: 'He\n\nXllo\n' },
-	{ id: 'TX3', does: 'Enter at the start pushes the line down with its color', md: 'Line {color=red}\n', at: { line: 'Line', offset: 0 }, keys: ['Enter'], expect: 'XLine {color=red}\n' },
+	{ id: 'TX3', does: 'Enter at the start pushes the line down with its color', md: 'Line {color=red}\n', at: { line: 'Line', offset: 0 }, keys: ['Enter'], expect: '\n\nXLine {color=red}\n' },
 	{ id: 'TX5', does: 'Shift+Enter breaks the line', md: 'Line\n', at: { line: 'Line' }, keys: ['Shift-Enter'], expect: 'Line\\\nX\n' },
 	{ id: 'TX6', does: 'Backspace at the start joins the line above', md: 'One\n\nTwo\n', at: { line: 'Two', offset: 0 }, keys: ['Backspace'], expect: 'OneXTwo\n' },
 	{ id: 'TX6', does: 'Backspace below code goes to its end without joining', md: `${CODE}\nAfter\n`, at: { line: 'After', offset: 0 }, keys: ['Backspace'], expect: '```\ncodeX\n```\n\nAfter\n' },
@@ -57,7 +57,7 @@ const KEY_CASES: TKeyCase[] = [
 	// MARK: Headings
 	{ id: 'H1', does: 'Enter at the end of a heading starts text', md: 'One\n\n# Title\n', at: { line: 'Title' }, keys: ['Enter'], expect: 'One\n\n# Title\n\nX\n' },
 	{ id: 'H2 I?', does: 'Enter in a heading splits off text', md: 'One\n\n# Title\n', at: { line: 'Title', offset: 2 }, keys: ['Enter'], expect: 'One\n\n# Ti\n\nXtle\n' },
-	{ id: 'H3', does: 'Enter at the start pushes the heading down', md: 'One\n\n# Title\n', at: { line: 'Title', offset: 0 }, keys: ['Enter'], expect: 'One\n\n# XTitle\n' },
+	{ id: 'H3', does: 'Enter at the start pushes the heading down', md: 'One\n\n# Title\n', at: { line: 'Title', offset: 0 }, keys: ['Enter'], expect: 'One\n\n\n# XTitle\n' },
 	{ id: 'H6', does: 'Backspace at the start turns a heading into text', md: 'One\n\n# Title\n', at: { line: 'Title', offset: 0 }, keys: ['Backspace'], expect: 'One\n\nXTitle\n' },
 
 	// MARK: Lists and to-dos
@@ -77,7 +77,7 @@ const KEY_CASES: TKeyCase[] = [
 	{ id: 'TG1', does: 'Enter at the end of a closed toggle starts a toggle below', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog' }, keys: ['Enter'], expect: `${toggle('Tog', 'Child')}\n\n${toggle('X')}\n` },
 	{ id: 'TG1', does: 'Enter at the end of an open toggle starts its first block', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog' }, keys: ['Mod-Enter', 'Enter'], expect: `${toggle('Tog', 'X', 'Child')}\n` },
 	{ id: 'TG9 I?', does: 'Delete at the end of an open toggle pulls its first line up', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog' }, keys: ['Mod-Enter', 'Delete'], expect: `${toggle('TogXChild')}\n` },
-	{ id: 'TH1 I?', does: 'Enter at the end of a closed toggle heading starts text', md: ':::toggle Big {level=2}\nChild\n:::\n', at: { line: 'Big' }, keys: ['Enter'], expect: ':::toggle Big {level=2}\nChild\n:::\n\nX\n' },
+	{ id: 'TH1 I?', does: 'Enter at the end of a closed toggle heading starts text', md: ':::toggle Big {heading=2}\nChild\n:::\n', at: { line: 'Big' }, keys: ['Enter'], expect: ':::toggle Big {heading=2}\nChild\n:::\n\nX\n' },
 
 	// MARK: Quotes
 	{ id: 'Q1', does: 'Enter at the end of a quote leaves it', md: '> Said\n', at: { line: 'Said' }, keys: ['Enter'], expect: '> Said\n\nX\n' },

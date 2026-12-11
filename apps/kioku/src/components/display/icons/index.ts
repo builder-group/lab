@@ -1,10 +1,7 @@
 export * from './types';
 
-// Kioku's own: its logo, other products' marks and glyphs Lucide doesn't have
-export * from './logo';
-export * from './brands';
+// The library's own, glyphs Lucide doesn't have
 export * from './glyphs';
-export * from './places';
 
 // Lucide's, under their `…Icon` names so none clashes with a component such as `Calendar`
 export {
@@ -27,7 +24,7 @@ export {
 	CalendarIcon,
 	CaptionsIcon,
 	CarrotIcon,
-	ChartBarIcon,
+	CaseSensitiveIcon,
 	CheckIcon,
 	CheckSquareIcon,
 	ChevronDownIcon,
@@ -41,6 +38,7 @@ export {
 	CircleDashedIcon,
 	CircleDotIcon,
 	CircleXIcon,
+	ClipboardCopyIcon,
 	ClockIcon,
 	CloudAlertIcon,
 	CloudCheckIcon,
@@ -66,7 +64,6 @@ export {
 	FileImageIcon,
 	FileInputIcon,
 	FileMusicIcon,
-	FilePenIcon,
 	FilePlayIcon,
 	FilePlusIcon,
 	FileSpreadsheetIcon,
@@ -75,10 +72,10 @@ export {
 	FileUpIcon,
 	FlagIcon,
 	FolderClosedIcon,
-	FolderIcon,
 	FolderOpenIcon,
 	FolderXIcon,
 	FrameIcon,
+	GitBranchIcon,
 	GitCompareArrowsIcon,
 	GlobeIcon,
 	GripHorizontalIcon,
@@ -119,18 +116,20 @@ export {
 	MoonIcon,
 	MoreHorizontalIcon,
 	MoveHorizontalIcon,
-	MoveVerticalIcon,
 	PaletteIcon,
-	PanelLeftIcon,
 	PanelRightIcon,
 	PanelsTopLeftIcon,
 	PanelTopOpenIcon,
 	PaperclipIcon,
+	PauseIcon,
 	PencilIcon,
 	PenLineIcon,
 	PhoneIcon,
+	PinIcon,
+	PinOffIcon,
 	PlaneIcon,
 	PlayIcon,
+	PlugIcon,
 	PlusIcon,
 	PresentationIcon,
 	QuoteIcon,
@@ -148,7 +147,6 @@ export {
 	SaveIcon,
 	SearchIcon,
 	Settings2Icon,
-	SettingsIcon,
 	ShapesIcon,
 	ShuffleIcon,
 	SigmaIcon,
@@ -156,15 +154,12 @@ export {
 	SmileIcon,
 	SquareFunctionIcon,
 	SquareDashedIcon,
-	SquareIcon,
 	SquareKanbanIcon,
 	SquarePlayIcon,
 	SquarePlusIcon,
-	SquareSplitVerticalIcon,
 	StarIcon,
 	StarOffIcon,
 	StrikethroughIcon,
-	SunIcon,
 	SunMediumIcon,
 	SwatchBookIcon,
 	Table2Icon,

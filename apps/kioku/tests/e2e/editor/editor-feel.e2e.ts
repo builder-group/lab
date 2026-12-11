@@ -6,9 +6,9 @@ import {
 	openPage,
 	settled,
 	sidebar,
-	sidebarTab,
 	test,
 	toggle,
+	windowTab,
 	type TWorkspace
 } from '../test';
 
@@ -20,6 +20,20 @@ import {
 
 test.describe('editor feel', () => {
 	test.describe('keys', () => {
+		test('should ask the system for no autocorrect or automatic capitals in the text and the title, keeping the spelling underline', async ({
+			page,
+			workspace
+		}) => {
+			// Matches Notion's desktop app, which leaves "teh" as typed; WebKit in a test has no autocorrect to fire, so
+			// the editors' request is checked, and the native checklist checks that WKWebView honors it
+			await openPage(page, workspace, 'Blocks', 'Said\n');
+			for (const field of [editor(page), page.getByRole('textbox', { name: 'Page title' })]) {
+				await expect(field).toHaveAttribute('autocorrect', 'off');
+				await expect(field).toHaveAttribute('autocapitalize', 'off');
+				await expect(field).toHaveAttribute('spellcheck', 'true');
+			}
+		});
+
 		test('should curl typed quotes, give the straight one back on ⌘Z, and keep them straight once turned off [K15]', async ({
 			page,
 			workspace
@@ -32,14 +46,32 @@ test.describe('editor feel', () => {
 			await page.keyboard.type('s');
 			await expect.poll(() => read(workspace)).toBe("Said “so” it's\n");
 
-			// Preferences › Smart quotes, a setting of this Mac
+			// Kioku settings › General › Smart quotes, a setting of this Mac, then back to the page
 			await page.keyboard.press('Meta+,');
 			await page.getByRole('switch', { name: 'Smart quotes' }).click();
-			await sidebarTab(page, 'Pages').click();
+			await page.keyboard.press('Meta+w');
 			await sidebar(page).getByRole('treeitem', { name: 'Blocks' }).click();
 			await caretAtEnd(page, "Said “so” it's");
 			await page.keyboard.type(' "now"');
 			await expect.poll(() => read(workspace)).toBe('Said “so” it\'s "now"\n');
+		});
+
+		test('should keep a line left empty between two blocks, and take it out with Backspace [K1]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n');
+			const lines = editor(page).locator('.kk-line');
+			await caretAtEnd(page, 'One');
+			await page.keyboard.press('Enter');
+			await expect.poll(() => read(workspace)).toBe('One\n\n\nTwo\n');
+
+			await page.reload();
+			await expect(lines).toHaveText(['One', '', 'Two']);
+			await lines.nth(1).click();
+			await page.keyboard.press('Backspace');
+			await expect(lines).toHaveText(['One', 'Two']);
+			await expect.poll(() => read(workspace)).toBe('One\n\nTwo\n');
 		});
 
 		test('should suggest emoji for `:` and a name, as Notion does, and keep the text on Escape [K16]', async ({
@@ -159,6 +191,30 @@ test.describe('editor feel', () => {
 	});
 
 	test.describe('drag and drop', () => {
+		test('should show the handles again on a page left with the pointer moving', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'Blocks', 'Said\n');
+			await sidebar(page)
+				.getByRole('treeitem', { name: 'Welcome' })
+				.click({ modifiers: ['Meta'] });
+			const blocks = windowTab(page, 'Blocks');
+			await expect(windowTab(page, 'Welcome')).toBeVisible();
+			// The pointer's last move and the click on the other tab, before the window draws a frame
+			await windowTab(page, 'Welcome').evaluate((tab: HTMLElement) => {
+				document.dispatchEvent(new MouseEvent('mousemove', { clientX: 1, clientY: 1 }));
+				for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+					tab.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+				}
+			});
+			await expect(blocks).toHaveAttribute('aria-selected', 'false');
+
+			await blocks.click();
+			await editor(page).getByText('Said', { exact: true }).hover();
+			await expect(handle(page)).toBeVisible();
+		});
+
 		test('should drop a block into an open empty toggle [D3]', async ({ page, workspace }) => {
 			await openPage(page, workspace, 'Blocks', `${toggle('Empty')}\n\nMove me\n`);
 			await toggleButton(page, 'Empty').click();
@@ -383,6 +439,70 @@ test.describe('editor feel', () => {
 			await expect.poll(() => read(workspace)).toBe('Three\n');
 		});
 
+		test('should select exactly the blocks a rectangle touches across columns, dragged either way, as Notion does [B4]', async ({
+			page,
+			workspace
+		}) => {
+			const view = '```kioku.view@1\ndatabase: reading-list\n```';
+			await openPage(
+				page,
+				workspace,
+				'Columns',
+				`Top\n\n::::columns\n:::column\nLeft one\n\nLeft two\n:::\n\n:::column\nRight one\n\n${view}\n:::\n::::\n\nBottom\n`
+			);
+			const table = page.getByRole('region', { name: 'Reading list · All books' });
+			await expect(table.getByText('Piranesi')).toBeVisible();
+			const [text, leftOne, rightOne, shown] = await Promise.all([
+				box(editor(page)),
+				box(editor(page).getByText('Left one', { exact: true })),
+				box(editor(page).getByText('Right one', { exact: true })),
+				box(table)
+			]);
+			type TPoint = { x: number; y: number };
+			const drag = async (from: TPoint, to: TPoint): Promise<void> => {
+				await page.mouse.move(from.x, from.y);
+				await page.mouse.down();
+				await page.mouse.move(to.x, to.y, { steps: 8 });
+				await page.mouse.up();
+			};
+			// Matches Notion: from the right margin leftward, over the right column only, it takes the right column's
+			// blocks it crosses, its database too, never the left column's beside them
+			await drag(
+				{ x: text.x + text.width + 40, y: rightOne.y + rightOne.height / 2 },
+				{ x: rightOne.x + 20, y: shown.y + shown.height / 2 }
+			);
+			await expect(selectedBlocks(page)).toHaveCount(2);
+			await expect(selectedBlocks(page).filter({ hasText: 'Right one' })).toHaveCount(1);
+			await expect(selectedBlocks(page).filter({ has: table })).toHaveCount(1);
+			// Escape climbs to the row of columns holding them, then clears at the page's top level
+			await page.keyboard.press('Escape');
+			await expect(selectedBlocks(page)).toHaveCount(1);
+			await page.keyboard.press('Escape');
+			await expect(selectedBlocks(page)).toHaveCount(0);
+
+			// Starting in the column's padding above its first line, it takes the line's block, never the column
+			await drag(
+				{ x: text.x + text.width + 40, y: rightOne.y - 10 },
+				{ x: rightOne.x + 20, y: rightOne.y + rightOne.height / 2 }
+			);
+			await expect(selectedBlocks(page)).toHaveCount(1);
+			await expect(selectedBlocks(page).filter({ hasText: 'Right one' })).toHaveCount(1);
+			await expect(selectedBlocks(page).filter({ has: table })).toHaveCount(0);
+			await page.keyboard.press('Escape');
+			await page.keyboard.press('Escape');
+			await expect(selectedBlocks(page)).toHaveCount(0);
+
+			// From the left margin rightward across both columns, the first line of each
+			await drag(
+				{ x: text.x - 70, y: leftOne.y + leftOne.height / 2 },
+				{ x: rightOne.x + 20, y: rightOne.y + rightOne.height / 2 + 2 }
+			);
+			await expect(selectedBlocks(page)).toHaveCount(2);
+			for (const line of ['Left one', 'Right one']) {
+				await expect(selectedBlocks(page).filter({ hasText: line })).toHaveCount(1);
+			}
+		});
+
 		test('should extend the selection with Shift+click and turn every block into a list [B4]', async ({
 			page,
 			workspace
@@ -493,7 +613,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			const view = '```kioku-view\ndatabase: Reading list\n```\n';
+			const view = '```kioku.view@1\ndatabase: reading-list\n```\n';
 			await openPage(page, workspace, 'Blocks', `Intro\n\n${view}`);
 			const embed = editor(page).locator('.kioku-view-block');
 			await expect(embed.getByRole('grid')).toBeVisible();
@@ -549,8 +669,15 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'Blocks', 'Start\n');
-			await caretAtEnd(page, 'Start');
+			// An empty page's first line, reached from the title, as on a new page in Notion
+			await openPage(page, workspace, 'Blocks', '');
+			const title = page.getByRole('textbox', { name: 'Page title' });
+			await title.click();
+			await page.keyboard.press('End');
+			await page.keyboard.press('Enter');
+			await expect(editor(page)).toBeFocused();
+			await expect.poll(() => placeholderAtCaret(page)).toBe('Press / to insert blocks');
+			await page.keyboard.type('Start');
 			await page.keyboard.press('Enter');
 			await expect.poll(() => placeholderAtCaret(page)).toBe('Press / to insert blocks');
 
@@ -572,6 +699,23 @@ test.describe('editor feel', () => {
 				await expect.poll(() => placeholderAtCaret(page), keys).toBe(expected);
 				await page.keyboard.type('Done');
 				await page.keyboard.press('Enter');
+				await page.keyboard.press('Enter');
+			}
+
+			// Of several empty items, a bullet's, a number's or a to-do's, only the one with the caret says its name, as
+			// in Notion's dailies
+			for (const keys of ['- ', '1. ', '[ ] ']) {
+				const name = keys === '[ ] ' ? 'To-do' : 'List';
+				// Two items, the first emptied with the caret in it
+				await page.keyboard.type(`${keys}a`);
+				await page.keyboard.press('Enter');
+				await page.keyboard.press('ArrowUp');
+				await page.keyboard.press('End');
+				await page.keyboard.press('Backspace');
+				await expect.poll(() => placeholderAtCaret(page), keys).toBe(name);
+				await expect.poll(() => shownPlaceholders(page), keys).toEqual([name]);
+				// Enter on the second, still empty, ends the list
+				await page.keyboard.press('ArrowDown');
 				await page.keyboard.press('Enter');
 			}
 		});
@@ -625,6 +769,18 @@ function selectedBlocks(page: Page): Locator {
 }
 
 /** The placeholder the block with the caret shows, from its `data-placeholder` or its `::before` */
+/** The placeholders the page's empty lines show, in order */
+function shownPlaceholders(page: Page): Promise<string[]> {
+	return editor(page)
+		.locator('[data-placeholder]')
+		.evaluateAll((lines) =>
+			lines
+				.map((line) => getComputedStyle(line, '::before').content)
+				.filter((content) => content !== 'none' && content !== 'normal')
+				.map((content) => content.replace(/^"|"$/g, ''))
+		);
+}
+
 function placeholderAtCaret(page: Page): Promise<string | null> {
 	return page.evaluate(() => {
 		const node = window.getSelection()?.anchorNode;

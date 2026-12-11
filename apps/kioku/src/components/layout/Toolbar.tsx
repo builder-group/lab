@@ -1,66 +1,134 @@
 import React from 'react';
-import { cn } from '@/lib';
 import { ChevronDownIcon } from '../display/icons';
 import { Button, IconButton, type TButtonProps, type TIconButtonProps } from '../input/Button';
+import { cn } from '../lib';
 import { PopupSurface, type TPopupSurfaceProps } from '../overlay/PopupSurface';
 
 /**
- * A row of tools for what is selected or hovered, on the overlay surface: the format bar over selected text (`base`,
- * 36px) and a block's hover toolbar (`sm`, 28px), with groups split by `ToolbarSeparator`. It is a `PopupSurface`, so
- * it can be placed by hand like the editor's popups. `FloatingBar`, for a mode or a selection of rows, is its own part.
+ * The one bar of tools in the app, wherever it sits: over selected text, in a block's corner, beside a change, or
+ * floating at a page's foot as `FloatingBar`, where only its place differs. It is a group, so its buttons are boxes
+ * `--h-toolbar` high side by side, each drawing its fills on a plate `--group-inset` inside its box, `group-plate`, as
+ * a capsule's and a track's do, and the bar is a rounded rectangle concentric with those plates, `--radius-toolbar`,
+ * Notion's shape, so content chrome reads apart from the window's capsules. `controls-toolbar` sizes what it holds:
+ * the regular control, as everything in the page takes, where the window's bars take the large one. Groups are split by
+ * `ToolbarSeparator`.
+ *
+ * It sits on a plate, the overlay surface, and can be placed by hand like the editor's popups, see `PopupSurface`. Its
+ * tools are a menu's 16 in the label color over what the person selected, as Notion's and as a format bar's are. Over a
+ * block, `variant="block"`, which the pointer only passes over, they are 14 in the secondary tone, `glyph-block`, so
+ * they recede beside what they float over. On a card or a row of content, `variant="card"`, a block's bar is a control
+ * high, so it fits a line of either. `variant="bare"` draws a block's tools without the plate, in the
+ * page's margin or on a row of their own, as a file row's, where nothing sits under them.
  */
 export const Toolbar: React.FC<TToolbarProps> = (props) => {
-	const { size = 'sm', className, ...rest } = props;
+	const { variant = 'default', className, ...rest } = props;
+	if (variant === 'bare') {
+		const {
+			placement: _placement,
+			layer: _layer,
+			origin: _origin,
+			isKeepingFocus: _keeping,
+			...bare
+		} = rest;
+		return (
+			<div
+				role="toolbar"
+				data-slot="toolbar"
+				data-variant="bare"
+				className={cn(BLOCK_TOOLBAR_GROUP, className)}
+				{...bare}
+			/>
+		);
+	}
 	return (
 		<PopupSurface
 			role="toolbar"
 			data-slot="toolbar"
-			className={cn(
-				'flex items-center',
-				size === 'sm' ? 'h-(--h-control-sm) gap-px p-0.5' : 'h-9 gap-0.5 px-1',
-				className
-			)}
+			data-variant={variant}
+			className={cn('shadow-toolbar', SURFACE_GROUPS[variant], className)}
 			{...rest}
 		/>
 	);
 };
 
-export interface TToolbarProps extends TPopupSurfaceProps {
-	size?: 'sm' | 'base';
-}
+export type TToolbarProps = TPopupSurfaceProps & {
+	/**
+	 * `default` in the label color, over a selection; `block` in the secondary tone, over a block; `card` a block's a
+	 * control high, on a card or a row of content; `bare` a block's without the plate, in the page's margin or a row of
+	 * its own
+	 */
+	variant?: TToolbarVariant;
+};
 
-/** An icon button of a toolbar, its label as the tooltip: 24px in a block's toolbar, 28px over selected text */
-export const ToolbarButton: React.FC<TIconButtonProps> = (props) => {
-	const { size = 'xs', className, ...rest } = props;
-	return (
-		<IconButton
-			size={size}
-			className={cn(size === 'xs' && 'rounded-(--radius-handle)', className)}
-			{...rest}
-		/>
-	);
+// The axis, which Settings › Components shows each of
+export const TOOLBAR_VARIANTS = ['default', 'block', 'card', 'bare'] as const;
+export type TToolbarVariant = (typeof TOOLBAR_VARIANTS)[number];
+
+/**
+ * The bar's group without its surface: `--h-toolbar` high, its buttons boxes as tall with their plates inset by
+ * `group-plate`, at the bar's corner so the plate's is the regular control's
+ */
+const GROUP =
+	'[&>button]:group-plate flex h-(--h-toolbar) min-w-0 items-center rounded-(--radius-toolbar) [&>button]:h-full [&>button]:rounded-(--radius-toolbar)';
+
+const TOOLBAR_GROUP = cn('controls-toolbar', GROUP);
+
+/**
+ * A block's, with its own controls in place of `controls-toolbar`, so no order of rules picks a glyph. A popup that is
+ * a row of its buttons, such as a block's Align choices, draws its row with it.
+ */
+export const BLOCK_TOOLBAR_GROUP = cn('controls-toolbar-block', GROUP);
+
+const SURFACE_GROUPS: Record<Exclude<TToolbarVariant, 'bare'>, string> = {
+	default: TOOLBAR_GROUP,
+	block: BLOCK_TOOLBAR_GROUP,
+	card: cn('controls-toolbar-card', GROUP)
 };
 
 /**
- * A toolbar's button that opens a list under it, such as Turn into's "Text ▾": its current choice in the text's
- * color, then a chevron
+ * An icon button of a toolbar, its label as the tooltip, with the toolbar's glyph: a box as wide as the bar is tall,
+ * so two sit as far apart as two of a database's bar, with a regular control's plate in it
  */
-export const ToolbarMenuButton: React.FC<TButtonProps> = (props) => {
-	const { className, children, ...rest } = props;
+export const ToolbarButton: React.FC<TToolbarButtonProps> = (props) => {
+	const { className, ...rest } = props;
+	return <IconButton className={cn('size-(--h-toolbar)', className)} {...rest} />;
+};
+
+export type TToolbarButtonProps = Omit<TIconButtonProps, 'size' | 'shape'>;
+
+/**
+ * A toolbar's button that opens a list under it, such as Turn into's "Text ⌄": its current choice in the text's color,
+ * the secondary tone over a block, then a ⌄ in the faint tone, at its place's size: in a toolbar with a 12px ⌄; in
+ * the window's top bars as tall as their buttons, with the controls' 14px ⌄ and a plate as close around an icon as a
+ * top bar's icon buttons are.
+ */
+export const ToolbarMenuButton: React.FC<TToolbarMenuButtonProps> = (props) => {
+	const { size, className, children, ...rest } = props;
 	return (
 		<Button
 			variant="ghost"
-			size="sm"
-			className={cn('text-base-content gap-1 text-sm', className)}
+			size={size}
+			className={cn(
+				'hover:text-base-content data-popup-open:text-base-content gap-(--menu-button-gap) px-(--menu-button-px) text-sm text-[var(--toolbar-label,var(--base-content))]',
+				className
+			)}
 			{...rest}
 		>
 			{children}
-			<ChevronDownIcon className="text-faint size-(--icon-xs)" />
+			<ChevronDownIcon className="text-faint size-(--control-mark) [--icon-stroke:var(--icon-stroke-control)]" />
 		</Button>
 	);
 };
 
+export type TToolbarMenuButtonProps = Omit<TButtonProps, 'size'> & {
+	/** Another size than the place's, for a different role */
+	size?: (typeof TOOLBAR_MENU_BUTTON_SIZES)[number];
+};
+
+// The axis, which Settings › Components shows each of
+export const TOOLBAR_MENU_BUTTON_SIZES = ['regular', 'large'] as const;
+
 /** A hairline between a toolbar's groups */
 export const ToolbarSeparator: React.FC = () => (
-	<span aria-hidden className="bg-base-content/11 mx-1 h-4 w-px shrink-0" />
+	<span aria-hidden data-slot="toolbar-separator" className="bg-separator mx-1 h-4 w-px shrink-0" />
 );

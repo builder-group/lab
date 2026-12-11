@@ -16,10 +16,11 @@ import { defineInline } from '../spec/types';
  */
 
 // Notion's Page: a page inside this one, linked as a line of its own
-export const subPage = defineInline({
+const subPage = defineInline({
 	id: 'page',
 	label: 'Page',
 	icon: FileTextIcon,
+	about: 'A new page inside this page.',
 	keywords: ['sub-page', 'subpage', 'new page', 'child'],
 	insert: { subPage: 'page' }
 });
@@ -29,6 +30,7 @@ const subDatabase = defineInline({
 	id: 'database-page',
 	label: 'Database - Full page',
 	icon: Table2Icon,
+	about: 'A new database as its own page.',
 	group: APP_BLOCK_GROUP,
 	keywords: ['database', 'full page', 'new database', 'table'],
 	insert: { subPage: 'database' }
@@ -38,6 +40,7 @@ const pageLink = defineInline({
 	id: 'page-link',
 	label: 'Link to page',
 	icon: FileSymlinkIcon,
+	about: 'A link to another page.',
 	group: APP_BLOCK_GROUP,
 	hint: '[[',
 	keywords: ['wikilink', 'mention', 'page'],
@@ -48,6 +51,7 @@ const dateMention = defineInline({
 	id: 'date-mention',
 	label: 'Date',
 	icon: CalendarDaysIcon,
+	about: 'A day in the text, such as today.',
 	group: APP_BLOCK_GROUP,
 	hint: '@',
 	keywords: ['today', 'mention', 'reminder', 'day'],
@@ -58,6 +62,7 @@ const inlineMath = defineInline({
 	id: 'inline-math',
 	label: 'Inline equation',
 	icon: RadicalIcon,
+	about: 'A formula in a line of text.',
 	keywords: ['math', 'latex', 'katex', 'formula', 'tex'],
 	insert: { node: 'math_inline' }
 });

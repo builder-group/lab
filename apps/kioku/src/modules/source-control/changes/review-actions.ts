@@ -1,14 +1,13 @@
-import React from 'react';
 import { tellError, toasts } from '@/components';
 import type { Discarded, DiscardedFile } from '@/environment';
 import type { WorkspaceCx } from '../../workspace';
-import type { TReviewItem } from '../review-items';
+import { creditedNames, isMixed, type TReviewItem } from '../review-items';
 
 /**
  * Discards a file's change. In a file agents wrote or something outside Kioku changed, only their change goes and
- * your edits stay; where the two overlap, the toast offers to discard the whole file. Any other change goes back to
- * its last version. Each acts only on the file as the review showed it, and the toast's Undo puts back what it
- * overwrote. Resolves to whether it discarded.
+ * your edits stay, which its label and toast say when there are some (`discardLabel`); where the two overlap, the
+ * toast offers to discard the whole file. Any other change goes back to its last version. Each acts only on the file
+ * as the review showed it, and the toast's Undo puts back what it overwrote. Resolves to whether it discarded.
  */
 export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): Promise<boolean> {
 	if (item.from != null) {
@@ -42,12 +41,10 @@ async function discarded(
 		return false;
 	}
 	if (done.kind === 'done') {
-		tellDiscarded(workspace, path, done, discard);
+		tellDiscarded(workspace, path, done, discard, item != null && isMixed(item) ? item : null);
 		return true;
 	}
-	const agents = [
-		...new Set((item?.agents ?? []).map((edit) => (edit.outside ? 'Outside Kioku' : edit.agent)))
-	].join(' and ');
+	const agents = item != null ? creditedNames(item) : '';
 	const id = toasts.add({
 		title: `Your edits and ${agents}'s change overlap`,
 		description: `They change the same lines of ${workspace.tree.pageTitle(path)}, so ${agents}'s change can't be discarded alone.`,
@@ -104,15 +101,25 @@ async function discardRename(
 }
 
 /**
+ * What Discard on a file says it does: "Discard Claude Code's change" when your own edits are in the file too, which
+ * it keeps, else "Discard changes", the whole change
+ */
+export function discardLabel(item: TReviewItem): string {
+	return isMixed(item) ? `Discard ${creditedNames(item)}'s change` : 'Discard changes';
+}
+
+/**
  * Tells a discard done, with Undo when it overwrote a file: a step of the history that puts that file back
  * (`undoDiscard`), while the file is still what the discard left, and does the discard again from it. It has no
- * places, so only the toast takes it back, not ⌘Z. Discard's own commands record no step.
+ * places, so only the toast takes it back, not ⌘Z. Discard's own commands record no step. `mixed`, a file that held
+ * your edits beside a credited change, says whose change went and that yours stay.
  */
 function tellDiscarded(
 	workspace: WorkspaceCx,
 	path: string,
 	first: Extract<Discarded, { kind: 'done' }>,
-	discard: (seen: string | null) => Promise<Discarded>
+	discard: (seen: string | null) => Promise<Discarded>,
+	mixed: TReviewItem | null
 ): void {
 	let done = first;
 	const kept = first.kept;
@@ -132,8 +139,13 @@ function tellDiscarded(
 	if (step != null) {
 		workspace.history.record(step);
 	}
+	const title = workspace.tree.pageTitle(path);
 	workspace.history.toast(step, {
-		title: `Discarded changes to ${workspace.tree.pageTitle(path)}`,
+		title:
+			mixed != null
+				? `Discarded ${creditedNames(mixed)}'s change to ${title}`
+				: `Discarded changes to ${title}`,
+		description: mixed != null ? 'Your own edits stay.' : undefined,
 		failure: "Couldn't bring the change back"
 	});
 }
@@ -193,52 +205,6 @@ export function discardAllWarning(items: readonly TReviewItem[], pages: TPages):
 		named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`;
 	const deleted = added.length === 1 ? `the new page ${list} is` : `the new pages ${list} are`;
 	return `Every file goes back to its last version, and ${deleted} deleted. ${undo}`;
-}
-
-/** Files whose change shows as text; images and other attachments don't */
-export function isText(path: string): boolean {
-	return /\.(md|markdown|ya?ml|txt|json|csv)$/i.test(path) || !/\.[^/]+$/.test(path);
-}
-
-/**
- * ⌘⌫ discards a review's change, or with a change focused, that change. Ignored while typing, where ⌘⌫ deletes to
- * the line's start.
- */
-export function useReviewKeys(onDiscard: (changes: number[] | null) => void): void {
-	const handlerRef = React.useRef(onDiscard);
-	React.useEffect(() => {
-		handlerRef.current = onDiscard;
-	});
-	React.useEffect(() => {
-		const onKeyDown = (e: KeyboardEvent): void => {
-			if (!isDiscardKey(e) || e.defaultPrevented || isTyping(e.target)) {
-				return;
-			}
-			e.preventDefault();
-			handlerRef.current(focusedChanges());
-		};
-		window.addEventListener('keydown', onKeyDown);
-		return () => window.removeEventListener('keydown', onKeyDown);
-	}, []);
-}
-
-/** ⌘⌫, see `useReviewKeys` */
-function isDiscardKey(e: KeyboardEvent): boolean {
-	return e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey && e.key === 'Backspace';
-}
-
-function isTyping(target: EventTarget | null): boolean {
-	return (
-		target instanceof HTMLElement &&
-		(target.isContentEditable || target.closest('input, textarea, select') != null)
-	);
-}
-
-/** The changes of the focused section in a rendered diff, see `RenderedDiff` */
-function focusedChanges(): number[] | null {
-	const section = document.activeElement?.closest<HTMLElement>('[data-changes]');
-	const value = section?.dataset['changes'];
-	return value == null || value === '' ? null : value.split(' ').map(Number);
 }
 
 /** Which paths are pages and their titles, as the workspace knows them (`FileTree.isPage`, `FileTree.pageTitle`) */

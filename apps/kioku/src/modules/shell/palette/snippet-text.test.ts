@@ -1,16 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { snippetText } from './snippet-text';
+import { snippetRuns } from './snippet-text';
 
-describe('snippetText function', () => {
-	it('should join blocks with a middle dot instead of running them together', () => {
-		expect(
-			snippetText('Pillars, pipelines and vaults\n\nEverything links up to a \u0002pillar\u0003.')
-		).toBe('Pillars, pipelines and vaults · Everything links up to a \u0002pillar\u0003.');
+describe('snippetRuns function', () => {
+	it('should mark the words found and join blocks with a middle dot instead of running them together', () => {
+		expect(snippetRuns('Pillars\n\nup to a \u0002pillar\u0003 of snake_case.')).toEqual([
+			{ text: 'Pillars · up to a ', isMatch: false },
+			{ text: 'pillar', isMatch: true },
+			{ text: ' of snake_case.', isMatch: false }
+		]);
 	});
 
-	it('should keep characters Markdown uses, since the index holds plain text', () => {
-		expect(snippetText('Rename snake_case keys to *kebab*')).toBe(
-			'Rename snake_case keys to *kebab*'
+	it('should cut a long start to its last words, so the match shows in a short line', () => {
+		expect(snippetRuns('What to sow early in spring and when to \u0002plant\u0003 it out')).toEqual(
+			[
+				{ text: '…early in spring and when to ', isMatch: false },
+				{ text: 'plant', isMatch: true },
+				{ text: ' it out', isMatch: false }
+			]
 		);
+	});
+
+	it('should be nothing for a match in the title alone', () => {
+		expect(snippetRuns('')).toBeNull();
 	});
 });

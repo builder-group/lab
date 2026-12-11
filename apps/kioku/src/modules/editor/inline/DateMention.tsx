@@ -2,6 +2,7 @@ import React from 'react';
 import { DatePicker, Popover, PopoverContent } from '@/components';
 import { useNow } from '@/hooks';
 import { dateText, isoDay, type TDateRange } from '@/lib';
+import { mentionWords } from '../model/schema';
 import type { TPortalContext } from '../view/BlockPortals';
 
 /**
@@ -16,7 +17,7 @@ export const DateMention: React.FC<TDateMentionProps> = (props) => {
 	const today = isoDay(new Date(useNow(60_000)));
 	const isTemplate = start == null;
 	const date = { start: start ?? today, end };
-	const label = isTemplate ? 'Today' : dateText(date, 'relative', today);
+	const label = mentionWords({ start, end }, today);
 
 	const close = (): void => {
 		setIsOpen(false);
@@ -29,7 +30,7 @@ export const DateMention: React.FC<TDateMentionProps> = (props) => {
 				ref={anchorRef}
 				role="button"
 				aria-label={`Date ${label}`}
-				// The whole date on hover, as Notion's mention shows it, "3 December 2026" for "Today"
+				// The whole date on hover, as Notion's mention shows it, "December 3, 2026" for "Today"
 				title={
 					isTemplate ? 'The day a page is made from this template' : dateText(date, 'full', today)
 				}
@@ -44,7 +45,7 @@ export const DateMention: React.FC<TDateMentionProps> = (props) => {
 				<span className="kioku-date-mention-at">@</span>
 				{label}
 			</span>
-			<Popover open={isOpen} onOpenChange={(open) => !open && close()}>
+			<Popover open={isOpen} opener={anchorRef} onOpenChange={(open) => !open && close()}>
 				{/* The editor puts the caret back itself, after the mention, see `onClose` */}
 				<PopoverContent anchor={anchorRef} finalFocus={false} className="w-(--w-menu) p-0">
 					<DatePicker value={date} onChange={onChange} onDone={close} />

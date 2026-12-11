@@ -2,16 +2,15 @@
 //! Kioku's form. What the format has no place for is counted for the report instead.
 //!
 //! - Text colors and backgrounds become `[text]{color=red}`, block colors `{color=…}` at the end of a block's
-//!   first line, callout icons `{icon=…}` and `{icon=none}` without one, and toggle headings `:::toggle Title {level=2}`.
-//! - Page mentions and links to pages become `[[links]]`, date mentions `@2026-12-02`.
+//!   first line, callout icons `{icon=…}` and `{icon=none}` without one, and toggle headings `:::toggle Title {heading=2}`.
+//! - Page mentions and links to pages become `[[links]]`, date mentions `@2026-12-02`. Those to pages the import doesn't
+//!   have become links to Notion.
 //! - Columns become `:::columns` with a `:::column` for each, tabs a toggle for each.
 //! - A synced block's original becomes a `:::synced ^id` container where it is, and each copy an embed of it,
 //!   `![[page#^id]]`, as the import's `Cx::synced` places them.
 
 use super::fetch::id;
 use crate::notion::values::{date_range, mention_ends, DateValue};
-use kioku_format::block_settings;
-use kioku_format::versions::Family;
 use kioku_markdown::{
     Align, Attr, EditAttrs, EditBlock, EditCell, EditInline, EditInlineKind, EditInlineNode,
     EditKind, EditNode, EditRow, ListKind,
@@ -28,13 +27,12 @@ pub trait Cx {
     fn database_title(&self, database: &str) -> Option<String>;
     /// The page's copy of a downloaded file, as a link from the page; `None` when it wasn't downloaded
     fn file(&mut self, key: &str, url: &str, name: &str) -> Option<String>;
-    /// The block for a database in the page: a ` ```kioku-view `, or `None` where it has no place
+    /// The block for a database in the page: a ` ```kioku.view `, a full-page database's link, or `None` where it has
+    /// no place
     fn database_block(&mut self, database: &str) -> Option<EditBlock>;
-    /// The block for a subpage that is no page of its own, a database's wrapper: its database's view
-    fn subpage_block(&mut self, page: &str) -> Option<EditBlock>;
     /// A date or date and time in the person's time zone
     fn date(&self, text: &str) -> Option<DateValue>;
-    /// Whether the page is a template, where Notion's @Today becomes Kioku's `@{{date:iso}}`
+    /// Whether the page is a template, where Notion's @Today becomes Kioku's `@{{date}}`
     fn is_template(&self) -> bool;
     /// Counts something the format has no place for, by a short description
     fn left_out(&mut self, what: &str);
@@ -90,6 +88,26 @@ fn paragraph(content: Vec<EditInline>, attrs: Option<EditAttrs>) -> EditBlock {
     })
 }
 
+/// A page's or database's link on a line of its own, as a subpage shows
+pub fn link_line(target: &str) -> EditBlock {
+    paragraph(vec![wiki(target)], None)
+}
+
+/// An empty line, which takes no attributes
+fn empty_line() -> EditBlock {
+    paragraph(Vec::new(), None)
+}
+
+/// Whether a block is an empty line, whatever its color
+pub fn is_empty_line(block: &Value) -> bool {
+    block["type"] == "paragraph" && plain(&block["paragraph"]["rich_text"]).trim().is_empty()
+}
+
+/// Whether there are blocks but empty lines
+fn holds_something(blocks: &[EditBlock]) -> bool {
+    blocks.iter().any(|block| *block != empty_line())
+}
+
 fn children_of(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     if block["has_children"].as_bool() != Some(true) {
         return Vec::new();
@@ -108,15 +126,15 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
     let text = |cx: &mut dyn Cx| rich_text(cx, &content["rich_text"]);
     match kind {
         "paragraph" => {
-            let line = text(cx);
-            let mut out = Vec::new();
-            if !line.is_empty() {
-                out.push(paragraph(line, color_attrs(color, &[])));
-            }
+            let mut out = vec![if is_empty_line(block) {
+                empty_line()
+            } else {
+                paragraph(text(cx), color_attrs(color, &[]))
+            }];
             // Notion indents blocks under a paragraph, which Markdown can't; they follow it
             let children = children_of(cx, block);
             if !children.is_empty() {
-                cx.left_out("Indented blocks under text, which follow it");
+                cx.left_out("Blocks indented under text, now below it");
             }
             out.extend(children);
             return out;
@@ -126,7 +144,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
             let title = text(cx);
             if content["is_toggleable"].as_bool() == Some(true) {
                 let level = Attr::Pair {
-                    key: "level".to_string(),
+                    key: "heading".to_string(),
                     value: level.to_string(),
                 };
                 let attrs = color_attrs(color, &[level]);
@@ -183,6 +201,9 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         }
         "callout" => return vec![callout(cx, block)],
         "code" => {
+            if !plain(&content["caption"]).is_empty() {
+                cx.left_out("Captions of code, left out");
+            }
             let code = plain(&content["rich_text"]);
             let text = if code.ends_with('\n') {
                 code
@@ -221,11 +242,11 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         // A link preview is Notion's card of a link to an app it connects to, which is a bookmark here
         "bookmark" | "link_preview" => {
             let url = content["url"].as_str().unwrap_or_default();
-            return web_block(block_settings::BOOKMARK, url, &plain(&content["caption"]));
+            return web_block("card", url, &plain(&content["caption"]));
         }
         "embed" => {
             let url = content["url"].as_str().unwrap_or_default();
-            return web_block(block_settings::EMBED, url, &plain(&content["caption"]));
+            return web_block("embed", url, &plain(&content["caption"]));
         }
         "column_list" => {
             let raw = children_of_raw(cx, block);
@@ -235,7 +256,8 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
                 .map(|column| (column_ratio(column, count), children_of(cx, column)))
                 .collect();
             // Columns left with nothing, such as of synced blocks whose original isn't shared, are no layout
-            if columns.iter().all(|(_, children)| children.is_empty()) {
+            if !columns.iter().any(|(_, children)| holds_something(children)) {
+                cx.left_out("Columns with nothing in them, left out");
                 return Vec::new();
             }
             let columns = columns
@@ -251,14 +273,17 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         "child_page" => {
             let title = content["title"].as_str().unwrap_or_default();
             let page = block["id"].as_str().map(id).unwrap_or_default();
-            if let Some(view) = cx.subpage_block(&page) {
-                return vec![view];
-            }
             let target = cx.page_link(&page);
             return match target {
-                Some(target) => vec![paragraph(vec![wiki(&target)], None)],
+                Some(target) => vec![link_line(&target)],
                 None if title.is_empty() => Vec::new(),
-                None => vec![paragraph(vec![text_node(title)], None)],
+                None => {
+                    cx.link_kept();
+                    vec![paragraph(
+                        vec![link(&notion_url(&page), vec![text_node(title)])],
+                        None,
+                    )]
+                }
             };
         }
         "child_database" => {
@@ -266,22 +291,25 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
             return cx.database_block(&database).into_iter().collect();
         }
         "link_to_page" => {
-            let target = match content["type"].as_str() {
-                Some(kind @ ("page_id" | "database_id")) => {
-                    content[kind].as_str().and_then(|p| cx.page_link(&id(p)))
-                }
+            let page = match content["type"].as_str() {
+                Some(kind @ ("page_id" | "database_id")) => content[kind].as_str().map(id),
                 _ => None,
             };
-            return match target {
-                Some(target) => vec![paragraph(vec![wiki(&target)], None)],
+            let Some(page) = page else {
+                cx.left_out("Links to comments, left out");
+                return Vec::new();
+            };
+            let line = match cx.page_link(&page) {
+                Some(target) => wiki(&target),
                 None => {
-                    cx.left_out("Links to pages the integration can't read");
-                    Vec::new()
+                    cx.link_kept();
+                    link(&notion_url(&page), Vec::new())
                 }
             };
+            return vec![paragraph(vec![line], None)];
         }
         "tab" => {
-            cx.left_out("Tabs, imported as a toggle for each tab");
+            cx.left_out("Tabs, now a toggle for each");
             return children_of_raw(cx, block)
                 .iter()
                 .map(|tab| {
@@ -293,33 +321,32 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         // Kioku's table of contents lists the page's headings itself, so it holds nothing; Notion's color is left
         "table_of_contents" => {
             return vec![node(EditKind::FencedBlock {
-                name: "contents".to_string(),
-                version: Some(Family::Contents.current()),
+                name: "kioku.contents@1".to_string(),
                 attrs: None,
                 anchor: None,
                 text: String::new(),
                 closed: true,
             })];
         }
-        "breadcrumb" => cx.left_out("Breadcrumbs"),
-        "template" => cx.left_out("Template buttons"),
-        "meeting_notes" | "transcription" => cx.left_out("Meeting notes"),
+        "breadcrumb" => cx.left_out("Breadcrumbs, left out"),
+        "template" => cx.left_out("Template buttons, left out"),
+        "meeting_notes" | "transcription" => cx.left_out("Meeting notes, left out"),
         "unsupported" => match content["block_type"].as_str().unwrap_or("unknown") {
             // `alias` is Notion's own name for a link to page. The API answers one as `link_to_page` when it can
             // name its target and as an unsupported `alias` without the target otherwise, such as for a page in
             // another workspace, so there is nothing to link to.
             "alias" => {
-                cx.left_out("Links to pages the API doesn't name, which it calls alias blocks")
+                cx.left_out("Links to pages Notion's API doesn't name, left out")
             }
             // Kioku has no button block, and Notion's API gives no button's label or actions
-            "button" => cx.left_out("Buttons, whose label and actions Notion's API doesn't give"),
+            "button" => cx.left_out("Buttons, left out, since Notion's API doesn't give their label and actions"),
             // Notion's API answers a Google Drive file with its kind only, no name or link to write a bookmark from
             "drive" => cx.left_out(
-                "Google Drive files, whose name and link Notion's API doesn't give, to add again as bookmarks",
+                "Google Drive files, left out, since Notion's API doesn't give their name and link: add them again as bookmarks",
             ),
-            what => cx.left_out(&format!("Blocks the API doesn't read: {what}")),
+            what => cx.left_out(&format!("Blocks Notion's API doesn't read, left out: {what}")),
         },
-        other => cx.left_out(&format!("Blocks of type {other}")),
+        other => cx.left_out(&format!("Blocks Kioku doesn't have, left out: {other}")),
     }
     Vec::new()
 }
@@ -381,7 +408,7 @@ fn synced_content(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
         .map(|original| cx.children(&id(original)))
         .unwrap_or_default();
     if from_original.is_empty() {
-        cx.left_out("Synced blocks whose original isn't shared with the integration");
+        cx.left_out("Synced blocks whose original isn't shared with the integration, left out");
         return Vec::new();
     }
     cx.left_out(SYNCED_COPY);
@@ -389,8 +416,7 @@ fn synced_content(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
 }
 
 /// What a synced block's copy the import has no place for becomes, for the report
-const SYNCED_COPY: &str =
-    "Synced blocks' copies the import had no place for, each written as its own text";
+const SYNCED_COPY: &str = "Copies of synced blocks, now text of their own";
 
 fn children_of_raw(cx: &mut dyn Cx, block: &Value) -> Vec<Value> {
     if block["has_children"].as_bool() != Some(true) {
@@ -442,7 +468,7 @@ fn callout(cx: &mut dyn Cx, block: &Value) -> EditBlock {
     let emoji = match content["icon"]["type"].as_str() {
         Some("emoji") => content["icon"]["emoji"].as_str(),
         Some(_) => {
-            cx.left_out("Callout icons that are images, shown with the callout's emoji");
+            cx.left_out("Callout icons that are images, now the callout's emoji");
             None
         }
         None => None,
@@ -474,7 +500,7 @@ fn callout(cx: &mut dyn Cx, block: &Value) -> EditBlock {
     }
     children.extend(children_of(cx, block));
     // A callout without text of its own keeps its line empty above its blocks, as Notion shows it
-    let title = (is_line_empty && !children.is_empty()).then(Vec::new);
+    let title = (is_line_empty && holds_something(&children)).then(Vec::new);
     let attrs = color_attrs(color, &extra);
     let attrs = match attrs {
         // Notion's gray callout is Kioku's own
@@ -534,7 +560,7 @@ fn not_imported(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     let (Some(page), Some(block_id)) = (cx.page(), block["id"].as_str()) else {
         return Vec::new();
     };
-    let url = format!("https://www.notion.so/{page}#{}", id(block_id));
+    let url = format!("{}#{}", notion_url(&page), id(block_id));
     let attrs = color_attrs(Some("gray"), &[]);
     let text = text_node("Image not imported");
     vec![paragraph(vec![link(&url, vec![text])], attrs)]
@@ -570,7 +596,7 @@ fn shown_file(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     let is_external = content["type"] == "external";
     let external = content["external"]["url"].as_str().unwrap_or_default();
     if kind == "video" && is_external && !has_extension(external, VIDEO_EXTENSIONS) {
-        return web_block(block_settings::EMBED, external, &caption);
+        return web_block("embed", external, &caption);
     }
     let Some(url) = source_url(cx, block, kind) else {
         return Vec::new();
@@ -614,28 +640,36 @@ fn attachment_name(content: &Value) -> String {
         .unwrap_or_else(|| file_name_of(content_url(content).unwrap_or_default()))
 }
 
-/// A bookmark's or an embed's fence, ` ```kioku-bookmark ` or ` ```kioku-embed `, holding its link and caption. The
-/// import fetches no previews, so its cards show their links' hosts until a person refreshes them in Kioku.
-fn web_block(name: &str, url: &str, caption: &str) -> Vec<EditBlock> {
-    if url.trim().is_empty() {
+/// A link shown as a bookmark's `card` or an `embed`, with its caption. The import fetches no previews, so its cards
+/// show their links' hosts until a person refreshes them in Kioku.
+fn web_block(show: &str, url: &str, caption: &str) -> Vec<EditBlock> {
+    let url = url.trim();
+    if url.is_empty() {
         return Vec::new();
     }
-    let settings = [
-        (block_settings::URL_KEY, Some(url.trim())),
-        (block_settings::CAPTION_KEY, Some(caption.trim())),
-    ];
-    // A new body of one-line strings always reads back as written
-    let Ok(yaml) = block_settings::with("", name, &settings) else {
-        return Vec::new();
+    let attr = |key: &str, value: &str| Attr::Pair {
+        key: key.to_string(),
+        value: value.to_string(),
     };
-    vec![node(EditKind::FencedBlock {
-        name: name.to_string(),
-        version: Family::of_fence(name).map(Family::current),
-        attrs: None,
-        anchor: None,
-        text: yaml,
-        closed: true,
-    })]
+    let mut entries = vec![attr("show", show)];
+    // A caption is one line, as an attribute's value is
+    let caption = caption.split_whitespace().collect::<Vec<_>>().join(" ");
+    if !caption.is_empty() {
+        entries.push(attr("caption", &caption));
+    }
+    let address = inline(EditInlineKind::Link {
+        url: url.to_string(),
+        title: String::new(),
+        autolink: true,
+        children: vec![text_node(url)],
+    });
+    vec![paragraph(
+        vec![address],
+        Some(EditAttrs {
+            span: None,
+            entries,
+        }),
+    )]
 }
 
 fn content_url(content: &Value) -> Option<&str> {
@@ -678,8 +712,11 @@ fn table(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     if rows.is_empty() || width == 0 {
         return Vec::new();
     }
+    if block["table"]["has_row_header"].as_bool() == Some(true) {
+        cx.left_out("Tables' header columns, now like their other columns");
+    }
     if block["table"]["has_column_header"].as_bool() != Some(true) {
-        cx.left_out("Tables without a header row, whose first row became the header");
+        cx.left_out("Tables without a header row, whose first row is now one");
     }
     let rows = rows
         .iter()
@@ -805,6 +842,9 @@ pub fn rich_text(cx: &mut dyn Cx, rich: &Value) -> Vec<EditInline> {
                 let notion = url.and_then(notion_page);
                 let page = notion.as_deref().and_then(|p| cx.page_link(p));
                 if let Some(target) = page {
+                    if url.is_some_and(|url| url.contains('#')) {
+                        cx.left_out("Links to a block, which now open its page");
+                    }
                     // A link to a page is a page link, with its text as the label, brackets and all, when that
                     // isn't the page's name. Spaces at the text's edges stay outside the link, as text. The app
                     // shows the page's icon before the link, so the text loses a leading copy of that emoji.
@@ -843,7 +883,10 @@ pub fn rich_text(cx: &mut dyn Cx, rich: &Value) -> Vec<EditInline> {
                 if notion.is_some() {
                     cx.link_kept();
                 }
-                marks.link = url.map(str::to_string);
+                marks.link = url.map(|url| match url.strip_prefix('/') {
+                    Some(path) => notion_url(path),
+                    None => url.to_string(),
+                });
                 if annotations["code"].as_bool() == Some(true) {
                     Leaf::Code(content)
                 } else {
@@ -885,7 +928,7 @@ fn mention(cx: &mut dyn Cx, item: &Value, plain_text: &str, marks: &mut Marks) -
             if let Some(target) = cx.page_link(&page) {
                 return Leaf::Wiki(target, None);
             }
-            cx.left_out("Mentions of pages the integration can't read, kept as their text");
+            return kept_mention(cx, &page, plain_text.to_string(), marks);
         }
         Some("database") => {
             let database = mention["database"]["id"]
@@ -895,9 +938,10 @@ fn mention(cx: &mut dyn Cx, item: &Value, plain_text: &str, marks: &mut Marks) -
             if let Some(target) = cx.page_link(&database) {
                 return Leaf::Wiki(target, None);
             }
-            if let Some(title) = cx.database_title(&database) {
-                return Leaf::Text(title);
-            }
+            let title = cx
+                .database_title(&database)
+                .unwrap_or_else(|| plain_text.to_string());
+            return kept_mention(cx, &database, title, marks);
         }
         Some("date") => {
             let start = mention["date"]["start"].as_str().and_then(|s| cx.date(s));
@@ -928,8 +972,20 @@ fn mention(cx: &mut dyn Cx, item: &Value, plain_text: &str, marks: &mut Marks) -
     Leaf::Text(plain_text.to_string())
 }
 
+/// A mention of a page or database the import doesn't have: its title, linked to Notion
+fn kept_mention(cx: &mut dyn Cx, page: &str, title: String, marks: &mut Marks) -> Leaf {
+    cx.link_kept();
+    marks.link = Some(notion_url(page));
+    Leaf::Text(title)
+}
+
+/// Notion's address of a page, database or other path of its site
+fn notion_url(path: &str) -> String {
+    format!("https://www.notion.so/{path}")
+}
+
 /// The id of a Notion page a link points to, such as `/1a2b…` or `https://www.notion.so/Plans-1a2b…`
-fn notion_page(url: &str) -> Option<String> {
+pub(super) fn notion_page(url: &str) -> Option<String> {
     let is_notion = url.starts_with('/')
         || url.contains("notion.so/")
         || url.contains("notion.site/")
@@ -992,68 +1048,14 @@ fn nest(runs: &[Run], level: usize) -> Vec<EditInline> {
         while end < runs.len() && mark_of(&runs[end].marks, level) == mark {
             end += 1;
         }
-        let mut inner = nest(&runs[start..end], level + 1);
+        let inner = nest(&runs[start..end], level + 1);
         match mark {
             None => out.extend(inner),
-            // A mark's line breaks at its edges go outside it, and so do spaces, since Markdown's emphasis can't
-            // start or end with one
-            Some(_) => {
-                let spaces = level >= 2;
-                let before = take_edges(&mut inner, true, spaces);
-                let after = take_edges(&mut inner, false, spaces);
-                out.extend(before);
-                if !inner.is_empty() {
-                    out.push(wrap(&runs[start].marks, level, inner));
-                }
-                out.extend(after);
-            }
+            Some(_) => out.push(wrap(&runs[start].marks, level, inner)),
         }
         start = end;
     }
     out
-}
-
-/// The line breaks, and with `spaces` the spaces, at the start or end of `nodes`, taken off them in their order
-fn take_edges(nodes: &mut Vec<EditInline>, at_start: bool, spaces: bool) -> Vec<EditInline> {
-    let mut taken = Vec::new();
-    while let Some(index) = if at_start {
-        (!nodes.is_empty()).then_some(0)
-    } else {
-        nodes.len().checked_sub(1)
-    } {
-        if is_break(&nodes[index]) {
-            taken.push(nodes.remove(index));
-            continue;
-        }
-        let EditInline::Node(node) = &mut nodes[index] else {
-            break;
-        };
-        let EditInlineKind::Text { text } = &mut node.kind else {
-            break;
-        };
-        let kept = if at_start {
-            text.trim_start()
-        } else {
-            text.trim_end()
-        };
-        if !spaces || kept.len() == text.len() {
-            break;
-        }
-        let edge = if at_start {
-            text[..text.len() - kept.len()].to_string()
-        } else {
-            text[kept.len()..].to_string()
-        };
-        *text = kept.to_string();
-        if text.is_empty() {
-            nodes.remove(index);
-        }
-        taken.push(text_node(&edge));
-    }
-    if !at_start {
-        taken.reverse();
-    }
-    taken
 }
 
 fn wrap(marks: &Marks, level: usize, children: Vec<EditInline>) -> EditInline {
@@ -1168,40 +1170,29 @@ fn leaf(leaf: &Leaf, out: &mut Vec<EditInline>) {
 mod tests {
     use super::*;
 
-    fn fence_text(blocks: Vec<EditBlock>) -> String {
-        let [EditBlock::Node(node)] = blocks.as_slice() else {
-            panic!("one block");
-        };
-        let EditKind::FencedBlock { name, text, .. } = &node.kind else {
-            panic!("a fence");
-        };
-        format!("{name}\n{text}")
-    }
-
     #[test]
-    fn writes_a_bookmark_and_an_embed_with_safe_yaml() {
+    fn writes_a_bookmark_and_an_embed_as_links_with_their_captions() {
+        let text = |show: &str, url: &str, caption: &str| {
+            let edit = kioku_markdown::EditDocument {
+                frontmatter: None,
+                blocks: web_block(show, url, caption),
+            };
+            kioku_markdown::serialize(&edit, "").unwrap().text
+        };
         assert_eq!(
-            fence_text(web_block("bookmark", " https://example.com/a?b=1#c ", "")),
-            "bookmark\nurl: https://example.com/a?b=1#c\n"
+            text("card", " https://example.com/a?b=1#c ", ""),
+            "https://example.com/a?b=1#c {show=card}\n"
         );
+        // A caption is one line, and may hold anything
         assert_eq!(
-            fence_text(web_block(
+            text(
                 "embed",
                 "https://example.com/w",
-                "Weather: today #1"
-            )),
-            "embed\nurl: https://example.com/w\ncaption: \"Weather: today #1\"\n"
+                "Weather: *today* {#1}\n\"and\" tomorrow"
+            ),
+            "https://example.com/w {show=embed caption=\"Weather: *today* {#1} \\\"and\\\" tomorrow\"}\n"
         );
-        // A caption of two lines stays one line of YAML
-        assert_eq!(
-            fence_text(web_block(
-                "bookmark",
-                "https://example.com",
-                "Tides\nand moons"
-            )),
-            "bookmark\nurl: https://example.com\ncaption: \"Tides\\nand moons\"\n"
-        );
-        assert!(web_block("bookmark", " ", "x").is_empty());
+        assert!(web_block("card", " ", "x").is_empty());
     }
 
     #[test]

@@ -2,15 +2,15 @@ title: Knowledge Lab
 properties:
   - name: Pillar
     type: relation
-    database: Pillars
+    database: pillars
     reverse: Knowledge Lab
   - name: Note count
     type: rollup
     relation: Notes
-    property: Name
+    property: title
     function: count
   - name: Media count
     type: rollup
     relation: Media
-    property: Name
+    property: title
     function: count

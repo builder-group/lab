@@ -109,7 +109,7 @@ const CASES: TCase[] = [
 	{ id: 'IM7', does: 'Delete at the end of the line above an image selects it', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['Delete'], selected: 'image' },
 	{ id: 'IM5', does: 'Backspace on a selected image deletes it', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', 'Backspace'], expect: 'OneX\n\nTwo\n' },
 	{ id: 'DV1', does: '↑ from below onto a divider and Backspace deletes it', md: 'One\n\n---\n\nTwo\n', at: { line: 'Two', offset: 0 }, keys: ['ArrowUp', 'Backspace'], expect: 'OneX\n\nTwo\n' },
-	{ id: 'DB1', does: '↓ onto a database view selects it', own: true, md: 'One\n\n```kioku-view\ndatabase: Reading list\n```\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown'], selected: 'view' },
+	{ id: 'DB1', does: '↓ onto a database view selects it', own: true, md: 'One\n\n```kioku.view@1\ndatabase: reading-list\n```\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown'], selected: 'view' },
 	{ id: 'F5', does: "↓ from a selected divider at the page's end adds a line below", own: true, md: 'One\n\n---\n', at: { line: 'One' }, keys: ['ArrowDown', 'ArrowDown'], expect: 'One\n\n---\n\nX\n' },
 	{ id: 'PL2', does: 'Enter on a selected page link opens the page', md: 'One\n\n[[Welcome]]\n', at: { line: 'One' }, keys: ['ArrowDown', 'Escape', 'Enter'], opens: 'Welcome' },
 	{ id: 'PL3', does: '⌘Enter on a page link line opens the page', md: 'One\n\n[[Welcome]]\n', at: { line: 'One' }, keys: ['ArrowDown', `${MOD}+Enter`], opens: 'Welcome' },
@@ -129,7 +129,11 @@ const CASES: TCase[] = [
 	{ id: 'SEL2', does: '↓ out of a nested group and Enter edits the block after', md: '- A\n  - B\n- C\n', at: { line: 'B' }, keys: ['Escape', 'ArrowDown', 'Enter'], expect: '- A\n  - B\n- CX\n' },
 	{ id: 'SEL8', does: 'Tab nests the selected blocks', md: '- A\n- B\n- C\n', at: { line: 'B' }, keys: ['Escape', 'Shift+ArrowDown', 'Tab', 'Enter'], expect: '- A\n  - BX\n  - C\n' },
 	{ id: 'SEL8', does: 'Shift+Tab lifts the selected blocks', md: '- A\n  - B\n', at: { line: 'B' }, keys: ['Escape', 'Shift+Tab', 'Enter'], expect: '- A\n- BX\n' },
-	{ id: 'SEL14', does: '⌘Enter checks the selected to-do', md: '- [ ] Task\n', at: { line: 'Task' }, keys: ['Escape', `${MOD}+Enter`, 'Enter'], expect: '- [x] TaskX\n' }
+	{ id: 'SEL14', does: '⌘Enter checks the selected to-do', md: '- [ ] Task\n', at: { line: 'Task' }, keys: ['Escape', `${MOD}+Enter`, 'Enter'], expect: '- [x] TaskX\n' },
+	{ id: 'B1', does: 'Esc on a block selected in a toggle selects the toggle', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog' }, keys: [`${MOD}+Enter`, 'ArrowDown', 'Escape', 'Escape'], selected: 'toggle' },
+	{ id: 'B1', does: 'Esc on a nested block selected selects the block holding it', md: '- A\n  - B\n', at: { line: 'B' }, keys: ['Escape', 'Escape', 'Enter'], expect: '- AX\n  - B\n' },
+	{ id: 'B1', does: 'Esc on a block selected in a column selects the row of columns', md: '::::columns\n:::column\nLeft\n:::\n\n:::column\nRight\n:::\n::::\n', at: { line: 'Left' }, keys: ['Escape', 'Escape'], selected: 'columns' },
+	{ id: 'B1', does: 'Esc on a block selected in a synced block selects the synced block', md: ':::synced ^s\n\nInner\n\n:::\n', at: { line: 'Inner' }, keys: ['Escape', 'Escape'], selected: 'synced' }
 ];
 
 // Playwright traces every window open in a worker during each of its tests, screencasting it, so a shared window
@@ -139,7 +143,8 @@ test.use({ trace: { mode: 'retain-on-failure', screenshots: false } });
 
 /**
  * One workspace and window per worker, for the cases that leave the title alone, guarded as every test's window is
- * and checked after each case
+ * and checked after each case. Every case's page is written before the window opens: a file written while it
+ * watches is told by FSEvents, which a busy Mac delivers seconds late, into a later case.
  */
 const shared = test.extend<
 	{ guarded: undefined },
@@ -156,6 +161,11 @@ const shared = test.extend<
 		async ({ browser }, provide, workerInfo) => {
 			const workspace = await createWorkspace('basic');
 			await workspace.write('pic.png', '');
+			for (const [index, item] of CASES.entries()) {
+				if (isShared(item)) {
+					await workspace.write(`${caseFile(index)}.md`, item.md);
+				}
+			}
 			workspace.commit();
 			const context = await browser.newContext({
 				...devices['Desktop Safari'],
@@ -177,7 +187,7 @@ const shared = test.extend<
 test.describe('keyboard', () => {
 	CASES.forEach((item, index) => {
 		const name = `${caseName(item)} [${item.id}]`;
-		if (item.title != null || item.renamed != null || item.dialog != null) {
+		if (!isShared(item)) {
 			test(name, async ({ page, workspace }) => {
 				await workspace.write('Blocks.md', item.md);
 				await workspace.write('pic.png', '');
@@ -189,14 +199,22 @@ test.describe('keyboard', () => {
 			return;
 		}
 		shared(name, async ({ blocks: { page, workspace } }) => {
-			const file = `Case ${index + 1}`;
-			await workspace.write(`${file}.md`, item.md);
-			workspace.commit();
+			const file = caseFile(index);
 			await openCase(page, file);
 			await runCase(page, workspace, file, item);
 		});
 	});
 });
+
+/** Whether a case shares its worker's window: one that renames its page or opens a dialog has its own */
+function isShared(item: TCase): boolean {
+	return item.title == null && item.renamed == null && item.dialog == null;
+}
+
+/** The page of the shared case at `index` */
+function caseFile(index: number): string {
+	return `Case ${index + 1}`;
+}
 
 /** What a case's test is named: whether it holds Notion's behavior, Notion's as inferred, or Kioku's own */
 function caseName(item: TCase): string {

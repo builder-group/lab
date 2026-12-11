@@ -6,7 +6,8 @@
 
 use super::index::Carried;
 use super::{
-    attrs_out, attrs_text, escape, BlockCtx, Lead, NodeKind, Placed, Result, Unwritable, Writer,
+    attributes_text, attrs_out, edges, escape, BlockCtx, Lead, NodeKind, Placed, Result,
+    Unwritable, Writer,
 };
 use crate::ast::{Align, Attrs, Block, BlockKind, Inline, InlineKind, Span, CELL_BREAK, UNDERLINE};
 use crate::date;
@@ -159,6 +160,29 @@ impl<'d> Writer<'d> {
         self.copy_moved(span, &from, &ictx.prefix);
     }
 
+    /// Copies an inline node's bytes, with the `\\` of an escape they start at, which its span leaves out
+    fn copy_piece(&mut self, span: Span, ictx: &Ictx) {
+        let is_escaped = |text: &str| (text.len() - text.trim_end_matches('\\').len()) % 2 == 1;
+        let text = self.ix.text;
+        if is_escaped(&text[..span.start])
+            && text[span.start..].starts_with(|c: char| c.is_ascii_punctuation())
+            && !is_escaped(&self.out)
+        {
+            self.push("\\");
+        }
+        self.copy_line_bytes(span, ictx);
+    }
+
+    /// Copies the bytes between two table rows, up to the next one
+    fn copy_to_row(&mut self, span: Span, ictx: &Ictx) {
+        self.copy_line_bytes(span, ictx);
+        // Without a prefix in the page, the row has none to rewrite
+        if self.out.ends_with(['\n', '\r']) {
+            let prefix = ictx.prefix.render();
+            self.push(&prefix);
+        }
+    }
+
     pub(super) fn paragraph(
         &mut self,
         content: &[EditInline],
@@ -188,12 +212,19 @@ impl<'d> Writer<'d> {
             }
             _ => (None, Carried::default()),
         };
+        let content = edges::outside(content, &self.ix);
+        let content = edges::without_indent(content, &self.ix);
         // Breaks at the end would end the lead text early, so its attributes go after the last piece of text
         let mut end = content.len();
         while end > 0 && Piece::Inline(&content[end - 1]).is_break() {
             end -= 1;
         }
         let mut pieces: Vec<Piece> = content[..end].iter().map(Piece::Inline).collect();
+        // An anchor ends a text, so a block left without one loses it
+        let lead = match pieces.is_empty() && lead.attrs.is_none() {
+            true => &Lead::default(),
+            false => lead,
+        };
         push_tail(&mut pieces, lead, tail);
         let orig_attrs = tail.attrs;
         let mut ictx = Ictx {
@@ -289,6 +320,7 @@ impl<'d> Writer<'d> {
         } else {
             (hashes + " ", String::new())
         };
+        let content = edges::outside(content, &self.ix);
         let mut pieces: Vec<Piece> = content.iter().map(Piece::Inline).collect();
         push_tail(&mut pieces, lead, tail);
         let ictx = Ictx {
@@ -327,6 +359,7 @@ impl<'d> Writer<'d> {
         block_start: bool,
     ) -> Result<()> {
         let orig_attrs = tail.attrs;
+        let title = edges::outside(title, &self.ix);
         let mut pieces: Vec<Piece> = title.iter().map(Piece::Inline).collect();
         push_tail(&mut pieces, lead, tail);
         let ictx = Ictx {
@@ -410,7 +443,11 @@ impl<'d> Writer<'d> {
             let next = pieces.get(i + 1);
             let at = At {
                 line_start,
-                line_end: next.is_none_or(ends_line),
+                // A mark's closing delimiters stand after its last piece
+                line_end: match next {
+                    Some(next) => ends_line(next),
+                    None => close.is_empty() || close.starts_with(['\n', '\r']),
+                },
                 block_end: next.is_none()
                     && starts_line
                     && ictx.lines
@@ -419,7 +456,8 @@ impl<'d> Writer<'d> {
                 after: match next {
                     Some(next) if ictx.cell && next.is_break() => CELL_BREAK.chars().next(),
                     Some(next) => self.first_char(next),
-                    None => close.chars().next(),
+                    // A setext heading's underline stands on a line of its own
+                    None => close.chars().next().filter(|c| !c.is_control()),
                 },
                 dollar_after: dollar_after[i],
             };
@@ -431,7 +469,7 @@ impl<'d> Writer<'d> {
                         self.copy(span.start, span.end)
                     }
                     _ => {
-                        let text = attrs_text(&attrs.entries)?;
+                        let text = attributes_text(&attrs.entries)?;
                         self.push(&text);
                     }
                 },
@@ -482,8 +520,8 @@ impl<'d> Writer<'d> {
     /// The first character a piece is written with, as far as it can be known before writing it
     fn first_char(&self, piece: &Piece) -> Option<char> {
         let node = match piece {
-            Piece::Attrs(_) => return Some('{'),
-            Piece::Anchor(..) => return Some('^'),
+            // Each after a space
+            Piece::Attrs(_) | Piece::Anchor(..) => return Some(' '),
             Piece::Inline(EditInline::Keep(keep)) => {
                 return self.ix.text.get(keep.span.start..)?.chars().next()
             }
@@ -518,15 +556,26 @@ impl<'d> Writer<'d> {
                 // Moved to a line's start, where it may read as block syntax: written again with escapes
                 if at.line_start
                     && (!info.line_start
+                        || (!ictx.indented && is_marker(keep.span, self.ix.text))
                         || (ictx.colons && colon_start(keep.span.of(self.ix.text))))
                 {
                     return self.inline(&EditInline::written(info.node), ictx, at);
                 }
-                self.copy_line_bytes(keep.span, ictx);
+                self.copy_piece(keep.span, ictx);
                 return Ok(());
             }
             EditInline::Node(node) => node,
         };
+        // A line ending at a line's start, but after a to-do's box, would leave a blank line, which ends the paragraph
+        let is_after_box = ["[ ]", "[x]", "[X]"]
+            .iter()
+            .any(|task| self.out.trim_end_matches([' ', '\t']).ends_with(task));
+        if at.line_start && ictx.lines && !is_after_box && node.kind == EditInlineKind::SoftBreak {
+            let nl = self.nl();
+            self.push("\\");
+            self.push(nl);
+            return Ok(());
+        }
         let origin = node.span.and_then(|s| self.ix.inline(s));
         let text = self.ix.text;
         // A leaf that equals its origin is copied, escapes and all
@@ -535,6 +584,7 @@ impl<'d> Writer<'d> {
                 (InlineKind::Text { text: a }, EditInlineKind::Text { text: b }) => {
                     a == b
                         && o.line_start == at.line_start
+                        && !(at.line_start && !ictx.indented && is_marker(o.node.span, text))
                         && !(at.line_start && ictx.colons && colon_start(o.node.span.of(text)))
                 }
                 (InlineKind::SoftBreak, EditInlineKind::SoftBreak) => ictx.lines,
@@ -578,7 +628,7 @@ impl<'d> Writer<'d> {
                 _ => false,
             };
             if same {
-                self.copy_line_bytes(o.node.span, ictx);
+                self.copy_piece(o.node.span, ictx);
                 return Ok(());
             }
         }
@@ -706,7 +756,8 @@ impl<'d> Writer<'d> {
                         _ => self.push(&open),
                     }
                 } else {
-                    open.push('|');
+                    // A cell's `|` would end it
+                    open.push_str(if ictx.cell { "\\|" } else { "|" });
                     let inner = Ictx {
                         bracket: true,
                         ..ictx.clone()
@@ -717,17 +768,29 @@ impl<'d> Writer<'d> {
             EditInlineKind::Date { start, end } => {
                 let value = date::mention_value(start.as_deref(), end.as_deref());
                 let mention = format!("@{value}");
-                let whole =
-                    date::mention_at(&mention, 0, None).is_some_and(|m| m.len == mention.len());
+                let is_whole = |text: &str, before: Option<char>| {
+                    date::mention_at(text, 0, before).is_some_and(|m| m.len == mention.len())
+                };
+                if !is_whole(&mention, None) {
+                    // No day a mention can be
+                    self.text_node(&value, ictx, at);
+                    return Ok(());
+                }
                 let before = if at.line_start {
                     None
                 } else {
                     self.out.chars().next_back()
                 };
-                if !whole || date::mention_at(&mention, 0, before).is_none() {
-                    return Err(Unwritable::DateMention { value }.into());
+                // A mention is a word of its own, so a letter typed right beside one gets a space
+                if !is_whole(&mention, before) {
+                    self.push(" ");
                 }
                 self.push(&mention);
+                if let Some(after) = at.after {
+                    if !is_whole(&format!("{mention}{after}"), None) {
+                        self.push(" ");
+                    }
+                }
             }
             EditInlineKind::Span { attrs, children } => {
                 let orig_attrs = match origin_node.map(|o| &o.kind) {
@@ -746,25 +809,8 @@ impl<'d> Writer<'d> {
                 text: math,
                 display,
             } => {
-                let ok = !math.is_empty()
-                    && !math.contains('$')
-                    && (*display
-                        || !(math.starts_with(char::is_whitespace)
-                            || math.ends_with(char::is_whitespace)));
-                if !ok {
-                    return Err(Unwritable::InlineMath {
-                        text: math.to_string(),
-                    }
-                    .into());
-                }
                 // Math may run over lines of a paragraph, each after the paragraph's prefix
                 let lines: Vec<&str> = layout::lines(math).collect();
-                if lines.len() > 1 && !ictx.lines {
-                    return Err(Unwritable::InlineMathLines {
-                        text: math.to_string(),
-                    }
-                    .into());
-                }
                 let delim = if *display { "$$" } else { "$" };
                 // Nothing in math is escaped, so a line of it that would start a block can't be written
                 let last = lines.len() - 1;
@@ -775,11 +821,22 @@ impl<'d> Writer<'d> {
                         && !ictx.indented
                         && escape::math_line_starts_block(&format!("{open}{line}{close}"))
                 });
+                let is_spaced = !*display
+                    && (math.starts_with(char::is_whitespace)
+                        || math.ends_with(char::is_whitespace));
+                if math.is_empty() {
+                    return Ok(());
+                }
                 if starts_block {
                     return Err(Unwritable::MathLineStartsBlock {
                         text: math.to_string(),
                     }
                     .into());
+                }
+                // What can't stand between `$`s is code
+                if math.contains('$') || is_spaced || (lines.len() > 1 && !ictx.lines) {
+                    self.code_span(math, ictx.cell);
+                    return Ok(());
                 }
                 self.push(delim);
                 for (j, line) in lines.iter().enumerate() {
@@ -910,6 +967,12 @@ impl<'d> Writer<'d> {
         }
         self.push(&fence);
     }
+}
+
+/// Whether a text's source is a list marker alone, such as `+`, which text after it makes an item's
+fn is_marker(source: Span, text: &str) -> bool {
+    let is_escaped = text[..source.start].ends_with('\\');
+    !is_escaped && matches!(source.of(text).trim_end(), "-" | "+" | "*" | "1." | "1)")
 }
 
 /// Whether a text's source starts with colons that a changed line could make a container's opening line, such
@@ -1044,10 +1107,13 @@ fn destination(url: &str, title: &str) -> String {
 
 // MARK: - Tables
 
-/// A cell's span as `parse` reads it: an empty cell sits at the `|` that ends it, after its spaces
+/// A cell's span as `parse` reads it, without the spaces at its ends: an empty cell sits at the `|` that ends it, after its spaces
 fn cell_span(out: &str, span: Span) -> Span {
-    if span.start != span.end {
-        return span;
+    let text = &out[span.start..span.end];
+    let cell = text.trim_matches([' ', '\t']);
+    if !cell.is_empty() {
+        let start = span.start + text.find(cell).unwrap_or(0);
+        return Span::new(start, start + cell.len());
     }
     let at = out[span.start..]
         .find('|')
@@ -1123,10 +1189,10 @@ pub(super) fn table(
             };
             match (prev, here, same_align, delimiter_end, header_only_end) {
                 (Some((0, a)), Some((1, b)), true, _, _) => {
-                    w.copy_line_bytes(Span::new(a.end, b.start), &ictx)
+                    w.copy_to_row(Span::new(a.end, b.start), &ictx)
                 }
                 (Some((0, a)), _, true, Some(end), _) => {
-                    w.copy_line_bytes(Span::new(a.end, end), &ictx)
+                    w.copy_to_row(Span::new(a.end, end), &ictx)
                 }
                 (Some((0, a)), _, true, None, Some(end)) => {
                     w.copy_line_bytes(Span::new(a.end, end), &ictx);
@@ -1149,7 +1215,7 @@ pub(super) fn table(
         } else if i > 1 {
             match (prev, here) {
                 (Some((a, a_span)), Some((b, b_span))) if a + 1 == b => {
-                    w.copy_line_bytes(Span::new(a_span.end, b_span.start), &ictx)
+                    w.copy_to_row(Span::new(a_span.end, b_span.start), &ictx)
                 }
                 _ => {
                     let nl = w.nl();
@@ -1174,7 +1240,17 @@ pub(super) fn table(
                     .into());
                 }
                 let orig = found.map(|(_, r)| r);
-                let layout = orig.map(|r| Layout {
+                // Whether the cell at `k` held text and doesn't now
+                let is_emptied = |r: &crate::ast::Row, k: usize| {
+                    edit_cells.get(k).is_none_or(|c| c.content.is_empty())
+                        && r.cells.get(k).is_some_and(|c| !c.content.is_empty())
+                };
+                // A row without `|` at its ends, as other apps write, needs one beside an empty cell
+                let fits = |r: &&crate::ast::Row| {
+                    !(is_emptied(r, 0) || is_emptied(r, align.len() - 1))
+                        || r.span.of(w.ix.text).starts_with('|')
+                };
+                let layout = orig.filter(fits).map(|r| Layout {
                     spans: r.cells.iter().map(|c| c.span).collect(),
                     start: r.span.start,
                     end: r.span.end,
@@ -1209,7 +1285,8 @@ pub(super) fn table(
                             .span
                             .and_then(|s| orig.and_then(|r| r.cells.iter().find(|c| c.span == s)));
                         let cell_layout = orig_cell.map(|c| Layout::of(c.span, &c.content));
-                        let pieces: Vec<Piece> = cell.content.iter().map(Piece::Inline).collect();
+                        let content = edges::outside(&cell.content, &w.ix);
+                        let pieces: Vec<Piece> = content.iter().map(Piece::Inline).collect();
                         w.sequence(&pieces, cell_layout.as_ref(), "", "", &ictx, false, None)?;
                     }
                     cells.push(Span::new(cell_start, w.out.len()));
@@ -1224,12 +1301,12 @@ pub(super) fn table(
         let children = cells
             .iter()
             .map(|&span| Placed {
-                span: cell_span(&w.out, span),
+                span: Some(cell_span(&w.out, span)),
                 children: Vec::new(),
             })
             .collect();
         placed.push(Placed {
-            span: Span::new(row_start, w.out.len()),
+            span: Some(Span::new(row_start, w.out.len())),
             children,
         });
         prev = here;

@@ -13,12 +13,12 @@ properties:
   - name: Outcomes
     type: rollup
     relation: Goal Outcomes
-    property: Name
+    property: title
     function: count
   - name: Routines
     type: rollup
     relation: Habits
-    property: Name
+    property: title
     function: show
 
 views:

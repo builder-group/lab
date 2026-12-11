@@ -2,14 +2,15 @@ import { InputRule, inputRules } from 'prosemirror-inputrules';
 import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
 import type { EditorView, NodeView } from 'prosemirror-view';
+import { isoDay } from '@/lib';
 import { DateMention, type TMentionDays } from '../inline/DateMention';
 import { InlineMath } from '../inline/InlineMath';
 import { hasWrittenIcon, paintLinkIcon, wikiLinkLabel } from '../inline/link-icon';
 import type { TMdDocument } from '../markdown/ast';
 import { isOpenable } from '../model/href';
 import { labelText } from '../model/inline';
-import { linkOf, mentionText, nodeType, type TPageLink } from '../model/schema';
-import { type TBlockHost } from '../spec/host';
+import { linkOf, mentionWords, nodeType, type TPageLink } from '../model/schema';
+import { type TBlockHost, type TLinkPress } from '../spec/host';
 import { type BlockPortals } from './BlockPortals';
 
 /*
@@ -115,9 +116,10 @@ function dateView(
 		start: node.attrs['start'] as string | null,
 		end: node.attrs['end'] as string | null
 	});
-	// Shown until the chip renders, which is once it comes near the visible part of the page
+	// Shown until the chip renders, which is once it comes near the visible part of the page, in the chip's words, so
+	// nothing changes as it does
 	if (portals == null || portals.isLazy) {
-		dom.textContent = `@${mentionText(initial)}`;
+		dom.textContent = `@${mentionWords(days(initial), isoDay(new Date()))}`;
 	}
 	const portal = portals?.mount(dom, DateMention, {
 		...days(current),
@@ -216,7 +218,7 @@ function mathView(
  * places the caret in a web link's text, and arrow keys reach it too.
  */
 export function linkClicks(
-	openLink: (target: string) => void,
+	openLink: (target: string, press: TLinkPress) => void,
 	openUrl: (url: string) => void
 ): Plugin {
 	return new Plugin({
@@ -224,8 +226,7 @@ export function linkClicks(
 		props: {
 			handleDOMEvents: {
 				mousedown: (_view, event) => {
-					const isPlain = event.button === 0 && !event.shiftKey;
-					if (!isPlain || clickedLink(event.target) == null) {
+					if (event.button !== 0 || isSelecting(event) || clickedLink(event.target) == null) {
 						return false;
 					}
 					event.preventDefault();
@@ -233,20 +234,35 @@ export function linkClicks(
 				},
 				click: (_view, event) => {
 					const link = clickedLink(event.target);
-					if (link == null || event.shiftKey) {
+					if (link == null || isSelecting(event)) {
 						return false;
 					}
 					event.preventDefault();
 					if (link.dataset['type'] === 'wikilink') {
-						openLink(linkValue(link));
+						openLink(linkValue(link), event);
 					} else {
 						openUrl(link.getAttribute('href') ?? '');
 					}
+					return true;
+				},
+				// A middle click, which opens a page in a tab behind
+				auxclick: (_view, event) => {
+					const link = event.button === 1 ? pageLinkAt(event.target) : null;
+					if (link == null) {
+						return false;
+					}
+					event.preventDefault();
+					openLink(linkValue(link), event);
 					return true;
 				}
 			}
 		}
 	});
+}
+
+// ⇧-click selects up to it, and with ⌘ opens it in a tab in front
+function isSelecting(event: MouseEvent): boolean {
+	return event.shiftKey && !event.metaKey;
 }
 
 /**
@@ -268,13 +284,22 @@ function clickedLink(target: EventTarget | null): HTMLElement | null {
 	if (web != null) {
 		return isOpenable(web.getAttribute('href') ?? '') ? web : null;
 	}
-	const link = target.closest<HTMLElement>('a[data-type="wikilink"]');
+	return pageLinkAt(target);
+}
+
+/** The page link at `target`: the link itself, or the one on a link row, which opens it from anywhere on it */
+export function pageLinkAt(target: EventTarget | null): HTMLElement | null {
+	if (!(target instanceof Element)) {
+		return null;
+	}
 	return (
-		link ??
-		target.closest('.kioku-link-row')?.querySelector<HTMLElement>('a[data-type="wikilink"]') ??
+		target.closest<HTMLElement>(PAGE_LINK) ??
+		target.closest('.kioku-link-row')?.querySelector<HTMLElement>(PAGE_LINK) ??
 		null
 	);
 }
+
+const PAGE_LINK = 'a[data-type="wikilink"]';
 
 /**
  * Typing `[[Page]]` by hand makes it a link, as the engine reads the text typed, and `$$x$$` an equation, as in

@@ -1,9 +1,11 @@
 import React from 'react';
-import { cn, focusOnMount, foldText, rankMatch } from '@/lib';
 import { CheckIcon, PlusIcon } from '../display/icons';
-import { OVERLAY_SEARCH_BAR, OVERLAY_SEARCH_INPUT } from '../overlay/classes';
+import { cn, focusOnMount, foldText, rankMatch } from '../lib';
+import { useScrollEdges } from '../lib/use-scroll-edges';
 import { ListRow, useListNavigation } from '../overlay/List';
+import { MenuSearch } from '../overlay/MenuSearch';
 import { PopoverLabel } from '../overlay/Popover';
+import { useLibrary } from '../provider/LibraryProvider';
 
 /**
  * A search field over a list of choices, for the inside of a popover, like Notion's option and relation pickers.
@@ -21,20 +23,28 @@ export const SearchList = <GValue extends string>(
 		onQueryChange,
 		onSelect,
 		onCreate,
-		createLabel = 'Create',
+		createLabel,
 		renderCreate,
 		hint,
 		onBackspace,
 		onItemMenu,
+		onEnterWithoutHighlight,
 		header,
 		below,
-		placeholder = 'Search',
-		emptyText = 'No results',
+		placeholder: placeholderProp,
+		emptyText: emptyTextProp,
 		isFiltered = false,
-		initialHighlight = 0,
+		isLoading = false,
+		isPickedByTab = false,
+		isFocused = true,
+		initialHighlight: initialHighlightProp,
 		className
 	} = props;
+	const { labels } = useLibrary();
+	const placeholder = placeholderProp ?? labels.search;
+	const emptyText = emptyTextProp ?? labels.noResults;
 	const listRef = React.useRef<HTMLDivElement>(null);
+	const edges = useScrollEdges(listRef, 'y');
 	const needle = foldText(query.trim());
 	// Matches keep the list's order, which is the options' own order and keeps groups together
 	const shown =
@@ -45,6 +55,9 @@ export const SearchList = <GValue extends string>(
 		onCreate != null && needle !== '' && !items.some((item) => foldText(item.label) === needle);
 	const count = shown.length + (canCreate ? 1 : 0);
 	// The highlight goes back to `initialHighlight` as the query changes, which callers give for the query
+	const initialHighlight =
+		initialHighlightProp ??
+		(needle === '' && items.some((item) => item.isChecked === true) ? -1 : 0);
 	const navigation = useListNavigation({
 		count,
 		resetKey: query,
@@ -52,6 +65,8 @@ export const SearchList = <GValue extends string>(
 		listRef
 	});
 	const active = navigation.active;
+	// The row the arrow keys highlighted last, which Tab picks, where it leaves one the pointer is only over
+	const keyedRef = React.useRef(-1);
 
 	const pick = (index: number): void => {
 		const item = shown[index];
@@ -66,6 +81,7 @@ export const SearchList = <GValue extends string>(
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			event.preventDefault();
 			navigation.move(event.key === 'ArrowDown' ? 1 : -1);
+			keyedRef.current = navigation.current();
 		} else if (
 			onItemMenu != null &&
 			shown[active] != null &&
@@ -76,7 +92,17 @@ export const SearchList = <GValue extends string>(
 			onItemMenu(shown[active].value);
 		} else if (event.key === 'Enter') {
 			event.preventDefault();
-			pick(active);
+			if (active === -1) {
+				onEnterWithoutHighlight?.();
+			} else {
+				pick(active);
+			}
+		} else if (event.key === 'Tab' && isPickedByTab) {
+			// One checked already stays, where a pick would take it out
+			const isMeant = needle !== '' || keyedRef.current === active;
+			if (isMeant && shown[active]?.isChecked !== true) {
+				pick(active);
+			}
 		} else if (event.key === 'Backspace' && query === '' && onBackspace != null) {
 			onBackspace();
 		}
@@ -84,41 +110,58 @@ export const SearchList = <GValue extends string>(
 
 	return (
 		<div className={cn('flex min-h-0 flex-col', className)}>
-			<div className={OVERLAY_SEARCH_BAR}>
-				{header}
-				<input
-					ref={focusOnMount}
+			{/* Once the rows scroll under the field, a line marks where they go, as a picker's does, unless what is below
+			    the field draws its own */}
+			<div
+				className={cn(
+					'shrink-0 border-b-[0.5px] border-transparent p-(--menu-inset) transition-colors duration-100',
+					below == null && edges['data-overflow-start'] != null && 'border-separator',
+					below != null && 'pb-0'
+				)}
+			>
+				<MenuSearch
+					ref={isFocused ? focusOnMount : undefined}
+					leading={header}
 					value={query}
 					onChange={(e) => onQueryChange(e.target.value)}
 					onKeyDown={onKeyDown}
-					placeholder={placeholder}
+					// Beside chosen values' chips the field takes only what is typed, as Notion's, so no hint is cut short
+					placeholder={header == null ? placeholder : undefined}
 					aria-label={placeholder}
-					className={OVERLAY_SEARCH_INPUT}
 				/>
 			</div>
 			{below}
 			<div
 				ref={listRef}
 				role="listbox"
-				className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1"
+				// It ends on a whole row where the popup cuts it, see `useWholeRowLists`
+				className={cn(
+					'min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--menu-inset) pb-(--menu-inset)',
+					below != null && 'pt-(--menu-inset)'
+				)}
 			>
 				{hint != null && query === '' && count > 0 ? <PopoverLabel>{hint}</PopoverLabel> : null}
 				{shown.map((item, index) => {
 					const groupLabel = item.group !== shown[index - 1]?.group ? item.group : undefined;
 					return (
 						<React.Fragment key={item.value}>
-							{groupLabel != null ? <PopoverLabel>{groupLabel}</PopoverLabel> : null}
+							{groupLabel ? <PopoverLabel>{groupLabel}</PopoverLabel> : null}
 							<ListRow
-								aria-selected={item.isSelected === true}
+								aria-selected={item.isChecked === true}
 								aria-label={item.label}
 								{...navigation.row(index)}
 								onClick={() => pick(index)}
 								className={cn('group/item', item.trailing != null ? 'pr-1' : 'pr-7')}
 							>
+								{item.leading != null ? (
+									<span className="-ml-1 flex opacity-0 group-hover/item:opacity-100 group-data-highlighted/item:opacity-100">
+										{item.leading}
+									</span>
+								) : null}
 								<span className="flex min-w-0 flex-1 items-center gap-2 truncate">
 									{item.content ?? item.label}
 								</span>
-								{item.isSelected === true ? (
+								{item.isChecked === true ? (
 									<CheckIcon
 										className={cn('text-base-content', item.trailing == null && 'absolute right-2')}
 									/>
@@ -140,7 +183,7 @@ export const SearchList = <GValue extends string>(
 						onClick={() => pick(shown.length)}
 					>
 						<PlusIcon />
-						<span className="text-muted shrink-0">{createLabel}</span>
+						<span className="text-muted shrink-0">{createLabel ?? labels.create}</span>
 						{renderCreate != null ? (
 							renderCreate(query.trim())
 						) : (
@@ -148,7 +191,9 @@ export const SearchList = <GValue extends string>(
 						)}
 					</ListRow>
 				) : null}
-				{count === 0 ? <div className="text-subtle px-2 py-1.5 text-sm">{emptyText}</div> : null}
+				{count === 0 && !isLoading ? (
+					<div className="text-subtle px-2 py-1.5 text-sm">{emptyText}</div>
+				) : null}
 			</div>
 		</div>
 	);
@@ -170,6 +215,8 @@ export interface TSearchListProps<GValue extends string> {
 	onBackspace?: () => void;
 	/** → at the query's end or ⌘Enter on a highlighted item, such as to open an option's ⋯ menu */
 	onItemMenu?: (value: GValue) => void;
+	/** Enter while no row is highlighted, such as to close a picker that opened on its chosen value */
+	onEnterWithoutHighlight?: () => void;
 	/** Shown before the field, such as chips of chosen values */
 	header?: React.ReactNode;
 	/** Shown under the field, over the list, such as a link's title */
@@ -177,7 +224,17 @@ export interface TSearchListProps<GValue extends string> {
 	placeholder?: string;
 	emptyText?: string;
 	isFiltered?: boolean;
-	/** The item highlighted at first, such as the chosen one, so Enter keeps it */
+	/** Tab picks the row highlighted by what is typed or by the arrow keys, for an owner that closes by it */
+	isPickedByTab?: boolean;
+	/** Takes focus as it shows, which a list that shows on its own rather than by a press leaves where it is */
+	isFocused?: boolean;
+	/** The items are still on their way, so an empty list says nothing rather than that nothing was found */
+	isLoading?: boolean;
+	/**
+	 * The item highlighted at first and again as the query changes, the first by default, so Enter picks it. A list
+	 * with a chosen value opens on it, checked, with nothing highlighted until the pointer or the keys put it somewhere
+	 * or something is typed, as Notion's pickers do
+	 */
 	initialHighlight?: number;
 	className?: string;
 }
@@ -187,9 +244,11 @@ export interface TSearchListItem<GValue extends string> {
 	/** Matched by the search and read by screen readers */
 	label: string;
 	content?: React.ReactNode;
-	/** Items with the same group follow each other under its label */
+	/** Items with the same group follow each other under its label; without one, or with an empty one, under none */
 	group?: string;
-	isSelected?: boolean;
+	isChecked?: boolean;
+	/** A control before the content shown on hover, such as an option's ⋮⋮ */
+	leading?: React.ReactNode;
 	/** A control at the row's end shown on hover, such as an option's ⋯ */
 	trailing?: React.ReactNode;
 }

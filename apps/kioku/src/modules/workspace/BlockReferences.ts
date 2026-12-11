@@ -4,7 +4,7 @@ import {
 	type BlockSpan,
 	type EmbedTarget,
 	type Shown,
-	type ViewBlockChange
+	type ViewBlockEdit
 } from '@/environment';
 import { byteLength, type TBlockPlaces, type TPageChange } from '../editor';
 import type { WorkspaceCx } from './WorkspaceCx';
@@ -124,15 +124,14 @@ export class BlockReferences {
 	 */
 	async editEmbeddedView(
 		path: string,
-		at: { anchor: string | null; view: number; tab: number | null },
+		at: { anchor: string | null; view: number },
 		base: string,
-		change: ViewBlockChange
+		edit: ViewBlockEdit
 	): Promise<void> {
-		const { anchor, view, tab } = at;
+		const { anchor, view } = at;
 		await this.writes.run({
 			flush: [path],
-			send: () =>
-				commands.editEmbeddedView(this.workspace.root, path, anchor, view, tab, base, change),
+			send: () => commands.editEmbeddedView(this.workspace.root, path, anchor, view, base, edit),
 			refresh: { paths: [path] }
 		});
 	}

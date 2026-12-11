@@ -95,9 +95,26 @@ test.describe('page panel', () => {
 		await expect(properties.getByRole('listitem', { name: 'status' })).toContainText('draft');
 		// The page's own icon isn't one of its properties
 		await expect(properties.getByRole('listitem', { name: 'icon' })).toHaveCount(0);
+		// One column of values, as Get Info's: Info's start where the properties' do, all left-aligned
+		const textX = (text: Locator): Promise<number> =>
+			text.evaluate((element) => {
+				const range = document.createRange();
+				range.selectNodeContents(element);
+				return Math.round(range.getBoundingClientRect().x);
+			});
+		const words = panel(page).getByRole('group', { name: 'Words' });
+		await expect(words).toContainText('4');
+		// Read together once the panel has eased open
+		await expect
+			.poll(
+				async () =>
+					(await textX(words.getByText('4', { exact: true }))) -
+					(await textX(properties.getByText('Dec 2, 2026', { exact: true })))
+			)
+			.toBe(0);
 
 		await properties.locator('[data-property="due"]').click();
-		await page.getByRole('gridcell', { name: '9 Dec 2026', exact: true }).click();
+		await page.getByRole('gridcell', { name: 'Dec 9, 2026', exact: true }).click();
 		await expectPage(workspace, 'garden-plan.md', {
 			title: 'Garden plan',
 			properties: { status: 'draft', due: '2026-12-09', icon: '🍅' },
@@ -118,11 +135,11 @@ test.describe('page panel', () => {
 		});
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
-			.toBe('$kioku: workspace@1\nproperties:\n  Planted: date\n');
+			.toBe('format: 1\n\nproperties:\n  - name: Planted\n    type: date\n');
 
 		// It edits with its type's editor
 		await properties.locator('[data-property="Planted"]').click();
-		await page.getByRole('gridcell', { name: '30 Nov 2026', exact: true }).click();
+		await page.getByRole('gridcell', { name: 'Nov 30, 2026', exact: true }).click();
 		await expect
 			.poll(() => workspace.read('garden-plan.md'))
 			.toContain('icon: 🍅\nPlanted: 2026-11-30\n---');
@@ -301,9 +318,10 @@ test.describe('page panel', () => {
 		await expect(windowTabs(page)).toHaveCount(1);
 		await expect(sidebarTab(page, 'Pages')).toHaveAttribute('aria-selected', 'true');
 
-		// Escape, the current version or the bar's close goes back to the page
+		// Escape, the current version or the bar's close goes back to the page, and Escape leaves the panel open
 		await page.keyboard.press('Escape');
 		await expect(version).toBeHidden();
+		await expect(history).toBeVisible();
 		await expect(editor(page)).toContainText('Tomatoes by the wall.');
 		await older.click();
 		await history.getByRole('button', { name: /^Edited · Move the tomatoes/ }).click();
@@ -312,15 +330,56 @@ test.describe('page panel', () => {
 		await version.getByRole('button', { name: 'Back to the page' }).click();
 		await expect(version).toBeHidden();
 
-		// Restore writes it as your edit and shows the page again
+		// Restore writes it as your edit and shows the page again. It is a word on the bar, at the weight a version's
+		// header gives it, no filled accent of its own
 		await older.click();
-		await version.getByRole('button', { name: 'Restore version' }).click();
+		const restore = version.getByRole('button', { name: 'Restore version' });
+		await page.mouse.move(0, 0);
+		await expect(restore).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		await restore.click();
 		await expectPage(workspace, 'garden-plan.md', {
 			title: 'Garden plan',
 			body: 'Tomatoes along the fence.\n'
 		});
 		await expect(version).toBeHidden();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
+	});
+
+	test('should restore a version from before a rename with its name, and undo it', async ({
+		page,
+		workspace
+	}) => {
+		const old =
+			'---\ntitle: Lisbon\n---\nTrams up the hill, then coffee by the river.\n\nSee [[lisbon/day-1]].\n';
+		const now =
+			'---\ntitle: Porto\n---\nTrams up the hill, then coffee by the river.\n\nSee [[porto/day-1]].\n\nPort.\n';
+		await workspace.write('lisbon.md', old);
+		await fs.mkdir(path.join(workspace.root, 'lisbon'));
+		await workspace.write('lisbon/day-1.md', '---\ntitle: Day 1\n---\nArrive.\n');
+		workspace.commit('Plan Lisbon');
+		await fs.rm(path.join(workspace.root, 'lisbon.md'));
+		await fs.rename(path.join(workspace.root, 'lisbon'), path.join(workspace.root, 'porto'));
+		await workspace.write('porto.md', now);
+		workspace.commit('Go to Porto');
+		await openPage(page, workspace, 'Porto');
+		await page.keyboard.press('Meta+Shift+i');
+		const history = panel(page).getByRole('list', { name: 'Page history' });
+		const version = page.getByRole('main').getByRole('toolbar', { name: 'Version' });
+		const title = page.getByRole('textbox', { name: 'Page title' });
+
+		await history.getByRole('button', { name: /^Created · Plan Lisbon/ }).click();
+		await version.getByRole('button', { name: 'Restore version' }).click();
+		await expect(version).toBeHidden();
+		await expect(title).toHaveText('Lisbon');
+		await expect.poll(() => workspace.read('lisbon.md').catch(() => '')).toBe(old);
+		expect(await workspace.exists('lisbon/day-1.md')).toBe(true);
+		expect(await workspace.exists('porto.md')).toBe(false);
+		await expect(editor(page)).not.toContainText('Port.');
+
+		await page.getByRole('button', { name: 'Undo' }).click();
+		await expect(title).toHaveText('Porto');
+		await expect.poll(() => workspace.read('porto.md').catch(() => '')).toBe(now);
+		await expect(editor(page)).toContainText('Port.');
 	});
 
 	test("should start a page's history where it was made from a template, and date an import by Notion's time", async ({
@@ -347,7 +406,7 @@ test.describe('page panel', () => {
 
 		await sidebar(page).getByRole('treeitem', { name: 'Old notes', exact: true }).click();
 		const info = panel(page).getByRole('region', { name: 'Info' });
-		await expect(info.getByRole('group', { name: 'Created' })).toContainText('26 Aug 2024');
+		await expect(info.getByRole('group', { name: 'Created' })).toContainText('Aug 26, 2024');
 		// `created:` is the page's own, not a property
 		await expect(panel(page).getByText('created', { exact: true })).toHaveCount(0);
 	});
@@ -370,7 +429,7 @@ test.describe('page panel', () => {
 		await expect(panel(page).getByRole('list', { name: 'Page history' })).toBeVisible();
 		await expect(panel(page).getByRole('button', { name: 'Contents' })).toHaveCount(0);
 
-		// A docked peek has its own, for its page, opened from its own Page info, while the tab's stays
+		// A docked peek has its own, for its page, opened from its own Page info; the tab's gives the peek its place
 		const row = page.getByRole('row').filter({ hasText: 'Piranesi' });
 		await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }));
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
@@ -379,9 +438,9 @@ test.describe('page panel', () => {
 		await expect(pageInfo(peek)).toHaveAttribute('aria-pressed', 'false');
 		await pageInfo(peek).click();
 		await expect(panel(peek).getByLabel('Path reading-list/piranesi.md')).toBeVisible();
-		await expect(panel(tabPane(page)).getByLabel('Path reading-list')).toBeVisible();
+		await expect(panel(tabPane(page)).getByLabel('Path reading-list')).toBeHidden();
 		await expect(pageInfo(peek)).toHaveAttribute('aria-pressed', 'true');
-		await expect(pageInfo(tabPane(page))).toHaveAttribute('aria-pressed', 'true');
+		await expect(pageInfo(tabPane(page))).toHaveAttribute('aria-pressed', 'false');
 
 		// ⇧⌘I acts on the pane with the keys, the peek's here, as Escape in it closes it before the peek
 		await peek.locator('[data-peek]').focus();
@@ -434,6 +493,11 @@ test.describe('page contents', () => {
 
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
 		await expect(panel(page)).toContainText('No headings yet');
+		// In the middle of the panel's body, as an empty pane's message
+		const body = await box(panel(page).locator('[data-page-panel-body]'));
+		const message = await box(panel(page).getByText('No headings yet'));
+		expect(Math.abs(message.y + message.height / 2 - (body.y + body.height / 2))).toBeLessThan(40);
+		expect(Math.abs(message.x + message.width / 2 - (body.x + body.width / 2))).toBeLessThan(4);
 	});
 
 	test('should scroll to a heading, open its toggle, keep the caret and follow the scroll', async ({

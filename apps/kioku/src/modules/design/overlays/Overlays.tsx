@@ -1,5 +1,7 @@
 import type React from 'react';
 import {
+	ActionMenu,
+	AnchoredTooltip,
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuTrigger,
@@ -22,6 +24,7 @@ import {
 	MenuLabel,
 	MenuRadioGroup,
 	MenuRadioItem,
+	MenuSearch,
 	MenuSeparator,
 	MenuShortcut,
 	MenuSubContent,
@@ -30,9 +33,11 @@ import {
 	MenuSwitchItem,
 	MenuTrailing,
 	MenuTrigger,
+	PointerActionMenu,
 	PointerMenu,
 	Popover,
 	PopoverContent,
+	PopoverControlRow,
 	PopoverDrillItem,
 	PopoverHeader,
 	PopoverItem,
@@ -43,15 +48,22 @@ import {
 	PopoverSubTrigger,
 	PopoverTrigger,
 	PopupSurface,
-	Tooltip
+	Row,
+	RowCheck,
+	RowTrailing,
+	SubmenuTrailing,
+	Tooltip,
+	TooltipSide
 } from '@/components';
 import type { TCategoryContent } from '../categories';
 import { Floating } from './Floating';
 import { Lists } from './Lists';
 import { Menus } from './Menus';
+import { Rows } from './Rows';
 
 const Overlays: React.FC = () => (
 	<>
+		<Rows />
 		<Menus />
 		<Lists />
 		<Floating />
@@ -61,6 +73,10 @@ const Overlays: React.FC = () => (
 export const OVERLAYS: TCategoryContent = {
 	Examples: Overlays,
 	covers: [
+		Row,
+		RowTrailing,
+		RowCheck,
+		SubmenuTrailing,
 		Menu,
 		MenuTrigger,
 		MenuContent,
@@ -76,6 +92,7 @@ export const OVERLAYS: TCategoryContent = {
 		MenuFoot,
 		MenuFootLink,
 		MenuShortcut,
+		MenuSearch,
 		MenuSubmenu,
 		MenuSubTrigger,
 		MenuSubContent,
@@ -83,6 +100,8 @@ export const OVERLAYS: TCategoryContent = {
 		ContextMenuTrigger,
 		ContextMenuContent,
 		PointerMenu,
+		ActionMenu,
+		PointerActionMenu,
 		Popover,
 		PopoverTrigger,
 		PopoverContent,
@@ -94,6 +113,7 @@ export const OVERLAYS: TCategoryContent = {
 		PopoverSubContent,
 		PopoverHeader,
 		PopoverDrillItem,
+		PopoverControlRow,
 		Dialog,
 		DialogContent,
 		DialogHeader,
@@ -101,7 +121,9 @@ export const OVERLAYS: TCategoryContent = {
 		DialogDescription,
 		DialogBody,
 		DialogFooter,
+		AnchoredTooltip,
 		Tooltip,
+		TooltipSide,
 		ListRow,
 		ListSubmenu,
 		PopupSurface

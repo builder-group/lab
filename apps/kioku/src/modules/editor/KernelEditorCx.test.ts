@@ -3,14 +3,14 @@ import { undo } from 'prosemirror-history';
 import { Fragment, type Node } from 'prosemirror-model';
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { BUILT_IN_BLOCKS } from './blocks';
 import { KernelEditorCx } from './KernelEditorCx';
 import type { TMarkdownHost } from './markdown/host';
 import { AttrsStep } from './model/attrs-step';
 import { PLACED } from './model/page-source';
-import { emptyBlock } from './model/read';
-import { newBlock } from './ops/blocks';
+import { emptyBlock, emptyLine } from './model/read';
+import { newBlock, newHolding } from './ops/blocks';
 import { BlockRegistry } from './spec/registry';
 import { isOpen, setOpen } from './state/view-state';
 import { crateHost } from './testing/crate-host';
@@ -57,6 +57,87 @@ describe('KernelEditorCx class', () => {
 		expect(editor.currentText()).toBe(
 			page.replace('Middle', 'Middle, by an agent').replace('Last', 'Last.')
 		);
+	});
+
+	it('should keep the caret in a block an outside change gave only its anchor', async () => {
+		// Prepare
+		const { editor, view } = await mount('Intro\n\n:::synced\n\nOne\n\n:::\n\nAfter\n');
+		const caret = lineEnd(view.state.doc, 'One');
+		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, caret)));
+
+		// Act
+		const received = await editor.receive('Intro\n\n:::synced ^one\n\nOne\n\n:::\n\nAfter\n');
+
+		// Assert
+		expect(received).toBe('applied');
+		expect(view.state.selection.from).toBe(caret);
+		type(view, 'One', '!');
+		await editor.settle();
+		expect(editor.currentText()).toBe('Intro\n\n:::synced ^one\n\nOne!\n\n:::\n\nAfter\n');
+	});
+
+	it('should keep the caret and the empty line before it when an outside change anchors a new synced block', async () => {
+		// Prepare: Enter twice after a quote, then a synced block from / on the second empty line, saved without its
+		// anchor; the synced block's empty first block isn't in the file
+		const { editor, view } = await mount('> A quote\n\n> Next\n');
+		const synced = registry.get('synced');
+		if (synced == null) {
+			throw new Error('No synced block');
+		}
+		const after = view.state.doc.child(0).nodeSize;
+		const made = newHolding(synced, [emptyBlock('text')]);
+		const tr = view.state.tr.insert(after, [emptyBlock('text'), made]);
+		// In the line of the synced block's first block: past the empty line, into the synced block, past its own line
+		// and into its group, block and line
+		const inside = after + emptyBlock('text').nodeSize + 1 + emptyLine().nodeSize + 3;
+		view.dispatch(tr.setSelection(TextSelection.create(tr.doc, inside)));
+		await editor.settle();
+		expect(editor.currentText()).toBe('> A quote\n\n\n:::synced\n:::\n\n> Next\n');
+
+		// Act: Rust writes its anchor
+		const received = await editor.receive('> A quote\n\n\n:::synced ^synced\n:::\n\n> Next\n');
+
+		// Assert
+		expect(received).toBe('applied');
+		expect(view.state.doc.childCount).toBe(4);
+		expect(view.state.selection.$from.node(1).attrs['kind']).toBe('synced');
+		view.dispatch(view.state.tr.insertText('Water the beds'));
+		await editor.settle();
+		expect(editor.currentText()).toBe(
+			'> A quote\n\n\n:::synced ^synced\n\nWater the beds\n\n:::\n\n> Next\n'
+		);
+	});
+
+	it('should keep the typing and the anchor when an outside change anchors the block being typed in', async () => {
+		// Prepare: typed while Rust writes the block's anchor, with saves held until the editor takes it
+		const { editor, view } = await mount('Intro\n\n:::synced\n\nOne\n\n:::\n\nAfter\n');
+		const release = editor.holdSaves();
+		type(view, 'One', '!');
+
+		// Act
+		const received = await editor.receive('Intro\n\n:::synced ^one\n\nOne\n\n:::\n\nAfter\n');
+		release();
+		await editor.settle();
+
+		// Assert
+		expect(received).toBe('applied');
+		expect(editor.currentText()).toBe('Intro\n\n:::synced ^one\n\nOne!\n\n:::\n\nAfter\n');
+	});
+
+	it('should keep the typing over an outside change of the same block that is more than an anchor', async () => {
+		// Prepare
+		const { editor, view } = await mount('Intro\n\n:::synced\n\nOne\n\n:::\n\nAfter\n');
+		const release = editor.holdSaves();
+		type(view, 'One', '!');
+
+		// Act
+		const received = await editor.receive('Intro\n\n:::synced ^one\n\nUno\n\n:::\n\nAfter\n');
+		release();
+		await editor.settle();
+
+		// Assert
+		expect(received).toBe('conflict');
+		expect(editor.currentText()).toBe('Intro\n\n:::synced\n\nOne!\n\n:::\n\nAfter\n');
 	});
 
 	it('should keep a save when the page hands back the text from before it while it is written', async () => {
@@ -159,34 +240,64 @@ describe('KernelEditorCx class', () => {
 		expect(lines(view)).toEqual(['One', 'Two, by an agent']);
 	});
 
-	it('should save typing into an empty line saved before', async () => {
-		// Prepare: a new empty line, saved while it writes nothing
-		const { editor, view, changes } = await mount('One\n\nTwo\n');
+	it('should save a line left empty, then what is typed into it, and take it out again', async () => {
+		// Prepare
+		const page = 'One\n\nTwo\n';
+		const { editor, view, changes } = await mount(page);
 		const end = view.state.doc.child(0).nodeSize;
-		view.dispatch(view.state.tr.insert(end, emptyBlock('text')));
-		await editor.settle();
 
 		// Act
+		view.dispatch(view.state.tr.insert(end, emptyBlock('text')));
+		await editor.settle();
 		view.dispatch(view.state.tr.insertText('New', end + 2));
 		await editor.settle();
+		view.dispatch(view.state.tr.delete(end + 2, end + 5));
+		await editor.settle();
+		type(view, 'Two', '!');
+		await editor.settle();
+		view.dispatch(view.state.tr.delete(end, end + 4));
+		await editor.settle();
 
 		// Assert
-		expect(changes.at(-1)).toBe('One\n\nNew\n\nTwo\n');
+		expect(changes).toEqual([
+			'One\n\n\nTwo\n',
+			'One\n\nNew\n\nTwo\n',
+			'One\n\n\nTwo\n',
+			'One\n\n\nTwo!\n',
+			'One\n\nTwo!\n'
+		]);
 	});
 
-	it('should save typing elsewhere after an empty line was saved', async () => {
+	it('should read the empty lines between blocks, and copy them when a block beside them changes', async () => {
 		// Prepare
-		const { editor, view, changes } = await mount('One\n\nTwo\n');
-		const end = view.state.doc.child(0).nodeSize;
-		view.dispatch(view.state.tr.insert(end, emptyBlock('text')));
+		const page = '# Plan\n\n\n  One\n\n\n\n* a\n\n\n* b\n';
+		const { editor, view, changes } = await mount(page, { isHeadingTitle: true });
+		const shown = lines(view);
+
+		// Act
+		type(view, 'a', '!');
+		await editor.settle();
+
+		// Assert
+		expect(shown).toEqual(['', 'One', '', '', 'a', '', 'b']);
+		expect(changes).toEqual([page.replace('* a', '* a!')]);
+	});
+
+	it('should keep an empty line at the end in the editor alone, below what an outside change adds', async () => {
+		// Prepare
+		const { editor, view, changes } = await mount('One\n');
+		view.dispatch(view.state.tr.insert(view.state.doc.content.size, emptyBlock('text')));
 		await editor.settle();
 
 		// Act
-		type(view, 'Two', '!');
+		await editor.receive('One\n\n\nTwo, by an agent\n');
+		const received = lines(view);
+		view.dispatch(view.state.tr.insertText('Three', view.state.doc.content.size - 2));
 		await editor.settle();
 
 		// Assert
-		expect(changes.at(-1)).toBe('One\n\nTwo!\n');
+		expect(received).toEqual(['One', '', 'Two, by an agent', '']);
+		expect(changes.at(-1)).toBe('One\n\n\nTwo, by an agent\n\nThree\n');
 	});
 
 	it('should save a line the / menu turned into a to-do while the line’s first save was on its way', async () => {
@@ -270,8 +381,8 @@ describe('KernelEditorCx class', () => {
 	it('should list headings and toggle headings as typed, and count words', async () => {
 		// Prepare
 		// The text after a frontmatter with `title:`, whose leading level-1 heading is an ordinary heading
-		const page = '# Plan\n\nSome words here\n\n:::toggle Details {level=2}\n### Inside\n:::\n';
-		const { editor, view } = await mount(page, { hasTitleKey: true });
+		const page = '# Plan\n\nSome words here\n\n:::toggle Details {heading=2}\n### Inside\n:::\n';
+		const { editor, view } = await mount(page);
 
 		// Act
 		view.dispatch(view.state.tr.insert(view.state.doc.content.size, heading('Next', 2)));
@@ -288,7 +399,7 @@ describe('KernelEditorCx class', () => {
 
 	it('should leave out a leading level-1 heading while it is the title, and keep it on a save', async () => {
 		// Prepare
-		const { editor, view, changes } = await mount('# Plan\n\nBeds\n');
+		const { editor, view, changes } = await mount('# Plan\n\nBeds\n', { isHeadingTitle: true });
 
 		// Act
 		type(view, 'Beds', '!');
@@ -300,16 +411,53 @@ describe('KernelEditorCx class', () => {
 		expect(changes).toEqual(['# Plan\n\nBeds!\n']);
 	});
 
+	it('should show a leading level-1 heading as a block unless told it is the title', async () => {
+		// Prepare: a part of a page, such as a gallery card's start or a review's first section, is told nothing
+		const page = '# Plan\n\nBeds\n';
+
+		// Act
+		const { editor, view } = await mount(page);
+
+		// Assert
+		expect(lines(view)).toEqual(['Plan', 'Beds']);
+		expect(editor.outline().map((h) => [h.level, h.text])).toEqual([[1, 'Plan']]);
+	});
+
+	it('should tell the outline only of a change of its headings, not of typing elsewhere', async () => {
+		// Prepare: the Contents of a long page redraws on what the outline tells it, so typing in a paragraph must not
+		const { editor, view } = await mount(
+			'## Plan\n\nBeds\n\n:::toggle Tog {heading=2}\n### Inside\n:::\n'
+		);
+		const told = vi.fn();
+		editor.onOutlineChange(told);
+		const before = editor.outline();
+
+		// Act
+		type(view, 'Beds', ' and paths');
+
+		// Assert
+		expect(editor.outline()).toBe(before);
+		expect(told).not.toHaveBeenCalled();
+
+		// Act: a heading renamed, also one nested in a toggle
+		type(view, 'Inside', ' out');
+
+		// Assert
+		expect(told).toHaveBeenCalledTimes(1);
+		expect(editor.outline().map((h) => h.text)).toEqual(['Plan', 'Tog', 'Inside out']);
+		expect(editor.headingElement(2)?.textContent).toBe('Inside out');
+	});
+
 	it('should reveal a heading in a closed toggle without moving the caret', async () => {
 		// Prepare
 		const { editor, view } = await mount('First\n\n:::toggle Tog\n## Hidden\n:::\n');
 		const caret = lineEnd(view.state.doc, 'First');
 		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, caret)));
-		const hidden = editor.outline().find((h) => h.text === 'Hidden');
+		const hidden = editor.outline().findIndex((h) => h.text === 'Hidden');
 		const toggleAt = view.state.doc.child(0).nodeSize;
 
 		// Act
-		editor.reveal(hidden?.pos ?? -1);
+		editor.revealHeading(hidden);
 
 		// Assert
 		expect(isOpen(view.state, toggleAt)).toBe(true);
@@ -382,6 +530,40 @@ describe('KernelEditorCx class', () => {
 			expect(errors).toEqual([]);
 			expect(lines(view)).toEqual(['One, by an agent', 'Two typed']);
 			expect(changes).toEqual(['One, by an agent\n\nTwo typed\n']);
+		});
+
+		it('should save what can’t be written as its block is as plain text, keep the block, and save it once it can', async () => {
+			// Prepare: a page link whose page's name a link can't hold, in a quote
+			let tells = 0;
+			const { editor, view, changes } = await mount('One\n\n> Two\n>\n> Three\n', {
+				onSavedPlain: () => (tells += 1)
+			});
+			const link = view.state.schema.nodes['wiki_link']?.create({ target: 'a]]b' });
+			const at = lineEnd(view.state.doc, 'Three');
+
+			// Act
+			view.dispatch(view.state.tr.insert(at, link ?? []));
+			await editor.settle();
+			const shown = view.state.doc.toString();
+			type(view, 'One', '!');
+			await editor.settle();
+			type(view, 'Two', '!');
+			await editor.settle();
+			const afterTyping = view.state.doc.toString();
+			const linkAt = at + 2;
+			view.dispatch(view.state.tr.delete(linkAt, linkAt + 1));
+			await editor.settle();
+
+			// Assert
+			expect(shown).toContain('wiki_link');
+			expect(afterTyping).toContain('wiki_link');
+			expect(changes).toEqual([
+				'One\n\n> Two\n>\n> Threea]]b\n',
+				'One!\n\n> Two\n>\n> Threea]]b\n',
+				'One!\n\n> Two!\n>\n> Threea]]b\n',
+				'One!\n\n> Two!\n>\n> Three\n'
+			]);
+			expect(tells).toBe(1);
 		});
 
 		it('should tell a save refused again after recovering, once, and try again with the next change', async () => {
@@ -478,9 +660,10 @@ function lines(view: EditorView): string[] {
 async function mount(
 	text: string,
 	options: {
-		hasTitleKey?: boolean;
+		isHeadingTitle?: boolean;
 		host?: TMarkdownHost;
 		readText?: () => Promise<string | null>;
+		onSavedPlain?: () => void;
 		onSaveRefused?: (error: unknown) => void;
 	} = {}
 ): Promise<{ editor: KernelEditorCx; view: EditorView; changes: string[] }> {
@@ -492,9 +675,10 @@ async function mount(
 		label: 'Page text',
 		plugins: [],
 		isReadOnly: () => false,
-		hasTitleKey: () => options.hasTitleKey ?? false,
+		isHeadingTitle: () => options.isHeadingTitle ?? false,
 		onChange: (next) => changes.push(next),
 		readText: options.readText,
+		onSavedPlain: options.onSavedPlain,
 		onSaveRefused:
 			options.onSaveRefused ??
 			((error) => {

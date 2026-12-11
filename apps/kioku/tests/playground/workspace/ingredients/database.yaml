@@ -1,4 +1,3 @@
-$kioku: database@1
 title: Ingredients
 icon: 🧺
 properties:
@@ -14,14 +13,14 @@ properties:
   - name: Used in
     type: rollup
     relation: Recipes
-    property: Name
+    property: title
     function: count
 
 views:
   - name: All ingredients
     sort:
       - property: Kind
-        order: ascending
+        direction: ascending
   - name: Shopping
     type: list
     filter:

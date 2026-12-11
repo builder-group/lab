@@ -3,7 +3,9 @@
 //! once its stamp changed: adding, removing or renaming an entry changes the folder's. While a watcher follows the
 //! workspace, only the folders it names are read again, and the others aren't checked at all, see `files::fresh`.
 
+use crate::common::clock;
 use crate::environment::workspace;
+use crate::modules::files;
 use crate::modules::files::fresh::{self, Reader};
 use crate::modules::index::{stamp_of, Stamp};
 use kioku_format::layout::DATABASE_FILE;
@@ -12,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::SystemTime;
 
 // The last walk, kept in the workspace's entry of the registry
 #[derive(Default)]
@@ -127,7 +129,7 @@ fn walk(root: &Path, mut visit: impl FnMut(&Folder)) -> Result<(), String> {
 fn read_folder(root: &Path, dir: &Path, stamp: Stamp) -> Folder {
     let mut folder = Folder {
         stamp: is_settled(stamp).then_some(stamp),
-        path: crate::modules::files::relative(root, dir),
+        path: files::relative(root, dir),
         subfolders: Vec::new(),
         pages: Vec::new(),
         has_database: false,
@@ -136,13 +138,9 @@ fn read_folder(root: &Path, dir: &Path, stamp: Stamp) -> Folder {
         return folder;
     };
     for entry in read.flatten() {
-        let name = entry.file_name().to_string_lossy().to_string();
-        let Ok(file_type) = entry.file_type() else {
+        let Some((name, file_type)) = files::listed(&entry) else {
             continue;
         };
-        if name.starts_with('.') || file_type.is_symlink() {
-            continue;
-        }
         if file_type.is_dir() {
             folder.subfolders.push(entry.path());
         } else if name == DATABASE_FILE {
@@ -157,10 +155,7 @@ fn read_folder(root: &Path, dir: &Path, stamp: Stamp) -> Folder {
 /// A stamp taken over a second after the change, so a second change within the file system's time
 /// resolution can't hide behind it
 pub fn is_settled(stamp: Stamp) -> bool {
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_nanos() as i64)
-        .unwrap_or(0);
+    let now = clock::nanos(SystemTime::now());
     return now - stamp.0.max(stamp.1) > 1_000_000_000;
 }
 

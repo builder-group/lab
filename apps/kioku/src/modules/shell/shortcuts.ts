@@ -22,11 +22,13 @@ const MENU_NAMES: Record<AppMenu, string> = {
 	toggle_sidebar: 'Show or hide the sidebar',
 	show_changes: 'Versions',
 	toggle_page_panel: 'Page info',
-	toggle_markdown_mode: 'Edit as Markdown',
+	toggle_text_mode: 'Edit as Markdown or YAML',
 	next_tab: 'Next tab',
 	previous_tab: 'Previous tab',
-	open_settings: 'Settings',
-	close_workspace: 'Close workspace'
+	open_settings: 'Kioku settings',
+	close_workspace: 'Close workspace',
+	find: 'Find in page',
+	show_shortcuts: 'Keyboard shortcuts'
 };
 
 /** ⌘[ and ⌘] like Notion, and ⌃Tab and ⌃⇧Tab like browsers, beside the menu's ⇧⌘[ and ⇧⌘] */

@@ -1,7 +1,7 @@
 import React from 'react';
 import * as library from '@/components';
 import { InputGroup, SearchIcon, SegmentedControl, Tooltip, type TIcon } from '@/components';
-import { foldText } from '@/lib';
+import { foldText } from '@/components';
 import { Row, Section } from '../kit/Section';
 import { shortName, useTokens } from '../kit/tokens';
 
@@ -16,11 +16,11 @@ export const TypeFoundations: React.FC = () => {
 		<div ref={setElement} className="contents">
 			<Section
 				title="Type"
-				doc="Inter for everything, Geist Mono for code. The app's chrome reads the --text-* scale and page content Notion's --content-* sizes."
+				doc="The system font, SF Pro on a Mac, for everything, and the system's monospace for code. The chrome reads macOS's text styles in the --text-* scale, with no tracking, and page content the --content-* sizes, each a ratio of one body size, --content-body-base."
 			>
 				<Row
 					label="App scale"
-					rule="13px is the app's text; 12px for meta and labels; larger only for titles"
+					rule="macOS's text styles: 13/16 is the app's text, 11/14 for secondary text, small headings and tooltips; larger only for titles"
 					isWide
 				>
 					<TypeList tokens={appScale} prefix="--text-" />
@@ -50,7 +50,12 @@ const TypeList: React.FC<{ tokens: { name: string; value: string }[]; prefix: st
 					<span className="text-subtle w-28 shrink-0 text-xs">
 						{shortName(token, prefix)} · {token.value}
 					</span>
-					<span className="text-base-content truncate" style={{ fontSize: `var(${token.name})` }}>
+					{/* A line as tall as its size, so a large sample isn't cut through its glyphs, and wrapping, so a
+					specimen always shows its whole sample */}
+					<span
+						className="text-base-content min-w-0 leading-[1.3] text-pretty"
+						style={{ fontSize: `var(${token.name})` }}
+					>
 						Notes in plain files you own
 					</span>
 				</div>
@@ -61,7 +66,9 @@ const TypeList: React.FC<{ tokens: { name: string; value: string }[]; prefix: st
 
 /** A size token rather than a color or a line height, such as `--text-sm` or `--content-h1` */
 function isSize(token: { name: string; value: string }): boolean {
-	return /^\d+(\.\d+)?(px|rem)$/.test(token.value) && !/line|lead|row|name/.test(token.name);
+	return (
+		/^\d+(\.\d+)?(px|rem)$/.test(token.value) && !/line|lead|row|room|name|radius/.test(token.name)
+	);
 }
 
 /** A size's pixels, a rem at the window's 16px */
@@ -85,7 +92,7 @@ const IconGrid: React.FC = () => {
 		>
 			<Row
 				label="Sizes"
-				rule="12px for marks only, 14px in controls, chips and menu rows, 16px in the sidebar, 20px for a whole thing"
+				rule="12px for marks only, 14px in controls, 16px in menu and list rows, 18px in the sidebar and top bars, 20px for a whole thing; the stroke follows the size, SF Regular's weight at each"
 			>
 				<SegmentedControl<TIconSize>
 					value={size}
@@ -94,7 +101,6 @@ const IconGrid: React.FC = () => {
 				/>
 				<InputGroup
 					icon={<SearchIcon />}
-					size="sm"
 					value={query}
 					onChange={(e) => setQuery(e.target.value)}
 					placeholder={`Search ${String(ICONS.length)} icons`}
@@ -108,9 +114,15 @@ const IconGrid: React.FC = () => {
 						<span
 							tabIndex={0}
 							aria-label={name}
-							className="text-muted hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset flex size-10 items-center justify-center rounded outline-none"
+							className="text-muted hover:bg-fill-hover hover:text-base-content focus-visible:outline-ring-inset flex size-10 items-center justify-center rounded outline-none"
 						>
-							<Icon style={{ width: `var(--icon-${size})`, height: `var(--icon-${size})` }} />
+							<Icon
+								style={{
+									width: `var(--icon-${size})`,
+									height: `var(--icon-${size})`,
+									['--icon-stroke' as string]: `var(--icon-stroke-${ICON_STROKES[size]})`
+								}}
+							/>
 						</span>
 					</Tooltip>
 				))}
@@ -122,8 +134,17 @@ const IconGrid: React.FC = () => {
 	);
 };
 
-const ICON_SIZES = ['xs', 'sm', 'base', 'lg'] as const;
+const ICON_SIZES = ['xs', 'sm', 'base', 'lg', 'xl'] as const;
 type TIconSize = (typeof ICON_SIZES)[number];
+
+// Each size's stroke, see `--icon-stroke` in the library's tokens
+const ICON_STROKES = {
+	xs: 'control',
+	sm: 'control',
+	base: 'row',
+	lg: 'row',
+	xl: 'large'
+} as const satisfies Record<TIconSize, string>;
 
 /** Every icon the library exports, by name */
 export const ICONS = Object.entries(library)

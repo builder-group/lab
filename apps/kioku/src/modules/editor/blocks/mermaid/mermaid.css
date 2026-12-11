@@ -1,12 +1,13 @@
 /*
- * Mermaid: code's card, see code.css, with Notion's tools on hover over its top-right corner, as code has them. It
- * shows its code with the diagram under it (Split), only its code (Code) or only the diagram (Preview), whose code shows
- * while the caret is in it. The preview part says which in `data-show`.
+ * Mermaid: code's card, see code.css, with Notion's tools on hover in its top-right corner, as code has them. It
+ * shows its code with the diagram under it (Split, the default), only its code (Code) or only the diagram (Preview),
+ * whose code shows while the caret is in it, as the reader picks on this device. The preview part says which in
+ * `data-show`.
  */
 .kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] > .kk-header {
 	position: absolute;
-	top: 10px;
-	right: 10px;
+	top: 4px;
+	right: 4px;
 	z-index: 2;
 	user-select: none;
 }
@@ -15,28 +16,22 @@
 	position: static;
 }
 
-.kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] .kioku-code-language {
-	padding: 0 6px;
-	font-family: var(--font-sans);
-	font-weight: var(--font-weight-medium);
-}
-
 .kioku-kernel
 	.kioku-source[data-type='mermaid']:not(:has(> .kioku-source-preview > [data-show='preview']))
 	> .kk-content {
 	display: block;
 }
 
-/* Notion's room: 36px above the code, which leaves room for the tools, and below the card's last part */
+/* Code's room, see code.css, which holds the tools above the first line */
 .kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] pre.kioku-source-code {
-	padding: 36px 22px 12px;
+	padding: var(--code-inset) 22px 12px;
 }
 
 .kioku-kernel
 	.ProseMirror
 	.kioku-source[data-type='mermaid']:has([data-show='code'])
 	pre.kioku-source-code {
-	padding-bottom: 36px;
+	padding-bottom: var(--code-inset);
 }
 
 .kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] .kioku-mermaid {
@@ -99,6 +94,15 @@
 
 .kioku-kernel .ProseMirror .kioku-mermaid-error pre {
 	color: var(--base-content);
+}
+
+/* Where the code shows above it, its error alone */
+.kioku-kernel
+	.ProseMirror
+	.kioku-source[data-type='mermaid']:is([data-editing], :has([data-show='split']))
+	.kioku-mermaid-error
+	pre {
+	display: none;
 }
 
 .kioku-kernel .ProseMirror .kioku-mermaid-empty {

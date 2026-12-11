@@ -1,8 +1,8 @@
 import { createState } from 'feature-state';
-import { tellError } from '@/components';
+import { tellError, toasts } from '@/components';
 import {
 	commands,
-	deviceRecord,
+	deviceSetting,
 	isBoolean,
 	isObject,
 	onFilesChanged,
@@ -10,6 +10,7 @@ import {
 	type FileChange,
 	type SyncStatus
 } from '@/environment';
+import { watchBusy } from '@/lib';
 
 /** How versions are made, a personal preference kept per workspace on this device */
 export interface TVersionSettings {
@@ -67,10 +68,13 @@ export class VersionsCx {
 	readonly $unversionedSince = createState<number | null>(null);
 	/** The message your edits not in a version yet would get, `null` without any */
 	readonly $message = createState<string | null>(null);
+	/** A version the person asked for is being made, see `saveByHand` */
+	readonly $isSaving = createState(false);
 
 	private readonly root: string;
 	private readonly flush: (paths: string[]) => Promise<void>;
 	private readonly isWatched: boolean;
+	private readonly isReadOnly: () => boolean;
 	// When the last edit was made
 	private lastEditAt = 0;
 	private isMounted = false;
@@ -85,16 +89,19 @@ export class VersionsCx {
 
 	/**
 	 * `flush` writes open pages' typing below `paths`, `['']` for all of them, so a version has every keystroke.
-	 * `isWatched` says a watcher in Rust tells of changes, see `WorkspaceInfo`; without one this polls.
+	 * `isWatched` says a watcher in Rust tells of changes, see `WorkspaceInfo`; without one this polls. No version is
+	 * made while `isReadOnly`, see `useIsReadOnly`.
 	 */
 	constructor(
 		root: string,
 		flush: (paths: string[]) => Promise<void> = async () => {},
-		isWatched = true
+		isWatched = true,
+		isReadOnly = () => false
 	) {
 		this.root = root;
 		this.flush = flush;
 		this.isWatched = isWatched;
+		this.isReadOnly = isReadOnly;
 		this.$settings = createState(readSettings(root));
 	}
 
@@ -106,6 +113,7 @@ export class VersionsCx {
 
 	mount(): () => void {
 		this.isMounted = true;
+		const stopBusy = watchBusy('versions', () => this.refreshing != null || this.isVersioning);
 		void this.refresh();
 		void this.refreshSync();
 		void this.watchClose();
@@ -123,7 +131,14 @@ export class VersionsCx {
 			this.scheduleBreak();
 		};
 		window.addEventListener('focus', onFocus);
+		// Settings changed in another window
+		const stopSettings = VERSION_SETTINGS.at(this.root).listen((settings) => {
+			this.$settings.set(settings);
+			this.scheduleBreak();
+		});
 		return () => {
+			stopBusy();
+			stopSettings();
 			this.isMounted = false;
 			window.clearTimeout(this.breakTimer);
 			window.clearTimeout(this.retryTimer);
@@ -222,9 +237,36 @@ export class VersionsCx {
 	// MARK: - Versions
 
 	/** Makes a version now, as ⌘S and Save version do, named `name` or the name Kioku gives it, in either setting */
-	async save(name?: string): Promise<void> {
+	async save(name?: string): Promise<TVersionMade> {
 		await this.flush(['']);
-		await this.makeVersion(name?.trim() || null);
+		return this.makeVersion(name?.trim() || null);
+	}
+
+	/**
+	 * Makes a version the person asked for, with ⌘S, Save version or its "Save with a name…", and says how it went in a
+	 * toast, since Changes, where the files go, is often not shown. A second ask while one is being made does nothing;
+	 * a failure is told as `save`'s.
+	 */
+	async saveByHand(name?: string): Promise<void> {
+		if (this.$isSaving.get()) {
+			return;
+		}
+		this.$isSaving.set(true);
+		let made: TVersionMade;
+		try {
+			made = await this.save(name);
+		} catch (error) {
+			// Writing the open pages' typing first failed
+			tellError("Couldn't save a version", error);
+			return;
+		} finally {
+			this.$isSaving.set(false);
+		}
+		if (made === 'saved') {
+			toasts.add({ title: 'Version saved', type: 'success' });
+		} else if (made === 'nothing') {
+			toasts.add({ title: 'No changes since the last version' });
+		}
 	}
 
 	/** Closing the workspace is a natural break */
@@ -248,33 +290,34 @@ export class VersionsCx {
 		await commands.versionOnClose(this.$settings.get().isAutomatic ? this.root : null);
 	}
 
-	/** Resolves to whether it saved anything. Failures are told, and tried again at the next break. */
+	/** Failures are told, and tried again at the next break */
 	private async makeVersion(
 		name: string | null,
 		options: { isBackup?: boolean } = {}
-	): Promise<boolean> {
-		if (this.isVersioning) {
-			return false;
+	): Promise<TVersionMade> {
+		if (this.isVersioning || this.isReadOnly()) {
+			return 'refused';
 		}
 		this.isVersioning = true;
-		let saved = 0;
+		let saved: number;
 		try {
 			saved = await commands.makeVersion(this.root, name);
 		} catch (error) {
 			this.lastEditAt = Date.now();
 			tellError("Couldn't save a version", error);
+			return 'refused';
 		} finally {
 			this.isVersioning = false;
 		}
 		if (saved === 0) {
-			return false;
+			return 'nothing';
 		}
 		await this.refresh();
 		await this.refreshSync();
 		if (options.isBackup ?? true) {
 			this.versionListeners.forEach((listener) => listener());
 		}
-		return true;
+		return 'saved';
 	}
 
 	private isBreak(now: number): boolean {
@@ -351,10 +394,9 @@ export class VersionsCx {
 
 // MARK: - Settings
 
-// Per workspace
-const VERSION_SETTINGS = deviceRecord<TVersionSettings>({
+// A setting of the person's per workspace
+const VERSION_SETTINGS = deviceSetting<TVersionSettings>({
 	name: 'versions',
-	version: 1,
 	is: (value): value is TVersionSettings =>
 		isObject(value) &&
 		isBoolean(value['isAutomatic']) &&
@@ -382,3 +424,6 @@ function timers(settings: TVersionSettings): { idleMs: number; longestMs: number
 		longestMs: shortened?.longestMs ?? LONGEST_MS
 	};
 }
+
+/** What became of a version to make: it was made, or nothing had changed, or it couldn't be made now */
+export type TVersionMade = 'saved' | 'nothing' | 'refused';

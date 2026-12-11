@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { TPeekTarget } from './peek';
 import { parseReviewPlace, reviewPlace } from './review-place';
 import { modeOf, settingsPlace, VERSIONS_PLACE } from './tab-mode';
 import { isSavedTabs, TabsCx } from './TabsCx';
@@ -37,9 +38,35 @@ describe('TabsCx class', () => {
 		expect(tabs.$path.get()).toBe('B.md');
 		tabs.open('D.md');
 		expect(tabs.$current.get().forward).toEqual([]);
-		tabs.selectNext(1);
+		tabs.selectAt(1);
 		expect(tabs.$path.get()).toBe('Z.md');
 		expect(tabs.$current.get().back).toEqual([]);
+	});
+
+	it('should keep a page’s peek for Back and Forward, through renames, until it is closed or the page opened anew', () => {
+		const peekOf = (path: string): TPeekTarget => ({ path, rows: [path], mode: 'side_peek' });
+		const tabs = tabsOn('A.md');
+		tabs.keepPeek(peekOf('Rows/One.md'));
+		tabs.open('B.md');
+		expect(tabs.keptPeek()).toBeNull();
+
+		tabs.back();
+		expect(tabs.keptPeek()).toEqual(peekOf('Rows/One.md'));
+		tabs.followRename('A.md', 'Start.md');
+		tabs.followRename('Rows', 'Books');
+		expect(tabs.keptPeek()).toEqual(peekOf('Books/One.md'));
+
+		// The page opened anew starts without it
+		tabs.forward();
+		tabs.open('Start.md');
+		expect(tabs.keptPeek()).toBeNull();
+
+		// Closed, it stays closed
+		tabs.keepPeek(peekOf('Books/One.md'));
+		tabs.keepPeek(null);
+		tabs.open('B.md');
+		tabs.back();
+		expect(tabs.keptPeek()).toBeNull();
 	});
 
 	it('should open background tabs at the end without leaving the current one', () => {
@@ -129,11 +156,33 @@ describe('TabsCx class', () => {
 		const tabs = tabsOn('A.md', 'B.md');
 		tabs.open('C.md');
 
-		tabs.keepExisting((path) => path !== 'C.md' && path !== 'A.md');
+		tabs.keepExisting(
+			(path) => path !== 'C.md' && path !== 'A.md',
+			() => null
+		);
 
 		expect(paths(tabs)).toEqual(['B.md']);
 		tabs.reopenClosed();
 		expect(paths(tabs)).toEqual(['B.md']);
+	});
+
+	it('should show the parent of a page that is gone, else go back, as Notion’s tabs do, never leaving an empty tab', () => {
+		// Prepare: a row of a database, and a page opened after another
+		const tabs = tabsOn('Books/Dune.md', 'B.md');
+		tabs.selectAt(1);
+		tabs.open('C.md');
+		const parentOf = (path: string): string | null => (path === 'Books/Dune.md' ? 'Books' : null);
+
+		// Act
+		tabs.keepExisting((path) => path !== 'Books/Dune.md' && path !== 'C.md', parentOf);
+
+		// Assert
+		expect(paths(tabs)).toEqual(['Books', 'B.md']);
+		expect(tabs.$current.get().back).toEqual([]);
+		// The only tab on a page without a parent or a history is left empty, as closing the last tab does
+		const only = tabsOn('D.md');
+		only.keepExisting((path) => path !== 'D.md', parentOf);
+		expect(paths(only)).toEqual([null]);
 	});
 
 	it('should show reviews in one Versions tab after the current one, with its own history', () => {
@@ -146,7 +195,10 @@ describe('TabsCx class', () => {
 		tabs.openReview(first);
 		tabs.selectAt(2);
 		tabs.openReview(second);
-		tabs.keepExisting((path) => path !== 'Notes/New.md');
+		tabs.keepExisting(
+			(path) => path !== 'Notes/New.md',
+			() => null
+		);
 		tabs.followRename('Notes', 'Ideas');
 
 		// Assert
@@ -195,7 +247,7 @@ describe('TabsCx class', () => {
 		tabs.showPages();
 
 		// Assert
-		expect(paths(tabs)).toEqual(['A.md', 'B.md', settingsPlace('preferences'), 'C.md']);
+		expect(paths(tabs)).toEqual(['A.md', 'B.md', settingsPlace('workspace'), 'C.md']);
 		expect(tabs.$path.get()).toBe('C.md');
 		tabs.selectAt(2);
 		tabs.showPages();

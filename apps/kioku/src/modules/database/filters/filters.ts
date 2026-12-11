@@ -88,6 +88,11 @@ export function countRules(view: TView): number {
 	return countConditions({ ...view, filters: [] });
 }
 
+/** How many filters a view has, its advanced ones included */
+export function countFilters(view: TView): number {
+	return view.filters.length + countRules(view);
+}
+
 /** A filter that filters: one with a value, or one needing none such as "Is empty" */
 export function isActive(filter: TFilter): boolean {
 	if (!needsValue(filter.op)) {

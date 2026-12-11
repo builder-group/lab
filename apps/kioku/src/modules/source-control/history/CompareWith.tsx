@@ -1,12 +1,11 @@
 import React from 'react';
 import {
-	Button,
-	ChevronDownIcon,
 	Menu,
 	MenuContent,
 	MenuRadioGroup,
 	MenuRadioItem,
-	MenuTrigger
+	MenuTrigger,
+	ToolbarMenuButton
 } from '@/components';
 
 /**
@@ -16,9 +15,11 @@ import {
 export type TCompareWith = 'previous' | 'now' | 'nothing';
 
 /**
- * "Compared with: Previous version ▾", one control for what a version's marks mean, as Google Docs' Show changes and
+ * "Compared with: Previous version ⌄", one control for what a version's marks mean, as Google Docs' Show changes and
  * Notion's restore view each answer half of: the version before it, by default, Now, which marks what Restore would
- * change, or Nothing, the version as it was without marks.
+ * change, or Nothing, the version as it was without marks. It is a bar's ⌄ choice, `ToolbarMenuButton`, at the size
+ * of the bar it sits in, a review's header or the floating bar, and its menu checks the choice at the row's end, as
+ * every menu of the library does, each choice's line after its name.
  */
 export const CompareWith: React.FC<TCompareWithProps> = (props) => {
 	const { value, onChange } = props;
@@ -26,21 +27,18 @@ export const CompareWith: React.FC<TCompareWithProps> = (props) => {
 		<Menu>
 			<MenuTrigger
 				render={
-					<Button variant="ghost" size="xs" className="shrink-0 gap-1 font-normal">
+					<ToolbarMenuButton className="shrink-0">
 						<span className="text-subtle">Compared with:</span>
-						<span className="text-base-content font-medium">{OPTIONS[value].label}</span>
-						<ChevronDownIcon className="text-faint" />
-					</Button>
+						<span className="ml-1">{OPTIONS[value].label}</span>
+					</ToolbarMenuButton>
 				}
 			/>
 			<MenuContent align="end" className="min-w-(--w-menu-lg)">
 				<MenuRadioGroup value={value} onValueChange={(next) => onChange(next as TCompareWith)}>
 					{ORDER.map((option) => (
 						<MenuRadioItem key={option} value={option} closeOnClick>
-							<span className="flex min-w-0 flex-1 items-baseline gap-3">
-								<span className="shrink-0">{OPTIONS[option].label}</span>
-								<span className="text-subtle ml-auto truncate text-xs">{OPTIONS[option].hint}</span>
-							</span>
+							<span className="shrink-0">{OPTIONS[option].label}</span>
+							<span className="text-subtle ml-1 min-w-0 truncate">{OPTIONS[option].hint}</span>
 						</MenuRadioItem>
 					))}
 				</MenuRadioGroup>

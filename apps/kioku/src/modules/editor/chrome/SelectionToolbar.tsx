@@ -5,7 +5,7 @@ import {
 	CodeIcon,
 	ItalicIcon,
 	LinkIcon,
-	MenuTrailing,
+	MenuShortcut,
 	PopoverItem,
 	PopoverLabel,
 	PopupSurface,
@@ -15,9 +15,10 @@ import {
 	ToolbarButton,
 	ToolbarMenuButton,
 	ToolbarSeparator,
+	TooltipSide,
 	UnderlineIcon
 } from '@/components';
-import { cn, keysLabel } from '@/lib';
+import { cn, keysLabel, wholeRowsHeight } from '@/lib';
 import { LAST_COLOR_KEYS, MARK_KEYS } from '../ops/marks';
 import type { TLinkPickerProps } from './chrome-host';
 import {
@@ -28,6 +29,7 @@ import {
 	useLastColorRow,
 	type TColorRow
 } from './ColorSwatch';
+import { POPOVER_EDGE } from './placement';
 import {
 	LINK_KEYS,
 	type SelectionToolbarCx,
@@ -36,11 +38,12 @@ import {
 } from './SelectionToolbarCx';
 
 /**
- * Notion's toolbar over selected text, the library's `Toolbar`: Turn into, then bold, italic, underline,
- * strikethrough and code, a link, clear formatting, and Color with the color picked last and Notion's text colors and
- * backgrounds. It sits above the selection, or below it when
- * there is no room above, inside the content area. The link button and ⌘K show the link field in its place, which
- * links a web address or a page.
+ * Notion's toolbar over selected text, the library's `Toolbar` at the regular size a block's toolbar has, since it is a
+ * toolbar in content like theirs and every control in a page is AppKit's regular: Turn into, then bold, italic,
+ * underline, strikethrough and code, a link, clear formatting, and Color with the color picked last and Notion's text
+ * colors and backgrounds. It sits above the selection, over the page's top bar near it as a Mac's popover may, or below
+ * it when the window has no room above. The link button and ⌘K show the link field in its place, which links a web
+ * address or a page.
  */
 export const SelectionToolbar: React.FC<TSelectionToolbarProps> = (props) => {
 	const { toolbar, LinkPicker } = props;
@@ -75,11 +78,13 @@ const ToolbarPopup: React.FC<{
 	const [open, setOpen] = React.useState<'turn' | 'color' | null>(null);
 	const ref = React.useRef<HTMLDivElement>(null);
 	const [place, setPlace] = React.useState<{ top: number; left: number } | null>(null);
+	// Below the text, its tooltips open under it; above, over it, so none covers the selected text
+	const [isBelow, setIsBelow] = React.useState(false);
 
-	// Above the selection, or below it without room above, kept inside the content area sideways. The link field goes
-	// below, as Notion's does, and above only without room below. Below means under the selected line of text, past
-	// its last wrapped line, so it never covers the text being formatted; under the selection itself only when that
-	// leaves the window.
+	// Above the selection, or below it without room above in the window or once its line is scrolled out of the content
+	// area, which sideways holds it. The link field goes below, as Notion's does, and above only without room below.
+	// Below means under the selected line of text, past its last wrapped line, so it never covers the text being
+	// formatted; under the selection itself only when that leaves the window.
 	React.useLayoutEffect(() => {
 		const element = ref.current;
 		if (element == null) {
@@ -91,9 +96,9 @@ const ToolbarPopup: React.FC<{
 		const above = line.top - GAP - height;
 		const underText = state.textBottom + GAP;
 		const below = underText + height <= bounds.bottom ? underText : line.bottom + GAP;
-		const isBelow = isLinkOpen
-			? below + height <= window.innerHeight || above < bounds.top
-			: above < bounds.top;
+		const isCutAbove = above < POPOVER_EDGE || line.bottom <= bounds.top;
+		const isBelow = isLinkOpen ? below + height <= window.innerHeight || isCutAbove : isCutAbove;
+		setIsBelow(isBelow);
 		setPlace({
 			top: isBelow ? below : above,
 			left: Math.max(bounds.left, Math.min(line.left, bounds.right - width))
@@ -110,14 +115,15 @@ const ToolbarPopup: React.FC<{
 		(row) => row.color !== 'default' && isCurrentColor(row, state.color)
 	);
 
+	// The link field takes the toolbar's place as a popup of its own, a field over a list of pages, as Notion's
+	const Surface = isLinkOpen ? PopupSurface : Toolbar;
 	return (
-		<Toolbar
+		<Surface
 			ref={ref}
 			placement="fixed"
 			layer="overlay"
-			size="base"
-			role="toolbar"
-			aria-label="Format text"
+			role={isLinkOpen ? 'dialog' : 'toolbar'}
+			aria-label={isLinkOpen ? 'Link' : 'Format text'}
 			data-selection-toolbar=""
 			data-block-chrome=""
 			// Unseen until placed, which happens before the first paint. Not `visibility: hidden`, which nothing inside
@@ -129,10 +135,13 @@ const ToolbarPopup: React.FC<{
 					event.preventDefault();
 				}
 			}}
-			// The link field takes the toolbar's place as a column
-			className={cn(
-				isLinkOpen && 'h-auto max-h-80 w-(--w-menu-xl) flex-col items-stretch gap-0 p-0'
-			)}
+			// Its icons in the text's ink at rest, as Notion's and Pages' format bars draw them, so none reads as disabled
+			// beside Turn into's label
+			className={
+				isLinkOpen
+					? 'flex max-h-80 w-(--w-menu-xl) flex-col'
+					: '[--intent-text:var(--base-content)]'
+			}
 		>
 			{isLinkOpen ? (
 				<LinkPicker
@@ -144,7 +153,7 @@ const ToolbarPopup: React.FC<{
 					onClose={() => toolbar.closeLink()}
 				/>
 			) : (
-				<>
+				<TooltipSide side={isBelow ? 'bottom' : 'top'}>
 					<ToolbarMenuButton
 						aria-label="Turn into"
 						aria-expanded={open === 'turn'}
@@ -157,33 +166,24 @@ const ToolbarPopup: React.FC<{
 					{MARK_BUTTONS.map((button) => (
 						<ToolbarButton
 							key={button.mark}
-							size="sm"
 							label={button.label}
 							shortcut={button.shortcut}
 							aria-pressed={state.marks[button.mark]}
-							data-selected={state.marks[button.mark] ? '' : undefined}
+							isCurrent={state.marks[button.mark]}
 							onClick={() => toolbar.toggleMark(button.mark)}
-							className="text-base-content"
 						>
 							<button.icon />
 						</ToolbarButton>
 					))}
 					<ToolbarButton
-						size="sm"
 						label={state.link !== '' ? 'Edit link' : 'Link'}
 						shortcut={keysLabel(LINK_KEYS)}
-						data-selected={state.link !== '' ? '' : undefined}
+						isCurrent={state.link !== ''}
 						onClick={() => toolbar.openLink()}
-						className="text-base-content"
 					>
 						<LinkIcon />
 					</ToolbarButton>
-					<ToolbarButton
-						size="sm"
-						label="Clear formatting"
-						onClick={() => toolbar.clearFormatting()}
-						className="text-base-content"
-					>
+					<ToolbarButton label="Clear formatting" onClick={() => toolbar.clearFormatting()}>
 						<RemoveFormattingIcon />
 					</ToolbarButton>
 					<ToolbarSeparator />
@@ -195,7 +195,7 @@ const ToolbarPopup: React.FC<{
 					>
 						{colorRow != null ? <ColorSwatch row={colorRow} /> : <ColorSwatch row={DEFAULT_ROW} />}
 					</ToolbarMenuButton>
-				</>
+				</TooltipSide>
 			)}
 			{open === 'turn' ? (
 				<Dropdown label="Turn into">
@@ -243,7 +243,7 @@ const ToolbarPopup: React.FC<{
 					))}
 				</Dropdown>
 			) : null}
-		</Toolbar>
+		</Surface>
 	);
 };
 
@@ -268,22 +268,45 @@ const ColorOption: React.FC<{
 		>
 			<ColorSwatch row={row} />
 			<span className="min-w-0 flex-1 truncate">{row.label}</span>
-			{shortcut != null ? <MenuTrailing>{shortcut}</MenuTrailing> : null}
+			{shortcut != null ? <MenuShortcut>{shortcut}</MenuShortcut> : null}
 		</PopoverItem>
 	);
 };
 
-/** A list under the toolbar, such as Turn into's blocks */
+/**
+ * A list under the toolbar, such as Turn into's blocks, or over it where the window has no room below for the whole
+ * list and more room above, as a menu flips. It shows whole where the window has room for it; where it hasn't, it
+ * ends after its last whole row and scrolls, so no row shows cut in half.
+ */
 const Dropdown: React.FC<{ label: string; isEnd?: boolean; children: React.ReactNode }> = (
 	props
 ) => {
 	const { label, isEnd = false, children } = props;
+	const ref = React.useRef<HTMLDivElement>(null);
+	const [place, setPlace] = React.useState<{ isAbove: boolean; maxHeight?: number }>({
+		isAbove: false
+	});
+	React.useLayoutEffect(() => {
+		const toolbar = ref.current?.parentElement?.getBoundingClientRect();
+		const list = ref.current;
+		if (toolbar == null || list == null) {
+			return;
+		}
+		const below = window.innerHeight - toolbar.bottom - GAP_LIST - EDGE;
+		const above = toolbar.top - GAP_LIST - EDGE;
+		const isAbove = list.scrollHeight > below && above > below;
+		setPlace({ isAbove, maxHeight: wholeRowsHeight(list, isAbove ? above : below) });
+	}, []);
 	return (
 		<PopupSurface
+			ref={ref}
 			role="listbox"
 			aria-label={label}
+			origin={place.isAbove ? 'bottom' : 'top'}
+			style={{ maxHeight: place.maxHeight }}
 			className={cn(
-				'absolute top-full mt-1 max-h-[min(400px,60dvh)] w-(--w-menu-sm) overflow-y-auto p-1',
+				'absolute w-(--w-menu-sm) overflow-y-auto p-(--menu-inset)',
+				place.isAbove ? 'bottom-full mb-1' : 'top-full mt-1',
 				isEnd ? 'right-0' : 'left-0'
 			)}
 		>
@@ -293,6 +316,9 @@ const Dropdown: React.FC<{ label: string; isEnd?: boolean; children: React.React
 };
 
 const GAP = 8;
+// How far a dropdown keeps from the window's edges, and from the toolbar
+const EDGE = 8;
+const GAP_LIST = 4;
 const DEFAULT_ROW = COLOR_ROWS[0] ?? { key: 'color', color: 'default', label: 'Default text' };
 
 const MARK_ICONS: Record<TToolbarMark, typeof BoldIcon> = {

@@ -4,6 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 import {
 	box,
 	clickOnHover,
+	editor,
 	expect,
 	expectPage,
 	settled,
@@ -274,11 +275,54 @@ test.describe('sidebar drag', () => {
 		await expect(row(tree, 'Finished')).toBeVisible();
 	});
 
+	test('should keep showing a database inside the open page as the page moves into another', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'trip.md',
+			'---\ntitle: Trip\n---\n```kioku.view@1\ndatabase: trip/stops\n```\n'
+		);
+		await workspace.write('trip/stops/database.yaml', 'title: Stops\nproperties: {}\n');
+		await workspace.write('trip/stops/lisbon.md', '---\ntitle: Lisbon\n---\n');
+		await workspace.open(page);
+		const tree = pages(page);
+		await row(tree, 'Trip').click();
+		const lisbon = editor(page).getByText('Lisbon', { exact: true });
+		await expect(lisbon).toBeVisible();
+
+		// Its block keeps showing the database, not even for a moment a loading line or that the database is gone,
+		// whose field would take the keys
+		await page.evaluate(() => {
+			new MutationObserver(() => {
+				const text = document.querySelector('[aria-label="Page text"]');
+				if (
+					document.body.textContent?.includes('No database named') === true ||
+					text?.querySelector('.animate-pulse') != null
+				) {
+					document.documentElement.dataset['lost'] = '';
+				}
+			}).observe(document.body, { subtree: true, childList: true, characterData: true });
+		});
+		await drag(page, row(tree, 'Trip'), row(tree, 'Welcome'), 'inside');
+		await expect
+			.poll(() => workspace.read('welcome/trip.md').catch(() => ''))
+			.toContain('database: welcome/trip/stops\n');
+		await expect(lisbon).toBeVisible();
+
+		await page.keyboard.press('Meta+z');
+		await expect
+			.poll(() => workspace.read('trip.md').catch(() => ''))
+			.toContain('database: trip/stops\n');
+		await expect(lisbon).toBeVisible();
+		await expect(page.locator('html')).not.toHaveAttribute('data-lost');
+	});
+
 	test('should favorite a page dropped among Favorites, in that place', async ({
 		page,
 		workspace
 	}) => {
-		await workspace.write('kioku.yaml', '$kioku: workspace@1\nfavorites:\n  - garden-plan.md\n');
+		await workspace.write('kioku.yaml', 'format: 1\nfavorites:\n  - garden-plan\n');
 		workspace.commit('Pin the garden');
 		await workspace.open(page);
 		const favorites = sidebar(page).getByRole('tree', { name: 'Favorites' });
@@ -287,7 +331,7 @@ test.describe('sidebar drag', () => {
 		await expect.poll(() => titles(favorites)).toEqual(['Welcome', 'Garden plan']);
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
-			.toBe('$kioku: workspace@1\nfavorites:\n  - welcome.md\n  - garden-plan.md\n');
+			.toBe('format: 1\nfavorites:\n  - welcome\n  - garden-plan\n');
 		// The page stays where it is
 		await expect(row(pages(page), 'Welcome')).toBeVisible();
 

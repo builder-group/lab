@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { pageName, titleOrUntitled } from './page-file';
+import { pageName } from './page-file';
 
 describe('page files', () => {
-	it('should show an empty title as Untitled, and name an untitled page New page as Notion does', () => {
-		expect(titleOrUntitled('')).toBe('Untitled');
-		expect(titleOrUntitled('Today')).toBe('Today');
-		expect(pageName(titleOrUntitled(''))).toBe('New page');
+	it('should name a page without a title New page, as Notion does', () => {
+		expect(pageName(' ')).toBe('New page');
+		expect(pageName('Today')).toBe('Today');
 	});
 });

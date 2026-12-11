@@ -1,7 +1,6 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import readline from 'node:readline';
 import type { TEditDocument, TMdDocument, TMdOutput } from '../markdown/ast';
 import type { TMarkdownHost } from '../markdown/host';
 
@@ -22,7 +21,15 @@ export function crateHost(): TMarkdownHost & { close: () => void; last: () => st
 	}
 	const child = spawn(binary, ['--lines'], { stdio: ['pipe', 'pipe', 'inherit'] });
 	const waiting: ((line: string) => void)[] = [];
-	readline.createInterface({ input: child.stdout }).on('line', (line) => waiting.shift()?.(line));
+	// An answer ends at `\n` alone: `readline` also ends a line at U+2028, which a page's text can hold
+	let rest = '';
+	child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
+		const lines = (rest + chunk).split('\n');
+		rest = lines.pop() ?? '';
+		for (const line of lines) {
+			waiting.shift()?.(line);
+		}
+	});
 	let queue: Promise<unknown> = Promise.resolve();
 	let last = '';
 	const ask = <T>(request: object): Promise<T> => {
@@ -49,7 +56,8 @@ export function crateHost(): TMarkdownHost & { close: () => void; last: () => st
 	};
 	return {
 		parse: (text) => ask<TMdDocument>({ parse: text }),
-		serialize: (edit: TEditDocument, original) => ask<TMdOutput>({ serialize: edit, original }),
+		serialize: (edit: TEditDocument, original, plainly) =>
+			ask<TMdOutput>({ serialize: edit, original, plainly }),
 		close: () => child.stdin.end(),
 		// The last save asked for, for looking into a failure
 		last: () => last

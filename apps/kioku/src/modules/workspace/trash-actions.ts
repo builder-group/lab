@@ -3,8 +3,8 @@ import { findNode, type TTreeNode } from './tree';
 import type { WorkspaceCx } from './WorkspaceCx';
 
 /**
- * Moves pages to Trash at once, with Notion's "Moved to Trash", naming the page, and Restore in a toast. Trash brings them back later,
- * and until a version is saved Changes can too.
+ * Moves pages to Trash at once, with Notion's "Moved to Trash", naming the page, and Restore in a toast. Trash brings
+ * them back later, and until a version is saved Changes can too.
  */
 export async function moveToTrash(workspace: WorkspaceCx, ...nodes: TTreeNode[]): Promise<void> {
 	// A page goes with its subpages, and a database with the page that introduces it

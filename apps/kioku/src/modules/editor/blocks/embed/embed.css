@@ -6,6 +6,18 @@
 	width: 100%;
 }
 
+/*
+ * Its toolbar sits in the frame's top-right corner on its plate, 4px in, as an image's and every media block's do and
+ * as Notion's embed's does, over the site's own title strip
+ */
+.kioku-kernel .kioku-embed-stage {
+	position: relative;
+}
+
+.kioku-kernel .kioku-embed-box:hover .kioku-embed-stage > .kioku-block-toolbar {
+	opacity: 1;
+}
+
 .kioku-kernel .kioku-embed-frame {
 	overflow: hidden;
 	border-radius: var(--radius-card);
@@ -45,8 +57,8 @@
 }
 
 .kioku-kernel .kioku-embed-card > svg {
-	width: var(--icon-lg);
-	height: var(--icon-lg);
+	width: var(--icon-xl);
+	height: var(--icon-xl);
 	color: var(--faint);
 	stroke-width: 1.5;
 }

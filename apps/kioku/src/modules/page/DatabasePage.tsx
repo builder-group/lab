@@ -1,21 +1,49 @@
+import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { PAGE_TITLE, PageFrame } from '@/components';
-import { cn, errorMessage } from '@/lib';
+import { toasts, tryOrTell } from '@/components';
+import { DATABASE_FILE } from '@/environment';
+import { cn } from '@/lib';
+import { PAGE_TITLE, PageFrame } from '@/ui';
 import { DatabaseBody, useDatabaseSchema } from '../database';
-import { useWorkspace, type TPageIcon } from '../workspace';
+import type { TLineEditorHandle } from '../editor';
+import { LineText, TitleField } from '../links';
+import {
+	joinPath,
+	ownerPath,
+	useIsReadOnly,
+	useWorkspace,
+	useWrittenTitle,
+	type PageCx,
+	type TPageIcon,
+	type WorkspaceCx
+} from '../workspace';
 import { PageCover, PageHeader, type THeaderKey } from './PageHeader';
 import { DatabasePanel, type TPagePanelSlot } from './PagePanel';
+import { $textPlaces, setTextMode, textPlace as textPlaceOf } from './text-mode';
+import { TextMode } from './TextMode';
 
 /**
  * A database folder's page: its cover, icon and title like a page's, then its views and rows. With `panel`, it also
- * renders its page panel there.
+ * renders its page panel there. With `textPlace`, it shows its `database.yaml` as text in place of itself while text
+ * mode is on for it there, see `TextMode`.
  */
 export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
-	const { folder, panel = null } = props;
+	const { folder, panel = null, textPlace = null } = props;
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const database = useDatabaseSchema(folder);
 	const { schema, editSchema } = database;
+	const isTextMode = useCompute(
+		$textPlaces,
+		(places) => textPlace != null && places.has(textPlace),
+		[textPlace]
+	);
+	// Once the page showed, text mode is the person's to switch on, and takes the caret
+	const [hasShown, setHasShown] = React.useState(!isTextMode);
+	if (!isTextMode && !hasShown) {
+		setHasShown(true);
+	}
 
 	if (schema == null) {
 		return null;
@@ -34,6 +62,18 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 		void editSchema({ kind: 'setIcon', icon: icon?.value ?? null });
 		workspace.tree.showIcon(folder, icon);
 	};
+	const pagePanel =
+		panel != null
+			? createPortal(<DatabasePanel folder={folder} slot={panel} />, panel.element)
+			: null;
+	if (isTextMode && !isReadOnly) {
+		return (
+			<>
+				<DatabaseText folder={folder} autoFocus={hasShown} />
+				{pagePanel}
+			</>
+		);
+	}
 	// The cover's image path is relative to the database folder, as a page's is to the page
 	const coverBase = `${folder}/database.yaml`;
 	return (
@@ -43,7 +83,7 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 					path={coverBase}
 					cover={schema.cover}
 					position={schema.coverPosition ?? null}
-					readOnly={false}
+					readOnly={isReadOnly}
 					onSet={setKey}
 				/>
 			) : null}
@@ -52,19 +92,17 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 					owner={folder}
 					icon={schema.icon ?? null}
 					hasCover={schema.cover != null}
-					readOnly={false}
+					readOnly={isReadOnly}
 					layout="inline"
 					isTight
 					onSet={setKey}
 					onSetIcon={setIcon}
 				>
-					<DatabaseTitle folder={folder} readOnly={schema.isReadOnly} />
+					<DatabaseTitle folder={folder} readOnly={isReadOnly} />
 				</PageHeader>
 				<DatabaseBody folder={folder} schema={schema} database={database} />
 			</PageFrame>
-			{panel != null
-				? createPortal(<DatabasePanel folder={folder} slot={panel} />, panel.element)
-				: null}
+			{pagePanel}
 		</>
 	);
 };
@@ -73,98 +111,137 @@ interface TDatabasePageProps {
 	folder: string;
 	/** Where the page panel shows, while it does */
 	panel?: TPagePanelSlot | null;
+	/** Where the database follows text mode, see `textPlace`: a tab's does, and the side peek's doesn't */
+	textPlace?: string | null;
 }
 
 /**
- * The database's name, which renames its folder as Notion's database title renames the database. An untitled one
- * shows "New database" as Notion's does, and one just made takes the caret. Enter and Esc leave it, keeping what was
- * typed. A refused rename, such as a name a page there has, keeps the old name and says why under it.
+ * A database's `database.yaml` as text. Its typing is saved and merged as a page's in text mode is, by a `PageCx` of the
+ * file. YAML that doesn't read stays typed, and the bar says why; leaving it, also by closing the page, tells so and
+ * keeps it for the next time. A title typed here gives the folder its name once the mode is left.
+ */
+const DatabaseText: React.FC<{ folder: string; autoFocus: boolean }> = (props) => {
+	const { folder, autoFocus } = props;
+	const workspace = useWorkspace();
+	const [page] = React.useState(() =>
+		workspace.openPage(joinPath(folder, DATABASE_FILE), { isTab: true, isTextMode: true })
+	);
+	const text = useFeatureState(page.$text);
+	const problem = useFeatureState(page.$problem);
+	// The text as last typed, `null` before any typing
+	const typedRef = React.useRef<string | null>(null);
+	React.useEffect(() => {
+		const leave = page.mount();
+		return () => {
+			leave();
+			void leaveText(workspace, page, typedRef.current);
+		};
+	}, [workspace, page]);
+
+	if (text == null) {
+		return null;
+	}
+	return (
+		<TextMode
+			initial={text}
+			language="yaml"
+			problem={problem}
+			readOnly={false}
+			autoFocus={autoFocus}
+			caret={0}
+			onReady={(handle) => page.setText(handle)}
+			onChange={(next) => {
+				typedRef.current = next;
+				page.saveText(next);
+			}}
+		/>
+	);
+};
+
+async function leaveText(
+	workspace: WorkspaceCx,
+	page: PageCx,
+	typed: string | null
+): Promise<void> {
+	const before = page.$text.get();
+	await page.flush();
+	const folder = ownerPath(page.path);
+	const unsaved = page.unsavedOnClose();
+	if (unsaved != null) {
+		const id = toasts.add({
+			title: `“${workspace.tree.pageTitle(folder)}” wasn't saved`,
+			description: `${unsaved.problem}. Your typing is kept here until you go on with it.`,
+			type: 'error',
+			actionProps: {
+				children: 'Edit as YAML',
+				onClick: () => {
+					workspace.tabs.open(folder);
+					const tab = workspace.tabs.$current.get().id;
+					setTextMode(textPlaceOf(tab, workspace.paths.pageKey(folder)), true);
+				}
+			}
+		});
+		workspace.openPages.keepTyping(page.path, { ...unsaved, toast: id });
+		return;
+	}
+	if (before != null && typed != null && titleLine(typed) !== titleLine(before)) {
+		await tryOrTell("Couldn't rename the database", async () => {
+			await workspace.pages.nameByTitle(folder);
+		});
+	}
+}
+
+function titleLine(yaml: string): string | undefined {
+	return /^title:.*$/m.exec(yaml)?.[0];
+}
+
+/**
+ * The database's title, typed as a page's is and with the same mentions and links, which renames its folder as
+ * Notion's database title renames the database. An untitled one shows "New database" as Notion's does, and one just
+ * made takes the caret. Enter and Esc leave it, keeping what was typed.
  */
 const DatabaseTitle: React.FC<TDatabaseTitleProps> = (props) => {
 	const { folder, readOnly } = props;
 	const workspace = useWorkspace();
-	const inputRef = React.useRef<HTMLInputElement>(null);
-	const title = workspace.tree.titleOf(folder);
-	const [draft, setDraft] = React.useState(title);
-	const [draftFor, setDraftFor] = React.useState(title);
-	const [refusal, setRefusal] = React.useState<string | null>(null);
-	if (draftFor !== title) {
-		setDraftFor(title);
-		setDraft(title);
-		setRefusal(null);
-	}
-	const edit = (next: string): void => {
-		setDraft(next);
-		// The tab, the sidebar and links show the name as it is typed, before the rename writes it
-		workspace.showTitle(folder, next.trim() === title ? null : next);
-	};
+	const editorRef = React.useRef<TLineEditorHandle>(null);
+	const line = useWrittenTitle(folder);
+	const title = useCompute(workspace.tree.$fileTitles, () => workspace.tree.titleOf(folder), [
+		folder
+	]);
 
 	// A database just made takes the keys typed since it was asked for
 	React.useEffect(() => {
+		const editor = editorRef.current;
 		const held = workspace.newPageHold.take(folder);
-		const input = inputRef.current;
 		const typed = held?.release() ?? '';
-		if (held == null || input == null) {
+		if (held == null || editor == null) {
 			return;
 		}
-		input.focus();
-		const [title = ''] = typed.split('\n');
-		if (title !== '') {
-			// eslint-disable-next-line react-hooks/set-state-in-effect -- the held keys are read once the title is on screen
-			edit(title);
-		}
+		editor.focusEnd();
+		editor.typeAtEnd(typed.split('\n')[0] ?? '');
 		// Note: once per opening, as `NewPageHold.take` answers once
-		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [workspace, folder]);
 
-	const commit = (next: string): void => {
-		if (next.trim() === title) {
-			edit(title);
-			return;
-		}
-		void workspace.pages.rename(folder, next).catch((error: unknown) => {
-			edit(title);
-			setRefusal(errorMessage(error));
-		});
-	};
-
+	// The heading names the database for screen readers, as a page's title does
+	const name = title === '' ? 'New database' : title;
+	const className = cn(PAGE_TITLE, DATABASE_TITLE);
 	if (readOnly) {
 		return (
-			<h1 className={cn(PAGE_TITLE, DATABASE_TITLE)}>{title === '' ? 'New database' : title}</h1>
+			<h1 className={className}>
+				{title === '' ? name : <LineText line={line} path={folder} linkOpens="click" />}
+			</h1>
 		);
 	}
-	// The heading names the database for screen readers, as a page's title does
 	return (
-		<h1 aria-label={title === '' ? 'New database' : title}>
-			<input
-				ref={inputRef}
-				value={draft}
-				onChange={(e) => {
-					edit(e.target.value);
-					setRefusal(null);
-				}}
-				onBlur={(e) => commit(e.currentTarget.value)}
-				onKeyDown={(e) => {
-					if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'Escape') {
-						e.preventDefault();
-						e.currentTarget.blur();
-					}
-				}}
+		<h1 aria-label={name}>
+			<TitleField
+				line={line}
+				path={folder}
 				placeholder="New database"
-				aria-label="Database title"
-				aria-invalid={refusal != null}
-				aria-describedby={refusal != null ? 'database-title-refusal' : undefined}
-				className={cn(PAGE_TITLE, DATABASE_TITLE)}
+				label="Database title"
+				className={className}
+				handleRef={editorRef}
 			/>
-			{refusal != null ? (
-				<span
-					id="database-title-refusal"
-					role="alert"
-					className="text-error-ink mt-1 block text-sm font-normal"
-				>
-					{refusal}
-				</span>
-			) : null}
 		</h1>
 	);
 };

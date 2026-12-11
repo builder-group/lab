@@ -8,10 +8,10 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	firstWeekday,
 	Input,
 	Select
 } from '@/components';
+import { firstWeekday } from '@/hooks';
 import { cn } from '@/lib';
 import type { TPeriod } from '../../workspace';
 import { describeRepeat } from './repeat';
@@ -105,21 +105,23 @@ const RepeatForm: React.FC<
 							{weekOrder.map((weekday) => {
 								const isOn = weekdays.includes(weekday);
 								return (
-									<button
+									<Button
 										key={weekday}
-										type="button"
+										variant="bare"
+										size="auto"
 										aria-pressed={isOn}
 										aria-label={weekday[0]?.toUpperCase() + weekday.slice(1)}
 										onClick={() => toggleDay(weekday)}
 										className={cn(
-											'flex size-7 items-center justify-center rounded-full text-xs font-medium transition-colors',
+											// size: a weekday's round toggle, Reminders' 28
+											'size-7 rounded-full text-xs font-medium',
 											isOn
-												? 'bg-primary text-primary-text'
-												: 'bg-base-content/5 text-muted hover:bg-base-content/5'
+												? 'bg-primary text-primary-content hover:text-primary-content'
+												: 'bg-fill-subtle text-muted hover:bg-fill-hover hover:text-muted'
 										)}
 									>
 										{weekday[0]?.toUpperCase()}
-									</button>
+									</Button>
 								);
 							})}
 						</div>
@@ -154,7 +156,7 @@ const RepeatForm: React.FC<
 				<Button type="button" variant="ghost" onClick={onClose}>
 					Cancel
 				</Button>
-				<Button type="submit" variant="solid" intent="primary">
+				<Button type="submit" variant="default" intent="primary">
 					Save
 				</Button>
 			</DialogFooter>
@@ -165,7 +167,10 @@ const RepeatForm: React.FC<
 const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = (props) => {
 	const { label, hint, children } = props;
 	return (
-		<div className="border-base-content/8 flex min-h-12 items-center gap-4 border-b-[0.5px] py-2">
+		<div
+			// size: a form row with a name and a hint, macOS 27's two-line form row
+			className="border-separator flex min-h-12 items-center gap-4 border-b-[0.5px] py-2"
+		>
 			<div className="min-w-0 flex-1">
 				<p className="text-base-content text-sm">{label}</p>
 				{hint != null ? <p className="text-subtle truncate text-xs">{hint}</p> : null}

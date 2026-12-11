@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+	BLOCK_TOOLBAR_GROUP,
 	EllipsisIcon,
 	Popover,
 	PopoverContent,
@@ -18,26 +19,25 @@ import {
 } from '../../spec';
 
 /**
- * Notion's hover toolbar in a block's top-right corner, as images, videos and code have it: the library's `Toolbar`
- * of 24px icon buttons, groups split by hairlines, and ⋯ for the block menu last. It shows while the block is hovered,
- * and stays while a popover it opened is open, see `media.css`.
+ * Notion's hover toolbar in a block's top-right corner, as images, videos and code have it: the library's `Toolbar`,
+ * ⋯ for the block menu last. It shows while the block is hovered, and stays while a
+ * popover it opened is open, see `media.css`. A file row's tools sit on its own line with nothing under them,
+ * `variant="bare"`.
  */
 export const BlockToolbar: React.FC<TBlockToolbarProps> = (props) => {
-	const { onMore, className, children } = props;
+	const { onMore, variant = 'block', className, children } = props;
 	return (
 		<Toolbar
+			variant={variant}
 			aria-label="Block tools"
 			data-block-chrome=""
 			className={cn('kioku-block-toolbar', className)}
 		>
 			{children}
 			{onMore != null ? (
-				<>
-					<ToolbarSeparator />
-					<ToolbarButton label="More actions" onClick={(event) => onMore(event.currentTarget)}>
-						<EllipsisIcon />
-					</ToolbarButton>
-				</>
+				<ToolbarButton label="More actions" onClick={(event) => onMore(event.currentTarget)}>
+					<EllipsisIcon />
+				</ToolbarButton>
 			) : null}
 		</Toolbar>
 	);
@@ -46,6 +46,8 @@ export const BlockToolbar: React.FC<TBlockToolbarProps> = (props) => {
 interface TBlockToolbarProps {
 	/** The block menu, from ⋯ */
 	onMore?: (anchor: HTMLElement) => void;
+	/** On the plate, the default, or `bare` on a file row's own line */
+	variant?: 'block' | 'bare';
 	className?: string;
 	children?: React.ReactNode;
 }
@@ -56,25 +58,34 @@ interface TBlockToolbarProps {
  */
 export const ToolbarOption: React.FC<TToolbarOptionProps> = (props) => {
 	const { option, attrs, setAttrs } = props;
-	const value = optionValue(option, attrs, null);
-	const icon = option.choices.find((choice) => choice.value === value)?.icon ?? option.icon;
+	const value = optionValue(option, attrs);
+	const current = option.choices.find((choice) => choice.value === value);
+	const icon = current?.icon ?? option.icon;
 	return (
 		<Popover>
 			<PopoverTrigger
 				render={
-					<ToolbarButton label={option.label}>
+					// Named with its choice, "Show: Split", so its tooltip says what the icon means
+					<ToolbarButton
+						label={current != null ? `${option.label}: ${current.label}` : option.label}
+					>
 						<BlockIcon name={icon} />
 					</ToolbarButton>
 				}
 			/>
-			<PopoverContent align="center" className="flex items-center p-0.5" data-block-chrome="">
+			<PopoverContent
+				align="center"
+				// A row of the toolbar's buttons, drawn as a toolbar is
+				className={cn(BLOCK_TOOLBAR_GROUP, 'p-0')}
+				data-block-chrome=""
+			>
 				{option.choices.map((choice, index) => (
 					<React.Fragment key={choice.value}>
 						{index > 0 ? <ToolbarSeparator /> : null}
 						<ToolbarButton
 							label={choice.label}
 							aria-pressed={value === choice.value}
-							data-selected={value === choice.value ? '' : undefined}
+							isCurrent={value === choice.value}
 							onClick={() => setAttrs(optionChange(option, choice.value))}
 						>
 							<BlockIcon name={choice.icon ?? option.icon} />

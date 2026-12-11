@@ -4,17 +4,18 @@
 //! first is written, so a refusal changes nothing.
 
 use super::write::{create, plan_write, write};
-use super::{style, Author, Base, Done, Failed, Merge, Step, Touched, Wrote};
+use super::{Author, Base, Done, Failed, Merge, Step, Touched, Wrote};
 use crate::common::KiokuError;
 use crate::environment::git;
-use crate::modules::database::edit::{in_page, ViewBlockChange};
+use crate::modules::database::edit::{in_page, ViewBlockEdit};
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
 use crate::modules::files::names::free_path;
 use crate::modules::index;
 use crate::modules::pages::blocks::{self, EmbedTarget, Shown};
 use crate::modules::pages::resolve::IndexPages;
-use kioku_format::{database, frontmatter, names};
+use kioku_format::names::{self, NameStyle};
+use kioku_format::{database, frontmatter};
 use kioku_markdown::{block_at, embed_of, plain_text, BlockKind, Span};
 use serde_json::{Map, Value};
 use std::path::Path;
@@ -133,14 +134,14 @@ pub(super) fn edit_embedded_view(
     root: &Path,
     author: &Author,
     path: String,
-    (anchor, view, tab): (Option<String>, usize, Option<usize>),
+    (anchor, view): (Option<String>, usize),
     base: Base,
-    change: &ViewBlockChange,
+    edit: &ViewBlockEdit,
 ) -> Result<Step, Failed> {
     let text = base_text(root, &path, &base)?;
     let schemas = Schemas::load(root)?;
-    let written = in_page(&text, anchor.as_deref(), view, tab, &schemas, change)
-        .map_err(KiokuError::invalid)?;
+    let written =
+        in_page(&text, anchor.as_deref(), view, &schemas, edit).map_err(KiokuError::invalid)?;
     return write_all(
         root,
         author,
@@ -167,8 +168,7 @@ pub(super) fn move_blocks(
     let moved = blocks::moved(&text, runs, &target, (&path, &to), &exists_in(root))
         .map_err(KiokuError::invalid)?;
     let schemas = Schemas::load(root)?;
-    let writes = index::with_index(root, |conn| {
-        index::refresh(conn, root, None)?;
+    let writes = index::with_rescanned_index(root, |conn| {
         let pages = IndexPages::new(conn, &schemas);
         let pointed = |text: &str, page: &str| {
             return blocks::with_block_links_moved(&pages, text, page, &path, &to, &moved.anchors);
@@ -222,13 +222,9 @@ pub(super) fn table_to_database(
     };
     let properties = column_names(&cells(0));
     let body: Vec<Vec<String>> = (1..rows.len()).map(cells).collect();
-    let order: Vec<String> = body
-        .iter()
-        .map(|row| row.first().cloned().unwrap_or_default())
-        .collect();
 
     let folder = folder.trim_matches('/');
-    let database = free_path(root, folder, &names::file_name("", style(root)), true);
+    let database = free_path(root, folder, &names::file_name("", NameStyle::Slug), true);
     let page = kioku_markdown::replaced_by(&text, block, &database::view_block(&database))
         .map_err(|e| KiokuError::invalid(e.to_string()))?;
     // The page is checked first, so a page changed meanwhile writes nothing
@@ -236,9 +232,7 @@ pub(super) fn table_to_database(
 
     let mut touched = Vec::new();
     let made = (|| -> Result<(), KiokuError> {
-        let yaml = database::new_file_with("", &properties, &order);
-        let file = names::database_file(&database);
-        touched.extend(write(root, author, file, yaml, Base::New, Merge::Refuse)?.touched);
+        let mut order = Vec::with_capacity(body.len());
         for row in &body {
             // One key at a time, so they follow the table's columns
             let mut text = String::new();
@@ -252,8 +246,15 @@ pub(super) fn table_to_database(
                     .map_err(|_| KiokuError::invalid("A row's values couldn't be written"))?;
             }
             let title = kioku_format::title::escaped(row.first().map_or("", String::as_str));
-            touched.extend(create(root, author, &database, &title, &text, None)?.touched);
+            let made = create(root, author, &database, &title, &text, None)?;
+            if let Done::Added(path) = &made.done {
+                order.push(names::stem_of(path).to_string());
+            }
+            touched.extend(made.touched);
         }
+        let yaml = database::new_file_with("", &properties, &order);
+        let file = names::database_file(&database);
+        touched.extend(write(root, author, file, yaml, Base::New, Merge::Refuse)?.touched);
         if let Some(content) = &planned.content {
             files::write_bytes(root, &path, content)?;
             touched.push(Touched {
@@ -278,10 +279,10 @@ pub(super) fn table_to_database(
     });
 }
 
-/// The properties a table's header names after its first column, which is the rows' Name: each cell's words, a
+/// The properties a table's header names after its first column, which is the rows' titles: each cell's words, a
 /// column without any as "Column 2" and the like, and a name taken before or by the title with " 2" and on added
 fn column_names(header: &[String]) -> Vec<String> {
-    let mut taken: Vec<String> = vec!["name".to_string(), "title".to_string()];
+    let mut taken: Vec<String> = Vec::new();
     let mut names = Vec::new();
     for (index, cell) in header.iter().enumerate().skip(1) {
         let wanted = if cell.is_empty() {
@@ -291,7 +292,7 @@ fn column_names(header: &[String]) -> Vec<String> {
         };
         let mut name = wanted.clone();
         let mut next = 2;
-        while taken.contains(&name.to_lowercase()) {
+        while database::is_title_name(&name) || taken.contains(&name.to_lowercase()) {
             name = format!("{wanted} {next}");
             next += 1;
         }
@@ -318,8 +319,7 @@ fn with_copies_everywhere(
         anchor: Some(anchor.to_string()),
     };
     let schemas = Schemas::load(root)?;
-    let writes = index::with_index(root, |conn| {
-        index::refresh(conn, root, None)?;
+    let writes = index::with_rescanned_index(root, |conn| {
         let showing = blocks::shown_in(conn, &schemas, path, Some(anchor))?;
         let pages = IndexPages::new(conn, &schemas);
         let own = blocks::with_copies(&pages, &own, path, &original, &copy)?.unwrap_or(own);

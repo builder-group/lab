@@ -1,10 +1,9 @@
 import React from 'react';
-import { Button, RotateCcwIcon } from '@/components';
-import { cn } from '@/lib';
+import { Button, cn, RotateCcwIcon } from '@/components';
 import { Row, Section } from '../kit/Section';
 import { shortName, useTokens, type TToken } from '../kit/tokens';
 
-/** Radii, heights, widths and shadows, then motion, layers and focus, each read from styles.css */
+/** Radii, heights, widths and shadows, then motion, layers and focus, each read from the stylesheets */
 export const ShapeFoundations: React.FC = () => {
 	const [element, setElement] = React.useState<HTMLDivElement | null>(null);
 	const radii = useTokens(element, '--radius-');
@@ -29,7 +28,7 @@ export const ShapeFoundations: React.FC = () => {
 						{radii.map((token) => (
 							<Labeled key={token.name} token={token} prefix="--radius-">
 								<span
-									className="border-base-content/15 bg-base-content/5 size-12 border-t border-l"
+									className="border-separator-strong bg-fill-subtle size-12 border-t border-l"
 									style={{ borderTopLeftRadius: `var(${token.name})` }}
 								/>
 							</Labeled>
@@ -38,7 +37,7 @@ export const ShapeFoundations: React.FC = () => {
 				</Row>
 				<Row
 					label="Heights"
-					rule="Controls 24, 28, 32 and 44; rows 24, 28 and 32, ⌘K's 40; badges 16 to 24"
+					rule="At the default size: controls 20, 24, 28 and 36, fields 26; rows 24, 28 and 32, a menu's 24, the sidebar's 32, ⌘K's 40; a pane's header 44; badges 16 to 24"
 					isWide
 				>
 					<div className="flex flex-wrap items-end gap-3">
@@ -95,27 +94,27 @@ export const ShapeFoundations: React.FC = () => {
 			>
 				<Row
 					label="Durations"
-					rule="150ms for hovers and popups, 200ms for panels, slower only for what crosses the window"
+					rule="Three tiers: what the pointer or keys move is instant, popups fade in by 100ms and out by 80ms, and moves that show where something went take 150 to 220ms and close faster"
 				>
 					{durations.map((token) => (
 						<Replay key={token.name} label={`${shortName(token, '--duration-')} · ${token.value}`}>
 							<span
 								className="bg-primary block size-3 rounded-full"
-								style={{ animation: `bar-in var(${token.name}) var(--ease-out-quint) both` }}
+								style={{ animation: `fade-in var(${token.name}) var(--ease-out) both` }}
 							/>
 						</Replay>
 					))}
 				</Row>
 				<Row
 					label="Animations"
-					rule="Popups scale in from their anchor, bars rise, tooltips and slow work fade in"
+					rule="Popups, tooltips and floating bars only fade, slow work fades in after a moment"
 					isWide
 				>
 					<div className="flex flex-wrap gap-3">
 						{animations.map((token) => (
 							<Replay key={token.name} label={shortName(token, '--animate-')}>
 								<span
-									className="bg-overlay border-base-content/11 shadow-overlay block h-8 w-16 rounded border-[0.5px]"
+									className="bg-overlay border-separator shadow-overlay block h-8 w-16 rounded border-[0.5px]"
 									style={{ animation: `var(${token.name})` }}
 								/>
 							</Replay>
@@ -136,7 +135,7 @@ export const ShapeFoundations: React.FC = () => {
 						{layers.map((token, index) => (
 							<li key={token.name} className="flex items-center gap-3">
 								<span
-									className="bg-base-content/5 border-base-content/11 h-5 rounded-(--radius-inner) border-[0.5px]"
+									className="bg-fill-subtle border-separator h-5 rounded-(--radius-inner) border-[0.5px]"
 									style={{ width: `${String(16 + index * 20)}px` }}
 								/>
 								<span className="text-base-content text-xs">{shortName(token, '--z-')}</span>
@@ -153,7 +152,7 @@ export const ShapeFoundations: React.FC = () => {
 						<span
 							key={ring.label}
 							className={cn(
-								'bg-base-100 border-base-content/11 flex h-(--h-control-sm) items-center rounded border-[0.5px] px-2.5 text-xs',
+								'bg-base-100 border-separator flex h-(--field-h) items-center rounded border-[0.5px] px-2.5 text-xs',
 								ring.className
 							)}
 						>
@@ -187,7 +186,7 @@ const Replay: React.FC<{ label: string; children: React.ReactNode }> = (props) =
 			<span key={round} className="flex h-8 w-20 items-center">
 				{children}
 			</span>
-			<Button variant="ghost" size="xs" onClick={() => setRound((n) => n + 1)}>
+			<Button variant="ghost" size="regular" onClick={() => setRound((n) => n + 1)}>
 				<RotateCcwIcon />
 				{label}
 			</Button>

@@ -325,8 +325,7 @@ async function turn(page: Page, text: string, kind: string, to: string): Promise
 		return 'skipped';
 	}
 	page.view.dispatch(tr);
-	// An empty line has an empty span where it wrote nothing, so the change has no block lines to stay in
-	return check(page, text, { within: span != null && span[0] < span[1] ? span : null });
+	return check(page, text, { within: span });
 }
 
 /**
@@ -492,9 +491,7 @@ function spansDiffer(ours: Node, theirs: Node, at: string): string | null {
 		if (a.type.name === 'block') {
 			const x = a.attrs['span'] as [number, number] | null;
 			const y = b.attrs['span'] as [number, number] | null;
-			// An empty paragraph writes nothing and has no span of its own
-			const isEmpty = x != null && x[0] === x[1];
-			if (!isEmpty && JSON.stringify(x) !== JSON.stringify(y)) {
+			if (JSON.stringify(x) !== JSON.stringify(y)) {
 				return `${path}: ${blockAttrs(a).kind} at ${JSON.stringify(x)}, read at ${JSON.stringify(y)}`;
 			}
 			const group = a.maybeChild(1);

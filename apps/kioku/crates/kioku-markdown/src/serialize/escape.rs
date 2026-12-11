@@ -84,18 +84,19 @@ pub(super) fn text(text: &str, ctx: Context) -> String {
             '&' => entity_like(&text[i..]),
             '$' => math.contains(&i),
             '@' => date::mention_at(text, i, prev).is_some(),
-            // Braces ending a lead text after a space, or that are all of it, would read as its attributes
+            // Braces ending a lead text after a space, or that are all of it, would read as its attributes, as
+            // would ones that marks or escapes after them complete
             '{' => {
                 (prev.is_some_and(|p| p == ' ' || p == '\t') || (k == 0 && ctx.before.is_none()))
-                    && ctx.after.is_none()
-                    && attrs::parse_braced(text, i)
-                        .is_some_and(|(_, end)| text[end..].trim().is_empty())
+                    && (attrs::is_open(text, i)
+                        || (ctx.after.is_none_or(|after| after == ' ')
+                            && attrs::parse_braced(text, i)
+                                .is_some_and(|(_, end)| text[end..].trim().is_empty())))
             }
-            // ` ^id` ending a lead text would read as its anchor
             // ` ^id` ending a lead text would read as its anchor, and `^id` alone as an anchor line
             '^' => {
                 (prev.is_some_and(|p| p == ' ' || p == '\t') || (k == 0 && ctx.line_start))
-                    && ctx.after.is_none()
+                    && ctx.after.is_none_or(char::is_alphanumeric)
                     && crate::syntax::is_anchor_id(text[i + 1..].trim_end())
             }
             // `%%` would open a comment

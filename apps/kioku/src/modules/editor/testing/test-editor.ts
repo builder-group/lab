@@ -22,9 +22,9 @@ import { BlockPortals } from '../view/BlockPortals';
  */
 export async function openEditor(
 	text: string,
-	options: { host: TMarkdownHost; registry: BlockRegistry; hasTitleKey?: () => boolean }
+	options: { host: TMarkdownHost; registry: BlockRegistry; isHeadingTitle?: () => boolean }
 ): Promise<TTestEditor> {
-	const { host, registry, hasTitleKey } = options;
+	const { host, registry, isHeadingTitle } = options;
 	const portals = new BlockPortals();
 	const slash = new SlashMenuCx(registry, new MenuCatalog(registry, BUILT_IN_INLINES));
 	const search = new LinkSearch();
@@ -35,7 +35,7 @@ export async function openEditor(
 		label: 'Page text',
 		plugins: [search.plugin(), slash.plugin()],
 		isReadOnly: () => false,
-		hasTitleKey,
+		isHeadingTitle,
 		onChange: () => undefined,
 		onSaveRefused: (error) => {
 			throw error;
@@ -47,7 +47,7 @@ export async function openEditor(
 	});
 	const root = document.createElement('div');
 	document.body.append(root);
-	editor.mount(root, text);
+	const unmount = editor.mount(root, text);
 	await editor.ready();
 	const view = (editor as unknown as { view: EditorView }).view;
 	// Parts reach the portals a microtask after their block is drawn
@@ -128,6 +128,10 @@ export async function openEditor(
 		saved: async () => {
 			await editor.settle();
 			return editor.currentText() ?? text;
+		},
+		close: () => {
+			unmount();
+			root.remove();
 		}
 	};
 }
@@ -156,6 +160,8 @@ export interface TTestEditor {
 	color: (text: string, attrs: { color?: string; background?: string }) => void;
 	/** Saves what changed and answers the page's text */
 	saved: () => Promise<string>;
+	/** Takes the page out of the document, as its tab closing does */
+	close: () => void;
 }
 
 export type TBlockPart = Omit<TBlockPartProps, 'host' | 'pagePath' | 'readOnly'>;
@@ -174,12 +180,7 @@ interface TPart {
 const INLINE_CLASSES = { date: '.kioku-date-mention', math: '.kioku-math-inline' };
 
 const BLOCK_HOST: TBlockHost = {
-	links: { openPage: () => undefined, openUrl: () => undefined, watchIcon: () => () => undefined },
-	// Only parts read and write a block's settings, and nothing renders them here
-	settings: {
-		read: () => Promise.reject(new Error('No block settings in unit tests')),
-		write: () => Promise.reject(new Error('No block settings in unit tests'))
-	}
+	links: { openPage: () => undefined, openUrl: () => undefined, watchIcon: () => () => undefined }
 };
 
 // Key codes for the keys whose `key` a modifier changes on macOS, which keymaps then read by their code

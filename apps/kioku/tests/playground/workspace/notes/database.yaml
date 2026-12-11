@@ -15,11 +15,11 @@ properties:
     reverse: Notes
   - name: Project
     type: relation
-    database: Projects
+    database: projects
     reverse: Notes
   - name: Media
     type: relation
-    database: Media
+    database: media
     reverse: Notes
 
 views:
@@ -30,7 +30,7 @@ views:
           is_empty: true
         - property: Knowledge Lab
           is_empty: true
-        - property: Name
+        - property: title
           contains: "<<"
   - name: Pinned
     type: list

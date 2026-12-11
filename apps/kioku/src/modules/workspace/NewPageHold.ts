@@ -19,18 +19,10 @@ export class NewPageHold {
 		if (held?.path == null && held?.hold.isActive === true) {
 			return;
 		}
-		// Those of a page whose title never took them, such as one opened in Markdown mode
+		// Those of a page whose title never took them, such as one opened in text mode
 		held?.hold.release();
 		blurActive();
 		this.held = { path: null, hold: new KeyHold() };
-	}
-
-	/** Lets the keys held for a page about to be made go, for one whose title takes none, such as one its template names */
-	letGo(): void {
-		if (this.held?.path === null) {
-			this.held.hold.release();
-			this.held = null;
-		}
 	}
 
 	/** Gives the keys held for a page about to be made to the page just made at `path` */

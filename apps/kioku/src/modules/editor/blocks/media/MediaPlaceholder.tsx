@@ -1,5 +1,14 @@
 import React from 'react';
-import { Button, Input, Popover, PopoverContent, tellError, type TIcon } from '@/components';
+import {
+	Button,
+	Input,
+	Popover,
+	PopoverContent,
+	Tab,
+	TabTrack,
+	tellError,
+	type TIcon
+} from '@/components';
 import { cn, focusOnMount } from '@/lib';
 import type { TBlockHost } from '../../spec';
 
@@ -53,6 +62,7 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 		<div className="kioku-media-empty">
 			<Popover
 				open={isOpen}
+				opener={barRef}
 				onOpenChange={(open) => {
 					if (!readOnly) {
 						setIsOpen(open);
@@ -62,12 +72,13 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 					}
 				}}
 			>
-				<button
+				<Button
 					ref={barRef}
-					type="button"
-					className="kioku-media-bar"
-					disabled={readOnly}
-					data-popup-open={isOpen ? '' : undefined}
+					variant="bare"
+					size="auto"
+					// media.css draws the bar
+					className="kioku-media-bar justify-start border-0"
+					isDisabled={readOnly}
 					onClick={() => (onOpen != null ? onOpen() : setIsOpen(true))}
 					onDragOver={(event) => {
 						if (canUpload && event.dataTransfer.types.includes('Files')) {
@@ -85,7 +96,7 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 				>
 					<kind.icon aria-hidden className="kioku-media-bar-icon" />
 					<span>{isBusy ? 'Uploading…' : kind.label}</span>
-				</button>
+				</Button>
 				<PopoverContent
 					anchor={barRef}
 					align="center"
@@ -97,28 +108,31 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 					initialFocus={false}
 				>
 					{tabs.length > 1 ? (
-						<div role="tablist" className="kioku-media-tabs">
-							{tabs.map((value) => (
-								<button
-									key={value}
-									type="button"
-									role="tab"
-									aria-selected={tab === value}
-									className="kioku-media-tab"
-									onClick={() => setTab(value)}
-								>
-									{value === 'upload' ? 'Upload' : 'Link'}
-								</button>
-							))}
+						<div
+							// size: the popover's header band around its tab track, a pane header's height
+							className="border-separator flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5"
+						>
+							<TabTrack role="tablist">
+								{tabs.map((value) => (
+									<Tab
+										key={value}
+										role="tab"
+										isCurrent={tab === value}
+										aria-selected={tab === value}
+										onClick={() => setTab(value)}
+									>
+										{value === 'upload' ? 'Upload' : 'Link'}
+									</Tab>
+								))}
+							</TabTrack>
 						</div>
 					) : null}
 					<div role="tabpanel" className="flex flex-col items-center gap-3 p-4">
 						{tab === 'upload' && kind.upload != null ? (
 							<Button
-								variant="solid"
-								size="base"
+								variant="default"
 								className="w-full"
-								disabled={isBusy}
+								isDisabled={isBusy}
 								onClick={() => inputRef.current?.click()}
 							>
 								{kind.upload.button}
@@ -127,7 +141,6 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 							<>
 								<Input
 									ref={focusOnMount}
-									size="sm"
 									value={link}
 									placeholder={kind.link.placeholder}
 									aria-label={kind.link.placeholder}
@@ -140,11 +153,10 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 									}}
 								/>
 								<Button
-									variant="solid"
+									variant="default"
 									intent="primary"
-									size="sm"
 									className={cn(kind.width > 400 ? 'w-(--w-menu-xl)' : 'w-full')}
-									disabled={link.trim() === ''}
+									isDisabled={link.trim() === ''}
 									onClick={embed}
 								>
 									{kind.link.button}

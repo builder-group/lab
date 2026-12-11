@@ -10,15 +10,14 @@ import {
 	GlobeIcon,
 	MapIcon,
 	PlayIcon,
-	SpotifyIcon,
 	SquarePlayIcon,
 	toasts,
 	ToolbarButton,
 	WifiOffIcon,
-	YouTubeIcon,
 	type TIcon
 } from '@/components';
 import { keysLabel } from '@/lib';
+import { SpotifyIcon, YouTubeIcon } from '@/ui';
 import {
 	CAPTION_ACTION,
 	defineBlock,
@@ -29,15 +28,15 @@ import {
 import { BlockToolbar } from '../media/BlockToolbar';
 import { FrameWaiting, useFrameRefusal } from '../media/FrameWaiting';
 import { HeightHandle, useHeightDrag } from '../media/HeightHandle';
-import { useLinkPreview } from '../media/link-preview';
+import { hostOf, useLinkPreview } from '../media/link-preview';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
 import { useWidthDrag, WidthHandles } from '../media/WidthHandles';
-import { anyEmbed, hostOf, knownEmbed, type TEmbedTarget } from './providers';
+import { anyEmbed, knownEmbed, type TEmbedTarget } from './providers';
 
 /**
  * Another site's page in this one, as Notion's embeds: a video, a map, a playlist or any page made with `/embed`, in
- * a sandboxed frame that loads as it comes into view, or on a click when Preferences say so. A video, YouTube, Vimeo
+ * a sandboxed frame that loads as it comes into view, or on a click when Kioku settings say so. A video, YouTube, Vimeo
  * or Loom, keeps its shape and is the site's own player; YouTube plays through the app's own page on `127.0.0.1`,
  * which gives it the Referer it asks for. Anything else has a height the bar under it drags. The pills on its sides
  * drag its width, centered, as an image's do. An embed that waits says why, see `EmbedWaiting`, and so does a page
@@ -49,13 +48,12 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 	const [isEditing, setIsEditing] = React.useState(false);
 	const [isCaptioning, setIsCaptioning] = React.useState(false);
 	const preview = useLinkPreview(props, 'embed');
-	const { settings, url } = preview;
+	const { url } = preview;
 	const target = React.useMemo(() => anyEmbed(url), [url]);
-	const text = (key: string): string => settings?.[key] ?? '';
-	const caption = text('caption');
+	const caption = String(attrs['caption'] ?? '');
+	const poster = String(attrs['image'] ?? '');
 	const boxRef = React.useRef<HTMLDivElement>(null);
-	// Narrower than the page when dragged so, centered as Notion's. The frame's size is presentation, so it is the
-	// block's `{width=… height=…}`, not its settings.
+	// Narrower than the page when dragged so, centered as Notion's
 	const drag = useWidthDrag(boxRef, true, MIN_WIDTH, (next) => setAttrs({ width: next }));
 	const width = drag.width ?? (typeof attrs['width'] === 'number' ? attrs['width'] : null);
 	const handles = readOnly ? null : <WidthHandles onPointerDown={drag.start} />;
@@ -84,11 +82,6 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 		}
 	});
 
-	// Nothing until the fence's settings are read, so a block with a link never shows its empty state
-	if (settings == null) {
-		return <div ref={rootRef} className="kioku-media" />;
-	}
-
 	if (url === '' || isEditing) {
 		return (
 			<div ref={rootRef} className="kioku-media">
@@ -102,7 +95,8 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 						if (anyEmbed(next) == null) {
 							toasts.add({
 								title: "Couldn't embed this link",
-								description: 'An embed shows a page whose address starts with https://.'
+								description: 'An embed shows a page whose address starts with https://.',
+								type: 'error'
 							});
 							return;
 						}
@@ -126,22 +120,24 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 				data-resizing={drag.width != null ? '' : undefined}
 			>
 				{target == null ? (
-					<button
-						type="button"
-						className="kioku-embed-card"
+					<Button
+						variant="bare"
+						size="auto"
+						// embed.css draws the card
+						className="kioku-embed-card border-0 whitespace-normal"
 						onClick={() => host.links.openUrl(url)}
 					>
 						<AppWindowIcon aria-hidden />
 						<span className="kioku-embed-card-title">{hostOf(url)}</span>
 						<span className="kioku-embed-note">Opens in the browser</span>
-					</button>
+					</Button>
 				) : (
 					<EmbedFrame
 						key={url}
 						target={target}
 						url={url}
-						title={text('title')}
-						poster={text('image') !== '' ? imageUrl(text('image')) : ''}
+						title={String(attrs['name'] ?? '')}
+						poster={poster !== '' ? imageUrl(poster) : ''}
 						height={typeof attrs['height'] === 'number' ? attrs['height'] : null}
 						host={host}
 						readOnly={readOnly}
@@ -155,12 +151,8 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 					value={caption}
 					isEditing={isCaptioning}
 					readOnly={readOnly}
-					onDone={(next) => {
-						setIsCaptioning(false);
-						if (next !== caption) {
-							preview.set({ caption: next });
-						}
-					}}
+					onChange={(next) => setAttrs({ caption: next })}
+					onDone={() => setIsCaptioning(false)}
 					onEscape={select}
 				/>
 			</div>
@@ -223,33 +215,36 @@ const EmbedFrame: React.FC<TFrameProps> = (props) => {
 	const hasShape = target.ratio != null;
 
 	return (
-		<div
-			className="kioku-media-frame kioku-embed-frame"
-			data-video={target.isVideo && isShown ? '' : undefined}
-			data-resizing={drag.isDragging ? '' : undefined}
-			style={
-				hasShape
-					? { aspectRatio: String(target.ratio) }
-					: isFromWidth && !drag.isDragging
-						? { aspectRatio: String(target.startRatio) }
-						: { height: drag.height }
-			}
-		>
-			{isShown ? (
-				<iframe src={src} title={name} loading="lazy" {...FRAME_ATTRS} />
-			) : waiting != null ? (
-				<EmbedWaiting
-					target={target}
-					name={name}
-					poster={poster}
-					waiting={waiting}
-					onLoad={() => setIsAsked(true)}
-					onOpen={() => host.links.openUrl(url)}
-					onSettings={host.web?.frames.openSettings}
-				/>
-			) : null}
-			{!hasShape && !readOnly ? <HeightHandle onPointerDown={drag.start} /> : null}
-			{handles}
+		<div className="kioku-embed-stage">
+			<div
+				className="kioku-media-frame kioku-embed-frame"
+				data-video={target.isVideo && isShown ? '' : undefined}
+				data-resizing={drag.isDragging ? '' : undefined}
+				style={
+					hasShape
+						? { aspectRatio: String(target.ratio) }
+						: isFromWidth && !drag.isDragging
+							? { aspectRatio: String(target.startRatio) }
+							: { height: drag.height }
+				}
+			>
+				{isShown ? (
+					<iframe src={src} title={name} loading="lazy" {...FRAME_ATTRS} />
+				) : waiting != null ? (
+					<EmbedWaiting
+						target={target}
+						name={name}
+						poster={poster}
+						waiting={waiting}
+						onLoad={() => setIsAsked(true)}
+						onOpen={() => host.links.openUrl(url)}
+						onSettings={host.web?.frames.openSettings}
+					/>
+				) : null}
+				{!hasShape && !readOnly ? <HeightHandle onPointerDown={drag.start} /> : null}
+				{handles}
+			</div>
+			{/* In the frame's top-right corner, as every media block's tools */}
 			<Toolbar
 				url={url}
 				host={host}
@@ -278,7 +273,7 @@ interface TFrameProps {
 	handles: React.ReactNode;
 }
 
-/** Why an embed hasn't loaded: Preferences say on click, this Mac is offline, or the site can't show here */
+/** Why an embed hasn't loaded: Kioku settings say on click, this Mac is offline, or the site can't show here */
 type TWaiting = 'click' | 'offline' | 'refused';
 
 /**
@@ -315,18 +310,18 @@ const EmbedWaiting: React.FC<TEmbedWaitingProps> = (props) => {
 			{waiting === 'offline' ? null : (
 				<>
 					{waiting === 'refused' ? (
-						<Button size="sm" onClick={onOpen}>
+						<Button onClick={onOpen}>
 							<ExternalLinkIcon />
 							Open in browser
 						</Button>
 					) : (
-						<Button size="sm" onClick={onLoad}>
+						<Button onClick={onLoad}>
 							{isMedia ? <PlayIcon /> : <EyeIcon />}
 							{isMedia ? 'Play' : 'Show'} {target.noun}
 						</Button>
 					)}
 					{waiting === 'click' && onSettings != null ? (
-						<Button variant="ghost" size="sm" onClick={onSettings}>
+						<Button variant="ghost" onClick={onSettings}>
 							Change in Settings
 						</Button>
 					) : null}
@@ -463,9 +458,9 @@ const EMBED_KIND: TMediaKind = {
 };
 
 /**
- * Embed: a ```` ```kioku-embed@1 ```` fence with the link's `url:` as pasted, from which the frame is worked out, and
- * what was fetched as it was made, `title:` and a video's poster as `image:`, a file beside the page, and `caption:`.
- * Its attributes are `width` when narrower than the page and, for a frame without a fixed shape, `height`.
+ * Embed: a link alone in its paragraph with `{show=embed}`, its address as pasted, from which the frame is worked out.
+ * The link's text is the page's title and `image` a video's poster, a file beside the page, both fetched as the embed
+ * was made; `width` is there when it's narrower than the page and, for a frame without a fixed shape, `height`.
  */
 export const embed = defineBlock({
 	id: 'embed',
@@ -473,17 +468,27 @@ export const embed = defineBlock({
 	description:
 		"Another site's page, such as a video or a map, in a frame that loads as it comes into view or on a click.",
 	examples: [
-		'```kioku-embed@1 {align=left width=560 height=315}\nurl: https://www.youtube.com/watch?v=aqz-KE-bpKQ\ncaption: The opening scene\n```\n'
+		'[Big Buck Bunny](https://www.youtube.com/watch?v=aqz-KE-bpKQ) {show=embed caption="The opening scene" align=left width=560 height=315}\n'
 	],
 	icon: 'app-window',
-	markdown: { fence: 'embed' },
+	markdown: { native: 'link', show: 'embed' },
 	content: 'none',
-	attrs: { align: { type: 'string' }, width: { type: 'number' }, height: { type: 'number' } },
+	attrs: {
+		src: { type: 'string' },
+		name: { type: 'string' },
+		title: { type: 'string' },
+		image: { type: 'string' },
+		caption: { type: 'string' },
+		align: { type: 'string' },
+		width: { type: 'number' },
+		height: { type: 'number' }
+	},
 	group: 'Media',
 	slash: [
 		{
 			id: 'embed',
 			label: 'Embed',
+			about: 'Another website in this page, such as a video or a map.',
 			keywords: ['iframe', 'youtube', 'vimeo', 'spotify', 'maps', 'figma', 'loom', 'widget']
 		}
 	],

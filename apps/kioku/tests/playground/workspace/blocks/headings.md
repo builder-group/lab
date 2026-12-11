@@ -2,7 +2,7 @@
 title: Headings
 icon: 🔠
 ---
-```kioku-contents
+```kioku.contents@1
 
 ```
 
@@ -28,15 +28,15 @@ Markdown has three more levels than Notion; this one reads as written.
 
 ## A heading with a background {background=yellow}
 
-:::toggle A toggle heading one {level=1}
+:::toggle A toggle heading one {heading=1}
 Inside a toggle heading one.
 :::
 
-:::toggle A toggle heading two {level=2}
+:::toggle A toggle heading two {heading=2}
 Inside a toggle heading two.
 :::
 
-:::toggle A toggle heading three {level=3}
+:::toggle A toggle heading three {heading=3}
 Inside a toggle heading three.
 :::
 

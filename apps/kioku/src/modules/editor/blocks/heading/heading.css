@@ -1,30 +1,27 @@
 /* Headings, and toggle headings, which take their look */
 .kioku-kernel :is(.kk-heading, [data-kind='toggle'][data-level]) > .kk-content > .kk-line {
 	font-weight: 600;
+}
+
+/* A toggle heading's triangle is as tall as its line, so it sits in the line's middle */
+.kioku-kernel :is(.kk-heading, [data-kind='toggle'][data-level]) > .kk-content > .kk-line,
+.kioku-kernel [data-kind='toggle'][data-level] > .kk-lead {
+	font-size: var(--heading-size);
 	line-height: 1.3;
 }
 
-/* Notion's room above each level, which a colored heading's color leaves out, as Notion's band around its line does */
+/* Each level's size, and Notion's room above it, which a colored heading's color leaves out, as Notion's band around its line does */
 .kioku-kernel :is(.kk-heading, [data-kind='toggle'])[data-level='1'] {
+	--heading-size: var(--content-h1);
 	--kk-room-top: 30px;
 }
 
 .kioku-kernel :is(.kk-heading, [data-kind='toggle'])[data-level='2'] {
+	--heading-size: var(--content-h2);
 	--kk-room-top: 26px;
 }
 
 .kioku-kernel :is(.kk-heading, [data-kind='toggle'])[data-level='3'] {
+	--heading-size: var(--content-h3);
 	--kk-room-top: 22px;
-}
-
-.kioku-kernel :is(.kk-heading, [data-kind='toggle'])[data-level='1'] > .kk-content > .kk-line {
-	font-size: var(--content-h1);
-}
-
-.kioku-kernel :is(.kk-heading, [data-kind='toggle'])[data-level='2'] > .kk-content > .kk-line {
-	font-size: var(--content-h2);
-}
-
-.kioku-kernel :is(.kk-heading, [data-kind='toggle'])[data-level='3'] > .kk-content > .kk-line {
-	font-size: var(--content-h3);
 }

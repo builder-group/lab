@@ -1,9 +1,10 @@
-//! `parse_page` and `serialize_page`, for the editor kernel in `src/modules/editor`. Neither touches a file: the page
-//! view reads and saves through `files`, and these only turn text into the tree and back.
+//! `parse_page` and `serialize_page`, for the editor kernel in `src/modules/editor`, and the same for a text property's
+//! value. None touches a file: the page view reads and saves through `files`, and these only turn text into the tree
+//! and back.
 
 use crate::common::KiokuError;
-use kioku_markdown::{EditDocument, Output, SaveError};
-use std::collections::BTreeMap;
+use kioku_format::property_text;
+use kioku_markdown::{EditDocument, EditInline, Output, SaveError};
 
 /// The text as `kioku_markdown::Document`, as JSON: frontmatter, then blocks and inline nodes with their byte spans
 #[tauri::command(async)]
@@ -17,38 +18,48 @@ pub fn parse_page(text: String) -> Result<String, KiokuError> {
 
 /// Writes the editor's `EditDocument` over `original`, the text it was read from, and returns the crate's `Output`:
 /// the new text, every block's new span and the changed ranges. The write guard runs before it returns, so a
-/// serializer bug that would change a block the person didn't touch is refused before anything reaches the file.
+/// serializer bug that would change a block the person didn't touch is refused before anything reaches the file. What
+/// would be refused is written `plainly` when asked to, as plain text where it can't be as its block is, see
+/// `kioku_markdown::serialize_plainly`.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn serialize_page(edit: String, original: String) -> Result<String, KiokuError> {
+pub fn serialize_page(edit: String, original: String, plainly: bool) -> Result<String, KiokuError> {
     return answered(|| {
-        let output = serialize(&edit, &original)?;
+        let output = serialize(&edit, &original, plainly)?;
         return serde_json::to_string(&output).map_err(|e| KiokuError::from(e.to_string()));
     });
 }
 
-/// The settings of a fenced block such as a bookmark, `body` its YAML, as their text; see `kioku_format::block_settings`
+/// The text, date mentions and page links in each of `values`, a text property's values, as JSON of
+/// `kioku_markdown::Inline`s, see `kioku_format::property_text::parts`
 #[tauri::command(async)]
 #[specta::specta]
-pub fn block_settings(body: String) -> Result<BTreeMap<String, String>, KiokuError> {
-    return Ok(kioku_format::block_settings::read(&body));
+pub fn read_property_texts(values: Vec<String>) -> Result<Vec<String>, KiokuError> {
+    return values
+        .iter()
+        .map(|value| {
+            return answered(|| {
+                return serde_json::to_string(&property_text::parts(value))
+                    .map_err(|e| KiokuError::from(e.to_string()));
+            });
+        })
+        .collect();
 }
 
-/// `body`, the YAML of the fenced block `name`, such as `bookmark`, with `change` made line by line: a key with
-/// text set, one with `null` or `""` removed. The page's editor writes it into the block, as typing.
+/// The value of a text property that holds `content`, the editor's inline nodes as JSON of
+/// `kioku_markdown::EditInline`s
 #[tauri::command(async)]
 #[specta::specta]
-pub fn with_block_settings(
-    name: String,
-    body: String,
-    change: BTreeMap<String, Option<String>>,
-) -> Result<String, KiokuError> {
-    let change: Vec<(&str, Option<&str>)> = change
-        .iter()
-        .map(|(key, value)| (key.as_str(), value.as_deref()))
-        .collect();
-    return kioku_format::block_settings::with(&body, &name, &change)
-        .map_err(|e| KiokuError::invalid(format!("The block's settings can't change: {e}")));
+pub fn write_property_text(content: String) -> Result<String, KiokuError> {
+    return answered(|| {
+        let content: Vec<EditInline> = serde_json::from_str(&content)
+            .map_err(|e| KiokuError::invalid(format!("The text doesn't read: {e}")))?;
+        return property_text::write(&content).map_err(|_| {
+            KiokuError::invalid(
+                "A text property holds text, date mentions and page links only".to_string(),
+            )
+        });
+    });
 }
 
 /// A panic in the crate answered as an `Invalid` error, so a bug in it refuses the call instead of leaving the
@@ -62,10 +73,14 @@ fn answered(run: impl FnOnce() -> Result<String, KiokuError>) -> Result<String, 
 }
 
 /// Every refusal is `Invalid`: the tree doesn't read, can't be written, or the guard refuses what it would write
-fn serialize(edit: &str, original: &str) -> Result<Output, KiokuError> {
+fn serialize(edit: &str, original: &str, plainly: bool) -> Result<Output, KiokuError> {
     let edit: EditDocument = serde_json::from_str(edit)
         .map_err(|e| KiokuError::invalid(format!("The editor's tree doesn't read: {e}")))?;
-    return kioku_markdown::serialize(&edit, original).map_err(|e| match e {
+    let serialize = match plainly {
+        true => kioku_markdown::serialize_plainly,
+        false => kioku_markdown::serialize,
+    };
+    return serialize(&edit, original).map_err(|e| match e {
         SaveError::Refused(e) => KiokuError::invalid(format!(
             "The save was refused, since it would change text you didn't edit: {e}"
         )),
@@ -76,6 +91,18 @@ fn serialize(edit: &str, original: &str) -> Result<Output, KiokuError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_property_text_reads_and_writes_as_the_editor_has_it() {
+        let read = read_property_texts(vec!["On @2026-12-03".into(), "a@b.c".into()]).unwrap();
+        assert!(read[0].contains(r#""type":"date""#), "{}", read[0]);
+        assert!(!read[1].contains("date"), "{}", read[1]);
+        let typed = r#"[{"type": "text", "text": "@2026-12-03 "}, {"type": "date", "start": "2026-12-03"}]"#;
+        assert_eq!(
+            write_property_text(typed.into()).unwrap(),
+            r"\@2026-12-03 @2026-12-03"
+        );
+    }
 
     #[test]
     fn edit_writes_only_its_block() {
@@ -90,7 +117,7 @@ mod tests {
     #[test]
     fn unknown_span_is_refused() {
         let edit = serde_json::json!({ "blocks": [{ "span": [1, 2] }] });
-        let error = serialize_page(edit.to_string(), "One\n".into()).unwrap_err();
+        let error = serialize_page(edit.to_string(), "One\n".into(), false).unwrap_err();
         assert_eq!(error.kind, crate::common::ErrorKind::Invalid);
     }
 
@@ -120,7 +147,7 @@ mod tests {
     }
 
     fn save(edit: serde_json::Value, original: &str) -> serde_json::Value {
-        let output = serialize_page(edit.to_string(), original.into()).unwrap();
+        let output = serialize_page(edit.to_string(), original.into(), false).unwrap();
         return serde_json::from_str(&output).unwrap();
     }
 }

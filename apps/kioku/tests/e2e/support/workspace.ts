@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
-import { invoke } from './calls';
+import { invoke, presetDeviceSetting } from './calls';
 import { callTool } from './mcp';
 
 export interface TWorkspace {
@@ -81,8 +81,16 @@ export async function createWorkspace(
 		root,
 		opened,
 		open: async (page) => {
+			// The window hears Rust's events, such as an outside write's, on the bridge's `/events` stream, which can
+			// connect after the sidebar shows on a loaded machine, and an event sent before then is lost. The app in
+			// Tauri has no such gap, since its events stay in the process. The bridge has the stream once it sent its
+			// headers.
+			const events = page.waitForResponse(
+				(response) => new URL(response.url()).pathname === '/events'
+			);
 			await page.goto(`/?workspace=${encodeURIComponent(root)}`);
 			await expect(page.getByRole('navigation', { name: 'Sidebar' })).toBeVisible();
+			await events;
 		},
 		read: (file) => fs.readFile(resolve(file), 'utf8'),
 		write: async (file, content) => {
@@ -108,11 +116,9 @@ export async function createWorkspace(
 			git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', message);
 		},
 		saveVersionsByHand: async (page) => {
-			// The record `VersionsCx` keeps, see src/environment/device-storage.ts
-			await page.addInitScript((key) => {
-				const value = { isAutomatic: false, idleMinutes: 15, isBackupAfterVersion: true };
-				localStorage.setItem(key, JSON.stringify({ $schema: 'versions@1', value }));
-			}, `kioku:versions:${root}`);
+			// The setting `VersionsCx` keeps for the workspace
+			const value = { isAutomatic: false, idleMinutes: 15, isBackupAfterVersion: true };
+			await presetDeviceSetting(page, 'versions', value, root);
 		},
 		versions: () => git('log', '--format=%s').trim().split('\n'),
 		lastVersion: () => git('log', '-1', '--format=%B').trim(),
@@ -171,6 +177,10 @@ async function makeTemplate(fixture: string, inventory: boolean): Promise<string
 	git('init', '-q', '-b', 'main');
 	git('config', 'user.name', 'Kioku Test');
 	git('config', 'user.email', 'test@kioku.localhost');
+	// No automatic maintenance in the background, whose lock files a copy of the template would race; each test's
+	// workspace keeps this config, as a copy of the folder
+	git('config', 'maintenance.auto', 'false');
+	git('config', 'gc.auto', '0');
 	git('add', '-A');
 	git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'Create workspace');
 	return root;

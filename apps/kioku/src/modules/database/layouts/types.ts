@@ -1,8 +1,10 @@
 import type React from 'react';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
+import type { TOpenPress, TTypedTitle } from '../../workspace';
 import type { TDatabaseSchema, TProperty, TView, TViewType } from '../database';
 import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
-import type { TPendingEdit, TRowItem } from '../rows/row-window';
+import type { THeldInPage, TPendingEdit, TRowItem } from '../rows/row-window';
+import type { TNewRowCells } from '../rows/rows';
 
 /**
  * A layout a database's view shows its rows in, such as a table or a board: one folder under `layouts/`, listed in
@@ -15,9 +17,9 @@ export interface TLayout {
 	icon: React.FC<{ className?: string }>;
 	/** The layout itself, drawn from what `DatabaseContent` hands every layout */
 	View: React.FC<TLayoutProps>;
-	/** Its own part of the view menu's Layout, such as a gallery's Card preview and Card size */
+	/** Its own rows of View settings › Layout, such as a gallery's Card preview and Card size */
 	Settings?: React.FC<TLayoutSettingsProps>;
-	/** Its own part of the view menu's Group, such as a board's Color columns */
+	/** Its own rows of View settings › Group, such as a board's Color columns */
 	GroupSettings?: React.FC<TLayoutSettingsProps>;
 	/**
 	 * `optional`: groups are sections a view may have, and a new grouping hides the empty ones, as Notion's table's do.
@@ -35,6 +37,11 @@ export interface TLayout {
 	 */
 	newPage: 'foot' | 'groups';
 	/**
+	 * Whether a new row opens as the view opens its rows, as a gallery's card does, rather than take its name in its
+	 * place
+	 */
+	opensNewPage: boolean;
+	/**
 	 * How its rows are fetched. `window`: those around the part in view. `pages`: from the first, "Load more" adding
 	 * a page. `groups`: only the groups and their counts, and the layout fetches each group's rows itself.
 	 */
@@ -43,7 +50,7 @@ export interface TLayout {
 	calculates: boolean;
 	/**
 	 * Whether `DatabaseContent` runs it, with its foot, to the window's edge on a database's own page, as Notion's
-	 * table does; a layout may also break out by itself, as a board's columns do in a page
+	 * table does; a layout may also break out by itself, as a board does, in a page and on its database's page alike
 	 */
 	breaksOut: boolean;
 	/**
@@ -68,6 +75,11 @@ export interface TLayoutProps {
 	columns: TProperty[];
 	/** The rows its `rows` asks for: around the part in view, from the first, or only the groups' counts */
 	page: RowPage;
+	/**
+	 * Shows `page` in place of the rows from a drop's release until Rust's rows after it arrive, with `items` made from
+	 * its groups, so dropped rows show where they landed with no frame of where they were, see `useHeld`
+	 */
+	onLand: (page: RowPage) => void;
 	/** Every line a table or list shows, see `rowItems` */
 	items: TRowItem[];
 	/** The count of reloads `page` was read after, see `useViewRows` */
@@ -101,10 +113,19 @@ export interface TLayoutProps {
 	foot: React.ReactNode;
 	/** Reads the rows again, returning the revision that read will have */
 	reload: () => number;
+	/**
+	 * Says which rows a layout that fetches its groups' rows itself lists, in the order it shows them, which the
+	 * peek's ↑ and ↓ move between; the others list `page`'s
+	 */
+	onListRows: (paths: readonly string[] | null) => void;
 	/** Opens a row as its view says, see `useOpenRow` */
-	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onOpenRow: (path: string, press?: TOpenPress) => void;
+	/** Moves the rows at `paths` to Trash */
+	onTrash: (paths: string[]) => void;
+	/** The rows the person moved to Trash last, with `onTrash` or the row menu, past which a table's keys go on */
+	trashed: readonly string[];
 	/** Opens the menu of the rows at `paths` at a point in the window, the one a right-click opens */
-	onRowMenu: (paths: string[], x: number, y: number) => void;
+	onRowMenu: (paths: string[], x: number, y: number, owner: Element) => void;
 	/** Tells which rows are in view, `end` exclusive, so the rows around them are fetched */
 	onShowRows: (start: number, end: number) => void;
 	onToggleGroup: (key: string) => void;
@@ -115,12 +136,33 @@ export interface TLayoutProps {
 	edits: readonly TPendingEdit[];
 	/** Changes a row's value, which shows at once, until the rows read after its write show it */
 	onSetValue: (row: Row, name: string, value: unknown) => void;
-	onRename: (row: Row, title: string) => void;
+	/** Renames a row's page, resolved once it is written */
+	onRename: (row: Row, title: TTypedTitle) => Promise<void>;
 	/**
-	 * Adds a page named `title` with the values the view's filters ask for, in `group` the group's value and in its
-	 * sub-group `sub` that one's too
+	 * Adds a row last, or below the row at the path `below`, in `group` and its sub-group `sub` with their values,
+	 * which shows at once and takes its name in its place (`newRow`) or opens (`TLayout.opensNewPage`), see `useHeldRow`
 	 */
-	onCreateIn: (group: RowGroup | null, title: string, sub?: RowGroup | null) => Promise<void>;
+	onAddRow: (group?: RowGroup | null, sub?: RowGroup | null, below?: string | null) => void;
+	/** Adds rows last in `group` and its sub-group `sub`, with their cells filled, such as pasted ones */
+	onAddRows: (
+		rows: TNewRowCells[],
+		group?: RowGroup | null,
+		sub?: RowGroup | null
+	) => Promise<void>;
+	/**
+	 * The path the row just added was added at, which its row can have left since, see `PathFollower.latestPath`, while
+	 * the view holds it: its name takes the caret once. `null` for none, and for one that opened.
+	 */
+	newRow: string | null;
+	/** Whether the row just added was added below another, where it stays once it is named */
+	isNewRowPlaced: boolean;
+	/** The row the view holds, already in its place in `page`; a layout fetching its own rows puts it among them */
+	held: THeldInPage | null;
+	/**
+	 * Tells which row the keys are on, one of its cells selected or edited or its name typed, `null` for none, and the
+	 * column of a table's cell
+	 */
+	onFocusRow: (path: string | null, column?: number) => void;
 }
 
 /** What a layout's part of the view menu gets */

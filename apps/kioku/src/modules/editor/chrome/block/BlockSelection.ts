@@ -39,10 +39,11 @@ export class BlockSelection {
 		return view != null ? (blockSelection(view.state) ?? []) : [];
 	}
 
-	select(range: TBlockRange | null): void {
+	/** Selects `range`, scrolling the caret into view, see `dispatch` */
+	select(range: TBlockRange | TBlockRange[] | null, isScrolling = true): void {
 		const view = this.attached.view;
 		if (view != null) {
-			this.dispatch(view.state.tr, range);
+			this.dispatch(view.state.tr, range, isScrolling);
 		}
 	}
 
@@ -82,8 +83,16 @@ export class BlockSelection {
 		return doc != null ? this.runsFor(range).flatMap((run) => rangeBlocks(doc, run)) : [];
 	}
 
-	/** Dispatches `tr` with `selection` selected and the caret in its last run */
-	dispatch(tr: Transaction, selection: TBlockRange | TBlockRange[] | null): void {
+	/**
+	 * Dispatches `tr` with `selection` selected and the caret in its last run, which scrolls into view unless
+	 * `isScrolling` is `false`. The caret of a block without text, such as a view, is in the block after it, which can be
+	 * far below a tall one.
+	 */
+	dispatch(
+		tr: Transaction,
+		selection: TBlockRange | TBlockRange[] | null,
+		isScrolling = true
+	): void {
 		const view = this.attached.view;
 		if (view == null) {
 			return;
@@ -100,7 +109,7 @@ export class BlockSelection {
 		if (!view.hasFocus()) {
 			view.focus();
 		}
-		view.dispatch(tr.scrollIntoView());
+		view.dispatch(isScrolling ? tr.scrollIntoView() : tr);
 	}
 }
 
@@ -162,6 +171,18 @@ export function blockSelectionDecorations(state: EditorState): DecorationSet | n
 			)
 		)
 	);
+}
+
+/** What the page's element says of the selection to its CSS: that blocks are selected, and that several are */
+export function blockSelectionAttributes(state: EditorState): Record<string, string> {
+	const runs = blockSelection(state);
+	if (runs == null) {
+		return {};
+	}
+	const count = runs.reduce((sum, run) => sum + rangeBlocks(state.doc, run).length, 0);
+	return {
+		class: `kioku-has-block-selection${count > 1 ? ' kioku-has-blocks-selected' : ''}`
+	};
 }
 
 /**
@@ -226,6 +247,23 @@ export function mapRun(
 
 function sortRuns(runs: TBlockRange[]): TBlockRange[] {
 	return [...runs].sort((a, b) => a.from - b.from);
+}
+
+/**
+ * What Escape selects from a block selection, as Notion's: the block holding the selected ones, such as a toggle, a
+ * synced block or a row of columns, a column's own frame skipped as it is no block of its own to a person; `null` at
+ * the page's top level, where Escape clears the selection
+ */
+export function escapeSelection(
+	doc: Node,
+	selected: TBlockRange,
+	isLayoutColumn: (block: TBlock) => boolean
+): TBlockRange | null {
+	let parent = parentBlock(doc, selected.from);
+	while (parent != null && isLayoutColumn(parent)) {
+		parent = parentBlock(doc, parent.pos);
+	}
+	return parent != null ? blockRange(parent) : null;
 }
 
 /** The block after a block, or after the nearest block holding it that has one */

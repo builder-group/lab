@@ -1,15 +1,15 @@
 /*
  * Callouts: Notion's box, its emoji centered on its first line and the text beside it at body size. Its room is
- * Notion's: the first line's text sits 27px inside the top edge and the last line's 31px inside the bottom one, its
- * blocks 40px apart from line to line, and the emoji 13px inside the left. Without a color it is gray, as Notion's are; `background=default` makes it a 1px border
- * with no fill, Notion's Default background, so a box with a color is a fill and one without is a border. The fill is
- * the content's background, which a database view inside takes as its own, so its table doesn't stand out.
+ * Notion's, measured beside it: the first line's middle sits 33px inside the top edge and the last line's as far inside
+ * the bottom one, its first block 38px under its line from middle to middle, and the emoji 13px inside the left. Without
+ * a color it is gray, as Notion's are; `background=default` makes it a 1px border with no fill, Notion's Default
+ * background, so a box with a color is a fill and one without is a border. The fill is the content's background,
+ * which a database view inside takes as its own, so its table doesn't stand out.
  */
 .kioku-kernel .ProseMirror .kioku-callout {
 	display: flex;
 	gap: 6px;
-	margin: 2px 0;
-	padding: 22px 16px 24px 12px;
+	padding: 18px 16px 18px 12px;
 	border: 1px solid transparent;
 	border-radius: var(--radius-content-box);
 	background: var(--content-background);
@@ -24,9 +24,17 @@
 	content: none;
 }
 
-/* Its blocks start a little lower under its line than a page's, as Notion's do */
+/*
+ * Its blocks start a little closer under its line than a page's next block, as Notion's do, and its last block keeps
+ * no room under it, so the box ends as far under its last line as above its first, with nested blocks or without
+ */
 .kioku-kernel .ProseMirror .kioku-callout > .kk-content > .kk-group {
-	padding-top: 6px;
+	padding-top: 4px;
+}
+
+.kioku-kernel .ProseMirror .kioku-callout > .kk-content > .kk-group > .kk-block:last-child {
+	--kk-room-bottom: 0px;
+	margin-bottom: 0;
 }
 
 .kioku-kernel .ProseMirror .kioku-callout:not([data-background]),
@@ -47,9 +55,8 @@
 	width: var(--content-lead);
 	height: var(--content-lead);
 	border-radius: var(--radius-handle);
-	font-size: var(--icon-lg);
+	font-size: var(--icon-xl);
 	line-height: 1;
-	cursor: pointer;
 }
 
 /* Without an emoji, as Notion's after Remove: the text moves into its place, the gap kept */
@@ -59,10 +66,20 @@
 	pointer-events: none;
 }
 
-.kioku-kernel .ProseMirror .kioku-callout-emoji:not(:disabled):hover {
-	background: color-mix(in oklab, var(--base-content) 10%, transparent);
+/* The library's button states, Notion's gray: the hover fill, darker while pressed and while its picker is open */
+.kioku-kernel .ProseMirror .kioku-callout-emoji {
+	outline: none;
+	transition: background-color 100ms;
 }
 
-.kioku-kernel .ProseMirror .kioku-callout-emoji:disabled {
-	cursor: default;
+.kioku-kernel .ProseMirror .kioku-callout-emoji:not(:disabled):hover {
+	background: var(--fill-hover);
+}
+
+.kioku-kernel .ProseMirror .kioku-callout-emoji:not(:disabled):is(:active, [data-popup-open]) {
+	background: var(--fill-pressed);
+}
+
+.kioku-kernel .ProseMirror .kioku-callout-emoji:focus-visible {
+	@apply outline-ring;
 }

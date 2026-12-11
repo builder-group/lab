@@ -1,14 +1,14 @@
 //! What was read from Notion, written as a workspace's files in the staging folder.
 //!
 //! - **Layout.** A page is `name.md`, named by its title's slug, its subpages, databases and files in `name/` beside
-//!   it. A database is a folder with `database.yaml` and a row per page. A page whose only child is a database
-//!   becomes that database's folder, with its own text as `name.md` beside it. A database with several data sources is a folder holding a
-//!   database for each. Templates go to the database's `_templates/`, with their subpages and databases beside them.
-//!   A page's subpages and databases keep the order of its content, Notion's sidebar order, as its `order:` where
-//!   that isn't their order by title.
+//!   it. A database is a folder with `database.yaml` and a row per page. A page whose only child is a database of its
+//!   title becomes that database's folder, with its own text as `name.md` beside it. A database with several data
+//!   sources is a folder holding a database for each. Templates go to the database's `_templates/`, with their
+//!   subpages and databases beside them. A page's subpages and databases keep the order of its content, Notion's
+//!   sidebar order, as its `order:` where that isn't their order by title.
 //! - **Pages** are written through `kioku-markdown`'s writer and checked by its write guard, from the edit tree
 //!   `blocks.rs` makes.
-//! - **Linked views** of a database, in the page that had them, are ` ```kioku-view ` blocks with the view's
+//! - **Linked views** of a database, in the page that had them, are ` ```kioku.view ` blocks with the view's
 //!   layout, filters, sorts, grouping and shown properties.
 
 use super::blocks::{self, Cx, SyncedAs};
@@ -16,12 +16,12 @@ use super::client::ApiError;
 use super::fetch::{file_key, file_url, id, Missing, Model, ORIGINAL};
 use super::schema::{self, Kind, Schema, Stored};
 use super::store::{Api, Request};
-use super::views::{self, Scope};
+use super::views::{self, Scope, View};
 use super::Rules;
 use crate::notion::values::{yaml_date, DateValue};
 use crate::stage::{
-    database_head, page_text, relative_path, relative_url, title_line, write_manifest, Files,
-    Names, Progress, Summary, REPORT_TITLE,
+    page_text, relative_path, relative_url, title_line, write_manifest, Files, Names, Progress,
+    Summary, REPORT_TITLE,
 };
 use crate::{ImportError, Phase};
 use kioku_format::anchors;
@@ -31,8 +31,9 @@ use kioku_format::layout::DATABASE_FILE;
 use kioku_format::links::target_for;
 use kioku_format::names::{self, fold, join, parent};
 use kioku_format::order;
+use kioku_format::property_text;
 use kioku_format::title;
-use kioku_format::versions::Family;
+use kioku_format::views::VIEW_BLOCK;
 use kioku_format::yaml::{self, Hash, Yaml};
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
 use serde_json::Value;
@@ -66,8 +67,29 @@ enum Child {
     Source(String),
 }
 
+/// Where something that changed or was left out is, as the report's headings name it
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Area {
+    Pages,
+    Databases,
+    Views,
+}
+
+impl Area {
+    fn heading(self) -> &'static str {
+        match self {
+            Area::Pages => "Pages",
+            Area::Databases => "Databases",
+            Area::Views => "Views",
+        }
+    }
+}
+
 /// How many of each kind the report lists before "and N more"
 const LISTED: usize = 30;
+
+/// A linked view's view the import has no database for, as the report counts it
+const UNREADABLE_VIEW: &str = "Linked views of databases the integration can't read, left out";
 
 /// A file Notion holds that the store lacks, as the report lists it
 struct MissingFile {
@@ -102,12 +124,11 @@ pub struct Build<'a> {
     bare_wrappers: HashSet<String>,
     own_sources: HashMap<String, Vec<String>>,
     schemas: HashMap<String, Schema>,
-    /// Saved views' names in each database, Notion's order
-    view_names: HashMap<String, Vec<String>>,
     /// People's names by user id, from the people properties of every page
     people: HashMap<String, String>,
     summary: Summary,
-    left_out: BTreeMap<String, usize>,
+    /// How often each thing changed or was left out, in the report's words
+    changes: BTreeMap<(Area, String), usize>,
     notes: Vec<String>,
     /// Files Notion holds that the store lacks, for the report
     missing_files: Vec<MissingFile>,
@@ -154,10 +175,9 @@ impl<'a> Build<'a> {
             bare_wrappers: HashSet::new(),
             own_sources: HashMap::new(),
             schemas: HashMap::new(),
-            view_names: HashMap::new(),
             people: people(model),
             summary: Summary::default(),
-            left_out: BTreeMap::new(),
+            changes: BTreeMap::new(),
             notes: Vec::new(),
             missing_files: Vec::new(),
             orders: HashMap::new(),
@@ -252,7 +272,7 @@ impl<'a> Build<'a> {
             }
             let words = self.first_words(&content);
             let anchor = place(page, &words);
-            self.left_out_add("Synced blocks whose original's page wasn't imported, kept in the first page showing them, which the other copies embed");
+            self.changed(Area::Pages, "Synced blocks whose original's page wasn't imported, now in the first page showing them, which the other copies embed");
             self.synced.insert(
                 original,
                 SyncedPlace {
@@ -345,29 +365,10 @@ impl<'a> Build<'a> {
 
     // MARK: - Layout
 
+    /// A page's, database's or data source's title in words, which names its file: its text, with a mention of a day as
+    /// the day as written, `2026-12-03`, as Kioku names each by its title's words (the format spec's "Titles")
     fn title(object: &Value) -> String {
-        if let Some(title) = object["title"].as_array() {
-            return blocks::plain(&Value::Array(title.clone()))
-                .trim()
-                .to_string();
-        }
-        for property in object["properties"]
-            .as_object()
-            .into_iter()
-            .flatten()
-            .map(|(_, p)| p)
-        {
-            if property["type"] == "title" {
-                return blocks::plain(&property["title"]).trim().to_string();
-            }
-        }
-        String::new()
-    }
-
-    /// A page's title in words, which names its file: its text, with a mention of a day as the day as written,
-    /// `2026-12-03`, as Kioku names a page by its title's words (the format spec's "Titles")
-    fn page_title(&self, page: &Value) -> String {
-        let words: String = Self::title_rich(page)
+        let words: String = Self::title_rich(object)
             .as_array()
             .into_iter()
             .flatten()
@@ -382,6 +383,20 @@ impl<'a> Build<'a> {
             })
             .collect();
         words.trim().to_string()
+    }
+
+    /// A database's title: its data source's, the one Notion shows, else its container's, as of several data sources
+    fn database_title(&self, database: &str) -> String {
+        let sources = self.own_sources.get(database).map(Vec::as_slice);
+        let own = match sources {
+            Some([only]) => Self::title(&self.model.data_sources[only]),
+            _ => String::new(),
+        };
+        if !own.is_empty() {
+            return own;
+        }
+        let container = self.model.databases.get(database);
+        container.map(Self::title).unwrap_or_default()
     }
 
     /// A page's or database's title as Notion's rich text
@@ -432,7 +447,10 @@ impl<'a> Build<'a> {
                     self.model.databases[database]["is_inline"].as_bool() != Some(true);
                 let is_row_or_template = self.model.templates.contains_key(&page)
                     || self.model.pages[&page]["parent"]["type"] == "data_source_id";
-                if is_full_page && !is_row_or_template {
+                // A database of another title keeps it, in a page that keeps its own
+                let is_one_title = fold(&Self::title(&self.model.pages[&page]))
+                    == fold(&self.database_title(database));
+                if is_full_page && !is_row_or_template && is_one_title {
                     if !self.has_own_text(&page, database) {
                         self.bare_wrappers.insert(page.clone());
                     }
@@ -452,11 +470,8 @@ impl<'a> Build<'a> {
         blocks.iter().any(|block| {
             let is_its_database = block["type"] == "child_database"
                 && block["id"].as_str().map(id).as_deref() == Some(database);
-            let is_empty = block["type"] == "paragraph"
-                && blocks::plain(&block["paragraph"]["rich_text"])
-                    .trim()
-                    .is_empty()
-                && block["has_children"].as_bool() != Some(true);
+            let is_empty =
+                blocks::is_empty_line(block) && block["has_children"].as_bool() != Some(true);
             !is_its_database && !is_empty
         })
     }
@@ -563,7 +578,7 @@ impl<'a> Build<'a> {
             kids.sort_by_key(|child| {
                 let (title, key) = match child {
                     Child::Page(p) => (Self::title(&self.model.pages[p]), p.clone()),
-                    Child::Database(d) => (Self::title(&self.model.databases[d]), d.clone()),
+                    Child::Database(d) => (self.database_title(d), d.clone()),
                     Child::Source(s) => (Self::title(&self.model.data_sources[s]), s.clone()),
                 };
                 let at = content.get(&key).copied().unwrap_or(usize::MAX);
@@ -575,6 +590,20 @@ impl<'a> Build<'a> {
 
     fn layout(&mut self) {
         let children = self.children();
+        for child in children.get(&Place::Root).into_iter().flatten() {
+            let parent = match child {
+                Child::Page(page) => &self.model.pages[page]["parent"],
+                Child::Database(database) => &self.model.databases[database]["parent"],
+                // Its database, which the integration can't read, is listed as that
+                Child::Source(_) => continue,
+            };
+            if parent["type"] != "workspace" {
+                self.changed(
+                    Area::Pages,
+                    "Pages and databases now at the top, since the page they are in wasn't imported",
+                );
+            }
+        }
         self.place_children(&children, &Place::Root, "");
     }
 
@@ -589,19 +618,22 @@ impl<'a> Build<'a> {
         for child in children.get(place).cloned().unwrap_or_default() {
             match child {
                 Child::Page(page) => {
-                    let title = self.page_title(&self.model.pages[&page]);
+                    let title = Self::title(&self.model.pages[&page]);
                     let name = self.names.claim_page(folder, &title);
                     let path = join(folder, &name);
                     order.push(name.clone());
                     titles.push(title.clone());
                     self.place(&page, &path, &title);
                     match self.wrapper.get(&page).cloned() {
-                        Some(database) => self.place_database(children, &database, &path, &title),
+                        Some(database) => {
+                            let title = self.database_title(&database);
+                            self.place_database(children, &database, &path, &title);
+                        }
                         None => self.place_children(children, &Place::Page(page), &path),
                     }
                 }
                 Child::Database(database) => {
-                    let title = Self::title(&self.model.databases[&database]);
+                    let title = self.database_title(&database);
                     let name = self.names.claim_folder(folder, &title);
                     order.push(name.clone());
                     titles.push(title.clone());
@@ -680,7 +712,7 @@ impl<'a> Build<'a> {
             .collect();
         rows.sort_by_key(|r| (fold(&Self::title(&self.model.pages[r])), r.clone()));
         for row in rows {
-            let title = self.page_title(&self.model.pages[&row]);
+            let title = Self::title(&self.model.pages[&row]);
             let name = self.names.claim_page(folder, &title);
             let path = join(folder, &name);
             self.place(&row, &path, &title);
@@ -774,15 +806,26 @@ impl<'a> Build<'a> {
             .cloned()
             .unwrap_or(Value::Null);
         let schema = self.schemas[source].clone();
-        let mut out = database_head(&self.source_title[source]);
-        // The database's icon and cover, else its data source's, else those of the page it took the place of
+        self.count_database_changes(&schema, [object, &database_object]);
+        // Titled by the data source, else by the database, as `database_title`
+        let words = self.source_title[source].clone();
+        let titled = [object, &database_object]
+            .into_iter()
+            .find(|o| !words.is_empty() && Self::title(o) == words);
+        let title = match titled {
+            Some(titled) => self.written_title(titled, source, &folder),
+            None => title::escaped(&words),
+        };
+        let mut out = title_line(&title);
+        // The data source's icon and cover, which Notion shows, else those its container has, which can be older, else
+        // those of the page it took the place of
         let wrapper = self
             .wrapper
             .iter()
             .find(|(_, d)| **d == database)
             .and_then(|(page, _)| model.pages.get(page));
         for slot in ["icon", "cover"] {
-            let owner = [Some(&database_object), Some(object), wrapper]
+            let owner = [Some(object), Some(&database_object), wrapper]
                 .into_iter()
                 .flatten()
                 .find(|o| !o[slot].is_null())
@@ -859,9 +902,9 @@ impl<'a> Build<'a> {
                         converted.name = format!("{base} {n}");
                     }
                     names.push(converted.name.clone());
-                    lines.extend(views::saved_view_lines(&converted));
+                    lines.extend(views::view_lines(&converted, None));
                 }
-                Err(what) => self.left_out_add(&format!("Views Kioku has no layout for: {what}")),
+                Err(what) => self.no_layout(&what),
             }
         }
         if !lines.is_empty() {
@@ -871,7 +914,6 @@ impl<'a> Build<'a> {
                 out.push('\n');
             }
         }
-        self.view_names.insert(source.to_string(), names);
         let default = self
             .model
             .templates_of
@@ -938,22 +980,9 @@ impl<'a> Build<'a> {
         let template_source = self.model.templates.get(page).cloned();
         let page_folder = parent(&path).to_string();
 
-        // The title as Kioku writes it: its date mentions and links to pages as the text's, `@2026-12-03` and
-        // `[[garden-plan]]`, and Notion's @Today in a template as the day a page is made from it
-        let title = {
-            let rich = Self::title_rich(object);
-            let mut cx = PageCx {
-                build: self,
-                page: page.to_string(),
-                path: path.clone(),
-                is_template,
-                wrapped: wrapped.clone(),
-            };
-            let written = title::written_from(&blocks::rich_text(&mut cx, &rich));
-            match written.is_empty() {
-                true => title::escaped(&self.titles[page]),
-                false => written,
-            }
+        let title = match self.written_title(object, page, &path) {
+            written if written.is_empty() => title::escaped(&self.titles[page]),
+            written => written,
         };
         let mut frontmatter = title_line(&title);
         if wrapped.is_none() {
@@ -964,8 +993,11 @@ impl<'a> Build<'a> {
             }
         }
         if let Some(order) = self.orders.get(page) {
-            let names: Vec<String> = order.iter().map(|n| yaml::string_scalar(n, true)).collect();
-            frontmatter.push_str(&format!("{}: [{}]\n", order::KEY, names.join(", ")));
+            frontmatter.push_str(&format!("{}:\n", order::KEY));
+            for name in order {
+                let name = yaml::string_scalar(name, false);
+                frontmatter.push_str(&format!("  - {name}\n"));
+            }
         }
         if let Some(created) = self.created(page) {
             frontmatter.push_str(&format!("{CREATED_KEY}: {created}\n"));
@@ -993,6 +1025,7 @@ impl<'a> Build<'a> {
             path: path.clone(),
             is_template,
             wrapped: wrapped.clone(),
+            is_line: false,
         };
         let body = blocks::blocks(&mut cx, &list);
         let text = self.serialize(&frontmatter, body, &path)?;
@@ -1090,7 +1123,10 @@ impl<'a> Build<'a> {
             match write_checked(&alone) {
                 Ok(_) => blocks.push(block),
                 Err(_) => {
-                    self.left_out_add("Blocks the writer couldn't write, kept as plain text");
+                    self.changed(
+                        Area::Pages,
+                        "Blocks that couldn't be written, now plain text",
+                    );
                     blocks.push(plain_block(&block));
                 }
             }
@@ -1123,8 +1159,26 @@ impl<'a> Build<'a> {
             if value.is_null() || (is_template && !is_preset) {
                 continue;
             }
+            if value["rich_text"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(is_formatted)
+            {
+                self.changed(
+                    Area::Databases,
+                    "Values of text properties with formatting or links to the web, now plain text",
+                );
+            }
             match schema::value(prop, value, page, &date) {
                 Stored::Yaml(yaml) => out.push_str(&format!("{key}: {yaml}\n")),
+                Stored::Text(rich) => {
+                    let text = self.property_text(page, path, &rich);
+                    if !text.is_empty() {
+                        let yaml = yaml::text_scalar(&text);
+                        out.push_str(&format!("{key}: {yaml}\n"));
+                    }
+                }
                 Stored::Links(mut links) => {
                     if let Some(more) = model.relations.get(&(page.to_string(), prop.id.clone())) {
                         links = more.clone();
@@ -1176,6 +1230,39 @@ impl<'a> Build<'a> {
         Ok(out)
     }
 
+    /// The title of a page, database or data source, `object`, of the id `id`, as Kioku writes it at `path`: its date
+    /// mentions and links to pages as the text's, `@2026-12-03` and `[[garden-plan]]`, and Notion's @Today in a
+    /// template as the day a page is made from it
+    fn written_title(&mut self, object: &Value, id: &str, path: &str) -> String {
+        let is_template = self.model.templates.contains_key(id);
+        let wrapped = self.wrapper.get(id).cloned();
+        let mut cx = PageCx {
+            build: self,
+            page: id.to_string(),
+            path: path.to_string(),
+            is_template,
+            wrapped,
+            is_line: true,
+        };
+        title::written_from(&blocks::rich_text(&mut cx, &Self::title_rich(object)))
+    }
+
+    /// A text property's value, its date mentions and links to pages as Kioku writes them, see
+    /// [`kioku_format::property_text`]
+    fn property_text(&mut self, page: &str, path: &str, rich: &Value) -> String {
+        let is_template = self.model.templates.contains_key(page);
+        let mut cx = PageCx {
+            build: self,
+            page: page.to_string(),
+            path: path.to_string(),
+            is_template,
+            wrapped: None,
+            is_line: true,
+        };
+        property_text::written_from(&blocks::rich_text(&mut cx, rich))
+            .unwrap_or_else(|_| property_text::escaped(&blocks::plain(rich)))
+    }
+
     /// `icon:` or `cover:` of a page or database: an emoji, or an image copied into `folder`, linked from `from`
     fn icon_value(
         &mut self,
@@ -1224,14 +1311,12 @@ impl<'a> Build<'a> {
             .get(database)
             .is_some_and(|s| !s.is_empty());
         let yaml = if is_own {
-            let source = self.database_source.get(database)?.clone();
-            let folder = self.source_folder.get(&source)?.clone();
-            let saved = self
-                .view_names
-                .get(&source)
-                .and_then(|v| v.first())
-                .cloned();
-            views::block_yaml(&folder, saved.as_deref(), None)
+            // A full-page database is a link in its page, as a subpage is
+            if self.model.databases[database]["is_inline"].as_bool() != Some(true) {
+                return Some(blocks::link_line(&self.link_to(database)?));
+            }
+            let source = self.database_source.get(database)?;
+            views::inline_yaml(self.source_folder.get(source)?)
         } else {
             // A linked view: Notion answers its database with no data sources of its own, and each of its views
             // names the data source it shows
@@ -1245,39 +1330,36 @@ impl<'a> Build<'a> {
                         .map(id)
                 });
             let Some(folder) = source.and_then(|s| self.source_folder.get(&s).cloned()) else {
-                self.left_out_add("Linked views of databases the integration can't read");
+                self.changed(Area::Views, UNREADABLE_VIEW);
                 self.summary.missing_views += 1;
                 return None;
             };
-            // Each of the linked view's views is a tab, also a single one, which so keeps its name and shows alone,
-            // as in Notion
-            if let Some(yaml) = self.tabs_block(&views_of, page) {
-                self.summary.views += 1;
-                return Some(view_fence(yaml));
+            let mut views = self.linked_views(&views_of, page);
+            if views.is_empty() {
+                // Every view of a kind Kioku doesn't have: the rows, as the first view a person would make
+                let view = View {
+                    name: "Table".to_string(),
+                    ..View::default()
+                };
+                views.push((folder, view));
             }
-            views::block_yaml(&folder, None, None)
+            views::linked_yaml(&views)
         };
         self.summary.views += 1;
         Some(view_fence(yaml))
     }
 
-    /// A linked view's views as one block with `tabs:`, each tab showing the data source its view names. Tabs of a
-    /// database the integration can't read and tabs of a layout Kioku doesn't have are left out and counted;
-    /// `None` when no tab is left.
-    fn tabs_block(&mut self, views_of: &[Value], page: &str) -> Option<String> {
-        let what = if views_of.len() == 1 {
-            "Linked views"
-        } else {
-            "Linked views' tabs"
-        };
-        let mut tabs = Vec::new();
+    /// A linked view's views, each with the folder of the database it names. Those of a database the integration can't
+    /// read and of a layout Kioku doesn't have are left out and counted.
+    fn linked_views(&mut self, views_of: &[Value], page: &str) -> Vec<(String, View)> {
+        let mut linked = Vec::new();
         for notion_view in views_of {
             let folder = notion_view["data_source_id"]
                 .as_str()
                 .map(id)
                 .and_then(|s| Some((s.clone(), self.source_folder.get(&s)?.clone())));
             let Some((source, folder)) = folder else {
-                self.left_out_add(&format!("{what} of databases the integration can't read"));
+                self.changed(Area::Views, UNREADABLE_VIEW);
                 continue;
             };
             let Some(schema) = self.schemas.get(&source).cloned() else {
@@ -1296,14 +1378,12 @@ impl<'a> Build<'a> {
             match views::convert(notion_view, &scope) {
                 Ok(view) => {
                     self.count_view_notes(&view);
-                    tabs.push((folder, view));
+                    linked.push((folder, view));
                 }
-                Err(layout) => {
-                    self.left_out_add(&format!("{what} Kioku has no layout for: {layout}"))
-                }
+                Err(layout) => self.no_layout(&layout),
             }
         }
-        (!tabs.is_empty()).then(|| views::tabs_yaml(&tabs))
+        linked
     }
 
     /// The link target of a page or database by its Notion id, as writers write links: a page's full path, or a
@@ -1333,8 +1413,17 @@ impl<'a> Build<'a> {
         (self.files, self.summary)
     }
 
-    fn left_out_add(&mut self, what: &str) {
-        *self.left_out.entry(what.to_string()).or_default() += 1;
+    /// Counts for the report something that isn't as it was in Notion, in words for someone who knows Notion
+    fn changed(&mut self, area: Area, what: &str) {
+        *self.changes.entry((area, what.to_string())).or_default() += 1;
+    }
+
+    /// Counts for the report a view of a layout Kioku doesn't have, such as `form views`
+    fn no_layout(&mut self, layout: &str) {
+        self.changed(
+            Area::Views,
+            &format!("Views of a kind Kioku doesn't have, left out: {layout}"),
+        );
     }
 
     /// Keeps for the report a file Notion holds that the store lacks, with `place`, the page or database it belongs to
@@ -1346,13 +1435,58 @@ impl<'a> Build<'a> {
         });
     }
 
-    /// Counts in the report what a view's notes say Kioku can't, such as a filter's condition, which the comment above
-    /// the view names
+    /// Counts in the report what a view's notes say isn't as it was, most of which a comment above the view names too
     fn count_view_notes(&mut self, view: &views::View) {
-        for _ in &view.notes {
-            self.left_out_add(
-                "Views' filters, sorts and groupings Kioku can't say, each named in a comment above its view",
-            );
+        for note in &view.notes {
+            self.changed(Area::Views, note.kind);
+        }
+    }
+
+    /// Counts in the report what a database's properties, title column and descriptions became, `objects` being its
+    /// data source and its container
+    fn count_database_changes(&mut self, schema: &Schema, objects: [&Value; 2]) {
+        for prop in &schema.props {
+            let notion = prop.def["type"].as_str().unwrap_or_default();
+            let what = match notion {
+                "title" if !prop.source.eq_ignore_ascii_case("name") => {
+                    Some("Title columns with a name of their own, now called Name")
+                }
+                "people" => Some("People properties, now a multi-select of their names"),
+                "created_by" | "last_edited_by" => {
+                    Some("Created by and Last edited by properties, now text")
+                }
+                "unique_id" => Some("ID properties, now text"),
+                "place" => Some("Place properties, now text"),
+                _ => None,
+            };
+            if let Some(what) = what {
+                self.changed(Area::Databases, what);
+            }
+            if notion != "title" && prop.name != prop.source {
+                let what =
+                    "Properties called Name or Title beside the title, with (Notion) after it";
+                self.changed(Area::Databases, what);
+            }
+            if prop.def["description"]
+                .as_str()
+                .is_some_and(|d| !d.is_empty())
+            {
+                self.changed(Area::Databases, "Descriptions of properties, left out");
+            }
+            for option in prop.def[notion]["options"].as_array().into_iter().flatten() {
+                if option["description"]
+                    .as_str()
+                    .is_some_and(|d| !d.is_empty())
+                {
+                    self.changed(Area::Databases, "Descriptions of options, left out");
+                }
+            }
+        }
+        if objects
+            .iter()
+            .any(|o| !blocks::plain(&o["description"]).is_empty())
+        {
+            self.changed(Area::Databases, "Descriptions of databases, left out");
         }
     }
 
@@ -1416,10 +1550,17 @@ impl<'a> Build<'a> {
                 not_recorded.len()
             ));
         }
-        if !self.left_out.is_empty() {
-            out.push_str("\n## Left out or changed\n\n");
-            for (what, count) in &self.left_out {
+        if !self.changes.is_empty() {
+            out.push_str("\n## Changed or left out\n");
+            let mut shown = None;
+            for ((area, what), count) in &self.changes {
+                if shown.replace(*area) != Some(*area) {
+                    out.push_str(&format!("\n### {}\n\n", area.heading()));
+                }
                 out.push_str(&format!("- {what}: {count}\n"));
+            }
+            if self.changes.keys().any(|(area, _)| *area == Area::Views) {
+                out.push_str("\nA comment above a view, in its database's `database.yaml` or in its block's source, says what it had in Notion.\n");
             }
         }
         // Notion's API answers a template's name and whether it is the default, never whether it repeats
@@ -1492,14 +1633,26 @@ impl<'a> Build<'a> {
     }
 }
 
-/// The page's text: through `kioku-markdown`'s writer over an empty page, then its write guard
-/// A ` ```kioku-view ` block of this YAML
+/// Whether a run of a text property's rich text is more than the property keeps: formatted, colored, or a link to the
+/// web or a mention of one or of a person, where mentions of dates and pages and links to pages stay
+fn is_formatted(run: &Value) -> bool {
+    let mut annotations = run["annotations"].as_object().into_iter().flatten();
+    let is_styled = annotations.any(|(_, v)| *v != Value::Bool(false) && *v != "default");
+    let is_kept = match run["mention"]["type"].as_str() {
+        Some(mention) => matches!(mention, "date" | "page" | "database"),
+        None => run["href"]
+            .as_str()
+            .is_none_or(|url| blocks::notion_page(url).is_some()),
+    };
+    is_styled || !is_kept
+}
+
+/// A ` ```kioku.view ` block of this YAML
 fn view_fence(yaml: String) -> EditBlock {
     EditBlock::Node(Box::new(EditNode {
         span: None,
         kind: EditKind::FencedBlock {
-            name: "view".to_string(),
-            version: Some(Family::View.current()),
+            name: VIEW_BLOCK.to_string(),
             attrs: None,
             anchor: None,
             text: yaml,
@@ -1508,6 +1661,7 @@ fn view_fence(yaml: String) -> EditBlock {
     }))
 }
 
+/// The page's text: through `kioku-markdown`'s writer over an empty page, then its write guard
 fn write_checked(edit: &EditDocument) -> Result<String, String> {
     let output = kioku_markdown::serialize(edit, "").map_err(|e| e.to_string())?;
     Ok(output.text)
@@ -1653,6 +1807,8 @@ struct PageCx<'b, 'a> {
     path: String,
     is_template: bool,
     wrapped: Option<String>,
+    /// Whether the page's title or a text property is being written, which holds no link to Notion
+    is_line: bool,
 }
 
 impl Cx for PageCx<'_, '_> {
@@ -1669,8 +1825,7 @@ impl Cx for PageCx<'_, '_> {
     }
 
     fn database_title(&self, database: &str) -> Option<String> {
-        let object = self.build.model.databases.get(database)?;
-        Some(Build::title(object))
+        Some(self.build.database_title(database)).filter(|title| !title.is_empty())
     }
 
     fn file(&mut self, key: &str, _url: &str, name: &str) -> Option<String> {
@@ -1689,14 +1844,6 @@ impl Cx for PageCx<'_, '_> {
         self.build.database_view(database, &self.page.clone())
     }
 
-    fn subpage_block(&mut self, page: &str) -> Option<EditBlock> {
-        if !self.build.bare_wrappers.contains(page) {
-            return None;
-        }
-        let database = self.build.wrapper.get(page)?.clone();
-        self.build.database_view(&database, &self.page.clone())
-    }
-
     fn date(&self, text: &str) -> Option<DateValue> {
         local_date(text, self.build.zone)
     }
@@ -1706,7 +1853,7 @@ impl Cx for PageCx<'_, '_> {
     }
 
     fn left_out(&mut self, what: &str) {
-        self.build.left_out_add(what);
+        self.build.changed(Area::Pages, what);
     }
 
     fn page_icon(&self, page: &str) -> Option<String> {
@@ -1719,7 +1866,12 @@ impl Cx for PageCx<'_, '_> {
     }
 
     fn link_kept(&mut self) {
-        self.build.summary.unresolved_page_links += 1;
+        match self.is_line {
+            true => self.left_out(
+                "Mentions in titles and text properties of pages that weren't imported, now text",
+            ),
+            false => self.build.summary.unresolved_page_links += 1,
+        }
     }
 
     fn page(&self) -> Option<String> {

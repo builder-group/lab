@@ -1,16 +1,13 @@
 import React from 'react';
 import {
+	ActionRow,
+	AppWindowIcon,
 	Avatar,
-	Badge,
-	Button,
 	Card,
-	CompassIcon,
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuTrigger,
 	EllipsisIcon,
-	FileInputIcon,
-	FileTextIcon,
 	FolderOpenIcon,
 	FolderXIcon,
 	IconButton,
@@ -19,32 +16,36 @@ import {
 	MenuItem,
 	MenuSeparator,
 	MenuTrigger,
-	PAGE_TITLE,
-	PageFrame,
-	PlusIcon,
-	Table2Icon,
+	PathText,
 	Tile,
 	tryOrTell,
 	WindowHeader,
 	XIcon
 } from '@/components';
-import { commands, deviceRecord, isBoolean, type Icon, type PageCard } from '@/environment';
+import { appConfig, commands, type PageCard } from '@/environment';
 import { cn, relativeTime } from '@/lib';
+import { PAGE_TITLE } from '@/ui';
 import { recentPages } from '../../workspace';
-import { homeRecents, previewPage, shortPath, type TGlimpseState } from './home-view';
+import { CardIcon } from './card-icon';
+import { HOME_ACTIONS } from './home-actions';
+import { glimpseName, homeRecents, previewPage, type TGlimpseState } from './home-view';
 import { useGlimpses } from './use-glimpses';
 
 /**
- * Home, the place above workspaces, as Figma's file browser is above files: starting a workspace, the workspaces this
- * device remembers as cards with one of their pages in small, the tour as a card to put away, and the pages visited
- * last across them. Everything shows from the workspaces' files and this device's records, so it is as fresh as
- * the folders, and nothing of it is written to a workspace. See docs/decisions/home.md.
+ * Home, the house's screen above the workspaces, laid out as every screen is, its sidebar beside it with the ways to
+ * start a workspace: its card holds what Home is mostly for, the pages visited last across workspaces, then the
+ * workspaces this device remembers, each card with a page of it in small, under its title "Home" as a pane's, from the
+ * top of a column as wide as a page's, the cards filling it from the left. On a first start, with nothing visited and
+ * no workspace kept, the card welcomes in its middle. Everything shows from the
+ * workspaces' files and this device's records, so it is as fresh as the folders, and nothing of it is written to a
+ * workspace. It shows at once, as it showed last, while the files are read again, see `useGlimpses`, and a recent
+ * page not read yet keeps its place, see `homeRecents`. See docs/decisions/home.md.
  */
 export const Home: React.FC<THomeProps> = (props) => {
 	const { home, here } = props;
 	const glimpses = useGlimpses(home.workspaces, here?.flush);
-	const [isTourDismissed, setIsTourDismissed] = React.useState(() => TOUR_DISMISSED.read());
-	const recents = homeRecents(recentPages(), home.workspaces, glimpses, RECENT_LIMIT);
+	const recent = recentPages();
+	const recents = homeRecents(recent, home.workspaces, glimpses, RECENT_LIMIT);
 	const isFirstStart = !home.workspaces.length;
 
 	const open = (path: string): void => {
@@ -61,90 +62,54 @@ export const Home: React.FC<THomeProps> = (props) => {
 			home.onOpenPage(workspace, page);
 		}
 	};
-	const tour = isTourDismissed ? null : (
-		<Tile
-			key="tour"
-			variant="dashed"
-			preview={<CompassIcon className="size-(--icon-lg)" />}
-			title="Take the tour"
-			meta={['Sample workspace']}
-			onClick={home.onTour}
-			actions={
-				<IconButton
-					label="Dismiss tour"
-					size="xs"
-					onClick={() => {
-						TOUR_DISMISSED.write(true);
-						setIsTourDismissed(true);
-					}}
-				>
-					<XIcon />
-				</IconButton>
-			}
-		/>
-	);
 	// The open workspace leads, the way back to its tabs
 	const listed =
 		here == null || !home.workspaces.includes(here.path)
 			? home.workspaces
 			: [here.path, ...home.workspaces.filter((path) => path !== here.path)];
-	const workspaces = listed.map((path) => (
-		<WorkspaceTile
-			key={path}
-			path={path}
-			state={glimpses[path] ?? LOADING}
-			isHere={here?.path === path}
-			onOpen={() => open(path)}
-			onRemove={() => home.onRemove(path)}
-		/>
-	));
 
 	return (
 		<Card variant="panel" className="min-w-0 flex-1">
-			<WindowHeader className="pr-1.5 pl-4">
-				<span className="text-base-content truncate px-1 text-sm">Home</span>
+			{/* A pane's title, as Kioku settings' section's */}
+			<WindowHeader className="pl-4">
+				<h1 className="text-base-content truncate px-1 text-base font-semibold">Home</h1>
 			</WindowHeader>
-			<div className="min-h-0 flex-1 overflow-y-auto">
-				<PageFrame width="wide" className="pt-8">
-					<div role="group" aria-label="Start a workspace" className="flex flex-wrap gap-2">
-						<Button variant="solid" size="base" onClick={home.onNewWorkspace}>
-							<PlusIcon />
-							New workspace…
-						</Button>
-						<Button variant="solid" size="base" onClick={home.onOpenFolder}>
-							<FolderOpenIcon />
-							Open folder…
-						</Button>
-						<Button variant="solid" size="base" onClick={home.onImport}>
-							<FileInputIcon />
-							Import from Notion…
-						</Button>
-					</div>
-					{workspaces.length > 0 || tour != null ? (
-						<HomeSection
-							label="Workspaces"
-							grid="grid-cols-[repeat(auto-fill,minmax(var(--w-card),1fr))]"
-						>
-							{/* The tour leads on a first start, when there is no workspace yet */}
-							{isFirstStart ? [tour, ...workspaces] : [...workspaces, tour]}
-						</HomeSection>
-					) : null}
-					{recents.length > 0 ? (
-						<HomeSection
-							label="Recent"
-							grid="grid-cols-[repeat(auto-fill,minmax(var(--w-card-sm),1fr))]"
-						>
-							{recents.map(({ workspace, card }) => (
-								<PageTile
-									key={`${workspace}\n${card.path}`}
-									card={card}
-									workspace={glimpseName(glimpses[workspace], workspace)}
-									onOpen={() => openPage(workspace, card.path)}
+			<div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+				{isFirstStart ? (
+					<Welcome home={home} />
+				) : (
+					// A page's column, its sections from the top
+					<div className="mx-auto flex w-full max-w-(--w-page-column) min-w-0 flex-col gap-10 px-12 pt-6 pb-14">
+						{recents.length > 0 ? (
+							<HomeSection label="Recently visited">
+								{recents.map(({ workspace, path, card }) =>
+									card == null ? (
+										<PendingTile key={`${workspace}\n${path}`} />
+									) : (
+										<PageTile
+											key={`${workspace}\n${path}`}
+											card={card}
+											workspace={glimpseName(glimpses[workspace], workspace)}
+											onOpen={() => openPage(workspace, path)}
+										/>
+									)
+								)}
+							</HomeSection>
+						) : null}
+						<HomeSection label="Workspaces">
+							{listed.map((path) => (
+								<WorkspaceTile
+									key={path}
+									path={path}
+									state={glimpses[path] ?? LOADING}
+									isHere={here?.path === path}
+									onOpen={() => open(path)}
+									onRemove={() => home.onRemove(path)}
 								/>
 							))}
 						</HomeSection>
-					) : null}
-				</PageFrame>
+					</div>
+				)}
 			</div>
 		</Card>
 	);
@@ -166,10 +131,12 @@ export interface THomeActions {
 	onNewWorkspace: () => void;
 	onOpenFolder: () => void;
 	onImport: () => void;
-	/** Makes a new sample workspace, the tour of Kioku */
+	/** Opens the tour of Kioku, a sample workspace in a folder of the app's own, made the first time */
 	onTour: () => void;
 	/** Forgets a workspace on this device; its files stay as they are */
 	onRemove: (path: string) => void;
+	/** Opens the workspace at `path` in this window at its settings, from Kioku settings' Workspaces */
+	onOpenSettings: (path: string) => void;
 }
 
 /** The workspace open in the window, which Home goes back to rather than opens again */
@@ -179,20 +146,72 @@ export interface THomeHere {
 	flush: () => Promise<void>;
 	onReturn: () => void;
 	onOpenPage: (page: string) => void;
+	/** Shows its settings, from Kioku settings' Workspaces */
+	onOpenSettings: () => void;
 }
 
-/** A section of Home, its label over a grid of cards */
-const HomeSection: React.FC<{ label: string; grid: string; children: React.ReactNode }> = (
-	props
-) => {
-	const { label, grid, children } = props;
+/**
+ * A section of Home, its label over a grid of cards. Both sections lay their cards on one grid of columns, so a page's
+ * card and a workspace's line up as one composition, told apart by their bands rather than by their widths.
+ */
+const HomeSection: React.FC<{ label: string; children: React.ReactNode }> = (props) => {
+	const { label, children } = props;
 	return (
-		<section aria-label={label} className="mt-10">
-			<h2 className="text-subtle flex h-(--h-row) items-center text-xs font-medium">{label}</h2>
-			<div className={cn('mt-1 grid gap-3', grid)}>{children}</div>
+		<section aria-label={label}>
+			<h2 className="text-subtle flex h-(--section-label-h) items-center text-xs font-semibold">
+				{label}
+			</h2>
+			<div className="mt-1 grid grid-cols-[repeat(auto-fill,var(--w-card-sm))] gap-3">
+				{children}
+			</div>
 		</section>
 	);
 };
+
+/**
+ * A first start's card, as a Mac app's welcome window, Xcode's and Keynote's: the app's icon and name and a line on
+ * what Kioku is, then three ways to start as rows, New workspace…, Import from Notion… and Take the tour, each an icon
+ * on a small plate, its name and a line. On an empty first screen the eye lands in the card, so these are there as well
+ * as the sidebar's rows, the one place they repeat; Open folder…, for someone who has Markdown already, stays in the
+ * sidebar alone, so the card asks one short question.
+ */
+const Welcome: React.FC<{ home: THomeActions }> = (props) => {
+	const { home } = props;
+	const steps = FIRST_STEPS.map((id) => HOME_ACTIONS.find((action) => action.id === id)).filter(
+		(action) => action != null
+	);
+	return (
+		<div className="m-auto flex w-full max-w-(--w-welcome) flex-col items-center gap-8 px-12 py-14">
+			<header className="flex flex-col items-center gap-1 text-center">
+				<img
+					src={appConfig.icon}
+					alt=""
+					draggable={false}
+					className="mb-3 size-[round(calc(64px*var(--ui-scale)),1px)] select-none"
+				/>
+				<h2 className="text-base-content text-2xl font-bold">Welcome to {appConfig.name}</h2>
+				<p className="text-muted text-sm text-balance">
+					Notes in plain Markdown files on your Mac, with every version kept and every edit by an
+					agent there to review.
+				</p>
+			</header>
+			<div role="group" aria-label="First steps" className="flex w-(--w-action-rows) flex-col">
+				{steps.map((action) => (
+					<ActionRow
+						key={action.id}
+						icon={action.icon}
+						title={action.title}
+						detail={action.detail}
+						onClick={() => action.run(home)}
+					/>
+				))}
+			</div>
+		</div>
+	);
+};
+
+// The ways to start a first start's card offers, in its order
+const FIRST_STEPS = ['new-workspace', 'import', 'tour'];
 
 /**
  * A workspace's card: one of its pages in small, its name, folder and last edit. A click opens it, or goes back to
@@ -204,51 +223,53 @@ const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 	const edited = state.status === 'ready' ? state.glimpse.edited : null;
 	const items = (
 		<>
-			<MenuItem onClick={onOpen}>Open</MenuItem>
+			<MenuItem onClick={onOpen}>
+				<AppWindowIcon />
+				Open
+			</MenuItem>
+			{/* With the icon a page's Reveal in Finder has in the sidebar's row menu */}
 			<MenuItem
 				onClick={() =>
 					void tryOrTell("Couldn't show the folder in Finder", () => commands.revealWorkspace(path))
 				}
 			>
+				<FolderOpenIcon />
 				Reveal in Finder
 			</MenuItem>
 			<MenuSeparator />
 			{/* The open workspace would be remembered again at once */}
-			<MenuItem disabled={isHere} onClick={onRemove}>
+			<MenuItem isDisabled={isHere} onClick={onRemove}>
+				<XIcon />
 				Remove from list
 			</MenuItem>
 		</>
 	);
 	return (
 		<ContextMenu>
-			<ContextMenuTrigger render={<div className="min-w-0" />}>
+			{/* Rounded as the card, so the ring that marks it while its menu is open follows its corners */}
+			<ContextMenuTrigger render={<div className="min-w-0 rounded-(--radius-card)" />}>
 				<Tile
 					aria-label={name}
 					aria-current={isHere ? 'page' : undefined}
 					preview={<WorkspacePreview state={state} name={name} />}
-					leading={<Avatar name={name} size="xs" />}
+					leading={<Avatar name={name} size="mini" />}
 					title={name}
-					badge={
-						isHere ? (
-							<Badge size="xs" className="ml-auto">
-								Open
-							</Badge>
-						) : null
-					}
+					// The open one says so in words, as its last line, rather than with a mark that reads as a button; its last
+					// edit is the person's own, now, so the line says where it is instead
 					meta={[
-						shortPath(path),
-						state.status === 'gone'
-							? 'Folder not found'
-							: edited != null
-								? `Edited ${relativeTime(edited)}`
-								: ''
+						<PathText key="path" path={path} />,
+						isHere
+							? 'Open in this window'
+							: state.status === 'gone'
+								? 'Folder not found'
+								: edited != null
+									? `Edited ${relativeTime(edited)}`
+									: ''
 					].filter(Boolean)}
 					onClick={onOpen}
 					actions={
 						<Menu>
-							<MenuTrigger
-								render={<IconButton label="Workspace actions" size="xs" variant="solid" />}
-							>
+							<MenuTrigger render={<IconButton label="Workspace actions" variant="default" />}>
 								<EllipsisIcon />
 							</MenuTrigger>
 							<MenuContent align="end" className="w-(--w-menu-sm)">
@@ -273,7 +294,7 @@ interface TWorkspaceTileProps {
 
 /**
  * A workspace in small: the page visited last there, else the one edited last, as a page of paper on the window's
- * background, its icon, title and first lines at half their size; the workspace's mark without a page
+ * background, its icon and title at half their size; the workspace's mark without a page
  */
 const WorkspacePreview: React.FC<{ state: TGlimpseState; name: string }> = (props) => {
 	const { state, name } = props;
@@ -283,7 +304,7 @@ const WorkspacePreview: React.FC<{ state: TGlimpseState; name: string }> = (prop
 	if (state.status === 'gone') {
 		return (
 			<span className="text-faint flex flex-1 items-center justify-center">
-				<FolderXIcon className="size-(--icon-lg)" />
+				<FolderXIcon className="size-icon-xl" />
 			</span>
 		);
 	}
@@ -291,32 +312,45 @@ const WorkspacePreview: React.FC<{ state: TGlimpseState; name: string }> = (prop
 	if (page == null) {
 		return (
 			<span className="flex flex-1 items-center justify-center">
-				<Avatar name={name} size="lg" />
+				<Avatar name={name} size="xl" />
 			</span>
 		);
 	}
+	return <PagePaper card={page} />;
+};
+
+/**
+ * A page in small, as a page of paper on the window's background: its icon and title at one scale on every card, a
+ * workspace's or a page's, so the title reads at the chrome's 13pt wherever it shows and a card's band differs only in
+ * how much of the page it shows. Its lines of text would be 6pt, below the 11pt footnote, so the paper shows none:
+ * nothing on a card is text too small to read. A database shows its glyph and title.
+ */
+const PagePaper: React.FC<{ card: PageCard }> = (props) => {
+	const { card } = props;
 	return (
-		<span className="bg-base-200 shadow-card absolute inset-x-4 top-4 bottom-0 overflow-hidden rounded-t-(--radius-card)">
-			<span className="flex w-[200%] origin-top-left scale-50 flex-col items-start px-12 pt-10">
-				{page.icon != null ? <CardIcon card={page} className="mb-2 size-(--icon-header)" /> : null}
-				<span className={cn(PAGE_TITLE, 'line-clamp-2')}>{page.title || 'Untitled'}</span>
-				<span className="text-base-content/80 mt-3 line-clamp-6 w-full text-(length:--content-body) leading-(--content-line) whitespace-pre-line">
-					{page.lines.join('\n')}
-				</span>
+		<span className="bg-base-200 shadow-card absolute inset-x-3 top-3 bottom-0 overflow-hidden rounded-t-(--radius-card)">
+			{/* At 0.4 a page's title, 2.125 bodies, comes to 13 at the 15 body, and its 48px padding to 19 */}
+			<span className="flex w-[250%] origin-top-left scale-[0.4] flex-col items-start px-12 pt-8">
+				{card.icon != null || card.isDatabase ? (
+					<CardIcon
+						card={card}
+						className="text-faint mb-2 size-(--icon-header) [--icon-stroke:var(--icon-stroke-large)]"
+					/>
+				) : null}
+				<span className={cn(PAGE_TITLE, 'line-clamp-2')}>{card.title || 'Untitled'}</span>
 			</span>
 		</span>
 	);
 };
 
-/** A page's card in Recent: its icon over a short band, title, where it is and when it was edited */
+/** A page's card in Recently visited: the page in small, its title, where it is and when it was edited */
 const PageTile: React.FC<{ card: PageCard; workspace: string; onOpen: () => void }> = (props) => {
 	const { card, workspace, onOpen } = props;
 	const title = card.title || 'Untitled';
 	return (
 		<Tile
-			size="sm"
 			aria-label={title}
-			preview={<CardIcon card={card} className="absolute bottom-2 left-3 size-(--icon-lg)" />}
+			preview={<PagePaper card={card} />}
 			title={title}
 			meta={[
 				[workspace, ...card.crumbs].join(' / '),
@@ -328,47 +362,15 @@ const PageTile: React.FC<{ card: PageCard; workspace: string; onOpen: () => void
 };
 
 /**
- * A card's page or database icon: its emoji, else the page or table glyph. An image icon shows the glyph too, since
- * only an open workspace's files are served to the window.
+ * The place of a recent page whose workspace Home hasn't read yet: a page's card with nothing on it, as tall as one
+ * with its two lines, so the card that comes takes its place and nothing around it moves
  */
-const CardIcon: React.FC<{ card: PageCard; className?: string }> = (props) => {
-	const { card, className } = props;
-	const emoji = emojiOf(card.icon);
-	if (emoji != null) {
-		return (
-			<span aria-hidden className={cn('icon-glyph', className)}>
-				<span>{emoji}</span>
-			</span>
-		);
-	}
-	const Glyph = card.isDatabase ? Table2Icon : FileTextIcon;
-	return (
-		<span aria-hidden className={cn('icon-glyph text-faint', className)}>
-			<Glyph className="size-full" strokeWidth={1.5} />
-		</span>
-	);
-};
-
-function emojiOf(icon: Icon | null): string | null {
-	return icon != null && !icon.isFile ? icon.value : null;
-}
+const PendingTile: React.FC = () => (
+	<Tile aria-hidden tabIndex={-1} isDisabled title="" meta={['\u00a0', '\u00a0']} />
+);
 
 /** A workspace's name: as its glimpse read it, else its folder's */
-function glimpseName(state: TGlimpseState | undefined, path: string): string {
-	return state?.status === 'ready'
-		? state.glimpse.name
-		: (path.split('/').findLast(Boolean) ?? path);
-}
-
 const LOADING: TGlimpseState = { status: 'loading' };
 
-// Pages in Recent at most, two rows of a wide window
-const RECENT_LIMIT = 12;
-
-/** Whether the tour's card was put away on this device */
-const TOUR_DISMISSED = deviceRecord({
-	name: 'home-tour-dismissed',
-	version: 1,
-	is: isBoolean,
-	fallback: false
-});
+// Pages in Recently visited at most, two rows of Home's column
+const RECENT_LIMIT = 6;

@@ -4,21 +4,23 @@ Thanks for helping. This guide covers setting up, the checks a change must pass,
 
 ## Set up
 
-Install what the [README's requirements](README.md#requirements) list, then in the app's folder:
+Install what the [README's requirements](README.md#requirements) list, then:
 
 ```sh
-pnpm install --frozen-lockfile
+git clone https://github.com/builder-group/lab.git
+cd lab/apps/kioku
+pnpm install --frozen-lockfile --filter @repo/kioku
 pnpm exec playwright install webkit
-KIOKU_WORKSPACE=~/Notes pnpm start:dev
+KIOKU_WORKSPACE=~/kioku-notes pnpm start:dev
 ```
 
-Try changes on a copy of a workspace, or on a new folder, never on notes you can't lose. `dev:web` runs the app in a plain browser against the real Rust commands, which is often quicker for UI work; drag and drop, native menus and file dialogs need the desktop app.
+Try changes on a copy of a workspace, or on a new folder, which Kioku makes, as `~/kioku-notes` here, never on notes you can't lose. `dev:web` runs the app in a plain browser against the real Rust commands, which is often quicker for UI work; drag and drop, native menus and file dialogs need the desktop app.
 
 ## Before you change something
 
 - Read the topic doc for the area you touch, listed in the [README](README.md#docs), and the [decision](docs/decisions/README.md) behind it. A change that goes against a decision starts by updating the decision.
 - Behavior that copies Notion is checked against Notion itself, not from memory, and goes into [behavior](docs/behavior.md) with its test.
-- Files are the contract. A change to what Kioku writes updates the [specs](docs/workspace-format.md) first, and never rewrites people's files on its own, see [format versions](docs/decisions/format-versions.md).
+- Files are the contract. A change to what Kioku writes updates the [specs](docs/workspace-format.md) first, and one an older reader would misread brings a new version of the format, see [format versions](docs/decisions/format-versions.md).
 
 ## Checks and tests
 
@@ -34,7 +36,7 @@ A block, a view layout, a property type, a command and a setting are the five th
 - Rust follows the [Rust app structure](https://github.com/builder-group/community/blob/develop/docs/conventions/project-structure-rust.md): `app` → `modules` → `environment` → `common`, see [layers](docs/architecture/rust.md#layers).
 - A new kind of change of files is a new op of `pages::apply`, never a command that writes on its own, see [adding a change](docs/architecture/writing-files.md#adding-a-change). A new command follows the steps under [commands](docs/architecture/rust.md#commands).
 - Comments explain what isn't obvious from the code: a constraint, a reason, a contract. Docs describe how Kioku works now, in plain present-tense sentences, not how it came to be.
-- UI text follows [writing the UI](docs/writing-ui.md), and sizes, radii, widths and layers come from the scales in `src/styles.css`, which `pnpm lint` checks in the class names and the CSS files.
+- UI text follows [writing the UI](docs/writing-ui.md), and sizes, radii, widths and layers come from the scales in the UI library's `src/components/tokens/tokens.css`, and page content's from `src/styles.css`, which `pnpm lint` checks in the class names and the CSS files.
 
 ## Commits and pull requests
 

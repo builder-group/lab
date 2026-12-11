@@ -1,24 +1,34 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { PlusIcon } from '@/components';
+import { Button, PlusIcon } from '@/components';
 import { commands, type CardPreview, type CardSize, type Row, type RowGroup } from '@/environment';
+import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
-import { coverStyle, ShownTitle, useWorkspace } from '../../../workspace';
+import {
+	coverStyle,
+	useIsReadOnly,
+	useWorkspace,
+	type TOpenPress,
+	type TTypedTitle
+} from '../../../workspace';
 import type { TProperty } from '../../database';
 import { isImageFile } from '../../properties/FilesField';
 import { readList } from '../../properties/format';
 import { GroupHeader, groupKey } from '../../rows/GroupHeader';
 import type { TRowSection } from '../../use-database';
 import { CardTitle } from '../parts/CardTitle';
-import { NewCard } from '../parts/NewCard';
+import { CardTools } from '../parts/CardTools';
+import { RowName } from '../parts/RowName';
 import { RowProperties } from '../parts/RowProperties';
+import { CardContentContext, type TCardContentRender } from './card-content';
 
 /**
  * Rows as cards with a preview, the title and the shown properties, like Notion's gallery. The preview is the view's
- * Card preview: the page's content, its first image or else its first lines, the page's cover, the first image of a
- * files property, or none; without one, the cover where a row has one and its content where not. As in Notion, every
- * card has the preview's band unless it is None, empty where a row has nothing to show, so the titles of a row line
- * up. Card size sets how wide the cards are and how tall their preview. Each section ends in a "New page" card.
+ * Card preview: the page's content, its first image or else its start drawn as the page draws it, the page's cover, the
+ * first image of a files property, or none; without one, the cover where a row has one and its content where not. As in
+ * Notion, every card has the preview's band unless it is None, empty where a row has nothing to show, so the titles of
+ * a row line up. Card size sets how wide the cards are at least and how tall their preview; where less room is left,
+ * such as in a narrow column, one card takes the width there is, never wider. Each section ends in a "New page" card.
  */
 export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 	const {
@@ -33,7 +43,9 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 		onToggleGroup,
 		onOpenRow,
 		onSetValue,
-		onCreateIn
+		onRename,
+		onRowMenu,
+		onAddRow
 	} = props;
 	const workspace = useWorkspace();
 	// Without a setting, the cover where a row has one, else its content: an import can't tell which Notion's view
@@ -69,45 +81,28 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 						{isCollapsed ? null : (
 							<div role="list" aria-label="Pages" className={cn('grid gap-3', size.grid)}>
 								{section.rows.map((row) => (
-									<div
-										key={row.path}
-										data-row-path={row.path}
-										// Not a button: url properties inside have their own open button
-										role="link"
-										tabIndex={0}
-										aria-label={workspace.tree.pageTitle(row.path)}
-										onClick={(e) => onOpenRow(row.path, e)}
-										onKeyDown={(e) => {
-											if (e.key === 'Enter') {
-												onOpenRow(row.path);
-											}
-										}}
-										className="bg-base-100 shadow-card flex min-h-20 flex-col items-stretch overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-edge) text-left transition-colors duration-100 hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]"
-									>
-										<CardPicture
-											row={row}
-											mode={preview}
-											filesProperty={filesProperty}
-											preview={previews.get(row.path)}
-											height={size.height}
-										/>
-										{/* The title and properties spaced as a board's card, as Notion's are */}
-										<div className="flex flex-col items-start gap-2.5 px-2.5 py-2">
-											<CardTitle path={row.path} lines={2}>
-												<ShownTitle path={row.path} />
-											</CardTitle>
-											<RowProperties
-												folder={folder}
+									<GalleryCard
+										key={workspace.paths.pageKey(row.path)}
+										folder={folder}
+										row={row}
+										// The group already says it
+										columns={columns.filter((p) => p !== groupProperty)}
+										picture={
+											<CardPicture
 												row={row}
-												// The group already says it
-												columns={columns.filter((p) => p !== groupProperty)}
-												isStacked
-												onSetValue={onSetValue}
+												mode={preview}
+												filesProperty={filesProperty}
+												preview={previews.get(row.path)}
+												height={size.height}
 											/>
-										</div>
-									</div>
+										}
+										onOpen={onOpenRow}
+										onSetValue={onSetValue}
+										onRename={onRename}
+										onMenu={(x, y, owner) => onRowMenu([row.path], x, y, owner)}
+									/>
 								))}
-								<NewPageCard onCreate={(title) => onCreateIn(section.group, title)} />
+								<NewPageCard onAdd={() => onAddRow(section.group)} />
 							</div>
 						)}
 					</section>
@@ -131,32 +126,92 @@ interface TGalleryViewProps {
 	groupName: string;
 	collapsed: ReadonlySet<string>;
 	onToggleGroup: (key: string) => void;
-	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onOpenRow: (path: string, press?: TOpenPress) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
-	/** Adds a row named `title` in a section's group, from its "New page" card */
-	onCreateIn: (group: RowGroup | null, title: string) => Promise<void>;
+	onRename: (row: Row, title: TTypedTitle) => void;
+	/** Opens a row's menu at a point, see `TLayoutProps.onRowMenu` */
+	onRowMenu: (paths: string[], x: number, y: number, owner: Element) => void;
+	/** Adds a row in a section's group, from its "New page" card, see `TLayoutProps.onAddRow` */
+	onAddRow: (group: RowGroup | null) => void;
 }
 
-/** Notion's "New page" card at the end of a gallery: a click names the new page in place, as a board's new card */
-const NewPageCard: React.FC<{ onCreate: (title: string) => Promise<void> }> = (props) => {
-	const { onCreate } = props;
-	const [isAdding, setIsAdding] = React.useState(false);
-	if (isAdding) {
-		return (
-			<div className="self-start">
-				<NewCard onCreate={(title) => void onCreate(title)} onDone={() => setIsAdding(false)} />
+/** A row as a card, which a click or Enter opens, with Notion's pencil and ⋯ in its corner on hover */
+const GalleryCard: React.FC<TGalleryCardProps> = (props) => {
+	const { folder, row, columns, picture, onOpen, onSetValue, onRename, onMenu } = props;
+	const workspace = useWorkspace();
+	const [isRenaming, setIsRenaming] = React.useState(false);
+	return (
+		<div
+			data-row-path={row.path}
+			// Not a button: url properties inside have their own open button
+			role="link"
+			tabIndex={0}
+			aria-label={workspace.tree.pageTitle(row.path)}
+			onClick={(e) => isRenaming || onOpen(row.path, e)}
+			onAuxClick={(e) => isRenaming || e.button !== 1 || onOpen(row.path, e)}
+			onKeyDown={(e) => {
+				if (e.key === 'Enter' && !isRenaming) {
+					onOpen(row.path);
+				}
+			}}
+			className="group/card bg-base-100 shadow-card hover:bg-surface-hover relative flex min-h-20 flex-col items-stretch overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-edge) text-left transition-colors duration-100"
+		>
+			{picture}
+			{/* The title and properties spaced as a board's card, as Notion's are */}
+			<div className="flex flex-col items-start gap-2.5 px-2.5 py-2">
+				<CardTitle
+					row={row}
+					lines={2}
+					isRenaming={isRenaming}
+					onRename={onRename}
+					onRenamed={() => setIsRenaming(false)}
+				>
+					<RowName path={row.path} />
+				</CardTitle>
+				<RowProperties
+					folder={folder}
+					row={row}
+					columns={columns}
+					isStacked
+					onSetValue={onSetValue}
+				/>
 			</div>
-		);
+			{isRenaming ? null : (
+				<CardTools place="corner" onRename={() => setIsRenaming(true)} onMenu={onMenu} />
+			)}
+		</div>
+	);
+};
+
+interface TGalleryCardProps {
+	folder: string;
+	row: Row;
+	columns: TProperty[];
+	/** The card's preview, see `CardPicture` */
+	picture: React.ReactNode;
+	onOpen: (path: string, press?: TOpenPress) => void;
+	onSetValue: (row: Row, name: string, value: unknown) => void;
+	onRename: (row: Row, title: TTypedTitle) => void;
+	onMenu: (x: number, y: number, owner: Element) => void;
+}
+
+/** Notion's "New page" card at the end of a gallery, which opens the new page */
+const NewPageCard: React.FC<{ onAdd: () => void }> = (props) => {
+	const { onAdd } = props;
+	if (useIsReadOnly()) {
+		return null;
 	}
 	return (
-		<button
-			type="button"
-			onClick={() => setIsAdding(true)}
-			className="text-subtle hover:bg-base-content/5 hover:text-muted border-base-content/11 flex min-h-20 items-center justify-center gap-1.5 rounded-(--radius-card) border-[0.5px] text-sm transition-colors duration-100"
+		<Button
+			variant="bare"
+			size="auto"
+			onClick={onAdd}
+			// As wide as its cell of the grid, as the cards beside it
+			className="text-subtle hover:bg-fill-hover hover:text-muted border-separator flex min-h-20 w-auto gap-1.5 rounded-(--radius-card) text-sm"
 		>
-			<PlusIcon className="size-(--icon-sm)" />
+			<PlusIcon className="size-icon-sm" />
 			New page
-		</button>
+		</Button>
 	);
 };
 
@@ -165,15 +220,15 @@ const PAGE_PREVIEWS = new Set([AUTO, 'cover', 'content', 'none']);
 
 const SIZES: Record<CardSize, { grid: string; height: string }> = {
 	small: {
-		grid: 'grid-cols-[repeat(auto-fill,minmax(var(--w-card-sm),1fr))]',
+		grid: 'grid-cols-[repeat(auto-fill,minmax(min(var(--w-card-sm),100%),1fr))]',
 		height: 'h-(--h-card-preview-sm)'
 	},
 	medium: {
-		grid: 'grid-cols-[repeat(auto-fill,minmax(var(--w-card),1fr))]',
+		grid: 'grid-cols-[repeat(auto-fill,minmax(min(var(--w-card),100%),1fr))]',
 		height: 'h-(--h-card-preview)'
 	},
 	large: {
-		grid: 'grid-cols-[repeat(auto-fill,minmax(var(--w-card-lg),1fr))]',
+		grid: 'grid-cols-[repeat(auto-fill,minmax(min(var(--w-card-lg),100%),1fr))]',
 		height: 'h-(--h-card-preview-lg)'
 	}
 };
@@ -192,14 +247,12 @@ const CardPicture: React.FC<{
 }> = (props) => {
 	const { row, mode, filesProperty, preview, height } = props;
 	const workspace = useWorkspace();
+	const render = React.use(CardContentContext);
 	if (mode === 'none' || (!PAGE_PREVIEWS.has(mode) && filesProperty == null)) {
 		return null;
 	}
 	const url = (src: string): string => workspace.media.url(row.path, src) ?? src;
-	const box = cn(
-		'bg-base-content/4 border-base-content/8 w-full shrink-0 border-b-[0.5px]',
-		height
-	);
+	const box = cn('bg-fill-subtle border-separator w-full shrink-0 border-b-[0.5px]', height);
 	if (filesProperty != null) {
 		const image = readList(row.properties[filesProperty.name]).find(isImageFile);
 		return image != null ? (
@@ -223,16 +276,122 @@ const CardPicture: React.FC<{
 	if (preview?.image != null) {
 		return <img alt="" src={url(preview.image)} className={cn(box, 'object-cover')} />;
 	}
-	// The page's first lines, as Notion's card shows text content, small and clipped
+	// The page's start, as Notion's card shows its content: drawn as the page draws it where the app gives a renderer
 	const text = preview?.text ?? null;
+	// On the card's own ground, as a page is on the page's, with the band's line under it
+	const content = cn(box, 'bg-transparent');
+	if (text != null && render != null) {
+		return <CardContent path={row.path} render={render} className={content} />;
+	}
 	return (
-		<div aria-hidden className={cn(box, 'overflow-hidden px-3 pt-2.5')}>
+		<div aria-hidden className={cn(content, 'overflow-hidden px-3 pt-2.5')}>
 			{text != null ? (
 				<p className="text-muted line-clamp-5 text-xs whitespace-pre-line">{text}</p>
 			) : null}
 		</div>
 	);
 };
+
+/**
+ * A card's preview of its page's start through the page's renderer, a little smaller than the page and clipped by the
+ * band, as Notion's card shows a page in small. It reads and draws only while the card is near the view, so a long
+ * gallery draws only what shows; nothing in it takes the pointer, the keys or focus from the card, and a gallery in
+ * a page it shows draws its own cards' previews as text, so a page that holds its own database never draws itself
+ * again and again.
+ */
+const CardContent: React.FC<{ path: string; render: TCardContentRender; className: string }> = (
+	props
+) => {
+	const { path, render, className } = props;
+	const ref = React.useRef<HTMLDivElement>(null);
+	const isNear = useIsNearView(ref);
+	const start = usePageStart(path, isNear);
+	return (
+		<div ref={ref} aria-hidden inert className={cn(className, 'overflow-hidden')}>
+			{isNear && start != null && start.body.trim() !== '' ? (
+				// Faded where the band cuts it, as ⌘K's preview of a page is
+				<div className="pointer-events-none h-full overflow-hidden mask-b-from-80% select-none">
+					<div className="w-[calc(100%/0.6)] origin-top-left scale-60 px-5 pt-4">
+						<CardContentContext value={null}>
+							{render(path, start.body, { isHeadingTitle: start.isHeadingTitle })}
+						</CardContentContext>
+					</div>
+				</div>
+			) : null}
+		</div>
+	);
+};
+
+/** Whether `ref`'s element is in its scroll view or within a view's height of it, while its pane shows */
+function useIsNearView(ref: React.RefObject<HTMLElement | null>): boolean {
+	const [isNear, setIsNear] = React.useState(false);
+	useWhileShown(() => {
+		const element = ref.current;
+		if (element == null) {
+			return undefined;
+		}
+		const observer = new IntersectionObserver(
+			(entries) => setIsNear(entries.some((entry) => entry.isIntersecting)),
+			{ root: element.closest('[data-page-scroll]'), rootMargin: '100% 0px' }
+		);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [ref]);
+	return isNear;
+}
+
+/**
+ * The start of the page at `path`'s body, read once the card is first near the view and again as pages change, as
+ * much as fills a card's largest preview: whole blocks up to about `START_CHARS`, with whether its leading heading
+ * is the page's title
+ */
+function usePageStart(path: string, isWanted: boolean): TPageStart | null {
+	const workspace = useWorkspace();
+	const changes = useFeatureState(workspace.versions.$changes);
+	const [hasBeenWanted, setHasBeenWanted] = React.useState(isWanted);
+	const [start, setStart] = React.useState<TPageStart | null>(null);
+	if (isWanted && !hasBeenWanted) {
+		setHasBeenWanted(true);
+	}
+	React.useEffect(() => {
+		if (!hasBeenWanted) {
+			return;
+		}
+		let isCurrent = true;
+		workspace
+			.read(path)
+			.then((text) => commands.readPageFile(text))
+			.then(
+				(file) =>
+					isCurrent &&
+					setStart({ body: pageStart(file.body), isHeadingTitle: file.isHeadingTitle }),
+				() => isCurrent && setStart(NO_START)
+			);
+		return () => {
+			isCurrent = false;
+		};
+	}, [workspace, path, hasBeenWanted, changes]);
+	return start;
+}
+
+interface TPageStart {
+	body: string;
+	isHeadingTitle: boolean;
+}
+
+const NO_START: TPageStart = { body: '', isHeadingTitle: false };
+
+/** A body's first blocks, ending on a blank line past `START_CHARS`, so a long page never draws whole for a card */
+function pageStart(body: string): string {
+	if (body.length <= START_CHARS) {
+		return body;
+	}
+	const cut = body.indexOf('\n\n', START_CHARS);
+	return cut < 0 ? body : body.slice(0, cut);
+}
+
+// About what a large card's preview shows at its scale
+const START_CHARS = 800;
 
 /** The previews of these rows' cards, read in one call each time the rows change */
 function useCardPreviews(paths: string[]): ReadonlyMap<string, CardPreview> {

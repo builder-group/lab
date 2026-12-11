@@ -1,9 +1,11 @@
 import { useEventCallback } from 'feature-react/state';
 import React from 'react';
 import type { RowPage } from '@/environment';
+import { tokenPx } from '@/lib';
 import { useWorkspace } from '../../../workspace';
 import { TITLE, type TProperty } from '../../database';
-import { COLUMN_MIN, columnWidth, END_CELL, nameWidth } from './column-widths';
+import { useHeld } from '../../use-held';
+import { COLUMN_MIN, columnWidth, END_CELL, frozenColumns, nameWidth } from './column-widths';
 
 /**
  * The table's column widths. Columns take their type's width and Name fits the titles first fetched, then keeps its
@@ -13,7 +15,9 @@ import { COLUMN_MIN, columnWidth, END_CELL, nameWidth } from './column-widths';
  * tables, and `shown` says which columns are near the visible part.
  */
 export function useColumnWidths(options: TColumnWidthsOptions): TColumnWidths {
-	const { folder, page, columns, widths, onResizeColumn, scrollRef } = options;
+	const { folder, page, columns, frozen, onResizeColumn, scrollRef } = options;
+	// The view's widths, and a width let go of until the view shows it, see `useHeld`
+	const [widths, holdWidths] = useHeld(options.widths);
 	const workspace = useWorkspace();
 	const fetchedWidth = React.useMemo(
 		() =>
@@ -56,6 +60,7 @@ export function useColumnWidths(options: TColumnWidthsOptions): TColumnWidths {
 		const natural = name === TITLE ? settledTitle : (naturalWidths[at] ?? width);
 		// A click on the edge, without a drag, writes nothing
 		if (width !== (widths?.[name] ?? natural)) {
+			holdWidths({ ...widths, [name]: width });
 			onResizeColumn?.(name, width);
 		}
 	});
@@ -65,7 +70,7 @@ export function useColumnWidths(options: TColumnWidthsOptions): TColumnWidths {
 		() => [settledTitle, ...naturalWidths].map((natural) => Math.min(COLUMN_MIN, natural)),
 		[settledTitle, naturalWidths]
 	);
-	const shown = useShownColumns(scrollRef, title, others);
+	const shown = useShownColumns(scrollRef, all, frozen);
 	return {
 		title,
 		others,
@@ -82,8 +87,10 @@ interface TColumnWidthsOptions {
 	page: RowPage;
 	/** The shown properties after the title, in order */
 	columns: TProperty[];
-	/** Columns dragged to a width of their own, the view's `widths`, `Name` for the title */
+	/** Columns dragged to a width of their own, the view's `widths`, `title` for the title */
 	widths: Readonly<Partial<Record<string, number>>> | null | undefined;
+	/** How many columns the view freezes, Name the first */
+	frozen: number;
 	/** Keeps a column's width after its edge is dragged; `null` where the widths can't be kept */
 	onResizeColumn: ((name: string, width: number) => void) | null;
 	/** The rows' sideways scrolling */
@@ -106,10 +113,14 @@ interface TColumnWidths {
 	shown: TShownColumns;
 }
 
-/** The first and last of the columns after the title near the visible part, and `update`, which follows a scroll */
+/**
+ * The first and last of the columns after the title near the visible part, how many stay frozen, the title the first,
+ * see `frozenColumns`, and `update`, which follows a scroll
+ */
 interface TShownColumns {
 	first: number;
 	last: number;
+	frozen: number;
 	update: () => void;
 }
 
@@ -127,10 +138,10 @@ const COLUMN_OVERSCAN = 480;
  */
 function useShownColumns(
 	ref: React.RefObject<HTMLElement | null>,
-	titleWidth: number,
-	widths: readonly number[]
+	all: readonly number[],
+	frozenCount: number
 ): TShownColumns {
-	const [shown, setShown] = React.useState<{ first: number; last: number } | null>(null);
+	const [shown, setShown] = React.useState<Omit<TShownColumns, 'update'> | null>(null);
 	const update = useEventCallback((): void => {
 		const box = ref.current;
 		if (box == null) {
@@ -138,9 +149,10 @@ function useShownColumns(
 		}
 		const from = box.scrollLeft - COLUMN_OVERSCAN;
 		const to = box.scrollLeft + box.clientWidth + COLUMN_OVERSCAN;
+		const [title = 0, ...widths] = all;
 		let first = widths.length;
 		let last = -1;
-		let left = titleWidth;
+		let left = title;
 		widths.forEach((width, i) => {
 			if (left + width > from && left < to) {
 				first = Math.min(first, i);
@@ -148,8 +160,12 @@ function useShownColumns(
 			}
 			left += width;
 		});
+		// A table that isn't drawn, as in a tab behind, has no width
+		const frozen = frozenColumns(all, frozenCount, box.clientWidth || Infinity);
 		setShown((current) =>
-			current?.first === first && current.last === last ? current : { first, last }
+			current?.first === first && current.last === last && current.frozen === frozen
+				? current
+				: { first, last, frozen }
 		);
 	});
 	React.useLayoutEffect(() => {
@@ -161,8 +177,13 @@ function useShownColumns(
 		const observer = new ResizeObserver(update);
 		observer.observe(box);
 		return () => observer.disconnect();
-	}, [ref, update, titleWidth, widths]);
-	return { first: shown?.first ?? 0, last: shown?.last ?? widths.length - 1, update };
+	}, [ref, update, all, frozenCount]);
+	return {
+		first: shown?.first ?? 0,
+		last: shown?.last ?? all.length - 2,
+		frozen: shown?.frozen ?? Math.min(frozenCount, all.length),
+		update
+	};
 }
 
 /** The first `width` measured since `key` changed, so the Name column keeps its width while rows change */
@@ -175,25 +196,24 @@ function useSettledWidth(key: string, width: number, isMeasured: boolean): numbe
 }
 
 let titleContext: CanvasRenderingContext2D | null = null;
-// The room before a row's title: its icon, `--icon-row`, and the `gap-1.5` after it
+// The room before a row's title, its icon, `--icon-row`, and the `gap-1.5` after it, and the sizes it was measured at
 let titleLead = 0;
+let titleScales = '';
 
-/** A row title's width in px, in the medium 14px weight the Name column shows it in, after the row's icon and gap */
+/**
+ * A row title's width in px, in the medium weight and page text size the Name column shows it in, after the row's icon
+ * and gap. It measures again once Interface size or Page text size changes.
+ */
 function measureTitle(text: string): number {
-	if (titleContext == null) {
-		const root = getComputedStyle(document.documentElement);
-		titleLead = tokenPx(root, '--icon-row') + 1.5 * tokenPx(root, '--spacing');
-		titleContext = document.createElement('canvas').getContext('2d');
+	const root = document.documentElement;
+	const scales = `${root.style.getPropertyValue('--ui-scale')} ${root.style.getPropertyValue('--page-text-scale')}`;
+	if (titleContext == null || titleScales !== scales) {
+		titleScales = scales;
+		titleLead = tokenPx('--icon-row') + 1.5 * tokenPx('--spacing');
+		titleContext ??= document.createElement('canvas').getContext('2d');
 		if (titleContext != null) {
-			titleContext.font = `500 14px ${getComputedStyle(document.body).fontFamily}`;
+			titleContext.font = `500 ${String(tokenPx('--content-table'))}px ${getComputedStyle(document.body).fontFamily}`;
 		}
 	}
 	return (titleContext?.measureText(text).width ?? text.length * 8) + titleLead;
-}
-
-/** A length token of the root in px, written in px or rem */
-function tokenPx(root: CSSStyleDeclaration, name: string): number {
-	const value = root.getPropertyValue(name).trim();
-	const length = Number.parseFloat(value) || 0;
-	return value.endsWith('rem') ? length * Number.parseFloat(root.fontSize) : length;
 }

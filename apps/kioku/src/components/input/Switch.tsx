@@ -1,16 +1,22 @@
 import { Switch as SwitchPrimitive } from '@base-ui/react/switch';
 import React from 'react';
-import { cn } from '@/lib';
+import type { TWithIsDisabled } from '../internal';
+import { cn } from '../lib';
 
-/** A switch: a muted track with a hairline when off, the primary color when on */
-export const Switch: React.FC<SwitchPrimitive.Root.Props> = (props) => {
-	const { className, ...rest } = props;
+/**
+ * A switch, macOS's mini switch, the size System Settings' rows use, measured on macOS 27: a 36 × 16 track, the
+ * accent when on and the off fill when off, with a white 22 × 14 pill 1px in that travels 12px. A single emphasized
+ * setting is a switch; a setting with settings under it is a `Checkbox`, as the HIG says.
+ */
+export const Switch: React.FC<TSwitchProps> = (props) => {
+	const { isDisabled, className, ...rest } = props;
 	return (
 		<SwitchPrimitive.Root
+			disabled={isDisabled}
 			data-slot="switch"
 			className={cn(
 				SWITCH_TRACK,
-				'focus-visible:outline-ring outline-none data-disabled:cursor-not-allowed data-disabled:opacity-55',
+				'focus-visible:outline-ring outline-none data-disabled:opacity-50',
 				className
 			)}
 			{...rest}
@@ -19,6 +25,8 @@ export const Switch: React.FC<SwitchPrimitive.Root.Props> = (props) => {
 		</SwitchPrimitive.Root>
 	);
 };
+
+export type TSwitchProps = TWithIsDisabled<SwitchPrimitive.Root.Props>;
 
 /**
  * The switch drawn at the end of a menu row, such as Full width in a page's menu, where the row is the control. It
@@ -30,10 +38,7 @@ export const SwitchMark: React.FC<{ isOn?: boolean }> = (props) => {
 		<span
 			aria-hidden
 			data-checked={isOn === true ? '' : undefined}
-			className={cn(
-				SWITCH_TRACK,
-				'group/mark group-data-checked/switch:bg-primary group-data-checked/switch:border-transparent'
-			)}
+			className={cn(SWITCH_TRACK, 'group/mark group-data-checked/switch:bg-primary')}
 		>
 			<span
 				className={cn(
@@ -45,9 +50,9 @@ export const SwitchMark: React.FC<{ isOn?: boolean }> = (props) => {
 	);
 };
 
-// The thumb is 12px in a 28 × 16px track, 1.5px from its edge
+// The track is 36 × 16 with the thumb 1px in, so its 22 × 14 pill travels the 12px between its ends
 const SWITCH_TRACK =
-	'border-base-content/11 bg-neutral data-checked:bg-primary duration-fast relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border-[0.5px] p-[1.5px] transition-colors data-checked:border-transparent';
+	'ui-scaled bg-fill-off data-checked:bg-primary duration-fast relative inline-flex h-4 w-9 shrink-0 items-center rounded-full p-px transition-colors';
 
 const SWITCH_THUMB =
-	'bg-primary-content shadow-plate duration-fast ease-out-quint block size-3 rounded-full transition-transform data-checked:translate-x-3 motion-reduce:transition-none';
+	'duration-fast ease-out-quint block h-3.5 w-5.5 rounded-full bg-white shadow-[0_0.5px_1px_oklch(0%_0_0/0.3)] transition-transform data-checked:translate-x-3 motion-reduce:transition-none';

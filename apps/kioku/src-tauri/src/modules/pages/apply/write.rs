@@ -2,20 +2,21 @@
 //! and `Add`
 
 use super::relocate::put_last;
-use super::{refused, resolve, style, Author, Base, Done, Merge, Step, Touched, Wrote};
+use super::{refused, resolve, Author, Base, Done, Merge, Step, Touched, Wrote};
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::modules::changes::agent_edits;
 use crate::modules::database::definition;
 use crate::modules::files;
 use crate::modules::files::names::free_path;
+use crate::modules::index;
 use crate::modules::pages::shown;
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
-use kioku_format::names::{self, database_file, database_of, is_database_file};
+use kioku_format::names::{self, database_file, database_of, is_database_file, NameStyle};
 use kioku_format::title::{self, Days};
-use kioku_format::versions::{self, Family};
-use kioku_format::yaml;
+use kioku_format::{versions, yaml};
+use serde_json::Value;
 use std::path::Path;
 
 pub(super) fn write(
@@ -80,7 +81,7 @@ pub(super) fn plan_write(
         None
     };
     let found = match (author, &current) {
-        (Author::Agent { .. }, Some(bytes)) => Some(agent_edits::store_bytes(root, bytes)?),
+        (Author::Agent { .. }, Some(bytes)) => Some(git::store_bytes(root, bytes)?),
         _ => None,
     };
     let base = match base {
@@ -118,11 +119,10 @@ pub(super) fn plan_write(
     });
 }
 
-/// Keeps the YAML files Kioku reads readable. A `database.yaml` or `kioku.yaml` in a newer format than this build
-/// is never written, nor one that doesn't read as YAML. A `database.yaml` an agent writes must also add no problem
-/// its reader would list, such as a view naming a property the database doesn't have, which it is refused with so
-/// it can fix it. The person's editors make a view stale only through another change, such as a property's new
-/// type, and the view then says so in its place.
+/// Keeps the YAML files Kioku reads readable, see `check_format`. A `database.yaml` an agent writes must also add no
+/// problem its reader would list, such as a view naming a property the database doesn't have, which it is refused with
+/// so it can fix it. The person's editors make a view stale only through another change, such as a property's new type,
+/// and the view then says so in its place.
 pub(super) fn check_config(
     root: &Path,
     author: &Author,
@@ -132,7 +132,7 @@ pub(super) fn check_config(
 ) -> Result<(), KiokuError> {
     let current = current.map(String::from_utf8_lossy);
     let text = String::from_utf8_lossy(content);
-    check_format(path, current.as_deref(), &text)?;
+    check_format(path, &text)?;
     let Some(folder) = database_of(path) else {
         return Ok(());
     };
@@ -144,24 +144,30 @@ pub(super) fn check_config(
     return Ok(());
 }
 
-/// The format check of `check_config` alone: a `database.yaml` or `kioku.yaml` in a newer format than this build is
-/// never written, nor one that doesn't read as YAML. A rename's rewrites are checked only so, since they change
-/// names of folders that don't exist yet while it is worked out.
-pub(super) fn check_format(
-    path: &str,
-    current: Option<&str>,
-    text: &str,
-) -> Result<(), KiokuError> {
-    let family = if is_database_file(path) {
-        Family::Database
-    } else if path == SETTINGS_FILE {
-        Family::Workspace
-    } else {
+/// The check of `check_config` that needs the text alone: a `database.yaml` or `kioku.yaml` that doesn't read as YAML
+/// is never written, nor a version this build doesn't know into `kioku.yaml`. A rename's rewrites are checked only
+/// so, since they change names of folders that don't exist yet while it is worked out.
+pub(super) fn check_format(path: &str, text: &str) -> Result<(), KiokuError> {
+    if !is_database_file(path) && path != SETTINGS_FILE {
         return Ok(());
-    };
-    return versions::check_write(family, current, text).map_err(|error| {
-        return KiokuError::invalid(format_words::write_refusal(path, family, &error));
-    });
+    }
+    let holds = yaml::to_json(text).map_err(|error| {
+        return KiokuError::invalid(format!(
+            "{path} doesn't read as YAML ({error}), so it wasn't written"
+        ));
+    })?;
+    if !matches!(holds, Value::Object(_) | Value::Null) {
+        return Err(KiokuError::invalid(format!(
+            "{path} holds keys such as `title:`, and this text has none, so it was not written"
+        )));
+    }
+    if path == SETTINGS_FILE && versions::is_newer(text) {
+        return Err(KiokuError::invalid(format!(
+            "{path} names a version of the format, `{}:`, that this Kioku doesn't know, so it was not written",
+            versions::KEY
+        )));
+    }
+    return Ok(());
 }
 
 /// `text`, made from `base`, merged three ways with `current`, the file as it is now
@@ -181,9 +187,9 @@ pub(super) fn merged(
         return Ok((text.into_bytes(), Wrote::Merged));
     }
     let (current_bytes, base_bytes) = (current, base);
-    let current = agent_edits::store_bytes(root, current)?;
-    let base = agent_edits::store_bytes(root, base)?;
-    let proposed = agent_edits::store_text(root, text)?;
+    let current = git::store_bytes(root, current)?;
+    let base = git::store_bytes(root, base)?;
+    let proposed = git::store_bytes(root, text.as_bytes())?;
     if let Some(bytes) = agent_edits::merge(root, &current, &base, &proposed)? {
         return Ok((bytes, Wrote::Merged));
     }
@@ -255,7 +261,7 @@ fn merged_by_parts(
     } else if proposed_body == base_body {
         current_body
     } else {
-        let stored = |text: &str| agent_edits::store_text(root, text);
+        let stored = |text: &str| git::store_bytes(root, text.as_bytes());
         let merged = agent_edits::merge(
             root,
             &stored(&current_body)?,
@@ -277,7 +283,7 @@ pub(super) fn add(
     name: String,
     bytes: Vec<u8>,
 ) -> Result<Step, KiokuError> {
-    let name = names::asset_name(&name, style(root));
+    let name = names::asset_name(&name, NameStyle::Slug);
     // A page or a settings file added this way would be read as one
     let extension = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase());
     if matches!(extension.as_deref(), Some("md" | "yaml" | "yml")) || name.starts_with('.') {
@@ -314,12 +320,16 @@ pub(super) fn create(
     let path = at.unwrap_or_else(|| {
         let words = shown::words_in(root, &format!("{folder}/"), title, Days::Written)
             .unwrap_or_else(|_| title::words_alone(title, Days::Written));
-        let name = format!("{}.md", names::file_name(&words, style(root)));
+        let name = format!("{}.md", names::file_name(&words, NameStyle::Slug));
         return free_path(root, folder, &name, false);
     });
     let text = title::with_title(text, title, true)
         .map_err(|refusal| KiokuError::invalid(format_words::refusal(refusal, title)))?;
     let touched = write(root, author, path.clone(), text, Base::New, Merge::Refuse)?.touched;
+    // It is the index's, a cache, so a failure makes the page all the same, and the index looks the time up instead
+    if let Err(e) = index::created::made_now(root, std::slice::from_ref(&path)) {
+        eprintln!("Couldn't record when the page was made: {e}");
+    }
     return Ok(Step {
         done: Done::Added(path),
         touched,
@@ -335,7 +345,13 @@ pub(super) fn create_database(
     last_among: Option<Vec<String>>,
 ) -> Result<Step, KiokuError> {
     let folder = folder.trim_matches('/');
-    let path = free_path(root, folder, &names::file_name(title, style(root)), true);
+    let words = shown::words_in(root, folder, title, Days::Written)?;
+    let path = free_path(
+        root,
+        folder,
+        &names::file_name(&words, NameStyle::Slug),
+        true,
+    );
     let file = database_file(&path);
     let mut touched = write(
         root,
@@ -427,7 +443,7 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "Journal/untitled/database.yaml"),
-            "$kioku: database@1\ntitle: \"\"\nviews:\n  - name: Table\n    type: table\n"
+            "title: \"\"\nviews:\n  - name: Table\n    type: table\n"
         );
         // Its title goes into its file and renames the folder and the link line that names it, and the title it has
         // leaves it as it is
@@ -447,7 +463,7 @@ mod tests {
             format!("{journal}\n[[Journal/reading-list]]\n")
         );
         assert!(
-            read(&dir, "Journal/reading-list/database.yaml").contains("\ntitle: Reading list\n")
+            read(&dir, "Journal/reading-list/database.yaml").starts_with("title: Reading list\n")
         );
         let moved = read_database(root.clone(), renamed.answer.path).unwrap();
         assert_eq!(moved.views[0].name, "Table");

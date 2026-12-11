@@ -9,9 +9,12 @@ import { useSyncView } from './use-sync-view';
 
 /**
  * Backing up, the Backup group of Settings › Versions and backup: a repository's address to connect while there
- * is none, else where the workspace backs up to, how syncing stands with what to do, Sync now and Stop backing up.
+ * is none, with Connect at the field's end as a Mac's address field has its button, else where the workspace backs up
+ * to, then how syncing stands with Stop backing up and Sync now beside it, push buttons together at the trailing
+ * end as a row of System Settings has them. A failure to connect is one line in the error color under the field.
  * History's backup badge opens it, so a sync that needs the person offers its action here, such as Choose.
- * Signing in is the Mac's own git setup, so nothing here asks for a password.
+ * Signing in is the Mac's own git setup, so nothing here asks for a password. An address is typed and shown in the
+ * system font at a field's size, as macOS's address fields are: it is read and pasted, never lined up as code.
  */
 export const SyncSettings: React.FC = () => {
 	const workspace = useWorkspace();
@@ -63,52 +66,47 @@ const ConnectForm: React.FC = () => {
 				Back up this workspace to a private repository, such as a new, empty one on GitHub. Your
 				other devices sync through it.
 			</p>
-			<Input
-				autoFocus
-				size="base"
-				value={url}
-				disabled={isBusy}
-				onChange={(e) => setUrl(e.target.value)}
-				onKeyDown={(e) => e.key === 'Enter' && void connect()}
-				placeholder="https://github.com/you/notes.git"
-				aria-label="Repository address"
-				aria-describedby={hintId}
-				aria-invalid={error != null ? true : undefined}
-				font="mono"
-			/>
-			<p id={hintId} className="text-subtle text-xs">
-				Kioku signs in the way this Mac already does for GitHub and other hosts, such as with the
-				Keychain or an SSH key. It keeps no passwords.
-			</p>
-			{error != null && !isBusy ? (
-				<p
-					role="alert"
-					className="bg-error/20 text-error-ink rounded px-2.5 py-2 text-xs select-text"
-				>
-					{error}
-				</p>
-			) : null}
-			<div className="flex items-center justify-end gap-2">
-				{isBusy ? (
-					<>
-						<p role="status" className="text-muted flex-1 text-sm tabular-nums">
-							{isStopping ? 'Stopping…' : uploadWords(upload)}
-						</p>
-						<Button variant="ghost" size="base" disabled={isStopping} onClick={stop}>
-							Stop
-						</Button>
-					</>
-				) : null}
+			<div className="flex items-center gap-2">
+				<Input
+					value={url}
+					isDisabled={isBusy}
+					onChange={(e) => setUrl(e.target.value)}
+					onKeyDown={(e) => e.key === 'Enter' && void connect()}
+					placeholder="https://github.com/you/notes.git"
+					aria-label="Repository address"
+					aria-describedby={hintId}
+					aria-invalid={error != null ? true : undefined}
+					className="min-w-0 flex-1"
+				/>
 				<Button
-					variant="solid"
+					variant="default"
 					intent="primary"
-					size="base"
-					disabled={url.trim() === '' || isBusy}
+					isDisabled={url.trim() === '' || isBusy}
 					onClick={() => void connect()}
 				>
 					{isBusy ? 'Connecting…' : 'Connect'}
 				</Button>
 			</div>
+			{/* A failure is one quiet line under the field it is about, as macOS's forms say it */}
+			{error != null && !isBusy ? (
+				<p role="alert" className="text-error-ink -mt-1.5 text-xs select-text">
+					{error}
+				</p>
+			) : null}
+			<p id={hintId} className="text-muted text-xs">
+				Kioku signs in the way this Mac already does for GitHub and other hosts, such as with the
+				Keychain or an SSH key. It keeps no passwords.
+			</p>
+			{isBusy ? (
+				<div className="flex items-center gap-2">
+					<p role="status" className="text-muted flex-1 text-sm tabular-nums">
+						{isStopping ? 'Stopping…' : uploadWords(upload)}
+					</p>
+					<Button variant="default" isDisabled={isStopping} onClick={stop}>
+						Stop
+					</Button>
+				</div>
+			) : null}
 		</div>
 	);
 };
@@ -137,49 +135,59 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 	};
 	return (
 		<div className="flex flex-col gap-3">
-			<div className="bg-base-content/5 flex items-center gap-2 rounded px-2.5 py-2">
-				<CloudIcon className="text-subtle size-(--icon-sm) shrink-0" />
+			<div className="bg-fill-subtle flex items-center gap-2 rounded px-2.5 py-2">
+				<CloudIcon className="text-subtle size-icon-sm shrink-0" />
 				<span
-					className="text-base-content min-w-0 flex-1 truncate font-mono text-xs"
+					className="text-base-content min-w-0 flex-1 truncate text-sm select-text"
 					title={remote}
 				>
 					{remote}
 				</span>
 			</div>
-			{view != null ? (
-				<div className="flex flex-col gap-0.5">
-					<p
-						className={cn('text-sm font-medium', isNeeded ? 'text-error-ink' : 'text-base-content')}
-					>
-						{syncLabel(view)}
-					</p>
-					{view.detail !== remote ? (
-						<p className="text-muted text-sm select-text">{view.detail}</p>
+			{/*
+			 * How it stands on the left and the buttons together at the trailing end, the one that syncs last, as a row
+			 * of System Settings has its label and its controls
+			 */}
+			<div className="flex items-center gap-3">
+				<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+					{view != null ? (
+						<>
+							<p
+								className={cn(
+									'text-sm font-medium',
+									isNeeded ? 'text-error-ink' : 'text-base-content'
+								)}
+							>
+								{syncLabel(view)}
+							</p>
+							{view.detail !== remote ? (
+								<p className="text-muted text-sm select-text">{view.detail}</p>
+							) : null}
+						</>
 					) : null}
 				</div>
-			) : null}
-			<div className="flex justify-between gap-2">
-				<Button variant="ghost" size="base" onClick={stop}>
-					Stop backing up
-				</Button>
-				{/* What the person has to do, such as Choose for a conflict, else syncing again */}
-				{view?.need != null &&
-				view.need !== 'signIn' &&
-				view.need !== 'failed' &&
-				view.action != null ? (
-					<Button variant="solid" size="base" onClick={() => actOnSyncNeed(workspace, view)}>
-						{view.action}
+				<div className="flex shrink-0 gap-2">
+					<Button variant="default" onClick={stop}>
+						Stop backing up
 					</Button>
-				) : (
-					<Button
-						variant="solid"
-						size="base"
-						disabled={view?.tone === 'syncing'}
-						onClick={() => void workspace.sync.sync()}
-					>
-						{isNeeded ? 'Try again' : 'Sync now'}
-					</Button>
-				)}
+					{/* What the person has to do, such as Choose for a conflict, else syncing again */}
+					{view?.need != null &&
+					view.need !== 'signIn' &&
+					view.need !== 'failed' &&
+					view.action != null ? (
+						<Button variant="default" onClick={() => actOnSyncNeed(workspace, view)}>
+							{view.action}
+						</Button>
+					) : (
+						<Button
+							variant="default"
+							isDisabled={view?.tone === 'syncing'}
+							onClick={() => void workspace.sync.sync()}
+						>
+							{isNeeded ? 'Try again' : 'Sync now'}
+						</Button>
+					)}
+				</div>
 			</div>
 		</div>
 	);

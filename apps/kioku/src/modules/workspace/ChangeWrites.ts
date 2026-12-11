@@ -132,12 +132,18 @@ export class ChangeWrites {
 	}
 
 	/**
-	 * Writes `content`, such as an older version's, as the person's edit, from `base`, the text the caller last saw,
-	 * `null` for no file
+	 * Writes an older version's `content` as the person's edit of the file at `path`, from `base`, the text the caller
+	 * last saw, and returns its path then: a page whose title was another in the version gets its name back with it,
+	 * as by a rename, see `commands::restore_text`
 	 */
-	async restore(path: string, content: string, base: string | null): Promise<void> {
-		await this.writes.flush([path]);
-		await this.workspace.content.write(path, content, base);
+	async restore(path: string, content: string, base: string): Promise<string> {
+		const { root, pages, paths, tree, content: files } = this.workspace;
+		const from = await paths.pathAfterMoves(path);
+		if (tree.isPage(from)) {
+			return pages.relocate(from, () => commands.restoreText(root, from, content, base));
+		}
+		await files.write(from, content, base);
+		return from;
 	}
 }
 

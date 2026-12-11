@@ -5,7 +5,7 @@
 //!   entry that goes takes its lines with it, a new one is written where it belongs among the others, and one that
 //!   changes is changed further inside where it is a block mapping or list itself, else written again.
 //! - A list written in block style keeps the items that stay at its start and end, and an item that only moved keeps
-//!   its text. The items between are changed as a mapping is, or written again.
+//!   its text and the comments on it. The items between are changed as a mapping is, or written again.
 //! - Anything else that changes, such as a value or a flow list like `[A, B]`, is written again with its key, in the
 //!   style people write by hand, by `kioku_format::database`'s writer.
 //!
@@ -13,6 +13,7 @@
 
 use super::super::scalars::{self, Scalar, Seg};
 use kioku_format::{database, yaml};
+use serde_json::Value;
 use yaml_rust2::{Yaml, YamlLoader};
 
 /// `text` with the content `next`, changing only the lines of what differs. Fails when `text` doesn't read as
@@ -36,7 +37,7 @@ pub fn rewrite(text: &str, next: &Yaml) -> Result<String, String> {
             let mut out = base.clone();
             for (key, value) in entries {
                 out.push_str(&database::write_entry(
-                    &key_name(key).ok_or_else(refused)?,
+                    &yaml::scalar_text(key).ok_or_else(refused)?,
                     value,
                     0,
                 ));
@@ -57,7 +58,12 @@ pub fn rewrite(text: &str, next: &Yaml) -> Result<String, String> {
     } else {
         out.strip_suffix('\n').unwrap_or(&out).to_string()
     };
-    return if yaml::to_json(&out).is_ok_and(|read| read == json_of(next)) {
+    let next = match next {
+        // A file whose last key went reads as nothing rather than as an empty mapping
+        Yaml::Hash(entries) if entries.is_empty() => Value::Null,
+        next => yaml::value_json(next.clone()),
+    };
+    return if yaml::to_json(&out).is_ok_and(|read| read == next) {
         Ok(out)
     } else {
         Err(refused())
@@ -68,38 +74,6 @@ pub fn rewrite(text: &str, next: &Yaml) -> Result<String, String> {
 pub fn read(text: &str) -> Result<Yaml, String> {
     let docs = YamlLoader::load_from_str(text).map_err(|e| e.to_string())?;
     return Ok(docs.into_iter().next().unwrap_or(Yaml::Null));
-}
-
-/// A YAML value as JSON, as `kioku_format::yaml::to_json` reads it, to compare what was written with what was meant
-fn json_of(value: &Yaml) -> serde_json::Value {
-    use serde_json::Value;
-    return match value {
-        Yaml::String(s) => Value::String(s.clone()),
-        Yaml::Integer(i) => Value::from(*i),
-        Yaml::Real(s) => s
-            .parse::<f64>()
-            .ok()
-            .and_then(serde_json::Number::from_f64)
-            .map_or_else(|| Value::String(s.clone()), Value::Number),
-        Yaml::Boolean(b) => Value::Bool(*b),
-        Yaml::Array(items) => Value::Array(items.iter().map(json_of).collect()),
-        Yaml::Hash(map) => Value::Object(
-            map.iter()
-                .filter_map(|(k, v)| Some((key_name(k)?, json_of(v))))
-                .collect(),
-        ),
-        Yaml::Null | Yaml::Alias(_) | Yaml::BadValue => Value::Null,
-    };
-}
-
-/// A mapping's key as the name scalars are found by
-pub fn key_name(key: &Yaml) -> Option<String> {
-    return match key {
-        Yaml::String(s) | Yaml::Real(s) => Some(s.clone()),
-        Yaml::Integer(i) => Some(i.to_string()),
-        Yaml::Boolean(b) => Some(b.to_string()),
-        _ => None,
-    };
 }
 
 /// A change of the text: what `range` holds becomes `text`
@@ -167,7 +141,7 @@ impl File<'_> {
     ) -> Result<(), ()> {
         let mut spans = Vec::with_capacity(old.len());
         for (key, value) in old {
-            let name = key_name(key).ok_or(())?;
+            let name = yaml::scalar_text(key).ok_or(())?;
             let span = self.entry(path, &name).ok_or(())?;
             match new.get(key) {
                 None if span.is_compact => return Err(()),
@@ -204,7 +178,7 @@ impl File<'_> {
             if old.contains_key(key) {
                 continue;
             }
-            let name = key_name(key).ok_or(())?;
+            let name = yaml::scalar_text(key).ok_or(())?;
             let value = &new[*key];
             // Before the next key that stays, else after the last entry
             let before = keys[i + 1..].iter().find_map(|later| {
@@ -214,13 +188,17 @@ impl File<'_> {
                     .map(|(_, span)| span.line);
             });
             let mut text = " ".repeat(col) + &database::write_entry(&name, value, col);
-            // A new section of the file gets a blank line before it, like the sections people write by hand
+            // A new section of the file is set apart by a blank line, like the sections people write by hand
             let is_section = matches!(value, Yaml::Hash(h) if !h.is_empty())
                 || matches!(value, Yaml::Array(a) if !a.is_empty());
-            if path.is_empty() && before.is_none() && is_section {
-                text.insert(0, '\n');
-            }
             let at = before.unwrap_or(last_end);
+            if path.is_empty() && is_section {
+                if before.is_none() {
+                    text.insert(0, '\n');
+                } else if self.text[..at].ends_with("\n\n") {
+                    text.push('\n');
+                }
+            }
             edits.push(Edit {
                 range: at..at,
                 text,
@@ -261,21 +239,27 @@ impl File<'_> {
             |value: &Yaml| " ".repeat(dash) + &database::write_item(value, dash, is_flow_items);
         let list_end = spans[spans.len() - 1].end;
 
-        // Items that only moved keep their text
+        // Items that only moved take each other's places, keeping their text and the comments on them, and what is
+        // between the places stays there
         if old.len() == new.len() && is_permutation(old, new) {
+            let mut places = Vec::with_capacity(spans.len());
+            let mut from = 0;
+            for span in &spans {
+                let place = self.with_comments(span, from);
+                from = place.end;
+                places.push(place);
+            }
             let mut unused: Vec<usize> = (0..old.len()).collect();
-            let text = new
-                .iter()
-                .map(|value| {
-                    let at = unused.iter().position(|i| old[*i] == *value).unwrap_or(0);
-                    let span = &spans[unused.remove(at)];
-                    return self.text[span.line..span.end].to_string();
-                })
-                .collect();
-            edits.push(Edit {
-                range: spans[0].line..list_end,
-                text,
-            });
+            for (place, value) in places.iter().zip(new) {
+                let at = unused.iter().position(|i| old[*i] == *value).unwrap_or(0);
+                let moved = places[unused.remove(at)].clone();
+                if moved != *place {
+                    edits.push(Edit {
+                        range: place.clone(),
+                        text: self.text[moved].to_string(),
+                    });
+                }
+            }
             return Ok(());
         }
         let matched = matched_items(old, new);
@@ -317,6 +301,30 @@ impl File<'_> {
             }
         }
         return Ok(());
+    }
+
+    /// A list item's lines with the comments on it: those in it after its last value, indented as what it holds, and
+    /// those right above it, from `from` on
+    fn with_comments(&self, item: &ItemSpan, from: usize) -> std::ops::Range<usize> {
+        let is_comment = |line: &str| line.trim_start().starts_with('#');
+        let mut end = item.end;
+        while end < self.text.len() {
+            let next = line_end(self.text, end);
+            let line = &self.text[end..next];
+            if !is_comment(line) || line.len() - line.trim_start_matches(' ').len() <= item.dash {
+                break;
+            }
+            end = next;
+        }
+        let mut start = item.line;
+        while start > from {
+            let above = line_start(self.text, start - 1);
+            if above < from || !is_comment(&self.text[above..start]) {
+                break;
+            }
+            start = above;
+        }
+        return start..end;
     }
 
     /// The lines from `start` to `end`, with the blank lines before them where they are last or a blank line follows,
@@ -609,6 +617,27 @@ views:
                 "  - name: All books\n  - name: Finished\n    filter:\n      - property: Status\n        is: Done\n",
                 "  - name: Finished\n    filter:\n      - property: Status\n        is: Done\n  - name: All books\n"
             )
+        );
+    }
+
+    #[test]
+    fn items_that_move_take_their_comments_and_leave_the_blank_lines() {
+        let [all, done, board] = [
+            "  # Every book\n  - name: All # the shelf\n",
+            "  - name: Done\n    # Read ones\n    limit: 5\n    # for now\n",
+            "  - name: Board\n    type: board\n",
+        ];
+        let text =
+            format!("views:\n{all}\n  # What is left over\n\n{done}{board}\n# The end\ntitle: A\n");
+        let out = edited(&text, |doc| {
+            let Yaml::Array(views) = &mut doc[&s("views")] else {
+                panic!()
+            };
+            views.rotate_left(1);
+        });
+        assert_eq!(
+            out,
+            format!("views:\n{done}\n  # What is left over\n\n{board}{all}\n# The end\ntitle: A\n")
         );
     }
 

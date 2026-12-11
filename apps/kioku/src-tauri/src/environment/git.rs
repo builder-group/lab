@@ -9,7 +9,7 @@
 //! relative to the workspace: arguments are relative to the folder git runs in already, `<rev>:<path>` specs get
 //! `./`, and output that git writes from the checkout's top has `--relative` or loses the workspace's prefix.
 
-use crate::common::process::{read_all, wait_within, WaitError};
+use crate::common::process::{spawn, wait_within, Reading, WaitError, STOP_GRACE};
 use crate::environment::{git_config, workspace};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 pub struct GitOutput {
     pub ok: bool,
@@ -52,7 +52,7 @@ pub fn run_with_input(
 }
 
 pub fn run_bytes(root: &Path, args: &[&str], input: Option<&[u8]>) -> Result<GitBytes, String> {
-    return run_bytes_within(root, args, input, None, &[]);
+    return run_bytes_within(root, args, input, CALL_TIMEOUT, &[]);
 }
 
 /// Like `run_with_input`, with `env` set for git, such as `GIT_INDEX_FILE` for a tree built beside the real index
@@ -62,7 +62,7 @@ pub fn run_with_env(
     input: Option<&[u8]>,
     env: &[(&str, &str)],
 ) -> Result<GitOutput, String> {
-    let output = run_bytes_within(root, args, input, None, env)?;
+    let output = run_bytes_within(root, args, input, CALL_TIMEOUT, env)?;
     return Ok(GitOutput {
         ok: output.ok,
         stdout: String::from_utf8_lossy(&output.stdout).to_string(),
@@ -74,9 +74,18 @@ pub fn run_with_env(
 /// allow reading the folder, fails after this instead of keeping the window waiting.
 pub const STARTUP_TIMEOUT: Duration = Duration::from_secs(15);
 
+/// Every other git call but a transfer, which `run_streamed` runs. Many run under the workspace's lock, so a git that
+/// hangs, such as one reading a file that isn't on the Mac yet, is ended after this and its call fails, instead of
+/// holding every save of every process. Long enough for the slowest local call, storing many large files at once.
+pub const CALL_TIMEOUT: Duration = Duration::from_secs(120);
+
+/// How long a transfer may say nothing before it counts as hung. Git tells how far it is every second or so, and is
+/// quiet longer only while the remote works through what it was sent.
+pub const TRANSFER_SILENCE: Duration = Duration::from_secs(5 * 60);
+
 /// Like `run`, failing when git hasn't finished within `timeout`
 fn run_within(root: &Path, args: &[&str], timeout: Duration) -> Result<GitOutput, String> {
-    let output = run_bytes_within(root, args, None, Some(timeout), &[])?;
+    let output = run_bytes_within(root, args, None, timeout, &[])?;
     return Ok(GitOutput {
         ok: output.ok,
         stdout: String::from_utf8_lossy(&output.stdout).to_string(),
@@ -88,11 +97,13 @@ fn run_bytes_within(
     root: &Path,
     args: &[&str],
     input: Option<&[u8]>,
-    timeout: Option<Duration>,
+    timeout: Duration,
     env: &[(&str, &str)],
 ) -> Result<GitBytes, String> {
     #[cfg(test)]
     faults::check(args)?;
+    #[cfg(test)]
+    let timeout = faults::shortened(timeout);
     let mut command = git_command(root, args, env)?;
     command
         .stdin(if input.is_some() {
@@ -102,26 +113,24 @@ fn run_bytes_within(
         })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let mut child = command
-        .spawn()
-        .map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
+    let mut child =
+        spawn(&mut command).map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
     // Written from a thread while the output is read, so git never waits on a full stdout while Kioku waits on a
     // full stdin, as `cat-file --batch-check` does with thousands of ids
     let writer = match (input, child.stdin.take()) {
         (Some(bytes), Some(stdin)) => Some(write_all(stdin, bytes.to_vec())),
         _ => None,
     };
-    let output = match timeout {
-        Some(timeout) => wait_within(child, timeout).map_err(|e| match e {
-            WaitError::TimedOut => format!(
-                "Git didn't answer within {} seconds. It may be waiting for permission to read this folder, \
-                 which System Settings → Privacy & Security can give.",
-                timeout.as_secs()
-            ),
-            WaitError::Io(message) => message,
-        })?,
-        None => child.wait_with_output().map_err(|e| e.to_string())?,
-    };
+    // A git past its deadline is ended, so its call fails rather than hold up the workspace's lock
+    let output = wait_within(child, timeout).map_err(|e| match e {
+        WaitError::TimedOut => format!(
+            "Git didn't answer `git {}` within {} seconds. It may be waiting for permission to read this folder, \
+             which System Settings → Privacy & Security can give, or for a file that isn't on this Mac yet.",
+            command_name(args),
+            timeout.as_secs()
+        ),
+        WaitError::Io(message) => message,
+    })?;
     // A git that stops reading early, such as one that failed or was stopped, closes the pipe. Its exit status and
     // message tell what happened, so a failed write only counts when git says it succeeded.
     if let Some(writer) = writer {
@@ -135,6 +144,21 @@ fn run_bytes_within(
         stdout: output.stdout,
         stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
     });
+}
+
+/// The git command `args` run, such as `hash-object`, past the options before it
+fn command_name<'a>(args: &[&'a str]) -> &'a str {
+    let mut args = args.iter();
+    while let Some(arg) = args.next() {
+        match *arg {
+            "-c" => {
+                args.next();
+            }
+            arg if arg.starts_with('-') => {}
+            arg => return arg,
+        }
+    }
+    return "";
 }
 
 /// `git` with `args` in `root`, set up as every call runs it: the settings and environment that keep the
@@ -220,11 +244,15 @@ pub const STOPPED: &str = "Stopped";
 /// Like `run_with_env`, for a long transfer such as a first backup: each progress line git writes to stderr, such
 /// as `Writing objects:  40% (4/10), 1.2 MiB`, goes to `on_progress` as it comes, and setting `stop` ends git and
 /// everything it started, failing with `STOPPED`. Pass `--progress` for git to write progress without a terminal.
+///
+/// A transfer has no deadline, but one that says nothing for `silence` is ended, and answers that it timed out as git
+/// answers it. Without `silence` only `stop` ends it.
 pub fn run_streamed(
     root: &Path,
     args: &[&str],
     env: &[(&str, &str)],
     stop: &AtomicBool,
+    silence: Option<Duration>,
     on_progress: &mut dyn FnMut(&str),
 ) -> Result<GitOutput, String> {
     #[cfg(test)]
@@ -236,30 +264,55 @@ pub fn run_streamed(
         .stderr(Stdio::piped())
         // Its own process group, so stopping it also stops the pack and transport processes git starts
         .process_group(0);
-    let mut child = command
-        .spawn()
-        .map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
-    let stdout = read_all(child.stdout.take());
+    let mut child =
+        spawn(&mut command).map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
+    let stdout = Reading::of(child.stdout.take());
     let lines = read_lines(child.stderr.take());
     let mut stderr = Vec::new();
+    let mut heard_at = Instant::now();
     let status = loop {
         if stop.load(Ordering::Relaxed) {
             stop_group(&mut child);
             return Err(STOPPED.to_string());
         }
         match lines.recv_timeout(Duration::from_millis(50)) {
-            Ok(line) if is_progress(&line) => on_progress(&line),
-            Ok(line) => stderr.push(line),
-            Err(mpsc::RecvTimeoutError::Timeout) => {}
+            Ok(line) => {
+                heard_at = Instant::now();
+                if is_progress(&line) {
+                    on_progress(&line);
+                } else {
+                    stderr.push(line);
+                }
+            }
             // Git closed stderr as it ended
             Err(mpsc::RecvTimeoutError::Disconnected) => {
                 break child.wait().map_err(|e| e.to_string())?;
             }
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                let quiet = heard_at.elapsed();
+                // Something git left running can keep stderr open after it ended
+                if quiet >= STOP_GRACE {
+                    if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
+                        break status;
+                    }
+                }
+                if silence.is_some_and(|silence| quiet >= silence) {
+                    stop_group(&mut child);
+                    return Ok(GitOutput {
+                        ok: false,
+                        stdout: String::new(),
+                        stderr: format!("`git {}` timed out", command_name(args)),
+                    });
+                }
+            }
         }
     };
+    let stdout = stdout
+        .finish(Instant::now() + STOP_GRACE)
+        .unwrap_or_default();
     return Ok(GitOutput {
         ok: status.success(),
-        stdout: String::from_utf8_lossy(&stdout.join().unwrap_or_default()).to_string(),
+        stdout: String::from_utf8_lossy(&stdout).to_string(),
         stderr: stderr.join("\n"),
     });
 }
@@ -435,7 +488,7 @@ fn is_ignored(root: &Path, prefix: &str) -> Result<bool, String> {
         Path::new(top.trim()),
         &["check-ignore", "-q", "--", prefix],
         None,
-        Some(STARTUP_TIMEOUT),
+        STARTUP_TIMEOUT,
         &[("GIT_LITERAL_PATHSPECS", "0")],
     )?;
     // 0 when ignored, 1 without a word when not, anything else an error
@@ -519,6 +572,15 @@ pub fn store_file(root: &Path, rel: &str) -> Result<String, String> {
     return Ok(out.trim().to_string());
 }
 
+/// Stores `bytes` as a blob as they are and returns its id
+pub fn store_bytes(root: &Path, bytes: &[u8]) -> Result<String, String> {
+    let output = run_bytes(root, &["hash-object", "-w", "--stdin"], Some(bytes))?;
+    if !output.ok {
+        return Err(output.stderr);
+    }
+    return Ok(String::from_utf8_lossy(&output.stdout).trim().to_string());
+}
+
 /// Stores `bytes` as the content of `rel` would be stored, through the filters `.gitattributes` gives that path, and
 /// returns its blob id
 pub fn store_bytes_at(root: &Path, rel: &str, bytes: &[u8]) -> Result<String, String> {
@@ -591,7 +653,7 @@ pub fn read_blob_bytes(root: &Path, spec: &str) -> Result<Option<Vec<u8>>, Strin
 /// nothing when git failed.
 ///
 /// The blobs go through files in a temporary folder rather than `--object-id`, which needs git 2.43 while the git of
-/// macOS's Command Line Tools stayed on 2.39. Each side is labelled with its id, as `--object-id` labels it.
+/// macOS's Command Line Tools stayed on 2.39. Each side is labeled with its id, as `--object-id` labels it.
 pub fn merge_blobs(root: &Path, sides: [&str; 3], flags: &[&str]) -> Result<GitBytes, String> {
     let dir = tempfile::Builder::new()
         .prefix("kioku-merge-")
@@ -799,6 +861,7 @@ fn status_record(record: &str) -> Option<StatusRecord<'_>> {
 #[cfg(test)]
 pub mod faults {
     use std::cell::RefCell;
+    use std::time::Duration;
 
     /// An action and the arguments of the call it runs before
     type Before = (Vec<String>, Box<dyn FnOnce()>);
@@ -812,6 +875,28 @@ pub mod faults {
         static BEFORE: RefCell<Vec<Before>> = RefCell::new(Vec::new());
         // Variables git calls on this thread get as if Kioku had been started with them
         static INHERITED: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
+        // The longest a git call on this thread may take while a `Hurrying` lives
+        static DEADLINE: RefCell<Option<Duration>> = const { RefCell::new(None) };
+    }
+
+    /// Gives every git call on this thread at most `deadline`, so a test of a git that hangs ends soon, while the
+    /// guard lives
+    #[must_use]
+    pub fn hurry(deadline: Duration) -> Hurrying {
+        DEADLINE.with_borrow_mut(|d| *d = Some(deadline));
+        return Hurrying;
+    }
+
+    pub struct Hurrying;
+
+    impl Drop for Hurrying {
+        fn drop(&mut self) {
+            DEADLINE.with_borrow_mut(|d| *d = None);
+        }
+    }
+
+    pub(super) fn shortened(timeout: Duration) -> Duration {
+        return DEADLINE.with_borrow(|d| d.map_or(timeout, |d| d.min(timeout)));
     }
 
     /// Gives git calls on this thread `vars` as if Kioku had been started with them, such as from a shell in
@@ -941,6 +1026,65 @@ mod tests {
             "{}",
             output.stderr
         );
+    }
+
+    #[test]
+    fn a_git_that_hangs_is_ended_and_its_call_fails() {
+        use std::os::unix::fs::OpenOptionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        init_if_needed(dir.path()).unwrap();
+        // A file whose reading never ends, as one that isn't on the Mac yet can be
+        let stuck = dir.path().join("Stuck.md");
+        let name = std::ffi::CString::new(stuck.to_string_lossy().as_bytes()).unwrap();
+        // SAFETY: a path as a C string, and the mode of the pipe made there
+        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+        let _hurry = faults::hurry(Duration::from_millis(300));
+        let started = std::time::Instant::now();
+
+        let stored = store_file(dir.path(), "Stuck.md");
+
+        let message = stored.unwrap_err();
+        assert!(message.contains("`git hash-object`"), "{message}");
+        assert!(started.elapsed() < Duration::from_secs(5));
+        // No git reads the pipe any more: opening it to write without waiting finds no reader
+        let opened = fs::OpenOptions::new()
+            .write(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(&stuck);
+        assert_eq!(opened.unwrap_err().raw_os_error(), Some(libc::ENXIO));
+    }
+
+    #[test]
+    fn a_transfer_that_says_nothing_is_ended_and_answers_that_it_timed_out() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let (here, remote) = (dir.path().join("here"), dir.path().join("backup.git"));
+        fs::create_dir(&here).unwrap();
+        init_if_needed(&here).unwrap();
+        fs::write(here.join("Plan.md"), "a\n").unwrap();
+        commit(&here, &["Plan.md".to_string()], "Add").unwrap();
+        let remote = remote.to_string_lossy().to_string();
+        run_ok(&here, &["init", "-q", "--bare", &remote]).unwrap();
+        // A backup that takes the upload and never answers
+        let hook = Path::new(&remote).join("hooks/pre-receive");
+        fs::create_dir_all(hook.parent().unwrap()).unwrap();
+        fs::write(&hook, "#!/bin/sh\nexec sleep 60\n").unwrap();
+        fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+        let started = Instant::now();
+
+        let pushed = run_streamed(
+            &here,
+            &["push", "--progress", &remote, "main"],
+            &[],
+            &AtomicBool::new(false),
+            Some(Duration::from_secs(3)),
+            &mut |_| {},
+        )
+        .unwrap();
+
+        assert!(!pushed.ok);
+        assert!(pushed.stderr.contains("timed out"), "{}", pushed.stderr);
+        assert!(started.elapsed() < Duration::from_secs(30));
     }
 
     #[test]

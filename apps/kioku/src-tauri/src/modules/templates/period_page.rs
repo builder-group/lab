@@ -1,86 +1,76 @@
-//! A repeat's page for a period, found by its date rather than its name.
+//! A repeat's page for a period, found by its date rather than its title, which repeats and which the person changes.
 //!
 //! A period's page is the row whose date property spans the period: the day for a day, Monday to Sunday for a week.
-//! Names can't tell, since the person may rename a page, such as "30.11 - 06.12 <<" while its review is open. A page
-//! at the period's name counts when its date starts on the period's first day or it has none, such as one synced from
-//! another device before its properties were filled in. For a week or longer, a row dated just the period's first day
-//! counts too, as one made by hand often is, unless the database also repeats daily: there that day is a daily page,
-//! so Monday's page is never taken for the week's.
+//! For a week or longer, a row dated just the period's first day counts too, as one made by hand often is, unless the
+//! database also repeats daily: there that day is a daily page, so Monday's page is never taken for the week's.
+//!
+//! A database without a date property keeps the day in its pages' `created:` instead. The period's page is then the
+//! row created on a day of the period that has the title its template gives that day, which tells the pages of two
+//! repeats of one database apart.
 
 use crate::modules::database::dates;
-use crate::modules::database::definition::Period;
-use crate::modules::files::names::free_path;
+use crate::modules::database::definition::{Period, Repeat};
 use crate::modules::templates::periods::{self, Occurrence};
+use crate::modules::templates::title_on;
 use chrono::NaiveDate;
-use kioku_format::frontmatter;
-use kioku_format::names::{self, file_name, NameStyle};
+use kioku_format::frontmatter::{self, CREATED_KEY};
+use kioku_format::names;
+use kioku_format::title::TITLE_KEY;
 use serde_json::{Map, Value};
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 
-/// Where a period's page of a database is
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Found {
-    /// Workspace-relative
-    pub path: String,
-    /// False when the page isn't made yet; `path` is then the free name it gets
-    pub is_there: bool,
+/// The key and value a repeat's page keeps its period in, see the module's documentation. `date_property` is the
+/// database's first date property.
+pub fn date(date_property: Option<&str>, occurrence: &Occurrence) -> (String, Value) {
+    return match date_property {
+        Some(property) => (property.to_string(), occurrence.value.clone()),
+        None => (
+            CREATED_KEY.to_string(),
+            Value::from(periods::iso(occurrence.day)),
+        ),
+    };
 }
 
-/// The page of the database at `folder` for the period of `occurrence`, named by `occurrence.title`'s words when it is made.
-/// `date_property` is the database's first date property, which a page's period is read from, and `repeats_daily`
-/// whether the database has a daily repeat, whose pages are dated a single day.
+/// The page of the database at `folder` for the period of `repeat` that `day` is in, if it is there. `repeats_daily`
+/// is whether the database has a daily repeat, whose pages are dated a single day.
 pub fn find(
     root: &Path,
     folder: &str,
     date_property: Option<&str>,
-    every: Period,
+    repeat: &Repeat,
     repeats_daily: bool,
-    occurrence: &Occurrence,
-) -> Found {
-    let span = periods::range(every, occurrence.day);
-    let words =
-        kioku_format::title::words_alone(&occurrence.title, kioku_format::title::Days::Written);
-    let name = format!("{}.md", file_name(&words, NameStyle::Slug));
-    let path = format!("{folder}/{name}");
-    let days = |path: &str| -> Option<(NaiveDate, NaiveDate)> {
-        let value = head_properties(&root.join(path)).remove(date_property?)?;
-        return Some(dates::from_json(&value)?.days());
+    day: NaiveDate,
+) -> Option<String> {
+    let span = periods::range(repeat.every, day);
+    let Some(property) = date_property else {
+        return rows(root, folder).find(|row| {
+            let properties = head_properties(&root.join(row));
+            let title = properties.get(TITLE_KEY).and_then(Value::as_str);
+            return properties
+                .get(CREATED_KEY)
+                .and_then(dates::from_json)
+                .map(|created| created.days().0)
+                .filter(|day| (span.0..=span.1).contains(day))
+                .and_then(|day| title_on(root, folder, &repeat.template, day).ok())
+                .is_some_and(|made| Some(made.as_str()) == title);
+        });
     };
-    if root.join(&path).exists() && days(&path).is_none_or(|(start, _)| start == span.0) {
-        return Found {
-            path,
-            is_there: true,
+    let takes_first_day = repeat.every != Period::Day && !repeats_daily;
+    let mut on_first_day = None;
+    for row in rows(root, folder) {
+        let properties = head_properties(&root.join(&row));
+        let Some(dated) = properties.get(property).and_then(dates::from_json) else {
+            continue;
         };
-    }
-    if date_property.is_some() {
-        let takes_first_day = every != Period::Day && !repeats_daily;
-        let mut on_first_day = None;
-        for row in rows(root, folder) {
-            match days(&row) {
-                Some(dated) if dated == span => {
-                    return Found {
-                        path: row,
-                        is_there: true,
-                    }
-                }
-                Some(dated) if takes_first_day && dated == (span.0, span.0) => {
-                    on_first_day.get_or_insert(row);
-                }
-                _ => {}
-            }
+        if dated.days() == span {
+            return Some(row);
         }
-        if let Some(path) = on_first_day {
-            return Found {
-                path,
-                is_there: true,
-            };
+        if takes_first_day && dated.days() == (span.0, span.0) {
+            on_first_day.get_or_insert(row);
         }
     }
-    return Found {
-        path: free_path(root, folder, &name, false),
-        is_there: false,
-    };
+    return on_first_day;
 }
 
 /// The pages directly in a folder, a database's rows, by path
@@ -130,192 +120,139 @@ fn head_properties(path: &Path) -> Map<String, Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::database::definition::Repeat;
     use crate::modules::testing::write_text;
 
     fn day(text: &str) -> chrono::NaiveDate {
         return chrono::NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap();
     }
 
-    #[test]
-    fn a_periods_page_is_found_by_its_date_before_its_name() {
-        // Prepare: last week's page renamed while open, and a page at this week's name dated another week
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path().to_string_lossy().to_string();
-        crate::modules::testing::opened(dir.path());
-        let write =
-            |path: &str, text: &str| write_text(root.clone(), path.into(), text.into()).unwrap();
-        write(
-            "Weeks/database.yaml",
-            "properties:\n  - name: Span\n    type: date\n",
-        );
-        write(
-            "Weeks/23.11 - 29.11 <<.md",
-            "---\nSpan: { start: 2026-11-23, end: 2026-11-29 }\n---\n",
-        );
-        write(
-            "Weeks/2026-w49.md",
-            "---\nSpan: { start: 2020-11-30, end: 2020-12-06 }\n---\n",
-        );
-        write("Weeks/Undated.md", "Long notes\n");
-        let repeat = Repeat {
-            template: String::new(),
-            every: Period::Week,
-            weekdays: None,
-            day: None,
-            at: None,
-        };
-        let find_on = |text: &str| {
-            let occurrence = periods::occurrence(&repeat, day(text));
-            return find(
-                dir.path(),
-                "Weeks",
-                Some("Span"),
-                Period::Week,
-                false,
-                &occurrence,
-            );
-        };
-
-        // Act
-        let last_week = find_on("2026-11-26");
-        let this_week = find_on("2026-12-02");
-
-        // Assert: this week's page isn't made yet, and gets a free name beside the old one
-        assert_eq!(
-            last_week,
-            Found {
-                path: "Weeks/23.11 - 29.11 <<.md".to_string(),
-                is_there: true
-            }
-        );
-        assert_eq!(
-            this_week,
-            Found {
-                path: "Weeks/2026-w49-2.md".to_string(),
-                is_there: false
-            }
-        );
-    }
-
-    #[test]
-    fn a_days_page_and_a_weeks_page_starting_the_same_monday_are_told_apart() {
-        // Prepare: one database with a template that repeats daily and weekly, and Monday's daily page made first
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path().to_string_lossy().to_string();
-        crate::modules::testing::opened(dir.path());
-        let write =
-            |path: &str, text: &str| write_text(root.clone(), path.into(), text.into()).unwrap();
-        write(
-            "Journal/database.yaml",
-            "properties:\n  - name: Date\n    type: date\n",
-        );
-        write("Journal/2026-11-30.md", "---\nDate: 2026-11-30\n---\n");
-        let repeat = |every: Period| Repeat {
-            template: String::new(),
+    fn repeat(every: Period, template: &str) -> Repeat {
+        return Repeat {
+            template: template.to_string(),
             every,
             weekdays: None,
             day: None,
             at: None,
         };
-        let find_on = |every: Period| {
-            let occurrence = periods::occurrence(&repeat(every), day("2026-11-30"));
+    }
+
+    /// A workspace with `files`
+    fn workspace(files: &[(&str, &str)]) -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        crate::modules::testing::opened(dir.path());
+        let root = dir.path().to_string_lossy().to_string();
+        for (path, text) in files {
+            write_text(root.clone(), path.to_string(), text.to_string()).unwrap();
+        }
+        return dir;
+    }
+
+    const DATED: &str = "properties:\n  - name: Date\n    type: date\n";
+
+    #[test]
+    fn a_periods_page_is_found_by_its_date_whatever_its_title() {
+        let dir = workspace(&[
+            ("Weeks/database.yaml", DATED),
+            (
+                "Weeks/23.11 - 29.11 <<.md",
+                "---\nDate: { start: 2026-11-23, end: 2026-11-29 }\n---\n",
+            ),
+            (
+                "Weeks/weekly.md",
+                "---\nDate: { start: 2020-11-30, end: 2020-12-06 }\n---\n",
+            ),
+            ("Weeks/undated.md", "Long notes\n"),
+        ]);
+        let weekly = repeat(Period::Week, "Weekly");
+        let find_on = |text: &str| {
+            return find(dir.path(), "Weeks", Some("Date"), &weekly, false, day(text));
+        };
+
+        assert_eq!(
+            find_on("2026-11-26").as_deref(),
+            Some("Weeks/23.11 - 29.11 <<.md")
+        );
+        assert_eq!(find_on("2026-12-02"), None);
+    }
+
+    #[test]
+    fn a_days_page_and_a_weeks_page_starting_the_same_monday_are_told_apart() {
+        let dir = workspace(&[
+            ("Journal/database.yaml", DATED),
+            ("Journal/monday.md", "---\nDate: 2026-11-30\n---\n"),
+        ]);
+        let find_on = |every: Period, repeats_daily: bool| {
+            let monday = day("2026-11-30");
+            let repeat = repeat(every, "Any");
             return find(
                 dir.path(),
                 "Journal",
                 Some("Date"),
-                every,
-                true,
-                &occurrence,
+                &repeat,
+                repeats_daily,
+                monday,
             );
         };
 
-        // Act
-        let week_before = find_on(Period::Week);
-        write(
-            "Journal/2026-w49.md",
+        // Beside a daily repeat Monday's page is the day's alone; without one, one dated just its Monday is the week's
+        assert_eq!(find_on(Period::Week, true), None);
+        assert_eq!(
+            find_on(Period::Week, false).as_deref(),
+            Some("Journal/monday.md")
+        );
+        assert_eq!(
+            find_on(Period::Day, true).as_deref(),
+            Some("Journal/monday.md")
+        );
+        std::fs::write(
+            dir.path().join("Journal/monday.md"),
             "---\nDate: { start: 2026-11-30, end: 2026-12-06 }\n---\n",
-        );
-        std::fs::remove_file(dir.path().join("Journal/2026-11-30.md")).unwrap();
-        let day_after = find_on(Period::Day);
-
-        // Assert: Monday's daily page isn't the week's, and the week's page isn't Monday's
+        )
+        .unwrap();
         assert_eq!(
-            week_before,
-            Found {
-                path: "Journal/2026-w49.md".to_string(),
-                is_there: false
-            }
+            find_on(Period::Week, true).as_deref(),
+            Some("Journal/monday.md")
         );
-        assert_eq!(
-            day_after,
-            Found {
-                path: "Journal/2026-11-30.md".to_string(),
-                is_there: false
-            }
-        );
+        assert_eq!(find_on(Period::Day, true), None);
     }
 
     #[test]
-    fn a_weeks_page_dated_just_monday_is_found_where_nothing_repeats_daily() {
-        // Prepare: a weekly-only database whose week's page, made by hand, is dated just its Monday, and a renamed
-        // one of last week dated the same way
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path().to_string_lossy().to_string();
-        crate::modules::testing::opened(dir.path());
-        let write =
-            |path: &str, text: &str| write_text(root.clone(), path.into(), text.into()).unwrap();
-        write(
-            "Weeks/database.yaml",
-            "properties:\n  - name: Date\n    type: date\n",
-        );
-        write("Weeks/2026-w49.md", "---\nDate: 2026-11-30\n---\n");
-        write("Weeks/Last week.md", "---\nDate: 2026-11-23\n---\n");
-        let repeat = Repeat {
-            template: String::new(),
-            every: Period::Week,
-            weekdays: None,
-            day: None,
-            at: None,
-        };
-        let find_on = |text: &str, repeats_daily: bool| {
-            let occurrence = periods::occurrence(&repeat, day(text));
-            return find(
-                dir.path(),
-                "Weeks",
-                Some("Date"),
-                Period::Week,
-                repeats_daily,
-                &occurrence,
-            );
+    fn without_a_date_property_a_periods_page_is_found_by_the_day_and_title_it_was_made_with() {
+        let dir = workspace(&[
+            ("Log/database.yaml", "title: Log\n"),
+            (
+                "Log/_templates/daily.md",
+                "---\ntitle: \"@{{date}}\"\n---\n",
+            ),
+            (
+                "Log/_templates/weekly.md",
+                "---\ntitle: Weekly review\n---\n",
+            ),
+            (
+                "Log/2026-11-30.md",
+                "---\ntitle: \"@2026-11-30\"\ncreated: 2026-11-30\n---\n",
+            ),
+            (
+                "Log/weekly-review.md",
+                "---\ntitle: Weekly review\ncreated: 2026-11-26\n---\n",
+            ),
+        ]);
+        let daily = repeat(Period::Day, "daily");
+        let weekly = repeat(Period::Week, "weekly");
+        let find_on = |repeat: &Repeat, text: &str| {
+            return find(dir.path(), "Log", None, repeat, true, day(text));
         };
 
-        // Act
-        let this_week = find_on("2026-12-02", false);
-        let last_week = find_on("2026-11-26", false);
-        let last_week_beside_dailies = find_on("2026-11-26", true);
-
-        // Assert: no `2026-w49-2.md`; beside a daily repeat, Monday's page isn't the week's
         assert_eq!(
-            this_week,
-            Found {
-                path: "Weeks/2026-w49.md".to_string(),
-                is_there: true
-            }
+            find_on(&daily, "2026-11-30").as_deref(),
+            Some("Log/2026-11-30.md")
         );
+        assert_eq!(find_on(&daily, "2026-12-01"), None);
+        // Last week's, made on its Thursday, and none this week, though Monday's daily page was made in it
         assert_eq!(
-            last_week,
-            Found {
-                path: "Weeks/Last week.md".to_string(),
-                is_there: true
-            }
+            find_on(&weekly, "2026-11-29").as_deref(),
+            Some("Log/weekly-review.md")
         );
-        assert_eq!(
-            last_week_beside_dailies,
-            Found {
-                path: "Weeks/2026-w48.md".to_string(),
-                is_there: false
-            }
-        );
+        assert_eq!(find_on(&weekly, "2026-11-30"), None);
     }
 }

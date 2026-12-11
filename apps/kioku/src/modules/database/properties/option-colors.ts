@@ -11,12 +11,16 @@ export function optionColor(property: TProperty, option: string): OptionColor {
 	return property.optionColors?.[option] ?? 'default';
 }
 
-/** The color as CSS variables for `OPTION_PILL`, a fill and a text color per theme, see styles.css */
+/** The color as CSS variables: `OPTION_PILL`'s fill and text color, and a status's dot, see option-colors.css */
 export function optionStyle(color: OptionColor): React.CSSProperties {
 	return {
 		'--option-bg': `var(--option-${color}-bg)`,
-		'--option-fg': `var(--option-${color}-fg)`
+		'--option-fg': `var(--option-${color}-fg)`,
+		'--option-dot': `var(--option-${color}-dot)`
 	} as React.CSSProperties;
 }
 
-export const OPTION_PILL = 'bg-(--option-bg) text-(--option-fg)';
+/** An option's fill */
+export const OPTION_FILL = 'bg-(--option-bg)';
+
+export const OPTION_PILL = `${OPTION_FILL} text-(--option-fg)`;

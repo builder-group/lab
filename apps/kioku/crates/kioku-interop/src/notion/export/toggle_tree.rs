@@ -10,7 +10,7 @@ use kioku_markdown::{
     Keep,
 };
 
-/// A `:::toggle` holding `children`, with a `{level=n}` for a toggle heading
+/// A `:::toggle` holding `children`, with a `{heading=n}` for a toggle heading
 pub fn toggle(
     title: Vec<EditInline>,
     attrs: Option<EditAttrs>,

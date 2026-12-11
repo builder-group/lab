@@ -9,7 +9,9 @@ import {
 	type RowLink,
 	type TreeChange
 } from '@/environment';
+import type { TStandIn } from './PathFollower';
 import { findHolder, findNode, orderName } from './tree';
+import { titleInput, type TTypedTitle } from './typed-title';
 import type { WorkspaceCx } from './WorkspaceCx';
 import type { WriteGateway } from './WriteGateway';
 
@@ -24,9 +26,9 @@ export interface TNewRow {
 	folder: string;
 	/** The template it starts from, by name, `null` for an empty row */
 	template: string | null;
-	/** `null` lets the template name it, as a repeat's or an @Today template's day, else "Untitled" */
-	title: string | null;
-	/** The day a template's `{{date:iso}}`, its @Today, means, `YYYY-MM-DD` */
+	/** `null` lets the template title it, else "Untitled" */
+	title: TTypedTitle | null;
+	/** The day a template's `{{date}}`, its @Today, means, `YYYY-MM-DD` */
 	at: string;
 	/** Its values, which win over the template's presets */
 	properties: Record<string, unknown>;
@@ -42,10 +44,23 @@ export interface TNewRow {
  * typed since it was asked for held for its title (`NewPageHold`).
  */
 export class PageMaker {
+	// Inline databases just made, whose title in the page takes the caret as it shows
+	private readonly naming = new Set<string>();
+
 	constructor(
 		private readonly workspace: WorkspaceCx,
 		private readonly writes: WriteGateway
 	) {}
+
+	/** Whether the database at `folder` was just made in a page, to be named there; asks once */
+	takeNaming(folder: string): boolean {
+		return this.naming.delete(folder);
+	}
+
+	/** Whether the database at `folder` was just made in a page and doesn't show there yet, see `takeNaming` */
+	isNaming(folder: string | null): boolean {
+		return folder != null && this.naming.has(folder);
+	}
 
 	/**
 	 * Makes a page in `folder` and resolves to its path, which Rust names for `title` as it names every page, with
@@ -78,11 +93,12 @@ export class PageMaker {
 	 * and the links other rows get to it (`row.links`, see `newRowValues`), written with it in one op, and resolves to
 	 * its path. It is one step for ⌘Z, as a new row is in Notion: the undo takes its links out of the rows they were
 	 * written in and moves it to Trash, and the redo brings both back. Like Notion's New, it is always a new page,
-	 * also from a repeating template whose page for the day is there. `open` opens it, see `TOpenMade`.
+	 * also from a repeating template whose page for the day is there. `open` opens it, see `TOpenMade`, and `standIn`
+	 * leads to it as soon as its file is there.
 	 */
-	createRow(row: TNewRow, open: TOpenMade): Promise<string> {
+	createRow(row: TNewRow, open: TOpenMade, standIn: TStandIn | null = null): Promise<string> {
 		const { content, pages, paths, places } = this.workspace;
-		const run = this.makeRow(row, open);
+		const run = this.makeRow(row, open, standIn);
 		let restore: (() => Promise<void>) | null = null;
 		const linkAll = async (path: string, linked: boolean): Promise<void> => {
 			for (const link of row.links) {
@@ -114,7 +130,11 @@ export class PageMaker {
 		return run.then((made) => made.path);
 	}
 
-	private async makeRow(row: TNewRow, open: TOpenMade): Promise<Listed<Made>> {
+	private async makeRow(
+		row: TNewRow,
+		open: TOpenMade,
+		standIn: TStandIn | null
+	): Promise<Listed<Made>> {
 		const links = row.links.length > 0 ? row.links : null;
 		// The rows the links go in write their typing first
 		if (links != null) {
@@ -125,29 +145,37 @@ export class PageMaker {
 			{
 				database: row.folder,
 				...(row.template != null ? { template: row.template } : { empty: true }),
-				title: row.title ?? undefined,
 				properties: row.properties,
 				at: row.at,
 				// New always makes a page, as Notion's does, also once a repeat made the day's
 				alwaysNew: true,
 				...(links != null ? { links } : {})
 			},
-			open
+			row.title,
+			open,
+			standIn
 		);
 	}
 
 	/**
 	 * Makes a row from one of a database's templates in Rust, the same as an agent's `create_from_template`; see
-	 * `templates::create_from_template` in src-tauri. `open` opens it, see `TOpenMade`, with the caret in its title,
-	 * unless the template names it, as by its day, when the title has nothing to type.
+	 * `templates::create_from_template` in src-tauri. `open` opens it, see `TOpenMade`, with the caret at the end of
+	 * its title, which its template can have given it, such as its day.
 	 */
-	private async makeFromTemplate(args: FromTemplate, open: TOpenMade): Promise<Listed<Made>> {
+	private async makeFromTemplate(
+		args: FromTemplate,
+		title: TTypedTitle | null,
+		open: TOpenMade,
+		standIn: TStandIn | null
+	): Promise<Listed<Made>> {
 		const { root, newPageHold } = this.workspace;
-		if (open !== false && args.title != null) {
+		if (open !== false) {
 			newPageHold.hold();
 		}
-		const made = await newPageHold.dropOnError(commands.createFromTemplate(root, args));
-		await this.afterMade(made, open, null, made.linked);
+		const made = await newPageHold.dropOnError(
+			commands.createFromTemplate(root, args, title == null ? null : titleInput(title))
+		);
+		await this.afterMade(made, open, null, made.linked, standIn);
 		return made;
 	}
 
@@ -155,14 +183,33 @@ export class PageMaker {
 	 * Makes an untitled page, or a database, inside the page at `parent`, in the folder of its subpages, as `/page`
 	 * and `/database` full page do in Notion, so the sidebar nests it. `place` puts the link to it, as Rust writes one,
 	 * in the parent's text, which is written before the new page opens with the caret in its title; the link follows
-	 * the page when the title renames it.
+	 * the page when the title renames it. An inline database's `place` gets the view block that shows it instead,
+	 * whose title takes the caret once it shows, see `takeNaming`.
 	 */
 	async createSubPage(
 		parent: string,
 		place: (link: string) => void,
-		kind: 'page' | 'database' = 'page'
+		kind: 'page' | 'database' | 'inline-database' = 'page'
 	): Promise<string> {
 		const folder = this.subPagesOf(parent);
+		if (kind === 'inline-database') {
+			// Notion's Database - Inline: shown in the page rather than linked, by a view block's YAML as Rust writes it
+			const made = await this.createDatabase(folder, '', false);
+			this.naming.add(made);
+			try {
+				place(
+					await commands.withViewBlock(this.workspace.root, '', {
+						kind: 'setDatabase',
+						database: made
+					})
+				);
+			} catch (error) {
+				// Not placed, so nothing will take its naming
+				this.naming.delete(made);
+				throw error;
+			}
+			return made;
+		}
 		const open = (path: string): void => {
 			void this.writes.flush([parent]).finally(() => this.workspace.tabs.open(path));
 		};
@@ -295,12 +342,14 @@ export class PageMaker {
 		made: { path: string; tree: TreeChange },
 		open: TOpenMade,
 		holder: string | null = null,
-		linked: readonly string[] = []
+		linked: readonly string[] = [],
+		standIn: TStandIn | null = null
 	): Promise<void> {
 		const { paths, newPageHold, tabs, tree } = this.workspace;
 		const { path } = made;
 		// A page made where another was moved from is a page of its own
 		paths.forget(path);
+		standIn?.arrive(path);
 		tree.take(made.tree);
 		if (open !== false) {
 			newPageHold.giveTo(path);

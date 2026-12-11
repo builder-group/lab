@@ -53,13 +53,13 @@ Reads: `Garden plan.md` is titled "Garden plan"
 
 Other tools write a link's target by a file name alone, by the end of a path, or by a title. A reader resolves every target, its own full paths included, by the first of these steps that finds a page, comparing names as the format spec's section 3 says:
 
-1. the page at that path from the workspace's root
+1. the page at that path from the workspace's root, whatever any page is titled
 2. in a database's row, a row of the same database with that file name
 3. a page whose path ends with the target after a folder separator, where a template counts only when no other page does
 4. a page whose title's words (format spec, section 4), or one of whose `aliases`, is the target, where a template counts only when no other page does
 
-- The link is **ambiguous** when the deciding step finds more than one page, or when a path step finds one page and step 4 another, as after a title changed by another tool. A reader says so and doesn't pick one.
-- When no page matches, the same steps find a database by its folder path, its folder's name or its title, when only one database has it.
+- The link is **ambiguous** when the deciding step finds more than one page, or when step 2 or 3 finds one page and step 4 another. A reader says so and doesn't pick one.
+- When no page matches, the same steps find a database by its folder path, its folder's name or its title's words, when only one database has it.
 - A Markdown link to a `.md` file, `[Wiring](van/wiring.md)` or `[Fuses](van/wiring.md#fuses)`, its path relative to the page and percent-decoded, is a page link to that page, kept in its form.
 - A writer rewrites a link in these forms only by the format spec's "Keeping links true", and then by its full path.
 
@@ -85,7 +85,7 @@ Workspace: `garden-plan.md` "Garden plan"
 
 Reads: `[[garden-plan]]` names `garden-plan.md`; `[[Garden plan]]` names `garden-plan.md`
 
-Another tool changed the `title:` of `meeting.md` to "Standup", and `notes.md` is titled "Meeting". The path step and the title step find different pages:
+Another tool's link names a page by its file name, and another page has that title:
 
 <a id="read-page-link-ambiguous"></a>
 
@@ -93,9 +93,21 @@ Another tool changed the `title:` of `meeting.md` to "Standup", and `notes.md` i
 [[Meeting]]
 ```
 
-Workspace: `meeting.md` "Standup", `notes.md` "Meeting"
+Workspace: `work/meeting.md` "Standup", `notes.md` "Meeting"
 
 Reads: `[[Meeting]]` is ambiguous
+
+The page's full path always names it, whatever another page is titled:
+
+<a id="read-page-link-full-path"></a>
+
+```md
+[[work/meeting]] and [[meeting]]
+```
+
+Workspace: `work/meeting.md` "Standup", `meeting.md` "Plans", `notes.md` "Meeting"
+
+Reads: `[[work/meeting]]` names `work/meeting.md`; `[[meeting]]` names `meeting.md`
 
 **Elsewhere.** Obsidian resolves links by file name and path, and shows the target as written unless the link has a label. It doesn't resolve a link by `title:` or by an alias it doesn't read.
 

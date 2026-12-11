@@ -1,7 +1,6 @@
 import React from 'react';
-import { cn } from '@/lib';
-import type { THeadingEntry, TKernelEditorHandle } from '../editor';
-import { useEditorValue } from './use-editor-value';
+import { SidebarRow } from '@/components';
+import { headingKeys, type TKernelEditorHandle, type TOutlineHeading } from '../editor';
 
 /**
  * The page panel's Contents: the page's headings as typed, indented by level from the page's smallest, with the
@@ -10,7 +9,7 @@ import { useEditorValue } from './use-editor-value';
  */
 export const PageContents: React.FC<{ editor: TKernelEditorHandle | null }> = (props) => {
 	const { editor } = props;
-	const headings = useEditorValue(editor, (e) => e.outline());
+	const headings = useOutline(editor);
 	const current = useCurrentHeading(editor, headings);
 	const listRef = React.useRef<HTMLDivElement>(null);
 
@@ -24,13 +23,16 @@ export const PageContents: React.FC<{ editor: TKernelEditorHandle | null }> = (p
 	}
 	if (!headings.length) {
 		return (
-			<div className="flex flex-col gap-0.5 px-2 py-3">
-				<p className="text-subtle text-sm">No headings yet</p>
-				<p className="text-faint text-xs">Type # and a space to add one</p>
+			// In the middle of the panel, as a native pane's and Notion's empty messages sit
+			<div className="flex h-full flex-col items-center justify-center gap-0.5 px-2 py-3 text-center">
+				<p className="text-subtle text-(length:--row-text)">No headings yet</p>
+				<p className="text-faint text-(length:--row-text)">Type # and a space to add one</p>
 			</div>
 		);
 	}
 	const smallest = Math.min(...headings.map((h) => h.level));
+	// A heading added or renamed redraws its own row alone
+	const keys = headingKeys(headings);
 	const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>): void => {
 		if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') {
 			return;
@@ -51,25 +53,21 @@ export const PageContents: React.FC<{ editor: TKernelEditorHandle | null }> = (p
 			onKeyDown={onKeyDown}
 			className="flex flex-col pt-1 pb-4"
 		>
-			{headings.map((heading) => (
-				<div key={heading.pos} role="listitem" className="list-row">
-					<button
-						type="button"
+			{headings.map((heading, index) => (
+				<div key={keys[index]} role="listitem" className="list-row">
+					<SidebarRow
+						isCurrent={index === current}
 						title={heading.text}
-						aria-current={heading.pos === current ? 'true' : undefined}
+						aria-current={index === current ? 'true' : undefined}
 						// A click leaves the focus in the page, so typing goes on where the caret was
 						onMouseDown={(e) => e.preventDefault()}
-						onClick={() => editor?.reveal(heading.pos)}
+						onClick={() => editor?.revealHeading(index)}
+						// The sidebar's row, as every side list's: every heading in the label color, so none reads as
+						// disabled, the current one in the sidebar's selection with its label semibold
 						style={{ paddingLeft: 8 + (heading.level - smallest) * 12 }}
-						className={cn(
-							'focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 items-center rounded pr-2 text-left text-sm transition-colors duration-100 outline-none',
-							heading.pos === current
-								? 'bg-base-content/5 text-base-content'
-								: 'text-muted hover:bg-base-content/5 hover:text-base-content'
-						)}
 					>
 						<span className="truncate">{heading.text === '' ? 'Untitled' : heading.text}</span>
-					</button>
+					</SidebarRow>
 				</div>
 			))}
 		</div>
@@ -77,17 +75,27 @@ export const PageContents: React.FC<{ editor: TKernelEditorHandle | null }> = (p
 };
 
 /**
- * The position of the heading the reader is in: the last one scrolled past the top of the page's scrolling panel,
+ * The editor's headings, redrawn only when one changes, never for typing elsewhere; `null` until the editor is ready
+ */
+function useOutline(editor: TKernelEditorHandle | null): readonly TOutlineHeading[] | null {
+	const subscribe = React.useCallback(
+		(listener: () => void) => editor?.onOutlineChange(listener) ?? (() => {}),
+		[editor]
+	);
+	return React.useSyncExternalStore(subscribe, () => editor?.outline() ?? null);
+}
+
+/**
+ * The index of the heading the reader is in: the last one scrolled past the top of the page's scrolling panel,
  * or at the page's end the last one in view. Followed on scroll, once a frame.
  */
 function useCurrentHeading(
 	editor: TKernelEditorHandle | null,
-	headings: THeadingEntry[] | null
+	headings: readonly TOutlineHeading[] | null
 ): number | null {
 	const [current, setCurrent] = React.useState<number | null>(null);
 	React.useEffect(() => {
-		const first = headings?.[0];
-		const element = first != null ? editor?.blockElement(first.pos) : null;
+		const element = headings?.length ? editor?.headingElement(0) : null;
 		const scroller = element?.closest<HTMLElement>('[data-page-scroll]');
 		if (editor == null || headings == null || scroller == null) {
 			return;
@@ -97,16 +105,16 @@ function useCurrentHeading(
 			frame = 0;
 			const top = scroller.getBoundingClientRect().top;
 			const isAtEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
-			let found: number | null = headings[0]?.pos ?? null;
-			for (const heading of headings) {
-				const rect = editor.blockElement(heading.pos)?.getBoundingClientRect();
+			let found: number | null = headings.length > 0 ? 0 : null;
+			for (let index = 0; index < headings.length; index++) {
+				const rect = editor.headingElement(index)?.getBoundingClientRect();
 				// A heading in a closed toggle has no box
 				if (rect == null || rect.height === 0) {
 					continue;
 				}
 				const offset = rect.top - top;
 				if (offset <= PASSED || (isAtEnd && offset < scroller.clientHeight)) {
-					found = heading.pos;
+					found = index;
 				}
 			}
 			setCurrent(found);

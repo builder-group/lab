@@ -1,18 +1,18 @@
 //! Notion's views as Kioku's: the layout, filters, sorts, grouping and shown properties, for a database's saved
-//! views and for linked views in pages. What Kioku's views can't say is written as a YAML comment above the view,
-//! so nothing is lost silently.
+//! views and for linked views in pages. What Kioku's views can't say is a `Note`: a YAML comment above the view, and
+//! a line of the report, so nothing is lost silently.
 
 use super::blocks::plain;
-use super::schema::{group_named, Kind, Schema};
+use super::schema::{group_named, group_options, is_status_option, Kind, Schema};
 use chrono::NaiveDateTime;
-use kioku_format::database;
+use kioku_format::database::{self, GroupSort};
 use kioku_format::dates::{RELATIVE_DAYS, WINDOWS};
+use kioku_format::names::stem_of;
 use kioku_format::order;
 use kioku_format::views::{ViewType, THIS_PAGE};
 use kioku_format::yaml::{Hash, Yaml};
 use serde_json::Value;
 use std::cmp::Ordering;
-use std::collections::HashSet;
 
 /// A string as YAML
 fn text(value: &str) -> Yaml {
@@ -37,8 +37,53 @@ fn number(n: &serde_json::Number) -> Yaml {
 pub struct View {
     pub name: String,
     pub entries: Vec<(String, Yaml)>,
-    pub notes: Vec<String>,
+    pub notes: Vec<Note>,
 }
+
+impl View {
+    /// The comments above the view
+    fn comments(&self) -> impl Iterator<Item = &str> {
+        self.notes.iter().filter_map(|n| n.comment.as_deref())
+    }
+}
+
+/// Something of a view that isn't as it was in Notion
+#[derive(Debug, Clone)]
+pub struct Note {
+    /// What the report counts it as, one of the sentences below
+    pub kind: &'static str,
+    /// What Notion had, for the comment above the view, where a person could set it again
+    pub comment: Option<String>,
+}
+
+fn note(kind: &'static str, comment: impl Into<String>) -> Note {
+    Note {
+        kind,
+        comment: Some(comment.into()),
+    }
+}
+
+// What the report counts notes as, in the words of someone who knows Notion
+
+const TIMELINE: &str = "Timelines, which Kioku shows as tables";
+const CALENDAR: &str = "Calendars, which Kioku shows as tables";
+const QUICK_FILTER: &str = "Quick filters, now filters of the view itself";
+const FILTER: &str = "Filters Kioku doesn't have, left out";
+const FILTER_PERSON: &str = "Filters on a person whose name no row shows, left out";
+const FILTER_TIME: &str = "Filters on when rows were made or edited, left out";
+const FILTER_PROPERTY: &str = "Filters on a property that wasn't imported, left out";
+const FILTER_OR: &str =
+    "\"Or\" filters with a condition left out, so the view shows fewer rows than in Notion";
+const FILTER_STATUS: &str = "Filters on a status named as its group, read as the group";
+const SORT: &str =
+    "Sorts by when rows were made or edited, or by a property that wasn't imported, left out";
+const GROUP: &str = "Groups by a property that wasn't imported, left out";
+const GROUP_BY: &str =
+    "Groups by a date's week, month or year, a text's first letter or a status's group, now by each value";
+const GROUP_SORT: &str = "Groups in the reverse order of their statuses, now in their order";
+const SUB_GROUP: &str = "Sub-groups in galleries, left out";
+const CARD_PREVIEW: &str = "Card previews Kioku doesn't have, left out";
+const CARD_FIT: &str = "Card previews showing the whole image, now cropped to the card";
 
 /// Where a view shows: `this` names the page holding a linked view, for filters on relations to it (`$this`)
 pub struct Scope<'a> {
@@ -55,9 +100,9 @@ pub struct Scope<'a> {
 /// A row a view shows, as its `order:` reads it
 #[derive(Debug, Clone, Copy)]
 pub struct Row<'a> {
-    /// Its title's words, which `order:` names it by
+    /// Its title's words, which orders rows before their paths do
     pub title: &'a str,
-    /// Its path, which orders rows of one title
+    /// Its path, whose file name `order:` names it by
     pub path: &'a str,
     /// When its `created:` says it was made, which orders rows before their titles do
     pub made: Option<NaiveDateTime>,
@@ -65,8 +110,8 @@ pub struct Row<'a> {
     pub properties: &'a Value,
 }
 
-/// Kioku's layout for a Notion view's `type`, `None` for one it has no counterpart of, such as a form or a chart. A
-/// timeline and a calendar are tables here.
+/// The layout Kioku shows a Notion view's `type` in, `None` for one it has no counterpart of, such as a form or a
+/// chart. A timeline and a calendar stay what they are, and show as tables.
 pub fn layout(notion_type: &str) -> Option<ViewType> {
     ViewType::parse(notion_type)
         .or_else(|| matches!(notion_type, "timeline" | "calendar").then_some(ViewType::Table))
@@ -89,12 +134,30 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
     let Some(kind) = layout(notion_type) else {
         return Err(format!("{notion_type} views"));
     };
-    if ViewType::parse(notion_type).is_none() {
-        out.notes
-            .push(format!("a {notion_type} in Notion, a table here"));
-    }
-    out.entries.push(("type".to_string(), text(kind.name())));
     let config = &view["configuration"];
+    out.entries.push(("type".to_string(), text(notion_type)));
+    if ViewType::parse(notion_type).is_none() {
+        out.notes.push(Note {
+            kind: match notion_type {
+                "timeline" => TIMELINE,
+                _ => CALENDAR,
+            },
+            comment: None,
+        });
+        // The properties its rows are placed by
+        let dates = [
+            ("date", "date_property_id"),
+            ("end_date", "end_date_property_id"),
+        ];
+        for (key, notion_key) in dates {
+            let property = config[notion_key]
+                .as_str()
+                .and_then(|id| scope.schema.view_name(id));
+            if let Some(property) = property {
+                out.entries.push((key.to_string(), text(&property)));
+            }
+        }
+    }
 
     let mut filters = Vec::new();
     if !view["filter"].is_null() {
@@ -105,7 +168,14 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
         if condition.as_object().is_some_and(|c| !c.is_empty()) {
             let mut condition = condition.clone();
             condition["property"] = Value::String(key.clone());
-            filters.extend(filter_items(&condition, scope, &mut out.notes));
+            let items = filter_items(&condition, scope, &mut out.notes);
+            if !items.is_empty() {
+                out.notes.push(Note {
+                    kind: QUICK_FILTER,
+                    comment: None,
+                });
+            }
+            filters.extend(items);
         }
     }
     if !filters.is_empty() {
@@ -119,7 +189,7 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
     // Whether a sort is only noted, so Kioku's order isn't Notion's whatever `order:` says
     let mut is_sort_noted = false;
     for sort in view["sorts"].as_array().into_iter().flatten() {
-        let order = if sort["direction"] == "descending" {
+        let direction = if sort["direction"] == "descending" {
             "descending"
         } else {
             "ascending"
@@ -135,12 +205,13 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
             Some((property, prop)) => {
                 sorts.push(map(&[
                     ("property", text(&property)),
-                    ("order", text(order)),
+                    ("direction", text(direction)),
                 ]));
                 sorted_by.push(prop.source.clone());
             }
             None => {
-                out.notes.push(format!("sorted by {}", describe(sort)));
+                out.notes
+                    .push(note(SORT, format!("sorted by {}", describe(sort))));
                 is_sort_noted = true;
             }
         }
@@ -149,50 +220,57 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
         out.entries.push(("sort".to_string(), Yaml::Array(sorts)));
     }
 
-    // Notion's Group and Sub-group, Kioku's `group_by` and `sub_group`, which a gallery doesn't show
-    let levels = [
-        ("group_by", "group_by", "grouped"),
-        ("sub_group", "sub_group_by", "sub-grouped"),
-    ];
-    for (key, notion_key, done) in levels {
-        let group = &config[notion_key];
+    // Notion's Group and Sub-group, which a gallery doesn't show
+    let levels = [("group_by", "grouped"), ("sub_group_by", "sub-grouped")];
+    for (key, done) in levels {
+        let group = &config[key];
         if group.is_null() {
             continue;
         }
         let Some(property) = group["property_id"].as_str() else {
-            out.notes.push(format!("{done} in Notion"));
+            out.notes.push(note(GROUP, format!("{done} in Notion")));
             continue;
         };
-        if key == "sub_group" && !kind.sub_groups() {
-            out.notes.push(format!(
-                "{done} in Notion, which a {kind} here doesn't show"
+        if key == "sub_group_by" && !kind.sub_groups() {
+            out.notes.push(note(
+                SUB_GROUP,
+                format!("{done} in Notion, which a {kind} here doesn't show"),
             ));
             continue;
         }
-        match scope.schema.view_name(property) {
-            Some(property) => {
-                let mut entries = vec![("property", text(&property))];
-                // Written where Notion's differs from what the layout does without `hide_empty:`
-                let hide_empty = group["hide_empty_groups"].as_bool() == Some(true);
-                if hide_empty != kind.hides_empty_groups() {
-                    entries.push(("hide_empty", Yaml::Boolean(hide_empty)));
-                }
-                out.entries.push((key.to_string(), map(&entries)));
-                match group["group_by"].as_str() {
-                    Some("group") => out
-                        .notes
-                        .push(format!("{done} by status group, here by each status")),
-                    Some(
-                        by @ ("relative" | "day" | "week" | "month" | "year" | "alphabet_prefix"),
-                    ) => out
-                        .notes
-                        .push(format!("{done} by {by}, here by each value")),
-                    _ => {}
-                }
-            }
-            None => out
+        let Some(property) = scope.schema.view_name(property) else {
+            out.notes.push(note(
+                GROUP,
+                format!("{done} by a property that isn't imported"),
+            ));
+            continue;
+        };
+        let mut entries = vec![("property", text(&property))];
+        // Written where Notion's differs from what the layout does without `hide_empty:`
+        let hide_empty = group["hide_empty_groups"].as_bool() == Some(true);
+        if hide_empty != kind.hides_empty_groups() {
+            entries.push(("hide_empty", Yaml::Boolean(hide_empty)));
+        }
+        match group_sort(group) {
+            Ok(Some(sort)) => entries.push(("sort", text(sort.name()))),
+            Ok(None) => {}
+            Err(comment) => out
                 .notes
-                .push(format!("{done} by a property that isn't imported")),
+                .push(note(GROUP_SORT, format!("{done} {comment}"))),
+        }
+        out.entries.push((key.to_string(), map(&entries)));
+        match group["group_by"].as_str() {
+            Some("group") => out.notes.push(note(
+                GROUP_BY,
+                format!("{done} by status group, here by each status"),
+            )),
+            Some(by @ ("relative" | "day" | "week" | "month" | "year" | "alphabet_prefix")) => {
+                out.notes.push(note(
+                    GROUP_BY,
+                    format!("{done} by {by}, here by each value"),
+                ))
+            }
+            _ => {}
         }
     }
 
@@ -221,8 +299,10 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
             table_settings(&properties, config, &mut out);
         }
     }
-    if kind == ViewType::Gallery {
-        gallery_settings(config, scope, &mut out);
+    match kind {
+        ViewType::Gallery => gallery_settings(config, scope, &mut out),
+        ViewType::Board => board_settings(config, &mut out),
+        _ => {}
     }
     // With a sort Kioku can't say, a list would hold the rows in Notion's order on the day of the import and put rows
     // made since after them
@@ -237,6 +317,23 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
         out.entries.push(("order".to_string(), Yaml::Array(order)));
     }
     Ok(out)
+}
+
+/// A grouping's `sort:`, where Notion's differs from the order Kioku's groups come in without one: options in their
+/// order, other values from A to Z. Notion's status groups are `ascending` in the order of their options, as its new
+/// boards are, so `Err` says what Notion had for those reversed, which Kioku doesn't have.
+fn group_sort(group: &Value) -> Result<Option<GroupSort>, &'static str> {
+    let sort = group["sort"]["type"].as_str().and_then(GroupSort::parse);
+    match (group["type"].as_str(), sort) {
+        (Some("status"), Some(GroupSort::Descending)) => Err("in the reverse order of its options"),
+        (Some("select" | "multi_select"), Some(GroupSort::Ascending)) => {
+            Ok(Some(GroupSort::Ascending))
+        }
+        (Some("status"), _) | (_, None | Some(GroupSort::Manual | GroupSort::Ascending)) => {
+            Ok(None)
+        }
+        (_, Some(GroupSort::Descending)) => Ok(Some(GroupSort::Descending)),
+    }
 }
 
 /// The property a sort by Notion's created or edited time sorts by: the database's own property of that Notion type,
@@ -275,7 +372,6 @@ fn manual_order(rows: &[Row], sorted_by: &[String]) -> Vec<String> {
         }
     };
     let mut order: Vec<String> = Vec::new();
-    let mut listed = HashSet::new();
     let mut start = 0;
     while start < rows.len() {
         let run_key = key(&rows[start]);
@@ -289,9 +385,7 @@ fn manual_order(rows: &[Row], sorted_by: &[String]) -> Vec<String> {
             in_order_from -= 1;
         }
         for row in &rows[start..in_order_from] {
-            if !row.title.is_empty() && listed.insert(row.title) {
-                order.push(row.title.to_string());
-            }
+            order.push(stem_of(row.path).to_string());
         }
         start = end;
     }
@@ -315,7 +409,7 @@ struct Column {
     wrap: Option<bool>,
 }
 
-/// The shown columns of a view's `properties`, in Notion's order, the title as `Name`
+/// The shown columns of a view's `properties`, in Notion's order, the title as `title`
 fn columns_of(properties: &Value, scope: &Scope) -> Vec<Column> {
     properties
         .as_array()
@@ -335,8 +429,9 @@ fn columns_of(properties: &Value, scope: &Scope) -> Vec<Column> {
         .collect()
 }
 
-/// A table's `wrap`, the columns whose text wraps, each by its own setting else the view's Wrap all columns, and
-/// `widths`, each column's width
+/// A table's `wrap`, the columns whose text wraps, each by its own setting else the view's Wrap all columns,
+/// `widths`, each column's width, `show_vertical_lines` where Notion's are hidden, and `frozen_columns` where more than
+/// the title stay in place
 fn table_settings(columns: &[Column], config: &Value, out: &mut View) {
     let wraps_all = config["wrap_cells"].as_bool() == Some(true);
     let wrap: Vec<Yaml> = columns
@@ -354,15 +449,40 @@ fn table_settings(columns: &[Column], config: &Value, out: &mut View) {
     if !widths.is_empty() {
         out.entries.push(("widths".to_string(), Yaml::Hash(widths)));
     }
+    if config["show_vertical_lines"].as_bool() == Some(false) {
+        let hidden = ("show_vertical_lines".to_string(), Yaml::Boolean(false));
+        out.entries.push(hidden);
+    }
+    // The last frozen column, -1 in nearly every view, as none was frozen by hand: there as with the title frozen alone
+    // Kioku's default stands, which keeps it in place
+    if let Some(last) = config["frozen_column_index"].as_i64().filter(|n| *n > 0) {
+        let frozen = ("frozen_columns".to_string(), Yaml::Integer(last + 1));
+        out.entries.push(frozen);
+    }
 }
 
-/// A gallery's `preview`, the picture on each card, and its `card_size`, Notion's Card preview and Card size
-fn gallery_settings(config: &Value, scope: &Scope, out: &mut View) {
+/// A board's cards have no picture in Kioku, where Notion's have one by its Card preview
+fn board_settings(config: &Value, out: &mut View) {
     let cover = &config["cover"];
+    if !cover.is_null() && cover["type"] != "none" {
+        let comment = format!("card preview {}", describe(cover));
+        out.notes.push(note(CARD_PREVIEW, comment));
+    }
+}
+
+/// A gallery's `preview`, the picture on each card, and its `card_size`, Notion's Card preview and Card size, and
+/// where its cards open
+fn gallery_settings(config: &Value, scope: &Scope, out: &mut View) {
+    // Notion's API doesn't answer a view's Open pages in, and a gallery opens its pages in the center peek unless it
+    // was changed, where a table, board or list opens them in the side peek, Kioku's default
+    out.entries.push(("open".to_string(), text("center_peek")));
+    let cover = &config["cover"];
+    // Notion's API leaves `cover` out of a gallery whose Card preview is None
     let preview = match cover["type"].as_str() {
         Some("page_cover") => Some("cover".to_string()),
         Some("page_content") => Some("content".to_string()),
         Some("none") => Some("none".to_string()),
+        None if cover.is_null() => Some("none".to_string()),
         Some("property") => {
             let key = cover["property_id"].as_str().unwrap_or_default();
             match scope.schema.find(key).map(|p| &p.kind) {
@@ -374,8 +494,15 @@ fn gallery_settings(config: &Value, scope: &Scope, out: &mut View) {
     };
     match preview {
         Some(preview) => out.entries.push(("preview".to_string(), text(&preview))),
-        None if !cover.is_null() => out.notes.push(format!("card preview {}", describe(cover))),
-        None => {}
+        None => {
+            let comment = format!("card preview {}", describe(cover));
+            out.notes.push(note(CARD_PREVIEW, comment));
+        }
+    }
+    // Notion's Fit image, whose other setting crops the picture, as Kioku does
+    if config["cover_aspect"] == "contain" {
+        out.notes
+            .push(note(CARD_FIT, "card preview fits the whole image"));
     }
     // Medium is a gallery's size without `card_size`
     if let Some(size @ ("small" | "large")) = config["cover_size"].as_str() {
@@ -390,7 +517,7 @@ fn describe(value: &Value) -> String {
 /// A Notion filter as items of Kioku's `filter:` list, which rows must all match. A condition Kioku can't say is left
 /// out and noted, also an alternative of an `or`, whose others stay: the view then shows fewer rows than Notion's
 /// rather than every row, and the note says which alternative is missing.
-fn filter_items(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Vec<Yaml> {
+fn filter_items(filter: &Value, scope: &Scope, notes: &mut Vec<Note>) -> Vec<Yaml> {
     if let Some(all) = filter["and"].as_array() {
         return all
             .iter()
@@ -412,10 +539,10 @@ fn filter_items(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Vec<Y
             return Vec::new();
         }
         if is_narrowed {
-            notes.push(
-                "one of an \"or\" filter's conditions is left out, so the view shows only the rows the others match"
-                    .to_string(),
-            );
+            notes.push(note(
+                FILTER_OR,
+                "one of an \"or\" filter's conditions is left out, so the view shows only the rows the others match",
+            ));
         }
         return vec![map(&[("any", Yaml::Array(items))])];
     }
@@ -423,30 +550,34 @@ fn filter_items(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Vec<Y
 }
 
 /// A Notion condition as Kioku's, `None` for one Kioku can't say, which is always noted with what Notion had
-fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Yaml> {
+fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<Note>) -> Option<Yaml> {
     let noted = notes.len();
     let read = read_condition(filter, scope, notes);
     if read.is_none() && notes.len() == noted {
-        notes.push(format!("filtered by {}", describe(filter)));
+        let comment = format!("filtered by {}", describe(filter));
+        notes.push(note(FILTER, comment));
     }
     read
 }
 
-fn read_condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Yaml> {
+fn read_condition(filter: &Value, scope: &Scope, notes: &mut Vec<Note>) -> Option<Yaml> {
     if filter.get("timestamp").is_some() {
-        notes.push(format!("filtered by {}", describe(filter)));
+        let comment = format!("filtered by {}", describe(filter));
+        notes.push(note(FILTER_TIME, comment));
         return None;
     }
     let key = filter["property"].as_str()?;
     let Some(prop) = scope.schema.find(key) else {
-        notes.push(format!(
+        let comment = format!(
             "filtered by a property it doesn't have: {}",
             describe(filter)
-        ));
+        );
+        notes.push(note(FILTER_PROPERTY, comment));
         return None;
     };
     let Some(name) = scope.schema.view_name(key) else {
-        notes.push(format!("filtered by {}, which isn't imported", prop.source));
+        let comment = format!("filtered by {}, which isn't imported", prop.source);
+        notes.push(note(FILTER_PROPERTY, comment));
         return None;
     };
     let object = filter.as_object()?;
@@ -473,7 +604,8 @@ fn read_condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Opt
             "equals" | "contains" if !is_nested => "any",
             "does_not_equal" | "does_not_contain" if !is_nested => "all",
             _ => {
-                notes.push(format!("filtered by {}", describe(filter)));
+                let comment = format!("filtered by {}", describe(filter));
+                notes.push(note(FILTER, comment));
                 return None;
             }
         };
@@ -490,7 +622,13 @@ fn read_condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Opt
         };
     }
     let mut fail = || {
-        notes.push(format!("filtered by {name} {op} {value}"));
+        let left_out = if kind == "people" {
+            FILTER_PERSON
+        } else {
+            FILTER
+        };
+        let comment = format!("filtered by {name} {op} {value}");
+        notes.push(note(left_out, comment));
         None
     };
     let scalar = |value: &Value| -> Option<Yaml> {
@@ -508,8 +646,8 @@ fn read_condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Opt
         (_, "is_not_empty") => ("is_empty", Yaml::Boolean(false)),
         ("checkbox", "equals") => ("is", scalar(value)?),
         ("checkbox", "does_not_equal") => ("is", Yaml::Boolean(value.as_bool() != Some(true))),
-        ("relation", "contains") => match page_value(value, scope) {
-            Some(page) => ("contains", page),
+        ("relation", op @ ("contains" | "does_not_contain")) => match page_value(value, scope) {
+            Some(page) => (op, page),
             None => return fail(),
         },
         // `group_equals` is the status-group beta's; views without it name a group as `equals`, below
@@ -520,53 +658,66 @@ fn read_condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Opt
                 None => return fail(),
             }
         }
-        ("status", "equals") => {
-            // Without the beta, `equals` names an option or a group alike. Notion's filter offers a status's groups,
-            // and its default options are named as its groups, so a name of both reads as the group, noted.
-            let name = value.as_str().unwrap_or_default();
-            let is_option = prop.def["status"]["options"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .any(|o| o["name"].as_str() == Some(name));
-            match group_named(&prop.def, name) {
+        // Without the beta, a filter names an option or a group alike. Notion's offers a status's groups, and its
+        // default options are named as its groups, so a name of both reads as the group, noted.
+        ("status", "equals" | "does_not_equal") => {
+            let named = value.as_str().unwrap_or_default();
+            match group_named(&prop.def, named) {
                 Some(group) => {
-                    if is_option {
-                        notes.push(format!(
-                            "{name} is a status and a status group in Notion; the filter on {} reads it as the group",
+                    if is_status_option(&prop.def, named) {
+                        let comment = format!(
+                            "{named} is a status and a status group in Notion; the filter on {} reads it as the group",
                             prop.name
-                        ));
+                        );
+                        notes.push(note(FILTER_STATUS, comment));
                     }
-                    ("in_group", text(group.name()))
+                    if op == "equals" {
+                        ("in_group", text(group.name()))
+                    } else {
+                        // Kioku has no operator for "not in this group", so none of its statuses
+                        let options = group_options(&prop.def, named);
+                        if options.is_empty() {
+                            return None;
+                        }
+                        let options = options.iter().map(|o| text(o)).collect();
+                        ("is_not", Yaml::Array(options))
+                    }
                 }
-                None => ("is", scalar(value)?),
+                None if op == "equals" => ("is", scalar(value)?),
+                None => ("is_not", scalar(value)?),
             }
         }
         (_, "equals") if is_date => ("is", Yaml::String(date(value)?)),
         (_, "equals") => ("is", scalar(value)?),
         (_, "does_not_equal") => ("is_not", scalar(value)?),
-        ("people", "contains") => {
+        ("people", op @ ("contains" | "does_not_contain")) => {
             let person = value.as_str().map(super::fetch::id);
             match person.and_then(|p| (scope.person_of)(&p)) {
-                Some(name) => ("contains", text(&name)),
+                Some(name) => (op, text(&name)),
                 None => return fail(),
             }
         }
         ("people", _) => return fail(),
-        (_, "contains") => ("contains", scalar(value)?),
+        // Notion's words for these are Kioku's
+        (_, op @ ("contains" | "does_not_contain" | "starts_with" | "ends_with")) => {
+            (op, scalar(value)?)
+        }
         (_, "greater_than") => ("above", scalar(value)?),
         (_, "less_than") => ("below", scalar(value)?),
+        (_, "greater_than_or_equal_to") => ("at_least", scalar(value)?),
+        (_, "less_than_or_equal_to") => ("at_most", scalar(value)?),
         (_, op @ ("before" | "after" | "on_or_before" | "on_or_after")) => match date(value) {
             Some(day) => (op, Yaml::String(day)),
             None => return fail(),
         },
         (_, "this_week") => ("within", within("this_week")),
         (_, "past_week") => ("within", within("past_7_days")),
-        (_, "past_month") => ("within", within("past_30_days")),
-        (_, "past_year") => ("within", within("past_year")),
+        // Notion's month is as long as the calendar's, where Kioku's `past_30_days` and `next_30_days` are 30 days
+        (_, "past_month") => ("between", between("one_month_ago", "today")),
+        (_, "past_year") => ("within", within("past_365_days")),
         (_, "next_week") => ("within", within("next_7_days")),
-        (_, "next_month") => ("within", within("next_30_days")),
-        (_, "next_year") => ("within", within("next_year")),
+        (_, "next_month") => ("between", between("today", "one_month_from_now")),
+        (_, "next_year") => ("within", within("next_365_days")),
         _ => return fail(),
     };
     return Some(map(&[("property", text(&name)), (operator, value)]));
@@ -576,6 +727,11 @@ fn read_condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Opt
 fn within(name: &str) -> Yaml {
     debug_assert!(WINDOWS.contains(&name), "{name}");
     text(name)
+}
+
+/// The days `between` takes, both relative to today and included
+fn between(start: &str, end: &str) -> Yaml {
+    map(&[("start", text(start)), ("end", text(end))])
 }
 
 /// A relation filter's page as Kioku names it: `$this` for the page holding the view, else the row by its full path
@@ -607,14 +763,18 @@ fn rollup_of_pages(name: &str, kind: &Kind, inner: &Value, scope: &Scope) -> Opt
     )
 }
 
-/// A view's lines in `database.yaml`'s `views:` list, its notes as comments above it
-pub fn saved_view_lines(view: &View) -> Vec<String> {
+/// A view's lines in a `views:` list, its notes as comments above it: of a `database.yaml`, or of a view block with
+/// `database`, the folder of the database the view shows
+pub fn view_lines(view: &View, database: Option<&str>) -> Vec<String> {
     let mut out = Vec::new();
-    for note in &view.notes {
-        out.push(format!("  # From Notion: {}", note.replace('\n', " ")));
+    for comment in view.comments() {
+        out.push(format!("  # From Notion: {}", comment.replace('\n', " ")));
     }
     let mut entries = Hash::new();
     entries.insert(text("name"), text(&view.name));
+    if let Some(database) = database {
+        entries.insert(text("database"), text(database));
+    }
     entries.extend(view.entries.iter().map(|(k, v)| (text(k), v.clone())));
     // The item's first line starts at its dash, and the lines under it are indented already
     let item = format!("  {}", database::write_item(&Yaml::Hash(entries), 2, false));
@@ -622,55 +782,23 @@ pub fn saved_view_lines(view: &View) -> Vec<String> {
     out
 }
 
-/// A ` ```kioku-view ` block with a tab for each view, as a Notion linked view with tabs. `database:` at the top
-/// is the first tab's, and a tab of another database names its own.
-pub fn tabs_yaml(tabs: &[(String, View)]) -> String {
-    let mut out = String::new();
-    for (_, view) in tabs {
-        for note in &view.notes {
-            out.push_str(&format!(
-                "# From Notion, {}: {}\n",
-                view.name.replace('\n', " "),
-                note.replace('\n', " ")
-            ));
+/// A linked view's YAML: its views, each with its database's folder
+pub fn linked_yaml(views: &[(String, View)]) -> String {
+    let mut out = "views:\n".to_string();
+    for (folder, view) in views {
+        for line in view_lines(view, Some(folder)) {
+            out.push_str(&line);
+            out.push('\n');
         }
     }
-    let shared = tabs.first().map(|(d, _)| d.as_str()).unwrap_or_default();
-    let items = tabs
-        .iter()
-        .map(|(folder, view)| {
-            let mut entries = Hash::new();
-            entries.insert(text("name"), text(&view.name));
-            if folder != shared {
-                entries.insert(text("database"), text(folder));
-            }
-            entries.extend(view.entries.iter().map(|(k, v)| (text(k), v.clone())));
-            Yaml::Hash(entries)
-        })
-        .collect();
-    let mut block = Hash::new();
-    block.insert(text("database"), text(shared));
-    block.insert(text("tabs"), Yaml::Array(items));
-    out.push_str(&database::write(&block));
     out
 }
 
-/// A ` ```kioku-view ` block's YAML: the database, its saved view or the view itself, with its notes as comments
-pub fn block_yaml(folder: &str, saved: Option<&str>, view: Option<&View>) -> String {
-    let mut out = String::new();
-    for note in view.map(|v| v.notes.as_slice()).unwrap_or_default() {
-        out.push_str(&format!("# From Notion: {}\n", note.replace('\n', " ")));
-    }
+/// An inline database's YAML
+pub fn inline_yaml(folder: &str) -> String {
     let mut block = Hash::new();
     block.insert(text("database"), text(folder));
-    if let Some(saved) = saved {
-        block.insert(text("view"), text(saved));
-    }
-    if let Some(view) = view {
-        block.extend(view.entries.iter().map(|(k, v)| (text(k), v.clone())));
-    }
-    out.push_str(&database::write(&block));
-    out
+    database::write(&block)
 }
 
 /// A filter's date as a view writes it: a relative day, `today` or `one_month_ago`, which Notion and the format name
@@ -704,8 +832,14 @@ mod tests {
             def,
         };
         let status = json!({ "status": {
-            "options": [{ "name": "Not started" }, { "name": "In progress" }, { "name": "Paused" }, { "name": "Done" }],
-            "groups": [{ "name": "To-do" }, { "name": "In progress" }, { "name": "Complete" }],
+            "options": [
+                { "id": "1", "name": "Not started" }, { "id": "2", "name": "In progress" },
+                { "id": "3", "name": "Paused" }, { "id": "4", "name": "Done" }, { "id": "5", "name": "Dropped" },
+            ],
+            "groups": [
+                { "name": "To-do", "option_ids": ["1"] }, { "name": "In progress", "option_ids": ["2", "3"] },
+                { "name": "Complete", "option_ids": ["5", "4"] },
+            ],
         } });
         Schema {
             props: vec![
@@ -735,7 +869,14 @@ mod tests {
         }
     }
 
-    /// A linked view with `filter`, on the page `term-page`, as the block Kioku writes
+    /// A view's YAML alone, its notes as comments above it
+    fn view_yaml(view: &View) -> String {
+        let comments = view.comments().map(|c| format!("# From Notion: {c}\n"));
+        let entries = view.entries.iter().map(|(k, v)| (text(k), v.clone()));
+        comments.collect::<String>() + &database::write(&entries.collect())
+    }
+
+    /// A linked view's view with `filter`, on the page `term-page`, as Kioku writes it
     fn block(filter: Value) -> String {
         let schema = days();
         let row_ref = |page: &str| (page == "spring").then(|| "terms/spring".to_string());
@@ -753,7 +894,7 @@ mod tests {
             &scope,
         )
         .unwrap();
-        block_yaml("days", None, Some(&view))
+        view_yaml(&view)
     }
 
     #[test]
@@ -765,7 +906,7 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "database: days\ntype: table\nfilter:\n  - property: Date\n    on_or_after: one_month_ago\n  - property: Date\n    before: one_week_from_now\n  - property: Date\n    within: next_year\n"
+            "type: table\nfilter:\n  - property: Date\n    on_or_after: one_month_ago\n  - property: Date\n    before: one_week_from_now\n  - property: Date\n    within: next_365_days\n"
         );
     }
 
@@ -778,13 +919,13 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "# From Notion: filtered by Date after \"someday\"\n# From Notion: one of an \"or\" filter's conditions is left out, so the view shows only the rows the others match\ndatabase: days\ntype: table\nfilter:\n  - any:\n      - property: Date\n        on_or_after: one_week_ago\n      - property: Name\n        contains: \"<<\"\n"
+            "# From Notion: filtered by Date after \"someday\"\n# From Notion: one of an \"or\" filter's conditions is left out, so the view shows only the rows the others match\ntype: table\nfilter:\n  - any:\n      - property: Date\n        on_or_after: one_week_ago\n      - property: title\n        contains: \"<<\"\n"
         );
         // Without a condition Kioku can say, the whole `or` goes, noted
         let none = block(json!({ "or": [{ "property": "d", "date": { "after": "someday" } }] }));
         assert_eq!(
             none,
-            "# From Notion: filtered by Date after \"someday\"\ndatabase: days\ntype: table\n"
+            "# From Notion: filtered by Date after \"someday\"\ntype: table\n"
         );
     }
 
@@ -797,7 +938,7 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "# From Notion: filtered by {\"date\":{\"after\":\"2026-12-01\"}}\n# From Notion: filtered by {\"property\":\"d\"}\n# From Notion: filtered by {\"date\":\"today\",\"property\":\"d\"}\ndatabase: days\ntype: table\n"
+            "# From Notion: filtered by {\"date\":{\"after\":\"2026-12-01\"}}\n# From Notion: filtered by {\"property\":\"d\"}\n# From Notion: filtered by {\"date\":\"today\",\"property\":\"d\"}\ntype: table\n"
         );
     }
 
@@ -810,7 +951,53 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "# From Notion: In progress is a status and a status group in Notion; the filter on Stage reads it as the group\ndatabase: days\ntype: table\nfilter:\n  - property: Stage\n    in_group: doing\n  - property: Stage\n    in_group: done\n  - property: Stage\n    is: Paused\n"
+            "# From Notion: In progress is a status and a status group in Notion; the filter on Stage reads it as the group\ntype: table\nfilter:\n  - property: Stage\n    in_group: doing\n  - property: Stage\n    in_group: done\n  - property: Stage\n    is: Paused\n"
+        );
+    }
+
+    #[test]
+    fn a_status_that_isnt_in_a_group_is_none_of_the_groups_statuses() {
+        let yaml = block(json!({ "and": [
+            { "property": "s", "status": { "does_not_equal": "Complete" } },
+            { "property": "s", "status": { "does_not_equal": "Paused" } },
+        ] }));
+        assert_eq!(
+            yaml,
+            "type: table\nfilter:\n  - property: Stage\n    is_not:\n      - Done\n      - Dropped\n  - property: Stage\n    is_not: Paused\n"
+        );
+        // One named as a status too reads as the group, as `equals` does, noted
+        let yaml = block(
+            json!({ "property": "s", "status": { "does_not_equal": ["In progress", "Complete"] } }),
+        );
+        assert_eq!(
+            yaml,
+            "# From Notion: In progress is a status and a status group in Notion; the filter on Stage reads it as the group\ntype: table\nfilter:\n  - all:\n      - property: Stage\n        is_not:\n          - In progress\n          - Paused\n      - property: Stage\n        is_not:\n          - Done\n          - Dropped\n"
+        );
+    }
+
+    #[test]
+    fn a_month_is_to_the_same_day_of_the_month_not_30_days() {
+        let yaml = block(json!({ "and": [
+            { "property": "d", "date": { "past_month": {} } },
+            { "property": "d", "date": { "next_month": {} } },
+        ] }));
+        assert_eq!(
+            yaml,
+            "type: table\nfilter:\n  - property: Date\n    between:\n      start: one_month_ago\n      end: today\n  - property: Date\n    between:\n      start: today\n      end: one_month_from_now\n"
+        );
+    }
+
+    #[test]
+    fn a_filter_takes_every_condition_kioku_has_too() {
+        let yaml = block(json!({ "and": [
+            { "property": "title", "title": { "starts_with": "W" } },
+            { "property": "title", "title": { "does_not_contain": "old" } },
+            { "property": "w", "relation": { "does_not_contain": "spring" } },
+            { "property": "w", "rollup": { "number": { "greater_than_or_equal_to": 2 } } },
+        ] }));
+        assert_eq!(
+            yaml,
+            "type: table\nfilter:\n  - property: title\n    starts_with: W\n  - property: title\n    does_not_contain: old\n  - property: Week\n    does_not_contain: terms/spring\n  - property: Week\n    at_least: 2\n"
         );
     }
 
@@ -823,12 +1010,12 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "# From Notion: filtered by {\"property\":\"t\",\"rollup\":{\"every\":{\"relation\":{\"contains\":\"spring\"}}}}\ndatabase: days\ntype: table\nfilter:\n  - property: Term\n    contains: $this\n  - property: Term\n    does_not_contain: terms/spring\n"
+            "# From Notion: filtered by {\"property\":\"t\",\"rollup\":{\"every\":{\"relation\":{\"contains\":\"spring\"}}}}\ntype: table\nfilter:\n  - property: Term\n    contains: $this\n  - property: Term\n    does_not_contain: terms/spring\n"
         );
     }
 
-    /// The view's `columns:` as Kioku writes it, `None` without one
-    fn columns(view: Value) -> Option<Yaml> {
+    /// The view in Kioku's form, of the database's own
+    fn converted(view: Value) -> View {
         let schema = days();
         let row_ref = |_: &str| None;
         let person_of = |_: &str| None;
@@ -840,11 +1027,18 @@ mod tests {
             person_of: &person_of,
             rows_of: &rows_of,
         };
-        let view = convert(&view, &scope).unwrap();
-        view.entries
-            .into_iter()
-            .find(|(key, _)| key == "columns")
-            .map(|(_, columns)| columns)
+        convert(&view, &scope).unwrap()
+    }
+
+    /// The view's `key:` as Kioku writes it, `None` without one
+    fn entry(view: &View, key: &str) -> Option<Yaml> {
+        let entry = view.entries.iter().find(|(k, _)| k == key);
+        entry.map(|(_, value)| value.clone())
+    }
+
+    /// The view's `columns:` as Kioku writes it, `None` without one
+    fn columns(view: Value) -> Option<Yaml> {
+        entry(&converted(view), "columns")
     }
 
     /// Days with Notion's created time kept as the date `Made`
@@ -971,7 +1165,7 @@ mod tests {
             sort.map(|(_, sort)| sort.clone()),
             Some(Yaml::Array(vec![map(&[
                 ("property", text("Made")),
-                ("order", text("descending"))
+                ("direction", text("descending"))
             ])]))
         );
         assert!(view.notes.is_empty());
@@ -1011,7 +1205,7 @@ mod tests {
         };
         assert_eq!(entry("group_by"), Some(map(&[("property", text("Stage"))])));
         assert_eq!(
-            entry("sub_group"),
+            entry("sub_group_by"),
             Some(map(&[
                 ("property", text("Week")),
                 ("hide_empty", Yaml::Boolean(true))
@@ -1020,7 +1214,7 @@ mod tests {
         assert!(view.notes.is_empty());
         let gallery = json!({ "name": "Cards", "type": "gallery", "configuration": configuration });
         let view = convert(&gallery, &scope).unwrap();
-        assert!(!view.entries.iter().any(|(k, _)| k == "sub_group"));
+        assert!(!view.entries.iter().any(|(k, _)| k == "sub_group_by"));
         // A gallery hides empty groups unless it says, so Notion's showing them is written
         let group_by = view.entries.iter().find(|(k, _)| k == "group_by");
         assert_eq!(
@@ -1031,9 +1225,115 @@ mod tests {
             ]))
         );
         assert_eq!(
-            view.notes,
+            view.comments().collect::<Vec<_>>(),
             ["sub-grouped in Notion, which a gallery here doesn't show"]
         );
+    }
+
+    #[test]
+    fn a_gallery_opens_its_cards_in_the_center_peek_and_without_a_cover_has_no_card_preview() {
+        let schema = days();
+        let row_ref = |_: &str| None;
+        let person_of = |_: &str| None;
+        let rows_of = |_: &str| None;
+        let scope = Scope {
+            schema: &schema,
+            this: None,
+            row_ref: &row_ref,
+            person_of: &person_of,
+            rows_of: &rows_of,
+        };
+        let entry = |view: Value, key: &str| {
+            let view = convert(&view, &scope).unwrap();
+            view.entries
+                .iter()
+                .find(|(k, _)| k == key)
+                .map(|(_, v)| v.clone())
+        };
+        let gallery = |configuration: Value| json!({ "name": "Cards", "type": "gallery", "configuration": configuration });
+        // Notion's API leaves `cover` out where Card preview is None, and Notion's gallery then shows no band
+        assert_eq!(
+            entry(gallery(json!({ "cover_size": "large" })), "preview"),
+            Some(text("none"))
+        );
+        assert_eq!(
+            entry(
+                gallery(json!({ "cover": { "type": "page_content" } })),
+                "preview"
+            ),
+            Some(text("content"))
+        );
+        // The API doesn't say where a view opens its pages, and a gallery's open in Notion's center peek
+        assert_eq!(entry(gallery(json!({})), "open"), Some(text("center_peek")));
+        let table = json!({ "name": "All", "type": "table", "configuration": {} });
+        assert_eq!(entry(table, "open"), None);
+    }
+
+    #[test]
+    fn a_groups_sort_comes_over_where_kiokus_groups_would_come_in_another_order() {
+        let sort = |kind: &str, sort: &str| {
+            let view = converted(
+                json!({ "name": "Pipeline", "type": "board", "configuration": {
+                "group_by": { "property_id": "s", "type": kind, "sort": { "type": sort } },
+            } }),
+            );
+            let group = entry(&view, "group_by").unwrap();
+            (group["sort"].as_str().map(str::to_string), view.notes.len())
+        };
+        assert_eq!(sort("select", "ascending"), (Some("ascending".into()), 0));
+        assert_eq!(sort("select", "descending"), (Some("descending".into()), 0));
+        assert_eq!(sort("select", "manual"), (None, 0));
+        // Kioku's groups of dates come first to last anyway
+        assert_eq!(sort("date", "ascending"), (None, 0));
+        assert_eq!(sort("date", "descending"), (Some("descending".into()), 0));
+        // Notion's ascending statuses are in the order of their options, as a new board's are
+        assert_eq!(sort("status", "ascending"), (None, 0));
+        assert_eq!(sort("status", "descending"), (None, 1));
+    }
+
+    #[test]
+    fn what_a_view_shows_that_kioku_doesnt_is_noted() {
+        let kinds = |view: Value| {
+            let view = converted(view);
+            view.notes.iter().map(|n| n.kind).collect::<Vec<_>>()
+        };
+        let view = |kind: &str, configuration: Value| json!({ "name": "All", "type": kind, "configuration": configuration });
+        let cover = json!({ "cover": { "type": "page_cover" }, "cover_aspect": "contain" });
+        assert_eq!(kinds(view("board", cover.clone())), [CARD_PREVIEW]);
+        assert_eq!(kinds(view("gallery", cover)), [CARD_FIT]);
+        assert!(kinds(view(
+            "board",
+            json!({ "cover": null, "cover_aspect": "cover" })
+        ))
+        .is_empty());
+        // A quick filter filters the view itself here, which needs no comment
+        let quick = json!({ "name": "All", "type": "table", "quick_filters": { "d": { "date": { "equals": "today" } } } });
+        assert_eq!(kinds(quick.clone()), [QUICK_FILTER]);
+        assert_eq!(converted(quick).comments().count(), 0);
+    }
+
+    #[test]
+    fn a_table_hides_its_vertical_lines_as_in_notion() {
+        let lines = |shown: bool| {
+            let table = json!({ "properties": [], "show_vertical_lines": shown });
+            entry(
+                &converted(json!({ "name": "All", "type": "table", "configuration": table })),
+                "show_vertical_lines",
+            )
+        };
+        assert_eq!(lines(false), Some(Yaml::Boolean(false)));
+        assert_eq!(lines(true), None);
+    }
+
+    #[test]
+    fn a_table_keeps_the_columns_frozen_past_its_title() {
+        let frozen = |last: i64| {
+            let table = json!({ "properties": [], "frozen_column_index": last });
+            let view = json!({ "name": "All", "type": "table", "configuration": table });
+            entry(&converted(view), "frozen_columns")
+        };
+        assert_eq!(frozen(2), Some(Yaml::Integer(3)));
+        assert_eq!([frozen(-1), frozen(0)], [None, None]);
     }
 
     #[test]

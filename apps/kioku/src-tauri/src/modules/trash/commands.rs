@@ -10,6 +10,7 @@ use crate::modules::database::definition;
 use crate::modules::files::names::free_path;
 use crate::modules::files::trust;
 use crate::modules::pages::apply::{self, Author, Op, Revert};
+use crate::modules::pages::listing::Listed;
 use kioku_format::names::{name_of, parent, stem_of, strip_md};
 use kioku_format::title;
 use serde::Serialize;
@@ -54,6 +55,7 @@ fn title_when_gone(root: &Path, group: &Group) -> String {
     if group.is_database {
         return definition::parse(&text)
             .title
+            .map(|written| title::words_alone(&written, crate::modules::pages::shown::today()))
             .unwrap_or_else(|| name_of(&group.path).to_string());
     }
     return title::read(&group.path, &text).words(crate::modules::pages::shown::today());
@@ -144,14 +146,14 @@ pub fn trash_items(root_path: String) -> Result<Vec<TrashItem>, KiokuError> {
 /// it, or, before a version, from the trust record, still credited to who made each change. Where the folder it was
 /// in is gone, it comes back at the top level under a free name, as Notion puts a page whose parent is gone among
 /// the private pages. Every file comes back byte for byte under its own name, or none does: a file made at one of
-/// the paths meanwhile refuses the restore with `createdMeanwhile`.
+/// the paths meanwhile refuses the restore with `createdMeanwhile`. Answers with how the file list is now there.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn restore_from_trash(
     root_path: String,
     path: String,
     version: Option<String>,
-) -> Result<Restored, KiokuError> {
+) -> Result<Listed<Restored>, KiokuError> {
     let root = root(&root_path)?;
     let group = find(&root, &path, version.as_deref())?;
     let folder = parent(&group.path);
@@ -201,12 +203,12 @@ pub fn restore_from_trash(
             ),
         ));
     }
-    apply::apply(&root, &Author::You, ops)?;
+    let written = apply::apply(&root, &Author::You, ops)?.paths;
     // Back elsewhere, its old path stays gone, so the entry leaves Trash as Delete forever's does
     if is_moved {
         forget(&root, &group)?;
     }
-    return Ok(Restored { path: to, is_moved });
+    return Ok(Listed::at(&root, Restored { path: to, is_moved }, &written));
 }
 
 /// Takes a page or database off Trash on this device. Its versions stay in history, where the page's history and
@@ -341,7 +343,7 @@ mod tests {
 
         let restored = restore_from_trash(root.clone(), "Plan.md".into(), after.version).unwrap();
         assert_eq!(
-            restored,
+            restored.answer,
             Restored {
                 path: "Plan.md".into(),
                 is_moved: false
@@ -417,7 +419,7 @@ mod tests {
         let lisbon = item(&root, "Trips/Lisbon.md");
         let restored = restore_from_trash(root.clone(), lisbon.path, lisbon.version).unwrap();
         assert_eq!(
-            restored,
+            restored.answer,
             Restored {
                 path: "Lisbon.md".into(),
                 is_moved: true

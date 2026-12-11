@@ -3,21 +3,22 @@
 //!
 //! `split` cuts the change from the text before to the text now into pieces: unchanged stretches and changed
 //! parts. A frontmatter change is one part, shown as property changes, and the body splits by lines, with each
-//! ` ```kioku-view ` block a part of its own so the review can say what the view becomes. Joining every piece's
+//! ` ```kioku.view ` block a part of its own so the review can say what the view becomes. Joining every piece's
 //! text before gives the old text, and its text now the new one.
 //!
 //! A part's id is made from its two texts, so the same change has the same id on every read, and a part keeps its id
 //! while other parts are discarded or kept around it. Acting on parts by id is checked against the file as it was
 //! split, see `commands::discard_parts`.
 //!
-//! `credit` names who made each part, along the texts the file went through: the last version, the file without
-//! the credited writes (`Attribution::before`), as the newest agent or outside change wrote it and as it is now. A line is the author's
-//! of the step that brought it in, and a removed line of the step that took it out.
+//! `credit` names who made each part, along the texts the file went through: the last version, the file without the
+//! credited writes (`Attribution::before`), as the newest agent or outside change wrote it and as it is now. A line is
+//! the author's of the step that brought it in, and a removed line of the step that took it out.
 
 use super::diff::{diff, Run};
 use crate::modules::database::view_blocks::{self, ViewBlock};
 use crate::modules::files;
 use kioku_format::frontmatter;
+use kioku_format::views::is_view_block;
 use kioku_markdown::BlockKind;
 use serde::Serialize;
 
@@ -64,14 +65,14 @@ pub struct ChangePart {
     pub after: String,
     /// The frontmatter's change, which the review shows as property changes
     pub is_properties: bool,
-    /// A ` ```kioku-view ` block's change, which the review says in words
+    /// A ` ```kioku.view ` block's change, which the review says in words
     pub view: Option<ViewPart>,
     pub kind: PartKind,
     /// Agents first, in the order they last wrote, then you
     pub authors: Vec<PartAuthor>,
 }
 
-/// A ` ```kioku-view ` block's change, the block before and now as the page reads it (`view_blocks::read`), `None`
+/// A ` ```kioku.view ` block's change, the block before and now as the page reads it (`view_blocks::read`), `None`
 /// where it is new or removed
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 pub struct ViewPart {
@@ -204,7 +205,7 @@ fn split_body(out: &mut Out, before: &str, after: &str) {
                 // A view is a piece of its own, so it is a run's first piece on either side
                 let is_view = [&removed, &added]
                     .iter()
-                    .any(|side| side.first().is_some_and(|piece| is_view_block(piece)));
+                    .any(|side| side.first().is_some_and(|piece| starts_view_block(piece)));
                 out.change(&removed.concat(), &added.concat(), false, is_view);
             }
         }
@@ -232,7 +233,7 @@ fn split_body(out: &mut Out, before: &str, after: &str) {
     end_run(out, &mut run);
 }
 
-/// Lines with their line endings, with each ` ```kioku-view ` block as one piece
+/// Lines with their line endings, with each ` ```kioku.view ` block as one piece
 fn pieces(text: &str) -> Vec<&str> {
     let mut result: Vec<&str> = Vec::new();
     let mut view: Option<usize> = None;
@@ -245,7 +246,7 @@ fn pieces(text: &str) -> Vec<&str> {
                 view = None;
             }
             Some(_) => {}
-            None if is_view_block(line) => view = Some(at),
+            None if starts_view_block(line) => view = Some(at),
             None => result.push(line),
         }
         at = end;
@@ -262,20 +263,19 @@ fn view_of(piece: &str) -> Option<ViewBlock> {
         .blocks
         .iter()
         .find_map(|block| match &block.kind {
-            BlockKind::FencedBlock { name, text, .. } if name == "view" => {
+            BlockKind::FencedBlock { name, text, .. } if is_view_block(name) => {
                 Some(view_blocks::read(text))
             }
             _ => None,
         });
 }
 
-/// Whether a piece of a page starts a ` ```kioku-view ` block
-fn is_view_block(text: &str) -> bool {
-    let first = text.split('\n').next().unwrap_or("");
-    let first = first.strip_suffix('\r').unwrap_or(first);
-    return first
-        .strip_prefix("```kioku-view")
-        .is_some_and(|rest| rest.chars().all(|c| c == ' ' || c == '\t'));
+/// Whether a piece of a page starts a ` ```kioku.view ` block
+fn starts_view_block(text: &str) -> bool {
+    return text
+        .strip_prefix("```")
+        .and_then(|rest| rest.split(char::is_whitespace).next())
+        .is_some_and(is_view_block);
 }
 
 /// A changed run split so each view block is a change of its own. Both sides keep their order, so the parts' texts
@@ -313,7 +313,7 @@ impl<'a> Segments<'a> {
             views: Vec::new(),
         };
         for piece in side {
-            if is_view_block(piece) {
+            if starts_view_block(piece) {
                 segments.views.push(piece);
                 segments.text.push(Vec::new());
             } else if let Some(last) = segments.text.last_mut() {
@@ -587,6 +587,67 @@ mod tests {
     }
 
     #[test]
+    fn a_part_holds_only_what_changed_and_never_a_block_that_stays() {
+        // A change's name, its texts before and after, and its parts as (before, after)
+        type Case<'a> = (&'a str, &'a str, &'a str, &'a [(&'a str, &'a str)]);
+        let cases: [Case; 6] = [
+            (
+                "a list item removed above a paragraph that stays and a to-do added under it",
+                "Tomatoes along the fence.\n\n- Peas by the gate\n\nWater on Sundays.\n",
+                "Tomatoes along the sunny fence.\n\nWater on Sundays.\n\n- [ ] Mulch in May\n",
+                &[
+                    (
+                        "Tomatoes along the fence.\n",
+                        "Tomatoes along the sunny fence.\n",
+                    ),
+                    ("- Peas by the gate\n\n", ""),
+                    ("", "\n- [ ] Mulch in May\n"),
+                ],
+            ),
+            (
+                "a list item changed",
+                "- Peas\n- Beans\n- Corn\n",
+                "- Peas\n- Broad beans\n- Corn\n",
+                &[("- Beans\n", "- Broad beans\n")],
+            ),
+            (
+                "a block moved",
+                "One.\n\nTwo.\n\nThree.\n",
+                "Two.\n\nThree.\n\nOne.\n",
+                &[("One.\n\n", ""), ("", "\nOne.\n")],
+            ),
+            (
+                "the first block removed",
+                "One.\n\nTwo.\n\nThree.\n",
+                "Two.\n\nThree.\n",
+                &[("One.\n\n", "")],
+            ),
+            (
+                "a paragraph changed right after a heading",
+                "## Plan\n\nOne.\n\nTwo.\n",
+                "## Plan\n\nOne, changed.\n\nTwo.\n",
+                &[("One.\n", "One, changed.\n")],
+            ),
+            (
+                "a paragraph added right after a heading",
+                "## Plan\n\nOne.\n",
+                "## Plan\n\nNew.\n\nOne.\n",
+                &[("", "New.\n\n")],
+            ),
+        ];
+        for (name, before, after, expected) in cases {
+            let pieces = split(before, after);
+            assert_eq!(join(&pieces, |p| &p.before), before, "{name}");
+            assert_eq!(join(&pieces, |p| &p.after), after, "{name}");
+            let found: Vec<(&str, &str)> = parts(&pieces)
+                .iter()
+                .map(|p| (p.before.as_str(), p.after.as_str()))
+                .collect();
+            assert_eq!(found, expected.to_vec(), "{name}");
+        }
+    }
+
+    #[test]
     fn unchanged_frontmatter_is_its_own_piece() {
         let pieces = split("---\nA: 1\n---\nOne\n", "---\nA: 1\n---\nOne\nTwo\n");
         assert_eq!(
@@ -600,22 +661,27 @@ mod tests {
 
     #[test]
     fn a_view_block_is_a_part_of_its_own() {
-        let view = |filter: &str| format!("```kioku-view\ndatabase: Books\n{filter}```\n");
-        let before = format!("Intro\n{}Outro\n", view(""));
-        let after = format!("Intro changed\n{}Outro\n", view("filter: Done\n"));
+        let view = |name: &str| {
+            return format!(
+                "```kioku.view@1\nviews:\n  - name: {name}\n    database: books\n```\n"
+            );
+        };
+        let before = format!("Intro\n{}Outro\n", view("Open"));
+        let after = format!("Intro changed\n{}Outro\n", view("Done"));
         let pieces = split(&before, &after);
         let parts = parts(&pieces);
         assert_eq!(parts.len(), 2);
         assert_eq!(parts[0].after, "Intro changed\n");
         assert!(parts[0].view.is_none());
         let view_part = parts[1].view.as_ref().unwrap();
-        assert_eq!(view_part.before.as_ref().unwrap().view.filters.len(), 0);
-        assert_eq!(
-            view_part.after.as_ref().unwrap().view.database.as_deref(),
-            Some("Books")
-        );
-        assert_eq!(parts[1].before, view(""));
-        assert_eq!(parts[1].after, view("filter: Done\n"));
+        let names = |block: &Option<ViewBlock>| match block {
+            Some(ViewBlock::Views { views, .. }) => views[0].name.clone(),
+            other => panic!("{other:?} lists no view"),
+        };
+        assert_eq!(names(&view_part.before), "Open");
+        assert_eq!(names(&view_part.after), "Done");
+        assert_eq!(parts[1].before, view("Open"));
+        assert_eq!(parts[1].after, view("Done"));
         assert_eq!(join(&pieces, |p| &p.after), after);
     }
 

@@ -1,0 +1,39 @@
+title: Books
+properties:
+  - name: Status
+    type: status
+    options:
+      - { name: Want to read, group: todo }
+      - { name: Reading, group: doing }
+      - { name: Read, group: done }
+  - name: Kind
+    type: multi_select
+    options: [Novel, Fantasy, Essays]
+  - name: Author
+    type: relation
+    database: authors
+    reverse: Books
+  - name: Country
+    type: rollup
+    relation: Author
+    property: Country
+    function: show
+  - name: Pages
+    type: number
+  - name: Rating
+    type: number
+  - name: Started
+    type: date
+  - name: Owned
+    type: checkbox
+  - name: Evenings
+    type: formula
+    formula: ceil(prop("Pages") / 50)
+views:
+  - name: Read
+    filter:
+      - property: Status
+        is: Read
+    sort:
+      - property: Pages
+        direction: descending

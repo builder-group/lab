@@ -10,8 +10,8 @@ Pages are edited by the editor kernel, `src/modules/editor`, Kioku's own layer s
 - `ops/`: block operations, keys and web links
 - `chrome/`: the block chrome, the `/` menu, the selection toolbar, link cards and page search
 - `clipboard/`: what a copy writes and how a paste reads other apps' HTML
-- `markdown/` and `markdown-text/`: the engine's shapes and calls, and a page's file as text for Markdown mode
-- `title/`: a page's title on the kernel's inline nodes
+- `markdown/` and `file-text/`: the engine's shapes and calls, and a page's or database's file as text for text mode
+- `line/`: one line of text on the kernel's inline nodes, such as a page's title
 
 ## The document
 
@@ -19,9 +19,9 @@ One `block` node serves every kind of block, holding its first line (`line`, ric
 
 A block the kernel has no spec for, such as raw HTML, is a `source` block: it shows its bytes, moves like any block and is written back as it was. Page links, date mentions and inline equations are inline nodes, Notion's colors and highlights are marks, and inline forms the kernel doesn't edit are atoms kept as written. A page link holds its target, heading and label, and a date mention its first and last day, as the engine read them, and the engine writes them back, so the window never splits or joins their text; `[[…]]` typed by hand becomes a link once the engine has read it. Blocks with React parts render them through `BlockPortals` once they come within a screen of the visible part of the page, see [parts](../blocks.md#parts).
 
-## The title
+## A line
 
-A page's title is the same kernel on a schema of one line, `titleSchema`: text, date mentions and page links, the nodes the workspace format's [titles](../../crates/kioku-format/SPEC.md#4-titles) hold, with the text's node views, `@` and `[[` menu and typed links, and no marks. `title/TitleEditor` reads the title's inline nodes as Rust parsed them (`read_page_file`'s `title`), and a rename sends them back as the edit tree's, which Rust writes into `title:` and names the file by (`retitle_page`). Where a title shows as text, in the sidebar, tabs, search and links, the window shows its words as Rust gives them (`page_titles`), so it never reads a title's syntax.
+A page's or database's title is the same kernel on a schema of one line, `lineSchema`: text, date mentions and page links, the nodes the workspace format's [titles](../../crates/kioku-format/SPEC.md#4-titles) hold, with the text's node views, `@` and `[[` menu and typed links, and no marks. A [text property's value](../../crates/kioku-format/SPEC.md#5-frontmatter) is such a line too. `line/LineEditor` is its one editor, wherever a line is typed: a page's or database's title, its name in a table's Name cell, on a card or a list's row, for a new card, in the sidebar's rename and under the page's crumb, and a text property. The modules use it through `links`: `LineField` gives it the workspace's pages to link, `TitleField` is it as a title, which renames what it names once left, `TypedLine` is one typed in place, which ends once, by a key or by leaving it, and `LineText` draws one that isn't typed, from the same pieces (`line/line-pieces`). It reads the line's inline nodes as Rust parsed them (`read_page_file`'s `title`, and `page_titles`' `written` for a database and a page that isn't open), and a rename sends them back as the edit tree's, which Rust writes into `title:` and names the file by (`retitle_page`). A text property's line is read and written by `read_property_texts` and `write_property_text`, through the workspace's `PropertyTexts`, which asks Rust for every value on screen at once and only for those with an `@` or `[[`. Where a title shows as text, in the sidebar, tabs, search and links, the window shows its words as Rust gives them (`page_titles`), so it never reads a title's syntax.
 
 ## Reading and saving
 
@@ -42,19 +42,22 @@ An agent's write, another app's or git's reaches the open page as a `FilesChange
 - A block the new text keeps stays the same node, with its spans moved, also when the person typed in it.
 - A block the new text changed, removed or added is replaced in one step outside the undo history, unless the person changed blocks in the same place.
 - Where both changed the same blocks, the person's text stays and the next save merges with the change, the typing taking those lines, which the page tells in a warning.
+- An empty line the file doesn't hold, one at the end of the page or of a block ([empty lines](../../crates/kioku-markdown/SPEC.md#22-the-block-tree)), is the editor's alone, a block the person made since, so it stays where it is.
+- Where the new text only gave a block the person is typing in an anchor, the block keeps the typing and takes the new reading's origin, so the next save writes both. Rust gives anchors with the page's saves held (`holdSaves`) from when it takes the block's place until the editor took what it wrote, since a save in between would merge the typing over the anchor's line.
 
-While an IME composes, the text waits, for up to a minute. ⌘Z undoes only the person's typing, never an agent's or another app's, whose change is taken back through review's Discard. An outside change applied to an open page tints the blocks it brought for a moment, unless it brought many, as a rewrite or a pull does.
+While an IME composes, the text waits, for up to a minute. ⌘Z undoes only the person's typing, never an agent's or another app's, whose change is taken back through review's Discard. A change from outside the app, applied to an open page, tints the blocks it brought for a moment, unless it brought many, as a rewrite or a pull does. A rename of the person's own that rewrites links here tints nothing.
 
-## Markdown mode
+## Text mode
 
-A page tab can show its whole file as text instead of its editor, in CodeMirror 6, see [CodeMirror for Markdown mode](../decisions/codemirror-for-markdown-mode.md). The mode is one setting for every page tab on the device, not the side peek.
+A page's tab can show its whole file as text instead of its editor, and a database's its `database.yaml` instead of its views, in CodeMirror 6, see [CodeMirror for text mode](../decisions/codemirror-for-text-mode.md). The mode belongs to what shows in the tab, kept while the window is open; the side peek has none.
 
 - Entering writes the editor's typing, reads the file and shows the text as it is; leaving writes the text's typing and hands the file to `receive`, so blocks whose bytes didn't change keep their nodes. The editor stays mounted, hidden, meanwhile.
 - Nothing is parsed or written on the way in or out, so the bytes stay as they are, `\r` included. Typing saves through `save_page` as the editor's does, and outside changes arrive as a line diff outside CodeMirror's undo history, so the selection stays unless its own lines changed. The text stays editable while they arrive.
+- A database's text is a `PageCx` of its `database.yaml`, so it saves and merges as a page's does. YAML that doesn't read, which the write refuses, stays typed and waits as any typing a write couldn't land, told by a bar in the mode (`$problem`) instead of a toast, and kept past the mode (`OpenPages.keepTyping`). A new `title:` renames the folder once the mode is left (`name_by_title`), since each save of the typing may hold half a title.
 
 ## Tables
 
-Tables are edited cell by cell, as Notion's simple tables, with a grip over the hovered column and row for their menus and `+` bars to add one. Shift+Enter breaks a cell's line, which the file writes as `<br>`. A column's alignment shows through a style rule for its table, since styles on the cells would read back as an edit. A table whose rows hold more than their cells, which writing its cells back would drop, is read as its source instead and edited as Markdown.
+Tables are edited cell by cell, as Notion's simple tables, with a grip over the hovered column and row for their menus and `+` bars to add one. Shift+Enter breaks a cell's line, which the file writes as `<br>`. Cells selected whole are a ProseMirror selection of their own, `CellSelection`, which takes the place of any text selection across cells, so copying, clearing and formatting them go through the same keys as text. A column's alignment shows through a style rule for its table, since styles on the cells would read back as an edit. A table whose rows hold more than their cells, which writing its cells back would drop, is read as its source instead and edited as Markdown.
 
 ## Review
 
@@ -63,7 +66,7 @@ The review renders each part of a change through the page's editor, read-only. A
 ## Files and the clipboard
 
 - **Files** pasted, dropped, from Finder too, or uploaded are saved beside the page through `add_file_bytes`, after Rust says how their size stands with the backup, and go in as the first block whose spec accepts them: an image, a video, audio, a PDF, or a file row. The window turns Tauri's drag and drop handler off so Finder's drops reach the page.
-- **A paste** is read first match first: files become blocks; in code and in a table cell, plain text; a page's copied link a page link; a web address alone a link; text copied in this window with everything it had; Markdown from Kioku's copied blocks or Notion; a web page's HTML; and plain text with more than one line as Markdown. Markdown is read by the engine as a file would be, so pasted blocks are new to the page.
+- **A paste** is read first match first: files become blocks; in code, plain text; in a table cell, copied cells, else plain text; a page's copied link a page link; a web address alone a link; text copied in this window with everything it had; Markdown from Kioku's copied blocks or Notion; a web page's HTML; and plain text with more than one line as Markdown. Markdown is read by the engine as a file would be, so pasted blocks are new to the page.
 - **Other apps' HTML** becomes the editor's blocks from its structure and text only: the HTML is parsed with `DOMParser`, which runs no script and loads nothing, and its text with ProseMirror's parser into the editor's schema, so styles, attributes, scripts, forms, embeds and links other than `http`, `https` and `mailto` never reach the page. The blocks are new, so the engine writes them as it writes typing, escaping what would read as syntax.
 - **A copy** writes plain text and HTML, as Notion's does. Selected blocks write their Markdown as the file has it, which a paste in Kioku reads instead of the HTML.
 - **Web links** typed or pasted take a link mark that the engine writes as the bare address where it reads back as one. A click opens a link through Rust, which takes only web, email and phone links.

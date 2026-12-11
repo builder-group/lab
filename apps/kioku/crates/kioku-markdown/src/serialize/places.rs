@@ -4,7 +4,7 @@
 //! - **Origins.** A block and a block inside it can't both have been read as the same block of the page, so an
 //!   edit tree naming one block's span at two depths is refused before anything is written.
 //! - **Places.** The answer's spans are what [`parse`](crate::parse) reads from the output, in the edit tree's
-//!   shape: a block at each place that isn't empty, a table's rows, and a written row's cells.
+//!   shape: a block at each place, an empty line's too, a table's rows, and a written row's cells.
 
 use crate::ast::{Block, BlockKind, Document, Row, Span};
 use crate::edit::{EditBlock, EditKind};
@@ -60,22 +60,23 @@ pub(super) fn check_places(output: &Output, after: &Document) -> Result<(), Seri
 }
 
 fn blocks(placed: &[Placed], blocks: &[Block]) -> Result<(), SerializeError> {
-    // Empty paragraphs write nothing, and are placed at an empty span where they would be
-    let mut placed = placed.iter().filter(|p| !p.span.is_empty());
+    let mut placed = placed
+        .iter()
+        .filter_map(|place| Some((place.span?, &place.children)));
     for block in blocks {
-        let place = placed
+        let (span, children) = placed
             .next()
             .ok_or_else(|| misplaced(NodeKind::Block, block.span))?;
-        if place.span != block.span {
-            return Err(misplaced(NodeKind::Block, place.span));
+        if span != block.span {
+            return Err(misplaced(NodeKind::Block, span));
         }
         match &block.kind {
-            BlockKind::Table { rows: read, .. } => self::rows(&place.children, read)?,
-            _ => self::blocks(&place.children, block.children())?,
+            BlockKind::Table { rows: read, .. } => self::rows(children, read)?,
+            _ => self::blocks(children, block.children())?,
         }
     }
     match placed.next() {
-        Some(extra) => Err(misplaced(NodeKind::Block, extra.span)),
+        Some((extra, _)) => Err(misplaced(NodeKind::Block, extra)),
         None => Ok(()),
     }
 }
@@ -84,13 +85,13 @@ fn rows(placed: &[Placed], rows: &[Row]) -> Result<(), SerializeError> {
     if placed.len() != rows.len() {
         let span = placed.get(rows.len()).map_or_else(
             || rows.get(placed.len()).map(|r| r.span).unwrap_or_default(),
-            |p| p.span,
+            |p| p.span.unwrap_or_default(),
         );
         return Err(misplaced(NodeKind::TableRow, span));
     }
     for (place, row) in placed.iter().zip(rows) {
-        if place.span != row.span {
-            return Err(misplaced(NodeKind::TableRow, place.span));
+        if place.span != Some(row.span) {
+            return Err(misplaced(NodeKind::TableRow, row.span));
         }
         // A copied row's cells move with it and aren't placed; a written row's are
         let is_same = place.children.is_empty()
@@ -98,9 +99,9 @@ fn rows(placed: &[Placed], rows: &[Row]) -> Result<(), SerializeError> {
                 .children
                 .iter()
                 .map(|c| c.span)
-                .eq(row.cells.iter().map(|c| c.span));
+                .eq(row.cells.iter().map(|c| Some(c.span)));
         if !is_same {
-            return Err(misplaced(NodeKind::TableCell, place.span));
+            return Err(misplaced(NodeKind::TableCell, row.span));
         }
     }
     Ok(())
@@ -117,8 +118,16 @@ mod tests {
 
     fn place(start: usize, end: usize, children: Vec<Placed>) -> Placed {
         Placed {
-            span: Span::new(start, end),
+            span: Some(Span::new(start, end)),
             children,
+        }
+    }
+
+    /// An empty paragraph that isn't written
+    fn unwritten() -> Placed {
+        Placed {
+            span: None,
+            children: Vec::new(),
         }
     }
 
@@ -128,17 +137,19 @@ mod tests {
             frontmatter: None,
             blocks,
             changes: Vec::new(),
+            is_plain: false,
         }
     }
 
     #[test]
     fn places_that_are_the_outputs_blocks_pass() {
-        // An empty paragraph placed at the end of its to-do, which writes nothing
+        // An empty paragraph between blocks, and one in a to-do, which isn't written
         let answer = output(
-            "Notes\n\n- [ ]\n",
+            "Notes\n\n\n- [ ]\n",
             vec![
                 place(0, 5, vec![]),
-                place(7, 12, vec![place(12, 12, vec![])]),
+                place(7, 7, vec![]),
+                place(8, 13, vec![unwritten()]),
             ],
         );
         assert_eq!(check_places(&answer, &parse(&answer.text)), Ok(()));
@@ -149,10 +160,7 @@ mod tests {
         // A to-do placed over the blank line after it, with its text below, which reads as an empty to-do
         let answer = output(
             "Notes\n\n- [ ]\n  \n",
-            vec![
-                place(0, 5, vec![]),
-                place(7, 15, vec![place(15, 15, vec![])]),
-            ],
+            vec![place(0, 5, vec![]), place(7, 15, vec![unwritten()])],
         );
         assert_eq!(
             check_places(&answer, &parse(&answer.text)),

@@ -1,4 +1,5 @@
 import type { Relocated } from '@/environment';
+import { joinPath } from './page-file';
 
 /**
  * Follows pages through the renames and moves made in this window, so what shows a page keeps showing it at its new
@@ -16,6 +17,7 @@ export class PathFollower {
 	// Who a page is across its renames in this window, see `pageKey`
 	private readonly pageKeys = new Map<string, string>();
 	private pageKeyCount = 0;
+	private standInCount = 0;
 	/*
 	 * Paths pages were renamed or moved from, with the read of the file tree asked for last at the move: their typed
 	 * title, `movedTo` and page key stay until a later read lists a file there again, see `forgetListed`
@@ -66,6 +68,14 @@ export class PathFollower {
 		return this.movedTo.get(path) ?? path;
 	}
 
+	/** Where what is at `path` is after the renames and moves done in this window, also of a folder it is in */
+	latestPathBelow(path: string): string {
+		return movedPath(
+			path,
+			[...this.movedTo].map(([from, to]) => ({ from, to }))
+		);
+	}
+
 	/** Whether `path` is a page or folder being renamed or moved, or below one */
 	isMoving(path: string): boolean {
 		for (const moving of this.moving) {
@@ -98,6 +108,29 @@ export class PathFollower {
 		return (relocated) => {
 			this.relocating.delete(path);
 			settle(relocated);
+		};
+	}
+
+	/**
+	 * A path in `folder` standing in for a page about to be made, whose own path isn't known yet, so what shows the page
+	 * before its file is there goes on showing it: from `arrive` on it leads to the page, as the old path of one moved
+	 * does, and until then it is moving (`isMoving`) and `pathAfterMoves` waits for it.
+	 */
+	standIn(folder: string): TStandIn {
+		const path = joinPath(folder, `${STAND_IN}${++this.standInCount}`);
+		const settle = this.startRelocating(path);
+		const stopMoving = this.startMoving([path]);
+		return {
+			path,
+			arrive: (at) => {
+				stopMoving();
+				if (at == null) {
+					settle(null);
+					return;
+				}
+				this.follow(path, at);
+				settle({ path: at, moves: [{ from: path, to: at }], rewritten: [] });
+			}
 		};
 	}
 
@@ -167,6 +200,16 @@ export class PathFollower {
 		return path === folder || path.startsWith(`${folder}/`) || path === this.pageOf(folder);
 	}
 }
+
+/** A path standing in for a page about to be made, see `PathFollower.standIn` */
+export interface TStandIn {
+	path: string;
+	/** The page is at `path` now, or `null` for one that couldn't be made */
+	arrive: (path: string | null) => void;
+}
+
+// How the name of a stand-in starts, which no page's does, as it has no `.md`
+const STAND_IN = 'new:';
 
 /** Where `path` is after `moves`, each moving a page or folder with what is below it */
 export function movedPath(path: string, moves: readonly { from: string; to: string }[]): string {

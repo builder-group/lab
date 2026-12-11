@@ -1,4 +1,4 @@
-import { useCompute } from 'feature-react/state';
+import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
 	GlobeIcon,
@@ -10,8 +10,8 @@ import {
 } from '@/components';
 import { foldText } from '@/lib';
 import type { TLinkPickerProps } from '../editor';
-import { PageIcon, parentPath, useWorkspace } from '../workspace';
-import { linkOf, linkTargets, matchPages } from './page-search';
+import { linkOf, linkTargets, matchPages, visitedTargets } from '../links';
+import { folderTitle, PageIcon, parentPath, useWorkspace } from '../workspace';
 
 /**
  * The link field of selected text, as Notion's "Paste link or search pages": a web address typed or pasted links to
@@ -22,6 +22,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 	const { current, title, onPickUrl, onPickPage, onRemove, onClose } = props;
 	const workspace = useWorkspace();
 	const pages = useCompute(workspace.tree.$files, (files) => linkTargets(files), []);
+	const recent = useFeatureState(workspace.$recent);
 	const [query, setQuery] = React.useState(current);
 	const [newTitle, setNewTitle] = React.useState(title ?? '');
 	// The title a pick takes along, only once Link title changed it
@@ -49,21 +50,19 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 			pages,
 			url != null ? '' : foldText(query.trim()),
 			(path) => workspace.tree.pageTitle(path),
-			url != null ? 0 : 8
+			url != null ? 0 : 8,
+			visitedTargets(recent, workspace.tree)
 		).map((path): TSearchListItem<string> => ({
 			value: `page:${linkOf(workspace.tree, path)}`,
 			label: workspace.tree.pageTitle(path),
 			group: 'Link to page',
 			content: (
 				<>
-					<PageIcon
-						path={path}
-						kind={workspace.tree.entry(path)?.kind === 'database' ? 'database' : 'page'}
-					/>
+					<PageIcon path={path} />
 					<span className="min-w-0 flex-1 truncate">{workspace.tree.pageTitle(path)}</span>
 					{parentPath(path) !== '' ? (
-						<span className="text-faint max-w-36 shrink-0 truncate text-xs">
-							{workspace.tree.pageTitle(parentPath(path))}
+						<span className="text-subtle max-w-36 shrink-0 truncate text-xs">
+							{folderTitle(parentPath(path), workspace.tree)}
 						</span>
 					) : null}
 				</>
@@ -85,7 +84,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 					]
 				: [];
 		return [...urlItems, ...pageItems, ...removeItems];
-	}, [query, pages, onRemove, workspace]);
+	}, [query, pages, onRemove, workspace, recent]);
 
 	return (
 		<div
@@ -113,10 +112,9 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 				}}
 				below={
 					title != null ? (
-						<div className="border-base-content/8 border-b-[0.5px] px-2 pt-1 pb-2">
+						<div className="border-separator border-b px-2 pt-1 pb-2">
 							<PopoverLabel className="px-0">Link title</PopoverLabel>
 							<Input
-								size="sm"
 								value={newTitle}
 								aria-label="Link title"
 								onChange={(event) => setNewTitle(event.target.value)}

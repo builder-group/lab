@@ -5,7 +5,7 @@ import type { PasteMenuCx } from './PasteMenuCx';
 import { placeAtLine } from './placement';
 
 /**
- * The "Paste as" popup under a pasted link, Notion's: Mention highlighted first, then URL, Bookmark and Embed. Keys
+ * The "Paste as" popup under a pasted link, Notion's: Mention highlighted first, then Bookmark, Embed and URL. Keys
  * come from the editor, which keeps focus, so a click on a row doesn't take it.
  */
 export const PasteMenu: React.FC<TPasteMenuProps> = (props) => {
@@ -46,10 +46,10 @@ export const PasteMenu: React.FC<TPasteMenuProps> = (props) => {
 			isKeepingFocus
 			data-block-chrome=""
 			data-paste-menu=""
-			className="flex flex-col p-1"
+			className="flex flex-col p-(--menu-inset)"
 			style={{ ...position, width: WIDTH }}
 		>
-			<PopoverLabel className="h-(--h-row-sm)">Paste as</PopoverLabel>
+			<PopoverLabel>Paste as</PopoverLabel>
 			<div role="listbox" aria-label="Paste as">
 				{menu.rows.map((row, index) => (
 					<ListRow
@@ -59,7 +59,7 @@ export const PasteMenu: React.FC<TPasteMenuProps> = (props) => {
 						onPointerMove={() => cx.highlight(index)}
 						onClick={() => cx.pick(index)}
 					>
-						<row.icon className="size-(--icon-base)" strokeWidth={1.75} />
+						<row.icon />
 						<span className="min-w-0 flex-1 truncate">{row.label}</span>
 					</ListRow>
 				))}

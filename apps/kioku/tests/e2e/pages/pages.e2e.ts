@@ -43,11 +43,11 @@ test.describe('pages', () => {
 			body: 'Tomatoes along the fence. Beans by the shed.\n'
 		});
 
-		const panel = await showChanges(page);
+		await showChanges(page);
 		await expect(
 			changesList(page).getByRole('button', { name: 'Garden plan', exact: true })
 		).toBeVisible();
-		await panel.getByRole('button', { name: 'Save version' }).click();
+		await sidebar(page).getByRole('button', { name: 'Save version' }).click();
 
 		await expect
 			.poll(() => workspace.versions())
@@ -66,12 +66,16 @@ test.describe('pages', () => {
 		await expect(title).toHaveText('');
 		await expect.poll(() => workspace.exists('untitled.md')).toBe(true);
 
+		// The new page's title takes the keys once it is ready, as typing right after New page does
+		await expect(title).toBeFocused();
 		await title.fill('Shopping list');
 		await title.press('Enter');
 		await expect.poll(() => workspace.exists('shopping-list.md')).toBe(true);
 		expect(await workspace.exists('untitled.md')).toBe(false);
 		const item = sidebar(page).getByRole('treeitem', { name: 'Shopping list' });
 		await expect(item).toBeVisible();
+		// The rename's answer and the tree read after it, which redraw the row, are done before its menu opens
+		await settled(page);
 
 		// Moving to Trash happens at once, as in Notion: "Moved to Trash", and the toast's Restore brings the page back
 		await clickOnHover(item, item.getByRole('button', { name: 'More' }));
@@ -134,7 +138,7 @@ test.describe('pages', () => {
 		await expect(title).toHaveText('Garden plan');
 
 		await title.fill('Allotment');
-		await title.press('Enter');
+		await title.press('ArrowDown');
 
 		// The file and its links follow the title in one change. Its files land one after another, the moved file
 		// before its new title, so each is waited for rather than read once after the first
@@ -189,11 +193,11 @@ test.describe('pages', () => {
 		await expect(editor(page).getByRole('heading', { name: 'Project' })).toHaveCount(0);
 
 		await title.fill('Project tools');
-		await title.press('Enter');
-		await expect.poll(() => workspace.exists('project-tools.md')).toBe(true);
-		expect(await workspace.read('project-tools.md')).toBe(
-			'---\ntitle: Project tools\n---\nInstall with `make`.\n'
-		);
+		await title.press('ArrowDown');
+		// The file takes its new name before its title is written
+		await expect
+			.poll(() => workspace.read('project-tools.md').catch(() => null))
+			.toBe('---\ntitle: Project tools\n---\nInstall with `make`.\n');
 		await expect(editor(page)).toContainText('Install with make.');
 	});
 
@@ -344,7 +348,7 @@ test.describe('pages', () => {
 		const lines = Array.from({ length: 60 }, (_, i) => `Line ${i + 1}`).join('\n\n');
 		await workspace.write(
 			'journal/_templates/daily.md',
-			`${lines}\n\n- [ ] Check the \`Quick Notes\`\n`
+			`---\ntitle: "@{{date}}"\n---\n${lines}\n\n- [ ] Check the \`Quick Notes\`\n`
 		);
 		workspace.commit();
 		const garden = await workspace.read('garden-plan.md');
@@ -387,7 +391,7 @@ test.describe('pages', () => {
 			.click();
 		const chip = title.getByRole('button', { name: 'Date Today' });
 		await expect(chip).toBeVisible();
-		await expect(chip).toHaveAttribute('title', '3 December 2026');
+		await expect(chip).toHaveAttribute('title', 'December 3, 2026');
 		await expect(title).toHaveText(/^Plan @Today\s*$/);
 
 		// The file is named by the day as written, and the sidebar and the tab say it in words
@@ -401,8 +405,8 @@ test.describe('pages', () => {
 		// A click on the chip opens the date picker on its day, and another day renames the page
 		await chip.click();
 		const field = page.getByRole('textbox', { name: 'Date', exact: true });
-		await expect(field).toHaveValue('3 Dec 2026');
-		await page.getByRole('gridcell', { name: '4 Dec 2026', exact: true }).click();
+		await expect(field).toHaveValue('Dec 3, 2026');
+		await page.getByRole('gridcell', { name: 'Dec 4, 2026', exact: true }).click();
 		await expect(title.getByRole('button', { name: 'Date Tomorrow' })).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(field).toBeHidden();
@@ -570,6 +574,26 @@ test.describe('pages', () => {
 			properties: { icon: '🌱' },
 			body: 'Tomatoes along the fence.\n'
 		});
+	});
+
+	test('should show Add icon and Add cover in a line above a database’s title too, beside its icon or not', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list', exact: true }).click();
+		const title = page.getByRole('textbox', { name: 'Database title' });
+		const addCover = page.getByRole('button', { name: 'Add cover' });
+		const isAbove = async (): Promise<boolean> => {
+			const [button, line] = [await addCover.boundingBox(), await title.boundingBox()];
+			return button != null && line != null && button.y + button.height <= line.y + 1;
+		};
+		await title.hover();
+		await expect.poll(isAbove).toBe(true);
+		await clickOnHover(title, page.getByRole('button', { name: 'Add icon' }));
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('button', { name: 'Change icon' })).toBeVisible();
+		await expect.poll(isAbove).toBe(true);
 	});
 
 	test('should reposition an image cover with the keys, and set a cover from an https link only', async ({

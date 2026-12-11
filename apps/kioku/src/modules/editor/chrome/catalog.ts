@@ -61,6 +61,8 @@ export interface TMenuEntry {
 	group: TBlockGroup;
 	/** The Markdown shortcut that makes it, shown on the right, such as `#` */
 	hint?: string;
+	/** What it is in one short sentence, see `TSlashEntry.about` */
+	about?: string;
 	/** More words the / menu matches, such as `todo` for To-do list */
 	keywords?: readonly string[];
 	/** Whether Turn into offers it: blocks with a line of text or code. A table's source isn't a line. */
@@ -129,6 +131,7 @@ function menuEntry(
 		icon: blockIcon(entry.icon ?? spec.icon),
 		group: spec.group ?? 'Basic blocks',
 		hint: entry.hint,
+		about: entry.about,
 		keywords: entry.keywords,
 		// The kernel turns blocks through their specs, see `ops/blocks.ts`
 		canTurnInto: (hasLine(spec) || isCode(spec)) && spec.traits?.layout == null,
@@ -144,6 +147,7 @@ function inlineEntry(inline: TInlineDefinition): TMenuEntry {
 		icon: inline.icon,
 		group: inline.group ?? 'Basic blocks',
 		hint: inline.hint,
+		about: inline.about,
 		keywords: inline.keywords,
 		canTurnInto: false
 	};

@@ -1,5 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
+import { Button, EmptyState, Row } from '@/components';
 import { commands, type Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { cn, fullTime, relativeTime, shortAge } from '@/lib';
@@ -14,14 +15,13 @@ import { ActorMark } from '../ActorMark';
 import { authorWords, versionAuthors, versionByline, type TAuthor } from '../authors';
 import { reviewItems } from '../review-items';
 import { onTreeKeyDown } from '../tree-keys';
-import { useIsSlow } from './use-history';
 
 /**
- * One page's history for its panel: a compact list on a thin line, newest first, each version with the mark of who
- * made it. An edit not in a version yet comes first, its mark faded. With `onShow` a row shows its version in place
- * of the page, and the newest row, the page as it is, shows the page again. Without it a row opens its review in the
- * Versions tab, the version against the one before, and stays selected while that review is open. The newest `FIRST_VERSIONS` show until "Show all". `focus` counts requests to show the newest row, such as from
- * "Edited …" in the top bar.
+ * One page's history for its panel: a compact list on a thin line, newest first, each version with the mark of who made
+ * it. An edit not in a version yet comes first, its mark faded. With `onShow` a row shows its version in place of the
+ * page, and the newest row, the page as it is, shows the page again. Without it a row opens its review in the Versions
+ * tab, the version against the one before, and stays selected while that review is open. The newest `FIRST_VERSIONS`
+ * show until "Show all". `focus` counts requests to show the newest row, such as from "Edited …" in the top bar.
  */
 export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 	const { path, waitingSince, focus, shown, onShow } = props;
@@ -40,7 +40,6 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 	const [clicked, setClicked] = React.useState<{ key: string; focus: number } | null>(null);
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const now = useNow(60_000);
-	const isSlow = useIsSlow(versions == null);
 
 	const rows: TRow[] = [
 		...(waiting != null
@@ -70,10 +69,10 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 	}, [focus, newest == null]);
 
 	if (versions == null && waiting == null) {
-		return isSlow ? <Skeleton /> : null;
+		return <EmptyState variant="list" isLoading />;
 	}
 	if (!rows.length) {
-		return <p className="text-subtle px-2 py-3 text-sm">No versions yet</p>;
+		return <EmptyState variant="list" title="No versions yet" />;
 	}
 	const isOpen = (target: TReviewTarget): boolean =>
 		openPlaces.split('\n').includes(reviewPlace(target));
@@ -91,7 +90,7 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 					aria-hidden
 					className={cn(
 						// eslint-disable-next-line design/no-raw-px -- the timeline runs through the middle of the 28px marks
-						'bg-base-content/11 pointer-events-none absolute left-[13.5px] w-px',
+						'bg-separator pointer-events-none absolute left-[13.5px] w-px',
 						// From the middle of the first row to the last's: a version's row is 40px, the edit's 28px
 						rows[0]?.version != null ? 'top-5' : 'top-3.5',
 						rows.at(-1)?.version != null ? 'bottom-5' : 'bottom-3.5'
@@ -115,20 +114,21 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 								workspace.tabs.openReview(row.target);
 							} else {
 								// The newest row is the page as it is, which the page itself shows
-								onShow(row.key === newest || row.version == null ? null : row.version.id);
+								onShow(row.key === newest ? null : row.version);
 							}
 						}}
 					/>
 				))}
 			</div>
 			{hasMore ? (
-				<button
-					type="button"
+				<Button
+					variant="bare"
+					size="auto"
 					onClick={showAll}
-					className="text-subtle hover:text-base-content text-2xs flex h-(--h-row) w-fit items-center px-2 font-medium transition-colors duration-100"
+					className="text-subtle flex h-(--property-row-h) px-2 text-(length:--row-text) font-medium"
 				>
 					Show all
-				</button>
+				</Button>
 			) : null}
 		</>
 	);
@@ -142,8 +142,11 @@ interface TPageHistoryProps {
 	focus: number;
 	/** The version shown in place of the page, by id, see `PageVersionInPlace` */
 	shown?: string | null;
-	/** Shows a version in place of the page, or the page again for `null`; without it a row opens in Versions */
-	onShow?: (id: string | null) => void;
+	/**
+	 * Shows a version in place of the page, as its row lists it, or the page again for `null`; without it a row opens
+	 * in Versions
+	 */
+	onShow?: (version: Version | null) => void;
 }
 
 interface TRow {
@@ -178,20 +181,27 @@ const HistoryRow: React.FC<{
 			: label;
 	return (
 		<div role="listitem" aria-label={label} className="list-row">
-			<button
-				type="button"
-				data-tree-row
-				data-level={0}
-				aria-current={isSelected ? 'true' : undefined}
-				aria-label={row.author != null ? `${label}, ${authorWords(row.author)}` : label}
-				title={title}
-				onClick={onOpen}
+			{/* A plain button, as WebKit doesn't focus one on a click, so Escape leaves the version and keeps the panel */}
+			<Row
+				render={
+					<button
+						type="button"
+						data-tree-row
+						data-level={0}
+						aria-current={isSelected ? 'true' : undefined}
+						aria-label={row.author != null ? `${label}, ${authorWords(row.author)}` : label}
+						title={title}
+						onClick={onOpen}
+					/>
+				}
 				className={cn(
-					'focus-visible:outline-ring-inset flex w-full min-w-0 items-center gap-2 rounded pr-2 pl-1 text-left text-sm transition-colors duration-100 outline-none',
-					version != null ? 'h-10' : 'h-(--h-row)',
+					'focus-visible:outline-ring-inset gap-2 rounded-(--radius-sidebar-row) pr-2 pl-1',
+					// The panel's rows, the sidebar's, with two lines for a version
+					version != null ? 'h-(--row-2-h)' : 'h-(--row-h)',
+					// The sidebar's selection and its hover, as every list of changes and versions has them
 					isSelected
-						? 'bg-base-content/5 text-base-content'
-						: 'text-muted hover:bg-base-content/5 hover:text-base-content'
+						? 'bg-fill-sidebar-selected text-base-content'
+						: 'text-muted hover:bg-fill-sidebar-hover active:bg-fill-pressed hover:text-base-content'
 				)}
 			>
 				<span className="flex w-5 shrink-0 items-center justify-center">
@@ -205,28 +215,20 @@ const HistoryRow: React.FC<{
 				{version != null ? (
 					<>
 						<span className="flex min-w-0 flex-1 flex-col">
-							<span className="truncate">{change}</span>
-							<span className="text-subtle truncate text-xs">{version.message}</span>
+							<span className={cn('truncate', isSelected && 'font-semibold')}>{change}</span>
+							<span className="text-subtle truncate">{version.message}</span>
 						</span>
-						<span className="text-faint shrink-0 self-start pt-1 text-xs tabular-nums">
+						<span className="text-faint shrink-0 self-start pt-1 tabular-nums">
 							{shortAge(version.time * 1000, now)}
 						</span>
 					</>
 				) : (
 					<span className="min-w-0 flex-1 truncate">{label}</span>
 				)}
-			</button>
+			</Row>
 		</div>
 	);
 };
-
-const Skeleton: React.FC = () => (
-	<div aria-hidden className="flex flex-col gap-3 px-2 py-2">
-		{[62, 44].map((width) => (
-			<span key={width} style={{ width: `${width}%` }} className="bg-base-content/5 h-2 rounded" />
-		))}
-	</div>
-);
 
 /** Versions shown before "Show all" */
 const FIRST_VERSIONS = 10;

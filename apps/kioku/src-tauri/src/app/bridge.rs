@@ -5,6 +5,10 @@
 //!   with a non-2xx status: 400 for arguments that don't fit, 404 for an unknown command, 500 for the command's own
 //!   error.
 //! - `GET /events` streams the events modules raise, such as an import's progress, as server-sent events.
+//!   `?profile=<id>` names the browser's settings, whose changes go only to streams of the same profile. Events
+//!   sent to every stream are numbered, `seq`; a stream's first message is the number sent before it opened, and each
+//!   answer of `/invoke/` says in `X-Kioku-Events` how many had been sent by then, so the window can tell an event
+//!   on its way from a call's answer, for the e2e tests' `whenIdle`.
 //! - `GET /file/<path>` serves an image of an opened workspace, and `GET /file/<page>?src=<link>` the one a page
 //!   links, like the app's `kioku-file:` protocol.
 //!
@@ -15,16 +19,22 @@
 
 use super::commands;
 use crate::common::KiokuError;
+use crate::environment::configs::app;
 use crate::environment::events;
 use crate::modules::agents::{self, connect::ConnectResult};
+use crate::modules::device_settings;
+use crate::modules::device_settings::commands::{DeviceSettingChanged, SettingChange};
 use crate::modules::workspace::{self, media, WorkspaceStart};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::io::{Read, Write};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Sender};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
+use tauri_specta::Event;
 use tiny_http::{Header, Method, Request, Response, Server};
 
 /// Runs the bridge until the process ends, see `cli::serve` for its arguments
@@ -33,6 +43,7 @@ pub fn serve(config: Config) -> Result<(), String> {
     let server = Server::http(&address).map_err(|e| format!("Can't listen on {address}: {e}"))?;
     println!("Kioku bridge on http://{address}, for {}", config.origin);
     events::connect(broadcast);
+    crate::modules::import::notion_api::secret::keep_in_memory();
     // Embeds in the browser build play YouTube through the same page as the app's
     crate::modules::link_previews::player::start(vec![config.origin.clone()]);
     let bridge = Arc::new(Bridge {
@@ -198,8 +209,53 @@ fn routes(config: &Config) -> HashMap<String, Route> {
         "open_workspace",
         self::call(|path: String, start: Option<WorkspaceStart>| {
             let info = workspace::open(path, start.unwrap_or_default())?;
-            workspace::remembered::remember(&agents::mcp::state_dir(), &info.path);
+            workspace::remembered::remember(&app::state_dir(), &info.path);
             return Ok::<_, KiokuError>(info);
+        }),
+    );
+    // The browser's own settings, see `settings_dir`
+    replace(
+        "device_settings",
+        Box::new(|_, mut args| {
+            let (_, dir) = settings_dir(&mut args)?;
+            let settings = device_settings::load(&dir);
+            return answer(Ok::<_, KiokuError>(settings));
+        }),
+    );
+    replace(
+        "set_device_setting",
+        Box::new(|names, mut args| {
+            let (profile, dir) = settings_dir(&mut args)?;
+            let change: SettingChange = argument(&mut args, names.first())?;
+            if !change.is_latest() {
+                return answer(Ok::<_, KiokuError>(()));
+            }
+            let saved = device_settings::set(
+                &dir,
+                &change.key,
+                change.scope.as_deref(),
+                change.value.clone(),
+            );
+            if let Err(error) = saved {
+                return answer(Err::<(), _>(KiokuError::from(error)));
+            }
+            if let Ok(payload) = serde_json::to_value(DeviceSettingChanged(change)) {
+                send(DeviceSettingChanged::NAME, payload, Some(&profile));
+            }
+            return answer(Ok::<_, KiokuError>(()));
+        }),
+    );
+    // A tour of the browser's own, beside its settings, so tests taking it side by side never share one
+    replace(
+        "tour_folder",
+        Box::new(|_, mut args| {
+            let (_, dir) = settings_dir(&mut args)?;
+            // Opening makes the tour's folder, in a parent that must be there
+            if let Err(error) = std::fs::create_dir_all(&dir) {
+                return answer(Err::<String, _>(KiokuError::from(error.to_string())));
+            }
+            let folder = dir.join(workspace::commands::TOUR_FOLDER);
+            return answer(Ok::<_, KiokuError>(folder.to_string_lossy().to_string()));
         }),
     );
     // Leaves Claude Code's settings alone and answers with the setup to copy
@@ -211,6 +267,39 @@ fn routes(config: &Config) -> HashMap<String, Route> {
         }),
     );
     return routes;
+}
+
+/// The folder of the settings a browser keeps through the bridge, by the `profile` the window sends with the call: one
+/// per browser profile, so each e2e test, a browser context of its own, starts from the defaults and never sees
+/// another's changes. They live in a folder of this run, under `KIOKU_STATE_DIR`, or in a temporary one, never with
+/// the app's.
+fn settings_dir(args: &mut Map<String, Value>) -> Result<(String, PathBuf), Failure> {
+    let profile = args
+        .remove("profile")
+        .and_then(|profile| profile.as_str().map(str::to_string))
+        .filter(|profile| {
+            (1..=64).contains(&profile.len())
+                && profile
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-')
+        })
+        .ok_or_else(|| Failure::Arguments(KiokuError::invalid("profile: letters, digits and -")))?;
+    static ROOT: OnceLock<PathBuf> = OnceLock::new();
+    let root = ROOT.get_or_init(|| {
+        let state = std::env::var("KIOKU_STATE_DIR")
+            .ok()
+            .filter(|dir| !dir.trim().is_empty());
+        if let Some(state) = state.filter(|_| !cfg!(test)) {
+            return PathBuf::from(state).join("browser-settings");
+        }
+        return tempfile::Builder::new()
+            .prefix("kioku-serve-settings-")
+            .tempdir()
+            .map(|dir| dir.keep())
+            .unwrap_or_else(|_| std::env::temp_dir().join("kioku-serve-settings"));
+    });
+    let dir = root.join(&profile);
+    return Ok((profile, dir));
 }
 
 fn invoke(bridge: &Bridge, command: &str, body: &str) -> Result<Value, (u16, Value)> {
@@ -249,21 +338,47 @@ fn camel_case(name: &str) -> String {
 
 // MARK: - Events
 
-// Open `/events` streams; a closed one is dropped at the next event
-static STREAMS: Mutex<Vec<Sender<String>>> = Mutex::new(Vec::new());
+/// An open `/events` stream and the settings profile it named; a closed one is dropped at the next event
+struct Stream {
+    sender: Sender<String>,
+    profile: Option<String>,
+}
+
+static STREAMS: Mutex<Vec<Stream>> = Mutex::new(Vec::new());
+// How many events went to every stream, each one's `seq`; counted under `STREAMS`'s lock, in the order they're sent
+static SENT: AtomicU64 = AtomicU64::new(0);
 
 fn broadcast(name: &str, payload: Value) {
-    let message = format!("data: {}\n\n", json!({ "event": name, "payload": payload }));
+    send(name, payload, None);
+}
+
+/// Sends an event to every stream, or with `profile` only to the streams of that settings profile
+fn send(name: &str, payload: Value, profile: Option<&str>) {
     if let Ok(mut streams) = STREAMS.lock() {
-        streams.retain(|stream| stream.send(message.clone()).is_ok());
+        // An event of one profile isn't numbered, since the other streams never see it
+        let seq = if profile.is_none() {
+            SENT.fetch_add(1, Ordering::SeqCst) + 1
+        } else {
+            SENT.load(Ordering::SeqCst)
+        };
+        let message = format!(
+            "data: {}\n\n",
+            json!({ "event": name, "payload": payload, "seq": seq })
+        );
+        streams.retain(|stream| {
+            let is_for = profile.is_none_or(|p| stream.profile.as_deref() == Some(p));
+            return !is_for || stream.sender.send(message.clone()).is_ok();
+        });
     }
 }
 
 /// Holds the request's connection open and writes each event to it until the browser goes away
-fn stream_events(request: Request, config: &Config) {
+fn stream_events(request: Request, config: &Config, profile: Option<String>) {
     let (sender, receiver) = channel();
     if let Ok(mut streams) = STREAMS.lock() {
-        streams.push(sender);
+        let seq = SENT.load(Ordering::SeqCst);
+        let _ = sender.send(format!("data: {}\n\n", json!({ "seq": seq })));
+        streams.push(Stream { sender, profile });
     }
     let mut writer = request.into_writer();
     let head = format!(
@@ -321,15 +436,26 @@ fn handle(mut request: Request, bridge: &Bridge) {
                 respond(request, 400, &json!({ "error": error }), config);
                 return;
             }
-            match invoke(bridge, &command, &body) {
-                Ok(value) => respond(request, 200, &value, config),
-                Err((status, error)) => {
-                    respond(request, status, &json!({ "error": error }), config)
-                }
-            }
+            let (status, value) = match invoke(bridge, &command, &body) {
+                Ok(value) => (200, value),
+                Err((status, error)) => (status, json!({ "error": error })),
+            };
+            // Read after the command, so it counts every event the command sent
+            let sent = SENT.load(Ordering::SeqCst).to_string();
+            let response = Response::from_string(value.to_string())
+                .with_status_code(status)
+                .with_header(make_header("Content-Type", "application/json"))
+                .with_header(make_header("X-Kioku-Events", &sent));
+            let _ = request.respond(with_cors(response, config));
         }
         (Method::Get, None) if url == "/" => respond(request, 200, &json!("Kioku bridge"), config),
-        (Method::Get, None) if url == "/events" => stream_events(request, config),
+        (Method::Get, None) if url == "/events" || url.starts_with("/events?") => {
+            let profile = url
+                .split_once('?')
+                .and_then(|(_, query)| query.split('&').find_map(|p| p.strip_prefix("profile=")))
+                .map(str::to_string);
+            stream_events(request, config, profile);
+        }
         // Media in pages, like the app's `kioku-file:` protocol
         (Method::Get, None) if url.starts_with("/file/") => {
             let encoded = &url["/file/".len()..];
@@ -370,6 +496,10 @@ fn with_cors<R: Read>(response: Response<R>, config: &Config) -> Response<R> {
         .with_header(make_header("Access-Control-Allow-Origin", &config.origin))
         .with_header(make_header("Access-Control-Allow-Methods", "POST"))
         .with_header(make_header("Access-Control-Allow-Headers", "Content-Type"))
+        .with_header(make_header(
+            "Access-Control-Expose-Headers",
+            "X-Kioku-Events",
+        ))
         .with_header(make_header("Vary", "Origin"));
 }
 
@@ -418,6 +548,26 @@ mod tests {
         )
         .unwrap();
         assert_eq!(connect["kind"], json!("notFound"));
+
+        // Each browser profile has settings of its own
+        let change = json!({ "key": "theme", "value": "dark", "source": "w", "serial": 2 });
+        let set = json!({ "profile": "a-1", "change": change });
+        assert_eq!(call("set_device_setting", set), Ok(Value::Null));
+        let a = call("device_settings", json!({ "profile": "a-1" })).unwrap();
+        assert_eq!(a, json!({ "theme": "dark" }));
+        // An earlier change that arrives late is dropped
+        let late = json!({ "key": "theme", "value": "light", "source": "w", "serial": 1 });
+        call(
+            "set_device_setting",
+            json!({ "profile": "a-1", "change": late }),
+        )
+        .unwrap();
+        let a = call("device_settings", json!({ "profile": "a-1" })).unwrap();
+        assert_eq!(a, json!({ "theme": "dark" }));
+        let b = call("device_settings", json!({ "profile": "b-2" })).unwrap();
+        assert_eq!(b, json!({}));
+        let escape = json!({ "profile": "../app" });
+        assert_eq!(call("device_settings", escape).unwrap_err().0, 400);
 
         assert_eq!(invoke(&bridge, "nope", "").unwrap_err().0, 404);
         assert_eq!(invoke(&bridge, "read_text", "{}").unwrap_err().0, 400);

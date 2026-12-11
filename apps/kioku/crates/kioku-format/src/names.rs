@@ -31,7 +31,7 @@ const MAX_NAME_BYTES: usize = 100;
 pub const UNTITLED: &str = "untitled";
 
 /// How a workspace names a file from its title. Kioku has one style, the slug. Another, such as a title's own
-/// letters, would be a workspace option, and the update step would rename the workspace's files to it.
+/// letters, would be a workspace option, and upgrading to it would rename the workspace's files to it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum NameStyle {
     /// `garden-plan` for "Garden plan": letters and digits in lower case, everything else a `-`
@@ -409,6 +409,13 @@ mod tests {
         assert_eq!(slug("🌱"), "untitled");
         assert_eq!(slug("½ ⅷ"), "untitled");
         assert_eq!(slug("Tab\there\u{7}bell"), "tab-here-bell");
+    }
+
+    #[test]
+    fn no_slug_takes_a_reserved_name() {
+        for title in ["_templates", "__drafts", ".kioku", "_"] {
+            assert!(!slug(title).starts_with(['_', '.']), "{title}");
+        }
     }
 
     #[test]

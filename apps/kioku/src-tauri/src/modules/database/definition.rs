@@ -10,18 +10,19 @@ use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::{Schema, Schemas, StatusGroup};
 pub use kioku_format::database::{
     option_colors, CardSize, DateFormat, GroupSort, NumberFormat, OpenPagesIn, OptionColor, Period,
-    PropertyType, Weekday, COVER_POSITION_KEY,
+    PropertyType, SortDirection, Weekday, COVER_POSITION_KEY,
 };
 use kioku_format::database::{
-    OPTION_KEYS, PROPERTY_KEYS, REPEAT_KEYS, TEMPLATE_KEYS, TOP_KEYS, VIEW_KEYS,
+    OPTION_KEYS, PAGE_KEYS, PROPERTY_KEYS, REPEAT_KEYS, TEMPLATE_KEYS, TOP_KEYS, VIEW_KEYS,
 };
 use kioku_format::layout::DATABASE_FILE;
 use kioku_format::media;
-use kioku_format::versions::{Family, Tag};
+use kioku_format::title::TITLE_KEY;
+use kioku_format::views::is_other_layout;
 pub use kioku_format::views::ViewType;
 use kioku_format::yaml;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::Value;
 use std::collections::BTreeMap;
 use yaml_rust2::{Yaml, YamlLoader};
 
@@ -36,6 +37,8 @@ pub struct Database {
     pub properties: Vec<DatabaseProperty>,
     /// The reverse sides other databases add with `reverse:`, after a property of this name the file declares
     pub reverse: Vec<DatabaseProperty>,
+    /// Every one of those as a row's page lists them, by `page:`
+    pub page: Vec<PageProperty>,
     /// Never empty: a database without saved views has one, All, that shows every row
     pub views: Vec<DatabaseView>,
     /// `title:` of its `database.yaml`, else its folder's name
@@ -54,12 +57,24 @@ pub struct Database {
     /// Where the cover's image is cut, from 0 for its top to 1 for its bottom, from `cover_position:`
     #[specta(optional)]
     pub cover_position: Option<f64>,
-    /// The format version from `$kioku: database@N`, the current one without a tag
-    pub version: u32,
-    /// A newer format than this build reads: shown, never written
-    pub is_read_only: bool,
     /// Keys left out or kept unread and views that don't fit, in file order
     pub diagnostics: Vec<Diagnostic>,
+}
+
+/// A property in the list on a row's page
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct PageProperty {
+    pub name: String,
+    pub visibility: PropertyVisibility,
+}
+
+/// When a row's page shows a property, Notion's Property visibility
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum PropertyVisibility {
+    Show,
+    HideWhenEmpty,
+    Hide,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
@@ -137,38 +152,18 @@ impl DatabaseProperty {
     }
 }
 
-/// The workspace's types of the properties of pages outside a database, `properties:` of `kioku.yaml`, each
-/// `Name: type` or `Name: { type, options }`, read like a database's properties. An entry of a type such a page
-/// can't have, or that doesn't read, is left out.
+/// The workspace's types of the properties of pages outside a database, `properties:` of `kioku.yaml`, a list read as
+/// a database's. An entry of a type such a page can't have, or that doesn't read, is left out.
 pub fn plain_types(settings: &str) -> Vec<DatabaseProperty> {
     let Ok(docs) = YamlLoader::load_from_str(settings) else {
         return Vec::new();
     };
-    let Some(Yaml::Hash(entries)) = docs.first().map(|doc| &doc["properties"]) else {
+    let Some(doc) = docs.first() else {
         return Vec::new();
     };
-    let mut ignored = Vec::new();
-    return entries
-        .iter()
-        .enumerate()
-        .filter_map(|(i, (key, entry))| {
-            let name = scalar_text(key)?;
-            let mut item = match entry {
-                Yaml::Hash(item) => item.clone(),
-                Yaml::String(kind) => {
-                    let mut item = yaml_rust2::yaml::Hash::new();
-                    item.insert(Yaml::String("type".into()), Yaml::String(kind.clone()));
-                    item
-                }
-                _ => return None,
-            };
-            item.insert(Yaml::String("name".into()), Yaml::String(name));
-            let property = read_property(&Yaml::Hash(item), i, &mut ignored)?;
-            return PropertyType::PLAIN
-                .contains(&property.kind)
-                .then_some(property);
-        })
-        .collect();
+    let mut properties = read_properties(doc, &mut Vec::new());
+    properties.retain(|property| PropertyType::PLAIN.contains(&property.kind));
+    return properties;
 }
 
 /// A saved way to look at a database: which rows show, in what order and how
@@ -176,6 +171,9 @@ pub fn plain_types(settings: &str) -> Vec<DatabaseProperty> {
 #[serde(rename_all = "camelCase")]
 pub struct DatabaseView {
     pub name: String,
+    /// `database:`, the database a linked view's view shows; a database's own views have none
+    #[specta(optional)]
+    pub database: Option<String>,
     #[serde(rename = "type")]
     #[specta(optional)]
     pub kind: Option<ViewType>,
@@ -187,25 +185,38 @@ pub struct DatabaseView {
     pub sorts: Vec<ViewSort>,
     #[specta(optional)]
     pub group_by: Option<ViewGroupBy>,
-    /// Groups inside each group by a second property, Notion's Sub-group, `sub_group:`; read only with `group_by`
+    /// Groups inside each group by a second property, Notion's Sub-group, `sub_group_by:`; read only with `group_by`
     #[specta(optional)]
-    pub sub_group: Option<ViewGroupBy>,
+    pub sub_group_by: Option<ViewGroupBy>,
     /// Shown properties in order, on each card in a board or gallery; all when missing
     #[specta(optional)]
     pub columns: Option<Vec<String>>,
-    /// Row titles in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and the
-    /// order of rows its sorts tie
+    /// Rows' file names in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and
+    /// the order of rows its sorts tie
     #[specta(optional)]
     pub order: Option<Vec<String>>,
-    /// Properties whose cells wrap their text onto more lines, `wrap:`
+    /// The columns whose cells wrap their text onto more lines, `wrap:`, or every column, Notion's Wrap all content
     #[specta(optional)]
-    pub wrap: Option<Vec<String>>,
+    pub wrap: Option<ViewWrap>,
+    /// A table's lines between its columns, Notion's Show vertical lines, `show_vertical_lines:`; shown when missing
+    #[specta(optional)]
+    pub show_vertical_lines: Option<bool>,
+    /// A table's page icon before each row's title, Notion's Show page icon, `show_page_icon:`; shown when missing
+    #[specta(optional)]
+    pub show_page_icon: Option<bool>,
     /// How a row opens from the view, `open:`; a side peek when missing, like Notion
     #[specta(optional)]
     pub open: Option<OpenPagesIn>,
+    /// How many rows show before "Load more", `limit:`, Notion's Load limit
+    #[specta(optional)]
+    pub limit: Option<u32>,
     /// Columns dragged to a width of their own, in px by property name, `widths:`; the rest take their type's
     #[specta(optional)]
     pub widths: Option<BTreeMap<String, u32>>,
+    /// How many of a table's columns, from Name, stay in place as it scrolls sideways, Notion's Freeze,
+    /// `frozen_columns:`; Name alone when missing
+    #[specta(optional)]
+    pub frozen_columns: Option<u32>,
     /// What the table's foot shows under each property, Notion's Calculate, `calculate:`: a function by property
     /// name, such as `Count: sum`, see `compute::calculate`
     #[specta(optional)]
@@ -224,17 +235,22 @@ impl DatabaseView {
     pub(crate) fn all() -> DatabaseView {
         return DatabaseView {
             name: "All".to_string(),
+            database: None,
             kind: None,
             filters: Vec::new(),
             groups: None,
             sorts: Vec::new(),
             group_by: None,
-            sub_group: None,
+            sub_group_by: None,
             columns: None,
             order: None,
             wrap: None,
+            show_vertical_lines: None,
+            show_page_icon: None,
             open: None,
+            limit: None,
             widths: None,
+            frozen_columns: None,
             calculate: None,
             preview: None,
             card_size: None,
@@ -242,9 +258,18 @@ impl DatabaseView {
     }
 }
 
+/// A table's `wrap:`: `true`, every column, Notion's Wrap all content, or the columns listed, `title` for the title
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(untagged)]
+pub enum ViewWrap {
+    /// `true`; a reader takes `false` as no `wrap:`
+    All(bool),
+    Columns(Vec<String>),
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct ViewFilter {
-    /// A property name, or `Name` for the page title
+    /// A property name, or `title` for the page title
     pub property: String,
     pub op: FilterOp,
     #[serde(default)]
@@ -268,15 +293,15 @@ pub enum ViewFilterNode {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct ViewSort {
-    /// A property name, or `Name` for the page title
+    /// A property name, or `title` for the page title
     pub property: String,
-    pub descending: bool,
+    pub direction: SortDirection,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ViewGroupBy {
-    /// A property name, or `Name` for the page title
+    /// A property name, or `title` for the page title
     pub property: String,
     /// `hide_empty:`, `None` where the view doesn't say, which the view's layout decides, see
     /// `ViewType::hides_empty_groups`
@@ -285,7 +310,7 @@ pub struct ViewGroupBy {
     pub hide_empty: Option<bool>,
     /// Group values a board leaves out of its columns, `null` for rows without a value
     #[specta(optional, type = Option<Vec<specta_typescript::Unknown>>)]
-    pub hidden: Option<Vec<Value>>,
+    pub hide: Option<Vec<Value>>,
     /// `sort:`, groups in option order when missing
     #[specta(optional)]
     pub sort: Option<GroupSort>,
@@ -338,8 +363,6 @@ pub struct Diagnostic {
 pub enum DiagnosticKind {
     /// The file doesn't read as a YAML mapping, so it reads as an empty database
     Syntax,
-    /// The `$kioku:` tag names another kind of file, or a version this build doesn't write
-    Format,
     /// A key Kioku doesn't read, kept in the file as written
     UnknownKey,
     /// A property left out or read as text
@@ -359,22 +382,55 @@ impl DiagnosticKind {
 
 // MARK: - Reading one file
 
+/// `page:` as written: how a row's page shows the properties it names
+#[derive(Debug, Clone, Default)]
+pub struct PageSection {
+    order: Vec<String>,
+    hide_when_empty: Vec<String>,
+    hide: Vec<String>,
+}
+
+impl PageSection {
+    /// `names`, a database's properties, as a row's page lists them: those `order` names first, in its order
+    fn list<'a>(&self, names: impl Iterator<Item = &'a String>) -> Vec<PageProperty> {
+        let mut names: Vec<&String> = names.collect();
+        names.sort_by_key(|name| {
+            self.order
+                .iter()
+                .position(|listed| listed == *name)
+                .unwrap_or(usize::MAX)
+        });
+        return names
+            .into_iter()
+            .map(|name| PageProperty {
+                name: name.clone(),
+                visibility: if self.hide.contains(name) {
+                    PropertyVisibility::Hide
+                } else if self.hide_when_empty.contains(name) {
+                    PropertyVisibility::HideWhenEmpty
+                } else {
+                    PropertyVisibility::Show
+                },
+            })
+            .collect();
+    }
+}
+
 /// One `database.yaml` read on its own, before other databases add their reverse sides
 #[derive(Debug, Clone, Default)]
 pub struct Definition {
     pub properties: Vec<DatabaseProperty>,
+    pub page: PageSection,
     pub views: Vec<DatabaseView>,
     /// Each saved view as written, by the name it shows under, for `check_views`
     pub written_views: Vec<(String, Value)>,
     pub default_template: Option<String>,
     pub repeats: Vec<Repeat>,
-    /// `title:`, the database's title, which its folder's name follows
+    /// `title:` as written, the database's title, whose words its folder's name follows
     pub title: Option<String>,
     pub icon: Option<String>,
     pub cover: Option<String>,
     pub cover_position: Option<f64>,
-    pub version: u32,
-    pub is_read_only: bool,
     /// What reading this file alone found; views are checked against the workspace in `database`
     pub diagnostics: Vec<Diagnostic>,
 }
@@ -387,10 +443,7 @@ fn view_keys() -> Vec<&'static str> {
 
 /// Reads a `database.yaml`'s text
 pub fn parse(text: &str) -> Definition {
-    let mut out = Definition {
-        version: 1,
-        ..Definition::default()
-    };
+    let mut out = Definition::default();
     let doc = match YamlLoader::load_from_str(text) {
         Ok(docs) => docs.into_iter().next().unwrap_or(Yaml::Null),
         Err(error) => {
@@ -413,83 +466,17 @@ pub fn parse(text: &str) -> Definition {
         out.views.push(DatabaseView::all());
         return out;
     };
-    // The text read as YAML just now, so its tag reads too
-    let tag = Tag::read(text, Family::Database).unwrap_or(Tag {
-        family: Family::Database,
-        version: Family::Database.current(),
-        problem: None,
-    });
     // The same text as JSON, as the crate reads YAML
     let json = yaml::to_json(text).unwrap_or(Value::Null);
-    out.version = tag.version;
-    out.is_read_only = tag.is_newer();
-    if tag.is_newer() {
-        out.diagnostics.push(problem(
-            DiagnosticKind::Format,
-            format_words::newer("This database", Family::Database, tag.version),
-        ));
-    }
-    if let Some(tag_problem) = &tag.problem {
-        out.diagnostics.push(problem(
-            DiagnosticKind::Format,
-            format_words::tag_problem(tag_problem, Family::Database),
-        ));
-    }
     unknown_keys(top, TOP_KEYS, "database.yaml", &mut out.diagnostics);
 
-    match &doc["properties"] {
-        Yaml::Array(items) => {
-            for (i, item) in items.iter().enumerate() {
-                if let Some(property) = read_property(item, i, &mut out.diagnostics) {
-                    out.properties.push(property);
-                }
-            }
-        }
-        Yaml::BadValue | Yaml::Null => {}
-        _ => out.diagnostics.push(problem(
-            DiagnosticKind::Property,
-            "`properties:` is a list such as `- name: Status`, so it is left out".to_string(),
-        )),
-    }
+    out.properties = read_properties(&doc, &mut out.diagnostics);
+    out.page = read_page(&doc["page"], &mut out.diagnostics);
 
-    match &doc["views"] {
-        Yaml::Array(items) => {
-            for (i, item) in items.iter().enumerate() {
-                let fallback = format!("View {}", i + 1);
-                let Yaml::Hash(hash) = item else {
-                    out.diagnostics.push(problem(
-                        DiagnosticKind::View,
-                        format!(
-                            "{fallback} isn't a mapping such as `name: Inbox`, so it is left out"
-                        ),
-                    ));
-                    continue;
-                };
-                let written = json["views"][i].clone();
-                let mut view = read_view(&written, &fallback);
-                // Tabs are told apart by name, so a hand-written duplicate gets a number
-                view.name = unique_name(&out.views, &view.name);
-                let mut kept = Vec::new();
-                unknown_keys(
-                    hash,
-                    &view_keys(),
-                    &format!("the view “{}”", view.name),
-                    &mut kept,
-                );
-                out.diagnostics.extend(kept.into_iter().map(|d| Diagnostic {
-                    view: Some(view.name.clone()),
-                    ..d
-                }));
-                out.written_views.push((view.name.clone(), written));
-                out.views.push(view);
-            }
-        }
-        Yaml::BadValue | Yaml::Null => {}
-        _ => out.diagnostics.push(problem(
-            DiagnosticKind::View,
-            "`views:` is a list such as `- name: Inbox`, so it is left out".to_string(),
-        )),
-    }
+    let read = read_views(&doc["views"], &json["views"], &[]);
+    out.diagnostics.extend(read.diagnostics);
+    out.written_views = read.written;
+    out.views = read.views;
     if out.views.is_empty() {
         out.views.push(DatabaseView::all());
     }
@@ -509,7 +496,62 @@ pub fn parse(text: &str) -> Definition {
     return out;
 }
 
-fn problem(kind: DiagnosticKind, message: String) -> Diagnostic {
+/// A list of views read, `views:` of a `database.yaml` or of a view block
+#[derive(Debug, Default)]
+pub struct ReadViews {
+    pub views: Vec<DatabaseView>,
+    /// Each as written, by the name it shows under, for `check_view`
+    pub written: Vec<(String, Value)>,
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+/// The views of `list`, the value of `views:`, which `json` is as JSON. `own` are the keys its views take beside every
+/// view's.
+pub fn read_views(list: &Yaml, json: &Value, own: &[&'static str]) -> ReadViews {
+    let mut out = ReadViews::default();
+    let items = match list {
+        Yaml::Array(items) => items,
+        Yaml::BadValue | Yaml::Null => return out,
+        _ => {
+            out.diagnostics.push(problem(
+                DiagnosticKind::View,
+                "`views:` is a list such as `- name: Inbox`, so it is left out".to_string(),
+            ));
+            return out;
+        }
+    };
+    let keys: Vec<&str> = view_keys().into_iter().chain(own.iter().copied()).collect();
+    for (i, item) in items.iter().enumerate() {
+        let fallback = format!("View {}", i + 1);
+        let Yaml::Hash(hash) = item else {
+            out.diagnostics.push(problem(
+                DiagnosticKind::View,
+                format!("{fallback} isn't a mapping such as `name: Inbox`, so it is left out"),
+            ));
+            continue;
+        };
+        let written = json[i].clone();
+        let mut view = read_view(&written, &fallback);
+        // Tabs are told apart by name, so a hand-written duplicate gets a number
+        view.name = unique_name(&out.views, &view.name);
+        let mut kept = Vec::new();
+        unknown_keys(
+            hash,
+            &keys,
+            &format!("the view \u{201c}{}\u{201d}", view.name),
+            &mut kept,
+        );
+        out.diagnostics.extend(kept.into_iter().map(|d| Diagnostic {
+            view: Some(view.name.clone()),
+            ..d
+        }));
+        out.written.push((view.name.clone(), written));
+        out.views.push(view);
+    }
+    return out;
+}
+
+pub(crate) fn problem(kind: DiagnosticKind, message: String) -> Diagnostic {
     return Diagnostic {
         kind,
         view: None,
@@ -517,7 +559,7 @@ fn problem(kind: DiagnosticKind, message: String) -> Diagnostic {
     };
 }
 
-fn unknown_keys(
+pub(crate) fn unknown_keys(
     hash: &yaml_rust2::yaml::Hash,
     known: &[&str],
     place: &str,
@@ -546,6 +588,25 @@ fn unknown_keys(
     ));
 }
 
+/// The properties in `properties:` of `doc`, a `database.yaml` or `kioku.yaml`, in order
+fn read_properties(doc: &Yaml, diagnostics: &mut Vec<Diagnostic>) -> Vec<DatabaseProperty> {
+    return match &doc["properties"] {
+        Yaml::Array(items) => items
+            .iter()
+            .enumerate()
+            .filter_map(|(i, item)| read_property(item, i, diagnostics))
+            .collect(),
+        Yaml::BadValue | Yaml::Null => Vec::new(),
+        _ => {
+            diagnostics.push(problem(
+                DiagnosticKind::Property,
+                "`properties:` is a list such as `- name: Status`, so it is left out".to_string(),
+            ));
+            Vec::new()
+        }
+    };
+}
+
 fn read_property(
     item: &Yaml,
     index: usize,
@@ -558,6 +619,13 @@ fn read_property(
         ));
         return None;
     };
+    if name == TITLE_KEY {
+        diagnostics.push(problem(
+            DiagnosticKind::Property,
+            "`title` is every row's title, so a property called it is left out".to_string(),
+        ));
+        return None;
+    }
     let kind = match &item["type"] {
         Yaml::BadValue | Yaml::Null => PropertyType::Text,
         value => match value.as_str().and_then(PropertyType::parse) {
@@ -567,7 +635,7 @@ fn read_property(
                     DiagnosticKind::Property,
                     format!(
                         "{name} has the type {}, which Kioku doesn't know, so it reads as text. Types are {}.",
-                        scalar_text(value).unwrap_or_else(|| "that isn't a word".to_string()),
+                        yaml::scalar_text(value).unwrap_or_else(|| "that isn't a word".to_string()),
                         format_words::words(PropertyType::ALL, PropertyType::name)
                     ),
                 ));
@@ -585,8 +653,8 @@ fn read_property(
         let mut colors = BTreeMap::new();
         for option in options {
             let Some(option_name) = (match option {
-                Yaml::Hash(_) => scalar_text(&option["name"]),
-                other => scalar_text(other),
+                Yaml::Hash(_) => yaml::scalar_text(&option["name"]),
+                other => yaml::scalar_text(other),
             }) else {
                 continue;
             };
@@ -609,7 +677,7 @@ fn read_property(
                             DiagnosticKind::Property,
                             format!(
                                 "{name}'s option {option_name} has the group {}, so it is in todo. Groups are {}.",
-                                scalar_text(value).unwrap_or_default(),
+                                yaml::scalar_text(value).unwrap_or_default(),
                                 format_words::words(StatusGroup::ALL, StatusGroup::name)
                             ),
                         ));
@@ -644,7 +712,7 @@ fn read_property(
                         DiagnosticKind::Property,
                         format!(
                             "{name} has the format {}, so it shows in the default one. Date formats are {}.",
-                            scalar_text(value).unwrap_or_default(),
+                            yaml::scalar_text(value).unwrap_or_default(),
                             format_words::words(DateFormat::ALL, DateFormat::name)
                         ),
                     ));
@@ -660,7 +728,7 @@ fn read_property(
                         DiagnosticKind::Property,
                         format!(
                             "{name} has the format {}, so it shows as a plain number. Formats are {}.",
-                            scalar_text(value).unwrap_or_default(),
+                            yaml::scalar_text(value).unwrap_or_default(),
                             format_words::words(NumberFormat::ALL, NumberFormat::name)
                         ),
                     ));
@@ -670,7 +738,7 @@ fn read_property(
         }
     }
     // String-typed keys read a scalar's text, so a database another tool wrote plain as `database: 2026` resolves
-    let text = |key: &str| scalar_text(&item[key]);
+    let text = |key: &str| yaml::scalar_text(&item[key]);
     property.currency = text("currency");
     property.database = text("database");
     property.reverse = text("reverse");
@@ -681,7 +749,7 @@ fn read_property(
     return Some(property);
 }
 
-/// A view in database.yaml's form, or a ```kioku-view block's, from its YAML as JSON. What doesn't fit is
+/// A view in database.yaml's form, or a ```kioku.view block's, from its YAML as JSON. What doesn't fit is
 /// left out; `filter_input::view` says what.
 pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
     let mut view = DatabaseView::all();
@@ -689,18 +757,18 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
         .get("name")
         .and_then(json_text)
         .unwrap_or_else(|| fallback.to_string());
+    view.database = item.get("database").and_then(json_text);
+    view.limit = item
+        .get("limit")
+        .and_then(Value::as_u64)
+        .and_then(|limit| u32::try_from(limit).ok())
+        .filter(|limit| *limit > 0);
     view.kind = item
         .get("type")
         .and_then(Value::as_str)
         .and_then(ViewType::parse);
-    // `filter:` is a list, and a lone `any:` or `all:` group counts as a list of one
-    let filters: Vec<&Value> = match item.get("filter") {
-        Some(Value::Array(items)) => items.iter().collect(),
-        Some(Value::Null) | None => Vec::new(),
-        Some(other) => vec![other],
-    };
     let mut groups = Vec::new();
-    for node in filters.into_iter().filter_map(read_filter) {
+    for node in filter_entries(item).into_iter().filter_map(read_filter) {
         match node {
             ViewFilterNode::Condition(filter) => view.filters.push(filter),
             ViewFilterNode::Group(group) => groups.push(group),
@@ -710,21 +778,10 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
         view.groups = Some(groups);
     }
     if let Some(Value::Array(sorts)) = item.get("sort") {
-        view.sorts = sorts
-            .iter()
-            .filter_map(|sort| {
-                let property = sort.get("property")?.as_str()?.to_string();
-                let descending = sort.get("order").and_then(Value::as_str) == Some("descending")
-                    || sort.get("descending") == Some(&Value::Bool(true));
-                return Some(ViewSort {
-                    property,
-                    descending,
-                });
-            })
-            .collect();
+        view.sorts = sorts.iter().filter_map(read_sort).collect();
     }
     view.group_by = read_group(item.get("group_by"));
-    view.sub_group = read_group(item.get("sub_group"));
+    view.sub_group_by = read_group(item.get("sub_group_by"));
     if let Some(Value::Array(titles)) = item.get("order") {
         view.order = Some(
             titles
@@ -745,11 +802,24 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
         );
     };
     view.columns = names("columns");
-    view.wrap = names("wrap");
+    view.wrap = match item.get("wrap") {
+        Some(Value::Bool(true)) => Some(ViewWrap::All(true)),
+        _ => names("wrap").map(ViewWrap::Columns),
+    };
+    // Written only as `false`, so anything else shows them, as without the key
+    view.show_vertical_lines =
+        (item.get("show_vertical_lines") == Some(&Value::Bool(false))).then_some(false);
+    view.show_page_icon =
+        (item.get("show_page_icon") == Some(&Value::Bool(false))).then_some(false);
     view.open = item
         .get("open")
         .and_then(Value::as_str)
         .and_then(OpenPagesIn::parse);
+    view.frozen_columns = item
+        .get("frozen_columns")
+        .and_then(Value::as_u64)
+        .and_then(|count| u32::try_from(count).ok())
+        .filter(|count| *count != 1);
     // Widths that aren't whole numbers of px are left out, and `filter_input::view` says so
     if let Some(Value::Object(widths)) = item.get("widths") {
         let widths: BTreeMap<String, u32> = widths
@@ -779,25 +849,48 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
     return view;
 }
 
-/// A view's `group_by:` or `sub_group:`: `Status` is short for `{ property: Status }`, and `none` groups by nothing
+/// The entries of a view's `filter:`, a list, where a lone `any:` or `all:` group counts as a list of one
+fn filter_entries(view: &Value) -> Vec<&Value> {
+    return match view.get("filter") {
+        Some(Value::Array(items)) => items.iter().collect(),
+        Some(Value::Null) | None => Vec::new(),
+        Some(other) => vec![other],
+    };
+}
+
+/// A view's sort, `None` for an entry that names no property
+pub fn read_sort(sort: &Value) -> Option<ViewSort> {
+    let property = sort.get("property")?.as_str()?.to_string();
+    let direction = sort
+        .get("direction")
+        .and_then(Value::as_str)
+        .and_then(SortDirection::parse)
+        .unwrap_or(SortDirection::Ascending);
+    return Some(ViewSort {
+        property,
+        direction,
+    });
+}
+
+/// A view's `group_by:` or `sub_group_by:`: `Status` is short for `{ property: Status }`
 fn read_group(value: Option<&Value>) -> Option<ViewGroupBy> {
-    let group = match value {
+    return match value {
         Some(Value::String(property)) => Some(ViewGroupBy {
             property: property.clone(),
             hide_empty: None,
-            hidden: None,
+            hide: None,
             sort: None,
             colors: None,
         }),
         Some(Value::Object(group)) => group.get("property").and_then(Value::as_str).map(|p| {
-            let hidden = match group.get("hidden") {
+            let hide = match group.get("hide") {
                 Some(Value::Array(values)) => Some(values.clone()),
                 _ => None,
             };
             return ViewGroupBy {
                 property: p.to_string(),
                 hide_empty: group.get("hide_empty").and_then(Value::as_bool),
-                hidden,
+                hide,
                 sort: group
                     .get("sort")
                     .and_then(Value::as_str)
@@ -808,33 +901,35 @@ fn read_group(value: Option<&Value>) -> Option<ViewGroupBy> {
         }),
         _ => None,
     };
-    return group.filter(|g| g.property != "none");
 }
 
-fn read_filter(value: &Value) -> Option<ViewFilterNode> {
+/// An entry of a view's filter, `None` for one Kioku doesn't read, a group with such a condition whole
+pub fn read_filter(value: &Value) -> Option<ViewFilterNode> {
     let item = value.as_object()?;
     if let Some(Value::Array(items)) = item.get("any") {
-        let any = items.iter().filter_map(read_filter).collect();
+        let any = items.iter().map(read_filter).collect::<Option<_>>()?;
         return Some(ViewFilterNode::Group(FilterGroup::Any { any }));
     }
     if let Some(Value::Array(items)) = item.get("all") {
-        let all = items.iter().filter_map(read_filter).collect();
+        let all = items.iter().map(read_filter).collect::<Option<_>>()?;
         return Some(ViewFilterNode::Group(FilterGroup::All { all }));
     }
     let property = item.get("property")?.as_str()?.to_string();
-    let (key, op) = filter_input::OPERATORS
+    let mut others = item.iter().filter(|(key, _)| *key != "property");
+    let (Some((key, value)), None) = (others.next(), others.next()) else {
+        return None;
+    };
+    let op = filter_input::OPERATORS
         .iter()
-        .find(|(name, _)| item.contains_key(*name))
-        .and_then(|(name, op)| Some((*name, filter_input::operator(op)?)))?;
-    let mut value = item[key].clone();
+        .find(|(name, _)| name == key)
+        .and_then(|(_, op)| filter_input::operator(op))?;
+    let mut value = value.clone();
     let op = match op {
         // `is_empty: false` reads as "is not empty"
-        FilterOp::IsEmpty if value == Value::Bool(false) => FilterOp::IsNotEmpty,
+        FilterOp::IsEmpty if std::mem::take(&mut value).as_bool()? => FilterOp::IsEmpty,
+        FilterOp::IsEmpty => FilterOp::IsNotEmpty,
         other => other,
     };
-    if matches!(op, FilterOp::IsEmpty | FilterOp::IsNotEmpty) {
-        value = Value::Null;
-    }
     return Some(ViewFilterNode::Condition(ViewFilter {
         property,
         op,
@@ -844,7 +939,7 @@ fn read_filter(value: &Value) -> Option<ViewFilterNode> {
 
 fn read_templates(doc: &Yaml, out: &mut Definition) {
     let section = &doc["templates"];
-    out.default_template = scalar_text(&section["default"])
+    out.default_template = yaml::scalar_text(&section["default"])
         .map(|name| name.trim().to_string())
         .filter(|name| !name.is_empty());
     match section {
@@ -881,7 +976,7 @@ fn read_templates(doc: &Yaml, out: &mut Definition) {
 }
 
 fn read_repeat(item: &Yaml) -> Result<Repeat, String> {
-    let Some(template) = scalar_text(&item["template"]) else {
+    let Some(template) = yaml::scalar_text(&item["template"]) else {
         return Err("A repeat names its template with `template:`, so it is left out".to_string());
     };
     let every = match item["every"].as_str().and_then(Period::parse) {
@@ -937,17 +1032,31 @@ fn read_repeat(item: &Yaml) -> Result<Repeat, String> {
     return Ok(repeat);
 }
 
-/// A scalar read as text, so a name written plain as a number, `database: 2026`, is that name
-fn scalar_text(value: &Yaml) -> Option<String> {
-    return match value {
-        Yaml::String(s) | Yaml::Real(s) => Some(s.clone()),
-        Yaml::Integer(i) => Some(i.to_string()),
-        Yaml::Boolean(b) => Some(b.to_string()),
-        _ => None,
+fn read_page(value: &Yaml, diagnostics: &mut Vec<Diagnostic>) -> PageSection {
+    let hash = match value {
+        Yaml::Hash(hash) => hash,
+        Yaml::BadValue | Yaml::Null => return PageSection::default(),
+        _ => {
+            diagnostics.push(problem(
+                DiagnosticKind::Property,
+                "`page:` isn't a mapping such as `hide: [Archived]`, so it is left out".to_string(),
+            ));
+            return PageSection::default();
+        }
+    };
+    unknown_keys(hash, PAGE_KEYS, "`page:`", diagnostics);
+    let names = |key: &str| {
+        let items = value[key].as_vec().map_or(&[][..], Vec::as_slice);
+        return items.iter().filter_map(yaml::scalar_text).collect();
+    };
+    return PageSection {
+        order: names("order"),
+        hide_when_empty: names("hide_when_empty"),
+        hide: names("hide"),
     };
 }
 
-/// [`scalar_text`] for a view's YAML read as JSON, such as a view block's: a string, or a number or boolean
+/// [`yaml::scalar_text`] for a view's YAML read as JSON, such as a view block's: a string, or a number or boolean
 /// written plain, trimmed, and `None` when empty
 pub(crate) fn json_text(value: &Value) -> Option<String> {
     let text = match value {
@@ -979,7 +1088,7 @@ pub fn database(folder: &str, definition: &Definition, schemas: &Schemas) -> Dat
     let schema = schemas.get(folder).cloned().unwrap_or_default();
     let mut diagnostics = definition.diagnostics.clone();
     diagnostics.extend(check_views(folder, definition, &schema));
-    let properties = definition
+    let properties: Vec<DatabaseProperty> = definition
         .properties
         .iter()
         .map(|property| {
@@ -993,10 +1102,13 @@ pub fn database(folder: &str, definition: &Definition, schemas: &Schemas) -> Dat
             return property;
         })
         .collect();
+    let reverse = reverse_sides(&schema);
+    let names = properties.iter().chain(&reverse).map(|p| &p.name);
     return Database {
         folder: folder.to_string(),
+        page: definition.page.list(names),
         properties,
-        reverse: reverse_sides(&schema),
+        reverse,
         views: definition.views.clone(),
         title: schema.title.clone(),
         default_template: definition.default_template.clone(),
@@ -1004,26 +1116,44 @@ pub fn database(folder: &str, definition: &Definition, schemas: &Schemas) -> Dat
         icon: definition.icon.as_deref().and_then(media::Icon::read),
         cover: definition.cover.clone(),
         cover_position: definition.cover_position,
-        version: definition.version,
-        is_read_only: definition.is_read_only,
         diagnostics,
     };
 }
 
-/// A diagnostic for each saved view that doesn't fit the database, the same check `kioku mcp` refuses with
+/// Why a view of the layout `name` shows as a table
+fn no_layout(name: &str) -> String {
+    return format!("Kioku doesn't have the layout {name}, so this view shows as a table");
+}
+
+/// A diagnostic for each saved view `check_view` finds a problem with
 fn check_views(folder: &str, definition: &Definition, schema: &Schema) -> Vec<Diagnostic> {
     return definition
         .written_views
         .iter()
-        .filter_map(|(name, written)| {
-            let message = filter_input::view(schema, folder, written).err()?;
-            return Some(Diagnostic {
-                kind: DiagnosticKind::View,
-                view: Some(name.clone()),
-                message,
-            });
-        })
+        .filter_map(|(name, written)| check_view(folder, schema, name, written))
         .collect();
+}
+
+/// The diagnostic of a view called `name` of the database at `folder`, as `written`, in its `database.yaml` or a view
+/// block, that doesn't fit the database, the same check `kioku mcp` refuses with, or whose layout Kioku doesn't have
+pub fn check_view(
+    folder: &str,
+    schema: &Schema,
+    name: &str,
+    written: &Value,
+) -> Option<Diagnostic> {
+    let layout = written["type"]
+        .as_str()
+        .filter(|layout| is_other_layout(layout));
+    let message = match filter_input::view(schema, folder, written) {
+        Err(message) => message,
+        Ok(()) => no_layout(layout?),
+    };
+    return Some(Diagnostic {
+        kind: DiagnosticKind::View,
+        view: Some(name.to_string()),
+        message,
+    });
 }
 
 fn reverse_sides(schema: &Schema) -> Vec<DatabaseProperty> {
@@ -1048,8 +1178,7 @@ fn reverse_sides(schema: &Schema) -> Vec<DatabaseProperty> {
 
 /// What a write of `text` as `folder`'s database.yaml would add that the file as it is (`current`) doesn't have:
 /// the problems its reader would find, so a write that leaves a hand-written problem where it was adds none, and
-/// a new view with the same mistake does. `Err` when the reader can't take the text at all; a newer format is
-/// `kioku_format::versions::check_write`'s to refuse.
+/// a new view with the same mistake does. `Err` when the reader can't take the text at all.
 pub fn check(
     root: &std::path::Path,
     folder: &str,
@@ -1095,113 +1224,6 @@ pub fn refusal(path: &str, diagnostic: &Diagnostic) -> String {
     };
 }
 
-/// Checks a ```kioku-view block's YAML: its database, its saved view and the properties its filter, sort,
-/// group_by and columns name. `kioku mcp` refuses a block that doesn't fit with this message.
-pub fn check_block(schemas: &Schemas, block: &str) -> Result<(), String> {
-    let spec = yaml::to_json(block).ok().filter(Value::is_object);
-    let Some(spec) = spec else {
-        return Err(
-            "A ```kioku-view block holds YAML such as `database: Media` and `view: Upcoming`"
-                .to_string(),
-        );
-    };
-    // Whether the database's name shows over the block, Notion's "Show data source titles"
-    match spec.get("show_title") {
-        None | Some(Value::Null | Value::Bool(_)) => {}
-        Some(other) => {
-            return Err(format!(
-                "`show_title` is false to hide the database's name over the block, not {other}"
-            ))
-        }
-    }
-    let Some(tabs) = spec.get("tabs") else {
-        return check_view_spec(schemas, &spec);
-    };
-    // A block with tabs: each tab is a view of its own, with the block's database unless it names one
-    let Some(tabs) = tabs.as_array().filter(|t| !t.is_empty()) else {
-        return Err("A ```kioku-view block's `tabs:` is a list of views, each with the keys of a block of one view and a `name:`".to_string());
-    };
-    for (n, tab) in tabs.iter().enumerate() {
-        let Some(tab) = tab.as_object() else {
-            return Err(format!(
-                "Tab {} of a ```kioku-view block is a mapping of a view's keys",
-                n + 1
-            ));
-        };
-        if tab.contains_key("show_title") {
-            return Err(format!(
-                "Tab {} of a ```kioku-view block takes no `show_title:`, which is the block's own",
-                n + 1
-            ));
-        }
-        let mut view = tab.clone();
-        if let Some(name) = view.remove("name") {
-            if !name.is_string() {
-                return Err(format!(
-                    "Tab {} of a ```kioku-view block has a `name:` that isn't text",
-                    n + 1
-                ));
-            }
-        }
-        if !view.contains_key("database") {
-            if let Some(database) = spec.get("database") {
-                view.insert("database".to_string(), database.clone());
-            }
-        }
-        check_view_spec(schemas, &Value::Object(view))?;
-    }
-    return Ok(());
-}
-
-/// Checks one view of a ```kioku-view block: a block of one view, or a tab
-fn check_view_spec(schemas: &Schemas, spec: &Value) -> Result<(), String> {
-    let Some(database) = spec.get("database").and_then(json_text) else {
-        return Err("A ```kioku-view block needs `database:`, the database's folder. list_pages lists databases.".to_string());
-    };
-    let Some(folder) = schemas.find_folder(&database) else {
-        return Err(format!(
-            "A ```kioku-view block names {database:?}, which is no database, or the name of more than one. list_pages lists them by folder."
-        ));
-    };
-    if let Some(view) = spec.get("view").and_then(json_text) {
-        let names: Vec<String> = schemas
-            .definition(&folder)
-            .map(|d| {
-                d.written_views
-                    .iter()
-                    .map(|(name, _)| name.clone())
-                    .collect()
-            })
-            .unwrap_or_default();
-        if !names.contains(&view) {
-            let known = if names.is_empty() {
-                "It has no saved views; leave out `view:` to show all rows.".to_string()
-            } else {
-                format!("Its views are {}.", names.join(", "))
-            };
-            return Err(format!("{folder} has no view {view:?}. {known}"));
-        }
-    }
-    // Rows shown before "Load more", Notion's load limit
-    match spec.get("limit") {
-        None | Some(Value::Null) => {}
-        Some(limit) if limit.as_u64().is_some_and(|n| n > 0) => {}
-        Some(other) => {
-            return Err(format!(
-                "`limit` is how many rows the block shows before Load more, such as 10, not {other}"
-            ))
-        }
-    }
-    let schema = schemas.get(&folder).cloned().unwrap_or_default();
-    let mut view: Map<String, Value> = spec.as_object().cloned().unwrap_or_default();
-    view.remove("database");
-    view.remove("view");
-    view.remove("limit");
-    view.remove("show_title");
-    return filter_input::view(&schema, &folder, &Value::Object(view))
-        .map_err(|e| format!("In the ```kioku-view block for {folder}: {e}"));
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1217,9 +1239,6 @@ mod tests {
             "unknown-keys" => include_str!("corpus/unknown-keys.yaml"),
             "bad-filter" => include_str!("corpus/bad-filter.yaml"),
             "bad-view-type" => include_str!("corpus/bad-view-type.yaml"),
-            "missing-tag" => include_str!("corpus/missing-tag.yaml"),
-            "newer-tag" => include_str!("corpus/newer-tag.yaml"),
-
             "bad-layouts" => include_str!("corpus/bad-layouts.yaml"),
             _ => unreachable!(),
         };
@@ -1247,10 +1266,46 @@ mod tests {
     }
 
     #[test]
+    fn a_rows_page_lists_every_property_and_reverse_side_as_its_page_section_says() {
+        let (_dir, root) = testing::workspace();
+        for (path, text) in [
+            (
+                "Films/database.yaml",
+                "properties:\n  - name: Status\n  - name: Due\n  - name: Area\npage:\n  order: [Cast, Gone, Area]\n  hide_when_empty: [Due, Area]\n  hide: [Area]\n  later: [Due]\n",
+            ),
+            (
+                "People/database.yaml",
+                "properties:\n  - name: Film\n    type: relation\n    database: Films\n    reverse: Cast\n",
+            ),
+        ] {
+            testing::write_text(root.clone(), path.into(), text.into()).unwrap();
+        }
+
+        let films = read_database(root, "Films".into()).unwrap();
+
+        let page = films.page.iter().map(|p| (p.name.as_str(), p.visibility));
+        assert_eq!(
+            page.collect::<Vec<_>>(),
+            [
+                ("Cast", PropertyVisibility::Show),
+                ("Area", PropertyVisibility::Hide),
+                ("Status", PropertyVisibility::Show),
+                ("Due", PropertyVisibility::HideWhenEmpty),
+            ]
+        );
+        assert_eq!(
+            messages(&films, DiagnosticKind::UnknownKey),
+            [(
+                None,
+                "Kioku doesn't read the key `later` in `page:`; it stays as written"
+            )]
+        );
+    }
+
+    #[test]
     fn a_good_file_reads_whole_and_finds_nothing() {
         let films = corpus("good");
         assert_eq!(films.diagnostics, []);
-        assert_eq!((films.version, films.is_read_only), (1, false));
         assert_eq!(films.icon, media::Icon::read("🎬"));
         let status = &films.properties[0];
         assert_eq!(status.kind, PropertyType::Status);
@@ -1269,11 +1324,11 @@ mod tests {
             panic!("{:?}", watching.groups);
         };
         assert!(matches!(&any[0], ViewFilterNode::Condition(f) if f.op == FilterOp::OnOrAfter));
-        assert!(watching.sorts[0].descending);
+        assert_eq!(watching.sorts[0].direction, SortDirection::Descending);
         let group_by = ViewGroupBy {
             property: "Tags".into(),
             hide_empty: Some(true),
-            hidden: None,
+            hide: None,
             sort: None,
             colors: None,
         };
@@ -1290,11 +1345,8 @@ mod tests {
         assert_eq!(undated.group_by, None);
         let board = &films.views[2];
         assert_eq!(board.kind, Some(ViewType::Board));
-        let hidden = board.group_by.as_ref().and_then(|g| g.hidden.clone());
-        assert_eq!(
-            hidden,
-            Some(vec![Value::String("Done".into()), Value::Null])
-        );
+        let hide = board.group_by.as_ref().and_then(|g| g.hide.clone());
+        assert_eq!(hide, Some(vec![Value::String("Done".into()), Value::Null]));
         assert_eq!(board.columns, Some(vec!["Rating".to_string()]));
         assert_eq!(board.order, Some(vec!["Arrival".into(), "Heat".into()]));
         assert_eq!(films.default_template.as_deref(), Some("Film"));
@@ -1357,12 +1409,12 @@ mod tests {
     #[test]
     fn a_view_reads_its_column_widths_and_leaves_out_what_isnt_px() {
         let view = read_view(
-            &serde_json::json!({ "name": "All", "widths": { "Name": 280, "Status": 120.5, "Date": "wide" } }),
+            &serde_json::json!({ "name": "All", "widths": { "title": 280, "Status": 120.5, "Date": "wide" } }),
             "All",
         );
         assert_eq!(
             view.widths,
-            Some(BTreeMap::from([("Name".to_string(), 280)]))
+            Some(BTreeMap::from([("title".to_string(), 280)]))
         );
     }
 
@@ -1380,34 +1432,72 @@ mod tests {
     }
 
     #[test]
+    fn a_property_called_name_is_one_like_any_other_and_one_called_title_is_left_out() {
+        let read = parse("properties:\n  - name: Name\n  - name: title\n");
+        let names: Vec<&str> = read.properties.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["Name"]);
+        assert!(
+            read.diagnostics[0]
+                .message
+                .contains("`title` is every row's title"),
+            "{:?}",
+            read.diagnostics
+        );
+    }
+
+    #[test]
+    fn a_layout_kioku_doesnt_have_shows_as_a_table_saying_so_and_stays() {
+        let (dir, _) = testing::workspace();
+        let root = dir.path();
+        let file = root.join("Trips/database.yaml");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        let text = "properties:\n  - name: When\n    type: date\nviews:\n  - name: Month\n    type: calendar\n    date: When\n  - name: Map\n    type: acme.map\n    zoom: 3\n";
+        std::fs::write(&file, text).unwrap();
+        let schemas = Schemas::load(root).unwrap();
+        let trips = read_database(root.to_string_lossy().into_owned(), "Trips".into()).unwrap();
+        assert_eq!(trips.views[0].kind, None);
+        assert_eq!(
+            messages(&trips, DiagnosticKind::View),
+            [
+                (
+                    Some("Month"),
+                    "Kioku doesn't have the layout calendar, so this view shows as a table"
+                ),
+                (
+                    Some("Map"),
+                    "Kioku doesn't have the layout acme.map, so this view shows as a table"
+                ),
+            ]
+        );
+        // An edit keeps it, and only picking a layout replaces it
+        let edit = |edit: Value| {
+            let edit = serde_json::from_value(edit).unwrap();
+            return crate::modules::database::edit::in_file(text, "Trips", &schemas, &edit)
+                .unwrap();
+        };
+        let sorted = edit(
+            serde_json::json!({ "kind": "setView", "name": "Map", "patch": { "sorts": [{ "property": "When", "direction": "ascending" }] } }),
+        );
+        assert!(sorted.contains("    type: acme.map\n"), "{sorted}");
+        assert!(sorted.contains("    zoom: 3\n"), "{sorted}");
+        let picked = edit(
+            serde_json::json!({ "kind": "setView", "name": "Month", "patch": { "type": "table" } }),
+        );
+        assert!(!picked.contains("calendar"), "{picked}");
+    }
+
+    #[test]
     fn a_board_reads_its_hidden_groups_and_order_or_says_why_not() {
         let films = corpus("bad-layouts");
         let views = messages(&films, DiagnosticKind::View);
         let named: Vec<Option<&str>> = views.iter().map(|(view, _)| *view).collect();
         assert_eq!(named, [Some("Shuffled"), Some("Hand order")], "{views:?}");
-        assert!(views[0].1.contains("`hidden`"), "{}", views[0].1);
+        assert!(views[0].1.contains("`hide`"), "{}", views[0].1);
         assert!(views[1].1.contains("`order`"), "{}", views[1].1);
         // What doesn't read is left out, and the view shows with the rest
-        assert_eq!(films.views[0].group_by.as_ref().unwrap().hidden, None);
+        assert_eq!(films.views[0].group_by.as_ref().unwrap().hide, None);
         assert_eq!(films.views[1].order, None);
         assert_eq!(films.views[2].kind, Some(ViewType::Board));
-    }
-
-    #[test]
-    fn a_missing_tag_is_the_current_version_and_a_newer_one_is_read_only() {
-        let missing = corpus("missing-tag");
-        assert_eq!((missing.version, missing.is_read_only), (1, false));
-        assert_eq!(missing.diagnostics, []);
-        assert_eq!(missing.default_template.as_deref(), Some("Daily"));
-
-        let newer = corpus("newer-tag");
-        assert_eq!((newer.version, newer.is_read_only), (2, true));
-        // Still read as well as this build can
-        assert_eq!(newer.properties[0].kind, PropertyType::Date);
-        assert_eq!(
-            messages(&newer, DiagnosticKind::Format),
-            [(None, "This database is in a newer format, database@2, than this version of Kioku reads, so it can't be changed here. Update Kioku to change it.")]
-        );
     }
 
     #[test]
@@ -1445,7 +1535,7 @@ mod tests {
         let refused = as_agent(&again).unwrap_err().message;
         assert!(refused.contains("view “Later”"), "{refused}");
 
-        // Nobody writes YAML that doesn't read, a newer format, or into one
+        // Nobody writes YAML that doesn't read, or a version of the format Kioku doesn't know
         let write =
             |path: &str, text: &str| testing::write_text(root.clone(), path.into(), text.into());
         let broken = write(path, "views: [\n").unwrap_err();
@@ -1454,25 +1544,9 @@ mod tests {
             "{}",
             broken.message
         );
-        let newer = write(path, "$kioku: database@9\n").unwrap_err();
-        assert!(newer.message.contains("database@9"), "{}", newer.message);
-        std::fs::write(
-            dir.path().join(path),
-            "$kioku: database@2\nproperties: []\n",
-        )
-        .unwrap();
-        crate::modules::files::trust::trust_current(dir.path(), &[path.into()]).unwrap();
-        assert_eq!(
-            write(path, "properties: []\n").unwrap_err().message,
-            "Goals/database.yaml is in a newer format, database@2, than this version of Kioku reads, so it can't be changed here. Update Kioku to change it."
-        );
-        let settings = write("kioku.yaml", "$kioku: workspace@2\n").unwrap_err();
-        assert!(
-            settings.message.contains("workspace@2"),
-            "{}",
-            settings.message
-        );
-        write("kioku.yaml", "$kioku: workspace@1\nfavorites: [Goals]\n").unwrap();
+        let newer = write("kioku.yaml", "format: 2\n").unwrap_err();
+        assert!(newer.message.contains("`format:`"), "{}", newer.message);
+        write("kioku.yaml", "format: 1\nfavorites: [Goals]\n").unwrap();
     }
 
     #[test]
@@ -1550,7 +1624,7 @@ mod tests {
     #[test]
     fn plain_types_read_kioku_yamls_properties_of_the_types_a_page_can_have() {
         let types = plain_types(
-            "properties:\n  Due: date\n  Mood: { type: select, options: [Good, { name: Bad, color: red }] }\n  Owner: relation\n  Odd: 3\n",
+            "properties:\n  - { name: Due, type: date }\n  - name: Mood\n    type: select\n    options: [Good, { name: Bad, color: red }]\n  - { name: Owner, type: relation }\n  - Odd\n",
         );
 
         let read: Vec<(&str, PropertyType)> =

@@ -2,15 +2,19 @@
 //!
 //! Items that act inside the window are sent to it as an `app-menu` event with the command's id, see
 //! `src/environment/native.ts`. Their accelerators own the shortcuts in the app; only the browser build reads
-//! them from keydown, see `ShellCx`. ⌘W closes the current tab, like Notion, and ⇧⌘W the window.
+//! them from keydown, see `ShellCx`. ⌘W closes the current tab, like Notion, and ⇧⌘W the window. View's toggles say
+//! what they do by what the window shows, as Mac apps say Show Sidebar or Hide Sidebar: the window tells the menu, see
+//! `set_menu_state`, and Full Screen follows the window's own state.
 
 use crate::common::KiokuError;
 use crate::environment::configs::app::APP_NAME;
 use crate::environment::workspace;
 use crate::modules::files;
-use serde::Serialize;
-use tauri::menu::{Menu, MenuBuilder, MenuEvent, MenuItem, SubmenuBuilder};
-use tauri::{AppHandle, Emitter, Manager, Wry};
+use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::OnceLock;
+use tauri::menu::{Menu, MenuBuilder, MenuEvent, MenuItem, PredefinedMenuItem, SubmenuBuilder};
+use tauri::{AppHandle, Emitter, Manager, Window, Wry};
 use tauri_specta::Event;
 
 /// An app menu item that acts in the window, sent to it as an `app-menu` event
@@ -26,11 +30,13 @@ pub enum AppMenu {
     ToggleSidebar,
     ShowChanges,
     TogglePagePanel,
-    ToggleMarkdownMode,
+    ToggleTextMode,
     NextTab,
     PreviousTab,
     OpenSettings,
     CloseWorkspace,
+    Find,
+    ShowShortcuts,
 }
 
 /// A menu item's shortcut: ⌘, with ⇧ when `shift` is set, and the key at `code`, named as `KeyboardEvent.code`
@@ -62,10 +68,11 @@ const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 13] = [
         "KeyT",
         true,
     ),
+    // View's toggles are worded by state, see `toggle_label`
     (
         AppMenu::ToggleSidebar,
         "toggle_sidebar",
-        "Toggle Sidebar",
+        "Hide Sidebar",
         "Backslash",
         false,
     ),
@@ -79,15 +86,15 @@ const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 13] = [
     (
         AppMenu::TogglePagePanel,
         "toggle_page_panel",
-        "Page Info",
+        "Show Page Info",
         "KeyI",
         true,
     ),
     // ⇧⌘\, since ⌘\ toggles the sidebar, as in Notion
     (
-        AppMenu::ToggleMarkdownMode,
-        "toggle_markdown_mode",
-        "Toggle Markdown Mode",
+        AppMenu::ToggleTextMode,
+        "toggle_text_mode",
+        "Edit as Markdown",
         "Backslash",
         true,
     ),
@@ -114,13 +121,109 @@ const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 13] = [
     ),
 ];
 
-/// Commands the window runs without a shortcut, with their menu id and label: closing the workspace is rare, releasing
-/// its folder, so it has no key to press by mistake
-const UNBOUND_WINDOW_COMMANDS: [(AppMenu, &str, &str); 1] = [(
-    AppMenu::CloseWorkspace,
-    "close_workspace",
-    "Close Workspace",
-)];
+/// Commands the window runs whose key, if any, the browser build doesn't read from keydown, with their menu id, label
+/// and accelerator: closing the workspace is rare, releasing its folder, so it has no key to press by mistake; ⌘F is
+/// the page's own, which takes it before the menu, see `PageView`; and Help's Keyboard Shortcuts has none, as on Mac
+const MENU_ONLY_COMMANDS: [(AppMenu, &str, &str, Option<&str>); 3] = [
+    (
+        AppMenu::CloseWorkspace,
+        "close_workspace",
+        "Close Workspace",
+        None,
+    ),
+    (AppMenu::Find, "find", "Find…", Some("CmdOrCtrl+F")),
+    (
+        AppMenu::ShowShortcuts,
+        "show_shortcuts",
+        "Keyboard Shortcuts",
+        None,
+    ),
+];
+
+/// What the window shows, which View's toggles and Find follow, see `set_menu_state`
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct MenuState {
+    pub is_sidebar_shown: bool,
+    pub is_page_panel_shown: bool,
+    /// Whether the page or database in front shows as its file's text
+    pub is_text_mode: bool,
+    /// Whether a database is in front, whose file is YAML
+    pub is_database: bool,
+    /// Whether a page in front can find in its text
+    pub can_find: bool,
+}
+
+/// The menu items that change with the window: View's toggles by id, Find and Full Screen
+struct ChangingItems {
+    toggles: Vec<(&'static str, MenuItem<Wry>)>,
+    find: MenuItem<Wry>,
+    full_screen: PredefinedMenuItem<Wry>,
+}
+
+static CHANGING_ITEMS: OnceLock<ChangingItems> = OnceLock::new();
+
+/// What View's toggle `id` says while the window shows `state`, as Mac apps say Show or Hide rather than Toggle
+fn toggle_label(id: &str, state: &MenuState) -> Option<&'static str> {
+    return match id {
+        "toggle_sidebar" => Some(if state.is_sidebar_shown {
+            "Hide Sidebar"
+        } else {
+            "Show Sidebar"
+        }),
+        "toggle_page_panel" => Some(if state.is_page_panel_shown {
+            "Hide Page Info"
+        } else {
+            "Show Page Info"
+        }),
+        "toggle_text_mode" => Some(if state.is_text_mode {
+            "Edit as Page"
+        } else if state.is_database {
+            "Edit as YAML"
+        } else {
+            "Edit as Markdown"
+        }),
+        _ => None,
+    };
+}
+
+/// Words View's toggles by what the window shows and turns Find on where a page can find, as the window reports it
+/// whenever one of those changes. Nothing outside the app, such as in the dev bridge, which has no menu.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn set_menu_state(state: MenuState) -> Result<(), KiokuError> {
+    let Some(items) = CHANGING_ITEMS.get() else {
+        return Ok(());
+    };
+    for (id, item) in &items.toggles {
+        if let Some(label) = toggle_label(id, &state) {
+            item.set_text(label).map_err(|e| e.to_string())?;
+        }
+    }
+    items
+        .find
+        .set_enabled(state.can_find)
+        .map_err(|e| e.to_string())?;
+    return Ok(());
+}
+
+// Whether the window was full screen when Full Screen's words last changed: 0 not yet known, 1 no, 2 yes
+static FULL_SCREEN: AtomicU8 = AtomicU8::new(0);
+
+/// Words View's Full Screen by the window's state, Enter or Exit, as it resizes into or out of full screen
+pub fn follow_full_screen(window: &Window) {
+    let (Some(items), Ok(is_full)) = (CHANGING_ITEMS.get(), window.is_fullscreen()) else {
+        return;
+    };
+    let known = if is_full { 2 } else { 1 };
+    if FULL_SCREEN.swap(known, Ordering::Relaxed) != known {
+        let _ = items.full_screen.set_text(if is_full {
+            "Exit Full Screen"
+        } else {
+            "Enter Full Screen"
+        });
+    }
+}
 
 /// The shortcuts of the items that act in the window, for the browser build, which reads them from keydown since it
 /// has no app menu
@@ -148,14 +251,19 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         let shortcut = format!("CmdOrCtrl+{}{code}", if shift { "Shift+" } else { "" });
         return MenuItem::with_id(app, id, label, true, Some(shortcut));
     };
-    let unbound = |id: &str| -> tauri::Result<MenuItem<Wry>> {
-        let (_, id, label) = UNBOUND_WINDOW_COMMANDS
+    let menu_only = |id: &str| -> tauri::Result<MenuItem<Wry>> {
+        let (_, id, label, accelerator) = MENU_ONLY_COMMANDS
             .iter()
-            .find(|(_, item, _)| *item == id)
+            .find(|(_, item, ..)| *item == id)
             .copied()
-            .expect("menu command is listed in UNBOUND_WINDOW_COMMANDS");
-        return MenuItem::with_id(app, id, label, true, None::<&str>);
+            .expect("menu command is listed in MENU_ONLY_COMMANDS");
+        return MenuItem::with_id(app, id, label, true, accelerator);
     };
+    let sidebar_toggle = item("toggle_sidebar")?;
+    let page_panel_toggle = item("toggle_page_panel")?;
+    let markdown_toggle = item("toggle_text_mode")?;
+    let find = menu_only("find")?;
+    let full_screen = PredefinedMenuItem::fullscreen(app, Some("Enter Full Screen"))?;
 
     let app_menu = SubmenuBuilder::new(app, APP_NAME)
         .about(None)
@@ -195,7 +303,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .item(&close_window)
         .item(&item("reopen_closed_tab")?)
         .separator()
-        .item(&unbound("close_workspace")?)
+        .item(&menu_only("close_workspace")?)
         .build()?;
     let edit_menu = SubmenuBuilder::new(app, "Edit")
         .undo()
@@ -205,14 +313,16 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .copy()
         .paste()
         .select_all()
+        .separator()
+        .item(&find)
         .build()?;
     let view_menu = SubmenuBuilder::new(app, "View")
-        .item(&item("toggle_sidebar")?)
+        .item(&sidebar_toggle)
         .item(&item("show_changes")?)
-        .item(&item("toggle_page_panel")?)
-        .item(&item("toggle_markdown_mode")?)
+        .item(&page_panel_toggle)
+        .item(&markdown_toggle)
         .separator()
-        .fullscreen()
+        .item(&full_screen)
         .build()?;
     let window_menu = SubmenuBuilder::new(app, "Window")
         .minimize()
@@ -226,10 +336,33 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     // Lets macOS list the open windows in it
     #[cfg(target_os = "macos")]
     window_menu.set_as_windows_menu_for_nsapp()?;
+    let help_menu = SubmenuBuilder::new(app, "Help")
+        .item(&menu_only("show_shortcuts")?)
+        .build()?;
+    // Lets macOS add its search of the menus to it
+    #[cfg(target_os = "macos")]
+    help_menu.set_as_help_menu_for_nsapp()?;
 
-    return MenuBuilder::new(app)
-        .items(&[&app_menu, &file_menu, &edit_menu, &view_menu, &window_menu])
-        .build();
+    let menu = MenuBuilder::new(app)
+        .items(&[
+            &app_menu,
+            &file_menu,
+            &edit_menu,
+            &view_menu,
+            &window_menu,
+            &help_menu,
+        ])
+        .build()?;
+    let _ = CHANGING_ITEMS.set(ChangingItems {
+        toggles: vec![
+            ("toggle_sidebar", sidebar_toggle),
+            ("toggle_page_panel", page_panel_toggle),
+            ("toggle_text_mode", markdown_toggle),
+        ],
+        find,
+        full_screen,
+    });
+    return Ok(menu);
 }
 
 pub fn handle_event(app: &AppHandle, event: MenuEvent) {
@@ -253,9 +386,9 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
         .find(|(_, item, ..)| *item == id)
         .map(|(command, ..)| command)
         .or_else(|| {
-            UNBOUND_WINDOW_COMMANDS
+            MENU_ONLY_COMMANDS
                 .iter()
-                .find(|(_, item, _)| *item == id)
+                .find(|(_, item, ..)| *item == id)
                 .map(|(command, ..)| command)
         });
     if let Some(command) = command {
@@ -410,6 +543,51 @@ mod tests {
     use super::*;
     use std::os::unix::process::ExitStatusExt;
     use std::process::ExitStatus;
+
+    #[test]
+    fn words_views_toggles_by_what_the_window_shows() {
+        let shown = MenuState {
+            is_sidebar_shown: true,
+            is_page_panel_shown: true,
+            is_text_mode: true,
+            is_database: false,
+            can_find: false,
+        };
+        let hidden = MenuState {
+            is_sidebar_shown: false,
+            is_page_panel_shown: false,
+            is_text_mode: false,
+            is_database: false,
+            can_find: true,
+        };
+        let words = |state: &MenuState| {
+            return ["toggle_sidebar", "toggle_page_panel", "toggle_text_mode"]
+                .map(|id| toggle_label(id, state).unwrap_or(""));
+        };
+        assert_eq!(
+            words(&shown),
+            ["Hide Sidebar", "Hide Page Info", "Edit as Page"]
+        );
+        assert_eq!(
+            words(&hidden),
+            ["Show Sidebar", "Show Page Info", "Edit as Markdown"]
+        );
+        let database = MenuState {
+            is_database: true,
+            ..hidden
+        };
+        assert_eq!(words(&database)[2], "Edit as YAML");
+        // Each toggle is built with the words of the window as it opens, the sidebar shown, the rest not
+        let opening = MenuState {
+            is_sidebar_shown: true,
+            ..hidden
+        };
+        for (_, id, label, ..) in WINDOW_COMMANDS {
+            if let Some(word) = toggle_label(id, &opening) {
+                assert_eq!(label, word, "{id}");
+            }
+        }
+    }
 
     #[test]
     fn never_opens_a_program_from_a_workspace() {

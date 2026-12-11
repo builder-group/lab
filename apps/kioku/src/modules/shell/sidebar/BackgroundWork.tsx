@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { CheckIcon, Tooltip } from '@/components';
+import { Button, CheckIcon, Tooltip } from '@/components';
 import { onIndexProgress, type IndexProgress } from '@/environment';
 import { cn, count, counted } from '@/lib';
 import { ActorMark } from '../../source-control';
@@ -9,11 +9,11 @@ import type { TAgentBurst } from '../agents/AgentActivityCx';
 import type { ShellCx } from '../ShellCx';
 
 /**
- * A small status card just above the sidebar's bottom bar, in the slot of the setup card, only while
- * something runs in the background: an import from Notion with its phase and count, a backup, the index reading many
- * pages, or an agent editing pages. Kioku's dot-grid loader leads it, or the agent's mark, and work that knows how far it is shows the
- * setup card's progress bar. With several at once, the one that started last shows and the others are counted, "+1".
- * A click opens where the work can be followed or acted on.
+ * A small status card just above the sidebar's bottom bar, only while something runs in the background: an import from
+ * Notion with its phase and count, a backup, the index reading many pages, or an agent editing pages. Kioku's dot-grid
+ * loader leads it, or the agent's mark, and work that knows how far it is shows a progress bar. With several at once,
+ * the one that started last shows and the others are counted, "+1". A click opens where the work can be followed or
+ * acted on.
  */
 export const BackgroundWork: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
@@ -41,17 +41,18 @@ export const BackgroundWork: React.FC<{ shell: ShellCx }> = (props) => {
 			className="shrink-0 px-2 pb-2"
 		>
 			<Tooltip content={shown.tooltip ?? label} side="right" className="max-w-80">
-				<button
-					type="button"
+				<Button
+					variant="bare"
+					size="auto"
 					aria-label="Show background work"
 					onClick={shown.run}
 					data-state={shown.isDone ? 'done' : 'running'}
-					className="animate-delayed-in bg-base-100 shadow-card focus-visible:outline-ring-inset flex w-full flex-col gap-1.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-colors duration-100 outline-none select-none hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]"
+					className="animate-delayed-in bg-base-100 shadow-card focus-visible:outline-ring-inset hover:bg-surface-hover text-base-content flex w-full flex-col items-stretch justify-start gap-1.5 rounded-(--radius-card) border-(--card-edge) px-2.5 py-2 text-left whitespace-normal"
 				>
 					<span className="flex min-w-0 items-center gap-2">
 						{shown.mark ??
 							(shown.isDone ? (
-								<CheckIcon className="text-subtle size-(--icon-sm) shrink-0" />
+								<CheckIcon className="text-subtle size-icon-sm shrink-0" />
 							) : (
 								<DotGrid />
 							))}
@@ -61,16 +62,20 @@ export const BackgroundWork: React.FC<{ shell: ShellCx }> = (props) => {
 								shown.isDone ? 'text-muted' : 'text-base-content'
 							)}
 						>
-							{shown.label}
+							{shown.lead ?? shown.label}
 						</span>
 						{others > 0 ? (
-							<span className="text-subtle text-2xs shrink-0 tabular-nums">+{others}</span>
+							<span className="text-subtle shrink-0 text-xs tabular-nums">+{others}</span>
 						) : null}
 					</span>
+					{shown.subject != null ? (
+						// The page's name on a line of its own, the card's whole width, so it is never the part that is cut
+						<span className="text-muted min-w-0 truncate pl-6 text-xs">{shown.subject}</span>
+					) : null}
 					{shown.share != null || shown.detail != null ? (
 						<span className="flex min-w-0 items-center gap-2">
 							{shown.share != null ? (
-								<span className="bg-base-content/11 flex h-1 flex-1 overflow-hidden rounded-full">
+								<span className="bg-fill-selected flex h-1 flex-1 overflow-hidden rounded-full">
 									<span
 										className="bg-primary duration-base h-full rounded-full transition-[width]"
 										style={{ width: `${Math.round(Math.min(1, shown.share) * 100)}%` }}
@@ -80,11 +85,11 @@ export const BackgroundWork: React.FC<{ shell: ShellCx }> = (props) => {
 								<span className="flex-1" />
 							)}
 							{shown.detail != null ? (
-								<span className="text-subtle text-2xs shrink-0 tabular-nums">{shown.detail}</span>
+								<span className="text-subtle shrink-0 text-xs tabular-nums">{shown.detail}</span>
 							) : null}
 						</span>
 					) : null}
-				</button>
+				</Button>
 			</Tooltip>
 		</div>
 	);
@@ -92,7 +97,14 @@ export const BackgroundWork: React.FC<{ shell: ShellCx }> = (props) => {
 
 interface TActivity {
 	key: string;
+	/** What runs, in a sentence, for the tooltip and assistive tech */
 	label: string;
+	/**
+	 * With `subject`, the card's first line in place of `label`, such as "Claude Code is editing", over the subject,
+	 * such as the page's name
+	 */
+	lead?: string;
+	subject?: string;
 	/** How far it is in words, "340 of 552" or "40%", beside the progress bar */
 	detail: string | null;
 	/** How far it is from 0 to 1, for the progress bar, `undefined` while it can't tell */
@@ -161,6 +173,7 @@ function useActivities(shell: ShellCx): TActivity[] {
 function agentActivity(burst: TAgentBurst, shell: ShellCx, workspace: WorkspaceCx): TActivity {
 	const title = workspace.tree.pageTitle(ownerPath(burst.latest));
 	const count = burst.paths.length;
+	const isOne = burst.isActive || count === 1;
 	return {
 		key: 'agent',
 		label: burst.isActive
@@ -168,6 +181,13 @@ function agentActivity(burst: TAgentBurst, shell: ShellCx, workspace: WorkspaceC
 			: count === 1
 				? `${burst.agent} edited ${title}`
 				: `${burst.agent} edited ${count} pages`,
+		// The page's name is what matters, so it gets a line of its own rather than being cut after the agent's
+		lead: isOne
+			? burst.isActive
+				? `${burst.agent} is editing`
+				: `${burst.agent} edited`
+			: undefined,
+		subject: isOne ? title : undefined,
 		detail: null,
 		isDone: !burst.isActive,
 		mark: <ActorMark author={{ kind: 'agent', name: burst.agent }} hasTooltip={false} />,
@@ -242,7 +262,7 @@ const DotGrid: React.FC<{ className?: string }> = (props) => {
 		<svg
 			aria-hidden
 			viewBox="0 0 12 12"
-			className={cn('text-muted size-(--icon-sm) shrink-0', className)}
+			className={cn('text-muted size-icon-sm shrink-0', className)}
 		>
 			{DOTS.map((dot) => (
 				<circle

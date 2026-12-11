@@ -1,154 +1,52 @@
 import React from 'react';
-import { commands, type BlockTab, type BlockView, type ViewBlockChange } from '@/environment';
-import {
-	type TFilterGroup,
-	type TGroupBy,
-	type TSort,
-	type TView,
-	type TViewType
-} from '../database';
-import { layoutOf } from '../layouts';
+import { commands, type ViewBlock } from '@/environment';
+import { useWorkspace } from '../../workspace';
+import type { TView } from '../database';
 
 /**
- * One view of a ` ```kioku-view ` block: a database's saved view shown in a page, with this block's own filters
- * added and its sort, layout, grouping, columns and dragged order replacing the view's, as Rust reads the block
- * (`read_view_blocks`). See crates/kioku-markdown/SPEC.md, "View".
+ * A ` ```kioku.view ` block as Rust reads it (`read_view_block`), one of two things: an inline database, the database
+ * itself with its own views, or a linked view, with views of its own. See crates/kioku-markdown/SPEC.md, "View".
  */
-export type TViewBlockSpec = Omit<BlockView, 'groups'> & { groups?: TFilterGroup[] | null };
-
-/** A tab of a block with `tabs:`: its label and the view it shows */
-export type TViewBlockTab = Omit<BlockTab, 'view'> & { view: TViewBlockSpec };
-
-/** A view block as Rust reads it: the block as one view, and its tabs when it has `tabs:` */
-export interface TViewBlock {
-	view: TViewBlockSpec;
-	tabs?: TViewBlockTab[];
-	/** `show_title: false`, which hides the database's name over the block */
-	isTitleHidden: boolean;
-}
+export type TViewBlock =
+	| Extract<ViewBlock, { kind: 'database' }>
+	| (Omit<Extract<ViewBlock, { kind: 'views' }>, 'views'> & { views: TView[] });
 
 /**
- * The blocks of `sources`, each a block's YAML, as Rust reads them, in their order; `null` until the first are read.
- * While other sources are read, the blocks read last stay, so a block the person changes keeps showing until Rust
- * answers its new text.
+ * The block of the YAML `source`, and what reads it again from other YAML, such as the block's with an edit made,
+ * resolving once it shows. The block is `null` until it is first read; while its source changes, the one read last
+ * stays, so a block the person changes keeps showing until Rust answers. Read again when `databases` changes, since
+ * what doesn't fit them is among the block's diagnostics.
  */
-export function useViewBlocks(sources: readonly string[]): TViewBlock[] | null {
-	const key = JSON.stringify(sources);
-	const [read, setRead] = React.useState<TViewBlock[] | null>(null);
+export function useViewBlock(source: string, databases: unknown): TViewBlockState {
+	const { root } = useWorkspace();
+	const [block, setBlock] = React.useState<TViewBlock | null>(null);
+	// Only the newest read shows, and one it overtakes is done with it, so whoever waits for one finds the block shown
+	const newestRef = React.useRef<Promise<void>>(Promise.resolve());
+
+	const show = React.useCallback(
+		(yaml: string): Promise<void> => {
+			const reading: Promise<void> = commands.readViewBlock(root, yaml).then((read) => {
+				if (reading !== newestRef.current) {
+					return newestRef.current;
+				}
+				const next = read as TViewBlock;
+				setBlock((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
+				return undefined;
+			});
+			newestRef.current = reading;
+			return reading;
+		},
+		[root]
+	);
 
 	React.useEffect(() => {
-		let isCurrent = true;
-		void commands
-			.readViewBlocks(JSON.parse(key) as string[])
-			.then((blocks) => {
-				if (isCurrent) {
-					setRead(blocks as TViewBlock[]);
-				}
-			})
-			.catch((error: unknown) => console.error(error));
-		return () => {
-			isCurrent = false;
-		};
-	}, [key]);
+		show(source).catch((error: unknown) => console.error(error));
+	}, [show, source, databases]);
 
-	return read;
+	return { block, show };
 }
 
-export interface TViewBlockChange {
-	database?: string;
-	/** `null` shows all rows */
-	view?: string | null;
-	filters?: Pick<TView, 'filters' | 'groups'>;
-	/** `null` goes back to the saved view's sort */
-	sorts?: TSort[] | null;
-	type?: TViewType | null;
-	/** `none` turns the view's grouping off; `null` goes back to the saved view's */
-	groupBy?: TGroupBy | 'none' | null;
-	/** `null` goes back to the saved view's columns; an empty list hides every property */
-	columns?: string[] | null;
-	/** `null` goes back to the saved view's */
-	order?: string[] | null;
-	/** The block's own column widths; `null` goes back to the saved view's */
-	widths?: Record<string, number> | null;
-	/** `null` goes back to the view block's default */
-	limit?: number | null;
-	/** Hides the database's name over the block, `show_title: false` */
-	isTitleHidden?: boolean;
-}
-
-/**
- * A change the block's editors made, from the view it showed to the next: only what changed is written, and a
- * value that matches the saved view's goes back to it, so the block stays as short as it can
- */
-export function viewBlockChange(current: TView, next: TView, saved: TView): TViewBlockChange {
-	const same = (a: unknown, b: unknown): boolean =>
-		JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-	const change: TViewBlockChange = {};
-	if (!same(current.filters, next.filters) || !same(current.groups, next.groups)) {
-		change.filters = {
-			filters: next.filters,
-			...(next.groups != null ? { groups: next.groups } : {})
-		};
-	}
-	if (!same(current.sorts, next.sorts)) {
-		change.sorts = same(next.sorts, saved.sorts) ? null : next.sorts;
-	}
-	if (!same(current.groupBy, next.groupBy)) {
-		change.groupBy = same(next.groupBy, saved.groupBy) ? null : (next.groupBy ?? 'none');
-	}
-	if (!same(current.columns, next.columns)) {
-		change.columns = same(next.columns, saved.columns) ? null : (next.columns ?? null);
-	}
-	if (!same(current.order, next.order)) {
-		change.order = same(next.order, saved.order) ? null : (next.order ?? null);
-	}
-	if (!same(current.widths, next.widths)) {
-		// Only the widths the view doesn't have
-		const own = Object.entries(next.widths ?? {}).filter(([name, w]) => saved.widths?.[name] !== w);
-		change.widths = own.length > 0 ? Object.fromEntries(own) : null;
-	}
-	const layout = layoutOf(next);
-	if (layoutOf(current) !== layout) {
-		change.type = layout === layoutOf(saved) ? null : layout.type;
-	}
-	return change;
-}
-
-/**
- * A block's change as Rust writes it into the block's YAML (`with_view_block`), keeping its other keys, comments and
- * formatting, in the words `database.yaml`'s views use
- */
-export function blockChange(change: TViewBlockChange): ViewBlockChange {
-	const patch: NonNullable<ViewBlockChange['patch']> = {};
-	if (change.filters !== undefined) {
-		patch.filters = change.filters.filters;
-		patch.groups = change.filters.groups ?? null;
-	}
-	if (change.sorts !== undefined) {
-		// No sort of its own is the saved view's
-		patch.sorts = change.sorts ?? [];
-	}
-	if (change.type !== undefined) {
-		patch.type = change.type;
-	}
-	if (change.groupBy !== undefined && change.groupBy !== 'none') {
-		patch.groupBy = change.groupBy;
-	}
-	if (change.columns !== undefined) {
-		patch.columns = change.columns;
-	}
-	if (change.order !== undefined) {
-		patch.order = change.order;
-	}
-	if (change.widths !== undefined) {
-		patch.widths = change.widths;
-	}
-	return {
-		...(change.database !== undefined ? { database: change.database } : {}),
-		...(change.view !== undefined ? { view: change.view } : {}),
-		...(change.limit !== undefined ? { limit: change.limit } : {}),
-		...(change.isTitleHidden !== undefined ? { isTitleHidden: change.isTitleHidden } : {}),
-		...(change.groupBy === 'none' ? { isUngrouped: true } : {}),
-		patch
-	};
+interface TViewBlockState {
+	block: TViewBlock | null;
+	show: (yaml: string) => Promise<void>;
 }

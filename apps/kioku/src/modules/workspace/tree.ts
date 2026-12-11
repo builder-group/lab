@@ -178,9 +178,9 @@ function byTitle(a: string, b: string): number {
  * The file list `files`, in the sidebar's order (`file_entries`), with what a write's answer says changed
  * (`TreeChange`): the paths gone leave with everything below them, and each entry of the answer takes its fields and
  * goes where Rust placed it, right after the entry before it in its folder and what is below that, or first in its
- * folder, also one listed already elsewhere in its folder, such as a page placed among its siblings. It takes time in proportion to the list and the change, also for a folder of
- * thousands of rows moved: the list is split by folder once, each entry goes into its folder's list, and the folders
- * are put together again in the list's order.
+ * folder, also one listed already elsewhere in its folder, such as a page placed among its siblings. It takes time in
+ * proportion to the list and the change, also for a folder of thousands of rows moved: the list is split by folder
+ * once, each entry goes into its folder's list, and the folders are put together again in the list's order.
  */
 export function withChange(files: readonly FileEntry[], change: TreeChange): FileEntry[] {
 	const gone = new Set(change.gone);
@@ -258,7 +258,10 @@ export function findNode(nodes: TTreeNode[], path: string): TTreeNode | null {
 	return indexOf(nodes, 'path').get(path) ?? null;
 }
 
-/** The node in `nodes` or below whose children are in `folder`: a page with its folder of subpages, a folder or a database */
+/**
+ * The node in `nodes` or below whose children are in `folder`: a page with its folder of subpages, a folder or a
+ * database
+ */
 export function findHolder(nodes: TTreeNode[], folder: string): TTreeNode | null {
 	return indexOf(nodes, 'folder').get(folder) ?? null;
 }

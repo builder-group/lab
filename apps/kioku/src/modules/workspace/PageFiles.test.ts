@@ -10,7 +10,10 @@ vi.mock('@/environment', async (importOriginal) => {
 	return { ...original, commands: { retitlePage: vi.fn() } };
 });
 
-vi.mock('@/components', () => ({ tellError: vi.fn() }));
+vi.mock('@/components', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@/components')>()),
+	tellError: vi.fn()
+}));
 
 /** A stand-in for the workspace, with the real `PathFollower`, which follows the renames */
 // A write's answer without titles or icons
@@ -33,6 +36,7 @@ function workspace() {
 			entry: () => undefined,
 			lastAsked: 1
 		},
+		content: { propertiesWritten: vi.fn(() => Promise.resolve()) },
 		openPages: { readsBelow: () => Promise.resolve(), follow: vi.fn() },
 		places: { holderOf: () => '' },
 		tabs: { followRename: vi.fn() },
@@ -85,6 +89,27 @@ describe('PageFiles class', () => {
 		await expect(first).resolves.toBe('garden.md');
 		await expect(second).resolves.toBe('untitled.md');
 		expect(retitle.mock.calls.map(([, path]) => path)).toEqual(['ideas.md', 'garden.md']);
+	});
+
+	it('should rename a page once the values being set on it are written', async () => {
+		// Prepare
+		const retitle = vi.mocked(commands.retitlePage);
+		retitle.mockReset();
+		retitle.mockResolvedValueOnce(renamed('ideas.md', 'garden.md'));
+		let land = (): void => {};
+		const parts = workspace();
+		parts.content.propertiesWritten.mockReturnValueOnce(
+			new Promise<void>((resolve) => (land = resolve))
+		);
+
+		// Act
+		const renaming = new PageFiles(parts, writes()).rename('ideas.md', 'Garden');
+		await settled();
+
+		// Assert
+		expect(retitle).not.toHaveBeenCalled();
+		land();
+		await expect(renaming).resolves.toBe('garden.md');
 	});
 
 	it('should list a move from its answer and read no file list after it, only the names it may change', async () => {

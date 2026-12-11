@@ -165,6 +165,16 @@ impl Checker<'_> {
             return;
         }
         self.report.checked += 1;
+        // An empty line is a block of its blank line alone
+        if block.is_empty_line() {
+            let line = self.text[..block.span.start].rfind(['\n', '\r']);
+            let before = &self.text[line.map_or(0, |at| at + 1)..block.span.start];
+            let after = self.text[block.span.end..].starts_with(['\n', '\r']);
+            if !after || !before.chars().all(|c| matches!(c, ' ' | '\t' | '>')) {
+                self.error("empty line", block.span, "isn't a blank line".into());
+            }
+            return;
+        }
         let expected = shape(&block_value(block), None);
         // A block's last line ends with its line ending, which an unclosed fence's text holds
         let ending = line_ending(&self.text[block.span.end..]);

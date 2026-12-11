@@ -32,8 +32,8 @@
 
 /*
  * An equation, Notion's: centered on an 8px-padded box at rest, the pointer saying it opens. Its TeX is edited in a
- * popover under it, a monospace field on the tinted surface with Done on the right, while the box takes the
- * hover tint and the equation follows the typing.
+ * popover under it, the library's floating surface with a monospace field and Done on the right, while the box takes
+ * the pressed fill of a control whose popup is open and the equation follows the typing.
  */
 .kioku-kernel .kioku-source[data-source='popover'] {
 	padding-block: 8px;
@@ -44,7 +44,6 @@
 	> .kioku-source-preview:not(:has(> .kioku-media-empty)) {
 	padding: 4px 8px;
 	border-radius: var(--radius-card);
-	cursor: pointer;
 }
 
 .kioku-kernel .kioku-source[data-source='popover'] .kioku-math-display {
@@ -68,7 +67,7 @@
 	.ProseMirror-focused
 	.kioku-source[data-source='popover'][data-editing]
 	> .kioku-source-preview {
-	background: color-mix(in oklab, var(--base-content) 7%, transparent);
+	background: var(--fill-pressed);
 }
 
 .kioku-kernel .kioku-source[data-source='popover'] > .kk-content {
@@ -77,10 +76,9 @@
 	left: 0;
 	width: min(var(--w-popover), 100%);
 	padding: 8px 84px 8px 10px;
-	border: 0.5px solid color-mix(in oklab, var(--base-content) 13%, transparent);
 	border-radius: var(--radius-overlay);
 	background: var(--overlay);
-	box-shadow: var(--sh-overlay);
+	box-shadow: var(--shadow-overlay);
 }
 
 .kioku-kernel .ProseMirror .kioku-source[data-source='popover'] > .kk-content > .kioku-source-code {

@@ -23,12 +23,16 @@
 	font-size: var(--content-caption);
 	line-height: 1.3;
 	text-align: left;
-	cursor: pointer;
 	transition: background 100ms;
 }
 
+/* A row answers as a list's row does: the hover fill, darker while pressed */
 .kioku-kernel .kioku-contents-row:hover {
-	background: color-mix(in oklab, var(--base-content) 7%, transparent);
+	background: var(--fill-hover);
+}
+
+.kioku-kernel .kioku-contents-row:active {
+	background: var(--fill-pressed);
 }
 
 .kioku-kernel .kioku-contents-row:focus-visible {

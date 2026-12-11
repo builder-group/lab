@@ -5,17 +5,19 @@ import {
 	ChevronDownIcon,
 	DatePicker,
 	DragHandle,
+	EmojiCell,
 	EmojiPicker,
 	GutterHint,
+	isoDay,
 	Picker,
 	PopoverItem,
 	PopoverSubContent,
 	PopoverSubmenu,
 	PopoverSubTrigger,
 	SearchList,
+	type TDateRange,
 	type TSearchListItem
 } from '@/components';
-import { isoDay, type TDateRange } from '@/lib';
 import { Row, Section } from '../kit/Section';
 
 /** The panels that pick a day, an emoji or an item, drawn here on a card as their popover holds them */
@@ -27,7 +29,7 @@ export const Pickers: React.FC = () => (
 		>
 			<Row
 				label="One day"
-				rule="Today is ringed, the day filled; the week starts as Preferences say"
+				rule="Today is ringed, the day filled; the week starts as Kioku settings say"
 				isWide
 			>
 				<DateExample hasEnd hasTime hasFormat />
@@ -55,13 +57,20 @@ export const Pickers: React.FC = () => (
 				rule="Remove shows only while an icon is set; Upload is the caller's. The bar at the foot jumps to a category and marks the one in view, and hides while a search filters the list"
 				isWide
 			>
-				<div className="bg-overlay border-base-content/11 shadow-overlay w-(--w-picker) rounded-(--radius-overlay) border-[0.5px]">
+				<div className="bg-overlay border-separator shadow-overlay w-(--w-picker) rounded-(--radius-overlay) border-[0.5px]">
 					<EmojiPicker
 						onPick={() => undefined}
 						onRemove={() => undefined}
 						className="h-(--h-picker)"
 					/>
 				</div>
+			</Row>
+			<Row
+				label="EmojiCell"
+				rule="One emoji of a grid, the picker's and the : menu's, highlighted as a list's row by the pointer or the keys"
+			>
+				<EmojiCell className="list-row-hover">🌱</EmojiCell>
+				<EmojiCell data-highlighted="">🌿</EmojiCell>
 			</Row>
 		</Section>
 		<Section
@@ -101,7 +110,7 @@ export const Pickers: React.FC = () => (
 		>
 			<Row label="Idle and hovered" rule="Faint until hovered; its tooltip says both what it does">
 				<DragHandle menuKeys="⌘/" />
-				<span className="bg-overlay border-base-content/11 shadow-overlay rounded border-[0.5px] px-2 py-1 text-xs font-medium">
+				<span className="bg-overlay border-separator shadow-overlay rounded border-[0.5px] px-2 py-1 text-xs font-medium">
 					<GutterHint
 						lines={[
 							['Drag', 'to move'],
@@ -125,7 +134,7 @@ const DateExample: React.FC<{
 	const [format, setFormat] = React.useState('default');
 	const [value, setValue] = React.useState<TDateRange | null>({ start: TODAY, end: null });
 	return (
-		<div className="bg-overlay border-base-content/11 shadow-overlay w-(--w-menu-lg) rounded-(--radius-overlay) border-[0.5px] p-2">
+		<div className="bg-overlay border-separator shadow-overlay w-(--w-menu-lg) rounded-(--radius-overlay) border-[0.5px] p-2">
 			<DatePicker
 				value={value}
 				onChange={setValue}
@@ -139,7 +148,7 @@ const DateExample: React.FC<{
 							<PopoverSubTrigger value={DATE_FORMATS.find((f) => f.value === format)?.label}>
 								Date format
 							</PopoverSubTrigger>
-							<PopoverSubContent aria-label="Date format" closeOnClick className="w-(--w-menu-sm)">
+							<PopoverSubContent aria-label="Date format" closeOnClick>
 								{DATE_FORMATS.map((f) => (
 									<PopoverItem
 										key={f.value}
@@ -167,9 +176,9 @@ const SearchExample: React.FC<{ query?: string; onCreate?: boolean }> = (props) 
 	const [query, setQuery] = React.useState(props.query ?? '');
 	const [chosen, setChosen] = React.useState('doing');
 	return (
-		<div className="bg-overlay border-base-content/11 shadow-overlay flex h-56 w-(--w-menu) flex-col rounded-(--radius-overlay) border-[0.5px]">
+		<div className="bg-overlay border-separator shadow-overlay flex h-56 w-(--w-menu) flex-col rounded-(--radius-overlay) border-[0.5px]">
 			<SearchList
-				items={STATUSES.map((item) => ({ ...item, isSelected: item.value === chosen }))}
+				items={STATUSES.map((item) => ({ ...item, isChecked: item.value === chosen }))}
 				query={query}
 				onQueryChange={setQuery}
 				onSelect={setChosen}

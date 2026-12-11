@@ -8,10 +8,12 @@ import {
 	type Moved,
 	type PageTitles,
 	type TreeChange,
-	type WorkspaceSettings
+	type WorkspaceSettings,
+	type WrittenTitle
 } from '@/environment';
 import { isoDay } from '@/lib';
-import { titleOrUntitled } from './page-file';
+import type { TLine, TMdInline } from '../editor';
+import { pageName } from './page-file';
 import { movedPath } from './PathFollower';
 import { buildTree, withChange, withMoves, type TShownMove } from './tree';
 
@@ -36,8 +38,8 @@ export class FileTree {
 	readonly $files = createState<FileEntry[]>([]);
 	/** Titles of pages and databases by path, in words as they show today, see `commands.pageTitles` and `titleOf` */
 	readonly $fileTitles = createState<Readonly<Record<string, string>>>({});
-	/** Titles as `title:` holds them, by path, where they aren't their words, see `writtenTitleOf` */
-	private written: Readonly<Record<string, string>> = {};
+	/** Titles as their pages write them, by path, where they aren't their words, see `writtenTitleOf` and `titleLine` */
+	private written: Readonly<Record<string, WrittenTitle>> = {};
 	/**
 	 * The sidebar's tree. A database's rows and templates are in its folder, whose pages the sidebar doesn't list: like
 	 * Notion's, the sidebar shows a database's views under it (`Sidebar`), rows show in those views and templates open
@@ -62,6 +64,11 @@ export class FileTree {
 	readonly $favorites = createState<string[]>([]);
 	/** The workspace's types of the properties of pages outside a database, from kioku.yaml, as Rust reads them */
 	readonly $plainTypes = createState<DatabaseProperty[]>([]);
+	/**
+	 * Whether the workspace's files are in a newer format than this Kioku's, as kioku.yaml says, so nothing here
+	 * changes them, see `useIsReadOnly`
+	 */
+	readonly $isReadOnly = createState(false);
 	/** The workspace's name: `name:` in kioku.yaml, else its folder's name */
 	readonly $name: ReturnType<typeof createState<string>>;
 
@@ -121,8 +128,32 @@ export class FileTree {
 	}
 
 	/**
+	 * The page or database folder whose icon `path` shows, `null` when it shows none: its own, else that of what is one
+	 * with it, the database a page introduces (`Daily.md` beside `Daily/`) or the page that introduces a database
+	 */
+	iconOwner(path: string): string | null {
+		const icons = this.$icons.get();
+		const companion = this.entry(path)?.companion;
+		return icons[path] != null
+			? path
+			: companion != null && icons[companion] != null
+				? companion
+				: null;
+	}
+
+	/** What `path` shows as: a database also for the page that introduces it, and a page for anything not listed */
+	shownKind(path: string): 'page' | 'database' | 'folder' {
+		const entry = this.entry(path);
+		if (entry?.kind === 'database' || entry?.kind === 'folder') {
+			return entry.kind;
+		}
+		const isDatabase = entry?.companion != null && this.entry(entry.companion)?.kind === 'database';
+		return isDatabase ? 'database' : 'page';
+	}
+
+	/**
 	 * A page's or database's title in words as it shows today, `""` for an untitled one, as Rust reads it
-	 * (`commands.pageTitles`): a date mention as Today or "3 Dec 2026", a page link as its page's title. For a path
+	 * (`commands.pageTitles`): a date mention as Today or "Dec 3, 2026", a page link as its page's title. For a path
 	 * gone since, the title it had. A plain folder, and a path Rust never read, such as one only an old version had, is
 	 * called by its name.
 	 */
@@ -132,14 +163,22 @@ export class FileTree {
 		);
 	}
 
-	/** A page's title as it shows, "Untitled" for an untitled one. The workspace's `kioku.yaml` is its settings. */
+	/** A page's title as it shows, "New page" for an untitled one. The workspace's `kioku.yaml` is its settings. */
 	pageTitle(path: string): string {
-		return path === SETTINGS_FILE ? 'Workspace settings' : titleOrUntitled(this.titleOf(path));
+		return path === SETTINGS_FILE ? 'Workspace settings' : pageName(this.titleOf(path));
 	}
 
 	/** A page's title as `title:` holds it, its mentions and links included, which a rename's Undo gives back */
 	writtenTitleOf(path: string): string {
-		return this.written[path] ?? this.titleOf(path);
+		return this.written[path]?.title ?? this.titleOf(path);
+	}
+
+	/** A page's title where it is typed, with its mentions and links */
+	titleLine(path: string): TLine {
+		const written = this.written[path];
+		return written != null
+			? { parts: JSON.parse(written.parts) as TMdInline[] }
+			: { text: this.titleOf(path) };
 	}
 
 	/** Reads the files and what goes with them again, see the class */
@@ -215,7 +254,8 @@ export class FileTree {
 		if (settings == null) {
 			return;
 		}
-		const { favorites, propertyTypes, name } = settings;
+		const { favorites, propertyTypes, name, isNewer } = settings;
+		this.$isReadOnly.set(isNewer);
 		if (JSON.stringify(propertyTypes) !== JSON.stringify(this.$plainTypes.get())) {
 			this.$plainTypes.set(propertyTypes);
 		}
@@ -227,8 +267,8 @@ export class FileTree {
 
 	/**
 	 * Takes how a write changed the files, from its answer, at once, with the titles and icons of what it lists: a read
-	 * asked before it is dropped, as an older answer. `moves` are what the write moved, whose titles and icons go with
-	 * them, unless the answer names them at the new path.
+	 * asked before it is dropped, as an older answer. `moves` are what the write moved, whose titles, icons and places
+	 * in Favorites go with them, unless the answer names them at the new path.
 	 */
 	take(change: TreeChange, moves: readonly Moved[] = []): void {
 		const read = ++this.asked;
@@ -240,10 +280,20 @@ export class FileTree {
 			change.gone.some((gone) => path === gone || path.startsWith(`${gone}/`));
 		const kept = <T>(byPath: Readonly<Record<string, T>>): Record<string, T> =>
 			Object.fromEntries(Object.entries(followed(byPath, moves)).filter(([path]) => !isGone(path)));
-		this.written = { ...kept(this.written), ...titles.written };
+		// A title the answer names without how it is written is its words
+		const written = Object.entries(kept(this.written)).filter(
+			([path]) => titles.shown[path] == null
+		);
+		this.written = { ...Object.fromEntries(written), ...titles.written };
 		this.$icons.set({ ...kept(this.$icons.get()), ...icons });
 		// A path gone keeps its title as a former one, see `takeTitles`
 		this.takeTitles({ ...kept(this.$fileTitles.get()), ...titles.shown });
+		// Rust's op named the favorites at their new paths in kioku.yaml; until it is read again they would show as
+		// gone, and the rows below Favorites would move under the pointer
+		const favorites = this.$favorites.get();
+		if (favorites.some((path) => movedPath(path, moves) !== path)) {
+			this.$favorites.set(favorites.map((path) => movedPath(path, moves)));
+		}
 		const files = withChange(this.$files.get(), change);
 		if (!isSameList(files, this.$files.get())) {
 			this.$files.set(files);

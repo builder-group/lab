@@ -6,11 +6,11 @@ How blocks are declared for the editor, `src/modules/editor`, and how to add one
 
 Each built-in block is a folder under `src/modules/editor/blocks/`, such as `toggle/` or `code/`, holding its spec and, when it has any, the React parts of its view. `blocks/index.ts` lists them in `BUILT_IN_BLOCKS`, in the order the menus show them, and `built-in.ts` makes them the `BlockRegistry` an editor reads unless its `registry` prop names another. Everything the kernel and the chrome know of blocks, the `/` menu, Turn into, Settings › Shortcuts and the outline included, they ask the registry an editor was given.
 
-````txt
+```txt
 src/modules/editor/blocks/
 ├── index.ts            BUILT_IN_BLOCKS
 ├── text/text.ts        a spec without a view of its own
-├── code/               a spec (`code.tsx`) and its hover toolbar, `CodeToolbar`, the language picker with wrap, copy
+├── code/               a spec (`code.tsx`) and its hover toolbar, `CodeToolbar`, the language picker with copy
 │                       and ⋯
 ├── math/               a spec and its preview, `MathView`, the equation rendered by KaTeX, which loads when a page first
 │                       shows math
@@ -18,9 +18,9 @@ src/modules/editor/blocks/
 ├── audio/              audio in a player under its name and size
 ├── pdf/                a PDF in the window's viewer, its height dragged
 ├── file/               a file beside the page, Notion's row with an icon by kind, its name, size and caption
-├── bookmark/           a web bookmark, Notion's card, from a ` ```kioku-bookmark ` fence
-├── embed/              another site's frame from a ` ```kioku-embed `, loaded as it comes into view or on a click,
-│                       saying why while it waits, and `providers.ts`, the sites it knows
+├── bookmark/           a web bookmark, Notion's card, from a link with `{show=card}`
+├── embed/              another site's frame from a link with `{show=embed}`, loaded as it comes into view or on
+│                       a click, saying why while it waits, and `providers.ts`, the sites it knows
 ├── table/              a spec only: a table's cells, handles and source preview are the kernel's
 ├── synced/             Notion's synced block, the original `:::synced ^id` with its label "Editing original", and
 │                       `embedded`, a copy or any other `![[page#^id]]`, drawn by the host's references
@@ -28,9 +28,9 @@ src/modules/editor/blocks/
 ├── media/              parts media blocks share, not a block: `BlockToolbar`, Notion's hover toolbar,
 │                       `MediaPlaceholder`, the empty bar with its Upload and Link popover, `FrameWaiting`, a frame that
 │                       waits or that its site refuses, `MediaCaption`, a file's
-│                       kind and size, the width and height handles, a fence's YAML settings and a link's preview
+│                       kind and size, the width and height handles, and a link's preview
 └── …
-````
+```
 
 A block's views are React components of its folder, such as `CodeToolbar`, `MathView` or `CalloutIcon`; the spec hands each to the block view through a thin adapter that takes `TBlockPartProps`. Blocks reach the rest of the app through `TBlockHost` (`spec/host.ts`), see [the host](#the-host).
 
@@ -38,17 +38,17 @@ A block's look is CSS in its folder, named after it, such as `code/code.css`. `k
 
 ## What a block may import
 
-A block builds only on the block core, `spec/index.ts`: `defineBlock` and the spec's types, `TBlockPartProps` and the host's capabilities, `useBlockAction`, `optionValue`, `BlockIcon` for an icon its spec names, and `useCodeWrap`, the kernel's wrap setting that code blocks show. Besides the core, a file in a block's folder imports only:
+A block builds only on the block core, `spec/index.ts`: `defineBlock` and the spec's types, `TBlockPartProps` and the host's capabilities, `useBlockAction`, `optionValue`, `BlockIcon` for an icon its spec names, and `useCodeWrap`, the kernel's wrap preference that code blocks show. Besides the core, a file in a block's folder imports only:
 
 - its own folder
 - `blocks/media`, the parts media blocks share
 - `@/components`, `@/lib` and `@/hooks`, the app's UI components, their helpers and its shared hooks
 - `react`, and from `lucide-react` only `createLucideIcon` and its node type, for drawing an icon Lucide lacks; Lucide's own icons come from `@/components` as `…Icon`
-- its own render library, listed by folder in `BLOCK_LIBRARIES`: KaTeX for math, Mermaid for diagrams, `yaml` for the media parts' fence settings
+- its own render library, listed by folder in `BLOCK_LIBRARIES`: KaTeX for math and Mermaid for diagrams
 
 The rest is the kernel's or the app's: `model/`, `markdown/`, `view/`, `ops/`, `chrome/`, `state/`, ProseMirror, the other modules and `@/environment`. What a block needs from them comes through its part props and the host. So the kernel can change its schema, views and calls to the crate without touching a block, and a block could later come from outside the app, where it gets nothing else. A block that needs something new gets it added to the core, as a part prop or a host capability, rather than an import.
 
-Some of what built-ins show is the kernel's, so no block folder holds kernel code. Code blocks' colors are a ProseMirror plugin, `view/highlight.ts`, with Shiki in a worker, for the block claiming every code language. A table's cells, handles and source preview are in `view/`. The wrap setting is device state in `state/code-wrap.ts`, which the editor shows as `data-code-wrap`.
+Some of what built-ins show is the kernel's, so no block folder holds kernel code. Code blocks' colors are a ProseMirror plugin, `view/highlight.ts`, with Shiki in a worker, for the block claiming every code language. A table's cells, handles and source preview are in `view/`. The wrap preference, on by default, is device state in `state/code-wrap.ts`, which the editor shows as `data-code-wrap`.
 
 `kioku/block-imports` in `eslint.module-boundaries.js` checks this in `pnpm lint`. `blocks/index.ts` may import every block folder, and tests are exempt, since they drive the kernel.
 
@@ -59,7 +59,7 @@ A block is a `TBlockDefinition` (`src/modules/editor/spec/types.ts`), made with 
 ```ts
 import { defineBlock } from '../../spec';
 
-// `:::toggle Title {level=2}` … `:::`; `level` 1 to 3 makes a toggle heading
+// `:::toggle Title {heading=2}` … `:::`; `heading` 1 to 3 makes a toggle heading
 export const toggle = defineBlock({
   id: 'toggle',
   label: 'Toggle list',
@@ -68,17 +68,17 @@ export const toggle = defineBlock({
   icon: 'list-collapse',
   markdown: { directive: 'toggle' },
   content: { line: 'richText', holds: 'blocks' },
-  attrs: { level: { type: 'number' } },
+  attrs: { heading: { type: 'number' } },
   colors: true,
   slash: [
     { id: 'toggle', label: 'Toggle list', hint: '>', keywords: ['details', 'collapse'] },
-    { id: 'toggle-h1', label: 'Toggle heading 1', attrs: { level: 1 } }
+    { id: 'toggle-h1', label: 'Toggle heading 1', attrs: { heading: 1 } }
   ],
   shortcuts: [{ typed: ['> '], keys: 'Mod-Alt-7' }],
   placeholder: 'Toggle',
-  placeholderWhen: { level: 'Toggle heading {level}' },
+  placeholderWhen: { heading: 'Toggle heading {heading}' },
   emptyHint: 'Empty toggle. Click or drop blocks inside.',
-  traits: { open: { whenNew: true }, exitsWhenEmpty: true, heading: 'level' },
+  traits: { open: { whenNew: true }, exitsWhenEmpty: true, heading: 'heading' },
   view: { lead: 'triangle', className: 'kioku-toggle' }
 });
 ```
@@ -94,13 +94,14 @@ Everything but `view` and `fromUrl` is plain data: icons by name from the set in
   - `{ native: 'embed' }` for a paragraph holding only an embed, `![[page]]` or `![[page#^id]]`, whose `target` and `block` are its attributes, as the crate's `embed_of` reads one
   - `{ native: 'image' }` for a paragraph holding only an image, `![alt](src "title")`, claimed before text; with `extensions`, only images whose file ends so, as a video claims `mp4`
   - `{ directive: name }` for `:::name Title {attrs}` … `:::`, a block holding Markdown
-  - `{ fence: name }` for ` ```kioku-name ` with settings inside; the crate names it without `kioku-`, so the database view is `{ fence: 'view' }`
-  - with `owner` and `version`, a third party's directive or fence, `:::owner-name@N` or ` ```owner-name@N `, such as `{ fence: 'chart', owner: 'acme', version: 1 }`; Kioku's own leave both out, since `kioku-format` owns their versions
+  - `{ native: 'link', show }` for a paragraph holding only a web address with `{show=card}` or `{show=embed}`, as the crate's `shown_link` reads one; the link's address, text and title are its `src`, `name` and `title`
+  - `{ fence: name, version: N }` for ` ```kioku.name@N `, a block of data, so the database view is `{ fence: 'view', version: 1 }`
+  - with `owner` and `version`, another owner's directive, `:::owner.name@N`, such as `{ directive: 'quiz', owner: 'acme', version: 2 }`, 1 without one; Kioku's own directives leave both out, since the workspace's version covers them
   - `{ code: lang }` for a code fence in one language, such as `mermaid`, `*` for every language no other block claims
 - **`content`**, what the block holds: `'none'` (an atom, such as a divider, an image or a database view, whose settings are its atom's text), `{ line: 'richText' }` (text, headings), `{ line: 'richText', holds: 'blocks' }` (list items, toggles, callouts, quotes), `{ code: true }`, plain text such as code or an equation's TeX, where `initial` is the source a new one starts with, or `{ table: { columns, rows } }`, cells of rich text, a new one that many columns and rows, the header included. Only forms Markdown can nest under may hold blocks, so Tab and drops into text and headings are refused, as the file couldn't hold them. Each form takes one `content`, see below.
 - **`attrs`**, the block's attributes with their types and defaults. A native form's own fields are attributes too: a heading's `level`, a to-do's `checked`, an item's `number`, a callout's `kind`, a code block's `info`, an image's `src`, `alt` and `title`. Every other attribute is read from and written to `{key=value}` at the end of the block's first line, or after an image or a file's link. Keys no spec reads, ids and classes are kept as written.
 - **`colors`**: the block takes Notion's `color` and `background`, which Color in the block menu sets and Turn into keeps.
-- **`slash`**: its rows in the `/` menu and Turn into, each with the attributes it presets, such as `h2` for a heading of level 2. `suggested` places a row among the `/` menu's Suggested, after the blocks used last on the device, as Quote is first. **`group`** is the `/` menu's group they show in, `Basic blocks` by default; a group no built-in names follows the built-ins' groups.
+- **`slash`**: its rows in the `/` menu and Turn into, each with the attributes it presets, such as `h2` for a heading of level 2. `about` says what it makes in one short sentence, shown beside the row once the pointer or the keys rest on it, for a block whose name doesn't say it. `suggested` places a row among the `/` menu's Suggested, after the blocks used last on the device, as Quote is first. **`group`** is the `/` menu's group they show in, `Basic blocks` by default; a group no built-in names follows the built-ins' groups.
 - **`shortcuts`**: each `typed` and `keys` with the attributes it presets.
   - `typed` is text that ends with a space, such as `# `, typed at the start of a line of text, a heading or an item, which turns the line into the block. Text without a space at its end, such as the divider's `---` or code's three backticks, works as it is typed and only as a whole line of text. A block without a line, such as a divider, takes the line's place with an empty line below.
   - `keys` turns the caret's block, or the selected blocks, into it, such as ⌘⌥1 for Heading 1.
@@ -111,13 +112,13 @@ Everything but `view` and `fromUrl` is plain data: icons by name from the set in
   - `open`: it opens and closes like a toggle, as view state the editor keeps outside the file (`state/view-state.ts`). ⌘Enter and a `triangle` lead open and close it, ⌘⌥T opens or closes every one on the page, Tab into a closed one opens it, and arrows and Delete pass by its nested blocks while it is closed. `whenNew` opens a new one.
   - `check`: a boolean attribute that ⌘Enter and a `checkbox` lead flip, the to-do's `checked`; `data-checked` shows it. `defineBlock` throws when it names no boolean attribute.
   - `exitsWhenEmpty`: Enter on an empty one turns it into text, and one nested in an item lifts a level first, as lists, to-dos, toggles and quotes do.
-  - `heading`: the number attribute, `level`, that makes the block a heading of the page's outline at that level, which Contents, a table of contents and `[[Page#Heading]]` list: a heading always, by its default, and a toggle once it has a level.
+  - `heading`: the number attribute, a heading's `level` or a toggle's `heading`, that makes the block a heading of the page's outline at that level, which Contents, a table of contents and `[[Page#Heading]]` list: a heading always, by its default, and a toggle once it has one.
   - `layout`, `columns` or `column`, for a block whose line never shows and that lays out its blocks. Turn into skips it, blocks dropped beside a column join its row, a column's `width` is its share of the row, and the `/` menu makes a row of `count` columns.
   - `synced`, an original other pages show through embeds of its anchor, as Notion's synced block. Its line never shows and it holds blocks, an empty line when it holds nothing yet: the `/` menu makes one around an empty line, Turn into wraps the selected run in one through the host's references, which write its anchor, and Delete goes to its parts as their `delete` action, so they ask first while other pages show it.
 - **`actions`**: the block's own rows, first in its block menu under its name, as Notion's image has Replace, Caption and Full screen. `keys` runs one on the selected block and shows beside it in the menu, such as ⌥⌘M for Caption, `CAPTION_ACTION`, which every block with a caption shares, and Space and ⌘Enter run the `primary` one, the image's Full screen. The chrome sends a picked action to the block's element as an event, and its parts carry it out through `useBlockAction` (`spec/actions.ts`), so neither holds the other.
-- **`options`**: the settings a person changes, as data: a `choice` of values, each with its label and icon, or a `boolean` switch, with the `default` that is written as nothing, `stored` as one of the block's `attrs` or as a key of a fence's YAML, which the format's writer changes. Each shows in one place, its `place`: `menu`, the default, where the block menu draws it for every block alike, after the block's own rows, a choice as a submenu of its values and a switch with a check (`BlockMenu`, through `BlockActions.setOption`), or `toolbar`, where the block's part draws it in its hover toolbar with `ToolbarOption` from `blocks/media`, a choice as a button opening its values, as Notion's image has Align there and not in its menu. A toolbar option is stored as an attribute, since the part changes it through `setAttrs`. `defineBlock` throws for an option its block can't store.
+- **`options`**: the settings a person changes, as data: a `choice` of values, each with its label and icon, or a `boolean` switch, with the `default` that is written as nothing, each one of the block's `attrs`. Each shows in one place, its `place`: `menu`, the default, where the block menu draws it for every block alike, after the block's own rows, a choice as a submenu of its values and a switch with a check (`BlockMenu`, through `BlockActions.setOption`), or `toolbar`, where the block's part draws it in its hover toolbar with `ToolbarOption` from `blocks/media`, a choice as a button opening its values, as Notion's image has Align there and not in its menu. `defineBlock` throws for an option its block can't store.
 - **`files`**: the files a paste or a drop makes this block for. `accept` is an `<input>`'s, such as `image/*` or `.mp4,.mov`, or `*` for any file, the saved file's path is its `src`, and `nameAs` names the attribute its file name goes in, as a file block's `name` or a PDF's `alt`. The file is saved beside the page and the first block in `BUILT_IN_BLOCKS` accepting it takes it, so an image is an image, a video a video, a PDF a PDF and audio audio, and the file block accepts the rest. A file the host refuses, such as one too large for the backup, makes no block.
-- **`fromUrl`**: a row of the paste menu a web address pasted alone on an empty line opens, after Mention and URL: `label` for the address, `null` when the block can't show it, and a block made from it starts with the address as its `url:` setting, written by Rust. The bookmark offers every address, the embed the sites it knows.
+- **`fromUrl`**: a row of the menu a pasted web address opens, between Mention and URL: `label` for the address, `null` when the block can't show it, and a block made from it starts with the address as its `src`. The bookmark offers every address, the embed the sites it knows.
 - **`view`**: how the block shows.
   - `lead`, what stands left of its first line (`bullet`, `number`, `checkbox` or `triangle`), or `resize`, a column's bar on its left edge that shares the row with the column before it, and `leadPart`, a React part drawn there in place of a lead, such as the callout's emoji with its picker. Blocks with a `number` lead next to each other count as one run, from the first one's `number`.
   - `className` and `dataType`, which its CSS reads, such as `kioku-code`, or `kioku-source` with `data-type="math_block"`, which blocks with a preview share
@@ -131,28 +132,28 @@ Each Markdown form holds one kind of `content`, the one the reader makes and the
 | --------------------------------------- | --------------------------------------- | --------------------- |
 | `paragraph`, `heading`                  | `{ line: 'richText' }`                  | yes                   |
 | `item`, `quote`, `callout`, `directive` | `{ line: 'richText', holds: 'blocks' }` | yes                   |
-| `image`, `file`                         | `'none'`                                | yes                   |
+| `image`, `file`, `link`                 | `'none'`                                | yes                   |
 | `embed`                                 | `'none'`                                | none                  |
 | `code`                                  | `{ code: true }`                        | yes, after its `info` |
 | `math`                                  | `{ code: true }`                        | none                  |
 | `table`                                 | `{ table }`                             | none                  |
-| `rule`, `fence`                         | `'none'`                                | none                  |
+| `fence`                                 | `'none'`                                | yes                   |
+| `rule`                                  | `'none'`                                | none                  |
 
 `defineBlock` throws for any other pair, and for `attrs` or `colors` on a form without `{attrs}`, since the writer would drop them. `BlockRegistry` throws for two blocks with one id, one `/` id or one Markdown form, such as two `:::chart` directives or two images claiming `mp4`.
 
 ### Parts
 
-A part is a React component taking `TBlockPartProps`: the block's attributes and source, whether it is selected, whether it was made in this editor rather than read (`isNew`, so an empty media block opens its popover), and the changes it may make, `setAttrs`, `setSource` (an atom's settings or a block's code), `remove`, `edit` (the caret into its source), `select` (the block in blue, as a click on an image) and `openMenu` (the block menu, as a toolbar's ⋯), with `imageUrl` for images linked by path, `outline`, the page's headings as the editor holds them with `watch` and `reveal`, which the table of contents lists, `anchor`, the id of the block's anchor as read, and `place`, its place in the page's text once every change is saved, which the host's references take, and the portal context, `host`, `pagePath` and `readOnly`. Through `host` it reaches the app, see [the host](#the-host). `setSource` takes `{ isUndone: false }` for what completes the change that made the block, such as a fetched preview, so Undo takes both back together. The block view renders parts through `BlockPortals` and gives them new props as the block changes; a block whose kind changes to one with other parts gets a new view. Clicks inside parts never reach ProseMirror, so the caret stays where it was.
+A part is a React component taking `TBlockPartProps`: the block's attributes and source, whether it is selected, whether it was made in this editor rather than read (`isNew`, so an empty media block opens its popover), and the changes it may make, `setAttrs`, `setSource` (an atom's settings or a block's code), `remove`, `edit` (the caret into its source), `select` (the block in blue, as a click on an image) and `openMenu` (the block menu, as a toolbar's ⋯), with `imageUrl` for images linked by path, `outline`, the page's headings as the editor holds them, with `watch`, called only when a heading changes, and `reveal`, which the table of contents lists, `anchor`, the id of the block's anchor as read, and `place`, its place in the page's text once every change is saved, which the host's references take, and the portal context, `host`, `pagePath` and `readOnly`. Through `host` it reaches the app, see [the host](#the-host). `setAttrs` takes `{ isUndone: false }` for what completes the change that made the block, such as a fetched preview, so Undo takes both back together. The block view renders parts through `BlockPortals` and gives them new props as the block changes; a block whose kind changes to one with other parts gets a new view. Clicks inside parts never reach ProseMirror, so the caret stays where it was.
 
 ### The host
 
 `TBlockHost` (`spec/host.ts`) is the app as blocks see it, in capabilities named for what they do for any block, never for the block that asks. A place that can't give one leaves it out, as a review's read-only part has no files, and a block shows what it can without it.
 
 - `links`: `openPage` opens the page a `[[link]]` names, `openUrl` a web link in the browser, and `watchIcon` follows a link's page icon and title
-- `settings`: a fenced block's YAML, read and changed line by line by the format's writer in Rust, never by the window
 - `files`: `add` saves an uploaded file beside the page, `reveal` shows a linked one in Finder, `open` opens it in its app and `info` reads its size and whether it can go to the backup, each left out where the place can't
 - `web`: `preview` fetches once what a link's page says, keeping the images a card or a poster needs beside the page, and `frames` says when frames of other sites load, the device's Load embeds, where the app serves the page YouTube plays through, whether a site refuses frames, and where the app serves a refused PDF for the window's viewer
-- `database`: `View`, the database module's view a ` ```kioku-view ` block shows
+- `database`: `View`, the database module's view a ` ```kioku.view ` block shows
 - `references`: what refers to a block by its anchor, written by Rust: `anchor`, `sync`, `unsync` and `deleteOriginal` of blocks by their places, each change beyond an anchor one step of the editor's history, `copyLink` of a link to a block or a copy of it, `shownIn`, the pages showing a block, and two parts of the page module, `Embed`, what an embed shows, read from its original as it is now, and `ShownIn`, the label over a synced block listing the pages showing it
 
 A block that needs something new gets a capability, or a member of one, named for what it does, rather than a member for itself. A custom block will be granted the capabilities it declares.
@@ -176,33 +177,33 @@ An inline node is written as read while its fields are the same, so `[[Page|labe
 
 A built-in block takes these, and nothing in `kioku-markdown`, the kernel, the chrome or `kioku mcp`:
 
-1. **Its form.** Prefer a CommonMark or GFM form. A block with Markdown inside is a container, `:::name`; a block configured only by settings is a fence, ` ```kioku-name `. The grammar is fixed: a block extends it by name, never by syntax, and never claims a code language, a callout kind or a pattern of text, see [custom blocks](decisions/custom-blocks.md).
+1. **Its form.** Prefer a CommonMark or GFM form. A block with Markdown inside is a container, `:::name`; a block drawn from data is a fence, ` ```kioku.name `. The grammar is fixed: a block extends it by name, never by syntax, and never claims a code language, a callout kind or a pattern of text, see [why pages are written this way](../crates/kioku-markdown/DESIGN.md).
 2. **Its folder,** `src/modules/editor/blocks/<name>/`: the spec, written with `defineBlock`, with its description, examples, icon by name, options and the `traits` of the behavior it shares with a built-in, such as `open` for a block that folds, and its parts, importing the editor only from `../../spec` (see [what a block may import](#what-a-block-may-import)). An icon the set lacks is added to `spec/icons.ts`.
 3. **The list,** `BUILT_IN_BLOCKS` in `blocks/index.ts`, in the order the menus show it.
 4. **Its look,** a CSS file in its folder, by its `data-kind` or its `view.className`, imported in `kernel.css` among the blocks. The block view sets `data-kind`, `data-type`, `data-level`, `data-color`, `data-background`, `data-checked`, `data-empty` (no nested blocks) and `data-open`, and `data-editing` while the caret is in a block with a preview.
 5. **Its data for agents,** `src-tauri/src/modules/agents/blocks.gen.json`, which `pnpm test` writes again from the spec; commit it.
-6. **Its format,** a section of the [body spec](../crates/kioku-markdown/SPEC.md#10-the-blocks), with a container's or a fence's name among its identities and reserved names. A fence also gets its family in `kioku-format`'s `versions.rs`, which gives the window its version through the bindings, and, when its YAML holds files beside the page, its keys in `block_settings.rs`, so a page's move takes them along.
+6. **Its format,** a section of the [body spec](../crates/kioku-markdown/SPEC.md#10-the-blocks), with a container's or a fence's name among its identities and reserved names.
 7. **Its behavior,** a line in [behavior](behavior.md) with the e2e test that holds it.
 
 `blocks.test.ts` reads each example as the block and writes it back byte for byte, so the examples are the block's first test. Add a unit test there of an edit when the block writes something of its own; the tests ask the crate itself, so nothing is recorded, see [testing](testing.md#unit-tests). Keys the traits don't cover are the kernel's, by the Markdown form: Enter goes on inside a callout, below a quote and after a heading (`ops/keys.ts`).
 
 ### What a custom block will get
 
-A custom block, `owner-name@N`, follows the same contract and gets the same derivation: its spec as data, with its owner and version on its form, its description, examples, options and icons by name, read, written, keyed, menued and nested by the kernel as a built-in is, a frame or source block where a device lacks it, and the host's capabilities it declares. It doesn't get what only a built-in has: a native Markdown form, a family in `kioku-format`, a place in `kernel.css`'s order or a React part in the window's process; how its view runs is decided with the first one, see [custom blocks](decisions/custom-blocks.md).
+A custom block, `owner.name`, follows the same contract and gets the same derivation: its spec as data, with its owner and version on its form, its description, examples, options and icons by name, read, written, keyed, menued and nested by the kernel as a built-in is, a frame or a code block where a device lacks it, and the host's capabilities it declares. It doesn't get what only a built-in has: a native Markdown form, a place in `kernel.css`'s order or a React part in the window's process; how its view runs is decided with the first one, see [custom blocks](decisions/custom-blocks.md).
 
 `blocks/frame.test.ts` declares a directive and a fence that aren't built in and checks the same round trip for them, so the kernel's derivation is tested apart from any built-in.
 
-A container directive nobody has declared, such as a third party's `:::acme-quiz@1`, is a frame: the `frame` spec claims every directive no other spec does, with `directive: '*'`, so its title and blocks stay editable under a label with its name, and it is written back with its name and attributes as they were (see [blocks a reader doesn't know](../crates/kioku-markdown/SPEC.md#97-blocks-a-reader-doesnt-know)). A fenced block nobody has declared, such as a third party's ` ```acme-chart@1 `, stays a source block: it keeps its bytes and moves like any block, so a page never loses one.
+A container directive nobody has declared, such as another app's `:::acme.quiz`, is a frame: the `frame` spec claims every directive no other spec does, with `directive: '*'`, so its title and blocks stay editable under a label with its name, and it is written back with its name and attributes as they were (see [blocks a reader doesn't know](../crates/kioku-markdown/SPEC.md#97-blocks-a-reader-doesnt-know)). A fence is a block only when its word is Kioku's, so another app's ` ```acme.chart ` is a code block, and one of Kioku's nobody has declared, such as a newer version's, stays a source block under "This block needs a newer Kioku": it keeps its bytes and moves like any block, so a page never loses one, and the rest of the page and workspace stays editable.
 
-A block in a newer version than its spec knows is never claimed by that spec, so an older Kioku never rewrites it: a container falls to the frame and a fenced block stays a source block, each written back byte for byte. `spec/identity.ts` reads every directive's and fence's identity one way, its owner, name and version, and a spec claims its identity up to the version it knows: Kioku's fences up to the version `kioku-format` gives (`FENCE_VERSIONS` in the bindings), Kioku's containers by their bare names, versioned with the workspace, and a third party's up to the `version` its form declares. A block read in an older version it knows is written back in that version.
+A block in a newer version than its spec knows is never claimed by that spec, so an older Kioku never rewrites it: a container falls to the frame and a fenced block stays a source block, each written back byte for byte. `spec/identity.ts` reads every directive's and fence's identity one way, its owner, name and version, and a spec claims its identity up to the `version` its form declares: Kioku's fences and another owner's directives alike. Kioku's containers are bare names, versioned with the workspace. A block read in an older version it knows is written back in that version.
 
 ## The menus
 
-The `/` menu, Turn into, the block menu and the selection toolbar are the popups of `src/modules/editor/chrome`. They list the specs: `MenuCatalog` (`chrome/catalog.ts`) turns each spec's `slash` entries and each inline definition into a `TMenuEntry`, by id, and the chrome runs a picked entry through the spec it came from. Turn into offers the blocks with a line or code, but not tables, and Synced block wraps the run rather than turning each block. Every block's menu has Copy link to block after Color, in Notion's order, which the chrome carries out through the host's references: the block gets an anchor and `[[page#^id]]` is copied. A table's has Turn into database, which the chrome asks of its host, `turnIntoDatabase`, and Rust's `TableToDatabase` writes. The popups place themselves through `chrome/placement.ts`, inside the content area, so they never cover the blocks they act on, the page's title, the sidebar or the top bar. They never scroll the page to fit: a popup's field focuses through `focusOnMount` and its highlighted row scrolls into view through `scrollIntoList` (`src/lib/popup-scroll.ts`), since `autoFocus` and `scrollIntoView` scroll every ancestor.
+The `/` menu, Turn into, the block menu and the selection toolbar are the popups of `src/modules/editor/chrome`. They list the specs: `MenuCatalog` (`chrome/catalog.ts`) turns each spec's `slash` entries and each inline definition into a `TMenuEntry`, by id, and the chrome runs a picked entry through the spec it came from. Turn into offers the blocks with a line or code, but not tables, and Synced block wraps the run rather than turning each block. Every block's menu has Copy link to block after Color, in Notion's order, which the chrome carries out through the host's references: the block gets an anchor and `[[page#^id]]` is copied. A table's has Turn into database, which the chrome asks of its host, `turnIntoDatabase`, and Rust's `TableToDatabase` writes. The popups place themselves through `chrome/placement.ts`, inside the content area, so they never cover the blocks they act on, the page's title, the sidebar or the top bar. They never scroll the page to fit: a popup's field focuses through `focusOnMount` and its highlighted row scrolls into view through `scrollIntoList` (`src/components/lib/popup-scroll.ts`), since `autoFocus` and `scrollIntoView` scroll every ancestor.
 
 ## Media and their controls
 
-Images, videos, files and equations share Notion's controls from `blocks/media/`. Empty, they are `MediaPlaceholder`: a tinted bar with the block's icon and what to add, whose click opens a popover with Upload and Link tabs, or the block's own editor, as an equation's. Notion's Unsplash and GIPHY tabs need their services' keys and aren't offered. Shown, a media block has `BlockToolbar` in its top-right corner on hover (Align, Caption, Full screen, Reveal in Finder and ⋯ for an image; the language, wrap, copy and ⋯ for code; the language, Code, Preview or Split, Expand, copy and ⋯ for a Mermaid diagram), dark resize pills on both side edges, a centered image growing on both sides, and `MediaCaption` under it, edited in place. A click on the media selects the block, and the blue covers media and caption.
+Images, videos, files and equations share Notion's controls from `blocks/media/`. Empty, they are `MediaPlaceholder`: a tinted bar with the block's icon and what to add, whose click opens a popover with Upload and Link tabs, or the block's own editor, as an equation's. Notion's Unsplash and GIPHY tabs need their services' keys and aren't offered. Shown, a media block has `BlockToolbar` in its top-right corner on hover (Align, Caption, Full screen, Reveal in Finder and ⋯ for an image; the language, copy and ⋯ for code; the language, Code, Preview or Split, Expand, copy and ⋯ for a Mermaid diagram), dark resize pills on both side edges, a centered image growing on both sides, and `MediaCaption` under it, edited in place. A click on the media selects the block, which takes every selected block's one tint over the whole block, picture and caption included, as Notion's does.
 
 Columns are blocks like any other, `columns` holding `column`s, laid out side by side by `columns/columns.css`. Dropping blocks on another block's left or right edge puts them in a column beside it (`ops/columns.ts`); a column left empty goes and a row of one column unwraps, after any drop.
 

@@ -1,6 +1,6 @@
 import { open } from '@tauri-apps/plugin-dialog';
 import React from 'react';
-import { Button, FileIcon, IconButton, PlusIcon, tellError, XIcon } from '@/components';
+import { Button, Chip, FileIcon, IconButton, PlusIcon, tellError, XIcon } from '@/components';
 import { isNative, openLink } from '@/environment';
 import { cn, fileName, focusOnMount } from '@/lib';
 import { useWorkspace } from '../../workspace';
@@ -61,31 +61,22 @@ interface TFilesValueProps {
 
 const FileChip: React.FC<{ file: string; url: string | null }> = (props) => {
 	const { file, url } = props;
-	const name = fileName(file);
 	return (
-		<button
-			type="button"
-			title={file}
-			aria-label={`Open ${name}`}
-			onClick={(e) => {
-				e.stopPropagation();
-				if (url != null) {
-					openLink('url', url);
-				}
-			}}
-			className="bg-base-content/5 hover:bg-base-content/8 text-base-content flex h-5 max-w-40 shrink-0 items-center gap-1 rounded px-1 text-xs"
-		>
-			{url != null && isImageFile(file) ? (
-				<img
-					src={url}
-					alt=""
-					className="size-(--icon-sm) shrink-0 rounded-(--radius-handle) object-cover"
-				/>
-			) : (
-				<FileIcon className="text-faint size-(--icon-sm) shrink-0" />
-			)}
-			<span className="truncate">{name}</span>
-		</button>
+		<Chip
+			title={fileName(file)}
+			icon={
+				url != null && isImageFile(file) ? (
+					<img
+						src={url}
+						alt=""
+						className="size-icon-sm shrink-0 rounded-(--radius-handle) object-cover"
+					/>
+				) : (
+					<FileIcon className="text-faint size-icon-sm shrink-0" />
+				)
+			}
+			onOpen={url != null ? () => openLink('url', url) : undefined}
+		/>
 	);
 };
 
@@ -123,21 +114,22 @@ export const FilesEditor: React.FC<TFilesEditorProps> = (props) => {
 	return (
 		<div className="flex flex-col gap-1 p-1">
 			{files.map((file) => (
-				<div key={file} className="flex h-(--h-row) items-center gap-1.5 px-1.5 text-sm">
-					<FileIcon className="text-faint size-(--icon-sm) shrink-0" />
+				<div key={file} className="flex h-(--property-row-h) items-center gap-1.5 px-1.5 text-sm">
+					<FileIcon className="text-faint size-icon-sm shrink-0" />
 					<span className="flex-1 truncate" title={file}>
 						{fileName(file)}
 					</span>
 					<IconButton
 						label={`Remove ${fileName(file)}`}
-						size="2xs"
+						// size: an action in a file's row
+						size="small"
 						onClick={() => set(files.filter((f) => f !== file))}
 					>
 						<XIcon />
 					</IconButton>
 				</div>
 			))}
-			<Button variant="ghost" size="sm" onClick={pick} className="justify-start">
+			<Button variant="ghost" onClick={pick} className="justify-start">
 				<PlusIcon />
 				Add a file or image
 			</Button>
@@ -148,7 +140,7 @@ export const FilesEditor: React.FC<TFilesEditorProps> = (props) => {
 				onChange={(e) => setLink(e.target.value)}
 				onKeyDown={(e) => {
 					const url = link.trim();
-					if (e.key === 'Enter' && url !== '') {
+					if ((e.key === 'Enter' || e.key === 'Tab') && url !== '') {
 						e.preventDefault();
 						setLink('');
 						set([...files, url]);
@@ -156,7 +148,7 @@ export const FilesEditor: React.FC<TFilesEditorProps> = (props) => {
 				}}
 				placeholder="Paste a link…"
 				aria-label="Paste a link"
-				className="text-base-content placeholder:text-faint h-(--h-control-sm) bg-transparent px-1.5 text-sm outline-none"
+				className="text-base-content placeholder:text-faint h-(--field-h) bg-transparent px-1.5 text-sm outline-none"
 			/>
 			{isNative ? null : (
 				<input

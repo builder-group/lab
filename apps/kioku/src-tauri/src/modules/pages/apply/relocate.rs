@@ -5,8 +5,8 @@ use super::properties::frontmatter_refused;
 use super::remove::restore;
 use super::write::{check_format, plan_write, write};
 use super::{
-    found, record, refused, resolve, style, then, Author, Base, Discarded, Done, Failed, Merge,
-    Moved, Relocated, Reverted, Step, Touched,
+    found, record, refused, resolve, then, Author, Base, Discarded, Done, Failed, Merge, Moved,
+    Relocated, Reverted, Step, Touched,
 };
 use crate::common::timing::lap;
 use crate::common::{ErrorKind, KiokuError};
@@ -22,12 +22,14 @@ use crate::modules::pages::links;
 use crate::modules::pages::resolve::IndexPages;
 use crate::modules::pages::settings;
 use crate::modules::pages::{order, rename, shown};
-use kioku_format::frontmatter::Refusal;
+use kioku_format::frontmatter::{self, Refusal};
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::links::{resolve as resolve_link, Resolved};
-use kioku_format::names::{self, database_file, fold, is_page, parent, stem_of, strip_md};
+use kioku_format::names::{
+    self, database_file, database_of, fold, is_page, parent, stem_of, strip_md, NameStyle,
+};
 use kioku_format::title::{self, Days};
-use kioku_format::versions::Family;
+use kioku_format::{versions, yaml};
 use serde_json::{Map, Value};
 use std::collections::HashSet;
 use std::path::Path;
@@ -63,7 +65,7 @@ pub(super) fn rename(
     let mut rewritten = Vec::new();
     for rewrite in plan.rewrites.iter().filter(|r| r.path == r.from) {
         let found = match author {
-            Author::Agent { .. } => Some(agent_edits::store_text(root, &rewrite.before)?),
+            Author::Agent { .. } => Some(git::store_bytes(root, rewrite.before.as_bytes())?),
             Author::You => None,
         };
         rewritten.push(rewrite.path.clone());
@@ -179,7 +181,7 @@ fn prepare(
     let plan = rename::plan(root, &from, &to, title)?;
     drop(planning);
     for rewrite in &plan.rewrites {
-        check_format(&rewrite.path, Some(&rewrite.before), &rewrite.text)?;
+        check_format(&rewrite.path, &rewrite.text)?;
     }
     let touched: Vec<String> = plan
         .files
@@ -258,8 +260,6 @@ fn put_back(
     if others.is_empty() {
         return Ok(());
     }
-    // The index reads what this op wrote so far, which the watcher learns of only after it
-    files::fresh::changed(root, touched.iter().map(|t| &t.path));
     for file in same_links(root, &others)? {
         put_last_version(root, &file, touched)?;
     }
@@ -289,8 +289,7 @@ fn put_last_version(root: &Path, path: &str, touched: &mut Vec<Touched>) -> Resu
 /// Of `paths`, pages whose links, read as what they name, are all that differs from their last version
 fn same_links(root: &Path, paths: &[&str]) -> Result<Vec<String>, String> {
     let schemas = Schemas::load(root)?;
-    return index::with_index(root, |conn| {
-        index::refresh(conn, root, None)?;
+    return index::with_rescanned_index(root, |conn| {
         let pages = IndexPages::new(conn, &schemas);
         let mut same = Vec::new();
         for path in paths {
@@ -420,10 +419,8 @@ pub(super) fn ordered(
         .is_file()
         .then(|| files::read(root, holder))
         .transpose()?;
-    // A new kioku.yaml starts with its format's tag, see "Versions" in crates/kioku-format/SPEC.md
-    let text = current
-        .clone()
-        .unwrap_or_else(|| Family::Workspace.tag_line());
+    // A new kioku.yaml starts with its format's version, see "Versions" in crates/kioku-format/SPEC.md
+    let text = current.clone().unwrap_or_else(versions::line);
     let before = order::read(holder, &text).unwrap_or_default();
     let listed: Vec<String> = order::kept(&before, &children)
         .into_iter()
@@ -454,9 +451,10 @@ pub(super) fn ordered(
     return Ok(Some(wrote));
 }
 
-/// Writes `others` and then `name` as `folder`'s order, for a new page that goes last, and what it touched. The page
-/// is made already, so an order that can't be kept, such as in a parent with an outside change waiting for review or
-/// YAML that doesn't read, leaves it where its title puts it rather than failing.
+/// Writes `others` and then `name` as `folder`'s order, for a new page that goes last, and what it touched. One alone
+/// in a folder without an order needs none. The page is made already, so an order that can't be kept, such as in a
+/// parent with an outside change waiting for review or YAML that doesn't read, leaves it where its title puts it
+/// rather than failing.
 pub(super) fn put_last(
     root: &Path,
     author: &Author,
@@ -472,13 +470,15 @@ pub(super) fn put_last(
         .is_file()
         .then(|| files::read(root, &holder).ok())
         .flatten();
-    // A new kioku.yaml starts with its format's tag, see "Versions" in crates/kioku-format/SPEC.md
-    let text = current
-        .clone()
-        .unwrap_or_else(|| Family::Workspace.tag_line());
+    // A new kioku.yaml starts with its format's version, see "Versions" in crates/kioku-format/SPEC.md
+    let text = current.clone().unwrap_or_else(versions::line);
     let mut list = others;
     list.push(name.to_string());
     let list = order::kept(&list, &order::children(root, folder));
+    // Alone in its folder, it is last already
+    if list.len() < 2 && order::read(&holder, &text).is_ok_and(|listed| listed.is_empty()) {
+        return Vec::new();
+    }
     let Ok(next) = order::with_list(&holder, &text, &list) else {
         return Vec::new();
     };
@@ -592,7 +592,7 @@ fn put_after(root: &Path, author: &Author, original: &str, copy: &str) -> Vec<To
 
 /// `retitle` as the first step of a write or property change that gives a page a new title: recorded at once, so the
 /// step after it writes the moved page as the author's, and its files kept in the step for the watcher and the event
-/// A write of the page at `path` whose text gives it a new title, as one op: the write's checks and merge first, so
+/// A write of the page or `database.yaml` at `path` whose text gives it a new title, as one op: the write's checks and merge first, so
 /// a refused write renames nothing; then the rename, from the page as it is, so links by its old title follow it,
 /// recorded at once so the page at its new path is its author's; then the merged text there, taking the lines the
 /// rename rewrote in it too. A write the disk stops after the rename fails with the rename recorded.
@@ -613,7 +613,9 @@ pub(super) fn write_with_title(
         Some(content) => String::from_utf8(content)
             .map_err(|_| KiokuError::invalid(format!("{path} isn't text")))?,
     };
-    let mut step = retitle_as(root, author, path, title, false)?;
+    let database = database_of(&path).map(str::to_string);
+    let titled = database.clone().unwrap_or(path);
+    let mut step = retitle_as(root, author, titled, title, false)?;
     let Done::Moved(relocated) = step.done.clone() else {
         return Ok(step);
     };
@@ -626,14 +628,11 @@ pub(super) fn write_with_title(
     for touched in &mut step.touched {
         touched.record = false;
     }
-    return match write(
-        root,
-        author,
-        relocated.path.clone(),
-        text,
-        Base::Text(before),
-        Merge::KeepNew,
-    ) {
+    let file = match database {
+        Some(_) => database_file(&relocated.path),
+        None => relocated.path.clone(),
+    };
+    return match write(root, author, file, text, Base::Text(before), Merge::KeepNew) {
         Ok(wrote) => Ok(Step {
             done: Done::Moved(relocated),
             touched: then(step.touched, wrote.touched),
@@ -685,8 +684,20 @@ pub(super) fn with_title(
     };
 }
 
+/// The new title `text` gives the existing page at `path` in `title:`, or an agent's the database whose
+/// `database.yaml` it is, `None` when it gives none or the one it has. The window's own writes of a `database.yaml`,
+/// such as ⌘Z's, hold the title as it was, and its title changes through `Op::Retitle`.
+pub(super) fn new_title_in(root: &Path, author: &Author, path: &str, text: &str) -> Option<String> {
+    let Some(folder) = database_of(path) else {
+        return new_title(root, path, &frontmatter::parse(text).0);
+    };
+    let title = yaml::to_json(text).ok()?["title"].as_str()?.to_string();
+    let current = written_title(root, folder).ok()??;
+    return (matches!(author, Author::Agent { .. }) && current != title).then_some(title);
+}
+
 /// The new title `properties` give the existing page at `path` in `title:`, `None` when they give none or the one it
-/// has. A database's file isn't a page, so its title changes through `Op::Retitle`.
+/// has
 pub(super) fn new_title(
     root: &Path,
     path: &str,
@@ -712,11 +723,6 @@ pub(super) fn retitle(
     from: String,
     title: String,
 ) -> Result<Step, KiokuError> {
-    // A database's title is plain text: the words of the title given
-    let title = match is_database(root, &from) {
-        true => title::words_alone(&title, Days::Written),
-        false => title,
-    };
     return retitle_as(root, author, from, title, true);
 }
 
@@ -741,41 +747,65 @@ fn retitle_as(
 /// name already, with `-2` added when another has it. `None` when `title` is the one it has, which changes nothing,
 /// so a page renamed outside Kioku keeps its name.
 fn retitle_path(root: &Path, from: &str, title: &str) -> Result<Option<String>, KiokuError> {
-    let is_database = is_database(root, from);
-    if !is_page(from) && !is_database {
+    if written_title(root, from)?.as_deref() == Some(title) {
+        return Ok(None);
+    }
+    return Ok(Some(titled_path(root, from, title)?));
+}
+
+/// The title of the page or database at `from` as its file writes it
+fn written_title(root: &Path, from: &str) -> Result<Option<String>, KiokuError> {
+    if is_database(root, from) {
+        return Ok(Schemas::load(root)?
+            .get(from)
+            .map(|schema| schema.written_title.clone()));
+    }
+    if !is_page(from) {
         return Err(KiokuError::invalid(format!(
             "{from} isn't a page or a database"
         )));
     }
-    let current = if is_database {
-        Schemas::load(root)?
-            .get(from)
-            .map(|schema| schema.title.clone())
-    } else {
-        files::read(root, from)
-            .ok()
-            .map(|text| title::read(from, &text).written)
+    return Ok(files::read(root, from)
+        .ok()
+        .map(|text| title::read(from, &text).written));
+}
+
+/// `Op::NameByTitle`: `retitle` to the title the page or database has
+pub(super) fn name_by_title(
+    root: &Path,
+    author: &Author,
+    path: String,
+) -> Result<Step, KiokuError> {
+    let Some(title) = written_title(root, &path)? else {
+        return Err(refused(author, ErrorKind::NotFound, &path));
     };
-    if current.as_deref() == Some(title) {
-        return Ok(None);
+    let to = titled_path(root, &path, &title)?;
+    if to == path {
+        return Ok(Step {
+            done: Done::Moved(unmoved(path)),
+            touched: Vec::new(),
+        });
     }
-    // A page is named by its title's words with its days as written, a database by its plain title
-    let words = match is_database {
-        true => title.to_string(),
-        false => shown::words_in(root, from, title, Days::Written)?,
-    };
-    let name = names::file_name(&words, style(root));
+    return rename(root, author, path, to, None);
+}
+
+/// Where `title` puts the page or database at `from`, whatever title it has, see `retitle_path`
+fn titled_path(root: &Path, from: &str, title: &str) -> Result<String, KiokuError> {
+    // Named by its title's words with its days as written
+    let words = shown::words_in(root, from, title, Days::Written)?;
+    let name = names::file_name(&words, NameStyle::Slug);
     if names::same(&name, stem_of(from)) {
-        return Ok(Some(from.to_string()));
+        return Ok(from.to_string());
     }
+    let is_database = is_database(root, from);
     let extension = if is_database { "" } else { ".md" };
-    return Ok(Some(disk_names::free_path_except(
+    return Ok(disk_names::free_path_except(
         root,
         parent(from),
         &format!("{name}{extension}"),
         is_database,
         stem_of(from),
-    )));
+    ));
 }
 
 /// A rename or move that left the page where it is

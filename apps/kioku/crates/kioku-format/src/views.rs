@@ -1,4 +1,4 @@
-//! The layouts a database's view shows its rows in, as a view's `type:` in `database.yaml` or a ` ```kioku-view `
+//! The layouts a database's view shows its rows in, as a view's `type:` in `database.yaml` or a ` ```kioku.view `
 //! block names them. A view without `type:` is a table. Everything that names a layout asks [`ViewType`], so a
 //! reader, a writer and a checker never disagree on the list.
 //!
@@ -15,11 +15,47 @@
 //! assert_eq!(ViewType::parse("kanban"), None);
 //! ```
 
+use kioku_markdown::{identity, is_identity};
 use std::fmt;
+
+/// The fenced block that shows a view in a page, as Kioku writes it, ` ```kioku.view@1 `
+pub const VIEW_BLOCK: &str = "kioku.view@1";
+
+/// Whether a fenced block's identity, `kioku.view` or `kioku.view@1`, is a view in a version of the block this reads.
+/// One in a later version is kept as it is.
+///
+/// ```
+/// use kioku_format::views::is_view_block;
+///
+/// assert!(is_view_block("kioku.view@1") && is_view_block("kioku.view"));
+/// assert!(!is_view_block("kioku.view@2") && !is_view_block("kioku.contents@1"));
+/// ```
+#[must_use]
+pub fn is_view_block(name: &str) -> bool {
+    let known = identity(VIEW_BLOCK);
+    identity(name).zip(known).is_some_and(|(read, known)| {
+        (read.owner, read.name) == (known.owner, known.name) && read.version <= known.version
+    })
+}
 
 /// A filter's value for the page showing the view, `contains: $this` for a relation to it. The word `this` is only a
 /// word.
 pub const THIS_PAGE: &str = "$this";
+
+/// Whether `name` is a layout a view may have that isn't one of [`ViewType`]'s: `calendar` and `timeline`, which no
+/// reader has yet, and another owner's, named as a block of theirs is. A reader shows such a view as a table, saying
+/// so, and a writer keeps its `type:`.
+///
+/// ```
+/// use kioku_format::views::is_other_layout;
+///
+/// assert!(is_other_layout("calendar") && is_other_layout("acme.map"));
+/// assert!(!is_other_layout("gallery") && !is_other_layout("kanban"));
+/// ```
+#[must_use]
+pub fn is_other_layout(name: &str) -> bool {
+    matches!(name, "calendar" | "timeline") || is_identity(name)
+}
 
 /// A view's layout
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -87,7 +123,7 @@ impl ViewType {
         self == ViewType::Table
     }
 
-    /// Whether the layout shows a view's `sub_group:`, groups inside its groups: a table's and list's nested, a
+    /// Whether the layout shows a view's `sub_group_by:`, groups inside its groups: a table's and list's nested, a
     /// board's as rows across its columns; a gallery has none
     #[must_use]
     pub fn sub_groups(self) -> bool {
@@ -106,7 +142,14 @@ impl ViewType {
     #[must_use]
     pub fn keys(self) -> &'static [&'static str] {
         match self {
-            ViewType::Table => &["wrap", "widths", "calculate"],
+            ViewType::Table => &[
+                "wrap",
+                "show_vertical_lines",
+                "show_page_icon",
+                "widths",
+                "frozen_columns",
+                "calculate",
+            ],
             ViewType::Gallery => &["preview", "card_size"],
             ViewType::Board | ViewType::List => &[],
         }

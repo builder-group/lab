@@ -29,7 +29,6 @@ import {
 	MessageSquareTextIcon,
 	MinusIcon,
 	PencilIcon,
-	PLACE_ICONS,
 	QuoteIcon,
 	RectangleVerticalIcon,
 	RefreshCwIcon,
@@ -46,22 +45,19 @@ import {
 	TextAlignCenterIcon,
 	TextAlignEndIcon,
 	TextAlignStartIcon,
-	ToggleHeading1Icon,
-	ToggleHeading2Icon,
-	ToggleHeading3Icon,
 	TypeIcon,
 	WorkflowIcon,
-	WrapTextIcon,
 	type TIcon,
 	type TIconProps
 } from '@/components';
+import { PLACE_ICONS, ToggleHeading1Icon, ToggleHeading2Icon, ToggleHeading3Icon } from '@/ui';
 
 /**
  * The icons blocks name in their specs, by name, so a spec is data: a block's own, its `/` menu rows', its actions'
  * and its options'. A block from outside the app picks from these, and never brings an icon of its own. An icon a
  * block's part draws, such as a toolbar's, is the part's and imports `@/components` as any component does.
  */
-export const BLOCK_ICONS = {
+const BLOCK_ICONS = {
 	'app-window': AppWindowIcon,
 	'arrow-up-right': ArrowUpRightIcon,
 	'audio-lines': AudioLinesIcon,
@@ -114,8 +110,7 @@ export const BLOCK_ICONS = {
 	'toggle-heading-2': ToggleHeading2Icon,
 	'toggle-heading-3': ToggleHeading3Icon,
 	'type': TypeIcon,
-	'workflow': WorkflowIcon,
-	'wrap-text': WrapTextIcon
+	'workflow': WorkflowIcon
 } as const satisfies Record<string, TIcon>;
 
 /** The name of an icon a block may show, such as `heading-1` */

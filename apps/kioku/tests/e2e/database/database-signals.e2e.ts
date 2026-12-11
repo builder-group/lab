@@ -28,7 +28,7 @@ async function openDashboard(page: Page, workspace: TWorkspace): Promise<void> {
 	await workspace.write('Tasks/Water the beans.md', '---\nDone: false\n---\n');
 	await workspace.write(
 		'Dashboard.md',
-		'Plans for the week.\n\n```kioku-view\ndatabase: Reading list\n```\n\n```kioku-view\ndatabase: Tasks\n```\n'
+		'Plans for the week.\n\n```kioku.view@1\ndatabase: reading-list\n```\n\n```kioku.view@1\ndatabase: Tasks\n```\n'
 	);
 	workspace.commit();
 	await workspace.open(page);

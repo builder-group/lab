@@ -1,143 +1,97 @@
-//! A page's ` ```kioku-view ` block edited as the view it shows: which database and saved view, and the block's own
-//! settings, its filters added to the view's and a layout, sort, grouping, columns, order and widths replacing the
-//! view's. A setting is written in the words `database.yaml`'s views use (`views::write_patch`), and the block's YAML
-//! changes only in the lines of what changes (`lines::rewrite`), keeping its comments and the keys Kioku doesn't read.
-//! A view an embed shows is edited in its original's page by its anchor (`in_page`), where its fence is.
+//! A page's ` ```kioku.view ` block edited, by the kinds of block it is (`view_blocks::ViewBlock`): the database an
+//! inline database shows, and a linked view's list of views, which is edited as `database.yaml`'s is (`views`). The
+//! block's YAML changes only in the lines of what changes (`lines::rewrite`), keeping its comments and the keys Kioku
+//! doesn't read. A view an embed shows is edited in its original's page by its anchor (`in_page`), where its fence is.
 
-use super::views::{self, ViewPatch};
-use super::{lines, set_key, string, word};
-use crate::modules::database::definition;
+use super::views::{self, Place, ViewPatch};
+use super::{lines, set_key, string};
 use crate::modules::database::schema::Schemas;
+use kioku_format::database::VIEW_BLOCK_KEYS;
+use kioku_format::views::is_view_block;
 use kioku_format::yaml;
 use kioku_markdown::BlockKind;
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
+use serde_json::Value;
 use yaml_rust2::yaml::Hash;
 use yaml_rust2::Yaml;
 
-/// What an edit of a view block sets. A setting left out stays as it is, and `null` takes the block's own out, so the
-/// saved view's shows again.
-#[derive(Debug, Clone, Default, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct ViewBlockChange {
-    /// The database it shows, by its folder
-    #[serde(default)]
-    #[specta(optional)]
-    pub database: Option<String>,
-    /// The saved view it shows; `null` shows every row
-    #[serde(default, deserialize_with = "some")]
-    #[specta(optional, type = Option<String>)]
-    pub view: Option<Option<String>>,
-    /// How many rows show before Load more; `null` goes back to the block's default
-    #[serde(default, deserialize_with = "some")]
-    #[specta(optional, type = Option<u32>)]
-    pub limit: Option<Option<u32>>,
-    /// Turns the saved view's grouping off, `group_by: none`
-    #[serde(default)]
-    #[specta(optional)]
-    pub is_ungrouped: bool,
-    /// Hides or shows the database's name over the block, `show_title: false`, the block's own also with tabs
-    #[serde(default)]
-    #[specta(optional)]
-    pub is_title_hidden: Option<bool>,
-    /// The block's own settings by the names `read_database` gives a view's. Its layout is written whatever it is,
-    /// since a table can replace a saved board.
-    #[serde(default)]
-    #[specta(optional)]
-    pub patch: ViewPatch,
+/// A change of a view block. What changes a linked view's views is named as `DatabaseEdit`'s changes of a database's.
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum ViewBlockEdit {
+    /// Makes it an inline database, the one at the folder `database`
+    SetDatabase { database: String },
+    /// Shows or hides the database's name over the block
+    ShowTitle {
+        #[serde(rename = "isShown")]
+        is_shown: bool,
+    },
+    /// A new view of a linked view at the end named `name`: a copy of its view `like` when given, with `patch` set. The
+    /// first one makes a block that shows nothing yet a linked view.
+    AddView {
+        name: String,
+        #[serde(default)]
+        #[specta(optional)]
+        like: Option<String>,
+        #[serde(default)]
+        #[specta(optional)]
+        patch: ViewPatch,
+    },
+    /// Sets what `patch` has of a linked view's view, its name and database included, leaving the rest as written
+    SetView { name: String, patch: ViewPatch },
+    /// Puts a linked view's view before its view `before`, or at the end without one
+    MoveView {
+        name: String,
+        #[serde(default)]
+        #[specta(optional)]
+        before: Option<String>,
+    },
+    /// Takes a view out of a linked view; the last one stays
+    RemoveView { name: String },
 }
 
-fn some<'de, T: Deserialize<'de>, D: Deserializer<'de>>(d: D) -> Result<Option<T>, D::Error> {
-    return T::deserialize(d).map(Some);
-}
-
-/// The keys of a block in the order a new one is put among them
-const BLOCK_ORDER: &[&str] = &[
-    "database",
-    "view",
-    "name",
-    "type",
-    "filter",
-    "sort",
-    "group_by",
-    "sub_group",
-    "columns",
-    "order",
-    "widths",
-    "limit",
-    "show_title",
-    "tabs",
-];
-
-/// The new YAML of a view block, `source`, with `change` made, of the tab at `tab` under `tabs:` for a block with
-/// tabs. A block of one view that doesn't read as YAML, as halfway through a hand edit, starts again from `change`.
-/// `schemas` say which properties are dates, whose filters read `after:` and `before:`.
-pub fn in_block(
-    source: &str,
-    tab: Option<usize>,
-    schemas: &Schemas,
-    change: &ViewBlockChange,
-) -> Result<String, String> {
+/// The new YAML of a view block, `source`, with `edit` made. A block that doesn't read as YAML, as halfway through a
+/// hand edit, or that says nothing yet, as the / menu's starts, is written anew.
+pub fn in_block(source: &str, schemas: &Schemas, edit: &ViewBlockEdit) -> Result<String, String> {
     let read = lines::read(source).ok().zip(yaml::to_json(source).ok());
-    let (mut doc, json, base) = match read {
-        Some((Yaml::Hash(doc), json)) => (doc, json, source),
+    let (mut doc, json, mut base) = match read {
+        Some((Yaml::Hash(doc), json)) if !doc.values().all(Yaml::is_null) => (doc, json, source),
         Some((Yaml::Null, json)) => (Hash::new(), json, source),
-        _ if tab.is_none() => (Hash::new(), serde_json::Value::Null, ""),
-        _ => {
-            return Err(
-                "This view block's settings can't be read. Fix them in Markdown.".to_string(),
-            )
+        _ => (Hash::new(), Value::Null, ""),
+    };
+    match edit {
+        // A block is one kind, so what made it the other goes
+        ViewBlockEdit::SetDatabase { database } => {
+            if doc.remove(&string("views")).is_some() && doc.is_empty() {
+                base = "";
+            }
+            set_key(
+                &mut doc,
+                "database",
+                Some(string(&schemas.written_folder(database))),
+                VIEW_BLOCK_KEYS,
+            );
         }
-    };
-    let shown = |item: &serde_json::Value| item["database"].as_str().map(str::to_string);
-    let (item, item_json) = match tab {
-        None => (&mut doc, &json),
-        Some(i) => {
-            let Some(Yaml::Array(tabs)) = doc.get_mut(&string("tabs")) else {
-                return Err("This view block has no tabs.".to_string());
-            };
-            let Some(Yaml::Hash(item)) = tabs.get_mut(i) else {
-                return Err("This view block has no such tab.".to_string());
-            };
-            (item, &json["tabs"][i])
+        ViewBlockEdit::ShowTitle { is_shown } => {
+            let value = (!is_shown).then_some(Yaml::Boolean(false));
+            set_key(&mut doc, "show_title", value, VIEW_BLOCK_KEYS);
         }
-    };
-    let database = change
-        .database
-        .clone()
-        .or_else(|| shown(item_json))
-        .or_else(|| shown(&json));
-    let folder = database
-        .and_then(|name| schemas.find_folder(&name))
-        .unwrap_or_default();
-    if let Some(database) = &change.database {
-        set_key(item, "database", Some(string(database)), BLOCK_ORDER);
-    }
-    if let Some(view) = &change.view {
-        set_key(item, "view", view.as_deref().map(string), BLOCK_ORDER);
-    }
-    if let Some(kind) = &change.patch.kind {
-        set_key(item, "type", kind.map(word), BLOCK_ORDER);
-    }
-    let own = definition::read_view(item_json, "");
-    let patch = ViewPatch {
-        kind: None,
-        ..change.patch.clone()
-    };
-    views::write_patch(item, &own, &patch, &folder, schemas, true);
-    if change.is_ungrouped {
-        set_key(item, "group_by", Some(string("none")), BLOCK_ORDER);
-    }
-    if let Some(limit) = change.limit {
-        set_key(
-            item,
-            "limit",
-            limit.map(|n| Yaml::Integer(i64::from(n))),
-            BLOCK_ORDER,
-        );
-    }
-    if let Some(hidden) = change.is_title_hidden {
-        let value = hidden.then_some(Yaml::Boolean(false));
-        set_key(&mut doc, "show_title", value, BLOCK_ORDER);
+        ViewBlockEdit::AddView { name, like, patch } => {
+            if doc.remove(&string("database")).is_some() && doc.is_empty() {
+                base = "";
+            }
+            let like = like.as_deref();
+            views::add(&mut doc, &json, Place::Block, schemas, name, like, patch)?;
+        }
+        ViewBlockEdit::SetView { name, patch } => {
+            views::set(&mut doc, &json, Place::Block, schemas, name, patch)?;
+        }
+        ViewBlockEdit::MoveView { name, before } => {
+            views::move_to(&mut doc, &json, Place::Block, name, before.as_deref())?;
+        }
+        ViewBlockEdit::RemoveView { name } => {
+            views::remove(&mut doc, &json, Place::Block, name)?;
+        }
     }
     let written = lines::rewrite(base, &Yaml::Hash(doc))?;
     // A fence's text has no final line ending
@@ -151,9 +105,8 @@ pub fn in_page(
     text: &str,
     anchor: Option<&str>,
     view: usize,
-    tab: Option<usize>,
     schemas: &Schemas,
-    change: &ViewBlockChange,
+    edit: &ViewBlockEdit,
 ) -> Result<String, String> {
     let document = kioku_markdown::parse(text);
     let blocks = match anchor {
@@ -165,109 +118,136 @@ pub fn in_page(
     };
     let fence = kioku_markdown::walk(blocks)
         .filter(
-            |block| matches!(&block.kind, BlockKind::FencedBlock { name, .. } if name == "view"),
+            |block| matches!(&block.kind, BlockKind::FencedBlock { name, .. } if is_view_block(name)),
         )
         .nth(view)
         .ok_or("This view isn't in its page any more.")?;
     let BlockKind::FencedBlock { text: source, .. } = &fence.kind else {
         return Err("This view isn't in its page any more.".to_string());
     };
-    let written = in_block(source, tab, schemas, change)?;
+    let written = in_block(source, schemas, edit)?;
     return kioku_markdown::with_fenced_text(text, fence.span, &written).map_err(|e| e.to_string());
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::database::definition::{ViewFilter, ViewSort, ViewType};
-    use crate::modules::database::query::FilterOp;
     use crate::modules::testing;
     use serde_json::json;
 
     fn schemas() -> (tempfile::TempDir, Schemas) {
         let (dir, root) = testing::workspace();
         let text = "properties:\n  - { name: Status, type: select, options: [Reading, Done] }\n  - { name: Read, type: date }\n";
-        testing::write_text(root, "Books/database.yaml".into(), text.into()).unwrap();
+        testing::write_text(root, "books/database.yaml".into(), text.into()).unwrap();
         let schemas = Schemas::load(dir.path()).unwrap();
         return (dir, schemas);
     }
 
+    fn written(schemas: &Schemas, source: &str, edit: Value) -> String {
+        let edit: ViewBlockEdit = serde_json::from_value(edit).unwrap();
+        return in_block(source, schemas, &edit).unwrap();
+    }
+
     #[test]
-    fn an_edit_changes_only_the_lines_of_what_it_sets_in_a_blocks_words() {
+    fn an_edit_changes_only_the_lines_of_what_it_sets_as_a_databases_own_views_are_written() {
         let (_dir, schemas) = schemas();
-        let source = "database: Books # the shelf\nview: All\nsort:\n  - { property: Read, order: descending }";
-        let change = ViewBlockChange {
-            patch: ViewPatch {
-                kind: Some(Some(ViewType::Table)),
-                filters: Some(vec![ViewFilter {
-                    property: "Read".into(),
-                    op: FilterOp::Above,
-                    value: json!("today"),
-                }]),
-                ..ViewPatch::default()
-            },
-            ..ViewBlockChange::default()
-        };
-
-        let written = in_block(source, None, &schemas, &change).unwrap();
-
+        let source = "views:\n  - name: Open\n    database: books # the shelf\n    sort:\n      - { property: Read, direction: descending }\n  - name: Done\n    database: books";
+        let patch = json!({
+            "type": "board",
+            "filters": [{ "property": "Read", "op": "above", "value": "today" }],
+            "limit": 25,
+        });
         assert_eq!(
-            written,
-            "database: Books # the shelf\nview: All\ntype: table\nfilter:\n  - property: Read\n    after: today\nsort:\n  - { property: Read, order: descending }"
+            written(&schemas, source, json!({ "kind": "setView", "name": "Open", "patch": patch })),
+            "views:\n  - name: Open\n    database: books # the shelf\n    type: board\n    filter:\n      - property: Read\n        after: today\n    sort:\n      - { property: Read, direction: descending }\n    limit: 25\n  - name: Done\n    database: books"
         );
     }
 
     #[test]
-    fn a_tab_takes_its_change_and_a_block_that_doesnt_read_starts_again() {
+    fn a_block_that_shows_nothing_yet_becomes_either_kind() {
         let (_dir, schemas) = schemas();
-        let source = "database: Books\ntabs:\n  - name: Open\n  - name: Done";
-        let change = ViewBlockChange {
-            patch: ViewPatch {
-                sorts: Some(vec![ViewSort {
-                    property: "Status".into(),
-                    descending: false,
-                }]),
-                ..ViewPatch::default()
-            },
-            ..ViewBlockChange::default()
-        };
+        let inline = json!({ "kind": "setDatabase", "database": "books" });
+        for blank in ["", "views:", "database: [bo"] {
+            assert_eq!(written(&schemas, blank, inline.clone()), "database: books");
+        }
+        let linked =
+            json!({ "kind": "addView", "name": "Table", "patch": { "database": "books" } });
+        for blank in ["", "views:", "database: gone"] {
+            assert_eq!(
+                written(&schemas, blank, linked.clone()),
+                "views:\n  - name: Table\n    database: books"
+            );
+        }
+    }
 
-        let written = in_block(source, Some(1), &schemas, &change).unwrap();
-        let fresh = ViewBlockChange {
-            database: Some("Books".into()),
-            ..ViewBlockChange::default()
-        };
-
+    #[test]
+    fn a_linked_views_views_are_added_copied_renamed_and_removed() {
+        let (_dir, schemas) = schemas();
+        let one = "views:\n  - name: Board\n    database: books\n    type: board";
+        let add = json!({
+            "kind": "addView", "name": "Plans", "patch": { "database": "plans", "type": "list" },
+        });
+        let two = written(&schemas, one, add);
         assert_eq!(
-            written,
-            "database: Books\ntabs:\n  - name: Open\n  - name: Done\n    sort:\n      - property: Status\n        order: ascending"
+            two,
+            format!("{one}\n  - name: Plans\n    database: plans\n    type: list")
         );
+        let copy = json!({ "kind": "addView", "name": "Board copy", "like": "Board" });
+        let three = written(&schemas, &two, copy);
         assert_eq!(
-            in_block("database: [Bo", None, &schemas, &fresh).unwrap(),
-            "database: Books"
+            three,
+            format!("{two}\n  - name: Board copy\n    database: books\n    type: board")
+        );
+        let first = json!({ "kind": "moveView", "name": "Plans", "before": "Board" });
+        let last = json!({ "kind": "moveView", "name": "Board" });
+        for edit in [first, last] {
+            assert_eq!(
+                written(&schemas, &two, edit),
+                "views:\n  - name: Plans\n    database: plans\n    type: list\n  - name: Board\n    database: books\n    type: board"
+            );
+        }
+        let remove = json!({ "kind": "removeView", "name": "Board copy" });
+        assert_eq!(written(&schemas, &three, remove), two);
+        let rename = json!({ "kind": "setView", "name": "Board", "patch": { "name": "Shelf" } });
+        assert_eq!(
+            written(&schemas, one, rename),
+            one.replace("name: Board", "name: Shelf")
+        );
+        let last = ViewBlockEdit::RemoveView {
+            name: "Board".into(),
+        };
+        assert!(in_block(one, &schemas, &last).is_err());
+    }
+
+    #[test]
+    fn a_database_is_written_by_its_folder_path_however_the_block_named_it() {
+        let (dir, root) = testing::workspace();
+        testing::write_text(root, "shop/parts/database.yaml".into(), "".into()).unwrap();
+        let schemas = Schemas::load(dir.path()).unwrap();
+        let inline = json!({ "kind": "setDatabase", "database": "Parts" });
+        assert_eq!(written(&schemas, "", inline), "database: shop/parts");
+        let one = "views:\n  - name: Board\n    database: parts";
+        let copy = json!({ "kind": "addView", "name": "Copy", "like": "Board" });
+        assert_eq!(
+            written(&schemas, one, copy),
+            format!("{one}\n  - name: Copy\n    database: shop/parts")
         );
     }
 
     #[test]
-    fn hiding_the_title_writes_show_title_false_on_the_block_before_its_tabs_and_showing_it_takes_it_out(
-    ) {
+    fn a_hidden_title_is_show_title_false_in_either_kind() {
         let (_dir, schemas) = schemas();
-        let source = "database: Books\ntabs:\n  - name: Open\n  - name: Done";
-        let hide = ViewBlockChange {
-            is_title_hidden: Some(true),
-            ..ViewBlockChange::default()
-        };
-        let show = ViewBlockChange {
-            is_title_hidden: Some(false),
-            ..ViewBlockChange::default()
-        };
-
-        let hidden = in_block(source, Some(1), &schemas, &hide).unwrap();
-
-        assert_eq!(
-            hidden,
-            "database: Books\nshow_title: false\ntabs:\n  - name: Open\n  - name: Done"
-        );
-        assert_eq!(in_block(&hidden, Some(1), &schemas, &show).unwrap(), source);
+        let hide = json!({ "kind": "showTitle", "isShown": false });
+        let show = json!({ "kind": "showTitle", "isShown": true });
+        for (source, hidden) in [
+            ("database: books", "database: books\nshow_title: false"),
+            (
+                "views:\n  - name: Open\n    database: books",
+                "show_title: false\nviews:\n  - name: Open\n    database: books",
+            ),
+        ] {
+            assert_eq!(written(&schemas, source, hide.clone()), hidden);
+            assert_eq!(written(&schemas, hidden, show.clone()), source);
+        }
     }
 }

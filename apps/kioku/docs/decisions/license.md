@@ -46,7 +46,7 @@ Files or folders may name a different license in their header or a license file 
 - The source stays public and inspectable, and any distributed version stays open.
 - A sync service or hosted version, if one comes, is covered without a relicense.
 - The copyleft is stricter than a desktop app strictly needs, at a low cost: building Kioku takes Rust, Node and Tauri, and compliant community builds are welcome.
-- Dependencies must be compatible with AGPL v3. Most of Kioku's are under permissive licenses such as MIT, Apache 2.0, BSD and ISC. A few Rust crates, such as Servo's CSS parser, are under MPL 2.0, whose copyleft covers only their own files, and the bundled Inter and Geist Mono fonts are under the SIL Open Font License 1.1. Both are compatible with AGPL v3.
+- Dependencies must be compatible with AGPL v3. Most of Kioku's are under permissive licenses such as MIT, Apache 2.0, BSD and ISC. A few Rust crates, such as Servo's CSS parser, are under MPL 2.0, whose copyleft covers only their own files, which is compatible with AGPL v3.
 - Every distributed build carries [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md), which `pnpm notices` writes from the dependencies with their licenses and texts, and which About links to.
 - Code from projects under incompatible or closed licenses can't be taken in. Other apps serve as references for ideas only.
 

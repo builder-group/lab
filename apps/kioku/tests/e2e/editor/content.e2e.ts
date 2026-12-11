@@ -1,7 +1,7 @@
-import { clickOnHover, editor, expect, openPage, settled, test } from '../test';
+import { box, clickOnHover, editor, expect, openPage, settled, test } from '../test';
 
 test.describe('content blocks', () => {
-	test('should wrap a code block’s long lines with Wrap lines, and scroll them without', async ({
+	test('should wrap a code block’s long lines, as Notion, and scroll them with Wrap code off in Settings', async ({
 		page,
 		workspace
 	}) => {
@@ -12,14 +12,18 @@ test.describe('content blocks', () => {
 			`\`\`\`ts\nconst a = "${'long '.repeat(60)}";\n\`\`\`\n`
 		);
 		const block = editor(page).locator('.kioku-code');
-		const wrap = block.getByRole('button', { name: 'Wrap lines' });
 		const isWrapped = (): Promise<boolean> =>
 			block.locator('pre').evaluate((pre) => pre.scrollWidth <= pre.clientWidth + 1);
-		await expect.poll(isWrapped).toBe(false);
-		await wrap.click();
-		await expect(wrap).toHaveAttribute('aria-pressed', 'true');
 		await expect.poll(isWrapped).toBe(true);
+
+		// A preference of this device, for every code block, as the editor's other preferences are
+		await page.keyboard.press('Meta+Comma');
+		const wrap = page
+			.getByRole('main', { name: 'Settings: General' })
+			.getByRole('switch', { name: 'Wrap code' });
+		await expect(wrap).toBeChecked();
 		await wrap.click();
+		await page.keyboard.press('Meta+w');
 		await expect.poll(isWrapped).toBe(false);
 	});
 
@@ -62,6 +66,35 @@ test.describe('content blocks', () => {
 		await page.getByPlaceholder('Search languages…').fill('Pyth');
 		await page.getByRole('option', { name: 'Python' }).click();
 		await expect.poll(() => workspace.read('Content.md')).toContain('```python\nconst a = 1;');
+	});
+
+	test('should open the language picker on its chosen language, highlighted, whole and about in the list’s middle, on whole rows', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Content', 'Before\n\n```python\nprint(1)\n```\n');
+		const block = editor(page).locator('.kioku-code');
+		await block.getByRole('combobox', { name: 'Language' }).click();
+		const list = page.getByRole('listbox');
+		const chosen = list.getByRole('option', { name: 'Python' });
+		await expect(chosen).toBeVisible();
+		// Highlighted, so Enter keeps it and the arrows move on from it, as a native pop-up opens on its item
+		await expect(chosen).toHaveAttribute('data-highlighted', '');
+		const [shown, row] = [await box(list), await box(chosen)];
+		// Whole, and its middle near the list's
+		expect(row.y).toBeGreaterThanOrEqual(shown.y);
+		expect(row.y + row.height).toBeLessThanOrEqual(shown.y + shown.height);
+		expect(Math.abs(row.y + row.height / 2 - (shown.y + shown.height / 2))).toBeLessThan(
+			row.height
+		);
+		// The top row is whole: scrolled by whole rows, measured unscaled, since the popup scales in as it opens, and the
+		// field has a line under it once the rows go under it
+		const scrolled = await list.evaluate((element) => element.scrollTop);
+		const rowHeight = await chosen.evaluate((element) => (element as HTMLElement).offsetHeight);
+		expect(scrolled).toBeGreaterThan(0);
+		expect(scrolled % rowHeight).toBe(0);
+		const header = page.getByPlaceholder('Search languages…').locator('xpath=../..');
+		await expect(header).not.toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
 	});
 
 	test('should color the first code block in light mode as in dark', async ({
@@ -149,7 +182,7 @@ test.describe('content blocks', () => {
 		await expect(card.getByRole('button', { name: 'Expand' })).toBeAttached();
 	});
 
-	test('should match Notion: switch a Mermaid diagram between Code, Preview and Split from its toolbar', async ({
+	test('should match Notion: switch a Mermaid diagram between Split, Code and Preview, kept in its block', async ({
 		page,
 		workspace
 	}) => {
@@ -159,15 +192,16 @@ test.describe('content blocks', () => {
 		const code = card.locator('pre.kioku-source-code');
 		const diagram = card.locator('.kioku-mermaid-diagram svg');
 		const show = async (choice: string): Promise<void> => {
-			await clickOnHover(card, card.getByRole('button', { name: 'Show', exact: true }));
+			await clickOnHover(card, card.getByRole('button', { name: /^Show: / }));
 			await page.getByRole('button', { name: choice, exact: true }).click();
 			// Away from the diagram, so its code shows by the choice alone
 			await editor(page).getByText('Flow:', { exact: true }).click();
 		};
-		// Split, Notion's default: the code with the diagram under it
-		await expect(code).toBeVisible();
+		// Split by default, as Notion's: the code with the diagram under it
 		await expect(diagram).toBeVisible({ timeout: 15_000 });
+		await expect(code).toBeVisible();
 
+		// Each choice is the block's, written in its fence like any edit
 		await show('Code');
 		await expect
 			.poll(() => workspace.read('Content.md'))
@@ -175,17 +209,22 @@ test.describe('content blocks', () => {
 		await expect(code).toBeVisible();
 		await expect(diagram).toHaveCount(0);
 
+		// Preview: the diagram alone, its code while the caret is in it
 		await show('Preview');
 		await expect
 			.poll(() => workspace.read('Content.md'))
 			.toBe(original.replace('```mermaid', '```mermaid {show=preview}'));
 		await expect(diagram).toBeVisible({ timeout: 15_000 });
 		await expect(code).toBeHidden();
+		await diagram.click();
+		await expect(code).toBeVisible();
+		await editor(page).getByText('Flow:', { exact: true }).click();
+		await expect(code).toBeHidden();
 
+		// Split again writes nothing, the default
 		await show('Split');
 		await expect.poll(() => workspace.read('Content.md')).toBe(original);
 		await expect(code).toBeVisible();
-		await expect(diagram).toBeVisible();
 	});
 
 	test('should turn a code block into a Mermaid diagram from its language picker', async ({

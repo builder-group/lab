@@ -75,7 +75,7 @@ test.describe('page menu', () => {
 
 		await page.keyboard.press('Meta+f');
 		const find = page.getByRole('search', { name: 'Find in page' });
-		await find.getByRole('textbox').fill('APPLE');
+		await find.getByRole('searchbox').fill('APPLE');
 		// Not in the closed toggle, and the caret's page isn't changed
 		await expect(find).toContainText('1/2');
 		await page.keyboard.press('Enter');
@@ -86,16 +86,16 @@ test.describe('page menu', () => {
 		// Opening the toggle finds what is in it
 		await editor(page).locator('[data-kind="toggle"] > .kk-lead').click();
 		await expect(find).toContainText('/3');
-		await find.getByRole('textbox').fill('pear');
+		await find.getByRole('searchbox').fill('pear');
 		await expect(find).toContainText('No results');
-		await find.getByRole('textbox').press('Escape');
+		await find.getByRole('searchbox').press('Escape');
 		await expect(find).toBeHidden();
 		expect(await workspace.read('Orchard.md')).toBe(`${text}\n`);
 
 		// The page's menu opens it too
 		await page.getByRole('button', { name: 'Page actions' }).click();
 		await page.getByRole('menuitem', { name: 'Find in page' }).click();
-		await expect(find.getByRole('textbox')).toBeFocused();
+		await expect(find.getByRole('searchbox')).toBeFocused();
 	});
 
 	test("should copy a page's link, which pastes into another page as a link to it", async ({

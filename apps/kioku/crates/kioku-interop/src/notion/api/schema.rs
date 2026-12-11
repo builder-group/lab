@@ -7,6 +7,7 @@
 use super::Rules;
 use crate::notion::values::{date_range, yaml_date, yaml_number, DateValue};
 use kioku_format::database::{NumberFormat, PropertyType, StatusGroup};
+use kioku_format::title::TITLE_KEY;
 use kioku_format::yaml::{self, Hash, Yaml};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -66,11 +67,11 @@ impl Schema {
             .or_else(|| self.props.iter().find(|p| p.source == key))
     }
 
-    /// The name a view's condition, sort or column uses: `Name` for the title
+    /// The name a view's condition, sort or column uses: `title` for the title
     pub fn view_name(&self, key: &str) -> Option<String> {
         let prop = self.find(key)?;
         match &prop.kind {
-            Kind::Title => Some("Name".to_string()),
+            Kind::Title => Some(TITLE_KEY.to_string()),
             Kind::Dropped(_) => None,
             _ => Some(prop.name.clone()),
         }
@@ -154,7 +155,7 @@ pub fn read(source: &Value, imported: &dyn Fn(&str) -> bool, rules: &dyn Rules) 
         .iter()
         .map(|p| {
             let name = if p.kind == Kind::Title {
-                "Name".to_string()
+                TITLE_KEY.to_string()
             } else {
                 p.name.clone()
             };
@@ -211,7 +212,7 @@ fn property_refs(expression: &str, ids: &[(String, String)]) -> String {
     out
 }
 
-/// `prop("Old")` as `prop("New")` for every property whose name changed in Kioku, the title as `Name`
+/// `prop("Old")` as `prop("New")` for every property whose name changed in Kioku, the title as `title`
 fn rename_props(expression: &str, renames: &[(String, String)]) -> String {
     let mut out = expression.to_string();
     // Placeholders first, so a rename to a name another property had isn't renamed again
@@ -385,6 +386,37 @@ pub fn group_named(def: &Value, name: &str) -> Option<StatusGroup> {
     Some(group_kind(n))
 }
 
+/// The options of a status group by its name in Notion, in the property's order
+pub fn group_options(def: &Value, name: &str) -> Vec<String> {
+    let group = def["status"]["groups"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|g| {
+            g["name"]
+                .as_str()
+                .is_some_and(|g| g.eq_ignore_ascii_case(name))
+        });
+    let ids: Vec<&Value> = group
+        .and_then(|g| g["option_ids"].as_array())
+        .into_iter()
+        .flatten()
+        .collect();
+    def["status"]["options"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|o| ids.contains(&&o["id"]))
+        .filter_map(|o| o["name"].as_str().map(str::to_string))
+        .collect()
+}
+
+/// Whether a status has an option of this name
+pub fn is_status_option(def: &Value, name: &str) -> bool {
+    let mut options = def["status"]["options"].as_array().into_iter().flatten();
+    options.any(|o| o["name"].as_str() == Some(name))
+}
+
 /// The property as `database.yaml` declares it, or `None` for one that isn't declared
 pub fn declaration(
     prop: &Prop,
@@ -476,6 +508,8 @@ pub fn declaration(
 /// What a row's property holds, as YAML for its frontmatter
 pub enum Stored {
     Yaml(String),
+    /// A text, as Notion's rich text
+    Text(Value),
     /// Page ids a relation links
     Links(Vec<String>),
     /// Files by their key, URL and name; a file elsewhere, linked rather than held by Notion, has no key
@@ -502,10 +536,10 @@ pub fn value(
         if text.is_empty() {
             return Stored::None;
         }
-        Stored::Yaml(yaml::string_scalar(&text, false))
+        Stored::Yaml(yaml::text_scalar(&text))
     };
     match kind {
-        "rich_text" => text(super::blocks::plain(inner)),
+        "rich_text" => Stored::Text(inner.clone()),
         "number" => inner
             .as_f64()
             .map(|n| Stored::Yaml(yaml_number(n)))

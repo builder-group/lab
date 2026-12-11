@@ -13,12 +13,12 @@ import {
 	type TMdBlock,
 	type TSpan
 } from '../markdown/ast';
-import { fenceWritten } from '../spec/identity';
 import {
 	attrsSig,
-	directiveName,
 	givenAttrs,
+	nameWritten,
 	nativeOf,
+	SHOW_KEY,
 	type BlockRegistry
 } from '../spec/registry';
 import type { TBlockDefinition } from '../spec/types';
@@ -109,8 +109,7 @@ function writeBlock(
 	});
 
 	const span = spanAt(node, text.rev);
-	// An empty line wrote nothing, so its empty span names no block to copy: it is written again, as nothing
-	if (span != null && span[0] < span[1] && text.isPristine(node)) {
+	if (span != null && text.isPristine(node)) {
 		const native = spec != null ? nativeOf(spec) : null;
 		const place: TLinePlan['place'] = isChildLine(spec, attrs.lineFrom)
 			? line != null && lineAttrs(line).span != null
@@ -126,20 +125,23 @@ function writeBlock(
 				pos,
 				isKeep: true,
 				line: line != null ? { pos: pos + 1, place, isKept: true } : null,
-				children: childPlans,
+				// An empty line the text doesn't hold has no place in the answer either
+				children: childPlans.filter(
+					(_plan, index) => group != null && blockAttrs(group.child(index)).span != null
+				),
 				rows: keptTable != null ? keptRows(keptTable, pos + 1) : undefined
 			}
 		};
 	}
 	// A block turned into another Markdown form keeps nothing of its origin's form, whose bytes don't fit the new one:
 	// its attributes, line and rows are written out. It still names the block it was read as, whose kind the crate
-	// compares, so the blank lines around it stay as they were. An empty line's span is empty and names no block.
+	// compares, so the blank lines around it stay as they were.
 	const readSpec = attrs.read != null ? registry.get(attrs.read) : null;
 	const isSameForm =
 		attrs.read === attrs.kind ||
 		(readSpec != null && spec != null && formKey(readSpec) === formKey(spec));
 	const origin = isSameForm ? (span ?? undefined) : undefined;
-	const named = span != null && span[0] < span[1] ? span : undefined;
+	const named = span ?? undefined;
 	const table = node.firstChild?.type.name === 'table' ? node.firstChild : null;
 	if (table != null) {
 		// Rows are copied only from the table they were read in
@@ -251,7 +253,7 @@ function writeBlock(
 	} else {
 		edit = {
 			type: 'container',
-			name: directiveName(spec, attrs.form) ?? spec.id,
+			name: nameWritten(spec, attrs.form) ?? spec.id,
 			title: line.content.size > 0 ? pieces() : undefined,
 			attrs: blockAttrsEdit,
 			closed: attrs.form['closed'] === false ? false : undefined,
@@ -329,14 +331,9 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 		return { type: 'code', info: info || undefined, attrs: entries, text: lines };
 	}
 	if ('fence' in form) {
-		// The version it was read with, else the spec's. The crate keeps a line read without a version as it is unless
-		// the line changes.
-		const read = attrs.form['version'];
-		const written = fenceWritten(spec, typeof read === 'number' ? read : null);
 		return {
 			type: 'fenced_block',
-			name: written?.name ?? form.fence,
-			version: written?.version,
+			name: nameWritten(spec, attrs.form) ?? form.fence,
 			attrs: writeAttrs(spec, node, isCurrent),
 			text: String(node.firstChild?.attrs['text'] ?? '')
 		};
@@ -376,6 +373,26 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 					url: String(attrs.data['src'] ?? ''),
 					title: title !== '' ? title : undefined,
 					children: name !== '' ? [{ type: 'text', text: name }] : []
+				}
+			],
+			attrs: writeAttrs(spec, node, isCurrent)
+		};
+	}
+	if ('native' in form && form.native === 'link') {
+		const src = String(attrs.data['src'] ?? '');
+		const name = String(attrs.data['name'] ?? '');
+		const title = String(attrs.data['title'] ?? '');
+		const text = name !== '' ? name : src;
+		return {
+			type: 'paragraph',
+			content: [
+				{
+					type: 'link',
+					url: src,
+					title: title !== '' ? title : undefined,
+					// Without a name or a description, the bare address
+					autolink: name === '' && title === '' && src !== '',
+					children: text !== '' ? [{ type: 'text', text }] : []
 				}
 			],
 			attrs: writeAttrs(spec, node, isCurrent)
@@ -422,7 +439,11 @@ function writeAttrs(
 	if (origin != null && origin.sig === attrsSig(spec, attrs.data, attrs.extra)) {
 		return { span: origin.span, entries: origin.entries as TMdAttr[] };
 	}
+	const form = spec.markdown;
+	const shown =
+		'native' in form && form.native === 'link' ? [{ key: SHOW_KEY, value: form.show }] : [];
 	const entries: TMdAttr[] = [
+		...shown,
 		...Object.entries(givenAttrs(spec, attrs.data)).map(([key, value]) => ({
 			key,
 			value: String(value)
@@ -441,7 +462,10 @@ function withoutEntry(attrs: TEditAttrs | undefined, key: string): TEditAttrs | 
 	return entries.length > 0 ? { entries } : undefined;
 }
 
-/** Which Markdown form a spec writes, so blocks of two kinds in one form keep their origins, such as a to-do turned bullet */
+/**
+ * Which Markdown form a spec writes, so blocks of two kinds in one form keep their origins, such as a to-do turned
+ * bullet
+ */
 function formKey(spec: TBlockDefinition): string {
 	const form = spec.markdown;
 	return 'native' in form ? form.native : JSON.stringify(form);

@@ -1,16 +1,19 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Button, FilePlusIcon, Kbd, PageFrame, SearchIcon, type TIcon } from '@/components';
-import { openTargetOf, pageAncestors, PageIcon, useWorkspace } from '../workspace';
+import { ActionRow, FileInputIcon, FilePlusIcon, Row, SearchIcon } from '@/components';
+import { opensPage, pageAncestors, PageIcon, useIsReadOnly, useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
 /**
- * An empty tab, like Notion's new tab: quick actions and the pages opened last, each opening in this tab. It
- * creates nothing until the person picks New page.
+ * An empty tab, like Notion's new tab: the ways to start, then the pages visited last, each opening in this tab, in a
+ * column centered both ways in the tab, as an empty pane's message is. The ways to start are Home's rows in Home's
+ * order, new, open, import, so the first screens speak one vocabulary; the tour, which leaves the workspace, stays on
+ * Home and the sidebar's Finish setting up. It creates nothing until the person picks New page.
  */
 export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
 	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
 	const recent = useFeatureState(workspace.$recent);
 	const files = useFeatureState(workspace.tree.$files);
 	// The breadcrumbs under each page follow the tree
@@ -20,72 +23,86 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 		return recent.filter((path) => exists.has(path)).slice(0, RECENT_COUNT);
 	}, [recent, files]);
 
-	const actions: TAction[] = [
-		{
-			icon: FilePlusIcon,
-			label: 'New page',
-			shortcut: '⌘N',
-			run: () => void workspace.maker.createPage('')
-		},
-		{ icon: SearchIcon, label: 'Search', shortcut: '⌘K', run: () => shell.$isPaletteOpen.set(true) }
-	];
-
 	return (
-		<PageFrame className="pt-20">
-			<div role="group" aria-label="Quick actions" className="flex flex-wrap gap-2">
-				{actions.map((action) => (
-					<Button key={action.label} variant="solid" size="base" onClick={action.run}>
-						<action.icon />
-						{action.label}
-						<Kbd className="text-subtle ml-1">{action.shortcut}</Kbd>
-					</Button>
-				))}
-			</div>
-			<section aria-label="Recent pages" className="mt-10">
-				<h2 className="text-subtle flex h-(--h-row) items-center px-2 text-xs font-medium">
-					Recent
-				</h2>
-				{!pages.length ? (
-					<p className="text-subtle px-2 py-2 text-sm">Pages you open show here.</p>
-				) : (
-					<div className="flex flex-col gap-px">
-						{pages.map((path) => {
-							const ancestors = pageAncestors(path, workspace.tree);
-							return (
-								<button
-									key={path}
-									type="button"
-									onClick={(e) => workspace.tabs.open(path, openTargetOf(e))}
-									className="hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-9 min-w-0 items-center gap-2.5 rounded-(--radius-card) px-2 text-left outline-none"
-								>
-									<PageIcon
-										path={path}
-										kind={workspace.tree.entry(path)?.kind === 'page' ? 'page' : 'database'}
-										size="row"
-									/>
-									<span className="text-base-content shrink-0 truncate text-sm font-medium">
-										{workspace.tree.pageTitle(path)}
-									</span>
-									{ancestors.length > 0 ? (
-										<span className="text-subtle min-w-0 truncate text-xs">
-											{ancestors.map((a) => a.title).join(' / ')}
+		// Over the tab's whole room, so the column centers in it and scrolls on its own in a short window
+		<div className="absolute inset-0 flex overflow-y-auto">
+			{/* Centered in the whole pane, its empty header included, as an empty state is: the header's height again
+			below the column lifts it by half the header */}
+			<div className="m-auto flex w-full max-w-(--w-welcome) flex-col px-8 pt-16 pb-[calc(--spacing(16)+var(--h-pane-header))]">
+				<div
+					role="group"
+					aria-label="Quick actions"
+					// The rows' plates line up with the list below, as Home's with its mark
+					className="-mx-2.5 flex flex-col gap-0.5"
+				>
+					{isReadOnly ? null : (
+						<ActionRow
+							icon={FilePlusIcon}
+							title="New page"
+							detail="Start a page in this tab"
+							shortcut="⌘N"
+							onClick={() => void workspace.maker.createPage('')}
+						/>
+					)}
+					<ActionRow
+						icon={SearchIcon}
+						title="Search"
+						detail="Find a page by its title or text"
+						shortcut="⌘K"
+						onClick={() => shell.window.$isPaletteOpen.set(true)}
+					/>
+					{isReadOnly ? null : (
+						<ActionRow
+							icon={FileInputIcon}
+							title="Import from Notion…"
+							detail="Bring over pages and databases"
+							onClick={() => shell.$isImportOpen.set(true)}
+						/>
+					)}
+				</div>
+				<section aria-label="Recently visited" className="mt-10">
+					<h2 className="text-subtle flex h-(--section-label-h) items-center text-xs font-semibold">
+						Recently visited
+					</h2>
+					{!pages.length ? (
+						<p className="text-subtle py-2 text-sm">Pages you open show here.</p>
+					) : (
+						<div className="-mx-2.5 mt-1 flex flex-col gap-px">
+							{pages.map((path) => {
+								const ancestors = pageAncestors(path, workspace.tree);
+								return (
+									<Row
+										key={path}
+										render={
+											<button
+												type="button"
+												{...opensPage((target) => workspace.tabs.open(path, target))}
+											/>
+										}
+										// The library's row at the pane's, as wide as the list, its icon centered under the plates above and
+										// its title on their titles' edge
+										className="list-row-hover focus-visible:outline-ring-inset gap-3 rounded-(--radius-card) px-2.5"
+									>
+										<span className="flex w-8 shrink-0 justify-center">
+											<PageIcon path={path} size="row" />
 										</span>
-									) : null}
-								</button>
-							);
-						})}
-					</div>
-				)}
-			</section>
-		</PageFrame>
+										<span className="text-base-content shrink-0 truncate text-sm font-medium">
+											{workspace.tree.pageTitle(path)}
+										</span>
+										{ancestors.length > 0 ? (
+											<span className="text-subtle min-w-0 truncate text-xs">
+												{ancestors.map((a) => a.title).join(' / ')}
+											</span>
+										) : null}
+									</Row>
+								);
+							})}
+						</div>
+					)}
+				</section>
+			</div>
+		</div>
 	);
 };
-
-interface TAction {
-	icon: TIcon;
-	label: string;
-	shortcut: string;
-	run: () => void;
-}
 
 const RECENT_COUNT = 8;

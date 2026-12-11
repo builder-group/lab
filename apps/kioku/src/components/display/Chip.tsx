@@ -1,6 +1,6 @@
 import React from 'react';
-import { cn } from '@/lib';
-import { ChipRemove } from './chip-remove';
+import { ChipRemove } from '../internal';
+import { cn } from '../lib';
 
 /**
  * A thing named in a value, such as a related page in a relation or the branch versions are saved on: its icon and
@@ -24,9 +24,9 @@ export const Chip: React.FC<TChipProps> = (props) => {
 		<span
 			data-slot="chip"
 			className={cn(
-				'bg-base-content/5 text-value inline-flex h-5 max-w-56 shrink-0 items-center gap-0.5 rounded pl-1.5 transition-colors duration-100',
+				'bg-fill-subtle text-value inline-flex h-(--h-chip) max-w-56 shrink-0 items-center gap-0.5 rounded pl-1.5 transition-colors duration-100',
 				onRemove != null ? 'pr-0.5' : 'pr-1.5',
-				onOpen != null && 'hover:bg-base-content/8',
+				onOpen != null && 'hover:bg-fill-hover',
 				isMuted ? 'text-subtle' : 'text-base-content',
 				className
 			)}
@@ -37,7 +37,13 @@ export const Chip: React.FC<TChipProps> = (props) => {
 					title={title}
 					onClick={(event) => {
 						event.stopPropagation();
-						onOpen();
+						onOpen(event);
+					}}
+					onAuxClick={(event) => {
+						if (event.button === 1) {
+							event.stopPropagation();
+							onOpen(event);
+						}
 					}}
 					className={cn(
 						part,
@@ -63,7 +69,8 @@ export interface TChipProps {
 	icon?: React.ReactNode;
 	title: string;
 	isMuted?: boolean;
-	onOpen?: () => void;
+	/** Told the click, or the middle click, so ⌘ and the wheel can open it elsewhere */
+	onOpen?: (event: React.MouseEvent) => void;
 	onRemove?: () => void;
 	/** The ×'s name, "Remove" and the title unless given */
 	removeLabel?: string;

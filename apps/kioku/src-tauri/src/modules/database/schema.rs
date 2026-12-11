@@ -2,6 +2,7 @@
 //! those relations add. They are made from `definition.rs`, the one reader of `database.yaml`, and kept per
 //! workspace until a file changes; see section 7 of `crates/kioku-format/SPEC.md` for the format.
 
+use crate::common::KiokuError;
 use crate::environment::workspace;
 use crate::modules::database::definition::{self, DatabaseProperty, Definition, PropertyType};
 use crate::modules::database::formula::{self, Expr};
@@ -9,6 +10,7 @@ use crate::modules::files::fresh::{self, Pending, Reader};
 use crate::modules::index::folders;
 use crate::modules::index::{stamp_of, Stamp};
 use kioku_format::names::database_file;
+use kioku_format::title::{self, Days};
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
@@ -99,6 +101,17 @@ impl Kind {
         return matches!(self, Kind::Date | Kind::Created | Kind::Edited);
     }
 
+    /// The option a new row starts at, as Notion's: a status's first of To-do, or its first without one
+    pub fn starts_as(&self) -> Option<&str> {
+        let Kind::Status(options) = self else {
+            return None;
+        };
+        let todo = options
+            .iter()
+            .find(|(_, group)| *group == StatusGroup::Todo);
+        return todo.or(options.first()).map(|(name, _)| name.as_str());
+    }
+
     /// Option names in the order rows sort and group by
     pub fn options(&self) -> Option<Vec<String>> {
         return match self {
@@ -120,7 +133,10 @@ pub struct Schema {
     pub properties: Vec<Property>,
     /// The database's `icon:`, which the sidebar and links show
     pub icon: Option<String>,
-    /// `title:` of its `database.yaml`, else its folder's name
+    /// Its title as `title:` of its `database.yaml` holds it, else its folder's name
+    pub written_title: String,
+    /// Its title in words, its days as written and its links by their label or target, see `pages::shown` for the
+    /// titles of the pages they name
     pub title: String,
 }
 
@@ -136,6 +152,18 @@ pub struct Schemas {
     pub databases: HashMap<String, Schema>,
     /// Each database's file as read, before reverse sides were added
     definitions: HashMap<String, Arc<Definition>>,
+}
+
+/// The one folder of `found`, `None` for none or several
+fn only<'a>(mut found: impl Iterator<Item = &'a String>) -> Option<String> {
+    let first = found.next()?;
+    return found.next().is_none().then(|| first.clone());
+}
+
+/// The refusal of a database by the name it was asked for
+pub fn not_a_database(name: &str) -> KiokuError {
+    let name = name.trim_matches('/');
+    return KiokuError::not_found(format!("{name} isn't a database"));
 }
 
 impl Schemas {
@@ -194,27 +222,49 @@ impl Schemas {
         return folders;
     }
 
+    /// The page links in the databases' titles, each as its database's folder and its target
+    pub fn title_links(&self) -> impl Iterator<Item = (&str, String)> {
+        return self.databases.iter().flat_map(|(folder, schema)| {
+            let targets = title::link_targets(&schema.written_title);
+            return targets
+                .into_iter()
+                .map(move |target| (folder.as_str(), target));
+        });
+    }
+
     pub fn get(&self, folder: &str) -> Option<&Schema> {
         return self.databases.get(folder);
     }
 
-    /// A database named by its folder's path, as a view's `database:` names it, or by its folder's name or its title
-    /// when only one database has it, compared as names (`kioku_format::links`)
+    /// The database at `folder`, for what can't go on without it
+    pub fn require(&self, folder: &str) -> Result<&Schema, KiokuError> {
+        return self.get(folder).ok_or_else(|| not_a_database(folder));
+    }
+
+    /// A database named by its folder's path, as a view's `database:` names it, or by its folder's name when only one
+    /// database has it, compared as names (`kioku_format::links`)
     pub fn find_folder(&self, name: &str) -> Option<String> {
         use kioku_format::names::{name_of, same};
         let name = name.trim_matches('/');
         if let Some(folder) = self.databases.keys().find(|folder| same(folder, name)) {
             return Some(folder.clone());
         }
-        let mut matches = self.databases.iter().filter_map(|(folder, schema)| {
-            return (same(name_of(folder), name) || same(&schema.title, name)).then_some(folder);
+        return only(self.databases.keys().filter(|f| same(name_of(f), name)));
+    }
+
+    /// What a file Kioku writes names the database `name` by: its folder's path, or `name` when it names none
+    pub fn written_folder(&self, name: &str) -> String {
+        return self.find_folder(name).unwrap_or_else(|| name.to_string());
+    }
+
+    /// `find_folder`, or the one database titled `name`, for an agent's question. Files name a database by its folder
+    /// alone, which a rename follows.
+    pub fn find_asked(&self, name: &str) -> Option<String> {
+        return self.find_folder(name).or_else(|| {
+            let titled = self.databases.iter();
+            let titled = titled.filter(|(_, s)| kioku_format::names::same(&s.title, name));
+            return only(titled.map(|(folder, _)| folder));
         });
-        let first = matches.next()?;
-        return if matches.next().is_none() {
-            Some(first.clone())
-        } else {
-            None
-        };
     }
 
     /// Points relations at database folders and adds each `reverse:` to the target database
@@ -345,13 +395,15 @@ fn from_definition(definition: &Definition, folder: &str) -> Schema {
             kind: kind_of(p),
         })
         .collect();
+    let written_title = definition
+        .title
+        .clone()
+        .unwrap_or_else(|| title::escaped(kioku_format::names::name_of(folder)));
     return Schema {
         properties,
         icon: definition.icon.clone(),
-        title: definition
-            .title
-            .clone()
-            .unwrap_or_else(|| kioku_format::names::name_of(folder).to_string()),
+        title: title::words_alone(&written_title, Days::Written),
+        written_title,
     };
 }
 

@@ -11,7 +11,7 @@ notes/
     └── piranesi.md            a row: properties in YAML frontmatter, notes below
 ```
 
-- **Pages and blocks like Notion's**: toggles, callouts, to-dos, columns, code, math, Mermaid, images, page links and date mentions, with Notion's keys, and every page's file editable as text in Markdown mode
+- **Pages and blocks like Notion's**: toggles, callouts, to-dos, columns, code, math, Mermaid, images, page links and date mentions, with Notion's keys, and every page's file editable as text
 - **Databases**: tables, boards, lists and galleries, with relations, rollups, formulas, filters, embedded views and repeating templates
 - **Versions and sync**: versions at natural breaks, history and restore per page, backup to any git remote
 - **Agents**: `kioku mcp` lets Claude Code or another MCP client read and edit the workspace, with every change credited and reversible
@@ -28,18 +28,21 @@ Kioku is early: it runs on macOS, from source, and its [known limits](docs/known
 
 ## Run
 
-In the app's folder:
+Kioku lives in the [lab](https://github.com/builder-group/lab) monorepo, in `apps/kioku`, the app's folder every command runs in:
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm start:dev                          # the desktop app, Vite on port 1460
-KIOKU_WORKSPACE=~/Notes pnpm start:dev  # open a folder directly
-KIOKU_WORKSPACE=~/Notes pnpm dev:web    # in a plain browser, through the dev bridge
+git clone https://github.com/builder-group/lab.git
+cd lab/apps/kioku
+pnpm install --frozen-lockfile --filter @repo/kioku  # Kioku's packages, without the lab's other apps'
+
+pnpm start:dev                                       # the desktop app, Vite on port 1460
+KIOKU_WORKSPACE=~/kioku-notes pnpm start:dev         # open a folder directly
+KIOKU_WORKSPACE=~/kioku-notes pnpm dev:web           # in a browser, at http://localhost:1460
 ```
 
-The first run builds the Rust side, which takes a few minutes. An empty folder starts as the example workspace, a short tour of Kioku, which Home's Take the tour also makes, while a new workspace, an empty folder chosen on Home and an import start it bare; a folder with files, such as an Obsidian vault, keeps them as they are and gets its first version.
+The first run builds the Rust side, which takes a few minutes. A folder that isn't there is made. An empty folder starts as the example workspace, a short tour of Kioku, which Home's Take the tour also makes, while a new workspace, an empty folder chosen on Home and an import start it bare; a folder with files, such as an Obsidian vault, keeps them as they are and gets its first version.
 
-`dev:web` builds the debug binary, runs `kioku serve` on port 1461 and Vite on port 1460. In the browser, `?workspace=<folder>` opens another folder. In a debug build, `KIOKU_TRACE_EVENTS=1` prints every event Rust sends the window to stderr.
+`dev:web` builds the debug binary, runs `kioku serve`, the bridge to the Rust commands, on port 1461 and Vite on port 1460. In the browser, `?workspace=<folder>` opens another folder. In a debug build, `KIOKU_TRACE_EVENTS=1` prints every event Rust sends the window to stderr.
 
 ## Test
 
@@ -62,9 +65,9 @@ The binary has more commands: `kioku mcp` serves agents ([agents](docs/agents.md
 
 ## Make it your own
 
-A fork renames or rehomes Kioku in three places: `src/environment/configs/app.config.ts` for the window's side, the name and the links in About; `src-tauri/src/environment/configs/app.rs` for Rust's, the name, the bundle identifiers and the Application Support folder; and `src-tauri/tauri.conf.json` for the bundle. A setting only one module uses lives in that module, with a note where it repeats the name: the author of versions saved without a git name in `modules/history/git.rs`, and the Notion import's user agent and Keychain entry in `modules/import/notion_api/`. Renaming the Keychain entry loses an import secret saved under the old one. The name also appears as written in UI text, error messages and the agents' guide, which a fork searches for. The file format keeps its names, such as `kioku.yaml` and `$kioku: database@1`, so a fork reads the same workspaces.
+A fork renames or rehomes Kioku in three places: `src/environment/configs/app.config.ts` for the window's side, the name and the links in About; `src-tauri/src/environment/configs/app.rs` for Rust's, the name, the bundle identifiers and the Application Support folder; and `src-tauri/tauri.conf.json` for the bundle. A setting only one module uses lives in that module, with a note where it repeats the name: the author of versions saved without a git name in `modules/history/git.rs`, and the Notion import's user agent and Keychain entry in `modules/import/notion_api/`. Renaming the Keychain entry loses an import secret saved under the old one. The name also appears as written in UI text, error messages and the agents' guide, which a fork searches for. The file format keeps its names, such as `kioku.yaml` and `kioku.view`, so a fork reads the same workspaces.
 
-A fork rethemes Kioku in the light and dark blocks of `src/styles.css`, which give the color roles their colors, see [writing the UI](docs/writing-ui.md#color).
+A fork rethemes Kioku in the light and dark blocks of the UI library's `src/components/tokens/tokens.css`, which give the color roles their colors, see [writing the UI](docs/writing-ui.md#color).
 
 ## Docs
 

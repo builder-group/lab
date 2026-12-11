@@ -26,9 +26,8 @@ const MathPreview: React.FC<TBlockPartProps> = (props) => {
 			)}
 			{!readOnly ? (
 				<Button
-					variant="solid"
+					variant="default"
 					intent="primary"
-					size="xs"
 					className="kioku-source-done"
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={select}
@@ -63,6 +62,7 @@ export const math = defineBlock({
 		{
 			id: 'math',
 			label: 'Block equation',
+			about: 'A formula on its own line.',
 			hint: '$$',
 			keywords: ['math', 'latex', 'katex', 'formula', 'tex']
 		}

@@ -25,11 +25,10 @@
 .kioku-kernel .ProseMirror .kioku-media :is(img, video) {
 	display: block;
 	max-width: 100%;
-	border-radius: var(--radius-inner);
+	border-radius: var(--radius-card);
 }
 
 .kioku-kernel .ProseMirror .kioku-media video {
-	border-radius: var(--radius-card);
 	background: var(--base-300);
 }
 
@@ -42,7 +41,7 @@
 	width: 15px;
 	cursor: col-resize;
 	opacity: 0;
-	transition: opacity 120ms;
+	transition: opacity var(--duration-overlay-in);
 	touch-action: none;
 }
 

@@ -7,9 +7,11 @@ import {
 	clickOnHover,
 	expect,
 	overlaps,
+	settled,
 	sidebar,
 	sidebarTab,
-	test
+	test,
+	windowTabs
 } from '../test';
 
 /** Search, the tabs and the workspace, each where it is in the sidebar */
@@ -24,6 +26,57 @@ async function frame(page: Page) {
 }
 
 test.describe('sidebar', () => {
+	test('should open a row’s ⋯ menu to its right, its top at the row’s, as Notion’s, leaving the rows under it in sight', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const row = sidebar(page).getByRole('treeitem', { name: 'Welcome', exact: true });
+		await clickOnHover(row, row.getByRole('button', { name: 'More' }));
+		const menu = page.getByRole('menu');
+		await expect(menu).toBeVisible();
+		const [more, open, line] = [
+			await box(row.getByRole('button', { name: 'More' })),
+			await box(menu),
+			await box(row.locator(':scope > *').first())
+		];
+		expect(open.x).toBeGreaterThanOrEqual(more.x + more.width - 1);
+		expect(Math.abs(open.y - line.y)).toBeLessThan(8);
+	});
+
+	test('should fade a long label at its end in the sidebar as in the window tab, by one rule @visual', async ({
+		page,
+		workspace
+	}) => {
+		const title = 'A reading list for the long winter evenings by the fire';
+		await workspace.write('reading.md', `---\ntitle: ${title}\n---\nDune.\n`);
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: title }).click();
+		const labels = [
+			sidebar(page).getByRole('treeitem', { name: title }).getByText(title, { exact: true }),
+			windowTabs(page).filter({ hasText: title }).getByText(title, { exact: true })
+		];
+		const looks = await Promise.all(
+			labels.map((label) =>
+				label.evaluate((element) => {
+					const style = getComputedStyle(element);
+					return {
+						mask: style.webkitMaskImage || style.maskImage,
+						overflow: style.textOverflow,
+						isCut: element.scrollWidth > element.clientWidth
+					};
+				})
+			)
+		);
+		// Both run out of room and fade over their end, with no ellipsis, the same ramp in both
+		for (const look of looks) {
+			expect(look.isCut).toBe(true);
+			expect(look.mask).toContain('linear-gradient');
+			expect(look.overflow).not.toBe('ellipsis');
+		}
+		expect(looks[0]?.mask).toBe(looks[1]?.mask);
+	});
+
 	test('should keep search, the tabs and the workspace in place in both tabs', async ({
 		page,
 		workspace
@@ -55,6 +108,7 @@ test.describe('sidebar', () => {
 			/^Versions · 1 not in a version yet\s*⇧⌘G$/
 		);
 
+		// eslint-disable-next-line e2e/hover-then-click -- the tab shows without a hover, hovered for its tooltip
 		await sidebarTab(page, 'Versions').click();
 		await expect(changesList(page)).toBeVisible();
 		await expect(sidebar(page).getByRole('tree', { name: 'Pages' })).toBeHidden();
@@ -129,7 +183,7 @@ test.describe('sidebar', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('kioku.yaml', '$kioku: workspace@1\nfavorites:\n  - garden-plan.md\n');
+		await workspace.write('kioku.yaml', 'format: 1\nfavorites:\n  - garden-plan\n');
 		await workspace.open(page);
 		const bar = sidebar(page);
 		await bar.getByRole('button', { name: 'Pages', exact: true }).click();
@@ -170,7 +224,7 @@ test.describe('sidebar', () => {
 		await page.getByRole('textbox', { name: 'Search pages or type a command' }).fill('Deep page');
 		// The results follow the field, so Enter waits for the page among them
 		await expect(
-			page.getByRole('dialog', { name: 'Search' }).getByRole('button', { name: /^Deep page/ })
+			page.getByRole('dialog', { name: 'Search' }).getByRole('option', { name: /^Deep page/ })
 		).toBeVisible();
 		await page.keyboard.press('Enter');
 		const crumbs = page.getByRole('main').getByRole('navigation', { name: 'Breadcrumb' });
@@ -192,8 +246,11 @@ test.describe('sidebar', () => {
 			})
 			.toEqual([false, false]);
 
-		// "…" lists the folded parents and opens one
+		// "…" lists the folded parents, its menu staying while the window narrows on, and opens one
 		await fold.click();
+		await expect(page.getByRole('menu')).toBeVisible();
+		await page.setViewportSize({ width: 816, height: 800 });
+		await settled(page);
 		await page.getByRole('menuitem', { name: 'Research archive' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Research archive');
 	});
@@ -213,6 +270,22 @@ test.describe('sidebar', () => {
 		await expect.poll(() => workspace.exists('reading-list/kindred.md')).toBe(true);
 		// A row of the database, not a page in the sidebar
 		await expect(sidebar(page).getByRole('treeitem', { name: 'Kindred' })).toHaveCount(0);
+	});
+
+	test('should show a row’s + before its ⋯ on hover, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		for (const name of ['Reading list', 'Garden plan']) {
+			const row = sidebar(page).getByRole('treeitem', { name, exact: true });
+			await row.hover();
+			const [add, more] = await Promise.all([
+				box(row.getByRole('button', { name: 'New page inside' })),
+				box(row.getByRole('button', { name: 'More' }))
+			]);
+			expect(add.x).toBeLessThan(more.x);
+		}
 	});
 
 	test('should list a database’s views under it and open the database on the one clicked, as Notion does', async ({
@@ -236,6 +309,8 @@ test.describe('sidebar', () => {
 		await expect(page.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
 		await expect(finished).toHaveAttribute('aria-selected', 'true');
 		await expect(database).toHaveAttribute('aria-selected', 'false');
+		// The database holds the current view, so it takes no hover of its own beside it
+		await expect(database).toHaveAttribute('data-current-within');
 
 		// A view picked in the database marks its own row
 		await page.getByRole('button', { name: 'All books', exact: true }).click();
@@ -249,6 +324,12 @@ test.describe('sidebar', () => {
 		await tree.getByRole('treeitem', { name: 'Garden plan' }).click();
 		await finished.click();
 		await expect(page.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
+
+		// A middle click opens it in a tab behind, as a page's row does
+		await tree.getByRole('treeitem', { name: 'Garden plan' }).click();
+		await finished.click({ button: 'middle' });
+		await expect(page.getByRole('tab', { name: 'Reading list' })).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
 	});
 
 	test('should star a page into Favorites and kioku.yaml', async ({ page, workspace }) => {
@@ -261,7 +342,7 @@ test.describe('sidebar', () => {
 		// A new kioku.yaml starts with its format's tag
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
-			.toBe('$kioku: workspace@1\nfavorites:\n  - garden-plan.md\n');
+			.toBe('format: 1\nfavorites:\n  - garden-plan\n');
 
 		// From a favorite, like from its row under Pages
 		await sidebar(page)
@@ -273,6 +354,35 @@ test.describe('sidebar', () => {
 
 		await page.getByRole('button', { name: 'Remove from Favorites' }).click();
 		await expect(favorites).toBeHidden();
-		await expect.poll(() => workspace.read('kioku.yaml')).toBe('$kioku: workspace@1\n');
+		await expect.poll(() => workspace.read('kioku.yaml')).toBe('format: 1\n');
+	});
+
+	test('should scroll the opened page’s row into view clear of the list’s fade', async ({
+		page,
+		workspace
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 560 });
+		for (let i = 1; i <= 30; i++) {
+			const n = String(i).padStart(2, '0');
+			await workspace.write(`note-${n}.md`, `---\ntitle: Note ${n}\n---\nText.\n`);
+		}
+		workspace.commit();
+		await workspace.open(page);
+		await page.keyboard.press('Meta+k');
+		await page
+			.getByRole('dialog', { name: 'Search' })
+			.getByRole('textbox', { name: 'Search pages or type a command' })
+			.fill('Note 24');
+		await page.keyboard.press('Enter');
+
+		// Stopped above the 24px the list fades out over at its foot, as a Mac's list scrolls a row whole into view
+		const row = sidebar(page).getByRole('treeitem', { name: 'Note 24' });
+		const list = sidebar(page).getByRole('tabpanel');
+		await expect
+			.poll(async () => {
+				const [r, l] = [await box(row), await box(list)];
+				return Math.round(l.y + l.height - (r.y + r.height));
+			})
+			.toBeGreaterThanOrEqual(24);
 	});
 });

@@ -32,7 +32,7 @@ views:
             after: today
     sort:
       - property: Rating
-        order: descending
+        direction: descending
     group_by: Rating
     calculate:
       Rating: average
@@ -40,10 +40,14 @@ views:
 
 /// `edit` of `BOOKS` in a workspace that has it as `Books`
 fn edited(edit: DatabaseEdit) -> Result<String, String> {
+    return edited_in(BOOKS, edit);
+}
+
+fn edited_in(text: &str, edit: DatabaseEdit) -> Result<String, String> {
     let (dir, root) = testing::workspace();
-    testing::write_text(root, "Books/database.yaml".into(), BOOKS.into()).unwrap();
+    testing::write_text(root, "Books/database.yaml".into(), text.into()).unwrap();
     let schemas = Schemas::load(dir.path()).unwrap();
-    return in_file(BOOKS, "Books", &schemas, &edit);
+    return in_file(text, "Books", &schemas, &edit);
 }
 
 fn edit(value: serde_json::Value) -> DatabaseEdit {
@@ -70,8 +74,8 @@ fn a_new_property_goes_last_and_a_status_starts_with_notions_options() {
 }
 
 #[test]
-fn a_name_the_database_has_is_refused() {
-    for name in ["Rating", "Name", " Rating"] {
+fn a_name_the_database_or_its_title_has_or_the_format_keeps_is_refused() {
+    for name in ["Rating", "Name", "title", "$theme", " Rating"] {
         let added = edited(edit(
             json!({ "kind": "addProperty", "name": name, "type": "text" }),
         ));
@@ -169,7 +173,7 @@ fn a_removed_property_leaves_every_view_naming_it() {
             "",
         )
         .replace(
-            "    sort:\n      - property: Rating\n        order: descending\n",
+            "    sort:\n      - property: Rating\n        direction: descending\n",
             "",
         )
         .replace("    group_by: Rating\n", "")
@@ -181,7 +185,7 @@ fn a_removed_property_leaves_every_view_naming_it() {
 fn a_removal_names_the_rollups_and_formulas_it_breaks_and_writes_only_its_file() {
     let (dir, root) = testing::workspace();
     let films = "properties:\n  - name: Director\n    type: relation\n    database: People\n    reverse: Directed\n  - name: Director rating\n    type: rollup\n    relation: Director\n    property: Rating\n    function: average\n  - name: Score\n    type: formula\n    formula: prop(\"Director\").map(current.prop(\"Rating\")).sum()\n  - name: Rating\n    type: number\n";
-    let people = "properties:\n  - name: Rating\n    type: number\n  - name: Films\n    type: rollup\n    relation: Directed\n    property: Name\n    function: count\n";
+    let people = "properties:\n  - name: Rating\n    type: number\n  - name: Films\n    type: rollup\n    relation: Directed\n    property: title\n    function: count\n";
     testing::write_text(root.clone(), "People/database.yaml".into(), people.into()).unwrap();
     testing::write_text(root.clone(), "Films/database.yaml".into(), films.into()).unwrap();
     let remove = |database: &str, name: &str| {
@@ -216,7 +220,123 @@ fn a_removal_names_the_rollups_and_formulas_it_breaks_and_writes_only_its_file()
     );
 }
 
+// MARK: - A row's page
+
+#[test]
+fn a_rows_page_keeps_its_order_and_what_it_hides_only_while_they_say_something() {
+    let order = |names: [&str; 3]| edit(json!({ "kind": "setPageOrder", "order": names }));
+    let show = |visibility: &str| {
+        edit(json!({ "kind": "setVisibility", "name": "Status", "visibility": visibility }))
+    };
+    let own = ["Status", "Finished on", "Rating"];
+
+    let ordered = edited(order(["Rating", "Status", "Finished on"])).unwrap();
+    let page = "page:\n  order:\n    - Rating\n    - Status\n    - Finished on\n\nviews:";
+    assert_eq!(ordered, BOOKS.replace("views:", page));
+    let hidden = edited_in(&ordered, show("hide_when_empty")).unwrap();
+    let page = page.replace("\n\nviews", "\n  hide_when_empty:\n    - Status\n\nviews");
+    assert_eq!(hidden, BOOKS.replace("views:", &page));
+    let gone = edited_in(&hidden, show("hide")).unwrap();
+    assert_eq!(gone, hidden.replace("hide_when_empty:", "hide:"));
+
+    let shown = edited_in(&gone, show("show")).unwrap();
+    assert_eq!(shown, ordered);
+    // The properties' own order needs no key
+    assert_eq!(edited_in(&shown, order(own)).unwrap(), BOOKS);
+}
+
+#[test]
+fn a_duplicate_follows_its_property_on_a_rows_page_and_a_removed_one_leaves_it() {
+    let text = BOOKS.replace(
+        "views:",
+        "page:\n  order: [Rating, Status]\n  hide: [Rating]\n\nviews:",
+    );
+    let copy = edit(json!({ "kind": "duplicateProperty", "name": "Rating", "copy": "Score" }));
+    let copied = edited_in(&text, copy).unwrap();
+    assert!(copied.contains("  order: [Rating, Score, Status]\n"));
+    let remove = || edit(json!({ "kind": "removeProperty", "name": "Rating" }));
+    let removed = edited_in(&text, remove()).unwrap();
+    assert!(removed.contains("page:\n  order: [Status]\n\nviews:"));
+    let only = BOOKS.replace("views:", "page:\n  hide: [Rating]\n\nviews:");
+    assert!(!edited_in(&only, remove()).unwrap().contains("page:"));
+}
+
 // MARK: - Views
+
+#[test]
+fn a_view_edit_keeps_what_kioku_doesnt_know() {
+    let text = "\
+properties:
+  - name: Status
+    type: select
+  - name: Mood
+    type: scale # of a newer Kioku
+    steps: 5
+views:
+  - name: Soon
+    filter:
+      - property: Mood
+        rhymes_with: calm # a newer operator
+      - any:
+          - property: Status
+            is: Done
+          - property: Status
+            sounds_like: Dun
+      - property: Status
+        is_not: Dropped
+    sort:
+      - { property: Status, direction: ascending, empty: last }
+      - { by: chance }
+    group_by: { property: Status, depth: 2 }
+";
+    let patch = edit(json!({
+        "kind": "setView", "name": "Soon",
+        "patch": {
+            "filters": [{ "property": "Status", "op": "is", "value": "Reading" }],
+            "groups": null,
+            "sorts": [
+                { "property": "title", "direction": "descending" },
+                { "property": "Status", "direction": "ascending" }
+            ],
+            "groupBy": { "property": "Status", "hideEmpty": false }
+        }
+    }));
+
+    let out = yaml::to_json(&edited_in(text, patch).unwrap()).unwrap();
+
+    let view = &out["views"][0];
+    assert_eq!(
+        view["filter"],
+        json!([
+            { "property": "Status", "is": "Reading" },
+            { "property": "Mood", "rhymes_with": "calm" },
+            { "any": [
+                { "property": "Status", "is": "Done" },
+                { "property": "Status", "sounds_like": "Dun" }
+            ] }
+        ])
+    );
+    assert_eq!(
+        view["sort"],
+        json!([
+            { "property": "title", "direction": "descending" },
+            { "property": "Status", "direction": "ascending", "empty": "last" },
+            { "by": "chance" }
+        ])
+    );
+    assert_eq!(
+        view["group_by"],
+        json!({ "property": "Status", "hide_empty": false, "depth": 2 })
+    );
+
+    // A change of another setting of a property of a type Kioku doesn't know leaves its type
+    let order = edit(json!({ "kind": "setPageOrder", "order": ["Mood"] }));
+    let out = edited_in(text, order).unwrap();
+    assert!(
+        out.contains("    type: scale # of a newer Kioku\n    steps: 5\n"),
+        "{out}"
+    );
+}
 
 #[test]
 fn a_patch_writes_only_the_settings_it_changes_in_the_files_words() {
@@ -243,7 +363,7 @@ fn a_patch_writes_only_the_settings_it_changes_in_the_files_words() {
         "kind": "setView", "name": "Finished",
         "patch": {
             "groupBy": { "property": "Status", "hideEmpty": true },
-            "sorts": [{ "property": "Rating", "descending": true }]
+            "sorts": [{ "property": "Rating", "direction": "descending" }]
         }
     }));
     assert_eq!(
@@ -256,7 +376,7 @@ fn a_patch_writes_only_the_settings_it_changes_in_the_files_words() {
 fn a_sub_group_is_written_after_the_group_and_goes_with_its_property() {
     let sub = edit(json!({
         "kind": "setView", "name": "Finished",
-        "patch": { "subGroup": { "property": "Status", "hideEmpty": false } }
+        "patch": { "subGroupBy": { "property": "Status", "hideEmpty": false } }
     }));
     let out = edited(sub).unwrap();
     // A table hides empty groups without a word, so showing them is written
@@ -264,14 +384,14 @@ fn a_sub_group_is_written_after_the_group_and_goes_with_its_property() {
         out,
         BOOKS.replace(
             "    group_by: Rating\n",
-            "    group_by: Rating\n    sub_group:\n      property: Status\n      hide_empty: false\n"
+            "    group_by: Rating\n    sub_group_by:\n      property: Status\n      hide_empty: false\n"
         )
     );
     let mut view = crate::modules::database::definition::read_view(
-        &kioku_format::yaml::to_json("name: Finished\nsub_group: Status\n").unwrap(),
+        &kioku_format::yaml::to_json("name: Finished\nsub_group_by: Status\n").unwrap(),
         "",
     );
-    assert_eq!(view.sub_group.take().unwrap().property, "Status");
+    assert_eq!(view.sub_group_by.take().unwrap().property, "Status");
 }
 
 #[test]
@@ -299,6 +419,62 @@ fn a_grouping_keeps_hiding_its_empty_groups_or_not_when_its_layout_changes() {
 }
 
 #[test]
+fn a_tables_layout_options_write_wrap_all_as_true_and_the_lines_and_icons_only_when_off() {
+    let (dir, root) = testing::workspace();
+    testing::write_text(root, "Books/database.yaml".into(), BOOKS.into()).unwrap();
+    let schemas = Schemas::load(dir.path()).unwrap();
+    let set = |text: &str, patch: serde_json::Value| {
+        let change = edit(json!({ "kind": "setView", "name": "All books", "patch": patch }));
+        return in_file(text, "Books", &schemas, &change).unwrap();
+    };
+    let off = set(
+        BOOKS,
+        json!({ "wrap": true, "showVerticalLines": false, "showPageIcon": false }),
+    );
+    assert_eq!(
+        off,
+        BOOKS.replace(
+            "    columns: [Status, Rating]\n",
+            "    columns: [Status, Rating]\n    wrap: true\n    show_vertical_lines: false\n    show_page_icon: false\n"
+        )
+    );
+    let view = &crate::modules::database::definition::parse(&off).views[0];
+    assert_eq!(
+        view.wrap,
+        Some(crate::modules::database::definition::ViewWrap::All(true))
+    );
+    assert_eq!(
+        (view.show_vertical_lines, view.show_page_icon),
+        (Some(false), Some(false))
+    );
+    // Shown again, as without the keys, and one column wrapping, they go and the list is written
+    let on = set(
+        &off,
+        json!({ "wrap": ["title"], "showVerticalLines": true, "showPageIcon": null }),
+    );
+    assert_eq!(
+        on,
+        BOOKS.replace(
+            "    columns: [Status, Rating]\n",
+            "    columns: [Status, Rating]\n    wrap:\n      - title\n"
+        )
+    );
+}
+
+#[test]
+fn a_tables_frozen_columns_are_written_unless_name_alone_is_as_without_the_key() {
+    let set = |count: serde_json::Value| {
+        return edited(edit(json!({
+            "kind": "setView", "name": "All books", "patch": { "frozenColumns": count }
+        })))
+        .unwrap();
+    };
+    assert!(set(json!(3)).contains("      Rating: 90\n    frozen_columns: 3\n"));
+    assert!(set(json!(0)).contains("    frozen_columns: 0\n"));
+    assert_eq!(set(json!(1)), BOOKS);
+}
+
+#[test]
 fn null_and_defaults_take_a_setting_out() {
     let out = edited(edit(json!({
         "kind": "setView", "name": "Finished",
@@ -308,7 +484,7 @@ fn null_and_defaults_take_a_setting_out() {
     let expected = BOOKS
         .replace("  - name: Finished\n", "  - name: Done books\n")
         .replace(
-            "    sort:\n      - property: Rating\n        order: descending\n",
+            "    sort:\n      - property: Rating\n        direction: descending\n",
             "",
         )
         .replace("    group_by: Rating\n", "")
@@ -416,6 +592,60 @@ fn templates_get_a_section_that_goes_once_empty() {
 }
 
 // MARK: - As an op
+
+#[test]
+fn a_new_status_starts_every_row_without_a_value_at_its_first_option() {
+    let (dir, root) = testing::workspace();
+    let write = |path: &str, text: &str| {
+        testing::write_text(root.clone(), path.into(), text.into()).unwrap();
+    };
+    write("Books/database.yaml", BOOKS);
+    write("Books/dune.md", "---\ntitle: Dune\n---\nSand\n");
+    write("Books/emma.md", "---\nStage: Done\n---\n");
+    write("Books/_templates/novel.md", "---\ntitle: Novel\n---\n");
+    let op = Op::EditDatabase {
+        database: "Books".into(),
+        edit: Box::new(edit(
+            json!({ "kind": "addProperty", "name": "Stage", "type": "status" }),
+        )),
+    };
+    let Done::Database(edited) = apply::apply_one(dir.path(), &Author::You, op).unwrap() else {
+        panic!("not an edit");
+    };
+    let row = |path: &str| StartedRow {
+        path: path.into(),
+        value: "Not started".into(),
+    };
+    assert_eq!(edited.started, [row("Books/dune.md")]);
+    let read = |path: &str| testing::read(&dir, path);
+    assert_eq!(
+        read("Books/dune.md"),
+        "---\ntitle: Dune\nStage: Not started\n---\nSand\n"
+    );
+    assert_eq!(read("Books/emma.md"), "---\nStage: Done\n---\n");
+    assert_eq!(
+        read("Books/_templates/novel.md"),
+        "---\ntitle: Novel\n---\n"
+    );
+    // A row made later starts there too, also from a template without one
+    for (template, title) in [(None, "Ulysses"), (Some("novel"), "Middlemarch")] {
+        let made = crate::modules::templates::commands::create_from_template(
+            root.clone(),
+            crate::modules::templates::FromTemplate {
+                database: "Books".into(),
+                template: template.map(str::to_string),
+                empty: Some(template.is_none()),
+                ..Default::default()
+            },
+            Some(title.into()),
+        )
+        .unwrap();
+        assert!(
+            read(&made.path).contains("\nStage: Not started\n"),
+            "{title}"
+        );
+    }
+}
 
 #[test]
 fn an_edit_answers_the_text_before_and_after_and_keeps_an_outside_change_credited() {

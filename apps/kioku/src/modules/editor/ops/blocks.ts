@@ -2,8 +2,6 @@ import { Fragment, type Node } from 'prosemirror-model';
 import type { EditorState, Transaction } from 'prosemirror-state';
 import { emptyLine } from '../model/read';
 import { blockAttrs, nodeType, schema } from '../model/schema';
-import type { TBlockHost } from '../spec/host';
-import { fenceWritten } from '../spec/identity';
 import {
 	colorAttrs,
 	nativeOf,
@@ -143,7 +141,7 @@ export function lineEnd(block: TBlock): number | null {
 
 // MARK: - Making blocks
 
-/** A new block of `spec` with `line` as its text, a new key for its line's origins */
+/** A new block of `spec` with `line` as its text, or as the settings of one without a line */
 export function newBlock(spec: TBlockDefinition, attrs: TBlockAttrs = {}, line?: Fragment): Node {
 	const data = withDefaults(spec, attrs);
 	if (typeof spec.content === 'object' && 'table' in spec.content) {
@@ -160,7 +158,9 @@ export function newBlock(spec: TBlockDefinition, attrs: TBlockAttrs = {}, line?:
 		);
 	}
 	if (!hasLine(spec)) {
-		return nodeType('block').create({ kind: spec.id, data }, nodeType('atom').create());
+		const text = line?.textBetween(0, line.size, '\n', ' ') ?? '';
+		const atom = nodeType('atom').create(text === '' ? null : { text });
+		return nodeType('block').create({ kind: spec.id, data }, atom);
 	}
 	const first = emptyLine().copy(line ?? Fragment.empty);
 	return nodeType('block').create(
@@ -181,24 +181,6 @@ export function newHolding(spec: TBlockDefinition, blocks: readonly Node[]): Nod
 		emptyLine(),
 		nodeType('group').create(null, blocks)
 	]);
-}
-
-/**
- * A new block of the fenced `spec`, such as a bookmark, made from the web address `url`: its settings are `url:`,
- * written by the format's writer
- */
-export async function blockFromUrl(
-	spec: TBlockDefinition,
-	url: string,
-	settings: TBlockHost['settings']
-): Promise<Node> {
-	const fence = fenceWritten(spec, null);
-	if (fence == null) {
-		throw new Error(`A ${spec.id} isn't made from a link`);
-	}
-	const body = await settings.write(fence.name, '', { url });
-	const made = newBlock(spec);
-	return made.copy(made.content.replaceChild(0, nodeType('atom').create({ text: body })));
 }
 
 /** A new empty block like the one at the caret makes on Enter: another item of a list, text after anything else */
@@ -444,7 +426,7 @@ export function duplicateRange(tr: Transaction, range: TBlockRange): TBlockRange
 }
 
 /** Moves a block's nested blocks out, right after it, as when it turns into a block that can't hold them */
-function liftChildren(tr: Transaction, pos: number): void {
+export function liftChildren(tr: Transaction, pos: number): void {
 	const node = tr.doc.nodeAt(pos);
 	const group = node != null ? groupOf({ pos, node }) : null;
 	if (node == null || group == null) {
@@ -512,11 +494,12 @@ export function turnInto(
 		}
 		return true;
 	}
-	const code = liftedFirst.textContent;
-	const text = !isCode(spec) && isOneLine(spec, lineFrom) ? code.replace(/\s*\n\s*/g, ' ') : code;
+	const text = liftedFirst.textBetween(0, liftedFirst.content.size, undefined, (leaf) =>
+		leaf.type.name === 'hard_break' || leaf.type.name === 'soft_break' ? '\n' : leaf.textContent
+	);
 	const content = isCode(spec)
 		? nodeType('code_text').create(null, text !== '' ? schema.text(text) : null)
-		: emptyLine().copy(text !== '' ? Fragment.from(schema.text(text)) : Fragment.empty);
+		: emptyLine().copy(textLines(text, isOneLine(spec, lineFrom)));
 	tr.replaceWith(pos + 1, pos + 1 + liftedFirst.nodeSize, content);
 	tr.setNodeMarkup(pos, undefined, { ...current, kind: spec.id, data, lineFrom, form: {} });
 	return true;
@@ -531,6 +514,16 @@ function isOneLine(spec: TBlockDefinition, lineFrom: string | null): boolean {
 	return (
 		native === 'heading' || native === 'directive' || (native === 'callout' && lineFrom === 'title')
 	);
+}
+
+/** Code's lines as a line's content, with line breaks between them, or spaces where the line is written on one */
+function textLines(text: string, isOneLine: boolean): Fragment {
+	const lines = text.split('\n').filter((line) => !isOneLine || line.trim() !== '');
+	const nodes = lines.flatMap((line, index) => {
+		const before = isOneLine ? schema.text(' ') : nodeType('hard_break').create();
+		return [...(index > 0 ? [before] : []), ...(line !== '' ? [schema.text(line)] : [])];
+	});
+	return Fragment.from(nodes);
 }
 
 /** Replaces the line breaks in the line at `pos` with spaces */

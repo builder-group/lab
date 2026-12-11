@@ -59,11 +59,11 @@ const CardPopup: React.FC<{
 			onPointerLeave={() => card.release()}
 			// The editor keeps its focus and selection
 			onMouseDown={(event) => event.preventDefault()}
-			className="flex h-(--h-row-lg) max-w-(--w-popover) items-center gap-0.5 px-1"
+			// A bar of its address and small buttons, a toolbar's height as Notion's, not a row of a menu
+			className="flex h-(--h-toolbar) max-w-(--w-popover) items-center gap-0.5 px-1"
 		>
 			<Button
 				variant="ghost"
-				size="xs"
 				title={state.url}
 				onClick={() => onOpenUrl(state.url)}
 				className="text-muted min-w-0"
@@ -73,14 +73,13 @@ const CardPopup: React.FC<{
 			</Button>
 			<IconButton
 				label="Copy link"
-				size="xs"
 				onClick={() => void copyText(state.url, 'link')}
 				className="text-faint shrink-0"
 			>
 				<CopyIcon />
 			</IconButton>
 			{state.isEditable ? (
-				<Button variant="ghost" size="xs" onClick={() => card.edit()} className="shrink-0">
+				<Button variant="ghost" onClick={() => card.edit()} className="shrink-0">
 					Edit
 				</Button>
 			) : null}

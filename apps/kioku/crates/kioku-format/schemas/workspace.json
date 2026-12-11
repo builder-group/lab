@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kioku kioku.yaml",
+  "description": "The workspace's `kioku.yaml`: its version, name, favorites, top-level order and the types of plain pages'\nproperties",
+  "type": "object",
+  "properties": {
+    "favorites": {
+      "description": "Pages and databases by path, without `.md`, in the sidebar's order",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "format": {
+      "description": "The format's version, which covers every file of the workspace",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 1
+    },
+    "name": {
+      "description": "The workspace's name, in place of its folder's",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "order": {
+      "description": "The top level's names in the order the sidebar shows them",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "properties": {
+      "description": "The types of the properties of pages outside a database, which are those that need no database",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Property"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "OptionEntry": {
+      "description": "An option: its name, or its name with a status's group and a color",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "color": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "group": {
+              "description": "A status's group: `todo`, `doing` or `done`",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      ]
+    },
+    "Property": {
+      "type": "object",
+      "properties": {
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "database": {
+          "description": "A relation's database, by its folder's path",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "format": {
+          "description": "A number's or formula's format: `number`, `percent` or `currency`",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "formula": {
+          "description": "A formula, in Notion's formula language",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "function": {
+          "description": "A rollup's function, such as `count` or `sum`",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "options": {
+          "description": "A select's, multi-select's or status's options, in order",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/OptionEntry"
+          }
+        },
+        "property": {
+          "description": "A rollup's property of the related rows",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "relation": {
+          "description": "A rollup's relation",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reverse": {
+          "description": "The name of the other side a relation adds to its database",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "$ref": "#/$defs/PropertyKind"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "type"
+      ]
+    },
+    "PropertyKind": {
+      "type": "string",
+      "enum": [
+        "text",
+        "number",
+        "select",
+        "multi_select",
+        "status",
+        "date",
+        "checkbox",
+        "url",
+        "email",
+        "phone",
+        "files",
+        "created",
+        "edited",
+        "relation",
+        "rollup",
+        "formula"
+      ]
+    }
+  }
+}

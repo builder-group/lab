@@ -2,83 +2,112 @@ import React from 'react';
 import {
 	Button,
 	BUTTON_INTENTS,
+	BUTTON_SIZES,
 	BUTTON_VARIANTS,
-	ChevronDownIcon,
 	CopyIcon,
 	EllipsisIcon,
+	HouseIcon,
+	ICON_BUTTON_SHAPES,
 	ICON_BUTTON_SIZES,
 	IconButton,
 	Kbd,
+	MenuItem,
+	NAV_DIRECTIONS,
+	NavButton,
+	PanelLeftIcon,
 	PlusIcon,
+	SaveIcon,
 	SearchIcon,
-	SegmentedControl,
-	Settings2Icon,
+	SettingsIcon,
 	Spinner,
+	SPLIT_BUTTON_INTENTS,
+	SplitButton,
+	ToolbarCapsule,
 	Trash2Icon,
 	XIcon,
 	type TButtonIntent,
-	type TButtonVariant,
-	type TIconButtonSize
+	type TButtonVariant
 } from '@/components';
-import { Row, Section, SurfaceStrip } from '../kit/Section';
+import {
+	axis,
+	Matrix,
+	pinned,
+	Row,
+	Section,
+	States,
+	SurfaceStrip,
+	type TState
+} from '../kit/Section';
 
-/** `Button` and `IconButton`: every variant with the intents it ships in, sizes, states and the surfaces they sit on */
+/**
+ * `Button` and `IconButton`: every variant with the intents it ships in, AppKit's sizes, each state pinned, and the
+ * surfaces they sit on; then the top bars' plates
+ */
 export const Buttons: React.FC = () => (
 	<>
 		<Section
 			title="Button"
-			doc="A variant for the look and an intent for the color role; one primary action per surface"
+			doc="macOS's push button and its relatives: a variant for the look, an intent for the color role, AppKit's control sizes; one primary action per surface"
+			props={[
+				axis('variant', BUTTON_VARIANTS),
+				axis('intent', BUTTON_INTENTS),
+				axis('size', BUTTON_SIZES),
+				'isDisabled, render'
+			].join(' · ')}
 		>
 			{BUTTON_VARIANTS.map((variant) => (
 				<Row key={variant} label={variant} rule={VARIANTS[variant].rule}>
-					{variant === 'segmented' ? (
-						<SegmentedExample />
-					) : (
-						VARIANTS[variant].intents.map((intent) => (
-							<Button key={intent} variant={variant} intent={intent}>
-								{VARIANTS[variant].label(intent)}
-							</Button>
-						))
-					)}
+					{VARIANTS[variant].intents.map((intent) => (
+						<Button key={intent} variant={variant} intent={intent}>
+							{VARIANTS[variant].label(intent)}
+						</Button>
+					))}
 				</Row>
 			))}
 			<Row
 				label="Sizes"
-				rule="xs 24 in headers and bars, sm 28 the default, base 32 in dialogs, lg 44 for the one action of a start screen"
+				rule="AppKit's: small 20 inside a row, regular 24 the default in forms, panels, popovers and Settings, large 28 in a header or a toolbar, xl 36 for the one action of an empty window"
 			>
-				{(['xs', 'sm', 'base', 'lg'] as const).map((size) => (
-					<Button key={size} variant="outline" size={size}>
+				{BUTTON_SIZES.filter((size) => size !== 'auto').map((size) => (
+					<Button key={size} size={size}>
 						<PlusIcon />
 						{size}
 					</Button>
 				))}
 			</Row>
 			<Row
-				label="Content sized"
-				rule="auto, auto-sm and auto-xs have no height or padding, for a button that is only its text or icon in a line"
+				label="States"
+				rule="One token each: fill-hover under the pointer, fill-pressed while pressed or its popup shows, fill-selected for the current one; macOS's ring on keyboard focus; disabled keeps its fill and dims its label"
+				isWide
 			>
-				<Button variant="bare" size="auto-sm">
+				<div className="flex flex-col gap-4">
+					{STATE_GROUPS.map((columns) => (
+						<Matrix
+							key={columns.join()}
+							rows={STATE_VARIANTS.map((row) => row.label)}
+							columns={columns}
+							cell={(label, state) => {
+								const row = STATE_VARIANTS.find((entry) => entry.label === label);
+								return row == null ? null : (
+									<Button variant={row.variant} intent={row.intent} {...pinned(state)}>
+										{row.text}
+									</Button>
+								);
+							}}
+						/>
+					))}
+				</div>
+			</Row>
+			<Row
+				label="Content sized"
+				rule="auto has no height or padding, for a button that is only its text or icon in a line"
+			>
+				<Button variant="bare" size="auto" className="text-sm">
 					<PlusIcon />
 					Add a property
 				</Button>
-				<Button variant="bare" size="auto-xs">
+				<Button variant="bare" size="auto" className="text-xs">
 					Show 3 more
-				</Button>
-			</Row>
-			<Row
-				label="States"
-				rule="Selected for the current one of a group or an open panel; popup-open while its menu shows; disabled at 55%"
-			>
-				<Button variant="ghost" data-selected="">
-					Selected
-				</Button>
-				<Button variant="ghost" data-popup-open="">
-					Sort
-					<ChevronDownIcon />
-				</Button>
-				<Button disabled>Disabled</Button>
-				<Button intent="primary" disabled>
-					Disabled primary
 				</Button>
 			</Row>
 			<Row label="With keys" rule="A shortcut rides on the button as Kbd onFill, on a primary only">
@@ -91,29 +120,18 @@ export const Buttons: React.FC = () => (
 				label="Working"
 				rule="A spinner replaces the first icon and the button is disabled until the work ends"
 			>
-				<Button intent="primary" disabled>
+				<Button intent="primary" isDisabled>
 					<Spinner className="text-current" />
 					Connecting…
 				</Button>
-				<Button size="xs" disabled>
+				<Button isDisabled>
 					<Spinner className="text-current" />
 					Syncing
 				</Button>
 			</Row>
 			<Row
-				label="Segments"
-				rule="A split button: the action, then a narrow segment that opens its choices"
-			>
-				<span className="flex">
-					<Button shape="segment-start">New</Button>
-					<Button shape="segment-end" size="icon-sm-narrow" aria-label="Choose a template">
-						<ChevronDownIcon />
-					</Button>
-				</span>
-			</Row>
-			<Row
-				label="Hover and focus"
-				rule="Hover or Tab here: hover tints with base-content, keys show the 2px ring outside"
+				label="Live"
+				rule="Hover, press or Tab here, on each surface a button sits on: the fills hold on every one"
 				isWide
 			>
 				<SurfaceStrip>
@@ -121,7 +139,7 @@ export const Buttons: React.FC = () => (
 					<Button variant="soft">Soft</Button>
 					<Button variant="outline">Outline</Button>
 					<Button>Solid</Button>
-					<Button variant="ghost" data-selected="">
+					<Button variant="ghost" isCurrent>
 						Selected
 					</Button>
 					<Button intent="primary">Primary</Button>
@@ -129,18 +147,144 @@ export const Buttons: React.FC = () => (
 			</Row>
 		</Section>
 		<Section
+			title="SplitButton"
+			doc="An action with a ▾ that opens its other ways: two targets on one plate, each with its own name, split by a divider; a module never builds its own from two buttons"
+			props={[
+				axis('intent', SPLIT_BUTTON_INTENTS),
+				'menuLabel, menu, isFullWidth, isDisabled, onClick'
+			].join(' · ')}
+		>
+			<Row
+				label="primary"
+				rule="The accent, for the one action of its view, such as a database's New and Save version"
+			>
+				<SplitButton
+					menuLabel="Choose a template"
+					menu={<MenuItem>Empty page</MenuItem>}
+					aria-label="New page"
+				>
+					New
+				</SplitButton>
+			</Row>
+			<Row
+				label="neutral"
+				rule="The push button's control fill, for a split beside a stronger action"
+			>
+				<SplitButton
+					intent="neutral"
+					menuLabel="More ways to save"
+					menu={<MenuItem>Save with a name…</MenuItem>}
+				>
+					<SaveIcon />
+					Save version
+				</SplitButton>
+			</Row>
+			<Row
+				label="Full width"
+				rule="Across its column, its label centered, as VS Code's Commit; disabled while there is nothing to do"
+				isWide
+			>
+				<span className="flex w-60 flex-col gap-2">
+					<SplitButton
+						isFullWidth
+						menuLabel="More ways to save"
+						menu={<MenuItem>Save with a name…</MenuItem>}
+					>
+						Save version
+						<Kbd variant="onFill">⌘S</Kbd>
+					</SplitButton>
+					<SplitButton
+						isFullWidth
+						isDisabled
+						menuLabel="More ways to save"
+						menu={<MenuItem>Save with a name…</MenuItem>}
+					>
+						Save version
+						<Kbd variant="onFill">⌘S</Kbd>
+					</SplitButton>
+				</span>
+			</Row>
+			<Row
+				label="Sizes"
+				rule="Its place's size, as every control: a popup's 24, a bar's 28, the sidebar's row"
+			>
+				<SplitButton
+					size="regular"
+					menuLabel="Choose a template"
+					menu={<MenuItem>Empty page</MenuItem>}
+				>
+					New
+				</SplitButton>
+				<SplitButton
+					size="large"
+					menuLabel="Choose a template"
+					menu={<MenuItem>Empty page</MenuItem>}
+				>
+					New
+				</SplitButton>
+			</Row>
+		</Section>
+		<Section
+			title="NavButton"
+			doc="The one way back or forward: an arrow, never a chevron, alone in a capsule or with the place it leads to"
+			props={[axis('direction', NAV_DIRECTIONS), 'label, title, shortcut, isDisabled'].join(' · ')}
+		>
+			<Row
+				label="Alone"
+				rule="The window's back and forward: an icon button in its capsule, named by its tooltip with the key"
+			>
+				{NAV_DIRECTIONS.map((direction) => (
+					<NavButton
+						key={direction}
+						direction={direction}
+						label={direction === 'back' ? 'Back' : 'Forward'}
+					/>
+				))}
+			</Row>
+			<Row
+				label="With a title"
+				rule="Where it leads, beside the arrow, one ghost button: Home's workspace, a panel page's title"
+			>
+				<NavButton title="Field notes" label="Back to Field notes" />
+				<NavButton title="Layout" label="Back" className="font-semibold" />
+			</Row>
+			<Row label="States" rule="The ghost button's states, disabled where there is nowhere to go">
+				<States states={['rest', 'hover', 'pressed', 'focus', 'disabled']}>
+					{(pin) => <NavButton title="Field notes" label="Back to Field notes" {...pin} />}
+				</States>
+			</Row>
+		</Section>
+		<Section
 			title="IconButton"
-			doc="A button with only an icon; its label shows as the tooltip, with its shortcut, and names it for screen readers"
+			doc="A button with only an icon, borderless as macOS's toolbar items; its label shows as the tooltip, with its shortcut, and names it for screen readers"
+			props={[
+				'label, shortcut',
+				axis('size', ICON_BUTTON_SIZES),
+				axis('shape', ICON_BUTTON_SHAPES),
+				'variant, intent, isCurrent, isDisabled'
+			].join(' · ')}
 		>
 			<Row
 				label="Sizes"
-				rule={`${ICON_BUTTON_SIZES.join(', ')}: 20px inside rows, then 24, 28 and 32px with a 14 or 16px icon`}
+				rule="small 20 with a 14px icon inside a row, regular 24 with 14 beside a field, large 28 with 18 in every top bar of the window, as macOS's toolbar glyphs; the stroke follows the icon"
 			>
 				{ICON_BUTTON_SIZES.map((size) => (
-					<IconButton key={size} label={`Size ${size}`} size={size satisfies TIconButtonSize}>
-						<Settings2Icon />
+					<IconButton key={size} label={`Size ${size}`} size={size} data-pin="hover">
+						<SettingsIcon />
 					</IconButton>
 				))}
+			</Row>
+			<Row
+				label="States"
+				rule="A ghost's fills, the same as a ghost button's: hover, pressed, the ring on keyboard focus, selected for an open panel's button, disabled"
+			>
+				<States>
+					{(pin) => (
+						<IconButton label="Show sidebar" size="large" {...pin}>
+							<PanelLeftIcon />
+						</IconButton>
+					)}
+				</States>
 			</Row>
 			<Row
 				label="Tooltip"
@@ -155,35 +299,88 @@ export const Buttons: React.FC = () => (
 			</Row>
 			<Row
 				label="Variants and intents"
-				rule="Ghost in the chrome; solid on a card; error for what deletes"
+				rule="Ghost in the chrome; default on a card; error for what deletes"
 			>
-				<IconButton label="Copy" variant="solid">
+				<IconButton label="Copy" variant="default">
 					<CopyIcon />
 				</IconButton>
 				<IconButton label="Delete" intent="error">
 					<Trash2Icon />
 				</IconButton>
-				<IconButton label="Close" size="xs">
+				<IconButton label="Close" size="small">
 					<XIcon />
 				</IconButton>
+			</Row>
+		</Section>
+		<Section
+			title="Top bars"
+			doc="macOS 27's toolbar with glass off: every button of a top bar on a plate at the bar's 28, a lone one round, buttons that belong together on one capsule, such as back and forward"
+			props="IconButton size: large, shape: round · ToolbarCapsule: a group of large icon buttons"
+		>
+			<Row
+				label="Bar"
+				rule="A round plate alone, a capsule for a group; 18px icons; one height in a bar, the tabs' 28"
+			>
+				<span className="bg-base-300 flex items-center gap-2 rounded p-2">
+					<ToolbarCapsule aria-label="Navigation">
+						<IconButton label="Hide sidebar" size="large">
+							<PanelLeftIcon />
+						</IconButton>
+						<NavButton label="Back" className="control-large" />
+						<NavButton direction="forward" label="Forward" className="control-large" />
+					</ToolbarCapsule>
+					<IconButton label="Home" size="large" shape="round">
+						<HouseIcon />
+					</IconButton>
+					<span className="flex-1" />
+					<ToolbarCapsule aria-label="Page">
+						<IconButton label="Copy link" size="large">
+							<CopyIcon />
+						</IconButton>
+						<IconButton label="More actions" size="large">
+							<EllipsisIcon />
+						</IconButton>
+					</ToolbarCapsule>
+				</span>
+			</Row>
+			<Row
+				label="Round states"
+				rule="The plate stays; hover and pressed lay their fills over it, beyond macOS, whose plates don't answer hover"
+			>
+				<States states={['rest', 'hover', 'pressed', 'focus', 'disabled']}>
+					{(pin) => (
+						<IconButton label="Hide sidebar" size="large" shape="round" {...pin}>
+							<PanelLeftIcon />
+						</IconButton>
+					)}
+				</States>
 			</Row>
 		</Section>
 	</>
 );
 
-const SegmentedExample: React.FC = () => {
-	const [value, setValue] = React.useState<'page' | 'markdown'>('page');
-	return (
-		<SegmentedControl
-			value={value}
-			onValueChange={setValue}
-			options={[
-				{ value: 'page', label: 'Page' },
-				{ value: 'markdown', label: 'Markdown' }
-			]}
-		/>
-	);
-};
+/** The rows of the states matrix: each variant and intent the window ships */
+const STATE_VARIANTS: readonly {
+	label: string;
+	variant: TButtonVariant;
+	intent: TButtonIntent;
+	text: string;
+}[] = [
+	{ label: 'default', variant: 'default', intent: 'neutral', text: 'Copy' },
+	{ label: 'default primary', variant: 'default', intent: 'primary', text: 'Save' },
+	{ label: 'default error', variant: 'default', intent: 'error', text: 'Delete' },
+	{ label: 'soft', variant: 'soft', intent: 'neutral', text: 'Done' },
+	{ label: 'ghost', variant: 'ghost', intent: 'neutral', text: 'Sort' },
+	{ label: 'outline', variant: 'outline', intent: 'neutral', text: 'Reveal' },
+	{ label: 'link', variant: 'link', intent: 'neutral', text: 'Choose' },
+	{ label: 'bare', variant: 'bare', intent: 'neutral', text: 'Add' }
+];
+
+// The states in two matrices, so each fits beside the other theme's
+const STATE_GROUPS = [
+	['rest', 'hover', 'pressed'],
+	['focus', 'current', 'disabled']
+] as const satisfies readonly (readonly TState[])[];
 
 /**
  * The rule of each variant and the intents modules ship it in. A new variant fails typecheck here until it has a row.
@@ -192,8 +389,8 @@ const VARIANTS: Record<
 	TButtonVariant,
 	{ rule: string; intents: readonly TButtonIntent[]; label: (intent: TButtonIntent) => string }
 > = {
-	solid: {
-		rule: "The raised plate and the default; primary for the one action that finishes, error for one that can't be undone",
+	default: {
+		rule: "macOS's push button, glass off: a flat plate of the control fill; primary for the one action that finishes, error for one that can't be undone",
 		intents: BUTTON_INTENTS,
 		label: (intent) =>
 			({ neutral: 'Copy', primary: 'Save version', error: 'Delete forever' })[intent]
@@ -204,14 +401,14 @@ const VARIANTS: Record<
 		label: () => 'Done'
 	},
 	ghost: {
-		rule: 'Toolbar and row actions, quiet until hovered; error for a destructive one in a bar',
+		rule: "macOS's toolbar item: no bezel, quiet until hovered; error for a destructive one in a bar",
 		intents: ['neutral', 'error'],
 		label: (intent) => (intent === 'error' ? 'Move to Trash' : 'Set property')
 	},
 	outline: {
-		rule: "A setting's action on a card, beside text it acts on",
-		intents: ['neutral', 'error'],
-		label: (intent) => (intent === 'error' ? 'Disconnect' : 'Reveal in Finder')
+		rule: "A button inside a page's content, as Notion draws a filtered view's Edit filters: a hairline on any surface",
+		intents: ['neutral'],
+		label: () => 'Edit filters'
 	},
 	link: {
 		rule: 'An action inside running text, in link blue',
@@ -222,10 +419,5 @@ const VARIANTS: Record<
 		rule: 'Only its content, no fill: a control inside a row, a chip or a toolbar that draws its own hover',
 		intents: ['neutral'],
 		label: () => 'Add a filter'
-	},
-	segmented: {
-		rule: "A SegmentedControl's option, never a button of its own; the card under the chosen one slides",
-		intents: ['neutral'],
-		label: () => 'Option'
 	}
 };

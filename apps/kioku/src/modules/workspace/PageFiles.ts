@@ -79,6 +79,11 @@ export class PageFiles {
 		return run;
 	}
 
+	/** Gives a database whose title was typed into its file the name the title gets, and returns its path then */
+	nameByTitle(path: string): Promise<string> {
+		return this.relocate(path, () => commands.nameByTitle(this.workspace.root, path));
+	}
+
 	/**
 	 * Moves a page or database into `folder`, `''` for the top level, and returns its new path: its own name, with
 	 * `-2` added when that is taken there
@@ -253,11 +258,18 @@ export class PageFiles {
 			// made again meanwhile stays as it is, and the others still come back.
 			const back = await this.writes.run({
 				send: () =>
-					commands.bringBack(root, below).catch((error: unknown) => {
-						tellError("Couldn't undo the delete", error);
-						return null;
-					}),
-				refresh: { paths: below, isTreeChanged: true }
+					commands.bringBack(root, below).then(
+						(brought) => {
+							this.workspace.tree.take(brought.tree);
+							return brought;
+						},
+						(error: unknown) => {
+							tellError("Couldn't undo the delete", error);
+							return null;
+						}
+					),
+				// The answer says how the list changed; after a failure it is read again
+				refresh: (brought) => ({ paths: below, isTreeTaken: brought != null, isTreeChanged: true })
 			});
 			const missing = below.filter((file) => !this.workspace.tree.has(file));
 			if (back != null && missing.length > 0) {
@@ -282,8 +294,12 @@ export class PageFiles {
 	async restoreFromTrash(item: TrashItem): Promise<{ path: string; isMoved: boolean }> {
 		const { root, tabs } = this.workspace;
 		const restored = await this.writes.run({
-			send: () => commands.restoreFromTrash(root, item.path, item.version),
-			refresh: (done) => ({ paths: [done.path], isTreeChanged: true })
+			send: async () => {
+				const done = await commands.restoreFromTrash(root, item.path, item.version);
+				this.workspace.tree.take(done.tree);
+				return done;
+			},
+			refresh: (done) => ({ paths: [done.path], isTreeTaken: true })
 		});
 		tabs.open(restored.path, tabs.$path.get() == null ? 'current-tab' : 'new-tab');
 		return restored;
@@ -293,7 +309,7 @@ export class PageFiles {
 	 * Renames or moves a page or folder through one Rust op, which takes along what belongs to it (a page's folder of
 	 * subpages and images, a folder's page, a database's templates) and points links, images, database names,
 	 * template settings and favorites at the new place, see `pages::rename`. Here the typing of every open page is
-	 * written first, the tabs and the peek follow, and an open page whose links changed reloads. `moving` are the
+	 * written first, the tabs and the peek follow, and the open pages it moved or rewrote reload. `moving` are the
 	 * pages or folders `send` moves, several for Discard all, which takes back several renames in one op.
 	 *
 	 * A move into another folder or to another place, `shown`, shows there in the sidebar at once (`FileTree.showMove`)
@@ -305,7 +321,7 @@ export class PageFiles {
 		send: () => Promise<Listed<Relocated>>,
 		shown?: TShownMove
 	): Promise<string> {
-		const { paths, tree, tabs, openPages, repeats } = this.workspace;
+		const { paths, tree, tabs, openPages, content, repeats } = this.workspace;
 		const moved = typeof moving === 'string' ? [moving] : moving;
 		const stopShowing =
 			shown != null && typeof moving === 'string' ? tree.showMove(moving, shown) : () => {};
@@ -318,6 +334,8 @@ export class PageFiles {
 			// Every open page's typing first, not only the moved pages': the move rewrites links and views in pages that
 			// name it, as they are on disk, so a link just typed and not written yet would keep the old name
 			await this.writes.flush(['']);
+			// So would a value set just before, such as right after a new row's name, find its page gone
+			await content.propertiesWritten();
 			// The open page keeps its editor while its file moves, so typing goes on there. Its saves meanwhile wait for
 			// the move and go to the new path, see `FileContent.savePage`.
 			const settles = moved.map((path) => paths.startRelocating(path));
@@ -353,9 +371,11 @@ export class PageFiles {
 			tree.lastAsked
 		);
 		stopMoving();
+		// The pages that moved read their files again too: a move rewrites what they name by path, such as a database
+		// inside them
 		await this.writes.refresh(
-			relocated.moves.map((move) => move.to),
-			{ isTreeTaken: true, reload: relocated.rewritten }
+			[...new Set([...relocated.moves.map((move) => move.to), ...relocated.rewritten])],
+			{ isTreeTaken: true }
 		);
 		// A rename changes more names than the pages moved: titles that link a renamed page, and favorites. A place
 		// within its folder moves nothing, and its answer places it.

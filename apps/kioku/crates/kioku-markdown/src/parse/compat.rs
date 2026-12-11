@@ -65,9 +65,10 @@ fn footnote_label(text: &str) -> Option<usize> {
     (len > 0 && text[len..].starts_with(']')).then_some(len)
 }
 
-/// The heading a page without `title:` takes its title from: the body's first block when it is a level-1 heading
+/// The heading a page without `title:` takes its title from: the body's first block, empty lines aside, when it is a
+/// level-1 heading
 pub(super) fn leading_heading(blocks: &[Block]) -> Option<LeadingHeading> {
-    match blocks.first() {
+    match blocks.iter().find(|block| !block.is_empty_line()) {
         Some(Block {
             span,
             kind: BlockKind::Heading {

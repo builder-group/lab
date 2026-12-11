@@ -4,12 +4,16 @@ Servings: 2
 ---
 ## Ingredients
 
-```kioku-view
-database: ingredients
-view: All ingredients
-filter:
-  - property: Recipes
-    contains: $this
+```kioku.view@1
+views:
+  - name: Ingredients
+    database: ingredients
+    filter:
+      - property: Recipes
+        contains: $this
+    sort:
+      - property: Kind
+        direction: ascending
 ```
 
 ## Steps

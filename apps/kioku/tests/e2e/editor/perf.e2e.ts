@@ -8,7 +8,8 @@ import { editor, expect, sidebar, test } from '../test';
  * - Open: from the click in the sidebar to the first block in the DOM, and to an editable page holding every block.
  *   The editor makes the whole page at once, so both are the same.
  * - Keys: from each key's event to the next animation frame, typed at a fast typist's pace in the middle of the
- *   page. The editor saves once typing pauses, so the save runs after the last key.
+ *   page. The editor saves once typing pauses, so the save runs after the last key. The page starts with a table of
+ *   contents listing its 250 headings, which a key in a paragraph must cost nothing.
  * - Save: from writing the edit tree to the answer placed in the document. The engine's part runs in the debug
  *   build behind the dev bridge here; `cargo test --release -p kioku-markdown --test budgets -- --ignored` times it
  *   as it ships. `saveEditor` is the editor's part alone.
@@ -27,11 +28,11 @@ const BUDGET = {
 };
 
 /**
- * A page of `BLOCKS` top-level blocks as a long journal or project page has them: text with marks, headings, lists,
- * to-dos, quotes, code, a page link and a date in one block of twenty, and a table now and then
+ * A page of `BLOCKS` top-level blocks as a long journal or project page has them: a table of contents, then text with
+ * marks, headings, lists, to-dos, quotes, code, a page link and a date in one block of twenty, and a table now and then
  */
 function longPage(): string {
-	const blocks: string[] = [];
+	const blocks: string[] = ['```kioku.contents@1\n```'];
 	for (let i = 0; blocks.length < BLOCKS; i++) {
 		const n = String(i);
 		switch (i % 20) {
@@ -92,7 +93,7 @@ test.describe('performance', { tag: '@perf' }, () => {
 			(element as HTMLElement).click();
 			return new Promise<{ firstPaint: number; interactive: number }>((resolve) => {
 				const check = (): void => {
-					const root = document.querySelector('.kioku-kernel:not(.kioku-title) .ProseMirror');
+					const root = document.querySelector('.kioku-kernel:not(.kioku-line) .ProseMirror');
 					if (firstPaint === 0 && root?.querySelector('.kk-block') != null) {
 						firstPaint = performance.now() - start;
 					}
@@ -109,7 +110,7 @@ test.describe('performance', { tag: '@perf' }, () => {
 		}, BLOCKS);
 
 		// Typing in the middle of the page: each key's time to the frame showing it
-		// Block 2,501 is a plain paragraph, see `longPage`
+		// Block 2,501 after the table of contents is a plain paragraph, see `longPage`
 		const middle = editor(page).getByText('Paragraph 2501 talks');
 		await middle.scrollIntoViewIfNeeded();
 		await middle.click();

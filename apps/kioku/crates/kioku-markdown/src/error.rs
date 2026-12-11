@@ -87,23 +87,11 @@ pub enum Unwritable {
         /// The value as given, without the `@`
         value: String,
     },
-    /// Inline math with spaces at its ends or a `$` in it
-    InlineMath {
-        /// The math as given
-        text: String,
-    },
-    /// Inline math over lines where only one line fits, such as in a heading
-    InlineMathLines {
-        /// The math as given
-        text: String,
-    },
     /// Math over lines of a paragraph with a line that would start a block, such as `$$` alone
     MathLineStartsBlock {
         /// The math as given
         text: String,
     },
-    /// A math block with a `$$` line inside
-    MathBlockFence,
     /// A code block's info string holds a line ending
     CodeInfoLineEnding,
     /// A container's name isn't an identity, see the spec's section 9.2
@@ -111,7 +99,7 @@ pub enum Unwritable {
         /// The name as given
         name: String,
     },
-    /// A fenced block's name isn't a family or a third party's identity
+    /// A fenced block's name isn't one of Kioku's identities, see the spec's section 9.6
     FencedBlockName {
         /// The name as given
         name: String,
@@ -132,7 +120,7 @@ pub enum Unwritable {
         /// The key as given
         key: String,
     },
-    /// An attribute value holding a brace or a line ending
+    /// An attribute value holding a line ending
     AttributeValue {
         /// The value's key
         key: String,
@@ -146,6 +134,8 @@ pub enum Unwritable {
     LeadOnHolderAndChild,
     /// A list item or quote has attributes or an anchor but no first paragraph whose line they could end
     LeadWithoutParagraph,
+    /// A node plain text has no form for, which holds only text, date mentions and page links
+    InlineInPlain,
 }
 
 impl fmt::Display for Unwritable {
@@ -166,19 +156,9 @@ impl fmt::Display for Unwritable {
                     "the date mention @{value}, which wouldn't read as one there"
                 )
             }
-            Unwritable::InlineMath { text } => {
-                write!(f, "the math {text:?}, which can't stand between `$`s")
-            }
-            Unwritable::InlineMathLines { text } => {
-                write!(
-                    f,
-                    "the math {text:?}, which runs over lines where only one fits"
-                )
-            }
             Unwritable::MathLineStartsBlock { text } => {
                 write!(f, "the math {text:?}, a line of which would start a block")
             }
-            Unwritable::MathBlockFence => f.write_str("a math block with a `$$` line inside"),
             Unwritable::CodeInfoLineEnding => {
                 f.write_str("a code block whose info string holds a line ending")
             }
@@ -186,10 +166,7 @@ impl fmt::Display for Unwritable {
                 write!(f, "a container named {name:?}, which isn't an identity")
             }
             Unwritable::FencedBlockName { name } => {
-                write!(
-                    f,
-                    "a fenced block named {name:?}, which isn't a block's family"
-                )
+                write!(f, "a fenced block named {name:?}, which would read as code")
             }
             Unwritable::TableWithoutHeader => {
                 f.write_str("a table without a header row or a column")
@@ -207,7 +184,7 @@ impl fmt::Display for Unwritable {
             Unwritable::AttributeValue { key } => {
                 write!(
                     f,
-                    "the value of the attribute {key}, which holds a brace or a line ending"
+                    "the value of the attribute {key}, which holds a line ending"
                 )
             }
             Unwritable::AttributeName { name } => {
@@ -222,6 +199,9 @@ impl fmt::Display for Unwritable {
             Unwritable::LeadWithoutParagraph => f.write_str(
                 "attributes on a list item or quote whose first block isn't a paragraph",
             ),
+            Unwritable::InlineInPlain => {
+                f.write_str("plain text with a node other than text, a date mention or a page link")
+            }
         }
     }
 }

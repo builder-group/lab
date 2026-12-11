@@ -16,7 +16,7 @@ A few functions of Kioku's choosing, with its own rules. Easy to keep, but every
 
 ### A general expression language, such as JavaScript
 
-Powerful, but runs code from files, which [a fixed grammar](fixed-grammar.md) rules out, and Notion's formulas still need translating.
+Powerful, but runs code from files, which [how pages are written](../../crates/kioku-markdown/DESIGN.md#borrow-before-inventing) rules out, and Notion's formulas still need translating.
 
 ### Notion's language, with Notion's semantics
 

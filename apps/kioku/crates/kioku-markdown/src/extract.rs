@@ -17,7 +17,7 @@ pub struct Extract {
     pub headings: Vec<Heading>,
     /// Containers, `:::name`, outer ones first
     pub containers: Vec<NamedBlock>,
-    /// Fenced blocks, ```` ```kioku-name@1 ````, by family
+    /// Fenced blocks, ```` ```kioku.view ````
     pub fences: Vec<NamedBlock>,
 }
 
@@ -70,7 +70,7 @@ pub struct Heading {
 pub struct NamedBlock {
     /// The block's span
     pub span: Span,
-    /// Its identity or family, as the block's `name`
+    /// Its identity, as the block's `name`
     pub name: String,
 }
 

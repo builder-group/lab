@@ -43,7 +43,7 @@ Notion lets a database's layout put properties in a side panel. A control to mov
 ## Decision
 
 - A page outside a database has properties: its frontmatter keys, values in the page. A property with no value is written `Name:`, as Obsidian writes one.
-- Their types are the workspace's, one per name in `properties:` of `kioku.yaml`, each a type or a type with a select's options. A name without an entry is typed by its value. Kioku writes an entry when a type is picked in Add a property or in the property's menu, and an option when one is made in a select's picker. These aren't global properties: each page adds its own, and typing a name another page uses suggests it with its type.
+- Their types are the workspace's, one per name in `properties:` of `kioku.yaml`, a list as a database's, so a property is written and read one way everywhere. A name without an entry is typed by its value. Kioku writes an entry when a type is picked in Add a property or in the property's menu, and an option when one is made in a select's picker. These aren't global properties: each page adds its own, and typing a name another page uses suggests it with its type.
 - Such a page can have the types that need no database: text, number, select, multi-select, date, checkbox, url, email and phone. Relations, rollups, formulas and status stay with databases.
 - A database row's properties show under its title, as in Notion. A page outside a database shows its properties in its page panel's Properties section and none under its title. Neither moves.
 - A row has only its database's properties. Keys in its file that `database.yaml` doesn't name are kept as written but don't show, so a view, a filter and a row page always agree.
@@ -55,6 +55,6 @@ How the types are read and written is in the spec's [frontmatter](../../crates/k
 
 - Changing a property's type in one page changes it for every page outside a database with that name, as in Obsidian; the menu says so.
 - Adding a property of a new name writes two files, the page and `kioku.yaml`, so it can make two changes in a version.
-- `kioku.yaml` grows by one line per property name. Sync merges it by entries, like the favorites.
+- `kioku.yaml` grows by an entry per property name. Sync merges it by entries, like the favorites.
 - A page moved into a database keeps its other keys in its file, hidden while it is a row, and shows them again in its panel when it moves out.
 - Revisit this when people want plain pages' properties under the title, or a per-database layout like Notion's.

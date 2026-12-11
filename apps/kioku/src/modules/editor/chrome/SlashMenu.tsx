@@ -1,13 +1,15 @@
 import { useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
+	AnchoredTooltip,
 	ListRow,
-	MenuTrailing,
+	MenuShortcut,
 	PopoverItem,
 	PopoverLabel,
 	PopoverSeparator,
 	PopupSurface,
 	useListNavigation,
+	useRested,
 	type TListNavigation
 } from '@/components';
 import { BUILT_IN_REGISTRY } from '../built-in';
@@ -134,7 +136,7 @@ export const SlashMenuPreview: React.FC<{ query?: string; hasText?: boolean }> =
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const navigation = useListNavigation({ count: rowCount(groups), resetKey: query, listRef });
 	return (
-		<PopupSurface className="flex h-(--h-menu-blocks) w-(--w-menu-xl) flex-col overflow-hidden">
+		<PopupSurface className="flex max-h-(--h-menu-blocks) w-(--w-menu-xl) flex-col overflow-hidden">
 			<SlashMenuList
 				listRef={listRef}
 				groups={groups}
@@ -146,7 +148,10 @@ export const SlashMenuPreview: React.FC<{ query?: string; hasText?: boolean }> =
 	);
 };
 
-/** The menu's groups of rows, each highlighted by `navigation`, then Close menu at its foot */
+/**
+ * The menu's groups of rows, each highlighted by `navigation`, then Close menu at its foot. Resting on a row, with the
+ * pointer or the keys, says what it makes at the menu's side.
+ */
 const SlashMenuList: React.FC<{
 	listRef: React.RefObject<HTMLDivElement | null>;
 	groups: TSlashGroup[];
@@ -155,40 +160,42 @@ const SlashMenuList: React.FC<{
 	onClose: () => void;
 }> = (props) => {
 	const { listRef, groups, navigation, onPick, onClose } = props;
+	const [activeRow, setActiveRow] = React.useState<HTMLElement | null>(null);
+	const { block, isTurnInto } = groups.flatMap((group) => group.items)[navigation.active] ?? {};
+	const about = navigation.isChosen && isTurnInto !== true ? block?.about : undefined;
+	const isRested = useRested(about != null ? String(navigation.active) : null);
 	return (
 		<>
 			<div
 				ref={listRef}
 				role="listbox"
 				aria-label="Blocks"
-				// Notion's block rows are taller than a menu's, 32px at 14px
-				className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 [--h-menu-row:var(--h-row-lg)] empty:hidden"
+				className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-(--menu-inset) empty:hidden"
 			>
 				{groups.map((group, groupIndex) => (
 					<div key={group.label} role="group" aria-label={group.label}>
 						{groupIndex > 0 ? <PopoverSeparator /> : null}
-						<PopoverLabel className="h-(--h-row-sm)">{group.label}</PopoverLabel>
+						<PopoverLabel>{group.label}</PopoverLabel>
 						{group.items.map((row, offset) => {
 							const index = group.start + offset;
 							const item = row.block;
 							return (
 								<ListRow
 									key={`${item.id}${row.isTurnInto ? ':turn' : ''}`}
+									ref={index === navigation.active ? setActiveRow : undefined}
 									aria-selected={index === navigation.active}
 									aria-label={row.isTurnInto ? `${item.label} · Turn into` : item.label}
+									aria-description={row.isTurnInto ? undefined : item.about}
 									{...navigation.row(index)}
 									onClick={() => onPick(row)}
-									className="text-base"
 								>
-									<item.icon className="size-(--icon-base)" strokeWidth={1.75} />
+									<item.icon />
 									<span className="min-w-0 flex-1 truncate">
 										{item.label}
 										{row.isTurnInto ? <span className="text-faint"> · Turn into</span> : null}
 									</span>
 									{item.hint != null && !row.isTurnInto ? (
-										<MenuTrailing className="text-faint font-mono text-xs">
-											{item.hint}
-										</MenuTrailing>
+										<MenuShortcut>{item.hint}</MenuShortcut>
 									) : null}
 								</ListRow>
 							);
@@ -196,10 +203,13 @@ const SlashMenuList: React.FC<{
 					</div>
 				))}
 			</div>
-			<div className="border-base-content/8 border-t p-1">
+			{isRested && activeRow != null ? (
+				<AnchoredTooltip anchor={activeRow} side="right" content={about} />
+			) : null}
+			<div className="border-separator border-t p-(--menu-inset)">
 				<PopoverItem className="text-muted" onClick={onClose}>
 					<span className="flex-1">Close menu</span>
-					<MenuTrailing>esc</MenuTrailing>
+					<MenuShortcut>esc</MenuShortcut>
 				</PopoverItem>
 			</div>
 		</>

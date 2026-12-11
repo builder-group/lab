@@ -11,7 +11,7 @@ The words Kioku shows, so every surface names the same thing the same way, the f
 - Straight apostrophes, "Couldn't", "Page's icon". Curly quotes around a name in a sentence: Couldn't open “Notes”.
 - A failure says what didn't happen, "Couldn't move the page", and the reason after it when there is one.
 - An empty list says "No … yet", with a hint after it when there is something to do: "No pages yet", "No deleted pages yet", "No versions yet. Save one with ⌘S." A search that finds nothing says "No results", and a database whose filters hide every row "No pages match the filters", Notion's words. A state that isn't a list says what it is, such as "No changes".
-- Dates, times and numbers are written by `src/lib/wording.ts`, one style on every device whatever its region: American English names, the day before the month and a 24-hour clock, "2 Dec 2026", and a moment with its time as "30 Nov 2026 at 12:54". A recent moment is relative: "just now", "5 min ago". Numbers group thousands with commas: "1,234 pages".
+- Dates, times and numbers are written by `src/lib/wording.ts`, one style on every device whatever its region: American English, the month before the day, "Dec 2, 2026", "Dec 2" in the current year, and a 24-hour clock, a moment with its time as "Nov 30, 2026 at 12:54". A recent moment is relative: "just now", "5 min ago". Numbers group thousands with commas: "1,234 pages". A date mention in a title, which Rust words for the sidebar, follows the same rule.
 
 ## Words
 
@@ -24,10 +24,10 @@ The words Kioku shows, so every surface names the same thing the same way, the f
 | Restore, Delete forever       | Trash's two actions on a page                                                               | Undelete, Purge             |
 | Delete                        | something that doesn't go to Trash: a block, a template, a property                         | Remove, Trash               |
 | Remove                        | taking something out of a list without deleting it: from Favorites, a sort, a filter        | Delete                      |
-| Page, Markdown                | the two ways to see a page; "Edit as Markdown" switches                                     | Rendered, Source, Raw       |
+| Page, Markdown, YAML          | a page or database and its file's text; "Edit as Markdown" and "Edit as YAML" switch        | Rendered, Source, Raw       |
 | Edited                        | the last change to a page: "Edited 2 min ago by you", Edited in the page panel's Info       | Modified, Updated, Changed  |
 | Version                       | a saved state of the workspace, made by hand or at a natural break                          | commit, snapshot, revision  |
-| Save version                  | making a version; the button under Changes, and its ▾'s "Save with a name…"                 | Commit, Save (alone)        |
+| Save version                  | making a version; the Versions view's main button, and its ▾'s "Save with a name…"          | Commit, Save (alone)        |
 | Version history, History      | a page's versions in the page panel, and the workspace's in Versions                        | Log, Timeline               |
 | Changes                       | edits that aren't in a version yet                                                          | Uncommitted, Working copy   |
 | Not in a version yet          | a change, page or edit waiting for a version                                                | unsaved, uncommitted, dirty |
@@ -43,11 +43,13 @@ Git's own words show only to people who use git: a branch's name when the worksp
 
 ## Settings
 
-Settings' sections are nouns, grouped by where they apply: Preferences on this Mac; Workspace and Versions and backup of this workspace; Shortcuts and About of Kioku. Each section's groups are nouns too, "Appearance", "Connections", and the most used row comes first in each. Each setting and each action set once, such as backing up, connecting an agent or importing from Notion, has one place there, and menus don't repeat it. A setting's label names what it sets, "Start week on Monday", and its hint says when it matters in one short sentence. A choice of one value reads as its whole answer, "After a break of 15 min", rather than splitting into a second row that shows for one answer of the first.
+The two scopes are named by context. Where a name stands alone, it is whole: "Kioku settings" and "Workspace settings" in a tab's title, a tooltip, a screen reader's name, ⌘K's rows and chips, a menu, the Shortcuts list and these docs, since the strip holds both scopes' tabs and a tab's title is read without what is around it. Where the workspace is visibly around it, the short name does: the sidebar's mode segment shows "Settings" beside the workspace's avatar, which says whose, while its tooltip and accessible name say "Workspace settings".
+
+Settings' sections are nouns, grouped by where they apply: General and Appearance on this Mac; Workspace and Versions and backup of this workspace; Shortcuts and About of Kioku. Each section's groups are nouns too, "Appearance", "Connections", and the most used row comes first in each. Each setting and each action set once, such as backing up, connecting an agent or importing from Notion, has one place there, and menus don't repeat it. A setting's label names what it sets, "Start week on Monday", and its hint says when it matters in one short sentence. A choice of one value reads as its whole answer, "After a break of 15 min", rather than splitting into a second row that shows for one answer of the first. A section is laid out as System Settings' panes: its name is the bar's title, with no line under it, its groups are borderless cards of rows, a single setting that applies at once is a switch, and a setting with settings under it a check box.
 
 ## Floating bar
 
-A temporary mode or a selection on a page shows one bar, floating at the bottom center of the page's card or the peek's. It is `FloatingBar` in `src/components/layout/FloatingBar.tsx`, and every such bar uses it, so they share one look and one place.
+A temporary mode or a selection on a page shows one bar, floating at the bottom center of the page's card or the peek's. It is `FloatingBar`, the library's one `Toolbar` placed there, so it looks as every bar of tools does, and every such bar uses it, so they share one place too.
 
 Use it for:
 
@@ -57,43 +59,44 @@ Use it for:
 
 Don't use it for a single object's actions, which belong in its ⋯ and right-click menu, nor for news, which is a toast. Selected blocks keep Notion's way, the ⋮⋮ handle's menu and right-click, since a bar would only repeat that menu.
 
-What it holds, left to right: what is going on, a mark and a short line or "N selected", which gives way first in a narrow window; the actions, ghost buttons with a word, at most three; the one action that finishes, filled, such as Restore version or Choose; then × when the bar can be left.
+What it holds, left to right: what is going on, a mark and a short line or "N selected", in the secondary tone, which gives way first in a narrow window; the actions, ghost buttons with a word, at most three; the one action that finishes, filled, such as Restore version or Choose; then × when the bar can be left.
 
-- **One at a time.** When several want to show, the most pressing does, by `BAR_PRIORITY`: an old version, over selected rows, over a conflict. The others show as soon as it goes.
+- **One at a time.** When several want to show, the most pressing does, by the app's `BAR_PRIORITY`: an old version, over selected rows, over a conflict. The others show as soon as it goes.
 - **Escape closes it**, as × does: it leaves the version or clears the selection. A bar that waits for a choice has no × and stays until the choice is made.
 - **It never covers the caret's line.** While it shows, the page gets room under its end, and a caret that would go under the bar scrolls the page up.
 - Its words follow the rest of this page: "Restore version", "Move to Trash", "Clear selection" for ×'s name.
 
 ## Color
 
-Color comes in two layers, in `src/styles.css`. The palette holds raw colors named by hue and lightness, and only the themes read it. Each theme, light and dark, is one block that gives every role a color from the palette. Components use roles only, so a fork rethemes Kioku by editing those two blocks.
+Color comes in two layers, in the UI library's `src/components/tokens/tokens.css`. The palette holds raw colors named by hue and lightness, and only the themes read it. Each theme, light and dark, is one block that gives every role a color from the palette. Components use roles only, so a fork rethemes Kioku by editing those two blocks.
 
-| Role                             | For                                                                                                                                  |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `base-100`                       | cards, inputs and buttons on the page                                                                                                |
-| `base-200`                       | the page's panel, page content's paper: Notion's white in light and its `#191919` in dark                                            |
-| `base-300`                       | the window behind it: the sidebar and tabs, and code blocks on the page                                                              |
-| `base-content`                   | text on every surface, and the tint of hovers, borders and washes                                                                    |
-| `overlay`                        | menus, popovers and dialogs, which in dark sit lighter than `base-100`                                                               |
-| `neutral`, `neutral-content`     | a quiet solid fill that isn't a surface: an avatar, an off switch, a chip in running text                                            |
-| `primary`, `primary-content`     | actions, selection and focus                                                                                                         |
-| `primary-ink`, `link`            | primary as text or an icon on a surface, such as an active filter, and link buttons                                                  |
-| `secondary`, `secondary-content` | who made a change, its margin bar and the graph's dots, until an agent's own hue takes over                                          |
-| `accent`, `accent-content`       | what waits for the person                                                                                                            |
-| `info`, `info-content`           | neutral news                                                                                                                         |
-| `success`, `success-content`     | what worked, and added text in a diff                                                                                                |
-| `warning`, `warning-content`     | favorites and search matches; `warning-ink` is its color as text                                                                     |
-| `error`, `error-content`         | destructive actions and failures; `error-ink` is its color as text: deleted text in a diff, an error message, a destructive menu row |
+| Role                             | For                                                                                                                                                                                             |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `base-100`                       | cards, inputs and buttons on the page                                                                                                                                                           |
+| `base-200`                       | the page's panel, page content's paper: Notion's white in light and its `#191919` in dark                                                                                                       |
+| `base-300`                       | the window behind it: the sidebar and tabs, and code blocks on the page                                                                                                                         |
+| `base-content`                   | text on every surface, and the tint of hovers, borders and washes                                                                                                                               |
+| `overlay`                        | menus, popovers and dialogs, which in dark sit lighter than `base-100`                                                                                                                          |
+| `neutral`, `neutral-content`     | a quiet solid fill that isn't a surface: a chip in running text, a scroll bar's thumb                                                                                                           |
+| `avatar`, `avatar-content`       | the tile of an avatar without a picture and of an agent's logo, a step darker than `neutral` in light so it reads on the sidebar as on the page                                                 |
+| `primary`, `primary-content`     | actions, selection and focus                                                                                                                                                                    |
+| `primary-ink`, `link`            | primary as text or an icon on a surface, such as an active filter, and link buttons                                                                                                             |
+| `secondary`, `secondary-content` | the tint a block an outside change just brought takes for a moment in the open page                                                                                                             |
+| `accent`, `accent-content`       | what waits for the person                                                                                                                                                                       |
+| `info`, `info-content`           | neutral news, and what changed in a review: a changed section's bar; `info-ink` is its color as text: an edited file's letter in Changes                                                        |
+| `success`, `success-content`     | what worked, and what was added in a review: added text, a new section's bar; `success-ink` is its color as text or a check: an added line's number, a new file's letter                        |
+| `warning`, `warning-content`     | favorites and search matches; `warning-ink` is its color as text                                                                                                                                |
+| `error`, `error-content`         | destructive actions and failures, and what was removed in a review; `error-ink` is its color as text: deleted text in a diff, a deleted file's letter, an error message, a destructive menu row |
 
-A `-content` role is the text on its fill. An `-ink` role or `link` exists where the fill's color doesn't read as text on a surface, and dark makes it lighter than the fill. Three quieter text colors are worked out from `base-content` and `base-300` the same way in every theme: `muted` for secondary text, `subtle` for hints, meta and group labels, and `faint` for icons, placeholders and the faintest marks.
+A `-content` role is the text on its fill. An `-ink` role or `link` exists where the fill's color doesn't read as text on a surface, and dark makes it lighter than the fill. Three quieter text colors are worked out from `base-content` and `base-300` the same way in every theme: `muted` for secondary text and icons, also the line under a setting, as macOS's forms draw a subtitle, `subtle` for other hints, meta and group labels, and `faint` for placeholders and the faintest marks.
 
-- Hovers, washes and borders are `base-content` with an opacity, so they work on any surface. The app's chrome follows Capy's scale: `hover:bg-base-content/5` for a row or a ghost button, `/4` for a menu row's or ⌘K's highlight, doubled in dark and kept once as `--menu-row-highlight`, `/8` for a selected row, `/5` for a soft fill and `/8` for its hover, `/4` for a quiet section. Borders are `/8` between rows, `/11` around controls and cards, `/15` where an edge must hold. Page content keeps Notion's values, such as a table's lines at 9% and 13%, a code block's fill at 7%, a link's underline at 17% and an empty block's placeholder at 27%, Notion's on the white page. A checkbox is a 1px border at `/72`, the to-do's and Notion's, everywhere: a to-do, a checkbox property and a menu's check, so an unchecked box reads on any surface, where a hairline at `/17` disappears on the page's warm background.
-- Focus shows one way, and only from the keyboard (`:focus-visible`): 2px of `primary` at full strength, Notion's ring, which reads at 3:1 or more on every surface in both themes. Rows, cells and tabs draw it inside their edge, `outline-ring-inset`; buttons, checkboxes and switches 1px outside it, `outline-ring`, so it never sits on their fill. A menu's, picker's or select's row highlighted by the arrows or Tab adds the ring to its fill, 2px off its edge with the popup's color between, as Notion's; the pointer's highlight is the fill alone, and typing in a field or the editor leaves it so. A text field with the caret has its own 1px edge, `outline-field`, by click too.
+- States are one token each, AppKit's system fills, black in light and white in dark at one strength: `fill-subtle` for a quiet static fill, `fill-hover` under the pointer, `fill-pressed` for a press and an open popup's trigger, `fill-selected` for the selected row, tab or button, the same while the window is in the background. In a set with a current item, tabs and the sidebar's rows, hover is `fill-current-hover` or `fill-sidebar-hover`, half the current one's, so it never reads as the current state. A card's own fill under the pointer is `surface-hover`, and an accent fill's under the pointer and pressed `primary-hover` and `primary-pressed`, darker in light and lighter in dark. Lines are `separator` between rows and around cards and popups, and `separator-strong` around a field or a check box. Never an opacity of `base-content` of its own. Page content keeps Notion's values, such as a table's lines at 9% and 13%, a code block's fill at 7%, a link's underline at 17% and an empty block's placeholder at 27%, Notion's on the white page.
+- A row highlighted in a menu, a picker, a select or a list with a search is highlighted one way, by the pointer and the keys alike, as Notion's: the hover fill with the row's own colors. Blue stays for what is chosen, on, focused or selected.
+- Focus shows one way, macOS's ring, and on a control only from the keyboard (`:focus-visible`): 3px of the accent at half strength, `focus-ring`, flush outside the control's edge and following its radius, `outline-ring`, on buttons, switches, check boxes and segmented controls. A text field that edits a value shows the same ring while it has the caret, by click too, `outline-field`; a field that filters a list, such as a popup's search, shows none. Rows, cells and tabs draw the same ring inside their edge, `outline-ring-inset`, so a list or a scrolling box never clips it.
 - Tints of a color are the role with an opacity: `bg-primary/20` for selected text, `bg-error/20` for a destructive row's highlight, `bg-success/20` for added words. Where a light tint disappears in dark, dark takes about twice as much: `bg-primary/8 dark:bg-primary/20`, or `light-dark()` in CSS.
-- A hover on a surface that has its own fill mixes the tint into the fill, since an opacity would replace it: `hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]`.
 - An arbitrary color value names its type, `border-[color:var(--intent-border,…)]`, so `cn` never mistakes it for a width and drops the real one.
 - Component props name colors by role too: `intent="primary"` and `intent="error"` on buttons and menu rows, `color="success"` on a badge.
-- Page content reads as Notion's paper and the chrome as Capy's desktop scale: the page's panel, `base-200`, is white beside the chrome's off-white, and content text weighs 400, `--content-weight`, in a page's text, a database's table and the like, where the chrome keeps 450. The selection keeps Kioku's indigo on both.
+- Page content reads as Notion's paper and the chrome as a Mac app's: the page, `base-200`, is white beside macOS's under-page gray, and in dark Notion's #191919 inside the chrome's #202020, Notion's sidebar step. The chrome's accent, `primary`, is the Mac's accent color, the system blue where the web view can't tell; selected blocks and text in a page keep Notion's blue.
 - Page content keeps its own colors, apart from the roles: `--content-*` in `src/modules/editor/view/content-colors.css` for the colors people pick for text and blocks, see [content colors](#content-colors), and `--option-*` in `src/modules/database/properties/option-colors.css` for database options.
 
 ## Content colors
@@ -104,7 +107,7 @@ The hues are Notion's, read from its app's CSS: the hue of each text color, and 
 
 - **Text:** one oklch lightness for every hue, 54% in light and 70% in dark, with Notion's chroma, lowered only where sRGB can't show it, as for orange and yellow in light. Every text color reads at 4.5:1 or more on the page.
 - **Background:** 95% lightness in light and 34% in dark, with 16% of the hue's text chroma in light and 36% in dark, so every tint is as strong as the others and body text on it stays above 9:1. Light yellow is the exception and keeps Notion's own, `oklch(96.3% 0.031 94.9)`: by the rule it read as beige, and yellow is the most used highlight. Backgrounds carry no text contrast rule of their own, since body text on each stays above 9:1.
-- **Callout:** a gray callout, also one without a color, is filled halfway in lightness between the page and the gray background; one set to Default background, `background=default`, has a `base-content` border at 13% and no fill.
+- **Callout:** a gray callout, also one without a color, has Notion's fill, in light a step lighter than the gray background and in dark the gray background; one set to Default background, `background=default`, has a `base-content` border at 13% and no fill.
 
 Contrast is WCAG's, text on the page (`base-200`) for text colors, and body text on the fill for backgrounds. The values are `oklch()` in the file; the table gives them in hex.
 
@@ -131,4 +134,4 @@ Contrast is WCAG's, text on the page (`base-200`) for text colors, and body text
 | purple     | `#f3ebf8` 14.3 | `#3f3249` 10.0 |
 | pink       | `#fde8f2` 14.3 | `#4f2b3c` 10.1 |
 | red        | `#ffe9e6` 14.3 | `#522b28` 10.2 |
-| callout    | `#f5f4f3` 15.2 | `#292827` 12.4 |
+| callout    | `#f9f8f7` 15.7 | `#383836` 9.9  |

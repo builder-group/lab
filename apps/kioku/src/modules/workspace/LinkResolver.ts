@@ -67,12 +67,10 @@ export class LinkResolver {
 				target: value
 			}));
 			const path = target.kind === 'page' ? target.path : null;
-			// A database's page, such as `Daily.md` beside `Daily/`, takes the database's icon unless it has its own
-			const database = path == null ? null : this.databaseOf(path);
-			const icons = this.tree.$icons.get();
-			const owner = path == null ? null : icons[path] != null || database == null ? path : database;
-			const icon = owner == null ? null : (icons[owner] ?? null);
-			const link = { target, icon, iconOwner: owner, isDatabase: database != null };
+			const owner = path == null ? null : this.tree.iconOwner(path);
+			const icon = owner == null ? null : (this.tree.$icons.get()[owner] ?? null);
+			const isDatabase = path != null && this.tree.shownKind(path) === 'database';
+			const link = { target, icon, iconOwner: owner, isDatabase };
 			const key = JSON.stringify(link);
 			if (isWatching && key !== last) {
 				last = key;
@@ -126,13 +124,6 @@ export class LinkResolver {
 				}
 			})
 		);
-	}
-
-	// The database a link's target is, by its folder or the page beside it of its name, else `null`
-	private databaseOf(path: string): string | null {
-		const entry = this.tree.entry(path);
-		const folder = entry?.kind === 'page' ? entry.companion : path;
-		return folder != null && this.tree.$databases.get().has(folder) ? folder : null;
 	}
 }
 

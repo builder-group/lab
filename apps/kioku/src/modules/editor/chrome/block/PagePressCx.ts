@@ -1,5 +1,6 @@
 import { createState } from 'feature-state';
 import { TextSelection, type EditorState, type Transaction } from 'prosemirror-state';
+import { isPopupOpen } from '@/components';
 import { emptyBlock } from '../../model/read';
 import { blockAttrs } from '../../model/schema';
 import { lineEnd, lineStart } from '../../ops/blocks';
@@ -7,16 +8,16 @@ import type { BlockRegistry } from '../../spec/registry';
 import { contentArea } from '../placement';
 import type { SlashMenuCx } from '../SlashMenuCx';
 import type { TAttached } from './attached';
-import { rangeInBox, ViewLayout, type TMarquee } from './block-layout';
+import { runsInBox, ViewLayout, type TMarquee } from './block-layout';
 import { isMac } from './BlockKeys';
 import { setBlockSelection, type BlockSelection } from './BlockSelection';
 import type { TBlockContext } from './context';
 
 /**
- * Presses on the page that the editor doesn't take itself, as in Notion: ⇧click and ⌘⇧click select blocks, a drag
- * from the page's margin draws a selection rectangle, `$marquee`, that selects the blocks it touches, and a click
- * around the text puts the caret on the nearest line or below the last block. A press anywhere else lets go of the
- * selected blocks and closes the `/` menu.
+ * Presses on the page that the editor doesn't take itself, as in Notion: ⇧click and ⌘⇧click select blocks, a drag from
+ * the page's margin draws a selection rectangle, `$marquee`, that selects the blocks it touches, and a click around the
+ * text puts the caret on the nearest line or below the last block, unless it closes a popup. A press anywhere else lets
+ * go of the selected blocks and closes the `/` menu.
  */
 export class PagePressCx {
 	/** The selection rectangle while it is dragged, in viewport coordinates */
@@ -35,7 +36,11 @@ export class PagePressCx {
 
 	mount(): () => void {
 		const onDown = (event: PointerEvent): void => {
-			if (!this.pressToSelect(event)) {
+			const { frame } = this.attached;
+			if (frame != null && isPopupOpen() && this.pressPlace(event, frame) != null) {
+				// Only closes the popup, the caret or the blocks selected staying as they were
+				event.preventDefault();
+			} else if (!this.pressToSelect(event)) {
 				this.pressOutside(event);
 			}
 		};
@@ -128,7 +133,7 @@ export class PagePressCx {
 		if (!isPage || event.altKey || event.metaKey || event.ctrlKey) {
 			return null;
 		}
-		// The editor stays mounted, hidden, while Markdown mode or a review shows
+		// The editor stays mounted, hidden, while text mode or a review shows
 		if (!view.dom.getClientRects().length) {
 			return null;
 		}
@@ -172,16 +177,19 @@ export class PagePressCx {
 		view.focus();
 	}
 
-	/** Selects the blocks a selection rectangle touches, at the level where they are siblings */
+	/** Selects the blocks a selection rectangle touches, see `runsInBox` */
 	private selectInBox(box: TMarquee): void {
 		const view = this.attached.view;
 		if (view == null) {
 			return;
 		}
-		const range = rangeInBox(new ViewLayout(view, this.registry), box);
-		const current = this.selection.selected();
-		if (range?.from !== current?.from || range?.to !== current?.to) {
-			this.selection.select(range);
+		const runs = runsInBox(new ViewLayout(view, this.registry), box);
+		const current = this.selection.runs();
+		const isSame =
+			runs.length === current.length &&
+			runs.every((run, i) => run.from === current[i]?.from && run.to === current[i]?.to);
+		if (!isSame) {
+			this.selection.select(runs.length > 0 ? runs : null);
 		}
 	}
 

@@ -41,7 +41,7 @@ export function readDate(value: unknown): TDateRange | null {
 export const DATE_FORMATS: readonly { value: DateFormat | 'default'; label: string }[] = [
 	{ value: 'default', label: 'Default' },
 	{ value: 'full', label: 'Full date' },
-	{ value: 'short', label: 'Day/Month/Year' },
+	{ value: 'short', label: 'Month/Day/Year' },
 	{ value: 'iso', label: 'Year-Month-Day' },
 	{ value: 'relative', label: 'Relative' }
 ];
@@ -104,7 +104,7 @@ export function readError(value: unknown): string | null {
 	return typeof object?.error === 'string' ? object.error : null;
 }
 
-/** A related row as the index sends it; `path` is `null` for a link that names no row */
+/** A related row as the index sends it; `path` is `null` while a link the index hasn't read yet is resolved */
 export interface TLinkedRow {
 	path: string | null;
 	title: string;
@@ -139,6 +139,11 @@ export function hasValue(property: TProperty, value: unknown): boolean {
 
 function asObject<T extends object>(value: unknown): T | null {
 	return value != null && typeof value === 'object' && !Array.isArray(value) ? (value as T) : null;
+}
+
+/** A web address without its `https://` or the `/` a bare site ends in, as a browser's address bar shows it */
+export function urlAddress(text: string): string {
+	return text.replace(/^https?:\/\/(?=.)/i, '').replace(/^([^/]+)\/$/, '$1');
 }
 
 /** A link's site without `www.`, such as `github.com`, or the text itself when it isn't a web address */

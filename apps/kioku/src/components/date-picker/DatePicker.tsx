@@ -1,25 +1,28 @@
 import React from 'react';
+import { Switch } from '../input/Switch';
+import { OVERLAY_SEPARATOR } from '../internal';
+import { cn } from '../lib/cn';
 import {
-	cn,
-	focusOnMount,
-	fullDay,
 	isoDay,
 	parseDateText,
 	parseTimeText,
 	timeOf,
 	withTime,
 	type TDateRange
-} from '@/lib';
-import { Switch } from '../input/Switch';
-import { OVERLAY_BUTTON_ROW, OVERLAY_ROW, OVERLAY_SEPARATOR } from '../overlay/classes';
+} from '../lib/dates';
+import { focusOnMount } from '../lib/popup-scroll';
+import { Row } from '../overlay/Row';
+import { useLibrary } from '../provider/LibraryProvider';
 import { Calendar } from './Calendar';
 
 /**
  * Notion's date picker, the one way Kioku picks a date: a field that reads typed dates, a calendar, End date for a
- * range, the owner's settings such as Date format, Include time, and Clear. It goes inside a popover; every change reports at once through `onChange`.
- * Picking a single day without a time is done, so it calls `onDone`, as do Enter in the field and Clear.
+ * range, the owner's settings such as Date format, Include time, and Clear. It goes inside a popover; every change
+ * reports at once through `onChange`. Picking a single day without a time is done, so it calls `onDone`, as do Enter in
+ * the field and Clear.
  */
 export const DatePicker: React.FC<TDatePickerProps> = (props) => {
+	const { labels } = useLibrary();
 	const {
 		value,
 		onChange,
@@ -94,16 +97,17 @@ export const DatePicker: React.FC<TDatePickerProps> = (props) => {
 	return (
 		<div
 			className={cn('flex flex-col', className)}
-			// Keys stay in the picker, so a table behind it doesn't move its selection; Escape still closes the popover
+			// Keys stay in the picker, so a table behind it doesn't move its selection; Escape still closes the popover,
+			// and Tab where its owner takes it
 			onKeyDown={(event) => {
-				if (event.key !== 'Escape') {
+				if (event.key !== 'Escape' && event.key !== 'Tab') {
 					event.stopPropagation();
 				}
 			}}
 		>
 			<div className="flex flex-col gap-1 p-2 pb-1">
 				<DateField
-					label={isRange ? 'Start date' : 'Date'}
+					label={isRange ? labels.startDate : labels.date}
 					value={date?.start ?? null}
 					today={today}
 					isTimed={isTimed}
@@ -119,7 +123,8 @@ export const DatePicker: React.FC<TDatePickerProps> = (props) => {
 				/>
 				{isRange ? (
 					<DateField
-						label="End date"
+						label={labels.endDate}
+						isEnd
 						value={date?.end ?? null}
 						today={today}
 						isTimed={isTimed}
@@ -142,26 +147,30 @@ export const DatePicker: React.FC<TDatePickerProps> = (props) => {
 			{hasEnd || hasTime ? <div className={cn(OVERLAY_SEPARATOR, 'mx-0')} /> : null}
 			<div className="flex flex-col px-1">
 				{hasEnd && !isRangeOnly ? (
-					<SwitchRow label="End date" checked={isRange} onCheckedChange={toggleRange} />
+					<SwitchRow label={labels.endDate} checked={isRange} onCheckedChange={toggleRange} />
 				) : null}
 				{settings}
 				{hasTime ? (
-					<SwitchRow label="Include time" checked={isTimed} onCheckedChange={toggleTime} />
+					<SwitchRow label={labels.includeTime} checked={isTimed} onCheckedChange={toggleTime} />
 				) : null}
 			</div>
 			<div className={cn(OVERLAY_SEPARATOR, 'mx-0')} />
 			<div className="flex flex-col px-1 pb-1">
-				<button
-					type="button"
-					disabled={date == null}
-					onClick={() => {
-						save(null);
-						onDone?.();
-					}}
-					className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW)}
+				<Row
+					className="list-row-hover"
+					render={
+						<button
+							type="button"
+							disabled={date == null}
+							onClick={() => {
+								save(null);
+								onDone?.();
+							}}
+						/>
+					}
 				>
-					Clear
-				</button>
+					{labels.clear}
+				</Row>
 			</div>
 		</div>
 	);
@@ -192,11 +201,13 @@ export interface TDatePickerProps {
 const DEFAULT_TIME = '09:00';
 
 /**
- * The text field on top: the date in words, selected on open so typing replaces it. Enter, Escape or leaving the
+ * The text field on top: the date in words, selected on open so typing replaces it. Enter, Escape, Tab or leaving the
  * field reads what was typed, so Escape closing the popover keeps it; text that isn't a date goes back to the date.
  */
 const DateField: React.FC<{
 	label: string;
+	/** The range's end, which names its time and asks for its day by its own name */
+	isEnd?: boolean;
 	value: string | null;
 	today: string;
 	isTimed: boolean;
@@ -206,8 +217,20 @@ const DateField: React.FC<{
 	onTime: (time: string) => void;
 	onEnter: () => void;
 }> = (props) => {
-	const { label, value, today, isTimed, autoFocus, onFocus, onDay, onTime, onEnter } = props;
-	const shown = value != null ? fullDay(value) : '';
+	const {
+		label,
+		isEnd = false,
+		value,
+		today,
+		isTimed,
+		autoFocus,
+		onFocus,
+		onDay,
+		onTime,
+		onEnter
+	} = props;
+	const { labels, dates } = useLibrary();
+	const shown = value != null ? dates.day(value) : '';
 	const shownTime = value != null ? (timeOf(value) ?? '') : '';
 	const [draft, setDraft] = React.useState<string | null>(null);
 	const [timeDraft, setTimeDraft] = React.useState<string | null>(null);
@@ -236,7 +259,7 @@ const DateField: React.FC<{
 			<input
 				ref={autoFocus === true ? focusOnMount : undefined}
 				aria-label={label}
-				placeholder={label === 'End date' ? 'End date' : 'Type a date'}
+				placeholder={isEnd ? labels.endDate : labels.typeDate}
 				value={draft ?? shown}
 				onChange={(event) => setDraft(event.target.value)}
 				onFocus={(event) => {
@@ -250,7 +273,7 @@ const DateField: React.FC<{
 						if (commitDay()) {
 							onEnter();
 						}
-					} else if (event.key === 'Escape') {
+					} else if (event.key === 'Escape' || event.key === 'Tab') {
 						commitDay();
 					}
 				}}
@@ -258,7 +281,7 @@ const DateField: React.FC<{
 			/>
 			{isTimed ? (
 				<input
-					aria-label={label === 'End date' ? 'End time' : 'Time'}
+					aria-label={isEnd ? labels.endTime : labels.time}
 					placeholder="09:00"
 					disabled={value == null}
 					value={timeDraft ?? shownTime}
@@ -269,7 +292,7 @@ const DateField: React.FC<{
 						if (event.key === 'Enter') {
 							event.preventDefault();
 							commitTime();
-						} else if (event.key === 'Escape') {
+						} else if (event.key === 'Escape' || event.key === 'Tab') {
 							commitTime();
 						}
 					}}
@@ -281,7 +304,7 @@ const DateField: React.FC<{
 };
 
 const FIELD =
-	'bg-base-100 border-base-content/11 focus:outline-field text-base-content placeholder:text-faint selection:bg-primary/20 h-(--h-control-sm) w-full min-w-0 flex-1 rounded border-[0.5px] px-2 text-sm outline-none disabled:opacity-55';
+	'bg-base-100 border-separator focus:outline-field text-base-content placeholder:text-faint selection:bg-primary/20 h-(--field-h) w-full min-w-0 flex-1 rounded border-[0.5px] px-2 text-sm outline-none disabled:opacity-55';
 
 /** A row with a switch at its end, like Notion's End date and Include time */
 const SwitchRow: React.FC<{
@@ -291,9 +314,9 @@ const SwitchRow: React.FC<{
 }> = (props) => {
 	const { label, checked, onCheckedChange } = props;
 	return (
-		<label className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'cursor-default')}>
+		<Row className="list-row-hover" render={<label />}>
 			<span className="flex-1">{label}</span>
 			<Switch checked={checked} onCheckedChange={onCheckedChange} aria-label={label} />
-		</label>
+		</Row>
 	);
 };

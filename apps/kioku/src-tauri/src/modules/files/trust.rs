@@ -650,6 +650,12 @@ pub fn prune_clean_locked(root: &Path) -> Result<(), String> {
     return retain(root, &dirty);
 }
 
+/// `prune_clean_locked` for a caller that knows which files still differ from the last version, `changed`, such as
+/// a version that saved some of the changes it listed, so git's status isn't read again
+pub fn prune_clean_but_locked(root: &Path, changed: &HashSet<String>) -> Result<(), String> {
+    return retain(root, changed);
+}
+
 fn retain(root: &Path, dirty: &HashSet<String>) -> Result<(), String> {
     let mut map = load(root)?;
     let before = map.len();
@@ -802,7 +808,11 @@ mod tests {
         let dir = note_in_a_version();
         let root = dir.path();
         let local = crate::environment::workspace::local_dir(root).unwrap();
-        fs::write(local.join("trusted.json"), r#"{"Note.md": "HEAD:Note.md"}"#).unwrap();
+        fs::write(
+            local.join("trusted.json"),
+            r#"{"version": 1, "record": {"Note.md": "HEAD:Note.md"}}"#,
+        )
+        .unwrap();
         assert!(changes(root).is_err());
     }
 
