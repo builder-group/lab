@@ -255,6 +255,10 @@ export class VersionsCx {
 		let made: TVersionMade;
 		try {
 			made = await this.save(name);
+		} catch (error) {
+			// Writing the open pages' typing first failed
+			tellError("Couldn't save a version", error);
+			return;
 		} finally {
 			this.$isSaving.set(false);
 		}

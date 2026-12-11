@@ -196,12 +196,18 @@ export class PageMaker {
 			// Notion's Database - Inline: shown in the page rather than linked, by a view block's YAML as Rust writes it
 			const made = await this.createDatabase(folder, '', false);
 			this.naming.add(made);
-			place(
-				await commands.withViewBlock(this.workspace.root, '', {
-					kind: 'setDatabase',
-					database: made
-				})
-			);
+			try {
+				place(
+					await commands.withViewBlock(this.workspace.root, '', {
+						kind: 'setDatabase',
+						database: made
+					})
+				);
+			} catch (error) {
+				// Not placed, so nothing will take its naming
+				this.naming.delete(made);
+				throw error;
+			}
 			return made;
 		}
 		const open = (path: string): void => {
