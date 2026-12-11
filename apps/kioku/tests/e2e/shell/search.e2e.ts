@@ -51,7 +51,10 @@ test.describe('command palette', () => {
 		// Only the page's text has this word, so the index finds the page by full-text search
 		await page.keyboard.press('Meta+k');
 		await search.fill('marmalade');
-		await palette.getByRole('option', { name: /^Welcome/ }).click();
+		const hit = palette.getByRole('option', { name: /^Welcome/ });
+		// The line that matched says why the page is there
+		await expect(hit.locator('mark')).toHaveText('marmalade');
+		await hit.click();
 		await expect(title).toHaveText('Welcome');
 	});
 

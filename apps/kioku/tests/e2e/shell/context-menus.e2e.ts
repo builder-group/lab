@@ -209,6 +209,36 @@ test.describe('right-click menus', () => {
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Balcony garden');
 	});
 
+	test('should mark a table’s row whose menu is open as the row in the peek, by a wash without a ring', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'People');
+		const row = page.getByRole('row').filter({ hasText: 'Bo Sample' });
+		const drawn = (): Promise<string[]> =>
+			row.evaluate((element) => {
+				const cell = element.querySelector('td');
+				return cell == null
+					? []
+					: [
+							getComputedStyle(cell).backgroundColor,
+							getComputedStyle(cell).boxShadow,
+							getComputedStyle(element).outlineStyle
+						];
+			});
+		const [plain, shadow, outline] = await drawn();
+		await row.getByText('Bo Sample').click({ button: 'right' });
+		await expect(page.getByRole('menuitem', { name: 'Duplicate' })).toBeVisible();
+		await expect(row).toHaveAttribute('data-context-open');
+		const [marked, ...lines] = await drawn();
+		expect(marked).not.toBe(plain);
+		expect(lines).toEqual([shadow, outline]);
+		await page.getByRole('menuitem', { name: 'Open', exact: true }).click();
+		await expect(row).toHaveAttribute('data-peeked');
+		await expect.poll(async () => (await drawn())[0]).toBe(marked);
+	});
+
 	test('should open a row’s menu from a row or card of a view in a page, in every layout, as Notion’s', async ({
 		page,
 		playground

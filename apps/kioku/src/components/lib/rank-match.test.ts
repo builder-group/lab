@@ -4,7 +4,7 @@ import { rankMatch } from './rank-match';
 function rank(titles: string[], query: string): string[] {
 	return titles
 		.flatMap((title) => {
-			const found = rankMatch(title, query, { wordStarts: true });
+			const found = rankMatch(title, query);
 			return found == null ? [] : [{ title, score: found.score }];
 		})
 		.sort((a, b) => b.score - a.score)
@@ -12,7 +12,7 @@ function rank(titles: string[], query: string): string[] {
 }
 
 describe('rankMatch function', () => {
-	it('should rank a prefix, then a word prefix, then every word, then a substring, then word starts', () => {
+	it('should rank a prefix, then a word prefix, then every word, then a substring', () => {
 		const titles = [
 			'Progressive overload',
 			'Rapid pilot',
@@ -26,23 +26,13 @@ describe('rankMatch function', () => {
 			'Progressive overload',
 			'Overload in a progress plan'
 		]);
-		expect(rank([...titles, 'Proverbs'], 'prov')).toEqual(['Proverbs', 'Progressive overload']);
 	});
 
-	it('should match parts that start words in order only when asked, never letters scattered in a word', () => {
-		expect(rankMatch('Progressive overload', 'prov', { wordStarts: true })?.positions).toEqual([
-			0, 1, 12, 13
-		]);
-		expect(rankMatch('Weekly Review & Retro', 'wrr', { wordStarts: true })?.kind).toBe(
-			'wordStarts'
-		);
-		expect(rankMatch('Progressive overload', 'prov')).toBeNull();
-		// The letters of "lifeh" are all in the title, but "h" starts no word
-		expect(rankMatch('Sunny Fields The Life Podcast', 'lifeh', { wordStarts: true })).toBeNull();
-		expect(rankMatch('Progressive overload', 'prol', { wordStarts: true })).toBeNull();
-		// Each part starts the word after the one before, not any later word
-		expect(rankMatch('Life Hub Overview', 'lifeho', { wordStarts: true })?.kind).toBe('wordStarts');
-		expect(rankMatch('Life moves on, here and onward', 'lifeho', { wordStarts: true })).toBeNull();
+	it('should never match across a space the query lacks, nor letters scattered in a word', () => {
+		expect(rankMatch('Plan the spring beds', 'plant')).toBeNull();
+		expect(rankMatch('Plan the spring beds', 'plan t')?.kind).toBe('prefix');
+		expect(rankMatch('Weekly Review & Retro', 'wrr')).toBeNull();
+		expect(rankMatch('Progressive overload', 'prol')).toBeNull();
 	});
 
 	it('should match every word of the query at the start of a word, in any order', () => {

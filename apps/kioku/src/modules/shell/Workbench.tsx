@@ -167,7 +167,7 @@ const DiscardFromSearch: React.FC<{ shell: ShellCx }> = (props) => {
 const VersionsEmpty: React.FC = () => {
 	return (
 		<div className="flex min-w-0 flex-1 flex-col">
-			<WindowHeader className="pr-1.5 pl-4">
+			<WindowHeader className="pl-4">
 				<span className="text-base-content truncate px-1 text-sm">Versions</span>
 			</WindowHeader>
 			<EmptyState

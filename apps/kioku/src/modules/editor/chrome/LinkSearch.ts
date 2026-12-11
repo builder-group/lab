@@ -1,8 +1,8 @@
 import { createState } from 'feature-state';
-import { Plugin, PluginKey } from 'prosemirror-state';
-import type { EditorView } from 'prosemirror-view';
+import { Plugin, PluginKey, type EditorState } from 'prosemirror-state';
+import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { linkTo } from '../model/schema';
-import { findLinkQuery, type TLinkQuery, type TLinkSearch } from './link-query';
+import { findLinkQuery, findLinkText, type TLinkQuery, type TLinkSearch } from './link-query';
 
 /**
  * The page search typing `[[` opens, the mention menu typing `@` opens, and the emoji typing `:` and a name suggest.
@@ -66,9 +66,21 @@ export class LinkSearch implements TLinkSearch {
 		this.$query.set(null);
 	}
 
+	setMarked(isMarked: boolean): void {
+		const view = this.view;
+		if (view != null && (LINK_SEARCH_KEY.getState(view.state) ?? false) !== isMarked) {
+			view.dispatch(view.state.tr.setMeta(LINK_SEARCH_KEY, isMarked));
+		}
+	}
+
 	plugin(): Plugin {
-		return new Plugin({
-			key: new PluginKey('kioku-link-search'),
+		return new Plugin<boolean>({
+			key: LINK_SEARCH_KEY,
+			// Whether the typed text is on the pill, which the popup says
+			state: {
+				init: () => false,
+				apply: (tr, isMarked) => (tr.getMeta(LINK_SEARCH_KEY) as boolean | undefined) ?? isMarked
+			},
 			view: (view) => {
 				this.view = view;
 				return {
@@ -78,7 +90,10 @@ export class LinkSearch implements TLinkSearch {
 						if (isMoved && next.state.selection.from !== this.spaceEnd) {
 							this.spaceEnd = null;
 						}
-						this.$query.set(findLinkQuery(next.state, next));
+						// Only as the text or the caret changes, so a search Escape closed stays closed
+						if (isMoved) {
+							this.$query.set(findLinkQuery(next.state, next));
+						}
 					},
 					destroy: () => {
 						if (this.view === view) {
@@ -89,6 +104,7 @@ export class LinkSearch implements TLinkSearch {
 				};
 			},
 			props: {
+				decorations: pill,
 				// A space typed right after a pick's own space takes its place, so " at 7" after a mention reads once
 				handleTextInput: (view, from, to, text) => {
 					const isAfterPick = from === to && from === this.spaceEnd && text.startsWith(' ');
@@ -121,4 +137,17 @@ export class LinkSearch implements TLinkSearch {
 			}
 		});
 	}
+}
+
+const LINK_SEARCH_KEY = new PluginKey<boolean>('kioku-link-search');
+
+/** The `/` menu's gray pill around the typed `[[` or `@` and its query */
+function pill(state: EditorState): DecorationSet | null {
+	const found = LINK_SEARCH_KEY.getState(state) === true ? findLinkText(state) : null;
+	if (found == null) {
+		return null;
+	}
+	return DecorationSet.create(state.doc, [
+		Decoration.inline(found.from, found.to, { class: 'kioku-query-pill' })
+	]);
 }

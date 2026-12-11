@@ -107,7 +107,7 @@ The hues are Notion's, read from its app's CSS: the hue of each text color, and 
 
 - **Text:** one oklch lightness for every hue, 54% in light and 70% in dark, with Notion's chroma, lowered only where sRGB can't show it, as for orange and yellow in light. Every text color reads at 4.5:1 or more on the page.
 - **Background:** 95% lightness in light and 34% in dark, with 16% of the hue's text chroma in light and 36% in dark, so every tint is as strong as the others and body text on it stays above 9:1. Light yellow is the exception and keeps Notion's own, `oklch(96.3% 0.031 94.9)`: by the rule it read as beige, and yellow is the most used highlight. Backgrounds carry no text contrast rule of their own, since body text on each stays above 9:1.
-- **Callout:** a gray callout, also one without a color, is filled halfway in lightness between the page and the gray background; one set to Default background, `background=default`, has a `base-content` border at 13% and no fill.
+- **Callout:** a gray callout, also one without a color, has Notion's fill, in light a step lighter than the gray background and in dark the gray background; one set to Default background, `background=default`, has a `base-content` border at 13% and no fill.
 
 Contrast is WCAG's, text on the page (`base-200`) for text colors, and body text on the fill for backgrounds. The values are `oklch()` in the file; the table gives them in hex.
 
@@ -134,4 +134,4 @@ Contrast is WCAG's, text on the page (`base-200`) for text colors, and body text
 | purple     | `#f3ebf8` 14.3 | `#3f3249` 10.0 |
 | pink       | `#fde8f2` 14.3 | `#4f2b3c` 10.1 |
 | red        | `#ffe9e6` 14.3 | `#522b28` 10.2 |
-| callout    | `#f5f4f3` 15.2 | `#292827` 12.4 |
+| callout    | `#f9f8f7` 15.7 | `#383836` 9.9  |

@@ -193,6 +193,28 @@ test.describe('page content', () => {
 		expect(gray.x).toBe(plain.x);
 	});
 
+	test('should paint open colored toggles as tall, the last in a column too', async ({
+		page,
+		workspace
+	}) => {
+		const beds = (color: string): string =>
+			`:::toggle Beds {background=${color}}\n\n- Peas\n- Beans\n\n:::\n`;
+		await openTitledPage(
+			page,
+			workspace,
+			'Content',
+			`${beds('red')}\n${beds('blue')}\n${beds('gray')}\nAfter the beds\n`
+		);
+		for (let opened = 0; opened < 3; opened += 1) {
+			await editor(page).getByRole('button', { name: 'Open toggle' }).first().click();
+		}
+		const heights = await editor(page)
+			.locator('.kk-block[data-background]')
+			.evaluateAll((blocks) => blocks.map((block) => getComputedStyle(block, '::before').height));
+		expect(heights).toHaveLength(3);
+		expect(new Set(heights).size).toBe(1);
+	});
+
 	test('should end a colored block as far under a colored one last in it as right of it, as Notion does', async ({
 		page,
 		workspace

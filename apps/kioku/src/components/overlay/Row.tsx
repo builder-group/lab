@@ -56,12 +56,14 @@ export type TRowIntent = (typeof ROW_INTENTS)[number];
 export const rowVariants = cva(
 	[
 		'list-row text-base-content relative flex w-full min-w-0 shrink-0 items-center rounded-(--radius-row) px-2 text-left text-sm font-normal outline-none select-none',
+		// An icon is muted unless it has a color of its own: a class that starts with `text-`, not Lucide's name for an icon,
+		// such as `lucide-text-wrap`
 		// Its place's row, and what it holds, such as an option's ⋯, a row's small control
 		"control-small h-(--row-h) gap-(--row-gap) [--icon-stroke:var(--icon-stroke-row)] [&_svg:not([class*='size-'])]:size-(--row-icon)",
 		'disabled:pointer-events-none data-disabled:pointer-events-none',
 		'data-disabled:text-disabled data-disabled:[--base-content:var(--disabled)] data-disabled:[--faint:var(--disabled)] data-disabled:[--muted:var(--disabled)]',
 		'disabled:text-disabled disabled:[--base-content:var(--disabled)] disabled:[--faint:var(--disabled)] disabled:[--muted:var(--disabled)]',
-		"[&>svg:not([class*='text-'])]:text-muted [&_svg]:pointer-events-none [&_svg]:shrink-0"
+		"[&>svg:not([class^='text-'],[class*='_text-'])]:text-muted [&_svg]:pointer-events-none [&_svg]:shrink-0"
 	],
 	{
 		variants: {

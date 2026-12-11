@@ -31,6 +31,7 @@ import {
 } from './palette-model';
 import { scopeOf, type TPaletteScreen } from './palette-screen';
 import { useSearchPreview } from './search-preview';
+import { snippetRuns } from './snippet-text';
 
 /**
  * ⌘K, the window's: jump to a page, run an action or find a setting by typing a few letters, on every screen, with a
@@ -368,20 +369,22 @@ const Glimpse: React.FC<{ item: TItem }> = (props) => {
 
 /**
  * A result: the library's row of a list whose focus stays in its search, at the palette's row, the sidebar's 32, as
- * the same pages show there, whatever matched: its title and where it is as quiet text after it, and at its end an
- * action's shortcut or a setting's value. A match in a page's text shows in the preview beside, which marks it in the
- * page, so every row keeps one height and the list one rhythm. Its highlight is a menu row's, concentric in the list's
- * 6px inset inside the dialog's 12.
+ * the same pages show there: its title and where it is as quiet text after it, and at its end an action's shortcut or a
+ * setting's value. A page found by its text has the line that matched under its title, on a two-line row, as Notion's
+ * search shows why a page is there. Its highlight is a menu row's, concentric in the list's 6px inset inside the
+ * dialog's 12.
  */
 const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 	const { item, index, navigation, onRun } = props;
 	const Icon = item.icon;
+	const snippet = item.snippet != null ? snippetRuns(item.snippet, item.label) : null;
 	return (
 		<ListRow
 			data-index={index}
 			aria-selected={navigation['data-highlighted'] != null}
 			{...navigation}
 			onClick={(e) => onRun(item, isPeekClick(e) ? 'peek' : 'enter')}
+			className={cn(snippet != null && 'h-(--row-2-h)')}
 		>
 			{item.pageIcon != null && item.path != null ? (
 				<IconGlyph icon={item.pageIcon} owner={item.path} />
@@ -407,6 +410,9 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 						<span className="text-subtle label-fade text-xs">{item.trail}</span>
 					) : null}
 				</span>
+				{snippet != null ? (
+					<Marked runs={snippet} className="text-subtle truncate text-xs font-normal" />
+				) : null}
 			</span>
 			{item.hint != null ? <MenuShortcut>{item.hint}</MenuShortcut> : null}
 			{item.value != null ? (
@@ -458,6 +464,14 @@ const Highlighted: React.FC<{ text: string; positions?: number[]; className?: st
 			runs.push({ text: char, isMatch });
 		}
 	}
+	return <Marked runs={runs} className={className} />;
+};
+
+/** Runs of text, those the query matched in bold */
+const Marked: React.FC<{ runs: { text: string; isMatch: boolean }[]; className?: string }> = (
+	props
+) => {
+	const { runs, className } = props;
 	return (
 		<span className={className}>
 			{runs.map((run, i) =>

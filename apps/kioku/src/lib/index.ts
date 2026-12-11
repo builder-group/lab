@@ -21,8 +21,7 @@ export {
 	isTypingTarget,
 	type TDateRange,
 	type TMatch,
-	type TMatchKind,
-	type TRankOptions
+	type TMatchKind
 } from '@/components';
 export * from './build';
 export * from './floating-bars';

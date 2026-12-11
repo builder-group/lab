@@ -25,7 +25,7 @@ The library promises:
 - **A token contract**: a theme sets `THEME_TOKENS` and nothing else. The size roles a region sets, `--control-h`, `--field-h`, `--row-h` and their bundles, the `density-*` regions and the named sizes in `tokens.css` are what parts and the app read; the raw steps, `--step-*`, `--macos-*` and the palette's hues, are private.
 - **No reach into the app**: no `@/` import, no relative path out of the folder, and no custom property it doesn't define or set itself, which `src/components/boundary.test.ts` holds; no words and no app state of its own, which `pnpm lint` and `LibraryProvider` hold.
 
-It leaves to the app what only Kioku means: its marks, glyphs for its own concepts and the page's frame in `src/ui/`, its tokens in `src/styles.css`, how its own elements draw a library state, such as a table row's context ring, and which element scrolls a page, which `FloatingBarHost` asks for through `scrollerOf`.
+It leaves to the app what only Kioku means: its marks, glyphs for its own concepts and the page's frame in `src/ui/`, its tokens in `src/styles.css`, how its own elements draw a library state, such as a table row whose menu is open, and which element scrolls a page, which `FloatingBarHost` asks for through `scrollerOf`.
 
 ## Consequences
 

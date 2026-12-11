@@ -254,7 +254,7 @@ const Layout: React.FC = () => (
 			>
 				<Card className="w-full">
 					<WindowHeader
-						className="pr-1.5 pl-4"
+						className="pl-4"
 						trailing={
 							<IconButton label="Page actions" size="large">
 								<EllipsisIcon />
@@ -274,7 +274,7 @@ const Layout: React.FC = () => (
 			>
 				<Card className="w-full">
 					<WindowHeader
-						className="gap-0.5 px-2"
+						className="gap-0.5"
 						leading={
 							<IconButton label="Close" size="large">
 								<ChevronsRightIcon />
@@ -300,7 +300,7 @@ const Layout: React.FC = () => (
 				<States>
 					{(pin) => (
 						<Card>
-							<WindowHeader isDragRegion={false} className="gap-0.5 px-2">
+							<WindowHeader isDragRegion={false} className="gap-0.5">
 								<IconButton label="Close" size="large" {...pin}>
 									<ChevronsRightIcon />
 								</IconButton>
