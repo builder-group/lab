@@ -9,7 +9,7 @@ import { blockAttrs, linkTo, nodeType, schema } from '../model/schema';
 import { blockAround, newBlock, newHolding, turnInto } from '../ops/blocks';
 import { newColumns } from '../ops/columns';
 import type { BlockRegistry } from '../spec/registry';
-import { hasLine, isCode, isTable } from '../spec/types';
+import { hasLine, isCode, isTable, type TBlockAttrs, type TBlockDefinition } from '../spec/types';
 import { setOpen } from '../state/view-state';
 import { filterBlocks, type MenuCatalog, type TMenuEntry } from './catalog';
 import type { TBlockChromeHost, TSubPageKind } from './chrome-host';
@@ -150,6 +150,12 @@ export class SlashMenuCx {
 			return;
 		}
 		const { spec, attrs, source } = found;
+		if (found.makes != null && this.createSubPage != null) {
+			// Made first, then shown where the menu was, such as Database - Inline's new database
+			view.dispatch(tr);
+			this.makeSubPage(view, tr.mapping.map(menu.from), found.makes, { spec, attrs });
+			return;
+		}
 		const isEmptyLine =
 			line.node.firstChild?.type.name === 'line' && line.node.firstChild.content.size === 0;
 		if (spec.traits?.layout === 'columns') {
@@ -216,20 +222,24 @@ export class SlashMenuCx {
 
 	/**
 	 * Makes a page inside this one and links it as a line of its own, as Notion's Page does: in place of an empty text
-	 * line, else below the line at `at`. The new page then opens with the caret in its title.
+	 * line, else below the line at `at`. The new page then opens with the caret in its title. An inline database is
+	 * `block` instead, with the settings the host gives, in the same place.
 	 */
-	private makeSubPage(view: EditorView, at: number, kind: TSubPageKind): void {
+	private makeSubPage(
+		view: EditorView,
+		at: number,
+		kind: TSubPageKind,
+		block?: { spec: TBlockDefinition; attrs: TBlockAttrs }
+	): void {
 		const create = this.createSubPage;
 		if (create == null) {
-			toasts.add({ title: `A ${kind} can't be made here` });
+			toasts.add({ title: `A ${kind === 'page' ? 'page' : 'database'} can't be made here` });
 			return;
 		}
 		create((value) => {
-			const link = linkTo(value);
-			if (link == null || this.editor !== view) {
+			if (this.editor !== view) {
 				return;
 			}
-			const node = nodeType('wiki_link').create(link);
 			const tr = view.state.tr;
 			const line = blockAround(tr.doc, Math.min(at, tr.doc.content.size));
 			if (line == null) {
@@ -240,6 +250,23 @@ export class SlashMenuCx {
 				this.registry.isDefault(blockAttrs(line.node).kind) &&
 				first?.type.name === 'line' &&
 				first.content.size === 0;
+			if (block != null) {
+				const made = newBlock(block.spec, block.attrs, Fragment.from(schema.text(value)));
+				const after = line.pos + line.node.nodeSize;
+				// In an empty line's place, with a line below it, as a block without text goes in
+				if (isEmptyText) {
+					tr.replaceWith(line.pos, after, [made, newBlock(this.registry.defaultBlock)]);
+				} else {
+					tr.insert(after, made);
+				}
+				view.dispatch(tr);
+				return;
+			}
+			const link = linkTo(value);
+			if (link == null) {
+				return;
+			}
+			const node = nodeType('wiki_link').create(link);
 			if (isEmptyText) {
 				// Inside the block and its line
 				tr.insert(line.pos + 2, node);

@@ -54,7 +54,6 @@ import {
 	calculationNamed,
 	calculationsFor,
 	columnName,
-	databaseChoices,
 	freeName,
 	groupedBy,
 	isDateType,
@@ -81,7 +80,7 @@ import { AddPropertyPopover } from './AddProperty';
 import { DATE_FORMATS, isNumberRollup } from './format';
 import { OPTION_FILL, optionColor, optionStyle } from './option-colors';
 import { OptionBadge, PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
-import { RelatedTo } from './RelatedTo';
+import { RelatedTo, workspaceDatabases } from './RelatedTo';
 
 /**
  * The views and the shown one, with what Rust works out of the shown one: the properties it shows, and a view in
@@ -740,8 +739,8 @@ const PropertySettings: React.FC<{
 
 	if (property.type === 'relation') {
 		const target = property.databaseFolder ?? null;
-		// By title and icon, as Notion's, the folder only where two share a title
-		const choices = databaseChoices(schemas.keys(), (f) => workspace.tree.titleOf(f));
+		// By title and icon, as Notion's, with where each is
+		const choices = workspaceDatabases(schemas.keys(), workspace);
 		return (
 			<>
 				<div className={row}>

@@ -16,7 +16,7 @@ import {
 	type ViewSort,
 	type ViewType
 } from '@/environment';
-import { addDays, addMonths, decimal, foldText, isoDay, percent } from '@/lib';
+import { addDays, addMonths, decimal, isoDay, percent } from '@/lib';
 import type { TLayout } from './layouts/types';
 
 /*
@@ -304,27 +304,23 @@ export function groupedBy(view: TView, name: string, groups: TLayout['groups']):
 }
 
 /**
- * Databases to pick from, as Notion lists them: by title, A to Z, each with its folder as `detail` only where another
- * has the same title, so people pick by the names they know
+ * Databases to pick from, as Notion lists them: by title, A to Z, each with where it is as `detail`, so people pick
+ * by the names they know and tell two of a name apart by the pages they are in
  */
 export function databaseChoices(
 	folders: Iterable<string>,
-	titleOf: (folder: string) => string
+	titleOf: (folder: string) => string,
+	placeOf: (folder: string) => string
 ): TDatabaseChoice[] {
-	const choices = [...folders].map((folder) => ({ folder, title: titleOf(folder) }));
-	const count = new Map<string, number>();
-	for (const { title } of choices) {
-		count.set(foldText(title), (count.get(foldText(title)) ?? 0) + 1);
-	}
-	return choices
-		.map((c) => ({ ...c, detail: (count.get(foldText(c.title)) ?? 0) > 1 ? c.folder : null }))
+	return [...folders]
+		.map((folder) => ({ folder, title: titleOf(folder), detail: placeOf(folder) || null }))
 		.sort((a, b) => a.title.localeCompare(b.title) || a.folder.localeCompare(b.folder));
 }
 
 export interface TDatabaseChoice {
 	folder: string;
 	title: string;
-	/** Its folder, where another database has its title */
+	/** Where it is, see `pagePlace`, `null` at the top */
 	detail: string | null;
 }
 

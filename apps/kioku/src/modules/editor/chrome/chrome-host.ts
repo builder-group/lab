@@ -20,8 +20,9 @@ export interface TBlockChromeHost {
 	LinkPicker: React.FC<TLinkPickerProps>;
 	/**
 	 * Makes a page or a database inside this one, as `/page` and `/database` full page do: `place` puts the link to
-	 * it, as written between `[[` and `]]`, in the text before the new one opens with its title taking the caret.
-	 * Left out, neither can be made.
+	 * it, as written between `[[` and `]]`, in the text before the new one opens with its title taking the caret. An
+	 * inline database's `place` gets the YAML of the view block that shows it, whose title then takes the caret.
+	 * Left out, none can be made.
 	 */
 	createSubPage?: (place: (link: string) => void, kind: TSubPageKind) => void;
 	/**
@@ -78,8 +79,11 @@ export interface TMadePage extends TChangeElsewhere {
 	link: string;
 }
 
-/** What `/page` and the full-page `/database` make inside the page */
-export type TSubPageKind = 'page' | 'database';
+/**
+ * What `/page`, the full-page `/database` and Database - Inline make inside the page: a page or a database linked from
+ * a line, or a database shown in the page, which `place` gets the view block's YAML of
+ */
+export type TSubPageKind = 'page' | 'database' | 'inline-database';
 
 /** Who last edited blocks and when */
 export interface TBlockEdit {

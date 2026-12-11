@@ -63,7 +63,8 @@ export const databaseView = defineBlock({
 			id: 'view',
 			label: 'Database - Inline',
 			about: 'A new database in this page.',
-			// Its panel offers a new database first
+			// Made at once, its name taking the caret, as Notion's
+			makes: 'inline-database',
 			keywords: ['database', 'database view', 'view block', 'table', 'board']
 		},
 		{

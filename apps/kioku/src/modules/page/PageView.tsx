@@ -442,7 +442,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								PagePicker={PagePicker}
 								LinkPicker={LinkPicker}
 								createSubPage={(place, kind) =>
-									void tryOrTell(`Couldn't make the ${kind}`, () =>
+									void tryOrTell(`Couldn't make the ${kind === 'page' ? 'page' : 'database'}`, () =>
 										workspace.maker.createSubPage(path, place, kind)
 									)
 								}

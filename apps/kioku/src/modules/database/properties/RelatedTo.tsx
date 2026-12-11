@@ -1,7 +1,7 @@
 import React from 'react';
 import { PopoverLabel, SearchList } from '@/components';
 import { foldText, rankMatch } from '@/lib';
-import { PageIcon, useWorkspace } from '../../workspace';
+import { PageIcon, pagePlace, useWorkspace, type WorkspaceCx } from '../../workspace';
 import { databaseChoices, type TDatabaseChoice } from '../database';
 
 /**
@@ -12,7 +12,7 @@ export const RelatedTo: React.FC<TRelatedToProps> = (props) => {
 	const { folder, folders, onPick } = props;
 	const workspace = useWorkspace();
 	const [query, setQuery] = React.useState('');
-	const choices = databaseChoices(folders, (f) => workspace.tree.titleOf(f));
+	const choices = workspaceDatabases(folders, workspace);
 	const own = choices.find((c) => c.folder === folder);
 	const others = choices.filter((c) => c.folder !== folder);
 	const items = [...(own != null ? [{ ...own, detail: 'This database' }] : []), ...others]
@@ -37,6 +37,18 @@ export const RelatedTo: React.FC<TRelatedToProps> = (props) => {
 };
 
 /** Whether what is typed names a database, by its title or folder, as everything does before anything is */
+/** The databases at `folders` to pick from, by title and where each is in `workspace`, see `databaseChoices` */
+export function workspaceDatabases(
+	folders: Iterable<string>,
+	{ tree }: WorkspaceCx
+): TDatabaseChoice[] {
+	return databaseChoices(
+		folders,
+		(f) => tree.titleOf(f),
+		(f) => pagePlace(f, tree)
+	);
+}
+
 export function isNamed(choice: TDatabaseChoice, query: string): boolean {
 	const needle = foldText(query.trim());
 	return (
