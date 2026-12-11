@@ -312,6 +312,75 @@ test.describe('databases', () => {
 		await expect(page.getByRole('textbox', { name: 'New property name' })).toBeVisible();
 	});
 
+	test('should freeze the columns up to one from its menu, in the view, and drop a dragged column beside them, as Notion’s Freeze', async ({
+		page,
+		playground
+	}) => {
+		await page.setViewportSize({ width: 1000, height: 720 });
+		await playground.open(page);
+		await openDatabase(page, 'Projects');
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		const header = (name: string): Locator => grid.getByRole('columnheader', { name, exact: true });
+		const x = async (locator: Locator): Promise<number> => Math.round((await box(locator)).x);
+		const yaml = (): Promise<string> => playground.read('projects/database.yaml');
+		const before = await yaml();
+		const choose = async (column: string, item: 'Freeze' | 'Unfreeze'): Promise<void> => {
+			await header(column).getByRole('button').click();
+			const menu = page.getByRole('dialog').filter({ hasText: 'Insert right' });
+			await menu.getByRole('button', { name: item, exact: true }).click();
+			await expect(menu).toBeHidden();
+		};
+		const scroll = (left: number): Promise<void> =>
+			grid.locator('[data-slot="table-scroll"]').evaluate((element, to) => {
+				element.scrollLeft = to;
+			}, left);
+		await expect(header('Name')).toBeVisible();
+		const names = (await grid.getByRole('columnheader').allInnerTexts()).map((t) => t.trim());
+		const [, first = '', second = '', third = ''] = names;
+		const firstRow = grid.locator('tr[data-row-path]').first();
+
+		// Name and the next column stay, in the rows as in the header, with Unfreeze on the last of them
+		await choose(first, 'Freeze');
+		await expect.poll(yaml).toContain('    frozen_columns: 2\n');
+		const [nameAt, firstAt, secondAt] = [
+			await x(header('Name')),
+			await x(header(first)),
+			await x(header(second))
+		];
+		await scroll(120);
+		await expect.poll(() => x(header(second))).toBe(secondAt - 120);
+		expect([await x(header('Name')), await x(header(first))]).toEqual([nameAt, firstAt]);
+		expect(await x(firstRow.locator('td').nth(1))).toBe(firstAt);
+
+		// A column dropped over the frozen ones' edge lands beside them, where its line shows
+		const at = await box(header(third));
+		await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(secondAt - 6, at.y + 8, { steps: 8 });
+		const line = await box(page.locator('[data-drop-line]'));
+		expect(Math.abs(line.x + line.width / 2 - secondAt)).toBeLessThanOrEqual(2);
+		await page.keyboard.press('Escape');
+		await page.mouse.up();
+
+		// In a window with too little room beside them, only Name stays
+		await page.setViewportSize({ width: 400, height: 720 });
+		await scroll(0);
+		const narrow = await x(header(first));
+		await scroll(60);
+		await expect.poll(() => x(header(first))).toBe(narrow - 60);
+		expect(await x(header('Name'))).toBe(await x(firstRow.locator('td').first()));
+		await page.setViewportSize({ width: 1000, height: 720 });
+
+		// Unfrozen, Name stays alone, as without a Freeze; Name's own Unfreeze lets go of it too
+		await scroll(0);
+		await choose(first, 'Unfreeze');
+		await expect.poll(yaml).toBe(before);
+		await choose('Name', 'Unfreeze');
+		await expect.poll(yaml).toContain('    frozen_columns: 0\n');
+		await scroll(60);
+		await expect.poll(() => x(header('Name'))).toBe(nameAt - 60);
+	});
+
 	test('should keep each header over its column however a wide table scrolls sideways: focus, the wheel or the keys', async ({
 		page,
 		playground
@@ -413,7 +482,7 @@ test.describe('databases', () => {
 		await expect(page.getByText('https://example.com/newsletter')).toBeVisible();
 	});
 
-	test('should show an empty table as its header and New page across its first row, as Notion does', async ({
+	test('should show an empty table as its header and New page in its first row, which keeps the columns’ lines, as Notion does', async ({
 		page,
 		workspace
 	}) => {
@@ -438,8 +507,13 @@ test.describe('databases', () => {
 		await expect(
 			grid.getByRole('row').nth(1).getByRole('button', { name: 'New page' })
 		).toBeVisible();
-		// A press anywhere on the row adds one in its place, its name typed there
-		await add.click();
+		// Each column's line goes on through it, and a press anywhere on the row adds one in its place, its name typed there
+		const cells = grid.getByRole('row').nth(1).locator('td');
+		await expect(cells).toHaveCount(4);
+		for (const cell of (await cells.all()).slice(0, 3)) {
+			await expect(cell).toHaveCSS('border-right-width', '1px');
+		}
+		await cells.nth(2).click();
 		await page.keyboard.type('Dune');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => rowTitles(page)).toEqual(['Dune']);

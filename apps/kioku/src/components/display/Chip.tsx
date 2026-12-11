@@ -37,7 +37,13 @@ export const Chip: React.FC<TChipProps> = (props) => {
 					title={title}
 					onClick={(event) => {
 						event.stopPropagation();
-						onOpen();
+						onOpen(event);
+					}}
+					onAuxClick={(event) => {
+						if (event.button === 1) {
+							event.stopPropagation();
+							onOpen(event);
+						}
 					}}
 					className={cn(
 						part,
@@ -63,7 +69,8 @@ export interface TChipProps {
 	icon?: React.ReactNode;
 	title: string;
 	isMuted?: boolean;
-	onOpen?: () => void;
+	/** Told the click, or the middle click, so ⌘ and the wheel can open it elsewhere */
+	onOpen?: (event: React.MouseEvent) => void;
 	onRemove?: () => void;
 	/** The ×'s name, "Remove" and the title unless given */
 	removeLabel?: string;

@@ -20,7 +20,7 @@ import {
 } from '../test';
 
 test.describe('popups', () => {
-	test('should end every list that scrolls in a popup on a whole row, the / menu above its foot and an option picker above Edit property', async ({
+	test('should end every list that scrolls in a popup on a whole row, the / menu above its foot and an option picker alike', async ({
 		page,
 		playground
 	}) => {
@@ -48,8 +48,8 @@ test.describe('popups', () => {
 			await page.keyboard.press('Backspace');
 		}
 
-		// A select's options, cut by the window below its cell, above the picker's Edit property
-		await page.setViewportSize({ width: 1280, height: 560 });
+		// A select's options, cut by the window below its cell
+		await page.setViewportSize({ width: 1280, height: 340 });
 		await sidebar(page)
 			.getByRole('tree', { name: 'Pages' })
 			.getByRole('treeitem', { name: 'Property types' })
@@ -409,7 +409,7 @@ test.describe('popups', () => {
 	// page as a popup closes would scroll it away from the view
 	const lines = (from: number): string =>
 		Array.from({ length: 40 }, (_, at) => `Line ${from + at} of the page.\n`).join('\n');
-	const text = `${lines(0)}\n\`\`\`kioku.view\ndatabase: reading-list\nview: All books\n\`\`\`\n\n\`\`\`js\nlet a = 1;\n\`\`\`\n\n${lines(40)}`;
+	const text = `${lines(0)}\n\`\`\`kioku.view@1\ndatabase: reading-list\nview: All books\n\`\`\`\n\n\`\`\`js\nlet a = 1;\n\`\`\`\n\n${lines(40)}`;
 
 	for (const place of ['page', 'side_peek', 'center_peek'] as const) {
 		const name = { page: 'a page', side_peek: 'the side peek', center_peek: 'the center peek' }[

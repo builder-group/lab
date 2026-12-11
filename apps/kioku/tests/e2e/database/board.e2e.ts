@@ -119,7 +119,7 @@ test.describe('board', () => {
 		workspace
 	}) => {
 		const board = (extra: string): string =>
-			`---\ntitle: Shelf\n---\nBooks\n\n\`\`\`kioku.view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status${extra}\n\`\`\`\n`;
+			`---\ntitle: Shelf\n---\nBooks\n\n\`\`\`kioku.view@1\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status${extra}\n\`\`\`\n`;
 		await workspace.write('shelf.md', board(''));
 		workspace.commit();
 		await workspace.open(page);

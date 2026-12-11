@@ -431,6 +431,15 @@
         "filter": {
           "description": "Filters by property, see the workspace format's Views"
         },
+        "frozen_columns": {
+          "description": "How many of a table's columns, from the title, stay in place as it scrolls sideways; 1 without it",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
         "group_by": {
           "anyOf": [
             {

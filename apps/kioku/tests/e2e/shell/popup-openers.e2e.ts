@@ -67,7 +67,7 @@ Synced text.
 
 :::
 
-\`\`\`kioku.view
+\`\`\`kioku.view@1
 database: reading-list
 view: Table
 \`\`\`
@@ -99,9 +99,6 @@ test.describe('popup openers', () => {
 		await options.getByRole('option', { name: 'Done' }).hover();
 		await pressTwice(page, "an option's ⋯", () =>
 			options.getByRole('option', { name: 'Done' }).getByRole('button')
-		);
-		await pressTwice(page, 'Edit property', () =>
-			options.getByRole('button', { name: 'Edit property' })
 		);
 	});
 

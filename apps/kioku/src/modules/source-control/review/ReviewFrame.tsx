@@ -15,10 +15,13 @@ import {
 import { cn } from '@/lib';
 import { PAGE_TITLE, PageFrame } from '@/ui';
 import {
+	opensPage,
+	openTargetOf,
 	ownerPath,
 	pageSettings,
 	usePageFile,
 	useWorkspace,
+	type TOpenTarget,
 	type TPageIcon,
 	type TReviewTarget
 } from '../../workspace';
@@ -88,7 +91,9 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 										/>
 										<MenuContent align="end" className="min-w-(--w-menu-sm)">
 											{canOpen && owner != null ? (
-												<MenuItem onClick={() => workspace.tabs.open(owner)}>Open page</MenuItem>
+												<MenuItem onClick={(e) => workspace.tabs.open(owner, openTargetOf(e))}>
+													Open page
+												</MenuItem>
 											) : null}
 											{menu}
 											{hasModes ? (
@@ -115,7 +120,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 					activity={line}
 					details={details}
 					canOpen={canOpen}
-					onOpen={() => owner != null && workspace.tabs.open(owner)}
+					onOpen={(target) => owner != null && workspace.tabs.open(owner, target)}
 				/>
 			</WindowHeader>
 			<div className="@container relative min-h-0 flex-1 overflow-y-auto">
@@ -224,7 +229,7 @@ const ActivityLine: React.FC<TActivityLineProps> = (props) => {
 					<Button
 						variant="bare"
 						size="auto"
-						onClick={onOpen}
+						{...opensPage(onOpen)}
 						title="Open page"
 						// A block, as its title ends in an ellipsis
 						className="text-base-content focus-visible:outline-ring inline-block min-w-0 shrink truncate font-medium underline-offset-2 hover:underline"
@@ -249,7 +254,7 @@ interface TActivityLineProps {
 	activity: TActivity;
 	details: React.ReactNode;
 	canOpen: boolean;
-	onOpen: () => void;
+	onOpen: (target: TOpenTarget) => void;
 }
 
 /** Whether a page's text says Full width, as the page reads it */

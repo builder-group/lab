@@ -1129,6 +1129,11 @@ export type DatabaseView = {
 	/**  Columns dragged to a width of their own, in px by property name, `widths:`; the rest take their type's */
 	widths?: { [key in string]: number } | null,
 	/**
+	 *  How many of a table's columns, from Name, stay in place as it scrolls sideways, Notion's Freeze,
+	 *  `frozen_columns:`; Name alone when missing
+	 */
+	frozenColumns?: number | null,
+	/**
 	 *  What the table's foot shows under each property, Notion's Calculate, `calculate:`: a function by property
 	 *  name, such as `Count: sum`, see `compute::calculate`
 	 */
@@ -2179,6 +2184,20 @@ export type SyncStatus = {
 	isDefaultBranch: boolean,
 };
 
+/**  A change of the views a linked view lists itself, its `tabs:` */
+export type TabsChange = 
+/**
+ *  Adds a view of the change's database after the others, which takes the rest of the change. The first one makes
+ *  the block a linked view of that database
+ */
+{ kind: "add"; name: string } | 
+/**  Adds a copy of the tab's view after the others */
+{ kind: "duplicate"; name: string } | 
+/**  Names the tab's view */
+{ kind: "rename"; name: string } | 
+/**  Removes the tab's view */
+{ kind: "remove" };
+
 /**  A template of a database as its New menu lists it */
 export type Template = {
 	/**  Its name in the database's `_templates/`, as `templates:` in `database.yaml` names it */
@@ -2335,6 +2354,8 @@ export type ViewBlockChange = {
 	patch?: ViewPatch,
 	/**  The saved view the settings are over; every row without one */
 	over?: string | null,
+	/**  What it does to a linked view's own list of views, `tabs:`, along with the rest */
+	tabs?: TabsChange | null,
 };
 
 /**
@@ -2401,6 +2422,7 @@ export type ViewPatch = {
 	showPageIcon?: boolean | null,
 	open?: OpenPagesIn | null,
 	widths?: { [key in string]: number } | null,
+	frozenColumns?: number | null,
 	calculate?: { [key in string]: string } | null,
 	preview?: string | null,
 	cardSize?: CardSize | null,

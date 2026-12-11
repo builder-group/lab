@@ -138,6 +138,8 @@ struct View {
     open: Option<String>,
     /// Column widths in pixels, by property
     widths: Option<BTreeMap<String, f64>>,
+    /// How many of a table's columns, from the title, stay in place as it scrolls sideways; 1 without it
+    frozen_columns: Option<u32>,
     /// A calculation at a column's foot, by property
     calculate: Option<BTreeMap<String, String>>,
     /// What a gallery's card shows

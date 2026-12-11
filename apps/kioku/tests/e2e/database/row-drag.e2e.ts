@@ -72,7 +72,8 @@ test.describe('row drag', () => {
 		const top = (await box(tableRow(page, 'Race plan'))).y;
 		expect(new Set((await frames()).map((at) => at.y))).toEqual(new Set([top]));
 
-		// Ticked rows go together, in their order, wherever the one dragged is among them
+		// The dropped row stays selected, until Escape. Ticked rows go together, in their order, wherever the one dragged is among them
+		await page.keyboard.press('Escape');
 		for (const title of ['Chapter outline', 'Newsletter']) {
 			await clickOnHover(
 				tableRow(page, title).locator('[data-row-title]'),
@@ -90,6 +91,47 @@ test.describe('row drag', () => {
 				'Budget spreadsheet',
 				'Gym routine v2'
 			]);
+		await expect(page.getByRole('row', { selected: true })).toHaveCount(2);
+	});
+
+	test('should draw the drop line across the whole table, Name too, and select the rows carried from the grab on, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		await withView(page, playground, 'All', ALL);
+		const selected = page.getByRole('row', { selected: true });
+		const handle = await rowHandle(page, 'Race plan');
+		const from = await box(handle);
+		const to = await box(tableRow(page, 'Budget spreadsheet'));
+		await page.mouse.move(from.x + 8, from.y + 8);
+		await page.mouse.down();
+		await page.mouse.move(from.x + 20, from.y, { steps: 3 });
+		await expect(selected).toHaveCount(1);
+		await expect(selected).toContainText('Race plan');
+		await page.mouse.move(from.x + 60, to.y + 4, { steps: 5 });
+
+		const line = page.locator('[data-drop-line]');
+		await expect(line).toBeVisible();
+		const drawn = await box(line);
+		const name = await box(tableRow(page, 'Budget spreadsheet').locator('td').first());
+		expect(Math.round(drawn.x)).toBe(Math.round(name.x));
+		// Over Name's cell, which stays in place by lying over the others
+		const isOnTop = await line.evaluate((element, x) => {
+			const { top, height } = element.getBoundingClientRect();
+			(element as HTMLElement).style.pointerEvents = 'auto';
+			const isLine = document.elementFromPoint(x, top + height / 2) === element;
+			(element as HTMLElement).style.pointerEvents = '';
+			return isLine;
+		}, name.x + 4);
+		expect(isOnTop).toBe(true);
+
+		await page.mouse.up();
+		await expect.poll(() => rowTitles(page)).toContain('Race plan');
+		await expect.poll(async () => (await rowTitles(page))[1]).toBe('Race plan');
+		await expect(tableRow(page, 'Race plan')).toHaveAttribute('aria-selected', 'true');
+		// The keys act on it: Escape lets it go
+		await page.keyboard.press('Escape');
+		await expect(selected).toHaveCount(0);
 	});
 
 	test('should open the row’s menu from a click on its handle, selecting the row, as Notion does', async ({

@@ -409,7 +409,7 @@ test.describe('blocks', () => {
 		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join('\n\n');
 		await playground.write(
 			'Days.md',
-			`Every day:\n\n\`\`\`kioku.view\ndatabase: Daily\n\`\`\`\n\n${lines}\n`
+			`Every day:\n\n\`\`\`kioku.view@1\ndatabase: Daily\n\`\`\`\n\n${lines}\n`
 		);
 		playground.commit();
 		await playground.open(page);
@@ -571,7 +571,7 @@ test.describe('blocks', () => {
 		workspace
 	}) => {
 		const view = (name: string): string =>
-			`\`\`\`kioku.view\ndatabase: reading-list\nview: ${name}\ntype: list\n\`\`\``;
+			`\`\`\`kioku.view@1\ndatabase: reading-list\nview: ${name}\ntype: list\n\`\`\``;
 		await workspace.write(
 			'Focus.md',
 			`::::columns\n:::column\n${view('Finished')}\n:::\n\n:::column\n${view('All books')}\n:::\n\n:::column\nRight\n:::\n::::\n`

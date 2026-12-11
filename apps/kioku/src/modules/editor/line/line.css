@@ -28,4 +28,6 @@
 	overflow-x: auto;
 	white-space: pre;
 	scrollbar-width: none;
+	/* The caret's room past the last letter, or a line as wide as its text scrolls by it */
+	padding-inline-end: 2px;
 }

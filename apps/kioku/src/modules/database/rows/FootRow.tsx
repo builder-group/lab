@@ -1,18 +1,21 @@
 import React from 'react';
 import { ArrowDownIcon, Button, ContentRow, PlusIcon } from '@/components';
+import { cn } from '@/lib';
 import { useIsReadOnly } from '../../workspace';
 
 /**
  * Notion's "+ New page" at a view's end, or a group's, which adds a row there with the caret in its name. `label` is
- * what it says to a screen reader, such as the group it adds to.
+ * what it says to a screen reader, such as the group it adds to; without `onAdd` its click is the row's it is in.
  */
-export const NewRow: React.FC<{ onAdd: () => void; label?: string }> = (props) => {
-	const { onAdd, label } = props;
+export const NewRow: React.FC<{ onAdd?: () => void; label?: string; className?: string }> = (
+	props
+) => {
+	const { onAdd, label, className } = props;
 	if (useIsReadOnly()) {
 		return null;
 	}
 	return (
-		<FootRow icon={<PlusIcon />} aria-label={label} onClick={onAdd}>
+		<FootRow icon={<PlusIcon />} aria-label={label} onClick={onAdd} className={className}>
 			New page
 		</FootRow>
 	);
@@ -31,11 +34,14 @@ export const LoadMoreRow: React.FC<{ onLoad: () => void }> = (props) => (
  * table's rows are taller, see `TABLE_FOOT_ROW`.
  */
 const FootRow: React.FC<TFootRowProps> = (props) => {
-	const { icon, children, ...button } = props;
+	const { icon, className, children, ...button } = props;
 	return (
 		<ContentRow
 			render={<Button variant="bare" size="auto" {...button} />}
-			className="text-faint text-value h-(--foot-row,var(--row-h)) w-full justify-start gap-1.5 rounded-none"
+			className={cn(
+				'text-faint text-value h-(--foot-row,var(--row-h)) w-full justify-start gap-1.5 rounded-none',
+				className
+			)}
 		>
 			<span className="[&>svg]:size-icon-sm size-icon-row flex shrink-0 items-center justify-center">
 				{icon}
@@ -48,6 +54,7 @@ const FootRow: React.FC<TFootRowProps> = (props) => {
 interface TFootRowProps {
 	'icon': React.ReactNode;
 	'aria-label'?: string;
-	'onClick': () => void;
+	'onClick'?: () => void;
+	'className'?: string;
 	'children': React.ReactNode;
 }

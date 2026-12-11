@@ -26,6 +26,7 @@ import {
 	useIsReadOnly,
 	useShownTitle,
 	useWorkspace,
+	type TOpenPress,
 	type TTypedTitle
 } from '../../../workspace';
 import { isManyValued, type TDatabaseSchema, type TProperty, type TView } from '../../database';
@@ -43,6 +44,7 @@ import { carriedStyle, dropTarget, usePointerDrag, type TDragging } from '../../
 import { CardTitle } from '../parts/CardTitle';
 import { CardTools } from '../parts/CardTools';
 import { NewCard } from '../parts/NewCard';
+import { RowName } from '../parts/RowName';
 import { RowProperties } from '../parts/RowProperties';
 
 /**
@@ -687,7 +689,7 @@ interface TBoardViewProps {
 	reload: () => number;
 	/** Says which cards it shows, see `TLayoutProps.onListRows` */
 	onListRows: (paths: readonly string[] | null) => void;
-	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onOpenRow: (path: string, press?: TOpenPress) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: TTypedTitle) => void;
 	/** Opens the row menu of the rows at `paths` at the point `x`, `y`, as the table's ⋮⋮ does, `owner` its trigger */
@@ -1063,6 +1065,11 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 					onOpen?.(e);
 				}
 			}}
+			onAuxClick={(e) => {
+				if (!isRenaming && e.button === 1) {
+					onOpen?.(e);
+				}
+			}}
 			onKeyDown={(e) => {
 				if (e.key === 'Enter' && !isRenaming) {
 					onOpen?.();
@@ -1083,7 +1090,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				onRename={onRename}
 				onRenamed={() => setIsRenaming(false)}
 			>
-				{title}
+				{row.path.startsWith(NEW_CARD) ? title : <RowName path={row.path} />}
 			</CardTitle>
 			<RowProperties
 				folder={folder}

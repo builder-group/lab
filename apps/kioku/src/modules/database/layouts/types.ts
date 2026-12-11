@@ -1,6 +1,6 @@
 import type React from 'react';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
-import type { TTypedTitle } from '../../workspace';
+import type { TOpenPress, TTypedTitle } from '../../workspace';
 import type { TDatabaseSchema, TProperty, TView, TViewType } from '../database';
 import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
 import type { THeldInPage, TPendingEdit, TRowItem } from '../rows/row-window';
@@ -119,7 +119,7 @@ export interface TLayoutProps {
 	 */
 	onListRows: (paths: readonly string[] | null) => void;
 	/** Opens a row as its view says, see `useOpenRow` */
-	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onOpenRow: (path: string, press?: TOpenPress) => void;
 	/** Moves the rows at `paths` to Trash */
 	onTrash: (paths: string[]) => void;
 	/** The rows the person moved to Trash last, with `onTrash` or the row menu, past which a table's keys go on */
@@ -158,8 +158,11 @@ export interface TLayoutProps {
 	isNewRowPlaced: boolean;
 	/** The row the view holds, already in its place in `page`; a layout fetching its own rows puts it among them */
 	held: THeldInPage | null;
-	/** Tells which row the keys are on, one of its cells selected or edited or its name typed, `null` for none */
-	onFocusRow: (path: string | null) => void;
+	/**
+	 * Tells which row the keys are on, one of its cells selected or edited or its name typed, `null` for none, and the
+	 * column of a table's cell
+	 */
+	onFocusRow: (path: string | null, column?: number) => void;
 }
 
 /** What a layout's part of the view menu gets */

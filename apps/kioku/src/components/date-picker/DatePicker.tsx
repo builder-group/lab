@@ -97,9 +97,10 @@ export const DatePicker: React.FC<TDatePickerProps> = (props) => {
 	return (
 		<div
 			className={cn('flex flex-col', className)}
-			// Keys stay in the picker, so a table behind it doesn't move its selection; Escape still closes the popover
+			// Keys stay in the picker, so a table behind it doesn't move its selection; Escape still closes the popover,
+			// and Tab where its owner takes it
 			onKeyDown={(event) => {
-				if (event.key !== 'Escape') {
+				if (event.key !== 'Escape' && event.key !== 'Tab') {
 					event.stopPropagation();
 				}
 			}}
@@ -200,7 +201,7 @@ export interface TDatePickerProps {
 const DEFAULT_TIME = '09:00';
 
 /**
- * The text field on top: the date in words, selected on open so typing replaces it. Enter, Escape or leaving the
+ * The text field on top: the date in words, selected on open so typing replaces it. Enter, Escape, Tab or leaving the
  * field reads what was typed, so Escape closing the popover keeps it; text that isn't a date goes back to the date.
  */
 const DateField: React.FC<{
@@ -272,7 +273,7 @@ const DateField: React.FC<{
 						if (commitDay()) {
 							onEnter();
 						}
-					} else if (event.key === 'Escape') {
+					} else if (event.key === 'Escape' || event.key === 'Tab') {
 						commitDay();
 					}
 				}}
@@ -291,7 +292,7 @@ const DateField: React.FC<{
 						if (event.key === 'Enter') {
 							event.preventDefault();
 							commitTime();
-						} else if (event.key === 'Escape') {
+						} else if (event.key === 'Escape' || event.key === 'Tab') {
 							commitTime();
 						}
 					}}

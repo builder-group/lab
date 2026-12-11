@@ -277,6 +277,7 @@ describe('withHeld function', () => {
 			isAt: (at) => at === path,
 			group: null,
 			below: null,
+			isKept: false,
 			groupBy: null,
 			subGroupBy: null,
 			...overrides
@@ -315,6 +316,17 @@ describe('withHeld function', () => {
 			'B',
 			'New'
 		]);
+	});
+
+	it('should keep an edited row where the rows have it, and put one its new value took from them back there', () => {
+		const kept = (below: string | null): THeldInPage => held('Edited', { below, isKept: true });
+
+		const listed = withHeld(whole(['Edited', 'A', 'B']), kept('Books/B.md'), 3);
+		expect(titles(listed.page)).toEqual(['Edited', 'A', 'B']);
+		const left = withHeld(whole(['A', 'B']), kept('Books/A.md'), 2);
+		expect(titles(left.page)).toEqual(['A', 'Edited', 'B']);
+		expect([left.page.matching, left.count]).toEqual([3, 3]);
+		expect(titles(withHeld(whole(['A', 'B']), kept(null), 2).page)).toEqual(['Edited', 'A', 'B']);
 	});
 
 	it('should show a row the filters leave out, so the view isn’t empty', () => {

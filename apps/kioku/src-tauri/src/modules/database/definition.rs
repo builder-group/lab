@@ -207,6 +207,10 @@ pub struct DatabaseView {
     /// Columns dragged to a width of their own, in px by property name, `widths:`; the rest take their type's
     #[specta(optional)]
     pub widths: Option<BTreeMap<String, u32>>,
+    /// How many of a table's columns, from Name, stay in place as it scrolls sideways, Notion's Freeze,
+    /// `frozen_columns:`; Name alone when missing
+    #[specta(optional)]
+    pub frozen_columns: Option<u32>,
     /// What the table's foot shows under each property, Notion's Calculate, `calculate:`: a function by property
     /// name, such as `Count: sum`, see `compute::calculate`
     #[specta(optional)]
@@ -238,6 +242,7 @@ impl DatabaseView {
             show_page_icon: None,
             open: None,
             widths: None,
+            frozen_columns: None,
             calculate: None,
             preview: None,
             card_size: None,
@@ -775,6 +780,11 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
         .get("open")
         .and_then(Value::as_str)
         .and_then(OpenPagesIn::parse);
+    view.frozen_columns = item
+        .get("frozen_columns")
+        .and_then(Value::as_u64)
+        .and_then(|count| u32::try_from(count).ok())
+        .filter(|count| *count != 1);
     // Widths that aren't whole numbers of px are left out, and `filter_input::view` says so
     if let Some(Value::Object(widths)) = item.get("widths") {
         let widths: BTreeMap<String, u32> = widths

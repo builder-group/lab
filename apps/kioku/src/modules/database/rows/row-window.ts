@@ -1,6 +1,7 @@
 import type { Row, RowGroup, RowPage } from '@/environment';
 import { readLinks } from '../properties/format';
 import { groupKey } from './GroupHeader';
+import type { THeldRow } from './HeldRowCx';
 import { pageLink } from './row-order';
 
 /**
@@ -283,7 +284,8 @@ export function withLanded(
 /**
  * `page` and its `count` of rows shown with the row a view holds, see `HeldRowCx`, once, below the row it was added
  * below, else last: after the rows shown, or after those of the group it was added in, also where the view's filters
- * leave it out. One added in no group is in the group the rows read have it in, else its value's.
+ * leave it out. One added in no group is in the group the rows read have it in, else its value's. A kept row is where
+ * the rows read list it, and only one they no longer list is put back.
  */
 export function withHeld(
 	page: RowPage,
@@ -293,6 +295,9 @@ export function withHeld(
 	const { row, isAt } = held;
 	const others = page.rows.filter((each) => !isAt(each.path));
 	const listed = page.rows.length - others.length;
+	if (held.isKept && listed > 0) {
+		return { page, count };
+	}
 	const matching = page.matching + (listed > 0 ? 0 : 1);
 	let index = count - listed;
 	let groups = page.groups ?? null;
@@ -314,7 +319,9 @@ export function withHeld(
 				groupKey(s.group.value) === key &&
 				(s.sub == null || groupKey(s.sub.value) === groupKey(sub))
 		);
-		index = (own?.end ?? matching) - 1;
+		index = held.isKept ? (own?.start ?? 0) : (own?.end ?? matching) - 1;
+	} else if (held.isKept) {
+		index = 0;
 	}
 	const above = others.findIndex((each) => each.path === held.below);
 	const at = above >= 0 ? above + 1 : index - page.offset;
@@ -329,6 +336,24 @@ export function withHeld(
 			groups
 		},
 		count: count - listed + 1
+	};
+}
+
+/** Where `page` shows `row`, for one a view may keep there, see `HeldRowCx.write` */
+export function keptPlace(
+	page: RowPage | null,
+	row: Row
+): Pick<THeldRow, 'group' | 'below' | 'properties'> | undefined {
+	const at = page?.rows.findIndex((each) => each.path === row.path) ?? -1;
+	if (page == null || at < 0) {
+		return undefined;
+	}
+	const span = groupSpanAt(page.groups, page.offset + at);
+	const isFirst = page.offset + at === (span?.start ?? 0);
+	return {
+		group: span == null ? null : { value: span.group.value, sub: span.sub?.value },
+		below: isFirst ? null : (page.rows[at - 1]?.path ?? null),
+		properties: row.properties
 	};
 }
 
@@ -354,8 +379,10 @@ export interface THeldInPage {
 	isAt: (path: string) => boolean;
 	/** The values of the group and sub-group it was added in, `null` for one added in none */
 	group: { value: unknown; sub: unknown } | null;
-	/** The path of the row it was added below, `null` for one added last */
+	/** The path of the row it was added below, `null` for one added last, or one kept first */
 	below: string | null;
+	/** Whether it only keeps its place, should the rows read no longer list it */
+	isKept: boolean;
 	/** The properties the view groups and sub-groups by */
 	groupBy: string | null;
 	subGroupBy: string | null;

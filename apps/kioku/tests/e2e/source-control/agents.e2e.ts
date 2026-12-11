@@ -226,7 +226,7 @@ test.describe('agent edits', () => {
 		workspace
 	}) => {
 		const view = (lines: string): string =>
-			`\`\`\`kioku.view\ndatabase: reading-list\n${lines}\n\`\`\`\n`;
+			`\`\`\`kioku.view@1\ndatabase: reading-list\n${lines}\n\`\`\`\n`;
 		await workspace.write('Books.md', `Shelf:\n\n${view('view: All books')}\nThe end.\n`);
 		workspace.commit();
 		await workspace.open(page);

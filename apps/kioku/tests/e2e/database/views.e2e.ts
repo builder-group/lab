@@ -462,17 +462,8 @@ test.describe('database views', () => {
 		const search = page.getByRole('textbox', { name: 'Search or create' });
 		await expect(search).toBeFocused();
 
-		// Tab never lands on an option's ⋯, which is for the pointer; the picker's foot is Edit property
-		await page.keyboard.press('Tab');
-		const optionMenus = page.getByRole('button', { name: /^Edit (?!property$)/ });
-		await expect(optionMenus).toHaveCount(3);
-		for (const button of await optionMenus.all()) {
-			await expect(button).not.toBeFocused();
-		}
-
 		// → at the search's end opens the highlighted option's menu beside the picker; Escape closes it back to the
 		// search, and the next Escape the picker. The picker opens with nothing highlighted, and ↑ starts at the last.
-		await search.focus();
 		await page.keyboard.press('ArrowUp');
 		await page.keyboard.press('ArrowRight');
 		await expect(page.getByRole('textbox', { name: 'Option name' })).toHaveValue('Done');
@@ -484,7 +475,7 @@ test.describe('database views', () => {
 		expect(await workspace.read('reading-list/piranesi.md')).toBe(before);
 	});
 
-	test('should tick a checkbox and type into a title on Space, never scrolling the page', async ({
+	test('should tick a checkbox, type into a title and open a picker on Space, never scrolling the page', async ({
 		page,
 		playground
 	}) => {
@@ -524,7 +515,9 @@ test.describe('database views', () => {
 		await expect(grid).toBeFocused();
 		const top = await scrollTop();
 		await page.keyboard.press(' ');
-		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect(page.getByRole('textbox', { name: 'Date', exact: true })).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(grid).toBeFocused();
 		expect(await scrollTop()).toBe(top);
 
 		await page.keyboard.press('ArrowRight');
@@ -563,7 +556,7 @@ views:
 		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i}`).join('\n\n');
 		await workspace.write(
 			'Plan.md',
-			`${lines}\n\n\`\`\`kioku.view\ndatabase: Tasks\nview: Cards\n\`\`\`\n`
+			`${lines}\n\n\`\`\`kioku.view@1\ndatabase: Tasks\nview: Cards\n\`\`\`\n`
 		);
 		workspace.commit();
 		await workspace.open(page);

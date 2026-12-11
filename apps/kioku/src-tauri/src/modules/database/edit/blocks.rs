@@ -47,6 +47,25 @@ pub struct ViewBlockChange {
     #[serde(default)]
     #[specta(optional)]
     pub over: Option<String>,
+    /// What it does to a linked view's own list of views, `tabs:`, along with the rest
+    #[serde(default)]
+    #[specta(optional)]
+    pub tabs: Option<TabsChange>,
+}
+
+/// A change of the views a linked view lists itself, its `tabs:`
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum TabsChange {
+    /// Adds a view of the change's database after the others, which takes the rest of the change. The first one makes
+    /// the block a linked view of that database
+    Add { name: String },
+    /// Adds a copy of the tab's view after the others
+    Duplicate { name: String },
+    /// Names the tab's view
+    Rename { name: String },
+    /// Removes the tab's view
+    Remove,
 }
 
 fn some<'de, T: Deserialize<'de>, D: Deserializer<'de>>(d: D) -> Result<Option<T>, D::Error> {
@@ -55,7 +74,7 @@ fn some<'de, T: Deserialize<'de>, D: Deserializer<'de>>(d: D) -> Result<Option<T
 
 /// A view's settings as a block keeps them: each by its name in `ViewPatch`, its key, and what the key holds to turn
 /// the saved view's off, `null` for a setting without an off.
-fn settings() -> [(&'static str, &'static str, Value); 14] {
+fn settings() -> [(&'static str, &'static str, Value); 15] {
     return [
         ("type", "type", json!(ViewType::Table)),
         ("sorts", "sort", json!([])),
@@ -68,6 +87,7 @@ fn settings() -> [(&'static str, &'static str, Value); 14] {
         ("showPageIcon", "show_page_icon", json!(true)),
         ("open", "open", json!(OpenPagesIn::SidePeek)),
         ("widths", "widths", Value::Null),
+        ("frozenColumns", "frozen_columns", json!(1)),
         ("calculate", "calculate", json!({})),
         ("preview", "preview", Value::Null),
         ("cardSize", "card_size", json!(CardSize::Medium)),
@@ -85,6 +105,10 @@ pub fn in_block(
 ) -> Result<String, String> {
     let read = lines::read(source).ok().zip(yaml::to_json(source).ok());
     let (mut doc, json, base) = match read {
+        // One that says nothing yet, as the / menu's Linked view of database starts with, is written as a new one
+        Some((Yaml::Hash(doc), _)) if doc.values().all(Yaml::is_null) => {
+            (Hash::new(), Value::Null, "")
+        }
         Some((Yaml::Hash(doc), json)) => (doc, json, source),
         Some((Yaml::Null, json)) => (Hash::new(), json, source),
         _ if tab.is_none() => (Hash::new(), Value::Null, ""),
@@ -95,13 +119,15 @@ pub fn in_block(
         }
     };
     let shown = |item: &Value| item["database"].as_str().map(str::to_string);
+    let tab = match &change.tabs {
+        None => tab,
+        Some(tabs) => change_tabs(&mut doc, tab, change.database.as_deref(), tabs)?,
+    };
+    let is_added = matches!(change.tabs, Some(TabsChange::Add { .. }));
     let (item, item_json) = match tab {
         None => (&mut doc, &json),
         Some(i) => {
-            let Some(Yaml::Array(tabs)) = doc.get_mut(&string("tabs")) else {
-                return Err("This view block has no tabs.".to_string());
-            };
-            let Some(Yaml::Hash(item)) = tabs.get_mut(i) else {
+            let Some(Yaml::Hash(item)) = tabs_of(&mut doc)?.get_mut(i) else {
                 return Err("This view block has no such tab.".to_string());
             };
             (item, &json["tabs"][i])
@@ -115,7 +141,7 @@ pub fn in_block(
     let folder = database
         .and_then(|name| schemas.find_folder(&name))
         .unwrap_or_default();
-    if let Some(database) = &change.database {
+    if let Some(database) = change.database.as_ref().filter(|_| !is_added) {
         set_key(item, "database", Some(string(database)), VIEW_ORDER);
     }
     if let Some(view) = &change.view {
@@ -146,6 +172,64 @@ pub fn in_block(
     let written = lines::rewrite(base, &Yaml::Hash(doc))?;
     // A fence's text has no final line ending
     return Ok(written.trim_end().to_string());
+}
+
+/// Makes `change` in `doc`'s `tabs:`, of the one at `tab`, and answers the tab the rest of a block's change is for. A
+/// view added is of `database`, which the first one makes the block's and another names itself where it differs.
+fn change_tabs(
+    doc: &mut Hash,
+    tab: Option<usize>,
+    database: Option<&str>,
+    change: &TabsChange,
+) -> Result<Option<usize>, String> {
+    let mut named = database.filter(|name| doc.get(&string("database")) != Some(&string(name)));
+    if matches!(change, TabsChange::Add { .. })
+        && !matches!(doc.get(&string("tabs")), Some(Yaml::Array(_)))
+    {
+        if let Some(database) = named.take() {
+            set_key(doc, "database", Some(string(database)), VIEW_ORDER);
+        }
+        set_key(doc, "tabs", Some(Yaml::Array(Vec::new())), VIEW_ORDER);
+    }
+    let tabs = tabs_of(doc)?;
+    let at = tab.filter(|i| *i < tabs.len());
+    let chosen = || return at.ok_or("This view block has no such tab.".to_string());
+    match change {
+        TabsChange::Add { name } => {
+            let mut added = Hash::new();
+            if let Some(database) = named {
+                added.insert(string("database"), string(database));
+            }
+            added.insert(string("name"), string(name));
+            tabs.push(Yaml::Hash(added));
+            return Ok(Some(tabs.len() - 1));
+        }
+        TabsChange::Duplicate { name } => {
+            let mut copy = tabs[chosen()?].clone();
+            if let Yaml::Hash(copy) = &mut copy {
+                set_key(copy, "name", Some(string(name)), VIEW_ORDER);
+            }
+            tabs.push(copy);
+            return Ok(Some(tabs.len() - 1));
+        }
+        TabsChange::Rename { name } => {
+            if let Yaml::Hash(renamed) = &mut tabs[chosen()?] {
+                set_key(renamed, "name", Some(string(name)), VIEW_ORDER);
+            }
+            return Ok(tab);
+        }
+        TabsChange::Remove => {
+            tabs.remove(chosen()?);
+            return Ok(None);
+        }
+    }
+}
+
+fn tabs_of(doc: &mut Hash) -> Result<&mut Vec<Yaml>, String> {
+    return match doc.get_mut(&string("tabs")) {
+        Some(Yaml::Array(tabs)) => Ok(tabs),
+        _ => Err("This view block has no tabs.".to_string()),
+    };
 }
 
 /// Writes `patch` into `item`, a block's or tab's YAML read as `own`, over the saved view the block shows: a setting the
@@ -284,7 +368,7 @@ mod tests {
     #[test]
     fn a_block_keeps_what_differs_from_its_saved_view_and_goes_back_to_what_doesnt() {
         let (dir, root) = testing::workspace();
-        let text = "properties:\n  - { name: Status, type: select, options: [Reading, Done] }\n  - { name: Area, type: select, options: [Home] }\nviews:\n  - name: Shelf\n    sort:\n      - { property: Status, direction: ascending }\n    group_by: Status\n    sub_group_by: Area\n    order: [Dune]\n    wrap: true\n    show_vertical_lines: false\n    show_page_icon: false\n    open: center_peek\n    widths: { title: 240 }\n    calculate: { title: count }\n    preview: cover\n    card_size: small\n";
+        let text = "properties:\n  - { name: Status, type: select, options: [Reading, Done] }\n  - { name: Area, type: select, options: [Home] }\nviews:\n  - name: Shelf\n    sort:\n      - { property: Status, direction: ascending }\n    group_by: Status\n    sub_group_by: Area\n    order: [Dune]\n    wrap: true\n    show_vertical_lines: false\n    show_page_icon: false\n    open: center_peek\n    widths: { title: 240 }\n    frozen_columns: 2\n    calculate: { title: count }\n    preview: cover\n    card_size: small\n";
         testing::write_text(root, "Books/database.yaml".into(), text.into()).unwrap();
         let schemas = Schemas::load(dir.path()).unwrap();
         let written = |source: &str, tab: Option<usize>, patch: Value| {
@@ -317,10 +401,11 @@ mod tests {
             "showVerticalLines": null,
             "showPageIcon": null,
             "open": null,
+            "frozenColumns": null,
             "calculate": null,
             "cardSize": null,
         });
-        let is_off = "database: Books\nview: Shelf\nsort: []\ngroup_by: none\nsub_group_by: none\norder: []\nwrap: false\nshow_vertical_lines: true\nshow_page_icon: true\nopen: side_peek\ncalculate: {}\ncard_size: medium";
+        let is_off = "database: Books\nview: Shelf\nsort: []\ngroup_by: none\nsub_group: none\norder: []\nwrap: false\nshow_vertical_lines: true\nshow_page_icon: true\nopen: side_peek\nfrozen_columns: 1\ncalculate: {}\ncard_size: medium";
         assert_eq!(written(source, None, off), is_off);
 
         // A value equal to the saved view's goes back to it
@@ -335,6 +420,7 @@ mod tests {
             "showPageIcon": false,
             "open": "center_peek",
             "widths": { "title": 240 },
+            "frozenColumns": 2,
             "calculate": { "title": "count" },
             "preview": "cover",
             "cardSize": "small",
@@ -378,6 +464,60 @@ mod tests {
         assert_eq!(
             in_block("database: [Bo", None, &schemas, &fresh).unwrap(),
             "database: Books"
+        );
+    }
+
+    #[test]
+    fn a_linked_view_changes_the_views_it_lists_itself_and_nothing_else() {
+        let (_dir, schemas) = schemas();
+        let written = |source: &str, tab: Option<usize>, change: Value| {
+            let change: ViewBlockChange = serde_json::from_value(change).unwrap();
+            return in_block(source, tab, &schemas, &change).unwrap();
+        };
+
+        // The picker's empty block becomes a linked view of the database picked
+        let linked = written(
+            "database:",
+            None,
+            json!({ "database": "Books", "tabs": { "kind": "add", "name": "Table" } }),
+        );
+        assert_eq!(linked, "database: Books\ntabs:\n  - name: Table");
+
+        // A saved view's settings copied into it
+        let copied = written(
+            &linked,
+            Some(0),
+            json!({ "tabs": { "kind": "rename", "name": "Board" }, "patch": { "type": "board" } }),
+        );
+        assert_eq!(
+            copied,
+            "database: Books\ntabs:\n  - name: Board\n    type: board"
+        );
+        let added = written(
+            &copied,
+            Some(0),
+            json!({ "database": "Books", "tabs": { "kind": "add", "name": "List" }, "patch": { "type": "list" } }),
+        );
+        assert_eq!(
+            added,
+            "database: Books\ntabs:\n  - name: Board\n    type: board\n  - name: List\n    type: list"
+        );
+        let duplicated = written(
+            &added,
+            Some(0),
+            json!({ "tabs": { "kind": "duplicate", "name": "Board copy" } }),
+        );
+        assert_eq!(
+            duplicated,
+            format!("{added}\n  - name: Board copy\n    type: board")
+        );
+        assert_eq!(
+            written(
+                &duplicated,
+                Some(2),
+                json!({ "tabs": { "kind": "remove" } })
+            ),
+            added
         );
     }
 

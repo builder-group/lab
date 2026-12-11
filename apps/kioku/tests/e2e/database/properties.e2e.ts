@@ -110,7 +110,7 @@ test.describe('property menu', () => {
 		expect(new Set((await frames()).map((at) => at.y))).toEqual(new Set([top]));
 	});
 
-	test('should open a select over its cell, recolor and rename an option from its ⋯, and preview a new one', async ({
+	test('should open a select over its cell, drag its options into order, recolor and rename one from its ⋯, and preview a new one', async ({
 		page,
 		workspace
 	}) => {
@@ -160,6 +160,21 @@ test.describe('property menu', () => {
 		await page.keyboard.press('Escape');
 		await expect(name).toBeHidden();
 		await expect(search).toBeFocused();
+
+		// Its ⋮⋮ on hover drags it, picking nothing
+		const finished = page.getByRole('option', { name: 'Finished' });
+		await finished.hover();
+		const from = await box(finished.getByLabel('Move Finished'));
+		const first = await box(page.getByRole('option').first());
+		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(from.x, first.y + 4, { steps: 6 });
+		await page.mouse.up();
+		await expect(page.getByRole('option')).toHaveText(['Finished', 'To read', 'Reading']);
+		await expect
+			.poll(() => workspace.read(SCHEMA))
+			.toMatch(/name: Finished[\s\S]*To read[\s\S]*Reading/);
+		expect(await workspace.read('reading-list/piranesi.md')).toContain('Status: Finished');
 	});
 
 	test('should keep a multi-select picker’s caret on its chips’ line while a few letters fit there, as Notion’s', async ({

@@ -7,7 +7,7 @@
 :is(.kioku-kernel .ProseMirror, .kioku-line-text) a.kioku-wikilink {
 	color: var(--base-content);
 	font-weight: var(--font-weight-medium);
-	text-decoration: underline;
+	text-decoration: var(--wikilink-line, underline);
 	text-decoration-color: color-mix(in oklab, var(--base-content) 17%, transparent);
 	text-decoration-thickness: 0.8px;
 	text-underline-offset: 3px;
@@ -15,6 +15,11 @@
 
 :is(.kioku-kernel .ProseMirror, .kioku-line-text) a.kioku-wikilink:hover {
 	text-decoration-color: var(--base-content);
+}
+
+/* In a row's name a link is the name's own words, with a line only under the pointer, as Notion's */
+.kioku-name a.kioku-wikilink:not(:hover) {
+	--wikilink-line: none;
 }
 
 /* In colored text or a colored block, such as a toggle's title, a page link takes the color, as in Notion */

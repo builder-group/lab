@@ -3,13 +3,14 @@ import { useHeld } from './use-held';
 
 /**
  * Dragging rows of a short list by their handle to reorder them, such as sorts or options, the list's rows named by
- * `names`: each row, marked `data-reorder-row`, is as tall as the one dragged, which moves with the pointer, and letting
+ * `names`: each row, marked `data-reorder-row` or a list's option, is as tall as the one dragged, which moves with the pointer, and letting
  * go calls `onReorder` when it moved. The rows' pitch is read from the dragged row, so a list sized by its place needs
- * no number of its own. The rows stay in the order they were let go in until `names` shows it, see `useHeld`.
+ * no number of its own, and a row lands only where `canLand` says it can. The rows stay in the order they were let go in until `names` shows it, see `useHeld`.
  */
 export function useReorder(
 	names: readonly string[],
-	onReorder: (from: number, to: number) => void
+	onReorder: (from: number, to: number) => void,
+	canLand: (from: number, to: number) => boolean = () => true
 ): TReorder {
 	const count = names.length;
 	const listed = names.join(SEPARATOR);
@@ -40,7 +41,7 @@ export function useReorder(
 					return;
 				}
 				e.currentTarget.setPointerCapture(e.pointerId);
-				const row = e.currentTarget.closest<HTMLElement>('[data-reorder-row]');
+				const row = e.currentTarget.closest<HTMLElement>('[data-reorder-row], [role="option"]');
 				setDrag({ from: index, to: index, startY: e.clientY, pitch: row?.offsetHeight || 1 });
 			},
 			onPointerMove: (e) => {
@@ -49,7 +50,7 @@ export function useReorder(
 				}
 				const offset = Math.round((e.clientY - drag.startY) / drag.pitch);
 				const to = Math.max(0, Math.min(count - 1, drag.from + offset));
-				if (to !== drag.to) {
+				if (to !== drag.to && canLand(drag.from, to)) {
 					setDrag({ ...drag, to });
 				}
 			},

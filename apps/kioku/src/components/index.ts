@@ -137,6 +137,7 @@ export {
 	ActionMenu,
 	PointerActionMenu,
 	type TAction,
+	type TActionPress,
 	type TActionMenuProps,
 	type TPointerActionMenuProps
 } from './overlay/ActionMenu';

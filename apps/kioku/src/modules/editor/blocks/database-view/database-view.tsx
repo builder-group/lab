@@ -1,5 +1,11 @@
 import React from 'react';
-import { APP_BLOCK_GROUP, defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
+import {
+	APP_BLOCK_GROUP,
+	defineBlock,
+	useBlockAction,
+	type TBlockPartProps,
+	type TDatabaseViewProps
+} from '../../spec';
 
 /**
  * The database module's view, through the host's database capability; changing its view, filter or sort rewrites
@@ -9,8 +15,8 @@ import { APP_BLOCK_GROUP, defineBlock, useBlockAction, type TBlockPartProps } fr
 const DatabaseViewPart: React.FC<TBlockPartProps> = (props) => {
 	const { host, source, isSelected, setSource, remove, pagePath, readOnly } = props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
-	const actionsRef = React.useRef<((id: string) => boolean) | null>(null);
-	useBlockAction(rootRef, (id) => actionsRef.current?.(id) ?? false);
+	const actionsRef = React.useRef<TDatabaseViewProps['actionsRef']['current']>(null);
+	useBlockAction(rootRef, (id, press) => actionsRef.current?.(id, press) ?? false);
 	const View = host.database?.View;
 	if (View == null) {
 		return null;

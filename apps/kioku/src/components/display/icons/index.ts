@@ -125,6 +125,8 @@ export {
 	PencilIcon,
 	PenLineIcon,
 	PhoneIcon,
+	PinIcon,
+	PinOffIcon,
 	PlaneIcon,
 	PlayIcon,
 	PlugIcon,

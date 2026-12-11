@@ -84,7 +84,6 @@ const GROUP_SORT: &str = "Groups in the reverse order of their statuses, now in 
 const SUB_GROUP: &str = "Sub-groups in galleries, left out";
 const CARD_PREVIEW: &str = "Card previews Kioku doesn't have, left out";
 const CARD_FIT: &str = "Card previews showing the whole image, now cropped to the card";
-const FROZEN: &str = "Frozen columns, left out";
 
 /// Where a view shows: `this` names the page holding a linked view, for filters on relations to it (`$this`)
 pub struct Scope<'a> {
@@ -431,7 +430,8 @@ fn columns_of(properties: &Value, scope: &Scope) -> Vec<Column> {
 }
 
 /// A table's `wrap`, the columns whose text wraps, each by its own setting else the view's Wrap all columns,
-/// `widths`, each column's width, and `show_vertical_lines` where Notion's are hidden
+/// `widths`, each column's width, `show_vertical_lines` where Notion's are hidden, and `frozen_columns` where more than
+/// the title stay in place
 fn table_settings(columns: &[Column], config: &Value, out: &mut View) {
     let wraps_all = config["wrap_cells"].as_bool() == Some(true);
     let wrap: Vec<Yaml> = columns
@@ -453,12 +453,11 @@ fn table_settings(columns: &[Column], config: &Value, out: &mut View) {
         let hidden = ("show_vertical_lines".to_string(), Yaml::Boolean(false));
         out.entries.push(hidden);
     }
-    // -1 is no frozen column
-    if config["frozen_column_index"]
-        .as_i64()
-        .is_some_and(|n| n >= 0)
-    {
-        out.notes.push(note(FROZEN, "its first columns are frozen"));
+    // The last frozen column, -1 in nearly every view, as none was frozen by hand: there as with the title frozen alone
+    // Kioku's default stands, which keeps it in place
+    if let Some(last) = config["frozen_column_index"].as_i64().filter(|n| *n > 0) {
+        let frozen = ("frozen_columns".to_string(), Yaml::Integer(last + 1));
+        out.entries.push(frozen);
     }
 }
 
@@ -1328,9 +1327,6 @@ mod tests {
             json!({ "cover": null, "cover_aspect": "cover" })
         ))
         .is_empty());
-        let table = |frozen: i64| json!({ "frozen_column_index": frozen, "properties": [] });
-        assert_eq!(kinds(view("table", table(0))), [FROZEN]);
-        assert!(kinds(view("table", table(-1))).is_empty());
         // A quick filter filters the view itself here, which needs no comment
         let quick = json!({ "name": "All", "type": "table", "quick_filters": { "d": { "date": { "equals": "today" } } } });
         assert_eq!(kinds(quick.clone()), [QUICK_FILTER]);
@@ -1348,6 +1344,17 @@ mod tests {
         };
         assert_eq!(lines(false), Some(Yaml::Boolean(false)));
         assert_eq!(lines(true), None);
+    }
+
+    #[test]
+    fn a_table_keeps_the_columns_frozen_past_its_title() {
+        let frozen = |last: i64| {
+            let table = json!({ "properties": [], "frozen_column_index": last });
+            let view = json!({ "name": "All", "type": "table", "configuration": table });
+            entry(&converted(view), "frozen_columns")
+        };
+        assert_eq!(frozen(2), Some(Yaml::Integer(3)));
+        assert_eq!([frozen(-1), frozen(0)], [None, None]);
     }
 
     #[test]

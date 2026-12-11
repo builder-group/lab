@@ -263,7 +263,7 @@ Everything for this week, from the databases below.
 
 ## Open tasks
 
-\`\`\`kioku.view
+\`\`\`kioku.view@1
 database: Tasks
 view: Open
 limit: 10
@@ -271,7 +271,7 @@ limit: 10
 
 ## Projects
 
-\`\`\`kioku.view
+\`\`\`kioku.view@1
 database: Projects
 view: Active
 limit: 10
