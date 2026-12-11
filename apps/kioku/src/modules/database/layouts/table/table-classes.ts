@@ -49,9 +49,11 @@ export function frozenCell(column: number, frozen: number): TFrozenCell | null {
 
 /**
  * Where what runs down the table, from the header, ends: at the last row's bottom, `TABLE_ROWS` the rows' table,
- * rather than under the rows' sideways scroll bar, which takes room there where scroll bars always show
+ * rather than under the rows' sideways scroll bar, which takes room there where scroll bars always show. A WebKit
+ * without anchor positioning, before Safari 26, ends it at the table's bottom instead.
  */
-export const TO_LAST_ROW = 'top-0 bottom-[anchor(--table-rows_bottom,0px)]';
+export const TO_LAST_ROW =
+	'inset-y-0 supports-[bottom:anchor(--a_bottom)]:bottom-[anchor(--table-rows_bottom,0px)]';
 
 /** The rows' table, which `TO_LAST_ROW` ends at, within one table's `[anchor-scope:--table-rows]` */
 export const TABLE_ROWS = '[anchor-name:--table-rows]';
