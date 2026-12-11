@@ -55,6 +55,7 @@ export const databaseView = defineBlock({
 		{
 			id: 'view',
 			label: 'Database - Inline',
+			about: 'A new database in this page.',
 			// Its panel offers a new database first
 			keywords: ['database', 'database view', 'view block', 'table', 'board']
 		},
@@ -62,6 +63,7 @@ export const databaseView = defineBlock({
 			id: 'linked-view',
 			// Notion's "Linked view of data source", whose panel offers the databases there are
 			label: 'Linked view of database',
+			about: 'Shows a database from elsewhere, with its own views.',
 			keywords: ['database', 'database view', 'link to database', 'view block'],
 			source: 'database:'
 		}

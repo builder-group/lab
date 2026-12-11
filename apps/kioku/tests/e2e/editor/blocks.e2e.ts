@@ -1170,6 +1170,34 @@ test.describe('block chrome', () => {
 		await expect.poll(() => workspace.read('Blocks.md')).toBe('First\n\n## Middle\n\nSecond\n');
 	});
 
+	test('should say what a / menu row makes once the pointer or the keys rest on it', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Blocks', 'Intro\n');
+		await editor(page).getByText('Intro').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/database');
+		const menu = page.getByRole('listbox', { name: 'Blocks' });
+		const inline = menu.getByRole('option', { name: 'Database - Inline' });
+		const tooltip = page.locator('[data-slot="tooltip"]');
+
+		await inline.hover();
+		await expect(tooltip).toHaveText('A new database in this page.');
+		const [row, beside] = [await box(page.locator('[data-slash-menu]')), await box(tooltip)];
+		expect(beside.x).toBeGreaterThanOrEqual(row.x + row.width);
+
+		await page.keyboard.press('ArrowDown');
+		await expect(tooltip).toHaveText('A new database as its own page.');
+		await page.keyboard.press('ArrowDown');
+		await expect(tooltip).toHaveText('Shows a database from elsewhere, with its own views.');
+
+		await page.keyboard.press('Escape');
+		await expect(menu).toBeHidden();
+		await expect(tooltip).toHaveCount(0);
+	});
+
 	test('should filter the / menu as you type and run the first match on Enter @smoke', async ({
 		page,
 		workspace

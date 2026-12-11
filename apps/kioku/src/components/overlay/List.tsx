@@ -50,6 +50,7 @@ export function useListNavigation(options: TListNavigationOptions): TListNavigat
 
 	const navigation: TListNavigation = {
 		active,
+		isChosen: Object.is(chosen.key, resetKey) && chosen.index != null,
 		current: (live) => resolve(chosenRef.current, live?.count ?? count, live?.resetKey ?? resetKey),
 		setActive: (index, forKey) => {
 			const key = forKey === undefined ? resetKey : forKey;
@@ -111,6 +112,8 @@ export interface TListNavigationOptions {
 export interface TListNavigation {
 	/** The highlighted row, -1 for none */
 	active: number;
+	/** Whether a key or the pointer picked the highlighted row, rather than the list opening on it */
+	isChosen: boolean;
 	/** The highlighted row for the list as it is now, which may be ahead of the last render */
 	current: (live?: TLiveList) => number;
 	/** Highlights `index`, for the list at `forKey` when it is about to change, such as a cleared query */

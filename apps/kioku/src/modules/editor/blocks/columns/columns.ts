@@ -20,6 +20,7 @@ export const columns = defineBlock({
 	slash: [2, 3, 4].map((count) => ({
 		id: `columns-${count}`,
 		label: `${count} columns`,
+		about: 'Blocks side by side.',
 		attrs: { count },
 		keywords: ['columns', 'layout', 'side by side']
 	})),

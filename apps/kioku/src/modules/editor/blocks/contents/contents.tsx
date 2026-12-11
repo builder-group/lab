@@ -69,6 +69,7 @@ export const contents = defineBlock({
 		{
 			id: 'contents',
 			label: 'Table of contents',
+			about: "Links to the page's headings.",
 			keywords: ['toc', 'outline', 'headings', 'contents']
 		}
 	],

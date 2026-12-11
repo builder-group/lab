@@ -176,6 +176,8 @@ export interface TSlashEntry {
 	source?: string;
 	/** The Markdown shortcut shown on the right */
 	hint?: string;
+	/** What it is in one short sentence, shown beside its row once that rests, where the label alone doesn't say it */
+	about?: string;
 	keywords?: string[];
 	/** Its own icon in menus, such as H2 for Heading 2; the block's when left out */
 	icon?: TBlockIcon;
@@ -416,6 +418,8 @@ export interface TInlineDefinition {
 	icon: TIcon;
 	group?: TBlockGroup;
 	hint?: string;
+	/** What it is in one short sentence, see `TSlashEntry.about` */
+	about?: string;
 	keywords?: string[];
 	/**
 	 * Text typed at the caret, which opens its search such as `[[`, an empty node made in place, or a new page inside

@@ -158,7 +158,14 @@ export const bookmark = defineBlock({
 		caption: { type: 'string' }
 	},
 	group: 'Media',
-	slash: [{ id: 'bookmark', label: 'Web bookmark', keywords: ['link', 'preview', 'url', 'card'] }],
+	slash: [
+		{
+			id: 'bookmark',
+			label: 'Web bookmark',
+			about: 'A link shown as a card.',
+			keywords: ['link', 'preview', 'url', 'card']
+		}
+	],
 	actions: [
 		{ id: 'open', label: 'Open in browser', icon: 'external-link', hint: 'Space', primary: true },
 		{ id: 'edit-link', label: 'Edit link', icon: 'pencil' },
