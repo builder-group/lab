@@ -460,12 +460,12 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	};
 
 	return (
-		<>
+		// The table, header, rows and foot, with where its frozen columns stay
+		<div style={frozenAt} className="relative">
 			<div
 				ref={boxRef}
 				role="grid"
 				tabIndex={0}
-				style={frozenAt}
 				aria-label="Pages"
 				onKeyDown={onKeyDown}
 				onPaste={(e) => {
@@ -770,12 +770,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			</div>
 			{rowOrder.dialog}
 			{/* Under the rows, as Notion's: why none match, Load more, "New page", then the calculations */}
-			<div
-				// Its frozen cells show their shadow too while the rows are scrolled sideways
-				data-scrolled={edges['data-overflow-start']}
-				style={frozenAt}
-				className={cn('group/grid', TABLE_FILL, ROW_TEXT, TABLE_FOOT_ROW)}
-			>
+			<div className={cn(TABLE_FILL, ROW_TEXT, TABLE_FOOT_ROW)}>
 				{foot}
 				{newPage === 'foot' ? <NewRow onAdd={() => onAddRow()} /> : null}
 				<TableFoot
@@ -790,7 +785,15 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					views={controls?.views ?? null}
 				/>
 			</div>
-		</>
+			{frozen > 0 && edges['data-overflow-start'] != null ? (
+				// While the rows scroll under the frozen columns, one hairline and shadow runs down their edge, from the
+				// header through the foot, as Notion's, rather than one per cell
+				<div
+					aria-hidden
+					className="shadow-pinned pointer-events-none absolute inset-y-0 left-0 z-[2] w-(--frozen-width)"
+				/>
+			) : null}
+		</div>
 	);
 };
 

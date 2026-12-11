@@ -1,5 +1,4 @@
 import type React from 'react';
-import { cn } from '@/lib';
 
 // Notion's lines: a hairline under and right of every body cell, the last row's too, so the rows are a grid open at
 // its sides, and a cell's edges are there to aim at. Without Show vertical lines the right one is clear, keeping its
@@ -30,20 +29,14 @@ export const FROZEN_CLEAR = 'scroll-ml-(--frozen-width)';
 
 /**
  * What keeps a cell of `column`, Name being 0, in place where the first `frozen` columns stay while the others scroll
- * sideways, with a hairline and a soft shadow at the last one's edge once something is under it; `null` for one that
- * scrolls. Where each stays is the table's, `frozenStyle`.
+ * sideways; `null` for one that scrolls. Where each stays is the table's, `frozenStyle`, and so is the one shadow down
+ * their edge once something is under it.
  */
 export function frozenCell(column: number, frozen: number): TFrozenCell | null {
 	if (column >= frozen) {
 		return null;
 	}
-	return {
-		className: cn(
-			'sticky z-[1]',
-			column === frozen - 1 && 'group-data-[scrolled]/grid:shadow-pinned'
-		),
-		style: { left: `var(--frozen-${String(column)})` }
-	};
+	return { className: 'sticky z-[1]', style: { left: `var(--frozen-${String(column)})` } };
 }
 
 export interface TFrozenCell {
