@@ -472,10 +472,9 @@ test.describe('sub-pages', () => {
 		await page.keyboard.type('Packing');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('trip/packing.md')).toBe(true);
-		// The link names the page by its full path, and follows it as its title renames it
+		// The link names the page by its full path, and follows it as its title renames it; a page alone needs no order
 		await expectPage(workspace, 'trip.md', {
 			title: 'Trip',
-			properties: { order: ['packing'] },
 			body: 'Intro\n\n[[trip/packing]]\n'
 		});
 		await expectPage(workspace, 'trip/packing.md', { title: 'Packing', body: '' });

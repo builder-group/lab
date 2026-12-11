@@ -18,7 +18,7 @@ pub enum Setting {
     /// A number's `number`, `percent` or `currency`, or a date's `full`, `short`, `relative` or `iso`
     Format,
     Currency,
-    /// A relation's database, by folder or name
+    /// A relation's database, by its folder's path
     Database,
     /// The name of the side a relation adds to its database
     Reverse,

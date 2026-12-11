@@ -712,12 +712,12 @@ fn read_condition(filter: &Value, scope: &Scope, notes: &mut Vec<Note>) -> Optio
         },
         (_, "this_week") => ("within", within("this_week")),
         (_, "past_week") => ("within", within("past_7_days")),
-        // A calendar month, whichever length it has, where Kioku's `past_30_days` and `next_30_days` are 30 days
+        // Notion's month is as long as the calendar's, where Kioku's `past_30_days` and `next_30_days` are 30 days
         (_, "past_month") => ("between", between("one_month_ago", "today")),
-        (_, "past_year") => ("within", within("past_year")),
+        (_, "past_year") => ("within", within("past_365_days")),
         (_, "next_week") => ("within", within("next_7_days")),
         (_, "next_month") => ("between", between("today", "one_month_from_now")),
-        (_, "next_year") => ("within", within("next_year")),
+        (_, "next_year") => ("within", within("next_365_days")),
         _ => return fail(),
     };
     return Some(map(&[("property", text(&name)), (operator, value)]));
@@ -906,7 +906,7 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "type: table\nfilter:\n  - property: Date\n    on_or_after: one_month_ago\n  - property: Date\n    before: one_week_from_now\n  - property: Date\n    within: next_year\n"
+            "type: table\nfilter:\n  - property: Date\n    on_or_after: one_month_ago\n  - property: Date\n    before: one_week_from_now\n  - property: Date\n    within: next_365_days\n"
         );
     }
 

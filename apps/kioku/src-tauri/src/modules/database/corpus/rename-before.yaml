@@ -20,7 +20,7 @@ views:
     filter:
       - any:
           - property: Director
-            is_not_empty: true
+            is_empty: false
           - property: Rating
             at_least: 4
     sort:

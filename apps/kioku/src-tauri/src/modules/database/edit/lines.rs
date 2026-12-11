@@ -5,7 +5,7 @@
 //!   entry that goes takes its lines with it, a new one is written where it belongs among the others, and one that
 //!   changes is changed further inside where it is a block mapping or list itself, else written again.
 //! - A list written in block style keeps the items that stay at its start and end, and an item that only moved keeps
-//!   its text. The items between are changed as a mapping is, or written again.
+//!   its text and the comments on it. The items between are changed as a mapping is, or written again.
 //! - Anything else that changes, such as a value or a flow list like `[A, B]`, is written again with its key, in the
 //!   style people write by hand, by `kioku_format::database`'s writer.
 //!
@@ -239,21 +239,27 @@ impl File<'_> {
             |value: &Yaml| " ".repeat(dash) + &database::write_item(value, dash, is_flow_items);
         let list_end = spans[spans.len() - 1].end;
 
-        // Items that only moved keep their text
+        // Items that only moved take each other's places, keeping their text and the comments on them, and what is
+        // between the places stays there
         if old.len() == new.len() && is_permutation(old, new) {
+            let mut places = Vec::with_capacity(spans.len());
+            let mut from = 0;
+            for span in &spans {
+                let place = self.with_comments(span, from);
+                from = place.end;
+                places.push(place);
+            }
             let mut unused: Vec<usize> = (0..old.len()).collect();
-            let text = new
-                .iter()
-                .map(|value| {
-                    let at = unused.iter().position(|i| old[*i] == *value).unwrap_or(0);
-                    let span = &spans[unused.remove(at)];
-                    return self.text[span.line..span.end].to_string();
-                })
-                .collect();
-            edits.push(Edit {
-                range: spans[0].line..list_end,
-                text,
-            });
+            for (place, value) in places.iter().zip(new) {
+                let at = unused.iter().position(|i| old[*i] == *value).unwrap_or(0);
+                let moved = places[unused.remove(at)].clone();
+                if moved != *place {
+                    edits.push(Edit {
+                        range: place.clone(),
+                        text: self.text[moved].to_string(),
+                    });
+                }
+            }
             return Ok(());
         }
         let matched = matched_items(old, new);
@@ -295,6 +301,30 @@ impl File<'_> {
             }
         }
         return Ok(());
+    }
+
+    /// A list item's lines with the comments on it: those in it after its last value, indented as what it holds, and
+    /// those right above it, from `from` on
+    fn with_comments(&self, item: &ItemSpan, from: usize) -> std::ops::Range<usize> {
+        let is_comment = |line: &str| line.trim_start().starts_with('#');
+        let mut end = item.end;
+        while end < self.text.len() {
+            let next = line_end(self.text, end);
+            let line = &self.text[end..next];
+            if !is_comment(line) || line.len() - line.trim_start_matches(' ').len() <= item.dash {
+                break;
+            }
+            end = next;
+        }
+        let mut start = item.line;
+        while start > from {
+            let above = line_start(self.text, start - 1);
+            if above < from || !is_comment(&self.text[above..start]) {
+                break;
+            }
+            start = above;
+        }
+        return start..end;
     }
 
     /// The lines from `start` to `end`, with the blank lines before them where they are last or a blank line follows,
@@ -587,6 +617,27 @@ views:
                 "  - name: All books\n  - name: Finished\n    filter:\n      - property: Status\n        is: Done\n",
                 "  - name: Finished\n    filter:\n      - property: Status\n        is: Done\n  - name: All books\n"
             )
+        );
+    }
+
+    #[test]
+    fn items_that_move_take_their_comments_and_leave_the_blank_lines() {
+        let [all, done, board] = [
+            "  # Every book\n  - name: All # the shelf\n",
+            "  - name: Done\n    # Read ones\n    limit: 5\n    # for now\n",
+            "  - name: Board\n    type: board\n",
+        ];
+        let text =
+            format!("views:\n{all}\n  # What is left over\n\n{done}{board}\n# The end\ntitle: A\n");
+        let out = edited(&text, |doc| {
+            let Yaml::Array(views) = &mut doc[&s("views")] else {
+                panic!()
+            };
+            views.rotate_left(1);
+        });
+        assert_eq!(
+            out,
+            format!("views:\n{done}\n  # What is left over\n\n{board}{all}\n# The end\ntitle: A\n")
         );
     }
 

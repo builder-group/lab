@@ -39,7 +39,7 @@ This is the current fit.
 
 A ` ```kioku.view ` block is one of two things, see [its spec](../../crates/kioku-markdown/SPEC.md#104-view):
 
-- **An inline database**, `database:`, is the database in the page. It shows the database's views, live, and everything changed in it changes the database: the filter, sort and columns of a view, and a view added, renamed, duplicated or deleted. Which view it shows is the person's own, as on the database's page, see [personal state](personal-state-stays-on-the-device.md).
+- **An inline database**, `database:`, is the database in the page. It shows the database's views, live, and everything changed in it changes the database: the filter, sort and columns of a view, and a view added, renamed, reordered, duplicated or deleted. Which view it shows is the person's own, as on the database's page, see [personal state](personal-state-stays-on-the-device.md).
 - **A linked view**, `views:`, holds views of the page's own. Everything changed in it changes the block alone, and its title carries the ↗.
 
 Rust reads a block as one or the other, and a view of either through the code that reads `database.yaml`, which also writes it and checks it. `/` makes an inline database of a new database and a linked view of one there is. A view copied from a database into a linked view isn't connected to it.

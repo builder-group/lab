@@ -1,6 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import {
+	box,
 	clickOnHover,
+	drag,
 	editor,
 	expect,
 	linkedView,
@@ -139,6 +141,31 @@ test.describe('the views of a database in a page', () => {
 		await pick(page, view, 'Covers', 'Delete view');
 		await expect(view).toHaveAccessibleName('Reading list · Books');
 		await written('');
+		expect(await workspace.read('reading-list/database.yaml')).toBe(yaml);
+	});
+
+	test('should reorder a linked view’s views in its block by dragging their tabs', async ({
+		page,
+		workspace
+	}) => {
+		const yaml = await workspace.read('reading-list/database.yaml');
+		const [first, last] = ['Books', 'Covers'].map(
+			(name) => `  - name: ${name}\n    database: reading-list\n`
+		);
+		const block = (views: string): string => `\`\`\`kioku.view@1\nviews:\n${views}\`\`\`\n`;
+		const view = await openShelf(page, workspace, block(`${first}${last}`));
+		const tabs = view.locator('[data-view-tab]');
+		await expect(tabs).toHaveText(['Books', 'Covers']);
+
+		const left = await box(tabs.first());
+		await drag(page, tabs.last(), { x: left.x + 4, y: left.y + left.height / 2 });
+		await expect(tabs).toHaveText(['Covers', 'Books']);
+		await expect(view).toHaveAccessibleName('Reading list · Books');
+		await expect
+			.poll(() => workspace.read('shelf.md'))
+			.toBe(titled('Shelf', block(`${last}${first}`)));
+		await page.keyboard.press('ControlOrMeta+z');
+		await expect(tabs).toHaveText(['Books', 'Covers']);
 		expect(await workspace.read('reading-list/database.yaml')).toBe(yaml);
 	});
 

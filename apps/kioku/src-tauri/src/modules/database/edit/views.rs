@@ -247,6 +247,10 @@ pub fn add(
         ..base
     };
     write_patch(&mut item, &base, patch, place, schemas);
+    let database = item.get(&string("database")).and_then(Yaml::as_str);
+    if let Some(database) = database.map(|name| schemas.written_folder(name)) {
+        set_key(&mut item, "database", Some(string(&database)), VIEW_ORDER);
+    }
     list_mut(doc, "views", place.order()).push(Yaml::Hash(item));
     return Ok(());
 }
@@ -281,6 +285,27 @@ pub fn remove(doc: &mut Hash, json: &Value, place: Place, name: &str) -> Result<
         return Err("The last view stays.".to_string());
     }
     list_mut(doc, "views", place.order()).remove(at);
+    return Ok(());
+}
+
+/// Puts the view `name` before the view `before`, or at the end without one
+pub fn move_to(
+    doc: &mut Hash,
+    json: &Value,
+    place: Place,
+    name: &str,
+    before: Option<&str>,
+) -> Result<(), String> {
+    let views = written_views(doc, json, place);
+    let (from, _) = find(&views, name)?;
+    let to = before
+        .map(|before| find(&views, before))
+        .transpose()?
+        .map(|(to, _)| to);
+    let items = list_mut(doc, "views", place.order());
+    let to = to.unwrap_or(items.len());
+    let view = items.remove(from);
+    items.insert(if to > from { to - 1 } else { to }, view);
     return Ok(());
 }
 
@@ -375,7 +400,11 @@ fn write_patch(
         set("name", Some(string(&next.name)));
     }
     if next.database != view.database {
-        set("database", next.database.as_deref().map(string));
+        let database = next.database.as_deref();
+        set(
+            "database",
+            database.map(|name| string(&schemas.written_folder(name))),
+        );
     }
     if next.kind != view.kind {
         set(

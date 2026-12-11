@@ -33,7 +33,7 @@ const SORTED =
 	'title: Reading list\nproperties:\n  - name: Status\n    type: select\n    options: [To read, Reading, Done]\n' +
 	'  - name: Author\n    type: text\n  - name: Rating\n    type: number\n\nviews:\n' +
 	'  - name: By title\n    sort:\n      - property: title\n        direction: ascending\n' +
-	'  - name: Authored\n    filter:\n      - property: Author\n        is_not_empty: true\n';
+	'  - name: Authored\n    filter:\n      - property: Author\n        is_empty: false\n';
 
 test.describe('new rows', () => {
 	test('should add a row with New page at once, the keys typed next its name in place, and open nothing, as Notion does', async ({

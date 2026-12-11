@@ -22,7 +22,7 @@ properties:
     type: text
   - name: Pillar
     type: relation
-    database: Pillars
+    database: pillars
     reverse: Habits
 
 views:
