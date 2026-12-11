@@ -1424,6 +1424,40 @@ test.describe('block chrome', () => {
 		);
 	});
 
+	test('should open a view block’s menu from its handle without scrolling the page, where the view is taller than the window', async ({
+		page,
+		playground
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 640 });
+		await openPage(
+			page,
+			playground,
+			'Days',
+			`Intro\n\n${linkedView('Days', 'daily', 'limit: 50')}\nAfter the days\n`
+		);
+		const view = editor(page).locator('[data-kind="view"]');
+		// The block's top in the window, its end and the line after it far below
+		await editor(page).getByText('Intro', { exact: true }).scrollIntoViewIfNeeded();
+		await expect
+			.poll(async () => (await box(editor(page).getByText('After the days'))).y)
+			.toBeGreaterThan(640);
+		const scrolled = (): Promise<number[]> =>
+			editor(page).evaluate((element) => {
+				const tops = [window.scrollY];
+				for (let node = element.parentElement; node != null; node = node.parentElement) {
+					tops.push(node.scrollTop);
+				}
+				return tops;
+			});
+		const before = await scrolled();
+		await clickOnHover(view.getByRole('row').first(), handle(page));
+		const menu = page.getByRole('listbox', { name: 'Block actions' });
+		await expect(menu).toBeVisible();
+		await settled(page);
+		expect(await scrolled()).toEqual(before);
+		await expect(menu).toBeInViewport();
+	});
+
 	test('should keep the caret in a list item typed into at once', async ({ page, workspace }) => {
 		await openPage(page, workspace, 'Blocks', 'Intro\n');
 		await editor(page).getByText('Intro').click();

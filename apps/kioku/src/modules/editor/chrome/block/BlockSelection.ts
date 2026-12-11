@@ -39,10 +39,11 @@ export class BlockSelection {
 		return view != null ? (blockSelection(view.state) ?? []) : [];
 	}
 
-	select(range: TBlockRange | TBlockRange[] | null): void {
+	/** Selects `range`, scrolling the caret into view, see `dispatch` */
+	select(range: TBlockRange | TBlockRange[] | null, isScrolling = true): void {
 		const view = this.attached.view;
 		if (view != null) {
-			this.dispatch(view.state.tr, range);
+			this.dispatch(view.state.tr, range, isScrolling);
 		}
 	}
 
@@ -82,8 +83,16 @@ export class BlockSelection {
 		return doc != null ? this.runsFor(range).flatMap((run) => rangeBlocks(doc, run)) : [];
 	}
 
-	/** Dispatches `tr` with `selection` selected and the caret in its last run */
-	dispatch(tr: Transaction, selection: TBlockRange | TBlockRange[] | null): void {
+	/**
+	 * Dispatches `tr` with `selection` selected and the caret in its last run, which scrolls into view unless
+	 * `isScrolling` is `false`. The caret of a block without text, such as a view, is in the block after it, which can be
+	 * far below a tall one.
+	 */
+	dispatch(
+		tr: Transaction,
+		selection: TBlockRange | TBlockRange[] | null,
+		isScrolling = true
+	): void {
 		const view = this.attached.view;
 		if (view == null) {
 			return;
@@ -100,7 +109,7 @@ export class BlockSelection {
 		if (!view.hasFocus()) {
 			view.focus();
 		}
-		view.dispatch(tr.scrollIntoView());
+		view.dispatch(isScrolling ? tr.scrollIntoView() : tr);
 	}
 }
 
