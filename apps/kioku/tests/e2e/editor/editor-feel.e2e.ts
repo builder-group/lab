@@ -8,6 +8,7 @@ import {
 	sidebar,
 	test,
 	toggle,
+	windowTab,
 	type TWorkspace
 } from '../test';
 
@@ -190,6 +191,30 @@ test.describe('editor feel', () => {
 	});
 
 	test.describe('drag and drop', () => {
+		test('should show the handles again on a page left with the pointer moving', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'Blocks', 'Said\n');
+			await sidebar(page)
+				.getByRole('treeitem', { name: 'Welcome' })
+				.click({ modifiers: ['Meta'] });
+			const blocks = windowTab(page, 'Blocks');
+			await expect(windowTab(page, 'Welcome')).toBeVisible();
+			// The pointer's last move and the click on the other tab, before the window draws a frame
+			await windowTab(page, 'Welcome').evaluate((tab: HTMLElement) => {
+				document.dispatchEvent(new MouseEvent('mousemove', { clientX: 1, clientY: 1 }));
+				for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+					tab.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+				}
+			});
+			await expect(blocks).toHaveAttribute('aria-selected', 'false');
+
+			await blocks.click();
+			await editor(page).getByText('Said', { exact: true }).hover();
+			await expect(handle(page)).toBeVisible();
+		});
+
 		test('should drop a block into an open empty toggle [D3]', async ({ page, workspace }) => {
 			await openPage(page, workspace, 'Blocks', `${toggle('Empty')}\n\nMove me\n`);
 			await toggleButton(page, 'Empty').click();

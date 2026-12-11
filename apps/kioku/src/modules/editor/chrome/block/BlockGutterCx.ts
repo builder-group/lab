@@ -32,6 +32,8 @@ export class BlockGutterCx {
 		return () => {
 			document.removeEventListener('mousemove', onMove);
 			cancelAnimationFrame(this.hoverRequest);
+			// Or a page hidden with a frame on its way would wait for it when it shows again
+			this.hoverRequest = 0;
 		};
 	}
 
