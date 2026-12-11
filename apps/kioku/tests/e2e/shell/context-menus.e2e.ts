@@ -1,4 +1,5 @@
 import {
+	box,
 	clickOnHover,
 	editor,
 	expect,
@@ -299,6 +300,44 @@ test.describe('right-click menus', () => {
 		await page.keyboard.press('Meta+k');
 		await page.getByRole('dialog').locator(':focus').click({ button: 'right' });
 		await expect(root).toHaveAttribute('data-system-menu', 'true');
+	});
+
+	test('should keep one menu open, closing it on a right-click elsewhere, as Notion and the Mac do', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'People');
+		const columnMenu = page
+			.getByRole('dialog')
+			.filter({ has: page.getByRole('button', { name: 'Filter', exact: true }) });
+		await page.getByRole('columnheader', { name: 'Name', exact: true }).click({ button: 'right' });
+		await expect(columnMenu).toHaveCount(1);
+		// A right-click inside the menu keeps it
+		await columnMenu
+			.getByRole('button', { name: 'Filter', exact: true })
+			.click({ button: 'right' });
+		await expect(columnMenu).toHaveCount(1);
+
+		// One column's menu after another, a popover's
+		for (const name of ['Email', 'Phone']) {
+			await page.getByRole('columnheader', { name, exact: true }).click({ button: 'right' });
+			await expect(columnMenu).toHaveCount(1);
+			await expect(columnMenu.getByRole('textbox', { name: 'Property name' })).toHaveValue(name);
+		}
+
+		// Beside the page, where nothing opens
+		await page.getByRole('main').click({ button: 'right', position: { x: 12, y: 200 } });
+		await expect(columnMenu).toHaveCount(0);
+
+		// A menu, such as a sidebar row's, closes too, on a right-click through the backdrop it holds the page under
+		await sidebar(page).getByRole('treeitem', { name: 'Blocks' }).click({ button: 'right' });
+		await expect(page.getByRole('menuitem', { name: 'New page inside' })).toBeVisible();
+		const header = await box(page.getByRole('columnheader', { name: 'Name', exact: true }));
+		await page.mouse.click(header.x + header.width / 2, header.y + header.height / 2, {
+			button: 'right'
+		});
+		await expect(page.getByRole('menu')).toHaveCount(0);
 	});
 
 	test('should take what is typed in a menu’s search as it is, without the system’s autocorrect', async ({
