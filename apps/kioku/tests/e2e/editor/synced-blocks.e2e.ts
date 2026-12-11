@@ -243,14 +243,14 @@ test.describe('synced blocks', () => {
 			await settled(page);
 			await page.keyboard.type('Water the beds');
 			await expect(block(page, 'synced')).toContainText('Water the beds');
-			// The empty line before it, which the file can't hold, stays as typed
+			// The empty line before it stays, in the page and in the file
 			await expect(editor(page).locator(':scope > .kk-block[data-kind="text"]')).toHaveCount(1);
 			const file = async (): Promise<string> =>
 				(await workspace.read('Notes.md')).replace(/^(:::synced) \^[a-z0-9-]+$/m, '$1 ^id');
 			await expect
 				.poll(file)
 				.toBe(
-					`${text.slice(0, text.length - after.length)}:::synced ^id\n\nWater the beds\n\n:::\n\n${after}`
+					`${text.slice(0, text.length - after.length)}\n:::synced ^id\n\nWater the beds\n\n:::\n\n${after}`
 				);
 		});
 	}

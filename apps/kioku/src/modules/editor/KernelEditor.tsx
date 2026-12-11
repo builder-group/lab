@@ -235,10 +235,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 						return lines != null ? handleLastEdit(lines.text, lines.from, lines.to) : null;
 					},
 					acceptsFiles: () => addFile != null && !link.isReadOnly,
-					places: (blocks) => async () => {
-						const places = await link.editor?.placesAt(blocks.map((b) => b.pos));
-						return places?.every((place) => place != null) === true ? places : null;
-					},
+					places: (runs) => async () =>
+						(await link.editor?.placesAt(runs.map((blocks) => blocks.map((b) => b.pos)))) ?? null,
 					receiveStep: (text, step) =>
 						link.editor?.receiveStep(text, step) ?? Promise.resolve(false),
 					tieTo: (text) => link.editor?.tieTo(text),

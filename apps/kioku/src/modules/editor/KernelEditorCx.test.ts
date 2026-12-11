@@ -78,7 +78,7 @@ describe('KernelEditorCx class', () => {
 
 	it('should keep the caret and the empty line before it when an outside change anchors a new synced block', async () => {
 		// Prepare: Enter twice after a quote, then a synced block from / on the second empty line, saved without its
-		// anchor; neither the empty line nor the synced block's empty first block is in the file
+		// anchor; the synced block's empty first block isn't in the file
 		const { editor, view } = await mount('> A quote\n\n> Next\n');
 		const synced = registry.get('synced');
 		if (synced == null) {
@@ -92,10 +92,10 @@ describe('KernelEditorCx class', () => {
 		const inside = after + emptyBlock('text').nodeSize + 1 + emptyLine().nodeSize + 3;
 		view.dispatch(tr.setSelection(TextSelection.create(tr.doc, inside)));
 		await editor.settle();
-		expect(editor.currentText()).toBe('> A quote\n\n:::synced\n:::\n\n> Next\n');
+		expect(editor.currentText()).toBe('> A quote\n\n\n:::synced\n:::\n\n> Next\n');
 
 		// Act: Rust writes its anchor
-		const received = await editor.receive('> A quote\n\n:::synced ^synced\n:::\n\n> Next\n');
+		const received = await editor.receive('> A quote\n\n\n:::synced ^synced\n:::\n\n> Next\n');
 
 		// Assert
 		expect(received).toBe('applied');
@@ -104,7 +104,7 @@ describe('KernelEditorCx class', () => {
 		view.dispatch(view.state.tr.insertText('Water the beds'));
 		await editor.settle();
 		expect(editor.currentText()).toBe(
-			'> A quote\n\n:::synced ^synced\n\nWater the beds\n\n:::\n\n> Next\n'
+			'> A quote\n\n\n:::synced ^synced\n\nWater the beds\n\n:::\n\n> Next\n'
 		);
 	});
 
@@ -240,34 +240,64 @@ describe('KernelEditorCx class', () => {
 		expect(lines(view)).toEqual(['One', 'Two, by an agent']);
 	});
 
-	it('should save typing into an empty line saved before', async () => {
-		// Prepare: a new empty line, saved while it writes nothing
-		const { editor, view, changes } = await mount('One\n\nTwo\n');
+	it('should save a line left empty, then what is typed into it, and take it out again', async () => {
+		// Prepare
+		const page = 'One\n\nTwo\n';
+		const { editor, view, changes } = await mount(page);
 		const end = view.state.doc.child(0).nodeSize;
-		view.dispatch(view.state.tr.insert(end, emptyBlock('text')));
-		await editor.settle();
 
 		// Act
+		view.dispatch(view.state.tr.insert(end, emptyBlock('text')));
+		await editor.settle();
 		view.dispatch(view.state.tr.insertText('New', end + 2));
 		await editor.settle();
+		view.dispatch(view.state.tr.delete(end + 2, end + 5));
+		await editor.settle();
+		type(view, 'Two', '!');
+		await editor.settle();
+		view.dispatch(view.state.tr.delete(end, end + 4));
+		await editor.settle();
 
 		// Assert
-		expect(changes.at(-1)).toBe('One\n\nNew\n\nTwo\n');
+		expect(changes).toEqual([
+			'One\n\n\nTwo\n',
+			'One\n\nNew\n\nTwo\n',
+			'One\n\n\nTwo\n',
+			'One\n\n\nTwo!\n',
+			'One\n\nTwo!\n'
+		]);
 	});
 
-	it('should save typing elsewhere after an empty line was saved', async () => {
+	it('should read the empty lines between blocks, and copy them when a block beside them changes', async () => {
 		// Prepare
-		const { editor, view, changes } = await mount('One\n\nTwo\n');
-		const end = view.state.doc.child(0).nodeSize;
-		view.dispatch(view.state.tr.insert(end, emptyBlock('text')));
+		const page = '# Plan\n\n\n  One\n\n\n\n* a\n\n\n* b\n';
+		const { editor, view, changes } = await mount(page, { isHeadingTitle: true });
+		const shown = lines(view);
+
+		// Act
+		type(view, 'a', '!');
+		await editor.settle();
+
+		// Assert
+		expect(shown).toEqual(['', 'One', '', '', 'a', '', 'b']);
+		expect(changes).toEqual([page.replace('* a', '* a!')]);
+	});
+
+	it('should keep an empty line at the end in the editor alone, below what an outside change adds', async () => {
+		// Prepare
+		const { editor, view, changes } = await mount('One\n');
+		view.dispatch(view.state.tr.insert(view.state.doc.content.size, emptyBlock('text')));
 		await editor.settle();
 
 		// Act
-		type(view, 'Two', '!');
+		await editor.receive('One\n\n\nTwo, by an agent\n');
+		const received = lines(view);
+		view.dispatch(view.state.tr.insertText('Three', view.state.doc.content.size - 2));
 		await editor.settle();
 
 		// Assert
-		expect(changes.at(-1)).toBe('One\n\nTwo!\n');
+		expect(received).toEqual(['One', '', 'Two, by an agent', '']);
+		expect(changes.at(-1)).toBe('One\n\n\nTwo, by an agent\n\nThree\n');
 	});
 
 	it('should save a line the / menu turned into a to-do while the line’s first save was on its way', async () => {

@@ -109,8 +109,7 @@ function writeBlock(
 	});
 
 	const span = spanAt(node, text.rev);
-	// An empty line wrote nothing, so its empty span names no block to copy: it is written again, as nothing
-	if (span != null && span[0] < span[1] && text.isPristine(node)) {
+	if (span != null && text.isPristine(node)) {
 		const native = spec != null ? nativeOf(spec) : null;
 		const place: TLinePlan['place'] = isChildLine(spec, attrs.lineFrom)
 			? line != null && lineAttrs(line).span != null
@@ -133,13 +132,13 @@ function writeBlock(
 	}
 	// A block turned into another Markdown form keeps nothing of its origin's form, whose bytes don't fit the new one:
 	// its attributes, line and rows are written out. It still names the block it was read as, whose kind the crate
-	// compares, so the blank lines around it stay as they were. An empty line's span is empty and names no block.
+	// compares, so the blank lines around it stay as they were.
 	const readSpec = attrs.read != null ? registry.get(attrs.read) : null;
 	const isSameForm =
 		attrs.read === attrs.kind ||
 		(readSpec != null && spec != null && formKey(readSpec) === formKey(spec));
 	const origin = isSameForm ? (span ?? undefined) : undefined;
-	const named = span != null && span[0] < span[1] ? span : undefined;
+	const named = span ?? undefined;
 	const table = node.firstChild?.type.name === 'table' ? node.firstChild : null;
 	if (table != null) {
 		// Rows are copied only from the table they were read in

@@ -44,7 +44,7 @@ const KEY_CASES: TKeyCase[] = [
 	// MARK: Text
 	{ id: 'TX1', does: 'Enter at the end starts a text line below', md: 'One\n', at: { line: 'One' }, keys: ['Enter'], expect: 'One\n\nX\n' },
 	{ id: 'TX2', does: 'Enter in the middle splits the line', md: 'Hello\n', at: { line: 'Hello', offset: 2 }, keys: ['Enter'], expect: 'He\n\nXllo\n' },
-	{ id: 'TX3', does: 'Enter at the start pushes the line down with its color', md: 'Line {color=red}\n', at: { line: 'Line', offset: 0 }, keys: ['Enter'], expect: 'XLine {color=red}\n' },
+	{ id: 'TX3', does: 'Enter at the start pushes the line down with its color', md: 'Line {color=red}\n', at: { line: 'Line', offset: 0 }, keys: ['Enter'], expect: '\n\nXLine {color=red}\n' },
 	{ id: 'TX5', does: 'Shift+Enter breaks the line', md: 'Line\n', at: { line: 'Line' }, keys: ['Shift-Enter'], expect: 'Line\\\nX\n' },
 	{ id: 'TX6', does: 'Backspace at the start joins the line above', md: 'One\n\nTwo\n', at: { line: 'Two', offset: 0 }, keys: ['Backspace'], expect: 'OneXTwo\n' },
 	{ id: 'TX6', does: 'Backspace below code goes to its end without joining', md: `${CODE}\nAfter\n`, at: { line: 'After', offset: 0 }, keys: ['Backspace'], expect: '```\ncodeX\n```\n\nAfter\n' },
@@ -57,7 +57,7 @@ const KEY_CASES: TKeyCase[] = [
 	// MARK: Headings
 	{ id: 'H1', does: 'Enter at the end of a heading starts text', md: 'One\n\n# Title\n', at: { line: 'Title' }, keys: ['Enter'], expect: 'One\n\n# Title\n\nX\n' },
 	{ id: 'H2 I?', does: 'Enter in a heading splits off text', md: 'One\n\n# Title\n', at: { line: 'Title', offset: 2 }, keys: ['Enter'], expect: 'One\n\n# Ti\n\nXtle\n' },
-	{ id: 'H3', does: 'Enter at the start pushes the heading down', md: 'One\n\n# Title\n', at: { line: 'Title', offset: 0 }, keys: ['Enter'], expect: 'One\n\n# XTitle\n' },
+	{ id: 'H3', does: 'Enter at the start pushes the heading down', md: 'One\n\n# Title\n', at: { line: 'Title', offset: 0 }, keys: ['Enter'], expect: 'One\n\n\n# XTitle\n' },
 	{ id: 'H6', does: 'Backspace at the start turns a heading into text', md: 'One\n\n# Title\n', at: { line: 'Title', offset: 0 }, keys: ['Backspace'], expect: 'One\n\nXTitle\n' },
 
 	// MARK: Lists and to-dos

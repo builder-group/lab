@@ -52,8 +52,8 @@ export interface TBlockChromeEnv {
 	lastEdit: (blocks: readonly TBlock[]) => Promise<TBlockEdit | null>;
 	/** Whether files dropped on the page are saved beside it, so a drag of files shows where they land */
 	acceptsFiles: () => boolean;
-	/** Where `blocks` are in the page's text once every change is saved, `null` once one is gone */
-	places: (blocks: readonly TBlock[]) => TBlockPlaces;
+	/** Where runs of blocks are, the first and the last block of each, see `KernelEditorCx.placesAt` */
+	places: (runs: readonly (readonly TBlock[])[]) => TBlockPlaces;
 	/**
 	 * Takes `text`, the page's text as a change of the app wrote it, as one step of the editor's history that `step`
 	 * marks, see `KernelEditorCx.receiveStep`; `false` when the editor didn't take it

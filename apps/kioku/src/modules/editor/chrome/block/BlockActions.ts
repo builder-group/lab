@@ -179,7 +179,7 @@ export class BlockActions {
 			return;
 		}
 		try {
-			const anchor = await references.anchor(this.env.places([block]));
+			const anchor = await references.anchor(this.env.places([[block]]));
 			references.copyLink({ anchor, isEmbed: false });
 		} catch (error) {
 			tellError("Couldn't copy the link", error);
@@ -291,13 +291,11 @@ export class BlockActions {
 		const references = this.env.references;
 		const doc = this.attached.view?.state.doc;
 		const blocks = doc != null ? rangeBlocks(doc, range) : [];
-		const first = blocks[0];
-		const last = blocks.at(-1);
-		if (references == null || first == null || last == null) {
+		if (references == null || blocks.length === 0) {
 			return;
 		}
 		try {
-			await references.sync(this.env.places([first, last]));
+			await references.sync(this.env.places([blocks]));
 		} catch (error) {
 			tellError("Couldn't turn the blocks into a synced block", error);
 		}
@@ -433,16 +431,10 @@ export class BlockActions {
 		if (doc == null) {
 			return;
 		}
-		// Each run by its first and last block
-		const ends = this.selection.runsFor(range).flatMap((run) => {
-			const blocks = rangeBlocks(doc, run);
-			const first = blocks[0];
-			const last = blocks.at(-1);
-			return first != null && last != null ? [first, last] : [];
-		});
+		const runs = this.selection.runsFor(range).map((run) => rangeBlocks(doc, run));
 		try {
 			await this.history.takeFrom(
-				() => this.host.moveTo(path, this.env.places(ends)),
+				() => this.host.moveTo(path, this.env.places(runs)),
 				(moved) => ({ title: `Moved to ${moved.title}`, what: 'the move' })
 			);
 		} catch (error) {
@@ -516,7 +508,7 @@ export class BlockActions {
 		}
 		try {
 			await this.history.takeFrom(
-				() => turn(this.env.places([block])),
+				() => turn(this.env.places([[block]])),
 				() => ({ title: 'Turned into a database', what: 'turning it into a database' })
 			);
 		} catch (error) {
