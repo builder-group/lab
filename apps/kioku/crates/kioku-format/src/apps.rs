@@ -281,7 +281,7 @@ pub fn read(text: &str, folder: &str) -> (Option<Manifest>, Vec<Problem>) {
     };
     let mut reader = Reader::default();
     let manifest = reader.manifest(&doc, folder);
-    return (Some(manifest), reader.problems);
+    (Some(manifest), reader.problems)
 }
 
 #[derive(Default)]
@@ -446,7 +446,7 @@ impl Reader {
             }
         }
 
-        return Manifest {
+        Manifest {
             id,
             name,
             version,
@@ -458,7 +458,7 @@ impl Reader {
             blocks,
             views,
             permissions,
-        };
+        }
     }
 
     fn databases(&mut self, doc: &Map<String, Value>) -> Vec<DatabaseShape> {
@@ -526,7 +526,7 @@ impl Reader {
                 properties,
             });
         }
-        return out;
+        out
     }
 
     fn database_key(
@@ -547,7 +547,7 @@ impl Reader {
                 format!("`{key}` isn't one of the app's `databases`. {known}"),
             );
         }
-        return Some(key);
+        Some(key)
     }
 
     fn entry(&mut self, map: &Map<String, Value>, at: &str, example: &str) -> String {
@@ -558,7 +558,7 @@ impl Reader {
                 format!("`{entry}` must be a path inside the app's folder, such as `{example}`, without `..` or a leading `/`."),
             );
         }
-        return entry;
+        entry
     }
 
     fn name(
@@ -581,7 +581,7 @@ impl Reader {
             );
         }
         seen.push(name.clone());
-        return name;
+        name
     }
 
     fn blocks(&mut self, doc: &Map<String, Value>, id: &str, keys: &[&str]) -> Vec<AppBlock> {
@@ -669,7 +669,7 @@ impl Reader {
                 examples,
             });
         }
-        return out;
+        out
     }
 
     fn views(&mut self, doc: &Map<String, Value>, keys: &[&str]) -> Vec<AppView> {
@@ -706,7 +706,7 @@ impl Reader {
                 database,
             });
         }
-        return out;
+        out
     }
 
     fn permissions(&mut self, doc: &Map<String, Value>, keys: &[&str]) -> Vec<Permission> {
@@ -783,7 +783,7 @@ impl Reader {
                 );
             }
         }
-        return out;
+        out
     }
 }
 
@@ -873,7 +873,7 @@ fn origin_problem(origin: &str) -> Option<String> {
             ));
         }
     }
-    return None;
+    None
 }
 
 /// A URL's scheme, host and port, as an origin is compared
@@ -918,20 +918,20 @@ impl Origin {
         if !valid {
             return None;
         }
-        return Some(Origin {
+        Some(Origin {
             scheme,
             host,
             port,
             has_path: !tail.is_empty() && tail != "/",
-        });
+        })
     }
 
     fn effective_port(&self) -> Option<u16> {
-        return self.port.or(match self.scheme.as_str() {
+        self.port.or(match self.scheme.as_str() {
             "https" => Some(443),
             "http" => Some(80),
             _ => None,
-        });
+        })
     }
 
     fn authority(&self) -> String {
@@ -942,7 +942,7 @@ impl Origin {
     }
 
     fn is_local(&self) -> bool {
-        return self.host == "localhost" || self.host == "127.0.0.1";
+        self.host == "localhost" || self.host == "127.0.0.1"
     }
 
     /// Whether `url`'s origin is this declared one: the same scheme and port, and the same host, or a subdomain of a
@@ -958,13 +958,13 @@ impl Origin {
         if self.effective_port() != url.effective_port() {
             return false;
         }
-        return match self.host.strip_prefix("*.") {
+        match self.host.strip_prefix("*.") {
             Some(domain) => url
                 .host
                 .strip_suffix(domain)
                 .is_some_and(|sub| sub.len() > 1 && sub.ends_with('.')),
             None => self.host == url.host,
-        };
+        }
     }
 }
 
@@ -992,21 +992,21 @@ pub fn origin_allowed(manifest: &Manifest, url: &str) -> bool {
     if target.scheme != "https" && !(target.scheme == "http" && target.is_local()) {
         return false;
     }
-    return manifest
+    manifest
         .permissions
         .iter()
         .filter(|p| p.kind == PermissionKind::Network)
         .filter_map(|p| p.network.as_deref())
         .filter(|origin| origin_problem(origin).is_none())
         .filter_map(|origin| Origin::parse(origin, true))
-        .any(|declared| declared.admits(&target));
+        .any(|declared| declared.admits(&target))
 }
 
 /// The origin of `url`, `scheme://host[:port]`, `None` for text that isn't a URL
 #[must_use]
 pub fn origin_of(url: &str) -> Option<String> {
     let origin = Origin::parse(url, false)?;
-    return Some(format!("{}://{}", origin.scheme, origin.authority()));
+    Some(format!("{}://{}", origin.scheme, origin.authority()))
 }
 
 /// What the app holds as words, each permission split by what it allows: `database:days:read`,
@@ -1033,7 +1033,7 @@ pub fn permission_keys(manifest: &Manifest) -> Vec<String> {
     }
     keys.sort();
     keys.dedup();
-    return keys;
+    keys
 }
 
 // MARK: - A block's body
@@ -1098,7 +1098,7 @@ pub fn write_block_body(
     for (key, value) in map {
         doc.insert(Yaml::String(key.clone()), json_yaml(value));
     }
-    return Ok(database::write(&doc));
+    Ok(database::write(&doc))
 }
 
 /// A JSON value as YAML
