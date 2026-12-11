@@ -759,9 +759,6 @@ impl blocks::Cx for Plain {
     fn database_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
         None
     }
-    fn subpage_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
-        None
-    }
     fn date(&self, text: &str) -> Option<crate::notion::values::DateValue> {
         build::local_date(
             text,
@@ -810,9 +807,6 @@ impl blocks::Cx for OnePage {
     }
     fn database_block(&mut self, database: &str) -> Option<kioku_markdown::EditBlock> {
         Plain.database_block(database)
-    }
-    fn subpage_block(&mut self, page: &str) -> Option<kioku_markdown::EditBlock> {
-        Plain.subpage_block(page)
     }
     fn date(&self, text: &str) -> Option<crate::notion::values::DateValue> {
         Plain.date(text)
@@ -1080,7 +1074,7 @@ fn a_database_keeps_its_own_title_and_icon_and_takes_its_pages_place_only_by_tha
     );
     let page = read("daily.md");
     assert!(page.starts_with("---\ntitle: Daily\n"), "{page}");
-    assert!(page.contains("database: daily/daily-db\n"), "{page}");
+    assert!(page.contains("\n[[daily/daily-db]]\n"), "{page}");
     // The page of its title is the database, which has an icon of its container's where it has none
     let database = read("weekly/database.yaml");
     assert!(
@@ -1183,10 +1177,6 @@ fn the_report_counts_each_thing_that_isnt_as_in_notion() {
 - Properties called Name or Title beside the title, with (Notion) after it: 1
 - Title columns with a name of their own, now called Name: 1
 - Values of text properties with formatting or links to the web, now plain text: 1
-
-### Views
-
-- Full-page databases in a page, a link in Notion and now their first view: 1
 "
     );
 }

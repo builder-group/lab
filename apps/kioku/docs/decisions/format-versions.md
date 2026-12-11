@@ -1,7 +1,7 @@
 # Format Versions
 
 Date: 2026-12-01
-Last reviewed: 2026-12-10
+Last reviewed: 2026-12-11
 Status: accepted
 
 ## Context
@@ -27,9 +27,15 @@ A key in each page, next to one in each `database.yaml`. Exact per file, but eve
 
 ### One version for the workspace
 
-`format: 1` in `kioku.yaml` covers every file of the folder: pages, databases and Kioku's fenced blocks. It is one number to check before a write, and one thing to say to a person.
+`format: 1` in `kioku.yaml` covers every file of the folder. It is one number to check before a write, and one thing to say to a person.
 
-This is the current fit.
+This is the current fit, for everything but what Kioku's fenced blocks hold.
+
+### A version in each of Kioku's fenced blocks
+
+A fenced block is data in a form of its own, inside a page that reads without it. Under the workspace's version, a change to the view block would leave an older Kioku unable to edit any page. With one of its own, ` ```kioku.view@1 `, as another owner's block has, only that block waits for a newer Kioku.
+
+This is the current fit for fenced blocks. Containers stay under the workspace's version: their bodies are the page's Markdown.
 
 ### Upgrading a file whenever it is next saved
 
@@ -37,7 +43,8 @@ As Jupyter does. It puts format changes into the person's own versions file by f
 
 ## Decision
 
-- **One version.** `kioku.yaml` holds `format: N` as its first key, which Kioku writes when it makes the file. A workspace without one is in version 1.
+- **One version.** `kioku.yaml` holds `format: N` as its first key, which Kioku writes when it makes the file. A workspace without one is in version 1. It covers the pages' Markdown, `:::` and `{}`, frontmatter and the YAML files.
+- **A fenced block's own version.** Kioku writes ` ```kioku.view@1 ` and ` ```kioku.contents@1 `, and reads one without a version as 1. A block in a version this Kioku doesn't know is kept byte for byte and shows its source under "This block needs a newer Kioku"; the rest of the workspace stays editable. Kioku's blocks follow the rules anyone's do, so those rules are tested on ours.
 - **When it changes.** Only when an older reader would misread or lose something: a key or form removed or renamed. An old name never gets a new meaning, and adding never changes the version, since readers keep what they don't know.
 - **What a reader doesn't know is kept and shown as such.** A filter's operator, a property's type, a fenced block or a key is never dropped by a write around it. A view with a condition Kioku doesn't know says so, since it shows rows the condition would leave out.
 - **Version 1 is frozen by the merge of pull request #83,** where real use starts. Nothing converts files from before it.

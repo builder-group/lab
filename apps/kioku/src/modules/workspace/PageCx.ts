@@ -11,7 +11,8 @@ import {
 } from '@/environment';
 import { blurActive, busyUntil, errorMessage, isoDay, TYPING_SAVE_MS, watchBusy } from '@/lib';
 import { KeyHold } from './key-hold';
-import { pageText, propertyChange, type TPageFile } from './page-file';
+import type { TKeptTyping } from './OpenPages';
+import { isDatabaseFile, ownerPath, pageText, propertyChange, type TPageFile } from './page-file';
 import { pageSettings } from './page-settings';
 // Note: a type only, the workspace makes and keeps its open pages
 import type { WorkspaceCx } from './WorkspaceCx';
@@ -25,28 +26,29 @@ export interface TPageEditor {
 	/** Takes the page's text from disk in place, see `KernelEditorCx.receive` */
 	receive: (
 		text: string,
-		written?: string | null
+		written?: string | null,
+		isOutside?: boolean
 	) => Promise<'applied' | 'unchanged' | 'conflict' | 'stale'>;
 	/** Focuses the editor at its start, or where the caret is for `null`, and types `typed` there */
 	focus: (at: 'start' | null, typed?: string, isCaretBefore?: boolean) => void;
 }
 
-/** Markdown mode's text as its page uses it, the editor module's `TMarkdownTextHandle` */
+/** Text mode's text as its page uses it, the editor module's `TFileTextHandle` */
 export interface TPageText {
 	text: () => string;
 	receive: (text: string) => void;
 }
 
 export interface TPageOptions {
-	/** The tab's page, whose menu the top bar shows and which follows Markdown mode; the side peek's isn't */
+	/** The tab's page, whose menu the top bar shows and which follows text mode; the side peek's isn't */
 	isTab: boolean;
-	/** Whether the page opens in Markdown mode */
-	isMarkdownMode: boolean;
+	/** Whether the page opens in text mode */
+	isTextMode: boolean;
 }
 
 /**
- * One page open in a tab or the peek, made by `WorkspaceCx.openPage` and rendered by `PageView`: its file, its typing
- * on the way to disk, its reads of the file, Markdown mode and the keys held for it. While mounted, the workspace
+ * One page open in a tab or the peek, or a database's `database.yaml` in text mode, made by `WorkspaceCx.openPage` and rendered by `PageView`: its file, its typing
+ * on the way to disk, its reads of the file, text mode and the keys held for it. While mounted, the workspace
  * writes its typing before a command changes its file, moves it along with a rename, and has it read its file again
  * when a write other than its own changed it, see `WriteGateway.refresh`.
  *
@@ -59,11 +61,12 @@ export interface TPageOptions {
  * - The text a save merges from moves on only once the editor took the new text: a save of the editor's older text
  *   keeps the older base, so it merges with the change rather than writing over it. On `conflict` the base stays
  *   too, so the next save, with the person's text in the blocks both changed, takes those lines (`replaced`).
- * - While Markdown mode has the page, reads go to its text, keeping the selection, and the editor falls behind. Once
+ * - While text mode has the page, reads go to its text, keeping the selection, and the editor falls behind. Once
  *   the mode is left, the next read hands the file to the editor, which keeps every block whose bytes are the same.
  * - A save the Markdown engine refused has the editor read the file again through `bodyOnDisk`, outside this
- *   sequence, since it is the editor's save that a read here would wait for. Edits it refuses again stay waiting in
- *   the editor, which every flush tries again, and are told like typing a write couldn't land (`keepRefused`).
+ *   sequence, since it is the editor's save that a read here would wait for. An edit it refuses again is saved as
+ *   plain text (`tellSavedPlain`). Edits it can't save even so stay waiting in the editor, which every flush tries
+ *   again, and are told like typing a write couldn't land (`keepRefused`).
  * - Typing a write couldn't land, for any reason, such as a page deleted meanwhile or a full disk, stays on the page,
  *   which reads show as typed rather than the file, and waits in a toast that writes it
  *   again. The text it merges from stays where it was until it lands.
@@ -72,12 +75,14 @@ export class PageCx {
 	/** The page's path now, which a rename or move changes while the page stays open */
 	readonly $path: ReturnType<typeof createState<string>>;
 	/**
-	 * The file as the page shows it: its header, properties and Markdown mode's text follow it. The editor holds the
+	 * The file as the page shows it: its header, properties and text mode's text follow it. The editor holds the
 	 * text as typed, which this takes as it is saved.
 	 */
 	readonly $file = createState<TPageFile | null>(null);
-	/** Markdown mode's text when it was shown, `null` while the page's editor shows */
-	readonly $markdown = createState<string | null>(null);
+	/** Text mode's text when it was shown, `null` while the page's editor shows */
+	readonly $text = createState<string | null>(null);
+	/** Why the text as typed isn't in the file, such as a database's YAML that doesn't read; `null` while it is */
+	readonly $problem = createState<string | null>(null);
 	/** Whether the page's find bar is open */
 	readonly $isFindOpen = createState(false);
 	/** Full width and Lock page, from the frontmatter */
@@ -86,11 +91,13 @@ export class PageCx {
 
 	private readonly workspace: WorkspaceCx;
 	private editor: TPageEditor | null = null;
-	// Markdown mode's text while it shows, see `setText`
+	// Text mode's text while it shows, see `setText`
 	private text: TPageText | null = null;
-	private isMarkdownMode: boolean;
-	// While Markdown mode has the page, its text is the typing, and the editor lacks it until the mode is left
+	private isTextMode: boolean;
+	// While text mode has the page, its text is the typing, and the editor lacks it until the mode is left
 	private isEditorBehind = false;
+	// Whether the next read is of a change from outside the app, see `reload`
+	private isOutsideChanged = false;
 	// The file with the typing as last saved, which `$file` shows once a read or a property change sets it
 	private file: TPageFile | null = null;
 	// The text this page last wrote or read, which a save of the same text skips
@@ -125,7 +132,7 @@ export class PageCx {
 		this.workspace = workspace;
 		this.$path = createState(path);
 		this.isTab = options.isTab;
-		this.isMarkdownMode = options.isMarkdownMode;
+		this.isTextMode = options.isTextMode;
 	}
 
 	get path(): string {
@@ -135,7 +142,15 @@ export class PageCx {
 	/** Reads the file and joins the workspace's open pages; unmounting writes the typing */
 	mount(): () => void {
 		this.isMounted = true;
-		const leave = this.workspace.openPages.add(this);
+		const { openPages } = this.workspace;
+		const leave = openPages.add(this);
+		const kept = openPages.takeTyping(this.path);
+		if (kept != null) {
+			this.unsaved = kept;
+			this.diskText = kept.base;
+			this.$problem.set(kept.problem);
+			toasts.close(kept.toast);
+		}
 		const stopBusy = watchBusy(
 			`the page ${this.path}`,
 			() => this.pending != null || this.saving != null || this.isReading || this.changing > 0
@@ -150,13 +165,21 @@ export class PageCx {
 		};
 	}
 
+	/** The typing its file couldn't take, once the page closed and flushed, `null` for none */
+	unsavedOnClose(): Omit<TKeptTyping, 'toast'> | null {
+		const problem = this.$problem.get();
+		return this.isMounted || problem == null || this.unsaved == null
+			? null
+			: { ...this.unsaved, problem };
+	}
+
 	/** The page's editor once it is ready, `null` once it is gone */
 	setEditor(editor: TPageEditor | null): void {
 		this.editor = editor;
 		this.focusText();
 	}
 
-	/** Markdown mode's text once it is made, `null` once it is gone */
+	/** Text mode's text once it is made, `null` once it is gone */
 	setText(text: TPageText | null): void {
 		this.text = text;
 	}
@@ -204,7 +227,7 @@ export class PageCx {
 		});
 	}
 
-	/** Markdown mode's text as typed, which goes to disk once typing pauses */
+	/** Text mode's text as typed, which goes to disk once typing pauses */
 	saveText(text: string): void {
 		if (text === this.lastWritten) {
 			return;
@@ -272,16 +295,17 @@ export class PageCx {
 		}
 		window.clearTimeout(pending.timer);
 		this.pending = null;
-		const isMarkdownTyping = this.isEditorBehind;
+		const isTextTyping = this.isEditorBehind;
 		const saving = (async () => {
-			// Only Markdown mode's typing can change the frontmatter, which the panel's properties then follow as typed
+			// Only text mode's typing can change the frontmatter, which the panel's properties then follow as typed
 			let isFrontmatterTyped = false;
-			if (isMarkdownTyping) {
+			if (isTextTyping) {
 				const typed = await commands.readPageFile(pending.text);
-				isFrontmatterTyped = typed.frontmatter !== this.file?.frontmatter;
+				isFrontmatterTyped =
+					isDatabaseFile(this.path) || typed.frontmatter !== this.file?.frontmatter;
 				this.show(typed);
 			}
-			await this.write(pending.text, isMarkdownTyping, isFrontmatterTyped);
+			await this.write(pending.text, isTextTyping, isFrontmatterTyped);
 		})();
 		this.saving = saving;
 		await saving;
@@ -304,7 +328,7 @@ export class PageCx {
 
 	private async write(
 		text: string,
-		isMarkdownTyping: boolean,
+		isTextTyping: boolean,
 		isFrontmatterTyped: boolean
 	): Promise<void> {
 		const base = this.diskText;
@@ -317,7 +341,7 @@ export class PageCx {
 			}
 			// Merged with a write since, such as an agent's: the page shows the file as it is now. The watcher may never
 			// report that write, since the file it finds is the merged one this save wrote.
-			if (wrote === 'merged' || wrote === 'replaced' || (isMarkdownTyping && wrote !== 'written')) {
+			if (wrote === 'merged' || wrote === 'replaced' || (isTextTyping && wrote !== 'written')) {
 				this.reload();
 			}
 		} catch (error) {
@@ -335,7 +359,12 @@ export class PageCx {
 		this.unsaved = { text, base: isDeleted ? null : base };
 		// The next change saves the whole text again
 		this.lastWritten = null;
-		const title = this.workspace.tree.pageTitle(this.path);
+		// Such as YAML that doesn't read, as it doesn't while it is typed: told where it is typed, until it does
+		if (isDatabaseFile(this.path) && isErrorKind(error, 'invalid')) {
+			this.$problem.set(errorMessage(error));
+			return;
+		}
+		const title = this.workspace.tree.pageTitle(ownerPath(this.path));
 		if (isDeleted) {
 			// Such as by an agent or a pull
 			this.tellUnsaved(
@@ -349,6 +378,16 @@ export class PageCx {
 				`${errorMessage(error)} Your typing is kept here until you write it again.`
 			);
 		}
+	}
+
+	/** Tells that a block of the page was saved as plain text, which the Markdown engine couldn't write as it is */
+	tellSavedPlain(): void {
+		toasts.add({
+			title: `Part of “${this.workspace.tree.pageTitle(this.path)}” was saved as plain text`,
+			description:
+				'Kioku couldn’t write your last change as it is here. Its words are saved, and undoing it saves the page as it was.',
+			type: 'error'
+		});
 	}
 
 	/**
@@ -406,7 +445,7 @@ export class PageCx {
 			}
 			// A page written anew shows again wherever its tab went
 			if (unsaved.base == null || !this.isMounted) {
-				this.workspace.tabs.open(path);
+				this.workspace.tabs.open(ownerPath(path));
 			}
 			this.reload();
 		} catch (error) {
@@ -416,6 +455,7 @@ export class PageCx {
 
 	private forgetUnsaved(): void {
 		this.unsaved = null;
+		this.$problem.set(null);
 		if (this.unsavedToast != null) {
 			toasts.close(this.unsavedToast);
 			this.unsavedToast = null;
@@ -425,10 +465,12 @@ export class PageCx {
 	// MARK: - Reading
 
 	/**
-	 * Reads the file again for the editor, or Markdown mode's text, which take the new text in place: when another
-	 * write changed it, a refused write, and switching Markdown mode
+	 * Reads the file again for the editor, or text mode's text, which take the new text in place: when another
+	 * write changed it, a refused write, and switching text mode. A change from outside the app, `isOutside`, shows for
+	 * a moment where the editor takes it, as a rename of the person's own that rewrites a link here doesn't.
 	 */
-	reload(): void {
+	reload(isOutside = false): void {
+		this.isOutsideChanged ||= isOutside;
 		if (this.isReading) {
 			this.isReadQueued = true;
 			return;
@@ -437,7 +479,9 @@ export class PageCx {
 		void (async () => {
 			do {
 				this.isReadQueued = false;
-				await this.read().catch((error: unknown) => console.error(error));
+				const isOutsideRead = this.isOutsideChanged;
+				this.isOutsideChanged = false;
+				await this.read(isOutsideRead).catch((error: unknown) => console.error(error));
 			} while (this.isReadQueued && this.isMounted);
 			this.isReading = false;
 		})();
@@ -452,7 +496,7 @@ export class PageCx {
 		await this.reading;
 	}
 
-	private async read(): Promise<void> {
+	private async read(isOutside: boolean): Promise<void> {
 		for (let tries = 0; tries < MAX_TRIES && this.isMounted; tries++) {
 			let text: string | null;
 			let read: PageRead | null;
@@ -494,8 +538,8 @@ export class PageCx {
 			}
 			this.readBody =
 				read != null && parsed === read.file ? { body: read.file.body, parsed: read.body } : null;
-			if (this.isMarkdownMode && text != null && parsed != null) {
-				// Every text Markdown mode had is written, so its text is what this page last wrote
+			if (this.isTextMode && text != null && parsed != null) {
+				// Every text the mode had is written, so its text is what this page last wrote
 				this.isEditorBehind = true;
 				this.diskText = disk;
 				this.lastWritten = text;
@@ -504,7 +548,7 @@ export class PageCx {
 				if (shown != null) {
 					shown.receive(text);
 				} else {
-					this.$markdown.set(text);
+					this.$text.set(text);
 				}
 				return;
 			}
@@ -519,10 +563,10 @@ export class PageCx {
 				this.lastWritten = text;
 				this.isEditorBehind = false;
 				this.show(parsed);
-				this.$markdown.set(null);
+				this.$text.set(null);
 				return;
 			}
-			const received = await receive(parsed.body, written);
+			const received = await receive(parsed.body, written, isOutside);
 			if (!this.isMounted || received === 'stale' || this.changing > 0) {
 				continue;
 			}
@@ -533,7 +577,7 @@ export class PageCx {
 			this.isEditorBehind = false;
 			// The header and properties follow the file; the editor keeps its own state
 			this.show(parsed);
-			this.$markdown.set(null);
+			this.$text.set(null);
 			return;
 		}
 	}
@@ -551,18 +595,18 @@ export class PageCx {
 		this.$file.set(file);
 	}
 
-	// MARK: - Markdown mode
+	// MARK: - Text mode
 
 	/**
 	 * Shows the page's file as Markdown text, or the page's editor again, through a read, one at a time with the
 	 * others: entering writes the editor's typing and shows the file, leaving writes the text's typing and hands the
 	 * file to the editor. Answers whether the mode changed.
 	 */
-	setMarkdownMode(isOn: boolean): boolean {
-		if (this.isMarkdownMode === isOn) {
+	setTextMode(isOn: boolean): boolean {
+		if (this.isTextMode === isOn) {
 			return false;
 		}
-		this.isMarkdownMode = isOn;
+		this.isTextMode = isOn;
 		this.reload();
 		return true;
 	}
@@ -572,7 +616,7 @@ export class PageCx {
 	/**
 	 * Changes properties through Rust, which rewrites only their lines in the file as it is, after the page's typing.
 	 * The page shows the new values as soon as Rust answers how it writes them (`with_properties`), and then takes the
-	 * text Rust wrote, without reloading its editor. In Markdown mode the text reads the file again once Rust wrote it,
+	 * text Rust wrote, without reloading its editor. In text mode the text reads the file again once Rust wrote it,
 	 * and typing meanwhile merges with the change. `shown` is what else of the page shows with the new values, before
 	 * Rust reads the new text. Changes show in the order they were made, each from what the one before shows.
 	 */
@@ -737,7 +781,7 @@ export class PageCx {
 	/**
 	 * The keys typed for the title of a page just made since it was asked for, as Notion takes them, once: the title's
 	 * line, and whether an Enter followed, after which the keys go on in the text, see `goOnInText`. `null` for a page
-	 * opened any other way, and when the title can't be typed in, such as in Markdown mode, which drops the keys.
+	 * opened any other way, and when the title can't be typed in, such as in text mode, which drops the keys.
 	 */
 	takeTitleKeys(canType: boolean): { title: string; isGoingOn: boolean } | null {
 		const hold = this.workspace.newPageHold.take(this.path);
@@ -803,7 +847,7 @@ function tellReplaced(workspace: WorkspaceCx, path: string): void {
 		names.length > 0 ? `${named.charAt(0).toUpperCase()}${named.slice(1)}` : 'Another edit';
 	toasts.add({
 		title: `Your typing replaced part of ${names.length > 0 ? `${named}'s edit` : 'another edit'}`,
-		description: `${who} changed the same lines of ${workspace.tree.pageTitle(path)} while you typed. Your text is there now.`,
+		description: `${who} changed the same lines of ${workspace.tree.pageTitle(ownerPath(path))} while you typed. Your text is there now.`,
 		type: 'warning'
 	});
 }

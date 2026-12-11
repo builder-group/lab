@@ -7,7 +7,7 @@ use super::write::{create, plan_write, write};
 use super::{Author, Base, Done, Failed, Merge, Step, Touched, Wrote};
 use crate::common::KiokuError;
 use crate::environment::git;
-use crate::modules::database::edit::{in_page, ViewBlockChange};
+use crate::modules::database::edit::{in_page, ViewBlockEdit};
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
 use crate::modules::files::names::free_path;
@@ -134,14 +134,14 @@ pub(super) fn edit_embedded_view(
     root: &Path,
     author: &Author,
     path: String,
-    (anchor, view, tab): (Option<String>, usize, Option<usize>),
+    (anchor, view): (Option<String>, usize),
     base: Base,
-    change: &ViewBlockChange,
+    edit: &ViewBlockEdit,
 ) -> Result<Step, Failed> {
     let text = base_text(root, &path, &base)?;
     let schemas = Schemas::load(root)?;
-    let written = in_page(&text, anchor.as_deref(), view, tab, &schemas, change)
-        .map_err(KiokuError::invalid)?;
+    let written =
+        in_page(&text, anchor.as_deref(), view, &schemas, edit).map_err(KiokuError::invalid)?;
     return write_all(
         root,
         author,

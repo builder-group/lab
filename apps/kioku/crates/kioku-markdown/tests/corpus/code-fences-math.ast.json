@@ -2,15 +2,15 @@
   "document": {
     "blocks": [
       {
-        "info": "kioku.view",
-        "name": "kioku.view",
+        "info": "kioku.view@1",
+        "name": "kioku.view@1",
         "source": [
-          14,
-          57
+          16,
+          59
         ],
         "span": [
           0,
-          60
+          62
         ],
         "text": "database: Projects\nviews:\n  - name: Active\n",
         "type": "fenced_block"
@@ -24,19 +24,19 @@
             }
           ],
           "span": [
-            77,
-            89
+            79,
+            91
           ]
         },
         "info": "kioku.chart {height=200}",
         "name": "kioku.chart",
         "source": [
-          90,
-          105
+          92,
+          107
         ],
         "span": [
-          62,
-          108
+          64,
+          110
         ],
         "text": "source: Habits\n",
         "type": "fenced_block"
@@ -46,12 +46,12 @@
         "info": "mermaid",
         "lang": "mermaid",
         "source": [
-          121,
-          140
+          123,
+          142
         ],
         "span": [
-          110,
-          143
+          112,
+          145
         ],
         "text": "graph TD\n  A --> B\n",
         "type": "code"
@@ -61,12 +61,12 @@
         "info": "rust title=\"main.rs\"",
         "lang": "rust",
         "source": [
-          169,
-          182
+          171,
+          184
         ],
         "span": [
-          145,
-          185
+          147,
+          187
         ],
         "text": "fn main() {}\n",
         "type": "code"
@@ -74,12 +74,12 @@
       {
         "fenced": true,
         "source": [
-          191,
-          219
+          193,
+          221
         ],
         "span": [
-          187,
-          222
+          189,
+          224
         ],
         "text": "tilde fence with ``` inside\n",
         "type": "code"
@@ -87,24 +87,24 @@
       {
         "fenced": true,
         "source": [
-          228,
-          270
+          230,
+          272
         ],
         "span": [
-          224,
-          273
+          226,
+          275
         ],
         "text": "[[Not a link]] and @2026-12-02 in a fence\n",
         "type": "code"
       },
       {
         "source": [
-          278,
-          294
+          280,
+          296
         ],
         "span": [
-          275,
-          296
+          277,
+          298
         ],
         "text": "x^2 + y^2 = z^2\n",
         "type": "math"
@@ -115,41 +115,41 @@
             "content": [
               {
                 "span": [
-                  300,
-                  310
+                  302,
+                  312
                 ],
                 "text": "In a list:",
                 "type": "text"
               }
             ],
             "span": [
-              300,
-              310
+              302,
+              312
             ],
             "type": "paragraph"
           },
           {
-            "info": "kioku.view",
-            "name": "kioku.view",
+            "info": "kioku.view@1",
+            "name": "kioku.view@1",
             "source": [
-              328,
-              346
+              332,
+              350
             ],
             "span": [
-              314,
-              351
+              316,
+              355
             ],
             "text": "database: Tasks\n",
             "type": "fenced_block"
           },
           {
             "source": [
-              358,
-              366
+              362,
+              370
             ],
             "span": [
-              355,
-              370
+              359,
+              374
             ],
             "text": "a = b\n",
             "type": "math"
@@ -160,18 +160,18 @@
           "delimiter": "-",
           "kind": "bullet",
           "span": [
-            298,
-            370
+            300,
+            374
           ],
           "tight": false
         },
         "marker": [
-          298,
-          299
+          300,
+          301
         ],
         "span": [
-          298,
-          370
+          300,
+          374
         ],
         "type": "item"
       },
@@ -182,20 +182,20 @@
             "info": "js",
             "lang": "js",
             "source": [
-              380,
-              392
+              384,
+              396
             ],
             "span": [
-              374,
-              397
+              378,
+              401
             ],
             "text": "quoted();\n",
             "type": "code"
           }
         ],
         "span": [
-          372,
-          397
+          376,
+          401
         ],
         "type": "quote"
       },
@@ -204,12 +204,12 @@
         "info": "md",
         "lang": "md",
         "source": [
-          406,
-          420
+          410,
+          424
         ],
         "span": [
-          399,
-          424
+          403,
+          428
         ],
         "text": "```nested\n```\n",
         "type": "code"
@@ -220,12 +220,12 @@
         "info": "unclosed",
         "lang": "unclosed",
         "source": [
-          438,
-          465
+          442,
+          469
         ],
         "span": [
-          426,
-          465
+          430,
+          469
         ],
         "text": "runs to the end of the page\n",
         "type": "code"
@@ -237,24 +237,24 @@
     "dates": [],
     "fences": [
       {
-        "name": "kioku.view",
+        "name": "kioku.view@1",
         "span": [
           0,
-          60
+          62
         ]
       },
       {
         "name": "kioku.chart",
         "span": [
-          62,
-          108
+          64,
+          110
         ]
       },
       {
-        "name": "kioku.view",
+        "name": "kioku.view@1",
         "span": [
-          314,
-          351
+          316,
+          355
         ]
       }
     ],

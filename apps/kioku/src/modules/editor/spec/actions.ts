@@ -1,4 +1,5 @@
 import React from 'react';
+import type { TActionPress } from '@/components';
 import type { TBlockAction } from './types';
 
 /*
@@ -8,19 +9,20 @@ import type { TBlockAction } from './types';
  */
 
 /** Sends `id` to the parts of the block drawn by `block`, answering whether one of them carried it out */
-export function runBlockAction(block: Element, id: string): boolean {
-	const event = new CustomEvent<string>(BLOCK_ACTION_EVENT, { detail: id, cancelable: true });
+export function runBlockAction(block: Element, id: string, press?: TActionPress): boolean {
+	const detail: TBlockActionDetail = { id, press };
+	const event = new CustomEvent(BLOCK_ACTION_EVENT, { detail, cancelable: true });
 	block.dispatchEvent(event);
 	return event.defaultPrevented;
 }
 
 /**
- * Calls `onAction` with the id of each action sent to the block holding `ref`'s element; it answers whether it
- * carried the action out
+ * Calls `onAction` with the id of each action sent to the block holding `ref`'s element, and the click or key that
+ * ran it from the menu; it answers whether it carried the action out
  */
 export function useBlockAction(
 	ref: React.RefObject<HTMLElement | null>,
-	onAction: (id: string) => boolean
+	onAction: (id: string, press?: TActionPress) => boolean
 ): void {
 	const handlerRef = React.useRef(onAction);
 	React.useEffect(() => {
@@ -32,7 +34,8 @@ export function useBlockAction(
 			return;
 		}
 		const listener = (event: Event): void => {
-			if (event.target === block && handlerRef.current((event as CustomEvent<string>).detail)) {
+			const { id, press } = (event as CustomEvent<TBlockActionDetail>).detail;
+			if (event.target === block && handlerRef.current(id, press)) {
 				event.preventDefault();
 			}
 		};
@@ -42,6 +45,11 @@ export function useBlockAction(
 }
 
 const BLOCK_ACTION_EVENT = 'kioku-block-action';
+
+interface TBlockActionDetail {
+	id: string;
+	press?: TActionPress;
+}
 
 /**
  * Caption, as Notion's media and links have it, the one action every block with a caption shares: its row and key in

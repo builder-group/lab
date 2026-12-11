@@ -1,5 +1,16 @@
 import type { Locator } from '@playwright/test';
-import { box, clickOnHover, editor, expect, openRow, sidebar, test } from '../test';
+import {
+	box,
+	clickOnHover,
+	editor,
+	expect,
+	linkedView,
+	noteTints,
+	openPage,
+	openRow,
+	sidebar,
+	test
+} from '../test';
 
 test.describe('new databases', () => {
 	test('should make a database in the page from /database, named as typed, and show it there @smoke', async ({
@@ -30,7 +41,7 @@ test.describe('new databases', () => {
 		await expect(page.getByRole('region', { name: /^Pantry · / })).toBeVisible();
 		await expect
 			.poll(() => workspace.read('welcome.md'))
-			.toContain('```kioku.view\ndatabase: welcome/pantry\n```');
+			.toContain('```kioku.view@1\ndatabase: welcome/pantry\n```');
 	});
 
 	test('should offer the databases there are before a new one, for what is typed and for a linked view', async ({
@@ -63,10 +74,30 @@ test.describe('new databases', () => {
 		await expect(options.last()).toHaveAccessibleName('New database');
 		await page.keyboard.type('reading');
 		await page.keyboard.press('Enter');
-		await expect(page.getByRole('region', { name: /^Reading list · / })).toBeVisible();
+		const view = page.getByRole('region', { name: /^Reading list · / });
+		await expect(view).toHaveAccessibleName('Reading list · Table');
 		await expect
 			.poll(() => workspace.read('welcome.md'))
-			.toContain('```kioku.view\ndatabase: reading-list\n```');
+			.toContain(linkedView('Table', 'reading-list'));
+		// Its one view is the block's own, so no tab names it, and the ↗ says it is linked
+		await expect(view.getByRole('img', { name: 'Linked view of Reading list' })).toBeVisible();
+		await expect(view.getByRole('button', { name: 'All', exact: true })).toHaveCount(0);
+
+		// Notion's New view: a plain table, or a copy of one of the database's views
+		const views = page.getByRole('dialog', { name: 'New view' });
+		await expect(views.getByText('Views on Reading list')).toBeVisible();
+		await expect(views.getByRole('option', { name: 'New table view' })).toHaveAttribute(
+			'data-highlighted'
+		);
+		await page.keyboard.type('fin');
+		await page.keyboard.press('Enter');
+		await expect(views).toBeHidden();
+		await expect(view).toHaveAccessibleName('Reading list · Finished');
+		await expect
+			.poll(() => workspace.read('welcome.md'))
+			.toContain(
+				linkedView('Finished', 'reading-list', 'filter:', '  - property: Status', '    is: Done')
+			);
 	});
 
 	test('should name a database made in the page in its title, with its + and no tab repeating its view, as Notion does', async ({
@@ -91,17 +122,21 @@ test.describe('new databases', () => {
 			undefined,
 			{ polling: 'raf' }
 		);
+		const tinted = await noteTints(page);
 		await page.keyboard.type('Trips');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('welcome/trips/database.yaml')).toBe(true);
 		await expect.poll(() => workspace.exists('welcome/untitled')).toBe(false);
 		await expect
 			.poll(() => workspace.read('welcome.md'))
-			.toContain('```kioku.view\ndatabase: welcome/trips\n```');
+			.toContain('```kioku.view@1\ndatabase: welcome/trips\n```');
 		// The title lands just after the link that names the database's folder
 		await expect
 			.poll(() => workspace.read('welcome/trips/database.yaml'))
 			.toContain('title: Trips\n');
+		// The person's own change, so the block isn't tinted as one from outside; alone in the page, it needs no order
+		expect(await tinted()).toEqual([]);
+		expect(await workspace.read('welcome.md')).not.toContain('order:');
 
 		const view = page.getByRole('region', { name: 'Trips · Table' });
 		await expect(view.getByRole('button', { name: 'Add a property' })).toBeVisible();
@@ -125,17 +160,38 @@ test.describe('new databases', () => {
 			.toBeLessThanOrEqual(2);
 	});
 
+	test('should take the caret in an unnamed database’s title in the page from a click on its gray name', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		const text = editor(page).getByText('The pantry still has one jar of marmalade.');
+		await text.click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/database');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('option', { name: 'New database' })).toBeVisible();
+		await page.keyboard.press('Enter');
+		const title = page.getByRole('textbox', { name: 'Database title' });
+		await expect(title).toBeFocused();
+		await text.click();
+		await expect(title).not.toBeFocused();
+
+		await title.click();
+		await page.keyboard.type('Trips');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read('welcome.md'))
+			.toContain('```kioku.view@1\ndatabase: welcome/trips\n```');
+	});
+
 	test('should keep a column width dragged in a database view in the page, in its block', async ({
 		page,
 		workspace
 	}) => {
-		await workspace.write(
-			'shelf.md',
-			'---\ntitle: Shelf\n---\nBooks\n\n```kioku.view\ndatabase: reading-list\n```\n'
-		);
-		workspace.commit();
-		await workspace.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+		await openPage(page, workspace, 'Shelf', `Books\n\n${linkedView('Wide', 'reading-list')}`);
 		const edge = editor(page).getByRole('separator', { name: 'Resize Author' });
 		const width = Number(await edge.getAttribute('aria-valuenow'));
 		const at = await box(edge);
@@ -144,8 +200,8 @@ test.describe('new databases', () => {
 		await page.mouse.move(at.x + at.width / 2 + 60, at.y + at.height / 2, { steps: 5 });
 		await page.mouse.up();
 		await expect
-			.poll(() => workspace.read('shelf.md'))
-			.toContain(`widths:\n  Author: ${String(width + 60)}\n`);
+			.poll(() => workspace.read('Shelf.md'))
+			.toContain(`    widths:\n      Author: ${String(width + 60)}\n`);
 		await expect(edge).toHaveAttribute('aria-valuenow', String(width + 60));
 	});
 

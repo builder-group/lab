@@ -5,7 +5,7 @@
 
 use crate::common::format_words;
 use crate::modules::database::dates;
-use crate::modules::database::definition::{GroupSort, OpenPagesIn, ViewType};
+use crate::modules::database::definition::{GroupSort, OpenPagesIn, SortDirection, ViewType};
 use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::{Kind, Schema, StatusGroup};
 use crate::modules::database::view_query;
@@ -34,14 +34,12 @@ pub const OPERATORS: &[(&str, &str)] = &[
     ("within", "within"),
     ("in_group", "in_group"),
     ("is_empty", "is_empty"),
-    ("is_not_empty", "is_not_empty"),
 ];
 
 /// Whether a condition written with `op` compares its property's values, so that its value may name an option:
 /// any operator but a status group's and emptiness's
 pub fn compares_values(op: &str) -> bool {
-    return OPERATORS.iter().any(|(name, _)| *name == op)
-        && !matches!(op, "in_group" | "is_empty" | "is_not_empty");
+    return OPERATORS.iter().any(|(name, _)| *name == op) && !matches!(op, "in_group" | "is_empty");
 }
 
 /// The index's operator by its name
@@ -125,12 +123,17 @@ fn checked_filter(
             operator_list()
         ));
     };
-    // `is_empty: false` reads as "is not empty"
-    if op == "is_empty" && value == json!(false) {
-        op = "is_not_empty";
-    }
     let is_waiting = view_query::waits_for_value(&value);
-    if op == "is_empty" || op == "is_not_empty" {
+    if op == "is_empty" {
+        match value {
+            Value::Bool(true) => {}
+            Value::Bool(false) => op = "is_not_empty",
+            _ => {
+                return Err(format!(
+                    "The filter \"{label} is_empty\" takes true or false"
+                ));
+            }
+        }
         value = Value::Null;
     } else if is_waiting && is_view {
         return Ok(json!({ "property": property, "op": op, "value": Value::Null }));
@@ -204,21 +207,25 @@ fn relative_days() -> Vec<&'static str> {
     return dates::RELATIVE_DAYS.iter().map(|day| day.name).collect();
 }
 
-/// A sort in the index's form, from `order: descending` or `descending: true`
+/// A sort in the index's form, a mapping of `property` and `direction`
 pub fn sort(schema: &Schema, folder: &str, sort: &Value) -> Result<Value, String> {
     let property = property(schema, folder, sort.get("property"))?;
-    let descending = match (sort.get("descending"), sort.get("order")) {
-        (Some(Value::Bool(descending)), _) => *descending,
-        (None, Some(Value::String(order))) if order == "descending" => true,
-        (None, Some(Value::String(order))) if order == "ascending" => false,
-        (None, None) => false,
-        _ => {
-            return Err(format!(
-                "A sort is {{\"property\": \"Rating\", \"order\": \"descending\"}}, not {sort}"
-            ))
-        }
+    let direction = match sort.get("direction") {
+        None => Some(SortDirection::Ascending),
+        Some(word) => word.as_str().and_then(SortDirection::parse),
     };
-    return Ok(json!({ "property": property, "descending": descending }));
+    let is_known = sort.as_object().is_some_and(|sort| {
+        sort.keys()
+            .all(|key| key == "property" || key == "direction")
+    });
+    return match direction {
+        Some(direction) if is_known => {
+            Ok(json!({ "property": property, "direction": direction.name() }))
+        }
+        _ => Err(format!(
+            "A sort is {{\"property\": \"Rating\", \"direction\": \"descending\"}}, not {sort}"
+        )),
+    };
 }
 
 /// The property a filter or sort names: `None` for the title, which views call `title`
@@ -314,11 +321,11 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`sort` is a list such as [{{property: Date, order: descending}}], not {other}"
+                "`sort` is a list such as [{{property: Date, direction: descending}}], not {other}"
             ))
         }
     }
-    for key in ["group_by", "sub_group"] {
+    for key in ["group_by", "sub_group_by"] {
         grouping(schema, folder, key, view.get(key))?;
     }
     match view.get("open") {
@@ -327,6 +334,18 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
         Some(other) => {
             return Err(format!(
                 "`open` is side_peek, center_peek or full_page, not {other}"
+            ))
+        }
+    }
+    match view.get("limit") {
+        None | Some(Value::Null) => {}
+        Some(limit)
+            if limit
+                .as_u64()
+                .is_some_and(|n| n > 0 && u32::try_from(n).is_ok()) => {}
+        Some(other) => {
+            return Err(format!(
+                "`limit` is how many rows show before Load more, such as 25, not {other}"
             ))
         }
     }
@@ -347,6 +366,15 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
         match view.get(key) {
             None | Some(Value::Null | Value::Bool(_)) => {}
             Some(other) => return Err(format!("`{key}` is true or false, not {other}")),
+        }
+    }
+    match view.get("frozen_columns") {
+        None | Some(Value::Null) => {}
+        Some(count) if count.as_u64().is_some_and(|n| u32::try_from(n).is_ok()) => {}
+        Some(other) => {
+            return Err(format!(
+                "`frozen_columns` is how many columns from the title stay in place, such as 2, not {other}"
+            ))
         }
     }
     match view.get("widths") {
@@ -372,11 +400,10 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
     return Ok(());
 }
 
-/// A view's `group_by:` or `sub_group:`, `key`, names a property the database has, in one of its forms
+/// A view's `group_by:` or `sub_group_by:`, `key`, names a property the database has, in one of its forms
 fn grouping(schema: &Schema, folder: &str, key: &str, value: Option<&Value>) -> Result<(), String> {
     match value {
         None | Some(Value::Null) => {}
-        Some(Value::String(none)) if none == "none" => {}
         Some(name @ Value::String(_)) => {
             property(schema, folder, Some(name))?;
         }
@@ -405,11 +432,11 @@ fn grouping(schema: &Schema, folder: &str, key: &str, value: Option<&Value>) -> 
                 return Err(format!("`colors` in `{key}` is true or false"));
             }
             if !matches!(
-                group.get("hidden"),
+                group.get("hide"),
                 None | Some(Value::Null | Value::Array(_))
             ) {
                 return Err(format!(
-                    "`hidden` in `{key}` is a list of the groups a view hides, such as [Done, null]"
+                    "`hide` in `{key}` is a list of the groups a view hides, such as [Done, null]"
                 ));
             }
         }
@@ -516,7 +543,13 @@ mod tests {
             "{error}"
         );
         let error = check(json!({ "property": "Date", "within": "next_decade" })).unwrap_err();
-        assert!(error.contains("past_year"), "{error}");
+        assert!(error.contains("past_365_days"), "{error}");
+        for (op, value) in [("is_not_empty", json!(true)), ("is_empty", json!("yes"))] {
+            assert!(
+                check(json!({ "property": "Date", op: value })).is_err(),
+                "{op}"
+            );
+        }
         let error = check(json!({ "property": "Date", "after": "next week" })).unwrap_err();
         assert!(error.contains("today"), "{error}");
         let error = check(json!({ "property": "Rating", "in_group": "doing" })).unwrap_err();
@@ -545,7 +578,7 @@ mod tests {
     fn views_name_unknown_columns_groups_and_sorts() {
         let schema = schema();
         let check = |view: Value| view_check(&schema, view);
-        check(json!({ "name": "Inbox", "type": "gallery", "columns": ["title", "Status"], "group_by": "none",
+        check(json!({ "name": "Inbox", "type": "gallery", "columns": ["title", "Status"], "group_by": "Status",
             "filter": { "any": [{ "property": "Status", "in_group": "doing" }] } }))
         .unwrap();
         let error = check(json!({ "columns": ["Status", "Score"] })).unwrap_err();
@@ -562,7 +595,7 @@ mod tests {
         assert!(check(json!({ "type": "kanban" }))
             .unwrap_err()
             .contains("table, board, list"));
-        check(json!({ "type": "board", "group_by": { "property": "Status", "hidden": ["Doing", null] } })).unwrap();
+        check(json!({ "type": "board", "group_by": { "property": "Status", "hide": ["Doing", null] } })).unwrap();
         check(json!({ "open": "center_peek", "wrap": ["Status"],
             "group_by": { "property": "Status", "sort": "descending", "colors": false } }))
         .unwrap();
@@ -577,7 +610,10 @@ mod tests {
         assert!(check(json!({ "show_page_icon": "no" }))
             .unwrap_err()
             .contains("`show_page_icon`"));
-        check(json!({ "widths": { "title": 280, "Status": 120 } })).unwrap();
+        check(json!({ "widths": { "title": 280, "Status": 120 }, "frozen_columns": 2 })).unwrap();
+        assert!(check(json!({ "frozen_columns": -1 }))
+            .unwrap_err()
+            .contains("`frozen_columns`"));
         assert!(check(json!({ "widths": { "Notes": 120 } }))
             .unwrap_err()
             .contains("`widths`"));
@@ -600,14 +636,14 @@ mod tests {
             sort(
                 &schema,
                 "Media",
-                &json!({ "property": "Date", "order": "descending" })
+                &json!({ "property": "Date", "direction": "descending" })
             )
             .unwrap(),
-            json!({ "property": "Date", "descending": true })
+            json!({ "property": "Date", "direction": "descending" })
         );
         assert_eq!(
             sort(&schema, "Media", &json!({ "property": "title" })).unwrap(),
-            json!({ "property": null, "descending": false })
+            json!({ "property": null, "direction": "ascending" })
         );
         assert!(sort(
             &schema,

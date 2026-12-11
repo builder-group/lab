@@ -16,7 +16,7 @@ use super::client::ApiError;
 use super::fetch::{file_key, file_url, id, Missing, Model, ORIGINAL};
 use super::schema::{self, Kind, Schema, Stored};
 use super::store::{Api, Request};
-use super::views::{self, Scope};
+use super::views::{self, Scope, View};
 use super::Rules;
 use crate::notion::values::{yaml_date, DateValue};
 use crate::stage::{
@@ -124,8 +124,6 @@ pub struct Build<'a> {
     bare_wrappers: HashSet<String>,
     own_sources: HashMap<String, Vec<String>>,
     schemas: HashMap<String, Schema>,
-    /// Saved views' names in each database, Notion's order
-    view_names: HashMap<String, Vec<String>>,
     /// People's names by user id, from the people properties of every page
     people: HashMap<String, String>,
     summary: Summary,
@@ -177,7 +175,6 @@ impl<'a> Build<'a> {
             bare_wrappers: HashSet::new(),
             own_sources: HashMap::new(),
             schemas: HashMap::new(),
-            view_names: HashMap::new(),
             people: people(model),
             summary: Summary::default(),
             changes: BTreeMap::new(),
@@ -905,7 +902,7 @@ impl<'a> Build<'a> {
                         converted.name = format!("{base} {n}");
                     }
                     names.push(converted.name.clone());
-                    lines.extend(views::saved_view_lines(&converted));
+                    lines.extend(views::view_lines(&converted, None));
                 }
                 Err(what) => self.no_layout(&what),
             }
@@ -917,7 +914,6 @@ impl<'a> Build<'a> {
                 out.push('\n');
             }
         }
-        self.view_names.insert(source.to_string(), names);
         let default = self
             .model
             .templates_of
@@ -997,8 +993,11 @@ impl<'a> Build<'a> {
             }
         }
         if let Some(order) = self.orders.get(page) {
-            let names: Vec<String> = order.iter().map(|n| yaml::string_scalar(n, true)).collect();
-            frontmatter.push_str(&format!("{}: [{}]\n", order::KEY, names.join(", ")));
+            frontmatter.push_str(&format!("{}:\n", order::KEY));
+            for name in order {
+                let name = yaml::string_scalar(name, false);
+                frontmatter.push_str(&format!("  - {name}\n"));
+            }
         }
         if let Some(created) = self.created(page) {
             frontmatter.push_str(&format!("{CREATED_KEY}: {created}\n"));
@@ -1312,21 +1311,12 @@ impl<'a> Build<'a> {
             .get(database)
             .is_some_and(|s| !s.is_empty());
         let yaml = if is_own {
-            let object = &self.model.databases[database];
-            if object["is_inline"].as_bool() != Some(true) {
-                self.changed(
-                    Area::Views,
-                    "Full-page databases in a page, a link in Notion and now their first view",
-                );
+            // A full-page database is a link in its page, as a subpage is
+            if self.model.databases[database]["is_inline"].as_bool() != Some(true) {
+                return Some(blocks::link_line(&self.link_to(database)?));
             }
-            let source = self.database_source.get(database)?.clone();
-            let folder = self.source_folder.get(&source)?.clone();
-            let saved = self
-                .view_names
-                .get(&source)
-                .and_then(|v| v.first())
-                .cloned();
-            views::block_yaml(&folder, saved.as_deref(), None)
+            let source = self.database_source.get(database)?;
+            views::inline_yaml(self.source_folder.get(source)?)
         } else {
             // A linked view: Notion answers its database with no data sources of its own, and each of its views
             // names the data source it shows
@@ -1344,23 +1334,25 @@ impl<'a> Build<'a> {
                 self.summary.missing_views += 1;
                 return None;
             };
-            // Each of the linked view's views is a tab, also a single one, which so keeps its name and shows alone,
-            // as in Notion
-            if let Some(yaml) = self.tabs_block(&views_of, page) {
-                self.summary.views += 1;
-                return Some(view_fence(yaml));
+            let mut views = self.linked_views(&views_of, page);
+            if views.is_empty() {
+                // Every view of a kind Kioku doesn't have: the rows, as the first view a person would make
+                let view = View {
+                    name: "Table".to_string(),
+                    ..View::default()
+                };
+                views.push((folder, view));
             }
-            views::block_yaml(&folder, None, None)
+            views::linked_yaml(&views)
         };
         self.summary.views += 1;
         Some(view_fence(yaml))
     }
 
-    /// A linked view's views as one block with `tabs:`, each tab showing the data source its view names. Tabs of a
-    /// database the integration can't read and tabs of a layout Kioku doesn't have are left out and counted;
-    /// `None` when no tab is left.
-    fn tabs_block(&mut self, views_of: &[Value], page: &str) -> Option<String> {
-        let mut tabs = Vec::new();
+    /// A linked view's views, each with the folder of the database it names. Those of a database the integration can't
+    /// read and of a layout Kioku doesn't have are left out and counted.
+    fn linked_views(&mut self, views_of: &[Value], page: &str) -> Vec<(String, View)> {
+        let mut linked = Vec::new();
         for notion_view in views_of {
             let folder = notion_view["data_source_id"]
                 .as_str()
@@ -1386,12 +1378,12 @@ impl<'a> Build<'a> {
             match views::convert(notion_view, &scope) {
                 Ok(view) => {
                     self.count_view_notes(&view);
-                    tabs.push((folder, view));
+                    linked.push((folder, view));
                 }
                 Err(layout) => self.no_layout(&layout),
             }
         }
-        (!tabs.is_empty()).then(|| views::tabs_yaml(&tabs))
+        linked
     }
 
     /// The link target of a page or database by its Notion id, as writers write links: a page's full path, or a
@@ -1850,14 +1842,6 @@ impl Cx for PageCx<'_, '_> {
             return None;
         }
         self.build.database_view(database, &self.page.clone())
-    }
-
-    fn subpage_block(&mut self, page: &str) -> Option<EditBlock> {
-        if !self.build.bare_wrappers.contains(page) {
-            return None;
-        }
-        let database = self.build.wrapper.get(page)?.clone();
-        self.build.database_view(&database, &self.page.clone())
     }
 
     fn date(&self, text: &str) -> Option<DateValue> {

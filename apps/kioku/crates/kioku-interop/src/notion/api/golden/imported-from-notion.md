@@ -9,8 +9,8 @@ Imported from Notion's API on DATE.
 | Databases | 8 |
 | Rows | 12 |
 | Relation links | 5 resolved, 0 to pages not imported |
-| Links to pages and databases | 10 resolved, 3 to what wasn't imported, kept as links to Notion |
-| View blocks | 5 |
+| Links to pages and databases | 11 resolved, 3 to what wasn't imported, kept as links to Notion |
+| View blocks | 4 |
 | Files | 7 |
 | Files that couldn't be downloaded | 2 |
 | Pages and databases the integration couldn't read | 2 |
@@ -34,7 +34,6 @@ Imported from Notion's API on DATE.
 
 - Calendars, which Kioku shows as tables: 1
 - Filters on a status named as its group, read as the group: 1
-- Full-page databases in a page, a link in Notion and now their first view: 1
 - Groups by a date's week, month or year, a text's first letter or a status's group, now by each value: 1
 - Quick filters, now filters of the view itself: 1
 - Timelines, which Kioku shows as tables: 1

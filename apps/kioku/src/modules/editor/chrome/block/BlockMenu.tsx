@@ -25,6 +25,7 @@ import {
 	TrashIcon,
 	useListNavigation,
 	useSubmenuAim,
+	type TActionPress,
 	type TIcon,
 	type TPopoverContentProps,
 	type TSubmenuAim
@@ -234,12 +235,12 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 		setSubmenu(kind);
 	};
 	const actions: TAction[] = [
-		...info.own.map((action) => ({
+		...info.own.map((action): TAction => ({
 			id: `block-${action.id}`,
 			label: action.label,
 			icon: blockIcon(action.icon),
 			shortcut: action.keys != null ? keysLabel(action.keys) : action.hint,
-			run: () => run(() => chrome.actions.runAction(range, action.id))
+			run: (press) => run(() => chrome.actions.runAction(range, action.id, press))
 		})),
 		...info.options.map((option): TAction => {
 			if (option.type === 'boolean') {
@@ -444,7 +445,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 		if (key === 'ArrowDown' || key === 'ArrowUp') {
 			navigation.move(key === 'ArrowDown' ? 1 : -1);
 		} else if ((key === 'Enter' && row != null) || (key === 'ArrowRight' && row?.submenu != null)) {
-			row?.run();
+			row?.run(event);
 		} else {
 			return;
 		}
@@ -526,7 +527,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 											}
 										})
 									}
-									onClick={row.run}
+									onClick={(event) => row.run(event)}
 									intent={row.isDanger === true ? 'error' : 'neutral'}
 								>
 									<row.icon />
@@ -682,7 +683,7 @@ interface TAction {
 	id: string;
 	label: string;
 	icon: TIcon | React.FC;
-	run: () => void;
+	run: (press: TActionPress) => void;
 	shortcut?: string;
 	detail?: string;
 	/** The heading it shows under in a search, such as Color's "Text color" */

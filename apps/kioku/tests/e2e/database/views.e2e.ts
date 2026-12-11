@@ -4,12 +4,15 @@ import type { Locator } from '@playwright/test';
 import {
 	box,
 	cell,
+	clickOnHover,
+	drag,
 	expect,
 	expectStill,
 	holdCalls,
 	openDatabase,
 	pick,
 	settled,
+	sidebar,
 	test
 } from '../test';
 
@@ -79,6 +82,67 @@ test.describe('database views', () => {
 		await page.getByRole('menuitem', { name: 'Gifts to buy' }).click();
 		await expect(main.getByRole('button', { name: /^Gifts to buy/ })).toBeVisible();
 		await expect(main.getByRole('button', { name: /^All books/ })).toBeVisible();
+	});
+
+	test('should reorder a database’s views by dragging their tabs, with Escape putting one back, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		const file = 'reading-list/database.yaml';
+		const definition = await workspace.read(file);
+		const added = '  # Not in a group yet\n  - name: Unread\n    type: list\n';
+		await workspace.write(file, definition + added);
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const tabs = page.getByRole('main').locator('[data-view-tab]');
+		await expect(tabs).toHaveText(['All books', 'Finished', 'Unread']);
+		const database = sidebar(page).getByRole('treeitem', { name: 'Reading list', exact: true });
+		await clickOnHover(database, database.getByRole('button', { name: 'Show views' }));
+		const rows = sidebar(page).locator('[role="treeitem"][aria-level="2"]');
+		await expect(rows).toHaveText(['All books', 'Finished', 'Unread']);
+
+		// The line shows where it would go, and Escape writes nothing
+		const line = page.locator('[data-drop-line]');
+		const beforeAll = async (): Promise<{ x: number; y: number }> => {
+			const first = await box(tabs.first());
+			return { x: first.x + 4, y: first.y + first.height / 2 };
+		};
+		const last = await box(tabs.last());
+		await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2);
+		await page.mouse.down();
+		const to = await beforeAll();
+		await page.mouse.move(to.x, to.y, { steps: 8 });
+		await expect(line).toBeVisible();
+		await page.keyboard.press('Escape');
+		await page.mouse.up();
+		await expect(line).toHaveCount(0);
+		await expect(tabs).toHaveText(['All books', 'Finished', 'Unread']);
+
+		// Dropped, the view takes its lines and its comment along, and the shown view stays shown
+		await drag(page, tabs.nth(2), await beforeAll());
+		await expect(tabs).toHaveText(['Unread', 'All books', 'Finished']);
+		await expect(tabs.nth(1)).toHaveAttribute('data-current');
+		await expect(rows).toHaveText(['Unread', 'All books', 'Finished']);
+		await expect
+			.poll(() => workspace.read(file))
+			.toBe(definition.replace('views:\n', `views:\n${added}`));
+
+		// The shown view's own tab moves as well, without opening its menu, which a right-click opens
+		await drag(page, tabs.nth(1), await beforeAll());
+		await expect(tabs).toHaveText(['All books', 'Unread', 'Finished']);
+		await expect(page.getByRole('menu')).toHaveCount(0);
+		await tabs.nth(2).click({ button: 'right' });
+		await expect(tabs.nth(2)).toHaveAttribute('data-current');
+		await expect(page.getByRole('menuitem', { name: 'Rename', exact: true })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('menu')).toHaveCount(0);
+
+		await page.keyboard.press('ControlOrMeta+z');
+		await expect(tabs).toHaveText(['Unread', 'All books', 'Finished']);
+		await page.keyboard.press('ControlOrMeta+z');
+		await expect(tabs).toHaveText(['All books', 'Finished', 'Unread']);
+		await expect.poll(() => workspace.read(file)).toBe(definition + added);
 	});
 
 	test('should link relations from both sides', async ({ page, playground }) => {
@@ -297,7 +361,7 @@ test.describe('database views', () => {
 		await page.getByRole('option', { name: 'Time of Day' }).click();
 		await expect
 			.poll(() => playground.read('habits/database.yaml'))
-			.toMatch(/ {4}sub_group:\n {6}property: Time of Day\n(?!\s+hide_empty)/);
+			.toMatch(/ {4}sub_group_by:\n {6}property: Time of Day\n(?!\s+hide_empty)/);
 		await page.keyboard.press('Escape');
 
 		// Each group holds its sub-groups, the empty ones hidden
@@ -328,7 +392,7 @@ test.describe('database views', () => {
 		await page.getByRole('option', { name: 'None' }).click();
 		await expect
 			.poll(() => playground.read('habits/database.yaml'))
-			.not.toMatch(/group_by|sub_group/);
+			.not.toMatch(/group_by|sub_group_by/);
 	});
 
 	test('should add and rename properties and edit cells with the keyboard', async ({
@@ -462,17 +526,8 @@ test.describe('database views', () => {
 		const search = page.getByRole('textbox', { name: 'Search or create' });
 		await expect(search).toBeFocused();
 
-		// Tab never lands on an option's ⋯, which is for the pointer; the picker's foot is Edit property
-		await page.keyboard.press('Tab');
-		const optionMenus = page.getByRole('button', { name: /^Edit (?!property$)/ });
-		await expect(optionMenus).toHaveCount(3);
-		for (const button of await optionMenus.all()) {
-			await expect(button).not.toBeFocused();
-		}
-
 		// → at the search's end opens the highlighted option's menu beside the picker; Escape closes it back to the
 		// search, and the next Escape the picker. The picker opens with nothing highlighted, and ↑ starts at the last.
-		await search.focus();
 		await page.keyboard.press('ArrowUp');
 		await page.keyboard.press('ArrowRight');
 		await expect(page.getByRole('textbox', { name: 'Option name' })).toHaveValue('Done');
@@ -484,7 +539,7 @@ test.describe('database views', () => {
 		expect(await workspace.read('reading-list/piranesi.md')).toBe(before);
 	});
 
-	test('should tick a checkbox and type into a title on Space, never scrolling the page', async ({
+	test('should tick a checkbox, type into a title and open a picker on Space, never scrolling the page', async ({
 		page,
 		playground
 	}) => {
@@ -524,7 +579,9 @@ test.describe('database views', () => {
 		await expect(grid).toBeFocused();
 		const top = await scrollTop();
 		await page.keyboard.press(' ');
-		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect(page.getByRole('textbox', { name: 'Date', exact: true })).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(grid).toBeFocused();
 		expect(await scrollTop()).toBe(top);
 
 		await page.keyboard.press('ArrowRight');
@@ -561,10 +618,7 @@ views:
 			await workspace.write(`Tasks/${name}.md`, '---\nStatus: Todo\n---\n');
 		}
 		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i}`).join('\n\n');
-		await workspace.write(
-			'Plan.md',
-			`${lines}\n\n\`\`\`kioku.view\ndatabase: Tasks\nview: Cards\n\`\`\`\n`
-		);
+		await workspace.write('Plan.md', `${lines}\n\n\`\`\`kioku.view@1\ndatabase: Tasks\n\`\`\`\n`);
 		workspace.commit();
 		await workspace.open(page);
 		await page.getByRole('treeitem', { name: 'Plan', exact: true }).click();

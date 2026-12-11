@@ -41,14 +41,14 @@ export const ActionMenu: React.FC<TActionMenuProps> = (props) => {
 	});
 	const active = navigation.active;
 
-	const choose = (action: TAction | undefined): void => {
+	const choose = (action: TAction | undefined, press: TActionPress): void => {
 		if (action == null || action.isDisabled === true) {
 			return;
 		}
 		if (action.checked == null) {
 			onClose();
 		}
-		action.run();
+		action.run(press);
 	};
 
 	const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
@@ -60,7 +60,7 @@ export const ActionMenu: React.FC<TActionMenuProps> = (props) => {
 			navigation.move(event.key === 'ArrowDown' ? 1 : -1);
 		} else if (event.key === 'Enter') {
 			event.preventDefault();
-			choose(shown[active]);
+			choose(shown[active], event);
 		}
 	};
 
@@ -103,7 +103,7 @@ export const ActionMenu: React.FC<TActionMenuProps> = (props) => {
 									isDisabled={action.isDisabled === true}
 									intent={action.isDanger === true ? 'error' : 'neutral'}
 									{...navigation.row(i, { isClearedOnLeave: true })}
-									onClick={() => choose(action)}
+									onClick={(event) => choose(action, event)}
 									className="group/switch"
 								>
 									<Icon />
@@ -137,12 +137,16 @@ export interface TActionMenuProps {
 	children?: React.ReactNode;
 }
 
+/** What ran an action: a click, or Enter */
+export type TActionPress = Pick<MouseEvent, 'metaKey' | 'shiftKey'>;
+
 /** An action of an `ActionMenu` */
 export interface TAction {
 	id: string;
 	label: string;
 	icon: TIcon;
-	run: () => void;
+	/** Told the click or the Enter that ran it, whose ⌘ opens a page in a new tab */
+	run: (press?: TActionPress) => void;
 	/** A key or click that does the same, shown at the row's end as Notion's menus do */
 	shortcut?: string;
 	/** A switch's state; flipping it keeps the menu open, as Notion's Full width and Lock page do */

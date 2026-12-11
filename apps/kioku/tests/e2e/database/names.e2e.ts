@@ -3,11 +3,13 @@ import {
 	clickOnHover,
 	editor,
 	expect,
+	linkedView,
 	openDatabase,
 	openPalette,
 	sidebar,
 	tableRow,
 	test,
+	titled,
 	type TWorkspace
 } from '../test';
 
@@ -70,7 +72,7 @@ test.describe('names typed in a database and the sidebar', () => {
 		await expect(rowName(grid)).toHaveText('Piranesi @Today and Garden plan ');
 		await page.keyboard.press('Enter');
 
-		await expect(tableRow(page, 'Piranesi Today and Garden plan')).toBeVisible();
+		await expect(tableRow(page, 'Piranesi @Today and Garden plan')).toBeVisible();
 		await expect(rowName(grid)).toHaveCount(0);
 		const written = `title: Piranesi @${isoToday()} and [[garden-plan]]\n`;
 		const file = `reading-list/piranesi-${isoToday()}-and-garden-plan.md`;
@@ -81,7 +83,7 @@ test.describe('names typed in a database and the sidebar', () => {
 		await expect(rowName(grid)).toHaveText('Piranesi @Today and Garden plan');
 		await page.keyboard.type('!');
 		await page.keyboard.press('Enter');
-		await expect(tableRow(page, 'Piranesi Today and Garden plan!')).toBeVisible();
+		await expect(tableRow(page, 'Piranesi @Today and Garden plan!')).toBeVisible();
 		await expect
 			.poll(() => workspace.read(file).catch(() => ''))
 			.toContain(`title: Piranesi @${isoToday()} and [[garden-plan]]!\n`);
@@ -103,7 +105,7 @@ test.describe('names typed in a database and the sidebar', () => {
 		await expect(rowName(grid)).toHaveText('Piranesi @Tomorrow and Garden plan');
 		await expect(rowName(grid)).toBeFocused();
 		await page.keyboard.press('Enter');
-		await expect(tableRow(page, 'Piranesi Tomorrow and Garden plan')).toBeVisible();
+		await expect(tableRow(page, 'Piranesi @Tomorrow and Garden plan')).toBeVisible();
 	});
 
 	test('should keep a name’s mention and link where it is renamed in the sidebar, on a card and from the crumb', async ({
@@ -114,7 +116,10 @@ test.describe('names typed in a database and the sidebar', () => {
 		await withNamedBook(workspace);
 		await workspace.write(
 			'shelf.md',
-			'---\ntitle: Shelf of @2026-12-03\n---\n```kioku.view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status\n```\n'
+			titled(
+				'Shelf of @2026-12-03',
+				linkedView('Board', 'reading-list', 'type: board', 'group_by: Status')
+			)
 		);
 		workspace.commit();
 		await workspace.open(page);
@@ -180,13 +185,85 @@ test.describe('names typed in a database and the sidebar', () => {
 			.toContain('title: Read by @2026-12-04\n');
 	});
 
+	test('should show a name’s mention and link as its editor does, in a table, a board, a list and a gallery, moving nothing as it is typed', async ({
+		page,
+		workspace
+	}) => {
+		await page.clock.setFixedTime(new Date('2026-12-03T10:00:00'));
+		await workspace.write('garden-plan.md', '---\ntitle: Garden plan\nicon: 🌱\n---\n');
+		await workspace.write(
+			'reading-list/piranesi.md',
+			NAMED.replace('Piranesi ', 'A [[welcome]], ')
+		);
+		const block = (type: string): string =>
+			linkedView(
+				'Done',
+				'reading-list',
+				`type: ${type}`,
+				'filter:',
+				'  - { property: Status, is: Done }'
+			);
+		await workspace.write(
+			'shelf.md',
+			`---\ntitle: Shelf\n---\n${['table', 'board', 'list', 'gallery'].map(block).join('\n')}`
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+
+		for (const layout of ['table', 'board', 'list', 'gallery']) {
+			const row = editor(page)
+				.getByRole('region', { name: /^Reading list/ })
+				.nth(['table', 'board', 'list', 'gallery'].indexOf(layout))
+				.locator('[data-row-path="reading-list/piranesi.md"]');
+			const drawn = row.locator('a.kioku-wikilink, .kioku-wikilink-icon, .kioku-date-mention-chip');
+			await expect(drawn).toHaveCount(5);
+			await expect(drawn.last().locator('xpath=..')).toHaveCSS('text-decoration-line', 'none');
+			// From the row's corner, as a press on a control scrolls it into view
+			const boxes = (): Promise<{ x: number; y: number }[]> =>
+				drawn.evaluateAll((all) =>
+					all.map((el) => {
+						const box = el.getBoundingClientRect();
+						const from = el.closest('[data-row-path]')?.getBoundingClientRect();
+						return { x: box.x - (from?.x ?? 0), y: box.y - (from?.y ?? 0) };
+					})
+				);
+			const before = await boxes();
+			if (layout === 'table') {
+				// On the link, which edits the name as anywhere on it
+				await drawn.first().click();
+			} else {
+				await clickOnHover(row, row.getByRole('button', { name: 'Rename' }));
+			}
+			await expect(rowName(row)).toBeFocused();
+			await expect(drawn).toHaveCount(5);
+			for (const [i, after] of (await boxes()).entries()) {
+				expect(Math.abs(after.x - (before[i]?.x ?? 0)), `${layout} ${i} x`).toBeLessThan(0.6);
+				expect(Math.abs(after.y - (before[i]?.y ?? 0)), `${layout} ${i} y`).toBeLessThan(0.6);
+			}
+			await page.keyboard.press('Escape');
+		}
+
+		// ⌘-click follows the link, a click opens the card
+		const card = editor(page)
+			.locator('section')
+			.last()
+			.getByRole('link', { name: /Garden plan/ });
+		await card
+			.first()
+			.locator('a.kioku-wikilink')
+			.last()
+			.click({ modifiers: ['Meta'] });
+		await expect(page.getByRole('tab', { name: 'Garden plan' })).toBeVisible();
+	});
+
 	test('should mention a day and a page in a database’s own title, wherever it is typed, as in a page’s', async ({
 		page,
 		workspace
 	}) => {
 		await workspace.write(
 			'shelf.md',
-			'---\ntitle: Shelf\n---\n```kioku.view\ndatabase: reading-list\n```\n'
+			'---\ntitle: Shelf\n---\n```kioku.view@1\ndatabase: reading-list\n```\n'
 		);
 		workspace.commit();
 		await workspace.open(page);

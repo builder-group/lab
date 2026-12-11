@@ -86,9 +86,9 @@ views:
         is: false
     sort:
       - property: Due
-        order: ascending
+        direction: ascending
       - property: Created
-        order: descending
+        direction: descending
   - name: Odd
     type: list
     filter:

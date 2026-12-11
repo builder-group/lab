@@ -5,10 +5,10 @@ Median: 2
 ---
 Tasks of this project:
 
-```kioku.view
-database: life-hub/tasks
-tabs:
+```kioku.view@1
+views:
   - name: This project's
+    database: life-hub/tasks
     type: list
     filter:
       - property: Project (DB)

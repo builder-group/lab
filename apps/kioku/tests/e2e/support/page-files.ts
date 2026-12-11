@@ -7,6 +7,15 @@ export function titled(title: string, text: string): string {
 	return `---\ntitle: ${title}\n---\n${text}`;
 }
 
+/** A block of a linked view of `database` named `name`, with the view's other keys as YAML lines */
+export function linkedView(name: string, database: string, ...keys: string[]): string {
+	const lines = [
+		`- name: ${name}`,
+		...[`database: ${database}`, ...keys].map((line) => `  ${line}`)
+	];
+	return `\`\`\`kioku.view@1\nviews:\n${lines.map((line) => `  ${line}\n`).join('')}\`\`\`\n`;
+}
+
 /** A page's file as a reader of the format reads it: its title, its other properties and its body */
 export interface TPageRead {
 	title?: string;

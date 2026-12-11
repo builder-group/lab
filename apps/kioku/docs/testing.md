@@ -53,7 +53,7 @@ WebKit in Playwright runs the window's code, not the packaged app. Before a rele
 
 - **Files from Finder.** Dragging images, a PDF and another file onto a page makes a block for each, saved beside the page, where the drop line showed.
 - **A screenshot pasted.** ⌘V of a screenshot taken to the clipboard (⇧⌘⌃4) puts an image block at the caret, saved beside the page.
-- **The menus.** Each item of the app's menus runs its command, and the shortcut it shows works. View's items say Show or Hide by what shows, Full Screen says Enter or Exit as the window goes in and out, Edit › Find opens Find in page and is off in Markdown mode and outside a page, and Help's search finds menu items.
+- **The menus.** Each item of the app's menus runs its command, and the shortcut it shows works. View's items say Show or Hide by what shows, Full Screen says Enter or Exit as the window goes in and out, Edit › Find opens Find in page and is off in text mode and outside a page, and Help's search finds menu items.
 - **Autocorrect.** Typing "teh " in a page's text and title leaves it as typed while the Mac's Correct spelling automatically is on, and the word is underlined, as Notion's desktop app does.
 - **YouTube.** An embedded video plays with sound and goes fullscreen.
 - **PDFs.** A PDF block shows its pages in the viewer and scrolls through them.
@@ -156,6 +156,8 @@ The dry run saves every page of a folder through the editor's `KernelEditorCx` w
 cargo build --release --example json -p kioku-markdown
 KIOKU_PAGES=/path/to/workspace pnpm vitest run src/modules/editor/testing/dry-run.test.ts
 ```
+
+`src/modules/editor/testing/edits-fuzz.test.ts` goes on from there: it makes random edits, seeded, on the repository's own pages, as a person does with typing, Enter, Backspace, Tab, Turn into, drags, pastes and deletes, and every one must save with every word on the page. `KIOKU_FUZZ_CASES=2500` runs more of them and `KIOKU_FUZZ_SEED` other ones.
 
 The crate has the same checks for its parse and serializer, see [its README](../crates/kioku-markdown/README.md#tests).
 

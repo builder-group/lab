@@ -43,7 +43,7 @@ export class FileContent {
 	/**
 	 * Writes the typing of an open page from `base`, the text its editor started from. A write that landed since
 	 * merges with it, and where both change the same lines the typing wins and the answer is `replaced`. See
-	 * `commands::save_page`. `isFrontmatterTyped` says the typing may have changed the frontmatter, as Markdown mode's
+	 * `commands::save_page`. `isFrontmatterTyped` says the typing may have changed the frontmatter, as text mode's
 	 * can.
 	 */
 	async savePage(

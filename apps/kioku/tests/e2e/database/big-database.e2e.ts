@@ -7,7 +7,7 @@ const ROWS = 1500;
 
 /** Writes a database of `ROWS` rows into the workspace, titled `Row 0001` on, and saves it as a version */
 async function writeBigDatabase(workspace: TWorkspace): Promise<void> {
-	await workspace.write('Dashboard.md', '```kioku.view\ndatabase: Big\n```\n');
+	await workspace.write('Dashboard.md', '```kioku.view@1\ndatabase: Big\n```\n');
 	await fs.mkdir(path.join(workspace.root, 'Big'));
 	await workspace.write(
 		'Big/database.yaml',
@@ -202,7 +202,7 @@ test.describe('big databases', () => {
 		test.slow();
 		await writeBigDatabase(workspace);
 		const schema = await workspace.read('Big/database.yaml');
-		const sort = '    sort:\n      - { property: Steps, order: descending }\n';
+		const sort = '    sort:\n      - { property: Steps, direction: descending }\n';
 		await workspace.write('Big/database.yaml', `${schema}views:\n  - name: All\n${sort}`);
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Big', exact: true }).click();

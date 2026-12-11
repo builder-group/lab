@@ -2,9 +2,12 @@ import React from 'react';
 import {
 	ArrowDownUpIcon,
 	Button,
+	CARRIED,
 	ChevronDownIcon,
 	ChoiceTiles,
 	CopyIcon,
+	DatabaseIcon,
+	DROP_LINE_DOWN,
 	EyeIcon,
 	EyeOffIcon,
 	GripVerticalIcon,
@@ -46,6 +49,7 @@ import {
 import type { GroupSort } from '@/environment';
 import { cn } from '@/lib';
 import { OPEN_MODES, useIsReadOnly, type TOpenPagesIn } from '../../workspace';
+import { CarriedName } from '../CarriedName';
 import {
 	columnsOf,
 	DEFAULT_VIEW,
@@ -66,9 +70,9 @@ import {
 } from '../filters/FilterBar';
 import { countFilters } from '../filters/filters';
 import { layoutOf, LAYOUTS, type TLayout } from '../layouts';
-import type { TViews } from '../properties/PropertyMenu';
+import type { TLinkedViews, TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
-import { VIEW_BLOCK_LIMITS, type TLoadLimit } from '../use-database';
+import { usePointerDrag } from '../use-pointer-drag';
 import { useToolbarAsk } from './toolbar-request';
 
 /**
@@ -87,11 +91,10 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		count,
 		countLabel,
 		chips,
-		canEditViews = true,
 		isCompact = false,
 		title,
 		titleSwitch,
-		loadLimit,
+		defaultLimit = null,
 		open,
 		trailing,
 		search,
@@ -112,14 +115,30 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	// does, which saves a row per view on a dashboard. A folded one keeps the name above, where it has its whole
 	// width rather than ending in an ellipsis beside the controls, and a narrow one's tab names the view.
 	const isTitleRow = title != null && views.views.length === 1 && !isFolded;
+	const [renaming, setRenaming] = React.useState<number | null>(null);
+	// Notion's + for a view, after the name under the pointer while no row of tabs holds it, and in the narrowest
+	// columns, whose row the shown view's tab takes
+	const addByTitle =
+		!isReadOnly && title != null && (isNarrow || views.views.length === 1) ? (
+			<AddView
+				views={views}
+				onAdded={setRenaming}
+				className="opacity-0 group-hover/title:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100"
+			/>
+		) : null;
 
 	return (
 		<>
-			{isTitleRow ? null : title}
+			{isTitleRow || title == null ? null : (
+				<div className="group/title flex min-w-0 items-center gap-1">
+					{title}
+					{addByTitle}
+				</div>
+			)}
 			<div
 				ref={barRef}
 				className={cn(
-					'flex min-w-0 items-center gap-1',
+					'group/title flex min-w-0 items-center gap-1',
 					// A line under the tabs, unless the layout draws its own along its top, as a table's header does
 					!views.layout.hasTopLine && 'border-separator border-b-[0.5px]',
 					isTitleRow || !isCompact ? 'h-(--h-view-bar)' : 'h-(--h-view-bar-compact)',
@@ -128,9 +147,19 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 				)}
 			>
 				{isTitleRow ? (
-					<div className="flex min-w-0 flex-1 items-center">{title}</div>
+					<div className="flex min-w-0 flex-1 items-center gap-1">
+						{title}
+						{addByTitle}
+					</div>
 				) : hasTabs ? (
-					<ViewTabs views={views} canEdit={canEditViews && !isReadOnly} toolbarOf={toolbarOf} />
+					<ViewTabs
+						views={views}
+						canEdit={!isReadOnly}
+						canAdd={!isReadOnly && addByTitle == null}
+						renaming={renaming}
+						onRenaming={setRenaming}
+						toolbarOf={toolbarOf}
+					/>
 				) : (
 					<span className="flex-1" />
 				)}
@@ -156,7 +185,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 							properties={properties}
 							chips={chips}
 							titleSwitch={titleSwitch}
-							loadLimit={loadLimit}
+							defaultLimit={defaultLimit}
 							isFolded={isFolded}
 							toolbarOf={toolbarOf}
 						/>
@@ -260,18 +289,18 @@ const ViewSettings: React.FC<{
 	properties: TProperty[];
 	chips: TChipBar;
 	titleSwitch: TTitleSwitch | undefined;
-	loadLimit: TLoadLimit | undefined;
+	defaultLimit: number | null;
 	/** Whether the bar has folded Filter and Sort into it, so its icon marks the rules they would */
 	isFolded: boolean;
 	/** The database's folder on its own page, whose Filter ⌘K opens here while the bar has folded it in */
 	toolbarOf?: string;
 }> = (props) => {
-	const { views, properties, chips, titleSwitch, loadLimit, isFolded, toolbarOf } = props;
+	const { views, properties, chips, titleSwitch, defaultLimit, isFolded, toolbarOf } = props;
 	const { view } = views;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const drill = useDrillIn<TSettingsSection>('menu');
 	const section = drill.page;
-	const filterCount = countFilters(views);
+	const filterCount = countFilters(views.view);
 	const { layout } = views;
 	const shownCount = views.columns.length;
 	// The accent says the view has a filter or a sort, as Notion's Filter and Sort turn blue. Those buttons say it while
@@ -335,7 +364,7 @@ const ViewSettings: React.FC<{
 							section: 'subgroup' as const,
 							icon: <Rows3Icon />,
 							label: 'Sub-group',
-							value: view.subGroup?.property ?? ''
+							value: view.subGroupBy?.property ?? ''
 						}
 					]),
 			{
@@ -404,7 +433,7 @@ const ViewSettings: React.FC<{
 						views={views}
 						properties={properties}
 						titleSwitch={titleSwitch}
-						loadLimit={loadLimit}
+						defaultLimit={defaultLimit}
 					/>
 				) : (
 					<div className="p-2 pt-0">
@@ -412,7 +441,7 @@ const ViewSettings: React.FC<{
 							<GroupEditor
 								views={views}
 								properties={properties}
-								level={section === 'group' ? 'groupBy' : 'subGroup'}
+								level={section === 'group' ? 'groupBy' : 'subGroupBy'}
 							/>
 						) : (
 							<ColumnsEditor views={views} properties={properties} />
@@ -434,8 +463,6 @@ interface TViewBarProps {
 	countLabel: string;
 	/** The chip row under the bar, with the shown view's filters and sorts */
 	chips: TChipBar;
-	/** Whether views can be added, renamed and deleted here; a view block only picks one */
-	canEditViews?: boolean;
 	/** A 36px bar for a view inside a page */
 	isCompact?: boolean;
 	/**
@@ -444,8 +471,8 @@ interface TViewBarProps {
 	title?: React.ReactNode;
 	/** View settings › Layout's switch for showing `title`, as Notion's "Show data source titles" */
 	titleSwitch?: TTitleSwitch;
-	/** View settings › Layout's Load limit, Notion's, for a view in a page */
-	loadLimit?: TLoadLimit;
+	/** How many rows a view without a load limit of its own shows, `null` for all of them */
+	defaultLimit?: number | null;
 	/** Before View settings, such as a view block's way to open its database */
 	open?: React.ReactNode;
 	/** After View settings, such as the New button, in its narrow form when the bar is narrow */
@@ -473,15 +500,15 @@ const TAB = tabVariants();
 /**
  * View settings › Layout, Notion's page: the layouts as tiles, then the view's options in Notion's order, the
  * database's name over a view block, the layout's own options such as a gallery's Card preview, where the rows open
- * and a view block's Load limit. The panel stays open on a new layout, as Notion's does, so its options show at once.
+ * and the Load limit. The panel stays open on a new layout, as Notion's does, so its options show at once.
  */
 const LayoutPage: React.FC<{
 	views: TViews;
 	properties: TProperty[];
 	titleSwitch: TTitleSwitch | undefined;
-	loadLimit: TLoadLimit | undefined;
+	defaultLimit: number | null;
 }> = (props) => {
-	const { views, properties, titleSwitch, loadLimit } = props;
+	const { views, properties, titleSwitch, defaultLimit } = props;
 	const { Settings } = views.layout;
 	return (
 		<div className="flex flex-col p-1 pt-0">
@@ -530,30 +557,45 @@ const LayoutPage: React.FC<{
 			>
 				Open pages in
 			</PopoverControlRow>
-			{loadLimit != null ? (
-				// Notion's Load limit: how many rows the view in a page shows before Load more
-				<PopoverControlRow
-					render={<div />}
-					control={
-						<Select
-							kind="dropdown"
-							variant="ghost"
-							label="Load limit"
-							value={String(loadLimit.value)}
-							options={VIEW_BLOCK_LIMITS.map((n) => ({
-								value: String(n),
-								label: String(n)
-							}))}
-							onValueChange={(next) => loadLimit.onChange(Number(next))}
-						/>
-					}
-				>
-					Load limit
-				</PopoverControlRow>
-			) : null}
+			<PopoverControlRow
+				render={<div />}
+				control={<LoadLimit views={views} defaultLimit={defaultLimit} />}
+			>
+				Load limit
+			</PopoverControlRow>
 		</div>
 	);
 };
+
+/** Notion's Load limit: how many rows the view shows before "Load more" */
+const LoadLimit: React.FC<{ views: TViews; defaultLimit: number | null }> = (props) => {
+	const { views, defaultLimit } = props;
+	const limit = views.view.limit ?? defaultLimit;
+	// With one written by hand in its place
+	const limits = [...new Set([...LOAD_LIMITS, ...(limit == null ? [] : [limit])])].sort(
+		(a, b) => a - b
+	);
+	return (
+		<Select
+			kind="dropdown"
+			variant="ghost"
+			label="Load limit"
+			value={limit == null ? NO_LIMIT : String(limit)}
+			options={[
+				...(defaultLimit == null ? [{ value: NO_LIMIT, label: 'All' }] : []),
+				...limits.map((n) => ({ value: String(n), label: String(n) }))
+			]}
+			onValueChange={(next) =>
+				views.updateView((v) => ({ ...v, limit: next === NO_LIMIT ? null : Number(next) }))
+			}
+		/>
+	);
+};
+
+// The load limits Notion offers
+const LOAD_LIMITS = [10, 25, 50, 100];
+
+const NO_LIMIT = 'all';
 
 const LayoutRadio: React.FC<{ views: TViews }> = (props) => {
 	const { views } = props;
@@ -580,7 +622,7 @@ const LayoutRadio: React.FC<{ views: TViews }> = (props) => {
 	);
 };
 
-const LayoutIcon: React.FC<{ view: TView }> = (props) => {
+export const LayoutIcon: React.FC<{ view: TView }> = (props) => {
 	const Icon = layoutOf(props.view).icon;
 	return <Icon />;
 };
@@ -588,11 +630,20 @@ const LayoutIcon: React.FC<{ view: TView }> = (props) => {
 // The gap between tabs, for fitting them
 const TAB_GAP = 2;
 
-const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }> = (props) => {
-	const { views, canEdit, toolbarOf } = props;
-	const [renaming, setRenaming] = React.useState<number | null>(null);
-	const [isAddingView, setIsAddingView] = React.useState(false);
-	useToolbarAsk(canEdit ? toolbarOf : undefined, 'add-view', () => setIsAddingView(true));
+interface TViewTabsProps {
+	views: TViews;
+	canEdit: boolean;
+	/** Whether the + that adds a view follows the tabs */
+	canAdd: boolean;
+	/** The tab whose name is typed, by its place */
+	renaming: number | null;
+	onRenaming: (index: number | null) => void;
+	/** The database's folder on its own page, whose Add a view ⌘K can open, see `askToolbar` */
+	toolbarOf?: string;
+}
+
+const ViewTabs: React.FC<TViewTabsProps> = (props) => {
+	const { views, canEdit, canAdd, renaming, onRenaming, toolbarOf } = props;
 	const rowRef = React.useRef<HTMLDivElement>(null);
 	const measureRef = React.useRef<HTMLDivElement>(null);
 	const [fit, setFit] = React.useState<TTabFit | null>(null);
@@ -610,18 +661,60 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 			const children = Array.from(measure.children) as HTMLElement[];
 			const more = children.pop()?.offsetWidth ?? 0;
 			const widths = children.map((child) => child.offsetWidth);
-			const available = row.clientWidth - (canEdit ? ADD_VIEW + TAB_GAP : 0);
+			const available = row.clientWidth - (canAdd ? ADD_VIEW + TAB_GAP : 0);
 			setFit(fitTabs(widths, views.activeIndex, available, more));
 		};
 		update();
 		const observer = new ResizeObserver(update);
 		observer.observe(row);
 		return () => observer.disconnect();
-	}, [names, canEdit, views.activeIndex]);
+	}, [names, canAdd, views.activeIndex]);
 
 	const shownTabs = fit?.tabs ?? views.views.map((_view, i) => i);
 	const isFolded = fit?.isFolded === true;
 	const hidden = views.views.map((_view, i) => i).filter((i) => !shownTabs.includes(i));
+
+	// The view whose menu is open, the shown one's
+	const [menuOf, setMenuOf] = React.useState<string | null>(null);
+	const shownTabRef = React.useRef<HTMLButtonElement>(null);
+	const openMenu = (event: React.MouseEvent, name: string): void => {
+		event.preventDefault();
+		views.select(name);
+		setMenuOf(name);
+	};
+	// Where a dragged tab would go, as a place between the tabs, 0 before the first, and that place's x in the row
+	const [drop, setDrop] = React.useState<{ place: number; x: number } | null>(null);
+	const dropAt = (x: number): { place: number; x: number } => {
+		const boxes = [...(rowRef.current?.querySelectorAll('[data-view-tab]') ?? [])].map((tab) =>
+			tab.getBoundingClientRect()
+		);
+		const place = boxes.filter((box) => box.left + box.width / 2 < x).length;
+		const after = boxes[place]?.left;
+		const edge = after != null ? after - TAB_GAP / 2 : (boxes.at(-1)?.right ?? 0) + TAB_GAP / 2;
+		return { place, x: edge - (rowRef.current?.getBoundingClientRect().left ?? 0) };
+	};
+	// A tab dragged sideways reorders the views, as Notion's does; Escape puts it back
+	const drag = usePointerDrag<number>({
+		isStartedOnItself: true,
+		onMove: (_from, x) => setDrop(dropAt(x)),
+		onDrop: (from, x) => {
+			setDrop(null);
+			const { place } = dropAt(x);
+			const index = shownTabs[from];
+			if (index != null && place !== from && place !== from + 1) {
+				views.moveView(index, shownTabs[place] ?? (shownTabs.at(-1) ?? 0) + 1);
+			}
+		},
+		onCancel: () => setDrop(null)
+	});
+	const carriedTab = drag.dragging?.item ?? null;
+	const carriedView = views.views[shownTabs[carriedTab ?? -1] ?? -1];
+	// The line shows only where the tab would move to
+	const isMove =
+		carriedTab != null &&
+		drop != null &&
+		drop.place !== carriedTab &&
+		drop.place !== carriedTab + 1;
 
 	return (
 		<div
@@ -648,7 +741,27 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 				})}
 				<span className={TAB}>{moreLabel(views.views.length)}</span>
 			</div>
-			{shownTabs.map((i) => {
+			{isMove ? (
+				<div
+					aria-hidden
+					data-drop-line=""
+					style={{ left: `max(calc(var(--w-indicator) / 2), ${drop.x}px)` }}
+					className={cn(DROP_LINE_DOWN, 'absolute inset-y-0 z-[1] -translate-x-1/2')}
+				/>
+			) : null}
+			<CarriedName
+				carried={carriedView == null ? null : drag.dragging}
+				// See-through, as the line where it lands is no taller than it
+				className={cn(TAB, CARRIED)}
+			>
+				{carriedView == null ? null : (
+					<>
+						<LayoutIcon view={carriedView} />
+						{carriedView.name}
+					</>
+				)}
+			</CarriedName>
+			{shownTabs.map((i, at) => {
 				const view = views.views[i];
 				if (view == null) {
 					return null;
@@ -664,7 +777,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 							onFocus={(e) => e.currentTarget.select()}
 							onBlur={(e) => {
 								views.renameView(i, e.currentTarget.value);
-								setRenaming(null);
+								onRenaming(null);
 							}}
 							onKeyDown={(e) => {
 								// Escape keeps the typed name too, as every inline field does
@@ -672,13 +785,13 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 									e.currentTarget.blur();
 								}
 							}}
+							data-view-tab=""
 							data-current=""
 							className={cn(TAB, 'w-32')}
 						/>
 					);
 				}
 				if (isActive && !canEdit) {
-					// A view block switches only its layout, which its block keeps
 					return (
 						<Menu key={view.name}>
 							<MenuTrigger data-current="" className={cn(TAB, 'min-w-0')}>
@@ -699,9 +812,16 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 						<Tab
 							key={view.name}
 							variant="text"
+							data-view-tab=""
 							aria-pressed={false}
-							onClick={() => views.select(view.name)}
-							className="min-w-0"
+							onPointerDown={(e) => canEdit && drag.start(at, e)}
+							onClick={() => {
+								if (!drag.wasDropped()) {
+									views.select(view.name);
+								}
+							}}
+							onContextMenu={(e) => canEdit && openMenu(e, view.name)}
+							className={cn('min-w-0', carriedTab === at && CARRIED)}
 						>
 							<LayoutIcon view={view} />
 							<span className="truncate">{view.name}</span>
@@ -710,8 +830,32 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 				}
 				// The shown view opens its menu, like Notion
 				return (
-					<Menu key={view.name}>
-						<MenuTrigger data-current="" className={cn(TAB, 'min-w-0')}>
+					<Menu
+						key={view.name}
+						open={menuOf === view.name}
+						opener={shownTabRef}
+						onOpenChange={(isOpen, details) => {
+							// A press may become a drag, so the menu waits for the click
+							if (isOpen && details.event.type === 'mousedown') {
+								details.cancel();
+							} else {
+								setMenuOf(isOpen ? view.name : null);
+							}
+						}}
+					>
+						<MenuTrigger
+							ref={shownTabRef}
+							data-view-tab=""
+							data-current=""
+							onPointerDown={(e) => drag.start(at, e)}
+							onClick={() => {
+								if (!drag.wasDropped()) {
+									setMenuOf(view.name);
+								}
+							}}
+							onContextMenu={(e) => openMenu(e, view.name)}
+							className={cn(TAB, 'min-w-0', carriedTab === at && CARRIED)}
+						>
 							<LayoutIcon view={view} />
 							<span className="truncate">{view.name}</span>
 							<ChevronDownIcon className="text-faint size-icon-xs" />
@@ -720,7 +864,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 							{isFolded ? <FoldedViews views={views} hidden={hidden} /> : null}
 							<LayoutRadio views={views} />
 							<MenuSeparator />
-							<MenuItem onClick={() => setRenaming(views.activeIndex)}>
+							<MenuItem onClick={() => onRenaming(views.activeIndex)}>
 								<PencilIcon />
 								Rename
 							</MenuItem>
@@ -746,39 +890,82 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 				);
 			})}
 			{hidden.length > 0 && !isFolded ? <MoreViews views={views} hidden={hidden} /> : null}
-			{canEdit ? (
-				// Like Notion's "+", which asks for the layout first and names the view after it
-				<Menu open={isAddingView} opener="trigger" onOpenChange={setIsAddingView}>
-					<MenuTrigger render={<IconButton label="Add a view" className="shrink-0" />}>
-						<PlusIcon />
-					</MenuTrigger>
-					<MenuContent>
-						<MenuGroup>
-							<MenuLabel>Add a view</MenuLabel>
-							{LAYOUTS.map((layout) => (
-								<MenuItem
-									key={layout.type}
-									onClick={() => {
-										const at = views.views.length;
-										void tryOrTell("Couldn't add the view", async () => {
-											views.addView(
-												await views.inLayout({ ...DEFAULT_VIEW, name: layout.label }, layout)
-											);
-											setRenaming(at);
-										});
-									}}
-								>
-									<layout.icon />
-									{layout.label}
-								</MenuItem>
-							))}
-						</MenuGroup>
-					</MenuContent>
-				</Menu>
+			{canAdd ? (
+				<AddView views={views} onAdded={onRenaming} toolbarOf={toolbarOf} className="shrink-0" />
 			) : null}
 		</div>
 	);
 };
+
+/** Notion's "+", which asks for the layout first and names the view after it, its name ready to type over */
+const AddView: React.FC<TAddViewProps> = (props) => {
+	const { views, onAdded, toolbarOf, className } = props;
+	const { linked } = views;
+	const [isOpen, setIsOpen] = React.useState(false);
+	useToolbarAsk(toolbarOf, 'add-view', () => setIsOpen(true));
+	return (
+		<Menu open={isOpen} opener="trigger" onOpenChange={setIsOpen}>
+			<MenuTrigger render={<IconButton label="Add a view" className={className} />}>
+				<PlusIcon />
+			</MenuTrigger>
+			<MenuContent>
+				<MenuGroup>
+					<MenuLabel>Add a view</MenuLabel>
+					{LAYOUTS.map((layout) => (
+						<MenuItem
+							key={layout.type}
+							onClick={() => {
+								const at = views.views.length;
+								void tryOrTell("Couldn't add the view", async () => {
+									views.addView(
+										await views.inLayout({ ...DEFAULT_VIEW, name: layout.label }, layout)
+									);
+									onAdded(at);
+								});
+							}}
+						>
+							<layout.icon />
+							{layout.label}
+						</MenuItem>
+					))}
+				</MenuGroup>
+				{linked != null ? <LinkedAdds views={views} linked={linked} /> : null}
+			</MenuContent>
+		</Menu>
+	);
+};
+
+/** What a linked view's + offers too: a copy of one of its database's views, and a view of another database */
+const LinkedAdds: React.FC<{ views: TViews; linked: TLinkedViews }> = (props) => {
+	const { views, linked } = props;
+	return (
+		<>
+			<MenuSeparator />
+			<MenuGroup>
+				<MenuLabel>Views on {linked.database}</MenuLabel>
+				{linked.saved.map((view) => (
+					<MenuItem key={view.name} onClick={() => views.addView(view)}>
+						<LayoutIcon view={view} />
+						<span className="truncate">{view.name}</span>
+					</MenuItem>
+				))}
+			</MenuGroup>
+			<MenuSeparator />
+			<MenuItem onClick={linked.addOther}>
+				<DatabaseIcon />
+				View of another database…
+			</MenuItem>
+		</>
+	);
+};
+
+interface TAddViewProps {
+	views: TViews;
+	/** A view was added at this place */
+	onAdded: (index: number) => void;
+	toolbarOf?: string;
+	className?: string;
+}
 
 // The add-a-view button's width beside the tabs
 const ADD_VIEW = 24;
@@ -872,18 +1059,18 @@ const ViewItems: React.FC<{ views: TViews; hidden: number[] }> = ({ views, hidde
 const NO_GROUP = '\u0000none';
 
 /**
- * Groups rows by a select, status, multi-select, relation or checkbox, in option order, or, as `subGroup`, the rows of
+ * Groups rows by a select, status, multi-select, relation or checkbox, in option order, or, as `subGroupBy`, the rows of
  * each group by another, Notion's Sub-group. A view without groups has no sub-groups, so taking its grouping away
  * takes them too.
  */
 const GroupEditor: React.FC<{
 	views: TViews;
 	properties: TProperty[];
-	level: 'groupBy' | 'subGroup';
+	level: 'groupBy' | 'subGroupBy';
 }> = (props) => {
 	const { views, properties, level } = props;
 	const grouping = views.view[level];
-	const isSub = level === 'subGroup';
+	const isSub = level === 'subGroupBy';
 	const options = properties.filter(
 		(p) => isGroupableType(p.type) && !(isSub && p.name === views.view.groupBy?.property)
 	);
@@ -912,17 +1099,17 @@ const GroupEditor: React.FC<{
 						views.updateView((v) => {
 							if (name === NO_GROUP) {
 								const { [level]: _removed, ...rest } = v;
-								return isSub ? rest : { ...rest, subGroup: null };
+								return isSub ? rest : { ...rest, subGroupBy: null };
 							}
 							if (isSub) {
 								return {
 									...v,
-									subGroup: { property: name, hideEmpty: v.subGroup?.hideEmpty ?? true }
+									subGroupBy: { property: name, hideEmpty: v.subGroupBy?.hideEmpty ?? true }
 								};
 							}
 							const next = groupedBy(v, name, groups);
 							// Grouped by the property it was sub-grouped by, it has no sub-groups left
-							return next.subGroup?.property === name ? { ...next, subGroup: null } : next;
+							return next.subGroupBy?.property === name ? { ...next, subGroupBy: null } : next;
 						})
 					}
 					className="min-w-0 flex-1"

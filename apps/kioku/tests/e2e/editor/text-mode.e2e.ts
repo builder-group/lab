@@ -21,14 +21,14 @@ function markdownText(page: Page): Locator {
 
 /** A line of the Markdown text, by what it holds */
 function textLine(page: Page, text: string): Locator {
-	return page.locator('[data-markdown-text] .cm-line', { hasText: text });
+	return page.locator('[data-file-text] .cm-line', { hasText: text });
 }
 
 function panel(page: Page): Locator {
 	return page.getByRole('complementary', { name: 'Page panel' });
 }
 
-test.describe('markdown mode', () => {
+test.describe('text mode', () => {
 	test('should edit the whole file as text, frontmatter included, and show the edit in the page @smoke', async ({
 		page,
 		workspace

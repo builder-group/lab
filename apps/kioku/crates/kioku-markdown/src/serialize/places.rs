@@ -137,6 +137,7 @@ mod tests {
             frontmatter: None,
             blocks,
             changes: Vec::new(),
+            is_plain: false,
         }
     }
 

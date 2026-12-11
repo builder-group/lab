@@ -20,7 +20,7 @@ import {
 } from '../test';
 
 test.describe('popups', () => {
-	test('should end every list that scrolls in a popup on a whole row, the / menu above its foot and an option picker above Edit property', async ({
+	test('should end every list that scrolls in a popup on a whole row, the / menu above its foot and an option picker alike', async ({
 		page,
 		playground
 	}) => {
@@ -48,8 +48,8 @@ test.describe('popups', () => {
 			await page.keyboard.press('Backspace');
 		}
 
-		// A select's options, cut by the window below its cell, above the picker's Edit property
-		await page.setViewportSize({ width: 1280, height: 560 });
+		// A select's options, cut by the window below its cell
+		await page.setViewportSize({ width: 1280, height: 340 });
 		await sidebar(page)
 			.getByRole('tree', { name: 'Pages' })
 			.getByRole('treeitem', { name: 'Property types' })
@@ -386,6 +386,34 @@ test.describe('popups', () => {
 		await expect.poll(plate).toBe(hovered);
 	});
 
+	test('should keep the / menu’s first row highlighted where it opens under a pointer that rests', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Welcome');
+		const menu = page.locator('[data-slash-menu]');
+		const second = menu.getByRole('option').nth(1);
+		await editor(page).click();
+		await page.keyboard.press('Meta+ArrowDown');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/head');
+		const { x, y } = await box(second);
+		await page.keyboard.press('Escape');
+		for (let i = 0; i < '/head'.length; i++) {
+			await page.keyboard.press('Backspace');
+		}
+		await page.mouse.move(x + 20, y + 10);
+
+		await page.keyboard.type('/head');
+		await expect(second).toBeVisible();
+		// The move WebKit sends once the menu shows under the pointer, which didn't move
+		await page.mouse.move(x + 20, y + 10);
+		await expect(menu.locator('[data-highlighted]')).toHaveText(/Heading 1/);
+
+		await page.mouse.move(x + 21, y + 11);
+		await expect(second).toHaveAttribute('data-highlighted', '');
+	});
+
 	test('should close the peek from a second press on a row’s Open, as Notion does', async ({
 		page,
 		workspace
@@ -409,7 +437,7 @@ test.describe('popups', () => {
 	// page as a popup closes would scroll it away from the view
 	const lines = (from: number): string =>
 		Array.from({ length: 40 }, (_, at) => `Line ${from + at} of the page.\n`).join('\n');
-	const text = `${lines(0)}\n\`\`\`kioku.view\ndatabase: reading-list\nview: All books\n\`\`\`\n\n\`\`\`js\nlet a = 1;\n\`\`\`\n\n${lines(40)}`;
+	const text = `${lines(0)}\n\`\`\`kioku.view@1\ndatabase: reading-list\n\`\`\`\n\n\`\`\`js\nlet a = 1;\n\`\`\`\n\n${lines(40)}`;
 
 	for (const place of ['page', 'side_peek', 'center_peek'] as const) {
 		const name = { page: 'a page', side_peek: 'the side peek', center_peek: 'the center peek' }[

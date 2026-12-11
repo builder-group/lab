@@ -125,7 +125,10 @@ function writeBlock(
 				pos,
 				isKeep: true,
 				line: line != null ? { pos: pos + 1, place, isKept: true } : null,
-				children: childPlans,
+				// An empty line the text doesn't hold has no place in the answer either
+				children: childPlans.filter(
+					(_plan, index) => group != null && blockAttrs(group.child(index)).span != null
+				),
 				rows: keptTable != null ? keptRows(keptTable, pos + 1) : undefined
 			}
 		};

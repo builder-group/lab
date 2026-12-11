@@ -4,7 +4,7 @@ import React from 'react';
 import { WindowHeader } from '@/components';
 import { PaneShownContext, useIsPaneShown } from '@/hooks';
 import { cn, focusInPlace } from '@/lib';
-import { DatabasePage, markdownPlace, PageView } from '../page';
+import { DatabasePage, PageView, textPlace } from '../page';
 import { findNode, isModePlace, useWorkspace, type TabsCx, type TTab } from '../workspace';
 import { FolderView } from './FolderView';
 import { withinBound, withShown } from './kept-tabs';
@@ -175,7 +175,12 @@ const TabPaneBody = React.memo<{
 			>
 				{(panel) =>
 					isDatabase && openPath != null ? (
-						<DatabasePage key={openPath} folder={openPath} panel={panel} />
+						<DatabasePage
+							key={openPath}
+							folder={openPath}
+							textPlace={textPlace(tabId, workspace.paths.pageKey(openPath))}
+							panel={panel}
+						/>
 					) : isFolder && openPath != null ? (
 						<FolderView key={openPath} folder={openPath} />
 					) : isPage && openPath != null ? (
@@ -183,7 +188,7 @@ const TabPaneBody = React.memo<{
 							// Kept as the page's title renames it, so typing goes on in the same editor
 							key={workspace.paths.pageKey(openPath)}
 							path={openPath}
-							markdownPlace={markdownPlace(tabId, workspace.paths.pageKey(openPath))}
+							textPlace={textPlace(tabId, workspace.paths.pageKey(openPath))}
 							panel={panel}
 						/>
 					) : (

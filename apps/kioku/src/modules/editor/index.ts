@@ -10,10 +10,11 @@ export { markdownHost } from './markdown/host';
 export { headingKeys } from './model/outline';
 export { isNestedInBlock } from './view/block-view';
 export {
-	MarkdownText,
-	type TMarkdownTextHandle,
-	type TMarkdownTextProps
-} from './markdown-text/MarkdownText';
+	FileText,
+	type TFileTextHandle,
+	type TFileTextLanguage,
+	type TFileTextProps
+} from './file-text/FileText';
 export type {
 	TDatabaseViewProps,
 	TEmbedProps,

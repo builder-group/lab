@@ -18,7 +18,7 @@ views:
   - name: All books
     sort:
       - property: Status
-        order: ascending
+        direction: ascending
   - name: Board
     type: board
     group_by:
@@ -30,4 +30,4 @@ views:
         is: Done
     sort:
       - property: Rating
-        order: descending
+        direction: descending

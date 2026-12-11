@@ -10,7 +10,13 @@ import {
 } from '@/components';
 import type { Version, VersionFile } from '@/environment';
 import { fullTime, recentTime, relativeTime } from '@/lib';
-import { isSameReview, useIsReadOnly, useWorkspace, type TReviewTarget } from '../../workspace';
+import {
+	isSameReview,
+	opensPage,
+	useIsReadOnly,
+	useWorkspace,
+	type TReviewTarget
+} from '../../workspace';
 import {
 	authorWords,
 	changeVerb,
@@ -214,7 +220,7 @@ const NothingChanged: React.FC<{ path: string | null }> = (props) => {
 	return (
 		<EmptyState variant="boxed" title="No changes" className="mx-auto mt-12 w-full max-w-md">
 			{path != null && workspace.tree.isPage(path) ? (
-				<Button variant="default" onClick={() => workspace.tabs.open(path)}>
+				<Button variant="default" {...opensPage((target) => workspace.tabs.open(path, target))}>
 					Open page
 				</Button>
 			) : null}
@@ -302,13 +308,19 @@ function versionLines(version: Version, user: string): TAuthorLine[] {
 const PageVersion: React.FC<TPageVersionProps> = (props) => {
 	const { target, version, file, settings } = props;
 	const workspace = useWorkspace();
-	const { shown, canRestore, restore } = usePageVersion(version, file, settings.compareWith);
+	const { shown, canRestore, restore } = usePageVersion(
+		version,
+		file,
+		target.path ?? file.path,
+		settings.compareWith
+	);
 	const isFullWidth = useIsFullWidth(shown?.after);
 	const authors: TAuthor[] = versionAuthors(version, workspace.info.user);
 	// A restored page shows as your change, which Discard takes back
 	const restoreAndShow = async (): Promise<void> => {
-		if (await restore()) {
-			workspace.tabs.openReview({ kind: 'change', path: file.path });
+		const path = await restore();
+		if (path != null) {
+			workspace.tabs.openReview({ kind: 'change', path });
 		}
 	};
 

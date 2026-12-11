@@ -1,5 +1,6 @@
-//! JSON Schemas of the format's own YAML files, `database.yaml` and `kioku.yaml`, made from the types below and
-//! committed in `crates/kioku-format/schemas/` as `database.json` and `workspace.json`, for editors and agents.
+//! JSON Schemas of the format's own YAML, `database.yaml`, `kioku.yaml` and a ` ```kioku.view ` block's, made from
+//! the types below and committed in `crates/kioku-format/schemas/` as `database.json`, `workspace.json` and
+//! `view.json`, for editors and agents.
 //! They describe what Kioku writes, strictly; Kioku's readers (`database::definition`, the settings readers) stay
 //! tolerant and the authority on what a file means. A test writes them again and fails when they were stale, as the
 //! bindings' does, and reads the tour's and the playground's files against them.
@@ -110,15 +111,18 @@ enum OptionEntry {
 #[serde(deny_unknown_fields)]
 struct View {
     name: String,
+    /// The database it shows, by its folder's path
+    database: Option<String>,
     #[serde(rename = "type")]
     #[schemars(with = "Option<ViewKind>")]
     kind: Option<String>,
     /// Filters by property, see the workspace format's Views
     filter: Option<Value>,
-    sort: Option<Value>,
-    group_by: Option<Value>,
-    /// Groups inside each group, Notion's Sub-group, in `group_by`'s forms
-    sub_group: Option<Value>,
+    /// What the rows sort by, in order
+    sort: Option<Vec<Sort>>,
+    group_by: Option<GroupBy>,
+    /// Groups inside each group by a second property, Notion's Sub-group
+    sub_group_by: Option<GroupBy>,
     /// The date property a calendar or timeline places its rows by
     date: Option<String>,
     /// The date property a timeline's rows end at, where `date` isn't a range
@@ -135,13 +139,56 @@ struct View {
     show_page_icon: Option<bool>,
     /// Where a row opens, such as `side_peek`, `center_peek` or `full_page`
     open: Option<String>,
+    /// How many rows show before "Load more"
+    #[schemars(range(min = 1))]
+    limit: Option<u32>,
     /// Column widths in pixels, by property
     widths: Option<BTreeMap<String, f64>>,
+    /// How many of a table's columns, from the title, stay in place as it scrolls sideways; 1 without it
+    frozen_columns: Option<u32>,
     /// A calculation at a column's foot, by property
     calculate: Option<BTreeMap<String, String>>,
     /// What a gallery's card shows
     preview: Option<String>,
     card_size: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Sort {
+    /// A property's name, or `title`
+    property: String,
+    /// Ascending without it
+    direction: Option<Direction>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum Direction {
+    Ascending,
+    Descending,
+}
+
+/// A grouping: a property's name, or the property with how its groups show
+#[derive(Deserialize, JsonSchema)]
+#[serde(untagged)]
+enum GroupBy {
+    Name(String),
+    Full(Grouping),
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Grouping {
+    property: String,
+    /// Whether groups without rows are left out
+    hide_empty: Option<bool>,
+    /// The groups left out, `null` for rows without a value
+    hide: Option<Vec<Value>>,
+    /// Groups by name rather than in option order
+    sort: Option<Direction>,
+    /// `false` shows a board's columns without their options' colors
+    colors: Option<bool>,
 }
 
 /// A view's `type:`, one of `ViewType`'s layouts or one Kioku keeps and shows as a table
@@ -205,24 +252,55 @@ pub struct SettingsFile {
     format: Option<u32>,
     /// The workspace's name, in place of its folder's
     name: Option<String>,
-    /// Pages by file path and databases by folder, in the sidebar's order
+    /// Pages and databases by path, without `.md`, in the sidebar's order
     favorites: Option<Vec<String>>,
     /// The top level's names in the order the sidebar shows them
     order: Option<Vec<String>>,
-    /// The type of each property of pages outside a database, by name
-    properties: Option<BTreeMap<String, PlainType>>,
+    /// The types of the properties of pages outside a database, which are those that need no database
+    #[serde(default)]
+    properties: Vec<Property>,
 }
 
-/// A type, or a type with a select's or multi-select's options
+/// A page's ` ```kioku.view ` block, which shows a database in the page
 #[derive(Deserialize, JsonSchema)]
 #[serde(untagged)]
-enum PlainType {
-    Kind(PropertyKind),
-    Full {
-        #[serde(rename = "type")]
-        kind: PropertyKind,
-        options: Option<Vec<OptionEntry>>,
-    },
+#[schemars(title = "Kioku view block")]
+enum ViewBlock {
+    Inline(InlineDatabase),
+    Linked(LinkedView),
+}
+
+/// An inline database: the database itself, with its own views
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct InlineDatabase {
+    /// The database, by its folder's path
+    database: String,
+    /// `false` hides the database's name over the block
+    show_title: Option<bool>,
+}
+
+/// A linked view: views of the block's own, each naming its database
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct LinkedView {
+    views: Vec<View>,
+    /// `false` hides the shown view's database's name over the block
+    show_title: Option<bool>,
+}
+
+/// A schema's `View`, whose `database` only a view block's views have, and have to
+fn with_views(schema: schemars::Schema, is_block: bool) -> schemars::Schema {
+    let mut json = schema.to_value();
+    let view = &mut json["$defs"]["View"];
+    if is_block {
+        if let Some(required) = view["required"].as_array_mut() {
+            required.push("database".into());
+        }
+    } else if let Some(properties) = view["properties"].as_object_mut() {
+        properties.remove("database");
+    }
+    return schemars::Schema::try_from(json).unwrap_or_default();
 }
 
 /// The committed schemas, by file name in `crates/kioku-format/schemas/`
@@ -234,7 +312,14 @@ fn schemas() -> Vec<(&'static str, String)> {
         );
     };
     return vec![
-        ("database.json", json(schemars::schema_for!(DatabaseFile))),
+        (
+            "database.json",
+            json(with_views(schemars::schema_for!(DatabaseFile), false)),
+        ),
+        (
+            "view.json",
+            json(with_views(schemars::schema_for!(ViewBlock), true)),
+        ),
         ("workspace.json", json(schemars::schema_for!(SettingsFile))),
     ];
 }
@@ -242,6 +327,7 @@ fn schemas() -> Vec<(&'static str, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kioku_format::views::is_view_block;
     use std::path::Path;
 
     #[test]
@@ -276,6 +362,29 @@ mod tests {
         }
     }
 
+    /// Every view block of a page below `folder`, read as JSON
+    fn view_blocks(folder: &Path, out: &mut Vec<(String, Value)>) {
+        for entry in std::fs::read_dir(folder).unwrap().flatten() {
+            let path = entry.path();
+            if entry.file_type().unwrap().is_dir() {
+                view_blocks(&path, out);
+            } else if path.extension().is_some_and(|extension| extension == "md") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                let document = kioku_markdown::parse(&text);
+                for block in kioku_markdown::walk(&document.blocks) {
+                    let kioku_markdown::BlockKind::FencedBlock { name, text, .. } = &block.kind
+                    else {
+                        continue;
+                    };
+                    if is_view_block(name) {
+                        let doc = kioku_format::yaml::to_json(text).unwrap();
+                        out.push((path.display().to_string(), doc));
+                    }
+                }
+            }
+        }
+    }
+
     #[test]
     fn the_tour_and_the_playground_are_what_the_schemas_describe() {
         let app = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -295,6 +404,13 @@ mod tests {
             files(&root, "kioku.yaml", &mut found);
             for (path, json) in found {
                 let read = serde_json::from_value::<SettingsFile>(json);
+                assert!(read.is_ok(), "{path}: {:?}", read.err());
+            }
+            let mut found = Vec::new();
+            view_blocks(&root, &mut found);
+            assert!(!found.is_empty());
+            for (path, json) in found {
+                let read = serde_json::from_value::<ViewBlock>(json);
                 assert!(read.is_ok(), "{path}: {:?}", read.err());
             }
         }

@@ -1,6 +1,6 @@
 import type React from 'react';
 import { LineEditor, type TLineEditorProps } from '../editor';
-import { useWorkspace } from '../workspace';
+import { openTargetOf, useWorkspace } from '../workspace';
 import { linkIcon, linkTitle } from './link-icon';
 import { LinkSearchPopup } from './LinkSearchPopup';
 
@@ -16,7 +16,7 @@ export const LineField: React.FC<TLineFieldProps> = (props) => {
 		<LineEditor
 			{...props}
 			isTemplate={workspace.tree.entry(path)?.templateOf != null}
-			openLink={(target) => void workspace.openLink(target, 'current-tab', path)}
+			openLink={(target, press) => void workspace.openLink(target, openTargetOf(press), path)}
 			watchLinkIcon={(target, onIcon) =>
 				workspace.links.watch(path, target, (link) =>
 					onIcon(linkIcon(workspace, link), linkTitle(workspace, link))

@@ -189,7 +189,7 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 						isFavorite: false,
 						page: null,
 						settings: null,
-						isMarkdownMode: false
+						isTextMode: false
 					})
 						.flat()
 						.filter((action) => action.id in PAGE_ACTIONS)
@@ -300,16 +300,16 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 		hits
 	]);
 
-	// ⌘ opens a page in a new tab and ⌥ in the side peek, as ⌘- and ⌥-click on a link do
+	// ⌘Enter opens a page in a new tab in front, ⌘-click in one behind and ⌥ in the side peek, as clicks on a link do
 	const run = (item: TItem, how: TRunHow): void => {
 		if (item.path == null) {
 			close(false, () => item.run());
 		} else if (how === 'peek' && workspace.tree.isPage(item.path)) {
 			close(true);
 			workspace.peekPage(item.path);
-		} else if (how === 'new-tab') {
+		} else if (how === 'new-tab' || how === 'background-tab') {
 			close(true);
-			workspace.tabs.open(item.path, 'new-tab');
+			workspace.tabs.open(item.path, how);
 		} else {
 			close(true);
 			item.run();

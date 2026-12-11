@@ -11,14 +11,14 @@ const RULES: &str = "# Working in Kioku
 - Read with list_pages, read_page, search and query_database.
 - A folder with a database.yaml is a database: each `.md` file in it is a row, with its properties in YAML frontmatter under the names and types the database.yaml declares. Any other `.md` file is a page, and folders group pages. The workspace's AGENTS.md, at the end of this guide, says how this one is laid out.
 - Change pages with edit_page, create_page, create_from_template, rename_page, move_page and delete_page. Each writes the workspace's files at once. Kioku shows the change in its Changes list under your name until it is in a version, and the person can discard it there or revert the version later.
-- A page's title is `title:` in its frontmatter, and a database row's Name; its file name is a slug of the title: `garden-plan.md` for \"Garden plan\". A title holds date mentions and page links as text does, such as `title: \"Notes for @2026-12-02\"` or `title: Review of [[van/wiring]]`, as the `title:` of a database's database.yaml does, and its file name is a slug of its words, the day as written and a link as its page's title. create_page with a title names the file and writes `title:` for you. A page without `title:` takes its title from its file name.
+- A page's title is `title:` in its frontmatter, and a database row's Name; its file name is a slug of the title: `garden-plan.md` for \"Garden plan\". A title holds date mentions and page links as text does, such as `title: \"Notes for @2026-12-02\"` or `title: Review of [[van/wiring]]`, as the `title:` of a database's database.yaml does, and its file name is a slug of its words, the day as written and a link as its page's title. create_page with a title names the file and writes `title:` for you, and an edit that changes a title renames the page or database. A page without `title:` takes its title from its file name.
 - rename_page and move_page work as a rename in the app does: a page's folder of subpages and images (`trip/` beside `trip.md`), favorites and a database's templates in its `_templates/` folder move with it, and links, relative image paths and database names follow.
 - Link to a page by its path from the workspace's root without `.md`: `[[ideas/garden-plan]]`, also in properties. A link names the page at that path. Links other tools wrote by a file name, a path's end, a title or an alias still name their page, but write the full path. A view's `database:` names a database by its folder's path.
 - Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighboring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
 - create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
 - Views you add or change in a database.yaml or a ```kioku.view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
 - An embed you add, `![[page]]` or `![[page#^id]]` on a line of its own, must show something, and an anchor `^id` may be on one block of a page only; edit_page refuses either with what to fix.
-- read_page of a database.yaml adds `diagnostics`: what Kioku reads differently from what the file says, such as keys it doesn't know, which stay as written, or a view naming a property the database doesn't have. kioku.yaml starts with the version of the workspace's format, `format: 1`; keep that line.
+- read_page of a database.yaml, or of a page with a ```kioku.view block, adds `diagnostics`: what Kioku reads differently from what the file says, such as keys it doesn't know, which stay as written, or a view naming a property the database doesn't have. kioku.yaml starts with the version of the workspace's format, `format: 1`; keep that line.
 - Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it.
 - A page write that breaks its Markdown is refused with the line: a `:::` container left open, a `:::` line that closes nothing, a code fence left open, or frontmatter that doesn't read as YAML. Problems the page already had don't count.
 - A whole text for edit_page that would remove half or more of the page's text is refused unless you pass `allow_removing: true`. Pass it only when the person asked for that removal; otherwise change the page with edits.
@@ -45,7 +45,7 @@ templates:
     - template: planning
       every: week
       on: [monday] # days of the week; for a month, the day of the month: on: 1
-      at: '08:00' # optional: due from this time of day
+      at: \"08:00\" # optional: due from this time of day
 ```
 
 Kioku makes each repeat's page for today or the current period when it is due, titled by the template, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. `{{date}}` in a template, in frontmatter and body, fills in as the day a page is made for, such as 2026-11-27, and `@{{date}}` is a mention of that day, Notion's @Today, so each page mentions its own day; a page made without a `title` takes its template's, with that day's mention where the template's has it. A ```kioku.view block in a template that filters on `$this` means the new page.
@@ -76,7 +76,7 @@ Colors: {colors}. A block or text has a color or a background, not both. Quote v
 
 # Views
 
-Views live in a database's database.yaml under `views:`, and a page shows one with a ```kioku.view block. Both read like sentences:
+Views live in a database's database.yaml under `views:`, and a page shows them, or views of its own, with a ```kioku.view block. A view is written alike in both:
 
 ```yaml
 views:
@@ -92,18 +92,36 @@ views:
             contains: draft
     sort:
       - property: Date
-        order: ascending
+        direction: ascending
     group_by:
       property: Status
       hide_empty: false # a table, list or gallery hides empty groups without it, a board shows them
     columns: [Status, Date] # shown properties in order
   - name: By status
-    type: board # a column per group_by value; hidden lists the groups left out, null for no value
-    group_by: { property: Status, hidden: [Archived] }
-    sub_group: Area # a row of columns per value; a table or list nests it in each group
+    type: board # a column per group_by value; hide lists the groups left out, null for no value
+    group_by: { property: Status, hide: [Archived] }
+    sub_group_by: Area # a row of columns per value; a table or list nests it in each group
 ```
 
-A ```kioku.view block takes `database:` (its folder) and `view:` (a saved view's name), and the same `type`, `filter`, `sort`, `group_by` and `columns`: its filter adds to the view's, the others replace the view's for that block. `group_by: none` turns a view's grouping off. `$this` in a filter is the page showing the block, as in `contains: $this`. `limit` is how many rows it shows before Load more, 10 when left out. A block with tabs, like a Notion linked view's, has `tabs:`, a list of views with these keys and a `name:` each, its label; a tab without `database:` shows the block's.
+A ```kioku.view block is one of two things. With `database:` it is the database itself, its own views as tabs, live:
+
+```kioku.view@1
+database: work/projects
+```
+
+With `views:` it is a linked view, as Notion's: a list of views of its own, each written as in database.yaml plus `database:`, the folder of the database it shows:
+
+```kioku.view@1
+views:
+  - name: This week
+    database: daily-tracking
+    filter:
+      - property: Week
+        contains: $this # the page showing the block
+    limit: 25 # rows before Load more; 10 without it
+```
+
+Write one or the other: no view keys beside `database:`. `show_title: false` beside either hides the database's name over the block.
 
 Filter operators: {operators}. at_least and at_most take numbers; after, before, on_or_after and on_or_before take dates: YYYY-MM-DD, {days}; between takes dates as { start, end }; within takes {windows}; in_group takes a status group, {groups}; is_empty takes true or false. is, is_not, contains and does_not_contain take a list for any or none of several values. `title` is the title. query_database takes the same filters.
 ";

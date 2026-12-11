@@ -79,7 +79,7 @@ pub fn glimpse(
 fn name(folder: &Path) -> String {
     let named = files::read(folder, SETTINGS_FILE)
         .ok()
-        .and_then(|text| settings::read(&text).name)
+        .and_then(|text| settings::read(folder, &text).name)
         .filter(|name| !name.trim().is_empty());
     return named.unwrap_or_else(|| {
         folder.file_name().map_or_else(

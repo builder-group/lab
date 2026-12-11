@@ -23,6 +23,7 @@ use std::fmt;
 use crate::ast::{plain_text, walk, Anchor, Block, BlockKind, Document, Inline, InlineKind, Span};
 use crate::edit::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode, Keep};
 use crate::error::SaveError;
+use crate::syntax::identity;
 
 pub use crate::syntax::is_anchor_id;
 
@@ -274,8 +275,8 @@ fn media_kind(block: &Block) -> Option<&'static str> {
 }
 
 fn kind_of(block: &Block) -> String {
-    let plain = |identity: &str| {
-        let (_, name) = identity.rsplit_once('.').unwrap_or(("", identity));
+    let plain = |word: &str| {
+        let name = identity(word).map_or(word, |identity| identity.name);
         if is_anchor_id(name) && name.bytes().all(|b| b.is_ascii_lowercase()) {
             name.to_string()
         } else {
@@ -682,9 +683,9 @@ mod tests {
             ),
             ("```\nls\n```\n", "```\nls\n```", "```text ^a\nls\n```\n"),
             (
-                "```kioku.view\ndatabase: parts\n```\n",
-                "```kioku.view\ndatabase: parts\n```",
-                "```kioku.view ^a\ndatabase: parts\n```\n",
+                "```kioku.view@1\ndatabase: parts\n```\n",
+                "```kioku.view@1\ndatabase: parts\n```",
+                "```kioku.view@1 ^a\ndatabase: parts\n```\n",
             ),
             (
                 "![Box](box.png)\n",
@@ -766,12 +767,12 @@ mod tests {
         // A stand-in for the format's reading of a view's YAML
         let named = |identity: &str, yaml: &str| {
             let name = yaml.strip_prefix("name: ")?.trim();
-            (identity == "kioku.view").then(|| name.to_string())
+            (identity == "kioku.view@1").then(|| name.to_string())
         };
         let words = |text: &str| anchor_words(&parse(text).blocks[0], &named);
         assert_eq!(words("Read *my* commitment\n").0, "Read my commitment");
         assert_eq!(
-            words(":::synced\n\n```kioku.view\nname: Inbox\n```\n\n:::\n").0,
+            words(":::synced\n\n```kioku.view@1\nname: Inbox\n```\n\n:::\n").0,
             "Inbox"
         );
         assert_eq!(
@@ -789,7 +790,7 @@ mod tests {
             (String::new(), "file".into())
         );
         assert_eq!(
-            words("```kioku.view\ndatabase: x\n```\n"),
+            words("```kioku.view@1\ndatabase: x\n```\n"),
             (String::new(), "view".into())
         );
     }
@@ -876,11 +877,11 @@ mod tests {
             without_block(text, span_of(text, "Two")).unwrap(),
             "One\n\nThree\n"
         );
-        let text = "> ```kioku.view ^v\n> database: a\n> ```\n";
-        let fence = span_of(text, "```kioku.view ^v\n> database: a\n> ```");
+        let text = "> ```kioku.view@1 ^v\n> database: a\n> ```\n";
+        let fence = span_of(text, "```kioku.view@1 ^v\n> database: a\n> ```");
         assert_eq!(
             with_fenced_text(text, fence, "database: a\nview: All").unwrap(),
-            "> ```kioku.view ^v\n> database: a\n> view: All\n> ```\n"
+            "> ```kioku.view@1 ^v\n> database: a\n> view: All\n> ```\n"
         );
     }
 }

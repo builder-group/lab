@@ -10,6 +10,7 @@ import {
 	openTwoTabs,
 	settled,
 	sidebar,
+	tableRow,
 	tabPane,
 	test,
 	windowTab,
@@ -39,6 +40,65 @@ test.describe('tabs', () => {
 		// ⌘9 is the last tab
 		await page.keyboard.press('Meta+9');
 		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
+	});
+
+	test('should open what opens a page in a tab behind from ⌘-click, and in front with ⇧: a view’s ↗, a menu’s row, the peek’s button, a search result and a title’s link', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'shelf.md',
+			'---\ntitle: "About [[Garden plan]]"\n---\nBooks\n\n```kioku.view@1\ndatabase: reading-list\n```\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page)
+			.getByRole('treeitem', { name: /^About/ })
+			.click();
+		const shelf = windowTab(page, 'About Garden plan');
+		const tabs = windowTabs(page);
+		// Each opens its page in a tab of its own, behind this one
+		const opensBehind = async (press: () => Promise<void>, title: string): Promise<void> => {
+			const count = await tabs.count();
+			await press();
+			await expect(tabs).toHaveCount(count + 1);
+			await expect(shelf).toHaveAttribute('aria-selected', 'true');
+			await page.keyboard.press('Meta+9');
+			await expect(windowTab(page, title).last()).toHaveAttribute('aria-selected', 'true');
+			await page.keyboard.press('Meta+w');
+			await expect(tabs).toHaveCount(count);
+			await shelf.click();
+		};
+		const command: { modifiers: ['Meta'] } = { modifiers: ['Meta'] };
+
+		const view = editor(page).getByRole('region', { name: /^Reading list · / });
+		const open = view.getByRole('button', { name: 'Open Reading list' });
+		await opensBehind(() => open.click(command), 'Reading list');
+		await opensBehind(() => open.click({ button: 'middle' }), 'Reading list');
+		const row = tableRow(page, 'Piranesi');
+		await opensBehind(async () => {
+			await row.click({ button: 'right', position: { x: 60, y: 16 } });
+			await page.getByRole('menuitem', { name: 'Open as full page' }).click(command);
+		}, 'Piranesi');
+		await opensBehind(async () => {
+			await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }));
+			await page.getByRole('button', { name: 'Open as full page' }).click(command);
+			await page.keyboard.press('Escape');
+		}, 'Piranesi');
+		await opensBehind(async () => {
+			await page.keyboard.press('Meta+k');
+			await page.keyboard.type('Welcome');
+			await page.getByRole('option', { name: /^Welcome/ }).click(command);
+		}, 'Welcome');
+		await opensBehind(
+			() =>
+				page.getByRole('main').getByRole('link', { name: 'Garden plan' }).first().click(command),
+			'Garden plan'
+		);
+
+		await open.click({ modifiers: ['Meta', 'Shift'] });
+		await expect(windowTab(page, 'Reading list')).toHaveAttribute('aria-selected', 'true');
+		await expect(shelf).toHaveAttribute('aria-selected', 'false');
 	});
 
 	test('should reach the tabs with Tab as one stop, move between them with the arrows and select with Enter', async ({

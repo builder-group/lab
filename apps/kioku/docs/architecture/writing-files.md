@@ -13,7 +13,7 @@ The ops are the kinds of change, each defined in `pages/apply/mod.rs` with its o
 - **Moving and copying** (`relocate.rs`): renames, moves, a title's new file name, the sidebar's drag, and a copy of a page or database with what belongs to it, see "Renames and moves".
 - **Removing and bringing back** (`remove.rs`): deleting a page or folder, reverting the changes of one file or many in one op, each whole, the credited part, agents' and outside ones, or a deletion, and putting back what a revert overwrote, with its credits. Discarding a rename, which renames back first, is with the moves in `relocate.rs`.
 - **Blocks that refer to blocks** (`blocks.rs`): an anchor added to a block, blocks wrapped in a synced block, an embed or a synced block unsynced, an original deleted with its copies made its blocks, blocks moved to another page with their anchors, and a view an embed shows changed in its original's fence. The texts come from `pages::blocks`, see "Embeds and synced blocks"; every page such an op changes is planned with its checks and merge before the first is written.
-- **Settings** (`settings.rs`): `kioku.yaml`'s favorites, its top-level keys and the types of plain pages' properties, each written line by line by `pages::settings`, the file's one writer.
+- **Settings** (`settings.rs`): `kioku.yaml`'s favorites, its top-level keys and the types of plain pages' properties, each written line by line by `pages::settings`, which asks `database::edit` for the types.
 
 The ops of one call run in order and stop at the first refusal. Those before it stay applied and recorded, and an op that fails partway records what it changed.
 

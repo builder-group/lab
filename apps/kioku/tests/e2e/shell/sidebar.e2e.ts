@@ -183,7 +183,7 @@ test.describe('sidebar', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('kioku.yaml', 'format: 1\nfavorites:\n  - garden-plan.md\n');
+		await workspace.write('kioku.yaml', 'format: 1\nfavorites:\n  - garden-plan\n');
 		await workspace.open(page);
 		const bar = sidebar(page);
 		await bar.getByRole('button', { name: 'Pages', exact: true }).click();
@@ -324,6 +324,12 @@ test.describe('sidebar', () => {
 		await tree.getByRole('treeitem', { name: 'Garden plan' }).click();
 		await finished.click();
 		await expect(page.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
+
+		// A middle click opens it in a tab behind, as a page's row does
+		await tree.getByRole('treeitem', { name: 'Garden plan' }).click();
+		await finished.click({ button: 'middle' });
+		await expect(page.getByRole('tab', { name: 'Reading list' })).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
 	});
 
 	test('should star a page into Favorites and kioku.yaml', async ({ page, workspace }) => {
@@ -336,7 +342,7 @@ test.describe('sidebar', () => {
 		// A new kioku.yaml starts with its format's tag
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
-			.toBe('format: 1\nfavorites:\n  - garden-plan.md\n');
+			.toBe('format: 1\nfavorites:\n  - garden-plan\n');
 
 		// From a favorite, like from its row under Pages
 		await sidebar(page)

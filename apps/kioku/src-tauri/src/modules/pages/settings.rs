@@ -1,15 +1,17 @@
 //! The workspace's settings in `kioku.yaml`: read for the window, and every write of the file, which `pages::apply`
-//! makes. `favorites:` lists pages by file path and databases by folder, in the order the sidebar shows them:
-//! `Op::SetFavorite` adds or removes one, and a rename or move points them at the new place (`pages::rename`).
+//! makes. `favorites:` names pages and databases as links do, by path without `.md`, in the order the sidebar shows
+//! them: `Op::SetFavorite` adds or removes one, and a rename or move points them at the new place (`pages::rename`).
 //! `Op::SetSettings` writes keys such as `name:`, `Op::SetPropertyType` the types of `properties:`, and
 //! `pages::order` the top level's `order:`. Each goes through the frontmatter writer, the one writer of YAML lines, so
 //! only the changed key's lines change and the file's other keys, comments, order and quotes stay as written.
 
 use crate::modules::database::definition::{self, DatabaseProperty};
+use crate::modules::database::edit::{self, TypeChange};
 use kioku_format::frontmatter::{self, Refusal};
 use kioku_format::versions;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::{Map, Value};
+use std::path::Path;
 
 const KEY: &str = "favorites";
 
@@ -20,78 +22,26 @@ const NAME: &str = "name";
 /// docs/decisions/plain-page-properties.md
 const PROPERTIES: &str = "properties";
 
-/// A change of one of the workspace's property types, `properties:` in `kioku.yaml`, see `Op::SetPropertyType`
-#[derive(Debug, Clone, PartialEq, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase", tag = "kind")]
-pub enum TypeChange {
-    /// `Name: type`, keeping its options while the new type has options too
-    Type { to: String },
-    /// An option added at the end of its options. A name without a type becomes a select.
-    AddOption { option: String },
-    /// The entry as it was before another change, `null` taking it out, for an undo
-    Entry {
-        #[specta(type = Option<specta_typescript::Unknown>)]
-        entry: Option<Value>,
-    },
-}
-
 /// The entry of `name` in `properties:` of a `kioku.yaml`'s text, as written, `None` without one
 pub fn property_type(text: &str, name: &str) -> Result<Option<Value>, Refusal> {
     let settings = frontmatter::read(&Wrapped::new(text).text)?;
-    return Ok(settings
-        .get(PROPERTIES)
-        .and_then(|types| types.get(name))
-        .cloned());
+    return Ok(edit::plain_entry(&Value::Object(settings), name).cloned());
 }
 
-/// The text of a `kioku.yaml` with `change` made to the type of `name`, changing only that entry's line
+/// The text of a `kioku.yaml` with `change` made to the type of `name`, changing only that entry's lines
 pub fn with_property_type(text: &str, name: &str, change: &TypeChange) -> Result<String, Refusal> {
-    let has_options = |kind: &str| kind == "select" || kind == "multi_select";
-    let entry = property_type(text, name)?;
-    let next = match change {
-        TypeChange::Type { to } => match entry {
-            Some(Value::Object(mut map)) if has_options(to) && map.contains_key("options") => {
-                map.insert("type".to_string(), Value::String(to.clone()));
-                Value::Object(map)
-            }
-            _ => Value::String(to.clone()),
-        },
-        TypeChange::AddOption { option } => {
-            let option = Value::String(option.clone());
-            match entry {
-                Some(Value::Object(mut map)) => {
-                    let mut options = match map.remove("options") {
-                        Some(Value::Array(options)) => options,
-                        _ => Vec::new(),
-                    };
-                    options.push(option);
-                    map.insert("options".to_string(), Value::Array(options));
-                    Value::Object(map)
-                }
-                entry => {
-                    let kind = match entry {
-                        Some(Value::String(kind)) => kind,
-                        _ => "select".to_string(),
-                    };
-                    let mut map = Map::new();
-                    map.insert("type".to_string(), Value::String(kind));
-                    map.insert("options".to_string(), Value::Array(vec![option]));
-                    Value::Object(map)
-                }
-            }
-        }
-        TypeChange::Entry { entry } => match entry {
-            Some(entry) => entry.clone(),
-            None => {
-                let wrapped = Wrapped::new(text);
-                let written = frontmatter::set_entry(&wrapped.text, PROPERTIES, name, None)?;
-                return Ok(wrapped.unwrap(&written));
-            }
-        },
+    return edit::in_settings(text, name, change).map_err(|_| Refusal::Unsafe);
+}
+
+/// The path of the page or database the entry `name` of `favorites:` names, read as a link's target is: the page
+/// there, else the database's folder
+pub fn favorite_path(root: &Path, name: &str) -> String {
+    let page = format!("{name}.md");
+    return if root.join(&page).is_file() {
+        page
+    } else {
+        name.to_string()
     };
-    let wrapped = Wrapped::new(text);
-    let written = frontmatter::set_entry(&wrapped.text, PROPERTIES, name, Some(&next))?;
-    return Ok(wrapped.unwrap(&written));
 }
 
 /// The favorites in the text of a `kioku.yaml`, `Refusal::Unreadable` when it doesn't read as settings
@@ -177,7 +127,7 @@ impl Wrapped {
 pub struct WorkspaceSettings {
     /// `name:`, the workspace's name; its folder's name shows without one
     pub name: Option<String>,
-    /// `favorites:`, pages by file path and databases by folder, in the sidebar's order
+    /// `favorites:` in the sidebar's order, pages by their file's path and databases by their folder's
     pub favorites: Vec<String>,
     /// `properties:`, the types of the properties of pages outside a database, see `definition::plain_types`
     pub property_types: Vec<DatabaseProperty>,
@@ -185,12 +135,15 @@ pub struct WorkspaceSettings {
     pub is_newer: bool,
 }
 
-/// The settings in the text of a `kioku.yaml`; a file that doesn't read has none
-pub fn read(text: &str) -> WorkspaceSettings {
+/// The settings in the text of the `kioku.yaml` at `root`; a file that doesn't read has none
+pub fn read(root: &Path, text: &str) -> WorkspaceSettings {
     let keys = frontmatter::read(&Wrapped::new(text).text).unwrap_or_default();
     return WorkspaceSettings {
         name: name_of(&keys),
-        favorites: favorites_of(&keys),
+        favorites: favorites_of(&keys)
+            .iter()
+            .map(|name| favorite_path(root, name))
+            .collect(),
         property_types: definition::plain_types(text),
         is_newer: versions::is_newer(text),
     };
@@ -239,9 +192,9 @@ pub enum SettingsChange {
     Other,
 }
 
-/// What the change from `before` to `after`, two texts of `kioku.yaml`, does. Nothing when either doesn't read, or
+/// What the change from `before` to `after`, two texts of the `kioku.yaml` at `root`, does. Nothing when either doesn't read, or
 /// only comments and formatting changed, which only the YAML shows.
-pub fn describe_change(before: &str, after: &str) -> Vec<SettingsChange> {
+pub fn describe_change(root: &Path, before: &str, after: &str) -> Vec<SettingsChange> {
     let read = |text: &str| frontmatter::read(&Wrapped::new(text).text);
     let (Ok(old), Ok(new)) = (read(before), read(after)) else {
         return Vec::new();
@@ -252,7 +205,7 @@ pub fn describe_change(before: &str, after: &str) -> Vec<SettingsChange> {
         return list
             .iter()
             .filter(|p| !other.contains(p))
-            .cloned()
+            .map(|name| favorite_path(root, name))
             .collect();
     };
     let added = not_in(&new_favorites, &old_favorites);
@@ -318,12 +271,16 @@ fn property_type_changes(before: &str, after: &str) -> Vec<SettingsChange> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::modules::database::definition::PropertyType;
 
     #[test]
     fn reads_the_name_favorites_and_property_types() {
-        let workspace = read("format: 1\nname: \" Garden \"\nfavorites: [life-hub.md, 7, Projects]\nproperties:\n  Due: date\n");
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("life-hub.md"), "").unwrap();
+        let read = |text: &str| super::read(dir.path(), text);
+        let workspace = read("format: 1\nname: \" Garden \"\nfavorites: [life-hub, 7, projects]\nproperties:\n  - { name: Due, type: date }\n");
         assert_eq!(workspace.name.as_deref(), Some("Garden"));
-        assert_eq!(workspace.favorites, ["life-hub.md", "Projects"]);
+        assert_eq!(workspace.favorites, ["life-hub.md", "projects"]);
         assert_eq!(workspace.property_types.len(), 1);
         assert_eq!(read("name: [unclosed").favorites, Vec::<String>::new());
         assert_eq!(read("name: \"  \"\n").name, None);
@@ -331,10 +288,10 @@ mod tests {
 
     #[test]
     fn says_a_property_type_change_as_one_rather_than_other_settings() {
-        let before = "format: 1\nproperties:\n  Status: select\n  Due: date\n";
-        let after = "format: 2\nproperties:\n  Status: text\n  Due: date\n";
+        let before = "format: 1\nproperties:\n  - { name: Status, type: select }\n  - { name: Due, type: date }\n";
+        let after = "format: 2\nproperties:\n  - { name: Status, type: text }\n  - { name: Due, type: date }\n";
 
-        let changes = describe_change(before, after);
+        let changes = describe_change(Path::new(""), before, after);
 
         assert_eq!(changes.len(), 1);
         let SettingsChange::PropertyType {
@@ -346,24 +303,22 @@ mod tests {
             panic!("{changes:?}");
         };
         assert_eq!(name, "Status");
-        assert_eq!(
-            before.as_ref().unwrap().kind,
-            definition::PropertyType::Select
-        );
-        assert_eq!(after.as_ref().unwrap().kind, definition::PropertyType::Text);
+        assert_eq!(before.as_ref().unwrap().kind, PropertyType::Select);
+        assert_eq!(after.as_ref().unwrap().kind, PropertyType::Text);
     }
 
     #[test]
     fn says_favorites_the_order_the_name_and_other_keys() {
-        let before = "favorites: [A.md, B.md]\norder: [A, B]\nname: Old\n";
-        let after = "favorites: [B.md, C.md]\norder: [B, A]\nname: New\ntheme: dark\n";
+        let describe_change = |before, after| super::describe_change(Path::new(""), before, after);
+        let before = "favorites: [A, B]\norder: [A, B]\nname: Old\n";
+        let after = "favorites: [B, C]\norder: [B, A]\nname: New\ntheme: dark\n";
 
         assert_eq!(
             describe_change(before, after),
             [
                 SettingsChange::Favorites {
-                    added: vec!["C.md".into()],
-                    removed: vec!["A.md".into()]
+                    added: vec!["C".into()],
+                    removed: vec!["A".into()]
                 },
                 SettingsChange::Order,
                 SettingsChange::Name {
@@ -374,10 +329,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            describe_change(
-                "favorites: [A.md, B.md]\n",
-                "favorites: [B.md, A.md] # moved\n"
-            ),
+            describe_change("favorites: [A, B]\n", "favorites: [B, A] # moved\n"),
             [SettingsChange::FavoritesReordered]
         );
         assert_eq!(describe_change("name: A # old\n", "name: A\n"), []);
@@ -391,27 +343,24 @@ mod tests {
     #[test]
     fn writes_only_the_lists_lines() {
         let text = "format: 1\n# pinned\ntheme: dark # by hand\n";
-        let added = with_favorites(text, &list(&["life-hub.md", "Projects"])).unwrap();
+        let added = with_favorites(text, &list(&["life-hub", "projects"])).unwrap();
         assert_eq!(
             added,
-            format!("{text}favorites:\n  - life-hub.md\n  - Projects\n")
+            format!("{text}favorites:\n  - life-hub\n  - projects\n")
         );
-        assert_eq!(
-            favorites(&added).unwrap(),
-            list(&["life-hub.md", "Projects"])
-        );
+        assert_eq!(favorites(&added).unwrap(), list(&["life-hub", "projects"]));
         assert_eq!(with_favorites(&added, &[]).unwrap(), text);
         // A file of nothing else but favorites is left empty
-        assert_eq!(with_favorites("favorites:\n  - A.md\n", &[]).unwrap(), "");
+        assert_eq!(with_favorites("favorites:\n  - A\n", &[]).unwrap(), "");
         assert_eq!(
-            with_favorites("favorites: [A.md] # starred", &list(&["A.md", "B.md"])).unwrap(),
-            "favorites: [A.md, B.md] # starred"
+            with_favorites("favorites: [A] # starred", &list(&["A", "B"])).unwrap(),
+            "favorites: [A, B] # starred"
         );
     }
 
     #[test]
     fn a_setting_changes_only_its_line() {
-        let text = "format: 1\n# pinned\nfavorites: [A.md]\n";
+        let text = "format: 1\n# pinned\nfavorites: [A]\n";
         let mut set = Map::new();
         set.insert("name".into(), Value::String("Garden notes".into()));
         let named = with_keys(text, &set).unwrap();
@@ -421,42 +370,52 @@ mod tests {
     }
 
     #[test]
-    fn a_property_type_changes_only_its_line() {
-        let text = "format: 1\n# types\nproperties:\n  Due: date # by hand\n  Mood: { type: select, options: [Good] }\nname: Garden\n";
-        let to = |kind: &str| TypeChange::Type { to: kind.into() };
-        let typed = with_property_type(text, "Owner", &to("text")).unwrap();
-        assert_eq!(
-            typed,
-            "format: 1\n# types\nproperties:\n  Due: date # by hand\n  Mood: { type: select, options: [Good] }\n  Owner: text\nname: Garden\n"
-        );
+    fn a_property_type_changes_only_its_lines() {
+        let text = "format: 1\n# types\nproperties:\n  - name: Due # by hand\n    type: date\n  - { name: Mood, type: select, options: [Good] }\nname: Garden\n";
+        let to = |to: PropertyType| TypeChange::Type { to };
+        let typed = with_property_type(text, "Owner", &to(PropertyType::Text)).unwrap();
+        let added = "options: [Good] }\n  - { name: Owner, type: text }\nname";
+        assert_eq!(typed, text.replace("options: [Good] }\nname", added));
         // Options stay while the new type has some
-        let multi = with_property_type(text, "Mood", &to("multi_select")).unwrap();
-        assert!(multi.contains("  Mood: { type: multi_select, options: [Good] }\n"));
-        let plain = with_property_type(text, "Mood", &to("text")).unwrap();
-        assert!(plain.contains("  Mood: text\n"));
+        let multi = with_property_type(text, "Mood", &to(PropertyType::MultiSelect)).unwrap();
+        let mood = |text: &str| property_type(text, "Mood").unwrap().unwrap().to_string();
+        assert_eq!(
+            mood(&multi),
+            r#"{"name":"Mood","options":["Good"],"type":"multi_select"}"#
+        );
+        let plain = with_property_type(text, "Mood", &to(PropertyType::Text)).unwrap();
+        assert_eq!(mood(&plain), r#"{"name":"Mood","type":"text"}"#);
         let option = TypeChange::AddOption {
             option: "Bad".into(),
         };
         let added = with_property_type(text, "Mood", &option).unwrap();
-        assert!(added.contains("  Mood: { type: select, options: [Good, Bad] }\n"));
-        let due = with_property_type(text, "Due", &option).unwrap();
-        assert!(due.contains("  Due: { type: date, options: [Bad] }\n"));
+        let written = "  - name: Mood\n    type: select\n    options: [Good, Bad]\n";
+        assert!(added.contains(written), "{added}");
+        assert_eq!(
+            with_property_type("format: 1\n", "Owner", &option).unwrap(),
+            "format: 1\n\nproperties:\n  - name: Owner\n    type: select\n    options: [Bad]\n"
+        );
         // An undo puts the entry back as it was, or takes it out
         let back = TypeChange::Entry { entry: None };
         assert_eq!(with_property_type(&typed, "Owner", &back).unwrap(), text);
+        let was = TypeChange::Entry {
+            entry: property_type(text, "Due").unwrap(),
+        };
+        let number = with_property_type(text, "Due", &to(PropertyType::Number)).unwrap();
+        assert_eq!(number, text.replace("type: date", "type: number"));
+        assert_eq!(with_property_type(&number, "Due", &was).unwrap(), text);
+        let first = with_property_type("format: 1\n", "Due", &to(PropertyType::Date)).unwrap();
         assert_eq!(
-            with_property_type("format: 1\n", "Due", &to("date")).unwrap(),
-            "format: 1\nproperties:\n  Due: date\n"
+            with_property_type(&first, "Due", &back).unwrap(),
+            "format: 1\n"
         );
-        assert_eq!(
-            with_property_type("properties:\n  Due: date\n", "Due", &back).unwrap(),
-            ""
-        );
+        let due = "properties:\n  - name: Due\n    type: date\n";
+        assert_eq!(with_property_type(due, "Due", &back).unwrap(), "");
     }
 
     #[test]
     fn refuses_a_file_that_does_not_read() {
         assert_eq!(favorites("theme: [unclosed"), Err(Refusal::Unreadable));
-        assert!(with_favorites("theme: [unclosed", &list(&["A.md"])).is_err());
+        assert!(with_favorites("theme: [unclosed", &list(&["A"])).is_err());
     }
 }

@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { ActionRow, FileInputIcon, FilePlusIcon, Row, SearchIcon } from '@/components';
-import { openTargetOf, pageAncestors, PageIcon, useIsReadOnly, useWorkspace } from '../workspace';
+import { opensPage, pageAncestors, PageIcon, useIsReadOnly, useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
 /**
@@ -76,7 +76,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 										render={
 											<button
 												type="button"
-												onClick={(e) => workspace.tabs.open(path, openTargetOf(e))}
+												{...opensPage((target) => workspace.tabs.open(path, target))}
 											/>
 										}
 										// The library's row at the pane's, as wide as the list, its icon centered under the plates above and

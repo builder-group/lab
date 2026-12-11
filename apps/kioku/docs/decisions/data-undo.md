@@ -52,7 +52,7 @@ Every action that can be taken back is one recorded step, in one of two historie
 - A step is recorded when the change is asked for, and its undo waits for the change to land, so ⌘Z right after an edit takes that edit back. A change that fails has nothing to take back.
 - An undo or redo runs the inverse through the same op, so one that would overwrite another change is refused, told as "Couldn't undo", and dropped. While it runs, its own writes record nothing.
 - `joinNext` makes the writes of the next moment one step, for a board's card move, whose value and order land 400 ms apart, and `joined` the writes of one action, such as a range of cells cleared or pasted, a property set on selected rows, or rows moved to Trash together.
-- ⌘Z and ⌘⇧Z reach the history from `ShellCx` while no text field, page editor or Markdown mode has the keys, which keep their own undo. With nothing to undo, the key is left alone.
+- ⌘Z and ⌘⇧Z reach the history from `ShellCx` while no text field, page editor or text mode has the keys, which keep their own undo. With nothing to undo, the key is left alone.
 
 ## Consequences
 

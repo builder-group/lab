@@ -316,7 +316,7 @@ mod tests {
             filters: vec![],
             sorts: vec![],
             group_by: None,
-            sub_group: None,
+            sub_group_by: None,
             order: None,
             offset: 0,
             limit: 100,

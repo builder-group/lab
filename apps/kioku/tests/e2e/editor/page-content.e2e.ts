@@ -255,7 +255,7 @@ test.describe('page content', () => {
 		page,
 		workspace
 	}) => {
-		const view = '```kioku.view\ndatabase: reading-list\n```';
+		const view = '```kioku.view@1\ndatabase: reading-list\n```';
 		const row = `|${' A column wider than a word |'.repeat(8)}`;
 		const wide = `${row}\n|${' --- |'.repeat(8)}\n${row}`;
 		await workspace.write(
@@ -635,10 +635,9 @@ test.describe('text formatting', () => {
 			targets.filter({ hasText: /^Page$/ })
 		);
 
-		// The page goes last in this page's order, as any page made in the window does
+		// Alone in this page, the new one needs no order
 		await expectPage(workspace, 'content.md', {
 			title: 'Content',
-			properties: { order: ['seeds'] },
 			body: '[[content/seeds]]\n\nAfter\n'
 		});
 		await expect

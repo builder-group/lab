@@ -267,8 +267,8 @@ export class FileTree {
 
 	/**
 	 * Takes how a write changed the files, from its answer, at once, with the titles and icons of what it lists: a read
-	 * asked before it is dropped, as an older answer. `moves` are what the write moved, whose titles and icons go with
-	 * them, unless the answer names them at the new path.
+	 * asked before it is dropped, as an older answer. `moves` are what the write moved, whose titles, icons and places
+	 * in Favorites go with them, unless the answer names them at the new path.
 	 */
 	take(change: TreeChange, moves: readonly Moved[] = []): void {
 		const read = ++this.asked;
@@ -288,6 +288,12 @@ export class FileTree {
 		this.$icons.set({ ...kept(this.$icons.get()), ...icons });
 		// A path gone keeps its title as a former one, see `takeTitles`
 		this.takeTitles({ ...kept(this.$fileTitles.get()), ...titles.shown });
+		// Rust's op named the favorites at their new paths in kioku.yaml; until it is read again they would show as
+		// gone, and the rows below Favorites would move under the pointer
+		const favorites = this.$favorites.get();
+		if (favorites.some((path) => movedPath(path, moves) !== path)) {
+			this.$favorites.set(favorites.map((path) => movedPath(path, moves)));
+		}
 		const files = withChange(this.$files.get(), change);
 		if (!isSameList(files, this.$files.get())) {
 			this.$files.set(files);

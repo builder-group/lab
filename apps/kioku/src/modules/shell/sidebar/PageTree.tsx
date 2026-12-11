@@ -33,6 +33,7 @@ import {
 import {
 	IconGlyph,
 	isPeekClick,
+	opensPage,
 	openTargetOf,
 	showsMovingBelow,
 	useIsReadOnly,
@@ -239,7 +240,7 @@ const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 		isFavorite,
 		page: null,
 		settings: null,
-		isMarkdownMode: false,
+		isTextMode: false,
 		sidebar: {
 			rename: canRename ? () => setIsRenaming(true) : undefined,
 			newPageInside: canHoldPages ? newPageInside : undefined,
@@ -471,8 +472,8 @@ function viewsOf(schema: TDatabaseSchema | undefined): readonly TView[] {
 
 /**
  * One of a database's views under it, as Notion's sidebar lists them: a click opens the database on that view, here
- * or, with ⌘, in a new tab. It is marked while its database shows it. It moves and opens with the tree's keys, and a
- * drag doesn't take it, as a view belongs to its database.
+ * or, with ⌘ or the middle button, in a tab behind. It is marked while its database shows it. It moves and opens with
+ * the tree's keys, and a drag doesn't take it, as a view belongs to its database.
  */
 const ViewItem: React.FC<TViewItemProps> = (props) => {
 	const { treeKey, folder, view, views, depth } = props;
@@ -526,11 +527,7 @@ const ViewItem: React.FC<TViewItemProps> = (props) => {
 					setStop(treeKey);
 				}
 			}}
-			onClick={(e: React.MouseEvent) => {
-				if (e.button === 0) {
-					open(openTargetOf(e));
-				}
-			}}
+			{...opensPage(open)}
 			onKeyDown={onKeyDown}
 			depth={depth}
 			icon={<Icon className="text-faint" />}

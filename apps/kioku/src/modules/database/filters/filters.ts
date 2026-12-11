@@ -9,7 +9,6 @@ import {
 	type TPropertyType,
 	type TView
 } from '../database';
-import type { TViews } from '../properties/PropertyMenu';
 
 export type TConjunction = 'all' | 'any';
 
@@ -89,17 +88,9 @@ export function countRules(view: TView): number {
 	return countConditions({ ...view, filters: [] });
 }
 
-/** The filters of the saved view a view block shows, which hide rows under the block's own, those waiting left out */
-export function savedFilters(views: Pick<TViews, 'saved'>): TView | null {
-	const view = views.saved?.view;
-	return view == null ? null : { ...view, filters: view.filters.filter(isActive) };
-}
-
-/** How many filters hide rows, the view's own and, in a view block, those of the saved view it shows */
-export function countFilters(views: Pick<TViews, 'view' | 'saved'>): number {
-	const saved = savedFilters(views);
-	const of = (view: TView): number => view.filters.length + countRules(view);
-	return of(views.view) + (saved == null ? 0 : of(saved));
+/** How many filters a view has, its advanced ones included */
+export function countFilters(view: TView): number {
+	return view.filters.length + countRules(view);
 }
 
 /** A filter that filters: one with a value, or one needing none such as "Is empty" */

@@ -97,7 +97,7 @@ views:
   - name: All items
     sort:
       - property: SKU
-        order: ascending
+        direction: ascending
     columns: [SKU, Category, Status, Quantity, Price, Restocked, Tags, Reorder, Supplier, Stock value]
   - name: By status
     type: board
@@ -116,7 +116,7 @@ views:
         is_not: Discontinued
     sort:
       - property: Quantity
-        order: ascending
+        direction: ascending
   - name: Cards
     type: gallery
     preview: none
@@ -247,7 +247,7 @@ const WORDS = [
 function longPage(random: TRandom): string {
 	const parts = [
 		'---\ntitle: Long page\nicon: 📜\n---\nA long page, generated, for scrolling, typing and saving at length. Each section holds a few of the common blocks.\n',
-		'```kioku.contents\n\n```\n'
+		'```kioku.contents@1\n\n```\n'
 	];
 	for (let section = 1; section <= 200; section++) {
 		parts.push(`## Section ${section}: ${capitalize(words(random, 3))}\n`);

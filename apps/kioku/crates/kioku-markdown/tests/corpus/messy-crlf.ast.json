@@ -322,15 +322,15 @@
         "type": "container"
       },
       {
-        "info": "kioku.view",
-        "name": "kioku.view",
+        "info": "kioku.view@1",
+        "name": "kioku.view@1",
         "source": [
-          260,
-          273
+          262,
+          275
         ],
         "span": [
           245,
-          276
+          278
         ],
         "text": "database: X\n",
         "type": "fenced_block"
@@ -347,39 +347,39 @@
                 "content": [
                   {
                     "span": [
-                      282,
-                      283
+                      284,
+                      285
                     ],
                     "text": "a",
                     "type": "text"
                   }
                 ],
                 "span": [
-                  282,
-                  283
+                  284,
+                  285
                 ]
               },
               {
                 "content": [
                   {
                     "span": [
-                      286,
-                      287
+                      288,
+                      289
                     ],
                     "text": "b",
                     "type": "text"
                   }
                 ],
                 "span": [
-                  286,
-                  287
+                  288,
+                  289
                 ]
               }
             ],
             "header": true,
             "span": [
-              280,
-              289
+              282,
+              291
             ]
           },
           {
@@ -388,16 +388,16 @@
                 "content": [
                   {
                     "span": [
-                      304,
-                      305
+                      306,
+                      307
                     ],
                     "text": "1",
                     "type": "text"
                   }
                 ],
                 "span": [
-                  304,
-                  305
+                  306,
+                  307
                 ]
               },
               {
@@ -411,42 +411,42 @@
                         }
                       ],
                       "span": [
-                        311,
-                        322
+                        313,
+                        324
                       ]
                     },
                     "children": [
                       {
                         "span": [
-                          309,
-                          310
+                          311,
+                          312
                         ],
                         "text": "x",
                         "type": "text"
                       }
                     ],
                     "span": [
-                      308,
-                      322
+                      310,
+                      324
                     ],
                     "type": "span"
                   }
                 ],
                 "span": [
-                  308,
-                  322
+                  310,
+                  324
                 ]
               }
             ],
             "span": [
-              302,
-              324
+              304,
+              326
             ]
           }
         ],
         "span": [
-          280,
-          324
+          282,
+          326
         ],
         "type": "table"
       },
@@ -454,16 +454,16 @@
         "content": [
           {
             "span": [
-              328,
-              344
+              330,
+              346
             ],
             "text": "No final newline",
             "type": "text"
           }
         ],
         "span": [
-          328,
-          344
+          330,
+          346
         ],
         "type": "paragraph"
       }
@@ -508,10 +508,10 @@
     ],
     "fences": [
       {
-        "name": "kioku.view",
+        "name": "kioku.view@1",
         "span": [
           245,
-          276
+          278
         ]
       }
     ],

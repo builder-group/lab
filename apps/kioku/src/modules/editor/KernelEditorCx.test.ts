@@ -532,6 +532,40 @@ describe('KernelEditorCx class', () => {
 			expect(changes).toEqual(['One, by an agent\n\nTwo typed\n']);
 		});
 
+		it('should save what can’t be written as its block is as plain text, keep the block, and save it once it can', async () => {
+			// Prepare: a page link whose page's name a link can't hold, in a quote
+			let tells = 0;
+			const { editor, view, changes } = await mount('One\n\n> Two\n>\n> Three\n', {
+				onSavedPlain: () => (tells += 1)
+			});
+			const link = view.state.schema.nodes['wiki_link']?.create({ target: 'a]]b' });
+			const at = lineEnd(view.state.doc, 'Three');
+
+			// Act
+			view.dispatch(view.state.tr.insert(at, link ?? []));
+			await editor.settle();
+			const shown = view.state.doc.toString();
+			type(view, 'One', '!');
+			await editor.settle();
+			type(view, 'Two', '!');
+			await editor.settle();
+			const afterTyping = view.state.doc.toString();
+			const linkAt = at + 2;
+			view.dispatch(view.state.tr.delete(linkAt, linkAt + 1));
+			await editor.settle();
+
+			// Assert
+			expect(shown).toContain('wiki_link');
+			expect(afterTyping).toContain('wiki_link');
+			expect(changes).toEqual([
+				'One\n\n> Two\n>\n> Threea]]b\n',
+				'One!\n\n> Two\n>\n> Threea]]b\n',
+				'One!\n\n> Two!\n>\n> Threea]]b\n',
+				'One!\n\n> Two!\n>\n> Three\n'
+			]);
+			expect(tells).toBe(1);
+		});
+
 		it('should tell a save refused again after recovering, once, and try again with the next change', async () => {
 			// Prepare: an engine that refuses every save until it is fixed
 			let isBroken = true;
@@ -629,6 +663,7 @@ async function mount(
 		isHeadingTitle?: boolean;
 		host?: TMarkdownHost;
 		readText?: () => Promise<string | null>;
+		onSavedPlain?: () => void;
 		onSaveRefused?: (error: unknown) => void;
 	} = {}
 ): Promise<{ editor: KernelEditorCx; view: EditorView; changes: string[] }> {
@@ -643,6 +678,7 @@ async function mount(
 		isHeadingTitle: () => options.isHeadingTitle ?? false,
 		onChange: (next) => changes.push(next),
 		readText: options.readText,
+		onSavedPlain: options.onSavedPlain,
 		onSaveRefused:
 			options.onSaveRefused ??
 			((error) => {

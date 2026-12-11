@@ -5,7 +5,7 @@ use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use crate::modules::database::compute::Engine;
 use crate::modules::database::definition::{self, Database};
-use crate::modules::database::edit::{self, DatabaseEdit, DatabaseEdited, ViewBlockChange};
+use crate::modules::database::edit::{self, DatabaseEdit, DatabaseEdited, ViewBlockEdit};
 use crate::modules::database::new_row::{self, NewRowPlace, NewRowValues};
 use crate::modules::database::query::{self, RowPage, RowQuery};
 use crate::modules::database::schema::{not_a_database, Schemas};
@@ -185,20 +185,17 @@ pub fn edit_database(
     };
 }
 
-/// `source`, a page's ` ```kioku.view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
-/// changing only the lines of what changes. The page's editor writes it into the block, as typing; see
-/// `edit::in_block`.
+/// `source`, a page's ` ```kioku.view ` block's YAML, with `edit` made, changing only the lines of what changes. The
+/// page's editor writes it into the block, as typing; see `edit::in_block`.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn with_view_block(
     root_path: String,
     source: String,
-    tab: Option<u32>,
-    change: ViewBlockChange,
+    edit: ViewBlockEdit,
 ) -> Result<String, KiokuError> {
     let schemas = Schemas::load(&root(&root_path)?)?;
-    let tab = tab.map(|i| i as usize);
-    return edit::in_block(&source, tab, &schemas, &change).map_err(KiokuError::invalid);
+    return edit::in_block(&source, &schemas, &edit).map_err(KiokuError::invalid);
 }
 
 /// Changes a view an embed shows in the page that holds it, `path`: the `view`th view block in page order of the
@@ -212,30 +209,26 @@ pub fn edit_embedded_view(
     path: String,
     anchor: Option<String>,
     view: u32,
-    tab: Option<u32>,
     base: String,
-    change: ViewBlockChange,
+    edit: ViewBlockEdit,
 ) -> Result<(), KiokuError> {
     let op = Op::EditEmbeddedView {
         path,
         anchor,
         view: view as usize,
-        tab: tab.map(|i| i as usize),
         base: Base::Text(base),
-        change: Box::new(change),
+        edit: Box::new(edit),
     };
     apply::apply_one(&root(&root_path)?, &Author::You, op)?;
     return Ok(());
 }
 
-/// Pages' ` ```kioku.view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read`
+/// A page's ` ```kioku.view ` block, `source` being its YAML, as the page shows it, see `view_blocks::read_checked`
 #[tauri::command(async)]
 #[specta::specta]
-pub fn read_view_blocks(sources: Vec<String>) -> Result<Vec<ViewBlock>, KiokuError> {
-    return Ok(sources
-        .iter()
-        .map(|source| view_blocks::read(source))
-        .collect());
+pub fn read_view_block(root_path: String, source: String) -> Result<ViewBlock, KiokuError> {
+    let schemas = Schemas::load(&root(&root_path)?)?;
+    return Ok(view_blocks::read_checked(&source, &schemas));
 }
 
 fn rows_changed(root_path: &str, op: Op) -> Result<Vec<String>, KiokuError> {

@@ -329,6 +329,11 @@ fn spans_in(text: &str, document: &Document) -> Result<(), String> {
 
 fn written_new(text: &str) -> Result<Outcome, String> {
     let document = parse(text);
+    // An equation holding a `$$` line can't be written new, so it's written as code
+    let holds_fence = |block: &Block| matches!(&block.kind, BlockKind::Math { text, .. } if text.lines().any(|line| line.trim() == "$$"));
+    if walk(&document.blocks).any(holds_fence) {
+        return Ok(Outcome::Unwritable);
+    }
     let fresh = canonical(&document, text);
     let output = match serialize_unchecked(&fresh, "") {
         Ok(output) => output,
@@ -471,19 +476,13 @@ fn edited_around_empty_lines(text: &str) -> Result<Outcome, String> {
         Ok(Outcome::Checked)
     };
     check(&edit).or_else(|error| {
-        // What fails without the empty lines too, or with text on them, isn't theirs. Nor is a paragraph of an anchor or a definition alone,
-        // which any blank line beside it turns into one.
+        // What fails without the empty lines too, or with text on them, isn't theirs
         let (mut without, mut filled) = (edit.clone(), edit.clone());
         remove_empty_lines(&mut without.blocks);
         fill_empty_lines(&mut filled.blocks);
-        let turns = [
-            "different anchor line",
-            "different link reference definition",
-        ];
-        let is_theirs = !turns.iter().any(|turn| error.contains(turn))
-            && [&without, &filled]
-                .into_iter()
-                .all(|edit| matches!(check(edit), Ok(Outcome::Checked)));
+        let is_theirs = [&without, &filled]
+            .into_iter()
+            .all(|edit| matches!(check(edit), Ok(Outcome::Checked)));
         match is_theirs {
             true => Err(error),
             false => Ok(Outcome::Unwritable),
@@ -669,9 +668,8 @@ fn edited_lines(
             EditBlock::Node(node) => {
                 out.push((depth, kind_name(&node.kind)));
                 let has_lead = match &node.kind {
-                    EditKind::Item { attrs, anchor, .. }
-                    | EditKind::Quote { attrs, anchor, .. } => {
-                        is_lead || attrs.is_some() || anchor.is_some()
+                    EditKind::Item { attrs, .. } | EditKind::Quote { attrs, .. } => {
+                        is_lead || attrs.is_some()
                     }
                     _ => false,
                 };
@@ -813,7 +811,7 @@ fn arbitrary(seed: u64) -> String {
         ":::toggle_x",
         "```",
         "~~~",
-        "```kioku.view",
+        "```kioku.view@1",
         "$$",
         "$",
         "%%",

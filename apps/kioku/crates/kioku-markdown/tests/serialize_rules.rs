@@ -4,10 +4,10 @@
 mod support;
 
 use kioku_markdown::{
-    check, parse, serialize, serialize_unchecked, Align, Attr, BlockKind, BlockName, Change,
-    EditAttrs, EditBlock, EditCell, EditDocument, EditInline, EditInlineKind, EditInlineNode,
-    EditKind, EditNode, EditRow, GuardErrorKind, InlineKind, Keep, ListKind, SaveError,
-    SerializeError, Span, Unwritable,
+    check, parse, serialize, serialize_plainly, serialize_unchecked, Align, Attr, BlockKind,
+    BlockName, Change, EditAttrs, EditBlock, EditCell, EditDocument, EditInline, EditInlineKind,
+    EditInlineNode, EditKind, EditNode, EditRow, GuardErrorKind, InlineKind, Keep, ListKind,
+    SaveError, SerializeError, Span, Unwritable,
 };
 use support::{meaning, save};
 
@@ -120,8 +120,8 @@ fn a_fenced_block_takes_an_identity_and_keeps_its_line_while_its_data_changes() 
         closed: true,
     };
     assert_eq!(
-        write(vec![node(fence("kioku.view"))]).0,
-        "```kioku.view\ndatabase: books\n```\n"
+        write(vec![node(fence("kioku.view@1"))]).0,
+        "```kioku.view@1\ndatabase: books\n```\n"
     );
     // Any other word would read as a language
     for name in ["view", "acme.habits"] {
@@ -1058,7 +1058,7 @@ fn items_moved_from_a_notion_list_into_a_toggle_are_indented_alike() {
 
 #[test]
 fn a_notion_bullet_turned_into_a_to_do_keeps_its_blocks_inside() {
-    let original = "- Shelf\n    \n    ```kioku.view\n    database: Books\n    ```\n";
+    let original = "- Shelf\n    \n    ```kioku.view@1\n    database: Books\n    ```\n";
     let document = parse(original);
     let mut item = EditNode::from_block(&document.blocks[0], EditBlock::keep);
     if let EditKind::Item { task, .. } = &mut item.kind {
@@ -1067,7 +1067,7 @@ fn a_notion_bullet_turned_into_a_to_do_keeps_its_blocks_inside() {
     let output = save(&page(vec![EditBlock::Node(Box::new(item))]), original).expect("saves");
     assert_eq!(
         output.text,
-        "- [ ] Shelf\n    \n    ```kioku.view\n    database: Books\n    ```\n"
+        "- [ ] Shelf\n    \n    ```kioku.view@1\n    database: Books\n    ```\n"
     );
     let BlockKind::Item { children, .. } = &parse(&output.text).blocks[0].kind else {
         panic!("an item");
@@ -1134,6 +1134,167 @@ fn an_editors_empty_page_writes_nothing() {
     let output = save(&edit, "").expect("saves");
     assert_eq!(output.text, "");
     assert_eq!(output.blocks.len(), 1);
+}
+
+/// `original` with its top-level blocks edited, each by its index
+fn edited(original: &str, change: impl Fn(Vec<EditBlock>) -> Vec<EditBlock>) -> String {
+    let blocks = parse(original).blocks.iter().map(EditBlock::keep).collect();
+    let output = save(&page(change(blocks)), original).expect("saves");
+    output.text
+}
+
+#[test]
+fn a_kept_block_that_would_read_otherwise_is_written_out() {
+    let new = |at: usize, block: EditBlock| {
+        move |mut blocks: Vec<EditBlock>| {
+            blocks.insert(at.min(blocks.len()), block.clone());
+            blocks
+        }
+    };
+    // A first divider, once another below would make frontmatter of what is between them
+    let rule = node(EditKind::Rule);
+    assert_eq!(
+        edited("---\n\nText\n", new(2, rule)),
+        "***\n\nText\n\n---\n"
+    );
+    // Blocks without a closing line, once a block comes after them
+    let text_after = || paragraph(vec![text("After")]);
+    assert_eq!(
+        edited("```\ncode\n", new(1, text_after())),
+        "```\ncode\n```\n\nAfter\n"
+    );
+    assert_eq!(
+        edited(":::toggle A\n\nText\n", new(1, text_after())),
+        ":::toggle A\n\nText\n\n:::\n\nAfter\n"
+    );
+    // Indented code, once an item it would be in comes before it
+    let item = node(EditKind::Item {
+        list: ListKind::Bullet,
+        number: None,
+        task: None,
+        attrs: None,
+        anchor: None,
+        children: vec![paragraph(vec![text("Item")])],
+    });
+    assert_eq!(
+        edited("    code\n", new(0, item)),
+        "- Item\n\n```\ncode\n```\n"
+    );
+}
+
+#[test]
+fn a_list_item_turned_into_text_right_after_another_stands_on_its_own() {
+    // Backspace at the start of an item, whose paragraph would go on the one before it as a lazy line
+    let original = "- One\n- Two\n";
+    let document = parse(original);
+    let two = document.blocks[1].children()[0].clone();
+    let mut paragraph = EditNode::from_block(&two, EditBlock::keep);
+    paragraph.span = Some(document.blocks[1].span);
+    let edit = page(vec![
+        EditBlock::keep(&document.blocks[0]),
+        EditBlock::Node(Box::new(paragraph)),
+    ]);
+    let output = save(&edit, original).expect("saves");
+    assert_eq!(output.text, "- One\n\nTwo\n");
+}
+
+#[test]
+fn an_items_attributes_stand_alone_before_a_first_block_that_takes_none() {
+    let edit = page(vec![node(EditKind::Item {
+        list: ListKind::Bullet,
+        number: None,
+        task: None,
+        attrs: Some(EditAttrs {
+            span: None,
+            entries: vec![Attr::Pair {
+                key: "color".into(),
+                value: "red".into(),
+            }],
+        }),
+        anchor: None,
+        children: vec![node(EditKind::Code {
+            info: String::new(),
+            attrs: None,
+            text: "code\n".into(),
+            closed: true,
+        })],
+    })]);
+    let output = save(&edit, "").expect("saves");
+    assert_eq!(output.text, "- {color=red}\n\n  ```\n  code\n  ```\n");
+    // The line they're on has a place, as it has read again
+    assert_eq!(output.blocks[0].children.len(), 2);
+}
+
+#[test]
+fn a_piece_of_text_kept_beside_a_changed_one_keeps_the_escape_it_starts_with() {
+    let original = "`code`\\*starred*\n";
+    let document = parse(original);
+    let BlockKind::Paragraph { content, .. } = &document.blocks[0].kind else {
+        panic!("not a paragraph");
+    };
+    let edit = page(vec![EditBlock::Node(Box::new(EditNode {
+        span: Some(document.blocks[0].span),
+        kind: EditKind::Paragraph {
+            content: vec![
+                text("text"),
+                EditInline::Keep(Keep {
+                    span: content[1].span,
+                }),
+            ],
+            attrs: None,
+            anchor: None,
+        },
+    }))]);
+    let output = save(&edit, original).expect("saves");
+    assert_eq!(output.text, "text\\*starred*\n");
+}
+
+#[test]
+fn what_a_save_refuses_is_written_plainly_with_the_rest_as_it_was() {
+    let original = "First\n\n> Quote\n>\n> Linked\n\n* Last\n";
+    let document = parse(original);
+    let children = document.blocks[1].children();
+    // A page link whose target can't be written, in a quote
+    let link = inline(EditInlineKind::WikiLink {
+        target: "a]]b".into(),
+        heading: None,
+        embed: false,
+        children: vec![],
+    });
+    let edit = page(vec![
+        EditBlock::keep(&document.blocks[0]),
+        EditBlock::Node(Box::new(EditNode {
+            span: Some(document.blocks[1].span),
+            kind: EditKind::Quote {
+                attrs: None,
+                anchor: None,
+                children: vec![
+                    EditBlock::keep(&children[0]),
+                    paragraph(vec![text("Linked to "), link]),
+                ],
+            },
+        })),
+        EditBlock::keep(&document.blocks[2]),
+    ]);
+    assert!(serialize(&edit, original).is_err());
+
+    let output = serialize_plainly(&edit, original).expect("saves");
+    assert_eq!(
+        output.text,
+        "First\n\n> Quote\n>\n> Linked to a]]b\n\n* Last\n"
+    );
+    check(original, &output.text, &output.changes).expect("passes the guard");
+    assert!(output.is_plain);
+    // The block's words have no place, since the page doesn't hold it as it is
+    let places: Vec<bool> = output.blocks[1]
+        .children
+        .iter()
+        .map(|place| place.span.is_some())
+        .collect();
+    assert_eq!(places, [true, false]);
+    // What can be written is written as ever
+    let same = serialize_plainly(&page(vec![EditBlock::keep(&document.blocks[0])]), original);
+    assert!(!same.expect("saves").is_plain);
 }
 
 #[test]
@@ -1294,19 +1455,6 @@ fn unwritable_nodes_are_refused() {
         unwritable(page(vec![link("a]]b")])),
         Unwritable::PageLinkTarget {
             target: "a]]b".into()
-        }
-    );
-    let date_after_word = paragraph(vec![
-        text("word"),
-        inline(EditInlineKind::Date {
-            start: Some("2026-12-02".into()),
-            end: None,
-        }),
-    ]);
-    assert_eq!(
-        unwritable(page(vec![date_after_word])),
-        Unwritable::DateMention {
-            value: "2026-12-02".into()
         }
     );
     let wide_row = node(EditKind::Table {

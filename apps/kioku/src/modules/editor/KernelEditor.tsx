@@ -37,6 +37,7 @@ import {
 	type TBlockHost,
 	type TDatabaseCapability,
 	type TFileInfo,
+	type TLinkPress,
 	type TLinkPreview,
 	type TLinksCapability,
 	type TPageChange,
@@ -68,6 +69,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		linkForUrl,
 		onChange,
 		onWritten,
+		onSavedPlain,
 		onSaveRefused,
 		readText,
 		lastEdit,
@@ -107,6 +109,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleIsHeadingTitle = useEventCallback(() => isHeadingTitle);
 	const handleChange = useEventCallback(onChange);
 	const handleWritten = useEventCallback((text: string) => (onWritten ?? onChange)(text));
+	const handleSavedPlain = useEventCallback(() => onSavedPlain?.());
 	const handleSaveRefused = useEventCallback(
 		(error: unknown) => onSaveRefused?.(error) ?? tellError("Couldn't save this page", error)
 	);
@@ -161,7 +164,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	// What blocks may ask of the app, and where their React parts render
 	const [host] = React.useState<TBlockHost>(() => ({
 		links: {
-			openPage: (value) => handleOpenLink(value),
+			openPage: (value, press) => handleOpenLink(value, press),
 			openUrl: (url) => openLink('url', url),
 			watchIcon: (value, onIcon) => handleWatchLinkIcon(value, onIcon)
 		},
@@ -257,7 +260,9 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			)
 	);
 	const [linkCard] = React.useState(() => new LinkCardCx(toolbar));
-	const [pagePreview] = React.useState(() => new PagePreviewCx((value) => handleOpenLink(value)));
+	const [pagePreview] = React.useState(
+		() => new PagePreviewCx((value, press) => handleOpenLink(value, press))
+	);
 
 	React.useEffect(() => {
 		const frame = frameRef.current;
@@ -309,6 +314,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			onChange: (text) => handleChange(text),
 			onWritten: (text) => handleWritten(text),
 			readText: () => handleReadText(),
+			onSavedPlain: () => handleSavedPlain(),
 			onSaveRefused: (error) => handleSaveRefused(error),
 			onError: (error) => tellError("Couldn't add the file", error)
 		});
@@ -319,7 +325,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			focus: (at, typed, isCaretBefore) => editor.focus(at, typed, isCaretBefore),
 			caret: () => editor.caret(),
 			settle: () => editor.settle(),
-			receive: (text, written) => editor.receive(text, written),
+			receive: (text, written, isOutside) => editor.receive(text, written, { isOutside }),
 			outline: () => editor.outline(),
 			onOutlineChange: (listener) => editor.onOutlineChange(listener),
 			headingElement: (index) => editor.headingElement(index),
@@ -419,6 +425,8 @@ export interface TKernelEditorProps {
 	onChange: (markdown: string) => void;
 	/** The page's text after a change Rust wrote in it, see `TKernelEditorOptions`; left out, `onChange` gets it */
 	onWritten?: (markdown: string) => void;
+	/** A save wrote a block as plain text, see `TKernelEditorOptions` */
+	onSavedPlain?: () => void;
 	/**
 	 * The engine refused a save again after the editor recovered, see `TKernelEditorOptions`; left out, it is told in
 	 * a toast
@@ -427,7 +435,7 @@ export interface TKernelEditorProps {
 	/** The page's text on disk without frontmatter, for a save to recover from a refusal, see `TKernelEditorOptions` */
 	readText?: () => Promise<string | null>;
 	/** A `[[link]]` was clicked, with the link as written */
-	onOpenLink: (value: string) => void;
+	onOpenLink: (value: string, press?: TLinkPress) => void;
 	/**
 	 * ↑ or ← from the page's first line, or Backspace at its start: the title takes the caret, answering `false` when
 	 * the page has no title that can
@@ -507,7 +515,7 @@ export interface TKernelEditorHandle {
 	/** Waits until the changes typed so far are saved, as a flush before the page closes needs */
 	settle: () => Promise<void>;
 	/** Takes the page's text from disk without remounting, see `KernelEditorCx.receive` */
-	receive: (text: string, written?: string | null) => Promise<TReceived>;
+	receive: (text: string, written?: string | null, isOutside?: boolean) => Promise<TReceived>;
 	/** The page's headings as typed, the same array while none changes, see `KernelEditorCx.outline` */
 	outline: () => readonly TOutlineHeading[];
 	/** Calls `listener` after every change of `outline`; returns what stops it */

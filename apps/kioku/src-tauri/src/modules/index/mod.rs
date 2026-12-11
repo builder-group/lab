@@ -804,7 +804,7 @@ mod tests {
     use super::entry::tests::PARSE_PANICS;
     use super::*;
     use crate::modules::database::query::{
-        query_rows, Filter, FilterNode, FilterOp, GroupBy, RowPage, RowQuery, Sort,
+        query_rows, Filter, FilterNode, FilterOp, GroupBy, RowPage, RowQuery, Sort, SortDirection,
     };
     use serde_json::json;
     use std::time::Instant;
@@ -945,25 +945,25 @@ mod tests {
         write(
             root,
             "By path.md",
-            "```kioku.view\ndatabase: garden/beds\n```\n",
+            "```kioku.view@1\ndatabase: garden/beds\n```\n",
         );
         write(
             root,
             "By name.md",
-            "- Beds\n\n  ```kioku.view\n  database: Beds\n  ```\n",
+            "- Beds\n\n  ```kioku.view@1\n  database: Beds\n  ```\n",
         );
         write(
             root,
-            "In a tab.md",
-            "```kioku.view\ndatabase: tools\ntabs:\n  - view: All\n  - database: garden/beds/\n```\n",
+            "Linked.md",
+            "```kioku.view@1\nviews:\n  - database: tools\n  - database: garden/beds/\n```\n",
         );
-        write(root, "Other.md", "```kioku.view\ndatabase: tools\n```\n");
+        write(root, "Other.md", "```kioku.view@1\ndatabase: tools\n```\n");
         write(
             root,
             "Code.md",
-            "````md\n```kioku.view\ndatabase: garden/beds\n```\n````\n",
+            "````md\n```kioku.view@1\ndatabase: garden/beds\n```\n````\n",
         );
-        write(root, "Years.md", "```kioku.view\ndatabase: 2026\n```\n");
+        write(root, "Years.md", "```kioku.view@1\ndatabase: 2026\n```\n");
         let viewing = |folder: &str| -> Vec<String> {
             return with_index(root, |conn| {
                 refresh(conn, root, None)?;
@@ -974,9 +974,9 @@ mod tests {
 
         assert_eq!(
             viewing("garden/beds"),
-            ["By name.md", "By path.md", "In a tab.md"]
+            ["By name.md", "By path.md", "Linked.md"]
         );
-        assert_eq!(viewing("tools"), ["In a tab.md", "Other.md"]);
+        assert_eq!(viewing("tools"), ["Linked.md", "Other.md"]);
         assert_eq!(viewing("log/2026"), ["Years.md"]);
     }
 
@@ -1033,7 +1033,7 @@ mod tests {
             filters: filters.into_iter().map(FilterNode::Condition).collect(),
             sorts,
             group_by: None,
-            sub_group: None,
+            sub_group_by: None,
             offset: 0,
             limit: 100,
             order: None,
@@ -1052,10 +1052,10 @@ mod tests {
         };
     }
 
-    fn sort(property: &str, descending: bool) -> Sort {
+    fn sort(property: &str, direction: SortDirection) -> Sort {
         return Sort {
             property: Some(property.into()),
-            descending,
+            direction,
         };
     }
 
@@ -1079,14 +1079,14 @@ mod tests {
     #[test]
     fn selects_sort_by_option_order_and_empty_values_go_last() {
         let (dir, mut conn) = indexed_books();
-        let by_status = sort("Status", false);
+        let by_status = sort("Status", SortDirection::Ascending);
         let page = query_rows(&mut conn, dir.path(), &query(vec![], vec![by_status])).unwrap();
         assert_eq!(
             titles(&page),
             ["Ödön", "The Dispossessed", "Piranesi", "Untitled"]
         );
 
-        let by_rating = sort("Rating", true);
+        let by_rating = sort("Rating", SortDirection::Descending);
         let page = query_rows(&mut conn, dir.path(), &query(vec![], vec![by_rating])).unwrap();
         assert_eq!(
             titles(&page),
@@ -1483,7 +1483,7 @@ mod tests {
         };
         let stored = big(
             vec![filter("Status", FilterOp::IsNot, json!("Done"))],
-            vec![sort("Rating", true)],
+            vec![sort("Rating", SortDirection::Descending)],
         );
         time(&mut conn, "first query, building the index", &stored);
         time(
@@ -1498,19 +1498,22 @@ mod tests {
         assert_eq!(time(&mut conn, "relation contains", &linked).matching, 200);
         let by_formula = big(
             vec![filter("Score", FilterOp::Above, json!(14))],
-            vec![sort("Score", true)],
+            vec![sort("Score", SortDirection::Descending)],
         );
         time(&mut conn, "formula filter and sort", &by_formula);
         let mut grouped = big(vec![], vec![]);
         grouped.group_by = Some(GroupBy {
             property: Some("Status".into()),
             hide_empty: true,
-            descending: None,
+            sort: None,
         });
         time(&mut conn, "grouped by status", &grouped);
         let pillars = RowQuery {
             folder: "Pillars".into(),
-            ..query(vec![], vec![sort("Average rating", true)])
+            ..query(
+                vec![],
+                vec![sort("Average rating", SortDirection::Descending)],
+            )
         };
         let page = time(
             &mut conn,

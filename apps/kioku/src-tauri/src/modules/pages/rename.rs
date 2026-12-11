@@ -805,10 +805,17 @@ fn rewrite_favorites(texts: &mut Texts, moves: &[(String, String)]) -> Result<()
         let Ok(list) = settings::favorites(text) else {
             return Ok(None);
         };
+        // A favorite names a page without `.md`, or a database's folder
+        let new_name = |name: &str| {
+            let page = new_path(moves, &format!("{name}.md"));
+            return page
+                .map(|path| strip_md(&path).to_string())
+                .or_else(|| new_path(moves, name));
+        };
         let next: Vec<Value> = list
             .iter()
-            .map(|item| match item.as_str().and_then(|p| new_path(moves, p)) {
-                Some(path) => Value::String(path),
+            .map(|item| match item.as_str().and_then(new_name) {
+                Some(name) => Value::String(name),
                 None => item.clone(),
             })
             .collect();
@@ -862,7 +869,7 @@ mod tests {
     use crate::modules::files::trust;
     use crate::modules::history::commands::make_version;
     use crate::modules::pages::commands::{
-        create_page, move_path, place_path, rename_path, retitle_page,
+        create_page, move_path, place_path, rename_path, restore_text, retitle_page,
     };
     use crate::modules::pages::resolve::{resolve_links, with_link_pointed, LinkTarget};
     use crate::modules::testing::{agent, origin_of, read, workspace, write_text};
@@ -897,7 +904,7 @@ mod tests {
                 ),
                 (
                     "kioku.yaml",
-                    "format: 1\n# pinned\nfavorites:\n  - Trips/Lisbon.md # first\n  - \"Trips/Lisbon/Day 1.md\"\n  - Plans.md\n",
+                    "format: 1\n# pinned\nfavorites:\n  - Trips/Lisbon # first\n  - \"Trips/Lisbon/Day 1\"\n  - Plans\n",
                 ),
             ],
         );
@@ -966,7 +973,7 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "kioku.yaml"),
-            "format: 1\n# pinned\nfavorites:\n  - Trips/Porto.md # first\n  - \"Trips/Porto/Day 1.md\"\n  - Plans.md\n"
+            "format: 1\n# pinned\nfavorites:\n  - Trips/Porto # first\n  - \"Trips/Porto/Day 1\"\n  - Plans\n"
         );
         assert_eq!(relocated.rewritten, ["Plans.md", "kioku.yaml"]);
         assert_eq!(origin_of(&root, "kioku.yaml"), Some(trust::Origin::You));
@@ -983,7 +990,7 @@ mod tests {
             format!("views:\n  - name: All\n    order: [{row}, alien, {file}]\n  - name: Board\n    type: board\n    order:\n      - {row}\n")
         };
         let week = |row: &str| {
-            format!("Dune tonight\n\n```kioku.view\ndatabase: Films\norder: [{row}]\n```\n\n```kioku.view\ndatabase: Books\norder: [dune]\n```\n")
+            format!("Dune tonight\n\n```kioku.view@1\nviews:\n  - database: Films\n    order: [{row}]\n  - database: Books\n    order: [dune]\n```\n")
         };
         saved(
             &root,
@@ -1512,6 +1519,34 @@ mod tests {
     }
 
     #[test]
+    fn a_version_from_before_a_rename_comes_back_with_its_name_and_its_folder() {
+        let (dir, root) = workspace();
+        let before = "---\ntitle: Lisbon\n---\n![Beach](lisbon/beach.png)\n\nTrams.\n";
+        std::fs::write(dir.path().join("lisbon.md"), before).unwrap();
+        std::fs::create_dir(dir.path().join("lisbon")).unwrap();
+        std::fs::write(dir.path().join("lisbon/beach.png"), "png").unwrap();
+        std::fs::write(dir.path().join("Plans.md"), "Off to [[lisbon]].\n").unwrap();
+        make_version(root.clone(), Some("Start".into())).unwrap();
+        retitle_page(root.clone(), "lisbon.md".into(), "Porto".into()).unwrap();
+        let now = read(&dir, "porto.md");
+
+        let restored =
+            restore_text(root.clone(), "porto.md".into(), before.into(), now.clone()).unwrap();
+
+        assert_eq!(restored.path, "lisbon.md");
+        assert_eq!(read(&dir, "lisbon.md"), before);
+        assert!(exists(&dir, "lisbon/beach.png") && !exists(&dir, "porto"));
+        assert_eq!(read(&dir, "Plans.md"), "Off to [[lisbon]].\n");
+
+        // Its undo, the text of before the restore, renames it again
+        let undone = restore_text(root, "lisbon.md".into(), now.clone(), before.into()).unwrap();
+        assert_eq!(undone.path, "porto.md");
+        assert_eq!(read(&dir, "porto.md"), now);
+        assert!(exists(&dir, "porto/beach.png"));
+        assert_eq!(read(&dir, "Plans.md"), "Off to [[porto]].\n");
+    }
+
+    #[test]
     fn an_agents_new_title_in_the_text_or_the_properties_renames_the_page_as_the_title_field_does()
     {
         use crate::modules::agents::tools::EditPageArgs;
@@ -1737,7 +1772,7 @@ mod tests {
                 ("reading-list/dune.md", "---\ntitle: Dune\n---\n"),
                 (
                     "Home.md",
-                    "```kioku.view\ndatabase: reading-list\n```\n\nSee [[Reading list]] and [[dune]].\n",
+                    "```kioku.view@1\ndatabase: reading-list\n```\n\nSee [[Reading list]] and [[dune]].\n",
                 ),
             ],
         );
@@ -1756,15 +1791,15 @@ mod tests {
         assert!(exists(&dir, "books/_templates/review.md"));
         assert_eq!(
             read(&dir, "Home.md"),
-            "```kioku.view\ndatabase: books\n```\n\nSee [[books]] and [[dune]].\n"
+            "```kioku.view@1\ndatabase: books\n```\n\nSee [[books]] and [[dune]].\n"
         );
     }
 
     #[test]
     fn a_database_renamed_to_a_number_keeps_its_relations_and_view_blocks() {
         use crate::modules::database::commands::read_database;
-        use crate::modules::database::definition::check_block;
         use crate::modules::database::schema::Schemas;
+        use crate::modules::database::view_blocks;
         use crate::modules::pages::commands::create_database;
         let (dir, root) = workspace();
         let made = create_database(root.clone(), "".into(), "Year plan".into(), None).unwrap();
@@ -1775,7 +1810,7 @@ mod tests {
                     "Goals/database.yaml",
                     "properties:\n  - name: Year\n    type: relation\n    database: year-plan\n  - name: Also\n    type: relation\n    database: 'year-plan'\n",
                 ),
-                ("Home.md", "```kioku.view\ndatabase: year-plan\n```\n"),
+                ("Home.md", "```kioku.view@1\ndatabase: year-plan\n```\n"),
             ],
         );
 
@@ -1797,9 +1832,9 @@ mod tests {
         let block = "database: \"2026\"\n";
         assert_eq!(
             read(&dir, "Home.md"),
-            format!("```kioku.view\n{block}```\n")
+            format!("```kioku.view@1\n{block}```\n")
         );
         let schemas = Schemas::load(dir.path()).unwrap();
-        assert_eq!(check_block(&schemas, block), Ok(()));
+        assert_eq!(view_blocks::check(&schemas, block), Ok(()));
     }
 }

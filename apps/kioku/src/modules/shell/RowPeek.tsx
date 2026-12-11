@@ -22,8 +22,10 @@ import { DatabasePage, PageView } from '../page';
 import {
 	OPEN_MODES,
 	openMode,
+	opensPage,
 	useWorkspace,
 	type TOpenPagesIn,
+	type TOpenTarget,
 	type TPeekTarget
 } from '../workspace';
 import { DATABASE_VIEWS, PAGE_VIEWS, PagePane } from './PagePane';
@@ -245,10 +247,12 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 			setTarget({ ...target, path });
 		}
 	};
-	const openFull = (): void => {
-		workspace.tabs.open(target.path);
+	const openFull = (openIn: TOpenTarget): void => {
+		workspace.tabs.open(target.path, openIn);
 		// Where the tab shows the page already; elsewhere it left the peek with the page before, for Back to bring back
-		setTarget(null);
+		if (openIn === 'current-tab') {
+			setTarget(null);
+		}
 	};
 
 	// The peek takes the keys when it opens or shows another page, so ↑, ↓ and Escape act on it rather than on the view
@@ -277,7 +281,7 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 	const controls = (
 		<>
 			<ToolbarCapsule aria-label="Peek">
-				<IconButton label="Open as full page" onClick={openFull}>
+				<IconButton label="Open as full page" {...opensPage(openFull)}>
 					<PLACE_ICONS.full_page />
 				</IconButton>
 				{isRow ? (
@@ -293,7 +297,7 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 									onValueChange={(mode: TOpenPagesIn) => {
 										target.setMode?.(mode);
 										if (mode === 'full_page') {
-											openFull();
+											openFull('current-tab');
 										} else {
 											setTarget({ ...target, mode });
 										}

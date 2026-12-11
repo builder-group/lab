@@ -62,6 +62,7 @@ export const math = defineBlock({
 		{
 			id: 'math',
 			label: 'Block equation',
+			about: 'A formula on its own line.',
 			hint: '$$',
 			keywords: ['math', 'latex', 'katex', 'formula', 'tex']
 		}

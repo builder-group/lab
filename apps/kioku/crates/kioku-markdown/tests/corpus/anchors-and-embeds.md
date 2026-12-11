@@ -16,7 +16,7 @@ The fuse list is behind the seat. ^behind-the-seat
 ls /dev/tty*
 ```
 
-```kioku.view ^view
+```kioku.view@1 ^view
 database: parts
 ```
 

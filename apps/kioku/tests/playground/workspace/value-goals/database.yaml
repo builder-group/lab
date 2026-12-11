@@ -25,4 +25,4 @@ views:
         in_group: doing
     sort:
       - property: Priority
-        order: ascending
+        direction: ascending

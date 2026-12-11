@@ -2,7 +2,7 @@ title: Knowledge Lab
 properties:
   - name: Pillar
     type: relation
-    database: Pillars
+    database: pillars
     reverse: Knowledge Lab
   - name: Note count
     type: rollup

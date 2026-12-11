@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+	AnchoredTooltip,
 	ArrowDownUpIcon,
 	Button,
 	Dialog,
@@ -12,6 +13,7 @@ import {
 	EyeOffIcon,
 	Input,
 	ListFilterIcon,
+	ListRow,
 	Popover,
 	PopoverContent,
 	PopoverControlRow,
@@ -34,9 +36,30 @@ import {
 	TooltipSide,
 	Trash2Icon,
 	useDrillIn,
+	useRested,
 	type TToastType
 } from '@/components';
 import { Row, Section } from '../kit/Section';
+
+const AnchoredTooltipDemo: React.FC = () => {
+	const [row, setRow] = React.useState<HTMLElement | null>(null);
+	const isRested = useRested(row != null ? 'row' : null);
+	return (
+		<>
+			<ListRow
+				className="w-(--w-menu-sm)"
+				data-highlighted={row != null ? '' : undefined}
+				onPointerMove={(event) => setRow(event.currentTarget)}
+				onPointerLeave={() => setRow(null)}
+			>
+				Synced block
+			</ListRow>
+			{isRested && row != null ? (
+				<AnchoredTooltip anchor={row} side="right" content="The same content in several places." />
+			) : null}
+		</>
+	);
+};
 
 /** Popovers, dialogs, tooltips and toasts, each live from its trigger */
 export const Floating: React.FC = () => (
@@ -154,6 +177,12 @@ export const Floating: React.FC = () => (
 						<Button variant="ghost">Opens above</Button>
 					</Tooltip>
 				</TooltipSide>
+			</Row>
+			<Row
+				label="AnchoredTooltip"
+				rule="Beside a row that rests highlighted while the focus stays elsewhere, as the / menu's, the pointer passing through it"
+			>
+				<AnchoredTooltipDemo />
 			</Row>
 		</Section>
 		<Section

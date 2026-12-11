@@ -16,7 +16,7 @@ properties:
     type: url
   - name: People
     type: relation
-    database: People
+    database: people
     reverse: Media
   - name: Knowledge Lab
     type: relation

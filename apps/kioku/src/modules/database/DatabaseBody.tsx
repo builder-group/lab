@@ -1,13 +1,13 @@
 import React from 'react';
 import { useIsReadOnly } from '../workspace';
-import type { TDatabaseSchema } from './database';
+import { viewProblems, type TDatabaseSchema } from './database';
 import { DatabaseContent } from './DatabaseContent';
 import { openFilterChip, openFilters, useChipBar } from './filters/FilterBar';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { NewRowButton } from './rows/NewRowButton';
 import { useViewRows } from './rows/use-view-rows';
 import { useDatabaseSchemas, type TDatabaseSchemaState } from './use-database';
-import { useViews } from './views/use-views';
+import { useDatabaseViews } from './views/use-views';
 import { inLayout, useShownView, viewRequest } from './views/view-query';
 import { ViewBar } from './views/ViewBar';
 
@@ -20,7 +20,7 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 	const { edit, editSchema, reload } = database;
 	const schemas = useDatabaseSchemas();
 	const isReadOnly = useIsReadOnly();
-	const saved = useViews(folder, schema, edit);
+	const saved = useDatabaseViews(folder, schema.views, edit);
 	// Not saved in the view, as in Notion
 	const [search, setSearch] = React.useState('');
 	const request = React.useMemo(
@@ -28,7 +28,7 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 		[folder, schema, saved.view, search]
 	);
 	const shown = useShownView(request);
-	const rows = useViewRows(schema, shown);
+	const rows = useViewRows(schema, shown, saved.view.limit);
 	const views: TViews = {
 		...saved,
 		columns: shown?.columns ?? [],
@@ -83,6 +83,7 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 				controls={controls}
 				views={isReadOnly ? null : views}
 				search={search}
+				problems={viewProblems(schema.diagnostics, saved.view.name)}
 				onClearSearch={() => setSearch('')}
 			/>
 		</>

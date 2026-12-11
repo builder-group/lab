@@ -71,6 +71,36 @@ describe('HeldRowCx class', () => {
 		expect(cx.$row.get()).toBeNull();
 	});
 
+	it('should keep an edited row in its place while the keys go on in it, until they leave it or it is gone', async () => {
+		const { cx, list, readRows } = heldRow();
+		const kept = { group: null, below: 'Books/Dune.md', properties: {} };
+		list('Books/Emma.md', true);
+
+		await cx.write('Books/Emma.md', Promise.resolve(), kept);
+		expect(cx.$row.get()).toBeNull();
+
+		cx.focus('Books/Emma.md', 1);
+		await cx.write('Books/Emma.md', Promise.resolve(), kept);
+		cx.focus('Books/Emma.md', 2);
+		readRows();
+		expect(cx.$row.get()).toMatchObject({ path: 'Books/Emma.md', below: 'Books/Dune.md' });
+		list('Books/Emma.md', false);
+		expect(cx.$row.get()).toBeNull();
+
+		list('Books/Emma.md', true);
+		await cx.write('Books/Emma.md', Promise.resolve(), kept);
+		cx.focus('Books/Emma.md', 3);
+		readRows();
+		cx.focus(null);
+		expect(cx.$row.get()).toBeNull();
+
+		// Where the keys stay on its cell, it goes at once
+		cx.focus('Books/Emma.md', 1);
+		await cx.write('Books/Emma.md', Promise.resolve(), kept);
+		readRows();
+		expect(cx.$row.get()).toBeNull();
+	});
+
 	it('should hold a row left until the rows read show what was written', async () => {
 		const { cx, add, readRows } = heldRow();
 		const path = await add();

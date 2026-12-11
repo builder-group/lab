@@ -48,6 +48,7 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 		lineOf,
 		onSetValue,
 		onSelectRows,
+		onCarry,
 		onRowMenu,
 		onLand
 	} = options;
@@ -55,6 +56,7 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 	const [dropLine, setDropLine] = React.useState<number | null>(null);
 	const drag = usePointerDrag<TCarried>({
 		isStartedOnItself: true,
+		onStart: (item) => onCarry(item.rows.map((row) => row.path)),
 		onMove: (item, _x, y) => setDropLine(dropAt(item, y)?.top ?? null),
 		onDrop: (item, _x, y) => {
 			setDropLine(null);
@@ -201,7 +203,7 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 				values,
 				{
 					groups: query.groupBy?.hideEmpty === true,
-					subGroups: query.subGroup?.hideEmpty === true
+					subGroups: query.subGroupBy?.hideEmpty === true
 				}
 			);
 			if (landed != null) {
@@ -280,6 +282,8 @@ interface TRowDragOptions {
 	lineOf: (path: string, group: string | null) => number;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onSelectRows: (paths: ReadonlySet<string>) => void;
+	/** Rows are carried from now on, see `TableGridCx.carry` */
+	onCarry: (paths: string[]) => void;
 	onRowMenu: (paths: string[], x: number, y: number, owner: Element) => void;
 	/** Shows the rows as a drop put them, until the rows read in the view's new order arrive */
 	onLand: (page: RowPage) => void;

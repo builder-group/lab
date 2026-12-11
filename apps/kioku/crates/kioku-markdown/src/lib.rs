@@ -116,9 +116,10 @@ pub use refer::{
 pub use registry::{canonical_entries, ATTRIBUTE_KEYS, COLORS};
 pub use search::search_text;
 pub use serialize::{
-    attributes_text, serialize, serialize_inline, serialize_unchecked, Change, Output, Placed,
+    attributes_text, serialize, serialize_inline, serialize_plainly, serialize_unchecked, Change,
+    Output, Placed,
 };
-pub use syntax::is_identity;
+pub use syntax::{identity, is_identity, Identity};
 
 /// The README's example, run as a doc test
 #[cfg(doctest)]

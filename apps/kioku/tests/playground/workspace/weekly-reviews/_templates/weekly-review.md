@@ -8,17 +8,28 @@ Year: "[[annual-reviews/2026]]"
 
 ## Lessons
 
-```kioku.view
-database: daily-tracking
-filter:
-  - property: Week
-    contains: $this
+```kioku.view@1
+views:
+  - name: Days
+    database: daily-tracking
+    filter:
+      - property: Week
+        contains: $this
 ```
 
-```kioku.view
-database: Actions
-view: Open
-filter:
-  - property: Week
-    contains: $this
+```kioku.view@1
+views:
+  - name: Open
+    database: actions
+    filter:
+      - property: Week
+        contains: $this
+      - any:
+          - property: Status
+            in_group: todo
+          - property: Status
+            in_group: doing
+    sort:
+      - property: Due
+        direction: ascending
 ```

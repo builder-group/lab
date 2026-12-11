@@ -244,7 +244,7 @@ export class WorkspaceCx {
 	private filesChanged(change: FilesChanged): void {
 		if (change.external) {
 			this.tree.refreshSoon();
-			this.openPages.reload(change.paths, null);
+			this.openPages.reload(change.paths, null, true);
 		}
 		for (const listener of this.fileListeners) {
 			listener(change);

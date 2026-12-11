@@ -8,7 +8,7 @@ properties:
 views:
   - name: Shuffled
     type: board
-    group_by: { property: Status, hidden: Done }
+    group_by: { property: Status, hide: Done }
   - name: Hand order
     type: board
     order: Arrival

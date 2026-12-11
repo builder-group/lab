@@ -24,7 +24,7 @@ The text of a longer paragraph may run over several lines; the braces and the na
 2. **A form known from GitHub or Obsidian,** as they write it: a callout `> [!tip] Title`, a link to a page `[[page]]`, a page shown in place `![[page]]`, a highlight `==text==`, a block's name `^name`, math `$x^2$`, a diagram ` ```mermaid `.
 3. **One of three marks:**
    - `:::name Title` … `:::` holds Markdown, such as a toggle or columns. One inside another has fewer colons than the one around it, as code fences have fewer backticks.
-   - ` ```kioku.name ` holds settings in YAML, for a block that is drawn from data
+   - ` ```kioku.name@1 ` holds settings in YAML, for a block that is drawn from data
    - `{key=value}` says how something looks
 
 One form stands outside: a date, `@2026-12-09`.
@@ -649,7 +649,7 @@ Each block that takes an anchor, where it goes:
 ls /dev/tty*
 ```
 
-```kioku.view ^view
+```kioku.view@1 ^view
 database: parts
 ```
 ````
@@ -694,13 +694,13 @@ version  = ? a digit from 1 to 9 ? , { digit } ;
 | Columns | container | `columns` |
 | Column | container | `column` |
 | Synced block | container | `synced` |
-| View | fenced block | `kioku.view` |
-| Table of contents | fenced block | `kioku.contents` |
+| View | fenced block | `kioku.view@1` |
+| Table of contents | fenced block | `kioku.contents@1` |
 
 - A fenced block's identity always names its owner, since a word alone is a code language. Kioku's own start with `kioku.`, and only they are blocks to every reader (section 9.6).
 - A container's name alone is Kioku's. Another owner's has the identity: `:::acme.quiz Capitals`.
 - The last dot parts the owner from the name, so an owner may be a domain: `com.acme.habits`.
-- `@N` is the version of the block's own format. Without one it is version 1, and `acme.habits@2` is its second. Kioku's blocks carry none: the workspace's version covers them, as it covers the rest of the page.
+- `@N` is the version of the block's own format, whoever owns it. A writer writes it with every identity, `kioku.view@1`, and a reader reads an identity without one as version 1. A bare name carries none: Kioku's containers are Markdown around Markdown, which the workspace's version covers with the rest of the page.
 
 ### 9.3 Containers
 
@@ -902,7 +902,8 @@ fence-open = fence , "kioku." , name , [ "@" , version ] , [ " " , attributes ] 
 
 ### 9.7 Blocks a reader doesn't know
 
-- A reader keeps a block it doesn't know byte for byte. It shows an unknown container as a frame labeled with its identity and title, its body rendered as Markdown, and an unknown fenced block, `kioku.` and a name it doesn't know, as its source.
+- A reader keeps a block it doesn't know byte for byte. It shows an unknown container as a frame labeled with its identity and title, its body rendered as Markdown, and an unknown fenced block, `kioku.` and a name it doesn't know, as its source, saying that a newer Kioku is needed.
+- A block in a version newer than the reader knows is one it doesn't know. Nothing else is held back by it: the rest of the page and of the workspace stays editable. An edit elsewhere that rewrites what blocks name, such as a rename's paths, rewrites them in blocks of a version the writer knows only, and leaves the others as they are.
 - An unknown container's title and body can be edited as any Markdown. A writer then keeps its identity, attributes and anchor as written, and every line the edit didn't touch.
 
 **Elsewhere,** for every Kioku block:
@@ -977,49 +978,44 @@ The narrow one.
 
 ### 10.4 View
 
-Rows of a database shown in a page. It takes no attributes. Its body:
+Rows of a database shown in a page. It takes no attributes. Its body is one of two things:
 
-- `database`, required: the database's folder path from the workspace's root, as the workspace format [names a database](../kioku-format/SPEC.md#7-databases-and-templates). When it is ambiguous, the block says so and shows no rows.
-- `view`: the name of one of the database's saved views. Without it, the block shows all rows, laid out as the database's first view that filters none out.
-- What the view shows, for this block only. The ones used most are `filter`, a list of conditions, each a `property` and one operator, such as `is`, `is_not`, `contains`, `above`, `before`, `is_empty: true` or `within: this_week`; `sort`, a list of `property` and `order`, `ascending` or `descending`; `columns`, the properties shown; `type`, `table`, `list`, `board` or `gallery`; and `group_by`, a property. All of them are the keys of a saved view, except `name`, as in the workspace format's [views](../kioku-format/SPEC.md#75-views): `filter` adds to the saved view's filter, and the others replace the saved view's, `widths` column by column. A key turns off what the saved view sets with the value a view has without it: `sort: []`, `group_by: none`, which turns sub-groups off too, `sub_group: none`, `order: []`, `wrap: false`, `show_vertical_lines: true`, `show_page_icon: true`, `open: side_peek`, `calculate: {}` and `card_size: medium`. `columns: []` hides every property. A writer writes no key with the value the saved view has.
-- `limit`: how many rows show before "Load more". 10 without it.
-- `show_title`: `false` hides the database's name over the block, its tabs and toolbar staying. The block's own, also with `tabs`. A writer writes it only as `false`.
-- `tabs`: several views shown as tabs. Each tab is a mapping of `name`, its label, and the keys above but `show_title`. A tab without `database` shows the block's. With `tabs`, the block's top-level keys other than `database`, `show_title` and `tabs` apply to no tab, and a writer writes none.
-- **Order:** `database`, `view`, `type`, `filter`, `sort`, `group_by`, `sub_group`, `columns`, `order`, `wrap`, `show_vertical_lines`, `show_page_icon`, `open`, `widths`, `calculate`, `preview`, `card_size`, `limit`, `show_title`, `tabs`. In a tab, `name` comes first.
-- In a filter, the value `$this` is the page holding the block, also when an embed shows it in another page (section 6.3). A relation to this page is `contains: $this`. The word `this` is only a word.
+- `database`: an inline database, the database itself with its own views. A change made in the block, such as to a filter, changes the database's view. A database is named by its folder path from the workspace's root, as the workspace format [names a database](../kioku-format/SPEC.md#7-databases-and-templates).
+- `views`: a linked view, a list of views that are the block's own. Each is a view as in the database's file, with the same [keys](../kioku-format/SPEC.md#75-views), and `database`, required, the database it shows. A change made in the block changes only the block.
+
+In both:
+
+- `show_title`: `false` hides the database's name over the block. A writer writes it only as `false`.
+- **Order:** `database`, `show_title`, `views`. In a view, `name`, `database`, then the keys as the workspace format lists them.
+- With `views`, a `database` beside it isn't used, and the block says so. With neither, in a view without `database`, or where no database or more than one has the name, the block says that and shows no rows.
+- In a filter, the value `$this` is the page holding the block, also when an embed shows it in another page (section 6.3). A relation to this page is `contains: $this`.
 
 <a id="ex-view"></a>
 
 ````md
-```kioku.view
+```kioku.view@1
 database: work/projects
-view: Active
-filter:
-  - property: Owner
-    contains: $this
-sort:
-  - property: Due
-    order: ascending
-limit: 25
 ```
 ````
 
-<a id="ex-view-tabs"></a>
+<a id="ex-view-linked"></a>
 
 ````md
-```kioku.view
-database: tasks
-tabs:
-  - name: Today
-    view: Today
-  - name: Board
-    type: board
-    group_by: Status
+```kioku.view@1
+views:
+  - name: This week
+    database: tasks
+    filter:
+      - property: Project
+        contains: $this
+    sort:
+      - property: Due
+        direction: ascending
+    limit: 25
   - name: Reading
     database: reading-list
-    filter:
-      - property: Status
-        is: Reading
+    type: board
+    group_by: Status
 ```
 ````
 
@@ -1030,7 +1026,7 @@ The page's headings and toggle headings, at any depth, in page order and kept up
 <a id="ex-contents"></a>
 
 ````md
-```kioku.contents
+```kioku.contents@1
 ```
 ````
 
@@ -1082,9 +1078,9 @@ A writer escapes a character with `\` only where the text would otherwise read a
 These can't be written, so a writer refuses them or says them another way:
 
 - a page link with a target section 6.1 forbids
-- a date mention right after a letter or digit
+- a date mention right beside a letter or digit: a writer writes a space between them
 - a space at the edge of `*`, `**`, `~~` or `==`, or a line break at any mark's: a writer writes it beside the mark
-- inline math with whitespace at either end or holding a `$`, and a block equation holding a `$$` line
+- inline math with whitespace at either end or holding a `$`, and a block equation holding a `$$` line: a writer writes it as code
 - math over a paragraph's lines with a line that would start a block, such as `$$` alone (section 5.2)
 - an attribute value holding a line ending
 - a container's title over more than one line
@@ -1131,7 +1127,7 @@ For programs that change pages. Reading or writing a page takes none of it.
 
 - **A changed block** is one whose own text changed: a leaf's text, or a holder's own lines, such as an item's marker, a callout's first line or a container's opening and closing lines. A holder whose blocks changed hasn't changed itself.
 - A writer that changes a page:
-  1. keeps the bytes of every unchanged block and of the separators next to it. A new block takes the separator its siblings use, and deleting a block keeps the separator before it, or after it when it is first. Deleting an empty line deletes exactly its line.
+  1. keeps the bytes of every unchanged block and of the separators next to it. A new block takes the separator its siblings use, and deleting a block keeps the separator before it, or after it when it is first. Deleting an empty line deletes exactly its line. Only a block that would read otherwise after the edit is written out: a first `---`, as `***`, once another `---` below would make frontmatter of what is between them, a block without its closing line once one comes after it, and indented code below a new list item.
   2. moves a block with its bytes, changing only its line prefixes, such as `> ` or an item's indent. An item that moves into another list takes that list's marker.
   3. writes a changed or new block in the forms its siblings and parent use, such as their bullet character, number delimiter and indent, and in canonical form where they don't decide. So an edited item of a `*` list stays `*`, and an edited callout of an unknown kind keeps its kind. In a changed leaf, the source of each inline construct the edit didn't touch is kept, and only new or edited ones take canonical form. An edited paragraph keeps its line breaks, and new text is one line per paragraph. A changed or new table row has no padding.
   4. keeps numbered items' numbers as written, except as follows. The first item's number is the list's start, and a reader counts from it. A new or moved item takes one more than the item before it, or the start when it goes first. Deleting or moving the first item gives the new first item the start. In a list whose items all have one number, a new item takes it too.
@@ -1163,7 +1159,7 @@ None yet.
 ### 14.3 Naming a block
 
 - **When.** A writer adds an anchor only when it makes a link, an embed or a synced block that refers to the block, and never to a block nothing refers to.
-- **The id** is made from the block's words, its text or title, a view's the name of its first tab or else the saved view it names (section 10.4), or for a block without them the words of the first block inside it that has some, so a synced block or columns starting with a view take the view's name: decomposed (NFD) and lowercased, keeping ASCII letters and digits, with `-` for each run of anything else and none at the ends, cut after its third word and at 40 characters. When that leaves nothing, the id is the block's kind: `paragraph`, `heading`, `item`, `quote`, `callout`, `code`, `image`, `video`, `audio`, `pdf` or `file`, `bookmark` or `embed`, the name of a container or fenced block, such as `view`, or `block` for any other.
+- **The id** is made from the block's words, its text or title, a linked view's the name of its first view (section 10.4), or for a block without them the words of the first block inside it that has some, so a synced block or columns starting with a view take the view's name: decomposed (NFD) and lowercased, keeping ASCII letters and digits, with `-` for each run of anything else and none at the ends, cut after its third word and at 40 characters. When that leaves nothing, the id is the block's kind: `paragraph`, `heading`, `item`, `quote`, `callout`, `code`, `image`, `video`, `audio`, `pdf` or `file`, `bookmark` or `embed`, the name of a container or fenced block, such as `view`, or `block` for any other.
 - **A name taken.** An id the page already has gets `-2`, or `-3` and so on.
 - **Never changed.** A writer keeps an anchor with its block when the block is edited or moved within the page, moves it with the block to another page (workspace format, section 8), and gives a copy of a block, such as a duplicate or pasted text, none.
 
@@ -1226,8 +1222,7 @@ Text.
 ::::
 :::::
 
-```kioku.view
+```kioku.view@1
 database: lisbon-trip/packing
-view: Not packed
 ```
 ````

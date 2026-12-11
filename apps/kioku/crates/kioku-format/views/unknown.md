@@ -6,13 +6,15 @@ title: What a reader doesn't know
 
 The view shows without the condition, the others still holding.
 
-```kioku.view
-database: books
-filter:
-  - property: Pages
-    above: 250
-  - property: Status
-    sounds_like: Red
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: Pages
+        above: 250
+      - property: Status
+        sounds_like: Red
 ```
 
 Says: a condition of the filter isn't read.
@@ -26,30 +28,16 @@ Says: a condition of the filter isn't read.
 
 The group is left out whole, since its other half alone would hide rows this one may ask for.
 
-```kioku.view
-database: books
-filter:
-  - any:
-      - property: Pages
-        above: 600
-      - property: Status
-        sounds_like: Red
-```
-
-Says: a condition of the filter isn't read.
-
-- [[books/frankenstein]]
-- [[books/the-last-man]]
-- [[books/mysterious-island]]
-- [[books/moon]]
-- [[books/the-castle]]
-- [[books/essais]]
-
-## An operator in a saved view
-
-```kioku.view
-database: books
-view: From a newer app
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - any:
+          - property: Pages
+            above: 600
+          - property: Status
+            sounds_like: Red
 ```
 
 Says: a condition of the filter isn't read.
@@ -65,9 +53,11 @@ Says: a condition of the filter isn't read.
 
 The view shows as a table.
 
-```kioku.view
-database: books
-type: acme.map
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    type: acme.map
 ```
 
 Says: it doesn't have the layout.
@@ -83,9 +73,11 @@ Says: it doesn't have the layout.
 
 Kept as written, and nothing else.
 
-```kioku.view
-database: books
-zoom: 3
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    zoom: 3
 ```
 
 - [[books/frankenstein]]

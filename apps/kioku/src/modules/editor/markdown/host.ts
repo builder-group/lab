@@ -8,15 +8,18 @@ import type { TEditDocument, TMdDocument, TMdOutput } from './ast';
  */
 export interface TMarkdownHost {
 	parse: (text: string) => Promise<TMdDocument>;
-	/** Rejects when the crate can't write the tree or its write guard refuses the result */
-	serialize: (edit: TEditDocument, original: string) => Promise<TMdOutput>;
+	/**
+	 * Rejects when the crate can't write the tree or its write guard refuses the result. Asked to write `isPlainly`, it
+	 * writes a block that would be refused as plain text instead, which the answer's `is_plain` says.
+	 */
+	serialize: (edit: TEditDocument, original: string, isPlainly?: boolean) => Promise<TMdOutput>;
 }
 
 /** The engine through the app's `parse_page` and `serialize_page` commands, see `src-tauri/src/modules/markdown` */
 export const markdownHost: TMarkdownHost = {
 	parse: async (text) => JSON.parse(await commands.parsePage(text)) as TMdDocument,
-	serialize: async (edit, original) =>
-		JSON.parse(await commands.serializePage(JSON.stringify(edit), original)) as TMdOutput
+	serialize: async (edit, original, isPlainly = false) =>
+		JSON.parse(await commands.serializePage(JSON.stringify(edit), original, isPlainly)) as TMdOutput
 };
 
 /**

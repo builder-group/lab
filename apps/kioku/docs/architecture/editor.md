@@ -10,7 +10,7 @@ Pages are edited by the editor kernel, `src/modules/editor`, Kioku's own layer s
 - `ops/`: block operations, keys and web links
 - `chrome/`: the block chrome, the `/` menu, the selection toolbar, link cards and page search
 - `clipboard/`: what a copy writes and how a paste reads other apps' HTML
-- `markdown/` and `markdown-text/`: the engine's shapes and calls, and a page's file as text for Markdown mode
+- `markdown/` and `file-text/`: the engine's shapes and calls, and a page's or database's file as text for text mode
 - `line/`: one line of text on the kernel's inline nodes, such as a page's title
 
 ## The document
@@ -45,14 +45,15 @@ An agent's write, another app's or git's reaches the open page as a `FilesChange
 - An empty line the file doesn't hold, one at the end of the page or of a block ([empty lines](../../crates/kioku-markdown/SPEC.md#22-the-block-tree)), is the editor's alone, a block the person made since, so it stays where it is.
 - Where the new text only gave a block the person is typing in an anchor, the block keeps the typing and takes the new reading's origin, so the next save writes both. Rust gives anchors with the page's saves held (`holdSaves`) from when it takes the block's place until the editor took what it wrote, since a save in between would merge the typing over the anchor's line.
 
-While an IME composes, the text waits, for up to a minute. ⌘Z undoes only the person's typing, never an agent's or another app's, whose change is taken back through review's Discard. An outside change applied to an open page tints the blocks it brought for a moment, unless it brought many, as a rewrite or a pull does.
+While an IME composes, the text waits, for up to a minute. ⌘Z undoes only the person's typing, never an agent's or another app's, whose change is taken back through review's Discard. A change from outside the app, applied to an open page, tints the blocks it brought for a moment, unless it brought many, as a rewrite or a pull does. A rename of the person's own that rewrites links here tints nothing.
 
-## Markdown mode
+## Text mode
 
-A page tab can show its whole file as text instead of its editor, in CodeMirror 6, see [CodeMirror for Markdown mode](../decisions/codemirror-for-markdown-mode.md). The mode is one setting for every page tab on the device, not the side peek.
+A page's tab can show its whole file as text instead of its editor, and a database's its `database.yaml` instead of its views, in CodeMirror 6, see [CodeMirror for text mode](../decisions/codemirror-for-text-mode.md). The mode belongs to what shows in the tab, kept while the window is open; the side peek has none.
 
 - Entering writes the editor's typing, reads the file and shows the text as it is; leaving writes the text's typing and hands the file to `receive`, so blocks whose bytes didn't change keep their nodes. The editor stays mounted, hidden, meanwhile.
 - Nothing is parsed or written on the way in or out, so the bytes stay as they are, `\r` included. Typing saves through `save_page` as the editor's does, and outside changes arrive as a line diff outside CodeMirror's undo history, so the selection stays unless its own lines changed. The text stays editable while they arrive.
+- A database's text is a `PageCx` of its `database.yaml`, so it saves and merges as a page's does. YAML that doesn't read, which the write refuses, stays typed and waits as any typing a write couldn't land, told by a bar in the mode (`$problem`) instead of a toast, and kept past the mode (`OpenPages.keepTyping`). A new `title:` renames the folder once the mode is left (`name_by_title`), since each save of the typing may hold half a title.
 
 ## Tables
 

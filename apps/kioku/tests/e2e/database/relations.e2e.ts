@@ -93,7 +93,7 @@ test.describe('relations', () => {
 		await openRow(page, 'Shakshuka');
 		await page.getByRole('button', { name: 'Open as full page' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Shakshuka');
-		const view = page.getByRole('region', { name: 'Ingredients · All ingredients' });
+		const view = page.getByRole('region', { name: 'Ingredients · Ingredients' });
 		// None of the 14 ingredients is in this recipe yet
 		await expect(view.getByLabel('0 pages', { exact: true })).toHaveText('0 of 14');
 

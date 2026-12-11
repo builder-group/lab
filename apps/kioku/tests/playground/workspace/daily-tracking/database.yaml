@@ -43,7 +43,7 @@ properties:
     formula: if(prop("Meditate"), 1, 0) + if(prop("Workout"), 1, 0) + if(prop("Read"), 1, 0) + if(prop("Journal"), 1, 0)
   - name: Day
     type: relation
-    database: Daily
+    database: daily
     reverse: Tracking
   - name: Week
     type: relation
@@ -58,4 +58,4 @@ views:
         is: true
     sort:
       - property: Steps
-        order: descending
+        direction: descending

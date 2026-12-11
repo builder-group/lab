@@ -7,6 +7,8 @@ import {
 	expect,
 	expectPage,
 	holdCalls,
+	linkedView,
+	noteTints,
 	settled,
 	showChanges,
 	shownPane,
@@ -178,7 +180,7 @@ test.describe('agent edits', () => {
 		await showChanges(page);
 		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
 		const main = page.getByRole('main');
-		// Page or Markdown sits in the header, where a page in Markdown mode has it
+		// Page or Markdown sits in the header, where a page in text mode has it
 		await main
 			.locator('header')
 			.getByRole('tablist', { name: 'Show as' })
@@ -225,9 +227,10 @@ test.describe('agent edits', () => {
 		page,
 		workspace
 	}) => {
-		const view = (lines: string): string =>
-			`\`\`\`kioku.view\ndatabase: reading-list\n${lines}\n\`\`\`\n`;
-		await workspace.write('Books.md', `Shelf:\n\n${view('view: All books')}\nThe end.\n`);
+		await workspace.write(
+			'Books.md',
+			`Shelf:\n\n${linkedView('All books', 'reading-list')}\nThe end.\n`
+		);
 		workspace.commit();
 		await workspace.open(page);
 		const schema = await workspace.read('reading-list/database.yaml');
@@ -239,7 +242,7 @@ test.describe('agent edits', () => {
 		);
 		await agent.edit(
 			'Books.md',
-			`Shelf:\n\n${view('view: Finished\ntype: gallery\nsort:\n  - property: Rating\n    order: descending')}\nThe end. Read more.\n`,
+			`Shelf:\n\n${linkedView('Finished', 'reading-list', 'type: gallery', 'sort:', '  - property: Rating', '    direction: descending')}\nThe end. Read more.\n`,
 			'Match the Notion page'
 		);
 
@@ -247,7 +250,9 @@ test.describe('agent edits', () => {
 		await changesList(page).getByRole('button', { name: 'Books', exact: true }).click();
 		const main = page.getByRole('main');
 		const viewChange = main.getByRole('group', { name: 'Change' }).first();
-		await expect(viewChange.getByText('Reading list › All books', { exact: true })).toBeVisible();
+		await expect(
+			viewChange.getByText('Reading list › All books · Table', { exact: true })
+		).toBeVisible();
 		await expect(
 			viewChange.getByText('Reading list › Finished · Gallery · sorted by Rating, highest first')
 		).toBeVisible();
@@ -317,21 +322,7 @@ test.describe('agent edits while you type', () => {
 			await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 			await editor(page).getByText('Tomatoes along the fence.').click();
 			await page.keyboard.press('End');
-			// The tint lasts a moment, which a loaded run can miss, so the window notes each block it lands on
-			await editor(page).evaluate((element) => {
-				const tinted = new Set<string>();
-				Object.assign(window, { tinted });
-				new MutationObserver(() => {
-					for (const block of element.querySelectorAll('.kk-arrived')) {
-						tinted.add(block.textContent ?? '');
-					}
-				}).observe(element, {
-					subtree: true,
-					childList: true,
-					attributes: true,
-					attributeFilter: ['class']
-				});
-			});
+			const tinted = await noteTints(page);
 
 			const typing = page.keyboard.type(' Beans and squash.', { delay: 30 });
 			await workspace
@@ -344,9 +335,7 @@ test.describe('agent edits while you type', () => {
 				);
 			await expect(editor(page)).toContainText('Wednesdays', budget(500));
 			// The agent's block is tinted for a moment where it stands, and only that block
-			await expect
-				.poll(() => page.evaluate(() => [...((window as { tinted?: Set<string> }).tinted ?? [])]))
-				.toEqual(['Water on Sundays and Wednesdays.']);
+			await expect.poll(tinted).toEqual(['Water on Sundays and Wednesdays.']);
 			await typing;
 			await page.keyboard.type(' Done.');
 			await expect(editor(page).locator('.kk-arrived')).toHaveCount(0);

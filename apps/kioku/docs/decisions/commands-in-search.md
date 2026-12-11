@@ -6,7 +6,7 @@ Status: accepted
 
 ## Context
 
-⌘K finds pages, and the app has commands people reach for by name: New page, Versions, the page's panel, Markdown mode, the appearance. They need one place to be found, with their shortcuts shown, so typing a few letters is enough even for someone who doesn't know the keys.
+⌘K finds pages, and the app has commands people reach for by name: New page, Versions, the page's panel, text mode, the appearance. They need one place to be found, with their shortcuts shown, so typing a few letters is enough even for someone who doesn't know the keys.
 
 The three apps Kioku follows answer this differently:
 

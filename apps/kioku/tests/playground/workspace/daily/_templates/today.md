@@ -8,9 +8,11 @@ Archived: false
 
 Started @{{date}}.
 
-```kioku.view
-database: daily-tracking
-filter:
-  - property: Day
-    contains: $this
+```kioku.view@1
+views:
+  - name: Today
+    database: daily-tracking
+    filter:
+      - property: Day
+        contains: $this
 ```

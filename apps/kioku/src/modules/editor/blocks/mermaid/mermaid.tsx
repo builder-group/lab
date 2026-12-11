@@ -65,6 +65,7 @@ export const mermaid = defineBlock({
 		{
 			id: 'mermaid',
 			label: 'Mermaid diagram',
+			about: 'A diagram drawn from text.',
 			keywords: ['diagram', 'chart', 'flowchart', 'sequence']
 		}
 	],

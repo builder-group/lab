@@ -30,6 +30,7 @@ import {
 	folderTitle,
 	isDatabaseFile,
 	isSameReview,
+	opensPage,
 	PageIcon,
 	pageName,
 	parentPath,
@@ -258,7 +259,10 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 			</span>
 			<span className="hidden shrink-0 items-center gap-0.5 group-focus-within/file:flex group-hover/file:flex">
 				{canOpenPage ? (
-					<IconButton label="Open page" onClick={() => workspace.tabs.open(item.path)}>
+					<IconButton
+						label="Open page"
+						{...opensPage((target) => workspace.tabs.open(item.path, target))}
+					>
 						<FileTextIcon />
 					</IconButton>
 				) : null}

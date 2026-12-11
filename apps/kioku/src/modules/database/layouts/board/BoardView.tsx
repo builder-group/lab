@@ -26,6 +26,7 @@ import {
 	useIsReadOnly,
 	useShownTitle,
 	useWorkspace,
+	type TOpenPress,
 	type TTypedTitle
 } from '../../../workspace';
 import { isManyValued, type TDatabaseSchema, type TProperty, type TView } from '../../database';
@@ -43,6 +44,7 @@ import { carriedStyle, dropTarget, usePointerDrag, type TDragging } from '../../
 import { CardTitle } from '../parts/CardTitle';
 import { CardTools } from '../parts/CardTools';
 import { NewCard } from '../parts/NewCard';
+import { RowName } from '../parts/RowName';
 import { RowProperties } from '../parts/RowProperties';
 
 /**
@@ -92,8 +94,8 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const groups = React.useMemo(() => boardGroups(page), [page]);
 	// The groups the view hides
 	const hidden = React.useMemo(
-		() => new Set((view.groupBy?.hidden ?? []).map(groupKey)),
-		[view.groupBy?.hidden]
+		() => new Set((view.groupBy?.hide ?? []).map(groupKey)),
+		[view.groupBy?.hide]
 	);
 	// A card with several values shows in each of their columns, like Notion's. Compared, as the React compiler can't
 	// tell that a call answers a plain value
@@ -103,11 +105,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		[groups, hidden]
 	);
 	// Notion's sub-groups: rows across the columns, one per sub-group, each holding a cell of every column
-	const subName = view.subGroup?.property ?? '';
+	const subName = view.subGroupBy?.property ?? '';
 	const subProperty = properties.find((p) => p.name === subName);
 	const lanes = React.useMemo(
-		() => boardLanes(page, view.subGroup?.hidden),
-		[page, view.subGroup?.hidden]
+		() => boardLanes(page, view.subGroupBy?.hide),
+		[page, view.subGroupBy?.hide]
 	);
 	const [foldedLanes, setFoldedLanes] = React.useState<ReadonlySet<string>>(() => new Set());
 
@@ -318,7 +320,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			return;
 		}
 		const values = groups.filter((g) => (g.key === key ? isHidden : hidden.has(g.key)));
-		const groupBy = { ...view.groupBy, hidden: values.map((g) => g.value) };
+		const groupBy = { ...view.groupBy, hide: values.map((g) => g.value) };
 		views.updateView((v) => ({ ...v, groupBy }));
 	};
 
@@ -687,7 +689,7 @@ interface TBoardViewProps {
 	reload: () => number;
 	/** Says which cards it shows, see `TLayoutProps.onListRows` */
 	onListRows: (paths: readonly string[] | null) => void;
-	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onOpenRow: (path: string, press?: TOpenPress) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: TTypedTitle) => void;
 	/** Opens the row menu of the rows at `paths` at the point `x`, `y`, as the table's ⋮⋮ does, `owner` its trigger */
@@ -1063,6 +1065,11 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 					onOpen?.(e);
 				}
 			}}
+			onAuxClick={(e) => {
+				if (!isRenaming && e.button === 1) {
+					onOpen?.(e);
+				}
+			}}
 			onKeyDown={(e) => {
 				if (e.key === 'Enter' && !isRenaming) {
 					onOpen?.();
@@ -1083,7 +1090,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				onRename={onRename}
 				onRenamed={() => setIsRenaming(false)}
 			>
-				{title}
+				{row.path.startsWith(NEW_CARD) ? title : <RowName path={row.path} />}
 			</CardTitle>
 			<RowProperties
 				folder={folder}

@@ -58,7 +58,7 @@ test.describe('database schemas', () => {
 		await page.getByRole('columnheader', { name: 'Rating' }).getByRole('button').click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Sort', exact: true }).click();
 		await page.getByRole('button', { name: 'Sort descending' }).click();
-		await expect.poll(() => workspace.read(SCHEMA)).toContain('order: descending');
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('direction: descending');
 
 		// A rename, which the views follow, in one op with the rows
 		await page.getByRole('columnheader', { name: 'Status' }).getByRole('button').click();

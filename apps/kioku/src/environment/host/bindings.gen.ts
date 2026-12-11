@@ -58,6 +58,12 @@ export const commands = {
 	 */
 	writeText: (rootPath: string, path: string, content: string, base: string | null) => typedError<Wrote, KiokuError>(__TAURI_INVOKE("write_text", { rootPath, path, content, base })),
 	/**
+	 *  Writes an older version's text over the page at `path`, where it is today, as `write_text` does. A title the text
+	 *  has and the page hasn't renames the page to it, with everything a rename takes along, so a version from before a
+	 *  rename comes back with its name, and its links into the page's own folder lead there again.
+	 */
+	restoreText: (rootPath: string, path: string, content: string, base: string) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("restore_text", { rootPath, path, content, base })),
+	/**
 	 *  Writes a page's text the person typed from `base`, the text the page last read or wrote. When an agent wrote
 	 *  the file meanwhile, the typing is merged with its write. Where both change the same lines the typing wins, since
 	 *  it is what the person sees, and the answer says so, so the page can tell them.
@@ -122,6 +128,11 @@ export const commands = {
 	removePath: (rootPath: string, path: string) => typedError<Listed<Removed>, KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
 	/**  Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path` */
 	retitlePage: (rootPath: string, path: string, title: TitleInput) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title })),
+	/**
+	 *  Renames a database to the name its title gives it, once a title typed into its `database.yaml` is done, see
+	 *  `Op::NameByTitle`
+	 */
+	nameByTitle: (rootPath: string, path: string) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("name_by_title", { rootPath, path })),
 	/**
 	 *  Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
 	 *  favorites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
@@ -227,7 +238,7 @@ export const commands = {
 	 *  What a change of `kioku.yaml` from `before` to `after` does, for Changes and History, see
 	 *  `settings::describe_change`
 	 */
-	describeSettingsChange: (before: string, after: string) => typedError<SettingsChange[], KiokuError>(__TAURI_INVOKE("describe_settings_change", { before, after })),
+	describeSettingsChange: (rootPath: string, before: string, after: string) => typedError<SettingsChange[], KiokuError>(__TAURI_INVOKE("describe_settings_change", { rootPath, before, after })),
 	/**
 	 *  Adds a page or database to the sidebar's Favorites, before the favorite `before` or at their end, or takes it
 	 *  out, and returns the favorites after, see `Op::SetFavorite`
@@ -570,20 +581,19 @@ export const commands = {
 	 */
 	editDatabase: (rootPath: string, database: string, edit: DatabaseEdit) => typedError<DatabaseEdited, KiokuError>(__TAURI_INVOKE("edit_database", { rootPath, database, edit })),
 	/**
-	 *  `source`, a page's ` ```kioku.view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
-	 *  changing only the lines of what changes. The page's editor writes it into the block, as typing; see
-	 *  `edit::in_block`.
+	 *  `source`, a page's ` ```kioku.view ` block's YAML, with `edit` made, changing only the lines of what changes. The
+	 *  page's editor writes it into the block, as typing; see `edit::in_block`.
 	 */
-	withViewBlock: (rootPath: string, source: string, tab: number | null, change: ViewBlockChange) => typedError<string, KiokuError>(__TAURI_INVOKE("with_view_block", { rootPath, source, tab, change })),
+	withViewBlock: (rootPath: string, source: string, edit: ViewBlockEdit) => typedError<string, KiokuError>(__TAURI_INVOKE("with_view_block", { rootPath, source, edit })),
 	/**
 	 *  Changes a view an embed shows in the page that holds it, `path`: the `view`th view block in page order of the
 	 *  block anchored `anchor`, or of the whole page without one, in `base`, the page's text the embed showed, as
 	 *  `with_view_block` changes a block, merged with the page as it is now. The original holds the view's settings, so
 	 *  the change shows in every page showing it, and in Changes as that page's; see `Op::EditEmbeddedView`.
 	 */
-	editEmbeddedView: (rootPath: string, path: string, anchor: string | null, view: number, tab: number | null, base: string, change: ViewBlockChange) => typedError<null, KiokuError>(__TAURI_INVOKE("edit_embedded_view", { rootPath, path, anchor, view, tab, base, change })),
-	/**  Pages' ` ```kioku.view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read` */
-	readViewBlocks: (sources: string[]) => typedError<ViewBlock[], KiokuError>(__TAURI_INVOKE("read_view_blocks", { sources })),
+	editEmbeddedView: (rootPath: string, path: string, anchor: string | null, view: number, base: string, edit: ViewBlockEdit) => typedError<null, KiokuError>(__TAURI_INVOKE("edit_embedded_view", { rootPath, path, anchor, view, base, edit })),
+	/**  A page's ` ```kioku.view ` block, `source` being its YAML, as the page shows it, see `view_blocks::read_checked` */
+	readViewBlock: (rootPath: string, source: string) => typedError<ViewBlock, KiokuError>(__TAURI_INVOKE("read_view_block", { rootPath, source })),
 	/**
 	 *  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`, titled `title`,
 	 *  the title as the person typed it
@@ -625,9 +635,11 @@ export const commands = {
 	/**
 	 *  Writes the editor's `EditDocument` over `original`, the text it was read from, and returns the crate's `Output`:
 	 *  the new text, every block's new span and the changed ranges. The write guard runs before it returns, so a
-	 *  serializer bug that would change a block the person didn't touch is refused before anything reaches the file.
+	 *  serializer bug that would change a block the person didn't touch is refused before anything reaches the file. What
+	 *  would be refused is written `plainly` when asked to, as plain text where it can't be as its block is, see
+	 *  `kioku_markdown::serialize_plainly`.
 	 */
-	serializePage: (edit: string, original: string) => typedError<string, KiokuError>(__TAURI_INVOKE("serialize_page", { edit, original })),
+	serializePage: (edit: string, original: string, plainly: boolean) => typedError<string, KiokuError>(__TAURI_INVOKE("serialize_page", { edit, original, plainly })),
 	/**
 	 *  The text, date mentions and page links in each of `values`, a text property's values, as JSON of
 	 *  `kioku_markdown::Inline`s, see `kioku_format::property_text::parts`
@@ -719,7 +731,7 @@ export const IMPORT_REPORT = "imported-from-notion.md" as const;
 
 export const LOCKED_KEY = "locked" as const;
 
-export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
+export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_text_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
 
 export const OPENABLE_LINKS = ["https://","http://","mailto:","tel:"] as const;
 
@@ -745,7 +757,7 @@ export const TITLE = "title" as const;
 
 export const VIEW_TYPES = ["table","board","list","gallery"] as const;
 
-export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","this_quarter","last_quarter","past_7_days","past_30_days","past_90_days","next_7_days","next_30_days","this_year","past_year","next_year"] as const;
+export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","next_month","this_quarter","last_quarter","next_quarter","this_year","last_year","next_year","past_7_days","past_30_days","past_90_days","past_365_days","next_7_days","next_30_days","next_90_days","next_365_days"] as const;
 
 /* Types */
 /**  A file added to a page: its workspace path, and how the page links it */
@@ -786,7 +798,7 @@ export type AgentSetup = {
 export type AppClosing = number;
 
 /**  An app menu item that acts in the window, sent to it as an `app-menu` event */
-export type AppMenu = "new_page" | "new_tab" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_markdown_mode" | "next_tab" | "previous_tab" | "open_settings" | "close_workspace" | "find" | "show_shortcuts";
+export type AppMenu = "new_page" | "new_tab" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_text_mode" | "next_tab" | "previous_tab" | "open_settings" | "close_workspace" | "find" | "show_shortcuts";
 
 /**  A page, or a database in its title, that links to another, once however many links it has */
 export type Backlink = {
@@ -815,33 +827,6 @@ export type BlockRun = {
 export type BlockSpan = {
 	start: number,
 	end: number,
-};
-
-/**  A tab of a block with `tabs:`: its label and the view it shows */
-export type BlockTab = {
-	/**
-	 *  `name:`, else its view's name, else its database's; two tabs of one name are told apart with ` 2`, since the
-	 *  view bar picks tabs by name
-	 */
-	name: string,
-	view: BlockView,
-};
-
-/**  One view of a block: the database and saved view it shows, and what the block sets itself */
-export type BlockView = {
-	/**  `database:`, the database's folder, or its name when only one database has it */
-	database: string | null,
-	/**  `view:`, a saved view's name; all rows without one */
-	view: string | null,
-	/**
-	 *  What the block sets over the saved view: its filters, which are added to the view's, and the rest, which
-	 *  replaces the view's, `null` turning a setting of the view off
-	 */
-	own: ViewPatch,
-	/**  `limit:`, the rows shown before "Load more"; the page's default when missing */
-	limit?: number | null,
-	/**  What the block sets that Kioku doesn't read and that changes what it shows, in words for the person */
-	problems?: string[],
 };
 
 /**  A property that reads one that is gone, such as a rollup of another database */
@@ -1028,6 +1013,8 @@ export type DatabaseEdit =
 { kind: "addView"; name: string; like?: string | null; patch?: ViewPatch } | 
 /**  Sets what `patch` has of a view, its name included, leaving the rest as written */
 { kind: "setView"; name: string; patch: ViewPatch } | 
+/**  Puts a view before the view `before`, or at the end without one */
+{ kind: "moveView"; name: string; before?: string | null } | 
 /**  Takes a view out; the last one stays */
 { kind: "removeView"; name: string } | 
 /**  `icon:`, an emoji or an image path; `null` takes it out */
@@ -1089,6 +1076,8 @@ export type DatabaseProperty = {
 /**  A saved way to look at a database: which rows show, in what order and how */
 export type DatabaseView = {
 	name: string,
+	/**  `database:`, the database a linked view's view shows; a database's own views have none */
+	database?: string | null,
 	type?: ViewType | null,
 	/**  Rows must match every filter and every group */
 	filters: ViewFilter[],
@@ -1096,8 +1085,8 @@ export type DatabaseView = {
 	groups?: FilterGroup[] | null,
 	sorts: ViewSort[],
 	groupBy?: ViewGroupBy | null,
-	/**  Groups inside each group by a second property, Notion's Sub-group, `sub_group:`; read only with `group_by` */
-	subGroup?: ViewGroupBy | null,
+	/**  Groups inside each group by a second property, Notion's Sub-group, `sub_group_by:`; read only with `group_by` */
+	subGroupBy?: ViewGroupBy | null,
 	/**  Shown properties in order, on each card in a board or gallery; all when missing */
 	columns?: string[] | null,
 	/**
@@ -1113,8 +1102,15 @@ export type DatabaseView = {
 	showPageIcon?: boolean | null,
 	/**  How a row opens from the view, `open:`; a side peek when missing, like Notion */
 	open?: OpenPagesIn | null,
+	/**  How many rows show before "Load more", `limit:`, Notion's Load limit */
+	limit?: number | null,
 	/**  Columns dragged to a width of their own, in px by property name, `widths:`; the rest take their type's */
 	widths?: { [key in string]: number } | null,
+	/**
+	 *  How many of a table's columns, from Name, stay in place as it scrolls sideways, Notion's Freeze,
+	 *  `frozen_columns:`; Name alone when missing
+	 */
+	frozenColumns?: number | null,
 	/**
 	 *  What the table's foot shows under each property, Notion's Calculate, `calculate:`: a function by property
 	 *  name, such as `Count: sum`, see `compute::calculate`
@@ -1384,8 +1380,8 @@ export type GroupBy = {
 	/**  Property name, or `None` for the page title */
 	property: string | null,
 	hideEmpty?: boolean,
-	/**  Groups by their text, A to Z or with `true` Z to A, instead of in option order */
-	descending?: boolean | null,
+	/**  Groups by their text, A to Z or Z to A, instead of in option order */
+	sort?: SortDirection | null,
 };
 
 /**  How a view orders its groups, `group_by:`'s `sort:`: in option order, or by their text */
@@ -1527,7 +1523,10 @@ export type Made = {
 export type MenuState = {
 	isSidebarShown: boolean,
 	isPagePanelShown: boolean,
-	isMarkdownMode: boolean,
+	/**  Whether the page or database in front shows as its file's text */
+	isTextMode: boolean,
+	/**  Whether a database is in front, whose file is YAML */
+	isDatabase: boolean,
 	/**  Whether a page in front can find in its text */
 	canFind: boolean,
 };
@@ -1988,7 +1987,7 @@ export type RowQuery = {
 	 *  Groups inside each group, Notion's Sub-group: rows order by their group, then their sub-group. Read only with
 	 *  `group_by`.
 	 */
-	subGroup?: GroupBy | null,
+	subGroupBy?: GroupBy | null,
 	/**
 	 *  Rows' file names in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
 	 *  order, and the rest after them. Sorts come before it.
@@ -2029,7 +2028,7 @@ export type SeenValues = { [key in string]: unknown };
 export type Setting = 
 /**  A number's `number`, `percent` or `currency`, or a date's `full`, `short`, `relative` or `iso` */
 "format" | "currency" | 
-/**  A relation's database, by folder or name */
+/**  A relation's database, by its folder's path */
 "database" | 
 /**  The name of the side a relation adds to its database */
 "reverse" | 
@@ -2076,8 +2075,15 @@ export type SidebarSize = "small" | "medium" | "large";
 export type Sort = {
 	/**  Property name, or `None` for the page title */
 	property: string | null,
-	descending: boolean,
+	direction: SortDirection,
 };
+
+/**  Which way a view's sort goes, its `direction:` */
+export type SortDirection = 
+/**  Smallest, earliest or A first, also without `direction:` */
+"ascending" | 
+/**  Largest, latest or Z first */
+"descending";
 
 /**  A page with no text yet to start from a template, see `start_from_template` */
 export type StartFromTemplate = {
@@ -2227,8 +2233,8 @@ export type TreeChange = {
 
 /**  A change of one of the workspace's property types, `properties:` in `kioku.yaml`, see `Op::SetPropertyType` */
 export type TypeChange = 
-/**  `Name: type`, keeping its options while the new type has options too */
-{ kind: "type"; to: string } | 
+/**  Its type, keeping its options while the new type has options too */
+{ kind: "type"; to: PropertyType } | 
 /**  An option added at the end of its options. A name without a type becomes a select. */
 { kind: "addOption"; option: string } | 
 /**  The entry as it was before another change, `null` taking it out, for an undo */
@@ -2283,36 +2289,40 @@ export type VersionsChanged = {
 	root: string,
 };
 
-/**  A view block as the page shows it: the block read as one view, and its tabs when it has `tabs:` */
-export type ViewBlock = {
-	view: BlockView,
-	/**  The tabs of a block with `tabs:`, like a Notion linked view's; `None` for a block of one view */
-	tabs?: BlockTab[] | null,
-	/**  `show_title: false`, which hides the database's name over the block, also with tabs */
-	isTitleHidden: boolean,
-};
+/**  A view block, one of two things */
+export type ViewBlock = 
+/**  An inline database: the database itself, with its own views */
+{ kind: "database"; 
+/**  `database:`, its folder, or its folder's name; `None` for a block that says neither kind */
+database: string | null; 
+/**  `show_title: false`, which hides the database's name over the block */
+isTitleHidden: boolean; 
+/**  What doesn't read in the block */
+diagnostics: Diagnostic[] } | 
+/**  A linked view: views of the block's own, each naming its database */
+{ kind: "views"; views: DatabaseView[]; 
+/**  `show_title: false`, which hides the shown view's database's name over the block */
+isTitleHidden: boolean; 
+/**  What doesn't read in the block and its views */
+diagnostics: Diagnostic[] };
 
+/**  A change of a view block. What changes a linked view's views is named as `DatabaseEdit`'s changes of a database's. */
+export type ViewBlockEdit = 
+/**  Makes it an inline database, the one at the folder `database` */
+{ kind: "setDatabase"; database: string } | 
+/**  Shows or hides the database's name over the block */
+{ kind: "showTitle"; isShown: boolean } | 
 /**
- *  What an edit of a view block sets. A setting left out stays as it is, and `null` takes the block's own out, so the
- *  saved view's shows again.
+ *  A new view of a linked view at the end named `name`: a copy of its view `like` when given, with `patch` set. The
+ *  first one makes a block that shows nothing yet a linked view.
  */
-export type ViewBlockChange = {
-	/**  The database it shows, by its folder */
-	database?: string | null,
-	/**  The saved view it shows; `null` shows every row */
-	view?: string | null,
-	/**  How many rows show before Load more; `null` goes back to the block's default */
-	limit?: number | null,
-	/**  Hides or shows the database's name over the block, `show_title: false`, the block's own also with tabs */
-	isTitleHidden?: boolean | null,
-	/**
-	 *  The block's own settings by the names `read_database` gives a view's. One the saved view has too, or has none
-	 *  of either, goes back to it, so the block stays as short as it can.
-	 */
-	patch?: ViewPatch,
-	/**  The saved view the settings are over; every row without one */
-	over?: string | null,
-};
+{ kind: "addView"; name: string; like?: string | null; patch?: ViewPatch } | 
+/**  Sets what `patch` has of a linked view's view, its name and database included, leaving the rest as written */
+{ kind: "setView"; name: string; patch: ViewPatch } | 
+/**  Puts a linked view's view before its view `before`, or at the end without one */
+{ kind: "moveView"; name: string; before?: string | null } | 
+/**  Takes a view out of a linked view; the last one stays */
+{ kind: "removeView"; name: string };
 
 /**
  *  What a view's rules read of its database: its own properties, the reverse sides other databases add, and its saved
@@ -2342,7 +2352,7 @@ export type ViewGroupBy = {
 	 */
 	hideEmpty?: boolean | null,
 	/**  Group values a board leaves out of its columns, `null` for rows without a value */
-	hidden?: unknown[] | null,
+	hide?: unknown[] | null,
 	/**  `sort:`, groups in option order when missing */
 	sort?: GroupSort | null,
 	/**  `colors: false` draws a board's columns without their options' colors */
@@ -2360,24 +2370,27 @@ export type ViewPart = {
 
 /**
  *  What a view edit sets, by the names `read_database` gives a view's settings. A setting left out stays as it is,
- *  and `null` takes it out, as does an empty list or map, or a setting's default. What a view block sets over its saved
- *  view is one too, where `null` turns the saved view's setting off.
+ *  and `null` takes it out, as does an empty list or map, or a setting's default.
  */
 export type ViewPatch = {
 	name?: string | null,
+	/**  The database a linked view's view shows */
+	database?: string | null,
 	type?: ViewType | null,
 	filters?: ViewFilter[] | null,
 	groups?: FilterGroup[] | null,
 	sorts?: ViewSort[] | null,
 	groupBy?: ViewGroupBy | null,
-	subGroup?: ViewGroupBy | null,
+	subGroupBy?: ViewGroupBy | null,
 	columns?: string[] | null,
 	order?: string[] | null,
 	wrap?: ViewWrap | null,
 	showVerticalLines?: boolean | null,
 	showPageIcon?: boolean | null,
 	open?: OpenPagesIn | null,
+	limit?: number | null,
 	widths?: { [key in string]: number } | null,
+	frozenColumns?: number | null,
 	calculate?: { [key in string]: string } | null,
 	preview?: string | null,
 	cardSize?: CardSize | null,
@@ -2391,10 +2404,7 @@ export type ViewProperty = {
 
 /**  What a view shows: the view as its layout shows it, the properties it shows, and its rows' query */
 export type ViewQuery = {
-	/**
-	 *  The view with a block's settings over its saved view's, a board's grouping filled in, and without
-	 *  calculations where its layout has none
-	 */
+	/**  The view with a board's grouping filled in, and without calculations where its layout has none */
 	view: DatabaseView,
 	/**  The properties it shows, in order: its `columns`, or the first its layout shows without them */
 	columns: string[],
@@ -2418,17 +2428,15 @@ export type ViewRequest = {
 export type ViewSort = {
 	/**  A property name, or `title` for the page title */
 	property: string,
-	descending: boolean,
+	direction: SortDirection,
 };
 
 /**  Which view to show */
 export type ViewSource = 
 /**  A saved view by name: every row without one, or with a name the database has no view of */
 { kind: "saved"; name: string | null } | 
-/**  A view as the window shows it, with changes not written yet */
-{ kind: "shown"; view: DatabaseView } | 
-/**  One view of a ` ```kioku.view ` block, with the saved view it names */
-{ kind: "block"; block: BlockView };
+/**  A view as the window shows it, a linked view's or a database's with changes not written yet */
+{ kind: "shown"; view: DatabaseView };
 
 /**  A view's layout */
 export type ViewType = 
@@ -2489,7 +2497,7 @@ export type WorkspaceInfo = {
 export type WorkspaceSettings = {
 	/**  `name:`, the workspace's name; its folder's name shows without one */
 	name: string | null,
-	/**  `favorites:`, pages by file path and databases by folder, in the sidebar's order */
+	/**  `favorites:` in the sidebar's order, pages by their file's path and databases by their folder's */
 	favorites: string[],
 	/**  `properties:`, the types of the properties of pages outside a database, see `definition::plain_types` */
 	propertyTypes: DatabaseProperty[],

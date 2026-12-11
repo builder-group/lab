@@ -1,0 +1,338 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kioku view block",
+  "description": "A page's ` ```kioku.view ` block, which shows a database in the page",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/InlineDatabase"
+    },
+    {
+      "$ref": "#/$defs/LinkedView"
+    }
+  ],
+  "$defs": {
+    "Direction": {
+      "type": "string",
+      "enum": [
+        "ascending",
+        "descending"
+      ]
+    },
+    "GroupBy": {
+      "description": "A grouping: a property's name, or the property with how its groups show",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/Grouping"
+        }
+      ]
+    },
+    "Grouping": {
+      "type": "object",
+      "properties": {
+        "colors": {
+          "description": "`false` shows a board's columns without their options' colors",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "hide": {
+          "description": "The groups left out, `null` for rows without a value",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": true
+        },
+        "hide_empty": {
+          "description": "Whether groups without rows are left out",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "property": {
+          "type": "string"
+        },
+        "sort": {
+          "description": "Groups by name rather than in option order",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Direction"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "property"
+      ]
+    },
+    "InlineDatabase": {
+      "description": "An inline database: the database itself, with its own views",
+      "type": "object",
+      "properties": {
+        "database": {
+          "description": "The database, by its folder's path",
+          "type": "string"
+        },
+        "show_title": {
+          "description": "`false` hides the database's name over the block",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "database"
+      ]
+    },
+    "LinkedView": {
+      "description": "A linked view: views of the block's own, each naming its database",
+      "type": "object",
+      "properties": {
+        "show_title": {
+          "description": "`false` hides the shown view's database's name over the block",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/View"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "views"
+      ]
+    },
+    "Sort": {
+      "type": "object",
+      "properties": {
+        "direction": {
+          "description": "Ascending without it",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Direction"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "property": {
+          "description": "A property's name, or `title`",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "property"
+      ]
+    },
+    "View": {
+      "type": "object",
+      "properties": {
+        "calculate": {
+          "description": "A calculation at a column's foot, by property",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "card_size": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "columns": {
+          "description": "The properties shown, in order",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "database": {
+          "description": "The database it shows, by its folder's path",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "date": {
+          "description": "The date property a calendar or timeline places its rows by",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "end_date": {
+          "description": "The date property a timeline's rows end at, where `date` isn't a range",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "filter": {
+          "description": "Filters by property, see the workspace format's Views"
+        },
+        "frozen_columns": {
+          "description": "How many of a table's columns, from the title, stay in place as it scrolls sideways; 1 without it",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "group_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GroupBy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "description": "How many rows show before \"Load more\"",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "open": {
+          "description": "Where a row opens, such as `side_peek`, `center_peek` or `full_page`",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "order": {
+          "description": "Rows' file names in the order they were dragged into",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "preview": {
+          "description": "What a gallery's card shows",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "show_page_icon": {
+          "description": "`false` shows no page icon before a table row's title",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "show_vertical_lines": {
+          "description": "`false` draws no lines between a table's columns",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "sort": {
+          "description": "What the rows sort by, in order",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Sort"
+          }
+        },
+        "sub_group_by": {
+          "description": "Groups inside each group by a second property, Notion's Sub-group",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GroupBy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViewKind"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "widths": {
+          "description": "Column widths in pixels, by property",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "wrap": {
+          "description": "The columns whose text wraps in a table, `title` for the title, or `true` for every column"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "database"
+      ]
+    },
+    "ViewKind": {
+      "type": "string",
+      "anyOf": [
+        {
+          "enum": [
+            "table",
+            "board",
+            "list",
+            "gallery",
+            "calendar",
+            "timeline"
+          ]
+        },
+        {
+          "pattern": "^[^.\\s]+(\\.[^.\\s]+)+$"
+        }
+      ]
+    }
+  }
+}

@@ -110,6 +110,114 @@ test.describe('table cells', () => {
 			.toMatch(/Mentor[\s\S]*Friend/);
 	});
 
+	test('should go on through a row’s cells with Tab as they are typed, also once the view’s filter leaves the row out, as it does when the keys leave it', async ({
+		page,
+		workspace
+	}) => {
+		const names = ['Focus', 'Steps', 'Notes'];
+		await workspace.write(
+			'track/database.yaml',
+			`title: Track\nproperties:\n${names.map((name) => `  - name: ${name}\n    type: text\n`).join('')}views:\n  - name: Open\n    type: table\n    filter:\n      - { property: Focus, is_empty: true }\n`
+		);
+		for (const day of ['One', 'Two', 'Three']) {
+			await workspace.write(`track/${day.toLowerCase()}.md`, `---\ntitle: ${day}\n---\n`);
+		}
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Track');
+
+		await (await cell(page, 'Three', 'Focus')).click();
+		for (const name of names) {
+			await page.keyboard.type(`a ${name}`);
+			await page.keyboard.press('Tab');
+			// Written and read again, by which the row would have left the view
+			await expect.poll(() => workspace.read('track/three.md')).toContain(`a ${name}`);
+			if (name !== names.at(-1)) {
+				await expect(await cell(page, 'Three', name)).toHaveText(`a ${name}`);
+			}
+		}
+		await expect(page.locator('tr[data-row-path="track/three.md"]')).toHaveCount(0);
+		await expect(page.locator('tr[data-row-path]')).toHaveCount(2);
+	});
+
+	test('should go on from a cell’s picker with Tab and ⇧Tab, taking what is chosen, and open one with Space, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'track/database.yaml',
+			`title: Track
+properties:
+  - name: Status
+    type: select
+    options: [To do, Done]
+  - name: Tags
+    type: multi_select
+    options: [Alpha, Beta]
+  - name: When
+    type: date
+  - name: Files
+    type: files
+  - name: Books
+    type: relation
+    database: reading-list
+`
+		);
+		await workspace.write('track/one.md', '---\ntitle: One\n---\n');
+		await workspace.write('track/two.md', '---\ntitle: Two\n---\n');
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Track');
+		const selected = async (column: string): Promise<void> => {
+			await expect(await cell(page, 'One', column)).toHaveClass(/selected-ring/);
+			await expect(page.locator('[data-slot="popover"]')).toHaveCount(0);
+		};
+
+		await selectCell(page, 'One', 'Status');
+		await page.keyboard.press('Space');
+		await page.keyboard.type('don');
+		await page.keyboard.press('Tab');
+		await selected('Tags');
+		await page.keyboard.press('Space');
+		// A typed name that is no option yet makes it, and the arrow keys' row is one more
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('Gamma');
+		await page.keyboard.press('Tab');
+		await selected('When');
+		await page.keyboard.press('Space');
+		await page.keyboard.type('2026-12-24');
+		await page.keyboard.press('Tab');
+		await selected('Files');
+		await page.keyboard.press('Space');
+		await page.keyboard.type('https://example.com/a.pdf');
+		await page.keyboard.press('Tab');
+		await selected('Books');
+		await page.keyboard.press('Space');
+		await expect(page.getByRole('option', { name: 'Piranesi' })).toBeVisible();
+		await page.keyboard.type('pira');
+		await page.keyboard.press('Shift+Tab');
+		await selected('Files');
+		await expectPage(workspace, 'track/one.md', {
+			title: 'One',
+			properties: {
+				Status: 'Done',
+				Tags: ['Alpha', 'Gamma'],
+				When: '2026-12-24',
+				Files: ['https://example.com/a.pdf'],
+				Books: ['[[reading-list/piranesi]]']
+			},
+			body: ''
+		});
+
+		// Past the last column it goes to the next row, as it does outside a picker
+		await page.keyboard.press('Tab');
+		await page.keyboard.press('Space');
+		await expect(page.getByRole('option', { name: 'Piranesi' })).toBeVisible();
+		await page.keyboard.press('Tab');
+		await expect(page.locator('td[data-cell="track/two.md:0"]')).toHaveClass(/selected-ring/);
+	});
+
 	test('should fill the cells below from the selected cell’s handle, and take the fill back with one ⌘Z', async ({
 		page,
 		playground

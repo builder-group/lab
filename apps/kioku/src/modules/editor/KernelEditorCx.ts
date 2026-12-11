@@ -36,6 +36,7 @@ import {
 } from './model/schema';
 import { blockAround, insertAt, newBlock, type TDropTarget } from './ops/blocks';
 import { cellSelectionPlugin, pasteCells } from './ops/cell-selection';
+import { holdersPlugin } from './ops/holders';
 import { keysPlugin } from './ops/keys';
 import { autolinkPlugin, webAddress } from './ops/links';
 import { marksPlugins } from './ops/marks';
@@ -88,6 +89,8 @@ export class KernelEditorCx {
 	private isDirty = false;
 	// The engine refused the edits waiting in `isDirty` again after the editor recovered, see `save`
 	private isRefused = false;
+	// The last save wrote a block as plain text, see `save`
+	private isPlain = false;
 	private isDisposed = false;
 	private reported: string | null = null;
 	private receiving: Promise<void> = Promise.resolve();
@@ -179,6 +182,7 @@ export class KernelEditorCx {
 				...tableKeysPlugin(),
 				cellSelectionPlugin(),
 				...keysPlugin(registry, { onLeaveTop: this.options.onLeaveTop }),
+				holdersPlugin(registry),
 				...marksPlugins(),
 				history(),
 				dropCursor({ color: false }),
@@ -190,7 +194,7 @@ export class KernelEditorCx {
 				...(views != null
 					? [
 							linkClicks(
-								(target) => views.host.links.openPage(target),
+								(target, press) => views.host.links.openPage(target, press),
 								(url) => views.host.links.openUrl(url)
 							),
 							codeHighlight({ read: (node) => codeOf(node, registry) })
@@ -296,8 +300,10 @@ export class KernelEditorCx {
 	/**
 	 * Saves the document through the engine. A refused save means the document's ties to the text, its spans and
 	 * the nodes counted as unchanged, no longer hold, whichever bug broke them, and every later save would be refused
-	 * too: the editor recovers once, see `recover`, and saves again. A save refused after that is told through
-	 * `onSaveRefused`, and the edits stay waiting, unsaved, until the next change or `settle` saves them.
+	 * too: the editor recovers once, see `recover`, and saves again, plainly: an edit the engine can't write as its
+	 * block is, by a bug of its own, is saved as plain text, which `onSavedPlain` tells. The editor keeps the block,
+	 * with no place in the text, so the next save tries to write it as it is. A save the engine can't do even so is
+	 * told through `onSaveRefused`, and the edits stay waiting, unsaved, until the next change or `settle` saves them.
 	 */
 	private save(): void {
 		const isWaiting = (this.isReceiving || this.tying > 0 || this.holds > 0) && !this.isDisposed;
@@ -308,7 +314,7 @@ export class KernelEditorCx {
 		this.saving = this.write()
 			.catch(async () => {
 				await this.recover();
-				await this.write();
+				await this.write(true);
 			})
 			.catch((error: unknown) => {
 				this.isDirty = true;
@@ -350,7 +356,7 @@ export class KernelEditorCx {
 		return this.isRefused;
 	}
 
-	private async write(): Promise<void> {
+	private async write(isPlainly = false): Promise<void> {
 		const state = this.state;
 		if (state == null) {
 			return;
@@ -360,7 +366,7 @@ export class KernelEditorCx {
 		const sent = performance.now();
 		const mapping = new Mapping();
 		this.savingMapping = mapping;
-		const output = await this.options.host.serialize(save.edit, save.original);
+		const output = await this.options.host.serialize(save.edit, save.original, isPlainly);
 		const answered = performance.now();
 		const current = this.state;
 		if (current == null) {
@@ -380,6 +386,11 @@ export class KernelEditorCx {
 			this.reported = output.text;
 			this.options.onChange(output.text);
 		}
+		const wasPlain = this.isPlain;
+		this.isPlain = output.is_plain === true;
+		if (this.isPlain && !wasPlain) {
+			this.options.onSavedPlain?.();
+		}
 	}
 
 	/**
@@ -398,7 +409,9 @@ export class KernelEditorCx {
 		await this.whenNotComposing();
 		const state = this.state;
 		if (state != null) {
-			this.applyExternal(state, document, text, { document: base, text: this.source.text });
+			this.applyExternal(state, document, text, {
+				before: { document: base, text: this.source.text }
+			});
 		}
 	}
 
@@ -419,12 +432,13 @@ export class KernelEditorCx {
 	 * Takes the page's text on disk, when it may differ from what the editor last read or wrote. The caller read
 	 * `text` after writing `written`, the text the editor had reported then, which is the one it reports now unless
 	 * said. If the editor has reported another by the time it would apply `text`, the answer is `stale`, and the caller
-	 * writes that one and reads the file again. See `TReceived`.
+	 * writes that one and reads the file again. The blocks of a change from outside the app, `isOutside`, such as an
+	 * agent's, are tinted for a moment where they stand. See `TReceived`.
 	 */
 	receive(
 		text: string,
 		written: string | null = this.reported,
-		step?: TStepMark
+		options: { step?: TStepMark; isOutside?: boolean } = {}
 	): Promise<TReceived> {
 		const received = this.receiving.then(async (): Promise<TReceived> => {
 			if (this.isDisposed || this.state == null || text === this.source.text) {
@@ -443,7 +457,7 @@ export class KernelEditorCx {
 				if (this.reported !== written) {
 					return 'stale';
 				}
-				return this.applyExternal(this.state, document, text, undefined, step);
+				return this.applyExternal(this.state, document, text, options);
 			} finally {
 				this.isReceiving = false;
 				if (this.isDirty) {
@@ -470,7 +484,7 @@ export class KernelEditorCx {
 	async receiveStep(text: string, step: TStepMark): Promise<boolean> {
 		let next: string | null = text;
 		for (let tries = 0; tries < 3 && next != null; tries++) {
-			const received = await this.receive(next, this.reported, step);
+			const received = await this.receive(next, this.reported, { step });
 			if (received === 'applied') {
 				(this.options.onWritten ?? this.options.onChange)(next);
 				return true;
@@ -513,7 +527,7 @@ export class KernelEditorCx {
 				}
 				// The page holds the text it had until the save that follows writes this one
 				const reported = this.reported;
-				this.applyExternal(state, document, text, { document, text });
+				this.applyExternal(state, document, text, { before: { document, text } });
 				this.reported = reported;
 			} finally {
 				this.tying -= 1;
@@ -544,9 +558,13 @@ export class KernelEditorCx {
 		state: EditorState,
 		document: TMdDocument,
 		text: string,
-		before?: { document: TMdDocument; text: string },
-		step?: TStepMark
+		options: {
+			before?: { document: TMdDocument; text: string };
+			step?: TStepMark;
+			isOutside?: boolean;
+		}
 	): TReceived {
+		const { before, step, isOutside = false } = options;
 		const doc = state.doc;
 		const source = this.source;
 		const old: { pos: number; node: Node }[] = [];
@@ -662,8 +680,8 @@ export class KernelEditorCx {
 			const later = tr.mapping.slice(caret.after);
 			tr.setSelection(TextSelection.create(tr.doc, later.map(caret.anchor), later.map(caret.head)));
 		}
-		// What arrived from elsewhere shows for a moment where it stands, unless it fills a page that was empty
-		if (!isBlank && step == null) {
+		// What arrived from outside the app shows for a moment where it stands, unless it fills a page that was empty
+		if (isOutside && !isBlank) {
 			markArrived(tr, arrived);
 		}
 		if (tr.doc.childCount === 0) {
@@ -1148,7 +1166,8 @@ export class KernelEditorCx {
 	async writeBlocks(nodes: readonly Node[]): Promise<string> {
 		const doc = nodeType('doc').create(null, nodes);
 		const save = this.source.write(doc, false);
-		const output = await this.options.host.serialize({ blocks: save.edit.blocks }, save.original);
+		const edit = { blocks: save.edit.blocks };
+		const output = await this.options.host.serialize(edit, save.original, true);
 		return output.text.trim();
 	}
 
@@ -1279,6 +1298,8 @@ export interface TKernelEditorOptions {
 	 * already; left out, `onChange` gets it as a save
 	 */
 	onWritten?: (text: string) => void;
+	/** A save wrote a block as plain text, which the engine refused to write as it is, and the one before didn't */
+	onSavedPlain?: () => void;
 	/**
 	 * The engine refused a save again after the editor recovered from a refusal; the edits wait until the next change
 	 * or `settle` saves them

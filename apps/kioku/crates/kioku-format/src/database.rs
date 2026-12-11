@@ -259,6 +259,16 @@ words! {
 }
 
 words! {
+    /// Which way a view's sort goes, its `direction:`
+    SortDirection {
+        /// Smallest, earliest or A first, also without `direction:`
+        Ascending = "ascending",
+        /// Largest, latest or Z first
+        Descending = "descending",
+    }
+}
+
+words! {
     /// How a view orders its groups, `group_by:`'s `sort:`: in option order, or by their text
     GroupSort {
         /// In option order, also without `sort:`
@@ -307,13 +317,18 @@ pub const VIEW_KEYS: &[&str] = &[
     "filter",
     "sort",
     "group_by",
-    "sub_group",
+    "sub_group_by",
     "date",
     "end_date",
     "columns",
     "order",
     "open",
+    "limit",
 ];
+
+/// A ` ```kioku.view ` block's keys, in the order a writer puts them: `database`, an inline database's, or `views`, a
+/// linked view's own, whose views have [`VIEW_KEYS`] and `database`
+pub const VIEW_BLOCK_KEYS: &[&str] = &["database", "show_title", "views"];
 
 /// `templates:`'s keys
 pub const TEMPLATE_KEYS: &[&str] = &["default", "repeat"];
@@ -470,12 +485,12 @@ pub fn new_file_with(title: &str, properties: &[String], order: &[String]) -> St
     write(&file)
 }
 
-/// A ` ```kioku.view ` block showing the database at `database`, its folder path, as Markdown of its own for a page
+/// A ` ```kioku.view ` block that is the database at `database`, its folder path, as Markdown of its own for a page
 ///
 /// ```
 /// assert_eq!(
 ///     kioku_format::database::view_block("garden/beds"),
-///     "```kioku.view\ndatabase: garden/beds\n```\n"
+///     "```kioku.view@1\ndatabase: garden/beds\n```\n"
 /// );
 /// ```
 #[must_use]
@@ -488,13 +503,16 @@ pub fn view_block(database: &str) -> String {
     format!("```{VIEW_BLOCK}\n{}```\n", write(&settings))
 }
 
-/// The databases a ` ```kioku.view ` block's YAML names, as written: its own `database:` and each tab's, a number or a
-/// boolean read as its words. A name is a database's folder, or its folder's name when only one database has it. Empty
-/// for YAML that doesn't read as a mapping.
+/// The databases a ` ```kioku.view ` block's YAML names, as written: an inline database's `database:`, or those of a
+/// linked view's `views:`, a number or a boolean read as its words. A name is a database's folder, or its folder's
+/// name when only one database has it. Empty for YAML that doesn't read as a mapping.
 ///
 /// ```
+/// use kioku_format::database::view_block_databases;
+///
+/// assert_eq!(view_block_databases("database: garden/beds\n"), ["garden/beds"]);
 /// assert_eq!(
-///     kioku_format::database::view_block_databases("database: garden/beds\ntabs:\n  - view: All\n  - database: 2026\n"),
+///     view_block_databases("views:\n  - database: garden/beds\n  - database: 2026\n"),
 ///     ["garden/beds", "2026"]
 /// );
 /// ```
@@ -503,14 +521,15 @@ pub fn view_block_databases(source: &str) -> Vec<String> {
     let Ok(serde_json::Value::Object(block)) = yaml::to_json(source) else {
         return Vec::new();
     };
-    let tabs = match block.get("tabs") {
-        Some(serde_json::Value::Array(tabs)) => {
-            tabs.iter().filter_map(|tab| tab.as_object()).collect()
+    let shown: Vec<&serde_json::Map<String, serde_json::Value>> = match block.get("views") {
+        Some(views) => {
+            let views = views.as_array().into_iter().flatten();
+            views.filter_map(|view| view.as_object()).collect()
         }
-        _ => Vec::new(),
+        None => vec![&block],
     };
-    std::iter::once(&block)
-        .chain(tabs)
+    shown
+        .into_iter()
         .filter_map(|settings| match settings.get("database")? {
             serde_json::Value::String(name) => Some(name.trim().to_string()),
             serde_json::Value::Number(number) => Some(number.to_string()),

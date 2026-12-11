@@ -38,9 +38,8 @@ Ask [Ana]{color=blue} for the keys.
 :::
 ::::
 
-```kioku.view
+```kioku.view@1
 database: lisbon/packing
-view: Not packed
 ```
 
 ![[lisbon#^packing]]
@@ -52,7 +51,7 @@ Every line of it is one of these:
 - **Forms known from GitHub and Obsidian:** a callout `> [!tip] Title`, a page link `[[page]]`, another page shown in place `![[page]]`, a highlight `==text==`, a block's name `^packing`, math `$x^2$`, a diagram ` ```mermaid `.
 - **Three marks:**
   - `:::name Title` … `:::` holds Markdown: `toggle`, whose `heading` makes its title a heading, and `columns`. One inside another has fewer colons than the one around it.
-  - ` ```owner.name ` holds settings in YAML for a block the app draws: `kioku.view`, `kioku.contents`.
+  - ` ```kioku.view@1 ` holds settings in YAML for a block the app draws, `@1` the version of that block's format.
   - `{key=value}` says how something looks, after the text it is about: a color, a width, a link shown as a card.
 - **A date:** `@2026-12-09`.
 
@@ -111,6 +110,7 @@ The crate turns on comrak's opt-in option `block_directive_require_name`, so a c
 - **A kept node's bytes are copied,** and so are the bytes between nodes that stood next to each other. When a node moved into another container, only its line prefixes change.
 - **A written node keeps its origin's formatting** where it still fits, such as its list marker or a fence's length, and is otherwise written in the spec's canonical form. A node that can't read back as itself, such as a page link whose target holds `]]`, is refused rather than written wrong.
 - **The write guard runs on every save:** every byte outside the changed ranges must stay the same, and every block no change touched must read as the same block at the same bytes. `serialize_unchecked` leaves it out, for a caller that runs `check` itself.
+- **What is refused is written plainly,** by `serialize_plainly`, so a page's words are saved whatever bug of the writer refuses them: the block that can't be written is written as plain text, or the fewest that let the page be, and every other block as ever. Such a block has no place in the answer, whose `is_plain` says so.
 - **The answer's spans hold:** every block, row and cell it places is one the output reads as, at that span, in the edit tree's shape, and a tree in which a block names the same origin as a block it is in is refused before anything is written. So an editor that keeps the answer's spans never names a node its next save is refused for. `serialize_unchecked` checks the origins but not the places.
 
 Beside it, the edits of blocks that refer to blocks write through `serialize` too, so every other block keeps its bytes: `with_anchor` adds an anchor where the block's attributes go, `wrapped_in` and `unwrapped` put sibling blocks into a container such as a synced block and take them out, `blocks_markdown` gives blocks as Markdown of their own without their prefixes, `without_anchors` and `with_anchors_renamed` change their anchors, and `replaced_by` puts such Markdown in place of a block at any depth. `anchored`, `embeds` and `anchor_words` read what they need.

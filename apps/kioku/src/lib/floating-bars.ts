@@ -8,5 +8,7 @@ export const BAR_PRIORITY = {
 	/** Selected rows in a database */
 	selection: 30,
 	/** The open page changed on this Mac and on another device */
-	conflict: 20
+	conflict: 20,
+	/** A text as typed isn't in its file, such as a database's YAML that doesn't read */
+	problem: 10
 } as const;

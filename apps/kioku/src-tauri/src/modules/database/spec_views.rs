@@ -1,10 +1,10 @@
 //! The workspace format's views, `crates/kioku-format/views`: a small workspace whose pages hold view blocks, each
 //! followed by the rows it must show, which anyone's reader of the format can be tested by. See its README.
 
-use crate::modules::database::definition::{self, DiagnosticKind};
+use crate::modules::database::definition;
 use crate::modules::database::query::{query_rows, RowPage};
 use crate::modules::database::schema::Schemas;
-use crate::modules::database::view_blocks;
+use crate::modules::database::view_blocks::{self, ViewBlock};
 use crate::modules::database::view_query::{view_query, ViewDatabase, ViewSource};
 use crate::modules::index;
 use rusqlite::Connection;
@@ -31,7 +31,7 @@ fn cases(text: &str) -> Vec<Case> {
     for line in text.lines() {
         if let Some(heading) = line.strip_prefix("## ") {
             name = heading;
-        } else if line == "```kioku.view" {
+        } else if line == "```kioku.view@1" {
             in_block = true;
             out.push(Case {
                 name: name.to_string(),
@@ -63,16 +63,29 @@ fn cases(text: &str) -> Vec<Case> {
 
 /// What Kioku shows for a block on the page at `this`, as a case says it, and whether it says something is left out
 fn shown(conn: &mut Connection, root: &Path, yaml: &str, this: &str) -> (Vec<String>, bool) {
-    let block = view_blocks::read(yaml).view;
     let schemas = Schemas::load(root).unwrap();
-    let folder = block.database.clone().unwrap();
+    let block = view_blocks::read_checked(yaml, &schemas);
+    let says_in_block = block.diagnostics().iter().any(|d| d.kind.is_problem());
+    // An inline database shows its first view, as one nobody looked at yet
+    let (folder, view) = match block {
+        ViewBlock::Database { database, .. } => (database.unwrap(), None),
+        ViewBlock::Views { mut views, .. } => {
+            let view = views.remove(0);
+            (view.database.clone().unwrap(), Some(view))
+        }
+    };
     let definition = schemas.definition(&folder).unwrap();
     let database = definition::database(&folder, &definition, &schemas);
-    let says = !block.problems.is_empty()
-        || database.diagnostics.iter().any(|problem| {
-            return problem.kind == DiagnosticKind::View && problem.view == block.view;
-        });
-    let source = ViewSource::Block { block };
+    let says = says_in_block
+        || (view.is_none()
+            && database
+                .diagnostics
+                .iter()
+                .any(|d| d.view.as_ref() == Some(&database.views[0].name)));
+    let view = view.unwrap_or_else(|| database.views[0].clone());
+    let source = ViewSource::Shown {
+        view: Box::new(view),
+    };
     let shown = view_query(
         &folder,
         &ViewDatabase::from(&database),
@@ -84,11 +97,7 @@ fn shown(conn: &mut Connection, root: &Path, yaml: &str, this: &str) -> (Vec<Str
     let mut query = shown.query;
     query.limit = 100;
     let page = query_rows(conn, root, &query).unwrap();
-    let hidden = shown
-        .view
-        .group_by
-        .and_then(|g| g.hidden)
-        .unwrap_or_default();
+    let hidden = shown.view.group_by.and_then(|g| g.hide).unwrap_or_default();
     return (lines(&page, &hidden), says);
 }
 
@@ -132,7 +141,7 @@ fn every_view_of_the_formats_tests_shows_the_rows_it_says() {
         "filters.md",
         "sorts.md",
         "groups.md",
-        "saved-views.md",
+        "blocks.md",
         "computed.md",
         "unknown.md",
         "authors/jules-verne.md",

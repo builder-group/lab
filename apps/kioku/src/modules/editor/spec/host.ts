@@ -1,4 +1,5 @@
 import type React from 'react';
+import { type TActionPress } from '@/components';
 import { appConfig } from '@/environment/configs';
 import type { TBlockPlaces } from './types';
 
@@ -17,13 +18,16 @@ export interface TBlockHost {
 	references?: TReferencesCapability;
 }
 
+/** The click on a link, whose ⌘, ⇧ and button say where its page opens */
+export type TLinkPress = Pick<MouseEvent, 'metaKey' | 'shiftKey' | 'button'>;
+
 /** Pages a `[[link]]` names, and web links */
 export interface TLinksCapability {
 	/**
 	 * Opens the page a `[[link]]` names by its target, the part before `#` and `|` as the engine read it, and for a
 	 * link to a block its anchor after it, `page#^id`, which opens the page at the block
 	 */
-	openPage: (target: string) => void;
+	openPage: (target: string, press?: TLinkPress) => void;
 	/** Opens a web link, such as a linked image's or file's `https://…`, in the browser */
 	openUrl: (url: string) => void;
 	/**
@@ -226,7 +230,7 @@ export interface TDatabaseViewProps {
 	 * Where the view puts how it runs the block menu's own actions, `open-page` and `open-peek`, which open its
 	 * database; answers whether it ran one
 	 */
-	actionsRef: React.RefObject<((id: string) => boolean) | null>;
+	actionsRef: React.RefObject<((id: string, press?: TActionPress) => boolean) | null>;
 }
 
 /** The `/` menu's group of the app's own blocks, named after the app */

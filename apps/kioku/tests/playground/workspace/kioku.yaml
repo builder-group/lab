@@ -1,6 +1,6 @@
 format: 1
 favorites:
-  - playground.md
+  - playground
   - property-types
 order:
   - playground
@@ -12,14 +12,25 @@ order:
   - odd-file-names
   - frontmatter-edge-cases
   - life-hub
-# Types of the properties of pages outside a database, by name
+# Types of the properties of pages outside a database
 properties:
-  Due: date
-  Effort: number
-  Mood: { type: select, options: [Good, Okay, { name: Bad, color: red }] }
-  Labels: { type: multi_select, options: [{ name: Home, color: green }, { name: Work, color: blue }] }
-  Reviewed: checkbox
-  Website: url
-  Contact: email
-  Phone: phone
-  Summary: text
+  - name: Due
+    type: date
+  - name: Effort
+    type: number
+  - name: Mood
+    type: select
+    options: [Good, Okay, { name: Bad, color: red }]
+  - name: Labels
+    type: multi_select
+    options: [{ name: Home, color: green }, { name: Work, color: blue }]
+  - name: Reviewed
+    type: checkbox
+  - name: Website
+    type: url
+  - name: Contact
+    type: email
+  - name: Phone
+    type: phone
+  - name: Summary
+    type: text

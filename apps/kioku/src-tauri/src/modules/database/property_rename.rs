@@ -230,7 +230,7 @@ pub fn is_view_name(path: &[Seg], is_key: bool) -> bool {
         [.., Seg::Key(last)] if last == "property" => true,
         [Seg::Key(key)] => matches!(
             key.as_str(),
-            "group_by" | "sub_group" | "date" | "end_date" | "preview"
+            "group_by" | "sub_group_by" | "date" | "end_date" | "preview"
         ),
         [Seg::Key(key), Seg::Index(_)] => key == "columns" || key == "wrap",
         _ => false,
@@ -541,7 +541,7 @@ views:
     fn a_rename_writes_the_view_blocks_of_pages_and_templates_too() {
         use crate::modules::pages::apply::{self, Author, Op};
         let (dir, root) = testing::workspace();
-        let block = "```kioku.view\ndatabase: People\nfilter:\n  - property: Rating\n    at_least: 4\nsort:\n  - property: Rating\n    order: descending\ngroup_by: Rating\ncolumns: [Rating]\nwidths:\n  Rating: 120\n```\n";
+        let block = "```kioku.view@1\nviews:\n  - name: Best\n    database: People\n    filter:\n      - property: Rating\n        at_least: 4\n    sort:\n      - property: Rating\n        direction: descending\n    group_by: Rating\n    columns: [Rating]\n    widths:\n      Rating: 120\n```\n";
         let pages = ["Best.md", "People/Ana.md", "People/_templates/Actor.md"];
         testing::write_text(root.clone(), "People/database.yaml".into(), PEOPLE.into()).unwrap();
         for path in pages {

@@ -24,7 +24,7 @@ fn the_outline_holds_headings_and_toggle_headings_in_page_order() {
 
 #[test]
 fn search_text_is_what_a_reader_sees() {
-    let text = "---\nTags: [a]\n---\n# **Bold** [[Folder/Page|label]]\n\n> [!note] Callout title\n> Body @2026-12-02\n\n| a | `b` |\n|---|---|\n\n```sh\nmake build\n```\n\n```kioku.view\ndatabase: Tasks\n```\n\n<details><summary>More</summary>\n";
+    let text = "---\nTags: [a]\n---\n# **Bold** [[Folder/Page|label]]\n\n> [!note] Callout title\n> Body @2026-12-02\n\n| a | `b` |\n|---|---|\n\n```sh\nmake build\n```\n\n```kioku.view@1\ndatabase: Tasks\n```\n\n<details><summary>More</summary>\n";
     assert_eq!(
         search_text(&parse(text)),
         "Bold label\nCallout title\nBody @2026-12-02\na b\nmake build\nMore\n"

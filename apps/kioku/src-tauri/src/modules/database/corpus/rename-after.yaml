@@ -20,12 +20,12 @@ views:
     filter:
       - any:
           - property: Directed by
-            is_not_empty: true
+            is_empty: false
           - property: Rating
             at_least: 4
     sort:
       - property: Directed by
-        order: ascending
+        direction: ascending
     columns: [Directed by, Rating]
   - name: By director
     type: board

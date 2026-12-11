@@ -13,7 +13,7 @@ import { LinkSearch } from '../chrome/LinkSearch';
 import { markdownHost } from '../markdown/host';
 import { editInlines } from '../model/inline';
 import { lineSchema, mentionText } from '../model/schema';
-import type { TBlockHost } from '../spec/host';
+import type { TBlockHost, TLinkPress } from '../spec/host';
 import { BlockPortalOutlet, BlockPortals } from '../view/BlockPortals';
 import { inlineViews, linkClicks, typedLinks } from '../view/inline-views';
 import { PageEditorView } from '../view/PageEditorView';
@@ -81,7 +81,7 @@ export const LineEditor: React.FC<TLineEditorProps> = (props) => {
 	// What a mention's and a link's views ask of the app
 	const [host] = React.useState<TBlockHost>(() => ({
 		links: {
-			openPage: (target) => handleOpenLink(target),
+			openPage: (target, press) => handleOpenLink(target, press),
 			openUrl: (url) => openLink('url', url),
 			watchIcon: (target, onIcon) => handleWatchLinkIcon(target, onIcon)
 		}
@@ -92,7 +92,7 @@ export const LineEditor: React.FC<TLineEditorProps> = (props) => {
 			linkSearch.plugin(),
 			typedLinks((typed) => markdownHost.parse(typed)),
 			linkClicks(
-				(target) => handleOpenLink(target),
+				(target, press) => handleOpenLink(target, press),
 				(url) => openLink('url', url)
 			),
 			keymap({
@@ -375,7 +375,7 @@ export interface TLineEditorProps {
 	onTab?: () => void;
 	/** ↓, or → at the line's end */
 	onDown?: () => void;
-	openLink: (target: string) => void;
+	openLink: (target: string, press?: TLinkPress) => void;
 	watchLinkIcon: TBlockHost['links']['watchIcon'];
 	LinkSearchPopup: React.FC<{ search: TLinkSearch; isTemplate: boolean }>;
 }

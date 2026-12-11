@@ -11,6 +11,8 @@ export class OpenPages {
 	readonly $pages = createState<readonly PageCx[]>([]);
 	// Pages just closed, with the flush writing their last typing, see `add`
 	private readonly closing = new Map<PageCx, Promise<void>>();
+	// Typing of closed pages that isn't in their files, by their paths, see `keepTyping`
+	private readonly kept = new Map<string, TKeptTyping>();
 	// What shows pages that aren't open, such as an embed showing a block of one, see `onWritten`
 	private readonly writeListeners = new Set<(paths: readonly string[]) => void>();
 
@@ -30,6 +32,18 @@ export class OpenPages {
 			};
 			void flushing.then(done, done);
 		};
+	}
+
+	/** Keeps typing that isn't in the file at `path` yet as its page closes, for when it opens again */
+	keepTyping(path: string, typing: TKeptTyping): void {
+		this.kept.set(path, typing);
+	}
+
+	/** The typing kept for the file at `path`, once */
+	takeTyping(path: string): TKeptTyping | null {
+		const typing = this.kept.get(path) ?? null;
+		this.kept.delete(path);
+		return typing;
 	}
 
 	/** Waits for the reads on their way of the open pages at or below `path`, see `PageCx.whenRead` */
@@ -58,13 +72,13 @@ export class OpenPages {
 	/**
 	 * Has the open pages whose file one of `paths` names read it again, but `by`, whose own write it was; `''` names
 	 * every file. `WorkspaceCx` calls it after its writes and outside changes, and `RepeatsCx` for the pages a run of
-	 * repeats made.
+	 * repeats made. A change from outside the app, `isOutside`, shows for a moment where it arrives.
 	 */
-	reload(paths: readonly string[], by: PageCx | null = null): void {
+	reload(paths: readonly string[], by: PageCx | null = null, isOutside = false): void {
 		for (const page of this.$pages.get()) {
 			const path = page.path;
 			if (page !== by && paths.some((p) => p === '' || p === path || path.startsWith(`${p}/`))) {
-				page.reload();
+				page.reload(isOutside);
 			}
 		}
 	}
@@ -93,5 +107,20 @@ export class OpenPages {
 				page.follow(moved);
 			}
 		}
+		for (const [path, typing] of [...this.kept]) {
+			this.kept.delete(path);
+			this.kept.set(movedPath(path, moves), typing);
+		}
 	}
+}
+
+/** Typing a file can't hold as it is, such as YAML that doesn't read */
+export interface TKeptTyping {
+	text: string;
+	/** The file's text it was made from */
+	base: string | null;
+	/** Why it isn't in the file */
+	problem: string;
+	/** The toast that tells so, which closes once the file shows again */
+	toast: string;
 }

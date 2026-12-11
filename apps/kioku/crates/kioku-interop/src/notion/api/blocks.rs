@@ -27,10 +27,9 @@ pub trait Cx {
     fn database_title(&self, database: &str) -> Option<String>;
     /// The page's copy of a downloaded file, as a link from the page; `None` when it wasn't downloaded
     fn file(&mut self, key: &str, url: &str, name: &str) -> Option<String>;
-    /// The block for a database in the page: a ` ```kioku.view `, or `None` where it has no place
+    /// The block for a database in the page: a ` ```kioku.view `, a full-page database's link, or `None` where it has
+    /// no place
     fn database_block(&mut self, database: &str) -> Option<EditBlock>;
-    /// The block for a subpage that is no page of its own, a database's wrapper: its database's view
-    fn subpage_block(&mut self, page: &str) -> Option<EditBlock>;
     /// A date or date and time in the person's time zone
     fn date(&self, text: &str) -> Option<DateValue>;
     /// Whether the page is a template, where Notion's @Today becomes Kioku's `@{{date}}`
@@ -87,6 +86,11 @@ fn paragraph(content: Vec<EditInline>, attrs: Option<EditAttrs>) -> EditBlock {
         attrs,
         anchor: None,
     })
+}
+
+/// A page's or database's link on a line of its own, as a subpage shows
+pub fn link_line(target: &str) -> EditBlock {
+    paragraph(vec![wiki(target)], None)
 }
 
 /// An empty line, which takes no attributes
@@ -269,12 +273,9 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         "child_page" => {
             let title = content["title"].as_str().unwrap_or_default();
             let page = block["id"].as_str().map(id).unwrap_or_default();
-            if let Some(view) = cx.subpage_block(&page) {
-                return vec![view];
-            }
             let target = cx.page_link(&page);
             return match target {
-                Some(target) => vec![paragraph(vec![wiki(&target)], None)],
+                Some(target) => vec![link_line(&target)],
                 None if title.is_empty() => Vec::new(),
                 None => {
                     cx.link_kept();
@@ -320,7 +321,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         // Kioku's table of contents lists the page's headings itself, so it holds nothing; Notion's color is left
         "table_of_contents" => {
             return vec![node(EditKind::FencedBlock {
-                name: "kioku.contents".to_string(),
+                name: "kioku.contents@1".to_string(),
                 attrs: None,
                 anchor: None,
                 text: String::new(),

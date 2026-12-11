@@ -35,13 +35,14 @@ import { PAGE_KEYS } from './page-keys';
  * The actions on a page or database, one list for every page menu, so the same page offers the same things from
  * wherever its menu opens, as Notion's do: the sidebar row's ⋯ and right-click, the open page's ⋯ and the peek's.
  * Each place adds only what belongs there: the sidebar its Open in side peek, New page inside and Rename, a page and
- * a peek their settings, Version history and Find in page, and the open page Edit as Markdown. A database gets every
+ * a peek their settings, Version history and Find in page, and the open page Edit as Markdown, or a database Edit as YAML. A database gets every
  * action that applies to it, Duplicate and Open in new tab among them, from this same list. A row's shortcut shows
  * where its key works.
  */
 export function pageActions(input: TPageActionInput): TPageAction[][] {
-	const { workspace, shell, path, place, kind, isFavorite, page, settings, isMarkdownMode } = input;
+	const { workspace, shell, path, place, kind, isFavorite, page, settings, isTextMode } = input;
 	const isPage = kind === 'page';
+	const isDatabase = kind === 'database';
 	const isFolder = kind === 'folder';
 	const isSidebar = place === 'sidebar';
 	const isLocked = settings?.isLocked ?? false;
@@ -107,7 +108,7 @@ export function pageActions(input: TPageActionInput): TPageAction[][] {
 					}
 				]
 			: []),
-		...(isPage || kind === 'database'
+		...(isPage || isDatabase
 			? [
 					{
 						id: 'duplicate',
@@ -183,9 +184,9 @@ export function pageActions(input: TPageActionInput): TPageAction[][] {
 			: [];
 
 	const tools: TPageAction[] =
-		isPage && !isSidebar
+		(isPage || isDatabase) && !isSidebar
 			? [
-					...(page != null && !isMarkdownMode
+					...(page != null && !isTextMode
 						? [
 								{
 									id: 'find',
@@ -196,15 +197,19 @@ export function pageActions(input: TPageActionInput): TPageAction[][] {
 								}
 							]
 						: []),
-					// Markdown mode is the tab's; the peek's page always shows as a page
+					// Text mode is the tab's; the peek's page always shows as a page
 					...(place === 'page'
 						? [
 								{
-									id: 'markdown',
-									label: isMarkdownMode ? 'Edit as page' : 'Edit as Markdown',
-									icon: isMarkdownMode ? FileTextIcon : FileCodeIcon,
+									id: 'text-mode',
+									label: isTextMode
+										? 'Edit as page'
+										: isDatabase
+											? 'Edit as YAML'
+											: 'Edit as Markdown',
+									icon: isTextMode ? FileTextIcon : FileCodeIcon,
 									shortcut: '⇧⌘\\',
-									run: () => input.toggleMarkdownMode?.()
+									run: () => input.toggleTextMode?.()
 								}
 							]
 						: [])
@@ -239,8 +244,8 @@ export interface TPageActionInput {
 	/** The open page, for its settings and Find; absent for a database and in the sidebar */
 	page: PageCx | null;
 	settings: TPageSettings | null;
-	isMarkdownMode: boolean;
-	toggleMarkdownMode?: () => void;
+	isTextMode: boolean;
+	toggleTextMode?: () => void;
 	/** The sidebar row's own actions */
 	sidebar?: {
 		rename?: () => void;
