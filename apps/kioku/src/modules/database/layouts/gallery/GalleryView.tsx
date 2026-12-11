@@ -9,6 +9,7 @@ import {
 	ShownTitle,
 	useIsReadOnly,
 	useWorkspace,
+	type TOpenPress,
 	type TTypedTitle
 } from '../../../workspace';
 import type { TProperty } from '../../database';
@@ -125,7 +126,7 @@ interface TGalleryViewProps {
 	groupName: string;
 	collapsed: ReadonlySet<string>;
 	onToggleGroup: (key: string) => void;
-	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onOpenRow: (path: string, press?: TOpenPress) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: TTypedTitle) => void;
 	/** Opens a row's menu at a point, see `TLayoutProps.onRowMenu` */
@@ -147,6 +148,7 @@ const GalleryCard: React.FC<TGalleryCardProps> = (props) => {
 			tabIndex={0}
 			aria-label={workspace.tree.pageTitle(row.path)}
 			onClick={(e) => isRenaming || onOpen(row.path, e)}
+			onAuxClick={(e) => isRenaming || e.button !== 1 || onOpen(row.path, e)}
 			onKeyDown={(e) => {
 				if (e.key === 'Enter' && !isRenaming) {
 					onOpen(row.path);
@@ -187,7 +189,7 @@ interface TGalleryCardProps {
 	columns: TProperty[];
 	/** The card's preview, see `CardPicture` */
 	picture: React.ReactNode;
-	onOpen: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onOpen: (path: string, press?: TOpenPress) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: TTypedTitle) => void;
 	onMenu: (x: number, y: number, owner: Element) => void;

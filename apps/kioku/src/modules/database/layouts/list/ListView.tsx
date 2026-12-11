@@ -4,10 +4,12 @@ import { ContentRow, IconButton } from '@/components';
 import type { Row, RowGroup, RowPage } from '@/environment';
 import { cn } from '@/lib';
 import {
+	opensPage,
 	PageIcon,
 	ShownTitle,
 	useWorkspace,
 	type TOpenMode,
+	type TOpenPress,
 	type TTypedTitle
 } from '../../../workspace';
 import { isManyValued, type TProperty } from '../../database';
@@ -173,7 +175,7 @@ interface TListViewProps {
 	onShowRows: (start: number, end: number) => void;
 	onToggleGroup: (key: string) => void;
 	/** Opens a row as its view says, see `useOpenRow` */
-	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onOpenRow: (path: string, press?: TOpenPress) => void;
 	/** Where the view opens its rows, whose icon a new row's Open shows */
 	openAs: TOpenMode;
 	onRename: (row: Row, title: TTypedTitle) => void;
@@ -249,6 +251,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 			tabIndex={0}
 			aria-label={workspace.tree.pageTitle(row.path)}
 			onClick={(e) => isNaming || onOpen(row.path, e)}
+			onAuxClick={(e) => isNaming || e.button !== 1 || onOpen(row.path, e)}
 			onKeyDown={(e) => {
 				if (e.key === 'Enter' && e.target === e.currentTarget) {
 					onOpen(row.path);
@@ -281,7 +284,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 						label={`Open in ${openAs.label.toLowerCase()}`}
 						// The name keeps the caret until it opens, which takes it
 						onMouseDown={(e) => e.preventDefault()}
-						onClick={() => onOpen(row.path)}
+						{...opensPage((_target, e) => onOpen(row.path, e))}
 					>
 						<openAs.icon />
 					</IconButton>
@@ -322,6 +325,6 @@ interface TListRowProps {
 	/** The row, or something in it, has the focus, and it left it */
 	onFocus: (path: string) => void;
 	onBlur: () => void;
-	onOpen: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onOpen: (path: string, press?: TOpenPress) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 }

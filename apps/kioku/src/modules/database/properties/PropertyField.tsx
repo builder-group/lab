@@ -20,6 +20,7 @@ import { TypedLine } from '../../links';
 import {
 	baseName,
 	hasNoSyntax,
+	opensPage,
 	openTargetOf,
 	PageIcon,
 	useIsReadOnly,
@@ -105,9 +106,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 			// A card's values keep to its width, chips wrapping and text ending in an ellipsis
 			isClipped={variant === 'property' ? false : variant === 'card' || !isWrapped}
 			isFullLink={variant === 'property'}
-			onOpenRow={(path, event) =>
-				workspace.tabs.open(path, event == null ? 'current-tab' : openTargetOf(event))
-			}
+			onOpenRow={(path, press) => workspace.tabs.open(path, openTargetOf(press))}
 			// A click on a relation's chip in a cell or on a card opens its picker, as Notion's does, and ⌘-click the page;
 			// a card's pages it can't change, such as a rollup's, open with a click
 			isChipOpenedByModifier={variant === 'cell' || (variant === 'card' && canEdit)}
@@ -676,10 +675,10 @@ const RelationEditor: React.FC<{
 					<IconButton
 						label={`Open ${link.title}`}
 						onPointerDown={(e) => e.stopPropagation()}
-						onClick={(e) => {
+						{...opensPage((target, e) => {
 							e.stopPropagation();
-							workspace.tabs.open(link.path);
-						}}
+							workspace.tabs.open(link.path, target);
+						})}
 						// Shown on the row under the pointer or the keys, as every open icon on a linked page
 						className="text-faint ml-auto opacity-0 group-hover/item:opacity-100 group-data-highlighted/item:opacity-100 focus-visible:opacity-100"
 					>

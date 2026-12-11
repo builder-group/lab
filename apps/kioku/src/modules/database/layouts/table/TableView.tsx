@@ -18,6 +18,7 @@ import {
 	useIsReadOnly,
 	useWorkspace,
 	type TOpenPagesIn,
+	type TOpenPress,
 	type TTypedTitle,
 	type WorkspaceCx
 } from '../../../workspace';
@@ -853,7 +854,7 @@ interface TTableViewProps {
 	/** Where the view opens its rows, Notion's "Open pages in", whose icon a hovered row's Open shows */
 	openIn: TOpenPagesIn | null | undefined;
 	/** Opens a row as its view says, see `useOpenRow` */
-	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onOpenRow: (path: string, press?: TOpenPress) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: TTypedTitle) => Promise<void>;
 	/** Rows selected from a range, which the selection bar acts on */

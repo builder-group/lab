@@ -66,15 +66,10 @@ const LinkText: React.FC<{
 	const value = heading?.startsWith('^') === true ? `${target}#${heading}` : target;
 	const onOpen = (event: React.MouseEvent): void => {
 		event.preventDefault();
-		const isMiddle = event.button === 1;
-		if (opens === 'click' || isMiddle || event.metaKey) {
+		const openIn = openTargetOf(event);
+		if (opens === 'click' || openIn !== 'current-tab') {
 			event.stopPropagation();
-			const { shiftKey } = event;
-			void workspace.openLink(
-				value,
-				openTargetOf({ metaKey: isMiddle || event.metaKey, shiftKey }),
-				path
-			);
+			void workspace.openLink(value, openIn, path);
 		}
 	};
 	return (

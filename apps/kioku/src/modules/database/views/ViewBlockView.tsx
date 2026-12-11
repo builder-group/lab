@@ -22,7 +22,15 @@ import { cn } from '@/lib';
 import { PLACE_ICONS } from '@/ui';
 import type { TLineEditorHandle } from '../../editor';
 import { LineText, TitleField } from '../../links';
-import { PageIcon, usePageIcon, useWorkspace, useWrittenTitle } from '../../workspace';
+import {
+	opensPage,
+	openTargetOf,
+	PageIcon,
+	usePageIcon,
+	useWorkspace,
+	useWrittenTitle,
+	type TOpenPress
+} from '../../workspace';
 import { databaseChoices, DEFAULT_VIEW, type TDatabaseChoice, type TView } from '../database';
 import { DatabaseContent } from '../DatabaseContent';
 import { openFilterChip, openFilters, useChipBar } from '../filters/FilterBar';
@@ -87,7 +95,7 @@ interface TViewBlockViewProps {
 	 */
 	writeChange?: (tab: number | null, change: ViewBlockChange) => Promise<void>;
 	/** Where the view puts how it runs its block menu's Open as page and Open in side peek */
-	actionsRef?: React.RefObject<((id: string) => boolean) | null>;
+	actionsRef?: React.RefObject<((id: string, press?: TOpenPress) => boolean) | null>;
 }
 
 const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
@@ -122,12 +130,12 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 		if (actionsRef == null) {
 			return;
 		}
-		actionsRef.current = (id) => {
+		actionsRef.current = (id, press) => {
 			if (folder == null) {
 				return false;
 			}
 			if (id === 'open-page') {
-				workspace.tabs.open(folder);
+				workspace.tabs.open(folder, openTargetOf(press));
 				return true;
 			}
 			if (id === 'open-peek') {
@@ -295,9 +303,9 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 				: {
 						view: saved,
 						database: title,
-						open: () => {
+						open: (target) => {
 							showView(workspace.root, folder, saved.name);
-							workspace.tabs.open(folder);
+							workspace.tabs.open(folder, target);
 						}
 					},
 		columns: shownView?.columns ?? [],
@@ -376,7 +384,10 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 						onChange: (next) => change({ limit: next === VIEW_BLOCK_ROWS ? null : next })
 					}}
 					open={
-						<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
+						<IconButton
+							label={`Open ${title}`}
+							{...opensPage((target) => workspace.tabs.open(folder, target))}
+						>
 							<PLACE_ICONS.full_page />
 						</IconButton>
 					}

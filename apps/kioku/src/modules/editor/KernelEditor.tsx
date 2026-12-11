@@ -37,6 +37,7 @@ import {
 	type TBlockHost,
 	type TDatabaseCapability,
 	type TFileInfo,
+	type TLinkPress,
 	type TLinkPreview,
 	type TLinksCapability,
 	type TPageChange,
@@ -161,7 +162,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	// What blocks may ask of the app, and where their React parts render
 	const [host] = React.useState<TBlockHost>(() => ({
 		links: {
-			openPage: (value) => handleOpenLink(value),
+			openPage: (value, press) => handleOpenLink(value, press),
 			openUrl: (url) => openLink('url', url),
 			watchIcon: (value, onIcon) => handleWatchLinkIcon(value, onIcon)
 		},
@@ -257,7 +258,9 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			)
 	);
 	const [linkCard] = React.useState(() => new LinkCardCx(toolbar));
-	const [pagePreview] = React.useState(() => new PagePreviewCx((value) => handleOpenLink(value)));
+	const [pagePreview] = React.useState(
+		() => new PagePreviewCx((value, press) => handleOpenLink(value, press))
+	);
 
 	React.useEffect(() => {
 		const frame = frameRef.current;
@@ -427,7 +430,7 @@ export interface TKernelEditorProps {
 	/** The page's text on disk without frontmatter, for a save to recover from a refusal, see `TKernelEditorOptions` */
 	readText?: () => Promise<string | null>;
 	/** A `[[link]]` was clicked, with the link as written */
-	onOpenLink: (value: string) => void;
+	onOpenLink: (value: string, press?: TLinkPress) => void;
 	/**
 	 * ↑ or ← from the page's first line, or Backspace at its start: the title takes the caret, answering `false` when
 	 * the page has no title that can

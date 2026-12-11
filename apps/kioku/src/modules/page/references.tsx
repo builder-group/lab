@@ -26,7 +26,13 @@ import {
 	type TShownInProps
 } from '../editor';
 import { linkIcon, linkTitle } from '../links';
-import { PageIcon, useWorkspace, type WorkspaceCx } from '../workspace';
+import {
+	openTargetOf,
+	PageIcon,
+	useWorkspace,
+	type TOpenTarget,
+	type WorkspaceCx
+} from '../workspace';
 import { PagePreview } from './PagePreview';
 
 /**
@@ -133,7 +139,7 @@ const PagesMenu: React.FC<{
 						<PageRow
 							workspace={workspace}
 							path={original.path}
-							onOpen={() => openAt(workspace, original.path, original.anchor)}
+							onOpen={(target) => openAt(workspace, original.path, original.anchor, target)}
 						/>
 					</MenuGroup>
 				) : null}
@@ -145,7 +151,7 @@ const PagesMenu: React.FC<{
 								key={page}
 								workspace={workspace}
 								path={page}
-								onOpen={() => workspace.tabs.open(page)}
+								onOpen={(target) => workspace.tabs.open(page, target)}
 							/>
 						))}
 					</MenuGroup>
@@ -155,10 +161,14 @@ const PagesMenu: React.FC<{
 	);
 };
 
-const PageRow: React.FC<{ workspace: WorkspaceCx; path: string; onOpen: () => void }> = (props) => {
+const PageRow: React.FC<{
+	workspace: WorkspaceCx;
+	path: string;
+	onOpen: (target: TOpenTarget) => void;
+}> = (props) => {
 	const { workspace, path, onOpen } = props;
 	return (
-		<MenuItem onClick={onOpen}>
+		<MenuItem onClick={(e) => onOpen(openTargetOf(e))}>
 			<PageIcon path={path} />
 			<span className="truncate">{workspace.tree.pageTitle(path)}</span>
 		</MenuItem>
@@ -170,9 +180,14 @@ function shownInWords(count: number): string {
 }
 
 /** Opens the page at `path` in the tab, at its block anchored `anchor` */
-function openAt(workspace: WorkspaceCx, path: string, anchor: string | null): void {
+function openAt(
+	workspace: WorkspaceCx,
+	path: string,
+	anchor: string | null,
+	target: TOpenTarget = 'current-tab'
+): void {
 	workspace.$reveal.set(anchor != null ? { path, anchor } : null);
-	workspace.tabs.open(path);
+	workspace.tabs.open(path, target);
 }
 
 // MARK: - Embeds
@@ -386,7 +401,7 @@ const EmbeddedText: React.FC<{
 			isPart
 			handleRef={handleRef}
 			onChange={() => {}}
-			onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
+			onOpenLink={(value, press) => void workspace.openLink(value, openTargetOf(press), path)}
 			watchLinkIcon={(value, onIcon) =>
 				workspace.links.watch(path, value, (link) =>
 					onIcon(linkIcon(workspace, link), linkTitle(workspace, link))

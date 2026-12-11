@@ -3,7 +3,7 @@ import React from 'react';
 import { Button, ContentRow, EmptyState, FolderIcon } from '@/components';
 import { counted } from '@/lib';
 import { PAGE_TITLE, PageFrame } from '@/ui';
-import { findNode, openTargetOf, PageIcon, useWorkspace } from '../workspace';
+import { findNode, opensPage, PageIcon, useWorkspace } from '../workspace';
 
 /** A plain folder, which has no page of its own: its title and a list of the pages, databases and folders in it */
 export const FolderView: React.FC<{ folder: string }> = (props) => {
@@ -36,7 +36,7 @@ export const FolderView: React.FC<{ folder: string }> = (props) => {
 									<Button
 										variant="bare"
 										size="auto"
-										onClick={(e) => workspace.tabs.open(child.path, openTargetOf(e))}
+										{...opensPage((target) => workspace.tabs.open(child.path, target))}
 									/>
 								}
 								className="text-base-content w-full justify-start gap-2.5"

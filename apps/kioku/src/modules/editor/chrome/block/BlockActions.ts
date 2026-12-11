@@ -1,6 +1,6 @@
 import { Fragment, type Node } from 'prosemirror-model';
 import { Selection, type Transaction } from 'prosemirror-state';
-import { tellError } from '@/components';
+import { tellError, type TActionPress } from '@/components';
 import { blocksHtml, writeClipboard } from '../../clipboard/clipboard';
 import { blockAttrs, linkOf, linkTo, nodeType } from '../../model/schema';
 import {
@@ -163,9 +163,9 @@ export class BlockActions {
 	// MARK: - Actions
 
 	/** Has the block's parts carry out one of its actions; `false` when none did */
-	runAction(range: TBlockRange, id: string): boolean {
+	runAction(range: TBlockRange, id: string, press?: TActionPress): boolean {
 		const dom = this.attached.view?.nodeDOM(range.from);
-		return dom instanceof HTMLElement && runBlockAction(dom, id);
+		return dom instanceof HTMLElement && runBlockAction(dom, id, press);
 	}
 
 	/**

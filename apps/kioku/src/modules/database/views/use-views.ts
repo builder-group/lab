@@ -3,7 +3,7 @@ import React from 'react';
 import { tellError } from '@/components';
 import type { DatabaseEdit, ViewPatch } from '@/environment';
 import { watchBusy } from '@/lib';
-import { useWorkspace } from '../../workspace';
+import { useWorkspace, type TOpenTarget } from '../../workspace';
 import { DEFAULT_VIEW, freeName, type TDatabaseSchema, type TView } from '../database';
 import { layoutOf, type TLayout } from '../layouts';
 import { $shownViews, shownView, showView } from './shown-view';
@@ -189,5 +189,5 @@ export interface TSavedView {
 	/** The database's title */
 	database: string;
 	/** Opens the view on its database's page, where its filters change */
-	open: () => void;
+	open: (target: TOpenTarget) => void;
 }

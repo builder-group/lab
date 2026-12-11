@@ -190,7 +190,7 @@ export class KernelEditorCx {
 				...(views != null
 					? [
 							linkClicks(
-								(target) => views.host.links.openPage(target),
+								(target, press) => views.host.links.openPage(target, press),
 								(url) => views.host.links.openUrl(url)
 							),
 							codeHighlight({ read: (node) => codeOf(node, registry) })

@@ -1,6 +1,7 @@
 import { createState } from 'feature-state';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
+import { type TLinkPress } from '../spec/host';
 import { linkValue, pageLinkAt } from '../view/inline-views';
 import { contentBounds, type TBox } from './placement';
 
@@ -46,7 +47,7 @@ export class PagePreviewCx {
 		}
 	};
 
-	constructor(private readonly openPage: (link: string) => void) {}
+	constructor(private readonly openPage: (link: string, press: TLinkPress) => void) {}
 
 	/** Keeps the card while the pointer is on it */
 	hold(): void {
@@ -60,11 +61,11 @@ export class PagePreviewCx {
 	}
 
 	/** Opens the page the card shows, as a click on its link does */
-	open(): void {
+	open(press: TLinkPress): void {
 		const shown = this.$shown.get();
 		this.hide();
 		if (shown != null) {
-			this.openPage(shown.link);
+			this.openPage(shown.link, press);
 		}
 	}
 

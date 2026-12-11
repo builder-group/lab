@@ -50,7 +50,6 @@ import {
 	useIsReadOnly,
 	useWorkspace,
 	type PageCx,
-	type TOpenTarget,
 	type TPageIcon,
 	type WorkspaceCx
 } from '../workspace';
@@ -356,13 +355,6 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								}
 								if (isPeekClick(e)) {
 									peekLink(workspace, path, e);
-								} else if (e.metaKey) {
-									openLinkInTab(workspace, path, e, openTargetOf(e));
-								}
-							}}
-							onMouseUpCapture={(e) => {
-								if (e.button === 1) {
-									openLinkInTab(workspace, path, e, 'background-tab');
 								}
 							}}
 						>
@@ -382,7 +374,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								onWritten={(body) => page.written(body)}
 								onSaveRefused={(error) => page.keepRefused(error)}
 								readText={() => page.bodyOnDisk()}
-								onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
+								onOpenLink={(value, press) =>
+									void workspace.openLink(value, openTargetOf(press), path)
+								}
 								onLeaveTop={() => {
 									const focusTitle = titleFocusRef.current;
 									focusTitle?.();
@@ -538,7 +532,7 @@ const PagePart: React.FC<TPagePartProps> = (props) => {
 			isHeadingTitle={isHeadingTitle}
 			markChanges={pageMarkDecorations}
 			onChange={() => {}}
-			onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
+			onOpenLink={(value, press) => void workspace.openLink(value, openTargetOf(press), path)}
 			watchLinkIcon={(value, onIcon) =>
 				workspace.links.watch(path, value, (link) =>
 					onIcon(linkIcon(workspace, link), linkTitle(workspace, link))
@@ -591,25 +585,6 @@ export const PAGE_RENDER: TPageRender = {
 		/>
 	)
 };
-
-/**
- * Opens a `[[link]]` in the page at `from` that was ⌘-clicked or middle-clicked in a tab, before the editor opens
- * it in this one.
- */
-function openLinkInTab(
-	workspace: WorkspaceCx,
-	from: string,
-	e: React.MouseEvent,
-	target: TOpenTarget
-): void {
-	const link = pageLinkAt(e.target);
-	if (link == null) {
-		return;
-	}
-	e.preventDefault();
-	e.stopPropagation();
-	void workspace.openLink(linkValue(link), target, from);
-}
 
 /**
  * Opens a `[[link]]` in the page at `from` that was ⌥-clicked in the side peek, like Notion. A link to a database or

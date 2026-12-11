@@ -17,7 +17,14 @@ import {
 	type TAction
 } from '@/components';
 import { PLACE_ICONS } from '@/ui';
-import { propertyChange, useIsReadOnly, useWorkspace, type TOpenMode } from '../../workspace';
+import {
+	openTargetOf,
+	propertyChange,
+	useIsReadOnly,
+	useWorkspace,
+	type TOpenMode,
+	type TOpenPress
+} from '../../workspace';
 
 /**
  * A row's or a card's menu, opened by right-clicking it or a click on a table row's handle, as Notion's: open it as its
@@ -45,13 +52,13 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 	const groups: TAction[][] = [
 		isOne
 			? [
-					{ id: 'open', label: 'Open', icon: openAs.icon, run: () => onOpen(first) },
+					{ id: 'open', label: 'Open', icon: openAs.icon, run: (press) => onOpen(first, press) },
 					openAs.mode === 'side_peek'
 						? {
 								id: 'full-page',
 								label: 'Open as full page',
 								icon: PLACE_ICONS.full_page,
-								run: () => workspace.tabs.open(first)
+								run: (press) => workspace.tabs.open(first, openTargetOf(press))
 							}
 						: {
 								id: 'peek',
@@ -195,7 +202,7 @@ interface TRowMenuProps {
 	target: TRowMenuTarget | null;
 	onClose: () => void;
 	/** Opens a row as its view does */
-	onOpen: (path: string) => void;
+	onOpen: (path: string, press?: TOpenPress) => void;
 	/** Moves rows to Trash */
 	onTrash: (paths: string[]) => void;
 	/** Where `onOpen` opens it, whose icon Open shows */

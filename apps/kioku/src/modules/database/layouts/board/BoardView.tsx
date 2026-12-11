@@ -26,6 +26,7 @@ import {
 	useIsReadOnly,
 	useShownTitle,
 	useWorkspace,
+	type TOpenPress,
 	type TTypedTitle
 } from '../../../workspace';
 import { isManyValued, type TDatabaseSchema, type TProperty, type TView } from '../../database';
@@ -687,7 +688,7 @@ interface TBoardViewProps {
 	reload: () => number;
 	/** Says which cards it shows, see `TLayoutProps.onListRows` */
 	onListRows: (paths: readonly string[] | null) => void;
-	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onOpenRow: (path: string, press?: TOpenPress) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: TTypedTitle) => void;
 	/** Opens the row menu of the rows at `paths` at the point `x`, `y`, as the table's ⋮⋮ does, `owner` its trigger */
@@ -1060,6 +1061,11 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 			onPointerDown={isRenaming ? undefined : onPointerDown}
 			onClick={(e) => {
 				if (!isRenaming) {
+					onOpen?.(e);
+				}
+			}}
+			onAuxClick={(e) => {
+				if (!isRenaming && e.button === 1) {
 					onOpen?.(e);
 				}
 			}}

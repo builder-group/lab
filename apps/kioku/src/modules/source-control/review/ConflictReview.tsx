@@ -5,6 +5,7 @@ import type { ConflictFile, ConflictKeep, FileState, SyncConflicts } from '@/env
 import { cn } from '@/lib';
 import { MarkdownText } from '../../editor';
 import {
+	opensPage,
 	ownerPath,
 	parentPath,
 	useWorkspace,
@@ -132,7 +133,7 @@ const Resolved: React.FC<{ copies: string[] }> = (props) => {
 							Kept both: the other device&apos;s copy is “{workspace.tree.pageTitle(copy)}”
 							{folder === '' ? '' : ` in ${workspace.tree.pageTitle(folder)}`}.
 						</p>
-						<Button variant="ghost" onClick={() => workspace.tabs.open(copy, 'current-tab')}>
+						<Button variant="ghost" {...opensPage((target) => workspace.tabs.open(copy, target))}>
 							Open
 						</Button>
 					</div>

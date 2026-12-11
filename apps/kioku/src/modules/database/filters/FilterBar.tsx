@@ -25,6 +25,7 @@ import {
 	XIcon
 } from '@/components';
 import { cn } from '@/lib';
+import { opensPage } from '../../workspace';
 import {
 	columnName,
 	columnsOf,
@@ -629,7 +630,7 @@ const SavedFiltersPill: React.FC<TSavedFiltersPillProps> = (props) => {
 						</li>
 					))}
 			</ul>
-			<Button variant="outline" className="self-start" onClick={saved.open}>
+			<Button variant="outline" className="self-start" {...opensPage(saved.open)}>
 				<ArrowUpRightIcon />
 				Edit in {saved.database}
 			</Button>

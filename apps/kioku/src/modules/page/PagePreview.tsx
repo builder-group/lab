@@ -65,7 +65,8 @@ const PreviewCard: React.FC<TPagePreviewProps & { shown: TPagePreviewAt }> = (pr
 			onPointerLeave={() => preview.release()}
 			// The editor keeps its focus and selection
 			onMouseDown={(event) => event.preventDefault()}
-			onClick={() => preview.open()}
+			onClick={(event) => preview.open(event)}
+			onAuxClick={(event) => event.button === 1 && preview.open(event)}
 			// As tall as what it shows: its head whole, then the glimpse cut at its last whole line, never in the middle of
 			// one. A page with no lines to show, such as a database, is its head alone.
 			className="flex w-(--w-card) flex-col gap-1 p-4"

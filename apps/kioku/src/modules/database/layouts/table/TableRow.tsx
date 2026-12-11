@@ -3,11 +3,13 @@ import { Button } from '@/components';
 import type { Row } from '@/environment';
 import { cn } from '@/lib';
 import {
+	opensPage,
 	PageIcon,
 	ShownTitle,
 	useIsReadOnly,
 	useWorkspace,
 	type TOpenMode,
+	type TOpenPress,
 	type TTypedTitle
 } from '../../../workspace';
 import { isComputedType, TITLE, type TProperty } from '../../database';
@@ -134,11 +136,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 									e.preventDefault();
 								}
 							}}
-							onMouseUp={(e) => {
-								if (e.button === 1) {
-									onOpen(row.path, { metaKey: true, shiftKey: false });
-								}
-							}}
+							onAuxClick={(e) => e.button === 1 && onOpen(row.path, e)}
 							className={cn(
 								'flex min-w-0 flex-1 items-center pr-4 pl-2',
 								!isReadOnly && 'cursor-text',
@@ -167,7 +165,9 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							tabIndex={-1}
 							data-row-open={openAs.mode}
 							title={isPeeked ? 'Close the peek' : `Open in ${openAs.label.toLowerCase()}`}
-							onClick={(e) => (isPeeked ? workspace.peek(null) : onOpen(row.path, e))}
+							{...opensPage((target, e) =>
+								isPeeked && target === 'current-tab' ? workspace.peek(null) : onOpen(row.path, e)
+							)}
 							className={cn(
 								'text-muted control-small bg-base-100 shadow-card absolute top-1/2 right-1.5 -translate-y-1/2 px-1.5 opacity-0 transition-opacity duration-100 group-hover:opacity-100',
 								isOpenInLine && 'group-hover:static group-hover:mx-1.5 group-hover:translate-y-0',
@@ -279,7 +279,7 @@ interface TTableRowProps {
 	onRename: (row: Row, title: TTypedTitle) => void;
 	/** What a click on a worked-out value's cell opens, see `TPropertyFieldProps.setup` */
 	setupOf: (property: TProperty) => React.ReactNode;
-	onOpen: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onOpen: (path: string, press?: TOpenPress) => void;
 }
 
 // Long values run into the cell's right padding and fade out there, like titles elsewhere, instead of clipping
