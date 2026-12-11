@@ -9,7 +9,7 @@
  *   with Notion's chroma, lowered only where sRGB can't show it
  * - background: one lightness, 95% in light and 34% in dark, with 16% of the hue's text chroma in light and 36% in dark,
  *   except light yellow, which keeps Notion's own
- * - a gray callout, also one without a color: halfway between the page and the gray background
+ * - a gray callout, also one without a color: Notion's, lighter than the gray background in light and the same in dark
  *
  * The neutrals reuse the shell's roles, so a retheme of the shell carries over to pages.
  */
@@ -49,7 +49,7 @@
 
 	--content-gray: oklch(54% 0.0084 80.7);
 	--content-gray-bg: oklch(95% 0.0013 84.6);
-	--content-gray-callout: oklch(96.75% 0.0013 80.7);
+	--content-gray-callout: #f9f8f7;
 	--content-brown: oklch(54% 0.0655 55.4);
 	--content-brown-bg: oklch(95% 0.0105 48.6);
 	--content-orange: oklch(54% 0.1292 57.9);
@@ -73,7 +73,7 @@
 [data-theme-preview='dark'] {
 	--content-gray: oklch(70% 0.0084 80.7);
 	--content-gray-bg: oklch(34% 0.003 106.6);
-	--content-gray-callout: oklch(27.75% 0.003 80.7);
+	--content-gray-callout: var(--content-gray-bg);
 	--content-brown: oklch(70% 0.0655 55.4);
 	--content-brown-bg: oklch(34% 0.0236 52.5);
 	--content-orange: oklch(70% 0.1397 57.9);
