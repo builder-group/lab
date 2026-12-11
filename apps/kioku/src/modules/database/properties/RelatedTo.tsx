@@ -36,7 +36,6 @@ export const RelatedTo: React.FC<TRelatedToProps> = (props) => {
 	);
 };
 
-/** Whether what is typed names a database, by its title or folder, as everything does before anything is */
 /** The databases at `folders` to pick from, by title and where each is in `workspace`, see `databaseChoices` */
 export function workspaceDatabases(
 	folders: Iterable<string>,
@@ -49,6 +48,7 @@ export function workspaceDatabases(
 	);
 }
 
+/** Whether what is typed names a database, by its title or folder, as everything does before anything is */
 export function isNamed(choice: TDatabaseChoice, query: string): boolean {
 	const needle = foldText(query.trim());
 	return (

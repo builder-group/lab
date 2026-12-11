@@ -57,6 +57,11 @@ export class PageMaker {
 		return this.naming.delete(folder);
 	}
 
+	/** Whether the database at `folder` was just made in a page and doesn't show there yet, see `takeNaming` */
+	isNaming(folder: string | null): boolean {
+		return folder != null && this.naming.has(folder);
+	}
+
 	/**
 	 * Makes a page in `folder` and resolves to its path, which Rust names for `title` as it names every page, with
 	 * `-2` added when that is taken there; an empty title makes an untitled page, `untitled.md` with `title: ""`. It
@@ -191,12 +196,18 @@ export class PageMaker {
 			// Notion's Database - Inline: shown in the page rather than linked, by a view block's YAML as Rust writes it
 			const made = await this.createDatabase(folder, '', false);
 			this.naming.add(made);
-			place(
-				await commands.withViewBlock(this.workspace.root, '', {
-					kind: 'setDatabase',
-					database: made
-				})
-			);
+			try {
+				place(
+					await commands.withViewBlock(this.workspace.root, '', {
+						kind: 'setDatabase',
+						database: made
+					})
+				);
+			} catch (error) {
+				// Not placed, so nothing will take its naming
+				this.naming.delete(made);
+				throw error;
+			}
 			return made;
 		}
 		const open = (path: string): void => {

@@ -32,15 +32,19 @@ export const Popover: React.FC<TPopoverProps> = (props) => {
 	const { opener, actionsRef, onOpenChange, ...rest } = props;
 	const ownRef = React.useRef<PopoverPrimitive.Root.Actions | null>(null);
 	const popupRef = actionsRef ?? ownRef;
+	// Whether it is open, kept here too where Base UI keeps it, so only an open popover hears right-clicks
+	const [isOwnOpen, setIsOwnOpen] = React.useState(props.defaultOpen === true);
+	const isOpen = props.open ?? isOwnOpen;
 	const close = (): void => popupRef.current?.close();
 	usePopupOpener(opener, props.open === true, close);
-	const markInside = useContextMenuOutside(close);
+	const markInside = useContextMenuOutside(isOpen ? close : null);
 	return (
 		<PopoverInsideContext value={markInside}>
 			<PopoverPrimitive.Root
 				{...rest}
 				actionsRef={popupRef}
 				onOpenChange={(isOpen, details) => {
+					setIsOwnOpen(isOpen);
 					const change = (): void => onOpenChange?.(isOpen, details);
 					if (!isOpen && details.reason === 'focus-out') {
 						// Base UI closes before React hears that focus left, so a popover its caller takes away at once would
@@ -69,7 +73,8 @@ const PopoverInsideContext = React.createContext<(() => void) | null>(null);
  * another column's header leaves one menu open, as in Notion and on a Mac. Base UI's popover closes only on an outside
  * `click`, which a right-click doesn't make; its menus close on any press. A popup opened from inside, such as a
  * submenu or a select's list, is portaled elsewhere in the page but is inside in React, whose events reach the popover
- * from it. Gives what marks a right-click inside, for the popup's and its trigger's `onContextMenuCapture`.
+ * from it. `close` is `null` while it is closed, which then hears nothing. Gives what marks a right-click inside, for
+ * the popup's and its trigger's `onContextMenuCapture`.
  */
 function useContextMenuOutside(close: (() => void) | null): () => void {
 	const closeRef = React.useRef(close);
@@ -331,11 +336,9 @@ export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 		isDisabled,
 		className,
 		children,
-		onPointerEnter,
 		onPointerMove,
 		...rest
 	} = props;
-	const submenus = React.use(SubmenuGroupContext);
 	return (
 		<Row
 			data-slot="popover-item"
@@ -346,11 +349,6 @@ export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 				<button
 					type="button"
 					disabled={isDisabled}
-					// Resting on another row closes a submenu open beside the popover, as a menu's does
-					onPointerEnter={(event) => {
-						submenus?.leave();
-						onPointerEnter?.(event);
-					}}
 					onPointerMove={(event) => {
 						takeHighlight(event.currentTarget);
 						onPointerMove?.(event);
@@ -459,7 +457,9 @@ interface TSubmenuGroup {
 	hide: (id: string) => void;
 	/** The pointer rests on `id`'s row, which opens its submenu after a moment */
 	enter: (id: string) => void;
-	/** The pointer rests on a row without a submenu, which closes the open one after a moment */
+	/** The pointer left `id`'s row before its submenu opened, which then doesn't */
+	pass: (id: string) => void;
+	/** The pointer is on another part of the popover, which closes the open submenu after a moment */
 	leave: () => void;
 	/** The pointer reached the open submenu, which stays */
 	stay: () => void;
@@ -472,28 +472,55 @@ const SubmenuGroupContext = React.createContext<TSubmenuGroup | null>(null);
 function useSubmenuGroup(): TSubmenuGroup {
 	const [open, setOpen] = React.useState<TSubmenuGroup['open']>(null);
 	const aim = useSubmenuAim();
-	return React.useMemo(
-		() => ({
+	// The change waiting for the pointer, so moves over other rows keep one leave's time rather than starting it again
+	const pendingRef = React.useRef<{ kind: 'enter'; id: string } | { kind: 'leave' } | null>(null);
+	return React.useMemo(() => {
+		const cancel = (): void => {
+			pendingRef.current = null;
+			aim.cancel();
+		};
+		const settle = (
+			change: NonNullable<typeof pendingRef.current>,
+			run: () => void,
+			delay: number
+		): void => {
+			pendingRef.current = change;
+			aim.settle(() => {
+				pendingRef.current = null;
+				run();
+			}, delay);
+		};
+		return {
 			open,
 			aim,
 			show: (id, reason) => {
-				aim.cancel();
+				cancel();
 				setOpen({ id, reason });
 			},
 			hide: (id) => {
-				aim.cancel();
+				cancel();
 				setOpen((current) => (current?.id === id ? null : current));
 			},
 			enter: (id) =>
-				aim.settle(
+				settle(
+					{ kind: 'enter', id },
 					() => setOpen((current) => (current?.id === id ? current : { id, reason: 'hover' })),
 					SUBMENU_DELAY.open
 				),
-			leave: () => aim.settle(() => setOpen(null), SUBMENU_DELAY.close),
-			stay: () => aim.cancel()
-		}),
-		[open, aim]
-	);
+			pass: (id) => {
+				const change = pendingRef.current;
+				if (change?.kind === 'enter' && change.id === id) {
+					cancel();
+				}
+			},
+			leave: () => {
+				if (pendingRef.current?.kind !== 'leave') {
+					settle({ kind: 'leave' }, () => setOpen(null), SUBMENU_DELAY.close);
+				}
+			},
+			stay: cancel
+		};
+	}, [open, aim]);
 }
 
 interface TSubmenu {
@@ -501,6 +528,7 @@ interface TSubmenu {
 	group: TSubmenuGroup;
 	id: string;
 	triggerRef: React.RefObject<HTMLButtonElement | null>;
+	popupRef: React.RefObject<HTMLElement | null>;
 }
 
 const SubmenuContext = React.createContext<TSubmenu | null>(null);
@@ -528,10 +556,15 @@ export const PopoverSubmenu: React.FC<{ children: React.ReactNode }> = (props) =
 	const group = React.use(SubmenuGroupContext) ?? local;
 	const id = React.useId();
 	const triggerRef = React.useRef<HTMLButtonElement>(null);
+	const popupRef = React.useRef<HTMLElement>(null);
 	const isOpen = group.open?.id === id;
 	const reason = isOpen ? (group.open?.reason ?? 'press') : 'press';
-	const submenu = React.useMemo(() => ({ reason, group, id, triggerRef }), [reason, group, id]);
-	const markInside = useContextMenuOutside(() => group.hide(id));
+	const submenu = React.useMemo(
+		() => ({ reason, group, id, triggerRef, popupRef }),
+		[reason, group, id]
+	);
+	const markInside = useContextMenuOutside(isOpen ? () => group.hide(id) : null);
+	useLeaveForOtherRows(isOpen ? submenu : null);
 	return (
 		<SubmenuContext value={submenu}>
 			<PopoverInsideContext value={markInside}>
@@ -566,6 +599,7 @@ export const PopoverSubTrigger: React.FC<TPopoverSubTriggerProps> = (props) => {
 					ref={triggerRef}
 					disabled={isDisabled}
 					onPointerEnter={() => group.enter(id)}
+					onPointerLeave={() => group.pass(id)}
 					onPointerMove={(event) => takeHighlight(event.currentTarget)}
 					onKeyDown={(event) => {
 						if (event.key === 'ArrowRight') {
@@ -597,14 +631,18 @@ export type TPopoverSubTriggerProps = TWithIsDisabled<
  */
 export const PopoverSubContent: React.FC<TPopoverSubContentProps> = (props) => {
 	const { closeOnClick = false, className, onKeyDown, onPointerEnter, onClick, ...rest } = props;
-	const { reason, group, id, triggerRef } = useSubmenu();
+	const { reason, group, id, triggerRef, popupRef } = useSubmenu();
 	const height = useSubmenuHeight(triggerRef, popoverList);
 	return (
 		<PopoverContent
 			ref={(element) => {
+				popupRef.current = element;
 				const unbind = group.aim.bind(element);
 				const unfit = height(element);
 				return () => {
+					if (popupRef.current === element) {
+						popupRef.current = null;
+					}
 					unbind?.();
 					unfit?.();
 				};
@@ -660,6 +698,43 @@ export type TPopoverSubContentProps = Omit<
 > & {
 	closeOnClick?: boolean;
 };
+
+/**
+ * Closes an open submenu once the pointer is on another part of its popover, a row of any kind, such as a date
+ * picker's Include time with its switch, a field or the calendar, after a moment, and later while the pointer still
+ * heads for the submenu, see `useSubmenuAim`, as Base UI's menus and a Mac's do. Another `›` row opens its own
+ * submenu instead, and the pointer leaving the popover altogether leaves the submenu open, as on a Mac. Without a
+ * popover around it, such as a specimen in Settings › Components, everything but the row and its submenu counts.
+ */
+function useLeaveForOtherRows(submenu: TSubmenu | null): void {
+	React.useEffect(() => {
+		if (submenu == null) {
+			return;
+		}
+		const { group, triggerRef, popupRef } = submenu;
+		// Where the pointer was, so a leave starts once as it arrives on another part, not on every move there
+		let wasElsewhere = false;
+		const onMove = (event: PointerEvent): void => {
+			const target = event.target instanceof Element ? event.target : null;
+			const trigger = triggerRef.current;
+			if (target == null || trigger == null) {
+				return;
+			}
+			const menu = trigger.closest('[data-slot="popover"]');
+			const isElsewhere =
+				!trigger.contains(target) &&
+				popupRef.current?.contains(target) !== true &&
+				target.closest('[data-slot="popover-sub-trigger"]') == null &&
+				(menu == null || menu.contains(target));
+			if (isElsewhere && !wasElsewhere) {
+				group.leave();
+			}
+			wasElsewhere = isElsewhere;
+		};
+		document.addEventListener('pointermove', onMove, { passive: true });
+		return () => document.removeEventListener('pointermove', onMove);
+	}, [submenu]);
+}
 
 // A submenu of a popover scrolls as a whole
 function popoverList(popup: HTMLElement): HTMLElement {

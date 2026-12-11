@@ -1,4 +1,5 @@
 import type React from 'react';
+import { cn } from '@/lib';
 
 // Notion's lines: a hairline under and right of every body cell, the last row's too, so the rows are a grid open at
 // its sides, and a cell's edges are there to aim at. Without Show vertical lines the right one is clear, keeping its
@@ -30,14 +31,32 @@ export const FROZEN_CLEAR = 'scroll-ml-(--frozen-width)';
 /**
  * What keeps a cell of `column`, Name being 0, in place where the first `frozen` columns stay while the others scroll
  * sideways; `null` for one that scrolls. Where each stays is the table's, `frozenStyle`, and so is the one shadow down
- * their edge once something is under it.
+ * their edge once something is under it. The last one's own line clears meanwhile, so that shadow's hairline is the
+ * edge's one line, as thin and in the same place in the header as in the rows.
  */
 export function frozenCell(column: number, frozen: number): TFrozenCell | null {
 	if (column >= frozen) {
 		return null;
 	}
-	return { className: 'sticky z-[1]', style: { left: `var(--frozen-${String(column)})` } };
+	return {
+		className: cn(
+			'sticky z-[1]',
+			column === frozen - 1 && 'group-data-[scrolled]/grid:border-r-transparent'
+		),
+		style: { left: `var(--frozen-${String(column)})` }
+	};
 }
+
+/**
+ * Where what runs down the table, from the header, ends: at the last row's bottom, `TABLE_ROWS` the rows' table,
+ * rather than under the rows' sideways scroll bar, which takes room there where scroll bars always show. A WebKit
+ * without anchor positioning, before Safari 26, ends it at the table's bottom instead.
+ */
+export const TO_LAST_ROW =
+	'inset-y-0 supports-[bottom:anchor(--a_bottom)]:bottom-[anchor(--table-rows_bottom,0px)]';
+
+/** The rows' table, which `TO_LAST_ROW` ends at, within one table's `[anchor-scope:--table-rows]` */
+export const TABLE_ROWS = '[anchor-name:--table-rows]';
 
 export interface TFrozenCell {
 	className: string;

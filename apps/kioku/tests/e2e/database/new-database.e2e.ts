@@ -182,6 +182,54 @@ test.describe('new databases', () => {
 			.toBeLessThanOrEqual(2);
 	});
 
+	test('should show a database made in the page at once, and keep showing it as its name renames it, with nothing else in between', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		await editor(page).getByText('The pantry still has one jar of marmalade.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		// Anything the page shows for a moment in the database's place: a loading line, of the block or its rows, or
+		// the panel that says no database is named
+		await page.evaluate(() => {
+			const text = document.querySelector('[aria-label="Page text"]');
+			const seen = new Set<string>();
+			document.documentElement.dataset['between'] = '';
+			new MutationObserver(() => {
+				const shows = [
+					...(text?.querySelectorAll(
+						'.animate-pulse, [aria-busy="true"], [aria-label="View block"]'
+					) ?? [])
+				];
+				for (const element of shows) {
+					seen.add(element.textContent ?? '');
+				}
+				document.documentElement.dataset['between'] = [...seen].join(' | ');
+			}).observe(document.body, {
+				subtree: true,
+				childList: true,
+				characterData: true,
+				attributes: true
+			});
+		});
+		const between = (): Promise<string | null> => page.locator('html').getAttribute('data-between');
+		await page.keyboard.type('/database');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('textbox', { name: 'Database title' })).toBeFocused();
+		await expect(page.getByRole('region', { name: 'New page · Table' })).toBeVisible();
+		expect(await between()).toBe('');
+
+		await page.keyboard.type('Trips');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read('welcome.md'))
+			.toContain('```kioku.view@1\ndatabase: welcome/trips\n```');
+		await expect(page.getByRole('region', { name: 'Trips · Table' })).toBeVisible();
+		expect(await between()).toBe('');
+	});
+
 	test('should take the caret in an unnamed database’s title in the page from a click on its gray name', async ({
 		page,
 		workspace

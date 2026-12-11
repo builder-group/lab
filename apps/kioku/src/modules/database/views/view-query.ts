@@ -1,6 +1,7 @@
 import React from 'react';
 import { commands, type RowQuery, type ViewRequest, type ViewSource } from '@/environment';
 import { isoDay } from '@/lib';
+import { useWorkspace } from '../../workspace';
 import type { TDatabaseSchema, TView, TViewType } from '../database';
 
 /**
@@ -78,10 +79,22 @@ export async function shownViews(requests: readonly ViewRequest[]): Promise<TSho
  * answer is on its way the last one stays, so a view's change keeps it on screen until Rust answers.
  */
 export function useShownViews(requests: readonly ViewRequest[] | null): TShownView[] | null {
+	const { paths } = useWorkspace();
 	const key = requests == null ? null : JSON.stringify(requests);
 	// The databases the answer is of, which another database's view never shows
 	const folders = requests?.map((r) => r.folder).join('\n') ?? null;
 	const [answer, setAnswer] = React.useState<{ folders: string; shown: TShownView[] } | null>(null);
+	// An answer of databases renamed or moved here since stands for them where they are now, until the answer there
+	const moved = React.useMemo(() => {
+		if (answer == null || folders == null || answer.folders === folders) {
+			return null;
+		}
+		const now = answer.shown.map((s) => ({
+			...s,
+			query: { ...s.query, folder: paths.latestPathBelow(s.query.folder) }
+		}));
+		return now.map((s) => s.query.folder).join('\n') === folders ? now : null;
+	}, [answer, folders, paths]);
 	React.useEffect(() => {
 		if (key == null) {
 			return;
@@ -99,7 +112,7 @@ export function useShownViews(requests: readonly ViewRequest[] | null): TShownVi
 			isCurrent = false;
 		};
 	}, [key]);
-	return answer != null && answer.folders === folders ? answer.shown : null;
+	return answer != null && answer.folders === folders ? answer.shown : moved;
 }
 
 /** What one request shows, see `useShownViews` */

@@ -35,7 +35,7 @@ import { useHeld } from '../../use-held';
 import { ROW_TEXT } from '../parts/row-text';
 import { CarriedRows, RowGutter, useRowDrag } from './row-drag';
 import { SelectionBar } from './SelectionBar';
-import { BODY_ROW, frozenStyle, TABLE_FOOT_ROW } from './table-classes';
+import { BODY_ROW, frozenStyle, TABLE_FOOT_ROW, TABLE_ROWS, TO_LAST_ROW } from './table-classes';
 import { TableFoot } from './TableFoot';
 import { TableGridCx, type TCell, type TCellWrite, type TPaste } from './TableGridCx';
 import { TableHead } from './TableHead';
@@ -462,7 +462,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	return (
 		// The table, header, rows and foot, with where its frozen columns stay
 		<div style={frozenAt}>
-			<div className="relative">
+			<div className="relative [anchor-scope:--table-rows]">
 				<div
 					ref={boxRef}
 					role="grid"
@@ -523,7 +523,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 							aria-hidden
 							data-drop-line=""
 							style={{ left: columnLine }}
-							className={cn(DROP_LINE_DOWN, 'absolute inset-y-0 z-[3] -translate-x-1/2')}
+							className={cn(DROP_LINE_DOWN, TO_LAST_ROW, 'absolute z-[3] -translate-x-1/2')}
 						/>
 					) : null}
 					<textarea
@@ -641,7 +641,10 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 								isViewBlock && 'scrollbar-x'
 							)}
 						>
-							<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
+							<table
+								style={tableStyle}
+								className={cn('table-fixed border-separate border-spacing-0', TABLE_ROWS)}
+							>
 								{colgroup}
 								<tbody>
 									{virtual.before > 0 ? (
@@ -774,7 +777,10 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					// header to the last row, as Notion's, rather than one per cell; what is under the rows has none
 					<div
 						aria-hidden
-						className="shadow-pinned pointer-events-none absolute inset-y-0 left-0 z-[2] w-(--frozen-width)"
+						className={cn(
+							TO_LAST_ROW,
+							'shadow-pinned pointer-events-none absolute left-0 z-[2] w-(--frozen-width)'
+						)}
 					/>
 				) : null}
 			</div>

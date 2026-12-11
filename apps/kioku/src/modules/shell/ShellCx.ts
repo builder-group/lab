@@ -18,7 +18,6 @@ import {
 	type TSettingsSection,
 	type TTabMode,
 	type TTabs,
-	type TVersionMade,
 	type WorkspaceCx
 } from '../workspace';
 import { AgentActivityCx } from './agents/AgentActivityCx';
@@ -283,7 +282,7 @@ export class ShellCx {
 				}
 				break;
 			case 'save_version':
-				void this.workspace.versions.save().then(tellSaved);
+				void this.workspace.versions.saveByHand();
 				break;
 			case 'new_tab':
 				tabs.openEmpty();
@@ -453,12 +452,3 @@ function tabsShown(tabs: TTabs): string {
 
 // Rows kept expanded per workspace; the oldest are forgotten first
 const EXPANDED_LIMIT = 500;
-
-/** ⌘S's sign that it saved, wherever it was pressed, since Changes, where the files go, is mostly not shown */
-function tellSaved(made: TVersionMade): void {
-	if (made === 'saved') {
-		toasts.add({ title: 'Saved a version', type: 'success' });
-	} else if (made === 'nothing') {
-		toasts.add({ title: 'No changes since the last version' });
-	}
-}
