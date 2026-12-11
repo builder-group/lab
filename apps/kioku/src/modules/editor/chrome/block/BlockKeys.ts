@@ -17,7 +17,7 @@ import {
 import { cellSelectionKey } from '../../ops/cell-selection';
 import { lineAbove, lineBelow, TOGGLE_AND_CHECK_KEYS } from '../../ops/keys';
 import { LAST_COLOR_KEYS } from '../../ops/marks';
-import { cellAt } from '../../ops/table';
+import { cellAt, cellOf } from '../../ops/table';
 import { isKeys } from '../../spec/actions';
 import type { BlockRegistry } from '../../spec/registry';
 import type { TBlockAttrs, TBlockDefinition } from '../../spec/types';
@@ -344,7 +344,8 @@ export class BlockKeys {
 	}
 
 	/**
-	 * ⌘A selects the text the caret is in, a line's, code's or a table cell's, and once it is all selected, every block
+	 * ⌘A selects the text the caret is in, a line's, code's or a table cell's, once it is all selected the cell's whole
+	 * table, and then every block
 	 */
 	private selectAll(view: EditorView): boolean {
 		const { state } = view;
@@ -357,6 +358,11 @@ export class BlockKeys {
 				view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, start, end)));
 				return true;
 			}
+		}
+		const table = caretRange(state);
+		if (this.selection.selected() == null && cellOf(selection.$from) != null && table != null) {
+			this.selection.select(table);
+			return true;
 		}
 		this.selection.select({ from: 0, to: state.doc.content.size });
 		return true;
