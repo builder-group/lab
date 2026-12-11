@@ -676,6 +676,7 @@ const ViewTabs: React.FC<TViewTabsProps> = (props) => {
 
 	// The view whose menu is open, the shown one's
 	const [menuOf, setMenuOf] = React.useState<string | null>(null);
+	const shownTabRef = React.useRef<HTMLButtonElement>(null);
 	const openMenu = (event: React.MouseEvent, name: string): void => {
 		event.preventDefault();
 		views.select(name);
@@ -832,15 +833,18 @@ const ViewTabs: React.FC<TViewTabsProps> = (props) => {
 					<Menu
 						key={view.name}
 						open={menuOf === view.name}
-						opener="trigger"
+						opener={shownTabRef}
 						onOpenChange={(isOpen, details) => {
 							// A press may become a drag, so the menu waits for the click
-							if (!isOpen || details.event.type !== 'mousedown') {
+							if (isOpen && details.event.type === 'mousedown') {
+								details.cancel();
+							} else {
 								setMenuOf(isOpen ? view.name : null);
 							}
 						}}
 					>
 						<MenuTrigger
+							ref={shownTabRef}
 							data-view-tab=""
 							data-current=""
 							onPointerDown={(e) => drag.start(at, e)}
