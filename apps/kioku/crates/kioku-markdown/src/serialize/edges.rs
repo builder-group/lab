@@ -33,6 +33,35 @@ pub(super) fn outside(content: &[EditInline], ix: &Index) -> Vec<EditInline> {
     out
 }
 
+/// A paragraph's `content` without spaces before its text, which mean nothing there
+pub(super) fn without_indent(mut content: Vec<EditInline>, ix: &Index) -> Vec<EditInline> {
+    while let Some(first) = content.first() {
+        let written = match first {
+            EditInline::Keep(keep) => match ix.inline(keep.span) {
+                Some(inline) => EditInline::written(inline.node),
+                None => break,
+            },
+            EditInline::Node(_) => first.clone(),
+        };
+        let EditInline::Node(node) = written else {
+            break;
+        };
+        let EditInlineKind::Text { text } = node.kind else {
+            break;
+        };
+        let kept = text.trim_start_matches([' ', '\t']);
+        if kept.len() == text.len() {
+            break;
+        }
+        if !kept.is_empty() {
+            content[0] = text_node(node.span, kept);
+            break;
+        }
+        content.remove(0);
+    }
+    content
+}
+
 /// Whether a mark shows on spaces and can hold them
 fn holds_spaces(mark: &EditInlineKind) -> bool {
     match mark {

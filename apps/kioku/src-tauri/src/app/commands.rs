@@ -47,6 +47,7 @@ commands![
     files::commands::media_path,
     files::commands::file_size,
     pages::commands::write_text,
+    pages::commands::restore_text,
     pages::commands::save_page,
     pages::commands::copy_file,
     // The browser build's way to add an image: it can't hand over a path, so it sends the file's bytes

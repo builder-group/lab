@@ -268,7 +268,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		<>
 			{shownVersion != null ? (
 				<PageRenderContext value={PAGE_RENDER}>
-					<PageVersionInPlace version={shownVersion} onDrawn={drawVersion} onClose={closeVersion} />
+					<PageVersionInPlace
+						version={shownVersion}
+						path={path}
+						onDrawn={drawVersion}
+						onClose={closeVersion}
+					/>
 				</PageRenderContext>
 			) : null}
 			{/* The page stays open under a version, with its editor, typing and scroll, and shows again as it was */}
@@ -372,6 +377,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								}}
 								onChange={(body) => page.save(body)}
 								onWritten={(body) => page.written(body)}
+								onSavedPlain={() => page.tellSavedPlain()}
 								onSaveRefused={(error) => page.keepRefused(error)}
 								readText={() => page.bodyOnDisk()}
 								onOpenLink={(value, press) =>

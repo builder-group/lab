@@ -58,6 +58,12 @@ export const commands = {
 	 */
 	writeText: (rootPath: string, path: string, content: string, base: string | null) => typedError<Wrote, KiokuError>(__TAURI_INVOKE("write_text", { rootPath, path, content, base })),
 	/**
+	 *  Writes an older version's text over the page at `path`, where it is today, as `write_text` does. A title the text
+	 *  has and the page hasn't renames the page to it, with everything a rename takes along, so a version from before a
+	 *  rename comes back with its name, and its links into the page's own folder lead there again.
+	 */
+	restoreText: (rootPath: string, path: string, content: string, base: string) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("restore_text", { rootPath, path, content, base })),
+	/**
 	 *  Writes a page's text the person typed from `base`, the text the page last read or wrote. When an agent wrote
 	 *  the file meanwhile, the typing is merged with its write. Where both change the same lines the typing wins, since
 	 *  it is what the person sees, and the answer says so, so the page can tell them.
@@ -625,9 +631,11 @@ export const commands = {
 	/**
 	 *  Writes the editor's `EditDocument` over `original`, the text it was read from, and returns the crate's `Output`:
 	 *  the new text, every block's new span and the changed ranges. The write guard runs before it returns, so a
-	 *  serializer bug that would change a block the person didn't touch is refused before anything reaches the file.
+	 *  serializer bug that would change a block the person didn't touch is refused before anything reaches the file. What
+	 *  would be refused is written `plainly` when asked to, as plain text where it can't be as its block is, see
+	 *  `kioku_markdown::serialize_plainly`.
 	 */
-	serializePage: (edit: string, original: string) => typedError<string, KiokuError>(__TAURI_INVOKE("serialize_page", { edit, original })),
+	serializePage: (edit: string, original: string, plainly: boolean) => typedError<string, KiokuError>(__TAURI_INVOKE("serialize_page", { edit, original, plainly })),
 	/**
 	 *  The text, date mentions and page links in each of `values`, a text property's values, as JSON of
 	 *  `kioku_markdown::Inline`s, see `kioku_format::property_text::parts`

@@ -426,7 +426,7 @@ export function duplicateRange(tr: Transaction, range: TBlockRange): TBlockRange
 }
 
 /** Moves a block's nested blocks out, right after it, as when it turns into a block that can't hold them */
-function liftChildren(tr: Transaction, pos: number): void {
+export function liftChildren(tr: Transaction, pos: number): void {
 	const node = tr.doc.nodeAt(pos);
 	const group = node != null ? groupOf({ pos, node }) : null;
 	if (node == null || group == null) {
@@ -494,11 +494,12 @@ export function turnInto(
 		}
 		return true;
 	}
-	const code = liftedFirst.textContent;
-	const text = !isCode(spec) && isOneLine(spec, lineFrom) ? code.replace(/\s*\n\s*/g, ' ') : code;
+	const text = liftedFirst.textBetween(0, liftedFirst.content.size, undefined, (leaf) =>
+		leaf.type.name === 'hard_break' || leaf.type.name === 'soft_break' ? '\n' : leaf.textContent
+	);
 	const content = isCode(spec)
 		? nodeType('code_text').create(null, text !== '' ? schema.text(text) : null)
-		: emptyLine().copy(text !== '' ? Fragment.from(schema.text(text)) : Fragment.empty);
+		: emptyLine().copy(textLines(text, isOneLine(spec, lineFrom)));
 	tr.replaceWith(pos + 1, pos + 1 + liftedFirst.nodeSize, content);
 	tr.setNodeMarkup(pos, undefined, { ...current, kind: spec.id, data, lineFrom, form: {} });
 	return true;
@@ -513,6 +514,16 @@ function isOneLine(spec: TBlockDefinition, lineFrom: string | null): boolean {
 	return (
 		native === 'heading' || native === 'directive' || (native === 'callout' && lineFrom === 'title')
 	);
+}
+
+/** Code's lines as a line's content, with line breaks between them, or spaces where the line is written on one */
+function textLines(text: string, isOneLine: boolean): Fragment {
+	const lines = text.split('\n').filter((line) => !isOneLine || line.trim() !== '');
+	const nodes = lines.flatMap((line, index) => {
+		const before = isOneLine ? schema.text(' ') : nodeType('hard_break').create();
+		return [...(index > 0 ? [before] : []), ...(line !== '' ? [schema.text(line)] : [])];
+	});
+	return Fragment.from(nodes);
 }
 
 /** Replaces the line breaks in the line at `pos` with spaces */

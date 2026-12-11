@@ -120,7 +120,8 @@ export class PageSource {
 			mapping,
 			save.original,
 			output.text,
-			this.rev
+			this.rev,
+			output.is_plain === true
 		);
 	}
 

@@ -1082,9 +1082,9 @@ A writer escapes a character with `\` only where the text would otherwise read a
 These can't be written, so a writer refuses them or says them another way:
 
 - a page link with a target section 6.1 forbids
-- a date mention right after a letter or digit
+- a date mention right beside a letter or digit: a writer writes a space between them
 - a space at the edge of `*`, `**`, `~~` or `==`, or a line break at any mark's: a writer writes it beside the mark
-- inline math with whitespace at either end or holding a `$`, and a block equation holding a `$$` line
+- inline math with whitespace at either end or holding a `$`, and a block equation holding a `$$` line: a writer writes it as code
 - math over a paragraph's lines with a line that would start a block, such as `$$` alone (section 5.2)
 - an attribute value holding a line ending
 - a container's title over more than one line
@@ -1131,7 +1131,7 @@ For programs that change pages. Reading or writing a page takes none of it.
 
 - **A changed block** is one whose own text changed: a leaf's text, or a holder's own lines, such as an item's marker, a callout's first line or a container's opening and closing lines. A holder whose blocks changed hasn't changed itself.
 - A writer that changes a page:
-  1. keeps the bytes of every unchanged block and of the separators next to it. A new block takes the separator its siblings use, and deleting a block keeps the separator before it, or after it when it is first. Deleting an empty line deletes exactly its line.
+  1. keeps the bytes of every unchanged block and of the separators next to it. A new block takes the separator its siblings use, and deleting a block keeps the separator before it, or after it when it is first. Deleting an empty line deletes exactly its line. Only a block that would read otherwise after the edit is written out: a first `---`, as `***`, once another `---` below would make frontmatter of what is between them, a block without its closing line once one comes after it, and indented code below a new list item.
   2. moves a block with its bytes, changing only its line prefixes, such as `> ` or an item's indent. An item that moves into another list takes that list's marker.
   3. writes a changed or new block in the forms its siblings and parent use, such as their bullet character, number delimiter and indent, and in canonical form where they don't decide. So an edited item of a `*` list stays `*`, and an edited callout of an unknown kind keeps its kind. In a changed leaf, the source of each inline construct the edit didn't touch is kept, and only new or edited ones take canonical form. An edited paragraph keeps its line breaks, and new text is one line per paragraph. A changed or new table row has no padding.
   4. keeps numbered items' numbers as written, except as follows. The first item's number is the list's start, and a reader counts from it. A new or moved item takes one more than the item before it, or the start when it goes first. Deleting or moving the first item gives the new first item the start. In a list whose items all have one number, a new item takes it too.

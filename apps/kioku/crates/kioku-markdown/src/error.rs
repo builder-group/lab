@@ -87,23 +87,11 @@ pub enum Unwritable {
         /// The value as given, without the `@`
         value: String,
     },
-    /// Inline math with spaces at its ends or a `$` in it
-    InlineMath {
-        /// The math as given
-        text: String,
-    },
-    /// Inline math over lines where only one line fits, such as in a heading
-    InlineMathLines {
-        /// The math as given
-        text: String,
-    },
     /// Math over lines of a paragraph with a line that would start a block, such as `$$` alone
     MathLineStartsBlock {
         /// The math as given
         text: String,
     },
-    /// A math block with a `$$` line inside
-    MathBlockFence,
     /// A code block's info string holds a line ending
     CodeInfoLineEnding,
     /// A container's name isn't an identity, see the spec's section 9.2
@@ -168,19 +156,9 @@ impl fmt::Display for Unwritable {
                     "the date mention @{value}, which wouldn't read as one there"
                 )
             }
-            Unwritable::InlineMath { text } => {
-                write!(f, "the math {text:?}, which can't stand between `$`s")
-            }
-            Unwritable::InlineMathLines { text } => {
-                write!(
-                    f,
-                    "the math {text:?}, which runs over lines where only one fits"
-                )
-            }
             Unwritable::MathLineStartsBlock { text } => {
                 write!(f, "the math {text:?}, a line of which would start a block")
             }
-            Unwritable::MathBlockFence => f.write_str("a math block with a `$$` line inside"),
             Unwritable::CodeInfoLineEnding => {
                 f.write_str("a code block whose info string holds a line ending")
             }

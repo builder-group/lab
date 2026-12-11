@@ -345,6 +345,43 @@ test.describe('page panel', () => {
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 	});
 
+	test('should restore a version from before a rename with its name, and undo it', async ({
+		page,
+		workspace
+	}) => {
+		const old =
+			'---\ntitle: Lisbon\n---\nTrams up the hill, then coffee by the river.\n\nSee [[lisbon/day-1]].\n';
+		const now =
+			'---\ntitle: Porto\n---\nTrams up the hill, then coffee by the river.\n\nSee [[porto/day-1]].\n\nPort.\n';
+		await workspace.write('lisbon.md', old);
+		await fs.mkdir(path.join(workspace.root, 'lisbon'));
+		await workspace.write('lisbon/day-1.md', '---\ntitle: Day 1\n---\nArrive.\n');
+		workspace.commit('Plan Lisbon');
+		await fs.rm(path.join(workspace.root, 'lisbon.md'));
+		await fs.rename(path.join(workspace.root, 'lisbon'), path.join(workspace.root, 'porto'));
+		await workspace.write('porto.md', now);
+		workspace.commit('Go to Porto');
+		await openPage(page, workspace, 'Porto');
+		await page.keyboard.press('Meta+Shift+i');
+		const history = panel(page).getByRole('list', { name: 'Page history' });
+		const version = page.getByRole('main').getByRole('toolbar', { name: 'Version' });
+		const title = page.getByRole('textbox', { name: 'Page title' });
+
+		await history.getByRole('button', { name: /^Created · Plan Lisbon/ }).click();
+		await version.getByRole('button', { name: 'Restore version' }).click();
+		await expect(version).toBeHidden();
+		await expect(title).toHaveText('Lisbon');
+		await expect.poll(() => workspace.read('lisbon.md').catch(() => '')).toBe(old);
+		expect(await workspace.exists('lisbon/day-1.md')).toBe(true);
+		expect(await workspace.exists('porto.md')).toBe(false);
+		await expect(editor(page)).not.toContainText('Port.');
+
+		await page.getByRole('button', { name: 'Undo' }).click();
+		await expect(title).toHaveText('Porto');
+		await expect.poll(() => workspace.read('porto.md').catch(() => '')).toBe(now);
+		await expect(editor(page)).toContainText('Port.');
+	});
+
 	test("should start a page's history where it was made from a template, and date an import by Notion's time", async ({
 		page,
 		workspace

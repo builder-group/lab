@@ -10,6 +10,7 @@ import {
 import type { EditorView } from 'prosemirror-view';
 import { newLineKey, nodeType } from '../model/schema';
 import { removeRange } from './blocks';
+import { changedRanges } from './changed-ranges';
 
 /*
  * Tables, cell by cell, as Notion's simple tables: a click puts the caret in a cell, Tab and Shift+Tab go to the next
@@ -328,21 +329,21 @@ export function tableKeysPlugin(): Plugin[] {
 			'Delete': cellDelete(1)
 		}),
 		new Plugin({
-			// A cut or drop across cells can leave a row short; it gets empty cells back, so every row has the header's
+			// A cut or drop across cells can leave a row short or long; every row has the header's number of cells
 			appendTransaction: (transactions, _before, state) =>
-				fillRows(state, changedRanges(transactions))
+				evenRows(state, changedRanges(transactions))
 		})
 	];
 }
 
-// MARK: - Filling rows
+// MARK: - Even rows
 
 /**
- * Gives rows of the tables in `ranges` that are shorter than their table's alignments empty cells at their end,
- * `null` when none is short
+ * Gives the rows of the tables in `ranges` as many cells as their table has columns, `null` when all have: a shorter
+ * row gets empty cells at its end, and a longer one, as when tables are joined, its last cells in one
  */
-function fillRows(state: EditorState, ranges: readonly [number, number][]): Transaction | null {
-	const fills = new Map<number, number>();
+function evenRows(state: EditorState, ranges: readonly [number, number][]): Transaction | null {
+	const rows = new Map<number, { row: Node; columns: number }>();
 	const size = state.doc.content.size;
 	for (const [from, to] of ranges) {
 		state.doc.nodesBetween(Math.max(0, from), Math.min(size, to), (node, pos) => {
@@ -351,45 +352,38 @@ function fillRows(state: EditorState, ranges: readonly [number, number][]): Tran
 			}
 			const columns = (node.attrs['align'] as string[]).length;
 			node.forEach((row, offset) => {
-				if (row.childCount < columns) {
-					fills.set(pos + 1 + offset + row.nodeSize - 1, columns - row.childCount);
+				if (row.childCount !== columns) {
+					rows.set(pos + 1 + offset, { row, columns });
 				}
 			});
 			return false;
 		});
 	}
-	if (fills.size === 0) {
+	if (rows.size === 0) {
 		return null;
 	}
 	const tr = state.tr;
-	for (const [pos, count] of [...fills].sort((a, b) => b[0] - a[0])) {
-		tr.insert(
-			pos,
-			Array.from({ length: count }, () => emptyCell())
-		);
+	for (const [pos, { row, columns }] of [...rows].sort((a, b) => b[0] - a[0])) {
+		const end = pos + row.nodeSize - 1;
+		if (row.childCount < columns) {
+			tr.insert(
+				end,
+				Array.from({ length: columns - row.childCount }, () => emptyCell())
+			);
+			continue;
+		}
+		// Between two cells, from the last back to the one that is to hold them all
+		let between = end;
+		for (let index = row.childCount - 1; index >= columns; index--) {
+			between -= row.child(index).nodeSize;
+			const isSpaced = row.child(index).childCount > 0 && row.child(index - 1).childCount > 0;
+			tr.join(between);
+			if (isSpaced) {
+				tr.insertText(' ', between - 1);
+			}
+		}
 	}
 	return tr;
-}
-
-/** What the transactions changed, as ranges of the last one's document */
-function changedRanges(transactions: readonly Transaction[]): [number, number][] {
-	const ranges: [number, number][] = [];
-	transactions.forEach((tr, index) => {
-		const later = transactions.slice(index + 1);
-		tr.mapping.maps.forEach((map, step) => {
-			const rest = tr.mapping.slice(step + 1);
-			map.forEach((_oldStart, _oldEnd, newStart, newEnd) => {
-				let from = rest.map(newStart, -1);
-				let to = rest.map(newEnd, 1);
-				for (const next of later) {
-					from = next.mapping.map(from, -1);
-					to = next.mapping.map(to, 1);
-				}
-				ranges.push([from, to]);
-			});
-		});
-	});
-	return ranges;
 }
 
 function inCell(run: Command): Command {
@@ -427,6 +421,11 @@ const cellBelow: Command = (state, dispatch) => {
 	const tr = state.tr;
 	if (!tr.selection.empty) {
 		tr.deleteSelection();
+		// What was deleted beyond the cell may have held other rows
+		if (!state.selection.$from.sameParent(state.selection.$to)) {
+			dispatch?.(tr.scrollIntoView());
+			return true;
+		}
 	}
 	if (at.row + 1 >= at.table.childCount) {
 		dispatch?.(addRow(tr, at.tablePos, at.table.childCount, at.column));
