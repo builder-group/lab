@@ -510,7 +510,8 @@ const OptionEditor: React.FC<{
 				renderCreate={(name) => (
 					<OptionBadge property={property} option={name} className="min-w-0" />
 				)}
-				hint={property.type === 'status' ? 'Select a status' : 'Select an option or create one'}
+				// A status's options are under their groups' labels, which say it already
+				hint={property.type === 'status' ? undefined : 'Select an option or create one'}
 				placeholder={property.type === 'status' ? 'Search status' : 'Search or create'}
 				emptyText="No options"
 				header={

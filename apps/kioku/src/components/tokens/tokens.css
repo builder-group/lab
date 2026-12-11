@@ -940,8 +940,8 @@
 /*
  * The rows of a list by place: a menu's, AppKit's 24 with 16px icons, and the sidebar's, macOS's source list at its
  * default size, 32 with 18px icons, which the page panel's lists and a pane's lists share; a two-line row of each; and
- * the label over a group of rows, a menu's row high in a popup, as AppKit's section header, and Notion's 28px line
- * above a list in a pane or a page, such as Home's sections
+ * the label over a group of rows, Notion's 28px line everywhere, in a popup and above a list in a pane or a page, such
+ * as Home's sections
  */
 @utility rows-menu {
 	--row-h: var(--step-24);
@@ -950,7 +950,7 @@
 	--row-leading: var(--text-sm--line-height);
 	--row-icon: var(--icon-row);
 	--row-gap: 6px;
-	--section-label-h: var(--step-24);
+	--section-label-h: var(--step-28);
 }
 
 @utility rows-sidebar {

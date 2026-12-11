@@ -20,6 +20,7 @@ import {
 	VolleyballIcon,
 	type TIcon
 } from '../display/icons';
+import { OVERLAY_LABEL } from '../internal';
 import { Tab, TabTrack } from '../layout/Tabs';
 import { cn } from '../lib/cn';
 import { focusOnMount, wholeRowsHeight } from '../lib/popup-scroll';
@@ -103,16 +104,14 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 			</div>
 			{query === '' && recent.length > 0 ? (
 				<div role="group" aria-label={labels.emoji.recent} className="shrink-0">
-					<div className="text-subtle flex h-(--section-label-h) items-center px-2.5 text-xs font-semibold">
-						{labels.emoji.recent}
-					</div>
+					<div className={cn(OVERLAY_LABEL, 'px-2.5')}>{labels.emoji.recent}</div>
 					<div className="flex px-1.5">
 						{recent.map((emoji) => (
 							<EmojiCell
 								key={emoji}
 								aria-label={emoji}
 								onClick={() => onPick(emoji)}
-								className="list-row-hover"
+								className={cn(GRID_CELL, 'list-row-hover')}
 							>
 								{emoji}
 							</EmojiCell>
@@ -201,6 +200,9 @@ export interface TEmojiPickerProps {
 const TABS = ['emoji', 'upload'] as const;
 
 const COLUMNS = 10;
+
+// A cell of the picker's grid takes its share of the row, so the grid ends as far from either side of the picker
+const GRID_CELL = 'w-1/10';
 
 // The emoji picked last on this device and the skin tone chosen, kept through the library's storage
 const RECENT_EMOJI: TStoredSpec<string[]> = {
@@ -401,7 +403,7 @@ const LIST_COMPONENTS: EmojiPickerListComponents = {
 	CategoryHeader: ({ category, ...rest }) => (
 		<div
 			data-emoji-category={category.label}
-			className="bg-overlay text-subtle flex h-(--section-label-h) items-center px-2.5 text-xs font-semibold"
+			className={cn(OVERLAY_LABEL, 'bg-overlay px-2.5')}
 			{...rest}
 		>
 			<CategoryName id={category.label} />
@@ -413,7 +415,7 @@ const LIST_COMPONENTS: EmojiPickerListComponents = {
 		</div>
 	),
 	Emoji: ({ emoji, ...rest }) => (
-		<EmojiCell className="data-active:bg-fill-hover" {...rest}>
+		<EmojiCell className={cn(GRID_CELL, 'data-active:bg-fill-hover')} {...rest}>
 			{emoji.emoji}
 		</EmojiCell>
 	)
