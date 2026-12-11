@@ -55,6 +55,24 @@ test.describe('editor feel', () => {
 			await expect.poll(() => read(workspace)).toBe('Said “so” it\'s "now"\n');
 		});
 
+		test('should keep a line left empty between two blocks, and take it out with Backspace [K1]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n');
+			const lines = editor(page).locator('.kk-line');
+			await caretAtEnd(page, 'One');
+			await page.keyboard.press('Enter');
+			await expect.poll(() => read(workspace)).toBe('One\n\n\nTwo\n');
+
+			await page.reload();
+			await expect(lines).toHaveText(['One', '', 'Two']);
+			await lines.nth(1).click();
+			await page.keyboard.press('Backspace');
+			await expect(lines).toHaveText(['One', 'Two']);
+			await expect.poll(() => read(workspace)).toBe('One\n\nTwo\n');
+		});
+
 		test('should suggest emoji for `:` and a name, as Notion does, and keep the text on Escape [K16]', async ({
 			page,
 			workspace

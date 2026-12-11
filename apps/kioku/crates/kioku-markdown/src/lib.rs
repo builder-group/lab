@@ -55,8 +55,9 @@
 //! tabs left in place; a lone `\r` ends a line, as in CommonMark. A block's span runs from its first byte, such as
 //! a list item's marker or a quote's `>`, to the end of its last line, without the line ending, and its lines after
 //! the first hold their containers' prefixes. Values such as a text node's `text` hold what the Markdown means,
-//! with escapes and entities read; spans hold where it is. Bytes between sibling nodes, such as blank lines and
-//! link reference definitions, belong to no node, and [`serialize`] copies them from the original page.
+//! with escapes and entities read; spans hold where it is. Bytes between sibling nodes, such as blank lines, belong to
+//! no node, and [`serialize`] copies them from the original page. An empty line, [`Block::is_empty_line`], has an
+//! empty span at the end of its blank line.
 //!
 //! # Depth
 //!

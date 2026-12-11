@@ -350,7 +350,7 @@ pub fn save(edit: &EditDocument, original: &str) -> Result<Output, String> {
 pub fn placed_match(output: &Output) -> Result<(), String> {
     let document = parse(&output.text);
     fn walk(placed: &[kioku_markdown::Placed], blocks: &[Block]) -> Result<(), String> {
-        let placed: Vec<_> = placed.iter().filter(|p| !p.span.is_empty()).collect();
+        let placed: Vec<_> = placed.iter().filter(|p| p.span.is_some()).collect();
         if placed.len() != blocks.len() {
             return Err(format!(
                 "{} placed blocks, {} parsed",
@@ -359,7 +359,7 @@ pub fn placed_match(output: &Output) -> Result<(), String> {
             ));
         }
         for (p, b) in placed.iter().zip(blocks) {
-            if p.span != b.span {
+            if p.span != Some(b.span) {
                 return Err(format!("placed at {:?}, parsed at {:?}", p.span, b.span));
             }
             if let BlockKind::Table { rows, .. } = &b.kind {
@@ -371,14 +371,14 @@ pub fn placed_match(output: &Output) -> Result<(), String> {
                     ));
                 }
                 for (placed_row, row) in p.children.iter().zip(rows) {
-                    if placed_row.span != row.span {
+                    if placed_row.span != Some(row.span) {
                         return Err(format!(
                             "row placed at {:?}, parsed at {:?}",
                             placed_row.span, row.span
                         ));
                     }
                     // A copied row has no cells placed; a written row's must be the parsed cells
-                    let cells: Vec<_> = row.cells.iter().map(|c| c.span).collect();
+                    let cells: Vec<_> = row.cells.iter().map(|c| Some(c.span)).collect();
                     let placed_cells: Vec<_> = placed_row.children.iter().map(|c| c.span).collect();
                     if !placed_cells.is_empty() && placed_cells != cells {
                         return Err(format!(

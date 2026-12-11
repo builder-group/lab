@@ -19,7 +19,8 @@ use crate::frontmatter::{self, Refusal};
 use crate::inline;
 use crate::names;
 use kioku_markdown::{
-    parse_inline, serialize_inline, Document, EditInline, EditInlineKind, Inline, InlineKind, Span,
+    parse_inline, serialize_inline, Block, Document, EditInline, EditInlineKind, Inline,
+    InlineKind, Span,
 };
 use serde_json::{Map, Value};
 
@@ -307,15 +308,25 @@ pub fn with_title(text: &str, title: &str, is_new: bool) -> Result<String, Refus
     let Some(heading) = document.leading_heading.filter(|_| !is_new && !has_key) else {
         return with_key(text, title, is_new);
     };
+    // The blank lines above the heading go with it, and those below it but for empty lines, the room below the title
+    let below = document
+        .blocks
+        .iter()
+        .skip_while(|block| block.span != heading.span)
+        .nth(1);
+    let has_room = below.is_some_and(Block::is_empty_line);
+    let start = match &document.frontmatter {
+        Some(front) => front.body(text),
+        None => text.len() - text.trim_start_matches('\u{feff}').len(),
+    };
+    let mut lines = text[heading.span.end..].split_inclusive('\n');
     let mut end = heading.span.end;
-    while let Some(rest) = text.get(end..) {
-        let line = rest.find('\n').map_or(rest, |at| &rest[..=at]);
-        if line.is_empty() || !line.trim().is_empty() {
-            break;
-        }
-        end += line.len();
+    end += lines.next().map_or(0, str::len);
+    if !has_room {
+        let blank = lines.take_while(|line| line.trim().is_empty());
+        end += blank.map(str::len).sum::<usize>();
     }
-    let without = format!("{}{}", &text[..heading.span.start], &text[end..]);
+    let without = format!("{}{}", &text[..start], &text[end..]);
     let written = with_key(&without, title, false)?;
     if read("", &written).source != Source::Key {
         return Err(Refusal::Unsafe);
@@ -390,6 +401,11 @@ mod tests {
         assert_eq!(
             with_title(with_frontmatter, "Tools", false).unwrap(),
             "---\nicon: 🧰\ntitle: Tools\n---\nText\n"
+        );
+        // Empty lines below the heading stay below the title, and those above it go
+        assert_eq!(
+            with_title("\n\n# Project\n\n\nInstall it.\n", "Tools", false).unwrap(),
+            "---\ntitle: Tools\n---\n\n\nInstall it.\n"
         );
         // A page with `title:` keeps its first heading, and an empty `title:` counts
         let keyed = "---\ntitle: Old\n---\n# Soil\n";

@@ -51,8 +51,8 @@ pub struct Output {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Placed {
-    /// The block's span in [`Output::text`]
-    pub span: Span,
+    /// The block's span in [`Output::text`], `None` for an empty paragraph that isn't written (see [`EditDocument`])
+    pub span: Option<Span>,
     /// Its child blocks', in the shape of the edit tree
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Placed>,
@@ -275,7 +275,10 @@ enum Holder {
 /// The block written before, for the gap after it
 #[derive(Clone, Copy)]
 struct Prev {
+    /// Where it was read, unless it was an empty line then and isn't now, or the other way around: the bytes around
+    /// it no longer fit it
     origin: Option<Span>,
+    is_empty_line: bool,
     item: Option<ItemStyle>,
     paragraph: bool,
     first: bool,
@@ -385,40 +388,39 @@ impl<'d> Writer<'d> {
         let first_origin = match front_origin {
             Some(origin) => origin,
             None => match edit.blocks.first() {
-                Some(block) => self.origin(block)?.map(|(span, _)| span),
+                Some(block) => place_of(self.is_empty_line(block), self.origin(block)?.as_ref()),
                 None => None,
             },
         };
-        // Empty paragraphs write nothing, so a page of only those, as an editor's empty page is, is empty
-        let has_pieces = edit.frontmatter.is_some() || !edit.blocks.iter().all(is_empty_paragraph);
+        // A page of only empty paragraphs, as an editor's empty page is, is empty
+        let is_empty = edit.blocks.iter().all(|block| self.is_empty_line(block));
+        let has_pieces = edit.frontmatter.is_some() || !is_empty;
         if !has_pieces {
             if root.is_empty() {
                 self.copy(0, text.len());
             } else {
                 self.copy(0, bom);
             }
-            let at = self.out.len();
-            let placed = edit
-                .blocks
-                .iter()
-                .map(|_| Placed {
-                    span: Span::new(at, at),
-                    children: Vec::new(),
-                })
-                .collect();
-            return Ok((None, placed));
+            return Ok((None, edit.blocks.iter().map(|_| unwritten()).collect()));
         }
         let mut first_lead = 0;
-        match (first_origin, root.first()) {
-            (Some(origin), Some(&first)) if origin == first => {
-                self.copy(0, first.start);
-                if let Some(info) = self.ix.block(first) {
-                    first_lead = info.lead;
-                }
+        // Where the block that is first now was first, empty lines before it aside, which are gone
+        let first = first_origin.filter(|origin| {
+            let before = root.iter().take_while(|span| *span != origin);
+            root.contains(origin) && before.clone().all(|span| span.is_empty())
+        });
+        match first.and_then(|first| self.ix.block(first).map(|info| (first, info.lead))) {
+            Some((first, lead)) => {
+                self.copy_without_empty_lines(0, first.start);
+                first_lead = lead;
             }
-            _ => {
+            None => {
                 self.copy(0, bom);
-                if edit.frontmatter.is_none() && starts_with_anchor_line(&edit.blocks, &self.ix) {
+                // The first blank line means nothing: an empty line and an anchor line come after it
+                if edit.frontmatter.is_none()
+                    && (edit.blocks.first().is_some_and(|b| self.is_empty_line(b))
+                        || self.starts_with_anchor_line(&edit.blocks))
+                {
                     let nl = self.nl();
                     self.push(nl);
                 }
@@ -444,6 +446,7 @@ impl<'d> Writer<'d> {
             frontmatter = Some(Span::new(start, self.out.len()));
             prev = Some(Prev {
                 origin: front_origin.flatten(),
+                is_empty_line: false,
                 item: None,
                 paragraph: false,
                 first: true,
@@ -489,6 +492,66 @@ impl<'d> Writer<'d> {
         }
     }
 
+    /// Whether a block is an empty line, an empty paragraph: one whose text and line breaks write nothing, without
+    /// attributes or an anchor
+    fn is_empty_line(&self, edit: &EditBlock) -> bool {
+        match edit {
+            EditBlock::Keep(keep) => {
+                let block = self.ix.block(keep.span).and_then(|info| info.block);
+                matches!(
+                    block.map(|block| &block.kind),
+                    Some(BlockKind::Paragraph { content, attrs: None, anchor: None }) if content.is_empty()
+                )
+            }
+            EditBlock::Node(node) => match &node.kind {
+                EditKind::Paragraph {
+                    content,
+                    attrs: None,
+                    anchor: None,
+                } => content.iter().all(|node| edges::is_blank(node, &self.ix)),
+                _ => false,
+            },
+        }
+    }
+
+    /// The first of an item's, quote's or callout's blocks that is written: empty lines at its start aren't, unless
+    /// its attributes fill the first. All of a holder of only empty lines count as written, as it has no other.
+    fn first_written(&self, edits: &[EditBlock]) -> usize {
+        if !self.pending.is_empty() {
+            return 0;
+        }
+        edits
+            .iter()
+            .position(|edit| !self.is_empty_line(edit))
+            .unwrap_or(0)
+    }
+
+    /// Copies the bytes between two places without the lines of the empty lines between them
+    fn copy_without_empty_lines(&mut self, from: usize, to: usize) {
+        let mut at = from;
+        for line in self.ix.empty_lines_in(from, to).to_vec() {
+            self.copy(at, layout::line_start(self.ix.text, line));
+            at = line + layout::ending_len(&self.ix.text.as_bytes()[line..]);
+        }
+        self.copy(at, to);
+    }
+
+    /// Whether the first block written of `edits` that isn't an empty line is an anchor line, which reads as one only
+    /// after a blank line in its container (COMPATIBILITY, "Anchor lines")
+    fn starts_with_anchor_line(&self, edits: &[EditBlock]) -> bool {
+        match edits.iter().find(|edit| !self.is_empty_line(edit)) {
+            Some(EditBlock::Keep(keep)) => matches!(
+                self.ix
+                    .block(keep.span)
+                    .and_then(|i| i.block)
+                    .map(|b| &b.kind),
+                Some(BlockKind::AnchorLine { .. })
+            ),
+            Some(EditBlock::Node(node)) => matches!(node.kind, EditKind::AnchorLine { .. }),
+            None => false,
+        }
+    }
+
     // MARK: - Sequences of blocks
 
     /// Writes a container's children, the first right where the caller left off. Returns their places and the
@@ -504,22 +567,53 @@ impl<'d> Writer<'d> {
         let counts = self.counts(edits, container.origin, container.name)?;
         // The holder's lead goes to the first block written
         let mut pending = std::mem::take(&mut self.pending);
+        let last = edits.iter().rposition(|edit| !self.is_empty_line(edit));
+        let mut is_item_head = container.kind == Holder::Item;
         for (i, edit) in edits.iter().enumerate() {
-            if is_empty_paragraph(edit) && !(first && !pending.is_empty()) {
-                let at = self.out.len();
-                placed.push(Placed {
-                    span: Span::new(at, at),
-                    children: Vec::new(),
-                });
+            let is_empty_line = self.is_empty_line(edit) && !(first && !pending.is_empty());
+            // Those at a holder's end mean nothing, and an item of only definitions so far reads as an empty one,
+            // which an empty line ends
+            if is_empty_line && (last.is_none_or(|last| i > last) || is_item_head) {
+                placed.push(unwritten());
                 continue;
             }
             let origin = self.origin(edit)?;
+            let at = place_of(is_empty_line, origin.as_ref());
+            if is_empty_line {
+                let kept =
+                    prev.map(|prev| (if prev.on_marker { 0 } else { prev.lead }, prev.orig_lead));
+                let is_in_place = match &prev {
+                    Some(prev) => self.gap_to_empty_line(prev, at, container),
+                    None => true,
+                };
+                let end = self.out.len();
+                placed.push(Placed {
+                    span: Some(Span::new(end, end)),
+                    children: Vec::new(),
+                });
+                // The block after it keeps its lead relative to the one before, while that's still the same one
+                let (lead, orig_lead) = kept.unwrap_or_default();
+                prev = Some(Prev {
+                    origin: at.filter(|_| is_in_place),
+                    is_empty_line: true,
+                    item: None,
+                    paragraph: false,
+                    first: false,
+                    lead,
+                    orig_lead,
+                    on_marker: false,
+                    frontmatter: false,
+                });
+                first = false;
+                continue;
+            }
             let style = self.item_style(edit, origin.as_ref(), prev.as_ref(), edits.get(i + 1))?;
             let lead = match &prev {
                 None => container.first_lead,
-                Some(prev) => self.gap(prev, edit, origin.as_ref(), style, container),
+                Some(prev) => self.gap(prev, edit, at.is_some(), origin.as_ref(), style, container),
             };
-            self.last_in_container = edits[i + 1..].iter().all(is_empty_paragraph);
+            is_item_head &= is_definition(edit, origin.as_ref());
+            self.last_in_container = edits[i + 1..].iter().all(|edit| self.is_empty_line(edit));
             self.item_start = container.kind == Holder::Item && prev.is_none();
             self.colons = counts[i];
             let on_marker = self.item_start && !layout::has_ending(&self.out[self.item_head..]);
@@ -528,7 +622,8 @@ impl<'d> Writer<'d> {
             placed.push(place);
             prev =
                 Some(Prev {
-                    origin: origin.as_ref().map(|(span, _)| *span),
+                    origin: at,
+                    is_empty_line: false,
                     item: style,
                     paragraph: is_paragraph(edit, &self.ix),
                     first,
@@ -776,17 +871,46 @@ impl<'d> Writer<'d> {
         }
     }
 
-    /// Writes the bytes between two blocks and returns the lead it gave the second
+    /// Writes the bytes between a block and the empty line after it, which stands at their end. `at` is where the
+    /// empty line was read. Returns whether it stands there still.
+    fn gap_to_empty_line(&mut self, prev: &Prev, at: Option<Span>, container: &Container) -> bool {
+        if let (Some(a), Some(b)) = (prev.origin, at) {
+            let is_in_place = self
+                .ix
+                .block(b)
+                .is_some_and(|info| info.chain == container.chain);
+            if is_in_place && self.ix.empty_lines_between(a, b).is_some() {
+                self.copy_without_empty_lines(a.end, b.start);
+                return true;
+            }
+        }
+        let nl = self.nl();
+        let blank = container.chain.render_blank();
+        if !prev.is_empty_line {
+            self.push(nl);
+            self.push(&blank);
+        }
+        self.push(nl);
+        self.push(&blank);
+        false
+    }
+
+    /// Writes the bytes between two blocks and returns the lead it gave the second. `is_as_read` when the second
+    /// stands where it was read, see [`place_of`].
     fn gap(
         &mut self,
         prev: &Prev,
         edit: &EditBlock,
+        is_as_read: bool,
         origin: Option<&(Span, BlockInfo<'d>)>,
         style: Option<ItemStyle>,
         container: &Container,
     ) -> usize {
-        if let (Some(a), Some((b, info))) = (prev.origin, origin) {
-            if self.ix.adjacent(a, *b) {
+        if let (Some(a), Some((b, info)), true) = (prev.origin, origin, is_as_read) {
+            let between = self.ix.empty_lines_between(a, *b);
+            // Empty lines that stood between them are gone, and their lines with them
+            let is_without = between.is_some_and(|lines| !lines.is_empty());
+            if between.is_some() && (!is_without || info.chain == container.chain) {
                 // The block keeps its lead relative to the one before it, which may have moved out of or into a
                 // list indented more than Kioku's, as Notion writes children four spaces in. Indented code keeps the
                 // indent it needs.
@@ -801,8 +925,14 @@ impl<'d> Writer<'d> {
                     (info.lead + prev_lead).saturating_sub(prev.orig_lead)
                 };
                 let line_start = layout::line_start(self.text(), b.start);
+                let from = if is_without {
+                    self.copy_without_empty_lines(a.end, line_start);
+                    line_start
+                } else {
+                    a.end
+                };
                 if lead == info.lead || line_start <= a.end {
-                    self.copy_moved(Span::new(a.end, b.start), &info.chain, &container.chain);
+                    self.copy_moved(Span::new(from, b.start), &info.chain, &container.chain);
                     // A block starting its line, as one moved in from the top level, has no prefix in the gap for
                     // copying to rewrite, so it gets the new one here
                     if line_start == b.start && line_start > a.end && info.chain != container.chain
@@ -813,7 +943,7 @@ impl<'d> Writer<'d> {
                     }
                     return info.lead;
                 }
-                self.copy_moved(Span::new(a.end, line_start), &info.chain, &container.chain);
+                self.copy_moved(Span::new(from, line_start), &info.chain, &container.chain);
                 let prefix = container.chain.render();
                 self.push(&prefix);
                 self.out.extend(std::iter::repeat_n(' ', lead));
@@ -821,6 +951,8 @@ impl<'d> Writer<'d> {
             }
         }
         let blank = match (prev.item, style) {
+            // An empty line is the blank one
+            _ if prev.is_empty_line => false,
             (Some(a), Some(b)) => !(same_list(a, b) && a.tight),
             // The body starts on the line after the frontmatter, but an anchor line is one only after a blank line
             _ if prev.frontmatter => match edit {
@@ -840,14 +972,7 @@ impl<'d> Writer<'d> {
             (Some(a), Some(b)) if same_list(a, b) => prev.lead,
             _ => match origin {
                 // Indented code needs its indent
-                Some((_, info))
-                    if matches!(
-                        info.block.map(|b| &b.kind),
-                        Some(BlockKind::Code { fenced: false, .. })
-                    ) && matches!(edit, EditBlock::Keep(_)) =>
-                {
-                    info.lead
-                }
+                Some((_, info)) if info.block.is_some_and(|b| stays_indented(edit, b)) => info.lead,
                 _ => 0,
             },
         };
@@ -956,7 +1081,7 @@ impl<'d> Writer<'d> {
             let start = self.out.len();
             self.push("***");
             return Ok(Placed {
-                span: Span::new(start, self.out.len()),
+                span: Some(Span::new(start, self.out.len())),
                 children: Vec::new(),
             });
         }
@@ -1005,6 +1130,9 @@ impl<'d> Writer<'d> {
                     anchor: anchor.clone().or(own_anchor),
                 };
                 let lead = holder_lead.outer(own)?;
+                // Spaces alone write nothing before the attributes
+                let is_blank = content.iter().all(|node| edges::is_blank(node, &self.ix));
+                let content: &[EditInline] = if is_blank { &[] } else { content };
                 self.paragraph(content, &lead, block, &ctx, item_start, indented)?;
                 Vec::new()
             }
@@ -1035,7 +1163,9 @@ impl<'d> Writer<'d> {
                     anchor: anchor.clone().or(own_anchor),
                 };
                 self.pending = holder_lead.outer(own)?;
-                self.item(*task, children, style, block, &ctx)?
+                let from = self.first_written(children);
+                let placed = self.item(*task, &children[from..], style, block, &ctx)?;
+                after_unwritten(from, placed)
             }
             EditKind::Quote {
                 attrs,
@@ -1047,9 +1177,15 @@ impl<'d> Writer<'d> {
                     anchor: anchor.clone().or(own_anchor),
                 };
                 self.pending = holder_lead.outer(own)?;
-                self.quote(children, block, &ctx)?
+                let from = self.first_written(children);
+                let placed = self.quote(&children[from..], block, &ctx)?;
+                after_unwritten(from, placed)
             }
-            EditKind::Callout { children, .. } => self.callout(node, children, block, &ctx)?,
+            EditKind::Callout { children, .. } => {
+                let from = self.first_written(children);
+                let placed = self.callout(node, &children[from..], block, &ctx)?;
+                after_unwritten(from, placed)
+            }
             EditKind::Container { children, .. } => self.directive(node, children, block, &ctx)?,
             EditKind::Code {
                 info,
@@ -1062,18 +1198,9 @@ impl<'d> Writer<'d> {
                     None => info.clone(),
                 };
                 match block {
-                    // Indented code stays indented while its text is the same
-                    Some(Block {
-                        span,
-                        kind:
-                            BlockKind::Code {
-                                fenced: false,
-                                text: t,
-                                ..
-                            },
-                    }) if t == text && info.is_empty() => {
+                    Some(b) if stays_indented(edit, b) => {
                         let from = ctx.from.clone().unwrap_or_else(|| ctx.own.clone());
-                        self.copy_moved(*span, &from, &ctx.own);
+                        self.copy_moved(b.span, &from, &ctx.own);
                     }
                     _ => self.code(&info, text, *closed, true, block, &ctx)?,
                 }
@@ -1138,7 +1265,10 @@ impl<'d> Writer<'d> {
         ) {
             self.written.push(span);
         }
-        Ok(Placed { span, children })
+        Ok(Placed {
+            span: Some(span),
+            children,
+        })
     }
 
     /// Writes `text`'s lines, each after the first with `chain`'s prefix
@@ -1230,19 +1360,18 @@ impl<'d> Writer<'d> {
             },
             None => {
                 self.push(&marker);
+                // A first empty paragraph is written only to take its attributes
+                let takes_lead = !self.pending.is_empty();
+                let first = children
+                    .first()
+                    .filter(|child| takes_lead || !self.is_empty_line(child));
                 match task {
-                    // Empty paragraphs write nothing, so a to-do of only those is an empty one
-                    Some(checked) if children.iter().all(is_empty_paragraph) => {
+                    Some(checked) if first.is_none() => {
                         self.push(if checked { " [x]" } else { " [ ]" })
                     }
                     // A to-do's text is a paragraph: another first block, such as code, goes on the next line, or it
                     // would read as the to-do's text
-                    Some(checked)
-                        if !children
-                            .iter()
-                            .find(|c| !is_empty_paragraph(c))
-                            .is_some_and(|c| is_paragraph(c, &self.ix)) =>
-                    {
+                    Some(checked) if !first.is_some_and(|c| is_paragraph(c, &self.ix)) => {
                         self.push(if checked { " [x]" } else { " [ ]" });
                         let nl = self.nl();
                         self.push(nl);
@@ -1297,7 +1426,7 @@ impl<'d> Writer<'d> {
         };
         let (placed, last) = self.children(children, &container, None)?;
         self.tail(origin, orig_children, last, ctx, &chain);
-        if children.is_empty() && origin.is_none() {
+        if children.is_empty() && !orig_children.is_some_and(<[Block]>::is_empty) {
             self.push(">");
         }
         Ok(if lead_only { Vec::new() } else { placed })
@@ -1330,7 +1459,7 @@ impl<'d> Writer<'d> {
             return Ok(0);
         }
         if !children.is_empty() {
-            if starts_with_anchor_line(children, &self.ix) {
+            if self.starts_with_anchor_line(children) {
                 let nl = self.nl();
                 self.push(canonical.trim_end());
                 self.push(nl);
@@ -1482,7 +1611,7 @@ impl<'d> Writer<'d> {
         if !copied && !children.is_empty() {
             let nl = self.nl();
             self.push(nl);
-            if is_line_empty || starts_with_anchor_line(children, &self.ix) {
+            if is_line_empty || self.starts_with_anchor_line(children) {
                 let blank = chain.render_blank();
                 self.push(&blank);
                 self.push(nl);
@@ -1595,39 +1724,44 @@ impl<'d> Writer<'d> {
         // A container adds no prefix: its blocks' lines carry its parent's
         let chain = ctx.parent.clone();
         let orig_children = orig.map(|o| o.6.as_slice());
-        let first = match children.first() {
-            Some(first) => self.origin(first)?,
-            None => None,
-        };
-        let mut first_lead = 0;
-        let mut copied = false;
-        if let (Some((span, ..)), Some(orig_c), Some((first_span, info))) =
-            (orig, orig_children, &first)
-        {
-            if orig_c.first().map(|b| b.span) == Some(*first_span) {
-                let from = ctx.from_parent.clone().unwrap_or_else(|| chain.clone());
-                self.copy_moved(
-                    Span::new(line_end(span.start), first_span.start),
-                    &from,
-                    &chain,
-                );
-                first_lead = info.lead;
-                copied = true;
-            }
-        }
         let nl = self.nl();
-        // Empty paragraphs write nothing, so a container of only those is empty: its closing line follows at once
-        let first_written = children.iter().find(|c| !is_empty_paragraph(c));
-        if let (false, Some(first_written)) = (copied, first_written) {
-            self.push(nl);
-            // A blank line between a container's line and Markdown next to it, none between two container lines
-            if !self.is_container(first_written) {
-                let blank = chain.render_blank();
-                self.push(&blank);
-                self.push(nl);
+        // A container of only empty paragraphs is empty: its closing line follows at once
+        let has_blocks = !children.iter().all(|child| self.is_empty_line(child));
+        let mut first_lead = 0;
+        if let (true, Some(child)) = (has_blocks, children.first()) {
+            let is_empty_line = self.is_empty_line(child);
+            let from = ctx.from_parent.clone().unwrap_or_else(|| chain.clone());
+            let origin = self.origin(child)?;
+            let place = place_of(is_empty_line, origin.as_ref());
+            // Where the block that is first now was first, empty lines before it aside, which are gone
+            let before = orig_children.unwrap_or_default();
+            let before = before
+                .iter()
+                .position(|block| Some(block.span) == place)
+                .filter(|&at| before[..at].iter().all(Block::is_empty_line));
+            let opening = orig.map(|(span, ..)| line_end(span.start));
+            match (before, place, opening) {
+                (Some(0), Some(first), Some(opening)) if !is_empty_line || from == chain => {
+                    self.copy_moved(Span::new(opening, first.start), &from, &chain);
+                    first_lead = origin.map_or(0, |(_, info)| info.lead);
+                }
+                (Some(_), Some(first), Some(opening)) if from == chain => {
+                    self.copy_without_empty_lines(opening, first.start);
+                    first_lead = origin.map_or(0, |(_, info)| info.lead);
+                }
+                _ => {
+                    let blank = chain.render_blank();
+                    self.push(nl);
+                    // A blank line between a container's line and Markdown next to it, none between two container
+                    // lines. An empty line comes after it.
+                    if is_empty_line || !self.is_container(child) {
+                        self.push(&blank);
+                        self.push(nl);
+                    }
+                    let prefix = if is_empty_line { blank } else { chain.render() };
+                    self.push(&prefix);
+                }
             }
-            let prefix = chain.render();
-            self.push(&prefix);
         }
         let container = Container {
             chain: chain.clone(),
@@ -1649,8 +1783,8 @@ impl<'d> Writer<'d> {
                 None => line_end(span.start),
             };
             let last_same = match ch.last() {
-                Some(b) => last_origin == Some(b.span) || first_written.is_some(),
-                None => first_written.is_none(),
+                Some(b) => last_origin == Some(b.span) || has_blocks,
+                None => !has_blocks,
             };
             (c && f == fence && last_same && from < span.end).then(|| Span::new(from, span.end))
         });
@@ -1659,7 +1793,7 @@ impl<'d> Writer<'d> {
             self.copy_moved(close, &from, &chain);
         } else if *closed || !last_in_container {
             self.push(nl);
-            let last_written = children.iter().rev().find(|c| !is_empty_paragraph(c));
+            let last_written = children.iter().rev().find(|c| !self.is_empty_line(c));
             if last_written.is_some_and(|c| !self.is_container(c)) {
                 let blank = chain.render_blank();
                 self.push(&blank);
@@ -1932,8 +2066,54 @@ fn empty_paragraph() -> EditBlock {
     }))
 }
 
-fn is_empty_paragraph(edit: &EditBlock) -> bool {
-    matches!(edit, EditBlock::Node(node) if matches!(&node.kind, EditKind::Paragraph { content, attrs, anchor } if content.is_empty() && attrs.is_none() && anchor.is_none()))
+/// Where a block was read, its origin's span, for the bytes around it: `None` when it was an empty line and isn't now,
+/// or the other way around
+fn place_of(is_empty_line: bool, origin: Option<&(Span, BlockInfo)>) -> Option<Span> {
+    origin
+        .filter(|(_, info)| info.block.is_some_and(Block::is_empty_line) == is_empty_line)
+        .map(|(span, _)| *span)
+}
+
+fn is_definition(edit: &EditBlock, origin: Option<&(Span, BlockInfo)>) -> bool {
+    match edit {
+        EditBlock::Keep(_) => origin
+            .and_then(|(_, info)| info.block)
+            .is_some_and(|block| matches!(block.kind, BlockKind::Definition { .. })),
+        EditBlock::Node(node) => matches!(node.kind, EditKind::Definition { .. }),
+    }
+}
+
+/// Whether a code block that was indented stays so: its text is the same
+fn stays_indented(edit: &EditBlock, origin: &Block) -> bool {
+    let BlockKind::Code {
+        fenced: false,
+        text: read,
+        ..
+    } = &origin.kind
+    else {
+        return false;
+    };
+    match edit {
+        EditBlock::Keep(_) => true,
+        EditBlock::Node(node) => matches!(
+            &node.kind,
+            EditKind::Code { info, attrs: None, text, .. } if text == read && info.is_empty()
+        ),
+    }
+}
+
+/// The places of a holder's blocks, the first `skipped` of which aren't written
+fn after_unwritten(skipped: usize, placed: Vec<Placed>) -> Vec<Placed> {
+    let skipped = std::iter::repeat_with(unwritten).take(skipped);
+    skipped.chain(placed).collect()
+}
+
+/// The place of an empty paragraph that isn't written
+fn unwritten() -> Placed {
+    Placed {
+        span: None,
+        children: Vec::new(),
+    }
 }
 
 fn is_paragraph(edit: &EditBlock, ix: &Index) -> bool {
@@ -1943,19 +2123,6 @@ fn is_paragraph(edit: &EditBlock, ix: &Index) -> bool {
             Some(BlockKind::Paragraph { .. })
         ),
         EditBlock::Node(node) => matches!(node.kind, EditKind::Paragraph { .. }),
-    }
-}
-
-/// Whether the first block written of `edits` is an anchor line, which reads as one only after a blank line in its
-/// container (COMPATIBILITY, "Anchor lines")
-fn starts_with_anchor_line(edits: &[EditBlock], ix: &Index) -> bool {
-    match edits.iter().find(|edit| !is_empty_paragraph(edit)) {
-        Some(EditBlock::Keep(keep)) => matches!(
-            ix.block(keep.span).and_then(|i| i.block).map(|b| &b.kind),
-            Some(BlockKind::AnchorLine { .. })
-        ),
-        Some(EditBlock::Node(node)) => matches!(node.kind, EditKind::AnchorLine { .. }),
-        None => false,
     }
 }
 
@@ -2118,7 +2285,7 @@ fn map_through(anchors: &[(usize, usize)], at: usize) -> usize {
 
 /// A kept block's places, its children's mapped the same way
 fn placed_original(block: &Block, map: &dyn Fn(usize) -> usize) -> Placed {
-    let span = Span::new(map(block.span.start), map(block.span.end));
+    let span = Some(Span::new(map(block.span.start), map(block.span.end)));
     let children = match &block.kind {
         BlockKind::Item { children, .. }
         | BlockKind::Quote { children, .. }
@@ -2129,7 +2296,7 @@ fn placed_original(block: &Block, map: &dyn Fn(usize) -> usize) -> Placed {
         BlockKind::Table { rows, .. } => rows
             .iter()
             .map(|r| Placed {
-                span: Span::new(map(r.span.start), map(r.span.end)),
+                span: Some(Span::new(map(r.span.start), map(r.span.end))),
                 children: Vec::new(),
             })
             .collect(),

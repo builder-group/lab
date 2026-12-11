@@ -114,9 +114,9 @@ pub struct Document {
     /// The YAML frontmatter, when the page starts with one
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frontmatter: Option<Frontmatter>,
-    /// The body's first block when it is a level-1 heading. A page without `title:` in its frontmatter takes its
-    /// title from it, which the workspace format decides, so this is the heading either way. The heading stays
-    /// `blocks[0]`; a caller that shows it as the title doesn't show it as a block.
+    /// The body's first block, empty lines aside, when it is a level-1 heading. A page without `title:` in its
+    /// frontmatter takes its title from it, which the workspace format decides, so this is the heading either way.
+    /// The heading stays in `blocks`; a caller that shows it as the title doesn't show it as a block.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub leading_heading: Option<LeadingHeading>,
     /// The body's top-level blocks, in page order
@@ -127,7 +127,7 @@ pub struct Document {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct LeadingHeading {
-    /// The heading's span, `blocks[0].span`
+    /// The heading's span, that of the body's first block but for empty lines
     pub span: Span,
     /// The heading's text without inline syntax or attributes
     pub text: String,
@@ -174,6 +174,13 @@ impl Block {
             | BlockKind::Container { children, .. } => children,
             _ => &[],
         }
+    }
+
+    /// Whether it's an empty line a person left for room, an empty paragraph (the spec's section 2.2). Its span
+    /// covers no byte: it is at the end of its blank line. A paragraph of attributes alone, `{color=red}`, isn't one.
+    #[must_use]
+    pub fn is_empty_line(&self) -> bool {
+        self.span.is_empty() && matches!(&self.kind, BlockKind::Paragraph { .. })
     }
 }
 

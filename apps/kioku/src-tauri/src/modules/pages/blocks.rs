@@ -232,7 +232,14 @@ pub fn glimpse(root: &Path, host: &str, link: &str) -> Result<Option<PageGlimpse
 fn body_blocks<'a>(document: &'a Document, text: &str) -> &'a [kioku_markdown::Block] {
     let is_title =
         kioku_format::title::is_heading_title(&kioku_format::frontmatter::parse(text).0, document);
-    return &document.blocks[usize::from(is_title)..];
+    let title_at = document
+        .blocks
+        .iter()
+        .position(|block| !block.is_empty_line());
+    return match title_at {
+        Some(at) if is_title => &document.blocks[at + 1..],
+        _ => &document.blocks,
+    };
 }
 
 /// The first lines of `blocks` as plain text, as much as a card shows
@@ -240,7 +247,12 @@ fn glimpse_lines(blocks: &[kioku_markdown::Block]) -> Vec<String> {
     let first = Document {
         frontmatter: None,
         leading_heading: None,
-        blocks: blocks.iter().take(GLIMPSE_LINES).cloned().collect(),
+        blocks: blocks
+            .iter()
+            .filter(|block| !block.is_empty_line())
+            .take(GLIMPSE_LINES)
+            .cloned()
+            .collect(),
     };
     let mut chars = 0;
     return kioku_markdown::search_text(&first)

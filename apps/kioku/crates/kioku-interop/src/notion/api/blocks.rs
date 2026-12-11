@@ -89,6 +89,21 @@ fn paragraph(content: Vec<EditInline>, attrs: Option<EditAttrs>) -> EditBlock {
     })
 }
 
+/// An empty line, which takes no attributes
+fn empty_line() -> EditBlock {
+    paragraph(Vec::new(), None)
+}
+
+/// Whether a block is an empty line, whatever its color
+pub fn is_empty_line(block: &Value) -> bool {
+    block["type"] == "paragraph" && plain(&block["paragraph"]["rich_text"]).trim().is_empty()
+}
+
+/// Whether there are blocks but empty lines
+fn holds_something(blocks: &[EditBlock]) -> bool {
+    blocks.iter().any(|block| *block != empty_line())
+}
+
 fn children_of(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     if block["has_children"].as_bool() != Some(true) {
         return Vec::new();
@@ -107,13 +122,11 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
     let text = |cx: &mut dyn Cx| rich_text(cx, &content["rich_text"]);
     match kind {
         "paragraph" => {
-            let line = text(cx);
-            let mut out = Vec::new();
-            if !line.is_empty() {
-                out.push(paragraph(line, color_attrs(color, &[])));
-            } else if block["has_children"].as_bool() != Some(true) {
-                cx.left_out("Empty lines, left out");
-            }
+            let mut out = vec![if is_empty_line(block) {
+                empty_line()
+            } else {
+                paragraph(text(cx), color_attrs(color, &[]))
+            }];
             // Notion indents blocks under a paragraph, which Markdown can't; they follow it
             let children = children_of(cx, block);
             if !children.is_empty() {
@@ -239,7 +252,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
                 .map(|column| (column_ratio(column, count), children_of(cx, column)))
                 .collect();
             // Columns left with nothing, such as of synced blocks whose original isn't shared, are no layout
-            if columns.iter().all(|(_, children)| children.is_empty()) {
+            if !columns.iter().any(|(_, children)| holds_something(children)) {
                 cx.left_out("Columns with nothing in them, left out");
                 return Vec::new();
             }
@@ -486,7 +499,7 @@ fn callout(cx: &mut dyn Cx, block: &Value) -> EditBlock {
     }
     children.extend(children_of(cx, block));
     // A callout without text of its own keeps its line empty above its blocks, as Notion shows it
-    let title = (is_line_empty && !children.is_empty()).then(Vec::new);
+    let title = (is_line_empty && holds_something(&children)).then(Vec::new);
     let attrs = color_attrs(color, &extra);
     let attrs = match attrs {
         // Notion's gray callout is Kioku's own

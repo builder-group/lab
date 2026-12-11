@@ -21,7 +21,7 @@ import { AttrsStep } from './model/attrs-step';
 import { sliceBytes, spanText } from './model/bytes';
 import { oursByContent, planExternal, type TExternalPlan } from './model/external';
 import { headingKeys, PageOutline, wordCount } from './model/outline';
-import { PageSource, PLACED, shownBlocks } from './model/page-source';
+import { PageSource, PLACED, shownBlocks, titleBlocks } from './model/page-source';
 import { emptyBlock, readBlock, readDocument } from './model/read';
 import { rebind } from './model/rebind';
 import {
@@ -573,10 +573,7 @@ export class KernelEditorCx {
 		// The empty line of an empty page is no block of the person's
 		const only = old.length === 1 ? old[0]?.node : null;
 		const isBlank =
-			base.every((block) => block === '') &&
-			only != null &&
-			only.childCount === 1 &&
-			only.textContent === '';
+			base.length === 0 && only != null && only.childCount === 1 && only.textContent === '';
 		const plan: TExternalPlan = isBlank
 			? {
 					kept: [],
@@ -588,12 +585,7 @@ export class KernelEditorCx {
 		const oldRev = source.rev;
 		const oldText = source.text;
 		const oldSpans = source.blocks;
-		source.next(
-			text,
-			document.frontmatter?.span ?? null,
-			shown,
-			document.leading_heading?.span ?? null
-		);
+		source.next(text, document.frontmatter?.span ?? null, shown, titleBlocks(document));
 		const placed = state.tr.setMeta(PLACED, true);
 		const tr = keepOpenByKey(step != null ? placed : placed.setMeta('addToHistory', false));
 		// Kept blocks first, which keeps every position, then the replaced runs from the end
@@ -1016,7 +1008,7 @@ export class KernelEditorCx {
 
 	/**
 	 * Where the caret is while the editor has focus, for `focus` to put it back in the same page read again. An empty
-	 * text line at the top, which the file doesn't keep, is `start`.
+	 * text line at the top, which the file keeps only above other blocks, is `start`.
 	 */
 	caret(): Exclude<TFocusAt, 'end' | 'top'> | null {
 		const view = this.view;
@@ -1179,15 +1171,22 @@ export class KernelEditorCx {
 	}
 
 	/**
-	 * Where the blocks at `positions` are in the page's text once every change is saved, each `null` once it is gone.
-	 * A save moves no block, so the positions hold through it.
+	 * Where runs of blocks, each by its blocks' positions, are in the page's text once every change is saved: of each
+	 * run the first and the last block the text holds, so not an empty line at an end. A save moves no block, so the
+	 * positions hold through it.
 	 */
-	async placesAt(positions: readonly number[]): Promise<(TBlockPlace | null)[]> {
+	async placesAt(runs: readonly (readonly number[])[]): Promise<TBlockPlace[]> {
 		await this.settle();
 		const doc = this.state?.doc;
-		return positions.map((pos) => {
-			const node = doc != null && pos < doc.content.size ? doc.nodeAt(pos) : null;
-			return node?.type.name === 'block' ? this.placeOf(node) : null;
+		return runs.flatMap((positions) => {
+			const places = positions.flatMap((pos) => {
+				const node = doc != null && pos < doc.content.size ? doc.nodeAt(pos) : null;
+				const place = node?.type.name === 'block' ? this.placeOf(node) : null;
+				return place != null ? [place] : [];
+			});
+			const first = places[0];
+			const last = places.at(-1);
+			return first != null && last != null ? [first, last] : [];
 		});
 	}
 

@@ -20,7 +20,6 @@ Imported from Notion's API on DATE.
 ### Pages
 
 - Buttons, left out, since Notion's API doesn't give their label and actions: 1
-- Empty lines, left out: 1
 - Google Drive files, left out, since Notion's API doesn't give their name and link: add them again as bookmarks: 1
 - Links to pages Notion's API doesn't name, left out: 1
 - Synced blocks whose original isn't shared with the integration, left out: 1

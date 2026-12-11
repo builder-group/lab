@@ -60,7 +60,7 @@ A block is named by an anchor, ` ^id` at the end of the line its attributes go o
 
 # Blocks
 
-Write each block as its example shows, never as HTML such as `<details>`, which pages show as raw HTML. A container, `:::name Title` on a line, its blocks, then `:::`, holds Markdown; the outer of nested containers takes the longer fence: `::::toggle Outer` around `:::toggle Inner`, and one holding a line of colons, as in a code sample, takes more colons than that line. A fence whose name starts with `kioku.`, such as ```kioku.view, holds data a block draws, as YAML. Keep a block you don't know, such as another app's `:::acme.quiz` or ```acme.chart, which reads as code here, as it is.
+One blank line parts two blocks, and each blank line more is an empty line the page shows, as room. Write each block as its example shows, never as HTML such as `<details>`, which pages show as raw HTML. A container, `:::name Title` on a line, its blocks, then `:::`, holds Markdown; the outer of nested containers takes the longer fence: `::::toggle Outer` around `:::toggle Inner`, and one holding a line of colons, as in a code sample, takes more colons than that line. A fence whose name starts with `kioku.`, such as ```kioku.view, holds data a block draws, as YAML. Keep a block you don't know, such as another app's `:::acme.quiz` or ```acme.chart, which reads as code here, as it is.
 
 {blocks}
 

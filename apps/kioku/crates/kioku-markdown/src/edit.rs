@@ -49,7 +49,9 @@ use crate::ast::{
 /// - Attributes are `{span?, entries}`; with a `span` naming unchanged attributes they're kept as written. A list
 ///   item's or quote's attributes are written at the end of its first paragraph, which may carry them instead.
 /// - Without an `anchor` a written node keeps its origin's, since a writer adds none.
-/// - An empty paragraph writes nothing, since Markdown can't hold one; its placed span is empty.
+/// - An empty paragraph is an empty line, a blank line beyond the separator (the spec's section 2.2), and its placed
+///   span is empty. One that means nothing where it is, such as at the end of the page or of a quote, isn't written
+///   and has no placed span.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct EditDocument {

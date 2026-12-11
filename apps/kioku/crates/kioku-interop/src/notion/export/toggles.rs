@@ -90,9 +90,8 @@ fn toggle_parts<'a>(
     else {
         return None;
     };
-    let [first, second, ..] = children.as_slice() else {
-        return None;
-    };
+    let (first, inside) = children.split_first()?;
+    let second = inside.iter().find(|block| !block.is_empty_line())?;
     let is_list_after_blank = matches!(second.kind, BlockKind::Item { .. })
         && text[first.span.end..second.span.start]
             .matches('\n')
@@ -130,7 +129,7 @@ fn toggle_parts<'a>(
             value: level.to_string(),
         });
     }
-    Some((fresh(content)?, attrs, &children[1..]))
+    Some((fresh(content)?, attrs, inside))
 }
 
 /// A list item of a toggle's blocks as a new item holding its blocks, so it starts at the toggle's margin. Notion

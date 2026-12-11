@@ -14,6 +14,8 @@ pub(super) struct Index<'d> {
     /// The attributes and anchor at the end of a block's lead text that belong to a list item or quote around it,
     /// by the block's span: an item's first paragraph carries the item's
     carried: HashMap<Span, Carried<'d>>,
+    /// Where the page's empty lines are, at any depth, in page order
+    empty_lines: Vec<usize>,
     /// The root's pieces, the frontmatter first: `(span, index)`
     pub root: Vec<Span>,
     /// The line ending new lines get: the page's first one, `\n` when it has none
@@ -68,6 +70,7 @@ impl<'d> Index<'d> {
             blocks: HashMap::new(),
             inlines: HashMap::new(),
             carried: HashMap::new(),
+            empty_lines: Vec::new(),
             root: Vec::new(),
             nl,
         };
@@ -103,7 +106,12 @@ impl<'d> Index<'d> {
         next: &mut usize,
     ) {
         for (i, block) in blocks.iter().enumerate() {
-            let lead = lead(self.text, block.span.start, chain);
+            let lead = if block.is_empty_line() {
+                self.empty_lines.push(block.span.start);
+                0
+            } else {
+                lead(self.text, block.span.start, chain)
+            };
             let id = *next;
             *next += 1;
             let mut colons = None;
@@ -256,12 +264,29 @@ impl<'d> Index<'d> {
         self.inlines.get(&span).copied()
     }
 
-    /// Whether `b` stood right after `a` in the same container
-    pub fn adjacent(&self, a: Span, b: Span) -> bool {
-        match (self.blocks.get(&a), self.blocks.get(&b)) {
-            (Some(a), Some(b)) => a.parent == b.parent && a.index + 1 == b.index,
-            _ => false,
+    /// The empty lines between `a` and `b`, when nothing else stood between them in the same container, none when
+    /// `b` stood right after `a`. `None` for blocks that didn't stand so.
+    pub fn empty_lines_between(&self, a: Span, b: Span) -> Option<&[usize]> {
+        let (Some(first), Some(second)) = (self.blocks.get(&a), self.blocks.get(&b)) else {
+            return None;
+        };
+        if first.parent != second.parent || first.index >= second.index {
+            return None;
         }
+        let lines = self.empty_lines_in(a.end, b.start);
+        let is_all = lines.len() == second.index - first.index - 1
+            && lines.iter().all(|&at| {
+                let info = self.blocks.get(&Span::new(at, at));
+                info.is_some_and(|info| info.parent == first.parent)
+            });
+        is_all.then_some(lines)
+    }
+
+    /// The empty lines between two places of the page, `from` and `to` themselves aside
+    pub fn empty_lines_in(&self, from: usize, to: usize) -> &[usize] {
+        let start = self.empty_lines.partition_point(|&at| at <= from);
+        let end = self.empty_lines.partition_point(|&at| at < to);
+        &self.empty_lines[start..end.max(start)]
     }
 }
 

@@ -13,6 +13,7 @@ This is what a reader also accepts in a page's body beyond the canonical forms o
 
 - A byte order mark, `\r\n` line endings and a lone `\r`, which ends a line as in CommonMark. A writer keeps them (body spec, section 2.1).
 - CommonMark's other forms: `*` and `+` bullets, `)` after numbers, `[X]`, setext headings, closing `#`s on a heading, `~~~` fences and indented code. Each reads as the item, heading or code block it is.
+- Blank lines in a row between two blocks are empty lines, beyond the first (body spec, section 2.2), whatever the page's author meant by them.
 - A link reference definition is a leaf a writer never changes.
 - **HTML.** An HTML block is kept byte for byte and shown as its source, and nothing in it is read. In text, only the tags are HTML: they are kept and shown as their source, and the text between them is Markdown, as in CommonMark. A writer writes no HTML but `<u>…</u>`, and `<br>` in a table cell (body spec, sections 7.3 and 7.4).
 - **Line breaks in table cells.** `<br/>` and `<br />`, and each of the three forms in any case, such as `<BR>`, read in a table cell as the line break `<br>` is. A writer keeps each as written while the edit doesn't touch it (body spec, section 14.1).

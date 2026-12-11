@@ -107,7 +107,7 @@ interface TBlock {
 }
 
 /**
- * A document's top-level blocks, or a group's, without empty lines, which the editor keeps for typing. `start` is
+ * A document's top-level blocks, or a group's, without empty lines, whose change has no words to mark. `start` is
  * the position of the parent's content.
  */
 function topBlocks(parent: ProseNode, start: number): TBlock[] {

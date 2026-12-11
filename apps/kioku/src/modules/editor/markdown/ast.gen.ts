@@ -445,9 +445,9 @@ export type Document_Deserialize = {
 	/**  The YAML frontmatter, when the page starts with one */
 	frontmatter?: Frontmatter | null,
 	/**
-	 *  The body's first block when it is a level-1 heading. A page without `title:` in its frontmatter takes its
-	 *  title from it, which the workspace format decides, so this is the heading either way. The heading stays
-	 *  `blocks[0]`; a caller that shows it as the title doesn't show it as a block.
+	 *  The body's first block, empty lines aside, when it is a level-1 heading. A page without `title:` in its
+	 *  frontmatter takes its title from it, which the workspace format decides, so this is the heading either way.
+	 *  The heading stays in `blocks`; a caller that shows it as the title doesn't show it as a block.
 	 */
 	leading_heading?: LeadingHeading | null,
 	/**  The body's top-level blocks, in page order */
@@ -459,9 +459,9 @@ export type Document_Serialize = {
 	/**  The YAML frontmatter, when the page starts with one */
 	frontmatter?: Frontmatter | null,
 	/**
-	 *  The body's first block when it is a level-1 heading. A page without `title:` in its frontmatter takes its
-	 *  title from it, which the workspace format decides, so this is the heading either way. The heading stays
-	 *  `blocks[0]`; a caller that shows it as the title doesn't show it as a block.
+	 *  The body's first block, empty lines aside, when it is a level-1 heading. A page without `title:` in its
+	 *  frontmatter takes its title from it, which the workspace format decides, so this is the heading either way.
+	 *  The heading stays in `blocks`; a caller that shows it as the title doesn't show it as a block.
 	 */
 	leading_heading?: LeadingHeading | null,
 	/**  The body's top-level blocks, in page order */
@@ -573,7 +573,9 @@ export type EditCell_Serialize = {
  *  - Attributes are `{span?, entries}`; with a `span` naming unchanged attributes they're kept as written. A list
  *    item's or quote's attributes are written at the end of its first paragraph, which may carry them instead.
  *  - Without an `anchor` a written node keeps its origin's, since a writer adds none.
- *  - An empty paragraph writes nothing, since Markdown can't hold one; its placed span is empty.
+ *  - An empty paragraph is an empty line, a blank line beyond the separator (the spec's section 2.2), and its placed
+ *    span is empty. One that means nothing where it is, such as at the end of the page or of a quote, isn't written
+ *    and has no placed span.
  */
 export type EditDocument = EditDocument_Serialize | EditDocument_Deserialize;
 
@@ -618,7 +620,9 @@ export type EditDocument = EditDocument_Serialize | EditDocument_Deserialize;
  *  - Attributes are `{span?, entries}`; with a `span` naming unchanged attributes they're kept as written. A list
  *    item's or quote's attributes are written at the end of its first paragraph, which may carry them instead.
  *  - Without an `anchor` a written node keeps its origin's, since a writer adds none.
- *  - An empty paragraph writes nothing, since Markdown can't hold one; its placed span is empty.
+ *  - An empty paragraph is an empty line, a blank line beyond the separator (the spec's section 2.2), and its placed
+ *    span is empty. One that means nothing where it is, such as at the end of the page or of a quote, isn't written
+ *    and has no placed span.
  */
 export type EditDocument_Deserialize = {
 	/**  `None` writes no frontmatter */
@@ -668,7 +672,9 @@ export type EditDocument_Deserialize = {
  *  - Attributes are `{span?, entries}`; with a `span` naming unchanged attributes they're kept as written. A list
  *    item's or quote's attributes are written at the end of its first paragraph, which may carry them instead.
  *  - Without an `anchor` a written node keeps its origin's, since a writer adds none.
- *  - An empty paragraph writes nothing, since Markdown can't hold one; its placed span is empty.
+ *  - An empty paragraph is an empty line, a blank line beyond the separator (the spec's section 2.2), and its placed
+ *    span is empty. One that means nothing where it is, such as at the end of the page or of a quote, isn't written
+ *    and has no placed span.
  */
 export type EditDocument_Serialize = {
 	/**  `None` writes no frontmatter */
@@ -1466,7 +1472,7 @@ export type Keep = {
 
 /**  The body's leading level-1 heading, see [`Document::leading_heading`] */
 export type LeadingHeading = {
-	/**  The heading's span, `blocks[0].span` */
+	/**  The heading's span, that of the body's first block but for empty lines */
 	span: Span,
 	/**  The heading's text without inline syntax or attributes */
 	text: string,
@@ -1573,16 +1579,16 @@ export type Placed = Placed_Serialize | Placed_Deserialize;
 
 /**  A block's span in the output, and its child blocks' (a table's rows', and a written row's cells') */
 export type Placed_Deserialize = {
-	/**  The block's span in [`Output::text`] */
-	span: Span,
+	/**  The block's span in [`Output::text`], `None` for an empty paragraph that isn't written (see [`EditDocument`]) */
+	span: Span | null,
 	/**  Its child blocks', in the shape of the edit tree */
 	children?: Placed_Deserialize[],
 };
 
 /**  A block's span in the output, and its child blocks' (a table's rows', and a written row's cells') */
 export type Placed_Serialize = {
-	/**  The block's span in [`Output::text`] */
-	span: Span,
+	/**  The block's span in [`Output::text`], `None` for an empty paragraph that isn't written (see [`EditDocument`]) */
+	span: Span | null,
 	/**  Its child blocks', in the shape of the edit tree */
 	children?: Placed_Serialize[],
 };

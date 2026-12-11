@@ -45,7 +45,7 @@ test.describe('page ops', () => {
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		await expect(title).toHaveText('Lisbon');
 		await title.fill('Porto');
-		await title.press('Enter');
+		await title.press('ArrowDown');
 
 		// The page, its folder and what points at them move as one, the file named for the new title. The files
 		// land one after another, so each is waited for rather than read once after the first. A link that no longer
@@ -67,6 +67,7 @@ test.describe('page ops', () => {
 		const favorites = sidebar(page).getByRole('tree', { name: 'Favorites' });
 		await expect(favorites.getByRole('treeitem', { name: 'Porto' })).toBeVisible();
 		await expect(editor(page)).toContainText('Day 1');
+		await settled(page);
 
 		// A renamed template stays its database's default
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
