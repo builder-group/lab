@@ -309,7 +309,7 @@ export class PageFiles {
 	 * Renames or moves a page or folder through one Rust op, which takes along what belongs to it (a page's folder of
 	 * subpages and images, a folder's page, a database's templates) and points links, images, database names,
 	 * template settings and favorites at the new place, see `pages::rename`. Here the typing of every open page is
-	 * written first, the tabs and the peek follow, and an open page whose links changed reloads. `moving` are the
+	 * written first, the tabs and the peek follow, and the open pages it moved or rewrote reload. `moving` are the
 	 * pages or folders `send` moves, several for Discard all, which takes back several renames in one op.
 	 *
 	 * A move into another folder or to another place, `shown`, shows there in the sidebar at once (`FileTree.showMove`)
@@ -371,12 +371,11 @@ export class PageFiles {
 			tree.lastAsked
 		);
 		stopMoving();
+		// The pages that moved read their files again too: a move rewrites what they name by path, such as a database
+		// inside them
 		await this.writes.refresh(
 			[...new Set([...relocated.moves.map((move) => move.to), ...relocated.rewritten])],
-			{
-				isTreeTaken: true,
-				reload: relocated.rewritten
-			}
+			{ isTreeTaken: true }
 		);
 		// A rename changes more names than the pages moved: titles that link a renamed page, and favorites. A place
 		// within its folder moves nothing, and its answer places it.

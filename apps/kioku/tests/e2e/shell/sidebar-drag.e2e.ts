@@ -4,6 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 import {
 	box,
 	clickOnHover,
+	editor,
 	expect,
 	expectPage,
 	settled,
@@ -272,6 +273,44 @@ test.describe('sidebar drag', () => {
 		expect(await workspace.exists('notes.md')).toBe(false);
 		await expect(row(tree, 'Notes')).toHaveCount(0);
 		await expect(row(tree, 'Finished')).toBeVisible();
+	});
+
+	test('should keep showing a database inside the open page as the page moves into another', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'trip.md',
+			'---\ntitle: Trip\n---\n```kioku.view@1\ndatabase: trip/stops\n```\n'
+		);
+		await workspace.write('trip/stops/database.yaml', 'title: Stops\nproperties: {}\n');
+		await workspace.write('trip/stops/lisbon.md', '---\ntitle: Lisbon\n---\n');
+		await workspace.open(page);
+		const tree = pages(page);
+		await row(tree, 'Trip').click();
+		const lisbon = editor(page).getByText('Lisbon', { exact: true });
+		await expect(lisbon).toBeVisible();
+
+		// Its block never says the database is gone, not even for a moment, whose field would take the keys
+		await page.evaluate(() => {
+			new MutationObserver(() => {
+				if (document.body.textContent?.includes('No database named') === true) {
+					document.documentElement.dataset['lost'] = '';
+				}
+			}).observe(document.body, { subtree: true, childList: true, characterData: true });
+		});
+		await drag(page, row(tree, 'Trip'), row(tree, 'Welcome'), 'inside');
+		await expect
+			.poll(() => workspace.read('welcome/trip.md').catch(() => ''))
+			.toContain('database: welcome/trip/stops\n');
+		await expect(lisbon).toBeVisible();
+
+		await page.keyboard.press('Meta+z');
+		await expect
+			.poll(() => workspace.read('trip.md').catch(() => ''))
+			.toContain('database: trip/stops\n');
+		await expect(lisbon).toBeVisible();
+		await expect(page.locator('html')).not.toHaveAttribute('data-lost');
 	});
 
 	test('should favorite a page dropped among Favorites, in that place', async ({

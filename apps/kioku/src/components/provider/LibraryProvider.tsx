@@ -8,7 +8,8 @@ import { ThemeProvider, type TTheme } from './ThemeProvider';
  * where it keeps the person's settings and what they chose lately on this device, how the app writes a day, the day its
  * weeks start on, and what follows the theme outside the page, such as a native window's. The library's own parts read
  * it with `useLibrary`. It also provides the theme, the tooltips' shared delay and the toasts to everything below, and
- * marks <html> with `data-window-inactive` while the window is in the background, so parts dim as macOS's do.
+ * marks <html> with `data-window-inactive` while the window is in the background, so parts dim as macOS's do, and
+ * has every text field take what is typed as it is.
  */
 export const LibraryProvider: React.FC<TLibraryProviderProps> = (props) => {
 	const { labels, storage, dates, weekStartsOn, onThemeChange, children } = props;
@@ -18,6 +19,7 @@ export const LibraryProvider: React.FC<TLibraryProviderProps> = (props) => {
 	);
 	useWindowActivity();
 	usePointerRest();
+	useTypingAsIs();
 	return (
 		<LibraryContext value={library}>
 			<ThemeProvider>
@@ -85,6 +87,27 @@ function usePointerRest(): void {
 			window.removeEventListener('pointerdown', wake, { capture: true });
 			root.removeAttribute('data-pointer-still');
 		};
+	}, []);
+}
+
+/**
+ * Has every text field take what is typed as it is, without macOS's autocorrect and capitals, which a filter, a name
+ * or an address never wants and a desktop app's fields don't have. A field that says otherwise keeps its own.
+ */
+function useTypingAsIs(): void {
+	React.useEffect(() => {
+		const onFocus = ({ target }: FocusEvent): void => {
+			if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) {
+				return;
+			}
+			for (const name of ['autocorrect', 'autocapitalize']) {
+				if (!target.hasAttribute(name)) {
+					target.setAttribute(name, 'off');
+				}
+			}
+		};
+		document.addEventListener('focusin', onFocus);
+		return () => document.removeEventListener('focusin', onFocus);
 	}, []);
 }
 

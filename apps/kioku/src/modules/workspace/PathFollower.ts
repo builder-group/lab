@@ -68,6 +68,14 @@ export class PathFollower {
 		return this.movedTo.get(path) ?? path;
 	}
 
+	/** Where what is at `path` is after the renames and moves done in this window, also of a folder it is in */
+	latestPathBelow(path: string): string {
+		return movedPath(
+			path,
+			[...this.movedTo].map(([from, to]) => ({ from, to }))
+		);
+	}
+
 	/** Whether `path` is a page or folder being renamed or moved, or below one */
 	isMoving(path: string): boolean {
 		for (const moving of this.moving) {

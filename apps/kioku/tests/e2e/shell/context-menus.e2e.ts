@@ -269,4 +269,48 @@ test.describe('right-click menus', () => {
 			await expect(page.getByRole('menuitem', { name: 'Open in new tab' })).toBeHidden();
 		}
 	});
+
+	test('should open a column’s menu from its header, as Notion’s, and no menu of the system’s beside it', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'People');
+		// What the last right-click did: whether the system's menu would open
+		await page.evaluate(() => {
+			window.addEventListener('contextmenu', (event) => {
+				document.documentElement.dataset['systemMenu'] = String(!event.defaultPrevented);
+			});
+		});
+		const root = page.locator('html');
+		const header = page.getByRole('columnheader', { name: 'Name', exact: true });
+		await header.click({ button: 'right' });
+		const menu = page.getByRole('dialog').getByRole('button', { name: 'Filter', exact: true });
+		await expect(menu).toBeVisible();
+		await expect(root).toHaveAttribute('data-system-menu', 'false');
+		await page.keyboard.press('Escape');
+		await expect(menu).toBeHidden();
+
+		// Beside the page's text, where Kioku has no menu
+		await page.getByRole('main').click({ button: 'right', position: { x: 12, y: 200 } });
+		await expect(root).toHaveAttribute('data-system-menu', 'false');
+
+		// Text being typed in keeps it, for its spelling, Look Up and Paste
+		await page.keyboard.press('Meta+k');
+		await page.getByRole('dialog').locator(':focus').click({ button: 'right' });
+		await expect(root).toHaveAttribute('data-system-menu', 'true');
+	});
+
+	test('should take what is typed in a menu’s search as it is, without the system’s autocorrect', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Notes', 'One line.\n');
+		await editor(page).getByText('One line.').click();
+		await page.keyboard.press('Meta+/');
+		const search = page.getByPlaceholder('Search actions…', { exact: true });
+		await expect(search).toBeFocused();
+		await expect(search).toHaveAttribute('autocorrect', 'off');
+		await expect(search).toHaveAttribute('autocapitalize', 'off');
+	});
 });

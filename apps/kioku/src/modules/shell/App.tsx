@@ -16,6 +16,7 @@ import {
 	startFolder
 } from './start/start-folders';
 import { WindowFailed } from './start/WindowFailed';
+import { followSystemMenu } from './window/system-menu';
 import { WindowCx } from './window/WindowCx';
 import { Workbench } from './Workbench';
 
@@ -39,6 +40,7 @@ export const App: React.FC = () => {
 		workspaceRef.current = workspace;
 	}, [workspace]);
 	React.useEffect(() => followSidebarSize(), []);
+	React.useEffect(() => followSystemMenu(), []);
 	// Closing the window or quitting leaves the field being typed in, which keeps what it was given as it is left, and
 	// writes the open pages' typing first, also without a workspace open
 	React.useEffect(
