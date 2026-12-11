@@ -8,6 +8,9 @@
 use crate::common::clock;
 use crate::environment::configs::app;
 use crate::environment::git;
+use crate::modules::agents::apps::{
+    self as app_tools, AppIdArgs, AppLogsArgs, CreateAppArgs, WriteAppFileArgs,
+};
 use crate::modules::agents::tools::{
     self, CreateFromTemplateArgs, CreatePageArgs, DeletePageArgs, EditPageArgs, ListPagesArgs,
     MovePageArgs, QueryDatabaseArgs, ReadPageArgs, RenamePageArgs, SearchArgs,
@@ -15,6 +18,7 @@ use crate::modules::agents::tools::{
 use crate::modules::agents::{guide, seen};
 use crate::modules::changes::agent_edits::Agent;
 use crate::modules::files::version;
+use crate::modules::pages::apply::Author;
 use crate::modules::templates::repeats;
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
@@ -392,6 +396,91 @@ impl KiokuServer {
             })
             .await;
     }
+
+    #[tool(
+        description = "How to build a Kioku app: blocks and database views on HTML and JavaScript in the workspace's .kioku/apps/, the runtime's types, app.yaml's schema, a whole example, and this workspace's apps. Call it before building or changing an app.",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
+    async fn get_app_guide(&self, context: RequestContext<RoleServer>) -> CallToolResult {
+        return self
+            .run(&context, move |root, _| app_tools::get_app_guide(root))
+            .await;
+    }
+
+    #[tool(
+        description = "An app's problems: its app.yaml's, and what its frame would refuse, such as a direct fetch or an origin app.yaml doesn't declare",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
+    async fn check_app(
+        &self,
+        Parameters(args): Parameters<AppIdArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self
+            .run(&context, move |root, _| app_tools::check_app(root, args))
+            .await;
+    }
+
+    #[tool(
+        description = "What an app's pages logged in Kioku, their console and their errors, last lines last",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
+    async fn app_logs(
+        &self,
+        Parameters(args): Parameters<AppLogsArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self
+            .run(&context, move |root, _| app_tools::app_logs(root, args))
+            .await;
+    }
+
+    #[tool(
+        description = "Write one of an app's files, whole, at once, and check the app. It shows in Kioku as yours until it is in a version.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false,
+        )
+    )]
+    async fn write_app_file(
+        &self,
+        Parameters(args): Parameters<WriteAppFileArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self
+            .run(&context, move |root, agent| {
+                app_tools::write_app_file(root, agent, args)
+            })
+            .await;
+    }
+
+    #[tool(
+        description = "Make a new app in .kioku/apps/ from a template at once. It shows in Kioku as yours until it is in a version.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false,
+        )
+    )]
+    async fn create_app(
+        &self,
+        Parameters(args): Parameters<CreateAppArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self
+            .run(&context, move |root, agent| {
+                let author = Author::Agent {
+                    agent: agent.clone(),
+                    reason: app_tools::require_reason(&args.reason)?,
+                    summary: None,
+                };
+                app_tools::create_app(root, &author, args)
+            })
+            .await;
+    }
 }
 
 #[tool_handler(router = self.tool_router)]
@@ -453,12 +542,14 @@ mod tests {
         assert_eq!(
             writes,
             [
+                "create_app",
                 "create_from_template",
                 "create_page",
                 "delete_page",
                 "edit_page",
                 "move_page",
-                "rename_page"
+                "rename_page",
+                "write_app_file"
             ]
         );
         // Only the tools that change or remove what is there are destructive
@@ -479,6 +570,9 @@ mod tests {
         assert_eq!(
             offered,
             [
+                "app_logs",
+                "check_app",
+                "get_app_guide",
                 "get_guide",
                 "list_pages",
                 "query_database",

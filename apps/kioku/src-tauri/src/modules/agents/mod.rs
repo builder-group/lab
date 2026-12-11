@@ -1,3 +1,4 @@
+pub mod apps;
 pub mod checks;
 pub mod commands;
 pub mod connect;

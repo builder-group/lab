@@ -24,8 +24,10 @@ To try it by hand:
 - `create_page`: a path, or a database and title
 - `create_from_template`: a database, and optionally a template, a day `at`, a `title` and `properties`, see [templates](../crates/kioku-format/SPEC.md#77-templates-and-repeats)
 - `rename_page` (a page's `.md` can be left out), `move_page` (into a folder, under its own name or with `-2`) and `delete_page`
+- `get_app_guide`: how to build an app, the runtime's types (`kioku-app.d.ts`), `app.yaml`'s schema, the Weather example whole, and the workspace's apps with their problems, see [apps](apps.md)
+- `create_app` (from the `blank`, `weather` or `habits` template) and `write_app_file` (one file of an app's folder, whole) write `.kioku/apps/<id>/` through `pages::apply` like a page; `check_app` lists an app's problems and what its frame would refuse, and `app_logs` what its pages logged in the window. `kioku app new` and `kioku app check` do the same in a terminal.
 
-Each tool carries MCP's annotations, so an agent app can ask the person before a call that changes what is there. The read tools are `readOnlyHint`. `edit_page`, `rename_page`, `move_page` and `delete_page` are `destructiveHint`, and `create_page` and `create_from_template` only add. Every write but the two that create is `idempotentHint`, since calling it again with the same arguments changes nothing more. No tool reaches beyond the workspace (`openWorldHint: false`).
+Each tool carries MCP's annotations, so an agent app can ask the person before a call that changes what is there. The read tools are `readOnlyHint`. `edit_page`, `rename_page`, `move_page`, `delete_page` and `write_app_file` are `destructiveHint`, and `create_page`, `create_from_template` and `create_app` only add. Every write but the three that create is `idempotentHint`, since calling it again with the same arguments changes nothing more. No tool reaches beyond the workspace (`openWorldHint: false`).
 
 Every write takes a `reason`, and can name the session's whole work with `summary`. Before a tool call, the server makes the repeating templates' pages that are due, at most once a minute, so today's page is there for an agent while the app is closed. Those pages are the person's, not the agent's.
 

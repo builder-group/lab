@@ -58,6 +58,10 @@ A block is named by an anchor, ` ^id` at the end of the line its attributes go o
 - A synced block, as Notion's, is the original wrapped in `:::synced ^id` … `:::`, and each copy an embed of it: `![[life/commitment#^read-my-commitment]]`.
 - A view inside a synced block keeps its settings in the original's fence, and its `$this` is the page holding the original.
 
+# Apps
+
+An app adds blocks to pages and layouts to databases' views, made of HTML and JavaScript in the workspace's `.kioku/apps/<id>/` with its manifest `app.yaml`. An app's block is a fence named by the app, such as ```` ```example.weather.today@1 ````, with YAML data as body; keep one as it is unless you build that app. To build or change an app, call get_app_guide first, then use create_app, write_app_file, check_app and app_logs. An app that asks for permissions runs only once the person allows it in its block; you never allow one.
+
 # Blocks
 
 One blank line parts two blocks, and each blank line more is an empty line the page shows, as room. Write each block as its example shows, never as HTML such as `<details>`, which pages show as raw HTML. A container, `:::name Title` on a line, its blocks, then `:::`, holds Markdown; the outer of nested containers takes the longer fence: `::::toggle Outer` around `:::toggle Inner`, and one holding a line of colons, as in a code sample, takes more colons than that line. A fence whose name starts with `kioku.`, such as ```kioku.view, holds data a block draws, as YAML. Keep a block you don't know, such as another app's `:::acme.quiz` or ```acme.chart, which reads as code here, as it is.
@@ -204,7 +208,13 @@ mod tests {
         let guide = get_guide(dir.path(), None).unwrap();
         assert!(guide.contains("edit_page"));
         assert!(guide.contains("Be kind."));
-        for taught in ["templates:", "@2026-12-02T09:30", "@{{date}}", "{icon=🌱}"] {
+        for taught in [
+            "templates:",
+            "@2026-12-02T09:30",
+            "@{{date}}",
+            "{icon=🌱}",
+            "get_app_guide",
+        ] {
             assert!(guide.contains(taught), "{taught}");
         }
         let layouts = format!("type: gallery # {}", format_words::view_types());

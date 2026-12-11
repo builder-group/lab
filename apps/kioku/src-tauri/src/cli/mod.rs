@@ -2,6 +2,7 @@
 //! module's plain function and answers the process's exit code: 0 when it succeeded, 1 when it failed and 2 for
 //! arguments it can't take.
 
+mod app;
 mod import;
 mod mcp;
 mod serve;
@@ -11,6 +12,7 @@ mod serve;
 pub fn run(args: &[String]) -> Option<i32> {
     let (command, rest) = args.split_first()?;
     let code = match command.as_str() {
+        "app" => app::run(rest),
         "mcp" => mcp::run(rest),
         "serve" => serve::run(rest),
         "import-notion" => import::import_notion(rest),
