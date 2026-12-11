@@ -33,11 +33,14 @@ export function useHeldRow(
 
 	const held = useFeatureState(cx.$row);
 	const path = held == null ? null : paths.latestPath(held.path);
-	const isMade = held?.isKept === true || path !== held?.path;
+	const isKept = held?.isKept === true;
+	const isListed = isKept && page?.rows.some((each) => paths.latestPath(each.path) === path);
+	// Its file is there, and the rows read don't have it, as they do one kept only in case they no longer list it
+	const isApart = isKept ? isListed !== true : path !== held?.path;
 	const query = shown?.query;
 	const queries = React.useMemo(
-		() => (isMade && path != null && query != null ? [rowQuery(query, path)] : null),
-		[query, path, isMade]
+		() => (isApart && path != null && query != null ? [rowQuery(query, path)] : null),
+		[query, path, isApart]
 	);
 	const answer = useRowQueries(queries, page, rows.revision);
 	const read = answer.pages?.[0]?.rows[0];
@@ -53,9 +56,11 @@ export function useHeldRow(
 		const title = tree.$fileTitles.get()[path] ?? '';
 		return { path, title, properties: held.properties };
 	}, [paths, tree, held, path, read]);
-	// The held row is read a moment after the rows, so an edit of it shows over it until both are read
-	const revision =
-		queries == null || answer.isStale ? rows.revision : Math.min(rows.revision, answer.revision);
+	// The held row is read a moment after the rows, so an edit of it shows over it until both are read, also one that
+	// took a kept row from them, as it isn't read before
+	const unread = isKept ? -1 : rows.revision;
+	const ownRevision = answer.isStale ? unread : answer.revision;
+	const revision = queries == null ? rows.revision : Math.min(rows.revision, ownRevision);
 	React.useLayoutEffect(() => cx.read(rows.revision), [cx, rows.revision]);
 
 	const openRow = useOpenRow(shown?.view ?? DEFAULT_VIEW, () => []);
@@ -107,11 +112,11 @@ export function useHeldRow(
 						isAt: (at) => paths.latestPath(at) === path,
 						group: held?.group ?? null,
 						below,
-						isKept: held?.isKept ?? false,
+						isKept,
 						groupBy: query?.groupBy?.property ?? null,
 						subGroupBy: query?.subGroup?.property ?? null
 					},
-		[paths, path, row, held?.group, held?.isKept, below, query]
+		[paths, path, row, held?.group, isKept, below, query]
 	);
 	return {
 		cx,

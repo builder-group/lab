@@ -103,6 +103,11 @@ export class HeldRowCx {
 			this.writtenIn = focused.column;
 			this.$row.set({ ...kept, path, isNamed: false, isKept: true });
 		}
+		const held = this.$row.get();
+		if (kept != null && held?.isKept === true && this.isHeld(path)) {
+			// What it shows as this write takes it from the rows, until it is read itself
+			this.$row.set({ ...held, properties: kept.properties });
+		}
 		const landing = this.isHeld(path) ? this.landing : { writes: 0, until: -1 };
 		landing.writes++;
 		await run;
