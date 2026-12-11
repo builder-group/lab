@@ -50,8 +50,12 @@ export const WindowPalette: React.FC<TWindowPaletteProps> = (props) => {
 	);
 	const recents = React.useMemo(
 		(): TItem[] =>
-			homeRecents(recentPages(), home.workspaces, glimpses, RECENT_LIMIT).map(
+			// A page whose workspace isn't read yet joins the list once it is, rather than as an empty row
+			homeRecents(recentPages(), home.workspaces, glimpses, RECENT_LIMIT).flatMap(
 				({ workspace, card }) => {
+					if (card == null) {
+						return [];
+					}
 					const name = glimpseName(glimpses[workspace], workspace);
 					return {
 						id: `recent:${workspace}\n${card.path}`,
@@ -64,7 +68,7 @@ export const WindowPalette: React.FC<TWindowPaletteProps> = (props) => {
 							here?.path === workspace
 								? here.onOpenPage(card.path)
 								: home.onOpenPage(workspace, card.path)
-					};
+					} satisfies TItem;
 				}
 			),
 		[home, here, glimpses]

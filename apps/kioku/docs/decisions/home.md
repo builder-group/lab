@@ -1,7 +1,7 @@
 # Home Is Above Workspaces
 
 Date: 2026-12-05
-Last reviewed: 2026-12-09
+Last reviewed: 2026-12-11
 Status: accepted
 
 ## Context
@@ -62,7 +62,7 @@ Each open workspace a tab in the band, Home a tab of its own, as a browser's win
 - One shape on every screen: the bar says where the person is by its current tab or the selected house, and the sidebar's toggle, ← →, the house and the tabs never move. The workspace's tabs, its card, a recently visited page and ⌘T are the ways back to the workspace.
 - Without a workspace open the bar holds the capsule, the house, and the Kioku settings tab while it is open.
 - Closing a workspace is rare, releasing its folder, so it lives in the File menu and ⌘K rather than the workspace menu, and goes to Home with no workspace open.
-- Home reads every listed workspace's files each time it shows: a workspace's newest file time and a few pages, fast for a handful of workspaces, and fresh, since nothing is cached.
+- Home reads every listed workspace's files each time it shows: a workspace's newest file time and a few pages, and git's record of their last edits, which takes a while on a big workspace. So it shows at once what it showed last that day, kept in the window's storage as `home-shown-last`, device state like `recent-pages`, and the read replaces it card by card; a recent page not read yet keeps its place as an empty card, so nothing moves as the cards come.
 - A folder opened from the command line or `KIOKU_WORKSPACE` that is empty still starts as the sample, so a first `kioku ~/Notes` is a tour.
 - Covers and image icons of other workspaces don't show on their cards until the window can be served their files.
 - Revisit when a person keeps many workspaces, where sorting, search or folders in Home would earn their place.

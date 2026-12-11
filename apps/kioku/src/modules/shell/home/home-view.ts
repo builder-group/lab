@@ -2,20 +2,27 @@ import type { PageCard, WorkspaceGlimpse } from '@/environment';
 import { folderName } from '@/lib';
 import type { TRecentPage } from '../../workspace';
 
-/** What Home knows of a remembered workspace: still reading, read, or not there any more */
+/**
+ * What Home knows of a remembered workspace: still reading, read, or not there any more. `isShownLast` marks a glimpse
+ * Home showed the last time, kept until this time's read answers.
+ */
 export type TGlimpseState =
-	{ status: 'loading' } | { status: 'ready'; glimpse: WorkspaceGlimpse } | { status: 'gone' };
+	| { status: 'loading' }
+	| { status: 'ready'; glimpse: WorkspaceGlimpse; isShownLast?: boolean }
+	| { status: 'gone' };
 
-/** A page in Home's Recent, with the workspace it is in */
+/** A page in Home's Recent, with the workspace it is in; its card `null` until its workspace's read answers */
 export interface THomeRecent {
 	workspace: string;
-	card: PageCard;
+	path: string;
+	card: PageCard | null;
 }
 
 /**
  * Home's Recent: the pages visited last in `workspaces`, those Home lists, newest first, `limit` at most, each as its
- * workspace's glimpse read it. A page that is gone, of a workspace not read yet or of one Home no longer lists, is
- * left out.
+ * workspace's glimpse read it. A page its workspace's glimpse doesn't know yet keeps its place with no card until the
+ * read answers, so Recent and the workspaces below it show at once and nothing moves as the cards come. A page that is
+ * gone, of a gone workspace or of one Home no longer lists, is left out.
  */
 export function homeRecents(
 	recent: readonly TRecentPage[],
@@ -30,31 +37,19 @@ export function homeRecents(
 		}
 		const state = glimpses[workspace];
 		const card =
-			state?.status === 'ready' ? state.glimpse.pages.find((p) => p.path === path) : null;
-		if (card != null) {
-			out.push({ workspace, card });
+			state?.status === 'ready' ? state.glimpse.pages.find((p) => p.path === path) : undefined;
+		const isReading =
+			state == null ||
+			state.status === 'loading' ||
+			(state.status === 'ready' && state.isShownLast === true);
+		if (card != null || isReading) {
+			out.push({ workspace, path, card: card ?? null });
 		}
 		if (out.length === limit) {
 			break;
 		}
 	}
 	return out;
-}
-
-/**
- * Whether every workspace a page of `recent` is in has been read, so Home shows Recently visited with the workspaces'
- * cards at once, rather than above them a moment later, moving them under the pointer
- */
-export function areRecentsRead(
-	recent: readonly TRecentPage[],
-	workspaces: readonly string[],
-	glimpses: Readonly<Record<string, TGlimpseState>>
-): boolean {
-	return recent.every(
-		({ workspace }) =>
-			!workspaces.includes(workspace) ||
-			(glimpses[workspace] != null && glimpses[workspace].status !== 'loading')
-	);
 }
 
 /** The page a workspace's card shows in small: the one visited last there, else the one edited last */

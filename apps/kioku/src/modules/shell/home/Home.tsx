@@ -28,13 +28,7 @@ import { PAGE_TITLE } from '@/ui';
 import { recentPages } from '../../workspace';
 import { CardIcon } from './card-icon';
 import { HOME_ACTIONS } from './home-actions';
-import {
-	areRecentsRead,
-	glimpseName,
-	homeRecents,
-	previewPage,
-	type TGlimpseState
-} from './home-view';
+import { glimpseName, homeRecents, previewPage, type TGlimpseState } from './home-view';
 import { useGlimpses } from './use-glimpses';
 
 /**
@@ -44,15 +38,14 @@ import { useGlimpses } from './use-glimpses';
  * top of a column as wide as a page's, the cards filling it from the left. On a first start, with nothing visited and
  * no workspace kept, the card welcomes in its middle. Everything shows from the
  * workspaces' files and this device's records, so it is as fresh as the folders, and nothing of it is written to a
- * workspace. See docs/decisions/home.md.
+ * workspace. It shows at once, as it showed last, while the files are read again, see `useGlimpses`, and a recent
+ * page not read yet keeps its place, see `homeRecents`. See docs/decisions/home.md.
  */
 export const Home: React.FC<THomeProps> = (props) => {
 	const { home, here } = props;
 	const glimpses = useGlimpses(home.workspaces, here?.flush);
 	const recent = recentPages();
 	const recents = homeRecents(recent, home.workspaces, glimpses, RECENT_LIMIT);
-	// Held out of sight, still laid out, until Recently visited can show with the workspaces
-	const isRead = areRecentsRead(recent, home.workspaces, glimpses);
 	const isFirstStart = !home.workspaces.length;
 
 	const open = (path: string): void => {
@@ -86,23 +79,21 @@ export const Home: React.FC<THomeProps> = (props) => {
 					<Welcome home={home} />
 				) : (
 					// A page's column, its sections from the top
-					<div
-						aria-busy={!isRead}
-						className={cn(
-							'mx-auto flex w-full max-w-(--w-page-column) min-w-0 flex-col gap-10 px-12 pt-6 pb-14',
-							!isRead && 'invisible'
-						)}
-					>
+					<div className="mx-auto flex w-full max-w-(--w-page-column) min-w-0 flex-col gap-10 px-12 pt-6 pb-14">
 						{recents.length > 0 ? (
 							<HomeSection label="Recently visited">
-								{recents.map(({ workspace, card }) => (
-									<PageTile
-										key={`${workspace}\n${card.path}`}
-										card={card}
-										workspace={glimpseName(glimpses[workspace], workspace)}
-										onOpen={() => openPage(workspace, card.path)}
-									/>
-								))}
+								{recents.map(({ workspace, path, card }) =>
+									card == null ? (
+										<PendingTile key={`${workspace}\n${path}`} />
+									) : (
+										<PageTile
+											key={`${workspace}\n${path}`}
+											card={card}
+											workspace={glimpseName(glimpses[workspace], workspace)}
+											onOpen={() => openPage(workspace, path)}
+										/>
+									)
+								)}
 							</HomeSection>
 						) : null}
 						<HomeSection label="Workspaces">
@@ -369,6 +360,14 @@ const PageTile: React.FC<{ card: PageCard; workspace: string; onOpen: () => void
 		/>
 	);
 };
+
+/**
+ * The place of a recent page whose workspace Home hasn't read yet: a page's card with nothing on it, as tall as one
+ * with its two lines, so the card that comes takes its place and nothing around it moves
+ */
+const PendingTile: React.FC = () => (
+	<Tile aria-hidden tabIndex={-1} isDisabled title="" meta={['\u00a0', '\u00a0']} />
+);
 
 /** A workspace's name: as its glimpse read it, else its folder's */
 const LOADING: TGlimpseState = { status: 'loading' };

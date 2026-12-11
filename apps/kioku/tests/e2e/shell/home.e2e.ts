@@ -5,6 +5,7 @@ import {
 	createWorkspace,
 	editor,
 	expect,
+	holdCalls,
 	settingsTab,
 	settled,
 	sidebar,
@@ -172,6 +173,45 @@ test.describe('home', () => {
 		});
 		expect(tops.length).toBeGreaterThan(0);
 		expect(new Set(tops).size).toBe(1);
+	});
+
+	test('should show Home at once, its heading, frame and cards on the first frames, the cards as they were last while it reads the workspaces again', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		await expect(editor(page)).toContainText('a plain file in a folder you own');
+		const { chip, recent, workspaces } = home(page);
+		const card = workspaces.getByRole('button', {
+			name: path.basename(workspace.root),
+			exact: true
+		});
+		const welcome = recent.getByRole('button', { name: /Welcome/ });
+
+		// Each time, while the workspaces are read again, a read held here: the first, then again
+		for (const step of ['first', 'again'] as const) {
+			if (step === 'again') {
+				await windowTab(page, 'Welcome').click();
+				await expect(editor(page)).toContainText('a plain file in a folder you own');
+			}
+			const release = await holdCalls(page, 'workspace_glimpse');
+			expect(await shownOnFirstFrames(page, () => chip.click())).toEqual({
+				heading: true,
+				frame: true,
+				cards: true
+			});
+			await expect(card).toBeVisible();
+			if (step === 'first') {
+				// Nothing known of the page yet: its place waits for the read
+				await expect(welcome).toHaveCount(0);
+			} else {
+				// What Home showed last, until the read answers
+				await expect(welcome).toBeVisible();
+			}
+			release();
+			await expect(welcome).toBeVisible();
+		}
 	});
 
 	test("should go back to the tabs as they were from a tab, the open workspace's card and ⌘T, with the sidebar's toggle shared", async ({
@@ -430,3 +470,45 @@ test.describe('home', () => {
 		await expect(chip).not.toHaveAttribute('aria-current');
 	});
 });
+
+/**
+ * What of Home shows by the second frame after `act`, a press on the house: its heading, its frame, the sidebar with the
+ * ways to start, and the cards of its workspaces
+ */
+async function shownOnFirstFrames(
+	page: Page,
+	act: () => Promise<void>
+): Promise<{ heading: boolean; frame: boolean; cards: boolean }> {
+	const seen = await page.evaluateHandle(() => {
+		const state = {
+			frames: 0,
+			shown: null as null | { heading: boolean; frame: boolean; cards: boolean }
+		};
+		const isShown = (element: Element | null | undefined): boolean =>
+			element?.checkVisibility({ visibilityProperty: true }) === true;
+		const tick = (): void => {
+			state.frames += 1;
+			if (state.frames < 2) {
+				requestAnimationFrame(tick);
+				return;
+			}
+			state.shown = {
+				heading: isShown(
+					[...document.querySelectorAll('h1')].find((h) => h.textContent === 'Home')
+				),
+				frame: isShown(document.querySelector('[role="group"][aria-label="Start a workspace"]')),
+				cards: isShown(document.querySelector('section[aria-label="Workspaces"]'))
+			};
+		};
+		window.addEventListener('pointerup', () => requestAnimationFrame(tick), {
+			capture: true,
+			once: true
+		});
+		return state;
+	});
+	await act();
+	await expect.poll(() => seen.evaluate((state) => state.shown)).not.toBeNull();
+	return (
+		(await seen.evaluate((state) => state.shown)) ?? { heading: false, frame: false, cards: false }
+	);
+}
