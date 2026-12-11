@@ -389,7 +389,7 @@ test.describe('property menu', () => {
 		await expect.poll(() => workspace.read(SCHEMA)).toContain('- name: Date\n    type: date');
 	});
 
-	test('should pick a relation’s database by its title, its folder shown only where two share one, as Notion does', async ({
+	test('should pick a relation’s database by its title, with where it is, as Notion does', async ({
 		page,
 		workspace
 	}) => {
@@ -407,8 +407,11 @@ test.describe('property menu', () => {
 		await page.getByRole('combobox', { name: 'Related database' }).click();
 		const options = page.getByRole('option');
 		await expect(options).toHaveCount(2);
-		await expect(options.filter({ hasText: 'archive/old-books' })).toContainText('Reading list');
-		await options.filter({ hasText: /reading-list$/ }).click();
+		// The pages and folders it is in, by their names, not its folder's path
+		const archived = options.filter({ hasText: 'archive' });
+		await expect(archived).toContainText('Reading list');
+		await expect(archived).not.toContainText('old-books');
+		await options.filter({ hasNotText: 'archive' }).click();
 		await expect
 			.poll(() => workspace.read(SCHEMA))
 			.toContain('  - name: Related\n    type: relation\n    database: reading-list\n');

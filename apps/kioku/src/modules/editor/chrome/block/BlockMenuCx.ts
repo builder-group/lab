@@ -27,14 +27,15 @@ export class BlockMenuCx {
 	 * they are one of several selected runs
 	 */
 	open(range: TBlockRange, from: Element | TRect, isMoving = false): void {
+		// The page never scrolls for the menu, its blocks' selection neither: it opens where there is room, beside what
+		// opened it, and its actions scroll inside it
 		if (this.selection.runsFor(range).length === 1) {
-			this.selection.select(range);
+			this.selection.select(range, false);
 		}
 		const opener = from instanceof Element ? from : null;
 		const anchor = from instanceof Element ? from.getBoundingClientRect() : from;
 		const view = this.attached.view;
 		const blocks = view != null ? boxAround(new ViewLayout(view, this.registry), range) : null;
-		// The page never scrolls for the menu: it opens where there is room, and its actions scroll inside it
 		this.$menu.set({
 			range,
 			opener,

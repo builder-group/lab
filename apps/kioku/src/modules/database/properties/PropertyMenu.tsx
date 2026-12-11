@@ -54,7 +54,6 @@ import {
 	calculationNamed,
 	calculationsFor,
 	columnName,
-	databaseChoices,
 	freeName,
 	groupedBy,
 	isDateType,
@@ -81,7 +80,7 @@ import { AddPropertyPopover } from './AddProperty';
 import { DATE_FORMATS, isNumberRollup } from './format';
 import { OPTION_FILL, optionColor, optionStyle } from './option-colors';
 import { OptionBadge, PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
-import { RelatedTo } from './RelatedTo';
+import { RelatedTo, workspaceDatabases } from './RelatedTo';
 
 /**
  * The views and the shown one, with what Rust works out of the shown one: the properties it shows, and a view in
@@ -153,9 +152,10 @@ export interface TSchemaControls {
 export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
 	const { folder, property, properties, schemas, controls, visibility, drag, className } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
+	// A right-click opens the menu, and on its open header closes it, as a click does
 	const openMenu = (event: React.MouseEvent): void => {
 		event.preventDefault();
-		setIsOpen(true);
+		setIsOpen((isOpen) => !isOpen);
 	};
 	const label = (
 		<>
@@ -228,9 +228,10 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 	const { folder, property, properties, schemas, controls, edge, drag, style, className } = props;
 	const name = columnName(property?.name ?? TITLE);
 	const [isOpen, setIsOpen] = React.useState(false);
+	// A right-click opens the menu, and on its open header closes it, as a click does
 	const openMenu = (event: React.MouseEvent): void => {
 		event.preventDefault();
-		setIsOpen(true);
+		setIsOpen((isOpen) => !isOpen);
 	};
 	// Only the type's icon and the name, as Notion's: a sort or filter shows on the toolbar's icons and chips
 	const label = (
@@ -740,8 +741,8 @@ const PropertySettings: React.FC<{
 
 	if (property.type === 'relation') {
 		const target = property.databaseFolder ?? null;
-		// By title and icon, as Notion's, the folder only where two share a title
-		const choices = databaseChoices(schemas.keys(), (f) => workspace.tree.titleOf(f));
+		// By title and icon, as Notion's, with where each is
+		const choices = workspaceDatabases(schemas.keys(), workspace);
 		return (
 			<>
 				<div className={row}>

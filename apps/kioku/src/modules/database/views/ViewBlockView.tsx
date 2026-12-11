@@ -31,7 +31,6 @@ import {
 	type TOpenPress
 } from '../../workspace';
 import {
-	databaseChoices,
 	DEFAULT_VIEW,
 	freeName,
 	viewProblems,
@@ -42,7 +41,7 @@ import {
 import { DatabaseContent } from '../DatabaseContent';
 import { openFilterChip, openFilters, useChipBar } from '../filters/FilterBar';
 import type { TDatabaseControls, TLinkedViews, TViews } from '../properties/PropertyMenu';
-import { databaseItem, isNamed } from '../properties/RelatedTo';
+import { databaseItem, isNamed, workspaceDatabases } from '../properties/RelatedTo';
 import { NewRowButton } from '../rows/NewRowButton';
 import { useViewRows } from '../rows/use-view-rows';
 import {
@@ -122,13 +121,21 @@ interface TBlockProps<GBlock extends TViewBlock> extends TViewBlockViewProps {
 const InlineDatabase: React.FC<TBlockProps<Extract<TViewBlock, { kind: 'database' }>>> = (
 	props
 ) => {
-	const { block, schemas } = props;
+	const { block, schemas, onStarted } = props;
 	const { database } = block;
+	const workspace = useWorkspace();
 	const named = useDatabaseFolders([database], schemas);
 	const folder = folderOf(database, named);
 	const read = useDatabaseSchema(folder ?? '');
 	const schema = folder == null ? null : (read.schema ?? schemas.get(folder) ?? null);
 	const state = useDatabaseViews(folder ?? '', schema?.views ?? null, read.edit);
+	const isShown = schema != null;
+	// One just made from Database - Inline takes the caret in its title as it shows
+	React.useEffect(() => {
+		if (folder != null && isShown && workspace.maker.takeNaming(folder)) {
+			onStarted({ kind: 'naming' });
+		}
+	}, [folder, isShown, workspace, onStarted]);
 
 	if (folder == null || schema == null) {
 		return <MissingDatabase {...props} database={database} isLoading={named == null} />;
@@ -220,7 +227,7 @@ const LinkedView: React.FC<TBlockProps<Extract<TViewBlock, { kind: 'views' }>>> 
 			/>
 			{isAddingOther && !readOnly ? (
 				<OtherDatabasePicker
-					choices={databaseChoices(schemas.keys(), (f) => workspace.tree.titleOf(f))}
+					choices={workspaceDatabases(schemas.keys(), workspace)}
 					anchor={anchor}
 					onPick={onPickOther}
 					onClose={() => setIsAddingOther(false)}
@@ -618,7 +625,7 @@ const OtherDatabasePicker: React.FC<TOtherDatabasePickerProps> = (props) => {
 };
 
 interface TOtherDatabasePickerProps {
-	/** The databases, by title, see `databaseChoices` */
+	/** The databases, by title, see `workspaceDatabases` */
 	choices: TDatabaseChoice[];
 	anchor: () => Element | null;
 	onPick: (folder: string) => void;
@@ -706,7 +713,7 @@ const MissingDatabase: React.FC<TMissingDatabaseProps> = (props) => {
 	return (
 		<DatabasePicker
 			// By title and icon, as Notion's "Link to a database" lists them
-			choices={databaseChoices(schemas.keys(), (f) => workspace.tree.titleOf(f))}
+			choices={workspaceDatabases(schemas.keys(), workspace)}
 			label={
 				missing != null && isLinking === false
 					? `No database named “${missing}”`
@@ -767,21 +774,22 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 	const [query, setQuery] = React.useState('');
 	const typed = query.trim();
 	const named = typed === '' ? '' : ` “${typed}”`;
+	const newLabel = typed === '' ? 'New empty database' : `New database${named}`;
 	const making: TSearchListItem<string> = {
 		value: NEW_DATABASE,
-		label: `New database${named}`,
+		label: newLabel,
 		content: (
 			<>
 				<PlusIcon />
-				{`New database${named}`}
+				{newLabel}
 			</>
 		)
 	};
 	const linking = choices
 		.filter((c) => isNamed(c, query))
-		.map((c): TSearchListItem<string> => ({ ...databaseItem(c), group: 'Link to a database' }));
-	const isLinkFirst = isLinking || typed !== '';
-	const items = isLinkFirst ? [...linking, making] : [making, ...linking];
+		.map((c): TSearchListItem<string> => ({ ...databaseItem(c), group: 'Existing databases' }));
+	// As Notion's: a new one first, and the databases that match what is typed before one named for it
+	const items = typed !== '' ? [...linking, making] : [making, ...linking];
 	return (
 		<section
 			aria-label="View block"
@@ -827,11 +835,11 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 const NEW_DATABASE = '\u0000new';
 
 interface TDatabasePickerProps {
-	/** The databases to link to, by title, see `databaseChoices` */
+	/** The databases to link to, by title, see `workspaceDatabases` */
 	choices: TDatabaseChoice[];
 	/** What it is for, or why it shows */
 	label: string;
-	/** A linked view, which offers the databases there are before a new one */
+	/** A linked view, whose field searches the databases there are rather than naming a new one */
 	isLinking: boolean;
 	/** Its field takes the caret as it shows */
 	isFocused: boolean;

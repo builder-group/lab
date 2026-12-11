@@ -4,7 +4,7 @@ import { PopupSurface } from '@/components';
 import { commands, type PageGlimpse } from '@/environment';
 import { cn } from '@/lib';
 import { PAGE_PREVIEW_CARD, type TPagePreviewAt, type TPagePreviewProps } from '../editor';
-import { pageAncestors, PageIcon, useShownTitle, useWorkspace } from '../workspace';
+import { PageIcon, pagePlace, useShownTitle, useWorkspace } from '../workspace';
 
 /**
  * Notion's preview of a page, under a link to it while the pointer rests there: the page's icon, where it is, its
@@ -103,16 +103,14 @@ function useGlimpse(host: string, link: string): PageGlimpse | null {
 }
 
 /**
- * The page's icon, the pages and folders it is in, first and last with "…" between, as Notion's, and its title, up to
+ * The page's icon, the pages and folders it is in, see `pagePlace`, and its title, up to
  * two lines in the card, each part its own height so none is squeezed by what follows it
  */
 export const PreviewHead: React.FC<{ path: string; isLarge?: boolean }> = (props) => {
 	const { path, isLarge = false } = props;
 	const workspace = useWorkspace();
 	const title = useShownTitle(path, workspace.tree.pageTitle(path));
-	const ancestors = pageAncestors(path, workspace.tree).map((a) => a.title);
-	const where =
-		ancestors.length > 2 ? [ancestors[0], '…', ancestors[ancestors.length - 1]] : ancestors;
+	const where = pagePlace(path, workspace.tree);
 	return (
 		<>
 			<PageIcon
@@ -120,9 +118,7 @@ export const PreviewHead: React.FC<{ path: string; isLarge?: boolean }> = (props
 				size={isLarge ? 'title' : 'row'}
 				className={cn('shrink-0', !isLarge && 'size-icon-xl')}
 			/>
-			{where.length > 0 ? (
-				<p className="text-subtle mt-1 shrink-0 truncate text-xs">{where.join(' / ')}</p>
-			) : null}
+			{where !== '' ? <p className="text-subtle mt-1 shrink-0 truncate text-xs">{where}</p> : null}
 			<p
 				data-preview-title=""
 				className={cn(

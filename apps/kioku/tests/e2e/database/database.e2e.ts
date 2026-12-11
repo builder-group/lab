@@ -381,6 +381,47 @@ test.describe('databases', () => {
 		await expect.poll(() => x(header('Name'))).toBe(nameAt - 60);
 	});
 
+	test('should draw one shadow down the frozen columns’ edge, from the header to the last row, while the rows scroll under them, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		await page.setViewportSize({ width: 1000, height: 720 });
+		await playground.open(page);
+		await openDatabase(page, 'Projects');
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		const name = grid.getByRole('columnheader', { name: 'Name', exact: true });
+		await expect(name).toBeVisible();
+		// What draws a shadow in the table, its header and rows
+		const shadows = (): Promise<{ top: number; bottom: number; right: number }[]> =>
+			grid.locator('xpath=..').evaluate((table) =>
+				[...table.querySelectorAll('*')]
+					.filter(
+						(element) =>
+							getComputedStyle(element).boxShadow !== 'none' &&
+							element.checkVisibility({ opacityProperty: true })
+					)
+					.map((element) => {
+						const { top, bottom, right } = element.getBoundingClientRect();
+						return { top, bottom, right };
+					})
+			);
+		await expect.poll(shadows).toEqual([]);
+
+		await grid.locator('[data-slot="table-scroll"]').evaluate((element) => {
+			element.scrollLeft = 200;
+		});
+		await expect.poll(async () => (await shadows()).length).toBe(1);
+		const [edge] = await shadows();
+		const head = await box(name);
+		const last = await box(grid.getByRole('row').last());
+		// Under the rows, New page has none
+		const foot = await box(page.getByRole('main').getByText('New page', { exact: true }));
+		expect(edge?.top).toBeLessThanOrEqual(head.y);
+		expect(edge?.bottom).toBeGreaterThanOrEqual(last.y + last.height - 1);
+		expect(edge?.bottom).toBeLessThanOrEqual(foot.y);
+		expect(Math.abs((edge?.right ?? 0) - (head.x + head.width))).toBeLessThan(1);
+	});
+
 	test('should keep each header over its column however a wide table scrolls sideways: focus, the wheel or the keys', async ({
 		page,
 		playground

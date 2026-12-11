@@ -30,6 +30,17 @@ export function pageAncestors(path: string, files: TAncestorFiles): TAncestor[] 
 }
 
 /**
+ * Where the page or database at `path` is, as a picker or a preview says it under its name, as Notion's: the pages and
+ * folders above it, the first and last with "…" between, "" at the top
+ */
+export function pagePlace(path: string, files: TAncestorFiles): string {
+	const ancestors = pageAncestors(path, files).map((a) => a.title);
+	const shown =
+		ancestors.length > 2 ? [ancestors[0], '…', ancestors[ancestors.length - 1]] : ancestors;
+	return shown.join(' / ');
+}
+
+/**
  * A folder as a breadcrumb names it: a database's folder by the database's title, the folder of a page's subpages by
  * that page's title, else by its name. Every list that names a folder or a page's parent says it this way: crumbs,
  * ⌘K, the pickers, Changes and History.

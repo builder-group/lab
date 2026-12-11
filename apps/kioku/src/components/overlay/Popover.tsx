@@ -25,34 +25,91 @@ import { Row, SUBMENU_DELAY, SUBMENU_OFFSET, SubmenuTrailing, type TRowIntent } 
 import { useSubmenuAim, type TSubmenuAim } from './submenu-aim';
 
 /**
- * A floating panel opened by its trigger. Closes on a click outside, Escape or a press on what opened it: its
- * `PopoverTrigger`, or where the caller keeps `open`, its `opener`, see `TPopupOpener`.
+ * A floating panel opened by its trigger. Closes on a click or a right-click outside, Escape or a press on what opened
+ * it: its `PopoverTrigger`, or where the caller keeps `open`, its `opener`, see `TPopupOpener`.
  */
 export const Popover: React.FC<TPopoverProps> = (props) => {
 	const { opener, actionsRef, onOpenChange, ...rest } = props;
 	const ownRef = React.useRef<PopoverPrimitive.Root.Actions | null>(null);
 	const popupRef = actionsRef ?? ownRef;
-	usePopupOpener(opener, props.open === true, () => popupRef.current?.close());
+	const close = (): void => popupRef.current?.close();
+	usePopupOpener(opener, props.open === true, close);
+	const markInside = useContextMenuOutside(close);
 	return (
-		<PopoverPrimitive.Root
-			{...rest}
-			actionsRef={popupRef}
-			onOpenChange={(isOpen, details) => {
-				const change = (): void => onOpenChange?.(isOpen, details);
-				if (!isOpen && details.reason === 'focus-out') {
-					// Base UI closes before React hears that focus left, so a popover its caller takes away at once would
-					// go with the field that was left, and what it keeps as it is left would be lost
-					window.setTimeout(change);
-					return;
-				}
-				if (!isOpen && details.reason === 'imperative-action') {
-					leaveField();
-				}
-				change();
-			}}
-		/>
+		<PopoverInsideContext value={markInside}>
+			<PopoverPrimitive.Root
+				{...rest}
+				actionsRef={popupRef}
+				onOpenChange={(isOpen, details) => {
+					const change = (): void => onOpenChange?.(isOpen, details);
+					if (!isOpen && details.reason === 'focus-out') {
+						// Base UI closes before React hears that focus left, so a popover its caller takes away at once would
+						// go with the field that was left, and what it keeps as it is left would be lost
+						window.setTimeout(change);
+						return;
+					}
+					if (!isOpen && details.reason === 'imperative-action') {
+						leaveField();
+					}
+					change();
+				}}
+			/>
+		</PopoverInsideContext>
 	);
 };
+
+/**
+ * Marks a right-click as inside the popover, or the submenu, that a `PopoverContent` is the popup of, or on its
+ * `PopoverTrigger`, so it doesn't close it, see `useContextMenuOutside`
+ */
+const PopoverInsideContext = React.createContext<(() => void) | null>(null);
+
+/**
+ * Closes a popover on a right-click outside it and the popups it opened, as a click outside does, so a right-click on
+ * another column's header leaves one menu open, as in Notion and on a Mac. Base UI's popover closes only on an outside
+ * `click`, which a right-click doesn't make; its menus close on any press. A popup opened from inside, such as a
+ * submenu or a select's list, is portaled elsewhere in the page but is inside in React, whose events reach the popover
+ * from it. Gives what marks a right-click inside, for the popup's and its trigger's `onContextMenuCapture`.
+ */
+function useContextMenuOutside(close: (() => void) | null): () => void {
+	const closeRef = React.useRef(close);
+	React.useLayoutEffect(() => {
+		closeRef.current = close;
+	});
+	const insideRef = React.useRef(false);
+	const isClosable = close != null;
+	React.useEffect(() => {
+		if (!isClosable) {
+			return;
+		}
+		// What hears the right-click on its target, until it has or the next right-click starts
+		let pending: AbortController | null = null;
+		const onContextMenu = (event: MouseEvent): void => {
+			pending?.abort();
+			pending = new AbortController();
+			insideRef.current = false;
+			// React hears the event at its root, after the document and before the target, so by the target the popup
+			// has marked a right-click inside
+			event.target?.addEventListener(
+				'contextmenu',
+				() => {
+					if (!insideRef.current) {
+						closeRef.current?.();
+					}
+				},
+				{ once: true, signal: pending.signal }
+			);
+		};
+		document.addEventListener('contextmenu', onContextMenu, true);
+		return () => {
+			pending?.abort();
+			document.removeEventListener('contextmenu', onContextMenu, true);
+		};
+	}, [isClosable]);
+	return React.useCallback(() => {
+		insideRef.current = true;
+	}, []);
+}
 
 /**
  * Takes focus out of a popover's field as a press on its opener closes it, which keeps focus where it is, so a field
@@ -67,9 +124,24 @@ function leaveField(): void {
 
 export type TPopoverProps = TWithOpener<PopoverPrimitive.Root.Props>;
 
+/**
+ * What opens a popover. A right-click on it doesn't count as outside, so one that opens the popover on a right-click
+ * too, such as a column's header, can close it again, as its click does
+ */
 export const PopoverTrigger: React.FC<TPopoverTriggerProps> = (props) => {
-	const { isDisabled, ...rest } = props;
-	return <PopoverPrimitive.Trigger data-slot="popover-trigger" disabled={isDisabled} {...rest} />;
+	const { isDisabled, onContextMenuCapture, ...rest } = props;
+	const markInside = React.use(PopoverInsideContext);
+	return (
+		<PopoverPrimitive.Trigger
+			data-slot="popover-trigger"
+			disabled={isDisabled}
+			onContextMenuCapture={(event) => {
+				markInside?.();
+				onContextMenuCapture?.(event);
+			}}
+			{...rest}
+		/>
+	);
 };
 
 export type TPopoverTriggerProps = TWithIsDisabled<PopoverPrimitive.Trigger.Props>;
@@ -97,11 +169,13 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 		className,
 		children,
 		onKeyDown,
+		onContextMenuCapture,
 		ref,
 		...rest
 	} = props;
 	const focusReturn = useFocusReturn();
 	const submenus = useSubmenuGroup();
+	const markInside = React.use(PopoverInsideContext);
 	const popupRef = React.useRef<HTMLDivElement | null>(null);
 	const wholeRows = useWholeRowLists();
 	const setPopup = React.useCallback(
@@ -162,6 +236,10 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 					onKeyDown={(event) => {
 						onKeyDown?.(event);
 						moveAmongRows(event);
+					}}
+					onContextMenuCapture={(event) => {
+						markInside?.();
+						onContextMenuCapture?.(event);
 					}}
 					{...rest}
 				>
@@ -453,21 +531,24 @@ export const PopoverSubmenu: React.FC<{ children: React.ReactNode }> = (props) =
 	const isOpen = group.open?.id === id;
 	const reason = isOpen ? (group.open?.reason ?? 'press') : 'press';
 	const submenu = React.useMemo(() => ({ reason, group, id, triggerRef }), [reason, group, id]);
+	const markInside = useContextMenuOutside(() => group.hide(id));
 	return (
 		<SubmenuContext value={submenu}>
-			<PopoverPrimitive.Root
-				open={isOpen}
-				onOpenChange={(next, details) => {
-					if (next || (details.reason === 'trigger-press' && reason === 'hover')) {
-						// A click on a row whose submenu a hover opened keeps it, now with the keys
-						group.show(id, 'press');
-					} else {
-						group.hide(id);
-					}
-				}}
-			>
-				{children}
-			</PopoverPrimitive.Root>
+			<PopoverInsideContext value={markInside}>
+				<PopoverPrimitive.Root
+					open={isOpen}
+					onOpenChange={(next, details) => {
+						if (next || (details.reason === 'trigger-press' && reason === 'hover')) {
+							// A click on a row whose submenu a hover opened keeps it, now with the keys
+							group.show(id, 'press');
+						} else {
+							group.hide(id);
+						}
+					}}
+				>
+					{children}
+				</PopoverPrimitive.Root>
+			</PopoverInsideContext>
 		</SubmenuContext>
 	);
 };

@@ -13,7 +13,7 @@ import {
 } from '../test';
 
 test.describe('new databases', () => {
-	test('should make a database in the page from /database, named as typed, and show it there @smoke', async ({
+	test('should make a database in the page from /database at once, named in its title, and show it there @smoke', async ({
 		page,
 		workspace
 	}) => {
@@ -25,11 +25,10 @@ test.describe('new databases', () => {
 		await page.keyboard.type('/database');
 		await page.keyboard.press('Enter');
 
-		// Notion's panel: a new database, in the page or as a page, or a link to one there is
-		const picker = page.getByRole('region', { name: 'View block' });
-		await expect(picker.getByRole('option', { name: 'New database' })).toBeVisible();
-		// Matches Notion: a database to link to by its title, not its folder
-		await expect(picker.getByRole('option', { name: 'Reading list' })).toBeVisible();
+		// Matches Notion: Database - Inline puts an empty database in at once, its title taking the caret, with no
+		// panel to pick from
+		await expect(page.getByRole('textbox', { name: 'Database title' })).toBeFocused();
+		await expect(page.getByRole('region', { name: 'View block' })).toHaveCount(0);
 		await page.keyboard.type('Pantry');
 		await page.keyboard.press('Enter');
 
@@ -44,34 +43,37 @@ test.describe('new databases', () => {
 			.toContain('```kioku.view@1\ndatabase: welcome/pantry\n```');
 	});
 
-	test('should offer the databases there are before a new one, for what is typed and for a linked view', async ({
+	test('should offer a new empty database, then the databases there are, in a linked view, as Notion does', async ({
 		page,
 		workspace
 	}) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
-		await editor(page).getByText('The pantry still has one jar of marmalade.').click();
-		await page.keyboard.press('End');
-		await page.keyboard.press('Enter');
-		await page.keyboard.type('/database');
-		await page.keyboard.press('Enter');
+		const text = editor(page).getByText('The pantry still has one jar of marmalade.');
+		const linkedViewHere = async (): Promise<void> => {
+			await text.click();
+			await page.keyboard.press('End');
+			await page.keyboard.press('Enter');
+			await page.keyboard.type('/linked');
+			await expect(page.getByRole('option').first()).toContainText('Linked view of database');
+			await page.keyboard.press('Enter');
+		};
+
+		// Notion's Linked view of data source: a new empty one first, then the databases there are, and those that
+		// match what is typed before a new one named for it
+		await linkedViewHere();
 		const picker = page.getByRole('region', { name: 'View block' });
 		const options = picker.getByRole('option');
-		await expect(options.first()).toHaveAccessibleName('New database');
+		await expect(picker).toContainText('Linked view of database');
+		await expect(options.first()).toHaveAccessibleName('New empty database');
+		await expect(picker.getByText('Existing databases')).toBeVisible();
 		await page.keyboard.type('read');
 		await expect(options).toHaveText(['Reading list', 'New database “read”']);
 		await picker.getByRole('button', { name: 'Delete' }).click();
 		await expect(picker).toHaveCount(0);
 
-		// Notion's Linked view of data source: the databases first, and a pick links that one
-		await editor(page).getByText('The pantry still has one jar of marmalade.').click();
-		await page.keyboard.press('End');
-		await page.keyboard.press('Enter');
-		await page.keyboard.type('/linked');
-		await expect(page.getByRole('option').first()).toContainText('Linked view of database');
-		await page.keyboard.press('Enter');
-		await expect(picker).toContainText('Linked view of database');
-		await expect(options.last()).toHaveAccessibleName('New database');
+		// A pick links that one
+		await linkedViewHere();
 		await page.keyboard.type('reading');
 		await page.keyboard.press('Enter');
 		const view = page.getByRole('region', { name: /^Reading list · / });
@@ -100,6 +102,29 @@ test.describe('new databases', () => {
 			);
 	});
 
+	test('should make a linked view a database of its own from its New empty database, its title taking the caret', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		await editor(page).getByText('The pantry still has one jar of marmalade.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/linked');
+		await page.keyboard.press('Enter');
+		await page
+			.getByRole('region', { name: 'View block' })
+			.getByRole('option', { name: 'New empty database' })
+			.click();
+		await expect(page.getByRole('textbox', { name: 'Database title' })).toBeFocused();
+		await page.keyboard.type('Larder');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read('welcome.md'))
+			.toContain('```kioku.view@1\ndatabase: welcome/larder\n```');
+	});
+
 	test('should name a database made in the page in its title, with its + and no tab repeating its view, as Notion does', async ({
 		page,
 		workspace
@@ -110,9 +135,6 @@ test.describe('new databases', () => {
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('/database');
-		await page.keyboard.press('Enter');
-		const picker = page.getByRole('region', { name: 'View block' });
-		await expect(picker.getByRole('option', { name: 'New database' })).toBeVisible();
 		await page.keyboard.press('Enter');
 
 		// The title takes the caret, and naming it renames the database the block shows. Named as soon as the caret is
@@ -171,8 +193,6 @@ test.describe('new databases', () => {
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('/database');
-		await page.keyboard.press('Enter');
-		await expect(page.getByRole('option', { name: 'New database' })).toBeVisible();
 		await page.keyboard.press('Enter');
 		const title = page.getByRole('textbox', { name: 'Database title' });
 		await expect(title).toBeFocused();

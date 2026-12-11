@@ -81,13 +81,21 @@ export class BlockRegistry {
 		return spec;
 	}
 
-	/** The spec, the attributes and the settings a `/` menu id, such as `h2`, stands for */
-	slash(
-		id: string
-	): { spec: TBlockDefinition; attrs: TBlockAttrs; source: string | undefined } | null {
+	/** The spec, the attributes and the settings a `/` menu id, such as `h2`, stands for, and what is made for it */
+	slash(id: string): {
+		spec: TBlockDefinition;
+		attrs: TBlockAttrs;
+		source: string | undefined;
+		makes: TSlashEntry['makes'];
+	} | null {
 		const found = this.bySlash.get(id);
 		return found != null
-			? { spec: found.spec, attrs: found.entry.attrs ?? {}, source: found.entry.source }
+			? {
+					spec: found.spec,
+					attrs: found.entry.attrs ?? {},
+					source: found.entry.source,
+					makes: found.entry.makes
+				}
 			: null;
 	}
 

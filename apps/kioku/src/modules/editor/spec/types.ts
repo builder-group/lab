@@ -174,6 +174,11 @@ export interface TSlashEntry {
 	attrs?: TBlockAttrs;
 	/** What the settings of a block without a line start with, such as a database view's YAML */
 	source?: string;
+	/**
+	 * What the host makes first, whose settings the block then takes in place of `source`, such as Database - Inline's
+	 * new database, see `TBlockChromeHost.createSubPage`
+	 */
+	makes?: TSubPageKind;
 	/** The Markdown shortcut shown on the right */
 	hint?: string;
 	/** What it is in one short sentence, shown beside its row once that rests, where the label alone doesn't say it */
