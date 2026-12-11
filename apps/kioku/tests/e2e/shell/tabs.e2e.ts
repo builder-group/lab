@@ -81,8 +81,7 @@ test.describe('tabs', () => {
 			await page.getByRole('menuitem', { name: 'Open as full page' }).click(command);
 		}, 'Piranesi');
 		await opensBehind(async () => {
-			await row.hover();
-			await row.getByRole('button', { name: 'Open', exact: true }).click();
+			await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }));
 			await page.getByRole('button', { name: 'Open as full page' }).click(command);
 			await page.keyboard.press('Escape');
 		}, 'Piranesi');

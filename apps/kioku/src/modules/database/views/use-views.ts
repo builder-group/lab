@@ -12,29 +12,69 @@ import { $shownViews, shownView, showView } from './shown-view';
 const SAVE_DELAY_MS = 400;
 
 /**
- * The views of a database and the one shown. Changes show at once and reach database.yaml shortly after, as edits
- * Rust makes (`DatabaseEdit`), so they are versioned and agents see them. The shown view is remembered per database
- * on this device, and follows a view picked in the sidebar (`showView`).
+ * The views of a database and the one shown, see `useSavedViews`. The shown view is remembered per database on this
+ * device, and follows a view picked in the sidebar (`showView`).
  */
 export function useViews(
 	folder: string,
 	schema: TDatabaseSchema | null,
 	edit: (edit: DatabaseEdit) => Promise<unknown>
 ): TViewsState {
-	const workspace = useWorkspace();
-	const { root } = workspace;
-	const [pending, setPending] = React.useState<TView[] | null>(null);
+	const { root } = useWorkspace();
+	const saved = useSavedViews(folder, schema, edit);
+	const { views } = saved;
 	const activeName = useCompute($shownViews, () => shownView(root, folder), [root, folder]);
+	const activeIndex = Math.max(
+		0,
+		views.findIndex((v) => v.name === activeName)
+	);
+	const select = (name: string): void => showView(root, folder, name);
+	const view = views[activeIndex] ?? DEFAULT_VIEW;
+	return {
+		views,
+		view,
+		layout: layoutOf(view),
+		activeIndex,
+		select,
+		flush: saved.flush,
+		updateView: (change) => saved.update(activeIndex, change),
+		addView: (base, like) => {
+			const name = saved.add(base, like);
+			select(name);
+			return name;
+		},
+		renameView: (index, name) => {
+			const renamed = saved.rename(index, name);
+			if (renamed != null && index === activeIndex) {
+				select(renamed);
+			}
+		},
+		removeView: (index) => {
+			const next = saved.remove(index);
+			if (next != null) {
+				select(next.name);
+			}
+		}
+	};
+}
+
+/**
+ * The saved views of a database and what changes them, for its page and for a block that is the database in a page.
+ * Changes show at once and reach database.yaml shortly after, as edits Rust makes (`DatabaseEdit`), so they are
+ * versioned and agents see them.
+ */
+export function useSavedViews(
+	folder: string,
+	schema: TDatabaseSchema | null,
+	edit: (edit: DatabaseEdit) => Promise<unknown>
+): TSavedViews {
+	const [pending, setPending] = React.useState<TView[] | null>(null);
 	// Edits waiting to be sent, in order, each naming a view as the file has it once those before it are made
 	const queueRef = React.useRef<DatabaseEdit[]>([]);
 	const timerRef = React.useRef<number | undefined>(undefined);
 	const savingRef = React.useRef<Promise<void>>(Promise.resolve());
 
 	const views = pending ?? schema?.views ?? [DEFAULT_VIEW];
-	const activeIndex = Math.max(
-		0,
-		views.findIndex((v) => v.name === activeName)
-	);
 
 	const flush = React.useCallback((): Promise<void> => {
 		window.clearTimeout(timerRef.current);
@@ -80,8 +120,6 @@ export function useViews(
 		timerRef.current = window.setTimeout(() => void flush(), SAVE_DELAY_MS);
 	};
 
-	const select = (name: string): void => showView(root, folder, name);
-
 	const update = (index: number, change: (view: TView) => TView): void => {
 		const before = views[index];
 		if (before == null) {
@@ -98,48 +136,53 @@ export function useViews(
 		);
 	};
 
-	const view = views[activeIndex] ?? DEFAULT_VIEW;
 	return {
 		views,
-		view,
-		layout: layoutOf(view),
-		activeIndex,
-		select,
 		flush,
-		updateView: (change) => update(activeIndex, change),
-		addView: (base, like) => {
+		update,
+		add: (base, like) => {
 			const taken = views.map((v) => v.name);
 			const name = freeName(taken, base?.name ?? 'New view');
 			const from = views.find((v) => v.name === like) ?? DEFAULT_VIEW;
 			const added = { ...(base ?? DEFAULT_VIEW), name };
 			const { name: _name, ...patch } = viewPatch(from, added);
 			send([...views, added], { kind: 'addView', name, like: like ?? null, patch });
-			select(name);
 			return name;
 		},
-		renameView: (index, name) => {
+		rename: (index, name) => {
 			const view = views[index];
 			const trimmed = name.trim();
 			if (view == null || trimmed === '' || trimmed === view.name) {
-				return;
+				return null;
 			}
 			const taken = views.map((v) => v.name);
 			const unique = freeName(taken, trimmed);
 			update(index, (v) => ({ ...v, name: unique }));
-			if (index === activeIndex) {
-				select(unique);
-			}
+			return unique;
 		},
-		removeView: (index) => {
+		remove: (index) => {
 			const removed = views[index];
 			if (views.length <= 1 || removed == null) {
-				return;
+				return null;
 			}
 			const next = views.filter((_v, i) => i !== index);
 			send(next, { kind: 'removeView', name: removed.name });
-			select(next[Math.min(index, next.length - 1)]?.name ?? DEFAULT_VIEW.name);
+			return next[Math.min(index, next.length - 1)] ?? null;
 		}
 	};
+}
+
+export interface TSavedViews {
+	views: TView[];
+	/** Sends the changes still waiting, resolving once they are written */
+	flush: () => Promise<void>;
+	update: (index: number, change: (view: TView) => TView) => void;
+	/** Adds a view, `base` or a copy of the view `like`, and returns its name */
+	add: (base?: TView, like?: string) => string;
+	/** Renames a view, and returns the name it got, `null` when it keeps its own */
+	rename: (index: number, name: string) => string | null;
+	/** Removes a view but the last one, and returns the one to show in its place */
+	remove: (index: number) => TView | null;
 }
 
 /** The settings `after` changes from `before`, a setting it has none of as `null`, which takes it out */
@@ -181,6 +224,8 @@ interface TViewsState {
 	removeView: (index: number) => void;
 	/** The database's saved view a view block shows, whose filters hide rows under the block's own */
 	saved?: TSavedView;
+	/** The one shown is every row rather than a view of its own, so it has no name to change */
+	isEveryRow?: boolean;
 }
 
 /** A saved view shown through a view block, which can't change it */

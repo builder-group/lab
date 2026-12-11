@@ -87,7 +87,6 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		count,
 		countLabel,
 		chips,
-		canEditViews = true,
 		isCompact = false,
 		title,
 		titleSwitch,
@@ -112,14 +111,30 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	// does, which saves a row per view on a dashboard. A folded one keeps the name above, where it has its whole
 	// width rather than ending in an ellipsis beside the controls, and a narrow one's tab names the view.
 	const isTitleRow = title != null && views.views.length === 1 && !isFolded;
+	const [renaming, setRenaming] = React.useState<number | null>(null);
+	// Notion's + for a view, after the name under the pointer while no row of tabs holds it, and in the narrowest
+	// columns, whose row the shown view's tab takes
+	const addByTitle =
+		!isReadOnly && title != null && (isNarrow || views.views.length === 1) ? (
+			<AddView
+				views={views}
+				onAdded={setRenaming}
+				className="opacity-0 group-hover/title:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100"
+			/>
+		) : null;
 
 	return (
 		<>
-			{isTitleRow ? null : title}
+			{isTitleRow || title == null ? null : (
+				<div className="group/title flex min-w-0 items-center gap-1">
+					{title}
+					{addByTitle}
+				</div>
+			)}
 			<div
 				ref={barRef}
 				className={cn(
-					'flex min-w-0 items-center gap-1',
+					'group/title flex min-w-0 items-center gap-1',
 					// A line under the tabs, unless the layout draws its own along its top, as a table's header does
 					!views.layout.hasTopLine && 'border-separator border-b-[0.5px]',
 					isTitleRow || !isCompact ? 'h-(--h-view-bar)' : 'h-(--h-view-bar-compact)',
@@ -128,9 +143,19 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 				)}
 			>
 				{isTitleRow ? (
-					<div className="flex min-w-0 flex-1 items-center">{title}</div>
+					<div className="flex min-w-0 flex-1 items-center gap-1">
+						{title}
+						{addByTitle}
+					</div>
 				) : hasTabs ? (
-					<ViewTabs views={views} canEdit={canEditViews && !isReadOnly} toolbarOf={toolbarOf} />
+					<ViewTabs
+						views={views}
+						canEdit={!isReadOnly}
+						canAdd={!isReadOnly && addByTitle == null}
+						renaming={renaming}
+						onRenaming={setRenaming}
+						toolbarOf={toolbarOf}
+					/>
 				) : (
 					<span className="flex-1" />
 				)}
@@ -434,8 +459,6 @@ interface TViewBarProps {
 	countLabel: string;
 	/** The chip row under the bar, with the shown view's filters and sorts */
 	chips: TChipBar;
-	/** Whether views can be added, renamed and deleted here; a view block only picks one */
-	canEditViews?: boolean;
 	/** A 36px bar for a view inside a page */
 	isCompact?: boolean;
 	/**
@@ -580,7 +603,7 @@ const LayoutRadio: React.FC<{ views: TViews }> = (props) => {
 	);
 };
 
-const LayoutIcon: React.FC<{ view: TView }> = (props) => {
+export const LayoutIcon: React.FC<{ view: TView }> = (props) => {
 	const Icon = layoutOf(props.view).icon;
 	return <Icon />;
 };
@@ -588,11 +611,20 @@ const LayoutIcon: React.FC<{ view: TView }> = (props) => {
 // The gap between tabs, for fitting them
 const TAB_GAP = 2;
 
-const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }> = (props) => {
-	const { views, canEdit, toolbarOf } = props;
-	const [renaming, setRenaming] = React.useState<number | null>(null);
-	const [isAddingView, setIsAddingView] = React.useState(false);
-	useToolbarAsk(canEdit ? toolbarOf : undefined, 'add-view', () => setIsAddingView(true));
+interface TViewTabsProps {
+	views: TViews;
+	canEdit: boolean;
+	/** Whether the + that adds a view follows the tabs */
+	canAdd: boolean;
+	/** The tab whose name is typed, by its place */
+	renaming: number | null;
+	onRenaming: (index: number | null) => void;
+	/** The database's folder on its own page, whose Add a view ⌘K can open, see `askToolbar` */
+	toolbarOf?: string;
+}
+
+const ViewTabs: React.FC<TViewTabsProps> = (props) => {
+	const { views, canEdit, canAdd, renaming, onRenaming, toolbarOf } = props;
 	const rowRef = React.useRef<HTMLDivElement>(null);
 	const measureRef = React.useRef<HTMLDivElement>(null);
 	const [fit, setFit] = React.useState<TTabFit | null>(null);
@@ -610,14 +642,14 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 			const children = Array.from(measure.children) as HTMLElement[];
 			const more = children.pop()?.offsetWidth ?? 0;
 			const widths = children.map((child) => child.offsetWidth);
-			const available = row.clientWidth - (canEdit ? ADD_VIEW + TAB_GAP : 0);
+			const available = row.clientWidth - (canAdd ? ADD_VIEW + TAB_GAP : 0);
 			setFit(fitTabs(widths, views.activeIndex, available, more));
 		};
 		update();
 		const observer = new ResizeObserver(update);
 		observer.observe(row);
 		return () => observer.disconnect();
-	}, [names, canEdit, views.activeIndex]);
+	}, [names, canAdd, views.activeIndex]);
 
 	const shownTabs = fit?.tabs ?? views.views.map((_view, i) => i);
 	const isFolded = fit?.isFolded === true;
@@ -664,7 +696,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 							onFocus={(e) => e.currentTarget.select()}
 							onBlur={(e) => {
 								views.renameView(i, e.currentTarget.value);
-								setRenaming(null);
+								onRenaming(null);
 							}}
 							onKeyDown={(e) => {
 								// Escape keeps the typed name too, as every inline field does
@@ -677,8 +709,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 						/>
 					);
 				}
-				if (isActive && !canEdit) {
-					// A view block switches only its layout, which its block keeps
+				if (isActive && (!canEdit || views.isEveryRow === true)) {
 					return (
 						<Menu key={view.name}>
 							<MenuTrigger data-current="" className={cn(TAB, 'min-w-0')}>
@@ -720,7 +751,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 							{isFolded ? <FoldedViews views={views} hidden={hidden} /> : null}
 							<LayoutRadio views={views} />
 							<MenuSeparator />
-							<MenuItem onClick={() => setRenaming(views.activeIndex)}>
+							<MenuItem onClick={() => onRenaming(views.activeIndex)}>
 								<PencilIcon />
 								Rename
 							</MenuItem>
@@ -746,39 +777,56 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean; toolbarOf?: string }
 				);
 			})}
 			{hidden.length > 0 && !isFolded ? <MoreViews views={views} hidden={hidden} /> : null}
-			{canEdit ? (
-				// Like Notion's "+", which asks for the layout first and names the view after it
-				<Menu open={isAddingView} opener="trigger" onOpenChange={setIsAddingView}>
-					<MenuTrigger render={<IconButton label="Add a view" className="shrink-0" />}>
-						<PlusIcon />
-					</MenuTrigger>
-					<MenuContent>
-						<MenuGroup>
-							<MenuLabel>Add a view</MenuLabel>
-							{LAYOUTS.map((layout) => (
-								<MenuItem
-									key={layout.type}
-									onClick={() => {
-										const at = views.views.length;
-										void tryOrTell("Couldn't add the view", async () => {
-											views.addView(
-												await views.inLayout({ ...DEFAULT_VIEW, name: layout.label }, layout)
-											);
-											setRenaming(at);
-										});
-									}}
-								>
-									<layout.icon />
-									{layout.label}
-								</MenuItem>
-							))}
-						</MenuGroup>
-					</MenuContent>
-				</Menu>
+			{canAdd ? (
+				<AddView views={views} onAdded={onRenaming} toolbarOf={toolbarOf} className="shrink-0" />
 			) : null}
 		</div>
 	);
 };
+
+/** Notion's "+", which asks for the layout first and names the view after it, its name ready to type over */
+const AddView: React.FC<TAddViewProps> = (props) => {
+	const { views, onAdded, toolbarOf, className } = props;
+	const [isOpen, setIsOpen] = React.useState(false);
+	useToolbarAsk(toolbarOf, 'add-view', () => setIsOpen(true));
+	return (
+		<Menu open={isOpen} opener="trigger" onOpenChange={setIsOpen}>
+			<MenuTrigger render={<IconButton label="Add a view" className={className} />}>
+				<PlusIcon />
+			</MenuTrigger>
+			<MenuContent>
+				<MenuGroup>
+					<MenuLabel>Add a view</MenuLabel>
+					{LAYOUTS.map((layout) => (
+						<MenuItem
+							key={layout.type}
+							onClick={() => {
+								const at = views.views.length;
+								void tryOrTell("Couldn't add the view", async () => {
+									views.addView(
+										await views.inLayout({ ...DEFAULT_VIEW, name: layout.label }, layout)
+									);
+									onAdded(at);
+								});
+							}}
+						>
+							<layout.icon />
+							{layout.label}
+						</MenuItem>
+					))}
+				</MenuGroup>
+			</MenuContent>
+		</Menu>
+	);
+};
+
+interface TAddViewProps {
+	views: TViews;
+	/** A view was added at this place */
+	onAdded: (index: number) => void;
+	toolbarOf?: string;
+	className?: string;
+}
 
 // The add-a-view button's width beside the tabs
 const ADD_VIEW = 24;

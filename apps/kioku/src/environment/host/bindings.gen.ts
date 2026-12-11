@@ -2161,6 +2161,20 @@ export type SyncStatus = {
 	isDefaultBranch: boolean,
 };
 
+/**  A change of the views a linked view lists itself, its `tabs:` */
+export type TabsChange = 
+/**
+ *  Adds a view of the change's database after the others, which takes the rest of the change. The first one makes
+ *  the block a linked view of that database
+ */
+{ kind: "add"; name: string } | 
+/**  Adds a copy of the tab's view after the others */
+{ kind: "duplicate"; name: string } | 
+/**  Names the tab's view */
+{ kind: "rename"; name: string } | 
+/**  Removes the tab's view */
+{ kind: "remove" };
+
 /**  A template of a database as its New menu lists it */
 export type Template = {
 	/**  Its name in the database's `_templates/`, as `templates:` in `database.yaml` names it */
@@ -2317,6 +2331,8 @@ export type ViewBlockChange = {
 	patch?: ViewPatch,
 	/**  The saved view the settings are over; every row without one */
 	over?: string | null,
+	/**  What it does to a linked view's own list of views, `tabs:`, along with the rest */
+	tabs?: TabsChange | null,
 };
 
 /**

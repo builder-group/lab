@@ -63,10 +63,29 @@ test.describe('new databases', () => {
 		await expect(options.last()).toHaveAccessibleName('New database');
 		await page.keyboard.type('reading');
 		await page.keyboard.press('Enter');
-		await expect(page.getByRole('region', { name: /^Reading list · / })).toBeVisible();
+		const view = page.getByRole('region', { name: /^Reading list · / });
+		await expect(view).toHaveAccessibleName('Reading list · Table');
+		const linked = '```kioku.view\ndatabase: reading-list\ntabs:\n  - name: Table\n';
+		await expect.poll(() => workspace.read('welcome.md')).toContain(`${linked}\`\`\``);
+		// Its one view is the block's own, so no tab names it, and the ↗ says it is linked
+		await expect(view.getByRole('img', { name: 'Linked view' })).toBeVisible();
+		await expect(view.getByRole('button', { name: 'All', exact: true })).toHaveCount(0);
+
+		// Notion's New view: a plain table, or a copy of one of the database's views
+		const views = page.getByRole('dialog', { name: 'New view' });
+		await expect(views.getByText('Views on Reading list')).toBeVisible();
+		await expect(views.getByRole('option', { name: 'New table view' })).toHaveAttribute(
+			'data-highlighted'
+		);
+		await page.keyboard.type('fin');
+		await page.keyboard.press('Enter');
+		await expect(views).toBeHidden();
+		await expect(view).toHaveAccessibleName('Reading list · Finished');
 		await expect
 			.poll(() => workspace.read('welcome.md'))
-			.toContain('```kioku.view\ndatabase: reading-list\n```');
+			.toContain(
+				`${linked.replace('Table', 'Finished')}    filter:\n      - property: Status\n        is: Done\n`
+			);
 	});
 
 	test('should name a database made in the page in its title, with its + and no tab repeating its view, as Notion does', async ({
