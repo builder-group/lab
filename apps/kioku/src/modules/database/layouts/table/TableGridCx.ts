@@ -39,6 +39,8 @@ export class TableGridCx {
 	private named: TCell | null = null;
 	// The key that starts the name of the row about to show, see `startNaming`
 	private firstKey: string | null = null;
+	// The cursor's place among the rows while it was among them last, where the keys go on once it is gone
+	private place = 0;
 	// The range a fill handle's drag started from, and the cells it spans so far
 	private fill: { source: TArea; target: TArea } | null = null;
 
@@ -56,6 +58,11 @@ export class TableGridCx {
 
 	/** Takes the rows, columns and selection the table renders, and where changes go */
 	sync(input: TTableGridInput): void {
+		if (input.page !== this.input.page) {
+			const cursor = this.$cursor.get();
+			const at = cursor == null ? -1 : this.lines.indexOf(this.lineOf(cursor.path, cursor.group));
+			this.place = at < 0 ? this.place : at;
+		}
 		if (input.items !== this.input.items) {
 			this.lines = input.items.flatMap((item, i) => (item.kind === 'row' ? [i] : []));
 		}
@@ -282,7 +289,7 @@ export class TableGridCx {
 
 	/**
 	 * A key pressed on the grid itself, not in an editor: arrows and Tab move, Shift with an arrow spans a range, Enter
-	 * and typing edit, ⇧Enter adds a row below, Space ticks a checkbox, Backspace clears, ⌘C copies and ⌘V pastes, and Escape turns a range
+	 * and typing edit, ⇧Enter adds a row below, Space ticks a checkbox or opens a picker, Backspace clears, ⌘C copies and ⌘V pastes, and Escape turns a range
 	 * into its rows selected, then lets go of them. Returns whether the browser's own action is prevented.
 	 */
 	key(event: TGridKey): boolean {
@@ -350,7 +357,7 @@ export class TableGridCx {
 				this.startEditing(cursor, null);
 				return true;
 			case ' ':
-				// Like Notion's: Space ticks a checkbox and types into a text cell, and never scrolls the page
+				// Like Notion's: Space ticks a checkbox, types into a text cell and opens a picker, and never scrolls the page
 				if (cursor == null || !isOnRow) {
 					return false;
 				}
@@ -358,6 +365,8 @@ export class TableGridCx {
 					this.startEditing(cursor, null);
 				} else if (property == null || (isTextType(property.type) && isEditable(property))) {
 					this.startEditing(cursor, ' ');
+				} else if (isEditable(property)) {
+					this.startEditing(cursor, null);
 				}
 				return true;
 		}
@@ -587,9 +596,12 @@ export class TableGridCx {
 		this.$rangeEnd.set(null);
 		const at = cursor == null ? -1 : this.lines.indexOf(this.lineOf(cursor.path, cursor.group));
 		if (cursor == null || at < 0) {
-			const first = this.cellOn(this.lines[0] ?? -1, 0);
-			if (first != null) {
-				this.$cursor.set(first);
+			// The first cell, or the one now where a row stood that left the view, such as by a value its filters leave out
+			const start =
+				cursor == null ? { line: 0, column: 0 } : { line: this.place, column: cursor.column };
+			const cell = this.cellOn(this.lines[clamp(start.line, 0, lastLine)] ?? -1, start.column);
+			if (cell != null) {
+				this.$cursor.set(cell);
 			}
 			return true;
 		}

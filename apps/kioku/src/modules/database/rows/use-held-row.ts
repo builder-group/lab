@@ -33,7 +33,7 @@ export function useHeldRow(
 
 	const held = useFeatureState(cx.$row);
 	const path = held == null ? null : paths.latestPath(held.path);
-	const isMade = path !== held?.path;
+	const isMade = held?.isKept === true || path !== held?.path;
 	const query = shown?.query;
 	const queries = React.useMemo(
 		() => (isMade && path != null && query != null ? [rowQuery(query, path)] : null),
@@ -107,17 +107,18 @@ export function useHeldRow(
 						isAt: (at) => paths.latestPath(at) === path,
 						group: held?.group ?? null,
 						below,
+						isKept: held?.isKept ?? false,
 						groupBy: query?.groupBy?.property ?? null,
 						subGroupBy: query?.subGroup?.property ?? null
 					},
-		[paths, path, row, held?.group, below, query]
+		[paths, path, row, held?.group, held?.isKept, below, query]
 	);
 	return {
 		cx,
 		inPage,
 		isMoving: path != null && paths.isMoving(path),
 		newRow: held?.isNamed === true ? held.path : null,
-		isNewRowPlaced: held?.below != null,
+		isNewRowPlaced: held?.isNamed === true && held.below != null,
 		revision,
 		addRow,
 		addRows

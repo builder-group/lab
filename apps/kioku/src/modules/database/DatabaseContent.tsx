@@ -16,7 +16,7 @@ import { DEFAULT_VIEW, viewProblems, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { LoadMoreRow, NewRow } from './rows/FootRow';
-import { listedCount, rowItems, withEdits, type TPendingEdit } from './rows/row-window';
+import { keptPlace, listedCount, rowItems, withEdits, type TPendingEdit } from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
 import { isFilteredOut, renameRow, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
@@ -148,7 +148,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		const write = tryOrTell(`Couldn't change ${name}`, () =>
 			setRowValue(workspace, schema, row, name, value)
 		);
-		void held.cx.write(row.path, write).then((until) => {
+		void held.cx.write(row.path, write, keptPlace(page, row)).then((until) => {
 			setEdits((list) => list.map((e) => (e === edit ? { ...e, until } : e)));
 		});
 	});
@@ -156,7 +156,10 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		const write = tryOrTell("Couldn't rename the page", () => renameRow(workspace, row, title));
 		await held.cx.write(row.path, write);
 	});
-	const onFocusRow = React.useCallback((path: string | null) => held.cx.focus(path), [held.cx]);
+	const onFocusRow = React.useCallback(
+		(path: string | null, column?: number) => held.cx.focus(path, column),
+		[held.cx]
+	);
 	const onToggleGroup = useEventCallback((key: string): void =>
 		setCollapsed((current) => {
 			const next = new Set(current);

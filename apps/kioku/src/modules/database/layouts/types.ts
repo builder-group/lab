@@ -158,8 +158,11 @@ export interface TLayoutProps {
 	isNewRowPlaced: boolean;
 	/** The row the view holds, already in its place in `page`; a layout fetching its own rows puts it among them */
 	held: THeldInPage | null;
-	/** Tells which row the keys are on, one of its cells selected or edited or its name typed, `null` for none */
-	onFocusRow: (path: string | null) => void;
+	/**
+	 * Tells which row the keys are on, one of its cells selected or edited or its name typed, `null` for none, and the
+	 * column of a table's cell
+	 */
+	onFocusRow: (path: string | null, column?: number) => void;
 }
 
 /** What a layout's part of the view menu gets */

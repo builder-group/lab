@@ -236,8 +236,13 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			focusGridNext();
 		}
 	}, [grid, trashed, focusGridNext]);
-	const focusedRow = editing?.path ?? cursor?.path ?? null;
-	React.useEffect(() => onFocusRow(focusedRow), [onFocusRow, focusedRow]);
+	const focusedCell = editing ?? cursor;
+	const focusedRow = focusedCell?.path ?? null;
+	const focusedColumn = focusedCell?.column;
+	React.useEffect(
+		() => onFocusRow(focusedRow, focusedColumn),
+		[onFocusRow, focusedRow, focusedColumn]
+	);
 
 	const virtual = useVirtualRows(boxRef, items.length, (i) =>
 		items[i]?.kind === 'group' ? GROUP_HEIGHT : ROW_HEIGHT
@@ -797,7 +802,7 @@ interface TTableViewProps {
 	/** Whether it was added below another row, see `TLayoutProps.isNewRowPlaced` */
 	isNewRowPlaced: boolean;
 	/** Tells which row the keys are on, see `TLayoutProps.onFocusRow` */
-	onFocusRow: (path: string | null) => void;
+	onFocusRow: (path: string | null, column?: number) => void;
 	/**
 	 * The table's own "New page" for its rows outside groups: `first-row` across an empty table's first row, `button`
 	 * under its rows, `null` for none, where each group has its own or the filters hide every row

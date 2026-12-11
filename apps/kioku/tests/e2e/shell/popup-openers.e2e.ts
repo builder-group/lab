@@ -100,9 +100,6 @@ test.describe('popup openers', () => {
 		await pressTwice(page, "an option's ⋯", () =>
 			options.getByRole('option', { name: 'Done' }).getByRole('button')
 		);
-		await pressTwice(page, 'Edit property', () =>
-			options.getByRole('button', { name: 'Edit property' })
-		);
 	});
 
 	test('should close a popup from a second press on the button that opened it, each in a board and a gallery', async ({

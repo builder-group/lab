@@ -6,12 +6,10 @@ import {
 	Popover,
 	PopoverContent,
 	PopoverItem,
-	PopoverSeparator,
 	PopoverSubContent,
 	PopoverSubmenu,
 	PopoverSubTrigger,
 	SearchList,
-	Settings2Icon,
 	tryOrTell,
 	type TSearchListItem
 } from '@/components';
@@ -38,7 +36,13 @@ import {
 import { useRowSearch, type TFoundRow } from '../use-database';
 import { FilesEditor } from './FilesField';
 import { DATE_FORMATS, hasValue, readDate, readLinks, readList } from './format';
-import { EditOptionsPopover, OptionPopover, optionsOf, tellingEdit } from './PropertyMenu';
+import {
+	OptionHandle,
+	OptionPopover,
+	optionsOf,
+	tellingEdit,
+	useOptionOrder
+} from './PropertyMenu';
 import { OptionBadge, PropertyValue } from './PropertyValue';
 
 /** Types edited as text in place; the others open a picker */
@@ -188,6 +192,14 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 					anchor={anchorRef}
 					// A table takes the focus back itself, so the keys go on moving between cells
 					finalFocus={variant === 'cell' ? false : undefined}
+					// Tab goes on to the next cell, as from a text, once the picker's field has taken what is typed in it
+					onKeyDown={(e) => {
+						const isOwn = e.currentTarget.contains(e.target as Node);
+						if (variant === 'cell' && e.key === 'Tab' && isOwn) {
+							e.preventDefault();
+							close();
+						}
+					}}
 					// An option picker opens over its cell or card value, its chips where the value was, as Notion's does; it
 					// keeps a menu's corners, being a menu of rows
 					sideOffset={
@@ -315,7 +327,7 @@ const TextLineEditor: React.FC<{
 
 /**
  * Numbers, web addresses, emails and phones typed in place, on one line or wrapping as a cell's box does. Enter,
- * Escape and leaving the field save what was typed, as Notion's do.
+ * Escape, Tab and leaving the field save what was typed, as Notion's do.
  */
 const TextEditor: React.FC<{
 	property: TProperty;
@@ -350,7 +362,8 @@ const TextEditor: React.FC<{
 		'onBlur': commit,
 		'onKeyDown': (e: React.KeyboardEvent) => {
 			e.stopPropagation();
-			if (e.key === 'Enter' || e.key === 'Escape') {
+			// Tab goes on to the next cell from a cell's box, and on a page to the next field
+			if (e.key === 'Enter' || e.key === 'Escape' || (isWrapping && e.key === 'Tab')) {
 				e.preventDefault();
 				commit();
 			}
@@ -388,8 +401,8 @@ const TextEditor: React.FC<{
 
 /**
  * Select, status and multi-select options with search. Status options are grouped as To-do, In progress and
- * Complete; select and multi-select options can be created by typing a new name. In a database its foot opens the
- * property's Edit property beside the picker, as Notion's.
+ * Complete; select and multi-select options can be created by typing a new name. As in Notion, an option's ⋮⋮ drags
+ * it into another order and its ⋯ opens its menu beside the picker.
  */
 const OptionEditor: React.FC<{
 	property: TProperty;
@@ -407,32 +420,42 @@ const OptionEditor: React.FC<{
 	const chosen = readList(value);
 	const options = property.options ?? [];
 	// Values typed elsewhere that aren't options still show, so they can be removed
-	const all = [...options, ...chosen.filter((c) => !options.includes(c))];
+	const others = chosen.filter((c) => !options.includes(c));
+	const order = useOptionOrder(property, (next) =>
+		tellingEdit(workspace, folder, property.name).editSchema({
+			kind: 'setProperty',
+			name: property.name,
+			options: next
+		})
+	);
 	const groupOf = (option: string): string | undefined =>
 		property.type === 'status'
 			? STATUS_GROUPS.find((g) => g.group === (property.groups?.[option] ?? 'todo'))?.label
 			: undefined;
-	const ordered =
-		property.type === 'status'
-			? STATUS_GROUPS.flatMap((g) =>
-					all.filter((o) => (property.groups?.[o] ?? 'todo') === g.group)
-				)
-			: all;
 	// The option whose ⋯ was clicked, its menu beside the picker to rename, recolor or delete it, as Notion's
 	const [editing, setEditing] = React.useState<string | null>(null);
-	const [isEditingProperty, setIsEditingProperty] = React.useState(false);
-	// A page outside a database adds its options itself and has no Edit property
-	const hasEditProperty = onCreate == null;
 	const listRef = React.useRef<HTMLDivElement>(null);
-	const editPropertyRef = React.useRef<HTMLButtonElement>(null);
 	const rowOf = (option: string): Element | null =>
 		listRef.current?.querySelector(`[role="option"][aria-label="${CSS.escape(option)}"]`) ?? null;
 	const isOption = (option: string): boolean => options.includes(option);
-	const items: TSearchListItem<string>[] = ordered.map((option) => ({
+	// While a search hides some, none is dragged, its ⋮⋮ keeping its room; a page outside a database has no order
+	const isOrdered = query.trim() === '';
+	const all = [...order.names, ...others];
+	const listed =
+		property.type === 'status'
+			? STATUS_GROUPS.flatMap((g) => all.filter((option) => groupOf(option) === g.label))
+			: all;
+	const items: TSearchListItem<string>[] = listed.map((option) => ({
 		value: option,
 		label: option,
 		group: groupOf(option),
 		isChecked: chosen.includes(option),
+		leading:
+			onCreate != null ? undefined : isOrdered && isOption(option) ? (
+				<OptionHandle option={option} handle={order.handle(option)} />
+			) : (
+				<span className="size-icon-sm" />
+			),
 		content: <OptionBadge property={property} option={option} />,
 		trailing: isOption(option) ? (
 			<IconButton
@@ -450,13 +473,24 @@ const OptionEditor: React.FC<{
 		) : undefined
 	}));
 
+	// A new option is written before it is picked, by when Tab can have gone on to another cell
+	const isShownRef = React.useRef(true);
+	React.useEffect(() => {
+		isShownRef.current = true;
+		return () => {
+			isShownRef.current = false;
+		};
+	}, []);
+
 	const toggle = (option: string): void => {
 		// Picking the chosen option keeps it, so Enter on a cell's open picker changes nothing, as in Notion
 		if (!isMulti) {
 			if (chosen[0] !== option) {
 				onChange(option);
 			}
-			onDone();
+			if (isShownRef.current) {
+				onDone();
+			}
 			return;
 		}
 		const next = chosen.includes(option) ? chosen.filter((c) => c !== option) : [...chosen, option];
@@ -490,6 +524,7 @@ const OptionEditor: React.FC<{
 				items={items}
 				query={query}
 				onQueryChange={setQuery}
+				isPickedByTab
 				onSelect={toggle}
 				onItemMenu={(option) => {
 					if (isOption(option)) {
@@ -544,24 +579,6 @@ const OptionEditor: React.FC<{
 					{...tellingEdit(workspace, folder, property.name)}
 					onRenamed={setEditing}
 				/>
-			) : null}
-			{hasEditProperty ? (
-				<div className="px-(--menu-inset) pb-(--menu-inset)">
-					<PopoverSeparator className="mt-0" />
-					<PopoverItem ref={editPropertyRef} onClick={() => setIsEditingProperty(true)}>
-						<Settings2Icon />
-						Edit property
-					</PopoverItem>
-					<EditOptionsPopover
-						folder={folder}
-						property={property}
-						anchor={listRef}
-						opener={editPropertyRef}
-						isOpen={isEditingProperty}
-						onOpenChange={setIsEditingProperty}
-						finalFocus={() => listRef.current?.querySelector('input') ?? null}
-					/>
-				</div>
 			) : null}
 		</div>
 	);
@@ -699,6 +716,7 @@ const RelationEditor: React.FC<{
 			<SearchList
 				items={items}
 				isFiltered
+				isPickedByTab
 				query={query}
 				onQueryChange={setQuery}
 				onSelect={(path) =>

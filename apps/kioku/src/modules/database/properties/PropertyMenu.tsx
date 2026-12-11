@@ -72,7 +72,7 @@ import {
 } from '../database';
 import type { TLayout } from '../layouts';
 import { carriedStyle, type TDragging } from '../use-pointer-drag';
-import { moved, useReorder } from '../use-reorder';
+import { moved, useReorder, type TReorder } from '../use-reorder';
 import type { useViews } from '../views/use-views';
 import { AddPropertyPopover } from './AddProperty';
 import { DATE_FORMATS, isNumberRollup } from './format';
@@ -908,11 +908,16 @@ const NumberFormat: React.FC<{ property: TProperty; set: (settings: TSettings) =
 /** A property's settings by their key in database.yaml, `null` taking one out */
 type TSettings = Partial<Record<Setting, string | null>>;
 
+/** The group of a status's option */
+function groupOf(property: TProperty, option: string): NonNullable<PropertyOption['group']> {
+	return property.groups?.[option] ?? 'todo';
+}
+
 /** A property's options as database.yaml lists them, with their groups and colors */
 export function optionsOf(property: TProperty): PropertyOption[] {
 	return (property.options ?? []).map((name) => ({
 		name,
-		...(property.type === 'status' ? { group: property.groups?.[name] ?? 'todo' } : {}),
+		...(property.type === 'status' ? { group: groupOf(property, name) } : {}),
 		...(property.colors?.[name] != null ? { color: property.colors[name] } : {})
 	}));
 }
@@ -947,40 +952,44 @@ const OptionsEditor: React.FC<{
 			{ name, ...(property.type === 'status' ? { group: 'todo' as const } : {}) }
 		]);
 	};
-	// A status's options move within their group; the groups keep their order
-	const reorder = (subset: PropertyOption[], from: number, to: number): void => {
-		const next = moved(subset, from, to);
-		if (property.type !== 'status') {
-			void save(next);
-			return;
-		}
-		const group = subset[0]?.group;
-		void save(
-			STATUS_GROUPS.flatMap((g) =>
-				g.group === group ? next : options.filter((o) => o.group === g.group)
-			)
-		);
-	};
-	const rows = (subset: PropertyOption[]): React.ReactNode => (
-		<OptionRows
-			property={property}
-			options={subset}
-			onReorder={(from, to) => reorder(subset, from, to)}
-			menu={(option, trigger) => (
-				<OptionPopover
-					place="below"
-					trigger={trigger}
-					isOpen={open === option}
-					onOpenChange={(isOpen) => setOpen(isOpen ? option : null)}
-					folder={folder}
-					property={property}
-					option={option}
-					editSchema={editSchema}
-					reload={reload}
-					onRenamed={setOpen}
-				/>
-			)}
-		/>
+	const order = useOptionOrder(property, save);
+	const rows = (names: readonly string[]): React.ReactNode => (
+		<div className="flex flex-col">
+			{names.map((option) => (
+				// The library's row, highlighted under the pointer, while its menu is open and where a dragged option lands
+				<Row
+					key={option}
+					data-reorder-row=""
+					data-highlighted={order.dragged === option ? '' : undefined}
+					className="list-row-hover"
+				>
+					<OptionHandle option={option} handle={order.handle(option)} />
+					<OptionPopover
+						place="below"
+						trigger={
+							<Button
+								variant="bare"
+								size="auto"
+								aria-label={`Edit ${option}`}
+								className="group/option h-full min-w-0 flex-1 justify-start gap-1 font-normal"
+							>
+								<OptionBadge property={property} option={option} className="min-w-0" />
+								{/* `›` turns to `⌄` while the option's menu is open below it, as Notion's */}
+								<ChevronRightIcon className="text-faint size-icon-sm ml-auto shrink-0 transition-transform duration-100 group-data-popup-open/option:rotate-90" />
+							</Button>
+						}
+						isOpen={open === option}
+						onOpenChange={(isOpen) => setOpen(isOpen ? option : null)}
+						folder={folder}
+						property={property}
+						option={option}
+						editSchema={editSchema}
+						reload={reload}
+						onRenamed={setOpen}
+					/>
+				</Row>
+			))}
+		</div>
 	);
 
 	return (
@@ -990,10 +999,10 @@ const OptionsEditor: React.FC<{
 				? STATUS_GROUPS.map((g) => (
 						<React.Fragment key={g.group}>
 							<div className="text-subtle px-2 pt-1 text-xs">{g.label}</div>
-							{rows(options.filter((o) => o.group === g.group))}
+							{rows(order.names.filter((name) => groupOf(property, name) === g.group))}
 						</React.Fragment>
 					))
-				: rows(options)}
+				: rows(order.names)}
 			<div className="p-1">
 				<Input
 					value={draft}
@@ -1012,99 +1021,57 @@ const OptionsEditor: React.FC<{
 	);
 };
 
-const OptionRows: React.FC<{
-	property: TProperty;
-	options: PropertyOption[];
-	onReorder: (from: number, to: number) => void;
-	/** The option's menu, opened by `trigger`, its row */
-	menu: (option: string, trigger: React.ReactElement) => React.ReactNode;
-}> = (props) => {
-	const { property, options, onReorder, menu } = props;
-	const reorder = useReorder(
-		options.map((option) => option.name),
-		onReorder
-	);
-	return (
-		<div className="flex flex-col">
-			{reorder.order.map((i, at) => {
-				const option = options[i];
-				if (option == null) {
-					return null;
-				}
-				return (
-					// The library's row, highlighted under the pointer, while its menu is open and where a dragged option lands
-					<Row
-						key={option.name}
-						data-reorder-row=""
-						data-highlighted={reorder.target === at ? '' : undefined}
-						className="list-row-hover"
-					>
-						<span
-							aria-label={`Move ${option.name}`}
-							className="text-faint flex cursor-grab touch-none items-center active:cursor-grabbing"
-							{...reorder.handle(i)}
-						>
-							<GripVerticalIcon className="size-icon-sm" />
-						</span>
-						{menu(
-							option.name,
-							<Button
-								variant="bare"
-								size="auto"
-								aria-label={`Edit ${option.name}`}
-								className="group/option h-full min-w-0 flex-1 justify-start gap-1 font-normal"
-							>
-								<OptionBadge property={property} option={option.name} className="min-w-0" />
-								{/* `›` turns to `⌄` while the option's menu is open below it, as Notion's */}
-								<ChevronRightIcon className="text-faint size-icon-sm ml-auto shrink-0 transition-transform duration-100 group-data-popup-open/option:rotate-90" />
-							</Button>
-						)}
-					</Row>
-				);
-			})}
-		</div>
-	);
-};
-
 /**
- * Notion's Edit property of a select, multi-select or status property, opened from its picker's foot as a popover
- * beside the picker, which stays open behind it: the options, as the column menu's Edit property has them
+ * A property's options in the order they show, a status's by its groups, and the handles that drag them into another,
+ * which `save` writes: a status's within their group, since the groups keep their order
  */
-export const EditOptionsPopover: React.FC<TEditOptionsPopoverProps> = (props) => {
-	const { folder, property, anchor, opener, isOpen, onOpenChange, finalFocus } = props;
-	const workspace = useWorkspace();
+export function useOptionOrder(
+	property: TProperty,
+	save: (options: PropertyOption[]) => Promise<unknown>
+): TOptionOrder {
+	const options =
+		property.type === 'status'
+			? STATUS_GROUPS.flatMap((g) => optionsOf(property).filter((o) => o.group === g.group))
+			: optionsOf(property);
+	const names = options.map((option) => option.name);
+	const reorder = useReorder(
+		names,
+		(from, to) => void save(moved(options, from, to)),
+		(from, to) => options[from]?.group === options[to]?.group
+	);
+	const order = reorder.order.flatMap((i) => names[i] ?? []);
+	return {
+		names: order,
+		dragged: reorder.target == null ? null : (order[reorder.target] ?? null),
+		handle: (option) => reorder.handle(names.indexOf(option))
+	};
+}
+
+interface TOptionOrder {
+	names: readonly string[];
+	/** The option being dragged */
+	dragged: string | null;
+	handle: (option: string) => ReturnType<TReorder['handle']>;
+}
+
+/** An option's ⋮⋮ before its name, which drags it, see `useOptionOrder` */
+export const OptionHandle: React.FC<{
+	option: string;
+	handle: ReturnType<TReorder['handle']>;
+}> = (props) => {
+	const { option, handle } = props;
 	return (
-		<Popover open={isOpen} opener={opener} onOpenChange={onOpenChange}>
-			<PopoverContent
-				anchor={anchor}
-				side="right"
-				align="start"
-				sideOffset={SUBMENU_OFFSET.side}
-				finalFocus={finalFocus}
-				aria-label="Edit property"
-				className="w-(--w-menu-lg) p-(--menu-inset)"
-			>
-				<OptionsEditor
-					folder={folder}
-					property={property}
-					{...tellingEdit(workspace, folder, property.name)}
-				/>
-			</PopoverContent>
-		</Popover>
+		<span
+			aria-label={`Move ${option}`}
+			// Never the row's own click, which edits or picks the option
+			onClick={(e) => e.stopPropagation()}
+			className="text-faint flex cursor-grab touch-none items-center active:cursor-grabbing"
+			{...handle}
+		>
+			<GripVerticalIcon className="size-icon-sm" />
+		</span>
 	);
 };
-
-interface TEditOptionsPopoverProps {
-	folder: string;
-	property: TProperty;
-	/** The picker, whose top it lines up with */
-	anchor: TPopoverContentProps['anchor'];
-	/** The picker's row that opens it */
-	opener: TPopupOpener;
-	isOpen: boolean;
-	onOpenChange: (isOpen: boolean) => void;
-	finalFocus?: TPopoverContentProps['finalFocus'];
-}
 
 /**
  * An option's menu as a popover at the option, as Notion's: below its row in Edit property and on a board's column,

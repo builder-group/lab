@@ -20,7 +20,7 @@ import {
 } from '../test';
 
 test.describe('popups', () => {
-	test('should end every list that scrolls in a popup on a whole row, the / menu above its foot and an option picker above Edit property', async ({
+	test('should end every list that scrolls in a popup on a whole row, the / menu above its foot and an option picker alike', async ({
 		page,
 		playground
 	}) => {
@@ -48,8 +48,8 @@ test.describe('popups', () => {
 			await page.keyboard.press('Backspace');
 		}
 
-		// A select's options, cut by the window below its cell, above the picker's Edit property
-		await page.setViewportSize({ width: 1280, height: 560 });
+		// A select's options, cut by the window below its cell
+		await page.setViewportSize({ width: 1280, height: 340 });
 		await sidebar(page)
 			.getByRole('tree', { name: 'Pages' })
 			.getByRole('treeitem', { name: 'Property types' })

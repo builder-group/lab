@@ -140,7 +140,7 @@ export const FilesEditor: React.FC<TFilesEditorProps> = (props) => {
 				onChange={(e) => setLink(e.target.value)}
 				onKeyDown={(e) => {
 					const url = link.trim();
-					if (e.key === 'Enter' && url !== '') {
+					if ((e.key === 'Enter' || e.key === 'Tab') && url !== '') {
 						e.preventDefault();
 						setLink('');
 						set([...files, url]);
