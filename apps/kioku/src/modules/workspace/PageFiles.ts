@@ -367,8 +367,11 @@ export class PageFiles {
 		);
 		stopMoving();
 		await this.writes.refresh(
-			relocated.moves.map((move) => move.to),
-			{ isTreeTaken: true, reload: relocated.rewritten }
+			[...new Set([...relocated.moves.map((move) => move.to), ...relocated.rewritten])],
+			{
+				isTreeTaken: true,
+				reload: relocated.rewritten
+			}
 		);
 		// A rename changes more names than the pages moved: titles that link a renamed page, and favorites. A place
 		// within its folder moves nothing, and its answer places it.

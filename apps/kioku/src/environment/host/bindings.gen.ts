@@ -58,6 +58,12 @@ export const commands = {
 	 */
 	writeText: (rootPath: string, path: string, content: string, base: string | null) => typedError<Wrote, KiokuError>(__TAURI_INVOKE("write_text", { rootPath, path, content, base })),
 	/**
+	 *  Writes an older version's text over the page at `path`, where it is today, as `write_text` does. A title the text
+	 *  has and the page hasn't renames the page to it, with everything a rename takes along, so a version from before a
+	 *  rename comes back with its name, and its links into the page's own folder lead there again.
+	 */
+	restoreText: (rootPath: string, path: string, content: string, base: string) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("restore_text", { rootPath, path, content, base })),
+	/**
 	 *  Writes a page's text the person typed from `base`, the text the page last read or wrote. When an agent wrote
 	 *  the file meanwhile, the typing is merged with its write. Where both change the same lines the typing wins, since
 	 *  it is what the person sees, and the answer says so, so the page can tell them.

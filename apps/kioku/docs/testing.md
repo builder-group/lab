@@ -157,6 +157,8 @@ cargo build --release --example json -p kioku-markdown
 KIOKU_PAGES=/path/to/workspace pnpm vitest run src/modules/editor/testing/dry-run.test.ts
 ```
 
+`src/modules/editor/testing/edits-fuzz.test.ts` goes on from there: it makes random edits, seeded, on the repository's own pages, as a person does with typing, Enter, Backspace, Tab, Turn into, drags, pastes and deletes, and every one must save with every word on the page. `KIOKU_FUZZ_CASES=2500` runs more of them and `KIOKU_FUZZ_SEED` other ones.
+
 The crate has the same checks for its parse and serializer, see [its README](../crates/kioku-markdown/README.md#tests).
 
 ## Performance

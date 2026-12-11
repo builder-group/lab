@@ -862,7 +862,7 @@ mod tests {
     use crate::modules::files::trust;
     use crate::modules::history::commands::make_version;
     use crate::modules::pages::commands::{
-        create_page, move_path, place_path, rename_path, retitle_page,
+        create_page, move_path, place_path, rename_path, restore_text, retitle_page,
     };
     use crate::modules::pages::resolve::{resolve_links, with_link_pointed, LinkTarget};
     use crate::modules::testing::{agent, origin_of, read, workspace, write_text};
@@ -1509,6 +1509,34 @@ mod tests {
         )
         .unwrap();
         assert_eq!(kept.path, "Pillars/Wellbeing notes.md");
+    }
+
+    #[test]
+    fn a_version_from_before_a_rename_comes_back_with_its_name_and_its_folder() {
+        let (dir, root) = workspace();
+        let before = "---\ntitle: Lisbon\n---\n![Beach](lisbon/beach.png)\n\nTrams.\n";
+        std::fs::write(dir.path().join("lisbon.md"), before).unwrap();
+        std::fs::create_dir(dir.path().join("lisbon")).unwrap();
+        std::fs::write(dir.path().join("lisbon/beach.png"), "png").unwrap();
+        std::fs::write(dir.path().join("Plans.md"), "Off to [[lisbon]].\n").unwrap();
+        make_version(root.clone(), Some("Start".into())).unwrap();
+        retitle_page(root.clone(), "lisbon.md".into(), "Porto".into()).unwrap();
+        let now = read(&dir, "porto.md");
+
+        let restored =
+            restore_text(root.clone(), "porto.md".into(), before.into(), now.clone()).unwrap();
+
+        assert_eq!(restored.path, "lisbon.md");
+        assert_eq!(read(&dir, "lisbon.md"), before);
+        assert!(exists(&dir, "lisbon/beach.png") && !exists(&dir, "porto"));
+        assert_eq!(read(&dir, "Plans.md"), "Off to [[lisbon]].\n");
+
+        // Its undo, the text of before the restore, renames it again
+        let undone = restore_text(root, "lisbon.md".into(), now.clone(), before.into()).unwrap();
+        assert_eq!(undone.path, "porto.md");
+        assert_eq!(read(&dir, "porto.md"), now);
+        assert!(exists(&dir, "porto/beach.png"));
+        assert_eq!(read(&dir, "Plans.md"), "Off to [[porto]].\n");
     }
 
     #[test]

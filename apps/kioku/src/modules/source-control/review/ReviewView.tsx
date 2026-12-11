@@ -302,13 +302,19 @@ function versionLines(version: Version, user: string): TAuthorLine[] {
 const PageVersion: React.FC<TPageVersionProps> = (props) => {
 	const { target, version, file, settings } = props;
 	const workspace = useWorkspace();
-	const { shown, canRestore, restore } = usePageVersion(version, file, settings.compareWith);
+	const { shown, canRestore, restore } = usePageVersion(
+		version,
+		file,
+		target.path ?? file.path,
+		settings.compareWith
+	);
 	const isFullWidth = useIsFullWidth(shown?.after);
 	const authors: TAuthor[] = versionAuthors(version, workspace.info.user);
 	// A restored page shows as your change, which Discard takes back
 	const restoreAndShow = async (): Promise<void> => {
-		if (await restore()) {
-			workspace.tabs.openReview({ kind: 'change', path: file.path });
+		const path = await restore();
+		if (path != null) {
+			workspace.tabs.openReview({ kind: 'change', path });
 		}
 	};
 
