@@ -26,7 +26,7 @@ export const SettingsPage: React.FC<TSettingsPageProps> = (props) => {
 	return (
 		<SettingsFocusContext value={focus}>
 			<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-				<WindowHeader className="pr-1.5 pl-4">
+				<WindowHeader className="pl-4">
 					<h1 className="text-base-content truncate px-1 text-base font-semibold">{label}</h1>
 				</WindowHeader>
 				<div className="min-h-0 flex-1 overflow-y-auto">

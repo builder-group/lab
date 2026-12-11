@@ -149,7 +149,7 @@ const TabPaneBody = React.memo<{
 				scrollRef={scrollRef}
 				header={
 					<WindowHeader
-						className="pr-1.5 pl-4"
+						className="pl-4"
 						trailing={
 							shownPath != null && !isFolder ? (
 								<div inert={isUnderPeek} className="flex items-center gap-1.5">

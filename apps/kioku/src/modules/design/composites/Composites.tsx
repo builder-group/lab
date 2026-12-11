@@ -128,7 +128,6 @@ const Composites: React.FC = () => (
 				<Card className="w-full">
 					<WindowHeader
 						isDragRegion={false}
-						className="gap-1 px-2"
 						leading={
 							<ToolbarCapsule aria-label="Navigation">
 								<IconButton label="Hide sidebar" size="large">

@@ -209,7 +209,7 @@ export const SideSurfaceBar: React.FC<{ children?: React.ReactNode }> = (props) 
 	}
 	return (
 		<WindowHeader
-			className="min-w-0 gap-1.5 px-2"
+			className="min-w-0 gap-1.5"
 			leading={
 				<IconButton
 					shape="round"

@@ -78,7 +78,7 @@ export const Home: React.FC<THomeProps> = (props) => {
 	return (
 		<Card variant="panel" className="min-w-0 flex-1">
 			{/* A pane's title, as Kioku settings' section's */}
-			<WindowHeader className="pr-1.5 pl-4">
+			<WindowHeader className="pl-4">
 				<h1 className="text-base-content truncate px-1 text-base font-semibold">Home</h1>
 			</WindowHeader>
 			<div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
