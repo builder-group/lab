@@ -94,7 +94,7 @@ export function wholeRowsEnd(
  * A ref for a popup's surface that ends every list scrolling inside it on its last whole row, whatever cuts the list
  * short: the popup's own height, the window's room or a height of the list's own. Every popup of the library takes it,
  * a menu, a popover, a select, a picker and a surface placed by hand, so no list in a popup can show a row cut in half,
- * such as the `/` menu above its foot or an option picker above Edit property. It measures again as the rows or the
+ * such as the `/` menu above its foot or an option picker. It measures again as the rows or the
  * room change. A list that ends itself on whole rows, by a `max-height` it sets inline, such as a submenu placed by
  * `placeSubmenu`, is left to it.
  */

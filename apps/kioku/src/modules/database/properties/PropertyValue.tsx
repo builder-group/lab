@@ -28,7 +28,7 @@ import { openLink } from '@/environment';
 import { cn, dateText } from '@/lib';
 import type { TLine } from '../../editor';
 import { LineText } from '../../links';
-import { PageIcon, useTextLine, useWorkspace } from '../../workspace';
+import { PageIcon, useTextLine, useWorkspace, type TOpenPress } from '../../workspace';
 import type { TProperty, TPropertyType } from '../database';
 import { FilesValue } from './FilesField';
 import {
@@ -253,7 +253,7 @@ interface TPropertyValueProps {
 	/** Shows a link's whole address, without its `https://`; otherwise its site, with the address on hover */
 	isFullLink?: boolean;
 	/** Makes related pages open on click, or with `isChipOpenedByModifier` on ⌘-click */
-	onOpenRow?: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onOpenRow?: (path: string, press?: TOpenPress) => void;
 	/** A table cell's chips, which leave a click to the cell and open only on ⌘-click or a middle click */
 	isChipOpenedByModifier?: boolean;
 	/** What was typed in a text, shown until it is the value */
@@ -329,7 +329,7 @@ export const OptionBadge: React.FC<{
  */
 const RowChip: React.FC<{
 	link: TLinkedRow;
-	onOpen?: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onOpen?: (path: string, press?: TOpenPress) => void;
 	isOpenedByModifier: boolean;
 }> = (props) => {
 	const { link, onOpen, isOpenedByModifier } = props;
@@ -372,7 +372,7 @@ const RowChip: React.FC<{
 			title={title}
 			isMuted={path == null}
 			icon={icon}
-			onOpen={onOpen != null && path != null ? () => onOpen(path) : undefined}
+			onOpen={onOpen != null && path != null ? (press) => onOpen(path, press) : undefined}
 		/>
 	);
 };

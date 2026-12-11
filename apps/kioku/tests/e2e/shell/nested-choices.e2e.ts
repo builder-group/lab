@@ -381,37 +381,6 @@ test.describe('nested choices', () => {
 		await expect(page.getByRole('dialog', { name: 'Edit property' })).toBeVisible();
 	});
 
-	test('should open Edit property from an option picker’s foot beside the picker, which stays open, and point an option’s chevron down while its menu is open', async ({
-		page,
-		playground
-	}) => {
-		await openFiltered(page, playground);
-		await tableRow(page, 'Everything filled').locator('[data-property="Tags"]').click();
-		const search = page.getByRole('textbox', { name: 'Search or create' });
-		await expect(search).toBeVisible();
-		const picker = await box(page.getByRole('listbox'));
-
-		await page.getByRole('button', { name: 'Edit property' }).click();
-		const edit = page.getByRole('dialog', { name: 'Edit property' });
-		await expect(edit).toBeVisible();
-		const beside = await box(edit);
-		expect(beside.x >= right(picker) || right(beside) <= picker.x).toBe(true);
-		await expect(search).toBeVisible();
-
-		// The option's row marks its open menu, which turns its › to ⌄
-		const beta = edit.getByRole('button', { name: 'Edit Beta' });
-		await beta.click();
-		await expect(page.getByRole('dialog', { name: 'Beta option' })).toBeVisible();
-		await expect(beta).toHaveAttribute('data-popup-open', '');
-
-		// Escape closes one at a time, and the keys go back to the picker's search
-		await page.keyboard.press('Escape');
-		await expect(page.getByRole('dialog', { name: 'Beta option' })).toBeHidden();
-		await page.keyboard.press('Escape');
-		await expect(edit).toBeHidden();
-		await expect(search).toBeFocused();
-	});
-
 	test('should keep a chosen option’s × inside its chip, as Notion’s, and remove the value with it', async ({
 		page,
 		playground

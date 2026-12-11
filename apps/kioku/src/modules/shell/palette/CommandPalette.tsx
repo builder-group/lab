@@ -19,7 +19,13 @@ import {
 	type TListRowNavigation
 } from '@/components';
 import { cn } from '@/lib';
-import { IconGlyph, isPeekClick, type TAncestor } from '../../workspace';
+import {
+	IconGlyph,
+	isPeekClick,
+	opensPage,
+	type TAncestor,
+	type TOpenTarget
+} from '../../workspace';
 import type { WindowCx } from '../window/WindowCx';
 import {
 	enterVerb,
@@ -102,7 +108,7 @@ interface TCommandPaletteProps {
 export type TPaletteClose = (isLeaving: boolean, then?: () => void) => void;
 
 /** How ↵ was pressed: as is, with ⌘ for a new tab, or with ⌥ for the side peek */
-export type TRunHow = 'enter' | 'new-tab' | 'peek';
+export type TRunHow = TOpenTarget | 'peek';
 
 /**
  * The query and the chip of one opening: the keys typed between ⌘K and the field showing start the query, and the
@@ -200,7 +206,7 @@ export const PaletteView: React.FC<TPaletteViewProps> = (props) => {
 							navigation.move(isNext ? 1 : -1);
 						} else if (e.key === 'Enter') {
 							e.preventDefault();
-							run(highlighted, e.metaKey ? 'new-tab' : e.altKey ? 'peek' : 'enter');
+							run(highlighted, e.metaKey ? 'new-tab' : e.altKey ? 'peek' : 'current-tab');
 						} else if (e.key === 'Backspace' && query === '' && scope != null) {
 							e.preventDefault();
 							onRemoveScope();
@@ -383,7 +389,7 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 			data-index={index}
 			aria-selected={navigation['data-highlighted'] != null}
 			{...navigation}
-			onClick={(e) => onRun(item, isPeekClick(e) ? 'peek' : 'enter')}
+			{...opensPage((target, e) => onRun(item, isPeekClick(e) ? 'peek' : target))}
 			className={cn(snippet != null && 'h-(--row-2-h)')}
 		>
 			{item.pageIcon != null && item.path != null ? (

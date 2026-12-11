@@ -20,7 +20,7 @@ import {
 	type TProperty
 } from '../../database';
 import type { TViews } from '../../properties/PropertyMenu';
-import { PINNED } from './table-classes';
+import { frozenCell } from './table-classes';
 
 /**
  * Notion's calculation row under "New page": under each column its Calculate, such as "SUM 42", worked out over every
@@ -36,12 +36,15 @@ export const TableFoot: React.FC<{
 	onScroll: (e: React.UIEvent<HTMLElement>) => void;
 	totals: readonly Total[];
 	columns: TProperty[];
+	/** How many columns stay in place, see `frozenCell` */
+	frozen: number;
 	colgroup: React.ReactNode;
 	tableStyle: React.CSSProperties;
 	/** The view to keep a picked calculation in, `null` where it can't be changed */
 	views: TViews | null;
 }> = (props) => {
-	const { scrollRef, onWheel, onScroll, totals, columns, colgroup, tableStyle, views } = props;
+	const { scrollRef, onWheel, onScroll, totals, columns, frozen, colgroup, tableStyle, views } =
+		props;
 	if (totals.length === 0) {
 		return null;
 	}
@@ -109,10 +112,12 @@ export const TableFoot: React.FC<{
 			<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
 				{colgroup}
 				<tfoot aria-label="Calculations">
-					<tr className="[&>td]:border-base-content/9 [&>td]:border-t [&>td]:bg-(--table-fill) [&>td]:p-0 [&>td~td_button]:scroll-ml-(--name-width)">
-						<td className={PINNED}>{cell(null)}</td>
-						{columns.map((property) => (
-							<td key={property.name}>{cell(property)}</td>
+					<tr className="[&>td]:border-base-content/9 [&>td]:border-t [&>td]:bg-(--table-fill) [&>td]:p-0 [&>td:not(.sticky)_button]:scroll-ml-(--frozen-width)">
+						<td {...frozenCell(0, frozen)}>{cell(null)}</td>
+						{columns.map((property, i) => (
+							<td key={property.name} {...frozenCell(i + 1, frozen)}>
+								{cell(property)}
+							</td>
 						))}
 						<td />
 					</tr>

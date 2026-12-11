@@ -11,6 +11,7 @@ import { holdSelection } from '@/lib';
 export function usePointerDrag<T>(options: TPointerDragOptions<T>): TPointerDrag<T> {
 	const [dragging, setDragging] = React.useState<TDragging<T> | null>(null);
 	// The latest callbacks, so a drag started before a render calls the current ones
+	const onStart = useEventCallback((item: T) => options.onStart?.(item));
 	const onMove = useEventCallback((item: T, x: number, y: number) => options.onMove?.(item, x, y));
 	const onDrop = useEventCallback((item: T, x: number, y: number) => options.onDrop(item, x, y));
 	const onCancel = useEventCallback(() => options.onCancel?.());
@@ -42,6 +43,7 @@ export function usePointerDrag<T>(options: TPointerDragOptions<T>): TPointerDrag
 				}
 				if (!isActive) {
 					selection.carry();
+					onStart(item);
 				}
 				isActive = true;
 				e.preventDefault();
@@ -66,6 +68,8 @@ export function usePointerDrag<T>(options: TPointerDragOptions<T>): TPointerDrag
 			const key = (e: KeyboardEvent): void => {
 				if (e.key === 'Escape' && isActive) {
 					e.preventDefault();
+					// The drag's alone, rather than also what Escape does where the keys are
+					e.stopPropagation();
 					stop();
 					onCancel();
 				}
@@ -91,7 +95,7 @@ export function usePointerDrag<T>(options: TPointerDragOptions<T>): TPointerDrag
 			const selection = holdSelection();
 			stopRef.current = stop;
 		},
-		[onMove, onDrop, onCancel, options.isStartedOnItself]
+		[onStart, onMove, onDrop, onCancel, options.isStartedOnItself]
 	);
 
 	const wasDropped = React.useCallback(
@@ -108,6 +112,8 @@ export interface TPointerDragOptions<T> {
 	 * click opens its menu; a press on a control inside it never does
 	 */
 	isStartedOnItself?: boolean;
+	/** The press became a drag */
+	onStart?: (item: T) => void;
 	onMove?: (item: T, x: number, y: number) => void;
 	onDrop: (item: T, x: number, y: number) => void;
 	onCancel?: () => void;

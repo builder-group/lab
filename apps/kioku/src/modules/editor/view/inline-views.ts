@@ -10,7 +10,7 @@ import type { TMdDocument } from '../markdown/ast';
 import { isOpenable } from '../model/href';
 import { labelText } from '../model/inline';
 import { linkOf, mentionWords, nodeType, type TPageLink } from '../model/schema';
-import { type TBlockHost } from '../spec/host';
+import { type TBlockHost, type TLinkPress } from '../spec/host';
 import { type BlockPortals } from './BlockPortals';
 
 /*
@@ -218,7 +218,7 @@ function mathView(
  * places the caret in a web link's text, and arrow keys reach it too.
  */
 export function linkClicks(
-	openLink: (target: string) => void,
+	openLink: (target: string, press: TLinkPress) => void,
 	openUrl: (url: string) => void
 ): Plugin {
 	return new Plugin({
@@ -226,8 +226,7 @@ export function linkClicks(
 		props: {
 			handleDOMEvents: {
 				mousedown: (_view, event) => {
-					const isPlain = event.button === 0 && !event.shiftKey;
-					if (!isPlain || clickedLink(event.target) == null) {
+					if (event.button !== 0 || isSelecting(event) || clickedLink(event.target) == null) {
 						return false;
 					}
 					event.preventDefault();
@@ -235,20 +234,35 @@ export function linkClicks(
 				},
 				click: (_view, event) => {
 					const link = clickedLink(event.target);
-					if (link == null || event.shiftKey) {
+					if (link == null || isSelecting(event)) {
 						return false;
 					}
 					event.preventDefault();
 					if (link.dataset['type'] === 'wikilink') {
-						openLink(linkValue(link));
+						openLink(linkValue(link), event);
 					} else {
 						openUrl(link.getAttribute('href') ?? '');
 					}
+					return true;
+				},
+				// A middle click, which opens a page in a tab behind
+				auxclick: (_view, event) => {
+					const link = event.button === 1 ? pageLinkAt(event.target) : null;
+					if (link == null) {
+						return false;
+					}
+					event.preventDefault();
+					openLink(linkValue(link), event);
 					return true;
 				}
 			}
 		}
 	});
+}
+
+// ⇧-click selects up to it, and with ⌘ opens it in a tab in front
+function isSelecting(event: MouseEvent): boolean {
+	return event.shiftKey && !event.metaKey;
 }
 
 /**

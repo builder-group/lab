@@ -21,6 +21,7 @@ import { cn, fullTime, relativeTime } from '@/lib';
 import { PLACE_ICONS } from '@/ui';
 import { editAuthor, useLastEdit } from '../page';
 import {
+	opensPage,
 	openTargetOf,
 	pageAncestors,
 	PageIcon,
@@ -138,7 +139,7 @@ export const Breadcrumb: React.FC<{ path: string }> = (props) => {
 							<Button
 								variant="ghost"
 								isDisabled={target == null}
-								onClick={(e) => target != null && workspace.tabs.open(target, openTargetOf(e))}
+								{...opensPage((openIn) => target != null && workspace.tabs.open(target, openIn))}
 								className={cn(CRUMB, PLACE_CRUMB, 'max-w-52 shrink-0')}
 							>
 								<CrumbLabel crumb={crumb} />

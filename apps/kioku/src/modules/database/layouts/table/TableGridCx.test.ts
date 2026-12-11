@@ -111,6 +111,30 @@ describe('TableGridCx class', () => {
 			expect(grid.$cursor.get()).toEqual({ path: 'Tasks/B.md', column: 1 });
 		});
 
+		it('should go on from where a row stood that left the view', () => {
+			const { grid, input } = gridOver();
+			grid.select({ path: 'Tasks/B.md', column: 2 }, false);
+
+			const rows = ROWS.filter((each) => each.title !== 'B');
+			grid.sync({
+				...input,
+				page: { ...EMPTY_PAGE, matching: 2, total: 2, rows },
+				items: rowItems(null, 2, new Set())
+			});
+			grid.key(key('Tab'));
+
+			expect(grid.$cursor.get()).toEqual({ path: 'Tasks/C.md', column: 2 });
+		});
+
+		it('should open a picker with Space', () => {
+			const { grid } = gridOver();
+			grid.select({ path: 'Tasks/A.md', column: 1 }, false);
+
+			grid.key(key(' '));
+
+			expect(grid.$editing.get()).toMatchObject({ column: 1, initialText: null });
+		});
+
 		it('should wrap Tab to the next row and Shift-Tab to the previous one', () => {
 			const { grid } = gridOver();
 			grid.select({ path: 'Tasks/A.md', column: 3 }, false);

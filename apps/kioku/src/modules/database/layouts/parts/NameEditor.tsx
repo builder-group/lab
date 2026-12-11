@@ -26,7 +26,7 @@ export const NameEditor: React.FC<TNameEditorProps> = (props) => {
 			placeholder={placeholder}
 			label="Page title"
 			initialText={initialText}
-			className={cn('font-medium', className)}
+			className={cn('kioku-name font-medium', className)}
 			lineClassName={isWrapped ? undefined : 'kioku-line-single'}
 			onEnd={(typed, by) => {
 				if (by != null) {

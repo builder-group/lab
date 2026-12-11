@@ -130,6 +130,7 @@ impl ViewType {
                 "show_vertical_lines",
                 "show_page_icon",
                 "widths",
+                "frozen_columns",
                 "calculate",
             ],
             ViewType::Gallery => &["preview", "card_size"],

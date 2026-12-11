@@ -10,7 +10,13 @@ import {
 } from '@/components';
 import type { Version, VersionFile } from '@/environment';
 import { fullTime, recentTime, relativeTime } from '@/lib';
-import { isSameReview, useIsReadOnly, useWorkspace, type TReviewTarget } from '../../workspace';
+import {
+	isSameReview,
+	opensPage,
+	useIsReadOnly,
+	useWorkspace,
+	type TReviewTarget
+} from '../../workspace';
 import {
 	authorWords,
 	changeVerb,
@@ -214,7 +220,7 @@ const NothingChanged: React.FC<{ path: string | null }> = (props) => {
 	return (
 		<EmptyState variant="boxed" title="No changes" className="mx-auto mt-12 w-full max-w-md">
 			{path != null && workspace.tree.isPage(path) ? (
-				<Button variant="default" onClick={() => workspace.tabs.open(path)}>
+				<Button variant="default" {...opensPage((target) => workspace.tabs.open(path, target))}>
 					Open page
 				</Button>
 			) : null}

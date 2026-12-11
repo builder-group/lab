@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, ChevronDownIcon, Menu, MenuContent, MenuTrigger } from '@/components';
-import { PageIcon, useWorkspace } from '../../workspace';
+import { opensPage, PageIcon, useWorkspace } from '../../workspace';
 import { useDatabaseSchema } from '../use-database';
 import { describeRepeat } from './repeat';
 import { RepeatRows, useRepeats } from './RepeatChoice';
@@ -30,11 +30,13 @@ export const TemplateBar: React.FC<{ path: string; database: string }> = (props)
 					variant="link"
 					size="auto"
 					className="max-w-60 min-w-0 shrink-0 font-medium underline [--intent-text:currentColor]"
-					onClick={() => {
-						workspace.tabs.open(database);
+					{...opensPage((target) => {
+						workspace.tabs.open(database, target);
 						// Where the database is the page under a peek of the template
-						workspace.peek(null);
-					}}
+						if (target === 'current-tab') {
+							workspace.peek(null);
+						}
+					})}
 				>
 					<span className="truncate">{workspace.tree.titleOf(database)}</span>
 				</Button>

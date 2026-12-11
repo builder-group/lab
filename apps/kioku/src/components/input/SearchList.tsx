@@ -35,6 +35,7 @@ export const SearchList = <GValue extends string>(
 		emptyText: emptyTextProp,
 		isFiltered = false,
 		isLoading = false,
+		isPickedByTab = false,
 		initialHighlight: initialHighlightProp,
 		className
 	} = props;
@@ -63,6 +64,8 @@ export const SearchList = <GValue extends string>(
 		listRef
 	});
 	const active = navigation.active;
+	// The row the arrow keys highlighted last, which Tab picks, where it leaves one the pointer is only over
+	const keyedRef = React.useRef(-1);
 
 	const pick = (index: number): void => {
 		const item = shown[index];
@@ -77,6 +80,7 @@ export const SearchList = <GValue extends string>(
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			event.preventDefault();
 			navigation.move(event.key === 'ArrowDown' ? 1 : -1);
+			keyedRef.current = navigation.current();
 		} else if (
 			onItemMenu != null &&
 			shown[active] != null &&
@@ -90,6 +94,12 @@ export const SearchList = <GValue extends string>(
 			if (active === -1) {
 				onEnterWithoutHighlight?.();
 			} else {
+				pick(active);
+			}
+		} else if (event.key === 'Tab' && isPickedByTab) {
+			// One checked already stays, where a pick would take it out
+			const isMeant = needle !== '' || keyedRef.current === active;
+			if (isMeant && shown[active]?.isChecked !== true) {
 				pick(active);
 			}
 		} else if (event.key === 'Backspace' && query === '' && onBackspace != null) {
@@ -142,6 +152,11 @@ export const SearchList = <GValue extends string>(
 								onClick={() => pick(index)}
 								className={cn('group/item', item.trailing != null ? 'pr-1' : 'pr-7')}
 							>
+								{item.leading != null ? (
+									<span className="-ml-1 flex opacity-0 group-hover/item:opacity-100 group-data-highlighted/item:opacity-100">
+										{item.leading}
+									</span>
+								) : null}
 								<span className="flex min-w-0 flex-1 items-center gap-2 truncate">
 									{item.content ?? item.label}
 								</span>
@@ -208,6 +223,8 @@ export interface TSearchListProps<GValue extends string> {
 	placeholder?: string;
 	emptyText?: string;
 	isFiltered?: boolean;
+	/** Tab picks the row highlighted by what is typed or by the arrow keys, for an owner that closes by it */
+	isPickedByTab?: boolean;
 	/** The items are still on their way, so an empty list says nothing rather than that nothing was found */
 	isLoading?: boolean;
 	/**
@@ -227,6 +244,8 @@ export interface TSearchListItem<GValue extends string> {
 	/** Items with the same group follow each other under its label; without one, or with an empty one, under none */
 	group?: string;
 	isChecked?: boolean;
+	/** A control before the content shown on hover, such as an option's ⋮⋮ */
+	leading?: React.ReactNode;
 	/** A control at the row's end shown on hover, such as an option's ⋯ */
 	trailing?: React.ReactNode;
 }

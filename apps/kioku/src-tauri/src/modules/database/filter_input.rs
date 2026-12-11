@@ -349,6 +349,15 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
             Some(other) => return Err(format!("`{key}` is true or false, not {other}")),
         }
     }
+    match view.get("frozen_columns") {
+        None | Some(Value::Null) => {}
+        Some(count) if count.as_u64().is_some_and(|n| u32::try_from(n).is_ok()) => {}
+        Some(other) => {
+            return Err(format!(
+                "`frozen_columns` is how many columns from the title stay in place, such as 2, not {other}"
+            ))
+        }
+    }
     match view.get("widths") {
         None | Some(Value::Null) => {}
         Some(Value::Object(widths)) => {
@@ -577,7 +586,10 @@ mod tests {
         assert!(check(json!({ "show_page_icon": "no" }))
             .unwrap_err()
             .contains("`show_page_icon`"));
-        check(json!({ "widths": { "title": 280, "Status": 120 } })).unwrap();
+        check(json!({ "widths": { "title": 280, "Status": 120 }, "frozen_columns": 2 })).unwrap();
+        assert!(check(json!({ "frozen_columns": -1 }))
+            .unwrap_err()
+            .contains("`frozen_columns`"));
         assert!(check(json!({ "widths": { "Notes": 120 } }))
             .unwrap_err()
             .contains("`widths`"));

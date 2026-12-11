@@ -46,6 +46,7 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			hasVerticalLines={view.showVerticalLines !== false}
 			hasPageIcons={view.showPageIcon !== false}
 			widths={view.widths}
+			frozen={view.frozenColumns ?? 1}
 			// Only a database's own page keeps widths; a view block's block has no place for them yet
 			onResizeColumn={
 				controls == null || views == null

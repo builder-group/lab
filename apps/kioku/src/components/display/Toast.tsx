@@ -155,7 +155,13 @@ const ToastClose: React.FC<{ toast: ToastPrimitive.Root.ToastObject }> = (props)
 	const { labels } = useLibrary();
 	const time = timeOf(toast);
 	return (
-		<span className="bg-overlay shadow-overlay absolute -top-2 -left-2 flex rounded-full">
+		<span
+			className={cn(
+				'bg-overlay absolute -top-2 -left-2 flex rounded-full',
+				// The ring is its edge, so a rim under it would read as a second one
+				time == null && 'shadow-overlay'
+			)}
+		>
 			<ToastPrimitive.Close
 				aria-label={labels.dismiss}
 				className={cn(
@@ -166,14 +172,6 @@ const ToastClose: React.FC<{ toast: ToastPrimitive.Root.ToastObject }> = (props)
 				<XIcon className="size-icon-xs" />
 				{time != null ? (
 					<svg aria-hidden viewBox="0 0 20 20" className="absolute inset-0 size-full -rotate-90">
-						<circle
-							cx="10"
-							cy="10"
-							r="9.25"
-							fill="none"
-							strokeWidth="1.5"
-							className="stroke-fill-selected"
-						/>
 						<circle
 							cx="10"
 							cy="10"
