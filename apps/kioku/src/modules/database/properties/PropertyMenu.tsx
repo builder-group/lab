@@ -148,11 +148,15 @@ export interface TSchemaControls {
 /**
  * A property's name among a row's properties under its title, which opens the property's menu as Notion's does:
  * rename, Edit property, Change type, Property visibility, Duplicate and Delete. Under the pointer its icon is a
- * grip, since dragging the name reorders the page's properties. What a view does with a column is the column header's.
+ * grip, since dragging the name reorders the page's properties. A right-click opens the menu too. What a view does with a column is the column header's.
  */
 export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
 	const { folder, property, properties, schemas, controls, visibility, drag, className } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
+	const openMenu = (event: React.MouseEvent): void => {
+		event.preventDefault();
+		setIsOpen(true);
+	};
 	const label = (
 		<>
 			<PropertyIcon property={property} className="group-hover/name:hidden" />
@@ -173,6 +177,7 @@ export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
 			<PopoverTrigger
 				aria-label={`${property.name} property`}
 				onPointerDown={drag.start}
+				onContextMenu={openMenu}
 				className={cn(
 					'group/name hover:bg-fill-hover active:bg-fill-pressed data-popup-open:bg-fill-pressed focus-visible:outline-ring-inset rounded text-left transition-colors duration-100 outline-none',
 					className
@@ -215,7 +220,7 @@ interface TPropertyNameProps {
 }
 
 /**
- * A column title that opens the property's menu, like Notion's: rename, type and its settings, options,
+ * A column title that opens the property's menu on a click or a right-click, like Notion's: rename, type and its settings, options,
  * sort, filter, group, hide and delete. The title column only sorts and filters; reverse sides are named by the
  * database that declares them.
  */
@@ -223,6 +228,10 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 	const { folder, property, properties, schemas, controls, edge, drag, style, className } = props;
 	const name = columnName(property?.name ?? TITLE);
 	const [isOpen, setIsOpen] = React.useState(false);
+	const openMenu = (event: React.MouseEvent): void => {
+		event.preventDefault();
+		setIsOpen(true);
+	};
 	// Only the type's icon and the name, as Notion's: a sort or filter shows on the toolbar's icons and chips
 	const label = (
 		<>
@@ -255,6 +264,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 				>
 					<PopoverTrigger
 						onPointerDown={drag?.start}
+						onContextMenu={openMenu}
 						className={cn(
 							trigger,
 							'hover:bg-fill-hover active:bg-fill-pressed data-popup-open:bg-fill-pressed focus-visible:outline-ring-inset outline-none',
