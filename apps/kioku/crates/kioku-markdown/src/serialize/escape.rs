@@ -96,7 +96,7 @@ pub(super) fn text(text: &str, ctx: Context) -> String {
             // ` ^id` ending a lead text would read as its anchor, and `^id` alone as an anchor line
             '^' => {
                 (prev.is_some_and(|p| p == ' ' || p == '\t') || (k == 0 && ctx.line_start))
-                    && ctx.after.is_none()
+                    && ctx.after.is_none_or(char::is_alphanumeric)
                     && crate::syntax::is_anchor_id(text[i + 1..].trim_end())
             }
             // `%%` would open a comment

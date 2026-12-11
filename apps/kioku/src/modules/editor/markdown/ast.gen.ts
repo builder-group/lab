@@ -1554,6 +1554,8 @@ export type Output_Deserialize = {
 	 *  the same order. [`check`](crate::check) takes them.
 	 */
 	changes: Change[],
+	/**  Whether [`serialize_plainly`] wrote a block as plain text, whose place is `None` */
+	is_plain?: boolean,
 };
 
 /**  What [`serialize`] wrote */
@@ -1572,6 +1574,8 @@ export type Output_Serialize = {
 	 *  the same order. [`check`](crate::check) takes them.
 	 */
 	changes: Change[],
+	/**  Whether [`serialize_plainly`] wrote a block as plain text, whose place is `None` */
+	is_plain?: boolean,
 };
 
 /**  A block's span in the output, and its child blocks' (a table's rows', and a written row's cells') */
@@ -1581,7 +1585,10 @@ export type Placed = Placed_Serialize | Placed_Deserialize;
 export type Placed_Deserialize = {
 	/**  The block's span in [`Output::text`], `None` for an empty paragraph that isn't written (see [`EditDocument`]) */
 	span: Span | null,
-	/**  Its child blocks', in the shape of the edit tree */
+	/**
+	 *  Its child blocks', in the shape of the edit tree, with the empty paragraph before an item's or quote's blocks
+	 *  that its attributes are written on, as in `- {color=red}`, when the edit tree has none
+	 */
 	children?: Placed_Deserialize[],
 };
 
@@ -1589,7 +1596,10 @@ export type Placed_Deserialize = {
 export type Placed_Serialize = {
 	/**  The block's span in [`Output::text`], `None` for an empty paragraph that isn't written (see [`EditDocument`]) */
 	span: Span | null,
-	/**  Its child blocks', in the shape of the edit tree */
+	/**
+	 *  Its child blocks', in the shape of the edit tree, with the empty paragraph before an item's or quote's blocks
+	 *  that its attributes are written on, as in `- {color=red}`, when the edit tree has none
+	 */
 	children?: Placed_Serialize[],
 };
 

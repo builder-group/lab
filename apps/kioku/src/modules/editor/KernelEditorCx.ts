@@ -36,6 +36,7 @@ import {
 } from './model/schema';
 import { blockAround, insertAt, newBlock, type TDropTarget } from './ops/blocks';
 import { cellSelectionPlugin, pasteCells } from './ops/cell-selection';
+import { holdersPlugin } from './ops/holders';
 import { keysPlugin } from './ops/keys';
 import { autolinkPlugin, webAddress } from './ops/links';
 import { marksPlugins } from './ops/marks';
@@ -88,6 +89,8 @@ export class KernelEditorCx {
 	private isDirty = false;
 	// The engine refused the edits waiting in `isDirty` again after the editor recovered, see `save`
 	private isRefused = false;
+	// The last save wrote a block as plain text, see `save`
+	private isPlain = false;
 	private isDisposed = false;
 	private reported: string | null = null;
 	private receiving: Promise<void> = Promise.resolve();
@@ -179,6 +182,7 @@ export class KernelEditorCx {
 				...tableKeysPlugin(),
 				cellSelectionPlugin(),
 				...keysPlugin(registry, { onLeaveTop: this.options.onLeaveTop }),
+				holdersPlugin(registry),
 				...marksPlugins(),
 				history(),
 				dropCursor({ color: false }),
@@ -296,8 +300,10 @@ export class KernelEditorCx {
 	/**
 	 * Saves the document through the engine. A refused save means the document's ties to the text, its spans and
 	 * the nodes counted as unchanged, no longer hold, whichever bug broke them, and every later save would be refused
-	 * too: the editor recovers once, see `recover`, and saves again. A save refused after that is told through
-	 * `onSaveRefused`, and the edits stay waiting, unsaved, until the next change or `settle` saves them.
+	 * too: the editor recovers once, see `recover`, and saves again, plainly: an edit the engine can't write as its
+	 * block is, by a bug of its own, is saved as plain text, which `onSavedPlain` tells. The editor keeps the block,
+	 * with no place in the text, so the next save tries to write it as it is. A save the engine can't do even so is
+	 * told through `onSaveRefused`, and the edits stay waiting, unsaved, until the next change or `settle` saves them.
 	 */
 	private save(): void {
 		const isWaiting = (this.isReceiving || this.tying > 0 || this.holds > 0) && !this.isDisposed;
@@ -308,7 +314,7 @@ export class KernelEditorCx {
 		this.saving = this.write()
 			.catch(async () => {
 				await this.recover();
-				await this.write();
+				await this.write(true);
 			})
 			.catch((error: unknown) => {
 				this.isDirty = true;
@@ -350,7 +356,7 @@ export class KernelEditorCx {
 		return this.isRefused;
 	}
 
-	private async write(): Promise<void> {
+	private async write(isPlainly = false): Promise<void> {
 		const state = this.state;
 		if (state == null) {
 			return;
@@ -360,7 +366,7 @@ export class KernelEditorCx {
 		const sent = performance.now();
 		const mapping = new Mapping();
 		this.savingMapping = mapping;
-		const output = await this.options.host.serialize(save.edit, save.original);
+		const output = await this.options.host.serialize(save.edit, save.original, isPlainly);
 		const answered = performance.now();
 		const current = this.state;
 		if (current == null) {
@@ -379,6 +385,11 @@ export class KernelEditorCx {
 		if (output.text !== this.reported) {
 			this.reported = output.text;
 			this.options.onChange(output.text);
+		}
+		const wasPlain = this.isPlain;
+		this.isPlain = output.is_plain === true;
+		if (this.isPlain && !wasPlain) {
+			this.options.onSavedPlain?.();
 		}
 	}
 
@@ -1148,7 +1159,8 @@ export class KernelEditorCx {
 	async writeBlocks(nodes: readonly Node[]): Promise<string> {
 		const doc = nodeType('doc').create(null, nodes);
 		const save = this.source.write(doc, false);
-		const output = await this.options.host.serialize({ blocks: save.edit.blocks }, save.original);
+		const edit = { blocks: save.edit.blocks };
+		const output = await this.options.host.serialize(edit, save.original, true);
 		return output.text.trim();
 	}
 
@@ -1279,6 +1291,8 @@ export interface TKernelEditorOptions {
 	 * already; left out, `onChange` gets it as a save
 	 */
 	onWritten?: (text: string) => void;
+	/** A save wrote a block as plain text, which the engine refused to write as it is, and the one before didn't */
+	onSavedPlain?: () => void;
 	/**
 	 * The engine refused a save again after the editor recovered from a refusal; the edits wait until the next change
 	 * or `settle` saves them

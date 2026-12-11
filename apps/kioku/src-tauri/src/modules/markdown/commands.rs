@@ -18,12 +18,14 @@ pub fn parse_page(text: String) -> Result<String, KiokuError> {
 
 /// Writes the editor's `EditDocument` over `original`, the text it was read from, and returns the crate's `Output`:
 /// the new text, every block's new span and the changed ranges. The write guard runs before it returns, so a
-/// serializer bug that would change a block the person didn't touch is refused before anything reaches the file.
+/// serializer bug that would change a block the person didn't touch is refused before anything reaches the file. What
+/// would be refused is written `plainly` when asked to, as plain text where it can't be as its block is, see
+/// `kioku_markdown::serialize_plainly`.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn serialize_page(edit: String, original: String) -> Result<String, KiokuError> {
+pub fn serialize_page(edit: String, original: String, plainly: bool) -> Result<String, KiokuError> {
     return answered(|| {
-        let output = serialize(&edit, &original)?;
+        let output = serialize(&edit, &original, plainly)?;
         return serde_json::to_string(&output).map_err(|e| KiokuError::from(e.to_string()));
     });
 }
@@ -71,10 +73,14 @@ fn answered(run: impl FnOnce() -> Result<String, KiokuError>) -> Result<String, 
 }
 
 /// Every refusal is `Invalid`: the tree doesn't read, can't be written, or the guard refuses what it would write
-fn serialize(edit: &str, original: &str) -> Result<Output, KiokuError> {
+fn serialize(edit: &str, original: &str, plainly: bool) -> Result<Output, KiokuError> {
     let edit: EditDocument = serde_json::from_str(edit)
         .map_err(|e| KiokuError::invalid(format!("The editor's tree doesn't read: {e}")))?;
-    return kioku_markdown::serialize(&edit, original).map_err(|e| match e {
+    let serialize = match plainly {
+        true => kioku_markdown::serialize_plainly,
+        false => kioku_markdown::serialize,
+    };
+    return serialize(&edit, original).map_err(|e| match e {
         SaveError::Refused(e) => KiokuError::invalid(format!(
             "The save was refused, since it would change text you didn't edit: {e}"
         )),
@@ -111,7 +117,7 @@ mod tests {
     #[test]
     fn unknown_span_is_refused() {
         let edit = serde_json::json!({ "blocks": [{ "span": [1, 2] }] });
-        let error = serialize_page(edit.to_string(), "One\n".into()).unwrap_err();
+        let error = serialize_page(edit.to_string(), "One\n".into(), false).unwrap_err();
         assert_eq!(error.kind, crate::common::ErrorKind::Invalid);
     }
 
@@ -141,7 +147,7 @@ mod tests {
     }
 
     fn save(edit: serde_json::Value, original: &str) -> serde_json::Value {
-        let output = serialize_page(edit.to_string(), original.into()).unwrap();
+        let output = serialize_page(edit.to_string(), original.into(), false).unwrap();
         return serde_json::from_str(&output).unwrap();
     }
 }

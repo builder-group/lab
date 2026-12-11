@@ -47,7 +47,7 @@ export async function openEditor(
 	});
 	const root = document.createElement('div');
 	document.body.append(root);
-	editor.mount(root, text);
+	const unmount = editor.mount(root, text);
 	await editor.ready();
 	const view = (editor as unknown as { view: EditorView }).view;
 	// Parts reach the portals a microtask after their block is drawn
@@ -128,6 +128,10 @@ export async function openEditor(
 		saved: async () => {
 			await editor.settle();
 			return editor.currentText() ?? text;
+		},
+		close: () => {
+			unmount();
+			root.remove();
 		}
 	};
 }
@@ -156,6 +160,8 @@ export interface TTestEditor {
 	color: (text: string, attrs: { color?: string; background?: string }) => void;
 	/** Saves what changed and answers the page's text */
 	saved: () => Promise<string>;
+	/** Takes the page out of the document, as its tab closing does */
+	close: () => void;
 }
 
 export type TBlockPart = Omit<TBlockPartProps, 'host' | 'pagePath' | 'readOnly'>;

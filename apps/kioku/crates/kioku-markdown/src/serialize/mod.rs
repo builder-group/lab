@@ -10,18 +10,22 @@
 //! against it, refuses a tree that names one origin at two depths, and checks that its answer's places are what the
 //! output reads as (`places.rs`).
 
+mod anew;
 mod edges;
 mod escape;
 mod index;
 mod inline;
 mod places;
+mod plain;
+
+pub use plain::serialize_plainly;
 
 use serde::{Deserialize, Serialize};
 
 use crate::ast::{Attr, Attrs, Block, BlockKind, Document, ListKind, Span};
 use crate::edit::{
     EditAttrs, EditBlock, EditDocument, EditFrontmatter, EditInline, EditInlineKind, EditKind,
-    EditNode, EditRow,
+    EditNode, EditRow, Keep,
 };
 use crate::error::{NodeKind, SaveError, SerializeError, Unwritable};
 use crate::guard::check_parsed;
@@ -45,6 +49,9 @@ pub struct Output {
     /// Ranges of the original replaced by ranges of `text`, in order. Every byte outside them is the same byte in
     /// the same order. [`check`](crate::check) takes them.
     pub changes: Vec<Change>,
+    /// Whether [`serialize_plainly`] wrote a block as plain text, whose place is `None`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub is_plain: bool,
 }
 
 /// A block's span in the output, and its child blocks' (a table's rows', and a written row's cells')
@@ -53,7 +60,8 @@ pub struct Output {
 pub struct Placed {
     /// The block's span in [`Output::text`], `None` for an empty paragraph that isn't written (see [`EditDocument`])
     pub span: Option<Span>,
-    /// Its child blocks', in the shape of the edit tree
+    /// Its child blocks', in the shape of the edit tree, with the empty paragraph before an item's or quote's blocks
+    /// that its attributes are written on, as in `- {color=red}`, when the edit tree has none
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Placed>,
 }
@@ -97,12 +105,32 @@ type Result<T> = std::result::Result<T, SerializeError>;
 /// writer, refused so that nothing the editor keeps from the answer is wrong.
 pub fn serialize(edit: &EditDocument, original: &str) -> std::result::Result<Output, SaveError> {
     let document = parse(original);
-    let output = write(edit, original, &document)?;
-    let after = parse(&output.text);
-    check_parsed(original, &document, &output.text, &after, &output.changes)?;
-    places::check_places(&output, &after)?;
-    Ok(output)
+    // Each block written anew is one more of the page's, and few pages hold more than one that needs it
+    let mut anew = Vec::new();
+    loop {
+        let output = write(edit, original, &document, &anew)?;
+        let after = parse(&output.text);
+        let refusal = match check_parsed(original, &document, &output.text, &after, &output.changes)
+        {
+            Ok(()) => match places::check_places(&output, &after) {
+                Ok(()) => return Ok(output),
+                Err(error) => SaveError::from(error),
+            },
+            Err(error) => SaveError::from(error),
+        };
+        let tried = |span: &Span| anew.contains(span);
+        match anew::refused_blocks(&refusal, edit, &output, &document)
+            .into_iter()
+            .find(|span| !tried(span))
+        {
+            Some(span) if anew.len() < MOST_ANEW => anew.push(span),
+            _ => return Err(refusal),
+        }
+    }
 }
+
+/// How many blocks of one save are written anew, see [`serialize`], each of which takes another write and reading
+const MOST_ANEW: usize = 8;
 
 /// [`serialize`] without the write guard and without checking its answer's places against the output, for a caller
 /// that checks the output another way or wants to see what a refused write would have been. Run
@@ -113,7 +141,7 @@ pub fn serialize(edit: &EditDocument, original: &str) -> std::result::Result<Out
 /// A [`SerializeError`] when a kept span isn't a node of `original`, a block names the same origin as a block it is
 /// in, or a node can't be written so that it reads back as itself.
 pub fn serialize_unchecked(edit: &EditDocument, original: &str) -> Result<Output> {
-    write(edit, original, &parse(original))
+    write(edit, original, &parse(original), &[])
 }
 
 /// One line of inline content in Kioku's form, as a container's title is written without its opening colons and
@@ -150,6 +178,7 @@ pub fn serialize_inline(content: &[EditInline]) -> Result<String> {
         pending: Lead::default(),
         colons: None,
         containers: 0,
+        anew: Vec::new(),
     };
     let ctx = BlockCtx {
         own: Chain::default(),
@@ -169,7 +198,12 @@ pub fn serialize_inline(content: &[EditInline]) -> Result<String> {
     Ok(writer.out)
 }
 
-fn write(edit: &EditDocument, original: &str, document: &Document) -> Result<Output> {
+fn write(
+    edit: &EditDocument,
+    original: &str,
+    document: &Document,
+    anew: &[Span],
+) -> Result<Output> {
     places::check_origins(&edit.blocks)?;
     let mut writer = Writer {
         ix: Index::new(original, document),
@@ -182,6 +216,7 @@ fn write(edit: &EditDocument, original: &str, document: &Document) -> Result<Out
         pending: Lead::default(),
         colons: None,
         containers: 0,
+        anew: anew.to_vec(),
     };
     let (frontmatter, blocks) = writer.document(edit)?;
     let runs = cut(&writer.runs, &writer.written);
@@ -191,6 +226,7 @@ fn write(edit: &EditDocument, original: &str, document: &Document) -> Result<Out
         frontmatter,
         blocks,
         changes,
+        is_plain: false,
     })
 }
 
@@ -217,6 +253,8 @@ pub(crate) struct Writer<'d> {
     /// How many containers the block being written is in: a new code block or equation in one is always closed, so
     /// no line of it closes a container around it
     containers: usize,
+    /// Kept blocks to write out instead, whose bytes wouldn't read as them where they stand now, see `anew`
+    anew: Vec<Span>,
 }
 
 /// Attributes and an anchor that end a lead text
@@ -279,6 +317,11 @@ struct Prev {
     /// it no longer fit it
     origin: Option<Span>,
     is_empty_line: bool,
+    /// Whether it's written as another kind of block than it was read as, such as an item turned into text
+    is_turned: bool,
+    /// Whether it's written as a list item or quote whose last line is a paragraph's, which a paragraph on the next line
+    /// would go on
+    goes_on: bool,
     item: Option<ItemStyle>,
     paragraph: bool,
     first: bool,
@@ -388,7 +431,11 @@ impl<'d> Writer<'d> {
         let first_origin = match front_origin {
             Some(origin) => origin,
             None => match edit.blocks.first() {
-                Some(block) => place_of(self.is_empty_line(block), self.origin(block)?.as_ref()),
+                Some(block) => place_of(
+                    block,
+                    self.is_empty_line(block),
+                    self.origin(block)?.as_ref(),
+                ),
                 None => None,
             },
         };
@@ -447,6 +494,8 @@ impl<'d> Writer<'d> {
             prev = Some(Prev {
                 origin: front_origin.flatten(),
                 is_empty_line: false,
+                is_turned: false,
+                goes_on: false,
                 item: None,
                 paragraph: false,
                 first: true,
@@ -514,10 +563,133 @@ impl<'d> Writer<'d> {
         }
     }
 
+    /// An item's or quote's blocks with an empty paragraph before them, when its attributes or anchor need one to go
+    /// on: it has no blocks, as in `- {color=red}`, its first block has no lead text, such as code, or one with
+    /// attributes of its own
+    fn with_lead(&mut self, children: &[EditBlock]) -> Option<Vec<EditBlock>> {
+        if children
+            .first()
+            .is_none_or(|first| self.is_empty_line(first) || !self.takes_lead(first))
+        {
+            // An anchor alone ends no text
+            self.pending.anchor = self
+                .pending
+                .anchor
+                .take()
+                .filter(|_| self.pending.attrs.is_some());
+        }
+        if self.pending.is_empty() || children.first().is_some_and(|first| self.takes_lead(first)) {
+            return None;
+        }
+        let empty = EditBlock::Node(Box::new(EditNode {
+            span: None,
+            kind: EditKind::Paragraph {
+                content: Vec::new(),
+                attrs: None,
+                anchor: None,
+            },
+        }));
+        Some(
+            std::iter::once(empty)
+                .chain(children.iter().cloned())
+                .collect(),
+        )
+    }
+
+    /// Whether the attributes of the holder a block is first in can go on its lead text
+    fn takes_lead(&self, edit: &EditBlock) -> bool {
+        let (attrs, anchor, children, span) = match edit {
+            EditBlock::Keep(keep) => {
+                let block = self.ix.block(keep.span).and_then(|info| info.block);
+                return block.is_some_and(|block| {
+                    // As written, so a holder's lead it carried isn't its own
+                    self.takes_lead(&EditBlock::written(block))
+                });
+            }
+            EditBlock::Node(node) => match &node.kind {
+                EditKind::Paragraph { attrs, anchor, .. } => (attrs, anchor, None, node.span),
+                EditKind::Item {
+                    attrs,
+                    anchor,
+                    children,
+                    ..
+                }
+                | EditKind::Quote {
+                    attrs,
+                    anchor,
+                    children,
+                } => (attrs, anchor, Some(children), node.span),
+                _ => return false,
+            },
+        };
+        let own_anchor = span
+            .and_then(|span| self.ix.block(span))
+            .and_then(|info| info.block)
+            .and_then(block_anchor);
+        attrs.is_none()
+            && anchor.is_none()
+            && own_anchor.is_none()
+            && children
+                .and_then(|children| children.first())
+                .is_none_or(|first| self.takes_lead(first))
+    }
+
+    /// Whether a block is a list item whose marker's line holds nothing after it
+    fn is_empty_item(&self, edit: &EditBlock) -> bool {
+        match edit {
+            EditBlock::Keep(keep) => matches!(
+                self.ix.block(keep.span).and_then(|info| info.block).map(|block| &block.kind),
+                Some(BlockKind::Item { task: None, children, .. }) if children.is_empty()
+            ),
+            EditBlock::Node(node) => match &node.kind {
+                EditKind::Item {
+                    task: None,
+                    attrs: None,
+                    anchor: None,
+                    children,
+                    ..
+                } => children.iter().all(|child| self.is_empty_line(child)),
+                _ => false,
+            },
+        }
+    }
+
+    /// Whether a block can start on the line after a paragraph's, so it doesn't go on the paragraph
+    fn interrupts(&self, edit: &EditBlock) -> bool {
+        if self.is_empty_item(edit) {
+            return false;
+        }
+        let written;
+        let node = match edit {
+            EditBlock::Node(node) => node,
+            EditBlock::Keep(keep) => match self.ix.block(keep.span).and_then(|info| info.block) {
+                Some(block) => {
+                    written = EditNode::from_block(block, EditBlock::keep);
+                    &written
+                }
+                None => return false,
+            },
+        };
+        match &node.kind {
+            EditKind::Item { list, number, .. } => {
+                *list == ListKind::Bullet || number.unwrap_or(1) == 1
+            }
+            EditKind::Quote { .. }
+            | EditKind::Callout { .. }
+            | EditKind::Container { .. }
+            | EditKind::FencedBlock { .. }
+            | EditKind::Code { .. }
+            | EditKind::Heading { .. }
+            | EditKind::Math { .. }
+            | EditKind::Table { .. } => true,
+            _ => false,
+        }
+    }
+
     /// The first of an item's, quote's or callout's blocks that is written: empty lines at its start aren't, unless
     /// its attributes fill the first. All of a holder of only empty lines count as written, as it has no other.
     fn first_written(&self, edits: &[EditBlock]) -> usize {
-        if !self.pending.is_empty() {
+        if self.pending.attrs.is_some() {
             return 0;
         }
         edits
@@ -554,6 +726,33 @@ impl<'d> Writer<'d> {
 
     // MARK: - Sequences of blocks
 
+    /// The blocks with those of `self.anew`, and the holders of such, written out, if any is among them
+    fn anew(&self, edits: &[EditBlock]) -> Option<Vec<EditBlock>> {
+        let holds = |keep: Span, span: &Span| keep.start <= span.start && span.end <= keep.end;
+        let is_anew = |edit: &EditBlock| matches!(edit, EditBlock::Keep(keep) if self.anew.iter().any(|span| holds(keep.span, span)));
+        if !edits.iter().any(is_anew) {
+            return None;
+        }
+        let written = |edit: &EditBlock| match edit {
+            EditBlock::Keep(keep) if is_anew(edit) => {
+                let block = self.ix.block(keep.span).and_then(|info| info.block)?;
+                Some(match self.anew.contains(&keep.span) {
+                    true => anew::written(block),
+                    false => {
+                        EditBlock::Node(Box::new(EditNode::from_block(block, EditBlock::keep)))
+                    }
+                })
+            }
+            _ => None,
+        };
+        Some(
+            edits
+                .iter()
+                .map(|edit| written(edit).unwrap_or_else(|| edit.clone()))
+                .collect(),
+        )
+    }
+
     /// Writes a container's children, the first right where the caller left off. Returns their places and the
     /// last one written.
     fn children(
@@ -562,6 +761,8 @@ impl<'d> Writer<'d> {
         container: &Container,
         mut prev: Option<Prev>,
     ) -> Result<(Vec<Placed>, Option<Prev>)> {
+        let anew = self.anew(edits);
+        let edits = anew.as_deref().unwrap_or(edits);
         let mut placed = Vec::with_capacity(edits.len());
         let mut first = prev.is_none();
         let counts = self.counts(edits, container.origin, container.name)?;
@@ -578,7 +779,7 @@ impl<'d> Writer<'d> {
                 continue;
             }
             let origin = self.origin(edit)?;
-            let at = place_of(is_empty_line, origin.as_ref());
+            let at = place_of(edit, is_empty_line, origin.as_ref());
             if is_empty_line {
                 let kept =
                     prev.map(|prev| (if prev.on_marker { 0 } else { prev.lead }, prev.orig_lead));
@@ -596,6 +797,8 @@ impl<'d> Writer<'d> {
                 prev = Some(Prev {
                     origin: at.filter(|_| is_in_place),
                     is_empty_line: true,
+                    is_turned: false,
+                    goes_on: false,
                     item: None,
                     paragraph: false,
                     first: false,
@@ -624,6 +827,10 @@ impl<'d> Writer<'d> {
                 Some(Prev {
                     origin: at,
                     is_empty_line: false,
+                    is_turned: is_turned(edit, origin.as_ref()),
+                    goes_on: matches!(edit, EditBlock::Node(_))
+                        && !is_paragraph(edit, &self.ix)
+                        && self.goes_on(edit),
                     item: style,
                     paragraph: is_paragraph(edit, &self.ix),
                     first,
@@ -906,19 +1113,23 @@ impl<'d> Writer<'d> {
         style: Option<ItemStyle>,
         container: &Container,
     ) -> usize {
-        if let (Some(a), Some((b, info)), true) = (prev.origin, origin, is_as_read) {
+        if let (Some(a), Some(origin), true) = (prev.origin, origin, is_as_read) {
+            let (b, info) = origin;
             let between = self.ix.empty_lines_between(a, *b);
             // Empty lines that stood between them are gone, and their lines with them
             let is_without = between.is_some_and(|lines| !lines.is_empty());
-            if between.is_some() && (!is_without || info.chain == container.chain) {
+            let was_indented_code = matches!(
+                info.block.map(|b| &b.kind),
+                Some(BlockKind::Code { fenced: false, .. })
+            );
+            let is_kept = between.is_some()
+                && (!is_without || info.chain == container.chain)
+                && self.still_parts(prev, edit, origin, &self.text()[a.end..b.start], container);
+            if is_kept {
                 // The block keeps its lead relative to the one before it, which may have moved out of or into a
                 // list indented more than Kioku's, as Notion writes children four spaces in. Indented code keeps the
                 // indent it needs.
-                let is_indented_code = matches!(
-                    info.block.map(|b| &b.kind),
-                    Some(BlockKind::Code { fenced: false, .. })
-                );
-                let lead = if is_indented_code {
+                let lead = if was_indented_code {
                     info.lead
                 } else {
                     let prev_lead = if prev.on_marker { 0 } else { prev.lead };
@@ -963,7 +1174,8 @@ impl<'d> Writer<'d> {
                 ),
             },
             (None, Some(b)) => {
-                let interrupts = b.kind == ListKind::Bullet || b.number == 1;
+                let interrupts =
+                    (b.kind == ListKind::Bullet || b.number == 1) && !self.is_empty_item(edit);
                 !(container.kind == Holder::Item && prev.first && prev.paragraph && interrupts)
             }
             _ => true,
@@ -987,6 +1199,62 @@ impl<'d> Writer<'d> {
         self.push(&prefix);
         self.out.extend(std::iter::repeat_n(' ', lead));
         lead
+    }
+
+    /// Whether the bytes that stood between two blocks still keep them apart
+    fn still_parts(
+        &self,
+        prev: &Prev,
+        edit: &EditBlock,
+        origin: &(Span, BlockInfo<'d>),
+        between: &str,
+        container: &Container,
+    ) -> bool {
+        let is_empty_item = self.is_empty_item(edit);
+        if prev.is_empty_line || layout::lines(between).count() > 2 {
+            // The blank line an empty item needs below its holder's text goes once it isn't empty, so the list stays tight
+            let was_empty_item = self.is_empty_item(&EditBlock::Keep(Keep { span: origin.0 }));
+            return !(was_empty_item
+                && !is_empty_item
+                && container.kind == Holder::Item
+                && prev.first
+                && prev.paragraph);
+        }
+        // Nothing but a line ending: a block turned into another kind, such as an item into text, would go on the block
+        // before it, and an empty item's marker would underline a paragraph
+        !(prev.is_turned
+            || is_turned(edit, Some(origin))
+            || (prev.paragraph && is_empty_item)
+            || (prev.goes_on && origin.1.block.is_some_and(is_lazy)))
+    }
+
+    /// Whether a block is a list item or quote whose last line is a paragraph's or its marker's, or a paragraph inside one
+    fn goes_on(&self, edit: &EditBlock) -> bool {
+        let (is_holder, last) = match edit {
+            EditBlock::Keep(keep) => {
+                let block = self.ix.block(keep.span).and_then(|info| info.block);
+                return block.is_some_and(|block| {
+                    self.goes_on(&EditBlock::Node(Box::new(EditNode::from_block(
+                        block,
+                        EditBlock::keep,
+                    ))))
+                });
+            }
+            EditBlock::Node(node) => match &node.kind {
+                EditKind::Item { children, .. }
+                | EditKind::Quote { children, .. }
+                | EditKind::Callout { children, .. } => (
+                    true,
+                    children
+                        .iter()
+                        .rev()
+                        .find(|child| !self.is_empty_line(child)),
+                ),
+                EditKind::Paragraph { .. } => (true, None),
+                _ => (false, None),
+            },
+        };
+        is_holder && last.is_none_or(|last| self.goes_on(last))
     }
 
     /// How a list item is written: its marker, number and spacing, matching the items around it
@@ -1296,10 +1564,8 @@ impl<'d> Writer<'d> {
         origin: Option<&'d Block>,
         ctx: &BlockCtx,
     ) -> Result<Vec<Placed>> {
-        // An item without blocks but with attributes writes them as its lead text, `- {color=red}`
-        let lead_only = children.is_empty() && !self.pending.is_empty();
-        let empty = [empty_paragraph()];
-        let children: &[EditBlock] = if lead_only { &empty } else { children };
+        let with_lead = self.with_lead(children);
+        let children = with_lead.as_deref().unwrap_or(children);
         let text = self.text();
         self.item_head = self.out.len();
         let marker = match style.kind {
@@ -1326,7 +1592,9 @@ impl<'d> Writer<'d> {
             // A head running onto the next line, `-` alone before its first block, fits only that block
             let first_same = match (children.first(), orig_children.first()) {
                 (Some(EditBlock::Keep(k)), Some(f)) => k.span == f.span,
-                (Some(EditBlock::Node(n)), Some(f)) => n.span == Some(f.span),
+                (Some(EditBlock::Node(n)), Some(f)) => {
+                    n.span == Some(f.span) && same_kind(&f.kind, &n.kind)
+                }
                 _ => false,
             };
             let first_is_paragraph = children.first().is_none_or(|c| match c {
@@ -1375,6 +1643,12 @@ impl<'d> Writer<'d> {
                         self.push(if checked { " [x]" } else { " [ ]" });
                         let nl = self.nl();
                         self.push(nl);
+                        // Nor can it go on the text that the box is to a reader of CommonMark
+                        if first.is_some_and(|c| !self.interrupts(c)) {
+                            let blank = chain.render_blank();
+                            self.push(&blank);
+                            self.push(nl);
+                        }
                         let prefix = chain.render();
                         self.push(&prefix);
                     }
@@ -1396,7 +1670,7 @@ impl<'d> Writer<'d> {
             name: None,
         };
         let (placed, _) = self.children(children, &container, None)?;
-        Ok(if lead_only { Vec::new() } else { placed })
+        Ok(placed)
     }
 
     fn quote(
@@ -1405,9 +1679,8 @@ impl<'d> Writer<'d> {
         origin: Option<&'d Block>,
         ctx: &BlockCtx,
     ) -> Result<Vec<Placed>> {
-        let lead_only = children.is_empty() && !self.pending.is_empty();
-        let empty = [empty_paragraph()];
-        let children: &[EditBlock] = if lead_only { &empty } else { children };
+        let with_lead = self.with_lead(children);
+        let children = with_lead.as_deref().unwrap_or(children);
         let chain = ctx.own.with(Seg::Quote);
         let orig_children = match origin {
             Some(Block {
@@ -1429,7 +1702,7 @@ impl<'d> Writer<'d> {
         if children.is_empty() && !orig_children.is_some_and(<[Block]>::is_empty) {
             self.push(">");
         }
-        Ok(if lead_only { Vec::new() } else { placed })
+        Ok(placed)
     }
 
     /// A quote's head: the original bytes before its first child when that child is still first, else `canonical`.
@@ -1732,7 +2005,7 @@ impl<'d> Writer<'d> {
             let is_empty_line = self.is_empty_line(child);
             let from = ctx.from_parent.clone().unwrap_or_else(|| chain.clone());
             let origin = self.origin(child)?;
-            let place = place_of(is_empty_line, origin.as_ref());
+            let place = place_of(child, is_empty_line, origin.as_ref());
             // Where the block that is first now was first, empty lines before it aside, which are gone
             let before = orig_children.unwrap_or_default();
             let before = before
@@ -1743,6 +2016,11 @@ impl<'d> Writer<'d> {
             match (before, place, opening) {
                 (Some(0), Some(first), Some(opening)) if !is_empty_line || from == chain => {
                     self.copy_moved(Span::new(opening, first.start), &from, &chain);
+                    // Without a prefix in the page, its line has none to rewrite
+                    if from != chain && self.out.ends_with(['\n', '\r']) {
+                        let prefix = chain.render();
+                        self.push(&prefix);
+                    }
                     first_lead = origin.map_or(0, |(_, info)| info.lead);
                 }
                 (Some(_), Some(first), Some(opening)) if from == chain => {
@@ -1973,7 +2251,8 @@ impl<'d> Writer<'d> {
     ) -> Result<()> {
         let same_text = matches!(origin, Some(Block { kind: BlockKind::Math { text: t, .. }, .. }) if t == text);
         if !same_text && layout::lines(text).any(|l| l.trim() == "$$") {
-            return Err(Unwritable::MathBlockFence.into());
+            // The line would end the math, which is code then, as GitHub writes math too
+            return self.code("math", text, closed, true, None, ctx);
         }
         if let Some(Block {
             span,
@@ -2055,21 +2334,22 @@ fn fence_needed(text: &str, ch: char) -> usize {
     (longest + 1).max(3)
 }
 
-fn empty_paragraph() -> EditBlock {
-    EditBlock::Node(Box::new(EditNode {
-        span: None,
-        kind: EditKind::Paragraph {
-            content: Vec::new(),
-            attrs: None,
-            anchor: None,
-        },
-    }))
-}
-
 /// Where a block was read, its origin's span, for the bytes around it: `None` when it was an empty line and isn't now,
-/// or the other way around
-fn place_of(is_empty_line: bool, origin: Option<&(Span, BlockInfo)>) -> Option<Span> {
+/// or the other way around, or
+/// indented code, whose indent no other block has
+fn place_of(
+    edit: &EditBlock,
+    is_empty_line: bool,
+    origin: Option<&(Span, BlockInfo)>,
+) -> Option<Span> {
+    let was_indented_code = |(_, info): &&(Span, BlockInfo)| {
+        matches!(
+            info.block.map(|b| &b.kind),
+            Some(BlockKind::Code { fenced: false, .. })
+        )
+    };
     origin
+        .filter(|origin| !(was_indented_code(origin) && is_turned(edit, Some(origin))))
         .filter(|(_, info)| info.block.is_some_and(Block::is_empty_line) == is_empty_line)
         .map(|(span, _)| *span)
 }
@@ -2124,6 +2404,25 @@ fn is_paragraph(edit: &EditBlock, ix: &Index) -> bool {
         ),
         EditBlock::Node(node) => matches!(node.kind, EditKind::Paragraph { .. }),
     }
+}
+
+/// Whether a block is written as another kind than the one it was read as
+fn is_turned(edit: &EditBlock, origin: Option<&(Span, BlockInfo)>) -> bool {
+    match (edit, origin.and_then(|(_, info)| info.block)) {
+        (EditBlock::Node(node), Some(block)) => !same_kind(&block.kind, &node.kind),
+        _ => false,
+    }
+}
+
+/// Whether a block's first line goes on a paragraph right above it
+fn is_lazy(block: &Block) -> bool {
+    matches!(
+        block.kind,
+        BlockKind::Paragraph { .. }
+            | BlockKind::Heading { setext: true, .. }
+            | BlockKind::Table { .. }
+            | BlockKind::Definition { .. }
+    )
 }
 
 fn same_list(a: ItemStyle, b: ItemStyle) -> bool {

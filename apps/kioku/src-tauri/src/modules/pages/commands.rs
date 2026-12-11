@@ -161,6 +161,36 @@ fn write(
     };
 }
 
+/// Writes an older version's text over the page at `path`, where it is today, as `write_text` does. A title the text
+/// has and the page hasn't renames the page to it, with everything a rename takes along, so a version from before a
+/// rename comes back with its name, and its links into the page's own folder lead there again.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn restore_text(
+    root_path: String,
+    path: String,
+    content: String,
+    base: String,
+) -> Result<Listed<Relocated>, KiokuError> {
+    let root = root(&root_path)?;
+    let op = Op::Write {
+        path: path.clone(),
+        text: content,
+        base: Base::Text(base),
+        merge: Merge::Refuse,
+    };
+    let mut relocated = match apply::apply_one(&root, &Author::You, op)? {
+        Done::Moved(relocated) => relocated,
+        _ => Relocated {
+            path,
+            moves: Vec::new(),
+            rewritten: Vec::new(),
+        },
+    };
+    relocated.rewritten.push(relocated.path.clone());
+    return Ok(listed(&root, relocated, &[]));
+}
+
 /// A file added to a page: its workspace path, and how the page links it
 #[derive(Debug, Clone, Serialize, specta::Type)]
 pub struct AddedFile {
@@ -426,22 +456,25 @@ pub fn place_path(
     return relocated(&root, op, holder.as_slice());
 }
 
-// Applies a rename, move or place, and answers what moved, with how the file list is now where it was and went,
-// where the page or folder is placed, also when it stayed in its folder, and at `also`, files the op may have made
+// Applies a rename, move or place, and answers what moved, see `listed`
 fn relocated(root: &Path, op: Op, also: &[String]) -> Result<Listed<Relocated>, KiokuError> {
     return match apply::apply_one(root, &Author::You, op)? {
-        Done::Moved(relocated) => {
-            let mut paths = listing::moved(&relocated.moves);
-            for path in std::iter::once(&relocated.path).chain(also) {
-                if !paths.contains(path) {
-                    paths.push(path.clone());
-                }
-            }
-            let _listing = lap("move: file list change");
-            Ok(Listed::at(root, relocated, &paths))
-        }
+        Done::Moved(relocated) => Ok(listed(root, relocated, also)),
         _ => Err(KiokuError::from("Nothing was moved")),
     };
+}
+
+// What moved, with how the file list is now where it was and went, where the page or folder is placed, also when it
+// stayed in its folder, and at `also`, files the op may have made
+fn listed(root: &Path, relocated: Relocated, also: &[String]) -> Listed<Relocated> {
+    let mut paths = listing::moved(&relocated.moves);
+    for path in std::iter::once(&relocated.path).chain(also) {
+        if !paths.contains(path) {
+            paths.push(path.clone());
+        }
+    }
+    let _listing = lap("move: file list change");
+    return Listed::at(root, relocated, &paths);
 }
 
 /// What each of `links`, as written between the brackets in the page at `from`, names, see `pages::resolve`

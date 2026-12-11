@@ -22,13 +22,14 @@ import { usePageVersion } from './use-page-version';
  * `PageRenderContext` around it.
  */
 export const PageVersionInPlace: React.FC<TPageVersionInPlaceProps> = (props) => {
-	const { version, onDrawn, onClose } = props;
+	const { version, path, onDrawn, onClose } = props;
 	const file = version.files[0] ?? null;
 	return file != null ? (
 		<VersionInPlace
 			key={version.id}
 			version={version}
 			file={file}
+			path={path}
 			onDrawn={onDrawn}
 			onClose={onClose}
 		/>
@@ -38,6 +39,8 @@ export const PageVersionInPlace: React.FC<TPageVersionInPlaceProps> = (props) =>
 interface TPageVersionInPlaceProps {
 	/** The version as the page's history lists it */
 	version: Version;
+	/** The page's path now */
+	path: string;
 	/** Called once the version's text is drawn in place of the page */
 	onDrawn: () => void;
 	/** Goes back to the page */
@@ -45,13 +48,14 @@ interface TPageVersionInPlaceProps {
 }
 
 const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
-	const { version, file, onDrawn, onClose } = props;
+	const { version, file, path, onDrawn, onClose } = props;
 	const markRef = React.useRef<HTMLSpanElement>(null);
 	const workspace = useWorkspace();
 	const settings = useReviewSettings();
 	const { shown, isSameAsNow, canRestore, restore } = usePageVersion(
 		version,
 		file,
+		path,
 		settings.compareWith
 	);
 	const user = workspace.info.user;
@@ -81,7 +85,7 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 
 	// Restored, the page shows again with the version's text as your edit
 	const restoreAndClose = async (): Promise<void> => {
-		if (await restore()) {
+		if ((await restore()) != null) {
 			onClose();
 		}
 	};
@@ -135,6 +139,7 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 interface TVersionInPlaceProps {
 	version: Version;
 	file: VersionFile;
+	path: string;
 	onDrawn: () => void;
 	onClose: () => void;
 }

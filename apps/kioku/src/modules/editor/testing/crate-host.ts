@@ -56,7 +56,8 @@ export function crateHost(): TMarkdownHost & { close: () => void; last: () => st
 	};
 	return {
 		parse: (text) => ask<TMdDocument>({ parse: text }),
-		serialize: (edit: TEditDocument, original) => ask<TMdOutput>({ serialize: edit, original }),
+		serialize: (edit: TEditDocument, original, plainly) =>
+			ask<TMdOutput>({ serialize: edit, original, plainly }),
 		close: () => child.stdin.end(),
 		// The last save asked for, for looking into a failure
 		last: () => last
