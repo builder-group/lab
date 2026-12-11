@@ -116,7 +116,9 @@ const ConnectedBlock: React.FC<
 		sourceRef.current = source;
 	});
 	const setSource = React.useCallback(
-		(next: string) => {
+		(written: string) => {
+			// The fence closes on the next line, so the YAML ends without a blank line of its own
+			const next = written.replace(/\n+$/, '');
 			sourceRef.current = next;
 			onSourceChange(next);
 		},

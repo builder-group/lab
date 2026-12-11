@@ -129,7 +129,7 @@ export interface TAppBlockProps {
 	/** The fence's YAML, the block's data and the database it is connected to */
 	source: string;
 	onSourceChange: (source: string) => void;
-	/** Opens the YAML in its popover, to edit it by hand */
+	/** Puts the caret in the YAML, shown above the block, to edit it by hand */
 	onEdit: () => void;
 	isSelected: boolean;
 	pagePath: string;

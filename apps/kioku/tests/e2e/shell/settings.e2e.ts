@@ -138,6 +138,7 @@ test.describe('settings', () => {
 		await expect(nav.getByRole('button')).toHaveText([
 			'General',
 			'Connections',
+			'Apps',
 			'Versions and backup'
 		]);
 		// With no heading: the workspace around them says whose they are

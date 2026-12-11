@@ -6,7 +6,7 @@ Whatever you add, give it a test of what a person sees and does, add its behavio
 
 ## A block
 
-A block is data: a spec made with `defineBlock` and registered in the block registry, which the editor's reading, writing, keys, menus, drops and `kioku mcp`'s guide are derived from. It picks one of the grammar's fixed Markdown forms, so the Markdown crate never changes. A built-in takes its folder, a line in `BUILT_IN_BLOCKS`, its look in `kernel.css`, the generated `blocks.gen.json`, its section of the body spec, and its line in behavior. A custom block will take the same spec, with its owner and version, but none of the built-ins' native forms or in-process parts. [Adding a block](blocks.md#adding-a-block) has the steps, [why pages are written this way](../crates/kioku-markdown/DESIGN.md) the reasons for the forms, and [custom blocks](decisions/custom-blocks.md) the contract every block follows, also one from outside the app.
+A block is data: a spec made with `defineBlock` and registered in the block registry, which the editor's reading, writing, keys, menus, drops and `kioku mcp`'s guide are derived from. It picks one of the grammar's fixed Markdown forms, so the Markdown crate never changes. A built-in takes its folder, a line in `BUILT_IN_BLOCKS`, its look in `kernel.css`, the generated `blocks.gen.json`, its section of the body spec, and its line in behavior. An app's block takes the same spec, with its owner and version, but none of the built-ins' native forms or in-process parts, see [apps](apps.md). [Adding a block](blocks.md#adding-a-block) has the steps, [why pages are written this way](../crates/kioku-markdown/DESIGN.md) the reasons for the forms, and [custom blocks](decisions/custom-blocks.md) the contract every block follows, also one from outside the app.
 
 Example: the toggle, `src/modules/editor/blocks/toggle/`, a directive with a trait.
 
@@ -20,6 +20,8 @@ A layout, such as a table or a board, is how a database's view shows its rows. R
 4. **Its words.** Name it in the spec's [views](../crates/kioku-format/SPEC.md#75-views) and [behavior](behavior.md) with a test of what a person sees.
 
 These steps are the whole layout as long as it reads only the keys every view has. A key of its own, such as a gallery's preview, is a change of the format: read it in `definition::read_view` onto `DatabaseView`, write it from `ViewPatch` in `database::edit::views`, describe it in the schema's `View`, and write it into the workspace format. Example: the gallery, `src/modules/database/layouts/gallery/`, with its Card preview and Card size as its rows of View settings › Layout.
+
+An app's layout needs none of these steps: the apps module adds a `TLayout` for each view an app declares to `$appLayouts`, with its `appType`, and Rust works its rows out as a table's, see [apps](apps.md).
 
 ## A property type
 

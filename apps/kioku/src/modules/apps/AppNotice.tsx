@@ -172,7 +172,10 @@ function databaseLines(
 export const ConnectDatabase: React.FC<TConnectDatabaseProps> = (props) => {
 	const { app, shape, databases, onConnect, isReadOnly } = props;
 	const fitting = databases ?? [];
-	const needs = shape.properties.join(', ');
+	const needs =
+		shape.properties.length <= 1
+			? (shape.properties[0] ?? '')
+			: `${shape.properties.slice(0, -1).join(', ')} and ${shape.properties.at(-1) ?? ''}`;
 	return (
 		<AppNotice
 			icon={appIcon(app.manifest?.icon)}

@@ -5,7 +5,7 @@ import { defineBlock, isBlockIcon, type TBlockDefinition, type TBlockPartProps }
  * An app's block, ```` ```example.habits.heatmap@1 ```` with a YAML body: a code fence whose language is the block's
  * identity, which every other reader keeps as code (body spec 9.6). Its spec is made from the app's manifest, so the
  * `/` menu, Turn into and agents learn it as they learn a built-in; its view is the apps module's frame, through the
- * host's `apps` capability. The YAML is edited by hand in a popover under the frame, as an equation's TeX.
+ * host's `apps` capability. The YAML shows above the frame while the caret is in it, as a diagram's code does.
  */
 
 /** An app's block as its manifest declares it, the data `appBlock` makes a spec of */
@@ -51,9 +51,8 @@ export function appBlock(entry: TAppBlockEntry): TBlockDefinition {
 			}
 		],
 		view: {
-			className: 'kioku-app-block',
+			className: 'kioku-source kioku-app-block',
 			preview: Part,
-			source: 'popover',
 			handle: { top: ':scope' }
 		}
 	});
@@ -74,9 +73,8 @@ export const missingApp = defineBlock({
 	content: { code: true },
 	attrs: { info: { type: 'string' } },
 	view: {
-		className: 'kioku-app-block',
+		className: 'kioku-source kioku-app-block',
 		preview: (props) => <AppPart {...props} height={null} />,
-		source: 'popover',
 		handle: { top: ':scope' }
 	}
 });

@@ -142,6 +142,9 @@ export const AppFrame: React.FC<TAppFrameProps> = (props) => {
 			className="kioku-app-frame"
 			title={title}
 			src={url.url}
+			// The shell is Kioku's, on the loopback server's origin, never the window's, so keeping its origin gives it no
+			// reach into the window; the app's page inside it has neither
+			// eslint-disable-next-line @eslint-react/dom-no-unsafe-iframe-sandbox
 			sandbox="allow-scripts allow-same-origin"
 			referrerPolicy="no-referrer"
 			style={fitsContent ? { height } : undefined}
