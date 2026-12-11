@@ -125,6 +125,33 @@ test.describe('new databases', () => {
 			.toBeLessThanOrEqual(2);
 	});
 
+	test('should take the caret in an unnamed database’s title in the page from a click on its gray name', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		const text = editor(page).getByText('The pantry still has one jar of marmalade.');
+		await text.click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/database');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('option', { name: 'New database' })).toBeVisible();
+		await page.keyboard.press('Enter');
+		const title = page.getByRole('textbox', { name: 'Database title' });
+		await expect(title).toBeFocused();
+		await text.click();
+		await expect(title).not.toBeFocused();
+
+		await title.click();
+		await page.keyboard.type('Trips');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read('welcome.md'))
+			.toContain('```kioku.view\ndatabase: welcome/trips\n```');
+	});
+
 	test('should keep a column width dragged in a database view in the page, in its block', async ({
 		page,
 		workspace

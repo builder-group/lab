@@ -430,7 +430,7 @@ const ViewBlockTitle: React.FC<TViewBlockTitleProps> = (props) => {
 
 	const shown = title === '' ? 'New database' : title;
 	return (
-		<div className="flex h-(--h-view-bar) min-w-0 items-center gap-1.5 pl-0.5 text-(length:--content-h2)">
+		<div className="flex h-(--h-view-bar) min-w-0 flex-1 items-center gap-1.5 pl-0.5 text-(length:--content-h2)">
 			{/* Only its own, as Notion's: without one the name starts at the text's edge */}
 			{hasIcon ? <PageIcon path={folder} size="inline" className="shrink-0" /> : null}
 			{readOnly ? (
