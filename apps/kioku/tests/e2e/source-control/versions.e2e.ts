@@ -8,6 +8,7 @@ import {
 	expect,
 	expectPage,
 	historyList,
+	holdCalls,
 	settled,
 	showChanges,
 	showHistory,
@@ -266,6 +267,30 @@ test.describe('versions', () => {
 		).toBeVisible();
 		await expect(changesList(page).getByText('No changes')).toBeVisible();
 		await expect(sidebar(page).getByRole('button', { name: 'Save version' })).toBeDisabled();
+	});
+
+	test('should answer Save version at once, disabled with a spinner while it saves, then say Version saved', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
+		await showChanges(page);
+		const save = sidebar(page).getByRole('button', { name: 'Save version' });
+		await expect(save).toBeEnabled();
+
+		// The version is held while the button shows it's working, so a second click does nothing
+		const release = await holdCalls(page, 'make_version');
+		await save.click();
+		await expect(save).toBeDisabled();
+		await expect(save.getByRole('status')).toBeVisible();
+		await expect(toasts(page)).toHaveCount(0);
+		release();
+		await expect(toasts(page).filter({ hasText: 'Version saved' })).toBeVisible();
+		await expect
+			.poll(() => workspace.versions())
+			.toEqual(['Edited Garden plan', 'Create workspace']);
+		await expect(save.getByRole('status')).toHaveCount(0);
 	});
 
 	test('should make no version on its own when only saving by hand', async ({

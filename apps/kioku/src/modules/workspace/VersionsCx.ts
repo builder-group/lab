@@ -1,5 +1,5 @@
 import { createState } from 'feature-state';
-import { tellError } from '@/components';
+import { tellError, toasts } from '@/components';
 import {
 	commands,
 	deviceSetting,
@@ -68,6 +68,8 @@ export class VersionsCx {
 	readonly $unversionedSince = createState<number | null>(null);
 	/** The message your edits not in a version yet would get, `null` without any */
 	readonly $message = createState<string | null>(null);
+	/** A version the person asked for is being made, see `saveByHand` */
+	readonly $isSaving = createState(false);
 
 	private readonly root: string;
 	private readonly flush: (paths: string[]) => Promise<void>;
@@ -238,6 +240,29 @@ export class VersionsCx {
 	async save(name?: string): Promise<TVersionMade> {
 		await this.flush(['']);
 		return this.makeVersion(name?.trim() || null);
+	}
+
+	/**
+	 * Makes a version the person asked for, with ⌘S, Save version or its "Save with a name…", and says how it went in a
+	 * toast, since Changes, where the files go, is often not shown. A second ask while one is being made does nothing;
+	 * a failure is told as `save`'s.
+	 */
+	async saveByHand(name?: string): Promise<void> {
+		if (this.$isSaving.get()) {
+			return;
+		}
+		this.$isSaving.set(true);
+		let made: TVersionMade;
+		try {
+			made = await this.save(name);
+		} finally {
+			this.$isSaving.set(false);
+		}
+		if (made === 'saved') {
+			toasts.add({ title: 'Version saved', type: 'success' });
+		} else if (made === 'nothing') {
+			toasts.add({ title: 'No changes since the last version' });
+		}
 	}
 
 	/** Closing the workspace is a natural break */

@@ -352,7 +352,7 @@ test.describe('history', () => {
 
 		// Changes keeps only its heading while nothing waits for a version
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
-		await expect(page.getByText('Saved a version', { exact: true })).toBeVisible();
+		await expect(page.getByText('Version saved', { exact: true })).toBeVisible();
 		await page.keyboard.press('Meta+s');
 		await expect(page.getByText('No changes since the last version')).toBeVisible();
 		const today = historyList(page)

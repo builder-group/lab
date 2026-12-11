@@ -19,6 +19,7 @@ import {
 	PopoverContent,
 	SaveIcon,
 	SidebarRow,
+	Spinner,
 	SplitButton,
 	Tooltip,
 	Undo2Icon,
@@ -61,18 +62,20 @@ export const ChangesView: React.FC<{ items: TReviewItem[] }> = (props) => {
  * Save version, the Versions view's main action, as VS Code's Commit is Source Control's: a filled `SplitButton` across
  * the sidebar at the foot of Changes, at the sidebar's row height, ⌘S on it, and a ▾ that offers "Save with a name…",
  * as New's ▾ offers templates. It always shows, dimmed while nothing waits for a version, which the line above it says.
- * Its tooltip says the name Kioku will give the version.
+ * While a version is being made it is disabled with a spinner for its icon, so a second click does nothing, and a
+ * toast says when it is saved, see `saveByHand`. Its tooltip says the name Kioku will give the version.
  */
 export const SaveVersion: React.FC<{ isDisabled: boolean }> = (props) => {
 	const { isDisabled } = props;
 	const { versions } = useWorkspace();
 	const message = useFeatureState(versions.$message);
+	const isSaving = useFeatureState(versions.$isSaving);
 	const [isNaming, setIsNaming] = React.useState(false);
 	const [name, setName] = React.useState('');
 	const rowRef = React.useRef<HTMLDivElement>(null);
 	const saveNamed = (): void => {
 		setIsNaming(false);
-		void versions.save(name);
+		void versions.saveByHand(name);
 		setName('');
 	};
 	return (
@@ -80,13 +83,13 @@ export const SaveVersion: React.FC<{ isDisabled: boolean }> = (props) => {
 			<Tooltip content={message ?? 'Save version'}>
 				<SplitButton
 					isFullWidth
-					isDisabled={isDisabled}
-					onClick={() => void versions.save()}
+					isDisabled={isDisabled || isSaving}
+					onClick={() => void versions.saveByHand()}
 					menuLabel="More ways to save"
 					menuClassName="min-w-(--w-menu-sm)"
 					menu={<MenuItem onClick={() => setIsNaming(true)}>Save with a name…</MenuItem>}
 				>
-					<SaveIcon />
+					{isSaving ? <Spinner className="text-current" /> : <SaveIcon />}
 					Save version
 					{isDisabled ? null : <Kbd variant="onFill">⌘S</Kbd>}
 				</SplitButton>
