@@ -4,6 +4,7 @@
 
 use crate::common::KiokuError;
 use crate::environment::workspace;
+use crate::modules::apps;
 use crate::modules::database::definition::{self, DatabaseProperty, Definition, PropertyType};
 use crate::modules::database::formula::{self, Expr};
 use crate::modules::files::fresh::{self, Pending, Reader};
@@ -13,7 +14,7 @@ use kioku_format::names::database_file;
 use kioku_format::title::{self, Days};
 use std::collections::HashMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 pub use kioku_format::database::StatusGroup;
@@ -150,6 +151,8 @@ impl Schema {
 #[derive(Debug, Clone, Default)]
 pub struct Schemas {
     pub databases: HashMap<String, Schema>,
+    /// The workspace they were read in, which a view's layout from an app is looked up in
+    root: Option<PathBuf>,
     /// Each database's file as read, before reverse sides were added
     definitions: HashMap<String, Arc<Definition>>,
 }
@@ -204,10 +207,19 @@ impl Schemas {
         cache.retain(|folder, _| databases.contains_key(folder));
         let mut schemas = Schemas {
             databases,
+            root: Some(root.to_path_buf()),
             definitions,
         };
         schemas.resolve();
         return Ok(schemas);
+    }
+
+    /// Whether an installed app makes the view layout `name`, such as `acme.map.places`, see `apps::declares_layout`
+    pub fn has_app_layout(&self, name: &str) -> bool {
+        return self
+            .root
+            .as_deref()
+            .is_some_and(|root| apps::declares_layout(root, name));
     }
 
     /// The database's file as read, before other databases added their reverse sides

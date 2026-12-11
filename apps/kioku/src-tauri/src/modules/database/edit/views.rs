@@ -32,6 +32,11 @@ pub struct ViewPatch {
     #[serde(rename = "type", default, deserialize_with = "some")]
     #[specta(optional, type = Option<ViewType>)]
     pub kind: Option<Option<ViewType>>,
+    /// A layout of an app's, `<app id>.<view name>`, written as the view's `type:` in place of Kioku's own; `null`
+    /// takes it out, back to a table
+    #[serde(default, deserialize_with = "some")]
+    #[specta(optional, type = Option<String>)]
+    pub other_type: Option<Option<String>>,
     #[serde(default)]
     #[specta(optional)]
     pub filters: Option<Vec<ViewFilter>>,
@@ -102,6 +107,7 @@ impl Serialize for ViewPatch {
             "name": name,
             "database": database,
             "type": kind,
+            "otherType": other_type,
             "filters": filters,
             "groups": groups,
             "sorts": sorts,
@@ -143,6 +149,13 @@ impl ViewPatch {
             next.database.clone_from(&self.database);
         }
         take(&mut next.kind, &self.kind);
+        take(&mut next.other_type, &self.other_type);
+        // One `type:`: an app's layout takes the place of Kioku's, and Kioku's of an app's
+        if next.other_type.is_some() && self.other_type.is_some() {
+            next.kind = None;
+        } else if self.kind.is_some() {
+            next.other_type = None;
+        }
         take(&mut next.filters, &self.filters);
         take(&mut next.groups, &self.groups);
         take(&mut next.sorts, &self.sorts);
@@ -226,6 +239,7 @@ pub fn add(
     like: Option<&str>,
     patch: &ViewPatch,
 ) -> Result<(), String> {
+    check_other_type(patch)?;
     let views = written_views(doc, json, place);
     check_free(&views, name, None)?;
     let (mut item, base) = match like {
@@ -263,6 +277,7 @@ pub fn set(
     name: &str,
     patch: &ViewPatch,
 ) -> Result<(), String> {
+    check_other_type(patch)?;
     let views = written_views(doc, json, place);
     let (at, view) = find(&views, name)?;
     if let Some(next) = patch.name.as_deref().filter(|next| *next != name) {
@@ -362,6 +377,18 @@ fn check_free(
 }
 
 /// Writes each setting `patch` changes from `view`, the view as the file has it
+/// Refuses an app's layout that isn't named as one, `<app id>.<view name>`
+fn check_other_type(patch: &ViewPatch) -> Result<(), String> {
+    if let Some(Some(layout)) = &patch.other_type {
+        if !kioku_markdown::is_identity(layout) || layout.contains('@') {
+            return Err(format!(
+                "{layout:?} isn't an app's layout; name one as `<app id>.<view name>`, such as example.habits.year"
+            ));
+        }
+    }
+    return Ok(());
+}
+
 fn write_patch(
     item: &mut Hash,
     view: &DatabaseView,
@@ -406,11 +433,12 @@ fn write_patch(
             database.map(|name| string(&schemas.written_folder(name))),
         );
     }
-    if next.kind != view.kind {
-        set(
-            "type",
-            next.kind.filter(|k| *k != ViewType::Table).map(word),
-        );
+    if next.kind != view.kind || next.other_type != view.other_type {
+        let layout = match &next.other_type {
+            Some(other) => Some(string(other)),
+            None => next.kind.filter(|k| *k != ViewType::Table).map(word),
+        };
+        set("type", layout);
     }
     if next.filters != view.filters || next.groups != view.groups {
         let is_date = |property: &str| {

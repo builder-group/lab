@@ -136,7 +136,9 @@ fn read_against(source: &str, schemas: Option<&Schemas>) -> ViewBlock {
             continue;
         };
         let schema = schemas.get(&folder).cloned().unwrap_or_default();
-        diagnostics.extend(definition::check_view(&folder, &schema, name, written));
+        diagnostics.extend(definition::check_view(
+            &folder, &schema, schemas, name, written,
+        ));
     }
     return ViewBlock::Views {
         views: read.views,

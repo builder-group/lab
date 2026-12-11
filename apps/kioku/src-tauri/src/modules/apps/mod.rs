@@ -199,6 +199,23 @@ fn collect(folder: &Path, prefix: &str, out: &mut Vec<String>) {
     }
 }
 
+/// Whether an app of the workspace declares the view layout `name`, `<app id>.<view name>`, which a database's view
+/// names in its `type:`; whether the person allowed the app doesn't matter, since the view shows it either way
+pub fn declares_layout(root: &Path, name: &str) -> bool {
+    let Some((id, view)) = name.split('@').next().unwrap_or(name).rsplit_once('.') else {
+        return false;
+    };
+    if id.is_empty() || id.starts_with('.') || id.contains('/') {
+        return false;
+    }
+    let Ok(text) = fs::read_to_string(folder_of(root, id).join(MANIFEST)) else {
+        return false;
+    };
+    return format::read(&text, id)
+        .0
+        .is_some_and(|manifest| manifest.views.iter().any(|v| v.name == view));
+}
+
 /// Tells the window the workspace's apps changed, after Kioku wrote or allowed one
 pub fn changed(root: &Path) {
     events::emit(&AppsChanged {

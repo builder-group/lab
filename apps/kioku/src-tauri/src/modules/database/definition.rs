@@ -177,6 +177,10 @@ pub struct DatabaseView {
     #[serde(rename = "type")]
     #[specta(optional)]
     pub kind: Option<ViewType>,
+    /// A `type:` that isn't one of Kioku's layouts, such as an app's `example.habits.year`, which the view shows when
+    /// the app is installed, and as a table otherwise; `kind` is then `None`
+    #[specta(optional)]
+    pub other_type: Option<String>,
     /// Rows must match every filter and every group
     pub filters: Vec<ViewFilter>,
     /// The filter's `any:` and `all:` items, nested to any depth
@@ -237,6 +241,7 @@ impl DatabaseView {
             name: "All".to_string(),
             database: None,
             kind: None,
+            other_type: None,
             filters: Vec::new(),
             groups: None,
             sorts: Vec::new(),
@@ -763,10 +768,11 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
         .and_then(Value::as_u64)
         .and_then(|limit| u32::try_from(limit).ok())
         .filter(|limit| *limit > 0);
-    view.kind = item
-        .get("type")
-        .and_then(Value::as_str)
-        .and_then(ViewType::parse);
+    let layout = item.get("type").and_then(Value::as_str).map(str::trim);
+    view.kind = layout.and_then(ViewType::parse);
+    view.other_type = layout
+        .filter(|layout| !layout.is_empty() && ViewType::parse(layout).is_none())
+        .map(str::to_string);
     let mut groups = Vec::new();
     for node in filter_entries(item).into_iter().filter_map(read_filter) {
         match node {
@@ -1087,7 +1093,7 @@ pub(crate) fn unique_name(views: &[DatabaseView], name: &str) -> String {
 pub fn database(folder: &str, definition: &Definition, schemas: &Schemas) -> Database {
     let schema = schemas.get(folder).cloned().unwrap_or_default();
     let mut diagnostics = definition.diagnostics.clone();
-    diagnostics.extend(check_views(folder, definition, &schema));
+    diagnostics.extend(check_views(folder, definition, &schema, schemas));
     let properties: Vec<DatabaseProperty> = definition
         .properties
         .iter()
@@ -1126,25 +1132,32 @@ fn no_layout(name: &str) -> String {
 }
 
 /// A diagnostic for each saved view `check_view` finds a problem with
-fn check_views(folder: &str, definition: &Definition, schema: &Schema) -> Vec<Diagnostic> {
+fn check_views(
+    folder: &str,
+    definition: &Definition,
+    schema: &Schema,
+    schemas: &Schemas,
+) -> Vec<Diagnostic> {
     return definition
         .written_views
         .iter()
-        .filter_map(|(name, written)| check_view(folder, schema, name, written))
+        .filter_map(|(name, written)| check_view(folder, schema, schemas, name, written))
         .collect();
 }
 
 /// The diagnostic of a view called `name` of the database at `folder`, as `written`, in its `database.yaml` or a view
-/// block, that doesn't fit the database, the same check `kioku mcp` refuses with, or whose layout Kioku doesn't have
+/// block, that doesn't fit the database, the same check `kioku mcp` refuses with, or whose layout neither Kioku nor
+/// an app of the workspace (`schemas`') has
 pub fn check_view(
     folder: &str,
     schema: &Schema,
+    schemas: &Schemas,
     name: &str,
     written: &Value,
 ) -> Option<Diagnostic> {
     let layout = written["type"]
         .as_str()
-        .filter(|layout| is_other_layout(layout));
+        .filter(|layout| is_other_layout(layout) && !schemas.has_app_layout(layout));
     let message = match filter_input::view(schema, folder, written) {
         Err(message) => message,
         Ok(()) => no_layout(layout?),

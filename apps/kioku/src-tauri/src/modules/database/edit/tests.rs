@@ -339,6 +339,62 @@ views:
 }
 
 #[test]
+fn a_view_takes_an_apps_layout_in_place_of_kiokus_and_back() {
+    let set = |patch: serde_json::Value| {
+        return edit(json!({ "kind": "setView", "name": "All books", "patch": patch }));
+    };
+    let app = edited(set(json!({ "otherType": "example.habits.year" }))).unwrap();
+    let with_app = BOOKS.replace(
+        "  - name: All books\n",
+        "  - name: All books\n    type: example.habits.year\n",
+    );
+    assert_eq!(app, with_app);
+    let read = crate::modules::database::definition::parse(&app);
+    assert_eq!(
+        read.views[0].other_type.as_deref(),
+        Some("example.habits.year")
+    );
+    assert_eq!(read.views[0].kind, None);
+    let board = edited_in(&app, set(json!({ "type": "board" }))).unwrap();
+    assert!(
+        board.contains("    type: board\n") && !board.contains("example.habits"),
+        "{board}"
+    );
+    assert_eq!(
+        edited_in(&app, set(json!({ "otherType": null }))).unwrap(),
+        BOOKS
+    );
+    assert!(edited(set(json!({ "otherType": "year" }))).is_err());
+}
+
+#[test]
+fn a_view_of_an_installed_apps_layout_says_nothing_of_a_table() {
+    let (dir, root) = testing::workspace();
+    let text = BOOKS.replace(
+        "  - name: All books\n",
+        "  - name: All books\n    type: example.habits.year\n",
+    );
+    testing::write_text(root.clone(), "Books/database.yaml".into(), text).unwrap();
+    let says = |root: &str| {
+        let read =
+            crate::modules::database::commands::read_database(root.into(), "Books".into()).unwrap();
+        return read
+            .diagnostics
+            .iter()
+            .any(|d| d.message.contains("example.habits.year"));
+    };
+    assert!(says(&root));
+    let app = dir.path().join(".kioku/apps/example.habits");
+    std::fs::create_dir_all(&app).unwrap();
+    std::fs::write(
+        app.join("app.yaml"),
+        "id: example.habits\nname: Habits\nversion: 0.1.0\ndescription: Habits.\napi: 1\nviews:\n  - name: year\n    label: Year\n    entry: year.html\n    database: days\ndatabases:\n  days:\n    label: Days\n    properties: [date]\npermissions:\n  - database: days\n    can: [read]\n    reason: Shows them.\n",
+    )
+    .unwrap();
+    assert!(!says(&root));
+}
+
+#[test]
 fn a_patch_writes_only_the_settings_it_changes_in_the_files_words() {
     let filters = edit(json!({
         "kind": "setView", "name": "Finished",
