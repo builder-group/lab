@@ -1,0 +1,18 @@
+/*
+ * An app's block: its page, or the card saying what it waits for, at the page's width with Notion's room around an
+ * embed. Its YAML is edited in a popover, as an equation's TeX, see math.css.
+ */
+.kioku-kernel .ProseMirror .kioku-app-block > .kioku-source-preview {
+	padding: 0;
+}
+
+.kioku-kernel .ProseMirror .kioku-app-source {
+	margin: 0;
+	padding: 8px 12px;
+	border-radius: var(--radius-card);
+	background: var(--fill-subtle);
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--content-code);
+	white-space: pre-wrap;
+}

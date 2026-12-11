@@ -411,6 +411,22 @@
 		"options": []
 	},
 	{
+		"id": "app-missing",
+		"label": "Block of a missing app",
+		"icon": "shapes",
+		"group": "Basic blocks",
+		"markdown": {
+			"code": "*",
+			"owner": "*"
+		},
+		"identity": null,
+		"description": "An app's block on a device or workspace without that app, kept as written and saying which app it needs.",
+		"examples": [
+			"```acme.habits.heatmap@1\ndatabase: habits\n```\n"
+		],
+		"options": []
+	},
+	{
 		"id": "contents",
 		"label": "Table of contents",
 		"icon": "table-of-contents",

@@ -34,6 +34,7 @@ import { BUILT_IN_INLINES } from './inline/inline';
 import { KernelEditorCx, type TFocusAt, type TReceived } from './KernelEditorCx';
 import { markdownHost, readMarkdownHost } from './markdown/host';
 import {
+	type TAppsCapability,
 	type TBlockHost,
 	type TDatabaseCapability,
 	type TFileInfo,
@@ -93,6 +94,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		viewStateKey,
 		registry = BUILT_IN_REGISTRY,
 		DatabaseView,
+		AppBlock,
 		references,
 		LinkSearchPopup = NoLinkSearchPopup,
 		PagePreview,
@@ -188,6 +190,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			}
 		},
 		database: DatabaseView != null ? { View: DatabaseView } : undefined,
+		apps: AppBlock != null ? { Block: AppBlock } : undefined,
 		references:
 			references != null
 				? liveReferences(
@@ -486,6 +489,8 @@ export interface TKernelEditorProps {
 	registry?: BlockRegistry;
 	/** The database module's view, for database view blocks */
 	DatabaseView?: TDatabaseCapability['View'];
+	/** Draws apps' blocks, the apps module's frame; without it a block of an app shows its YAML */
+	AppBlock?: TAppsCapability['Block'];
 	/** Anchors, synced blocks and what embeds show, see `TReferencesCapability`; left out, embeds show their line */
 	references?: TReferencesCapability;
 	/** The page search `[[` and `@` open */

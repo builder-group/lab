@@ -1,3 +1,4 @@
+import { missingApp } from './app/app';
 import { audio } from './audio/audio';
 import { bookmark } from './bookmark/bookmark';
 import { callout } from './callout/callout';
@@ -49,6 +50,8 @@ export const BUILT_IN_BLOCKS = [
 	embed,
 	mermaid,
 	databaseView,
+	// An app's block no installed app claims; installed apps' blocks join an editor's registry from their manifests
+	missingApp,
 	// After the table, so `/table` still makes a table
 	contents,
 	synced,
@@ -58,3 +61,5 @@ export const BUILT_IN_BLOCKS = [
 	// Claims a container no other block does, so it comes last
 	frame
 ];
+
+export { appBlock, type TAppBlockEntry } from './app/app';

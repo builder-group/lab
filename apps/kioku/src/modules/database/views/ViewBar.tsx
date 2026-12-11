@@ -58,8 +58,7 @@ import {
 	TITLE,
 	type TProperty,
 	type TPropertyType,
-	type TView,
-	type TViewType
+	type TView
 } from '../database';
 import {
 	ChipRow,
@@ -69,7 +68,7 @@ import {
 	type TChipBar
 } from '../filters/FilterBar';
 import { countFilters } from '../filters/filters';
-import { layoutOf, LAYOUTS, type TLayout } from '../layouts';
+import { layoutKey, layoutOf, useLayouts, type TLayout } from '../layouts';
 import type { TLinkedViews, TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
 import { usePointerDrag } from '../use-pointer-drag';
@@ -510,19 +509,20 @@ const LayoutPage: React.FC<{
 }> = (props) => {
 	const { views, properties, titleSwitch, defaultLimit } = props;
 	const { Settings } = views.layout;
+	const layouts = useLayouts();
 	return (
 		<div className="flex flex-col p-1 pt-0">
 			{/* The four in one row, so no tile is left alone on a row of its own */}
 			<ChoiceTiles
 				label="Layout"
-				value={views.layout.type}
-				options={LAYOUTS.map((choice) => ({
-					value: choice.type,
+				value={layoutKey(views.layout)}
+				options={layouts.map((choice) => ({
+					value: layoutKey(choice),
 					label: choice.label,
 					icon: <choice.icon />
 				}))}
-				onValueChange={(type) => {
-					const choice = LAYOUTS.find((l) => l.type === type);
+				onValueChange={(key) => {
+					const choice = layouts.find((l) => layoutKey(l) === key);
 					if (choice != null) {
 						switchLayout(views, choice);
 					}
@@ -599,20 +599,21 @@ const NO_LIMIT = 'all';
 
 const LayoutRadio: React.FC<{ views: TViews }> = (props) => {
 	const { views } = props;
+	const layouts = useLayouts();
 	return (
 		<MenuGroup>
 			<MenuLabel>Layout</MenuLabel>
 			<MenuRadioGroup
-				value={views.layout.type}
-				onValueChange={(type: TViewType) => {
-					const layout = LAYOUTS.find((l) => l.type === type);
+				value={layoutKey(views.layout)}
+				onValueChange={(key: string) => {
+					const layout = layouts.find((l) => layoutKey(l) === key);
 					if (layout != null) {
 						switchLayout(views, layout);
 					}
 				}}
 			>
-				{LAYOUTS.map((layout) => (
-					<MenuRadioItem key={layout.type} value={layout.type} closeOnClick>
+				{layouts.map((layout) => (
+					<MenuRadioItem key={layoutKey(layout)} value={layoutKey(layout)} closeOnClick>
 						<layout.icon />
 						{layout.label}
 					</MenuRadioItem>
@@ -902,6 +903,7 @@ const AddView: React.FC<TAddViewProps> = (props) => {
 	const { views, onAdded, toolbarOf, className } = props;
 	const { linked } = views;
 	const [isOpen, setIsOpen] = React.useState(false);
+	const layouts = useLayouts();
 	useToolbarAsk(toolbarOf, 'add-view', () => setIsOpen(true));
 	return (
 		<Menu open={isOpen} opener="trigger" onOpenChange={setIsOpen}>
@@ -911,14 +913,17 @@ const AddView: React.FC<TAddViewProps> = (props) => {
 			<MenuContent>
 				<MenuGroup>
 					<MenuLabel>Add a view</MenuLabel>
-					{LAYOUTS.map((layout) => (
+					{layouts.map((layout) => (
 						<MenuItem
-							key={layout.type}
+							key={layoutKey(layout)}
 							onClick={() => {
 								const at = views.views.length;
 								void tryOrTell("Couldn't add the view", async () => {
+									const base = { ...DEFAULT_VIEW, name: layout.label };
 									views.addView(
-										await views.inLayout({ ...DEFAULT_VIEW, name: layout.label }, layout)
+										layout.appType != null
+											? { ...base, otherType: layout.appType }
+											: await views.inLayout(base, layout)
 									);
 									onAdded(at);
 								});
@@ -1166,11 +1171,17 @@ function groupSorts(type: TPropertyType | undefined): { value: GroupSort; label:
 
 /** Shows the view in `layout`, with what that layout fills in written, see `TViews.inLayout` */
 function switchLayout(views: TViews, layout: TLayout): void {
+	if (layout.appType != null) {
+		const otherType = layout.appType;
+		views.updateView((v) => ({ ...v, type: null, otherType }));
+		return;
+	}
 	void tryOrTell("Couldn't change the layout", async () => {
 		const next = await views.inLayout(views.view, layout);
 		views.updateView((v) => ({
 			...v,
 			type: next.type,
+			otherType: null,
 			...(v.groupBy?.hideEmpty == null && next.groupBy != null ? { groupBy: next.groupBy } : {})
 		}));
 	});

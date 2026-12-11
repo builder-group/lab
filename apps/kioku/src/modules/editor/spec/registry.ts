@@ -1,8 +1,10 @@
 import type { TMdBlock } from '../markdown/ast';
 import {
+	codeIdentity,
 	formKey,
 	identityWritten,
 	isClaimedBy,
+	isCodeClaimedBy,
 	KIOKU_OWNER,
 	parseIdentity,
 	readIdentity
@@ -163,11 +165,13 @@ export class BlockRegistry {
 				if ('fence' in form) {
 					return block.type === 'fenced_block' && isClaimedBy(spec, identity);
 				}
-				return block.type === 'code' && form.code === (block.lang ?? '');
+				return (
+					block.type === 'code' &&
+					form.owner !== '*' &&
+					isCodeClaimedBy(form, block.lang ?? '')
+				);
 			}) ??
-			(block.type === 'code'
-				? this.specs.find((spec) => 'code' in spec.markdown && spec.markdown.code === '*')
-				: null) ??
+			(block.type === 'code' ? this.codeFallback(block.lang ?? '') : null) ??
 			(block.type === 'container'
 				? this.specs.find((spec) => 'directive' in spec.markdown && spec.markdown.directive === '*')
 				: null) ??
@@ -212,8 +216,31 @@ export class BlockRegistry {
 	codeSpec(language: string): TBlockDefinition | null {
 		const lang = language.trim().split(/\s+/)[0] ?? '';
 		return (
-			this.specs.find((spec) => 'code' in spec.markdown && spec.markdown.code === lang) ??
-			this.specs.find((spec) => 'code' in spec.markdown && spec.markdown.code === '*') ??
+			this.specs.find(
+				(spec) =>
+					'code' in spec.markdown &&
+					spec.markdown.owner !== '*' &&
+					isCodeClaimedBy(spec.markdown, lang)
+			) ?? this.codeFallback(lang)
+		);
+	}
+
+	/**
+	 * The spec of a code block no spec claims by its language: an app's block no installed app claims, else the
+	 * general code block
+	 */
+	private codeFallback(lang: string): TBlockDefinition | null {
+		return (
+			this.specs.find(
+				(spec) =>
+					'code' in spec.markdown &&
+					spec.markdown.owner === '*' &&
+					isCodeClaimedBy(spec.markdown, lang)
+			) ??
+			this.specs.find(
+				(spec) =>
+					'code' in spec.markdown && spec.markdown.code === '*' && spec.markdown.owner == null
+			) ??
 			null
 		);
 	}
@@ -447,7 +474,7 @@ function claimKeys(spec: TBlockDefinition): string[] {
 		return [formKey(spec) ?? ':::*'];
 	}
 	if ('code' in form) {
-		return [`\`\`\`${form.code}`];
+		return [`\`\`\`${codeIdentity(form) ?? (form.owner === '*' ? '*.*@N' : form.code)}`];
 	}
 	if (form.native === 'item') {
 		return [`${form.list} item`];

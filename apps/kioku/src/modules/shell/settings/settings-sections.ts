@@ -1,4 +1,5 @@
 import {
+	AppWindowIcon,
 	ComponentIcon,
 	FolderIcon,
 	HistoryIcon,
@@ -52,6 +53,7 @@ const KIOKU_SECTIONS: TSectionInfo<TKiokuSection>[] = [
 export const WORKSPACE_SECTIONS: TSectionInfo<TSettingsSection>[] = [
 	{ id: 'workspace', scope: 'workspace', label: 'General', icon: FolderIcon },
 	{ id: 'connections', scope: 'workspace', label: 'Connections', icon: PlugIcon },
+	{ id: 'apps', scope: 'workspace', label: 'Apps', icon: AppWindowIcon },
 	{ id: 'sync', scope: 'workspace', label: 'Versions and backup', icon: HistoryIcon }
 ];
 

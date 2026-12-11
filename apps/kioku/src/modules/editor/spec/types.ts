@@ -132,7 +132,19 @@ export type TBlockMarkdown =
 			/** The newest version of the block's format the spec reads, and the one it writes; a newer one stays as written */
 			version: number;
 	  }
-	| { code: string };
+	| ({ code: string } & TCodeOwner);
+
+/**
+ * An app's block, written as a code fence whose language is its identity, ```` ```example.habits.heatmap@1 ````, which
+ * the body spec reads as code everywhere and a reader with the app draws in its place (SPEC 9.6). `code` is then the
+ * block's name in the app and `owner` the app's id; `owner: '*'` claims every such block no installed app claims, for
+ * a device without the app.
+ */
+export interface TCodeOwner {
+	owner?: string;
+	/** The newest version of the block's format the spec reads, 1 left out */
+	version?: number;
+}
 
 /** Who owns a directive, and the newest version of it the spec reads; Kioku's own leave both out */
 export interface TBlockOwner {

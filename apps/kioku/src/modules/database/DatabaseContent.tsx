@@ -13,7 +13,7 @@ import {
 	type TTypedTitle
 } from '../workspace';
 import { DEFAULT_VIEW, type TDatabaseSchema } from './database';
-import { layoutOf } from './layouts';
+import { useLayoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { LoadMoreRow, NewRow } from './rows/FootRow';
 import { keptPlace, listedCount, rowItems, withEdits, type TPendingEdit } from './rows/row-window';
@@ -48,7 +48,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const { properties, held } = rows;
 	// The view as Rust works out its layout shows it, and the properties it shows
 	const view = shown?.view ?? DEFAULT_VIEW;
-	const layout = layoutOf(view);
+	const layout = useLayoutOf(view);
 	const workspace = useWorkspace();
 	const isReadOnly = useIsReadOnly();
 	const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());

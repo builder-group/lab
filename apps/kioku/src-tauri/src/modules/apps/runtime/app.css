@@ -1,0 +1,128 @@
+/*
+ * Kioku's look in an app's page, served at /_kioku/app.css and linked first in the page's <head>, so the app's own
+ * styles win. The window sets each `--kioku-*` variable to its own theme's value as the page connects and when the
+ * theme changes; the values here are the light theme's, for the moment before. Apps style with these variables, and
+ * plain elements and the few classes below look like Kioku without any.
+ */
+:root {
+	--kioku-bg: #ffffff;
+	--kioku-bg-subtle: #f7f7f5;
+	--kioku-text: #2c2c2b;
+	--kioku-text-muted: #787774;
+	--kioku-text-faint: #a5a5a2;
+	--kioku-line: rgb(0 0 0 / 0.09);
+	--kioku-fill-hover: rgb(0 0 0 / 0.05);
+	--kioku-fill-control: rgb(0 0 0 / 0.06);
+	--kioku-accent: #2383e2;
+	--kioku-accent-text: #ffffff;
+	--kioku-success: #448361;
+	--kioku-warning: #cb912f;
+	--kioku-error: #d44c47;
+	--kioku-link: #2383e2;
+	--kioku-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+	--kioku-font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+	--kioku-text-size: 15px;
+	--kioku-small-size: 13px;
+	--kioku-radius: 6px;
+	--kioku-radius-box: 10px;
+	--kioku-control-h: 28px;
+	color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	background: transparent;
+	color: var(--kioku-text);
+	font-family: var(--kioku-font);
+	font-size: var(--kioku-text-size);
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+}
+
+button,
+.kioku-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: var(--kioku-control-h);
+	padding: 0 10px;
+	border: 0;
+	border-radius: var(--kioku-radius);
+	background: var(--kioku-fill-control);
+	color: var(--kioku-text);
+	font: inherit;
+	font-size: var(--kioku-small-size);
+	cursor: default;
+}
+
+button:hover {
+	background: var(--kioku-fill-hover);
+}
+
+button.kioku-primary {
+	background: var(--kioku-accent);
+	color: var(--kioku-accent-text);
+}
+
+button:disabled {
+	opacity: 0.5;
+}
+
+input,
+select,
+textarea {
+	height: var(--kioku-control-h);
+	padding: 0 8px;
+	border: 1px solid var(--kioku-line);
+	border-radius: var(--kioku-radius);
+	background: var(--kioku-bg);
+	color: var(--kioku-text);
+	font: inherit;
+	font-size: var(--kioku-small-size);
+}
+
+textarea {
+	height: auto;
+	padding: 6px 8px;
+}
+
+input:focus,
+select:focus,
+textarea:focus,
+button:focus-visible {
+	outline: 2px solid var(--kioku-accent);
+	outline-offset: -1px;
+}
+
+a {
+	color: var(--kioku-link);
+}
+
+/* A label over its field */
+.kioku-field {
+	display: inline-flex;
+	flex-direction: column;
+	gap: 4px;
+	font-size: var(--kioku-small-size);
+	color: var(--kioku-text-muted);
+}
+
+/* Muted text, such as a note under a figure */
+.kioku-muted {
+	color: var(--kioku-text-muted);
+	font-size: var(--kioku-small-size);
+}
+
+/* A box on the page, as Kioku's callouts and cards */
+.kioku-card {
+	padding: 12px 14px;
+	border-radius: var(--kioku-radius-box);
+	background: var(--kioku-bg-subtle);
+}

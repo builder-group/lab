@@ -2,6 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { Button, Select, SettingsGroup, Switch, tryOrTell } from '@/components';
 import { commands } from '@/environment';
+import { AppsSettings } from '../../apps';
 import { useIsReadOnly, useWorkspace, type TSettingsSection } from '../../workspace';
 import { SyncSettings } from '../backup/SyncSettings';
 import type { ShellCx } from '../ShellCx';
@@ -34,6 +35,7 @@ export const WorkspaceSettingsView: React.FC<{ shell: ShellCx; section: TSetting
 		<SettingsPage label={sectionInfo(section).label} focus={focus}>
 			{section === 'workspace' ? <GeneralSection /> : null}
 			{section === 'connections' ? <ConnectionsSection shell={shell} /> : null}
+			{section === 'apps' ? <AppsSettings /> : null}
 			{section === 'sync' ? <VersionsSection /> : null}
 		</SettingsPage>
 	);

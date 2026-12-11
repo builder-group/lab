@@ -1,6 +1,21 @@
 import React from 'react';
 import {
 	AppWindowIcon,
+	CalendarIcon,
+	ClockIcon,
+	CloudIcon,
+	FlagIcon,
+	GlobeIcon,
+	HeartIcon,
+	LayoutGridIcon,
+	LeafIcon,
+	LightbulbIcon,
+	MapIcon,
+	PresentationIcon,
+	ShapesIcon,
+	SquareKanbanIcon,
+	StarIcon,
+	SunMediumIcon,
 	ArrowUpRightIcon,
 	AudioLinesIcon,
 	BookmarkIcon,
@@ -110,11 +125,32 @@ const BLOCK_ICONS = {
 	'toggle-heading-2': ToggleHeading2Icon,
 	'toggle-heading-3': ToggleHeading3Icon,
 	'type': TypeIcon,
-	'workflow': WorkflowIcon
+	'workflow': WorkflowIcon,
+	// For apps' blocks and views, which name an icon from this set in their app.yaml
+	'calendar': CalendarIcon,
+	'clock': ClockIcon,
+	'cloud': CloudIcon,
+	'flag': FlagIcon,
+	'globe': GlobeIcon,
+	'heart': HeartIcon,
+	'layout-grid': LayoutGridIcon,
+	'leaf': LeafIcon,
+	'lightbulb': LightbulbIcon,
+	'map': MapIcon,
+	'presentation': PresentationIcon,
+	'shapes': ShapesIcon,
+	'square-kanban': SquareKanbanIcon,
+	'star': StarIcon,
+	'sun': SunMediumIcon
 } as const satisfies Record<string, TIcon>;
 
 /** The name of an icon a block may show, such as `heading-1` */
 export type TBlockIcon = keyof typeof BLOCK_ICONS;
+
+/** Whether `name` is an icon of the set, as an app's manifest names one */
+export function isBlockIcon(name: string | null | undefined): name is TBlockIcon {
+	return name != null && Object.hasOwn(BLOCK_ICONS, name);
+}
 
 /** The icon of `name` */
 export function blockIcon(name: TBlockIcon): TIcon {

@@ -107,6 +107,13 @@ const ENTRIES: TEntryData[] = [
 		keywords: ['mcp', 'claude', 'connect an agent']
 	},
 	{
+		id: 'apps',
+		label: 'Apps',
+		section: 'apps',
+		description: "The workspace's apps, what each may do on this device, and Revoke",
+		keywords: ['app', 'apps', 'blocks', 'permissions', 'revoke', 'allow']
+	},
+	{
 		id: 'backup',
 		label: 'Backup',
 		section: 'sync',

@@ -11,8 +11,13 @@ import type { TNewRowCells } from '../rows/rows';
  * `LAYOUTS`. Everything that differs by layout asks its descriptor, so nothing else names a layout.
  */
 export interface TLayout {
-	/** Its name as database.yaml's `type:` writes it, one of Rust's `ViewType` */
+	/**
+	 * Its name as database.yaml's `type:` writes it, one of Rust's `ViewType`; an app's layout says `table`, the layout
+	 * Rust works its rows out as, and names itself in `appType`
+	 */
 	type: TViewType;
+	/** An app's layout's `type:`, `example.habits.year`, see `docs/apps.md` */
+	appType?: string;
 	label: string;
 	icon: React.FC<{ className?: string }>;
 	/** The layout itself, drawn from what `DatabaseContent` hands every layout */

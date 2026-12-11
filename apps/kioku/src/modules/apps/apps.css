@@ -1,0 +1,23 @@
+/*
+ * An app's page in a block's or a view's place: the frame draws nothing of its own, so the page sits on the page's
+ * background as a built-in block does, and takes the height the page reports, see AppFrame.tsx.
+ */
+.kioku-app-frame {
+	display: block;
+	width: 100%;
+	min-height: 32px;
+	border: 0;
+	background: transparent;
+	color-scheme: normal;
+}
+
+/* While the app's page loads, the room it last had, faintly filled, so the page doesn't jump when it shows */
+.kioku-app-frame[aria-busy] {
+	border-radius: var(--radius-card);
+	background: var(--fill-subtle);
+}
+
+.kioku-app-error {
+	color: var(--error);
+	font-size: var(--text-sm);
+}

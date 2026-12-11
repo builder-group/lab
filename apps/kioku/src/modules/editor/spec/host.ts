@@ -16,6 +16,7 @@ export interface TBlockHost {
 	web?: TWebCapability;
 	database?: TDatabaseCapability;
 	references?: TReferencesCapability;
+	apps?: TAppsCapability;
 }
 
 /** The click on a link, whose ⌘, ⇧ and button say where its page opens */
@@ -113,6 +114,28 @@ export interface TWatched<T> {
 export interface TDatabaseCapability {
 	/** The database module's view of a database, from a ` ```kioku.view ` block's settings */
 	View: React.FC<TDatabaseViewProps>;
+}
+
+/** The workspace's apps, whose blocks draw in a frame the apps module runs, see `docs/apps.md` */
+export interface TAppsCapability {
+	/** An app's block, or what a block of an app this workspace doesn't have shows */
+	Block: React.FC<TAppBlockProps>;
+}
+
+/** What an app's block gets: its identity as written, its YAML, and the page it is on */
+export interface TAppBlockProps {
+	/** The fence's language, ```` example.habits.heatmap@1 ```` */
+	identity: string;
+	/** The fence's YAML, the block's data and the database it is connected to */
+	source: string;
+	onSourceChange: (source: string) => void;
+	/** Opens the YAML in its popover, to edit it by hand */
+	onEdit: () => void;
+	isSelected: boolean;
+	pagePath: string;
+	readOnly: boolean;
+	/** Its height before its page tells its own, in pixels */
+	height: number | null;
 }
 
 /**

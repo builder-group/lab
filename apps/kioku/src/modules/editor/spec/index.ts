@@ -9,9 +9,11 @@ export { safeHref } from '../model/href';
 export { useCodeWrap } from '../state/code-wrap';
 export { CAPTION_ACTION, useBlockAction } from './actions';
 export { APP_BLOCK_GROUP } from './host';
-export { BlockIcon, type TBlockIcon } from './icons';
+export { BlockIcon, blockIcon, isBlockIcon, type TBlockIcon } from './icons';
 export { optionChange, optionValue, type TOptionValue } from './options';
 export type {
+	TAppBlockProps,
+	TAppsCapability,
 	TBlockGroup,
 	TBlockHost,
 	TDatabaseCapability,

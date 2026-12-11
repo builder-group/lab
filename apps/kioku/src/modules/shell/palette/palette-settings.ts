@@ -115,5 +115,6 @@ const SECTION_DESCRIPTIONS: Record<TAnySection, string> = {
 	components: 'The UI library in its states, with the rule each part follows',
 	workspace: "This workspace's name and its folder",
 	connections: 'The agents connected to this workspace, and importing from Notion into it',
+	apps: "The workspace's apps, what each may do on this device, and Revoke",
 	sync: 'Backing this workspace up, and when its versions are made'
 };

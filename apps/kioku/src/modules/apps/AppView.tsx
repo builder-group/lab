@@ -1,0 +1,96 @@
+import React from 'react';
+import { CircleAlertIcon, ShapesIcon } from '@/components';
+import type { TLayoutProps } from '../database';
+import { useIsReadOnly, useWorkspace } from '../workspace';
+import { AppFrame } from './AppFrame';
+import { appIcon, AppNotice, ApprovalCard } from './AppNotice';
+import { useApp } from './AppsProvider';
+import type { TFrameEnv } from './host-api';
+
+/**
+ * An app's view of a database, such as Habits' Year, in a view's place beside its table and board: the app's page
+ * over the view's rows, its filters and sorts under the app's own, once the database fits the app and the person
+ * allowed it here.
+ */
+export const AppView: React.FC<TAppViewProps> = (props) => {
+	const { appId, viewName, appType, layout } = props;
+	const app = useApp(appId);
+	const workspace = useWorkspace();
+	const isReadOnly = useIsReadOnly();
+	const [isDismissed, setIsDismissed] = React.useState(false);
+	const queryRef = React.useRef(layout.query);
+	React.useEffect(() => {
+		queryRef.current = layout.query;
+	});
+	const view = app?.manifest?.views.find((entry) => entry.name === viewName) ?? null;
+	if (app == null || view == null) {
+		return (
+			<AppNotice
+				icon={ShapesIcon}
+				title={`Needs the app for ${appType}`}
+				why="This view's layout comes from an app this workspace doesn't have. Pick another layout in View settings."
+			/>
+		);
+	}
+	const shape = app.manifest?.databases.find((entry) => entry.key === view.database) ?? null;
+	const missing = (shape?.properties ?? []).filter(
+		(type) => !layout.properties.some((property) => property.type === type)
+	);
+	if (app.problems.length > 0 || missing.length > 0) {
+		return (
+			<AppNotice
+				icon={CircleAlertIcon}
+				tone="error"
+				title={`${app.name} can't show ${layout.schema.title}`}
+				why={
+					app.problems[0]?.message ??
+					`${view.label} needs a ${missing.join(' and a ')} property, which this database doesn't have.`
+				}
+			/>
+		);
+	}
+	const bound = { folder: layout.folder, key: view.database, name: layout.schema.title };
+	const asks =
+		app.approval.state === 'asks' ||
+		(app.approval.state !== 'needsNothing' && !app.approval.databases.includes(bound.folder));
+	if (asks) {
+		return isDismissed ? (
+			<AppNotice
+				icon={appIcon(app.manifest?.icon)}
+				title={`${app.name} isn't allowed on this device`}
+				why="It waits for your OK before it shows this view."
+			/>
+		) : (
+			<ApprovalCard app={app} database={bound} onNotNow={() => setIsDismissed(true)} />
+		);
+	}
+	const env: TFrameEnv = {
+		workspace,
+		app,
+		instance: { kind: 'view', name: view.name, view: layout.view.name },
+		database: { folder: bound.folder, key: bound.key },
+		readOnly: isReadOnly,
+		block: null,
+		viewQuery: () => queryRef.current,
+		pagePath: layout.thisPath
+	};
+	return (
+		<AppFrame
+			env={env}
+			entry={view.entry}
+			fitsContent
+			initialHeight={VIEW_HEIGHT}
+			title={`${app.name}: ${view.label}`}
+			changeKey={JSON.stringify(layout.query)}
+		/>
+	);
+};
+
+interface TAppViewProps {
+	appId: string;
+	viewName: string;
+	appType: string;
+	layout: TLayoutProps;
+}
+
+const VIEW_HEIGHT = 360;

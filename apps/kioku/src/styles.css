@@ -8,6 +8,8 @@
 @import './components/tokens/tokens.css';
 /* The editor's look and the page's colors, after the layer order it fills; see the file for its own order */
 @import './modules/editor/kernel.css';
+/* An app's frame in a block or a view, see docs/apps.md */
+@import './modules/apps/apps.css';
 /* A database option's colors */
 @import './modules/database/properties/option-colors.css';
 /* A table view's rows */

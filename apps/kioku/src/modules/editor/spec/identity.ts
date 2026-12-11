@@ -101,3 +101,33 @@ export function formKey(spec: TBlockDefinition): string | null {
 		? `${'fence' in spec.markdown ? '```' : ':::'}${written.replace(/@\d+$/, '')}`
 		: null;
 }
+
+/**
+ * Whether a code form claims a code block of `language`: by the language alone, or for an app's block, `owner` set, by
+ * its identity up to the version the spec knows, so ```` ```example.habits.heatmap ```` and `…@1` are the same block and
+ * `…@2` stays code for a spec of version 1. `owner: '*'` claims another owner's block written with its version, as a
+ * writer always writes one, and never a plain dotted language such as `go.mod`.
+ */
+export function isCodeClaimedBy(
+	form: { code: string; owner?: string; version?: number },
+	language: string
+): boolean {
+	if (form.owner == null) {
+		return form.code === language;
+	}
+	const read = parseIdentity(language);
+	if (read == null || read.owner === KIOKU_OWNER) {
+		return false;
+	}
+	if (form.owner === '*') {
+		return /@[1-9]\d*$/.test(language) && read.owner.includes('.');
+	}
+	return read.owner === form.owner && read.name === form.code && read.version <= (form.version ?? 1);
+}
+
+/** The language an app block's spec writes, its identity, ```` ```example.habits.heatmap@1 ````; `null` for other code */
+export function codeIdentity(form: { code: string; owner?: string; version?: number }): string | null {
+	return form.owner != null && form.owner !== '*'
+		? `${form.owner}.${form.code}@${String(form.version ?? 1)}`
+		: null;
+}

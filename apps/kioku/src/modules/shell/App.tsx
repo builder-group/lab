@@ -3,6 +3,7 @@ import React from 'react';
 import { ErrorBoundary, tellError, toasts } from '@/components';
 import { commands, onAppClosing, type WorkspaceStart } from '@/environment';
 import { blurActive, errorMessage, folderName } from '@/lib';
+import { AppsProvider } from '../apps';
 import { WorkspaceCx, WorkspaceProvider } from '../workspace';
 import type { THomeActions } from './home/Home';
 import { HomeWindow } from './home/HomeWindow';
@@ -212,14 +213,16 @@ export const App: React.FC = () => {
 		return (
 			<ErrorBoundary fallback={windowFailed}>
 				<WorkspaceProvider key={workspace.root} workspace={workspace}>
-					<Workbench
-						window={place}
-						isImportPending={isImportPending}
-						onImportShown={() => setIsImportPending(false)}
-						onImportNew={() => void importNew()}
-						home={home}
-						onClose={closeWorkspace}
-					/>
+					<AppsProvider>
+						<Workbench
+							window={place}
+							isImportPending={isImportPending}
+							onImportShown={() => setIsImportPending(false)}
+							onImportNew={() => void importNew()}
+							home={home}
+							onClose={closeWorkspace}
+						/>
+					</AppsProvider>
 				</WorkspaceProvider>
 			</ErrorBoundary>
 		);

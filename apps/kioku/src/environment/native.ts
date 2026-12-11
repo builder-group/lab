@@ -103,6 +103,16 @@ export function onVersionsChanged(root: string, handler: () => void): () => void
 	return () => void unlisten.then((stop) => stop());
 }
 
+/** Calls `handler` when anything under the workspace's `.kioku/apps/` changed, in the app or outside it */
+export function onAppsChanged(root: string, handler: () => void): () => void {
+	const unlisten = events.appsChanged.listen((event) => {
+		if (isSameRoot(event.payload.root, root)) {
+			handler();
+		}
+	});
+	return () => void unlisten.then((stop) => stop());
+}
+
 function isSameRoot(a: string, b: string): boolean {
 	return a.replace(/\/+$/, '') === b.replace(/\/+$/, '');
 }

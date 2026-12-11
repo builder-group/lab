@@ -14,6 +14,7 @@ import {
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { PAGE_TITLE, PageFrame } from '@/ui';
+import { useAppBlocks } from '../apps';
 import {
 	PropertyList,
 	TemplateBar,
@@ -88,6 +89,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const drawVersion = React.useCallback(() => setIsVersionDrawn(true), []);
 	const isPageHidden = shownVersion != null && isVersionDrawn;
 	const workspace = useWorkspace();
+	const appBlocks = useAppBlocks();
 	const openSetting = React.use(OpenSettingContext);
 	const isTextMode = useCompute(
 		$textPlaces,
@@ -365,6 +367,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						>
 							{/* The editor stays mounted across reloads and renames, and takes new text as an outside change */}
 							<KernelEditor
+								key={appBlocks.key}
+								registry={appBlocks.registry}
+								AppBlock={appBlocks.AppBlock}
 								initial={file.body}
 								initialParsed={page.parsedBody(file.body)}
 								path={path}
@@ -529,8 +534,12 @@ const PagePart: React.FC<TPagePartProps> = (props) => {
 	const { path, markdown, before, isHeadingTitle } = props;
 	const workspace = useWorkspace();
 	const references = usePageReferences(path);
+	const appBlocks = useAppBlocks();
 	return (
 		<KernelEditor
+			key={appBlocks.key}
+			registry={appBlocks.registry}
+			AppBlock={appBlocks.AppBlock}
 			initial={markdown}
 			path={path}
 			readOnly

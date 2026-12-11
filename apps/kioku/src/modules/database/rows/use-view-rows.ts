@@ -2,7 +2,7 @@ import React from 'react';
 import type { RowPage, RowQuery } from '@/environment';
 import { useWorkspace, type PathFollower } from '../../workspace';
 import { allProperties, type TDatabaseSchema, type TProperty } from '../database';
-import { layoutOf } from '../layouts';
+import { useLayoutOf } from '../layouts';
 import { PAGE_SIZE, useDatabaseRows } from '../use-database';
 import type { TShownView } from '../views/view-query';
 import { listedCount, rowWindow, withHeld, type TRowWindow } from './row-window';
@@ -29,7 +29,7 @@ export function useViewRows(
 	const properties = React.useMemo(() => (schema == null ? [] : allProperties(schema)), [schema]);
 	// A different view, or another load limit, starts again from the first rows
 	const capKey = `${String(firstRows)}:${JSON.stringify(shown?.query ?? null)}`;
-	const { rows } = layoutOf(shown?.view ?? {});
+	const { rows } = useLayoutOf(shown?.view ?? {});
 	const isPaged = rows === 'pages';
 	const isCounted = rows === 'groups';
 	const step = firstRows ?? PAGE_SIZE;

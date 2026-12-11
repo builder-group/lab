@@ -46,3 +46,8 @@ export {
 export type { TMdInline } from './markdown/ast';
 export { COLOR_ROWS, COLOR_SECTIONS, ColorSwatch } from './chrome/ColorSwatch';
 export { SlashMenuPreview } from './chrome/SlashMenu';
+export { appBlock, BUILT_IN_BLOCKS, type TAppBlockEntry } from './blocks';
+export { BUILT_IN_REGISTRY } from './built-in';
+export { BlockRegistry } from './spec/registry';
+export type { TAppBlockProps } from './spec/host';
+export { blockIcon, isBlockIcon, type TBlockIcon } from './spec';
