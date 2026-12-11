@@ -44,7 +44,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
-const VERSION: i64 = 15;
+const VERSION: i64 = 16;
 
 // The one connection that writes the index, kept in the workspace's entry of the registry, so refreshes and writes
 // take turns instead of racing to create or lock the index
@@ -1322,6 +1322,13 @@ mod tests {
 
         let hits = search_in(&mut conn, dir.path(), "le guin", 10).unwrap();
         assert_eq!(hits[0].title, "The Dispossessed");
+        // Of a row's values, the snippet has only the one found
+        assert_eq!(hits[0].snippet, "Ursula K. \u{2}Le\u{3} \u{2}Guin\u{3}");
+        // And nothing for a word of the title alone
+        assert_eq!(
+            search_in(&mut conn, dir.path(), "untit", 10).unwrap()[0].snippet,
+            ""
+        );
         // Diacritics don't need typing
         assert_eq!(
             search_in(&mut conn, dir.path(), "odon", 10).unwrap()[0].title,

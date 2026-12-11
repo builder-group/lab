@@ -377,7 +377,7 @@ const Glimpse: React.FC<{ item: TItem }> = (props) => {
 const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 	const { item, index, navigation, onRun } = props;
 	const Icon = item.icon;
-	const snippet = item.snippet != null ? snippetRuns(item.snippet, item.label) : null;
+	const snippet = item.snippet != null ? snippetRuns(item.snippet) : null;
 	return (
 		<ListRow
 			data-index={index}
