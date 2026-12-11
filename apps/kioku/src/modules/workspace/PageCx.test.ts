@@ -66,7 +66,7 @@ function workspace(kind?: ErrorKind) {
 		});
 	}
 	const fake = {
-		openPages: { add: () => () => {} },
+		openPages: { add: () => () => {}, takeTyping: () => null },
 		paths: { pathAfterMoves: (path: string) => Promise.resolve(path) },
 		readPage: async () => {
 			if (disk == null) {

@@ -12,7 +12,7 @@ const NOT_TEXT = new Set([
 
 /**
  * Whether keys pressed on `target` go into text: a text field, a select or editable content, such as the editor or
- * Text mode. Shortcuts and a list's arrows leave those keys to it, and its own undo takes ⌘Z.
+ * text mode. Shortcuts and a list's arrows leave those keys to it, and its own undo takes ⌘Z.
  */
 export function isTypingTarget(target: EventTarget | null): boolean {
 	if (!(target instanceof HTMLElement)) {
