@@ -6,7 +6,7 @@ title: Sorts
 
 Empty values come last.
 
-```kioku.view
+```kioku.view@1
 database: books
 sort:
   - property: Pages
@@ -24,7 +24,7 @@ sort:
 
 Empty values come last here too.
 
-```kioku.view
+```kioku.view@1
 database: books
 sort:
   - property: Pages
@@ -42,7 +42,7 @@ sort:
 
 Rows the sort ties come in the order they were made.
 
-```kioku.view
+```kioku.view@1
 database: books
 sort:
   - property: Status
@@ -58,7 +58,7 @@ sort:
 
 ## One after the other
 
-```kioku.view
+```kioku.view@1
 database: books
 sort:
   - property: Rating
@@ -78,7 +78,7 @@ sort:
 
 The rows `order` names come first.
 
-```kioku.view
+```kioku.view@1
 database: books
 order: [the-castle, essais]
 ```
@@ -92,7 +92,7 @@ order: [the-castle, essais]
 
 ## Placed by hand where the sort ties
 
-```kioku.view
+```kioku.view@1
 database: books
 sort:
   - property: Rating

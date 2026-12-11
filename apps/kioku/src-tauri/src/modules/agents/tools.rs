@@ -18,7 +18,7 @@ use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::{self, database_of, is_database_file, is_page, NameStyle};
 use kioku_format::title;
 use kioku_format::versions;
-use kioku_format::views::VIEW_BLOCK;
+use kioku_format::views::is_view_block;
 use kioku_format::{frontmatter, yaml};
 use kioku_markdown::{walk, BlockKind};
 use rmcp::schemars::{self, JsonSchema};
@@ -557,7 +557,7 @@ fn view_blocks(text: &str) -> Vec<String> {
     let document = kioku_markdown::parse(text);
     return walk(&document.blocks)
         .filter_map(|block| match &block.kind {
-            BlockKind::FencedBlock { name, text, .. } if name == VIEW_BLOCK => Some(text.clone()),
+            BlockKind::FencedBlock { name, text, .. } if is_view_block(name) => Some(text.clone()),
             _ => None,
         })
         .collect();
@@ -925,7 +925,7 @@ mod tests {
         let mut properties = Map::new();
         properties.insert("Status".to_string(), json!("{{title}}"));
         properties.insert("Started".to_string(), json!("@{{date}}"));
-        let body = "Read since @{{date}}, due @2026-12-02T09:30 and away @2026-11-23/2026-11-29.\n\n> [!tip] {icon=🌱}\n> [Keep notes]{color=red} as you go {background=blue}\n\n```kioku.view\ndatabase: Reading list\nfilter:\n  - property: title\n    contains: $this\n```\n";
+        let body = "Read since @{{date}}, due @2026-12-02T09:30 and away @2026-11-23/2026-11-29.\n\n> [!tip] {icon=🌱}\n> [Keep notes]{color=red} as you go {background=blue}\n\n```kioku.view@1\ndatabase: Reading list\nfilter:\n  - property: title\n    contains: $this\n```\n";
         create_page(
             root,
             &agent(),
@@ -1689,7 +1689,7 @@ mod tests {
             base_id: page["base_id"].as_str().unwrap().to_string(),
             edits: None,
             allow_removing: None,
-            text: Some(format!("Tomatoes.\n\n```kioku.view\n{yaml}```\n")),
+            text: Some(format!("Tomatoes.\n\n```kioku.view@1\n{yaml}```\n")),
             properties: None,
             reason: "Show the books".to_string(),
             summary: None,

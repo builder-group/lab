@@ -8,7 +8,7 @@ Archived: false
 
 Started @{{date}}.
 
-```kioku.view
+```kioku.view@1
 database: daily-tracking
 filter:
   - property: Day

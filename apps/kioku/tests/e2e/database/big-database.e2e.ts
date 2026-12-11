@@ -7,7 +7,7 @@ const ROWS = 1500;
 
 /** Writes a database of `ROWS` rows into the workspace, titled `Row 0001` on, and saves it as a version */
 async function writeBigDatabase(workspace: TWorkspace): Promise<void> {
-	await workspace.write('Dashboard.md', '```kioku.view\ndatabase: Big\n```\n');
+	await workspace.write('Dashboard.md', '```kioku.view@1\ndatabase: Big\n```\n');
 	await fs.mkdir(path.join(workspace.root, 'Big'));
 	await workspace.write(
 		'Big/database.yaml',

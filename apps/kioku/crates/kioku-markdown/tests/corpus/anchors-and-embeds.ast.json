@@ -241,19 +241,19 @@
         "anchor": {
           "id": "view",
           "span": [
-            300,
-            305
+            302,
+            307
           ]
         },
-        "info": "kioku.view ^view",
-        "name": "kioku.view",
+        "info": "kioku.view@1 ^view",
+        "name": "kioku.view@1",
         "source": [
-          306,
-          322
+          308,
+          324
         ],
         "span": [
           286,
-          325
+          327
         ],
         "text": "database: parts\n",
         "type": "fenced_block"
@@ -262,8 +262,8 @@
         "anchor": {
           "id": "read-my-commitment",
           "span": [
-            337,
-            356
+            339,
+            358
           ]
         },
         "children": [
@@ -271,23 +271,23 @@
             "children": [],
             "kind": "tip",
             "span": [
-              358,
-              385
+              360,
+              387
             ],
             "title": {
               "content": [
                 {
                   "span": [
-                    367,
-                    385
+                    369,
+                    387
                   ],
                   "text": "Read my commitment",
                   "type": "text"
                 }
               ],
               "span": [
-                367,
-                385
+                369,
+                387
               ]
             },
             "type": "callout"
@@ -297,8 +297,8 @@
         "fence": 3,
         "name": "synced",
         "span": [
-          327,
-          390
+          329,
+          392
         ],
         "type": "container"
       },
@@ -308,16 +308,16 @@
             "children": [],
             "embed": true,
             "span": [
-              392,
-              407
+              394,
+              409
             ],
             "target": "van/wiring",
             "type": "wiki_link"
           }
         ],
         "span": [
-          392,
-          407
+          394,
+          409
         ],
         "type": "paragraph"
       },
@@ -328,16 +328,16 @@
             "embed": true,
             "heading": "^fuses",
             "span": [
-              409,
-              431
+              411,
+              433
             ],
             "target": "van/wiring",
             "type": "wiki_link"
           }
         ],
         "span": [
-          409,
-          431
+          411,
+          433
         ],
         "type": "paragraph"
       },
@@ -350,16 +350,16 @@
                 "embed": true,
                 "heading": "^fuses",
                 "span": [
-                  435,
-                  457
+                  437,
+                  459
                 ],
                 "target": "van/wiring",
                 "type": "wiki_link"
               }
             ],
             "span": [
-              435,
-              457
+              437,
+              459
             ],
             "type": "paragraph"
           }
@@ -369,18 +369,18 @@
           "delimiter": "-",
           "kind": "bullet",
           "span": [
-            433,
-            457
+            435,
+            459
           ],
           "tight": true
         },
         "marker": [
-          433,
-          434
+          435,
+          436
         ],
         "span": [
-          433,
-          457
+          435,
+          459
         ],
         "type": "item"
       },
@@ -393,23 +393,23 @@
                 "embed": true,
                 "heading": "^Fuses",
                 "span": [
-                  461,
-                  483
+                  463,
+                  485
                 ],
                 "target": "van/wiring",
                 "type": "wiki_link"
               }
             ],
             "span": [
-              461,
-              483
+              463,
+              485
             ],
             "type": "paragraph"
           }
         ],
         "span": [
-          459,
-          483
+          461,
+          485
         ],
         "type": "quote"
       },
@@ -417,8 +417,8 @@
         "content": [
           {
             "span": [
-              485,
-              503
+              487,
+              505
             ],
             "text": "Not an embed: see ",
             "type": "text"
@@ -427,16 +427,16 @@
             "children": [],
             "embed": true,
             "span": [
-              503,
-              518
+              505,
+              520
             ],
             "target": "van/wiring",
             "type": "wiki_link"
           },
           {
             "span": [
-              518,
-              525
+              520,
+              527
             ],
             "text": " here, ",
             "type": "text"
@@ -445,16 +445,16 @@
             "children": [],
             "embed": true,
             "span": [
-              525,
-              539
+              527,
+              541
             ],
             "target": "photo.png",
             "type": "wiki_link"
           },
           {
             "span": [
-              539,
-              544
+              541,
+              546
             ],
             "text": " and ",
             "type": "text"
@@ -464,24 +464,24 @@
             "embed": true,
             "heading": "Heading",
             "span": [
-              544,
-              567
+              546,
+              569
             ],
             "target": "van/wiring",
             "type": "wiki_link"
           },
           {
             "span": [
-              567,
-              568
+              569,
+              570
             ],
             "text": ".",
             "type": "text"
           }
         ],
         "span": [
-          485,
-          568
+          487,
+          570
         ],
         "type": "paragraph"
       },
@@ -491,16 +491,16 @@
             "children": [],
             "embed": true,
             "span": [
-              570,
-              584
+              572,
+              586
             ],
             "target": "photo.png",
             "type": "wiki_link"
           }
         ],
         "span": [
-          570,
-          584
+          572,
+          586
         ],
         "type": "paragraph"
       }
@@ -521,18 +521,18 @@
       {
         "name": "synced",
         "span": [
-          327,
-          390
+          329,
+          392
         ]
       }
     ],
     "dates": [],
     "fences": [
       {
-        "name": "kioku.view",
+        "name": "kioku.view@1",
         "span": [
           286,
-          325
+          327
         ]
       }
     ],
@@ -550,8 +550,8 @@
       {
         "embed": true,
         "span": [
-          392,
-          407
+          394,
+          409
         ],
         "target": "van/wiring"
       },
@@ -559,8 +559,8 @@
         "embed": true,
         "heading": "^fuses",
         "span": [
-          409,
-          431
+          411,
+          433
         ],
         "target": "van/wiring"
       },
@@ -568,8 +568,8 @@
         "embed": true,
         "heading": "^fuses",
         "span": [
-          435,
-          457
+          437,
+          459
         ],
         "target": "van/wiring"
       },
@@ -577,24 +577,24 @@
         "embed": true,
         "heading": "^Fuses",
         "span": [
-          461,
-          483
+          463,
+          485
         ],
         "target": "van/wiring"
       },
       {
         "embed": true,
         "span": [
-          503,
-          518
+          505,
+          520
         ],
         "target": "van/wiring"
       },
       {
         "embed": true,
         "span": [
-          525,
-          539
+          527,
+          541
         ],
         "target": "photo.png"
       },
@@ -602,16 +602,16 @@
         "embed": true,
         "heading": "Heading",
         "span": [
-          544,
-          567
+          546,
+          569
         ],
         "target": "van/wiring"
       },
       {
         "embed": true,
         "span": [
-          570,
-          584
+          572,
+          586
         ],
         "target": "photo.png"
       }

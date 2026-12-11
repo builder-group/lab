@@ -2,6 +2,7 @@ import type { Node } from 'prosemirror-model';
 import { NodeSelection, TextSelection } from 'prosemirror-state';
 import type { Decoration, EditorView, NodeView } from 'prosemirror-view';
 import { followPointer } from '@/components';
+import type { TMdBlock } from '../markdown/ast';
 import { blockAttrs } from '../model/schema';
 import { flipCheck, newBlock, removeRange } from '../ops/blocks';
 import type { TBlockHost } from '../spec/host';
@@ -144,6 +145,10 @@ export class BlockView implements NodeView {
 		// The name a frame of a block from elsewhere is labeled with, such as `acme.quiz`
 		const isFrame = spec != null && isAnyDirective(spec);
 		setData(dom, 'directive', isFrame ? nameWritten(spec, attrs.form) : null);
+		// Of Kioku's blocks, only one a newer Kioku wrote is kept as its source
+		const isNewer =
+			attrs.kind === 'source' && (attrs.md as TMdBlock | null)?.type === 'fenced_block';
+		setData(dom, 'note', isNewer ? 'This block needs a newer Kioku' : null);
 		// Lists, to-dos and toggles sit closer to each other than other blocks, and a block's spacing depends on
 		// whether its nested blocks show, see block-view.css
 		const isList = lead != null && LIST_LEADS.has(lead) && level == null;

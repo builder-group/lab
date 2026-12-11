@@ -122,11 +122,11 @@ mod tests {
 
     #[test]
     fn a_page_keeps_the_templates_frontmatter_and_fills_it_in() {
-        let template = "---\n# preset\nArchived: false\nDate: {{date}}\n---\n## Plan\n\nStarted @{{date}}.\n\n```kioku.view\ndatabase: Tracking\nfilter:\n  - property: Day\n    contains: $this\n```\n";
+        let template = "---\n# preset\nArchived: false\nDate: {{date}}\n---\n## Plan\n\nStarted @{{date}}.\n\n```kioku.view@1\ndatabase: Tracking\nfilter:\n  - property: Day\n    contains: $this\n```\n";
         let page = instantiate(template, day("2026-11-28")).unwrap();
         assert_eq!(
             page,
-            "---\n# preset\nArchived: false\nDate: 2026-11-28\n---\n## Plan\n\nStarted @2026-11-28.\n\n```kioku.view\ndatabase: Tracking\nfilter:\n  - property: Day\n    contains: $this\n```\n"
+            "---\n# preset\nArchived: false\nDate: 2026-11-28\n---\n## Plan\n\nStarted @2026-11-28.\n\n```kioku.view@1\ndatabase: Tracking\nfilter:\n  - property: Day\n    contains: $this\n```\n"
         );
     }
 

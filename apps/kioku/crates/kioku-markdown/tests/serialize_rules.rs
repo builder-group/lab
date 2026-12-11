@@ -120,8 +120,8 @@ fn a_fenced_block_takes_an_identity_and_keeps_its_line_while_its_data_changes() 
         closed: true,
     };
     assert_eq!(
-        write(vec![node(fence("kioku.view"))]).0,
-        "```kioku.view\ndatabase: books\n```\n"
+        write(vec![node(fence("kioku.view@1"))]).0,
+        "```kioku.view@1\ndatabase: books\n```\n"
     );
     // Any other word would read as a language
     for name in ["view", "acme.habits"] {
@@ -1058,7 +1058,7 @@ fn items_moved_from_a_notion_list_into_a_toggle_are_indented_alike() {
 
 #[test]
 fn a_notion_bullet_turned_into_a_to_do_keeps_its_blocks_inside() {
-    let original = "- Shelf\n    \n    ```kioku.view\n    database: Books\n    ```\n";
+    let original = "- Shelf\n    \n    ```kioku.view@1\n    database: Books\n    ```\n";
     let document = parse(original);
     let mut item = EditNode::from_block(&document.blocks[0], EditBlock::keep);
     if let EditKind::Item { task, .. } = &mut item.kind {
@@ -1067,7 +1067,7 @@ fn a_notion_bullet_turned_into_a_to_do_keeps_its_blocks_inside() {
     let output = save(&page(vec![EditBlock::Node(Box::new(item))]), original).expect("saves");
     assert_eq!(
         output.text,
-        "- [ ] Shelf\n    \n    ```kioku.view\n    database: Books\n    ```\n"
+        "- [ ] Shelf\n    \n    ```kioku.view@1\n    database: Books\n    ```\n"
     );
     let BlockKind::Item { children, .. } = &parse(&output.text).blocks[0].kind else {
         panic!("an item");

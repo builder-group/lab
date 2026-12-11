@@ -36,7 +36,7 @@ const PAGE = [
 	'',
 	'![photo](Trip%20%26%20Notes/photo%201.png "At dawn")',
 	'',
-	'```kioku.view',
+	'```kioku.view@1',
 	'database: Notes',
 	'view: Inbox',
 	'```',
@@ -92,7 +92,7 @@ describe('built-in blocks', () => {
 			'',
 			'<div align="center">html</div>',
 			'',
-			'```kioku.view',
+			'```kioku.view@1',
 			'database: Reading list',
 			'```',
 			'',
@@ -326,7 +326,7 @@ describe('built-in blocks', () => {
 				'|  |  |  |',
 				'|  |  |  |',
 				'',
-				'```kioku.view',
+				'```kioku.view@1',
 				'database: Notes',
 				'```',
 				'',
@@ -412,7 +412,7 @@ describe('table of contents', () => {
 	it('should list the page’s headings as they change and keep its fence as written', async () => {
 		// Prepare
 		const text =
-			'---\ntitle: Garden\n---\n# Plan\n\n```kioku.contents\n```\n\n:::toggle Beds {heading=2}\nSoil\n:::\n';
+			'---\ntitle: Garden\n---\n# Plan\n\n```kioku.contents@1\n```\n\n:::toggle Beds {heading=2}\nSoil\n:::\n';
 		// The page has `title:`, so its leading heading is a block
 		const page = await openEditor(text, { host, registry });
 		const contents = await page.part('contents');
@@ -444,7 +444,7 @@ describe('table of contents', () => {
 
 		// Assert
 		expect(page.kinds()).toContain('contents');
-		expect(await page.saved()).toContain('Intro\n\n```kioku.contents\n```\n');
+		expect(await page.saved()).toContain('Intro\n\n```kioku.contents@1\n```\n');
 	});
 });
 

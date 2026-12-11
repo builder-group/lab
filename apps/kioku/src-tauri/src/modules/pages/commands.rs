@@ -1576,7 +1576,7 @@ mod tests {
     fn renaming_a_database_folder_rewrites_what_names_it() {
         let (_dir, root) = workspace();
         let dashboard =
-            "# Home\n\n```kioku.view\ndatabase: Pillars # all of them\nview: All\n```\n";
+            "# Home\n\n```kioku.view@1\ndatabase: Pillars # all of them\nview: All\n```\n";
         write_text(root.clone(), "Home.md".into(), dashboard.into()).unwrap();
 
         rename_path(root.clone(), "Pillars".into(), "Life/Areas".into()).unwrap();
@@ -1586,7 +1586,7 @@ mod tests {
         assert!(read("Goals/database.yaml").contains("    database: Life/Areas\n"));
         assert_eq!(
             read("Home.md"),
-            "# Home\n\n```kioku.view\ndatabase: Life/Areas # all of them\nview: All\n```\n"
+            "# Home\n\n```kioku.view@1\ndatabase: Life/Areas # all of them\nview: All\n```\n"
         );
         assert_eq!(
             read("Journal.md"),

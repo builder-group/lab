@@ -83,24 +83,53 @@ pub fn is_anchor_id(id: &str) -> bool {
 /// ```
 #[must_use]
 pub fn is_identity(word: &str) -> bool {
+    identity(word).is_some()
+}
+
+/// Who a block is, as its opening line names it (the spec's section 9.2)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Identity<'a> {
+    /// Who makes the block, `kioku` or `com.acme`
+    pub owner: &'a str,
+    /// The block's name, `view`
+    pub name: &'a str,
+    /// The version of the block's own format, 1 where none is written
+    pub version: u32,
+}
+
+/// The identity `word` is, `None` when it isn't one, see [`is_identity`]
+///
+/// ```
+/// let read = kioku_markdown::identity("kioku.view@2").unwrap();
+/// assert_eq!((read.owner, read.name, read.version), ("kioku", "view", 2));
+/// assert_eq!(kioku_markdown::identity("acme.habits").unwrap().version, 1);
+/// ```
+#[must_use]
+pub fn identity(word: &str) -> Option<Identity<'_>> {
     let (names, version) = match word.split_once('@') {
         Some((names, version)) => (names, Some(version)),
         None => (word, None),
     };
-    names.contains('.')
-        && names.split('.').all(is_name)
-        && version.is_none_or(|version| {
-            !version.starts_with('0')
-                && !version.is_empty()
-                && version.bytes().all(|b| b.is_ascii_digit())
-        })
+    let (owner, name) = names.rsplit_once('.')?;
+    let is_version = |version: &str| {
+        !version.starts_with('0')
+            && !version.is_empty()
+            && version.bytes().all(|b| b.is_ascii_digit())
+    };
+    if !names.split('.').all(is_name) || !version.is_none_or(is_version) {
+        return None;
+    }
+    Some(Identity {
+        owner,
+        name,
+        version: version.map_or(1, |version| version.parse().unwrap_or(u32::MAX)),
+    })
 }
 
-/// Whether a backtick fence whose first word is `word` is a block: an identity of Kioku's, `kioku.view`. Any other word is
+/// Whether a backtick fence whose first word is `word` is a block: an identity of Kioku's, `kioku.view@1`. Any other word is
 /// a language, also one with a dot, such as `go.mod`, or another owner's identity (the spec's section 9.6).
 pub(crate) fn is_fenced_block(word: &str) -> bool {
-    let name = word.strip_prefix("kioku.");
-    name.is_some_and(|name| !name.contains('.')) && is_identity(word)
+    identity(word).is_some_and(|identity| identity.owner == "kioku")
 }
 
 /// `letter , { letter | digit | "-" }`

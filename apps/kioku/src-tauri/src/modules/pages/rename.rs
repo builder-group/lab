@@ -990,7 +990,7 @@ mod tests {
             format!("views:\n  - name: All\n    order: [{row}, alien, {file}]\n  - name: Board\n    type: board\n    order:\n      - {row}\n")
         };
         let week = |row: &str| {
-            format!("Dune tonight\n\n```kioku.view\ndatabase: Films\norder: [{row}]\n```\n\n```kioku.view\ndatabase: Books\norder: [dune]\n```\n")
+            format!("Dune tonight\n\n```kioku.view@1\ndatabase: Films\norder: [{row}]\n```\n\n```kioku.view@1\ndatabase: Books\norder: [dune]\n```\n")
         };
         saved(
             &root,
@@ -1772,7 +1772,7 @@ mod tests {
                 ("reading-list/dune.md", "---\ntitle: Dune\n---\n"),
                 (
                     "Home.md",
-                    "```kioku.view\ndatabase: reading-list\n```\n\nSee [[Reading list]] and [[dune]].\n",
+                    "```kioku.view@1\ndatabase: reading-list\n```\n\nSee [[Reading list]] and [[dune]].\n",
                 ),
             ],
         );
@@ -1791,7 +1791,7 @@ mod tests {
         assert!(exists(&dir, "books/_templates/review.md"));
         assert_eq!(
             read(&dir, "Home.md"),
-            "```kioku.view\ndatabase: books\n```\n\nSee [[books]] and [[dune]].\n"
+            "```kioku.view@1\ndatabase: books\n```\n\nSee [[books]] and [[dune]].\n"
         );
     }
 
@@ -1810,7 +1810,7 @@ mod tests {
                     "Goals/database.yaml",
                     "properties:\n  - name: Year\n    type: relation\n    database: year-plan\n  - name: Also\n    type: relation\n    database: 'year-plan'\n",
                 ),
-                ("Home.md", "```kioku.view\ndatabase: year-plan\n```\n"),
+                ("Home.md", "```kioku.view@1\ndatabase: year-plan\n```\n"),
             ],
         );
 
@@ -1832,7 +1832,7 @@ mod tests {
         let block = "database: \"2026\"\n";
         assert_eq!(
             read(&dir, "Home.md"),
-            format!("```kioku.view\n{block}```\n")
+            format!("```kioku.view@1\n{block}```\n")
         );
         let schemas = Schemas::load(dir.path()).unwrap();
         assert_eq!(check_block(&schemas, block), Ok(()));

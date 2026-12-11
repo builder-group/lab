@@ -15,11 +15,28 @@
 //! assert_eq!(ViewType::parse("kanban"), None);
 //! ```
 
-use kioku_markdown::is_identity;
+use kioku_markdown::{identity, is_identity};
 use std::fmt;
 
-/// The fenced block that shows a view in a page, ` ```kioku.view `
-pub const VIEW_BLOCK: &str = "kioku.view";
+/// The fenced block that shows a view in a page, as Kioku writes it, ` ```kioku.view@1 `
+pub const VIEW_BLOCK: &str = "kioku.view@1";
+
+/// Whether a fenced block's identity, `kioku.view` or `kioku.view@1`, is a view in a version of the block this reads.
+/// One in a later version is kept as it is.
+///
+/// ```
+/// use kioku_format::views::is_view_block;
+///
+/// assert!(is_view_block("kioku.view@1") && is_view_block("kioku.view"));
+/// assert!(!is_view_block("kioku.view@2") && !is_view_block("kioku.contents@1"));
+/// ```
+#[must_use]
+pub fn is_view_block(name: &str) -> bool {
+    let known = identity(VIEW_BLOCK);
+    identity(name).zip(known).is_some_and(|(read, known)| {
+        (read.owner, read.name) == (known.owner, known.name) && read.version <= known.version
+    })
+}
 
 /// A filter's value for the page showing the view, `contains: $this` for a relation to it. The word `this` is only a
 /// word.

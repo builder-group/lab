@@ -14,7 +14,7 @@ use super::property_rename;
 use super::row_rename;
 use super::scalars::{self, Scalar, Seg};
 use super::schema::Schemas;
-use kioku_format::views::{is_other_layout, ViewType, VIEW_BLOCK};
+use kioku_format::views::{is_other_layout, is_view_block, ViewType};
 use kioku_format::yaml;
 use kioku_markdown::{walk, BlockKind};
 use serde::{Deserialize, Serialize};
@@ -264,7 +264,7 @@ pub fn rename_row(
 
 /// Whether the page has a view block, cheaply, before it is read for one
 pub fn has_view_blocks(text: &str) -> bool {
-    return text.contains(VIEW_BLOCK);
+    return text.contains("kioku.view");
 }
 
 /// The database a scalar at `path` of a block's YAML, `doc`, is in the view of, by its folder, with its path from
@@ -308,7 +308,7 @@ fn edit_blocks(
         else {
             continue;
         };
-        if name != VIEW_BLOCK {
+        if !is_view_block(name) {
             continue;
         }
         let Ok(doc) = yaml::to_json(yaml) else {
@@ -353,6 +353,7 @@ fn edit_blocks(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::modules::pages::links;
     use crate::modules::testing;
 
     fn schemas() -> (tempfile::TempDir, Schemas) {
@@ -504,7 +505,7 @@ mod tests {
             .unwrap();
         assert_eq!(tabs[0].name, "2028");
         assert_eq!(definition::check_block(&schemas, block), Ok(()));
-        let page = format!("```kioku.view\n{block}```\n");
+        let page = format!("```kioku.view@1\n{block}```\n");
         let renamed = rename_property(&page, &schemas, "2026", "Rating", "Stars")
             .unwrap()
             .unwrap();
@@ -513,7 +514,7 @@ mod tests {
 
     #[test]
     fn a_renamed_property_follows_into_the_blocks_that_show_its_database_and_no_others() {
-        let page = "# Books\n\n> ```kioku.view\n> database: Reading list\n> sort:\n>   - { property: Rating, direction: descending } # best first\n> ```\n\n```kioku.view\ndatabase: Elsewhere\ncolumns: [Rating]\n```\n";
+        let page = "# Books\n\n> ```kioku.view@1\n> database: Reading list\n> sort:\n>   - { property: Rating, direction: descending } # best first\n> ```\n\n```kioku.view@1\ndatabase: Elsewhere\ncolumns: [Rating]\n```\n";
 
         let (_dir, schemas) = schemas();
         let renamed = rename_property(page, &schemas, "Reading list", "Rating", "Stars")
@@ -527,8 +528,20 @@ mod tests {
     }
 
     #[test]
+    fn a_block_of_a_version_kioku_doesnt_know_is_left_as_it_is() {
+        let page = "```kioku.view@2\ndatabase: Reading list\ncolumns: [Rating]\n```\n";
+
+        let (_dir, schemas) = schemas();
+        let renamed = rename_property(page, &schemas, "Reading list", "Rating", "Stars").unwrap();
+
+        assert_eq!(renamed, None);
+        let moved = links::rewrite_view_databases(page, &|_| Some("Shelf".to_string()));
+        assert_eq!(moved, None);
+    }
+
+    #[test]
     fn a_renamed_option_follows_into_a_tabs_filters_and_hidden_groups() {
-        let page = "```kioku.view\ndatabase: Reading list\ntabs:\n  - name: Open\n    filter:\n      - { property: Status, is: Reading }\n    group_by: { property: Status, hide: [Reading] }\n```\n";
+        let page = "```kioku.view@1\ndatabase: Reading list\ntabs:\n  - name: Open\n    filter:\n      - { property: Status, is: Reading }\n    group_by: { property: Status, hide: [Reading] }\n```\n";
 
         let (_dir, schemas) = schemas();
         let renamed = rename_option(

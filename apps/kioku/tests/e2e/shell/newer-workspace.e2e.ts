@@ -1,4 +1,4 @@
-import { editor, expect, openPalette, shownPane, sidebar, tableRow, test } from '../test';
+import { editor, expect, openPage, openPalette, shownPane, sidebar, tableRow, test } from '../test';
 
 /*
  * A workspace a newer Kioku saved, whose files are in a version of the format this one doesn't know: it opens to read,
@@ -52,5 +52,24 @@ test.describe('a newer workspace', () => {
 		await expect(bar).toBeHidden();
 		await row.click();
 		await expect(editor(page)).toHaveAttribute('contenteditable', 'true');
+	});
+});
+
+test.describe('a block of a newer Kioku', () => {
+	test('should show as its source, saying why, and stay as it is while the rest edits', async ({
+		page,
+		workspace
+	}) => {
+		const block = '```kioku.view@2\ndatabase: reading-list\n```\n';
+		await workspace.write('newer.md', `# Newer\n\n${block}\nAfter\n`);
+		await openPage(page, workspace, 'Newer');
+		const source = editor(page).locator('[data-note="This block needs a newer Kioku"]');
+		await expect(source).toHaveText(/database: reading-list/);
+
+		await editor(page).getByText('After').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' that');
+
+		await expect.poll(() => workspace.read('newer.md')).toContain(`${block}\nAfter that`);
 	});
 });

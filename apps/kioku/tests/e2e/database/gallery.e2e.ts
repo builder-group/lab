@@ -104,7 +104,7 @@ test.describe('gallery', () => {
 		page,
 		playground
 	}) => {
-		const gallery = '```kioku.view\ndatabase: Recipes\ntype: gallery\n```';
+		const gallery = '```kioku.view@1\ndatabase: Recipes\ntype: gallery\n```';
 		await openPage(
 			page,
 			playground,
@@ -130,7 +130,7 @@ test.describe('gallery', () => {
 			schema.replaceAll('In pantry', 'In the pantry at home')
 		);
 		const gallery =
-			'```kioku.view\ndatabase: Ingredients\ntype: gallery\npreview: none\ncolumns: [In the pantry at home]\n```';
+			'```kioku.view@1\ndatabase: Ingredients\ntype: gallery\npreview: none\ncolumns: [In the pantry at home]\n```';
 		const columns = ['One', gallery, 'Three', 'Four'].map((text) => `:::column\n${text}\n:::\n`);
 		await openPage(page, playground, 'Narrow', `::::columns\n${columns.join('\n')}::::\n`);
 		const card = page.getByRole('link', { name: 'Beans', exact: true });

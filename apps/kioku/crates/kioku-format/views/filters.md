@@ -6,7 +6,7 @@ title: Filters
 
 Rows nothing else orders come in the order they were made.
 
-```kioku.view
+```kioku.view@1
 database: books
 ```
 
@@ -19,7 +19,7 @@ database: books
 
 ## Is
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Status
@@ -32,7 +32,7 @@ filter:
 
 ## Is one of
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Status
@@ -44,7 +44,7 @@ filter:
 
 ## Is not matches an empty value too
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Status
@@ -57,7 +57,7 @@ filter:
 
 ## Every condition has to match
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Status
@@ -71,7 +71,7 @@ filter:
 
 ## Any of them, and all of them inside
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - any:
@@ -89,7 +89,7 @@ filter:
 
 ## Text, without case or accents
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: title
@@ -103,7 +103,7 @@ filter:
 
 ## A list holds an item
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Kind
@@ -116,7 +116,7 @@ filter:
 
 ## A list holds none of them
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Kind
@@ -130,7 +130,7 @@ filter:
 
 An empty number is below nothing.
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Pages
@@ -142,7 +142,7 @@ filter:
 
 ## Empty
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Started
@@ -154,7 +154,7 @@ filter:
 
 ## An unchecked box is empty
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Owned
@@ -170,7 +170,7 @@ filter:
 
 No status counts as to do.
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Status
@@ -184,7 +184,7 @@ filter:
 
 Monday to Sunday. A range that overlaps it counts.
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Started
@@ -198,7 +198,7 @@ filter:
 
 From November 9. A range compares by its first day.
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Started
@@ -212,7 +212,7 @@ filter:
 
 Both days count.
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Started
@@ -226,7 +226,7 @@ filter:
 
 By its title, its file name or its path.
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Author
@@ -240,7 +240,7 @@ filter:
 
 It hides nothing.
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Status

@@ -399,12 +399,13 @@
 		"icon": "table-2",
 		"group": "Kioku",
 		"markdown": {
-			"fence": "view"
+			"fence": "view",
+			"version": 1
 		},
-		"identity": "kioku.view",
+		"identity": "kioku.view@1",
 		"description": "A database's rows in the page, as a saved view shows them or with the block's own filter, sort and grouping, and tabs of views.",
 		"examples": [
-			"```kioku.view\ndatabase: work/projects\nview: Active\nfilter:\n  - property: Owner\n    contains: $this\nlimit: 25\n```\n"
+			"```kioku.view@1\ndatabase: work/projects\nview: Active\nfilter:\n  - property: Owner\n    contains: $this\nlimit: 25\n```\n"
 		],
 		"options": []
 	},
@@ -414,12 +415,13 @@
 		"icon": "table-of-contents",
 		"group": "Basic blocks",
 		"markdown": {
-			"fence": "contents"
+			"fence": "contents",
+			"version": 1
 		},
-		"identity": "kioku.contents",
+		"identity": "kioku.contents@1",
 		"description": "The page's headings and toggle headings as links, kept up to date as the page changes.",
 		"examples": [
-			"```kioku.contents\n```\n"
+			"```kioku.contents@1\n```\n"
 		],
 		"options": []
 	},

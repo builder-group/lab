@@ -15,7 +15,7 @@
 //! assert_eq!(of_link("van/wiring#Fuses"), None);
 //! ```
 
-use crate::views::VIEW_BLOCK;
+use crate::views::is_view_block;
 use kioku_markdown::{anchor_ids, anchor_words, is_anchor_id, Block, Document};
 use unicode_general_category::{get_general_category, GeneralCategory};
 use unicode_normalization::UnicodeNormalization;
@@ -109,7 +109,7 @@ pub fn words_of(block: &Block) -> (String, String) {
 
 /// The words of a fenced block's settings: a view's first tab's `name`, or its `view`
 fn settings_words(block: &str, yaml: &str) -> Option<String> {
-    if block != VIEW_BLOCK {
+    if !is_view_block(block) {
         return None;
     }
     let settings = crate::yaml::to_json(yaml).ok()?;
@@ -166,11 +166,11 @@ mod tests {
     #[test]
     fn a_view_s_words_are_its_first_tab_s_name_or_its_saved_view() {
         let words = |text: &str| words_of(&kioku_markdown::parse(text).blocks[0]);
-        let tabs = ":::synced\n\n```kioku.view\ndatabase: notes\ntabs:\n  - name: \"Inbox: new\"\n  - name: Pinned\n```\n\n:::\n";
+        let tabs = ":::synced\n\n```kioku.view@1\ndatabase: notes\ntabs:\n  - name: \"Inbox: new\"\n  - name: Pinned\n```\n\n:::\n";
         assert_eq!(words(tabs), ("Inbox: new".into(), "synced".into()));
-        let saved = "```kioku.view\ndatabase: notes\nview: Active\n```\n";
+        let saved = "```kioku.view@1\ndatabase: notes\nview: Active\n```\n";
         assert_eq!(words(saved), ("Active".into(), "view".into()));
-        let bare = "```kioku.view\ndatabase: notes\n```\n";
+        let bare = "```kioku.view@1\ndatabase: notes\n```\n";
         assert_eq!(words(bare), (String::new(), "view".into()));
     }
 }

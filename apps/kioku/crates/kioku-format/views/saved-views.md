@@ -4,7 +4,7 @@ title: Saved views
 
 ## As it is saved
 
-```kioku.view
+```kioku.view@1
 database: books
 view: Read
 ```
@@ -17,7 +17,7 @@ view: Read
 
 The block's filter is added to the view's.
 
-```kioku.view
+```kioku.view@1
 database: books
 view: Read
 filter:
@@ -32,7 +32,7 @@ filter:
 
 The block's sort replaces the view's.
 
-```kioku.view
+```kioku.view@1
 database: books
 view: Read
 sort:
@@ -46,7 +46,7 @@ sort:
 
 ## Without the view's grouping
 
-```kioku.view
+```kioku.view@1
 database: books
 view: Shelf
 group_by: none
@@ -63,7 +63,7 @@ group_by: none
 
 All rows.
 
-```kioku.view
+```kioku.view@1
 database: books
 ```
 

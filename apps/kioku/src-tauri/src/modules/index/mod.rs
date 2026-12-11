@@ -945,25 +945,25 @@ mod tests {
         write(
             root,
             "By path.md",
-            "```kioku.view\ndatabase: garden/beds\n```\n",
+            "```kioku.view@1\ndatabase: garden/beds\n```\n",
         );
         write(
             root,
             "By name.md",
-            "- Beds\n\n  ```kioku.view\n  database: Beds\n  ```\n",
+            "- Beds\n\n  ```kioku.view@1\n  database: Beds\n  ```\n",
         );
         write(
             root,
             "In a tab.md",
-            "```kioku.view\ndatabase: tools\ntabs:\n  - view: All\n  - database: garden/beds/\n```\n",
+            "```kioku.view@1\ndatabase: tools\ntabs:\n  - view: All\n  - database: garden/beds/\n```\n",
         );
-        write(root, "Other.md", "```kioku.view\ndatabase: tools\n```\n");
+        write(root, "Other.md", "```kioku.view@1\ndatabase: tools\n```\n");
         write(
             root,
             "Code.md",
-            "````md\n```kioku.view\ndatabase: garden/beds\n```\n````\n",
+            "````md\n```kioku.view@1\ndatabase: garden/beds\n```\n````\n",
         );
-        write(root, "Years.md", "```kioku.view\ndatabase: 2026\n```\n");
+        write(root, "Years.md", "```kioku.view@1\ndatabase: 2026\n```\n");
         let viewing = |folder: &str| -> Vec<String> {
             return with_index(root, |conn| {
                 refresh(conn, root, None)?;

@@ -31,7 +31,7 @@ fn cases(text: &str) -> Vec<Case> {
     for line in text.lines() {
         if let Some(heading) = line.strip_prefix("## ") {
             name = heading;
-        } else if line == "```kioku.view" {
+        } else if line == "```kioku.view@1" {
             in_block = true;
             out.push(Case {
                 name: name.to_string(),

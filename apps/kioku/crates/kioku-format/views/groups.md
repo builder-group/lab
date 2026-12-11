@@ -6,7 +6,7 @@ title: Groups
 
 In the order of its options, and no status last.
 
-```kioku.view
+```kioku.view@1
 database: books
 group_by:
   property: Status
@@ -26,7 +26,7 @@ group_by:
 
 ## By name, with the sort inside
 
-```kioku.view
+```kioku.view@1
 database: books
 group_by:
   property: Status
@@ -50,7 +50,7 @@ sort:
 
 ## A list, in the group of each of its items
 
-```kioku.view
+```kioku.view@1
 database: books
 group_by:
   property: Kind
@@ -70,7 +70,7 @@ group_by:
 
 ## Hidden groups
 
-```kioku.view
+```kioku.view@1
 database: books
 group_by:
   property: Status

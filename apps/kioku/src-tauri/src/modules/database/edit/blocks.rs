@@ -8,7 +8,7 @@ use super::views::{self, ViewPatch, VIEW_ORDER};
 use super::{from_json, lines, set_key, string};
 use crate::modules::database::definition::{self, CardSize, DatabaseView, OpenPagesIn, ViewType};
 use crate::modules::database::schema::Schemas;
-use kioku_format::views::VIEW_BLOCK;
+use kioku_format::views::is_view_block;
 use kioku_format::yaml;
 use kioku_markdown::BlockKind;
 use serde::{Deserialize, Deserializer};
@@ -230,7 +230,7 @@ pub fn in_page(
     };
     let fence = kioku_markdown::walk(blocks)
         .filter(
-            |block| matches!(&block.kind, BlockKind::FencedBlock { name, .. } if name == VIEW_BLOCK),
+            |block| matches!(&block.kind, BlockKind::FencedBlock { name, .. } if is_view_block(name)),
         )
         .nth(view)
         .ok_or("This view isn't in its page any more.")?;

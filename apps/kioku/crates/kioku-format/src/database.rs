@@ -485,7 +485,7 @@ pub fn new_file_with(title: &str, properties: &[String], order: &[String]) -> St
 /// ```
 /// assert_eq!(
 ///     kioku_format::database::view_block("garden/beds"),
-///     "```kioku.view\ndatabase: garden/beds\n```\n"
+///     "```kioku.view@1\ndatabase: garden/beds\n```\n"
 /// );
 /// ```
 #[must_use]

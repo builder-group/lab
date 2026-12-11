@@ -24,7 +24,7 @@ The text of a longer paragraph may run over several lines; the braces and the na
 2. **A form known from GitHub or Obsidian,** as they write it: a callout `> [!tip] Title`, a link to a page `[[page]]`, a page shown in place `![[page]]`, a highlight `==text==`, a block's name `^name`, math `$x^2$`, a diagram ` ```mermaid `.
 3. **One of three marks:**
    - `:::name Title` … `:::` holds Markdown, such as a toggle or columns. One inside another has fewer colons than the one around it, as code fences have fewer backticks.
-   - ` ```kioku.name ` holds settings in YAML, for a block that is drawn from data
+   - ` ```kioku.name@1 ` holds settings in YAML, for a block that is drawn from data
    - `{key=value}` says how something looks
 
 One form stands outside: a date, `@2026-12-09`.
@@ -649,7 +649,7 @@ Each block that takes an anchor, where it goes:
 ls /dev/tty*
 ```
 
-```kioku.view ^view
+```kioku.view@1 ^view
 database: parts
 ```
 ````
@@ -694,13 +694,13 @@ version  = ? a digit from 1 to 9 ? , { digit } ;
 | Columns | container | `columns` |
 | Column | container | `column` |
 | Synced block | container | `synced` |
-| View | fenced block | `kioku.view` |
-| Table of contents | fenced block | `kioku.contents` |
+| View | fenced block | `kioku.view@1` |
+| Table of contents | fenced block | `kioku.contents@1` |
 
 - A fenced block's identity always names its owner, since a word alone is a code language. Kioku's own start with `kioku.`, and only they are blocks to every reader (section 9.6).
 - A container's name alone is Kioku's. Another owner's has the identity: `:::acme.quiz Capitals`.
 - The last dot parts the owner from the name, so an owner may be a domain: `com.acme.habits`.
-- `@N` is the version of the block's own format. Without one it is version 1, and `acme.habits@2` is its second. Kioku's blocks carry none: the workspace's version covers them, as it covers the rest of the page.
+- `@N` is the version of the block's own format, whoever owns it. A writer writes it with every identity, `kioku.view@1`, and a reader reads an identity without one as version 1. A bare name carries none: Kioku's containers are Markdown around Markdown, which the workspace's version covers with the rest of the page.
 
 ### 9.3 Containers
 
@@ -902,7 +902,8 @@ fence-open = fence , "kioku." , name , [ "@" , version ] , [ " " , attributes ] 
 
 ### 9.7 Blocks a reader doesn't know
 
-- A reader keeps a block it doesn't know byte for byte. It shows an unknown container as a frame labeled with its identity and title, its body rendered as Markdown, and an unknown fenced block, `kioku.` and a name it doesn't know, as its source.
+- A reader keeps a block it doesn't know byte for byte. It shows an unknown container as a frame labeled with its identity and title, its body rendered as Markdown, and an unknown fenced block, `kioku.` and a name it doesn't know, as its source, saying that a newer Kioku is needed.
+- A block in a version newer than the reader knows is one it doesn't know. Nothing else is held back by it: the rest of the page and of the workspace stays editable. An edit elsewhere that rewrites what blocks name, such as a rename's paths, rewrites them in blocks of a version the writer knows only, and leaves the others as they are.
 - An unknown container's title and body can be edited as any Markdown. A writer then keeps its identity, attributes and anchor as written, and every line the edit didn't touch.
 
 **Elsewhere,** for every Kioku block:
@@ -981,7 +982,7 @@ Rows of a database shown in a page. It takes no attributes. Its body:
 
 - `database`, required: the database's folder path from the workspace's root, as the workspace format [names a database](../kioku-format/SPEC.md#7-databases-and-templates). When it is ambiguous, the block says so and shows no rows.
 - `view`: the name of one of the database's saved views. Without it, the block shows all rows, laid out as the database's first view that filters none out.
-- What the view shows, for this block only. The ones used most are `filter`, a list of conditions, each a `property` and one operator, such as `is`, `is_not`, `contains`, `above`, `before`, `is_empty: true` or `within: this_week`; `sort`, a list of `property` and `order`, `ascending` or `descending`; `columns`, the properties shown; `type`, `table`, `list`, `board` or `gallery`; and `group_by`, a property. All of them are the keys of a saved view, except `name`, as in the workspace format's [views](../kioku-format/SPEC.md#75-views): `filter` adds to the saved view's filter, and the others replace the saved view's, `widths` column by column. A key turns off what the saved view sets with the value a view has without it: `sort: []`, `group_by: none`, which turns sub-groups off too, `sub_group_by: none`, `order: []`, `wrap: false`, `show_vertical_lines: true`, `show_page_icon: true`, `open: side_peek`, `calculate: {}` and `card_size: medium`. `columns: []` hides every property. A writer writes no key with the value the saved view has.
+- What the view shows, for this block only. The ones used most are `filter`, a list of conditions, each a `property` and one operator, such as `is`, `is_not`, `contains`, `above`, `before`, `is_empty: true` or `within: this_week`; `sort`, a list of `property` and `direction`, `ascending` or `descending`; `columns`, the properties shown; `type`, `table`, `list`, `board` or `gallery`; and `group_by`, a property. All of them are the keys of a saved view, except `name`, as in the workspace format's [views](../kioku-format/SPEC.md#75-views): `filter` adds to the saved view's filter, and the others replace the saved view's, `widths` column by column. A key turns off what the saved view sets with the value a view has without it: `sort: []`, `group_by: none`, which turns sub-groups off too, `sub_group_by: none`, `order: []`, `wrap: false`, `show_vertical_lines: true`, `show_page_icon: true`, `open: side_peek`, `calculate: {}` and `card_size: medium`. `columns: []` hides every property. A writer writes no key with the value the saved view has.
 - `limit`: how many rows show before "Load more". 10 without it.
 - `show_title`: `false` hides the database's name over the block, its tabs and toolbar staying. The block's own, also with `tabs`. A writer writes it only as `false`.
 - `tabs`: several views shown as tabs. Each tab is a mapping of `name`, its label, and the keys above but `show_title`. A tab without `database` shows the block's. With `tabs`, the block's top-level keys other than `database`, `show_title` and `tabs` apply to no tab, and a writer writes none.
@@ -991,7 +992,7 @@ Rows of a database shown in a page. It takes no attributes. Its body:
 <a id="ex-view"></a>
 
 ````md
-```kioku.view
+```kioku.view@1
 database: work/projects
 view: Active
 filter:
@@ -1007,7 +1008,7 @@ limit: 25
 <a id="ex-view-tabs"></a>
 
 ````md
-```kioku.view
+```kioku.view@1
 database: tasks
 tabs:
   - name: Today
@@ -1030,7 +1031,7 @@ The page's headings and toggle headings, at any depth, in page order and kept up
 <a id="ex-contents"></a>
 
 ````md
-```kioku.contents
+```kioku.contents@1
 ```
 ````
 
@@ -1226,7 +1227,7 @@ Text.
 ::::
 :::::
 
-```kioku.view
+```kioku.view@1
 database: lisbon-trip/packing
 view: Not packed
 ```

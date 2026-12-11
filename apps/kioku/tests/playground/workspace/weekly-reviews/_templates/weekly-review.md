@@ -8,14 +8,14 @@ Year: "[[annual-reviews/2026]]"
 
 ## Lessons
 
-```kioku.view
+```kioku.view@1
 database: daily-tracking
 filter:
   - property: Week
     contains: $this
 ```
 
-```kioku.view
+```kioku.view@1
 database: Actions
 view: Open
 filter:

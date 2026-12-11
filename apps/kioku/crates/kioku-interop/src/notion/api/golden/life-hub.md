@@ -43,7 +43,7 @@ Left
 
 :::column {ratio=1.5}
 
-```kioku.view
+```kioku.view@1
 # From Notion, High first: In progress is a status and a status group in Notion; the filter on Status reads it as the group
 # From Notion, High first: grouped by status group, here by each status
 database: life-hub/tasks
@@ -122,11 +122,11 @@ Synced text
 
 [[life-hub/projects]]
 
-```kioku.view
+```kioku.view@1
 database: life-hub/archive
 ```
 
-```kioku.view
+```kioku.view@1
 database: life-hub/tasks
 view: All tasks
 ```
@@ -136,7 +136,7 @@ view: All tasks
 1. First
 2. Second
 
-```kioku.contents
+```kioku.contents@1
 ```
 
 #### Small print
@@ -161,7 +161,7 @@ Shared commitment
 
 :::synced ^inbox
 
-```kioku.view
+```kioku.view@1
 database: life-hub/tasks
 tabs:
   - name: Inbox

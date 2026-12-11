@@ -247,7 +247,7 @@ const WORDS = [
 function longPage(random: TRandom): string {
 	const parts = [
 		'---\ntitle: Long page\nicon: 📜\n---\nA long page, generated, for scrolling, typing and saving at length. Each section holds a few of the common blocks.\n',
-		'```kioku.contents\n\n```\n'
+		'```kioku.contents@1\n\n```\n'
 	];
 	for (let section = 1; section <= 200; section++) {
 		parts.push(`## Section ${section}: ${capitalize(words(random, 3))}\n`);

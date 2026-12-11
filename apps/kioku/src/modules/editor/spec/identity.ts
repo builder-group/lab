@@ -2,10 +2,10 @@ import type { TMdBlock } from '../markdown/ast';
 import type { TBlockDefinition } from './types';
 
 /*
- * A block's identity in the file, by the body spec's "Identities": who owns it, its name and the version of its format.
- * Kioku's fenced blocks are ` ```kioku.view `, and its containers bare names, `:::toggle`, both versioned with the
- * workspace; another owner's containers are `:::owner.name@N`, and its fences read as code. A spec claims its identity
- * up to the version it knows, so a block a newer version wrote is never read and rewritten by an older spec.
+ * A block's identity in the file, by the body spec's "Identities": who owns it, its name and the version of its own
+ * format. Kioku's fenced blocks are ` ```kioku.view@1 `, and its containers bare names, `:::toggle`, versioned with
+ * the workspace; another owner's containers are `:::owner.name@N`, and its fences read as code. A spec claims its
+ * identity up to the version it knows, so a block a newer version wrote is never read and rewritten by an older spec.
  */
 
 /** The owner of Kioku's own blocks */
@@ -58,7 +58,7 @@ function specIdentity(spec: TBlockDefinition): TBlockIdentity | null {
 		return null;
 	}
 	if ('fence' in form) {
-		return { owner: KIOKU_OWNER, name: form.fence, version: 1 };
+		return { owner: KIOKU_OWNER, name: form.fence, version: form.version };
 	}
 	const name = form.directive;
 	return name !== '*'
@@ -91,7 +91,7 @@ export function identityWritten(spec: TBlockDefinition): string | null {
 	if (owner === KIOKU_OWNER && 'directive' in spec.markdown) {
 		return name;
 	}
-	return `${owner}.${name}${version > 1 ? `@${String(version)}` : ''}`;
+	return `${owner}.${name}@${String(version)}`;
 }
 
 /** How the file names a block of `spec`, such as ```` ```kioku.view ```` or `:::acme.quiz`, for messages and keys */

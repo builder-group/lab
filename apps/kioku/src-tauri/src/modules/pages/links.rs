@@ -9,7 +9,7 @@ use crate::modules::pages::settings;
 use kioku_format::links;
 use kioku_format::names::{fold, is_page};
 use kioku_format::title::TITLE_KEY;
-use kioku_format::views::VIEW_BLOCK;
+use kioku_format::views::is_view_block;
 use kioku_format::yaml::{self, Quote};
 use kioku_markdown::{walk, Block, BlockKind, Document, Inline, InlineKind, Span};
 use serde_json::{Map, Value};
@@ -233,7 +233,7 @@ pub fn rewrite_view_databases(
     let sources = walk(&document.blocks).filter_map(|block| match &block.kind {
         BlockKind::FencedBlock {
             name, source, text, ..
-        } if name == VIEW_BLOCK => Some((*source, text)),
+        } if is_view_block(name) => Some((*source, text)),
         _ => None,
     });
     let mut out = String::with_capacity(text.len());
@@ -502,10 +502,10 @@ mod tests {
     #[test]
     fn rewrites_the_database_of_view_blocks_in_lists_and_quotes() {
         let rename = |name: &str| (name == "Pillars").then(|| "Life/Areas".to_string());
-        let page = "database: Pillars\n\n```kioku.view\ndatabase: Pillars\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n\n- In a list\n\n  ```kioku.view\n  database: \"Pillars\" # areas\n  ```\n\n> ```kioku.view\n> database: Pillars\n> ```\n\n```yaml\ndatabase: Pillars\n```\n";
+        let page = "database: Pillars\n\n```kioku.view@1\ndatabase: Pillars\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n\n- In a list\n\n  ```kioku.view@1\n  database: \"Pillars\" # areas\n  ```\n\n> ```kioku.view@1\n> database: Pillars\n> ```\n\n```yaml\ndatabase: Pillars\n```\n";
         assert_eq!(
             rewrite_view_databases(page, &rename).unwrap(),
-            "database: Pillars\n\n```kioku.view\ndatabase: Life/Areas\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n\n- In a list\n\n  ```kioku.view\n  database: \"Life/Areas\" # areas\n  ```\n\n> ```kioku.view\n> database: Life/Areas\n> ```\n\n```yaml\ndatabase: Pillars\n```\n"
+            "database: Pillars\n\n```kioku.view@1\ndatabase: Life/Areas\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n\n- In a list\n\n  ```kioku.view@1\n  database: \"Life/Areas\" # areas\n  ```\n\n> ```kioku.view@1\n> database: Life/Areas\n> ```\n\n```yaml\ndatabase: Pillars\n```\n"
         );
         assert_eq!(rewrite_view_databases("no views\n", &rename), None);
     }
@@ -513,10 +513,10 @@ mod tests {
     #[test]
     fn rewrites_the_database_of_each_tab_but_not_a_filter_s() {
         let rename = |name: &str| (name == "Pillars").then(|| "Life/Areas".to_string());
-        let page = "```kioku.view\ndatabase: Pillars\ntabs:\n  - name: Active\n    database: Pillars\n    filter:\n      - property: Pillar\n        database: Pillars\n  - database: Pillars # all\n```\n";
+        let page = "```kioku.view@1\ndatabase: Pillars\ntabs:\n  - name: Active\n    database: Pillars\n    filter:\n      - property: Pillar\n        database: Pillars\n  - database: Pillars # all\n```\n";
         assert_eq!(
             rewrite_view_databases(page, &rename).unwrap(),
-            "```kioku.view\ndatabase: Life/Areas\ntabs:\n  - name: Active\n    database: Life/Areas\n    filter:\n      - property: Pillar\n        database: Pillars\n  - database: Life/Areas # all\n```\n"
+            "```kioku.view@1\ndatabase: Life/Areas\ntabs:\n  - name: Active\n    database: Life/Areas\n    filter:\n      - property: Pillar\n        database: Pillars\n  - database: Life/Areas # all\n```\n"
         );
     }
 }

@@ -6,7 +6,7 @@ created: 2026-01-02
 
 ## Books by this page
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Author

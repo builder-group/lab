@@ -1,4 +1,4 @@
-```kioku.view
+```kioku.view@1
 database: Projects
 views:
   - name: Active
@@ -31,7 +31,7 @@ $$
 
 - In a list:
 
-  ```kioku.view
+  ```kioku.view@1
   database: Tasks
   ```
 

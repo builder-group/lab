@@ -6,7 +6,7 @@ title: What a reader doesn't know
 
 The view shows without the condition, the others still holding.
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Pages
@@ -26,7 +26,7 @@ Says: a condition of the filter isn't read.
 
 The group is left out whole, since its other half alone would hide rows this one may ask for.
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - any:
@@ -47,7 +47,7 @@ Says: a condition of the filter isn't read.
 
 ## An operator in a saved view
 
-```kioku.view
+```kioku.view@1
 database: books
 view: From a newer app
 ```
@@ -65,7 +65,7 @@ Says: a condition of the filter isn't read.
 
 The view shows as a table.
 
-```kioku.view
+```kioku.view@1
 database: books
 type: acme.map
 ```
@@ -83,7 +83,7 @@ Says: it doesn't have the layout.
 
 Kept as written, and nothing else.
 
-```kioku.view
+```kioku.view@1
 database: books
 zoom: 3
 ```

@@ -95,7 +95,7 @@ fn imports_a_zipped_export_with_its_parts() {
         "---\ntitle: Home\n---\nStart at [[life-hub]] or read [[home-2/ideas]] and [[home-2/order-12]].\n\nMy focus is [[life-hub/pillars/health]], see also [[café-notes|my notes]] and [[Old page|an old page]].\n\n![](home-2/untitled.png)\n"
     ), "{home}");
     assert!(home.contains(
-        "```kioku.view\ndatabase: life-hub/goals\nsort:\n  - property: Due\n    direction: ascending\n"
+        "```kioku.view@1\ndatabase: life-hub/goals\nsort:\n  - property: Due\n    direction: ascending\n"
     ));
     assert_eq!(read(root, "kioku.yaml"), "format: 1\n");
     // Links in code stay as written
@@ -119,7 +119,7 @@ fn imports_a_zipped_export_with_its_parts() {
     // A wrapper page with text stays beside its database; one with only the database doesn't
     assert_eq!(
         read(root, "life-hub/pillars.md"),
-        "---\ntitle: Pillars\n---\nThe areas of life that matter.\n\n```kioku.view\ndatabase: life-hub/pillars\n```\n"
+        "---\ntitle: Pillars\n---\nThe areas of life that matter.\n\n```kioku.view@1\ndatabase: life-hub/pillars\n```\n"
     );
     assert!(!root.join("life-hub/goals.md").exists());
     assert!(!root.join("life-hub/daily-db.md").exists());
@@ -153,7 +153,7 @@ fn imports_a_zipped_export_with_its_parts() {
     assert!(!goals.contains("Days"));
     assert_eq!(
         read(root, "life-hub/daily-db/17-06.md"),
-        "---\ntitle: \"17.06\"\n\"*Date\": 2023-06-17\nMeditation: true\nSteps: 4978\nMood: Good\nGoal:\n  - \"[[life-hub/goals/run-a-marathon]]\"\n---\n```kioku.view\ndatabase: life-hub/goals\nfilter:\n  - property: Days\n    contains: $this\n# The filter is a guess from the property Notion's view filtered by\n```\n"
+        "---\ntitle: \"17.06\"\n\"*Date\": 2023-06-17\nMeditation: true\nSteps: 4978\nMood: Good\nGoal:\n  - \"[[life-hub/goals/run-a-marathon]]\"\n---\n```kioku.view@1\ndatabase: life-hub/goals\nfilter:\n  - property: Days\n    contains: $this\n# The filter is a guess from the property Notion's view filtered by\n```\n"
     );
 
     // The report is a page

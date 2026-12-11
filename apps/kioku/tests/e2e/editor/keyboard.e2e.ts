@@ -109,7 +109,7 @@ const CASES: TCase[] = [
 	{ id: 'IM7', does: 'Delete at the end of the line above an image selects it', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['Delete'], selected: 'image' },
 	{ id: 'IM5', does: 'Backspace on a selected image deletes it', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', 'Backspace'], expect: 'OneX\n\nTwo\n' },
 	{ id: 'DV1', does: '↑ from below onto a divider and Backspace deletes it', md: 'One\n\n---\n\nTwo\n', at: { line: 'Two', offset: 0 }, keys: ['ArrowUp', 'Backspace'], expect: 'OneX\n\nTwo\n' },
-	{ id: 'DB1', does: '↓ onto a database view selects it', own: true, md: 'One\n\n```kioku.view\ndatabase: reading-list\n```\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown'], selected: 'view' },
+	{ id: 'DB1', does: '↓ onto a database view selects it', own: true, md: 'One\n\n```kioku.view@1\ndatabase: reading-list\n```\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown'], selected: 'view' },
 	{ id: 'F5', does: "↓ from a selected divider at the page's end adds a line below", own: true, md: 'One\n\n---\n', at: { line: 'One' }, keys: ['ArrowDown', 'ArrowDown'], expect: 'One\n\n---\n\nX\n' },
 	{ id: 'PL2', does: 'Enter on a selected page link opens the page', md: 'One\n\n[[Welcome]]\n', at: { line: 'One' }, keys: ['ArrowDown', 'Escape', 'Enter'], opens: 'Welcome' },
 	{ id: 'PL3', does: '⌘Enter on a page link line opens the page', md: 'One\n\n[[Welcome]]\n', at: { line: 'One' }, keys: ['ArrowDown', `${MOD}+Enter`], opens: 'Welcome' },

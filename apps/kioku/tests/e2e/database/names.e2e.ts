@@ -114,7 +114,7 @@ test.describe('names typed in a database and the sidebar', () => {
 		await withNamedBook(workspace);
 		await workspace.write(
 			'shelf.md',
-			'---\ntitle: Shelf of @2026-12-03\n---\n```kioku.view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status\n```\n'
+			'---\ntitle: Shelf of @2026-12-03\n---\n```kioku.view@1\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status\n```\n'
 		);
 		workspace.commit();
 		await workspace.open(page);
@@ -186,7 +186,7 @@ test.describe('names typed in a database and the sidebar', () => {
 	}) => {
 		await workspace.write(
 			'shelf.md',
-			'---\ntitle: Shelf\n---\n```kioku.view\ndatabase: reading-list\n```\n'
+			'---\ntitle: Shelf\n---\n```kioku.view@1\ndatabase: reading-list\n```\n'
 		);
 		workspace.commit();
 		await workspace.open(page);

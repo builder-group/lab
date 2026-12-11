@@ -55,15 +55,15 @@ const ContentsRow = React.memo<{
 	);
 });
 
-/** Table of contents: an empty ```` ```kioku.contents ```` fence, since it shows the page and holds nothing */
+/** Table of contents: an empty ```` ```kioku.contents@1 ```` fence, since it shows the page and holds nothing */
 export const contents = defineBlock({
 	id: 'contents',
 	label: 'Table of contents',
 	description:
 		"The page's headings and toggle headings as links, kept up to date as the page changes.",
-	examples: ['```kioku.contents\n```\n'],
+	examples: ['```kioku.contents@1\n```\n'],
 	icon: 'table-of-contents',
-	markdown: { fence: 'contents' },
+	markdown: { fence: 'contents', version: 1 },
 	content: 'none',
 	slash: [
 		{

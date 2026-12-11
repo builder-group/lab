@@ -6,7 +6,7 @@ title: Computed
 
 `Evenings` is the pages by 50, rounded up. Without pages it is 0.
 
-```kioku.view
+```kioku.view@1
 database: books
 sort:
   - property: Evenings
@@ -22,7 +22,7 @@ sort:
 
 ## Filtered by a formula
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Evenings
@@ -37,7 +37,7 @@ filter:
 
 `Country` is the author's.
 
-```kioku.view
+```kioku.view@1
 database: books
 filter:
   - property: Country
@@ -51,7 +51,7 @@ filter:
 
 `Books read` counts the checked books of an author, from the other side of the relation.
 
-```kioku.view
+```kioku.view@1
 database: authors
 filter:
   - property: Books read

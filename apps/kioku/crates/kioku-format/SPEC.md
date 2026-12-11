@@ -466,8 +466,9 @@ Writes: links to `ana.md`, `van/wiring.md` and `q1-plan.md`
 
 ## 9. Versions
 
-- **One version.** `format: N`, the first key of `kioku.yaml`, is the version of every file of the workspace: its pages, its databases and what they hold. This spec is version 1. A workspace without `kioku.yaml` or without the key is in version 1.
+- **One version.** `format: N`, the first key of `kioku.yaml`, is the version of every file of the workspace: its pages' Markdown and frontmatter, its databases and its settings. This spec is version 1. A workspace without `kioku.yaml` or without the key is in version 1.
 - **When it changes.** Only when an older reader would misread or lose something: a key or form removed or renamed. An old name never gets a new meaning, so at worst a removed form shows as unknown, kept as written.
+- **A fenced block has its own.** What a block such as ` ```kioku.view@1 ` holds is in the version after its `@` (the body spec's [identities](../kioku-markdown/SPEC.md#92-identities)), so a change to it changes only that. A reader that doesn't know a block's version keeps and shows that block as one it doesn't know, and writes the rest of the workspace.
 - **Adding never changes it.** A new key, attribute, block or form is read by newer readers and kept by older ones.
 - **Newer than the reader.** A reader shows a workspace in a version it doesn't know as well as it can, says so, and MUST NOT write any file of it, nor merge other versions of its files in from another device. A `format` that isn't a whole number from 1 reads as a version it doesn't know.
 - **Older than the reader.** A reader upgrades an older workspace as it opens it: all its files or none, as one change of its own that can be undone. It MUST NOT change a folder without `kioku.yaml` for being opened, since such a folder may be another tool's. There is no version before this one.

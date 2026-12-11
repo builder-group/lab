@@ -586,7 +586,7 @@ function note(n: number, count: number, random: TRandom): string {
 
 /** A long journal page: a table of contents, then sections of the common blocks, `JOURNAL_BLOCKS` top-level blocks */
 function journalPage(random: TRandom): string {
-	const blocks: string[] = ['```kioku.contents\n```'];
+	const blocks: string[] = ['```kioku.contents@1\n```'];
 	for (let i = 1; blocks.length < JOURNAL_BLOCKS; i++) {
 		switch (i % 12) {
 			case 1:
