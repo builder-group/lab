@@ -314,8 +314,9 @@ mod tests {
             )),
             "{policy}"
         );
+        // Every frame above counts: the shell on the loopback server, and the window around it
         assert!(
-            policy.ends_with(&format!("frame-ancestors {ORIGIN}")),
+            policy.ends_with(&format!("frame-ancestors {ORIGIN} tauri://localhost")),
             "{policy}"
         );
         assert_eq!(header(&page, "Access-Control-Allow-Origin"), Some("*"));
