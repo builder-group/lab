@@ -4,6 +4,7 @@ import {
 	Badge,
 	CalendarClockIcon,
 	CalendarIcon,
+	CaseSensitiveIcon,
 	Checkbox,
 	CheckSquareIcon,
 	Chip,
@@ -14,7 +15,6 @@ import {
 	HashIcon,
 	IconButton,
 	LinkIcon,
-	ListIcon,
 	MailIcon,
 	PaperclipIcon,
 	PhoneIcon,
@@ -416,11 +416,11 @@ export const PROPERTY_TYPES: { type: TPropertyType; label: string }[] = [
 	{ type: 'edited', label: 'Last edited time' }
 ];
 
-/** The icon of a property, or of the title */
+/** The icon of a property, or of the title, Notion's "Aa" */
 export const PropertyIcon: React.FC<{ property: TProperty | null; className?: string }> = (
 	props
 ) => {
 	const { property, className } = props;
-	const Icon = property == null ? ListIcon : PROPERTY_ICONS[property.type];
+	const Icon = property == null ? CaseSensitiveIcon : PROPERTY_ICONS[property.type];
 	return <Icon className={cn('text-faint size-icon-sm shrink-0', className)} />;
 };

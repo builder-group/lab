@@ -336,7 +336,7 @@ export const PopoverLabel: React.FC<useRender.ComponentProps<'div'>> = (props) =
 /**
  * A setting in a popover: its name, with any icon before it, and its control at the row's end, such as View settings'
  * Show database title with its switch or Load limit with its ⌄ choice, at a row's height and inset, so it lines up
- * with the popover's rows. It isn't highlighted, since its control answers the pointer. A `label` by default, so a
+ * with the popover's rows. A ⌄ choice's plate ends with the row and its ⌄ where a switch does. It isn't highlighted, since its control answers the pointer. A `label` by default, so a
  * press on the name flips a switch; `isDisabled` draws the name at the disabled text color, as a disabled row's.
  */
 export const PopoverControlRow: React.FC<TPopoverControlRowProps> = (props) => {
@@ -350,7 +350,8 @@ export const PopoverControlRow: React.FC<TPopoverControlRowProps> = (props) => {
 				'data-disabled': isDisabled ? '' : undefined,
 				'className': cn(
 					'text-base-content data-disabled:text-disabled flex h-(--row-h) min-w-0 shrink-0 items-center gap-(--row-gap) rounded-(--radius-row) pr-1 pl-2 text-sm',
-					"[&>svg:not([class*='text-'])]:text-muted [&>svg]:shrink-0 [&>svg:not([class*='size-'])]:size-(--row-icon)",
+					"[&>svg:not([class^='text-'],[class*='_text-'])]:text-muted [&>svg]:shrink-0 [&>svg:not([class*='size-'])]:size-(--row-icon)",
+					'[&>[data-kind=dropdown]]:-mr-1 [&>[data-kind=dropdown]]:pr-px',
 					className
 				),
 				'children': (

@@ -24,6 +24,7 @@ export {
 	CalendarIcon,
 	CaptionsIcon,
 	CarrotIcon,
+	CaseSensitiveIcon,
 	CheckIcon,
 	CheckSquareIcon,
 	ChevronDownIcon,
