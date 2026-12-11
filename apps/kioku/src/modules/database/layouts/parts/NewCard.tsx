@@ -37,7 +37,7 @@ export const NewCard: React.FC<TNewCardProps> = (props) => {
 					e.stopPropagation();
 				}
 			}}
-			className="bg-base-100 shadow-card text-base-content cursor-text rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-(length:--content-card-title) leading-(--content-card-title-line) font-medium"
+			className="shadow-card text-base-content cursor-text rounded-(--radius-card) border-[0.5px] border-(--card-edge) bg-(--card-fill,var(--base-100)) px-2.5 py-2 text-(length:--content-card-title) leading-(--content-card-title-line) font-medium"
 		>
 			<LineField
 				line={EMPTY}

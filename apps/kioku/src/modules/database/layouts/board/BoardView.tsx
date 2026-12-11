@@ -516,11 +516,17 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		);
 	};
 
-	// A column's box, or with sub-groups its cell in a sub-group's row, tinted with its option's color
+	// A column's box, or with sub-groups its cell in a sub-group's row, tinted with its option's color. Light cards are
+	// white on it; in dark it keeps near the page and its cards are lighter in the same tint, as Notion's, where cards
+	// darker than it read as holes.
 	const boxClass = cn(
 		'group/column flex w-65 shrink-0 flex-col gap-1.5 rounded-(--radius-card) p-1.5',
 		// Notion's Color columns, on unless the view turns it off
-		isColored && 'bg-[color:color-mix(in_oklab,var(--option-bg)_38%,transparent)]'
+		isColored && [
+			'bg-[color:color-mix(in_oklab,var(--option-bg)_38%,transparent)]',
+			'dark:bg-[color:color-mix(in_oklab,var(--option-bg)_15%,transparent)]',
+			'dark:[--card-fill:color-mix(in_oklab,var(--option-bg)_19%,transparent)]'
+		]
 	);
 
 	const hiddenDrawer =
@@ -1063,7 +1069,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				}
 			}}
 			className={cn(
-				'group/card bg-base-100 shadow-card hover:bg-surface-hover relative flex cursor-default flex-col items-start gap-2.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none',
+				'group/card shadow-card relative flex cursor-default flex-col items-start gap-2.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) bg-(--card-fill,var(--base-100)) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none hover:bg-[color:color-mix(in_srgb,var(--fill-ink)_4.7%,var(--card-fill,var(--base-100)))]',
 				isCarried && 'opacity-40',
 				isHidden && 'hidden',
 				isLifted && ['shadow-(--sh-overlay)', CARRIED],
@@ -1096,7 +1102,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 
 // The card open in the peek, tinted like the table's row
 const PEEKED =
-	'bg-[color:color-mix(in_oklab,var(--primary)_7%,var(--base-100))] hover:bg-[color:color-mix(in_oklab,var(--primary)_10%,var(--base-100))]';
+	'bg-[color:color-mix(in_oklab,var(--primary)_7%,var(--card-fill,var(--base-100)))] hover:bg-[color:color-mix(in_oklab,var(--primary)_10%,var(--card-fill,var(--base-100)))]';
 
 interface TBoardCardProps {
 	folder: string;
