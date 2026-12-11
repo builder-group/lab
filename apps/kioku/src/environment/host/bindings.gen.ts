@@ -757,7 +757,7 @@ export const TITLE = "title" as const;
 
 export const VIEW_TYPES = ["table","board","list","gallery"] as const;
 
-export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","this_quarter","last_quarter","past_7_days","past_30_days","past_90_days","next_7_days","next_30_days","this_year","past_year","next_year"] as const;
+export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","next_month","this_quarter","last_quarter","next_quarter","this_year","last_year","next_year","past_7_days","past_30_days","past_90_days","past_365_days","next_7_days","next_30_days","next_90_days","next_365_days"] as const;
 
 /* Types */
 /**  A file added to a page: its workspace path, and how the page links it */
@@ -2026,7 +2026,7 @@ export type SeenValues = { [key in string]: unknown };
 export type Setting = 
 /**  A number's `number`, `percent` or `currency`, or a date's `full`, `short`, `relative` or `iso` */
 "format" | "currency" | 
-/**  A relation's database, by folder or name */
+/**  A relation's database, by its folder's path */
 "database" | 
 /**  The name of the side a relation adds to its database */
 "reverse" | 

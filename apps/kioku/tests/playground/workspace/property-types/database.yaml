@@ -60,7 +60,7 @@ properties:
     reverse: Related from
   - name: Ingredient
     type: relation
-    database: Ingredients
+    database: ingredients
     reverse: Examples
   - name: Attachments
     type: files
@@ -165,7 +165,7 @@ views:
   - name: Relative dates
     filter:
       - property: When
-        within: past_year
+        within: past_365_days
     sort:
       - property: When
         direction: descending

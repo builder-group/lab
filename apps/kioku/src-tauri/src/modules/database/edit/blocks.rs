@@ -61,7 +61,7 @@ pub fn in_block(source: &str, schemas: &Schemas, edit: &ViewBlockEdit) -> Result
             set_key(
                 &mut doc,
                 "database",
-                Some(string(database)),
+                Some(string(&schemas.written_folder(database))),
                 VIEW_BLOCK_KEYS,
             );
         }
@@ -199,6 +199,21 @@ mod tests {
             name: "Board".into(),
         };
         assert!(in_block(one, &schemas, &last).is_err());
+    }
+
+    #[test]
+    fn a_database_is_written_by_its_folder_path_however_the_block_named_it() {
+        let (dir, root) = testing::workspace();
+        testing::write_text(root, "shop/parts/database.yaml".into(), "".into()).unwrap();
+        let schemas = Schemas::load(dir.path()).unwrap();
+        let inline = json!({ "kind": "setDatabase", "database": "Parts" });
+        assert_eq!(written(&schemas, "", inline), "database: shop/parts");
+        let one = "views:\n  - name: Board\n    database: parts";
+        let copy = json!({ "kind": "addView", "name": "Copy", "like": "Board" });
+        assert_eq!(
+            written(&schemas, one, copy),
+            format!("{one}\n  - name: Copy\n    database: shop/parts")
+        );
     }
 
     #[test]

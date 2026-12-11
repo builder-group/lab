@@ -187,7 +187,7 @@ Writes: its title and properties, one key at a time
 
 - A database is a folder named by the slug of its title, holding a `database.yaml` (section 7.1). Its rows are the pages directly inside it, each a page whose properties are in its frontmatter. Its folder follows its title as a page's file does (section 3).
 - Its templates are pages in the `_templates/` folder inside it: `trip/packing/_templates/daily.md`. No slug starts with `_`, so the folder never clashes with a row, and it moves with the database.
-- **Naming a database,** as a view's `database:` does, uses its folder path from the workspace's root, `trip/packing`, or its folder's name when only one database has it.
+- **Naming a database,** as a view's `database:` does, uses its folder path from the workspace's root, `trip/packing`. A reader also takes the folder's name alone, `packing`, when only one database has it.
 - **Rows.** A row's Name is its `title:`, and two rows may have the same one, since their file names differ (section 3). A row's frontmatter keys that its database doesn't name, such as those a page had before it moved in, are kept and aren't its properties.
 
 ### 7.1 The database file
@@ -398,14 +398,14 @@ A page shows a database, or views of its own with these keys, through a view blo
 | `above`, `below`, `at_least`, `at_most` | numbers: >, <, ≥ and ≤ |
 | `after`, `before`, `on_or_after`, `on_or_before` | dates, by day |
 | `between` | dates from `start` to `end`, both included: `between: { start: 2026-12-01, end: today }` |
-| `is_empty: true` or `false`, `is_not_empty: true` | an empty value or not, of any type; an unchecked checkbox and a relation without links are empty |
+| `is_empty: true` or `false` | an empty value or not, of any type; an unchecked checkbox and a relation without links are empty |
 | `in_group` | a status group, `todo`, `doing` or `done`; `todo` also matches an empty status |
-| `within` | a period relative to today: `today`, `yesterday`, `tomorrow`, `this_week`, `last_week`, `next_week`, `this_month`, `last_month`, `this_quarter`, `last_quarter`, `past_7_days`, `past_30_days`, `past_90_days`, `next_7_days`, `next_30_days`, `this_year`, `past_year`, `next_year` |
+| `within` | a period relative to today: `today`, `yesterday`, `tomorrow`; `this_`, `last_` or `next_` and `week`, `month`, `quarter` or `year`, such as `last_quarter`; or `past_` or `next_` and `7_days`, `30_days`, `90_days` or `365_days`, such as `past_30_days` |
 
 - Text matches by its words with their days as written (section 5), as a title does, so `contains: Wiring` finds a row whose note holds a link to the page titled Wiring.
 - `is_not` and `does_not_contain` match empty values.
 - `is`, `is_not`, `contains` and `does_not_contain` take a list of values too: `is: [Reading, Done]` matches either, and `is_not` or `does_not_contain` with a list matches none.
-- **Days.** A date operator takes a day, `2026-12-01`, or a day relative to the reader's day: `today`, `yesterday`, `tomorrow`, `one_week_ago`, `one_week_from_now`, `one_month_ago` or `one_month_from_now`. A month ago or from now is the same day of that month, or its last day when it is shorter. A range compares by its first day, and matches `between` and `within` when it overlaps. Weeks start on Monday and quarters in January, April, July and October; "past" and "next" periods include today, `past_year` starts the day after the same day a year ago, and `next_year` ends the day before the same day a year on.
+- **Days.** A date operator takes a day, `2026-12-01`, or a day relative to the reader's day: `today`, `yesterday`, `tomorrow`, `one_week_ago`, `one_week_from_now`, `one_month_ago` or `one_month_from_now`. A month ago or from now is the same day of that month, or its last day when it is shorter. A range compares by its first day, and matches `between` and `within` when it overlaps. A week, month, quarter or year is the calendar's, from its first to its last day, weeks starting on Monday, and a period of `_days` counts today as one of them.
 - **Relations.** A relation's value names a row as the relation's links do (section 7.3), by its file name, more of its path with or without `.md`, or its title, or it is `$this`, the page holding the view block, also when an embed shows it elsewhere (body spec, section 10.4). A row matches when one of its links names that same row. A reverse side filters alike, by the rows whose links name the row, so a view of the rows related to the page showing it reads `contains: $this` on either side, and so does a `show` rollup that lists pages, the related rows or their relation's, by the pages it lists. A view showing on no page, such as the database's own, reads `$this` as no filter.
 - Computed values filter like stored ones. A condition without a value yet, such as `is: null`, hides nothing.
 

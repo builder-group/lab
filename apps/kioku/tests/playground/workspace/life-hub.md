@@ -7,7 +7,7 @@ title: Life Hub
 ## Pillars
 
 ```kioku.view@1
-database: Pillars
+database: pillars
 ```
 
 ## In focus
@@ -19,7 +19,7 @@ database: goal-outcomes
 ## This week
 
 ```kioku.view@1
-database: Daily
+database: daily
 ```
 
 ```kioku.view@1
@@ -29,5 +29,5 @@ database: weekly-reviews
 ## Inbox
 
 ```kioku.view@1
-database: Notes
+database: notes
 ```

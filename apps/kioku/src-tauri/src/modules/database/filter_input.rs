@@ -34,14 +34,12 @@ pub const OPERATORS: &[(&str, &str)] = &[
     ("within", "within"),
     ("in_group", "in_group"),
     ("is_empty", "is_empty"),
-    ("is_not_empty", "is_not_empty"),
 ];
 
 /// Whether a condition written with `op` compares its property's values, so that its value may name an option:
 /// any operator but a status group's and emptiness's
 pub fn compares_values(op: &str) -> bool {
-    return OPERATORS.iter().any(|(name, _)| *name == op)
-        && !matches!(op, "in_group" | "is_empty" | "is_not_empty");
+    return OPERATORS.iter().any(|(name, _)| *name == op) && !matches!(op, "in_group" | "is_empty");
 }
 
 /// The index's operator by its name
@@ -125,12 +123,17 @@ fn checked_filter(
             operator_list()
         ));
     };
-    // `is_empty: false` reads as "is not empty"
-    if op == "is_empty" && value == json!(false) {
-        op = "is_not_empty";
-    }
     let is_waiting = view_query::waits_for_value(&value);
-    if op == "is_empty" || op == "is_not_empty" {
+    if op == "is_empty" {
+        match value {
+            Value::Bool(true) => {}
+            Value::Bool(false) => op = "is_not_empty",
+            _ => {
+                return Err(format!(
+                    "The filter \"{label} is_empty\" takes true or false"
+                ));
+            }
+        }
         value = Value::Null;
     } else if is_waiting && is_view {
         return Ok(json!({ "property": property, "op": op, "value": Value::Null }));
@@ -540,7 +543,13 @@ mod tests {
             "{error}"
         );
         let error = check(json!({ "property": "Date", "within": "next_decade" })).unwrap_err();
-        assert!(error.contains("past_year"), "{error}");
+        assert!(error.contains("past_365_days"), "{error}");
+        for (op, value) in [("is_not_empty", json!(true)), ("is_empty", json!("yes"))] {
+            assert!(
+                check(json!({ "property": "Date", op: value })).is_err(),
+                "{op}"
+            );
+        }
         let error = check(json!({ "property": "Date", "after": "next week" })).unwrap_err();
         assert!(error.contains("today"), "{error}");
         let error = check(json!({ "property": "Rating", "in_group": "doing" })).unwrap_err();

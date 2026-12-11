@@ -1852,9 +1852,9 @@ mod tests {
             titles(&run(&mut conn, dir.path(), &query("daily", filter))),
             ["2026-09-14"]
         );
-        let next_year = json!([{ "property": "Date", "op": "within", "value": "next_year" }]);
+        let next = json!([{ "property": "Date", "op": "within", "value": "next_365_days" }]);
         assert_eq!(
-            run(&mut conn, dir.path(), &query("daily", next_year)).matching,
+            run(&mut conn, dir.path(), &query("daily", next)).matching,
             23
         );
     }

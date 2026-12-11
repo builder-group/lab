@@ -926,12 +926,10 @@ pub fn read_filter(value: &Value) -> Option<ViewFilterNode> {
     let mut value = value.clone();
     let op = match op {
         // `is_empty: false` reads as "is not empty"
-        FilterOp::IsEmpty if value == Value::Bool(false) => FilterOp::IsNotEmpty,
+        FilterOp::IsEmpty if std::mem::take(&mut value).as_bool()? => FilterOp::IsEmpty,
+        FilterOp::IsEmpty => FilterOp::IsNotEmpty,
         other => other,
     };
-    if matches!(op, FilterOp::IsEmpty | FilterOp::IsNotEmpty) {
-        value = Value::Null;
-    }
     return Some(ViewFilterNode::Condition(ViewFilter {
         property,
         op,

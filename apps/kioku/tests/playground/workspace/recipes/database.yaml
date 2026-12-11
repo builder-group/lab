@@ -20,7 +20,7 @@ properties:
     options: [Vegetarian, Vegan, Gluten free]
   - name: Ingredients
     type: relation
-    database: Ingredients
+    database: ingredients
     reverse: Recipes
   - name: Photo
     type: files

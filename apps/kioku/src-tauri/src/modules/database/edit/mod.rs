@@ -165,7 +165,13 @@ pub fn in_file(
             name,
             kind,
             settings,
-        } => properties::add(&mut doc, &title, name, *kind, settings)?,
+        } => properties::add(
+            &mut doc,
+            &title,
+            name,
+            *kind,
+            &written_settings(settings, schemas),
+        )?,
         DatabaseEdit::DuplicateProperty { name, copy } => {
             properties::duplicate(&mut doc, &title, name, copy)?;
         }
@@ -174,7 +180,14 @@ pub fn in_file(
             kind,
             settings,
             options,
-        } => properties::set(&mut doc, &title, name, *kind, settings, options.as_deref())?,
+        } => properties::set(
+            &mut doc,
+            &title,
+            name,
+            *kind,
+            &written_settings(settings, schemas),
+            options.as_deref(),
+        )?,
         DatabaseEdit::RemoveProperty { name } => properties::remove(&mut doc, &title, name)?,
         DatabaseEdit::SetPageOrder { order } => {
             let properties = schemas.get(folder).map_or(&[][..], |s| &s.properties);
@@ -220,6 +233,18 @@ pub fn in_file(
         }
     }
     return lines::rewrite(text, &Yaml::Hash(doc));
+}
+
+/// `settings` as a property is written with, a relation's database by its folder's path
+fn written_settings(
+    settings: &BTreeMap<Setting, Option<String>>,
+    schemas: &Schemas,
+) -> BTreeMap<Setting, Option<String>> {
+    let mut settings = settings.clone();
+    if let Some(Some(database)) = settings.get_mut(&Setting::Database) {
+        *database = schemas.written_folder(database);
+    }
+    return settings;
 }
 
 /// `text`, `folder`'s `database.yaml`, with the color `option` of `property` shows in written as its `color:` when

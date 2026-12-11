@@ -252,6 +252,11 @@ impl Schemas {
         return only(self.databases.keys().filter(|f| same(name_of(f), name)));
     }
 
+    /// What a file Kioku writes names the database `name` by: its folder's path, or `name` when it names none
+    pub fn written_folder(&self, name: &str) -> String {
+        return self.find_folder(name).unwrap_or_else(|| name.to_string());
+    }
+
     /// `find_folder`, or the one database titled `name`, for an agent's question. Files name a database by its folder
     /// alone, which a rename follows.
     pub fn find_asked(&self, name: &str) -> Option<String> {

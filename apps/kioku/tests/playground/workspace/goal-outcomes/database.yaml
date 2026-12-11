@@ -24,7 +24,7 @@ properties:
       - { name: Done, group: done }
   - name: Pillar
     type: relation
-    database: Pillars
+    database: pillars
     reverse: Goal Outcomes
   - name: Value Goal
     type: relation

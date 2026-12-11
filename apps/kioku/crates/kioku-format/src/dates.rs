@@ -127,8 +127,9 @@ pub fn from_json(value: &Value) -> Option<DateValue> {
     }
 }
 
-/// Periods `within` takes, relative to the reader's day, in the order a filter offers them. "past" and "next" periods
-/// include the day; weeks start on Monday and quarters in January, April, July and October.
+/// Periods `within` takes, relative to the reader's day, in the order a filter offers them: days, the calendar's
+/// periods from their first to their last day, and rolling ones, which include the day. Weeks start on Monday and
+/// quarters in January, April, July and October.
 pub const WINDOWS: &[&str] = &[
     "today",
     "yesterday",
@@ -138,16 +139,21 @@ pub const WINDOWS: &[&str] = &[
     "next_week",
     "this_month",
     "last_month",
+    "next_month",
     "this_quarter",
     "last_quarter",
+    "next_quarter",
+    "this_year",
+    "last_year",
+    "next_year",
     "past_7_days",
     "past_30_days",
     "past_90_days",
+    "past_365_days",
     "next_7_days",
     "next_30_days",
-    "this_year",
-    "past_year",
-    "next_year",
+    "next_90_days",
+    "next_365_days",
 ];
 
 /// A day a date filter's `is`, `after`, `before`, `on_or_after` and `on_or_before` take besides a date, as Notion's
@@ -228,57 +234,47 @@ pub fn relative_day(name: &str, today: NaiveDate) -> Option<NaiveDate> {
 /// The days a period of [`WINDOWS`] covers from `today`, both ends included; `None` for another word
 #[must_use]
 pub fn window(name: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDate)> {
-    let monday = today - Duration::days(i64::from(today.weekday().num_days_from_monday()));
-    let month = today.with_day(1)?;
-    let quarter = NaiveDate::from_ymd_opt(today.year(), (today.month0() / 3) * 3 + 1, 1)?;
-    let days =
-        |back: i64, ahead: i64| (today - Duration::days(back), today + Duration::days(ahead));
-    let months = |n: u32| Months::new(n);
-    Some(match name {
-        "today" | "yesterday" | "tomorrow" => {
-            let day = relative_day(name, today)?;
-            (day, day)
+    if !WINDOWS.contains(&name) {
+        return None;
+    }
+    if let Some(day) = relative_day(name, today) {
+        return Some((day, day));
+    }
+    let (which, period) = name.split_once('_')?;
+    if let Some(days) = period.strip_suffix("_days") {
+        let others = Duration::days(days.parse::<i64>().ok()? - 1);
+        return Some(match which {
+            "past" => (today - others, today),
+            _ => (today, today + others),
+        });
+    }
+    let first = match period {
+        "week" => today - Duration::days(i64::from(today.weekday().num_days_from_monday())),
+        "month" => today.with_day(1)?,
+        "quarter" => NaiveDate::from_ymd_opt(today.year(), (today.month0() / 3) * 3 + 1, 1)?,
+        _ => NaiveDate::from_ymd_opt(today.year(), 1, 1)?,
+    };
+    // The first day of the period `n` of them after this one
+    let moved = |n: i32| {
+        let months = match period {
+            "week" => return first.checked_add_signed(Duration::weeks(i64::from(n))),
+            "month" => 1,
+            "quarter" => 3,
+            _ => 12,
+        };
+        let by = Months::new(n.unsigned_abs() * months);
+        if n < 0 {
+            first.checked_sub_months(by)
+        } else {
+            first.checked_add_months(by)
         }
-        "this_week" => (monday, monday + Duration::days(6)),
-        "last_week" => (monday - Duration::days(7), monday - Duration::days(1)),
-        "next_week" => (monday + Duration::days(7), monday + Duration::days(13)),
-        "this_month" => (
-            month,
-            month.checked_add_months(months(1))? - Duration::days(1),
-        ),
-        "last_month" => (
-            month.checked_sub_months(months(1))?,
-            month - Duration::days(1),
-        ),
-        "this_quarter" => (
-            quarter,
-            quarter.checked_add_months(months(3))? - Duration::days(1),
-        ),
-        "last_quarter" => (
-            quarter.checked_sub_months(months(3))?,
-            quarter - Duration::days(1),
-        ),
-        "past_7_days" => days(6, 0),
-        "past_30_days" => days(29, 0),
-        "past_90_days" => days(89, 0),
-        "next_7_days" => days(0, 6),
-        "next_30_days" => days(0, 29),
-        "this_year" => (
-            today.with_ordinal(1)?,
-            NaiveDate::from_ymd_opt(today.year(), 12, 31)?,
-        ),
-        // From the day after the same day a year ago, and to the day before it a year on, so each covers 365 or 366
-        // days like the other periods
-        "past_year" => (
-            today.checked_sub_months(months(12))? + Duration::days(1),
-            today,
-        ),
-        "next_year" => (
-            today,
-            today.checked_add_months(months(12))? - Duration::days(1),
-        ),
-        _ => return None,
-    })
+    };
+    let n = match which {
+        "last" => -1,
+        "next" => 1,
+        _ => 0,
+    };
+    Some((moved(n)?, moved(n + 1)? - Duration::days(1)))
 }
 
 #[cfg(test)]
@@ -327,8 +323,23 @@ mod tests {
             window("past_90_days", today),
             Some((day("2026-08-30"), today))
         );
-        assert_eq!(window("past_year", today), Some((day("2025-11-28"), today)));
-        assert_eq!(window("next_year", today), Some((today, day("2027-11-26"))));
+        assert_eq!(
+            window("past_365_days", today),
+            Some((day("2025-11-28"), today))
+        );
+        let calendar = [
+            ("next_week", "2026-11-30", "2026-12-06"),
+            ("last_month", "2026-10-01", "2026-10-31"),
+            ("next_month", "2026-12-01", "2026-12-31"),
+            ("next_quarter", "2027-01-01", "2027-03-31"),
+            ("last_year", "2025-01-01", "2025-12-31"),
+            ("this_year", "2026-01-01", "2026-12-31"),
+            ("next_year", "2027-01-01", "2027-12-31"),
+        ];
+        for (name, first, last) in calendar {
+            assert_eq!(window(name, today), Some((day(first), day(last))), "{name}");
+        }
+        assert_eq!(window("past_year", today), None);
         for name in WINDOWS {
             assert!(window(name, today).is_some(), "{name}");
         }
