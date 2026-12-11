@@ -165,7 +165,7 @@ fn read_own(block: &Map<String, Value>) -> ViewPatch {
         groups: own(read.groups, false),
         sorts: matches!(block.get("sort"), Some(Value::Array(_))).then_some(read.sorts),
         group_by: own(read.group_by, is("group_by", json!("none"))),
-        sub_group: own(read.sub_group, is("sub_group", json!("none"))),
+        sub_group_by: own(read.sub_group_by, is("sub_group_by", json!("none"))),
         columns: own(read.columns, false),
         order: own(read.order, false),
         wrap: own(read.wrap, is("wrap", json!(false))),
@@ -365,7 +365,7 @@ mod tests {
 
     #[test]
     fn a_block_reads_its_own_settings_over_the_saved_view() {
-        let source = "database: Reading list\nview: Open\nfilter:\n  - { property: Week, contains: $this }\n  - any:\n      - { property: Status, is_empty: false }\nsort:\n  - { property: Rating, order: descending }\ngroup_by: none\nwidths: { title: 240, Notes: wide, Status: 99.5 }\nlimit: 10\n";
+        let source = "database: Reading list\nview: Open\nfilter:\n  - { property: Week, contains: $this }\n  - any:\n      - { property: Status, is_empty: false }\nsort:\n  - { property: Rating, direction: descending }\ngroup_by: none\nwidths: { title: 240, Notes: wide, Status: 99.5 }\nlimit: 10\n";
 
         let block = read(source);
 
@@ -382,7 +382,10 @@ mod tests {
             serde_json::to_value(own.groups).unwrap(),
             json!([{ "any": [{ "property": "Status", "op": "is_not_empty", "value": null }] }])
         );
-        assert!(own.sorts.unwrap()[0].descending);
+        assert_eq!(
+            own.sorts.unwrap()[0].direction,
+            definition::SortDirection::Descending
+        );
         // `group_by: none` turns the saved view's grouping off, and only whole px are widths
         assert_eq!(own.group_by, Some(None));
         assert_eq!(
@@ -455,8 +458,8 @@ mod tests {
             assert_eq!(definition::check_block(&schemas, &block), Ok(()));
             return serde_json::to_value(read(&block).view.own).unwrap();
         };
-        let set = read_own("group_by: Status\nsub_group: Rating\norder: [Dune]\nwrap: [Status]\nshow_vertical_lines: false\nshow_page_icon: false\nopen: center_peek\ncalculate: { Rating: sum }\npreview: cover\ncard_size: large\n");
-        assert_eq!(set["subGroup"]["property"], "Rating");
+        let set = read_own("group_by: Status\nsub_group_by: Rating\norder: [Dune]\nwrap: [Status]\nshow_vertical_lines: false\nshow_page_icon: false\nopen: center_peek\ncalculate: { Rating: sum }\npreview: cover\ncard_size: large\n");
+        assert_eq!(set["subGroupBy"]["property"], "Rating");
         assert_eq!(set["order"], json!(["Dune"]));
         assert_eq!(set["wrap"], json!(["Status"]));
         assert_eq!(set["showVerticalLines"], json!(false));
@@ -466,14 +469,14 @@ mod tests {
         assert_eq!(set["preview"], json!("cover"));
         assert_eq!(set["cardSize"], json!("large"));
 
-        let off = read_own("sort: []\ngroup_by: none\nsub_group: none\ncolumns: []\norder: []\nwrap: false\nshow_vertical_lines: true\nshow_page_icon: true\ncalculate: {}\n");
+        let off = read_own("sort: []\ngroup_by: none\nsub_group_by: none\ncolumns: []\norder: []\nwrap: false\nshow_vertical_lines: true\nshow_page_icon: true\ncalculate: {}\n");
         assert_eq!(
             off,
             json!({
                 "filters": [],
                 "sorts": [],
                 "groupBy": null,
-                "subGroup": null,
+                "subGroupBy": null,
                 "columns": [],
                 "order": [],
                 "wrap": null,
@@ -491,7 +494,7 @@ mod tests {
         testing::write_text(root, "2026/database.yaml".into(), text.into()).unwrap();
         let schemas = Schemas::load(dir.path()).unwrap();
         let block =
-            "database: 2026\nview: 2027\nsort:\n  - { property: Rating, order: descending }\n";
+            "database: 2026\nview: 2027\nsort:\n  - { property: Rating, direction: descending }\n";
 
         let view = read(block).view;
         assert_eq!(view.database.as_deref(), Some("2026"));
@@ -510,7 +513,7 @@ mod tests {
 
     #[test]
     fn a_renamed_property_follows_into_the_blocks_that_show_its_database_and_no_others() {
-        let page = "# Books\n\n> ```kioku.view\n> database: Reading list\n> sort:\n>   - { property: Rating, order: descending } # best first\n> ```\n\n```kioku.view\ndatabase: Elsewhere\ncolumns: [Rating]\n```\n";
+        let page = "# Books\n\n> ```kioku.view\n> database: Reading list\n> sort:\n>   - { property: Rating, direction: descending } # best first\n> ```\n\n```kioku.view\ndatabase: Elsewhere\ncolumns: [Rating]\n```\n";
 
         let (_dir, schemas) = schemas();
         let renamed = rename_property(page, &schemas, "Reading list", "Rating", "Stars")
@@ -525,7 +528,7 @@ mod tests {
 
     #[test]
     fn a_renamed_option_follows_into_a_tabs_filters_and_hidden_groups() {
-        let page = "```kioku.view\ndatabase: Reading list\ntabs:\n  - name: Open\n    filter:\n      - { property: Status, is: Reading }\n    group_by: { property: Status, hidden: [Reading] }\n```\n";
+        let page = "```kioku.view\ndatabase: Reading list\ntabs:\n  - name: Open\n    filter:\n      - { property: Status, is: Reading }\n    group_by: { property: Status, hide: [Reading] }\n```\n";
 
         let (_dir, schemas) = schemas();
         let renamed = rename_option(

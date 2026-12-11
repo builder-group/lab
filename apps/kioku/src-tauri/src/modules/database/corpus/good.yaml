@@ -34,7 +34,7 @@ views:
             contains: '<<'
     sort:
       - property: Rating
-        order: descending
+        direction: descending
     group_by:
       property: Tags
       hide_empty: true
@@ -48,7 +48,7 @@ views:
     type: board
     group_by:
       property: Status
-      hidden: [Done, null]
+      hide: [Done, null]
     columns: [Rating]
     order: [Arrival, Heat]
 

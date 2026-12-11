@@ -60,7 +60,7 @@ pub struct QueryDatabaseArgs {
     /// {"property": "Status", "op": "is", "value": "Done"} works too. Unknown properties, operators and values
     /// are errors that name them.
     pub filters: Option<Vec<Value>>,
-    /// Sorts in order: {"property": "Rating", "order": "descending"}, or {"property": "Rating", "descending": true}
+    /// Sorts in order: {"property": "Rating", "direction": "descending"}
     pub sorts: Option<Vec<Value>>,
     /// A saved view's name, such as "Inbox": its rows as the person sees them, in its order and groups, with
     /// `filters` added and `sorts` replacing its own. The answer lists the properties it shows as `columns`.
@@ -1252,7 +1252,9 @@ mod tests {
                 QueryDatabaseArgs {
                     database: "Reading list".to_string(),
                     filters: Some(filters),
-                    sorts: Some(vec![json!({ "property": "title", "order": "descending" })]),
+                    sorts: Some(vec![
+                        json!({ "property": "title", "direction": "descending" }),
+                    ]),
                     view: None,
                     limit: None,
                 },

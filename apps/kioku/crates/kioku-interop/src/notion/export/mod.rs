@@ -1196,14 +1196,14 @@ impl<'a> Import<'a> {
                 self.view_property(d, name).map(|p| p.name.clone())
             };
             if let Some(property) = property {
-                let order = if *descending {
+                let direction = if *descending {
                     "descending"
                 } else {
                     "ascending"
                 };
                 let mut sort = Hash::new();
                 sort.insert(text("property"), text(&property));
-                sort.insert(text("order"), text(order));
+                sort.insert(text("direction"), text(direction));
                 out.push(Yaml::Hash(sort));
             }
         }

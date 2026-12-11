@@ -190,7 +190,7 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
     // Whether a sort is only noted, so Kioku's order isn't Notion's whatever `order:` says
     let mut is_sort_noted = false;
     for sort in view["sorts"].as_array().into_iter().flatten() {
-        let order = if sort["direction"] == "descending" {
+        let direction = if sort["direction"] == "descending" {
             "descending"
         } else {
             "ascending"
@@ -206,7 +206,7 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
             Some((property, prop)) => {
                 sorts.push(map(&[
                     ("property", text(&property)),
-                    ("order", text(order)),
+                    ("direction", text(direction)),
                 ]));
                 sorted_by.push(prop.source.clone());
             }
@@ -221,13 +221,10 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
         out.entries.push(("sort".to_string(), Yaml::Array(sorts)));
     }
 
-    // Notion's Group and Sub-group, Kioku's `group_by` and `sub_group`, which a gallery doesn't show
-    let levels = [
-        ("group_by", "group_by", "grouped"),
-        ("sub_group", "sub_group_by", "sub-grouped"),
-    ];
-    for (key, notion_key, done) in levels {
-        let group = &config[notion_key];
+    // Notion's Group and Sub-group, which a gallery doesn't show
+    let levels = [("group_by", "grouped"), ("sub_group_by", "sub-grouped")];
+    for (key, done) in levels {
+        let group = &config[key];
         if group.is_null() {
             continue;
         }
@@ -235,7 +232,7 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
             out.notes.push(note(GROUP, format!("{done} in Notion")));
             continue;
         };
-        if key == "sub_group" && !kind.sub_groups() {
+        if key == "sub_group_by" && !kind.sub_groups() {
             out.notes.push(note(
                 SUB_GROUP,
                 format!("{done} in Notion, which a {kind} here doesn't show"),
@@ -1190,7 +1187,7 @@ mod tests {
             sort.map(|(_, sort)| sort.clone()),
             Some(Yaml::Array(vec![map(&[
                 ("property", text("Made")),
-                ("order", text("descending"))
+                ("direction", text("descending"))
             ])]))
         );
         assert!(view.notes.is_empty());
@@ -1230,7 +1227,7 @@ mod tests {
         };
         assert_eq!(entry("group_by"), Some(map(&[("property", text("Stage"))])));
         assert_eq!(
-            entry("sub_group"),
+            entry("sub_group_by"),
             Some(map(&[
                 ("property", text("Week")),
                 ("hide_empty", Yaml::Boolean(true))
@@ -1239,7 +1236,7 @@ mod tests {
         assert!(view.notes.is_empty());
         let gallery = json!({ "name": "Cards", "type": "gallery", "configuration": configuration });
         let view = convert(&gallery, &scope).unwrap();
-        assert!(!view.entries.iter().any(|(k, _)| k == "sub_group"));
+        assert!(!view.entries.iter().any(|(k, _)| k == "sub_group_by"));
         // A gallery hides empty groups unless it says, so Notion's showing them is written
         let group_by = view.entries.iter().find(|(k, _)| k == "group_by");
         assert_eq!(

@@ -53,6 +53,6 @@ views:
         in_group: doing
     sort:
       - property: Progress
-        order: descending
+        direction: descending
   - name: Planning
     columns: [Status, Progress, Pillar, Quarter]

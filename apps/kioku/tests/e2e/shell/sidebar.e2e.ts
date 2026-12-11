@@ -183,7 +183,7 @@ test.describe('sidebar', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('kioku.yaml', 'format: 1\nfavorites:\n  - garden-plan.md\n');
+		await workspace.write('kioku.yaml', 'format: 1\nfavorites:\n  - garden-plan\n');
 		await workspace.open(page);
 		const bar = sidebar(page);
 		await bar.getByRole('button', { name: 'Pages', exact: true }).click();
@@ -336,7 +336,7 @@ test.describe('sidebar', () => {
 		// A new kioku.yaml starts with its format's tag
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
-			.toBe('format: 1\nfavorites:\n  - garden-plan.md\n');
+			.toBe('format: 1\nfavorites:\n  - garden-plan\n');
 
 		// From a favorite, like from its row under Pages
 		await sidebar(page)

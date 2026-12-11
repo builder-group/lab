@@ -42,7 +42,7 @@ pub struct ViewPatch {
     pub group_by: Option<Option<ViewGroupBy>>,
     #[serde(default, deserialize_with = "some")]
     #[specta(optional, type = Option<ViewGroupBy>)]
-    pub sub_group: Option<Option<ViewGroupBy>>,
+    pub sub_group_by: Option<Option<ViewGroupBy>>,
     #[serde(default, deserialize_with = "some")]
     #[specta(optional, type = Option<Vec<String>>)]
     pub columns: Option<Option<Vec<String>>>,
@@ -95,7 +95,7 @@ impl Serialize for ViewPatch {
             "groups": groups,
             "sorts": sorts,
             "groupBy": group_by,
-            "subGroup": sub_group,
+            "subGroupBy": sub_group_by,
             "columns": columns,
             "order": order,
             "wrap": wrap,
@@ -131,7 +131,7 @@ impl ViewPatch {
         take(&mut next.groups, &self.groups);
         take(&mut next.sorts, &self.sorts);
         take(&mut next.group_by, &self.group_by);
-        take(&mut next.sub_group, &self.sub_group);
+        take(&mut next.sub_group_by, &self.sub_group_by);
         take(&mut next.columns, &self.columns);
         take(&mut next.order, &self.order);
         take(&mut next.wrap, &self.wrap);
@@ -155,7 +155,7 @@ pub(super) const VIEW_ORDER: &[&str] = &[
     "filter",
     "sort",
     "group_by",
-    "sub_group",
+    "sub_group_by",
     "columns",
     "order",
     "wrap",
@@ -307,7 +307,7 @@ pub(super) fn write_patch(
     if next.kind != view.kind {
         for (group, before) in [
             (&mut next.group_by, &view.group_by),
-            (&mut next.sub_group, &view.sub_group),
+            (&mut next.sub_group_by, &view.sub_group_by),
         ] {
             if let (Some(group), Some(before)) = (group.as_mut(), before) {
                 if group.hide_empty.is_none() && group.property == before.property {
@@ -359,8 +359,8 @@ pub(super) fn write_patch(
     if next.group_by != view.group_by {
         set("group_by", next.group_by.as_ref().map(grouping));
     }
-    if next.sub_group != view.sub_group {
-        set("sub_group", next.sub_group.as_ref().map(grouping));
+    if next.sub_group_by != view.sub_group_by {
+        set("sub_group_by", next.sub_group_by.as_ref().map(grouping));
     }
     if next.columns != view.columns {
         set("columns", next.columns.as_deref().map(names));
@@ -462,12 +462,12 @@ fn with_unread<T: PartialEq>(
 }
 
 /// The keys of a grouping
-const GROUP_KEYS: &[&str] = &["property", "hide_empty", "sort", "colors", "hidden"];
+const GROUP_KEYS: &[&str] = &["property", "hide_empty", "sort", "colors", "hide"];
 
 /// A grouping, the value of `key`, over `old`, the one the file has: it keeps the keys Kioku doesn't read, and
-/// `group_by: Status` and `sub_group: Area` stay the short form while the grouping is by a property alone
+/// `group_by: Status` and `sub_group_by: Area` stay the short form while the grouping is by a property alone
 fn as_grouped(key: &str, old: Option<&Yaml>, value: Yaml) -> Yaml {
-    if key != "group_by" && key != "sub_group" {
+    if key != "group_by" && key != "sub_group_by" {
         return value;
     }
     return match (old, value) {
@@ -535,16 +535,11 @@ fn group_yaml(group: &FilterGroup, is_date: &dyn Fn(&str) -> bool) -> Yaml {
 fn sort_yaml(sort: &ViewSort) -> Yaml {
     let mut out = Hash::new();
     out.insert(string("property"), string(&sort.property));
-    let order = if sort.descending {
-        "descending"
-    } else {
-        "ascending"
-    };
-    out.insert(string("order"), string(order));
+    out.insert(string("direction"), word(sort.direction));
     return Yaml::Hash(out);
 }
 
-/// A grouping as `group_by:` or `sub_group:` writes it in a view of `layout`, `hide_empty:` only where it differs from
+/// A grouping as `group_by:` or `sub_group_by:` writes it in a view of `layout`, `hide_empty:` only where it differs from
 /// what the layout does without it; where the layout isn't known, whenever it is set
 fn group_by_yaml(group_by: &ViewGroupBy, layout: Option<ViewType>) -> Yaml {
     let mut out = Hash::new();
@@ -559,10 +554,10 @@ fn group_by_yaml(group_by: &ViewGroupBy, layout: Option<ViewType>) -> Yaml {
     if group_by.colors == Some(false) {
         out.insert(string("colors"), Yaml::Boolean(false));
     }
-    if let Some(hidden) = group_by.hidden.as_ref().filter(|h| !h.is_empty()) {
+    if let Some(hide) = group_by.hide.as_ref().filter(|h| !h.is_empty()) {
         out.insert(
-            string("hidden"),
-            Yaml::Array(hidden.iter().map(from_json).collect()),
+            string("hide"),
+            Yaml::Array(hide.iter().map(from_json).collect()),
         );
     }
     return Yaml::Hash(out);
@@ -590,7 +585,7 @@ pub fn forget_property(view: &mut Hash, name: &str) {
             }
         }
     }
-    for key in ["group_by", "sub_group"] {
+    for key in ["group_by", "sub_group_by"] {
         let is_grouped = match view.get(&string(key)) {
             Some(Yaml::Hash(map)) => map.get(&string("property")).is_some_and(is_it),
             Some(other) => is_it(other),

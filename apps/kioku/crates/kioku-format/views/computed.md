@@ -10,7 +10,7 @@ title: Computed
 database: books
 sort:
   - property: Evenings
-    order: descending
+    direction: descending
 ```
 
 - [[books/mysterious-island]]

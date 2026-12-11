@@ -108,7 +108,7 @@ export function useHeldRow(
 						group: held?.group ?? null,
 						below,
 						groupBy: query?.groupBy?.property ?? null,
-						subGroupBy: query?.subGroup?.property ?? null
+						subGroupBy: query?.subGroupBy?.property ?? null
 					},
 		[paths, path, row, held?.group, below, query]
 	);
@@ -157,13 +157,15 @@ export interface TAddRow {
 // Where a row is added in the view `shown`, in `group` and the sub-group `sub` inside it
 function placeIn(shown: TShownView, group: RowGroup | null, sub: RowGroup | null): TNewRowPlace {
 	const { view, query } = shown;
-	const { groupBy, subGroup } = view;
+	const { groupBy, subGroupBy } = view;
 	return {
 		view,
 		group:
 			group == null || groupBy == null ? null : { property: groupBy.property, value: group.value },
 		subGroup:
-			sub == null || subGroup == null ? null : { property: subGroup.property, value: sub.value },
+			sub == null || subGroupBy == null
+				? null
+				: { property: subGroupBy.property, value: sub.value },
 		thisPath: query.this
 	};
 }

@@ -416,9 +416,12 @@ test.describe('versions', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('kioku.yaml', 'format: 1\nproperties:\n  Mood: select\n');
+		await workspace.write(
+			'kioku.yaml',
+			'format: 1\nproperties:\n  - name: Mood\n    type: select\n'
+		);
 		workspace.commit('Type Mood');
-		await workspace.write('kioku.yaml', 'format: 1\nproperties:\n  Mood: text\n');
+		await workspace.write('kioku.yaml', 'format: 1\nproperties:\n  - name: Mood\n    type: text\n');
 		await workspace.open(page);
 
 		await showChanges(page);

@@ -198,7 +198,7 @@ test.describe('filters and sorts', () => {
 		await expect
 			.poll(yaml)
 			.toMatch(
-				/sort:\n\s+- property: Rating\n\s+order: descending\n\s+- property: title\n\s+order: ascending/
+				/sort:\n\s+- property: Rating\n\s+direction: descending\n\s+- property: title\n\s+direction: ascending/
 			);
 
 		// Dragging Name's handle above Rating makes it the first sort
@@ -211,7 +211,7 @@ test.describe('filters and sorts', () => {
 		await page.mouse.up();
 		await expect
 			.poll(yaml)
-			.toMatch(/sort:\n\s+- property: title\n\s+order: ascending\n\s+- property: Rating/);
+			.toMatch(/sort:\n\s+- property: title\n\s+direction: ascending\n\s+- property: Rating/);
 		await expect
 			.poll(() => rowTitles(page))
 			.toEqual(['Four Thousand Weeks', 'Piranesi', 'The Dispossessed']);

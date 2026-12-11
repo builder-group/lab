@@ -92,15 +92,15 @@ views:
             contains: draft
     sort:
       - property: Date
-        order: ascending
+        direction: ascending
     group_by:
       property: Status
       hide_empty: false # a table, list or gallery hides empty groups without it, a board shows them
     columns: [Status, Date] # shown properties in order
   - name: By status
-    type: board # a column per group_by value; hidden lists the groups left out, null for no value
-    group_by: { property: Status, hidden: [Archived] }
-    sub_group: Area # a row of columns per value; a table or list nests it in each group
+    type: board # a column per group_by value; hide lists the groups left out, null for no value
+    group_by: { property: Status, hide: [Archived] }
+    sub_group_by: Area # a row of columns per value; a table or list nests it in each group
 ```
 
 A ```kioku.view block takes `database:` (its folder) and `view:` (a saved view's name), and the same `type`, `filter`, `sort`, `group_by` and `columns`: its filter adds to the view's, the others replace the view's for that block. `group_by: none` turns a view's grouping off. `$this` in a filter is the page showing the block, as in `contains: $this`. `limit` is how many rows it shows before Load more, 10 when left out. A block with tabs, like a Notion linked view's, has `tabs:`, a list of views with these keys and a `name:` each, its label; a tab without `database:` shows the block's.

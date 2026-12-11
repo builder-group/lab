@@ -201,7 +201,7 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 				values,
 				{
 					groups: query.groupBy?.hideEmpty === true,
-					subGroups: query.subGroup?.hideEmpty === true
+					subGroups: query.subGroupBy?.hideEmpty === true
 				}
 			);
 			if (landed != null) {

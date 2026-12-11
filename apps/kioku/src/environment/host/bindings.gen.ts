@@ -233,7 +233,7 @@ export const commands = {
 	 *  What a change of `kioku.yaml` from `before` to `after` does, for Changes and History, see
 	 *  `settings::describe_change`
 	 */
-	describeSettingsChange: (before: string, after: string) => typedError<SettingsChange[], KiokuError>(__TAURI_INVOKE("describe_settings_change", { before, after })),
+	describeSettingsChange: (rootPath: string, before: string, after: string) => typedError<SettingsChange[], KiokuError>(__TAURI_INVOKE("describe_settings_change", { rootPath, before, after })),
 	/**
 	 *  Adds a page or database to the sidebar's Favorites, before the favorite `before` or at their end, or takes it
 	 *  out, and returns the favorites after, see `Op::SetFavorite`
@@ -1104,8 +1104,8 @@ export type DatabaseView = {
 	groups?: FilterGroup[] | null,
 	sorts: ViewSort[],
 	groupBy?: ViewGroupBy | null,
-	/**  Groups inside each group by a second property, Notion's Sub-group, `sub_group:`; read only with `group_by` */
-	subGroup?: ViewGroupBy | null,
+	/**  Groups inside each group by a second property, Notion's Sub-group, `sub_group_by:`; read only with `group_by` */
+	subGroupBy?: ViewGroupBy | null,
 	/**  Shown properties in order, on each card in a board or gallery; all when missing */
 	columns?: string[] | null,
 	/**
@@ -1392,8 +1392,8 @@ export type GroupBy = {
 	/**  Property name, or `None` for the page title */
 	property: string | null,
 	hideEmpty?: boolean,
-	/**  Groups by their text, A to Z or with `true` Z to A, instead of in option order */
-	descending?: boolean | null,
+	/**  Groups by their text, A to Z or Z to A, instead of in option order */
+	sort?: SortDirection | null,
 };
 
 /**  How a view orders its groups, `group_by:`'s `sort:`: in option order, or by their text */
@@ -1996,7 +1996,7 @@ export type RowQuery = {
 	 *  Groups inside each group, Notion's Sub-group: rows order by their group, then their sub-group. Read only with
 	 *  `group_by`.
 	 */
-	subGroup?: GroupBy | null,
+	subGroupBy?: GroupBy | null,
 	/**
 	 *  Rows' file names in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
 	 *  order, and the rest after them. Sorts come before it.
@@ -2084,8 +2084,15 @@ export type SidebarSize = "small" | "medium" | "large";
 export type Sort = {
 	/**  Property name, or `None` for the page title */
 	property: string | null,
-	descending: boolean,
+	direction: SortDirection,
 };
+
+/**  Which way a view's sort goes, its `direction:` */
+export type SortDirection = 
+/**  Smallest, earliest or A first, also without `direction:` */
+"ascending" | 
+/**  Largest, latest or Z first */
+"descending";
 
 /**  A page with no text yet to start from a template, see `start_from_template` */
 export type StartFromTemplate = {
@@ -2235,8 +2242,8 @@ export type TreeChange = {
 
 /**  A change of one of the workspace's property types, `properties:` in `kioku.yaml`, see `Op::SetPropertyType` */
 export type TypeChange = 
-/**  `Name: type`, keeping its options while the new type has options too */
-{ kind: "type"; to: string } | 
+/**  Its type, keeping its options while the new type has options too */
+{ kind: "type"; to: PropertyType } | 
 /**  An option added at the end of its options. A name without a type becomes a select. */
 { kind: "addOption"; option: string } | 
 /**  The entry as it was before another change, `null` taking it out, for an undo */
@@ -2350,7 +2357,7 @@ export type ViewGroupBy = {
 	 */
 	hideEmpty?: boolean | null,
 	/**  Group values a board leaves out of its columns, `null` for rows without a value */
-	hidden?: unknown[] | null,
+	hide?: unknown[] | null,
 	/**  `sort:`, groups in option order when missing */
 	sort?: GroupSort | null,
 	/**  `colors: false` draws a board's columns without their options' colors */
@@ -2378,7 +2385,7 @@ export type ViewPatch = {
 	groups?: FilterGroup[] | null,
 	sorts?: ViewSort[] | null,
 	groupBy?: ViewGroupBy | null,
-	subGroup?: ViewGroupBy | null,
+	subGroupBy?: ViewGroupBy | null,
 	columns?: string[] | null,
 	order?: string[] | null,
 	wrap?: ViewWrap | null,
@@ -2426,7 +2433,7 @@ export type ViewRequest = {
 export type ViewSort = {
 	/**  A property name, or `title` for the page title */
 	property: string,
-	descending: boolean,
+	direction: SortDirection,
 };
 
 /**  Which view to show */
@@ -2497,7 +2504,7 @@ export type WorkspaceInfo = {
 export type WorkspaceSettings = {
 	/**  `name:`, the workspace's name; its folder's name shows without one */
 	name: string | null,
-	/**  `favorites:`, pages by file path and databases by folder, in the sidebar's order */
+	/**  `favorites:` in the sidebar's order, pages by their file's path and databases by their folder's */
 	favorites: string[],
 	/**  `properties:`, the types of the properties of pages outside a database, see `definition::plain_types` */
 	propertyTypes: DatabaseProperty[],

@@ -10,12 +10,14 @@
 mod blocks;
 mod lines;
 mod page;
+mod plain;
 mod properties;
 pub use properties::STATUS_START;
 mod templates;
 mod views;
 
 pub use blocks::{in_block, in_page, ViewBlockChange};
+pub use plain::{entry as plain_entry, in_settings, TypeChange};
 pub use properties::{check_name as check_property_name, PropertyOption, Setting};
 pub use views::ViewPatch;
 

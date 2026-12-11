@@ -6,6 +6,7 @@ use crate::common::clock;
 use crate::common::timing::lap;
 use crate::common::{format_words, KiokuError};
 use crate::environment::workspace::root;
+use crate::modules::database::edit::TypeChange;
 use crate::modules::database::new_row::RowLink;
 use crate::modules::files::{self, FileEntry};
 use crate::modules::index;
@@ -15,7 +16,7 @@ use crate::modules::pages::listing::{self, Listed};
 use crate::modules::pages::order;
 use crate::modules::pages::resolve::{self, Backlink, LinkTarget};
 use crate::modules::pages::settings;
-use crate::modules::pages::settings::{SettingsChange, TypeChange, WorkspaceSettings};
+use crate::modules::pages::settings::{SettingsChange, WorkspaceSettings};
 use crate::modules::pages::shown;
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
@@ -711,7 +712,7 @@ pub fn set_favorite(
     let list = settings::favorites(&text).unwrap_or_default();
     return Ok(list
         .into_iter()
-        .filter_map(|item| item.as_str().map(str::to_string))
+        .filter_map(|item| Some(settings::favorite_path(&root, item.as_str()?)))
         .collect());
 }
 
@@ -725,7 +726,7 @@ pub fn read_settings(root_path: String) -> Result<WorkspaceSettings, KiokuError>
         Ok(path) if path.is_file() => files::read(&root, SETTINGS_FILE)?,
         _ => String::new(),
     };
-    return Ok(settings::read(&text));
+    return Ok(settings::read(&root, &text));
 }
 
 /// What a change of `kioku.yaml` from `before` to `after` does, for Changes and History, see
@@ -733,10 +734,12 @@ pub fn read_settings(root_path: String) -> Result<WorkspaceSettings, KiokuError>
 #[tauri::command(async)]
 #[specta::specta]
 pub fn describe_settings_change(
+    root_path: String,
     before: String,
     after: String,
 ) -> Result<Vec<SettingsChange>, KiokuError> {
-    return Ok(settings::describe_change(&before, &after));
+    let root = root(&root_path)?;
+    return Ok(settings::describe_change(&root, &before, &after));
 }
 
 /// Names the workspace with `name:` in `kioku.yaml`, which the sidebar and Settings show. An empty name takes the
@@ -1064,11 +1067,12 @@ mod tests {
         let star = |path: &str, is_favorite: bool| {
             return set_favorite(root.clone(), path.into(), is_favorite, None);
         };
+        write_text(root.clone(), "Garden.md".into(), String::new()).unwrap();
         // A new kioku.yaml starts with its format's tag
         assert_eq!(star("Garden.md", true).unwrap(), ["Garden.md"]);
         assert_eq!(
             read(&dir, "kioku.yaml"),
-            "format: 1\nfavorites:\n  - Garden.md\n"
+            "format: 1\nfavorites:\n  - Garden\n"
         );
         assert_eq!(star("Books", true).unwrap(), ["Garden.md", "Books"]);
         assert_eq!(star("Garden.md", false).unwrap(), ["Books"]);

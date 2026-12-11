@@ -106,7 +106,7 @@ impl ViewType {
         self == ViewType::Table
     }
 
-    /// Whether the layout shows a view's `sub_group:`, groups inside its groups: a table's and list's nested, a
+    /// Whether the layout shows a view's `sub_group_by:`, groups inside its groups: a table's and list's nested, a
     /// board's as rows across its columns; a gallery has none
     #[must_use]
     pub fn sub_groups(self) -> bool {

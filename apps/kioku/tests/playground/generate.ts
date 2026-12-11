@@ -97,7 +97,7 @@ views:
   - name: All items
     sort:
       - property: SKU
-        order: ascending
+        direction: ascending
     columns: [SKU, Category, Status, Quantity, Price, Restocked, Tags, Reorder, Supplier, Stock value]
   - name: By status
     type: board
@@ -116,7 +116,7 @@ views:
         is_not: Discontinued
     sort:
       - property: Quantity
-        order: ascending
+        direction: ascending
   - name: Cards
     type: gallery
     preview: none

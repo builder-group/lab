@@ -68,6 +68,7 @@ import {
 	type TNumberFormat,
 	type TProperty,
 	type TPropertyType,
+	type TSort,
 	type TView
 } from '../database';
 import type { TLayout } from '../layouts';
@@ -346,8 +347,8 @@ const PropertyMenu: React.FC<
 	const isWrapped = views != null && wraps(views.view, name);
 	const taken = takenNames(properties);
 
-	const sortBy = (descending: boolean): void => {
-		views?.updateView((v) => ({ ...v, sorts: [{ property: name, descending }] }));
+	const sortBy = (direction: TSort['direction']): void => {
+		views?.updateView((v) => ({ ...v, sorts: [{ property: name, direction }] }));
 		onDone();
 	};
 	const rename = async (to: string): Promise<void> => {
@@ -517,11 +518,17 @@ const PropertyMenu: React.FC<
 							Sort
 						</PopoverSubTrigger>
 						<PopoverSubContent aria-label="Sort">
-							<PopoverItem isChecked={sort?.descending === false} onClick={() => sortBy(false)}>
+							<PopoverItem
+								isChecked={sort?.direction === 'ascending'}
+								onClick={() => sortBy('ascending')}
+							>
 								<ArrowUpIcon />
 								Sort ascending
 							</PopoverItem>
-							<PopoverItem isChecked={sort?.descending === true} onClick={() => sortBy(true)}>
+							<PopoverItem
+								isChecked={sort?.direction === 'descending'}
+								onClick={() => sortBy('descending')}
+							>
 								<ArrowDownIcon />
 								Sort descending
 							</PopoverItem>

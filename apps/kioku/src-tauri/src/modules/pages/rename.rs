@@ -805,10 +805,17 @@ fn rewrite_favorites(texts: &mut Texts, moves: &[(String, String)]) -> Result<()
         let Ok(list) = settings::favorites(text) else {
             return Ok(None);
         };
+        // A favorite names a page without `.md`, or a database's folder
+        let new_name = |name: &str| {
+            let page = new_path(moves, &format!("{name}.md"));
+            return page
+                .map(|path| strip_md(&path).to_string())
+                .or_else(|| new_path(moves, name));
+        };
         let next: Vec<Value> = list
             .iter()
-            .map(|item| match item.as_str().and_then(|p| new_path(moves, p)) {
-                Some(path) => Value::String(path),
+            .map(|item| match item.as_str().and_then(new_name) {
+                Some(name) => Value::String(name),
                 None => item.clone(),
             })
             .collect();
@@ -897,7 +904,7 @@ mod tests {
                 ),
                 (
                     "kioku.yaml",
-                    "format: 1\n# pinned\nfavorites:\n  - Trips/Lisbon.md # first\n  - \"Trips/Lisbon/Day 1.md\"\n  - Plans.md\n",
+                    "format: 1\n# pinned\nfavorites:\n  - Trips/Lisbon # first\n  - \"Trips/Lisbon/Day 1\"\n  - Plans\n",
                 ),
             ],
         );
@@ -966,7 +973,7 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "kioku.yaml"),
-            "format: 1\n# pinned\nfavorites:\n  - Trips/Porto.md # first\n  - \"Trips/Porto/Day 1.md\"\n  - Plans.md\n"
+            "format: 1\n# pinned\nfavorites:\n  - Trips/Porto # first\n  - \"Trips/Porto/Day 1\"\n  - Plans\n"
         );
         assert_eq!(relocated.rewritten, ["Plans.md", "kioku.yaml"]);
         assert_eq!(origin_of(&root, "kioku.yaml"), Some(trust::Origin::You));

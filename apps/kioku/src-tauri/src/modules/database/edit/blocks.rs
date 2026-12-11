@@ -60,7 +60,7 @@ fn settings() -> [(&'static str, &'static str, Value); 14] {
         ("type", "type", json!(ViewType::Table)),
         ("sorts", "sort", json!([])),
         ("groupBy", "group_by", json!("none")),
-        ("subGroup", "sub_group", json!("none")),
+        ("subGroupBy", "sub_group_by", json!("none")),
         ("columns", "columns", Value::Null),
         ("order", "order", json!([])),
         ("wrap", "wrap", json!(false)),
@@ -176,9 +176,9 @@ fn write_settings(
     let layout = patch.applied(&own).kind;
     for group in [
         saved.group_by.as_mut(),
-        saved.sub_group.as_mut(),
+        saved.sub_group_by.as_mut(),
         patch.group_by.as_mut().and_then(Option::as_mut),
-        patch.sub_group.as_mut().and_then(Option::as_mut),
+        patch.sub_group_by.as_mut().and_then(Option::as_mut),
     ]
     .into_iter()
     .flatten()
@@ -244,7 +244,7 @@ pub fn in_page(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::database::definition::{ViewFilter, ViewSort};
+    use crate::modules::database::definition::{SortDirection, ViewFilter, ViewSort};
     use crate::modules::database::query::FilterOp;
     use crate::modules::testing;
 
@@ -259,7 +259,7 @@ mod tests {
     #[test]
     fn an_edit_changes_only_the_lines_of_what_it_sets_in_a_blocks_words() {
         let (_dir, schemas) = schemas();
-        let source = "database: Books # the shelf\nview: All\nsort:\n  - { property: Read, order: descending }";
+        let source = "database: Books # the shelf\nview: All\nsort:\n  - { property: Read, direction: descending }";
         let change = ViewBlockChange {
             patch: ViewPatch {
                 kind: Some(Some(ViewType::Board)),
@@ -277,14 +277,14 @@ mod tests {
 
         assert_eq!(
             written,
-            "database: Books # the shelf\nview: All\ntype: board\nfilter:\n  - property: Read\n    after: today\nsort:\n  - { property: Read, order: descending }"
+            "database: Books # the shelf\nview: All\ntype: board\nfilter:\n  - property: Read\n    after: today\nsort:\n  - { property: Read, direction: descending }"
         );
     }
 
     #[test]
     fn a_block_keeps_what_differs_from_its_saved_view_and_goes_back_to_what_doesnt() {
         let (dir, root) = testing::workspace();
-        let text = "properties:\n  - { name: Status, type: select, options: [Reading, Done] }\n  - { name: Area, type: select, options: [Home] }\nviews:\n  - name: Shelf\n    sort:\n      - { property: Status, order: ascending }\n    group_by: Status\n    sub_group: Area\n    order: [Dune]\n    wrap: true\n    show_vertical_lines: false\n    show_page_icon: false\n    open: center_peek\n    widths: { title: 240 }\n    calculate: { title: count }\n    preview: cover\n    card_size: small\n";
+        let text = "properties:\n  - { name: Status, type: select, options: [Reading, Done] }\n  - { name: Area, type: select, options: [Home] }\nviews:\n  - name: Shelf\n    sort:\n      - { property: Status, direction: ascending }\n    group_by: Status\n    sub_group_by: Area\n    order: [Dune]\n    wrap: true\n    show_vertical_lines: false\n    show_page_icon: false\n    open: center_peek\n    widths: { title: 240 }\n    calculate: { title: count }\n    preview: cover\n    card_size: small\n";
         testing::write_text(root, "Books/database.yaml".into(), text.into()).unwrap();
         let schemas = Schemas::load(dir.path()).unwrap();
         let written = |source: &str, tab: Option<usize>, patch: Value| {
@@ -311,7 +311,7 @@ mod tests {
         let off = json!({
             "sorts": [],
             "groupBy": null,
-            "subGroup": null,
+            "subGroupBy": null,
             "order": null,
             "wrap": null,
             "showVerticalLines": null,
@@ -320,15 +320,15 @@ mod tests {
             "calculate": null,
             "cardSize": null,
         });
-        let is_off = "database: Books\nview: Shelf\nsort: []\ngroup_by: none\nsub_group: none\norder: []\nwrap: false\nshow_vertical_lines: true\nshow_page_icon: true\nopen: side_peek\ncalculate: {}\ncard_size: medium";
+        let is_off = "database: Books\nview: Shelf\nsort: []\ngroup_by: none\nsub_group_by: none\norder: []\nwrap: false\nshow_vertical_lines: true\nshow_page_icon: true\nopen: side_peek\ncalculate: {}\ncard_size: medium";
         assert_eq!(written(source, None, off), is_off);
 
         // A value equal to the saved view's goes back to it
         let same = json!({
             "type": "table",
-            "sorts": [{ "property": "Status", "descending": false }],
+            "sorts": [{ "property": "Status", "direction": "ascending" }],
             "groupBy": { "property": "Status", "hideEmpty": true },
-            "subGroup": { "property": "Area" },
+            "subGroupBy": { "property": "Area" },
             "order": ["Dune"],
             "wrap": true,
             "showVerticalLines": false,
@@ -358,7 +358,7 @@ mod tests {
             patch: ViewPatch {
                 sorts: Some(vec![ViewSort {
                     property: "Status".into(),
-                    descending: false,
+                    direction: SortDirection::Ascending,
                 }]),
                 ..ViewPatch::default()
             },
@@ -373,7 +373,7 @@ mod tests {
 
         assert_eq!(
             written,
-            "database: Books\ntabs:\n  - name: Open\n  - name: Done\n    sort:\n      - property: Status\n        order: ascending"
+            "database: Books\ntabs:\n  - name: Open\n  - name: Done\n    sort:\n      - property: Status\n        direction: ascending"
         );
         assert_eq!(
             in_block("database: [Bo", None, &schemas, &fresh).unwrap(),

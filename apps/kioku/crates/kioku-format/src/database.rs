@@ -259,6 +259,16 @@ words! {
 }
 
 words! {
+    /// Which way a view's sort goes, its `direction:`
+    SortDirection {
+        /// Smallest, earliest or A first, also without `direction:`
+        Ascending = "ascending",
+        /// Largest, latest or Z first
+        Descending = "descending",
+    }
+}
+
+words! {
     /// How a view orders its groups, `group_by:`'s `sort:`: in option order, or by their text
     GroupSort {
         /// In option order, also without `sort:`
@@ -307,7 +317,7 @@ pub const VIEW_KEYS: &[&str] = &[
     "filter",
     "sort",
     "group_by",
-    "sub_group",
+    "sub_group_by",
     "date",
     "end_date",
     "columns",

@@ -19,7 +19,7 @@ filter:
     in_group: todo
 sort:
   - property: Quantity
-    order: ascending
+    direction: ascending
 columns: [Category, Quantity, Price]
 limit: 25
 ```

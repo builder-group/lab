@@ -108,7 +108,7 @@ test.describe('blocks', () => {
 				'  database: "Plans & Reviews/Daily Tracking"',
 				'  sort:',
 				'    - property: Habit 3',
-				'      order: descending',
+				'      direction: descending',
 				'  ```',
 				''
 			].join('\n')
@@ -355,7 +355,7 @@ test.describe('blocks', () => {
 				'reading-list/database.yaml',
 				schema.replace(
 					'views:\n',
-					'views:\n  - name: Cards\n    type: gallery\n    open: center_peek\n    sort:\n      - { property: Rating, order: descending }\n'
+					'views:\n  - name: Cards\n    type: gallery\n    open: center_peek\n    sort:\n      - { property: Rating, direction: descending }\n'
 				)
 			);
 			for (const [name, text] of Object.entries(pages)) {
@@ -689,7 +689,7 @@ test.describe('blocks', () => {
 		workspace
 	}) => {
 		const block =
-			'```kioku.view\ndatabase: reading-list\nfilter:\n  - property: Status\n    is: Done\nsort:\n  - property: Rating\n    order: descending\n```';
+			'```kioku.view\ndatabase: reading-list\nfilter:\n  - property: Status\n    is: Done\nsort:\n  - property: Rating\n    direction: descending\n```';
 		await workspace.write('Books.md', `Shelf:\n\n${block}\n`);
 		workspace.commit();
 		await workspace.open(page);

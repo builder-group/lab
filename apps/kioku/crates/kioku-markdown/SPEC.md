@@ -981,11 +981,11 @@ Rows of a database shown in a page. It takes no attributes. Its body:
 
 - `database`, required: the database's folder path from the workspace's root, as the workspace format [names a database](../kioku-format/SPEC.md#7-databases-and-templates). When it is ambiguous, the block says so and shows no rows.
 - `view`: the name of one of the database's saved views. Without it, the block shows all rows, laid out as the database's first view that filters none out.
-- What the view shows, for this block only. The ones used most are `filter`, a list of conditions, each a `property` and one operator, such as `is`, `is_not`, `contains`, `above`, `before`, `is_empty: true` or `within: this_week`; `sort`, a list of `property` and `order`, `ascending` or `descending`; `columns`, the properties shown; `type`, `table`, `list`, `board` or `gallery`; and `group_by`, a property. All of them are the keys of a saved view, except `name`, as in the workspace format's [views](../kioku-format/SPEC.md#75-views): `filter` adds to the saved view's filter, and the others replace the saved view's, `widths` column by column. A key turns off what the saved view sets with the value a view has without it: `sort: []`, `group_by: none`, which turns sub-groups off too, `sub_group: none`, `order: []`, `wrap: false`, `show_vertical_lines: true`, `show_page_icon: true`, `open: side_peek`, `calculate: {}` and `card_size: medium`. `columns: []` hides every property. A writer writes no key with the value the saved view has.
+- What the view shows, for this block only. The ones used most are `filter`, a list of conditions, each a `property` and one operator, such as `is`, `is_not`, `contains`, `above`, `before`, `is_empty: true` or `within: this_week`; `sort`, a list of `property` and `order`, `ascending` or `descending`; `columns`, the properties shown; `type`, `table`, `list`, `board` or `gallery`; and `group_by`, a property. All of them are the keys of a saved view, except `name`, as in the workspace format's [views](../kioku-format/SPEC.md#75-views): `filter` adds to the saved view's filter, and the others replace the saved view's, `widths` column by column. A key turns off what the saved view sets with the value a view has without it: `sort: []`, `group_by: none`, which turns sub-groups off too, `sub_group_by: none`, `order: []`, `wrap: false`, `show_vertical_lines: true`, `show_page_icon: true`, `open: side_peek`, `calculate: {}` and `card_size: medium`. `columns: []` hides every property. A writer writes no key with the value the saved view has.
 - `limit`: how many rows show before "Load more". 10 without it.
 - `show_title`: `false` hides the database's name over the block, its tabs and toolbar staying. The block's own, also with `tabs`. A writer writes it only as `false`.
 - `tabs`: several views shown as tabs. Each tab is a mapping of `name`, its label, and the keys above but `show_title`. A tab without `database` shows the block's. With `tabs`, the block's top-level keys other than `database`, `show_title` and `tabs` apply to no tab, and a writer writes none.
-- **Order:** `database`, `view`, `type`, `filter`, `sort`, `group_by`, `sub_group`, `columns`, `order`, `wrap`, `show_vertical_lines`, `show_page_icon`, `open`, `widths`, `calculate`, `preview`, `card_size`, `limit`, `show_title`, `tabs`. In a tab, `name` comes first.
+- **Order:** `database`, `view`, `type`, `filter`, `sort`, `group_by`, `sub_group_by`, `columns`, `order`, `wrap`, `show_vertical_lines`, `show_page_icon`, `open`, `widths`, `calculate`, `preview`, `card_size`, `limit`, `show_title`, `tabs`. In a tab, `name` comes first.
 - In a filter, the value `$this` is the page holding the block, also when an embed shows it in another page (section 6.3). A relation to this page is `contains: $this`. The word `this` is only a word.
 
 <a id="ex-view"></a>
@@ -999,7 +999,7 @@ filter:
     contains: $this
 sort:
   - property: Due
-    order: ascending
+    direction: ascending
 limit: 25
 ```
 ````

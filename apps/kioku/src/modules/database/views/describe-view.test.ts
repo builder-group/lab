@@ -25,7 +25,7 @@ const UPCOMING: TView = {
 	name: 'Upcoming',
 	type: 'gallery',
 	filters: [{ property: 'Date', op: 'within', value: 'next_7_days' }],
-	sorts: [{ property: 'Date', descending: true }]
+	sorts: [{ property: 'Date', direction: 'descending' }]
 };
 
 // What Rust sends for a database without saved views
@@ -91,7 +91,7 @@ describe('describeSchemaChange function', () => {
 			{
 				...UPCOMING,
 				filters: [...UPCOMING.filters, { property: 'Status', op: 'is', value: 'Done' }],
-				sorts: [{ property: 'Date', descending: false }]
+				sorts: [{ property: 'Date', direction: 'ascending' }]
 			}
 		]);
 

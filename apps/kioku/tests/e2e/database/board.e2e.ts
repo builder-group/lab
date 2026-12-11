@@ -36,7 +36,7 @@ const BOARD = `  - name: Pipeline
     type: board
     group_by:
       property: Stage
-      hidden: [Backlog, Researching, Building, Reviewing, Abandoned, Archived, null]
+      hide: [Backlog, Researching, Building, Reviewing, Abandoned, Archived, null]
     columns: [Hours]
 `;
 
@@ -397,7 +397,7 @@ test.describe('board', () => {
 		// Written into the list as the file has it, `[…]` here
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/hidden: \[.*\bIdeas\b.*\]/);
+			.toMatch(/hide: \[.*\bIdeas\b.*\]/);
 		await clickOnHover(
 			drawer.getByText('Researching'),
 			drawer.getByRole('button', { name: 'Show Researching' })
@@ -412,7 +412,7 @@ test.describe('board', () => {
 		const schema = await playground.read('projects/database.yaml');
 		const sorted = BOARD.replace(
 			'    columns: [Hours]\n',
-			'    columns: [Hours]\n    sort:\n      - property: Hours\n        order: descending\n'
+			'    columns: [Hours]\n    sort:\n      - property: Hours\n        direction: descending\n'
 		);
 		await playground.write('projects/database.yaml', `${schema.trimEnd()}\n${sorted}`);
 		playground.commit('Add the sorted board');
@@ -435,7 +435,7 @@ test.describe('board', () => {
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(/order:\n\s+- chapter-outline\n.*\n\s+- budget-spreadsheet\n\s+- race-plan\n/s);
-		expect(await playground.read('projects/database.yaml')).not.toContain('order: descending');
+		expect(await playground.read('projects/database.yaml')).not.toContain('direction: descending');
 	});
 
 	test('should hold a card added with the blue New last in its column, whatever the sort, until its peek closes, as a table its row', async ({
@@ -445,7 +445,7 @@ test.describe('board', () => {
 		const schema = await playground.read('projects/database.yaml');
 		const sorted = BOARD.replace(
 			'    columns: [Hours]\n',
-			'    columns: [Hours]\n    sort:\n      - property: title\n        order: ascending\n    filter:\n      - property: Stage\n        is: Shipped\n'
+			'    columns: [Hours]\n    sort:\n      - property: title\n        direction: ascending\n    filter:\n      - property: Stage\n        is: Shipped\n'
 		);
 		await playground.write('projects/database.yaml', `${schema.trimEnd()}\n${sorted}`);
 		playground.commit('Add the sorted board');
@@ -607,7 +607,7 @@ test.describe('board', () => {
 	test('should move cards in a board in a view block', async ({ page, playground }) => {
 		await playground.write(
 			'Project board.md',
-			'```kioku.view\ndatabase: Projects\ntype: board\ngroup_by:\n  property: Stage\n  hidden: [Backlog, Planned, Researching, Reviewing, Shipped, Abandoned, Archived, null]\n```\n'
+			'```kioku.view\ndatabase: Projects\ntype: board\ngroup_by:\n  property: Stage\n  hide: [Backlog, Planned, Researching, Reviewing, Shipped, Abandoned, Archived, null]\n```\n'
 		);
 		playground.commit('Add the page');
 		await playground.open(page);
@@ -664,7 +664,7 @@ test.describe('board', () => {
 		const schema = await playground.read('projects/database.yaml');
 		await playground.write(
 			'projects/database.yaml',
-			`${schema.trimEnd()}\n  - name: Areas\n    type: board\n    group_by:\n      property: Category\n      hidden: [null]\n    columns: [Hours]\n`
+			`${schema.trimEnd()}\n  - name: Areas\n    type: board\n    group_by:\n      property: Category\n      hide: [null]\n    columns: [Hours]\n`
 		);
 		playground.commit('Add the board');
 		await playground.open(page);
@@ -781,7 +781,7 @@ views:
 		const schema = await playground.read('habits/database.yaml');
 		await playground.write(
 			'habits/database.yaml',
-			`${schema.trimEnd()}\n  - name: Routine\n    type: board\n    group_by: Frequency\n    sub_group:\n      property: Time of Day\n      hide_empty: true\n    columns: []\n`
+			`${schema.trimEnd()}\n  - name: Routine\n    type: board\n    group_by: Frequency\n    sub_group_by:\n      property: Time of Day\n      hide_empty: true\n    columns: []\n`
 		);
 		playground.commit('Add the board');
 		await playground.open(page);

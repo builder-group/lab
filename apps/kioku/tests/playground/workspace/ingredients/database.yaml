@@ -20,7 +20,7 @@ views:
   - name: All ingredients
     sort:
       - property: Kind
-        order: ascending
+        direction: ascending
   - name: Shopping
     type: list
     filter:

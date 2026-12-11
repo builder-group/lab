@@ -52,7 +52,7 @@ views:
           contains: "<<"
     sort:
       - property: Date
-        order: descending
+        direction: descending
 
 templates:
   default: weekly-review

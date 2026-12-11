@@ -34,7 +34,7 @@ group_by:
   sort: ascending
 sort:
   - property: Pages
-    order: ascending
+    direction: ascending
 ```
 
 - Read
@@ -75,7 +75,7 @@ database: books
 group_by:
   property: Status
   hide_empty: true
-  hidden: [Read, null]
+  hide: [Read, null]
 ```
 
 - Want to read

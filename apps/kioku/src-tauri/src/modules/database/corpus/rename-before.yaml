@@ -25,7 +25,7 @@ views:
             at_least: 4
     sort:
       - property: Director
-        order: ascending
+        direction: ascending
     columns: [Director, Rating]
   - name: By director
     type: board

@@ -84,11 +84,7 @@ fn shown(conn: &mut Connection, root: &Path, yaml: &str, this: &str) -> (Vec<Str
     let mut query = shown.query;
     query.limit = 100;
     let page = query_rows(conn, root, &query).unwrap();
-    let hidden = shown
-        .view
-        .group_by
-        .and_then(|g| g.hidden)
-        .unwrap_or_default();
+    let hidden = shown.view.group_by.and_then(|g| g.hide).unwrap_or_default();
     return (lines(&page, &hidden), says);
 }
 

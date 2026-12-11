@@ -128,7 +128,7 @@ test.describe('row drag', () => {
 			`  - name: By hours
     sort:
       - property: Hours
-        order: descending
+        direction: descending
     columns: [Stage, Hours]
 `
 		);
@@ -165,7 +165,7 @@ test.describe('row drag', () => {
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(/order:\n\s+- chapter-outline\n\s+- balcony-garden\n\s+- gym-routine-v2/);
-		expect(await playground.read('projects/database.yaml')).not.toContain('order: descending');
+		expect(await playground.read('projects/database.yaml')).not.toContain('direction: descending');
 	});
 
 	test('should give a row dragged into another group the group’s value, as a board’s card gets its column’s', async ({

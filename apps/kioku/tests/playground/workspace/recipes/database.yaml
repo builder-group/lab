@@ -57,7 +57,7 @@ views:
     type: list
     sort:
       - property: Rating
-        order: descending
+        direction: descending
     columns: [Rating, Cuisine]
 
 templates:

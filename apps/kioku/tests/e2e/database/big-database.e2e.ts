@@ -202,7 +202,7 @@ test.describe('big databases', () => {
 		test.slow();
 		await writeBigDatabase(workspace);
 		const schema = await workspace.read('Big/database.yaml');
-		const sort = '    sort:\n      - { property: Steps, order: descending }\n';
+		const sort = '    sort:\n      - { property: Steps, direction: descending }\n';
 		await workspace.write('Big/database.yaml', `${schema}views:\n  - name: All\n${sort}`);
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Big', exact: true }).click();

@@ -5,7 +5,7 @@
   "type": "object",
   "properties": {
     "favorites": {
-      "description": "Pages by file path and databases by folder, in the sidebar's order",
+      "description": "Pages and databases by path, without `.md`, in the sidebar's order",
       "type": [
         "array",
         "null"
@@ -41,13 +41,10 @@
       }
     },
     "properties": {
-      "description": "The type of each property of pages outside a database, by name",
-      "type": [
-        "object",
-        "null"
-      ],
-      "additionalProperties": {
-        "$ref": "#/$defs/PlainType"
+      "description": "The types of the properties of pages outside a database, which are those that need no database",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Property"
       }
     }
   },
@@ -85,32 +82,85 @@
         }
       ]
     },
-    "PlainType": {
-      "description": "A type, or a type with a select's or multi-select's options",
-      "anyOf": [
-        {
-          "$ref": "#/$defs/PropertyKind"
-        },
-        {
-          "type": "object",
-          "properties": {
-            "options": {
-              "type": [
-                "array",
-                "null"
-              ],
-              "items": {
-                "$ref": "#/$defs/OptionEntry"
-              }
-            },
-            "type": {
-              "$ref": "#/$defs/PropertyKind"
-            }
-          },
-          "required": [
-            "type"
+    "Property": {
+      "type": "object",
+      "properties": {
+        "currency": {
+          "type": [
+            "string",
+            "null"
           ]
+        },
+        "database": {
+          "description": "A relation's database, by its folder's path",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "format": {
+          "description": "A number's or formula's format: `number`, `percent` or `currency`",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "formula": {
+          "description": "A formula, in Notion's formula language",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "function": {
+          "description": "A rollup's function, such as `count` or `sum`",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "options": {
+          "description": "A select's, multi-select's or status's options, in order",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/OptionEntry"
+          }
+        },
+        "property": {
+          "description": "A rollup's property of the related rows",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "relation": {
+          "description": "A rollup's relation",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reverse": {
+          "description": "The name of the other side a relation adds to its database",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "$ref": "#/$defs/PropertyKind"
         }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "type"
       ]
     },
     "PropertyKind": {

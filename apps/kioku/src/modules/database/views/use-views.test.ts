@@ -15,11 +15,11 @@ describe('view edits', () => {
 		};
 		const after: TView = {
 			...before,
-			sorts: [{ property: 'Rating', descending: true }],
+			sorts: [{ property: 'Rating', direction: 'descending' }],
 			groupBy: null
 		};
 		expect(viewPatch(before, after)).toEqual({
-			sorts: [{ property: 'Rating', descending: true }],
+			sorts: [{ property: 'Rating', direction: 'descending' }],
 			groupBy: null
 		});
 		expect(viewPatch(before, { ...before })).toEqual({});
@@ -30,13 +30,13 @@ describe('view edits', () => {
 		const sorted: DatabaseEdit = {
 			kind: 'setView',
 			name: 'Books',
-			patch: { sorts: [{ property: 'Rating', descending: false }] }
+			patch: { sorts: [{ property: 'Rating', direction: 'ascending' }] }
 		};
 		expect(withEdit([renamed], sorted)).toEqual([
 			{
 				kind: 'setView',
 				name: 'All',
-				patch: { name: 'Books', sorts: [{ property: 'Rating', descending: false }] }
+				patch: { name: 'Books', sorts: [{ property: 'Rating', direction: 'ascending' }] }
 			}
 		]);
 		// Another view's change, or one after a view was added, waits its turn

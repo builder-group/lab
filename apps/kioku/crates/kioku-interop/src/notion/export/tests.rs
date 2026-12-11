@@ -95,7 +95,7 @@ fn imports_a_zipped_export_with_its_parts() {
         "---\ntitle: Home\n---\nStart at [[life-hub]] or read [[home-2/ideas]] and [[home-2/order-12]].\n\nMy focus is [[life-hub/pillars/health]], see also [[café-notes|my notes]] and [[Old page|an old page]].\n\n![](home-2/untitled.png)\n"
     ), "{home}");
     assert!(home.contains(
-        "```kioku.view\ndatabase: life-hub/goals\nsort:\n  - property: Due\n    order: ascending\n"
+        "```kioku.view\ndatabase: life-hub/goals\nsort:\n  - property: Due\n    direction: ascending\n"
     ));
     assert_eq!(read(root, "kioku.yaml"), "format: 1\n");
     // Links in code stay as written
@@ -128,7 +128,7 @@ fn imports_a_zipped_export_with_its_parts() {
     let goals = read(root, "life-hub/goals/database.yaml");
     assert_eq!(
         goals,
-        "title: Goals\nproperties:\n  - name: Status\n    type: select\n    options: [Active, Done]\n  - name: Due\n    type: date\n  - name: Done\n    type: checkbox\n  - name: Tags\n    type: multi_select\n    options: [Outdoor, Reading, Sport, Work]\n  - name: Budget\n    type: number\n    format: currency\n    currency: USD\n  - name: Pillar (DB)\n    type: relation\n    database: life-hub/pillars\n    reverse: Goals (DB)\n  - name: Notes\n    type: text\n\nviews:\n  - name: From Notion\n    sort:\n      - property: Due\n        order: descending\n"
+        "title: Goals\nproperties:\n  - name: Status\n    type: select\n    options: [Active, Done]\n  - name: Due\n    type: date\n  - name: Done\n    type: checkbox\n  - name: Tags\n    type: multi_select\n    options: [Outdoor, Reading, Sport, Work]\n  - name: Budget\n    type: number\n    format: currency\n    currency: USD\n  - name: Pillar (DB)\n    type: relation\n    database: life-hub/pillars\n    reverse: Goals (DB)\n  - name: Notes\n    type: text\n\nviews:\n  - name: From Notion\n    sort:\n      - property: Due\n        direction: descending\n"
     );
     assert_eq!(
         read(root, "life-hub/goals/run-a-marathon.md"),

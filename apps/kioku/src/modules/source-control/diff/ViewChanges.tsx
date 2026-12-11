@@ -155,7 +155,7 @@ export const SettingsChanges: React.FC<{ before: string; after: string }> = (pro
 	const { before, after } = props;
 	const workspace = useWorkspace();
 	const read = useChanges(JSON.stringify([before, after]), () =>
-		commands.describeSettingsChange(before, after)
+		commands.describeSettingsChange(workspace.root, before, after)
 	);
 	if (read == null) {
 		return null;

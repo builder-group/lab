@@ -335,7 +335,7 @@ const ViewSettings: React.FC<{
 							section: 'subgroup' as const,
 							icon: <Rows3Icon />,
 							label: 'Sub-group',
-							value: view.subGroup?.property ?? ''
+							value: view.subGroupBy?.property ?? ''
 						}
 					]),
 			{
@@ -412,7 +412,7 @@ const ViewSettings: React.FC<{
 							<GroupEditor
 								views={views}
 								properties={properties}
-								level={section === 'group' ? 'groupBy' : 'subGroup'}
+								level={section === 'group' ? 'groupBy' : 'subGroupBy'}
 							/>
 						) : (
 							<ColumnsEditor views={views} properties={properties} />
@@ -872,18 +872,18 @@ const ViewItems: React.FC<{ views: TViews; hidden: number[] }> = ({ views, hidde
 const NO_GROUP = '\u0000none';
 
 /**
- * Groups rows by a select, status, multi-select, relation or checkbox, in option order, or, as `subGroup`, the rows of
+ * Groups rows by a select, status, multi-select, relation or checkbox, in option order, or, as `subGroupBy`, the rows of
  * each group by another, Notion's Sub-group. A view without groups has no sub-groups, so taking its grouping away
  * takes them too.
  */
 const GroupEditor: React.FC<{
 	views: TViews;
 	properties: TProperty[];
-	level: 'groupBy' | 'subGroup';
+	level: 'groupBy' | 'subGroupBy';
 }> = (props) => {
 	const { views, properties, level } = props;
 	const grouping = views.view[level];
-	const isSub = level === 'subGroup';
+	const isSub = level === 'subGroupBy';
 	const options = properties.filter(
 		(p) => isGroupableType(p.type) && !(isSub && p.name === views.view.groupBy?.property)
 	);
@@ -912,17 +912,17 @@ const GroupEditor: React.FC<{
 						views.updateView((v) => {
 							if (name === NO_GROUP) {
 								const { [level]: _removed, ...rest } = v;
-								return isSub ? rest : { ...rest, subGroup: null };
+								return isSub ? rest : { ...rest, subGroupBy: null };
 							}
 							if (isSub) {
 								return {
 									...v,
-									subGroup: { property: name, hideEmpty: v.subGroup?.hideEmpty ?? true }
+									subGroupBy: { property: name, hideEmpty: v.subGroupBy?.hideEmpty ?? true }
 								};
 							}
 							const next = groupedBy(v, name, groups);
 							// Grouped by the property it was sub-grouped by, it has no sub-groups left
-							return next.subGroup?.property === name ? { ...next, subGroup: null } : next;
+							return next.subGroupBy?.property === name ? { ...next, subGroupBy: null } : next;
 						})
 					}
 					className="min-w-0 flex-1"

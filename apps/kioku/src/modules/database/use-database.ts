@@ -506,10 +506,10 @@ export async function readFoundRows(workspace: WorkspaceCx, folder: string): Pro
 		sorts:
 			newest != null
 				? [
-						{ property: newest.name, descending: true },
-						{ property: null, descending: true }
+						{ property: newest.name, direction: 'descending' },
+						{ property: null, direction: 'descending' }
 					]
-				: [{ property: null, descending: false }],
+				: [{ property: null, direction: 'ascending' }],
 		groupBy: null,
 		limit: SEARCH_ROWS,
 		this: null,

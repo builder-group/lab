@@ -239,7 +239,7 @@ test.describe('agent edits', () => {
 		);
 		await agent.edit(
 			'Books.md',
-			`Shelf:\n\n${view('view: Finished\ntype: gallery\nsort:\n  - property: Rating\n    order: descending')}\nThe end. Read more.\n`,
+			`Shelf:\n\n${view('view: Finished\ntype: gallery\nsort:\n  - property: Rating\n    direction: descending')}\nThe end. Read more.\n`,
 			'Match the Notion page'
 		);
 

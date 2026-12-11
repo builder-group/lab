@@ -10,7 +10,7 @@ Empty values come last.
 database: books
 sort:
   - property: Pages
-    order: ascending
+    direction: ascending
 ```
 
 - [[books/moon]]
@@ -28,7 +28,7 @@ Empty values come last here too.
 database: books
 sort:
   - property: Pages
-    order: descending
+    direction: descending
 ```
 
 - [[books/mysterious-island]]
@@ -46,7 +46,7 @@ Rows the sort ties come in the order they were made.
 database: books
 sort:
   - property: Status
-    order: ascending
+    direction: ascending
 ```
 
 - [[books/the-last-man]]
@@ -62,9 +62,9 @@ sort:
 database: books
 sort:
   - property: Rating
-    order: descending
+    direction: descending
   - property: title
-    order: descending
+    direction: descending
 ```
 
 - [[books/the-castle]]
@@ -96,7 +96,7 @@ order: [the-castle, essais]
 database: books
 sort:
   - property: Rating
-    order: descending
+    direction: descending
 order: [essais, the-castle]
 ```
 

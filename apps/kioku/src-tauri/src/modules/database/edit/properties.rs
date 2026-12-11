@@ -143,15 +143,19 @@ pub fn remove(doc: &mut Hash, title: &str, name: &str) -> Result<(), String> {
     return Ok(());
 }
 
-/// The index of the property `name` in `properties:`
-fn index(doc: &Hash, title: &str, name: &str) -> Result<usize, String> {
-    let found = match doc.get(&string("properties")) {
+/// The index of the property `name` in `properties:`, `None` without it
+pub(super) fn find(doc: &Hash, name: &str) -> Option<usize> {
+    return match doc.get(&string("properties")) {
         Some(Yaml::Array(items)) => items.iter().position(|item| {
             return matches!(item, Yaml::Hash(h) if h.get(&string("name")).and_then(Yaml::as_str) == Some(name));
         }),
         _ => None,
     };
-    return found.ok_or_else(|| format!("{title} has no property {name}."));
+}
+
+/// The index of the property `name` of the database `title`, which refuses without it
+fn index(doc: &Hash, title: &str, name: &str) -> Result<usize, String> {
+    return find(doc, name).ok_or_else(|| format!("{title} has no property {name}."));
 }
 
 fn check_free(doc: &Hash, title: &str, name: &str) -> Result<(), String> {
@@ -190,7 +194,7 @@ fn format_family(kind: PropertyType) -> Option<bool> {
 }
 
 /// A new type for the property, taking out the settings it doesn't read and carrying its options over
-fn retype(item: &mut Hash, kind: PropertyType) {
+pub(super) fn retype(item: &mut Hash, kind: PropertyType) {
     let previous = type_of(item);
     let options = options_of(item);
     set_key(item, "type", Some(word(kind)), PROPERTY_KEYS);
@@ -231,6 +235,18 @@ fn retype(item: &mut Hash, kind: PropertyType) {
     } else if kind == PropertyType::Status && options.is_empty() {
         set_options(item, kind, &default_status_options());
     }
+}
+
+/// `option` added at the end of the property's options
+pub(super) fn add_option(item: &mut Hash, option: &str) {
+    let mut options = options_of(item);
+    options.push(PropertyOption {
+        name: option.to_string(),
+        group: None,
+        color: None,
+    });
+    let kind = type_of(item).unwrap_or(PropertyType::Select);
+    set_options(item, kind, &options);
 }
 
 fn apply_settings(item: &mut Hash, settings: &BTreeMap<Setting, Option<String>>) {

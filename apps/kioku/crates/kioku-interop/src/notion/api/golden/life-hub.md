@@ -60,7 +60,7 @@ tabs:
             in_group: doing
     sort:
       - property: Due
-        order: descending
+        direction: descending
     group_by:
       property: Status
       hide_empty: false

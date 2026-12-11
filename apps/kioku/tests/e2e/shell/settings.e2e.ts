@@ -263,7 +263,7 @@ test.describe('settings', () => {
 	});
 
 	test('should name the workspace in kioku.yaml', async ({ page, workspace }) => {
-		await workspace.write('kioku.yaml', 'format: 1\n# By hand\nfavorites:\n  - Welcome.md\n');
+		await workspace.write('kioku.yaml', 'format: 1\n# By hand\nfavorites:\n  - Welcome\n');
 		workspace.commit();
 		await workspace.open(page);
 
@@ -276,7 +276,7 @@ test.describe('settings', () => {
 
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
-			.toBe('format: 1\n# By hand\nfavorites:\n  - Welcome.md\nname: Garden notes\n');
+			.toBe('format: 1\n# By hand\nfavorites:\n  - Welcome\nname: Garden notes\n');
 		await expect(sidebar(page).getByRole('button', { name: 'Garden notes' })).toBeVisible();
 	});
 

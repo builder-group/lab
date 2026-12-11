@@ -115,10 +115,11 @@ struct View {
     kind: Option<String>,
     /// Filters by property, see the workspace format's Views
     filter: Option<Value>,
-    sort: Option<Value>,
-    group_by: Option<Value>,
-    /// Groups inside each group, Notion's Sub-group, in `group_by`'s forms
-    sub_group: Option<Value>,
+    /// What the rows sort by, in order
+    sort: Option<Vec<Sort>>,
+    group_by: Option<GroupBy>,
+    /// Groups inside each group by a second property, Notion's Sub-group
+    sub_group_by: Option<GroupBy>,
     /// The date property a calendar or timeline places its rows by
     date: Option<String>,
     /// The date property a timeline's rows end at, where `date` isn't a range
@@ -142,6 +143,44 @@ struct View {
     /// What a gallery's card shows
     preview: Option<String>,
     card_size: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Sort {
+    /// A property's name, or `title`
+    property: String,
+    /// Ascending without it
+    direction: Option<Direction>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum Direction {
+    Ascending,
+    Descending,
+}
+
+/// A grouping: a property's name, or the property with how its groups show
+#[derive(Deserialize, JsonSchema)]
+#[serde(untagged)]
+enum GroupBy {
+    Name(String),
+    Full(Grouping),
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Grouping {
+    property: String,
+    /// Whether groups without rows are left out
+    hide_empty: Option<bool>,
+    /// The groups left out, `null` for rows without a value
+    hide: Option<Vec<Value>>,
+    /// Groups by name rather than in option order
+    sort: Option<Direction>,
+    /// `false` shows a board's columns without their options' colors
+    colors: Option<bool>,
 }
 
 /// A view's `type:`, one of `ViewType`'s layouts or one Kioku keeps and shows as a table
@@ -205,24 +244,13 @@ pub struct SettingsFile {
     format: Option<u32>,
     /// The workspace's name, in place of its folder's
     name: Option<String>,
-    /// Pages by file path and databases by folder, in the sidebar's order
+    /// Pages and databases by path, without `.md`, in the sidebar's order
     favorites: Option<Vec<String>>,
     /// The top level's names in the order the sidebar shows them
     order: Option<Vec<String>>,
-    /// The type of each property of pages outside a database, by name
-    properties: Option<BTreeMap<String, PlainType>>,
-}
-
-/// A type, or a type with a select's or multi-select's options
-#[derive(Deserialize, JsonSchema)]
-#[serde(untagged)]
-enum PlainType {
-    Kind(PropertyKind),
-    Full {
-        #[serde(rename = "type")]
-        kind: PropertyKind,
-        options: Option<Vec<OptionEntry>>,
-    },
+    /// The types of the properties of pages outside a database, which are those that need no database
+    #[serde(default)]
+    properties: Vec<Property>,
 }
 
 /// The committed schemas, by file name in `crates/kioku-format/schemas/`

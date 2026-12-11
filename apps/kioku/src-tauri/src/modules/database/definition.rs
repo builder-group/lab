@@ -10,7 +10,7 @@ use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::{Schema, Schemas, StatusGroup};
 pub use kioku_format::database::{
     option_colors, CardSize, DateFormat, GroupSort, NumberFormat, OpenPagesIn, OptionColor, Period,
-    PropertyType, Weekday, COVER_POSITION_KEY,
+    PropertyType, SortDirection, Weekday, COVER_POSITION_KEY,
 };
 use kioku_format::database::{
     OPTION_KEYS, PAGE_KEYS, PROPERTY_KEYS, REPEAT_KEYS, TEMPLATE_KEYS, TOP_KEYS, VIEW_KEYS,
@@ -152,38 +152,18 @@ impl DatabaseProperty {
     }
 }
 
-/// The workspace's types of the properties of pages outside a database, `properties:` of `kioku.yaml`, each
-/// `Name: type` or `Name: { type, options }`, read like a database's properties. An entry of a type such a page
-/// can't have, or that doesn't read, is left out.
+/// The workspace's types of the properties of pages outside a database, `properties:` of `kioku.yaml`, a list read as
+/// a database's. An entry of a type such a page can't have, or that doesn't read, is left out.
 pub fn plain_types(settings: &str) -> Vec<DatabaseProperty> {
     let Ok(docs) = YamlLoader::load_from_str(settings) else {
         return Vec::new();
     };
-    let Some(Yaml::Hash(entries)) = docs.first().map(|doc| &doc["properties"]) else {
+    let Some(doc) = docs.first() else {
         return Vec::new();
     };
-    let mut ignored = Vec::new();
-    return entries
-        .iter()
-        .enumerate()
-        .filter_map(|(i, (key, entry))| {
-            let name = yaml::scalar_text(key)?;
-            let mut item = match entry {
-                Yaml::Hash(item) => item.clone(),
-                Yaml::String(kind) => {
-                    let mut item = yaml_rust2::yaml::Hash::new();
-                    item.insert(Yaml::String("type".into()), Yaml::String(kind.clone()));
-                    item
-                }
-                _ => return None,
-            };
-            item.insert(Yaml::String("name".into()), Yaml::String(name));
-            let property = read_property(&Yaml::Hash(item), i, &mut ignored)?;
-            return PropertyType::PLAIN
-                .contains(&property.kind)
-                .then_some(property);
-        })
-        .collect();
+    let mut properties = read_properties(doc, &mut Vec::new());
+    properties.retain(|property| PropertyType::PLAIN.contains(&property.kind));
+    return properties;
 }
 
 /// A saved way to look at a database: which rows show, in what order and how
@@ -202,9 +182,9 @@ pub struct DatabaseView {
     pub sorts: Vec<ViewSort>,
     #[specta(optional)]
     pub group_by: Option<ViewGroupBy>,
-    /// Groups inside each group by a second property, Notion's Sub-group, `sub_group:`; read only with `group_by`
+    /// Groups inside each group by a second property, Notion's Sub-group, `sub_group_by:`; read only with `group_by`
     #[specta(optional)]
-    pub sub_group: Option<ViewGroupBy>,
+    pub sub_group_by: Option<ViewGroupBy>,
     /// Shown properties in order, on each card in a board or gallery; all when missing
     #[specta(optional)]
     pub columns: Option<Vec<String>>,
@@ -250,7 +230,7 @@ impl DatabaseView {
             groups: None,
             sorts: Vec::new(),
             group_by: None,
-            sub_group: None,
+            sub_group_by: None,
             columns: None,
             order: None,
             wrap: None,
@@ -302,7 +282,7 @@ pub enum ViewFilterNode {
 pub struct ViewSort {
     /// A property name, or `title` for the page title
     pub property: String,
-    pub descending: bool,
+    pub direction: SortDirection,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
@@ -317,7 +297,7 @@ pub struct ViewGroupBy {
     pub hide_empty: Option<bool>,
     /// Group values a board leaves out of its columns, `null` for rows without a value
     #[specta(optional, type = Option<Vec<specta_typescript::Unknown>>)]
-    pub hidden: Option<Vec<Value>>,
+    pub hide: Option<Vec<Value>>,
     /// `sort:`, groups in option order when missing
     #[specta(optional)]
     pub sort: Option<GroupSort>,
@@ -477,21 +457,7 @@ pub fn parse(text: &str) -> Definition {
     let json = yaml::to_json(text).unwrap_or(Value::Null);
     unknown_keys(top, TOP_KEYS, "database.yaml", &mut out.diagnostics);
 
-    match &doc["properties"] {
-        Yaml::Array(items) => {
-            for (i, item) in items.iter().enumerate() {
-                if let Some(property) = read_property(item, i, &mut out.diagnostics) {
-                    out.properties.push(property);
-                }
-            }
-        }
-        Yaml::BadValue | Yaml::Null => {}
-        _ => out.diagnostics.push(problem(
-            DiagnosticKind::Property,
-            "`properties:` is a list such as `- name: Status`, so it is left out".to_string(),
-        )),
-    }
-
+    out.properties = read_properties(&doc, &mut out.diagnostics);
     out.page = read_page(&doc["page"], &mut out.diagnostics);
 
     match &doc["views"] {
@@ -586,6 +552,25 @@ fn unknown_keys(
             unknown.join(", ")
         ),
     ));
+}
+
+/// The properties in `properties:` of `doc`, a `database.yaml` or `kioku.yaml`, in order
+fn read_properties(doc: &Yaml, diagnostics: &mut Vec<Diagnostic>) -> Vec<DatabaseProperty> {
+    return match &doc["properties"] {
+        Yaml::Array(items) => items
+            .iter()
+            .enumerate()
+            .filter_map(|(i, item)| read_property(item, i, diagnostics))
+            .collect(),
+        Yaml::BadValue | Yaml::Null => Vec::new(),
+        _ => {
+            diagnostics.push(problem(
+                DiagnosticKind::Property,
+                "`properties:` is a list such as `- name: Status`, so it is left out".to_string(),
+            ));
+            Vec::new()
+        }
+    };
 }
 
 fn read_property(
@@ -756,7 +741,7 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
         view.sorts = sorts.iter().filter_map(read_sort).collect();
     }
     view.group_by = read_group(item.get("group_by"));
-    view.sub_group = read_group(item.get("sub_group"));
+    view.sub_group_by = read_group(item.get("sub_group_by"));
     if let Some(Value::Array(titles)) = item.get("order") {
         view.order = Some(
             titles
@@ -838,33 +823,36 @@ pub fn has_unread_filter(view: &Value) -> bool {
 /// A view's sort, `None` for an entry that names no property
 pub fn read_sort(sort: &Value) -> Option<ViewSort> {
     let property = sort.get("property")?.as_str()?.to_string();
-    let descending = sort.get("order").and_then(Value::as_str) == Some("descending")
-        || sort.get("descending") == Some(&Value::Bool(true));
+    let direction = sort
+        .get("direction")
+        .and_then(Value::as_str)
+        .and_then(SortDirection::parse)
+        .unwrap_or(SortDirection::Ascending);
     return Some(ViewSort {
         property,
-        descending,
+        direction,
     });
 }
 
-/// A view's `group_by:` or `sub_group:`: `Status` is short for `{ property: Status }`, and `none` groups by nothing
+/// A view's `group_by:` or `sub_group_by:`: `Status` is short for `{ property: Status }`, and `none` groups by nothing
 fn read_group(value: Option<&Value>) -> Option<ViewGroupBy> {
     let group = match value {
         Some(Value::String(property)) => Some(ViewGroupBy {
             property: property.clone(),
             hide_empty: None,
-            hidden: None,
+            hide: None,
             sort: None,
             colors: None,
         }),
         Some(Value::Object(group)) => group.get("property").and_then(Value::as_str).map(|p| {
-            let hidden = match group.get("hidden") {
+            let hide = match group.get("hide") {
                 Some(Value::Array(values)) => Some(values.clone()),
                 _ => None,
             };
             return ViewGroupBy {
                 property: p.to_string(),
                 hide_empty: group.get("hide_empty").and_then(Value::as_bool),
-                hidden,
+                hide,
                 sort: group
                     .get("sort")
                     .and_then(Value::as_str)
@@ -1400,11 +1388,11 @@ mod tests {
             panic!("{:?}", watching.groups);
         };
         assert!(matches!(&any[0], ViewFilterNode::Condition(f) if f.op == FilterOp::OnOrAfter));
-        assert!(watching.sorts[0].descending);
+        assert_eq!(watching.sorts[0].direction, SortDirection::Descending);
         let group_by = ViewGroupBy {
             property: "Tags".into(),
             hide_empty: Some(true),
-            hidden: None,
+            hide: None,
             sort: None,
             colors: None,
         };
@@ -1421,11 +1409,8 @@ mod tests {
         assert_eq!(undated.group_by, None);
         let board = &films.views[2];
         assert_eq!(board.kind, Some(ViewType::Board));
-        let hidden = board.group_by.as_ref().and_then(|g| g.hidden.clone());
-        assert_eq!(
-            hidden,
-            Some(vec![Value::String("Done".into()), Value::Null])
-        );
+        let hide = board.group_by.as_ref().and_then(|g| g.hide.clone());
+        assert_eq!(hide, Some(vec![Value::String("Done".into()), Value::Null]));
         assert_eq!(board.columns, Some(vec!["Rating".to_string()]));
         assert_eq!(board.order, Some(vec!["Arrival".into(), "Heat".into()]));
         assert_eq!(films.default_template.as_deref(), Some("Film"));
@@ -1555,7 +1540,7 @@ mod tests {
                 .unwrap();
         };
         let sorted = edit(
-            serde_json::json!({ "kind": "setView", "name": "Map", "patch": { "sorts": [{ "property": "When", "descending": false }] } }),
+            serde_json::json!({ "kind": "setView", "name": "Map", "patch": { "sorts": [{ "property": "When", "direction": "ascending" }] } }),
         );
         assert!(sorted.contains("    type: acme.map\n"), "{sorted}");
         assert!(sorted.contains("    zoom: 3\n"), "{sorted}");
@@ -1571,10 +1556,10 @@ mod tests {
         let views = messages(&films, DiagnosticKind::View);
         let named: Vec<Option<&str>> = views.iter().map(|(view, _)| *view).collect();
         assert_eq!(named, [Some("Shuffled"), Some("Hand order")], "{views:?}");
-        assert!(views[0].1.contains("`hidden`"), "{}", views[0].1);
+        assert!(views[0].1.contains("`hide`"), "{}", views[0].1);
         assert!(views[1].1.contains("`order`"), "{}", views[1].1);
         // What doesn't read is left out, and the view shows with the rest
-        assert_eq!(films.views[0].group_by.as_ref().unwrap().hidden, None);
+        assert_eq!(films.views[0].group_by.as_ref().unwrap().hide, None);
         assert_eq!(films.views[1].order, None);
         assert_eq!(films.views[2].kind, Some(ViewType::Board));
     }
@@ -1703,7 +1688,7 @@ mod tests {
     #[test]
     fn plain_types_read_kioku_yamls_properties_of_the_types_a_page_can_have() {
         let types = plain_types(
-            "properties:\n  Due: date\n  Mood: { type: select, options: [Good, { name: Bad, color: red }] }\n  Owner: relation\n  Odd: 3\n",
+            "properties:\n  - { name: Due, type: date }\n  - name: Mood\n    type: select\n    options: [Good, { name: Bad, color: red }]\n  - { name: Owner, type: relation }\n  - Odd\n",
         );
 
         let read: Vec<(&str, PropertyType)> =

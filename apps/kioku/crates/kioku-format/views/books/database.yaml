@@ -37,7 +37,7 @@ views:
         is: Read
     sort:
       - property: Pages
-        order: descending
+        direction: descending
   - name: Shelf
     group_by:
       property: Status

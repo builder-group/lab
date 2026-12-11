@@ -60,7 +60,7 @@ function describeSort(sort: TSort, properties: TProperty[]): string {
 				: type == null || type === 'text' || type === 'url' || type === 'email'
 					? ['A → Z', 'Z → A']
 					: ['ascending', 'descending'];
-	return `${columnName(sort.property)}, ${sort.descending ? descending : ascending}`;
+	return `${columnName(sort.property)}, ${sort.direction === 'descending' ? descending : ascending}`;
 }
 
 /**
@@ -89,7 +89,7 @@ function viewParts(
 		words.push(`sorted by ${sorts.map((s) => describeSort(s, properties)).join(', then ')}`);
 	}
 	if (parts.has('group')) {
-		const hidden = (view.groupBy?.hidden ?? []).map((v) =>
+		const hidden = (view.groupBy?.hide ?? []).map((v) =>
 			v == null ? `no ${view.groupBy?.property ?? 'value'}` : String(v)
 		);
 		const hiding =

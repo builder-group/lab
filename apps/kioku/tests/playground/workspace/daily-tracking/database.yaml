@@ -58,4 +58,4 @@ views:
         is: true
     sort:
       - property: Steps
-        order: descending
+        direction: descending

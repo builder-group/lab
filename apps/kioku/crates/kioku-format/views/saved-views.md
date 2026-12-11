@@ -37,7 +37,7 @@ database: books
 view: Read
 sort:
   - property: title
-    order: ascending
+    direction: ascending
 ```
 
 - [[books/frankenstein]]

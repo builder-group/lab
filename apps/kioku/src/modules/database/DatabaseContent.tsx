@@ -184,7 +184,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	}
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
-	const subGroupName = view.subGroup?.property ?? '';
+	const subGroupName = view.subGroupBy?.property ?? '';
 	const subGroupProperty = properties.find((p) => p.name === subGroupName);
 	const addRow = (
 		group: RowGroup | null = null,

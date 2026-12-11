@@ -9,6 +9,7 @@ use crate::modules::database::formula::number_json;
 use crate::modules::database::schema::{Kind, RollupFunction, Schema, Schemas, StatusGroup};
 use crate::modules::index::{self, created, sql};
 use chrono::{Local, NaiveDate};
+pub use kioku_format::database::SortDirection;
 use kioku_format::names::fold;
 use kioku_format::title::{Days, TITLE_KEY};
 use kioku_format::views::THIS_PAGE;
@@ -40,7 +41,7 @@ pub struct RowQuery {
     /// `group_by`.
     #[serde(default)]
     #[specta(optional)]
-    pub sub_group: Option<GroupBy>,
+    pub sub_group_by: Option<GroupBy>,
     /// Rows' file names in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
     /// order, and the rest after them. Sorts come before it.
     #[serde(default)]
@@ -135,7 +136,7 @@ pub enum FilterOp {
 pub struct Sort {
     /// Property name, or `None` for the page title
     pub property: Option<String>,
-    pub descending: bool,
+    pub direction: SortDirection,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, specta::Type)]
@@ -145,10 +146,10 @@ pub struct GroupBy {
     pub property: Option<String>,
     #[serde(default)]
     pub hide_empty: bool,
-    /// Groups by their text, A to Z or with `true` Z to A, instead of in option order
+    /// Groups by their text, A to Z or Z to A, instead of in option order
     #[serde(default)]
     #[specta(optional)]
-    pub descending: Option<bool>,
+    pub sort: Option<SortDirection>,
 }
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
@@ -380,21 +381,25 @@ fn query_windows(
         None => None,
     };
     // Sub-groups only inside groups
-    let sub = match (&group, &query.sub_group) {
-        (Some(_), Some(sub_group)) => plan
-            .group_key(&sub_group.property, "in_sub")
-            .map(|key| (sub_group, key)),
+    let sub = match (&group, &query.sub_group_by) {
+        (Some(_), Some(sub_group_by)) => plan
+            .group_key(&sub_group_by.property, "in_sub")
+            .map(|key| (sub_group_by, key)),
         _ => None,
     };
     let group_args = plan.args.len();
     let mut order = Vec::new();
     for (group_by, GroupKey { key, .. }) in group.iter().chain(&sub) {
         // Groups in option order, or by their text when the view sorts its groups
-        let options = match group_by.descending {
+        let options = match group_by.sort {
             None => plan.options(&group_by.property),
             Some(_) => None,
         };
-        order.extend(plan.order_by(key, options.as_deref(), group_by.descending == Some(true)));
+        order.extend(plan.order_by(
+            key,
+            options.as_deref(),
+            group_by.sort.unwrap_or(SortDirection::Ascending),
+        ));
     }
     for sort in &query.sorts {
         order.extend(plan.sort_sql(sort));
@@ -485,9 +490,9 @@ fn query_windows(
                 };
             };
             let mut groups = order_groups(by_group, kind.as_ref(), group_by, title_of);
-            let sub_groups = sub.as_ref().map(|(sub_group, sub)| {
+            let sub_groups = sub.as_ref().map(|(sub_group_by, sub)| {
                 let order = |counted: Vec<(Value, u32)>| {
-                    return order_groups(counted, sub.kind.as_ref(), sub_group, title_of);
+                    return order_groups(counted, sub.kind.as_ref(), sub_group_by, title_of);
                 };
                 for group in &mut groups {
                     let inside = counted
@@ -1163,18 +1168,26 @@ impl Plan<'_, '_> {
             let key = format!(
                 "(SELECT titles FROM temp.related r WHERE r.id = pages.id AND r.property = {name})"
             );
-            return self.order_by(&key, None, sort.descending);
+            return self.order_by(&key, None, sort.direction);
         }
         let Some(field) = self.field(&sort.property) else {
             return vec![];
         };
         let options = field.kind().and_then(Kind::options);
-        return self.order_by(&field.key(), options.as_deref(), sort.descending);
+        return self.order_by(&field.key(), options.as_deref(), sort.direction);
     }
 
     /// Select and status sort by option order. Empty values go last in either direction, like Notion.
-    fn order_by(&mut self, key: &str, options: Option<&[String]>, descending: bool) -> Vec<String> {
-        let direction = if descending { "DESC" } else { "ASC" };
+    fn order_by(
+        &mut self,
+        key: &str,
+        options: Option<&[String]>,
+        direction: SortDirection,
+    ) -> Vec<String> {
+        let direction = match direction {
+            SortDirection::Ascending => "ASC",
+            SortDirection::Descending => "DESC",
+        };
         let order = match options {
             Some(options) if !options.is_empty() => {
                 let cases: Vec<String> = options
@@ -1375,7 +1388,7 @@ fn order_groups(
         groups: None,
     }));
     // A sorted grouping orders the groups by their text, rows without a value still last
-    if let Some(descending) = by.descending {
+    if let Some(direction) = by.sort {
         let text = |g: &RowGroup| -> String {
             return match &g.value {
                 Value::String(s) => kioku_format::text::fold(s),
@@ -1383,7 +1396,7 @@ fn order_groups(
             };
         };
         groups.sort_by_key(text);
-        if descending {
+        if direction == SortDirection::Descending {
             groups.reverse();
         }
     }
@@ -1478,7 +1491,7 @@ mod tests {
             filters: serde_json::from_value(filters).unwrap(),
             sorts: vec![],
             group_by: None,
-            sub_group: None,
+            sub_group_by: None,
             offset: 0,
             limit: 100,
             order: None,
@@ -1660,7 +1673,7 @@ mod tests {
         let mut by_progress = query("goal-outcomes", above);
         by_progress.sorts = vec![Sort {
             property: Some("Progress".into()),
-            descending: true,
+            direction: SortDirection::Descending,
         }];
         let page = run(&mut conn, dir.path(), &by_progress);
         assert_eq!(
@@ -1899,7 +1912,7 @@ mod tests {
         projects.group_by = Some(GroupBy {
             property: Some("Stage".into()),
             hide_empty: true,
-            descending: Some(true),
+            sort: Some(SortDirection::Descending),
         });
         let page = run(&mut conn, dir.path(), &projects);
         let groups: Vec<String> = page
@@ -1932,7 +1945,7 @@ mod tests {
         office.group_by = Some(GroupBy {
             property: Some("Bundle".into()),
             hide_empty: false,
-            descending: None,
+            sort: None,
         });
         let page = run(&mut conn, dir.path(), &office);
         let groups: Vec<(Value, u32)> = page
@@ -1957,7 +1970,7 @@ mod tests {
         home.group_by = Some(GroupBy {
             property: Some("Bundle".into()),
             hide_empty: true,
-            descending: None,
+            sort: None,
         });
         let page = run(&mut conn, dir.path(), &home);
         assert_eq!(
@@ -1975,7 +1988,7 @@ mod tests {
         stages.group_by = Some(GroupBy {
             property: Some("Stage".into()),
             hide_empty: false,
-            descending: None,
+            sort: None,
         });
         // Every project has a stage, so no empty "No Stage", while a select keeps its empty "No Bundle"
         let page = run(&mut conn, dir.path(), &stages);
@@ -1986,7 +1999,7 @@ mod tests {
         habits.group_by = Some(GroupBy {
             property: Some("Bundle".into()),
             hide_empty: false,
-            descending: None,
+            sort: None,
         });
         let page = run(&mut conn, dir.path(), &habits);
         assert!(page.groups.unwrap().last().unwrap().value.is_null());
@@ -1999,12 +2012,12 @@ mod tests {
         habits.group_by = Some(GroupBy {
             property: Some("Frequency".into()),
             hide_empty: false,
-            descending: None,
+            sort: None,
         });
-        habits.sub_group = Some(GroupBy {
+        habits.sub_group_by = Some(GroupBy {
             property: Some("Time of Day".into()),
             hide_empty: true,
-            descending: None,
+            sort: None,
         });
         let page = run(&mut conn, dir.path(), &habits);
         assert_eq!(
@@ -2058,7 +2071,7 @@ mod tests {
         projects.group_by = Some(GroupBy {
             property: Some("Goal Outcome".into()),
             hide_empty: true,
-            descending: None,
+            sort: None,
         });
         let page = run(&mut conn, dir.path(), &projects);
         let groups = page.groups.unwrap();
@@ -2076,7 +2089,7 @@ mod tests {
         stages.group_by = Some(GroupBy {
             property: Some("Stage".into()),
             hide_empty: true,
-            descending: None,
+            sort: None,
         });
         let page = run(&mut conn, dir.path(), &stages);
         assert!(page.groups.unwrap().iter().all(|g| g.title.is_none()));
@@ -2100,7 +2113,7 @@ mod tests {
         projects.group_by = Some(GroupBy {
             property: Some("Goal Outcome".into()),
             hide_empty: true,
-            descending: None,
+            sort: None,
         });
         let page = run(&mut conn, dir.path(), &projects);
         let mut rows = page.rows.iter();
@@ -2144,7 +2157,7 @@ mod tests {
         people.group_by = Some(GroupBy {
             property: Some("Tags".into()),
             hide_empty: true,
-            descending: None,
+            sort: None,
         });
         let page = run(&mut conn, dir.path(), &people);
         let mut rows = page.rows.iter();
@@ -2174,7 +2187,7 @@ mod tests {
         home.group_by = Some(GroupBy {
             property: Some("Bundle".into()),
             hide_empty: true,
-            descending: None,
+            sort: None,
         });
         let all = run(&mut conn, dir.path(), &home);
         home.offset = 2;
@@ -2197,7 +2210,7 @@ mod tests {
         column.group_by = Some(GroupBy {
             property: Some("Bundle".into()),
             hide_empty: false,
-            descending: None,
+            sort: None,
         });
         // A board's columns, windows of one query, and another query between them
         let windows = [(0, 2), (3, 2), (1, 0), (5, 50)];
@@ -2267,7 +2280,7 @@ mod tests {
         projects.group_by = Some(GroupBy {
             property: Some("Stage".into()),
             hide_empty: true,
-            descending: None,
+            sort: None,
         });
         let by_title = run(&mut conn, dir.path(), &projects);
         let by_title = titles(&by_title);
@@ -2288,7 +2301,7 @@ mod tests {
         // A sort comes before it
         projects.sorts =
             vec![
-                serde_json::from_value(json!({ "property": "Hours", "descending": false }))
+                serde_json::from_value(json!({ "property": "Hours", "direction": "ascending" }))
                     .unwrap(),
             ];
         let sorted = run(&mut conn, dir.path(), &projects);
@@ -2298,7 +2311,7 @@ mod tests {
         projects.group_by = None;
         projects.sorts =
             vec![
-                serde_json::from_value(json!({ "property": "Stage", "descending": false }))
+                serde_json::from_value(json!({ "property": "Stage", "direction": "ascending" }))
                     .unwrap(),
             ];
         let tied = run(&mut conn, dir.path(), &projects);
@@ -2358,11 +2371,11 @@ mod tests {
         topic("Compost", "Areas: [\"[[areas/a-garden]]\"]\n");
         topic("Loose", "");
 
-        let sorted = |conn: &mut Connection, descending: bool| -> Vec<String> {
+        let sorted = |conn: &mut Connection, direction: SortDirection| -> Vec<String> {
             let mut topics = query("topics", json!([]));
             topics.sorts = vec![Sort {
                 property: Some("Areas".into()),
-                descending,
+                direction,
             }];
             let page = run(conn, dir.path(), &topics);
             return titles(&page).into_iter().map(String::from).collect();
@@ -2370,11 +2383,11 @@ mod tests {
         // Rows linking only Craft before the one linking Craft and Garden, ties in the order they were made, rows
         // without a link last
         assert_eq!(
-            sorted(&mut conn, false),
+            sorted(&mut conn, SortDirection::Ascending),
             ["Woodwork", "Pottery", "Knitting", "Compost", "Loose"]
         );
         assert_eq!(
-            sorted(&mut conn, true),
+            sorted(&mut conn, SortDirection::Descending),
             ["Compost", "Knitting", "Woodwork", "Pottery", "Loose"]
         );
     }
@@ -2559,7 +2572,7 @@ mod tests {
         let mut all = query("log", json!([]));
         all.sorts = vec![Sort {
             property: Some("Note".into()),
-            descending: true,
+            direction: SortDirection::Descending,
         }];
         all.group_by = None;
         let page = run(&mut conn, dir.path(), &all);
@@ -2572,7 +2585,7 @@ mod tests {
         all.group_by = Some(GroupBy {
             property: Some("Note".into()),
             hide_empty: true,
-            descending: None,
+            sort: None,
         });
         let groups: Vec<(Value, Option<String>)> = run(&mut conn, dir.path(), &all)
             .groups

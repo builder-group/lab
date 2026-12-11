@@ -119,7 +119,7 @@ views:
     type: board
     group_by:
       property: Size
-      hidden: [Default, null]
+      hide: [Default, null]
       sort: descending
       colors: false
     columns: [Count]
@@ -158,9 +158,9 @@ views:
         on_or_after: 2026-01-01
     sort:
       - property: Stage
-        order: ascending
+        direction: ascending
       - property: Count
-        order: descending
+        direction: descending
     columns: [Stage, Count, Tags, When]
   - name: Relative dates
     filter:
@@ -168,7 +168,7 @@ views:
         within: past_year
     sort:
       - property: When
-        order: descending
+        direction: descending
   - name: Empty values
     filter:
       - property: Size

@@ -227,7 +227,7 @@ export const RulePicker: React.FC<TRulePickerProps> = (props) => {
 					onDone();
 					views.updateView((v) => ({
 						...v,
-						sorts: [...v.sorts, { property: name, descending: false }]
+						sorts: [...v.sorts, { property: name, direction: 'ascending' }]
 					}));
 					chips.setIsHidden(false);
 					chips.setOpen('sort');
@@ -466,7 +466,8 @@ interface TChipRowProps {
 
 const SortIcon: React.FC<{ sorts: TSort[] }> = (props) => {
 	const only = props.sorts.length === 1 ? props.sorts[0] : null;
-	const Icon = only == null ? ArrowDownUpIcon : only.descending ? ArrowDownIcon : ArrowUpIcon;
+	const Icon =
+		only == null ? ArrowDownUpIcon : only.direction === 'descending' ? ArrowDownIcon : ArrowUpIcon;
 	return <Icon />;
 };
 
@@ -702,18 +703,14 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 						/>
 						<Select
 							kind="dropdown"
-							value={sort.descending ? 'descending' : 'ascending'}
+							value={sort.direction}
 							label="Sort direction"
 							options={[
 								{ value: 'ascending', label: ascending },
 								{ value: 'descending', label: descending }
 							]}
 							onValueChange={(direction) =>
-								setSorts(
-									sorts.map((s, j) =>
-										j === i ? { ...s, descending: direction === 'descending' } : s
-									)
-								)
+								setSorts(sorts.map((s, j) => (j === i ? { ...s, direction } : s)))
 							}
 							className="min-w-0 flex-1"
 						/>
@@ -740,7 +737,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 							exclude={sorts.map((s) => s.property)}
 							onPick={(name) => {
 								setIsAdding(false);
-								setSorts([...sorts, { property: name, descending: false }]);
+								setSorts([...sorts, { property: name, direction: 'ascending' }]);
 							}}
 						/>
 					</PopoverContent>
