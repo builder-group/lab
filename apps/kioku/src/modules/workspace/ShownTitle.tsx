@@ -35,7 +35,9 @@ export const ShownTitle: React.FC<{ path: string }> = (props) => {
 export function useTitleLine(path: string): TLine {
 	const workspace = useWorkspace();
 	const typed = useCompute(workspace.$titles, (titles) => titles[path], [path]);
-	const read = useFeatureState(workspace.tree.$fileTitles);
+	const read = useCompute(workspace.tree.$fileTitles, () => workspace.tree.writtenTitleOf(path), [
+		path
+	]);
 	// eslint-disable-next-line react-hooks/exhaustive-deps -- read again as either changes
 	return React.useMemo(() => workspace.titleLine(path), [workspace, path, typed, read]);
 }

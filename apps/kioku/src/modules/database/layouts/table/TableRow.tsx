@@ -5,7 +5,6 @@ import { cn } from '@/lib';
 import {
 	opensPage,
 	PageIcon,
-	ShownTitle,
 	useIsReadOnly,
 	useWorkspace,
 	type TOpenMode,
@@ -16,6 +15,7 @@ import { isComputedType, TITLE, type TProperty } from '../../database';
 import { PropertyField } from '../../properties/PropertyField';
 import { NewRow } from '../../rows/FootRow';
 import { NameEditor } from '../parts/NameEditor';
+import { RowName } from '../parts/RowName';
 import { BODY_ROW, CELL_LINE, FROZEN_CLEAR, frozenCell, WRAPPED_CELL } from './table-classes';
 import type { TCell, TEditing } from './TableGridCx';
 
@@ -151,7 +151,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 								)}
 							>
 								{hasPageIcon ? <PageIcon path={row.path} className="shrink-0" /> : null}
-								<ShownTitle path={row.path} />
+								<RowName path={row.path} />
 							</span>
 						</div>
 						{/*

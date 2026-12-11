@@ -44,6 +44,7 @@ import { carriedStyle, dropTarget, usePointerDrag, type TDragging } from '../../
 import { CardTitle } from '../parts/CardTitle';
 import { CardTools } from '../parts/CardTools';
 import { NewCard } from '../parts/NewCard';
+import { RowName } from '../parts/RowName';
 import { RowProperties } from '../parts/RowProperties';
 
 /**
@@ -1089,7 +1090,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				onRename={onRename}
 				onRenamed={() => setIsRenaming(false)}
 			>
-				{title}
+				{row.path.startsWith(NEW_CARD) ? title : <RowName path={row.path} />}
 			</CardTitle>
 			<RowProperties
 				folder={folder}

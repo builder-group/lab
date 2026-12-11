@@ -6,7 +6,6 @@ import { cn } from '@/lib';
 import {
 	opensPage,
 	PageIcon,
-	ShownTitle,
 	useWorkspace,
 	type TOpenMode,
 	type TOpenPress,
@@ -21,6 +20,7 @@ import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
 import { CardTools } from '../parts/CardTools';
 import { NameEditor } from '../parts/NameEditor';
 import { ROW_TEXT } from '../parts/row-text';
+import { RowName } from '../parts/RowName';
 import { RowProperties } from '../parts/RowProperties';
 
 /**
@@ -292,7 +292,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 			) : (
 				<span className="flex min-w-0 flex-1 items-center">
 					<span className="text-base-content label-fade font-medium">
-						<ShownTitle path={row.path} />
+						<RowName path={row.path} />
 					</span>
 					<CardTools place="line" onRename={() => setIsRenaming(true)} />
 				</span>

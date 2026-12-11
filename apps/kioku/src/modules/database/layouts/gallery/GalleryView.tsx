@@ -6,7 +6,6 @@ import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import {
 	coverStyle,
-	ShownTitle,
 	useIsReadOnly,
 	useWorkspace,
 	type TOpenPress,
@@ -19,6 +18,7 @@ import { GroupHeader, groupKey } from '../../rows/GroupHeader';
 import type { TRowSection } from '../../use-database';
 import { CardTitle } from '../parts/CardTitle';
 import { CardTools } from '../parts/CardTools';
+import { RowName } from '../parts/RowName';
 import { RowProperties } from '../parts/RowProperties';
 import { CardContentContext, type TCardContentRender } from './card-content';
 
@@ -166,7 +166,7 @@ const GalleryCard: React.FC<TGalleryCardProps> = (props) => {
 					onRename={onRename}
 					onRenamed={() => setIsRenaming(false)}
 				>
-					<ShownTitle path={row.path} />
+					<RowName path={row.path} />
 				</CardTitle>
 				<RowProperties
 					folder={folder}
