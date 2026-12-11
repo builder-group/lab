@@ -7,7 +7,7 @@ use super::{approvals, serve, AppInfo};
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use kioku_format::apps::{read_block_body, write_block_body};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::Path;
 
@@ -125,6 +125,8 @@ pub struct AppBlockData {
     /// The database it is connected to, `database:`, by folder
     pub database: Option<String>,
     /// Its other keys, the block's own data, `{}` when the body doesn't read
+    // Note: serde_json's `Value` sends the bindings' export into an endless loop, so it is `unknown` there
+    #[specta(type = specta_typescript::Unknown)]
     pub data: Value,
     /// Why the body doesn't read, when it doesn't
     pub problem: Option<String>,
@@ -149,6 +151,11 @@ pub fn read_app_block(root_path: String, source: String) -> Result<AppBlockData,
     });
 }
 
+/// A block's own data, a JSON object, `unknown` in the bindings, see `AppBlockData`
+#[derive(Debug, Clone, PartialEq, Deserialize, specta::Type)]
+#[serde(transparent)]
+pub struct AppData(#[specta(type = specta_typescript::Unknown)] pub Value);
+
 /// An app block's YAML body with its database and data, which the page then saves as any edit of the block
 #[tauri::command(async)]
 #[specta::specta]
@@ -156,10 +163,10 @@ pub fn with_app_block(
     root_path: String,
     source: String,
     database: Option<String>,
-    data: Value,
+    data: AppData,
 ) -> Result<String, KiokuError> {
     root(&root_path)?;
-    return write_block_body(&source, database.as_deref(), &data).map_err(KiokuError::invalid);
+    return write_block_body(&source, database.as_deref(), &data.0).map_err(KiokuError::invalid);
 }
 
 /// Adds what an app's frame logged to its log, which `kioku mcp`'s `app_logs` reads
@@ -296,7 +303,7 @@ mod tests {
             root_path,
             "database: daily\nhabit: Read\n".into(),
             Some("daily".into()),
-            serde_json::json!({ "habit": "Workout" }),
+            AppData(serde_json::json!({ "habit": "Workout" })),
         )
         .unwrap();
         assert_eq!(written, "database: daily\nhabit: Workout\n");

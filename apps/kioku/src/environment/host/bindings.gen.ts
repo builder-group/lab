@@ -594,6 +594,30 @@ export const commands = {
 	editEmbeddedView: (rootPath: string, path: string, anchor: string | null, view: number, base: string, edit: ViewBlockEdit) => typedError<null, KiokuError>(__TAURI_INVOKE("edit_embedded_view", { rootPath, path, anchor, view, base, edit })),
 	/**  A page's ` ```kioku.view ` block, `source` being its YAML, as the page shows it, see `view_blocks::read_checked` */
 	readViewBlock: (rootPath: string, source: string) => typedError<ViewBlock, KiokuError>(__TAURI_INVOKE("read_view_block", { rootPath, source })),
+	/**  Every app of the workspace, by id, as this device sees it */
+	listApps: (rootPath: string) => typedError<AppInfo[], KiokuError>(__TAURI_INVOKE("list_apps", { rootPath })),
+	/**
+	 *  Allows the app as it is now on this device, with `databases` it may use besides those allowed before. Only the
+	 *  person's click in the window calls it: an agent never allows an app.
+	 */
+	allowApp: (rootPath: string, id: string, databases: string[]) => typedError<AppInfo, KiokuError>(__TAURI_INVOKE("allow_app", { rootPath, id, databases })),
+	/**  Connects the app to a database the person picked in its block, allowing it that database and nothing else */
+	connectAppDatabase: (rootPath: string, id: string, database: string) => typedError<AppInfo, KiokuError>(__TAURI_INVOKE("connect_app_database", { rootPath, id, database })),
+	/**  Forgets what this device allowed the app, which then asks again */
+	revokeApp: (rootPath: string, id: string) => typedError<null, KiokuError>(__TAURI_INVOKE("revoke_app", { rootPath, id })),
+	/**
+	 *  The address the window frames the app's page `entry` at, one of its blocks' or views' pages, refused while the app
+	 *  has problems or waits for the person's Allow
+	 */
+	appFrameUrl: (rootPath: string, id: string, entry: string) => typedError<string, KiokuError>(__TAURI_INVOKE("app_frame_url", { rootPath, id, entry })),
+	/**  A request to the web the app makes through Kioku, to an origin it declares, while the person allows it */
+	appFetch: (rootPath: string, id: string, request: AppRequest) => typedError<AppResponse, KiokuError>(__TAURI_INVOKE("app_fetch", { rootPath, id, request })),
+	/**  An app block's YAML body read */
+	readAppBlock: (rootPath: string, source: string) => typedError<AppBlockData, KiokuError>(__TAURI_INVOKE("read_app_block", { rootPath, source })),
+	/**  An app block's YAML body with its database and data, which the page then saves as any edit of the block */
+	withAppBlock: (rootPath: string, source: string, database: string | null, data: AppData) => typedError<string, KiokuError>(__TAURI_INVOKE("with_app_block", { rootPath, source, database, data })),
+	/**  Adds what an app's frame logged to its log, which `kioku mcp`'s `app_logs` reads */
+	appLog: (rootPath: string, id: string, entries: AppLogEntry[]) => typedError<null, KiokuError>(__TAURI_INVOKE("app_log", { rootPath, id, entries })),
 	/**
 	 *  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`, titled `title`,
 	 *  the title as the person typed it
@@ -714,6 +738,7 @@ export const commands = {
 export const events = {
 	appClosing: makeEvent<AppClosing>("app-closing"),
 	appMenu: makeEvent<AppMenu>("app-menu"),
+	appsChanged: makeEvent<AppsChanged>("apps-changed"),
 	backupProgress: makeEvent<BackupProgress>("backup-progress"),
 	deviceSettingChanged: makeEvent<DeviceSettingChanged>("device-setting-changed"),
 	filesChanged: makeEvent<FilesChanged>("files-changed"),
@@ -760,6 +785,15 @@ export const VIEW_TYPES = ["table","board","list","gallery"] as const;
 export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","next_month","this_quarter","last_quarter","next_quarter","this_year","last_year","next_year","past_7_days","past_30_days","past_90_days","past_365_days","next_7_days","next_30_days","next_90_days","next_365_days"] as const;
 
 /* Types */
+/**  What an app may do with a connected database's rows */
+export type Access = 
+/**  Read its rows and properties */
+"read" | 
+/**  Change rows' properties */
+"update" | 
+/**  Add rows */
+"create";
+
 /**  A file added to a page: its workspace path, and how the page links it */
 export type AddedFile = {
 	path: string,
@@ -794,11 +828,141 @@ export type AgentSetup = {
 	json: string,
 };
 
+/**  A block an app adds, written ` ```<app id>.<name>@<version> ` with a YAML body */
+export type AppBlock = {
+	/**  Its name in the app, the identity's last part, `heatmap` */
+	name: string,
+	/**  The version of its body's format, 1 unless written */
+	version: number,
+	/**  What the `/` menu calls it */
+	label: string,
+	/**  What it shows, in a sentence */
+	description: string,
+	/**  A name from the editor's icon set */
+	icon: string | null,
+	/**  Words the `/` menu finds it by besides its label */
+	keywords: string[],
+	/**  The page it shows, relative to the app's folder */
+	entry: string,
+	/**  The key of the database shape it connects to */
+	database: string | null,
+	/**  Its height in pixels before its page tells its own */
+	height: number | null,
+	/**  Markdown holding the block as it is written */
+	examples: string[],
+};
+
+/**  An app block's YAML body as the window shows it */
+export type AppBlockData = {
+	/**  The database it is connected to, `database:`, by folder */
+	database: string | null,
+	/**  Its other keys, the block's own data, `{}` when the body doesn't read */
+	data: unknown,
+	/**  Why the body doesn't read, when it doesn't */
+	problem: string | null,
+};
+
 /**  Sent to a window on a close or quit, with the request id it answers through `closing_flushed` */
 export type AppClosing = number;
 
+/**  A block's own data, a JSON object, `unknown` in the bindings, see `AppBlockData` */
+export type AppData = unknown;
+
+/**  An app of the workspace as this device sees it */
+export type AppInfo = {
+	/**  Its folder's name, which its manifest's `id` must be */
+	id: string,
+	/**  `.kioku/apps/<id>`, workspace-relative */
+	folder: string,
+	/**  `None` when `app.yaml` is missing or isn't a YAML mapping */
+	manifest: Manifest | null,
+	/**  The manifest's name, else the id */
+	name: string,
+	/**  What is wrong with it: its manifest's problems, and entries its folder doesn't hold */
+	problems: Problem[],
+	/**  Its files as they are now, see `hash` */
+	hash: string,
+	approval: Approval,
+};
+
+/**  One line an app's frame logged */
+export type AppLogEntry = {
+	/**  `log`, `info`, `warn` or `error`, an uncaught error or a refused call included */
+	level: string,
+	message: string,
+	/**  When, in milliseconds since 1970 */
+	time: number | null,
+};
+
 /**  An app menu item that acts in the window, sent to it as an `app-menu` event */
 export type AppMenu = "new_page" | "new_tab" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_text_mode" | "next_tab" | "previous_tab" | "open_settings" | "close_workspace" | "find" | "show_shortcuts";
+
+/**  A request an app asks Kioku to make */
+export type AppRequest = {
+	url: string,
+	/**  `GET` without one, else `POST`, `PUT`, `PATCH` or `DELETE` */
+	method?: string | null,
+	headers?: { [key in string]: string } | null,
+	body?: string | null,
+};
+
+/**  What the web answered an app */
+export type AppResponse = {
+	status: number,
+	/**  By lowercase name */
+	headers: { [key in string]: string },
+	/**  The body as text */
+	body: string,
+};
+
+/**  A layout an app adds to a database's views, `type: <app id>.<name>` in `database.yaml` */
+export type AppView = {
+	/**  Its name in the app, `year` */
+	name: string,
+	/**  What the view menu calls it */
+	label: string,
+	/**  What it shows, in a sentence */
+	description: string | null,
+	/**  A name from the editor's icon set */
+	icon: string | null,
+	/**  The page it shows, relative to the app's folder */
+	entry: string,
+	/**  The key of the database shape it shows */
+	database: string,
+};
+
+/**  Whether an app runs on this device, or what it waits for */
+export type Approval = {
+	state: ApprovalState,
+	/**  Why it asks, while it does */
+	why: AskReason | null,
+	/**  The permissions not allowed yet, as `permission_keys` writes them: all of them before the first Allow */
+	newPermissions: string[],
+	/**  The databases, by folder, the person connected it to or allowed it on this device */
+	databases: string[],
+};
+
+export type ApprovalState = 
+/**  It asks for no permission, so it runs without asking */
+"needsNothing" | 
+/**  The person allowed it as it is now */
+"allowed" | 
+/**  It waits for the person's Allow */
+"asks";
+
+/**  Something changed under `.kioku/apps/`, the workspace's apps, which the window lists again */
+export type AppsChanged = {
+	/**  The workspace as the window opened it */
+	root: string,
+};
+
+export type AskReason = 
+/**  Never allowed on this device */
+"first" | 
+/**  It asks for permissions the person didn't allow */
+"widened" | 
+/**  Its files changed other than through Kioku since the person allowed it */
+"updated";
 
 /**  A page, or a database in its title, that links to another, once however many links it has */
 export type Backlink = {
@@ -1073,12 +1237,29 @@ export type DatabaseProperty = {
 	isReverse?: boolean | null,
 };
 
+/**  A shape of database an app works with, which a person connects a real database to */
+export type DatabaseShape = {
+	/**  The key blocks, views and permissions name it by, `days` */
+	key: string,
+	/**  What a person calls it, "Daily log" */
+	label: string,
+	/**  What it holds, in a sentence */
+	description: string | null,
+	/**  The property types a database needs at least one of each, such as `date` and `checkbox` */
+	properties: PropertyType[],
+};
+
 /**  A saved way to look at a database: which rows show, in what order and how */
 export type DatabaseView = {
 	name: string,
 	/**  `database:`, the database a linked view's view shows; a database's own views have none */
 	database?: string | null,
 	type?: ViewType | null,
+	/**
+	 *  A `type:` that isn't one of Kioku's layouts, such as an app's `example.habits.year`, which the view shows when
+	 *  the app is installed, and as a table otherwise; `kind` is then `None`
+	 */
+	otherType?: string | null,
 	/**  Rows must match every filter and every group */
 	filters: ViewFilter[],
 	/**  The filter's `any:` and `all:` items, nested to any depth */
@@ -1519,6 +1700,32 @@ export type Made = {
 	linked: string[],
 };
 
+/**  An app's manifest, as far as it reads */
+export type Manifest = {
+	/**  `owner.name`, an identity as a block's (body spec section 9.2), the name of the app's folder */
+	id: string,
+	/**  What a person calls it, "Habits" */
+	name: string,
+	/**  The app's own version, free text such as `0.1.0` */
+	version: string,
+	/**  What it does, in a sentence */
+	description: string,
+	/**  A name from the editor's icon set */
+	icon: string | null,
+	/**  Who made it */
+	author: string | null,
+	/**  The host API it was written for */
+	api: number,
+	/**  The shapes of database a person connects it to, in the order written */
+	databases: DatabaseShape[],
+	/**  The blocks it adds to pages */
+	blocks: AppBlock[],
+	/**  The layouts it adds to databases' views */
+	views: AppView[],
+	/**  What it may do, each with the developer's reason */
+	permissions: Permission[],
+};
+
 /**  What the window shows, which View's toggles and Find follow, see `set_menu_state` */
 export type MenuState = {
 	isSidebarShown: boolean,
@@ -1746,6 +1953,27 @@ export type Period =
 /**  Every year */
 "year";
 
+/**  What an app may do: work with a connected database, or reach a web origin */
+export type Permission = {
+	/**  A database's or the network's */
+	kind: PermissionKind,
+	/**  The database shape's key, for a database permission */
+	database: string | null,
+	/**  What it may do with that database's rows */
+	can: Access[],
+	/**  The origin, for a network permission, `https://api.open-meteo.com` */
+	network: string | null,
+	/**  Why, in the developer's words, shown when a person is asked */
+	reason: string,
+};
+
+/**  Which permission */
+export type PermissionKind = 
+/**  Rows of the database a person connects */
+"database" | 
+/**  Requests to a web origin, made by Kioku for the app */
+"network";
+
 /**  A stretch of a file's change in order: unchanged text, or a changed part */
 export type Piece = { kind: "same"; text: string; 
 /**  Unchanged frontmatter, which the review doesn't show as text */
@@ -1759,6 +1987,14 @@ export type PlacedEntry = {
 
 /**  What a preview is for: a mention needs the title only, a bookmark its image and icon, an embed its poster */
 export type PreviewFor = "mention" | "bookmark" | "embed";
+
+/**  Something wrong with a manifest: the field, such as `permissions[1].network`, and what to do, in a sentence or two */
+export type Problem = {
+	/**  Where, such as `permissions[1].network`, or `app.yaml` for the whole file */
+	field: string,
+	/**  What is wrong and how to fix it */
+	message: string,
+};
 
 /**
  *  Properties to change: values to set, where `null` removes, names to remove, names to keep with no value, written
@@ -2377,6 +2613,11 @@ export type ViewPatch = {
 	/**  The database a linked view's view shows */
 	database?: string | null,
 	type?: ViewType | null,
+	/**
+	 *  A layout of an app's, `<app id>.<view name>`, written as the view's `type:` in place of Kioku's own; `null`
+	 *  takes it out, back to a table
+	 */
+	otherType?: string | null,
 	filters?: ViewFilter[] | null,
 	groups?: FilterGroup[] | null,
 	sorts?: ViewSort[] | null,

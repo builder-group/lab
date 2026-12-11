@@ -783,6 +783,22 @@ mod tests {
         }
 
         #[test]
+        fn tells_of_changes_to_the_workspaces_apps() {
+            let (dir, _root, receiver) = watched();
+            let app = dir.path().join(".kioku/apps/example.hello");
+            fs::create_dir_all(&app).unwrap();
+            fs::write(app.join("app.yaml"), "id: example.hello\n").unwrap();
+            fs::create_dir_all(dir.path().join(".other")).unwrap();
+            fs::write(dir.path().join(".other/x.md"), "Hidden\n").unwrap();
+            let seen = until(&receiver, |seen| seen.contains(&Notice::Apps));
+            assert!(seen.contains(&Notice::Apps), "{seen:?}");
+            assert!(
+                files_in(&seen).iter().all(|path| !path.starts_with('.')),
+                "{seen:?}"
+            );
+        }
+
+        #[test]
         fn tells_of_versions_made_outside() {
             let (dir, root, receiver) = watched();
             fs::write(dir.path().join("Outside.md"), "Theirs\n").unwrap();
