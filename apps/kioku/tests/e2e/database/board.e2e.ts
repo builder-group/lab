@@ -4,14 +4,19 @@ import {
 	clickOnHover,
 	drag,
 	expect,
+	linkedView,
 	openDatabase,
 	recordFoundAfterRelease,
 	rowHandle,
 	settled,
 	sidebar,
 	test,
+	titled,
 	type TWorkspace
 } from '../test';
+
+// A linked view of the reading list as a board
+const SHELF = linkedView('Board', 'reading-list', 'type: board', 'group_by:', '  property: Status');
 
 /** Carries `card` with the pointer onto `target`, a column or a card, at its top or its bottom */
 async function dragCard(
@@ -36,7 +41,7 @@ const BOARD = `  - name: Pipeline
     type: board
     group_by:
       property: Stage
-      hidden: [Backlog, Researching, Building, Reviewing, Abandoned, Archived, null]
+      hide: [Backlog, Researching, Building, Reviewing, Abandoned, Archived, null]
     columns: [Hours]
 `;
 
@@ -51,10 +56,7 @@ test.describe('board', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write(
-			'shelf.md',
-			'---\ntitle: Shelf\n---\n```kioku.view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status\n```\n'
-		);
+		await workspace.write('shelf.md', titled('Shelf', SHELF));
 		workspace.commit();
 		await workspace.open(page);
 
@@ -118,9 +120,7 @@ test.describe('board', () => {
 		page,
 		workspace
 	}) => {
-		const board = (extra: string): string =>
-			`---\ntitle: Shelf\n---\nBooks\n\n\`\`\`kioku.view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status${extra}\n\`\`\`\n`;
-		await workspace.write('shelf.md', board(''));
+		await workspace.write('shelf.md', titled('Shelf', `Books\n\n${SHELF}`));
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
@@ -146,7 +146,8 @@ test.describe('board', () => {
 		);
 		await expect(columns).toHaveCount(4);
 		await expect(columns.last()).toHaveAttribute('aria-label', 'No Status');
-		await workspace.write('shelf.md', board('\n  hide_empty: true'));
+		const hiding = SHELF.replace('property: Status', '$&\n      hide_empty: true');
+		await workspace.write('shelf.md', titled('Shelf', `Books\n\n${hiding}`));
 		await expect(columns.last()).not.toHaveAttribute('aria-label', 'No Status');
 		expect(await labels()).not.toContain('No Status');
 	});
@@ -157,7 +158,18 @@ test.describe('board', () => {
 	}) => {
 		await workspace.write(
 			'shelf.md',
-			'---\ntitle: Shelf\n---\n```kioku.view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status\nfilter:\n  - property: Rating\n    is: 5\n```\n'
+			titled(
+				'Shelf',
+				linkedView(
+					'Board',
+					'reading-list',
+					'type: board',
+					'group_by: Status',
+					'filter:',
+					'  - property: Rating',
+					'    is: 5'
+				)
+			)
 		);
 		await workspace.write('reading-list/unsorted.md', '---\ntitle: Zebra notes\nRating: 5\n---\n');
 		workspace.commit();
@@ -187,7 +199,7 @@ test.describe('board', () => {
 	}) => {
 		await playground.write(
 			'Project board.md',
-			'Intro\n\n```kioku.view\ndatabase: Projects\ntype: board\ngroup_by: Stage\n```\n'
+			`Intro\n\n${linkedView('All', 'projects', 'type: board', 'group_by: Stage')}`
 		);
 		playground.commit('Add the page');
 		await playground.open(page);
@@ -235,10 +247,7 @@ test.describe('board', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write(
-			'shelf.md',
-			'---\ntitle: Shelf\n---\n```kioku.view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status\n```\n'
-		);
+		await workspace.write('shelf.md', titled('Shelf', SHELF));
 		for (let i = 1; i <= 80; i++) {
 			const number = String(i).padStart(2, '0');
 			await workspace.write(
@@ -397,7 +406,7 @@ test.describe('board', () => {
 		// Written into the list as the file has it, `[…]` here
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/hidden: \[.*\bIdeas\b.*\]/);
+			.toMatch(/hide: \[.*\bIdeas\b.*\]/);
 		await clickOnHover(
 			drawer.getByText('Researching'),
 			drawer.getByRole('button', { name: 'Show Researching' })
@@ -412,7 +421,7 @@ test.describe('board', () => {
 		const schema = await playground.read('projects/database.yaml');
 		const sorted = BOARD.replace(
 			'    columns: [Hours]\n',
-			'    columns: [Hours]\n    sort:\n      - property: Hours\n        order: descending\n'
+			'    columns: [Hours]\n    sort:\n      - property: Hours\n        direction: descending\n'
 		);
 		await playground.write('projects/database.yaml', `${schema.trimEnd()}\n${sorted}`);
 		playground.commit('Add the sorted board');
@@ -435,7 +444,7 @@ test.describe('board', () => {
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(/order:\n\s+- chapter-outline\n.*\n\s+- budget-spreadsheet\n\s+- race-plan\n/s);
-		expect(await playground.read('projects/database.yaml')).not.toContain('order: descending');
+		expect(await playground.read('projects/database.yaml')).not.toContain('direction: descending');
 	});
 
 	test('should hold a card added with the blue New last in its column, whatever the sort, until its peek closes, as a table its row', async ({
@@ -445,7 +454,7 @@ test.describe('board', () => {
 		const schema = await playground.read('projects/database.yaml');
 		const sorted = BOARD.replace(
 			'    columns: [Hours]\n',
-			'    columns: [Hours]\n    sort:\n      - property: title\n        order: ascending\n    filter:\n      - property: Stage\n        is: Shipped\n'
+			'    columns: [Hours]\n    sort:\n      - property: title\n        direction: ascending\n    filter:\n      - property: Stage\n        is: Shipped\n'
 		);
 		await playground.write('projects/database.yaml', `${schema.trimEnd()}\n${sorted}`);
 		playground.commit('Add the sorted board');
@@ -607,7 +616,14 @@ test.describe('board', () => {
 	test('should move cards in a board in a view block', async ({ page, playground }) => {
 		await playground.write(
 			'Project board.md',
-			'```kioku.view\ndatabase: Projects\ntype: board\ngroup_by:\n  property: Stage\n  hidden: [Backlog, Planned, Researching, Reviewing, Shipped, Abandoned, Archived, null]\n```\n'
+			linkedView(
+				'All',
+				'projects',
+				'type: board',
+				'group_by:',
+				'  property: Stage',
+				'  hide: [Backlog, Planned, Researching, Reviewing, Shipped, Abandoned, Archived, null]'
+			)
 		);
 		playground.commit('Add the page');
 		await playground.open(page);
@@ -624,9 +640,10 @@ test.describe('board', () => {
 			.toContain('Stage: Building');
 		await expect(column(page, 'Building').getByRole('link')).toHaveCount(2);
 
-		// The view block's layout switches from its tab, and the block keeps it
-		await page.getByRole('button', { name: 'All' }).click();
-		await page.getByRole('menuitemradio', { name: 'Table' }).click();
+		// The view block's layout switches from View settings, and the block keeps it
+		await page.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Layout/ }).click();
+		await page.getByRole('radio', { name: 'Table' }).click();
 		await expect.poll(() => playground.read('Project board.md')).not.toContain('type: board');
 		await expect(page.getByRole('columnheader', { name: 'Stage' })).toBeVisible();
 	});
@@ -634,10 +651,10 @@ test.describe('board', () => {
 		page,
 		playground
 	}) => {
-		const board = '```kioku.view\ndatabase: Projects\ntype: board\ngroup_by: Stage\n```';
+		const board = linkedView('All', 'projects', 'type: board', 'group_by: Stage');
 		await playground.write(
 			'Project board.md',
-			`::::columns\n:::column\n${board}\n:::\n\n:::column\nNotes\n:::\n::::\n`
+			`::::columns\n:::column\n${board}:::\n\n:::column\nNotes\n:::\n::::\n`
 		);
 		playground.commit('Add the page');
 		await playground.open(page);
@@ -664,7 +681,7 @@ test.describe('board', () => {
 		const schema = await playground.read('projects/database.yaml');
 		await playground.write(
 			'projects/database.yaml',
-			`${schema.trimEnd()}\n  - name: Areas\n    type: board\n    group_by:\n      property: Category\n      hidden: [null]\n    columns: [Hours]\n`
+			`${schema.trimEnd()}\n  - name: Areas\n    type: board\n    group_by:\n      property: Category\n      hide: [null]\n    columns: [Hours]\n`
 		);
 		playground.commit('Add the board');
 		await playground.open(page);
@@ -781,7 +798,7 @@ views:
 		const schema = await playground.read('habits/database.yaml');
 		await playground.write(
 			'habits/database.yaml',
-			`${schema.trimEnd()}\n  - name: Routine\n    type: board\n    group_by: Frequency\n    sub_group:\n      property: Time of Day\n      hide_empty: true\n    columns: []\n`
+			`${schema.trimEnd()}\n  - name: Routine\n    type: board\n    group_by: Frequency\n    sub_group_by:\n      property: Time of Day\n      hide_empty: true\n    columns: []\n`
 		);
 		playground.commit('Add the board');
 		await playground.open(page);

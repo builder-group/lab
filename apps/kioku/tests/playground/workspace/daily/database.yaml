@@ -17,7 +17,7 @@ views:
         within: this_week
     sort:
       - property: Date
-        order: descending
+        direction: descending
 
 templates:
   default: today

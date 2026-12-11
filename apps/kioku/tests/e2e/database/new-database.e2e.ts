@@ -1,5 +1,15 @@
 import type { Locator } from '@playwright/test';
-import { box, clickOnHover, editor, expect, openRow, sidebar, test } from '../test';
+import {
+	box,
+	clickOnHover,
+	editor,
+	expect,
+	linkedView,
+	openPage,
+	openRow,
+	sidebar,
+	test
+} from '../test';
 
 test.describe('new databases', () => {
 	test('should make a database in the page from /database, named as typed, and show it there @smoke', async ({
@@ -30,7 +40,7 @@ test.describe('new databases', () => {
 		await expect(page.getByRole('region', { name: /^Pantry · / })).toBeVisible();
 		await expect
 			.poll(() => workspace.read('welcome.md'))
-			.toContain('```kioku.view\ndatabase: welcome/pantry\n```');
+			.toContain('```kioku.view@1\ndatabase: welcome/pantry\n```');
 	});
 
 	test('should offer the databases there are before a new one, for what is typed and for a linked view', async ({
@@ -65,10 +75,11 @@ test.describe('new databases', () => {
 		await page.keyboard.press('Enter');
 		const view = page.getByRole('region', { name: /^Reading list · / });
 		await expect(view).toHaveAccessibleName('Reading list · Table');
-		const linked = '```kioku.view\ndatabase: reading-list\ntabs:\n  - name: Table\n';
-		await expect.poll(() => workspace.read('welcome.md')).toContain(`${linked}\`\`\``);
+		await expect
+			.poll(() => workspace.read('welcome.md'))
+			.toContain(linkedView('Table', 'reading-list'));
 		// Its one view is the block's own, so no tab names it, and the ↗ says it is linked
-		await expect(view.getByRole('img', { name: 'Linked view' })).toBeVisible();
+		await expect(view.getByRole('img', { name: 'Linked view of Reading list' })).toBeVisible();
 		await expect(view.getByRole('button', { name: 'All', exact: true })).toHaveCount(0);
 
 		// Notion's New view: a plain table, or a copy of one of the database's views
@@ -84,7 +95,7 @@ test.describe('new databases', () => {
 		await expect
 			.poll(() => workspace.read('welcome.md'))
 			.toContain(
-				`${linked.replace('Table', 'Finished')}    filter:\n      - property: Status\n        is: Done\n`
+				linkedView('Finished', 'reading-list', 'filter:', '  - property: Status', '    is: Done')
 			);
 	});
 
@@ -116,7 +127,7 @@ test.describe('new databases', () => {
 		await expect.poll(() => workspace.exists('welcome/untitled')).toBe(false);
 		await expect
 			.poll(() => workspace.read('welcome.md'))
-			.toContain('```kioku.view\ndatabase: welcome/trips\n```');
+			.toContain('```kioku.view@1\ndatabase: welcome/trips\n```');
 		// The title lands just after the link that names the database's folder
 		await expect
 			.poll(() => workspace.read('welcome/trips/database.yaml'))
@@ -168,20 +179,14 @@ test.describe('new databases', () => {
 		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => workspace.read('welcome.md'))
-			.toContain('```kioku.view\ndatabase: welcome/trips\n```');
+			.toContain('```kioku.view@1\ndatabase: welcome/trips\n```');
 	});
 
 	test('should keep a column width dragged in a database view in the page, in its block', async ({
 		page,
 		workspace
 	}) => {
-		await workspace.write(
-			'shelf.md',
-			'---\ntitle: Shelf\n---\nBooks\n\n```kioku.view\ndatabase: reading-list\n```\n'
-		);
-		workspace.commit();
-		await workspace.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+		await openPage(page, workspace, 'Shelf', `Books\n\n${linkedView('Wide', 'reading-list')}`);
 		const edge = editor(page).getByRole('separator', { name: 'Resize Author' });
 		const width = Number(await edge.getAttribute('aria-valuenow'));
 		const at = await box(edge);
@@ -190,8 +195,8 @@ test.describe('new databases', () => {
 		await page.mouse.move(at.x + at.width / 2 + 60, at.y + at.height / 2, { steps: 5 });
 		await page.mouse.up();
 		await expect
-			.poll(() => workspace.read('shelf.md'))
-			.toContain(`widths:\n  Author: ${String(width + 60)}\n`);
+			.poll(() => workspace.read('Shelf.md'))
+			.toContain(`    widths:\n      Author: ${String(width + 60)}\n`);
 		await expect(edge).toHaveAttribute('aria-valuenow', String(width + 60));
 	});
 

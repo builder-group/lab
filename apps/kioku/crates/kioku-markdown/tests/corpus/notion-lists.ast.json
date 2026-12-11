@@ -220,15 +220,15 @@
             "type": "item"
           },
           {
-            "info": "kioku.view",
-            "name": "kioku.view",
+            "info": "kioku.view@1",
+            "name": "kioku.view@1",
             "source": [
-              218,
-              237
+              220,
+              239
             ],
             "span": [
               204,
-              244
+              246
             ],
             "text": "database: Gear\n",
             "type": "fenced_block"
@@ -236,12 +236,12 @@
           {
             "fenced": false,
             "source": [
-              260,
-              290
+              262,
+              292
             ],
             "span": [
-              260,
-              290
+              262,
+              292
             ],
             "text": "  indented code after the view\n",
             "type": "code"
@@ -253,7 +253,7 @@
           "kind": "bullet",
           "span": [
             91,
-            337
+            339
           ],
           "tight": false
         },
@@ -263,7 +263,7 @@
         ],
         "span": [
           91,
-          290
+          292
         ],
         "task": {
           "checked": true,
@@ -280,16 +280,16 @@
             "content": [
               {
                 "span": [
-                  302,
-                  306
+                  304,
+                  308
                 ],
                 "text": "Food",
                 "type": "text"
               }
             ],
             "span": [
-              302,
-              306
+              304,
+              308
             ],
             "type": "paragraph"
           },
@@ -299,16 +299,16 @@
                 "content": [
                   {
                     "span": [
-                      314,
-                      323
+                      316,
+                      325
                     ],
                     "text": "Breakfast",
                     "type": "text"
                   }
                 ],
                 "span": [
-                  314,
-                  323
+                  316,
+                  325
                 ],
                 "type": "paragraph"
               }
@@ -319,20 +319,20 @@
               "delimiter": ".",
               "kind": "ordered",
               "span": [
-                311,
-                337
+                313,
+                339
               ],
               "start": 1,
               "tight": true
             },
             "marker": [
-              311,
-              313
+              313,
+              315
             ],
             "number": 1,
             "span": [
-              311,
-              323
+              313,
+              325
             ],
             "type": "item"
           },
@@ -342,16 +342,16 @@
                 "content": [
                   {
                     "span": [
-                      331,
-                      337
+                      333,
+                      339
                     ],
                     "text": "Dinner",
                     "type": "text"
                   }
                 ],
                 "span": [
-                  331,
-                  337
+                  333,
+                  339
                 ],
                 "type": "paragraph"
               }
@@ -362,20 +362,20 @@
               "delimiter": ".",
               "kind": "ordered",
               "span": [
-                311,
-                337
+                313,
+                339
               ],
               "start": 1,
               "tight": true
             },
             "marker": [
-              328,
-              330
+              330,
+              332
             ],
             "number": 2,
             "span": [
-              328,
-              337
+              330,
+              339
             ],
             "type": "item"
           }
@@ -386,17 +386,17 @@
           "kind": "bullet",
           "span": [
             91,
-            337
+            339
           ],
           "tight": false
         },
         "marker": [
-          300,
-          301
+          302,
+          303
         ],
         "span": [
-          300,
-          337
+          302,
+          339
         ],
         "type": "item"
       },
@@ -404,16 +404,16 @@
         "content": [
           {
             "span": [
-              339,
-              344
+              341,
+              346
             ],
             "text": "Done.",
             "type": "text"
           }
         ],
         "span": [
-          339,
-          344
+          341,
+          346
         ],
         "type": "paragraph"
       }
@@ -431,10 +431,10 @@
     "dates": [],
     "fences": [
       {
-        "name": "kioku.view",
+        "name": "kioku.view@1",
         "span": [
           204,
-          244
+          246
         ]
       }
     ],

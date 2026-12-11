@@ -21,7 +21,7 @@ export {
 } from './provider/LibraryProvider';
 export { ThemeProvider, useTheme, type TTheme } from './provider/ThemeProvider';
 export { PortalContainerContext } from './overlay/portal-container';
-export { TooltipProvider } from './overlay/Tooltip';
+export { AnchoredTooltip, TooltipProvider, useRested } from './overlay/Tooltip';
 export { ToastProvider } from './display/Toast';
 
 // Regions: the place that sets how big what sits in it is

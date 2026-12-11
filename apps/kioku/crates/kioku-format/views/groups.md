@@ -6,11 +6,13 @@ title: Groups
 
 In the order of its options, and no status last.
 
-```kioku.view
-database: books
-group_by:
-  property: Status
-  hide_empty: true
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    group_by:
+      property: Status
+      hide_empty: true
 ```
 
 - Want to read
@@ -26,15 +28,17 @@ group_by:
 
 ## By name, with the sort inside
 
-```kioku.view
-database: books
-group_by:
-  property: Status
-  hide_empty: true
-  sort: ascending
-sort:
-  - property: Pages
-    order: ascending
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    group_by:
+      property: Status
+      hide_empty: true
+      sort: ascending
+    sort:
+      - property: Pages
+        direction: ascending
 ```
 
 - Read
@@ -50,11 +54,13 @@ sort:
 
 ## A list, in the group of each of its items
 
-```kioku.view
-database: books
-group_by:
-  property: Kind
-  hide_empty: true
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    group_by:
+      property: Kind
+      hide_empty: true
 ```
 
 - Novel
@@ -70,12 +76,14 @@ group_by:
 
 ## Hidden groups
 
-```kioku.view
-database: books
-group_by:
-  property: Status
-  hide_empty: true
-  hidden: [Read, null]
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    group_by:
+      property: Status
+      hide_empty: true
+      hide: [Read, null]
 ```
 
 - Want to read

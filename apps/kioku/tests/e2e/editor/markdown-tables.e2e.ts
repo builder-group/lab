@@ -242,7 +242,7 @@ test.describe('markdown tables', () => {
 			.toBe(
 				PAGE.replace(
 					/\| Item[^]*\| Stove {2}\| {3}2 \|\n/,
-					'```kioku.view\ndatabase: Trip/untitled\n```\n'
+					'```kioku.view@1\ndatabase: Trip/untitled\n```\n'
 				)
 			);
 		// The first column is the rows' Name and the others text properties, the rows in the table's order

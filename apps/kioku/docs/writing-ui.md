@@ -24,7 +24,7 @@ The words Kioku shows, so every surface names the same thing the same way, the f
 | Restore, Delete forever       | Trash's two actions on a page                                                               | Undelete, Purge             |
 | Delete                        | something that doesn't go to Trash: a block, a template, a property                         | Remove, Trash               |
 | Remove                        | taking something out of a list without deleting it: from Favorites, a sort, a filter        | Delete                      |
-| Page, Markdown                | the two ways to see a page; "Edit as Markdown" switches                                     | Rendered, Source, Raw       |
+| Page, Markdown, YAML          | a page or database and its file's text; "Edit as Markdown" and "Edit as YAML" switch        | Rendered, Source, Raw       |
 | Edited                        | the last change to a page: "Edited 2 min ago by you", Edited in the page panel's Info       | Modified, Updated, Changed  |
 | Version                       | a saved state of the workspace, made by hand or at a natural break                          | commit, snapshot, revision  |
 | Save version                  | making a version; the Versions view's main button, and its ▾'s "Save with a name…"          | Commit, Save (alone)        |

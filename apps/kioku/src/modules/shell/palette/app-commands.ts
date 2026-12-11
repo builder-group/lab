@@ -233,11 +233,22 @@ export const WORKSPACE_COMMANDS: TAppCommand<TCommandContext>[] = [
 		isEdit: true,
 		icon: FileCodeIcon,
 		label: 'Edit as Markdown',
-		menu: 'toggle_markdown_mode',
-		keywords: ['markdown mode', 'source', 'raw', 'text'],
+		menu: 'toggle_text_mode',
+		keywords: ['text mode', 'source', 'raw', 'text'],
 		isSearchOnly: true,
 		description: 'The page as the Markdown in its file, to edit as text',
 		isAvailable: ({ openPage }) => openPage != null
+	},
+	{
+		id: 'yaml',
+		isEdit: true,
+		icon: FileCodeIcon,
+		label: 'Edit as YAML',
+		menu: 'toggle_text_mode',
+		keywords: ['database.yaml', 'source', 'raw', 'text'],
+		isSearchOnly: true,
+		description: 'The database as the YAML in its file, to edit as text',
+		isAvailable: ({ database, pane }) => database != null && pane === 'tab'
 	},
 	{
 		id: 'copy-path',

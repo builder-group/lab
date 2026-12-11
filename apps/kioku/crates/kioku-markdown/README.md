@@ -38,9 +38,8 @@ Ask [Ana]{color=blue} for the keys.
 :::
 ::::
 
-```kioku.view
+```kioku.view@1
 database: lisbon/packing
-view: Not packed
 ```
 
 ![[lisbon#^packing]]
@@ -52,7 +51,7 @@ Every line of it is one of these:
 - **Forms known from GitHub and Obsidian:** a callout `> [!tip] Title`, a page link `[[page]]`, another page shown in place `![[page]]`, a highlight `==text==`, a block's name `^packing`, math `$x^2$`, a diagram ` ```mermaid `.
 - **Three marks:**
   - `:::name Title` … `:::` holds Markdown: `toggle`, whose `heading` makes its title a heading, and `columns`. One inside another has fewer colons than the one around it.
-  - ` ```owner.name ` holds settings in YAML for a block the app draws: `kioku.view`, `kioku.contents`.
+  - ` ```kioku.view@1 ` holds settings in YAML for a block the app draws, `@1` the version of that block's format.
   - `{key=value}` says how something looks, after the text it is about: a color, a width, a link shown as a card.
 - **A date:** `@2026-12-09`.
 

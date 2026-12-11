@@ -5,9 +5,9 @@ import type { TDatabaseSchema, TView, TViewType } from '../database';
 
 /**
  * What a view shows, as Rust works it out (`view_queries`, `database/view_query.rs`): the view as its layout shows
- * it, a view block's composed with its saved view and a board's grouping filled in, the properties it shows, and its
- * rows' query, with conditions waiting for a value and removed properties left out. The window holds none of these
- * rules; it sets the query's limit and offset for the rows it fetches.
+ * it, such as with a board's grouping filled in, the properties it shows, and its rows' query, with conditions waiting
+ * for a value and removed properties left out. The window holds none of these rules; it sets the query's limit and
+ * offset for the rows it fetches.
  */
 export interface TShownView {
 	view: TView;

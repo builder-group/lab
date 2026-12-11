@@ -164,7 +164,7 @@ test.describe('databases', () => {
 		// Views are saved in database.yaml, so they are versioned and agents can read them
 		await expect
 			.poll(() => workspace.read('reading-list/database.yaml'))
-			.toMatch(/- name: All books\n\s+sort:\n\s+- property: Rating\n\s+order: ascending/);
+			.toMatch(/- name: All books\n\s+sort:\n\s+- property: Rating\n\s+direction: ascending/);
 	});
 
 	test('should resize a column by dragging its edge and keep the width in the view’s lines', async ({

@@ -2,7 +2,16 @@
 title: Life Hub
 icon: 🧭
 cover: life-hub/cover-gradients-8.png
-order: [weekly-review, projects, archive, tasks, daily-tracking, journal, monthly-reviews, quarter-goals, weekly-reviews]
+order:
+  - weekly-review
+  - projects
+  - archive
+  - tasks
+  - daily-tracking
+  - journal
+  - monthly-reviews
+  - quarter-goals
+  - weekly-reviews
 created: 2026-01-01T10:00
 ---
 # Dashboard {color=blue}
@@ -43,12 +52,12 @@ Left
 
 :::column {ratio=1.5}
 
-```kioku.view
-# From Notion, High first: In progress is a status and a status group in Notion; the filter on Status reads it as the group
-# From Notion, High first: grouped by status group, here by each status
-database: life-hub/tasks
-tabs:
+```kioku.view@1
+views:
+  # From Notion: In progress is a status and a status group in Notion; the filter on Status reads it as the group
+  # From Notion: grouped by status group, here by each status
   - name: High first
+    database: life-hub/tasks
     type: table
     filter:
       - property: Priority
@@ -60,11 +69,12 @@ tabs:
             in_group: doing
     sort:
       - property: Due
-        order: descending
+        direction: descending
     group_by:
       property: Status
       hide_empty: false
   - name: Second tab
+    database: life-hub/tasks
     type: table
 ```
 
@@ -122,13 +132,12 @@ Synced text
 
 [[life-hub/projects]]
 
-```kioku.view
+```kioku.view@1
 database: life-hub/archive
 ```
 
-```kioku.view
+```kioku.view@1
 database: life-hub/tasks
-view: All tasks
 ```
 
 [[life-hub/weekly-review]]
@@ -136,7 +145,7 @@ view: All tasks
 1. First
 2. Second
 
-```kioku.contents
+```kioku.contents@1
 ```
 
 #### Small print
@@ -161,10 +170,10 @@ Shared commitment
 
 :::synced ^inbox
 
-```kioku.view
-database: life-hub/tasks
-tabs:
+```kioku.view@1
+views:
   - name: Inbox
+    database: life-hub/tasks
     type: list
 ```
 

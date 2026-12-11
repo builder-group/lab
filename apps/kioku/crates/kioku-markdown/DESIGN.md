@@ -22,11 +22,11 @@ A thing to write takes the first of these that can hold it:
 
 ## Three marks, one job each
 
-| Mark                       | Job                      |
-| -------------------------- | ------------------------ |
-| A fence, ` ```kioku.name ` | holds data a block draws |
-| Colons, `:::name`          | hold Markdown            |
-| Braces, `{key=value}`      | say how something looks  |
+| Mark                         | Job                      |
+| ---------------------------- | ------------------------ |
+| A fence, ` ```kioku.name@1 ` | holds data a block draws |
+| Colons, `:::name`            | hold Markdown            |
+| Braces, `{key=value}`        | say how something looks  |
 
 **Why.** One question picks the mark. Is it Markdown a person writes? Colons. Is it settings or data? A fence. Would the content be the same without it? Braces. A new block needs a name and no new syntax, so a parser that knows the three reads every block there will be, and keeps the ones it can't draw.
 
@@ -73,14 +73,15 @@ Kioku's fenced blocks start with `kioku.`: `kioku.view`, `kioku.contents`. Conta
 
 ## Blocks from others carry their owner
 
-` ```acme.habits `, `:::acme.quiz Capitals`, and `acme.habits@2` once its format changes.
+` ```acme.habits@1 `, `:::acme.quiz@1 Capitals` and ` ```kioku.view@1 `: an owner, a name and the version of the block's own format.
 
-**Why.** A name with its owner in it never collides. The last dot parts owner from block, so a domain works as an owner: `com.acme.habits`. Most blocks never have a second version, so the first one isn't written. Kioku's own blocks carry none at all, since the workspace they are in has one version. To a reader without the block, the fence is code in a language it doesn't know, which can be read and edited as it can in any other app, and the container a frame of its Markdown.
+**Why.** A name with its owner in it never collides. The last dot parts owner from block, so a domain works as an owner: `com.acme.habits`. A version of its own lets a block change without the rest: an older reader keeps that block as it is and still edits the page, which a version for the whole workspace would lock. Kioku's fenced blocks carry theirs as anyone's do, so the rules are tested on ours. To a reader without the block, the fence is code in a language it doesn't know, which can be read and edited as it can in any other app, and the container a frame of its Markdown.
 
 **Turned down.**
 
 - _A block that claims a code language, a callout kind or a pattern of text,_ such as ` ```chart ` or `BEN-12`. What a page says would depend on what is installed.
-- _`@1` on every block._ Noise on every block for the sake of the few that change.
+- _No version until there is a second._ Two forms for one thing, and a block's first version looks like one nobody versioned.
+- _The workspace's version for Kioku's own._ A change to one block would leave an older Kioku unable to edit any page.
 - _A dash,_ `acme-habits`. Names hold dashes, so nothing would say where the owner ends.
 
 **Cost.** A block's name is longer than a word. A reader can't say that a fence is a block it lacks, and someone who installs a block named as a language of their code, `go.mod`, gets the block for it.

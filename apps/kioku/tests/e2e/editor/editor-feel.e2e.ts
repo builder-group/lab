@@ -418,7 +418,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			const view = '```kioku.view\ndatabase: reading-list\n```';
+			const view = '```kioku.view@1\ndatabase: reading-list\n```';
 			await openPage(
 				page,
 				workspace,
@@ -588,7 +588,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			const view = '```kioku.view\ndatabase: reading-list\n```\n';
+			const view = '```kioku.view@1\ndatabase: reading-list\n```\n';
 			await openPage(page, workspace, 'Blocks', `Intro\n\n${view}`);
 			const embed = editor(page).locator('.kioku-view-block');
 			await expect(embed.getByRole('grid')).toBeVisible();

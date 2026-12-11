@@ -40,6 +40,7 @@ export const callout = defineBlock({
 		{
 			id: 'callout',
 			label: 'Callout',
+			about: 'Text in a colored box with an icon.',
 			keywords: ['note', 'tip', 'warning', 'admonition'],
 			suggested: 2
 		}

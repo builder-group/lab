@@ -16,10 +16,17 @@ export const toggle = defineBlock({
 	attrs: { heading: { type: 'number' } },
 	colors: true,
 	slash: [
-		{ id: 'toggle', label: 'Toggle list', hint: '>', keywords: ['details', 'collapse'] },
+		{
+			id: 'toggle',
+			label: 'Toggle list',
+			hint: '>',
+			about: 'Shows and hides what is inside.',
+			keywords: ['details', 'collapse']
+		},
 		...[1, 2, 3].map((level) => ({
 			id: `toggle-h${level}`,
 			label: `Toggle heading ${level}`,
+			about: 'A heading that shows and hides what is inside.',
 			attrs: { heading: level },
 			keywords: ['collapse'],
 			icon: (['toggle-heading-1', 'toggle-heading-2', 'toggle-heading-3'] as const)[level - 1]

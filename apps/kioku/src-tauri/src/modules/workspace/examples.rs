@@ -7,12 +7,13 @@
 use super::set_up::{SEED, SEED_FILES};
 use crate::modules::database::definition;
 use crate::modules::database::schema::Schemas;
+use crate::modules::database::view_blocks;
 use crate::modules::files;
 use crate::modules::pages::images::PICTURE_KEYS;
 use crate::modules::pages::resolve;
 use kioku_format::frontmatter;
 use kioku_format::names::{asset_name, name_of, NameStyle};
-use kioku_format::views::VIEW_BLOCK;
+use kioku_format::views::is_view_block;
 use kioku_markdown::{extract, parse, serialize, shown_link, walk, BlockKind, EditDocument};
 use std::collections::BTreeSet;
 use std::fs;
@@ -66,8 +67,8 @@ fn page_problems(root: &Path, schemas: &Schemas, path: &str, text: &str) -> Vec<
     }
     for block in walk(&document.blocks) {
         if let BlockKind::FencedBlock { name, text, .. } = &block.kind {
-            if name == VIEW_BLOCK {
-                if let Err(error) = definition::check_block(schemas, text) {
+            if is_view_block(name) {
+                if let Err(error) = view_blocks::check(schemas, text) {
                     out.push(format!("{path}: {error}"));
                 }
             }

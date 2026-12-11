@@ -13,6 +13,7 @@
 
 use super::super::scalars::{self, Scalar, Seg};
 use kioku_format::{database, yaml};
+use serde_json::Value;
 use yaml_rust2::{Yaml, YamlLoader};
 
 /// `text` with the content `next`, changing only the lines of what differs. Fails when `text` doesn't read as
@@ -57,7 +58,12 @@ pub fn rewrite(text: &str, next: &Yaml) -> Result<String, String> {
     } else {
         out.strip_suffix('\n').unwrap_or(&out).to_string()
     };
-    return if yaml::to_json(&out).is_ok_and(|read| read == yaml::value_json(next.clone())) {
+    let next = match next {
+        // A file whose last key went reads as nothing rather than as an empty mapping
+        Yaml::Hash(entries) if entries.is_empty() => Value::Null,
+        next => yaml::value_json(next.clone()),
+    };
+    return if yaml::to_json(&out).is_ok_and(|read| read == next) {
         Ok(out)
     } else {
         Err(refused())

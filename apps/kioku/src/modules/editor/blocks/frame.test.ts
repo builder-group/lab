@@ -28,9 +28,9 @@ const chart = defineBlock({
 	id: 'chart',
 	label: 'Chart',
 	description: 'A chart drawn from its settings.',
-	examples: ['```kioku.chart\ntype: bar\n```\n'],
+	examples: ['```kioku.chart@1\ntype: bar\n```\n'],
 	icon: 'workflow',
-	markdown: { fence: 'chart' },
+	markdown: { fence: 'chart', version: 1 },
 	content: 'none',
 	slash: [{ id: 'chart', label: 'Chart' }],
 	// A part that edits its settings, which the tests drive as it would
@@ -103,7 +103,7 @@ describe('blocks declared beside the built-in ones', () => {
 		// Assert
 		expect(page.kinds()).toEqual(['text', 'chart', 'box']);
 		expect(await page.saved()).toBe(
-			'Intro\n\n```kioku.chart\n```\n\n:::acme.box {tone=warm}\n:::\n'
+			'Intro\n\n```kioku.chart@1\n```\n\n:::acme.box@1 {tone=warm}\n:::\n'
 		);
 	});
 

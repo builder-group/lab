@@ -189,7 +189,7 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 						isFavorite: false,
 						page: null,
 						settings: null,
-						isMarkdownMode: false
+						isTextMode: false
 					})
 						.flat()
 						.filter((action) => action.id in PAGE_ACTIONS)

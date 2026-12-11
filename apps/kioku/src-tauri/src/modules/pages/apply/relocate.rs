@@ -22,14 +22,14 @@ use crate::modules::pages::links;
 use crate::modules::pages::resolve::IndexPages;
 use crate::modules::pages::settings;
 use crate::modules::pages::{order, rename, shown};
-use kioku_format::frontmatter::Refusal;
+use kioku_format::frontmatter::{self, Refusal};
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::links::{resolve as resolve_link, Resolved};
 use kioku_format::names::{
-    self, database_file, fold, is_page, parent, stem_of, strip_md, NameStyle,
+    self, database_file, database_of, fold, is_page, parent, stem_of, strip_md, NameStyle,
 };
 use kioku_format::title::{self, Days};
-use kioku_format::versions;
+use kioku_format::{versions, yaml};
 use serde_json::{Map, Value};
 use std::collections::HashSet;
 use std::path::Path;
@@ -587,7 +587,7 @@ fn put_after(root: &Path, author: &Author, original: &str, copy: &str) -> Vec<To
 
 /// `retitle` as the first step of a write or property change that gives a page a new title: recorded at once, so the
 /// step after it writes the moved page as the author's, and its files kept in the step for the watcher and the event
-/// A write of the page at `path` whose text gives it a new title, as one op: the write's checks and merge first, so
+/// A write of the page or `database.yaml` at `path` whose text gives it a new title, as one op: the write's checks and merge first, so
 /// a refused write renames nothing; then the rename, from the page as it is, so links by its old title follow it,
 /// recorded at once so the page at its new path is its author's; then the merged text there, taking the lines the
 /// rename rewrote in it too. A write the disk stops after the rename fails with the rename recorded.
@@ -608,7 +608,9 @@ pub(super) fn write_with_title(
         Some(content) => String::from_utf8(content)
             .map_err(|_| KiokuError::invalid(format!("{path} isn't text")))?,
     };
-    let mut step = retitle_as(root, author, path, title, false)?;
+    let database = database_of(&path).map(str::to_string);
+    let titled = database.clone().unwrap_or(path);
+    let mut step = retitle_as(root, author, titled, title, false)?;
     let Done::Moved(relocated) = step.done.clone() else {
         return Ok(step);
     };
@@ -621,14 +623,11 @@ pub(super) fn write_with_title(
     for touched in &mut step.touched {
         touched.record = false;
     }
-    return match write(
-        root,
-        author,
-        relocated.path.clone(),
-        text,
-        Base::Text(before),
-        Merge::KeepNew,
-    ) {
+    let file = match database {
+        Some(_) => database_file(&relocated.path),
+        None => relocated.path.clone(),
+    };
+    return match write(root, author, file, text, Base::Text(before), Merge::KeepNew) {
         Ok(wrote) => Ok(Step {
             done: Done::Moved(relocated),
             touched: then(step.touched, wrote.touched),
@@ -680,8 +679,20 @@ pub(super) fn with_title(
     };
 }
 
+/// The new title `text` gives the existing page at `path` in `title:`, or an agent's the database whose
+/// `database.yaml` it is, `None` when it gives none or the one it has. The window's own writes of a `database.yaml`,
+/// such as ⌘Z's, hold the title as it was, and its title changes through `Op::Retitle`.
+pub(super) fn new_title_in(root: &Path, author: &Author, path: &str, text: &str) -> Option<String> {
+    let Some(folder) = database_of(path) else {
+        return new_title(root, path, &frontmatter::parse(text).0);
+    };
+    let title = yaml::to_json(text).ok()?["title"].as_str()?.to_string();
+    let current = written_title(root, folder).ok()??;
+    return (matches!(author, Author::Agent { .. }) && current != title).then_some(title);
+}
+
 /// The new title `properties` give the existing page at `path` in `title:`, `None` when they give none or the one it
-/// has. A database's file isn't a page, so its title changes through `Op::Retitle`.
+/// has
 pub(super) fn new_title(
     root: &Path,
     path: &str,
@@ -731,38 +742,65 @@ fn retitle_as(
 /// name already, with `-2` added when another has it. `None` when `title` is the one it has, which changes nothing,
 /// so a page renamed outside Kioku keeps its name.
 fn retitle_path(root: &Path, from: &str, title: &str) -> Result<Option<String>, KiokuError> {
-    let is_database = is_database(root, from);
-    if !is_page(from) && !is_database {
+    if written_title(root, from)?.as_deref() == Some(title) {
+        return Ok(None);
+    }
+    return Ok(Some(titled_path(root, from, title)?));
+}
+
+/// The title of the page or database at `from` as its file writes it
+fn written_title(root: &Path, from: &str) -> Result<Option<String>, KiokuError> {
+    if is_database(root, from) {
+        return Ok(Schemas::load(root)?
+            .get(from)
+            .map(|schema| schema.written_title.clone()));
+    }
+    if !is_page(from) {
         return Err(KiokuError::invalid(format!(
             "{from} isn't a page or a database"
         )));
     }
-    let current = if is_database {
-        Schemas::load(root)?
-            .get(from)
-            .map(|schema| schema.written_title.clone())
-    } else {
-        files::read(root, from)
-            .ok()
-            .map(|text| title::read(from, &text).written)
+    return Ok(files::read(root, from)
+        .ok()
+        .map(|text| title::read(from, &text).written));
+}
+
+/// `Op::NameByTitle`: `retitle` to the title the page or database has
+pub(super) fn name_by_title(
+    root: &Path,
+    author: &Author,
+    path: String,
+) -> Result<Step, KiokuError> {
+    let Some(title) = written_title(root, &path)? else {
+        return Err(refused(author, ErrorKind::NotFound, &path));
     };
-    if current.as_deref() == Some(title) {
-        return Ok(None);
+    let to = titled_path(root, &path, &title)?;
+    if to == path {
+        return Ok(Step {
+            done: Done::Moved(unmoved(path)),
+            touched: Vec::new(),
+        });
     }
+    return rename(root, author, path, to, None);
+}
+
+/// Where `title` puts the page or database at `from`, whatever title it has, see `retitle_path`
+fn titled_path(root: &Path, from: &str, title: &str) -> Result<String, KiokuError> {
     // Named by its title's words with its days as written
     let words = shown::words_in(root, from, title, Days::Written)?;
     let name = names::file_name(&words, NameStyle::Slug);
     if names::same(&name, stem_of(from)) {
-        return Ok(Some(from.to_string()));
+        return Ok(from.to_string());
     }
+    let is_database = is_database(root, from);
     let extension = if is_database { "" } else { ".md" };
-    return Ok(Some(disk_names::free_path_except(
+    return Ok(disk_names::free_path_except(
         root,
         parent(from),
         &format!("{name}{extension}"),
         is_database,
         stem_of(from),
-    )));
+    ));
 }
 
 /// A rename or move that left the page where it is

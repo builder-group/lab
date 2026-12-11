@@ -1,17 +1,17 @@
 import React from 'react';
 import { ArrowRightIcon, Button } from '@/components';
-import { commands, type SettingsChange, type ViewBlock, type ViewPart } from '@/environment';
+import { commands, type SettingsChange, type ViewPart } from '@/environment';
 import { cn } from '@/lib';
 import {
 	allProperties,
+	describeLinkedView,
 	describeProperty,
 	describeSchemaChange,
-	describeViewBlock,
 	useDatabaseFolders,
 	useDatabaseSchemas,
+	type TDatabaseSchema,
 	type TSchemaChange,
-	type TViewBlock,
-	type TViewBlockSpec
+	type TViewBlock
 } from '../../database';
 import { parentPath, useWorkspace } from '../../workspace';
 import { ADDED_WORDS, REMOVED_WORDS } from '../change-colors';
@@ -23,9 +23,11 @@ import { DiffView } from './DiffView';
  */
 export const ViewBlockChange: React.FC<TViewBlockChangeProps> = (props) => {
 	const { before, after, view } = props;
-	const words = useViewWords([view.before, view.after]);
-	const old = words(view.before);
-	const next = words(view.after);
+	// As Rust reads them, with a view's groups as the window's plain union
+	const [was, is] = [view.before as TViewBlock | null, view.after as TViewBlock | null];
+	const words = useViewWords([was, is]);
+	const old = words(was);
+	const next = words(is);
 	const label = old == null ? 'Adds a view block' : next == null ? 'Removes a view block' : null;
 	return (
 		<Explained before={before} after={after}>
@@ -44,31 +46,37 @@ interface TViewBlockChangeProps {
 }
 
 /**
- * Reads one of `blocks` in words, "Media › Inbox · Gallery · Date is within next 7 days", each tab of a block with
- * tabs by its name and joined by "; ", `null` for no block
+ * Reads one of `blocks` in words: an inline database by its name, and a linked view by its views,
+ * "Media › Inbox · Gallery · Date is within next 7 days", joined by "; ". `null` for no block.
  */
-function useViewWords(blocks: (ViewBlock | null)[]): (block: ViewBlock | null) => string | null {
+function useViewWords(blocks: (TViewBlock | null)[]): (block: TViewBlock | null) => string | null {
 	const schemas = useDatabaseSchemas();
-	const tabsOf = (block: ViewBlock): { name: string | null; view: TViewBlockSpec }[] =>
-		(block as TViewBlock).tabs ?? [{ name: null, view: (block as TViewBlock).view }];
 	const named = useDatabaseFolders(
-		blocks.flatMap((block) => (block == null ? [] : tabsOf(block).map((t) => t.view.database))),
+		blocks.flatMap((block) =>
+			block == null
+				? []
+				: block.kind === 'database'
+					? [block.database]
+					: block.views.map((view) => view.database)
+		),
 		schemas
 	);
+	const schemaOf = (database: string | null | undefined): TDatabaseSchema | undefined => {
+		const folder = database == null ? null : named?.get(database);
+		return folder == null ? undefined : schemas.get(folder);
+	};
 	return (block) => {
 		if (block == null) {
 			return null;
 		}
-		return tabsOf(block)
-			.map(({ name, view }) => {
-				const folder = view.database == null ? null : (named?.get(view.database) ?? null);
-				const schema = folder == null ? null : schemas.get(folder);
-				return describeViewBlock(
-					view,
-					schema == null ? [] : allProperties(schema),
-					schema?.title,
-					name
-				);
+		if (block.kind === 'database') {
+			const { database } = block;
+			return schemaOf(database)?.title ?? database?.split('/').at(-1) ?? 'No database';
+		}
+		return block.views
+			.map((view) => {
+				const schema = schemaOf(view.database);
+				return describeLinkedView(view, schema == null ? [] : allProperties(schema), schema?.title);
 			})
 			.join('; ');
 	};
@@ -155,7 +163,7 @@ export const SettingsChanges: React.FC<{ before: string; after: string }> = (pro
 	const { before, after } = props;
 	const workspace = useWorkspace();
 	const read = useChanges(JSON.stringify([before, after]), () =>
-		commands.describeSettingsChange(before, after)
+		commands.describeSettingsChange(workspace.root, before, after)
 	);
 	if (read == null) {
 		return null;

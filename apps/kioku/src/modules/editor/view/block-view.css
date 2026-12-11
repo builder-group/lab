@@ -288,6 +288,17 @@
 	white-space: pre-wrap;
 }
 
+/* Over a block of Kioku's that this Kioku doesn't know yet, why it shows as its source */
+.kioku-kernel .kk-block[data-note]::before {
+	display: block;
+	margin-bottom: 4px;
+	color: var(--faint);
+	content: attr(data-note);
+	font-size: var(--text-xs);
+	line-height: 16px;
+	user-select: none;
+}
+
 /* An empty line names its block; text and to-dos say it only where the caret is, and never under the / menu's hint */
 .kioku-kernel .kk-line[data-placeholder]::before {
 	content: attr(data-placeholder);

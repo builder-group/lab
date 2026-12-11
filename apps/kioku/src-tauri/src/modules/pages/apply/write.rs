@@ -153,7 +153,7 @@ pub(super) fn check_format(path: &str, text: &str) -> Result<(), KiokuError> {
     }
     let holds = yaml::to_json(text).map_err(|error| {
         return KiokuError::invalid(format!(
-            "{path} doesn't read as YAML ({error}), so it was not written. Check its indentation and quotes."
+            "{path} doesn't read as YAML ({error}), so it wasn't written"
         ));
     })?;
     if !matches!(holds, Value::Object(_) | Value::Null) {

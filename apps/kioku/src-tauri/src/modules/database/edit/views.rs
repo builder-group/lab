@@ -8,6 +8,7 @@ use crate::modules::database::definition::{
 };
 use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::Schemas;
+use kioku_format::database::VIEW_BLOCK_KEYS;
 use kioku_format::yaml;
 use serde::ser::SerializeMap;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -17,14 +18,17 @@ use yaml_rust2::yaml::Hash;
 use yaml_rust2::Yaml;
 
 /// What a view edit sets, by the names `read_database` gives a view's settings. A setting left out stays as it is,
-/// and `null` takes it out, as does an empty list or map, or a setting's default. What a view block sets over its saved
-/// view is one too, where `null` turns the saved view's setting off.
+/// and `null` takes it out, as does an empty list or map, or a setting's default.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ViewPatch {
     #[serde(default)]
     #[specta(optional)]
     pub name: Option<String>,
+    /// The database a linked view's view shows
+    #[serde(default)]
+    #[specta(optional)]
+    pub database: Option<String>,
     #[serde(rename = "type", default, deserialize_with = "some")]
     #[specta(optional, type = Option<ViewType>)]
     pub kind: Option<Option<ViewType>>,
@@ -42,7 +46,7 @@ pub struct ViewPatch {
     pub group_by: Option<Option<ViewGroupBy>>,
     #[serde(default, deserialize_with = "some")]
     #[specta(optional, type = Option<ViewGroupBy>)]
-    pub sub_group: Option<Option<ViewGroupBy>>,
+    pub sub_group_by: Option<Option<ViewGroupBy>>,
     #[serde(default, deserialize_with = "some")]
     #[specta(optional, type = Option<Vec<String>>)]
     pub columns: Option<Option<Vec<String>>>,
@@ -61,6 +65,9 @@ pub struct ViewPatch {
     #[serde(default, deserialize_with = "some")]
     #[specta(optional, type = Option<OpenPagesIn>)]
     pub open: Option<Option<OpenPagesIn>>,
+    #[serde(default, deserialize_with = "some")]
+    #[specta(optional, type = Option<u32>)]
+    pub limit: Option<Option<u32>>,
     #[serde(default, deserialize_with = "some")]
     #[specta(optional, type = Option<BTreeMap<String, u32>>)]
     pub widths: Option<Option<BTreeMap<String, u32>>>,
@@ -93,18 +100,20 @@ impl Serialize for ViewPatch {
         }
         put! {
             "name": name,
+            "database": database,
             "type": kind,
             "filters": filters,
             "groups": groups,
             "sorts": sorts,
             "groupBy": group_by,
-            "subGroup": sub_group,
+            "subGroupBy": sub_group_by,
             "columns": columns,
             "order": order,
             "wrap": wrap,
             "showVerticalLines": show_vertical_lines,
             "showPageIcon": show_page_icon,
             "open": open,
+            "limit": limit,
             "widths": widths,
             "frozenColumns": frozen_columns,
             "calculate": calculate,
@@ -130,18 +139,22 @@ impl ViewPatch {
             }
         }
         take(&mut next.name, &self.name);
+        if self.database.is_some() {
+            next.database.clone_from(&self.database);
+        }
         take(&mut next.kind, &self.kind);
         take(&mut next.filters, &self.filters);
         take(&mut next.groups, &self.groups);
         take(&mut next.sorts, &self.sorts);
         take(&mut next.group_by, &self.group_by);
-        take(&mut next.sub_group, &self.sub_group);
+        take(&mut next.sub_group_by, &self.sub_group_by);
         take(&mut next.columns, &self.columns);
         take(&mut next.order, &self.order);
         take(&mut next.wrap, &self.wrap);
         take(&mut next.show_vertical_lines, &self.show_vertical_lines);
         take(&mut next.show_page_icon, &self.show_page_icon);
         take(&mut next.open, &self.open);
+        take(&mut next.limit, &self.limit);
         take(&mut next.widths, &self.widths);
         take(&mut next.frozen_columns, &self.frozen_columns);
         take(&mut next.calculate, &self.calculate);
@@ -151,48 +164,75 @@ impl ViewPatch {
     }
 }
 
-/// The keys of a view in the order a new one is put among them, those only a view block has included
-pub(super) const VIEW_ORDER: &[&str] = &[
-    "database",
-    "view",
+/// The keys of a view in the order a new one is put among them, as the format's specs list them
+const VIEW_ORDER: &[&str] = &[
     "name",
+    "database",
     "type",
     "filter",
     "sort",
     "group_by",
-    "sub_group",
+    "sub_group_by",
     "columns",
     "order",
+    "open",
+    "limit",
     "wrap",
     "show_vertical_lines",
     "show_page_icon",
-    "open",
     "widths",
     "frozen_columns",
     "calculate",
     "preview",
     "card_size",
-    "limit",
-    "show_title",
-    "tabs",
 ];
+
+/// Whose list of views is edited, which is written alike in both but for `database:`
+#[derive(Debug, Clone, Copy)]
+pub enum Place<'a> {
+    /// The database's at this folder, in its `database.yaml`, which shows at least one view
+    Database(&'a str),
+    /// A linked view's, in its view block, whose views each name their database
+    Block,
+}
+
+impl Place<'_> {
+    fn order(self) -> &'static [&'static str] {
+        return match self {
+            Place::Database(_) => TOP_ORDER,
+            Place::Block => VIEW_BLOCK_KEYS,
+        };
+    }
+
+    /// The folder of the database `view` is of
+    fn folder_of(self, view: &DatabaseView, schemas: &Schemas) -> String {
+        return match self {
+            Place::Database(folder) => folder.to_string(),
+            Place::Block => view
+                .database
+                .as_deref()
+                .and_then(|name| schemas.find_folder(name))
+                .unwrap_or_default(),
+        };
+    }
+}
 
 pub fn add(
     doc: &mut Hash,
     json: &Value,
-    folder: &str,
+    place: Place,
     schemas: &Schemas,
     name: &str,
     like: Option<&str>,
     patch: &ViewPatch,
 ) -> Result<(), String> {
-    let views = written_views(doc, json);
+    let views = written_views(doc, json, place);
     check_free(&views, name, None)?;
     let (mut item, base) = match like {
         Some(like) => {
             let (at, view) = find(&views, like)?;
             let Some(Yaml::Array(items)) = doc.get(&string("views")) else {
-                unreachable!("`written_views` makes the list");
+                unreachable!("`written_views` reads the list");
             };
             let Yaml::Hash(item) = items[at].clone() else {
                 unreachable!("`written_views` lists mappings");
@@ -206,47 +246,47 @@ pub fn add(
         name: name.to_string(),
         ..base
     };
-    write_patch(&mut item, &base, patch, folder, schemas, false);
-    list_mut(doc, "views", TOP_ORDER).push(Yaml::Hash(item));
+    write_patch(&mut item, &base, patch, place, schemas);
+    list_mut(doc, "views", place.order()).push(Yaml::Hash(item));
     return Ok(());
 }
 
 pub fn set(
     doc: &mut Hash,
     json: &Value,
-    folder: &str,
+    place: Place,
     schemas: &Schemas,
     name: &str,
     patch: &ViewPatch,
 ) -> Result<(), String> {
-    let views = written_views(doc, json);
+    let views = written_views(doc, json, place);
     let (at, view) = find(&views, name)?;
     if let Some(next) = patch.name.as_deref().filter(|next| *next != name) {
         check_free(&views, next, Some(at))?;
     }
     let Some(Yaml::Array(items)) = doc.get_mut(&string("views")) else {
-        unreachable!("`written_views` makes the list");
+        unreachable!("`written_views` reads the list");
     };
     let Yaml::Hash(item) = &mut items[at] else {
         unreachable!("`written_views` lists mappings");
     };
-    write_patch(item, view, patch, folder, schemas, false);
+    write_patch(item, view, patch, place, schemas);
     return Ok(());
 }
 
-pub fn remove(doc: &mut Hash, json: &Value, name: &str) -> Result<(), String> {
-    let views = written_views(doc, json);
+pub fn remove(doc: &mut Hash, json: &Value, place: Place, name: &str) -> Result<(), String> {
+    let views = written_views(doc, json, place);
     let (at, _) = find(&views, name)?;
     if views.len() <= 1 {
-        return Err("A database keeps at least one view.".to_string());
+        return Err("The last view stays.".to_string());
     }
-    list_mut(doc, "views", TOP_ORDER).remove(at);
+    list_mut(doc, "views", place.order()).remove(at);
     return Ok(());
 }
 
-/// Each view of the file as `read_database` reads it, by its index in `views:`. A file without views gets the one
-/// every database shows then, All, so an edit of it or a new view beside it keeps it.
-fn written_views(doc: &mut Hash, json: &Value) -> Vec<(usize, DatabaseView)> {
+/// Each view of the list as it is read, by its index in `views:`. A database without views gets the one every
+/// database shows then, All, so an edit of it or a new view beside it keeps it.
+fn written_views(doc: &mut Hash, json: &Value, place: Place) -> Vec<(usize, DatabaseView)> {
     let mut views: Vec<(usize, DatabaseView)> = Vec::new();
     for (i, item) in json["views"].as_array().into_iter().flatten().enumerate() {
         if !item.is_object() {
@@ -257,7 +297,7 @@ fn written_views(doc: &mut Hash, json: &Value) -> Vec<(usize, DatabaseView)> {
         view.name = definition::unique_name(&read, &view.name);
         views.push((i, view));
     }
-    if views.is_empty() {
+    if views.is_empty() && matches!(place, Place::Database(_)) {
         let all = DatabaseView::all();
         let mut item = Hash::new();
         item.insert(string("name"), string(&all.name));
@@ -296,16 +336,13 @@ fn check_free(
     return Ok(());
 }
 
-/// Writes each setting `patch` changes from `view`, the view as the file has it, of `database.yaml` or a view block.
-/// A block's layout may be its saved view's, which `view` doesn't know, so with `is_block` its groupings write
-/// `hide_empty:` whenever it is set.
-pub(super) fn write_patch(
+/// Writes each setting `patch` changes from `view`, the view as the file has it
+fn write_patch(
     item: &mut Hash,
     view: &DatabaseView,
     patch: &ViewPatch,
-    folder: &str,
+    place: Place,
     schemas: &Schemas,
-    is_block: bool,
 ) {
     let mut next = patch.applied(view);
     // A grouping that leaves hiding empty groups to its layout keeps what it did in the old one, as Notion's view keeps
@@ -313,7 +350,7 @@ pub(super) fn write_patch(
     if next.kind != view.kind {
         for (group, before) in [
             (&mut next.group_by, &view.group_by),
-            (&mut next.sub_group, &view.sub_group),
+            (&mut next.sub_group_by, &view.sub_group_by),
         ] {
             if let (Some(group), Some(before)) = (group.as_mut(), before) {
                 if group.hide_empty.is_none() && group.property == before.property {
@@ -322,7 +359,8 @@ pub(super) fn write_patch(
             }
         }
     }
-    let layout = (!is_block).then(|| next.kind.unwrap_or(ViewType::Table));
+    let layout = next.kind.unwrap_or(ViewType::Table);
+    let folder = place.folder_of(&next, schemas);
     let grouping = |group: &ViewGroupBy| group_by_yaml(group, layout);
     let [old_filter, old_sort] = ["filter", "sort"].map(|key| match item.get(&string(key)) {
         Some(Yaml::Array(entries)) => entries.clone(),
@@ -336,6 +374,9 @@ pub(super) fn write_patch(
     if next.name != view.name {
         set("name", Some(string(&next.name)));
     }
+    if next.database != view.database {
+        set("database", next.database.as_deref().map(string));
+    }
     if next.kind != view.kind {
         set(
             "type",
@@ -345,7 +386,7 @@ pub(super) fn write_patch(
     if next.filters != view.filters || next.groups != view.groups {
         let is_date = |property: &str| {
             return schemas
-                .get(folder)
+                .get(&folder)
                 .and_then(|s| s.property(property))
                 .is_some_and(|p| p.kind.is_date());
         };
@@ -365,8 +406,8 @@ pub(super) fn write_patch(
     if next.group_by != view.group_by {
         set("group_by", next.group_by.as_ref().map(grouping));
     }
-    if next.sub_group != view.sub_group {
-        set("sub_group", next.sub_group.as_ref().map(grouping));
+    if next.sub_group_by != view.sub_group_by {
+        set("sub_group_by", next.sub_group_by.as_ref().map(grouping));
     }
     if next.columns != view.columns {
         set("columns", next.columns.as_deref().map(names));
@@ -403,6 +444,9 @@ pub(super) fn write_patch(
             "open",
             next.open.filter(|o| *o != OpenPagesIn::SidePeek).map(word),
         );
+    }
+    if next.limit != view.limit {
+        set("limit", next.limit.map(|n| Yaml::Integer(i64::from(n))));
     }
     if next.frozen_columns != view.frozen_columns {
         // Name alone stays in place without the key, so only another count is written
@@ -476,12 +520,12 @@ fn with_unread<T: PartialEq>(
 }
 
 /// The keys of a grouping
-const GROUP_KEYS: &[&str] = &["property", "hide_empty", "sort", "colors", "hidden"];
+const GROUP_KEYS: &[&str] = &["property", "hide_empty", "sort", "colors", "hide"];
 
 /// A grouping, the value of `key`, over `old`, the one the file has: it keeps the keys Kioku doesn't read, and
-/// `group_by: Status` and `sub_group: Area` stay the short form while the grouping is by a property alone
+/// `group_by: Status` and `sub_group_by: Area` stay the short form while the grouping is by a property alone
 fn as_grouped(key: &str, old: Option<&Yaml>, value: Yaml) -> Yaml {
-    if key != "group_by" && key != "sub_group" {
+    if key != "group_by" && key != "sub_group_by" {
         return value;
     }
     return match (old, value) {
@@ -549,22 +593,17 @@ fn group_yaml(group: &FilterGroup, is_date: &dyn Fn(&str) -> bool) -> Yaml {
 fn sort_yaml(sort: &ViewSort) -> Yaml {
     let mut out = Hash::new();
     out.insert(string("property"), string(&sort.property));
-    let order = if sort.descending {
-        "descending"
-    } else {
-        "ascending"
-    };
-    out.insert(string("order"), string(order));
+    out.insert(string("direction"), word(sort.direction));
     return Yaml::Hash(out);
 }
 
-/// A grouping as `group_by:` or `sub_group:` writes it in a view of `layout`, `hide_empty:` only where it differs from
-/// what the layout does without it; where the layout isn't known, whenever it is set
-fn group_by_yaml(group_by: &ViewGroupBy, layout: Option<ViewType>) -> Yaml {
+/// A grouping as `group_by:` or `sub_group_by:` writes it in a view of `layout`, `hide_empty:` only where it differs from
+/// what the layout does without it
+fn group_by_yaml(group_by: &ViewGroupBy, layout: ViewType) -> Yaml {
     let mut out = Hash::new();
     out.insert(string("property"), string(&group_by.property));
-    let default = layout.map(ViewType::hides_empty_groups);
-    if let Some(hide_empty) = group_by.hide_empty.filter(|hide| Some(*hide) != default) {
+    let default = layout.hides_empty_groups();
+    if let Some(hide_empty) = group_by.hide_empty.filter(|hide| *hide != default) {
         out.insert(string("hide_empty"), Yaml::Boolean(hide_empty));
     }
     if let Some(sort) = group_by.sort.filter(|s| *s != GroupSort::Manual) {
@@ -573,10 +612,10 @@ fn group_by_yaml(group_by: &ViewGroupBy, layout: Option<ViewType>) -> Yaml {
     if group_by.colors == Some(false) {
         out.insert(string("colors"), Yaml::Boolean(false));
     }
-    if let Some(hidden) = group_by.hidden.as_ref().filter(|h| !h.is_empty()) {
+    if let Some(hide) = group_by.hide.as_ref().filter(|h| !h.is_empty()) {
         out.insert(
-            string("hidden"),
-            Yaml::Array(hidden.iter().map(from_json).collect()),
+            string("hide"),
+            Yaml::Array(hide.iter().map(from_json).collect()),
         );
     }
     return Yaml::Hash(out);
@@ -604,7 +643,7 @@ pub fn forget_property(view: &mut Hash, name: &str) {
             }
         }
     }
-    for key in ["group_by", "sub_group"] {
+    for key in ["group_by", "sub_group_by"] {
         let is_grouped = match view.get(&string(key)) {
             Some(Yaml::Hash(map)) => map.get(&string("property")).is_some_and(is_it),
             Some(other) => is_it(other),

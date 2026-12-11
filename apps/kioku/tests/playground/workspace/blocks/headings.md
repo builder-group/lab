@@ -2,7 +2,7 @@
 title: Headings
 icon: 🔠
 ---
-```kioku.contents
+```kioku.contents@1
 
 ```
 

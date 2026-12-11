@@ -297,7 +297,7 @@ test.describe('database views', () => {
 		await page.getByRole('option', { name: 'Time of Day' }).click();
 		await expect
 			.poll(() => playground.read('habits/database.yaml'))
-			.toMatch(/ {4}sub_group:\n {6}property: Time of Day\n(?!\s+hide_empty)/);
+			.toMatch(/ {4}sub_group_by:\n {6}property: Time of Day\n(?!\s+hide_empty)/);
 		await page.keyboard.press('Escape');
 
 		// Each group holds its sub-groups, the empty ones hidden
@@ -328,7 +328,7 @@ test.describe('database views', () => {
 		await page.getByRole('option', { name: 'None' }).click();
 		await expect
 			.poll(() => playground.read('habits/database.yaml'))
-			.not.toMatch(/group_by|sub_group/);
+			.not.toMatch(/group_by|sub_group_by/);
 	});
 
 	test('should add and rename properties and edit cells with the keyboard', async ({
@@ -554,10 +554,7 @@ views:
 			await workspace.write(`Tasks/${name}.md`, '---\nStatus: Todo\n---\n');
 		}
 		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i}`).join('\n\n');
-		await workspace.write(
-			'Plan.md',
-			`${lines}\n\n\`\`\`kioku.view\ndatabase: Tasks\nview: Cards\n\`\`\`\n`
-		);
+		await workspace.write('Plan.md', `${lines}\n\n\`\`\`kioku.view@1\ndatabase: Tasks\n\`\`\`\n`);
 		workspace.commit();
 		await workspace.open(page);
 		await page.getByRole('treeitem', { name: 'Plan', exact: true }).click();

@@ -488,6 +488,7 @@ export const embed = defineBlock({
 		{
 			id: 'embed',
 			label: 'Embed',
+			about: 'Another website in this page, such as a video or a map.',
 			keywords: ['iframe', 'youtube', 'vimeo', 'spotify', 'maps', 'figma', 'loom', 'widget']
 		}
 	],

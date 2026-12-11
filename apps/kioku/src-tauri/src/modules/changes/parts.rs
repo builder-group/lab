@@ -18,7 +18,7 @@ use super::diff::{diff, Run};
 use crate::modules::database::view_blocks::{self, ViewBlock};
 use crate::modules::files;
 use kioku_format::frontmatter;
-use kioku_format::views::VIEW_BLOCK;
+use kioku_format::views::is_view_block;
 use kioku_markdown::BlockKind;
 use serde::Serialize;
 
@@ -205,7 +205,7 @@ fn split_body(out: &mut Out, before: &str, after: &str) {
                 // A view is a piece of its own, so it is a run's first piece on either side
                 let is_view = [&removed, &added]
                     .iter()
-                    .any(|side| side.first().is_some_and(|piece| is_view_block(piece)));
+                    .any(|side| side.first().is_some_and(|piece| starts_view_block(piece)));
                 out.change(&removed.concat(), &added.concat(), false, is_view);
             }
         }
@@ -246,7 +246,7 @@ fn pieces(text: &str) -> Vec<&str> {
                 view = None;
             }
             Some(_) => {}
-            None if is_view_block(line) => view = Some(at),
+            None if starts_view_block(line) => view = Some(at),
             None => result.push(line),
         }
         at = end;
@@ -263,7 +263,7 @@ fn view_of(piece: &str) -> Option<ViewBlock> {
         .blocks
         .iter()
         .find_map(|block| match &block.kind {
-            BlockKind::FencedBlock { name, text, .. } if name == VIEW_BLOCK => {
+            BlockKind::FencedBlock { name, text, .. } if is_view_block(name) => {
                 Some(view_blocks::read(text))
             }
             _ => None,
@@ -271,13 +271,11 @@ fn view_of(piece: &str) -> Option<ViewBlock> {
 }
 
 /// Whether a piece of a page starts a ` ```kioku.view ` block
-fn is_view_block(text: &str) -> bool {
-    let first = text.split('\n').next().unwrap_or("");
-    let first = first.strip_suffix('\r').unwrap_or(first);
-    return first
+fn starts_view_block(text: &str) -> bool {
+    return text
         .strip_prefix("```")
-        .and_then(|rest| rest.strip_prefix(VIEW_BLOCK))
-        .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '\t']));
+        .and_then(|rest| rest.split(char::is_whitespace).next())
+        .is_some_and(is_view_block);
 }
 
 /// A changed run split so each view block is a change of its own. Both sides keep their order, so the parts' texts
@@ -315,7 +313,7 @@ impl<'a> Segments<'a> {
             views: Vec::new(),
         };
         for piece in side {
-            if is_view_block(piece) {
+            if starts_view_block(piece) {
                 segments.views.push(piece);
                 segments.text.push(Vec::new());
             } else if let Some(last) = segments.text.last_mut() {
@@ -663,25 +661,27 @@ mod tests {
 
     #[test]
     fn a_view_block_is_a_part_of_its_own() {
-        let view = |filter: &str| format!("```kioku.view\ndatabase: Books\n{filter}```\n");
-        let before = format!("Intro\n{}Outro\n", view(""));
-        let after = format!("Intro changed\n{}Outro\n", view("filter: Done\n"));
+        let view = |name: &str| {
+            return format!(
+                "```kioku.view@1\nviews:\n  - name: {name}\n    database: books\n```\n"
+            );
+        };
+        let before = format!("Intro\n{}Outro\n", view("Open"));
+        let after = format!("Intro changed\n{}Outro\n", view("Done"));
         let pieces = split(&before, &after);
         let parts = parts(&pieces);
         assert_eq!(parts.len(), 2);
         assert_eq!(parts[0].after, "Intro changed\n");
         assert!(parts[0].view.is_none());
         let view_part = parts[1].view.as_ref().unwrap();
-        assert_eq!(
-            view_part.before.as_ref().unwrap().view.own.filters,
-            Some(Vec::new())
-        );
-        assert_eq!(
-            view_part.after.as_ref().unwrap().view.database.as_deref(),
-            Some("Books")
-        );
-        assert_eq!(parts[1].before, view(""));
-        assert_eq!(parts[1].after, view("filter: Done\n"));
+        let names = |block: &Option<ViewBlock>| match block {
+            Some(ViewBlock::Views { views, .. }) => views[0].name.clone(),
+            other => panic!("{other:?} lists no view"),
+        };
+        assert_eq!(names(&view_part.before), "Open");
+        assert_eq!(names(&view_part.after), "Done");
+        assert_eq!(parts[1].before, view("Open"));
+        assert_eq!(parts[1].after, view("Done"));
         assert_eq!(join(&pieces, |p| &p.after), after);
     }
 

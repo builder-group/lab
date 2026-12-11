@@ -1,6 +1,6 @@
 //! An option's new name in its database's `database.yaml`, for `Op::RenameOption`: the option in its property's
 //! `options:`, where its `color:` and a status's `group:` stay with it, and in the database's views each filter
-//! value of that property naming it and each `group_by` or `sub_group` `hidden:` group it is. A removed option
+//! value of that property naming it and each `group_by` or `sub_group_by` `hide:` group it is. A removed option
 //! leaves `options:`, and views stay as they are, as a filter on a value no row has any more matches nothing.
 //!
 //! Like a property's rename (`property_rename`), a file changes only the lines of what it changes and must read as
@@ -65,8 +65,8 @@ fn names_option(doc: &Value, path: &[Seg], property: &str) -> bool {
 /// its grouping by it hides. A page's view block names options so too (`view_blocks`).
 pub fn names_view_option(view: &Value, path: &[Seg], property: &str) -> bool {
     return match path {
-        [Seg::Key(group), Seg::Key(hidden), Seg::Index(_)]
-            if (group == "group_by" || group == "sub_group") && hidden == "hidden" =>
+        [Seg::Key(group), Seg::Key(hide), Seg::Index(_)]
+            if (group == "group_by" || group == "sub_group_by") && hide == "hide" =>
         {
             view[group.as_str()]["property"] == property
         }
@@ -298,11 +298,11 @@ views:
             in_group: doing
     group_by:
       property: Status
-      hidden: [Doing, null]
+      hide: [Doing, null]
   - name: By tag
     group_by:
       property: Tags
-      hidden: [Doing]
+      hide: [Doing]
 "#;
 
     #[test]
@@ -319,13 +319,13 @@ views:
                 "            is: [Todo, In progress]",
             )
             .replace(
-                "      hidden: [Doing, null]",
-                "      hidden: [In progress, null]",
+                "      hide: [Doing, null]",
+                "      hide: [In progress, null]",
             );
         // Tags' option of the same name, and the views that filter or group by Tags, stay
         assert!(expected.contains("options: [Home, 'Doing',"));
         assert!(expected.contains("contains: Doing\n"));
-        assert!(expected.contains("      hidden: [Doing]\n"));
+        assert!(expected.contains("      hide: [Doing]\n"));
         assert_eq!(next.as_deref(), Some(expected.as_str()));
     }
 
@@ -355,7 +355,7 @@ views:
             next.contains("            contains: \"Busy: now\"\n"),
             "{next}"
         );
-        assert!(next.contains("      hidden: [\"Busy: now\"]\n"), "{next}");
+        assert!(next.contains("      hide: [\"Busy: now\"]\n"), "{next}");
         let next = in_file(TASKS, "Tags", "Work", Some("Job"))
             .unwrap()
             .unwrap();

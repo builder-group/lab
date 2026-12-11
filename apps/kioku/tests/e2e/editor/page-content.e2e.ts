@@ -255,7 +255,7 @@ test.describe('page content', () => {
 		page,
 		workspace
 	}) => {
-		const view = '```kioku.view\ndatabase: reading-list\n```';
+		const view = '```kioku.view@1\ndatabase: reading-list\n```';
 		const row = `|${' A column wider than a word |'.repeat(8)}`;
 		const wide = `${row}\n|${' --- |'.repeat(8)}\n${row}`;
 		await workspace.write(

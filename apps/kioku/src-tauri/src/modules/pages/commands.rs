@@ -6,6 +6,7 @@ use crate::common::clock;
 use crate::common::timing::lap;
 use crate::common::{format_words, KiokuError};
 use crate::environment::workspace::root;
+use crate::modules::database::edit::TypeChange;
 use crate::modules::database::new_row::RowLink;
 use crate::modules::files::{self, FileEntry};
 use crate::modules::index;
@@ -15,7 +16,7 @@ use crate::modules::pages::listing::{self, Listed};
 use crate::modules::pages::order;
 use crate::modules::pages::resolve::{self, Backlink, LinkTarget};
 use crate::modules::pages::settings;
-use crate::modules::pages::settings::{SettingsChange, TypeChange, WorkspaceSettings};
+use crate::modules::pages::settings::{SettingsChange, WorkspaceSettings};
 use crate::modules::pages::shown;
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
@@ -403,6 +404,14 @@ pub fn retitle_page(
     return relocated(&root(&root_path)?, op, &[]);
 }
 
+/// Renames a database to the name its title gives it, once a title typed into its `database.yaml` is done, see
+/// `Op::NameByTitle`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn name_by_title(root_path: String, path: String) -> Result<Listed<Relocated>, KiokuError> {
+    return relocated(&root(&root_path)?, Op::NameByTitle { path }, &[]);
+}
+
 /// Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
 /// favorites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
 /// has there is refused with `createdMeanwhile`.
@@ -711,7 +720,7 @@ pub fn set_favorite(
     let list = settings::favorites(&text).unwrap_or_default();
     return Ok(list
         .into_iter()
-        .filter_map(|item| item.as_str().map(str::to_string))
+        .filter_map(|item| Some(settings::favorite_path(&root, item.as_str()?)))
         .collect());
 }
 
@@ -725,7 +734,7 @@ pub fn read_settings(root_path: String) -> Result<WorkspaceSettings, KiokuError>
         Ok(path) if path.is_file() => files::read(&root, SETTINGS_FILE)?,
         _ => String::new(),
     };
-    return Ok(settings::read(&text));
+    return Ok(settings::read(&root, &text));
 }
 
 /// What a change of `kioku.yaml` from `before` to `after` does, for Changes and History, see
@@ -733,10 +742,12 @@ pub fn read_settings(root_path: String) -> Result<WorkspaceSettings, KiokuError>
 #[tauri::command(async)]
 #[specta::specta]
 pub fn describe_settings_change(
+    root_path: String,
     before: String,
     after: String,
 ) -> Result<Vec<SettingsChange>, KiokuError> {
-    return Ok(settings::describe_change(&before, &after));
+    let root = root(&root_path)?;
+    return Ok(settings::describe_change(&root, &before, &after));
 }
 
 /// Names the workspace with `name:` in `kioku.yaml`, which the sidebar and Settings show. An empty name takes the
@@ -1064,11 +1075,12 @@ mod tests {
         let star = |path: &str, is_favorite: bool| {
             return set_favorite(root.clone(), path.into(), is_favorite, None);
         };
+        write_text(root.clone(), "Garden.md".into(), String::new()).unwrap();
         // A new kioku.yaml starts with its format's tag
         assert_eq!(star("Garden.md", true).unwrap(), ["Garden.md"]);
         assert_eq!(
             read(&dir, "kioku.yaml"),
-            "format: 1\nfavorites:\n  - Garden.md\n"
+            "format: 1\nfavorites:\n  - Garden\n"
         );
         assert_eq!(star("Books", true).unwrap(), ["Garden.md", "Books"]);
         assert_eq!(star("Garden.md", false).unwrap(), ["Books"]);
@@ -1572,7 +1584,7 @@ mod tests {
     fn renaming_a_database_folder_rewrites_what_names_it() {
         let (_dir, root) = workspace();
         let dashboard =
-            "# Home\n\n```kioku.view\ndatabase: Pillars # all of them\nview: All\n```\n";
+            "# Home\n\n```kioku.view@1\ndatabase: Pillars # all of them\nview: All\n```\n";
         write_text(root.clone(), "Home.md".into(), dashboard.into()).unwrap();
 
         rename_path(root.clone(), "Pillars".into(), "Life/Areas".into()).unwrap();
@@ -1582,7 +1594,7 @@ mod tests {
         assert!(read("Goals/database.yaml").contains("    database: Life/Areas\n"));
         assert_eq!(
             read("Home.md"),
-            "# Home\n\n```kioku.view\ndatabase: Life/Areas # all of them\nview: All\n```\n"
+            "# Home\n\n```kioku.view@1\ndatabase: Life/Areas # all of them\nview: All\n```\n"
         );
         assert_eq!(
             read("Journal.md"),

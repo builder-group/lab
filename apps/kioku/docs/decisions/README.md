@@ -19,7 +19,7 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [Large backups go up in parts](large-backups-in-parts.md): parts under GitHub's push limit on a branch of their own, no LFS yet
 - [Pages outside a database have properties, typed by name](plain-page-properties.md): values in the page, one type per name in `kioku.yaml` as in Obsidian, shown in the page panel
 - [Personal state stays on the device](personal-state-stays-on-the-device.md): views, tabs and settings never go into the workspace; settings in `settings.json` that Rust owns, the view in the window's storage as versioned device records
-- [A view block's tabs live in its block](view-tabs-in-the-block.md): `tabs:` in a ` ```kioku.view ` makes it a linked view with views of its own; one without is the database itself
+- [A view block is the database or its own views](a-view-block-is-the-database-or-its-own-views.md): a ` ```kioku.view ` with `database:` is the database itself; one with `views:` is a linked view, with views of its own
 - [A table of contents is an empty fence](table-of-contents-fence.md): ` ```kioku.contents `, its headings read from the page
 - [Formulas are Notion's](notion-formulas.md): Notion's formulas 2.0 with Notion's semantics, computed in Rust
 - [An import keeps when a page was made](created-from-the-source.md): `created:` in the frontmatter from Notion's record, not a version per page
@@ -35,7 +35,7 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [What Rust owns and what the window owns](rust-and-the-window.md): what must hold with the window closed is Rust's
 - [One Markdown engine, in Rust](one-markdown-engine.md): `kioku-markdown` on comrak, with byte spans and a write guard
 - [Kioku's own editor kernel on ProseMirror](editor-kernel.md): one block node for every kind, blocks declared as data
-- [CodeMirror for Markdown mode](codemirror-for-markdown-mode.md): a page's file as text, byte for byte, back to the page through `receive`
+- [CodeMirror for text mode](codemirror-for-text-mode.md): a page's file as text, byte for byte, back to the page through `receive`
 - [One write pipeline for the app and agents](one-write-pipeline.md): `pages::apply` under one file lock
 - [The watcher checks that FSEvents keeps up](the-watcher-checks-it-keeps-up.md): a probe on the stream every 2 seconds while someone may be looking, and changes found by their stamps while it is late
 - [Undo for data is the window's inverse ops](data-undo.md): ⌘Z on cells, cards, properties and views through the same ops, the editor keeping its own

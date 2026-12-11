@@ -1,6 +1,7 @@
 import { useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
+	AnchoredTooltip,
 	ListRow,
 	MenuShortcut,
 	PopoverItem,
@@ -8,6 +9,7 @@ import {
 	PopoverSeparator,
 	PopupSurface,
 	useListNavigation,
+	useRested,
 	type TListNavigation
 } from '@/components';
 import { BUILT_IN_REGISTRY } from '../built-in';
@@ -146,7 +148,10 @@ export const SlashMenuPreview: React.FC<{ query?: string; hasText?: boolean }> =
 	);
 };
 
-/** The menu's groups of rows, each highlighted by `navigation`, then Close menu at its foot */
+/**
+ * The menu's groups of rows, each highlighted by `navigation`, then Close menu at its foot. Resting on a row, with the
+ * pointer or the keys, says what it makes at the menu's side.
+ */
 const SlashMenuList: React.FC<{
 	listRef: React.RefObject<HTMLDivElement | null>;
 	groups: TSlashGroup[];
@@ -155,6 +160,10 @@ const SlashMenuList: React.FC<{
 	onClose: () => void;
 }> = (props) => {
 	const { listRef, groups, navigation, onPick, onClose } = props;
+	const [activeRow, setActiveRow] = React.useState<HTMLElement | null>(null);
+	const { block, isTurnInto } = groups.flatMap((group) => group.items)[navigation.active] ?? {};
+	const about = navigation.isChosen && isTurnInto !== true ? block?.about : undefined;
+	const isRested = useRested(about != null ? String(navigation.active) : null);
 	return (
 		<>
 			<div
@@ -173,8 +182,10 @@ const SlashMenuList: React.FC<{
 							return (
 								<ListRow
 									key={`${item.id}${row.isTurnInto ? ':turn' : ''}`}
+									ref={index === navigation.active ? setActiveRow : undefined}
 									aria-selected={index === navigation.active}
 									aria-label={row.isTurnInto ? `${item.label} · Turn into` : item.label}
+									aria-description={row.isTurnInto ? undefined : item.about}
 									{...navigation.row(index)}
 									onClick={() => onPick(row)}
 								>
@@ -192,6 +203,9 @@ const SlashMenuList: React.FC<{
 					</div>
 				))}
 			</div>
+			{isRested && activeRow != null ? (
+				<AnchoredTooltip anchor={activeRow} side="right" content={about} />
+			) : null}
 			<div className="border-separator border-t p-(--menu-inset)">
 				<PopoverItem className="text-muted" onClick={onClose}>
 					<span className="flex-1">Close menu</span>

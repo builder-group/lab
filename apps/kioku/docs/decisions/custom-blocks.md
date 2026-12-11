@@ -1,7 +1,7 @@
 # Every Block Follows One Contract
 
 Date: 2026-12-04
-Last reviewed: 2026-12-10
+Last reviewed: 2026-12-11
 Status: accepted
 
 ## Context
@@ -36,7 +36,7 @@ This is the current fit.
 
 **The contract every block follows,** built-in or custom:
 
-- **Identity:** an owner and a name, and the version of its own format once there is a second. A built-in's owner is Kioku, and the workspace's version covers it.
+- **Identity:** an owner, a name and the version of its own format, which its definition carries, ` ```kioku.view@1 ` as `:::acme.quiz@1`. A built-in's owner is Kioku. Its fenced blocks carry their version as anyone's do, so a change to one block never locks a workspace for an older Kioku and the rules custom blocks will live by are tested on ours. Its containers are bare names, versioned with the pages' Markdown.
 - **Versions:** a block in a newer version than the reader's spec knows is never claimed by that spec. It shows as an unknown block does, a container as a frame of its Markdown, another owner's fence as code and Kioku's own as its source, and is written back byte for byte. Only the block's owner moves its versions on, with a migration.
 - **Options:** the settings a person can change, each an attribute with a key, a label, a type, its choices and default. The block menu shows them, the same for every block.
 - **Body:** what the block holds: nothing but its settings, a raw text, a line of text, or a line and blocks the kernel owns. A fenced block is an atom whose whole view is the block's, so it is the first form a custom block takes. Until a person installs the block, its fence is editable code, as everywhere else: a dotted word is a block only when it is Kioku's or names an installed block, so ` ```go.mod ` stays code. The kernel owns a container's title and blocks, which stay Markdown anyone can edit; the block adds only what is around them, such as a label, an icon and colors.

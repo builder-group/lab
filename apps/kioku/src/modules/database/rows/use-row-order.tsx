@@ -66,7 +66,7 @@ export function useRowOrder(view: TView, views: TViews | null, query: RowQuery):
 			.queryRows(root, {
 				...query,
 				groupBy: null,
-				subGroup: null,
+				subGroupBy: null,
 				search: null,
 				calculate: [],
 				offset: 0,

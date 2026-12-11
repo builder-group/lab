@@ -26,4 +26,4 @@ views:
             in_group: doing
     sort:
       - property: Due
-        order: ascending
+        direction: ascending

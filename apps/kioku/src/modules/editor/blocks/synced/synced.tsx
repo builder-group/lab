@@ -200,7 +200,14 @@ export const synced = defineBlock({
 	markdown: { directive: 'synced' },
 	content: { line: 'richText', holds: 'blocks' },
 	group: APP_BLOCK_GROUP,
-	slash: [{ id: 'synced', label: 'Synced block', keywords: ['sync', 'copy and sync', 'reuse'] }],
+	slash: [
+		{
+			id: 'synced',
+			label: 'Synced block',
+			about: 'The same content in several places.',
+			keywords: ['sync', 'copy and sync', 'reuse']
+		}
+	],
 	actions: [UNSYNC_ALL, COPY_AND_SYNC],
 	traits: { synced: true },
 	view: {

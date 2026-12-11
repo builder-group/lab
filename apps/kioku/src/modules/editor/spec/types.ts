@@ -101,10 +101,10 @@ export interface TBlockFiles {
 /**
  * Which node of the Markdown tree the block is. `native` names a CommonMark or GFM form, `image` a paragraph holding
  * only an image, `embed` one holding only `![[page]]` or `![[page#^id]]`, `link` one holding only a web address with
- * `{show=…}`, `directive` a `:::name Title {attrs}` … `:::` container, `fence` a ```` ```kioku.name ```` block of data,
- * Kioku's alone, since another owner's fence reads as code, `code` a code fence by its language, `*` for any language
- * not claimed by another block. Another owner's directive names its `owner` and the `version` of its format,
- * `:::acme.quiz@2`; Kioku's own leave both out, see `spec/identity.ts`.
+ * `{show=…}`, `directive` a `:::name Title {attrs}` … `:::` container, `fence` a ```` ```kioku.name@N ```` block of
+ * data, Kioku's alone, since another owner's fence reads as code, `code` a code fence by its language, `*` for any
+ * language not claimed by another block. A fence names the `version` of its own format, as another owner's directive
+ * does with its `owner`, `:::acme.quiz@2`; Kioku's own directives leave both out, see `spec/identity.ts`.
  */
 export type TBlockMarkdown =
 	| {
@@ -127,7 +127,11 @@ export type TBlockMarkdown =
 	| { native: 'item'; list: 'bullet' | 'ordered' | 'todo' }
 	| { native: 'link'; show: 'card' | 'embed' }
 	| ({ directive: string } & TBlockOwner)
-	| { fence: string }
+	| {
+			fence: string;
+			/** The newest version of the block's format the spec reads, and the one it writes; a newer one stays as written */
+			version: number;
+	  }
 	| { code: string };
 
 /** Who owns a directive, and the newest version of it the spec reads; Kioku's own leave both out */
@@ -172,6 +176,8 @@ export interface TSlashEntry {
 	source?: string;
 	/** The Markdown shortcut shown on the right */
 	hint?: string;
+	/** What it is in one short sentence, shown beside its row once that rests, where the label alone doesn't say it */
+	about?: string;
 	keywords?: string[];
 	/** Its own icon in menus, such as H2 for Heading 2; the block's when left out */
 	icon?: TBlockIcon;
@@ -412,6 +418,8 @@ export interface TInlineDefinition {
 	icon: TIcon;
 	group?: TBlockGroup;
 	hint?: string;
+	/** What it is in one short sentence, see `TSlashEntry.about` */
+	about?: string;
 	keywords?: string[];
 	/**
 	 * Text typed at the caret, which opens its search such as `[[`, an empty node made in place, or a new page inside

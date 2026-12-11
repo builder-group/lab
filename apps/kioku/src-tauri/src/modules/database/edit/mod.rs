@@ -10,13 +10,16 @@
 mod blocks;
 mod lines;
 mod page;
+mod plain;
 mod properties;
 pub use properties::STATUS_START;
 mod templates;
 mod views;
 
-pub use blocks::{in_block, in_page, ViewBlockChange};
+pub use blocks::{in_block, in_page, ViewBlockEdit};
+pub use plain::{entry as plain_entry, in_settings, TypeChange};
 pub use properties::{check_name as check_property_name, PropertyOption, Setting};
+use views::Place;
 pub use views::ViewPatch;
 
 use super::definition::{PropertyType, PropertyVisibility, Repeat};
@@ -156,6 +159,7 @@ pub fn in_file(
     let title = schemas
         .get(folder)
         .map_or_else(|| folder.to_string(), |s| s.title.clone());
+    let place = Place::Database(folder);
     match edit {
         DatabaseEdit::AddProperty {
             name,
@@ -184,7 +188,7 @@ pub fn in_file(
             views::add(
                 &mut doc,
                 &json,
-                folder,
+                place,
                 schemas,
                 name,
                 like.as_deref(),
@@ -192,9 +196,9 @@ pub fn in_file(
             )?;
         }
         DatabaseEdit::SetView { name, patch } => {
-            views::set(&mut doc, &json, folder, schemas, name, patch)?;
+            views::set(&mut doc, &json, place, schemas, name, patch)?;
         }
-        DatabaseEdit::RemoveView { name } => views::remove(&mut doc, &json, name)?,
+        DatabaseEdit::RemoveView { name } => views::remove(&mut doc, &json, place, name)?,
         DatabaseEdit::SetIcon { icon } => {
             set_key(&mut doc, "icon", icon.as_deref().map(string), TOP_ORDER);
         }

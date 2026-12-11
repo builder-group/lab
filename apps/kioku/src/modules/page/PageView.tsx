@@ -56,23 +56,23 @@ import {
 import { AmbiguousLinkPicker } from './AmbiguousLinkPicker';
 import { FindInPage } from './FindInPage';
 import { LinkPicker } from './LinkPicker';
-import { $markdownPlaces, markdownCaret, type TEditorCaret } from './markdown-mode';
-import { MarkdownMode } from './MarkdownMode';
 import { coverPosition, PageCover, PageHeader, type THeaderKey } from './PageHeader';
 import { PagePanel, type TPagePanelSlot } from './PagePanel';
 import { PagePicker } from './PagePicker';
 import { PagePreview } from './PagePreview';
 import { usePageReferences } from './references';
 import { OpenSettingContext } from './setting-link';
+import { $textPlaces, textCaret, type TEditorCaret } from './text-mode';
+import { TextMode } from './TextMode';
 
 /**
  * A page: its title, database properties when it is a row, and the editor. Saves to disk as you type. With `panel`,
- * the page also renders its panel there. With `markdownPlace`, the page shows its file as Markdown text in place of
- * itself while Markdown mode is on for it there, see `MarkdownMode`.
+ * the page also renders its panel there. With `textPlace`, the page shows its file as Markdown text in place of
+ * itself while text mode is on for it there, see `TextMode`.
  */
 export const PageView: React.FC<TPageViewProps> = (props) => {
-	const { path, panel = null, markdownPlace = null, isPeek = false } = props;
-	const canEditAsMarkdown = markdownPlace != null;
+	const { path, panel = null, textPlace = null, isPeek = false } = props;
+	const canEditAsMarkdown = textPlace != null;
 	// A version picked in the panel's History, shown in place of the page while the panel is open. The page stays on
 	// screen until the version's text is drawn, so the pane is never empty while it loads.
 	const [shownVersion, setShownVersion] = React.useState<Version | null>(null);
@@ -89,18 +89,18 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const isPageHidden = shownVersion != null && isVersionDrawn;
 	const workspace = useWorkspace();
 	const openSetting = React.use(OpenSettingContext);
-	const isMarkdownMode = useCompute(
-		$markdownPlaces,
-		(places) => markdownPlace != null && places.has(markdownPlace),
-		[markdownPlace]
+	const isTextMode = useCompute(
+		$textPlaces,
+		(places) => textPlace != null && places.has(textPlace),
+		[textPlace]
 	);
 	// The page's file, saving and reading; the view is keyed by who the page is, so it stays as the title renames it
 	const [page] = React.useState(() =>
-		workspace.openPage(path, { isTab: canEditAsMarkdown, isMarkdownMode })
+		workspace.openPage(path, { isTab: canEditAsMarkdown, isTextMode })
 	);
 	const file = useFeatureState(page.$file);
-	// Markdown mode's text when it was shown, `null` while the page's editor shows
-	const markdown = useFeatureState(page.$markdown);
+	// Text mode's text when it was shown, `null` while the page's editor shows
+	const markdown = useFeatureState(page.$text);
 	const settings = useFeatureState(page.$settings);
 	const { isFullWidth } = settings;
 	const isReadOnly = useIsReadOnly();
@@ -132,7 +132,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// The ambiguous link whose pages show for picking one, see `AmbiguousLinkPicker`
 	const [linkPick, setLinkPick] = React.useState<TLinkPick | null>(null);
 	/*
-	 * Set once the person switched Markdown mode in this view, so its text takes the caret, in the line where the
+	 * Set once the person switched text mode in this view, so its text takes the caret, in the line where the
 	 * page's editor had it when the mode came on
 	 */
 	const [modeSwitch, setModeSwitch] = React.useState<{ caret: TEditorCaret | null } | null>(null);
@@ -152,23 +152,23 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		}
 	}, [workspace, reveal, editor, path, file]);
 
-	// Switching Markdown mode goes through a read of the page, see `PageCx.setMarkdownMode`
+	// Switching text mode goes through a read of the page, see `PageCx.setTextMode`
 	React.useEffect(() => {
 		const caret = editorRef.current?.caret() ?? null;
-		if (page.setMarkdownMode(isMarkdownMode)) {
-			setModeSwitch({ caret: isMarkdownMode ? caret : null });
+		if (page.setTextMode(isTextMode)) {
+			setModeSwitch({ caret: isTextMode ? caret : null });
 		}
-	}, [page, isMarkdownMode]);
+	}, [page, isTextMode]);
 
 	// MARK: - Find
 
 	const isFindOpen = useFeatureState(page.$isFindOpen);
 	// The page's text, which Find in page searches
 	const [content, setContent] = React.useState<HTMLElement | null>(null);
-	const canFind = !isMarkdownMode && markdown == null;
+	const canFind = !isTextMode && markdown == null;
 
 	// ⌘F finds in the tab's page, as in Notion, while its tab shows, and so does the app menu's Edit › Find, whose ⌘F
-	// the page takes before the menu; Markdown mode's text has its own
+	// the page takes before the menu; text mode's text has its own
 	useWhileShown(() => {
 		if (!canEditAsMarkdown || !canFind) {
 			return undefined;
@@ -235,11 +235,11 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		);
 	};
 	const cover = frontmatterText(file.properties, 'cover');
-	// Markdown mode shows the page's header, but its icon, cover and properties are lines of the text below it
-	const isMarkdownShown = markdown != null;
-	const isHeaderReadOnly = file.isUnreadable || isMarkdownShown || isLocked;
+	// Text mode shows the page's header, but its icon, cover and properties are lines of the text below it
+	const isTextShown = markdown != null;
+	const isHeaderReadOnly = file.isUnreadable || isTextShown || isLocked;
 	const isPickerShown =
-		!isMarkdownShown &&
+		!isTextShown &&
 		schema != null &&
 		templateOf == null &&
 		!isPickerDismissed &&
@@ -281,7 +281,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				{templateOf != null ? <TemplateBar path={path} database={templateOf} /> : null}
 				{bar}
 				{findBar}
-				{cover != null && !isMarkdownShown ? (
+				{cover != null && !isTextShown ? (
 					<PageCover
 						path={path}
 						cover={cover}
@@ -291,8 +291,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						onSet={setFrontmatter}
 					/>
 				) : null}
-				{/* Under Markdown mode the page stays, its editor with its state, and shows again as it was */}
-				<div className={isMarkdownShown ? 'hidden' : 'contents'}>
+				{/* Under text mode the page stays, its editor with its state, and shows again as it was */}
+				<div className={isTextShown ? 'hidden' : 'contents'}>
 					<PageFrame
 						width={isFullWidth ? 'full' : 'page'}
 						// The peek's title sits close under its bar, as Notion's does, so a new row's text starts on screen
@@ -313,12 +313,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								parts={file.title}
 								isSmall={isPeek}
 								// The title is the file's name, which isn't in the text; renaming stays in the page
-								readOnly={isMarkdownShown || isLocked}
+								readOnly={isTextShown || isLocked}
 								focusRef={titleFocusRef}
 								onDown={() => editorRef.current?.focus('top')}
 							/>
 						</PageHeader>
-						{schema != null && !isMarkdownShown ? (
+						{schema != null && !isTextShown ? (
 							<PropertyList
 								path={path}
 								schema={schema}
@@ -465,11 +465,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					</PageFrame>
 				</div>
 				{markdown != null ? (
-					<MarkdownMode
+					<TextMode
 						initial={markdown}
-						readOnly={!isMarkdownMode || isReadOnly}
+						language="markdown"
+						readOnly={!isTextMode || isReadOnly}
 						autoFocus={modeSwitch != null}
-						caret={markdownCaret(markdown, modeSwitch?.caret ?? null)}
+						caret={textCaret(markdown, modeSwitch?.caret ?? null)}
 						onReady={(text) => page.setText(text)}
 						onChange={(text) => page.saveText(text)}
 					/>
@@ -506,8 +507,8 @@ interface TPageViewProps {
 	path: string;
 	/** Where the page panel shows, while it does */
 	panel?: TPagePanelSlot | null;
-	/** Where the page follows Markdown mode, see `markdownPlace`: a tab's page does, and the side peek's doesn't */
-	markdownPlace?: string | null;
+	/** Where the page follows text mode, see `textPlace`: a tab's page does, and the side peek's doesn't */
+	textPlace?: string | null;
 	/** Shown in the peek, with a smaller title and less room above it, as Notion's peek has */
 	isPeek?: boolean;
 }

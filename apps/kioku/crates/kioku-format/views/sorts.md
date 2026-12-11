@@ -6,11 +6,13 @@ title: Sorts
 
 Empty values come last.
 
-```kioku.view
-database: books
-sort:
-  - property: Pages
-    order: ascending
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    sort:
+      - property: Pages
+        direction: ascending
 ```
 
 - [[books/moon]]
@@ -24,11 +26,13 @@ sort:
 
 Empty values come last here too.
 
-```kioku.view
-database: books
-sort:
-  - property: Pages
-    order: descending
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    sort:
+      - property: Pages
+        direction: descending
 ```
 
 - [[books/mysterious-island]]
@@ -42,11 +46,13 @@ sort:
 
 Rows the sort ties come in the order they were made.
 
-```kioku.view
-database: books
-sort:
-  - property: Status
-    order: ascending
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    sort:
+      - property: Status
+        direction: ascending
 ```
 
 - [[books/the-last-man]]
@@ -58,13 +64,15 @@ sort:
 
 ## One after the other
 
-```kioku.view
-database: books
-sort:
-  - property: Rating
-    order: descending
-  - property: title
-    order: descending
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    sort:
+      - property: Rating
+        direction: descending
+      - property: title
+        direction: descending
 ```
 
 - [[books/the-castle]]
@@ -78,9 +86,11 @@ sort:
 
 The rows `order` names come first.
 
-```kioku.view
-database: books
-order: [the-castle, essais]
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    order: [the-castle, essais]
 ```
 
 - [[books/the-castle]]
@@ -92,12 +102,14 @@ order: [the-castle, essais]
 
 ## Placed by hand where the sort ties
 
-```kioku.view
-database: books
-sort:
-  - property: Rating
-    order: descending
-order: [essais, the-castle]
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    sort:
+      - property: Rating
+        direction: descending
+    order: [essais, the-castle]
 ```
 
 - [[books/the-castle]]

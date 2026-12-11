@@ -10,7 +10,7 @@ Kioku's own tests run every one of them.
 
 ## Levels
 
-- [filters](filters.md), [sorts](sorts.md) and [saved views](saved-views.md): **Views**. So is the view on [an author's page](authors/jules-verne.md), which shows the rows related to it.
+- [filters](filters.md), [sorts](sorts.md) and [blocks](blocks.md), the two kinds of block: **Views**. So is the view on [an author's page](authors/jules-verne.md), which shows the rows related to it.
 - [groups](groups.md): **Views**, for a reader that groups.
 - [computed](computed.md): **Computed**.
 - [unknown](unknown.md): every reader.

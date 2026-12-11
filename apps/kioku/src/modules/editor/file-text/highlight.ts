@@ -9,7 +9,7 @@ import { tags as t } from '@lezer/highlight';
  * page's brown, quotes and the frontmatter's keys in the muted tone. Every color is a role that follows the theme, so
  * switching it never rebuilds the editor.
  */
-export const markdownTextHighlight = HighlightStyle.define([
+export const fileTextHighlight = HighlightStyle.define([
 	{
 		tag: [t.heading, t.heading1, t.heading2, t.heading3, t.heading4, t.heading5, t.heading6],
 		fontWeight: '600'

@@ -46,7 +46,8 @@ export const Tooltip: React.FC<TTooltipProps> = (props) => {
 					<TooltipPrimitive.Popup
 						data-slot="tooltip"
 						className={cn(
-							'bg-tooltip text-tooltip-content shadow-plate overlay-motion w-fit max-w-xs rounded-(--radius-tooltip) py-0.75 pr-2 pl-1.5 text-xs font-normal text-balance data-[instant=delay]:animate-none data-[instant=delay]:transition-none',
+							SURFACE,
+							'data-[instant=delay]:animate-none data-[instant=delay]:transition-none',
 							shortcut != null && 'flex items-center gap-1.5',
 							className
 						)}
@@ -67,6 +68,57 @@ export const Tooltip: React.FC<TTooltipProps> = (props) => {
 		</TooltipPrimitive.Root>
 	);
 };
+
+/**
+ * A tooltip for something highlighted while the focus and the pointer's keys are elsewhere, such as the `/` menu's
+ * row: what shows it says when, once it rests (`useRested`), and beside which element. The pointer passes through it.
+ */
+export const AnchoredTooltip: React.FC<TAnchoredTooltipProps> = (props) => {
+	const { anchor, side, content } = props;
+	return (
+		<TooltipPrimitive.Root
+			open
+			onOpenChange={(_open, details) => {
+				// Its owner hides it, so an Escape goes to where the keys are
+				details.cancel();
+				details.allowPropagation();
+			}}
+		>
+			<TooltipPrimitive.Portal container={usePortalContainer()}>
+				<TooltipPrimitive.Positioner
+					anchor={anchor}
+					side={side}
+					sideOffset={8}
+					collisionPadding={12}
+					className="pointer-events-none z-(--z-tooltip) outline-none"
+				>
+					<TooltipPrimitive.Popup data-slot="tooltip" className={cn(SURFACE, 'max-w-56')}>
+						{content}
+					</TooltipPrimitive.Popup>
+				</TooltipPrimitive.Positioner>
+			</TooltipPrimitive.Portal>
+		</TooltipPrimitive.Root>
+	);
+};
+
+export interface TAnchoredTooltipProps {
+	anchor: Element;
+	side: TTooltipSide;
+	content: React.ReactNode;
+}
+
+/** Whether `key` has stayed the same for a tooltip's delay; never for `null` */
+export function useRested(key: string | null): boolean {
+	const [rested, setRested] = React.useState<string | null>(null);
+	React.useEffect(() => {
+		const timer = window.setTimeout(() => setRested(key), DELAY);
+		return () => window.clearTimeout(timer);
+	}, [key]);
+	return key != null && rested === key;
+}
+
+const SURFACE =
+	'bg-tooltip text-tooltip-content shadow-plate overlay-motion w-fit max-w-xs rounded-(--radius-tooltip) py-0.75 pr-2 pl-1.5 text-xs font-normal text-balance';
 
 /**
  * The tooltip's child with the trigger's props, without the `data-popup-open` Base UI puts on a trigger while its popup
@@ -109,6 +161,9 @@ export const TooltipSide: React.FC<{ side: TTooltipSide; children: React.ReactNo
 	return <TooltipSideContext value={side}>{children}</TooltipSideContext>;
 };
 
+// Milliseconds
+const DELAY = 200;
+
 /**
  * Shares the hover delay across tooltips: the first shows 200ms after the pointer rests, about Notion's, and moving
  * between buttons shows the next one at once, as macOS's do
@@ -116,7 +171,7 @@ export const TooltipSide: React.FC<{ side: TTooltipSide; children: React.ReactNo
 export const TooltipProvider: React.FC<{ children: React.ReactNode }> = (props) => {
 	const { children } = props;
 	return (
-		<TooltipPrimitive.Provider delay={200} closeDelay={0}>
+		<TooltipPrimitive.Provider delay={DELAY} closeDelay={0}>
 			{children}
 		</TooltipPrimitive.Provider>
 	);

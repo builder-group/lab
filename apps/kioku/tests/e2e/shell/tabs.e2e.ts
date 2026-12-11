@@ -48,7 +48,7 @@ test.describe('tabs', () => {
 	}) => {
 		await workspace.write(
 			'shelf.md',
-			'---\ntitle: "About [[Garden plan]]"\n---\nBooks\n\n```kioku.view\ndatabase: reading-list\n```\n'
+			'---\ntitle: "About [[Garden plan]]"\n---\nBooks\n\n```kioku.view@1\ndatabase: reading-list\n```\n'
 		);
 		workspace.commit();
 		await workspace.open(page);

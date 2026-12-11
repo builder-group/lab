@@ -811,7 +811,7 @@ fn arbitrary(seed: u64) -> String {
         ":::toggle_x",
         "```",
         "~~~",
-        "```kioku.view",
+        "```kioku.view@1",
         "$$",
         "$",
         "%%",

@@ -8,6 +8,7 @@ import {
 	expect,
 	expectPage,
 	holdCalls,
+	linkedView,
 	openDatabase,
 	openRow,
 	openTemplateMore,
@@ -375,7 +376,7 @@ test.describe('templates', () => {
 		await openRow(page, 'Weekly review');
 
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Weekly review');
-		const tracking = page.getByRole('region', { name: 'Daily Tracking · All' });
+		const tracking = page.getByRole('region', { name: 'Daily Tracking · Days' });
 		// The week's seven days, the near ones in words; the view sits in the page's column, whose toolbar shows no
 		// count
 		await expect(
@@ -387,7 +388,7 @@ test.describe('templates', () => {
 			/^---\ntitle: Weekly review\nMonth: "\[\[monthly-reviews\/2026-11\]\]"\nQuarter: "\[\[quarter-reviews\/2026-q4\]\]"\nYear: "\[\[annual-reviews\/2026\]\]"\nDate: \{ start: 2026-10-26, end: 2026-11-01 \}\n---\n## Wins\n/
 		);
 		expect(text).toContain(
-			'```kioku.view\ndatabase: daily-tracking\nfilter:\n  - property: Week\n    contains: $this\n```'
+			linkedView('Days', 'daily-tracking', 'filter:', '  - property: Week', '    contains: $this')
 		);
 	});
 

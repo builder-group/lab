@@ -30,19 +30,10 @@ properties:
     type: formula
     formula: ceil(prop("Pages") / 50)
 views:
-  - name: All
   - name: Read
     filter:
       - property: Status
         is: Read
     sort:
       - property: Pages
-        order: descending
-  - name: Shelf
-    group_by:
-      property: Status
-      hide_empty: true
-  - name: From a newer app
-    filter:
-      - property: Status
-        sounds_like: Red
+        direction: descending

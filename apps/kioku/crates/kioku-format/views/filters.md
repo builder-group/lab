@@ -6,8 +6,10 @@ title: Filters
 
 Rows nothing else orders come in the order they were made.
 
-```kioku.view
-database: books
+```kioku.view@1
+views:
+  - name: Books
+    database: books
 ```
 
 - [[books/frankenstein]]
@@ -19,11 +21,13 @@ database: books
 
 ## Is
 
-```kioku.view
-database: books
-filter:
-  - property: Status
-    is: Read
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: Status
+        is: Read
 ```
 
 - [[books/frankenstein]]
@@ -32,11 +36,13 @@ filter:
 
 ## Is one of
 
-```kioku.view
-database: books
-filter:
-  - property: Status
-    is: [Reading, Want to read]
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: Status
+        is: [Reading, Want to read]
 ```
 
 - [[books/the-last-man]]
@@ -44,11 +50,13 @@ filter:
 
 ## Is not matches an empty value too
 
-```kioku.view
-database: books
-filter:
-  - property: Status
-    is_not: Read
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: Status
+        is_not: Read
 ```
 
 - [[books/the-last-man]]
@@ -57,13 +65,15 @@ filter:
 
 ## Every condition has to match
 
-```kioku.view
-database: books
-filter:
-  - property: Status
-    is: Read
-  - property: Rating
-    at_least: 5
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: Status
+        is: Read
+      - property: Rating
+        at_least: 5
 ```
 
 - [[books/frankenstein]]
@@ -71,17 +81,19 @@ filter:
 
 ## Any of them, and all of them inside
 
-```kioku.view
-database: books
-filter:
-  - any:
-      - property: Pages
-        above: 600
-      - all:
-          - property: Kind
-            contains: Novel
-          - property: Status
-            is_not: Read
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - any:
+          - property: Pages
+            above: 600
+          - all:
+              - property: Kind
+                contains: Novel
+              - property: Status
+                is_not: Read
 ```
 
 - [[books/the-last-man]]
@@ -89,11 +101,13 @@ filter:
 
 ## Text, without case or accents
 
-```kioku.view
-database: books
-filter:
-  - property: title
-    contains: thé
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: title
+        contains: thé
 ```
 
 - [[books/the-last-man]]
@@ -103,11 +117,13 @@ filter:
 
 ## A list holds an item
 
-```kioku.view
-database: books
-filter:
-  - property: Kind
-    contains: [Fantasy, Essays]
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: Kind
+        contains: [Fantasy, Essays]
 ```
 
 - [[books/mysterious-island]]
@@ -116,11 +132,13 @@ filter:
 
 ## A list holds none of them
 
-```kioku.view
-database: books
-filter:
-  - property: Kind
-    does_not_contain: Novel
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: Kind
+        does_not_contain: Novel
 ```
 
 - [[books/moon]]
@@ -130,11 +148,13 @@ filter:
 
 An empty number is below nothing.
 
-```kioku.view
-database: books
-filter:
-  - property: Pages
-    below: 300
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: Pages
+        below: 300
 ```
 
 - [[books/frankenstein]]
@@ -142,11 +162,13 @@ filter:
 
 ## Empty
 
-```kioku.view
-database: books
-filter:
-  - property: Started
-    is_empty: true
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: Started
+        is_empty: true
 ```
 
 - [[books/the-last-man]]
@@ -154,11 +176,13 @@ filter:
 
 ## An unchecked box is empty
 
-```kioku.view
-database: books
-filter:
-  - property: Owned
-    is_empty: true
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: Owned
+        is_empty: true
 ```
 
 - [[books/the-last-man]]
@@ -170,11 +194,13 @@ filter:
 
 No status counts as to do.
 
-```kioku.view
-database: books
-filter:
-  - property: Status
-    in_group: todo
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: Status
+        in_group: todo
 ```
 
 - [[books/the-last-man]]
@@ -184,11 +210,13 @@ filter:
 
 Monday to Sunday. A range that overlaps it counts.
 
-```kioku.view
-database: books
-filter:
-  - property: Started
-    within: this_week
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: Started
+        within: this_week
 ```
 
 - [[books/moon]]
@@ -198,11 +226,13 @@ filter:
 
 From November 9. A range compares by its first day.
 
-```kioku.view
-database: books
-filter:
-  - property: Started
-    on_or_after: one_month_ago
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: Started
+        on_or_after: one_month_ago
 ```
 
 - [[books/moon]]
@@ -212,11 +242,13 @@ filter:
 
 Both days count.
 
-```kioku.view
-database: books
-filter:
-  - property: Started
-    between: { start: 2026-11-02, end: 2026-12-01 }
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: Started
+        between: { start: 2026-11-02, end: 2026-12-01 }
 ```
 
 - [[books/frankenstein]]
@@ -226,11 +258,13 @@ filter:
 
 By its title, its file name or its path.
 
-```kioku.view
-database: books
-filter:
-  - property: Author
-    contains: Mary Shelley
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: Author
+        contains: Mary Shelley
 ```
 
 - [[books/frankenstein]]
@@ -240,11 +274,13 @@ filter:
 
 It hides nothing.
 
-```kioku.view
-database: books
-filter:
-  - property: Status
-    is: null
+```kioku.view@1
+views:
+  - name: Books
+    database: books
+    filter:
+      - property: Status
+        is: null
 ```
 
 - [[books/frankenstein]]

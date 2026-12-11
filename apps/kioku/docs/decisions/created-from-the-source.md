@@ -37,5 +37,5 @@ A page's `created:` says when it was made, a local `YYYY-MM-DDTHH:MM` or a day, 
 ## Consequences
 
 - Imported pages show Notion's times; pages made in Kioku keep their history as their record.
-- The key is a line in each imported page, which shows in Markdown mode and in other tools.
+- The key is a line in each imported page, which shows in text mode and in other tools.
 - A copy of an imported page made outside Kioku keeps the original's `created:` until it is removed.

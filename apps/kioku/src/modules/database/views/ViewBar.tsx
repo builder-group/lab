@@ -5,6 +5,7 @@ import {
 	ChevronDownIcon,
 	ChoiceTiles,
 	CopyIcon,
+	DatabaseIcon,
 	EyeIcon,
 	EyeOffIcon,
 	GripVerticalIcon,
@@ -66,9 +67,8 @@ import {
 } from '../filters/FilterBar';
 import { countFilters } from '../filters/filters';
 import { layoutOf, LAYOUTS, type TLayout } from '../layouts';
-import type { TViews } from '../properties/PropertyMenu';
+import type { TLinkedViews, TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
-import { VIEW_BLOCK_LIMITS, type TLoadLimit } from '../use-database';
 import { useToolbarAsk } from './toolbar-request';
 
 /**
@@ -90,7 +90,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		isCompact = false,
 		title,
 		titleSwitch,
-		loadLimit,
+		defaultLimit = null,
 		open,
 		trailing,
 		search,
@@ -181,7 +181,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 							properties={properties}
 							chips={chips}
 							titleSwitch={titleSwitch}
-							loadLimit={loadLimit}
+							defaultLimit={defaultLimit}
 							isFolded={isFolded}
 							toolbarOf={toolbarOf}
 						/>
@@ -285,18 +285,18 @@ const ViewSettings: React.FC<{
 	properties: TProperty[];
 	chips: TChipBar;
 	titleSwitch: TTitleSwitch | undefined;
-	loadLimit: TLoadLimit | undefined;
+	defaultLimit: number | null;
 	/** Whether the bar has folded Filter and Sort into it, so its icon marks the rules they would */
 	isFolded: boolean;
 	/** The database's folder on its own page, whose Filter ⌘K opens here while the bar has folded it in */
 	toolbarOf?: string;
 }> = (props) => {
-	const { views, properties, chips, titleSwitch, loadLimit, isFolded, toolbarOf } = props;
+	const { views, properties, chips, titleSwitch, defaultLimit, isFolded, toolbarOf } = props;
 	const { view } = views;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const drill = useDrillIn<TSettingsSection>('menu');
 	const section = drill.page;
-	const filterCount = countFilters(views);
+	const filterCount = countFilters(views.view);
 	const { layout } = views;
 	const shownCount = views.columns.length;
 	// The accent says the view has a filter or a sort, as Notion's Filter and Sort turn blue. Those buttons say it while
@@ -360,7 +360,7 @@ const ViewSettings: React.FC<{
 							section: 'subgroup' as const,
 							icon: <Rows3Icon />,
 							label: 'Sub-group',
-							value: view.subGroup?.property ?? ''
+							value: view.subGroupBy?.property ?? ''
 						}
 					]),
 			{
@@ -429,7 +429,7 @@ const ViewSettings: React.FC<{
 						views={views}
 						properties={properties}
 						titleSwitch={titleSwitch}
-						loadLimit={loadLimit}
+						defaultLimit={defaultLimit}
 					/>
 				) : (
 					<div className="p-2 pt-0">
@@ -437,7 +437,7 @@ const ViewSettings: React.FC<{
 							<GroupEditor
 								views={views}
 								properties={properties}
-								level={section === 'group' ? 'groupBy' : 'subGroup'}
+								level={section === 'group' ? 'groupBy' : 'subGroupBy'}
 							/>
 						) : (
 							<ColumnsEditor views={views} properties={properties} />
@@ -467,8 +467,8 @@ interface TViewBarProps {
 	title?: React.ReactNode;
 	/** View settings › Layout's switch for showing `title`, as Notion's "Show data source titles" */
 	titleSwitch?: TTitleSwitch;
-	/** View settings › Layout's Load limit, Notion's, for a view in a page */
-	loadLimit?: TLoadLimit;
+	/** How many rows a view without a load limit of its own shows, `null` for all of them */
+	defaultLimit?: number | null;
 	/** Before View settings, such as a view block's way to open its database */
 	open?: React.ReactNode;
 	/** After View settings, such as the New button, in its narrow form when the bar is narrow */
@@ -496,15 +496,15 @@ const TAB = tabVariants();
 /**
  * View settings › Layout, Notion's page: the layouts as tiles, then the view's options in Notion's order, the
  * database's name over a view block, the layout's own options such as a gallery's Card preview, where the rows open
- * and a view block's Load limit. The panel stays open on a new layout, as Notion's does, so its options show at once.
+ * and the Load limit. The panel stays open on a new layout, as Notion's does, so its options show at once.
  */
 const LayoutPage: React.FC<{
 	views: TViews;
 	properties: TProperty[];
 	titleSwitch: TTitleSwitch | undefined;
-	loadLimit: TLoadLimit | undefined;
+	defaultLimit: number | null;
 }> = (props) => {
-	const { views, properties, titleSwitch, loadLimit } = props;
+	const { views, properties, titleSwitch, defaultLimit } = props;
 	const { Settings } = views.layout;
 	return (
 		<div className="flex flex-col p-1 pt-0">
@@ -553,30 +553,45 @@ const LayoutPage: React.FC<{
 			>
 				Open pages in
 			</PopoverControlRow>
-			{loadLimit != null ? (
-				// Notion's Load limit: how many rows the view in a page shows before Load more
-				<PopoverControlRow
-					render={<div />}
-					control={
-						<Select
-							kind="dropdown"
-							variant="ghost"
-							label="Load limit"
-							value={String(loadLimit.value)}
-							options={VIEW_BLOCK_LIMITS.map((n) => ({
-								value: String(n),
-								label: String(n)
-							}))}
-							onValueChange={(next) => loadLimit.onChange(Number(next))}
-						/>
-					}
-				>
-					Load limit
-				</PopoverControlRow>
-			) : null}
+			<PopoverControlRow
+				render={<div />}
+				control={<LoadLimit views={views} defaultLimit={defaultLimit} />}
+			>
+				Load limit
+			</PopoverControlRow>
 		</div>
 	);
 };
+
+/** Notion's Load limit: how many rows the view shows before "Load more" */
+const LoadLimit: React.FC<{ views: TViews; defaultLimit: number | null }> = (props) => {
+	const { views, defaultLimit } = props;
+	const limit = views.view.limit ?? defaultLimit;
+	// With one written by hand in its place
+	const limits = [...new Set([...LOAD_LIMITS, ...(limit == null ? [] : [limit])])].sort(
+		(a, b) => a - b
+	);
+	return (
+		<Select
+			kind="dropdown"
+			variant="ghost"
+			label="Load limit"
+			value={limit == null ? NO_LIMIT : String(limit)}
+			options={[
+				...(defaultLimit == null ? [{ value: NO_LIMIT, label: 'All' }] : []),
+				...limits.map((n) => ({ value: String(n), label: String(n) }))
+			]}
+			onValueChange={(next) =>
+				views.updateView((v) => ({ ...v, limit: next === NO_LIMIT ? null : Number(next) }))
+			}
+		/>
+	);
+};
+
+// The load limits Notion offers
+const LOAD_LIMITS = [10, 25, 50, 100];
+
+const NO_LIMIT = 'all';
 
 const LayoutRadio: React.FC<{ views: TViews }> = (props) => {
 	const { views } = props;
@@ -709,7 +724,7 @@ const ViewTabs: React.FC<TViewTabsProps> = (props) => {
 						/>
 					);
 				}
-				if (isActive && (!canEdit || views.isEveryRow === true)) {
+				if (isActive && !canEdit) {
 					return (
 						<Menu key={view.name}>
 							<MenuTrigger data-current="" className={cn(TAB, 'min-w-0')}>
@@ -787,6 +802,7 @@ const ViewTabs: React.FC<TViewTabsProps> = (props) => {
 /** Notion's "+", which asks for the layout first and names the view after it, its name ready to type over */
 const AddView: React.FC<TAddViewProps> = (props) => {
 	const { views, onAdded, toolbarOf, className } = props;
+	const { linked } = views;
 	const [isOpen, setIsOpen] = React.useState(false);
 	useToolbarAsk(toolbarOf, 'add-view', () => setIsOpen(true));
 	return (
@@ -815,8 +831,33 @@ const AddView: React.FC<TAddViewProps> = (props) => {
 						</MenuItem>
 					))}
 				</MenuGroup>
+				{linked != null ? <LinkedAdds views={views} linked={linked} /> : null}
 			</MenuContent>
 		</Menu>
+	);
+};
+
+/** What a linked view's + offers too: a copy of one of its database's views, and a view of another database */
+const LinkedAdds: React.FC<{ views: TViews; linked: TLinkedViews }> = (props) => {
+	const { views, linked } = props;
+	return (
+		<>
+			<MenuSeparator />
+			<MenuGroup>
+				<MenuLabel>Views on {linked.database}</MenuLabel>
+				{linked.saved.map((view) => (
+					<MenuItem key={view.name} onClick={() => views.addView(view)}>
+						<LayoutIcon view={view} />
+						<span className="truncate">{view.name}</span>
+					</MenuItem>
+				))}
+			</MenuGroup>
+			<MenuSeparator />
+			<MenuItem onClick={linked.addOther}>
+				<DatabaseIcon />
+				View of another database…
+			</MenuItem>
+		</>
 	);
 };
 
@@ -920,18 +961,18 @@ const ViewItems: React.FC<{ views: TViews; hidden: number[] }> = ({ views, hidde
 const NO_GROUP = '\u0000none';
 
 /**
- * Groups rows by a select, status, multi-select, relation or checkbox, in option order, or, as `subGroup`, the rows of
+ * Groups rows by a select, status, multi-select, relation or checkbox, in option order, or, as `subGroupBy`, the rows of
  * each group by another, Notion's Sub-group. A view without groups has no sub-groups, so taking its grouping away
  * takes them too.
  */
 const GroupEditor: React.FC<{
 	views: TViews;
 	properties: TProperty[];
-	level: 'groupBy' | 'subGroup';
+	level: 'groupBy' | 'subGroupBy';
 }> = (props) => {
 	const { views, properties, level } = props;
 	const grouping = views.view[level];
-	const isSub = level === 'subGroup';
+	const isSub = level === 'subGroupBy';
 	const options = properties.filter(
 		(p) => isGroupableType(p.type) && !(isSub && p.name === views.view.groupBy?.property)
 	);
@@ -960,17 +1001,17 @@ const GroupEditor: React.FC<{
 						views.updateView((v) => {
 							if (name === NO_GROUP) {
 								const { [level]: _removed, ...rest } = v;
-								return isSub ? rest : { ...rest, subGroup: null };
+								return isSub ? rest : { ...rest, subGroupBy: null };
 							}
 							if (isSub) {
 								return {
 									...v,
-									subGroup: { property: name, hideEmpty: v.subGroup?.hideEmpty ?? true }
+									subGroupBy: { property: name, hideEmpty: v.subGroupBy?.hideEmpty ?? true }
 								};
 							}
 							const next = groupedBy(v, name, groups);
 							// Grouped by the property it was sub-grouped by, it has no sub-groups left
-							return next.subGroup?.property === name ? { ...next, subGroup: null } : next;
+							return next.subGroupBy?.property === name ? { ...next, subGroupBy: null } : next;
 						})
 					}
 					className="min-w-0 flex-1"

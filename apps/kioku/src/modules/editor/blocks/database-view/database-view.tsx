@@ -37,16 +37,17 @@ const DatabaseViewPart: React.FC<TBlockPartProps> = (props) => {
 };
 
 /**
- * Database view: one of a database's views in a page, like Notion's linked views, configured by the YAML of a
- * ```` ```kioku.view ```` fence
+ * Database view: a database in a page, as Notion's inline database or a linked view, by the YAML of a
+ * ```` ```kioku.view@1 ```` fence
  */
 export const databaseView = defineBlock({
 	id: 'view',
 	label: 'Database view',
 	description:
-		"A database's rows in the page, as a saved view shows them or with the block's own filter, sort and grouping, and tabs of views.",
+		'A database in the page, with its own views, or a linked view: views of the block’s own, of any database, each with its filter, sort and grouping.',
 	examples: [
-		'```kioku.view\ndatabase: work/projects\nview: Active\nfilter:\n  - property: Owner\n    contains: $this\nlimit: 25\n```\n'
+		'```kioku.view@1\ndatabase: work/projects\n```\n',
+		'```kioku.view@1\nviews:\n  - name: Owned\n    database: work/projects\n    filter:\n      - property: Owner\n        contains: $this\n    limit: 25\n```\n'
 	],
 	icon: 'table-2',
 	// Notion's linked view's menu opens its database as a page or in the side peek
@@ -54,13 +55,14 @@ export const databaseView = defineBlock({
 		{ id: 'open-page', label: 'Open as page', icon: 'full-page' },
 		{ id: 'open-peek', label: 'Open in side peek', icon: 'side-peek' }
 	],
-	markdown: { fence: 'view' },
+	markdown: { fence: 'view', version: 1 },
 	content: 'none',
 	group: APP_BLOCK_GROUP,
 	slash: [
 		{
 			id: 'view',
 			label: 'Database - Inline',
+			about: 'A new database in this page.',
 			// Its panel offers a new database first
 			keywords: ['database', 'database view', 'view block', 'table', 'board']
 		},
@@ -68,8 +70,9 @@ export const databaseView = defineBlock({
 			id: 'linked-view',
 			// Notion's "Linked view of data source", whose panel offers the databases there are
 			label: 'Linked view of database',
+			about: 'Views of a database from elsewhere, kept in this page.',
 			keywords: ['database', 'database view', 'link to database', 'view block'],
-			source: 'database:'
+			source: 'views:'
 		}
 	],
 	// The handle sits on the view's name, its heading

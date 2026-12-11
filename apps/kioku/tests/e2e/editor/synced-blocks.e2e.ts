@@ -5,6 +5,7 @@ import {
 	clickOnHover,
 	editor,
 	expect,
+	linkedView,
 	openPage,
 	paste,
 	settled,
@@ -71,19 +72,19 @@ test.describe('synced blocks', () => {
 		page,
 		workspace
 	}) => {
-		const view = '```kioku.view\ndatabase: reading-list\n```';
-		await workspace.write('Shelf.md', `:::synced ^shelf\n\n${view}\n\n:::\n`);
+		const synced = (view: string): string => `:::synced ^shelf\n\n${view}\n:::\n`;
+		await workspace.write('Shelf.md', synced(linkedView('Books', 'reading-list')));
 		await openPage(page, workspace, 'Home', '![[Shelf#^shelf]]\n');
-		const shown = page.getByRole('region', { name: 'Reading list · All' });
+		const shown = page.getByRole('region', { name: 'Reading list · Books' });
 		await expect(shown.getByText('Piranesi')).toBeVisible();
 
-		await shown.getByRole('button', { name: 'Finished' }).click();
+		await clickOnHover(shown, shown.getByRole('button', { name: 'View settings' }));
+		await page.getByRole('menuitem', { name: /^Layout/ }).click();
+		await page.getByRole('radio', { name: 'List' }).click();
 		await expect
 			.poll(() => workspace.read('Shelf.md'))
-			.toBe(
-				':::synced ^shelf\n\n```kioku.view\ndatabase: reading-list\nview: Finished\n```\n\n:::\n'
-			);
-		await expect(page.getByRole('region', { name: 'Reading list · Finished' })).toBeVisible();
+			.toBe(synced(linkedView('Books', 'reading-list', 'type: list')));
+		await expect(shown.getByRole('grid')).toHaveCount(0);
 		expect(await workspace.read('Home.md')).toBe('![[Shelf#^shelf]]\n');
 	});
 

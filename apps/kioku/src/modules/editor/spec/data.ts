@@ -14,7 +14,7 @@ export interface TBlockData {
 	icon: TBlockIcon;
 	group: string;
 	markdown: TBlockMarkdown;
-	/** How a directive or a fence names itself in a file, such as `kioku.view`, `toggle` or `acme.quiz@2` */
+	/** How a directive or a fence names itself in a file, such as `kioku.view@1`, `toggle` or `acme.quiz@2` */
 	identity: string | null;
 	description: string;
 	examples: readonly string[];

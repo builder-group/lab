@@ -62,5 +62,5 @@ The last is the current fit.
 - A new page lands where the person looks for it, at the end, and stays there while its title is typed, since a rename in Kioku renames its entry. Sorting by title would put "Untitled" among the U's and move it again once titled.
 - Each new page adds one line to its parent's file. The first in a parent that kept no order lists every sibling, a few lines, as the first drag does, and the top level's order is in `kioku.yaml`, so a new top-level page also shows "Workspace settings" in Changes and in the version's name. Notion shows the same: adding a subpage edits its parent, since the parent gets a link block.
 - Pages that arrive other ways, from an agent, a repeat or another app, go after the listed ones by title, so an agent's new page changes only its own file.
-- A page's frontmatter can hold a list of names that isn't about the page itself. Markdown mode and other tools show it.
+- A page's frontmatter can hold a list of names that isn't about the page itself. Text mode and other tools show it.
 - Two devices that reorder the same folder before syncing change the same lines, and the merge asks the person to pick one, as for any other edit of one line.

@@ -94,8 +94,8 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const groups = React.useMemo(() => boardGroups(page), [page]);
 	// The groups the view hides
 	const hidden = React.useMemo(
-		() => new Set((view.groupBy?.hidden ?? []).map(groupKey)),
-		[view.groupBy?.hidden]
+		() => new Set((view.groupBy?.hide ?? []).map(groupKey)),
+		[view.groupBy?.hide]
 	);
 	// A card with several values shows in each of their columns, like Notion's. Compared, as the React compiler can't
 	// tell that a call answers a plain value
@@ -105,11 +105,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		[groups, hidden]
 	);
 	// Notion's sub-groups: rows across the columns, one per sub-group, each holding a cell of every column
-	const subName = view.subGroup?.property ?? '';
+	const subName = view.subGroupBy?.property ?? '';
 	const subProperty = properties.find((p) => p.name === subName);
 	const lanes = React.useMemo(
-		() => boardLanes(page, view.subGroup?.hidden),
-		[page, view.subGroup?.hidden]
+		() => boardLanes(page, view.subGroupBy?.hide),
+		[page, view.subGroupBy?.hide]
 	);
 	const [foldedLanes, setFoldedLanes] = React.useState<ReadonlySet<string>>(() => new Set());
 
@@ -320,7 +320,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			return;
 		}
 		const values = groups.filter((g) => (g.key === key ? isHidden : hidden.has(g.key)));
-		const groupBy = { ...view.groupBy, hidden: values.map((g) => g.value) };
+		const groupBy = { ...view.groupBy, hide: values.map((g) => g.value) };
 		views.updateView((v) => ({ ...v, groupBy }));
 	};
 

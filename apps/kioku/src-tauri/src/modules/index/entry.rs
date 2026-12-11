@@ -7,7 +7,7 @@ use kioku_format::links;
 use kioku_format::names::{self, fold, stem_of};
 use kioku_format::property_text;
 use kioku_format::title::{self, aliases, Days};
-use kioku_format::views::VIEW_BLOCK;
+use kioku_format::views::is_view_block;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{Map, Value};
 
@@ -179,7 +179,7 @@ impl PageEntry {
             views: kioku_markdown::walk(&document.blocks)
                 .filter_map(|block| match &block.kind {
                     kioku_markdown::BlockKind::FencedBlock { name, text, .. }
-                        if name == VIEW_BLOCK =>
+                        if is_view_block(name) =>
                     {
                         Some(database::view_block_databases(text))
                     }

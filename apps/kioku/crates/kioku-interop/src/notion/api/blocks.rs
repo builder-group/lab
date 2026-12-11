@@ -320,7 +320,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         // Kioku's table of contents lists the page's headings itself, so it holds nothing; Notion's color is left
         "table_of_contents" => {
             return vec![node(EditKind::FencedBlock {
-                name: "kioku.contents".to_string(),
+                name: "kioku.contents@1".to_string(),
                 attrs: None,
                 anchor: None,
                 text: String::new(),

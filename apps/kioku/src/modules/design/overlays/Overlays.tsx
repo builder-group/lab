@@ -1,6 +1,7 @@
 import type React from 'react';
 import {
 	ActionMenu,
+	AnchoredTooltip,
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuTrigger,
@@ -120,6 +121,7 @@ export const OVERLAYS: TCategoryContent = {
 		DialogDescription,
 		DialogBody,
 		DialogFooter,
+		AnchoredTooltip,
 		Tooltip,
 		TooltipSide,
 		ListRow,

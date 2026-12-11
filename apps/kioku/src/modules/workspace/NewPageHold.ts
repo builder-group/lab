@@ -19,7 +19,7 @@ export class NewPageHold {
 		if (held?.path == null && held?.hold.isActive === true) {
 			return;
 		}
-		// Those of a page whose title never took them, such as one opened in Markdown mode
+		// Those of a page whose title never took them, such as one opened in text mode
 		held?.hold.release();
 		blurActive();
 		this.held = { path: null, hold: new KeyHold() };

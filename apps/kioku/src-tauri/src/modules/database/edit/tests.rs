@@ -32,7 +32,7 @@ views:
             after: today
     sort:
       - property: Rating
-        order: descending
+        direction: descending
     group_by: Rating
     calculate:
       Rating: average
@@ -173,7 +173,7 @@ fn a_removed_property_leaves_every_view_naming_it() {
             "",
         )
         .replace(
-            "    sort:\n      - property: Rating\n        order: descending\n",
+            "    sort:\n      - property: Rating\n        direction: descending\n",
             "",
         )
         .replace("    group_by: Rating\n", "")
@@ -285,7 +285,7 @@ views:
       - property: Status
         is_not: Dropped
     sort:
-      - { property: Status, order: ascending, empty: last }
+      - { property: Status, direction: ascending, empty: last }
       - { by: chance }
     group_by: { property: Status, depth: 2 }
 ";
@@ -295,8 +295,8 @@ views:
             "filters": [{ "property": "Status", "op": "is", "value": "Reading" }],
             "groups": null,
             "sorts": [
-                { "property": "title", "descending": true },
-                { "property": "Status", "descending": false }
+                { "property": "title", "direction": "descending" },
+                { "property": "Status", "direction": "ascending" }
             ],
             "groupBy": { "property": "Status", "hideEmpty": false }
         }
@@ -319,8 +319,8 @@ views:
     assert_eq!(
         view["sort"],
         json!([
-            { "property": "title", "order": "descending" },
-            { "property": "Status", "order": "ascending", "empty": "last" },
+            { "property": "title", "direction": "descending" },
+            { "property": "Status", "direction": "ascending", "empty": "last" },
             { "by": "chance" }
         ])
     );
@@ -363,7 +363,7 @@ fn a_patch_writes_only_the_settings_it_changes_in_the_files_words() {
         "kind": "setView", "name": "Finished",
         "patch": {
             "groupBy": { "property": "Status", "hideEmpty": true },
-            "sorts": [{ "property": "Rating", "descending": true }]
+            "sorts": [{ "property": "Rating", "direction": "descending" }]
         }
     }));
     assert_eq!(
@@ -376,7 +376,7 @@ fn a_patch_writes_only_the_settings_it_changes_in_the_files_words() {
 fn a_sub_group_is_written_after_the_group_and_goes_with_its_property() {
     let sub = edit(json!({
         "kind": "setView", "name": "Finished",
-        "patch": { "subGroup": { "property": "Status", "hideEmpty": false } }
+        "patch": { "subGroupBy": { "property": "Status", "hideEmpty": false } }
     }));
     let out = edited(sub).unwrap();
     // A table hides empty groups without a word, so showing them is written
@@ -384,14 +384,14 @@ fn a_sub_group_is_written_after_the_group_and_goes_with_its_property() {
         out,
         BOOKS.replace(
             "    group_by: Rating\n",
-            "    group_by: Rating\n    sub_group:\n      property: Status\n      hide_empty: false\n"
+            "    group_by: Rating\n    sub_group_by:\n      property: Status\n      hide_empty: false\n"
         )
     );
     let mut view = crate::modules::database::definition::read_view(
-        &kioku_format::yaml::to_json("name: Finished\nsub_group: Status\n").unwrap(),
+        &kioku_format::yaml::to_json("name: Finished\nsub_group_by: Status\n").unwrap(),
         "",
     );
-    assert_eq!(view.sub_group.take().unwrap().property, "Status");
+    assert_eq!(view.sub_group_by.take().unwrap().property, "Status");
 }
 
 #[test]
@@ -484,7 +484,7 @@ fn null_and_defaults_take_a_setting_out() {
     let expected = BOOKS
         .replace("  - name: Finished\n", "  - name: Done books\n")
         .replace(
-            "    sort:\n      - property: Rating\n        order: descending\n",
+            "    sort:\n      - property: Rating\n        direction: descending\n",
             "",
         )
         .replace("    group_by: Rating\n", "")
