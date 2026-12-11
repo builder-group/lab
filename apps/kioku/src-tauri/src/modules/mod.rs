@@ -1,4 +1,5 @@
 pub mod agents;
+pub mod apps;
 pub mod changes;
 pub mod database;
 pub mod device_settings;

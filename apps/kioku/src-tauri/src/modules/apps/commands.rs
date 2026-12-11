@@ -1,0 +1,304 @@
+//! The app's commands for the workspace's apps: listing them, allowing and revoking them on this device, the address
+//! of an app's frame, its requests to the web, its block's data and its log.
+
+use super::fetch::{self, AppRequest, AppResponse};
+use super::logs::{self, AppLogEntry};
+use super::{approvals, serve, AppInfo};
+use crate::common::KiokuError;
+use crate::environment::workspace::root;
+use kioku_format::apps::{read_block_body, write_block_body};
+use serde::Serialize;
+use serde_json::Value;
+use std::path::Path;
+
+/// Every app of the workspace, by id, as this device sees it
+#[tauri::command(async)]
+#[specta::specta]
+pub fn list_apps(root_path: String) -> Result<Vec<AppInfo>, KiokuError> {
+    let root = root(&root_path)?;
+    return Ok(super::list(&root));
+}
+
+fn app(root: &Path, id: &str) -> Result<AppInfo, KiokuError> {
+    return super::info(root, id).ok_or_else(|| {
+        KiokuError::not_found(format!("The workspace has no app {id} in .kioku/apps/"))
+    });
+}
+
+/// Allows the app as it is now on this device, with `databases` it may use besides those allowed before. Only the
+/// person's click in the window calls it: an agent never allows an app.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn allow_app(
+    root_path: String,
+    id: String,
+    databases: Vec<String>,
+) -> Result<AppInfo, KiokuError> {
+    let root = root(&root_path)?;
+    let info = app(&root, &id)?;
+    let Some(manifest) = &info.manifest else {
+        return Err(KiokuError::invalid(format!(
+            "{id} has no readable app.yaml, so there is nothing to allow"
+        )));
+    };
+    approvals::allow(&root, &id, &info.hash, manifest, &databases)?;
+    super::changed(&root);
+    return app(&root, &id);
+}
+
+/// Connects the app to a database the person picked in its block, allowing it that database and nothing else
+#[tauri::command(async)]
+#[specta::specta]
+pub fn connect_app_database(
+    root_path: String,
+    id: String,
+    database: String,
+) -> Result<AppInfo, KiokuError> {
+    let root = root(&root_path)?;
+    app(&root, &id)?;
+    approvals::connect(&root, &id, &database)?;
+    super::changed(&root);
+    return app(&root, &id);
+}
+
+/// Forgets what this device allowed the app, which then asks again
+#[tauri::command(async)]
+#[specta::specta]
+pub fn revoke_app(root_path: String, id: String) -> Result<(), KiokuError> {
+    let root = root(&root_path)?;
+    approvals::revoke(&root, &id)?;
+    super::changed(&root);
+    return Ok(());
+}
+
+/// The address the window frames the app's page `entry` at, one of its blocks' or views' pages, refused while the app
+/// has problems or waits for the person's Allow
+#[tauri::command(async)]
+#[specta::specta]
+pub fn app_frame_url(root_path: String, id: String, entry: String) -> Result<String, KiokuError> {
+    let root = root(&root_path)?;
+    let info = app(&root, &id)?;
+    if let Some(problem) = info.problems.first() {
+        return Err(KiokuError::invalid(format!(
+            "{id} has a problem in {}: {}",
+            problem.field, problem.message
+        )));
+    }
+    let is_entry = info.manifest.as_ref().is_some_and(|m| {
+        m.blocks.iter().any(|b| b.entry == entry) || m.views.iter().any(|v| v.entry == entry)
+    });
+    if !is_entry {
+        return Err(KiokuError::invalid(format!(
+            "{entry} isn't the page of one of {id}'s blocks or views"
+        )));
+    }
+    if !matches!(
+        info.approval.state,
+        approvals::ApprovalState::Allowed | approvals::ApprovalState::NeedsNothing
+    ) {
+        return Err(KiokuError::invalid(format!(
+            "{id} waits for your Allow on this device"
+        )));
+    }
+    return serve::frame_url(&root, &id, &entry).ok_or_else(|| {
+        KiokuError::invalid("Kioku's local server for apps isn't running, so apps can't show")
+    });
+}
+
+/// A request to the web the app makes through Kioku, to an origin it declares, while the person allows it
+#[tauri::command(async)]
+#[specta::specta]
+pub fn app_fetch(
+    root_path: String,
+    id: String,
+    request: AppRequest,
+) -> Result<AppResponse, KiokuError> {
+    let root = root(&root_path)?;
+    let info = app(&root, &id)?;
+    return fetch::fetch(&info, &request);
+}
+
+/// An app block's YAML body as the window shows it
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AppBlockData {
+    /// The database it is connected to, `database:`, by folder
+    pub database: Option<String>,
+    /// Its other keys, the block's own data, `{}` when the body doesn't read
+    pub data: Value,
+    /// Why the body doesn't read, when it doesn't
+    pub problem: Option<String>,
+}
+
+/// An app block's YAML body read
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_app_block(root_path: String, source: String) -> Result<AppBlockData, KiokuError> {
+    root(&root_path)?;
+    return Ok(match read_block_body(&source) {
+        Ok((database, data)) => AppBlockData {
+            database,
+            data,
+            problem: None,
+        },
+        Err(problem) => AppBlockData {
+            database: None,
+            data: Value::Object(serde_json::Map::new()),
+            problem: Some(problem),
+        },
+    });
+}
+
+/// An app block's YAML body with its database and data, which the page then saves as any edit of the block
+#[tauri::command(async)]
+#[specta::specta]
+pub fn with_app_block(
+    root_path: String,
+    source: String,
+    database: Option<String>,
+    data: Value,
+) -> Result<String, KiokuError> {
+    root(&root_path)?;
+    return write_block_body(&source, database.as_deref(), &data).map_err(KiokuError::invalid);
+}
+
+/// Adds what an app's frame logged to its log, which `kioku mcp`'s `app_logs` reads
+#[tauri::command(async)]
+#[specta::specta]
+pub fn app_log(root_path: String, id: String, entries: Vec<AppLogEntry>) -> Result<(), KiokuError> {
+    let root = root(&root_path)?;
+    logs::append(&root, &id, &entries)?;
+    return Ok(());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::modules::testing::opened;
+    use approvals::{ApprovalState, AskReason};
+    use std::fs;
+
+    const WEATHER: &str = "id: example.weather\nname: Weather\nversion: 0.1.0\ndescription: The weather.\napi: 1\nblocks:\n  - name: today\n    label: Weather\n    description: Today's weather.\n    entry: weather.html\n    examples:\n      - \"```example.weather.today@1\\nplace: Lisbon\\n```\\n\"\npermissions:\n  - network: https://api.open-meteo.com\n    reason: The forecast.\n";
+
+    #[test]
+    fn asks_until_allowed_and_again_after_an_outside_change() {
+        let dir = tempfile::tempdir().unwrap();
+        opened(dir.path());
+        let root_path = dir.path().to_string_lossy().to_string();
+        let folder = dir.path().join(".kioku/apps/example.weather");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("app.yaml"), WEATHER).unwrap();
+        fs::write(folder.join("weather.html"), "<p>Sun</p>").unwrap();
+
+        let id = "example.weather".to_string();
+        let apps = list_apps(root_path.clone()).unwrap();
+        assert_eq!(apps[0].approval.why, Some(AskReason::First));
+        let refused = app_frame_url(root_path.clone(), id.clone(), "weather.html".into());
+        assert!(refused.unwrap_err().message.contains("Allow"));
+
+        let allowed = allow_app(root_path.clone(), id.clone(), vec!["daily".into()]).unwrap();
+        assert_eq!(allowed.approval.state, ApprovalState::Allowed);
+        assert_eq!(allowed.approval.databases, ["daily"]);
+        // Another entry than its pages is refused, also once allowed
+        let other = app_frame_url(root_path.clone(), id.clone(), "app.yaml".into());
+        assert!(other.is_err());
+
+        // A change from outside Kioku asks again
+        fs::write(folder.join("weather.html"), "<p>Rain</p>").unwrap();
+        let after = list_apps(root_path.clone()).unwrap();
+        assert_eq!(after[0].approval.why, Some(AskReason::Updated));
+
+        revoke_app(root_path.clone(), id.clone()).unwrap();
+        let revoked = list_apps(root_path.clone()).unwrap();
+        assert_eq!(revoked[0].approval.why, Some(AskReason::First));
+        assert!(revoked[0].approval.databases.is_empty());
+    }
+
+    #[test]
+    fn kiokus_own_writes_keep_the_allow_while_permissions_stay() {
+        use crate::modules::testing::{agent, agent_write, agent_writes, Edit};
+        let dir = tempfile::tempdir().unwrap();
+        opened(dir.path());
+        let root = dir.path();
+        let root_path = root.to_string_lossy().to_string();
+        let folder = ".kioku/apps/example.weather";
+        let new = |text: &str| Edit::Text {
+            base: None,
+            text: text.to_string(),
+        };
+        let author = agent("s1");
+        agent_write(
+            root,
+            &author,
+            &format!("{folder}/app.yaml"),
+            new(WEATHER),
+            "Start",
+            None,
+        )
+        .unwrap();
+        agent_write(
+            root,
+            &author,
+            &format!("{folder}/weather.html"),
+            new("<p>Sun</p>"),
+            "Start",
+            None,
+        )
+        .unwrap();
+        let id = "example.weather".to_string();
+        allow_app(root_path.clone(), id.clone(), Vec::new()).unwrap();
+
+        agent_writes(root, "s1", &format!("{folder}/weather.html"), "<p>Rain</p>");
+        let after = list_apps(root_path.clone()).unwrap();
+        assert_eq!(after[0].approval.state, ApprovalState::Allowed);
+
+        let wider = WEATHER.replace(
+            "permissions:\n",
+            "permissions:\n  - network: https://api.example.com\n    reason: More.\n",
+        );
+        agent_writes(root, "s1", &format!("{folder}/app.yaml"), &wider);
+        let widened = list_apps(root_path).unwrap();
+        assert_eq!(widened[0].approval.why, Some(AskReason::Widened));
+
+        // The apps' folder is the one hidden place Kioku writes, and only a file's text
+        for path in [
+            ".kioku/other.txt",
+            ".kioku/apps/example.weather/.hidden",
+            ".kioku/apps/.x/a.js",
+            "notes/.a.md",
+        ] {
+            let refused = agent_write(root, &author, path, new("x"), "Try", None);
+            assert!(refused.is_err(), "{path}");
+        }
+        let deleted = agent_write(
+            root,
+            &author,
+            &format!("{folder}/weather.html"),
+            Edit::Delete,
+            "Try",
+            None,
+        );
+        assert!(deleted.is_err());
+    }
+
+    #[test]
+    fn reads_and_writes_a_blocks_data_keeping_its_database() {
+        let dir = tempfile::tempdir().unwrap();
+        opened(dir.path());
+        let root_path = dir.path().to_string_lossy().to_string();
+        let read =
+            read_app_block(root_path.clone(), "database: daily\nhabit: Read\n".into()).unwrap();
+        assert_eq!(read.database.as_deref(), Some("daily"));
+        assert_eq!(read.data, serde_json::json!({ "habit": "Read" }));
+        let broken = read_app_block(root_path.clone(), "- a\n".into()).unwrap();
+        assert!(broken.problem.is_some());
+        let written = with_app_block(
+            root_path,
+            "database: daily\nhabit: Read\n".into(),
+            Some("daily".into()),
+            serde_json::json!({ "habit": "Workout" }),
+        )
+        .unwrap();
+        assert_eq!(written, "database: daily\nhabit: Workout\n");
+    }
+}

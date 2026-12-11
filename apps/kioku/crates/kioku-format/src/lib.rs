@@ -6,6 +6,7 @@
 //! both beside this crate. A page's body is `kioku-markdown`'s, which this crate asks where frontmatter ends and
 //! what a page's leading heading is.
 //!
+//! - [`apps`]: an app's manifest, `app.yaml`, its problems and permissions, and its blocks' bodies
 //! - [`anchors`]: a new block anchor's id, unique in its page, and the anchor a link names
 //! - [`names`]: what a path is, the name a title gets, how names compare and the first free name
 //! - [`title`]: a page's title, its inline syntax and words, its aliases, and setting the title
@@ -46,6 +47,7 @@
 #![warn(missing_docs)]
 
 pub mod anchors;
+pub mod apps;
 pub mod database;
 pub mod dates;
 pub mod frontmatter;

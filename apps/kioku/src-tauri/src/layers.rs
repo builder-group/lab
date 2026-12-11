@@ -20,10 +20,11 @@ const LAYERS: [(&str, &[&str]); 5] = [
 ];
 
 /// The modules in order: each uses only those before it
-const MODULES: [&str; 15] = [
+const MODULES: [&str; 16] = [
     "device_settings",
     "files",
     "index",
+    "apps",
     "database",
     "changes",
     "trash",

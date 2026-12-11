@@ -65,6 +65,14 @@ pub struct VersionsChanged {
     pub root: String,
 }
 
+/// Something changed under `.kioku/apps/`, the workspace's apps, which the window lists again
+#[derive(Debug, Clone, Serialize, specta::Type, tauri_specta::Event)]
+#[serde(rename_all = "camelCase")]
+pub struct AppsChanged {
+    /// The workspace as the window opened it
+    pub root: String,
+}
+
 /// What a burst of changes tells, for `start_with`'s sink
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notice {
@@ -72,6 +80,8 @@ pub enum Notice {
     /// workspace when the watcher lost track
     Files(Vec<String>),
     Versions,
+    /// A file under `.kioku/apps/`
+    Apps,
 }
 
 // Kept in the workspace's entry of the registry
@@ -109,6 +119,9 @@ pub fn start(root: &Path) -> bool {
             external: true,
         }),
         Notice::Versions => events::emit(&VersionsChanged {
+            root: shown_as.clone(),
+        }),
+        Notice::Apps => events::emit(&AppsChanged {
             root: shown_as.clone(),
         }),
     });
@@ -372,12 +385,14 @@ fn report(
     let root = &workspace.root;
     let mut files = BTreeSet::new();
     let mut is_versions = false;
+    let mut is_apps = false;
     for path in &batch.paths {
         match places.classify(path) {
             Some(Place::File(rel)) => {
                 files.insert(rel);
             }
             Some(Place::Versions) => is_versions = true,
+            Some(Place::Apps) => is_apps = true,
             None => {}
         }
     }
@@ -405,7 +420,10 @@ fn report(
     if is_versions {
         sink(Notice::Versions);
     }
-    return is_moved_on || is_versions;
+    if is_apps {
+        sink(Notice::Apps);
+    }
+    return is_moved_on || is_versions || is_apps;
 }
 
 /// Whether the file or folder at `rel` is no longer what the app last wrote or the watcher last reported, noting
@@ -478,6 +496,8 @@ enum Place {
     File(String),
     /// A ref or `HEAD`
     Versions,
+    /// A file or folder under `.kioku/apps/`, hidden from the workspace's files but the workspace's apps
+    Apps,
 }
 
 impl Places {
@@ -541,6 +561,9 @@ impl Places {
             return None;
         }
         let rel = files::relative(&self.root, path);
+        if files::is_app_path(&rel) {
+            return Some(Place::Apps);
+        }
         let is_hidden = files::is_hidden_path(&rel);
         if rel.is_empty() || is_hidden {
             return None;
@@ -714,7 +737,7 @@ mod tests {
                 .iter()
                 .flat_map(|n| match n {
                     Notice::Files(paths) => paths.clone(),
-                    Notice::Versions => vec![],
+                    Notice::Versions | Notice::Apps => vec![],
                 })
                 .collect();
         }

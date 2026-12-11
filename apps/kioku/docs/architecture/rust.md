@@ -35,21 +35,22 @@ A test, `layers.rs`, holds the code outside tests to these layers, and the modul
 
 - **`app`** is the Tauri shell: the builder, the command table, the dev bridge, the menu, the window, and closing and quitting.
 - **`cli`** is the commands `kioku` runs in a terminal: `kioku mcp`, `kioku serve` in debug builds and the Notion imports. `main.rs` hands the process's arguments to `cli::run`, which answers an exit code when they name a command, and opens the window otherwise. Each command parses its arguments and calls a module's plain function, never a Tauri wrapper, since it runs without a window.
-- **`modules`** holds one folder per feature, in the order below: `device_settings`, `files`, `index`, `database`, `changes`, `trash`, `pages` (with `apply`), `templates`, `history`, `link_previews` (bookmarks and embeds), `markdown`, `sync`, `agents` (the MCP server), `workspace` and `import` (Notion, around `kioku-interop`).
+- **`modules`** holds one folder per feature, in the order below: `device_settings`, `files`, `index`, `apps`, `database`, `changes`, `trash`, `pages` (with `apply`), `templates`, `history`, `link_previews` (bookmarks and embeds), `markdown`, `sync`, `agents` (the MCP server), `workspace` and `import` (Notion, around `kioku-interop`).
 - **`environment`** is what every module runs on and holds no feature's behavior: the app's identity in `configs/`, with its folder in Application Support (`app::state_dir`), the registry of open workspaces and its lock, where events go, running git, reading and writing Kioku's own records of a workspace, and the system's settings the window follows, such as the Mac's sidebar size.
 - **`common`** holds only what every layer shares without belonging to one: `KiokuError`, waiting for a program with a deadline, the words for `kioku-format`'s refusals (`format_words`), the debug builds' timing of a command's steps (`timing`, see [timing an action](../testing.md#timing-an-action)), the time and the day the window sends (`clock`), and work on many files spread over a few threads (`parallel`).
 
 Every other helper belongs to the module that uses it. The modules depend on each other in one order, each using only those before it:
 
 ```txt
-device_settings → files → index → database → changes → trash → pages → templates
-      → history → link_previews → markdown → sync → agents → workspace → import
+device_settings → files → index → apps → database → changes → trash → pages
+      → templates → history → link_previews → markdown → sync → agents → workspace → import
 ```
 
 - **`device_settings`** keeps the person's settings in `settings.json`, see [below](#device-settings).
 
 - **`files`** reads and lists files, keeps the trust record and what changed on disk since a reader looked (`files::fresh`), and runs the watcher.
 - **`index`** keeps the SQLite index of pages and the folder walk, on `files`.
+- **`apps`** lists the workspace's apps under `.kioku/apps/`, keeps what this device allowed each, serves their frames on the loopback server and makes their requests to the web, see [apps](../apps.md).
 - **`database`** reads `database.yaml` and edits it line by line, and queries rows over the index.
 - **`changes`** lists changes not in a version yet, splits them into parts, and credits agents and Outside Kioku (`changes::agent_edits`); **`trash`** lists what was deleted, and its commands bring it back.
 - **`pages`** holds `pages::apply`, the one write pipeline, whose ops call into the features before it: it checks schemas, records what Discard took and credits agents' writes. Its commands write, rename and move pages, and list them as the sidebar shows them.

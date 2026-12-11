@@ -193,6 +193,32 @@ pub fn is_hidden_path(rel: &str) -> bool {
     return rel.split('/').any(|part| part.starts_with('.'));
 }
 
+/// Whether `rel` is `.kioku/apps/` or inside it, the workspace's apps (the format spec's section 12): hidden from the
+/// workspace's pages, yet written through `pages::apply` and watched, see `is_app_file`
+pub fn is_app_path(rel: &str) -> bool {
+    let apps = kioku_format::apps::APPS_FOLDER;
+    return rel == apps
+        || rel
+            .strip_prefix(apps)
+            .is_some_and(|rest| rest.starts_with('/'));
+}
+
+/// Whether `rel` is a file an app may hold, `.kioku/apps/<id>/<path>`: `<id>` an app's id and `<path>` without a
+/// hidden part, `..` or an empty part, so the one hidden folder Kioku writes is exactly the apps'
+pub fn is_app_file(rel: &str) -> bool {
+    let Some(rest) = rel
+        .strip_prefix(kioku_format::apps::APPS_FOLDER)
+        .and_then(|rest| rest.strip_prefix('/'))
+    else {
+        return false;
+    };
+    let Some((id, path)) = rest.split_once('/') else {
+        return false;
+    };
+    return kioku_markdown::identity(id).is_some_and(|_| !id.contains('@'))
+        && kioku_format::apps::is_relative_path(path);
+}
+
 /// `resolve` for a path the window names to read, which also refuses a hidden one, see `is_hidden_path`
 pub fn resolve_shown(root: &Path, rel: &str) -> Result<PathBuf, String> {
     if is_hidden_path(rel) {

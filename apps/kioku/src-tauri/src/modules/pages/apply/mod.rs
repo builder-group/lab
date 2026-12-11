@@ -40,6 +40,7 @@ pub use properties::{related_rows, with_properties, written_values};
 use crate::common::timing::lap;
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
+use crate::modules::apps;
 use crate::modules::changes::agent_edits::{self, Agent};
 use crate::modules::database::edit::TypeChange;
 use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited, ViewBlockEdit};
@@ -478,6 +479,9 @@ pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, Kiok
             },
             external: false,
         });
+        if applied.paths.iter().any(|path| files::is_app_path(path)) {
+            apps::changed(root);
+        }
     }
     result?;
     return Ok(applied);
@@ -603,6 +607,17 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
         } => {
             // A new `title:` renames the page or database too, as the title field does, except while typing in the
             // file's text, where each letter would be a new name
+            if let Some(id) = files::is_app_file(&path)
+                .then(|| apps::app_of(&path))
+                .flatten()
+            {
+                let before = apps::hash(root, id);
+                let id = id.to_string();
+                let step = write(root, author, path, text, base, merge)?;
+                // Kept failing, the app asks for the person's Allow again, which loses nothing
+                let _ = apps::approvals::carry(root, &id, &before);
+                return Ok(step);
+            }
             let title = (merge != Merge::KeepNew)
                 .then(|| new_title_in(root, author, &path, &text))
                 .flatten();
@@ -886,8 +901,10 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
             })
             .collect(),
     };
+    // The workspace's apps are the one hidden folder Kioku writes in, a file's text at a time
+    let is_app_write = matches!(op, Op::Write { path, .. } if files::is_app_file(path));
     for path in paths {
-        if files::is_hidden_path(path) {
+        if files::is_hidden_path(path) && !is_app_write {
             return Err(KiokuError::invalid(match author {
                 Author::You => {
                     format!("{path} is hidden, and Kioku doesn't change hidden files or folders")

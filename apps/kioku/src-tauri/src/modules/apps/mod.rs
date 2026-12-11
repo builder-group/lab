@@ -1,0 +1,263 @@
+//! The workspace's apps: folders under `.kioku/apps/<id>/`, each with an `app.yaml` manifest, that add blocks to pages
+//! and layouts to databases' views. See `docs/apps.md`.
+//!
+//! - **Reading.** `list` reads every app's manifest through `kioku_format::apps`, adds the entries that aren't there,
+//!   and hashes the folder's files, so the window and `kioku mcp` read one list with one set of problems.
+//! - **Approval** is per device, in Kioku's local records, never in the workspace, see `approvals`: what this device
+//!   allowed an app, and when to ask again.
+//! - **Frames.** The app's pages run in sandboxed frames that the loopback server serves, see `serve`; they reach
+//!   the window over a message channel, and the web only through `fetch`, by the origins the app declares.
+//! - **Writes** of an app's files go through `pages::apply` like any other, which keeps an approval across Kioku's own
+//!   writes, see `approvals::carry`.
+
+pub mod approvals;
+pub mod commands;
+pub mod fetch;
+pub mod lint;
+pub mod logs;
+pub mod serve;
+pub mod templates;
+
+use crate::environment::events;
+use crate::modules::files::watcher::AppsChanged;
+use approvals::Approval;
+use kioku_format::apps::{self as format, Manifest, Problem, APPS_FOLDER, MANIFEST};
+use serde::Serialize;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+/// An app of the workspace as this device sees it
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AppInfo {
+    /// Its folder's name, which its manifest's `id` must be
+    pub id: String,
+    /// `.kioku/apps/<id>`, workspace-relative
+    pub folder: String,
+    /// `None` when `app.yaml` is missing or isn't a YAML mapping
+    pub manifest: Option<Manifest>,
+    /// The manifest's name, else the id
+    pub name: String,
+    /// What is wrong with it: its manifest's problems, and entries its folder doesn't hold
+    pub problems: Vec<Problem>,
+    /// Its files as they are now, see `hash`
+    pub hash: String,
+    pub approval: Approval,
+}
+
+/// The folder of the app `id`
+pub fn folder_of(root: &Path, id: &str) -> PathBuf {
+    return root.join(APPS_FOLDER).join(id);
+}
+
+/// The app's folder's relative path, `.kioku/apps/<id>`
+pub fn rel_folder(id: &str) -> String {
+    return format!("{APPS_FOLDER}/{id}");
+}
+
+/// The id of the app a workspace-relative path is in, `None` outside every app's folder
+pub fn app_of(rel: &str) -> Option<&str> {
+    let rest = rel.strip_prefix(APPS_FOLDER)?.strip_prefix('/')?;
+    return Some(rest.split('/').next().unwrap_or(rest)).filter(|id| !id.is_empty());
+}
+
+/// Every app of the workspace, by id
+pub fn list(root: &Path) -> Vec<AppInfo> {
+    let Ok(entries) = fs::read_dir(root.join(APPS_FOLDER)) else {
+        return Vec::new();
+    };
+    let mut ids: Vec<String> = entries
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|t| t.is_dir()))
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter(|name| !name.starts_with('.'))
+        .collect();
+    ids.sort();
+    let records = approvals::read(root);
+    return ids
+        .iter()
+        .map(|id| info_with(root, id, records.apps.get(id)))
+        .collect();
+}
+
+/// The app `id`, `None` when the workspace has no folder of that name
+pub fn info(root: &Path, id: &str) -> Option<AppInfo> {
+    if id.is_empty() || id.contains('/') || id.starts_with('.') || !folder_of(root, id).is_dir() {
+        return None;
+    }
+    let records = approvals::read(root);
+    return Some(info_with(root, id, records.apps.get(id)));
+}
+
+fn info_with(root: &Path, id: &str, record: Option<&approvals::Record>) -> AppInfo {
+    let (manifest, problems) = read_manifest(root, id);
+    let hash = hash(root, id);
+    let approval = approvals::state(manifest.as_ref(), &hash, record);
+    return AppInfo {
+        id: id.to_string(),
+        folder: rel_folder(id),
+        name: manifest
+            .as_ref()
+            .map(|m| m.name.clone())
+            .filter(|name| !name.is_empty())
+            .unwrap_or_else(|| id.to_string()),
+        manifest,
+        problems,
+        hash,
+        approval,
+    };
+}
+
+/// The app's manifest as far as it reads, with its problems and the entries its folder doesn't hold
+pub fn read_manifest(root: &Path, id: &str) -> (Option<Manifest>, Vec<Problem>) {
+    let folder = folder_of(root, id);
+    let Ok(text) = fs::read_to_string(folder.join(MANIFEST)) else {
+        return (
+            None,
+            vec![Problem {
+                field: MANIFEST.to_string(),
+                message: format!(
+                    "The app has no app.yaml. Add .kioku/apps/{id}/app.yaml with its id, name, version, description, api and blocks."
+                ),
+            }],
+        );
+    };
+    let (manifest, mut problems) = format::read(&text, id);
+    if let Some(manifest) = &manifest {
+        let entries = manifest
+            .blocks
+            .iter()
+            .enumerate()
+            .map(|(i, b)| (format!("blocks[{i}].entry"), &b.entry))
+            .chain(
+                manifest
+                    .views
+                    .iter()
+                    .enumerate()
+                    .map(|(i, v)| (format!("views[{i}].entry"), &v.entry)),
+            );
+        for (field, entry) in entries {
+            let is_there = format::is_relative_path(entry) && folder.join(entry).is_file();
+            if format::is_relative_path(entry) && !is_there {
+                problems.push(Problem {
+                    field,
+                    message: format!(
+                        "The app's folder has no {entry}. Add the file, or point `entry` at the page the block or view shows."
+                    ),
+                });
+            }
+        }
+    }
+    return (manifest, problems);
+}
+
+/// A hash of the app's files as they are, their paths and bytes in the order of their paths, which changes with any
+/// of them; hidden files and folders inside are left out. `""` for an app without files.
+pub fn hash(root: &Path, id: &str) -> String {
+    let folder = folder_of(root, id);
+    let mut found = Vec::new();
+    collect(&folder, "", &mut found);
+    if found.is_empty() {
+        return String::new();
+    }
+    found.sort();
+    let mut hash = sha1_smol::Sha1::new();
+    for rel in found {
+        let Ok(bytes) = fs::read(folder.join(&rel)) else {
+            continue;
+        };
+        hash.update(rel.as_bytes());
+        hash.update(&[0]);
+        hash.update(&(bytes.len() as u64).to_le_bytes());
+        hash.update(&bytes);
+    }
+    return hash.digest().to_string();
+}
+
+/// The files below `folder`, relative to the app's folder, not through links
+fn collect(folder: &Path, prefix: &str, out: &mut Vec<String>) {
+    let Ok(entries) = fs::read_dir(folder) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let Ok(name) = entry.file_name().into_string() else {
+            continue;
+        };
+        if name.starts_with('.') {
+            continue;
+        }
+        let rel = if prefix.is_empty() {
+            name.clone()
+        } else {
+            format!("{prefix}/{name}")
+        };
+        match entry.file_type() {
+            Ok(t) if t.is_dir() => collect(&entry.path(), &rel, out),
+            Ok(t) if t.is_file() => out.push(rel),
+            _ => {}
+        }
+    }
+}
+
+/// Tells the window the workspace's apps changed, after Kioku wrote or allowed one
+pub fn changed(root: &Path) {
+    events::emit(&AppsChanged {
+        root: root.to_string_lossy().trim_end_matches('/').to_string(),
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    pub(crate) const HELLO: &str = "id: example.hello\nname: Hello\nversion: 0.1.0\ndescription: Says hello.\napi: 1\nblocks:\n  - name: hello\n    label: Hello\n    description: A greeting.\n    entry: hello.html\n    examples:\n      - \"```example.hello.hello@1\\ntext: Hi\\n```\\n\"\n";
+
+    fn write(root: &Path, rel: &str, text: &str) {
+        let path = root.join(rel);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+
+    #[test]
+    fn lists_apps_with_their_problems_and_a_hash_of_their_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        assert!(list(root).is_empty());
+        write(root, ".kioku/apps/example.hello/app.yaml", HELLO);
+        write(
+            root,
+            ".kioku/apps/example.broken/app.yaml",
+            "- not a manifest\n",
+        );
+        let apps = list(root);
+        assert_eq!(
+            apps.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(),
+            ["example.broken", "example.hello"]
+        );
+        assert_eq!(apps[0].problems[0].field, "app.yaml");
+        assert!(apps[0].manifest.is_none());
+        // The block's page is missing
+        assert_eq!(apps[1].problems[0].field, "blocks[0].entry");
+        assert_eq!(apps[1].name, "Hello");
+
+        let before = hash(root, "example.hello");
+        write(root, ".kioku/apps/example.hello/hello.html", "<p>Hi</p>");
+        let after = hash(root, "example.hello");
+        assert_ne!(before, after);
+        write(root, ".kioku/apps/example.hello/.DS_Store", "x");
+        assert_eq!(hash(root, "example.hello"), after);
+        assert!(info(root, "example.hello").unwrap().problems.is_empty());
+        assert!(info(root, "../x").is_none());
+    }
+
+    #[test]
+    fn tells_which_app_a_path_is_in() {
+        assert_eq!(
+            app_of(".kioku/apps/example.hello/hello.html"),
+            Some("example.hello")
+        );
+        assert_eq!(app_of(".kioku/apps/example.hello"), Some("example.hello"));
+        assert_eq!(app_of(".kioku/apps"), None);
+        assert_eq!(app_of("notes/a.md"), None);
+    }
+}

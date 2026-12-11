@@ -4,9 +4,10 @@
 //! app's `tauri://` page. So the embed block frames this page instead, served by Kioku on `127.0.0.1` at a port picked
 //! when it starts, and this page frames YouTube, which then sees an http Referer. It serves one page, built here from
 //! a checked video id, that only the app's window may frame. It also serves the PDFs on the web the window asked
-//! [`super::pdf`] for. See `docs/decisions/embeds-and-link-previews.md`.
+//! [`super::pdf`] for, and apps' frames, see `modules::apps::serve`. See `docs/decisions/embeds-and-link-previews.md`.
 
 use super::{pdf, youtube};
+use crate::modules::apps;
 use std::sync::OnceLock;
 
 /// Where the player's server listens, `http://127.0.0.1:<port>`, once it started
@@ -26,6 +27,7 @@ pub fn start(ancestors: Vec<String>) {
         // Already serving
         return;
     }
+    apps::serve::listening(&format!("http://{host}"));
     std::thread::spawn(move || {
         for request in server.incoming_requests() {
             if request.url().starts_with(pdf::PATH) {
@@ -47,6 +49,21 @@ fn respond(request: tiny_http::Request, host: &str, ancestors: &[String]) {
         .iter()
         .find(|h| h.field.equiv("Host"))
         .map(|h| h.value.to_string());
+    if host_header.as_deref() == Some(host) {
+        let origin = format!("http://{host}");
+        if let Some((status, body, headers)) =
+            apps::serve::answer(request.url(), &origin, ancestors)
+        {
+            let mut response = tiny_http::Response::from_data(body).with_status_code(status);
+            for (name, value) in headers {
+                if let Ok(header) = tiny_http::Header::from_bytes(name, value) {
+                    response = response.with_header(header);
+                }
+            }
+            let _ = request.respond(response);
+            return;
+        }
+    }
     let answer = if host_header.as_deref() != Some(host) {
         None
     } else if request.url().starts_with(pdf::PATH) {

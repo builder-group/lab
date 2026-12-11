@@ -6,13 +6,13 @@
 //! (`bridge.rs`). `cargo test export_bindings` writes the bindings and fails when they were stale.
 
 use crate::app::{closing, menu, window};
-use crate::modules::files::watcher::VersionsChanged;
+use crate::modules::files::watcher::{AppsChanged, VersionsChanged};
 use crate::modules::files::FilesChanged;
 use crate::modules::import::ImportProgress;
 use crate::modules::index::IndexProgress;
 use crate::modules::sync::remote::BackupProgress;
 use crate::modules::{
-    agents, changes, database, device_settings, files, history, import, index, link_previews,
+    agents, apps, changes, database, device_settings, files, history, import, index, link_previews,
     markdown, pages, sync, templates, trash, workspace,
 };
 use tauri_specta::collect_events;
@@ -138,6 +138,15 @@ commands![
     database::commands::with_view_block,
     database::commands::edit_embedded_view,
     database::commands::read_view_block,
+    apps::commands::list_apps,
+    apps::commands::allow_app,
+    apps::commands::connect_app_database,
+    apps::commands::revoke_app,
+    apps::commands::app_frame_url,
+    apps::commands::app_fetch,
+    apps::commands::read_app_block,
+    apps::commands::with_app_block,
+    apps::commands::app_log,
     templates::commands::create_from_template,
     templates::commands::start_from_template,
     templates::commands::run_repeats,
@@ -181,6 +190,7 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
             BackupProgress,
             FilesChanged,
             VersionsChanged,
+            AppsChanged,
             closing::AppClosing,
             menu::AppMenu,
             device_settings::commands::DeviceSettingChanged
