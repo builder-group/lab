@@ -2,10 +2,12 @@ import React from 'react';
 import {
 	ArrowDownUpIcon,
 	Button,
+	CARRIED,
 	ChevronDownIcon,
 	ChoiceTiles,
 	CopyIcon,
 	DatabaseIcon,
+	DROP_LINE_DOWN,
 	EyeIcon,
 	EyeOffIcon,
 	GripVerticalIcon,
@@ -47,6 +49,7 @@ import {
 import type { GroupSort } from '@/environment';
 import { cn } from '@/lib';
 import { OPEN_MODES, useIsReadOnly, type TOpenPagesIn } from '../../workspace';
+import { CarriedName } from '../CarriedName';
 import {
 	columnsOf,
 	DEFAULT_VIEW,
@@ -69,6 +72,7 @@ import { countFilters } from '../filters/filters';
 import { layoutOf, LAYOUTS, type TLayout } from '../layouts';
 import type { TLinkedViews, TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
+import { usePointerDrag } from '../use-pointer-drag';
 import { useToolbarAsk } from './toolbar-request';
 
 /**
@@ -670,6 +674,47 @@ const ViewTabs: React.FC<TViewTabsProps> = (props) => {
 	const isFolded = fit?.isFolded === true;
 	const hidden = views.views.map((_view, i) => i).filter((i) => !shownTabs.includes(i));
 
+	// The view whose menu is open, the shown one's
+	const [menuOf, setMenuOf] = React.useState<string | null>(null);
+	const openMenu = (event: React.MouseEvent, name: string): void => {
+		event.preventDefault();
+		views.select(name);
+		setMenuOf(name);
+	};
+	// Where a dragged tab would go, as a place between the tabs, 0 before the first, and that place's x in the row
+	const [drop, setDrop] = React.useState<{ place: number; x: number } | null>(null);
+	const dropAt = (x: number): { place: number; x: number } => {
+		const boxes = [...(rowRef.current?.querySelectorAll('[data-view-tab]') ?? [])].map((tab) =>
+			tab.getBoundingClientRect()
+		);
+		const place = boxes.filter((box) => box.left + box.width / 2 < x).length;
+		const after = boxes[place]?.left;
+		const edge = after != null ? after - TAB_GAP / 2 : (boxes.at(-1)?.right ?? 0) + TAB_GAP / 2;
+		return { place, x: edge - (rowRef.current?.getBoundingClientRect().left ?? 0) };
+	};
+	// A tab dragged sideways reorders the views, as Notion's does; Escape puts it back
+	const drag = usePointerDrag<number>({
+		isStartedOnItself: true,
+		onMove: (_from, x) => setDrop(dropAt(x)),
+		onDrop: (from, x) => {
+			setDrop(null);
+			const { place } = dropAt(x);
+			const index = shownTabs[from];
+			if (index != null && place !== from && place !== from + 1) {
+				views.moveView(index, shownTabs[place] ?? (shownTabs.at(-1) ?? 0) + 1);
+			}
+		},
+		onCancel: () => setDrop(null)
+	});
+	const carriedTab = drag.dragging?.item ?? null;
+	const carriedView = views.views[shownTabs[carriedTab ?? -1] ?? -1];
+	// The line shows only where the tab would move to
+	const isMove =
+		carriedTab != null &&
+		drop != null &&
+		drop.place !== carriedTab &&
+		drop.place !== carriedTab + 1;
+
 	return (
 		<div
 			ref={rowRef}
@@ -695,7 +740,27 @@ const ViewTabs: React.FC<TViewTabsProps> = (props) => {
 				})}
 				<span className={TAB}>{moreLabel(views.views.length)}</span>
 			</div>
-			{shownTabs.map((i) => {
+			{isMove ? (
+				<div
+					aria-hidden
+					data-drop-line=""
+					style={{ left: `max(calc(var(--w-indicator) / 2), ${drop.x}px)` }}
+					className={cn(DROP_LINE_DOWN, 'absolute inset-y-0 z-[1] -translate-x-1/2')}
+				/>
+			) : null}
+			<CarriedName
+				carried={carriedView == null ? null : drag.dragging}
+				// See-through, as the line where it lands is no taller than it
+				className={cn(TAB, CARRIED)}
+			>
+				{carriedView == null ? null : (
+					<>
+						<LayoutIcon view={carriedView} />
+						{carriedView.name}
+					</>
+				)}
+			</CarriedName>
+			{shownTabs.map((i, at) => {
 				const view = views.views[i];
 				if (view == null) {
 					return null;
@@ -719,6 +784,7 @@ const ViewTabs: React.FC<TViewTabsProps> = (props) => {
 									e.currentTarget.blur();
 								}
 							}}
+							data-view-tab=""
 							data-current=""
 							className={cn(TAB, 'w-32')}
 						/>
@@ -745,9 +811,16 @@ const ViewTabs: React.FC<TViewTabsProps> = (props) => {
 						<Tab
 							key={view.name}
 							variant="text"
+							data-view-tab=""
 							aria-pressed={false}
-							onClick={() => views.select(view.name)}
-							className="min-w-0"
+							onPointerDown={(e) => canEdit && drag.start(at, e)}
+							onClick={() => {
+								if (!drag.wasDropped()) {
+									views.select(view.name);
+								}
+							}}
+							onContextMenu={(e) => canEdit && openMenu(e, view.name)}
+							className={cn('min-w-0', carriedTab === at && CARRIED)}
 						>
 							<LayoutIcon view={view} />
 							<span className="truncate">{view.name}</span>
@@ -756,8 +829,29 @@ const ViewTabs: React.FC<TViewTabsProps> = (props) => {
 				}
 				// The shown view opens its menu, like Notion
 				return (
-					<Menu key={view.name}>
-						<MenuTrigger data-current="" className={cn(TAB, 'min-w-0')}>
+					<Menu
+						key={view.name}
+						open={menuOf === view.name}
+						opener="trigger"
+						onOpenChange={(isOpen, details) => {
+							// A press may become a drag, so the menu waits for the click
+							if (!isOpen || details.event.type !== 'mousedown') {
+								setMenuOf(isOpen ? view.name : null);
+							}
+						}}
+					>
+						<MenuTrigger
+							data-view-tab=""
+							data-current=""
+							onPointerDown={(e) => drag.start(at, e)}
+							onClick={() => {
+								if (!drag.wasDropped()) {
+									setMenuOf(view.name);
+								}
+							}}
+							onContextMenu={(e) => openMenu(e, view.name)}
+							className={cn(TAB, 'min-w-0', carriedTab === at && CARRIED)}
+						>
 							<LayoutIcon view={view} />
 							<span className="truncate">{view.name}</span>
 							<ChevronDownIcon className="text-faint size-icon-xs" />

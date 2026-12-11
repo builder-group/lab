@@ -1,5 +1,4 @@
 import React from 'react';
-import { createPortal } from 'react-dom';
 import {
 	ArrowDownIcon,
 	ArrowDownUpIcon,
@@ -50,6 +49,7 @@ import {
 } from '@/environment';
 import { cn } from '@/lib';
 import { PageIcon, useWorkspace } from '../../workspace';
+import { CarriedName } from '../CarriedName';
 import {
 	calculationNamed,
 	calculationsFor,
@@ -74,7 +74,7 @@ import {
 	type TView
 } from '../database';
 import type { TLayout } from '../layouts';
-import { carriedStyle, type TDragging } from '../use-pointer-drag';
+import type { TDragging } from '../use-pointer-drag';
 import { moved, useReorder, type TReorder } from '../use-reorder';
 import type { TViewsState } from '../views/use-views';
 import { AddPropertyPopover } from './AddProperty';
@@ -300,31 +300,6 @@ interface TColumnHeaderProps {
 	style?: React.CSSProperties;
 	className?: string;
 }
-
-/**
- * A property's name following the pointer while it is carried. It is drawn over the whole window, since a peek places
- * what is fixed in it by its own corner and cuts it off at its edge.
- */
-const CarriedName: React.FC<{
-	carried: TPropertyDrag['carried'];
-	className: string;
-	children: React.ReactNode;
-}> = (props) => {
-	const { carried, className, children } = props;
-	if (carried == null) {
-		return null;
-	}
-	return createPortal(
-		<div
-			aria-hidden
-			style={carriedStyle(carried)}
-			className={cn(className, 'bg-overlay text-muted shadow-overlay rounded')}
-		>
-			{children}
-		</div>,
-		document.body
-	);
-};
 
 /** A property's part in dragging it among the others, a column's header or its name on a row's page */
 export interface TPropertyDrag {

@@ -4,12 +4,15 @@ import type { Locator } from '@playwright/test';
 import {
 	box,
 	cell,
+	clickOnHover,
+	drag,
 	expect,
 	expectStill,
 	holdCalls,
 	openDatabase,
 	pick,
 	settled,
+	sidebar,
 	test
 } from '../test';
 
@@ -79,6 +82,67 @@ test.describe('database views', () => {
 		await page.getByRole('menuitem', { name: 'Gifts to buy' }).click();
 		await expect(main.getByRole('button', { name: /^Gifts to buy/ })).toBeVisible();
 		await expect(main.getByRole('button', { name: /^All books/ })).toBeVisible();
+	});
+
+	test('should reorder a database’s views by dragging their tabs, with Escape putting one back, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		const file = 'reading-list/database.yaml';
+		const definition = await workspace.read(file);
+		const added = '  # Not in a group yet\n  - name: Unread\n    type: list\n';
+		await workspace.write(file, definition + added);
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const tabs = page.getByRole('main').locator('[data-view-tab]');
+		await expect(tabs).toHaveText(['All books', 'Finished', 'Unread']);
+		const database = sidebar(page).getByRole('treeitem', { name: 'Reading list', exact: true });
+		await clickOnHover(database, database.getByRole('button', { name: 'Show views' }));
+		const rows = sidebar(page).locator('[role="treeitem"][aria-level="2"]');
+		await expect(rows).toHaveText(['All books', 'Finished', 'Unread']);
+
+		// The line shows where it would go, and Escape writes nothing
+		const line = page.locator('[data-drop-line]');
+		const beforeAll = async (): Promise<{ x: number; y: number }> => {
+			const first = await box(tabs.first());
+			return { x: first.x + 4, y: first.y + first.height / 2 };
+		};
+		const last = await box(tabs.last());
+		await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2);
+		await page.mouse.down();
+		const to = await beforeAll();
+		await page.mouse.move(to.x, to.y, { steps: 8 });
+		await expect(line).toBeVisible();
+		await page.keyboard.press('Escape');
+		await page.mouse.up();
+		await expect(line).toHaveCount(0);
+		await expect(tabs).toHaveText(['All books', 'Finished', 'Unread']);
+
+		// Dropped, the view takes its lines and its comment along, and the shown view stays shown
+		await drag(page, tabs.nth(2), await beforeAll());
+		await expect(tabs).toHaveText(['Unread', 'All books', 'Finished']);
+		await expect(tabs.nth(1)).toHaveAttribute('data-current');
+		await expect(rows).toHaveText(['Unread', 'All books', 'Finished']);
+		await expect
+			.poll(() => workspace.read(file))
+			.toBe(definition.replace('views:\n', `views:\n${added}`));
+
+		// The shown view's own tab moves as well, without opening its menu, which a right-click opens
+		await drag(page, tabs.nth(1), await beforeAll());
+		await expect(tabs).toHaveText(['All books', 'Unread', 'Finished']);
+		await expect(page.getByRole('menu')).toHaveCount(0);
+		await tabs.nth(2).click({ button: 'right' });
+		await expect(tabs.nth(2)).toHaveAttribute('data-current');
+		await expect(page.getByRole('menuitem', { name: 'Rename', exact: true })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('menu')).toHaveCount(0);
+
+		await page.keyboard.press('ControlOrMeta+z');
+		await expect(tabs).toHaveText(['Unread', 'All books', 'Finished']);
+		await page.keyboard.press('ControlOrMeta+z');
+		await expect(tabs).toHaveText(['All books', 'Finished', 'Unread']);
+		await expect.poll(() => workspace.read(file)).toBe(definition + added);
 	});
 
 	test('should link relations from both sides', async ({ page, playground }) => {

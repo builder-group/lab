@@ -91,6 +91,13 @@ pub enum DatabaseEdit {
     },
     /// Sets what `patch` has of a view, its name included, leaving the rest as written
     SetView { name: String, patch: ViewPatch },
+    /// Puts a view before the view `before`, or at the end without one
+    MoveView {
+        name: String,
+        #[serde(default)]
+        #[specta(optional)]
+        before: Option<String>,
+    },
     /// Takes a view out; the last one stays
     RemoveView { name: String },
 
@@ -210,6 +217,9 @@ pub fn in_file(
         }
         DatabaseEdit::SetView { name, patch } => {
             views::set(&mut doc, &json, place, schemas, name, patch)?;
+        }
+        DatabaseEdit::MoveView { name, before } => {
+            views::move_to(&mut doc, &json, place, name, before.as_deref())?;
         }
         DatabaseEdit::RemoveView { name } => views::remove(&mut doc, &json, place, name)?,
         DatabaseEdit::SetIcon { icon } => {

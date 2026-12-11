@@ -39,6 +39,13 @@ pub enum ViewBlockEdit {
     },
     /// Sets what `patch` has of a linked view's view, its name and database included, leaving the rest as written
     SetView { name: String, patch: ViewPatch },
+    /// Puts a linked view's view before its view `before`, or at the end without one
+    MoveView {
+        name: String,
+        #[serde(default)]
+        #[specta(optional)]
+        before: Option<String>,
+    },
     /// Takes a view out of a linked view; the last one stays
     RemoveView { name: String },
 }
@@ -78,6 +85,9 @@ pub fn in_block(source: &str, schemas: &Schemas, edit: &ViewBlockEdit) -> Result
         }
         ViewBlockEdit::SetView { name, patch } => {
             views::set(&mut doc, &json, Place::Block, schemas, name, patch)?;
+        }
+        ViewBlockEdit::MoveView { name, before } => {
+            views::move_to(&mut doc, &json, Place::Block, name, before.as_deref())?;
         }
         ViewBlockEdit::RemoveView { name } => {
             views::remove(&mut doc, &json, Place::Block, name)?;
@@ -188,6 +198,14 @@ mod tests {
             three,
             format!("{two}\n  - name: Board copy\n    database: books\n    type: board")
         );
+        let first = json!({ "kind": "moveView", "name": "Plans", "before": "Board" });
+        let last = json!({ "kind": "moveView", "name": "Board" });
+        for edit in [first, last] {
+            assert_eq!(
+                written(&schemas, &two, edit),
+                "views:\n  - name: Plans\n    database: plans\n    type: list\n  - name: Board\n    database: books\n    type: board"
+            );
+        }
         let remove = json!({ "kind": "removeView", "name": "Board copy" });
         assert_eq!(written(&schemas, &three, remove), two);
         let rename = json!({ "kind": "setView", "name": "Board", "patch": { "name": "Shelf" } });

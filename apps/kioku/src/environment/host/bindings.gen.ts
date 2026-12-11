@@ -1013,6 +1013,8 @@ export type DatabaseEdit =
 { kind: "addView"; name: string; like?: string | null; patch?: ViewPatch } | 
 /**  Sets what `patch` has of a view, its name included, leaving the rest as written */
 { kind: "setView"; name: string; patch: ViewPatch } | 
+/**  Puts a view before the view `before`, or at the end without one */
+{ kind: "moveView"; name: string; before?: string | null } | 
 /**  Takes a view out; the last one stays */
 { kind: "removeView"; name: string } | 
 /**  `icon:`, an emoji or an image path; `null` takes it out */
@@ -2317,6 +2319,8 @@ export type ViewBlockEdit =
 { kind: "addView"; name: string; like?: string | null; patch?: ViewPatch } | 
 /**  Sets what `patch` has of a linked view's view, its name and database included, leaving the rest as written */
 { kind: "setView"; name: string; patch: ViewPatch } | 
+/**  Puts a linked view's view before its view `before`, or at the end without one */
+{ kind: "moveView"; name: string; before?: string | null } | 
 /**  Takes a view out of a linked view; the last one stays */
 { kind: "removeView"; name: string };
 

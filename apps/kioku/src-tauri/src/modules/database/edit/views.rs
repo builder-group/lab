@@ -288,6 +288,27 @@ pub fn remove(doc: &mut Hash, json: &Value, place: Place, name: &str) -> Result<
     return Ok(());
 }
 
+/// Puts the view `name` before the view `before`, or at the end without one
+pub fn move_to(
+    doc: &mut Hash,
+    json: &Value,
+    place: Place,
+    name: &str,
+    before: Option<&str>,
+) -> Result<(), String> {
+    let views = written_views(doc, json, place);
+    let (from, _) = find(&views, name)?;
+    let to = before
+        .map(|before| find(&views, before))
+        .transpose()?
+        .map(|(to, _)| to);
+    let items = list_mut(doc, "views", place.order());
+    let to = to.unwrap_or(items.len());
+    let view = items.remove(from);
+    items.insert(if to > from { to - 1 } else { to }, view);
+    return Ok(());
+}
+
 /// Each view of the list as it is read, by its index in `views:`. A database without views gets the one every
 /// database shows then, All, so an edit of it or a new view beside it keeps it.
 fn written_views(doc: &mut Hash, json: &Value, place: Place) -> Vec<(usize, DatabaseView)> {

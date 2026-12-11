@@ -97,6 +97,11 @@ function viewsState(
 				select(renamed);
 			}
 		},
+		moveView: (index, before) => {
+			// The shown view stays shown, also one shown only for being the first
+			select(view.name);
+			listed.move(index, before);
+		},
 		removeView: (index) => {
 			const next = listed.remove(index);
 			if (next != null) {
@@ -108,7 +113,8 @@ function viewsState(
 
 /**
  * A list of views and what changes them, a database's in its database.yaml or a linked view's in its block. Changes
- * show at once and are written `delay` later, as edits Rust makes, so they are versioned and agents see them.
+ * show at once and are written right after, a view's settings `delay` later, as edits Rust makes, so they are versioned
+ * and agents see them.
  */
 function useSavedViews(list: TViewList): TSavedViews {
 	const { saved, edit, of, delay } = list;
@@ -159,7 +165,8 @@ function useSavedViews(list: TViewList): TSavedViews {
 		setPending(next);
 		queueRef.current = withEdit(queueRef.current, change);
 		window.clearTimeout(timerRef.current);
-		timerRef.current = window.setTimeout(() => void flush(), delay);
+		// Only a view's settings are typed, so a view added, moved or removed is written at once, for ⌘Z right after
+		timerRef.current = window.setTimeout(() => void flush(), change.kind === 'setView' ? delay : 0);
 	};
 
 	const update = (index: number, change: (view: TView) => TView): void => {
@@ -202,6 +209,16 @@ function useSavedViews(list: TViewList): TSavedViews {
 			update(index, (v) => ({ ...v, name: unique }));
 			return unique;
 		},
+		move: (index, before) => {
+			const moved = views[index];
+			if (moved == null || before === index) {
+				return;
+			}
+			const next = [...views];
+			next.splice(before, 0, moved);
+			next.splice(before < index ? index + 1 : index, 1);
+			send(next, { kind: 'moveView', name: moved.name, before: views[before]?.name ?? null });
+		},
 		remove: (index) => {
 			const removed = views[index];
 			if (views.length <= 1 || removed == null) {
@@ -225,7 +242,10 @@ interface TViewList {
 }
 
 /** A change of a list of views, the same one of a database's and of a linked view's */
-export type TViewEdit = Extract<ViewBlockEdit, { kind: 'addView' | 'setView' | 'removeView' }>;
+export type TViewEdit = Extract<
+	ViewBlockEdit,
+	{ kind: 'addView' | 'setView' | 'moveView' | 'removeView' }
+>;
 
 interface TSavedViews {
 	views: readonly TView[];
@@ -236,6 +256,8 @@ interface TSavedViews {
 	add: (base?: TView, like?: string) => string;
 	/** Renames a view, and returns the name it got, `null` when it keeps its own */
 	rename: (index: number, name: string) => string | null;
+	/** Puts a view before the one at `before`, or at the end past the last */
+	move: (index: number, before: number) => void;
 	/** Removes a view but the last one, and returns the one to show in its place */
 	remove: (index: number) => TView | null;
 }
@@ -276,5 +298,7 @@ export interface TViewsState {
 	/** Adds a view, `base` or a copy of the view `like`, shows it and returns its name */
 	addView: (base?: TView, like?: string) => string;
 	renameView: (index: number, name: string) => void;
+	/** Puts a view before the one at `before`, or at the end past the last */
+	moveView: (index: number, before: number) => void;
 	removeView: (index: number) => void;
 }
