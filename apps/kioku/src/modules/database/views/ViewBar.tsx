@@ -2,15 +2,12 @@ import React from 'react';
 import {
 	ArrowDownUpIcon,
 	Button,
-	CARRIED,
 	ChevronDownIcon,
 	ChoiceTiles,
 	CopyIcon,
 	DatabaseIcon,
-	DROP_LINE_DOWN,
 	EyeIcon,
 	EyeOffIcon,
-	GripVerticalIcon,
 	IconButton,
 	ListFilterIcon,
 	Menu,
@@ -22,6 +19,7 @@ import {
 	MenuRadioItem,
 	MenuSeparator,
 	MenuTrigger,
+	moved,
 	PencilIcon,
 	PlusIcon,
 	Popover,
@@ -37,6 +35,9 @@ import {
 	Select,
 	Settings2Icon,
 	SlidersHorizontalIcon,
+	SortableHandle,
+	SortableItem,
+	SortableList,
 	Switch,
 	Tab,
 	tabVariants,
@@ -49,7 +50,6 @@ import {
 import type { GroupSort } from '@/environment';
 import { cn } from '@/lib';
 import { OPEN_MODES, useIsReadOnly, type TOpenPagesIn } from '../../workspace';
-import { CarriedName } from '../CarriedName';
 import {
 	columnsOf,
 	DEFAULT_VIEW,
@@ -72,7 +72,6 @@ import { countFilters } from '../filters/filters';
 import { layoutOf, LAYOUTS, type TLayout } from '../layouts';
 import type { TLinkedViews, TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
-import { usePointerDrag } from '../use-pointer-drag';
 import { useToolbarAsk } from './toolbar-request';
 
 /**
@@ -682,43 +681,24 @@ const ViewTabs: React.FC<TViewTabsProps> = (props) => {
 		views.select(name);
 		setMenuOf(name);
 	};
-	// Where a dragged tab would go, as a place between the tabs, 0 before the first, and that place's x in the row
-	const [drop, setDrop] = React.useState<{ place: number; x: number } | null>(null);
-	const dropAt = (x: number): { place: number; x: number } => {
-		const boxes = [...(rowRef.current?.querySelectorAll('[data-view-tab]') ?? [])].map((tab) =>
-			tab.getBoundingClientRect()
-		);
-		const place = boxes.filter((box) => box.left + box.width / 2 < x).length;
-		const after = boxes[place]?.left;
-		const edge = after != null ? after - TAB_GAP / 2 : (boxes.at(-1)?.right ?? 0) + TAB_GAP / 2;
-		return { place, x: edge - (rowRef.current?.getBoundingClientRect().left ?? 0) };
+	// A tab dragged sideways reorders the views, as Notion's does, the others sliding aside; Escape puts it back. A tab
+	// lands right after the shown one it was let go on, or right before, so folded views keep their places
+	const shownNames = shownTabs.flatMap((i) => views.views[i]?.name ?? []);
+	const moveTab = (from: number, to: number): void => {
+		const index = shownTabs[from];
+		const target = shownTabs[to];
+		if (index != null && target != null) {
+			views.moveView(index, to > from ? target + 1 : target);
+		}
 	};
-	// A tab dragged sideways reorders the views, as Notion's does; Escape puts it back
-	const drag = usePointerDrag<number>({
-		isStartedOnItself: true,
-		onMove: (_from, x) => setDrop(dropAt(x)),
-		onDrop: (from, x) => {
-			setDrop(null);
-			const { place } = dropAt(x);
-			const index = shownTabs[from];
-			if (index != null && place !== from && place !== from + 1) {
-				views.moveView(index, shownTabs[place] ?? (shownTabs.at(-1) ?? 0) + 1);
-			}
-		},
-		onCancel: () => setDrop(null)
-	});
-	const carriedTab = drag.dragging?.item ?? null;
-	const carriedView = views.views[shownTabs[carriedTab ?? -1] ?? -1];
-	// The line shows only where the tab would move to
-	const isMove =
-		carriedTab != null &&
-		drop != null &&
-		drop.place !== carriedTab &&
-		drop.place !== carriedTab + 1;
 
 	return (
-		<div
+		<SortableList
 			ref={rowRef}
+			axis="x"
+			items={shownNames}
+			onMove={moveTab}
+			isDisabled={!canEdit || renaming != null}
 			className="relative flex min-w-16 flex-1 items-center gap-0.5 overflow-hidden"
 		>
 			<div
@@ -741,27 +721,7 @@ const ViewTabs: React.FC<TViewTabsProps> = (props) => {
 				})}
 				<span className={TAB}>{moreLabel(views.views.length)}</span>
 			</div>
-			{isMove ? (
-				<div
-					aria-hidden
-					data-drop-line=""
-					style={{ left: `max(calc(var(--w-indicator) / 2), ${drop.x}px)` }}
-					className={cn(DROP_LINE_DOWN, 'absolute inset-y-0 z-[1] -translate-x-1/2')}
-				/>
-			) : null}
-			<CarriedName
-				carried={carriedView == null ? null : drag.dragging}
-				// See-through, as the line where it lands is no taller than it
-				className={cn(TAB, CARRIED)}
-			>
-				{carriedView == null ? null : (
-					<>
-						<LayoutIcon view={carriedView} />
-						{carriedView.name}
-					</>
-				)}
-			</CarriedName>
-			{shownTabs.map((i, at) => {
+			{shownTabs.map((i) => {
 				const view = views.views[i];
 				if (view == null) {
 					return null;
@@ -809,23 +769,24 @@ const ViewTabs: React.FC<TViewTabsProps> = (props) => {
 				}
 				if (!isActive) {
 					return (
-						<Tab
+						<SortableItem
 							key={view.name}
-							variant="text"
-							data-view-tab=""
-							aria-pressed={false}
-							onPointerDown={(e) => canEdit && drag.start(at, e)}
-							onClick={() => {
-								if (!drag.wasDropped()) {
-									views.select(view.name);
-								}
-							}}
-							onContextMenu={(e) => canEdit && openMenu(e, view.name)}
-							className={cn('min-w-0', carriedTab === at && CARRIED)}
+							id={view.name}
+							isHandle
+							render={
+								<Tab
+									variant="text"
+									data-view-tab=""
+									aria-pressed={false}
+									onClick={() => views.select(view.name)}
+									onContextMenu={(e) => canEdit && openMenu(e, view.name)}
+									className="min-w-0"
+								/>
+							}
 						>
 							<LayoutIcon view={view} />
 							<span className="truncate">{view.name}</span>
-						</Tab>
+						</SortableItem>
 					);
 				}
 				// The shown view opens its menu, like Notion
@@ -843,23 +804,24 @@ const ViewTabs: React.FC<TViewTabsProps> = (props) => {
 							}
 						}}
 					>
-						<MenuTrigger
+						<SortableItem
 							ref={shownTabRef}
-							data-view-tab=""
-							data-current=""
-							onPointerDown={(e) => drag.start(at, e)}
-							onClick={() => {
-								if (!drag.wasDropped()) {
-									setMenuOf(view.name);
-								}
-							}}
-							onContextMenu={(e) => openMenu(e, view.name)}
-							className={cn(TAB, 'min-w-0', carriedTab === at && CARRIED)}
+							id={view.name}
+							isHandle
+							render={
+								<MenuTrigger
+									data-view-tab=""
+									data-current=""
+									onClick={() => setMenuOf(view.name)}
+									onContextMenu={(e) => openMenu(e, view.name)}
+									className={cn(TAB, 'min-w-0')}
+								/>
+							}
 						>
 							<LayoutIcon view={view} />
 							<span className="truncate">{view.name}</span>
 							<ChevronDownIcon className="text-faint size-icon-xs" />
-						</MenuTrigger>
+						</SortableItem>
 						<MenuContent>
 							{isFolded ? <FoldedViews views={views} hidden={hidden} /> : null}
 							<LayoutRadio views={views} />
@@ -893,7 +855,7 @@ const ViewTabs: React.FC<TViewTabsProps> = (props) => {
 			{canAdd ? (
 				<AddView views={views} onAdded={onRenaming} toolbarOf={toolbarOf} className="shrink-0" />
 			) : null}
-		</div>
+		</SortableList>
 	);
 };
 
@@ -1178,33 +1140,18 @@ function switchLayout(views: TViews, layout: TLayout): void {
 
 /**
  * Which properties the view shows and in what order, like Notion's Properties menu. Shown ones are dragged by
- * their handle to reorder.
+ * their ⋮⋮ into another order, the others sliding aside.
  */
 const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
 	const { views, properties } = props;
 	const shown = columnsOf(views.columns, properties);
 	const hidden = properties.filter((p) => !shown.includes(p));
-	const [drag, setDrag] = React.useState<{
-		from: number;
-		to: number;
-		startY: number;
-		// A row's height as drawn, the menu row at the interface size, which the drag moves by
-		step: number;
-	} | null>(null);
 	const setColumns = (columns: string[]): void => views.updateView((v) => ({ ...v, columns }));
 	const names = shown.map((p) => p.name);
 	// Columns naming no property, such as after a rename outside Kioku; the title shows anyway
 	const unknown = (views.view.columns ?? []).filter(
 		(name) => name !== TITLE && !properties.some((p) => p.name === name)
 	);
-
-	const ordered = [...shown];
-	if (drag != null) {
-		const [moved] = ordered.splice(drag.from, 1);
-		if (moved != null) {
-			ordered.splice(drag.to, 0, moved);
-		}
-	}
 
 	return (
 		<div className="flex flex-col">
@@ -1227,53 +1174,38 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 					Hide all
 				</Button>
 			</div>
-			{ordered.map((property, i) => (
-				<PopoverControlRow
-					key={property.name}
-					render={<div />}
-					className={cn('pl-1', drag?.to === i && 'bg-fill-hover')}
-					control={
-						<IconButton
-							label={`Hide ${property.name}`}
-							// size: an action in a popover's row
-							size="small"
-							onClick={() => setColumns(names.filter((n) => n !== property.name))}
-						>
-							<EyeIcon />
-						</IconButton>
-					}
-				>
-					<span
-						aria-label={`Move ${property.name}`}
-						className="text-faint flex cursor-grab touch-none items-center active:cursor-grabbing"
-						onPointerDown={(e) => {
-							e.currentTarget.setPointerCapture(e.pointerId);
-							const step = e.currentTarget.parentElement?.getBoundingClientRect().height ?? 24;
-							setDrag({ from: i, to: i, startY: e.clientY, step });
-						}}
-						onPointerMove={(e) => {
-							if (drag != null) {
-								const offset = Math.round((e.clientY - drag.startY) / drag.step);
-								const to = Math.max(0, Math.min(shown.length - 1, drag.from + offset));
-								if (to !== drag.to) {
-									setDrag({ ...drag, to });
+			<SortableList
+				items={names}
+				onMove={(from, to) => setColumns(moved(names, from, to))}
+				className="flex flex-col"
+			>
+				{shown.map((property) => (
+					<SortableItem
+						key={property.name}
+						id={property.name}
+						render={
+							<PopoverControlRow
+								render={<div />}
+								className="pl-1"
+								control={
+									<IconButton
+										label={`Hide ${property.name}`}
+										// size: an action in a popover's row
+										size="small"
+										onClick={() => setColumns(names.filter((n) => n !== property.name))}
+									>
+										<EyeIcon />
+									</IconButton>
 								}
-							}
-						}}
-						onPointerUp={() => {
-							if (drag != null && drag.to !== drag.from) {
-								setColumns(ordered.map((p) => p.name));
-							}
-							setDrag(null);
-						}}
-						onPointerCancel={() => setDrag(null)}
+							/>
+						}
 					>
-						<GripVerticalIcon className="size-icon-sm" />
-					</span>
-					<PropertyIcon property={property} />
-					<span className="truncate">{property.name}</span>
-				</PopoverControlRow>
-			))}
+						<SortableHandle />
+						<PropertyIcon property={property} />
+						<span className="truncate">{property.name}</span>
+					</SortableItem>
+				))}
+			</SortableList>
 			{hidden.length > 0 ? (
 				<>
 					<div className="mt-2 flex items-center">

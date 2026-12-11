@@ -15,6 +15,7 @@ export {
 	type TLibraryProviderProps,
 	type TLibraryStorage,
 	type TSettingSpec,
+	type TSortableLabels,
 	type TStoredSetting,
 	type TStoredSpec,
 	type TStoredValue
@@ -90,7 +91,23 @@ export {
 	type TNavButtonProps,
 	type TNavDirection
 } from './input/NavButton';
-export { SearchList, type TSearchListItem, type TSearchListProps } from './input/SearchList';
+export {
+	SearchList,
+	type TSearchListItem,
+	type TSearchListProps,
+	type TSearchListSortable
+} from './input/SearchList';
+export {
+	moved,
+	SORTABLE_AXES,
+	SortableHandle,
+	SortableItem,
+	SortableList,
+	type TSortableAxis,
+	type TSortableHandleProps,
+	type TSortableItemProps,
+	type TSortableListProps
+} from './input/SortableList';
 export {
 	SEGMENTED_CONTROL_VARIANTS,
 	SegmentedControl,

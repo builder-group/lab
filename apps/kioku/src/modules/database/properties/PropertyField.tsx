@@ -37,13 +37,7 @@ import {
 import { useRowSearch, type TFoundRow } from '../use-database';
 import { FilesEditor } from './FilesField';
 import { DATE_FORMATS, hasValue, readDate, readLinks, readList } from './format';
-import {
-	OptionHandle,
-	OptionPopover,
-	optionsOf,
-	tellingEdit,
-	useOptionOrder
-} from './PropertyMenu';
+import { OptionPopover, optionsOf, tellingEdit, useOptionOrder } from './PropertyMenu';
 import { OptionBadge, PropertyValue } from './PropertyValue';
 
 /** Types edited as text in place; the others open a picker */
@@ -401,7 +395,7 @@ const TextEditor: React.FC<{
 /**
  * Select, status and multi-select options with search. Status options are grouped as To-do, In progress and
  * Complete; select and multi-select options can be created by typing a new name. As in Notion, an option's ⋮⋮ drags
- * it into another order and its ⋯ opens its menu beside the picker.
+ * it into another order, the others sliding aside, and its ⋯ opens its menu beside the picker.
  */
 const OptionEditor: React.FC<{
 	property: TProperty;
@@ -449,10 +443,9 @@ const OptionEditor: React.FC<{
 		label: option,
 		group: groupOf(option),
 		isChecked: chosen.includes(option),
+		// The ⋮⋮'s room on a row that doesn't drag, so every option's chip starts at one edge
 		leading:
-			onCreate != null ? undefined : isOrdered && isOption(option) ? (
-				<OptionHandle option={option} handle={order.handle(option)} />
-			) : (
+			onCreate != null || (isOrdered && isOption(option)) ? undefined : (
 				<span className="size-icon-sm" />
 			),
 		content: <OptionBadge property={property} option={option} />,
@@ -523,6 +516,11 @@ const OptionEditor: React.FC<{
 				items={items}
 				query={query}
 				onQueryChange={setQuery}
+				sortable={
+					isOrdered && onCreate == null
+						? { items: order.names, onMove: order.onMove, canMove: order.canMove }
+						: undefined
+				}
 				isPickedByTab
 				onSelect={toggle}
 				onItemMenu={(option) => {

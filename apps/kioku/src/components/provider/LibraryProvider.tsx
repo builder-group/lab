@@ -150,6 +150,21 @@ export interface TLibraryLabels {
 	/** A calendar's columns from Monday to Sunday, such as "Mo" */
 	weekdays: readonly [string, string, string, string, string, string, string];
 	emoji: TEmojiLabels;
+	sortable: TSortableLabels;
+}
+
+/** What a `SortableList` says: its handles' names, how to move with the keys, and each step, read by screen readers */
+export interface TSortableLabels {
+	/** A handle's name for its item's, such as "Move Done" */
+	handle: (name: string) => string;
+	/** How to move an item from the keys, from its handle and from an item that is its own handle */
+	instructions: string;
+	itemInstructions: string;
+	/** Each step, with the item's name, the place it is at from 1 and how many there are */
+	pickedUp: (name: string, position: number, count: number) => string;
+	moved: (name: string, position: number, count: number) => string;
+	dropped: (name: string, position: number, count: number) => string;
+	canceled: (name: string, position: number, count: number) => string;
 }
 
 export interface TEmojiLabels {
