@@ -1,4 +1,4 @@
-import { useEventCallback } from 'feature-react/state';
+import { useCompute, useEventCallback } from 'feature-react/state';
 import React from 'react';
 import {
 	ArrowUpRightIcon,
@@ -48,7 +48,8 @@ import {
 	useDatabaseFolders,
 	useDatabaseSchema,
 	useDatabaseSchemas,
-	VIEW_BLOCK_ROWS
+	VIEW_BLOCK_ROWS,
+	type TDatabaseSchemaState
 } from '../use-database';
 import { useDatabaseViews, useLinkedViews, type TViewsState } from './use-views';
 import { useViewBlock, type TViewBlock } from './view-block';
@@ -124,10 +125,7 @@ const InlineDatabase: React.FC<TBlockProps<Extract<TViewBlock, { kind: 'database
 	const { block, schemas, onStarted } = props;
 	const { database } = block;
 	const workspace = useWorkspace();
-	const named = useDatabaseFolders([database], schemas);
-	const folder = folderOf(database, named);
-	const read = useDatabaseSchema(folder ?? '');
-	const schema = folder == null ? null : (read.schema ?? schemas.get(folder) ?? null);
+	const { folder, schema, read, isLoading } = useBlockDatabase(database, schemas);
 	const state = useDatabaseViews(folder ?? '', schema?.views ?? null, read.edit);
 	const isShown = schema != null;
 	// One just made from Database - Inline takes the caret in its title as it shows
@@ -138,7 +136,11 @@ const InlineDatabase: React.FC<TBlockProps<Extract<TViewBlock, { kind: 'database
 	}, [folder, isShown, workspace, onStarted]);
 
 	if (folder == null || schema == null) {
-		return <MissingDatabase {...props} database={database} isLoading={named == null} />;
+		// One just made here shows once it is read, with nothing in between, see `DatabaseBlock`
+		if (isLoading && workspace.maker.isNaming(database)) {
+			return null;
+		}
+		return <MissingDatabase {...props} database={database} isLoading={isLoading} />;
 	}
 	return (
 		<DatabaseBlock
@@ -162,10 +164,7 @@ const LinkedView: React.FC<TBlockProps<Extract<TViewBlock, { kind: 'views' }>>> 
 	const state = useLinkedViews(thisPath, block.views, edit);
 	const { view } = state;
 	const database = block.views.length === 0 ? null : (view.database ?? null);
-	const named = useDatabaseFolders([database], schemas);
-	const folder = folderOf(database, named);
-	const read = useDatabaseSchema(folder ?? '');
-	const schema = folder == null ? null : (read.schema ?? schemas.get(folder) ?? null);
+	const { folder, schema, read, isLoading } = useBlockDatabase(database, schemas);
 	const sectionRef = React.useRef<HTMLElement>(null);
 	const [isAddingOther, setIsAddingOther] = React.useState(false);
 	const anchor = (): Element | null =>
@@ -176,7 +175,7 @@ const LinkedView: React.FC<TBlockProps<Extract<TViewBlock, { kind: 'views' }>>> 
 			<MissingDatabase
 				{...props}
 				database={database}
-				isLoading={named == null}
+				isLoading={isLoading}
 				state={block.views.length === 0 ? undefined : state}
 			/>
 		);
@@ -309,6 +308,14 @@ const DatabaseBlock: React.FC<TDatabaseBlockProps> = (props) => {
 				openFilter: (property) => openFilterChip(views, chips, property, rows.properties),
 				editFilters: () => openFilters(views, chips)
 			};
+	// One just made here shows once its rows are read, with its title taking the caret, rather than a loading line
+	// for a moment first
+	if (
+		(started?.kind === 'naming' || workspace.maker.isNaming(folder)) &&
+		(page == null || shown == null)
+	) {
+		return null;
+	}
 	const heading = isTitleHidden ? null : (
 		<ViewBlockTitle
 			folder={folder}
@@ -490,12 +497,56 @@ interface TViewBlockTitleProps {
 const VIEW_BLOCK_TITLE =
 	'text-base-content placeholder:text-faint bg-transparent leading-[1.3] font-semibold outline-none';
 
-/** The folder a block's `database:` names, from `useDatabaseFolders`' answer */
-function folderOf(
-	database: string | null | undefined,
-	named: ReadonlyMap<string, string | null> | null
-): string | null {
-	return database == null ? null : (named?.get(database) ?? null);
+/**
+ * The database a block's `database:` names, by `useDatabaseFolders`' answer, and its schema, read by
+ * `useDatabaseSchema`. One the block showed keeps showing while its folder is renamed or moved, from its title or with
+ * the page, and while the block's name follows it there and resolves, so it never drops to a loading line or "No
+ * database named" in between. `isLoading` while a name or a database it names is still being read.
+ */
+function useBlockDatabase(
+	database: string | null,
+	schemas: ReadonlyMap<string, TDatabaseSchema>
+): {
+	folder: string | null;
+	schema: TDatabaseSchema | null;
+	read: TDatabaseSchemaState;
+	isLoading: boolean;
+} {
+	const workspace = useWorkspace();
+	const named = useDatabaseFolders([database], schemas);
+	const answer = database == null ? null : (named?.get(database) ?? null);
+	// The database the block showed last, and where its folder is now while it is a database there
+	const [shown, setShown] = React.useState<{ folder: string; schema: TDatabaseSchema } | null>(
+		null
+	);
+	// Read as it renders, since a move is followed a moment after the files list it
+	useCompute(workspace.tree.$files, (files) => files);
+	const isDatabase = (path: string | null): path is string =>
+		path != null && workspace.tree.entry(path)?.kind === 'database';
+	const isAnswer = isDatabase(answer);
+	const moved = shown == null ? null : workspace.paths.latestPathBelow(shown.folder);
+	const followed = isDatabase(moved) ? moved : null;
+	// While its name is on its way, or names where that folder was or now is, before Rust finds it there
+	const isFollowing =
+		named == null || (database != null && workspace.paths.latestPathBelow(database) === followed);
+	const folder = isAnswer ? answer : isFollowing ? followed : null;
+	const read = useDatabaseSchema(folder ?? '');
+	const own = folder == null ? null : (read.schema ?? schemas.get(folder) ?? null);
+	// What showed, at the folder it moved to, while the schema there is read
+	const held = React.useMemo(
+		() =>
+			shown == null || folder == null || folder !== followed ? null : { ...shown.schema, folder },
+		[shown, folder, followed]
+	);
+	if (own != null && folder != null && folder === answer && shown?.schema !== own) {
+		setShown({ folder, schema: own });
+	}
+	return {
+		folder,
+		schema: own ?? held,
+		read,
+		isLoading: named == null || (isAnswer && own == null)
+	};
 }
 
 /**

@@ -76,8 +76,9 @@ export function useViewRows(
 	return {
 		page,
 		error,
-		// Rows of another window are no reason to dim the view, only those of other filters or sorts
-		isStale: !isSameView(shownQuery, query),
+		// Rows of another window are no reason to dim the view, only those of other filters or sorts; nor is the
+		// database's folder renamed or moved since
+		isStale: !isSameView(shownQuery, query, (folder) => paths.latestPathBelow(folder)),
 		revision: held.revision,
 		reload,
 		properties,
@@ -115,10 +116,15 @@ interface TViewRowsState {
 	loadMore: () => void;
 }
 
-function isSameView(a: RowQuery | null, b: RowQuery | null): boolean {
+function isSameView(
+	a: RowQuery | null,
+	b: RowQuery | null,
+	latest: (folder: string) => string
+): boolean {
 	if (a == null || b == null) {
 		return a === b;
 	}
-	const rest = (q: RowQuery): string => JSON.stringify({ ...q, offset: 0, limit: 0 });
+	const rest = (q: RowQuery): string =>
+		JSON.stringify({ ...q, folder: latest(q.folder), offset: 0, limit: 0 });
 	return rest(a) === rest(b);
 }
