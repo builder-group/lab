@@ -334,6 +334,18 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
             ))
         }
     }
+    match view.get("limit") {
+        None | Some(Value::Null) => {}
+        Some(limit)
+            if limit
+                .as_u64()
+                .is_some_and(|n| n > 0 && u32::try_from(n).is_ok()) => {}
+        Some(other) => {
+            return Err(format!(
+                "`limit` is how many rows show before Load more, such as 25, not {other}"
+            ))
+        }
+    }
     for key in ["date", "end_date"] {
         match view.get(key) {
             None | Some(Value::Null) => {}
@@ -389,7 +401,6 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
 fn grouping(schema: &Schema, folder: &str, key: &str, value: Option<&Value>) -> Result<(), String> {
     match value {
         None | Some(Value::Null) => {}
-        Some(Value::String(none)) if none == "none" => {}
         Some(name @ Value::String(_)) => {
             property(schema, folder, Some(name))?;
         }
@@ -558,7 +569,7 @@ mod tests {
     fn views_name_unknown_columns_groups_and_sorts() {
         let schema = schema();
         let check = |view: Value| view_check(&schema, view);
-        check(json!({ "name": "Inbox", "type": "gallery", "columns": ["title", "Status"], "group_by": "none",
+        check(json!({ "name": "Inbox", "type": "gallery", "columns": ["title", "Status"], "group_by": "Status",
             "filter": { "any": [{ "property": "Status", "in_group": "doing" }] } }))
         .unwrap();
         let error = check(json!({ "columns": ["Status", "Score"] })).unwrap_err();

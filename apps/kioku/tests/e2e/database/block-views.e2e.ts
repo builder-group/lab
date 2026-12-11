@@ -1,19 +1,31 @@
 import type { Locator, Page } from '@playwright/test';
-import { clickOnHover, editor, expect, sidebar, test, type TWorkspace } from '../test';
+import {
+	clickOnHover,
+	editor,
+	expect,
+	linkedView,
+	openDatabase,
+	sidebar,
+	test,
+	titled,
+	type TWorkspace
+} from '../test';
 
 /** Opens a page, Shelf, holding `block`, a view of the reading list, and answers its view */
 async function openShelf(page: Page, workspace: TWorkspace, block: string): Promise<Locator> {
-	await workspace.write('shelf.md', `---\ntitle: Shelf\n---\n\`\`\`kioku.view@1\n${block}\n\`\`\`\n`);
+	await workspace.write('shelf.md', titled('Shelf', block));
 	workspace.commit();
 	await workspace.open(page);
 	await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
 	return editor(page).getByRole('region', { name: /^Reading list · / });
 }
 
-/** Adds a view of a layout from the + after the view's title, or after its tabs */
-async function addView(page: Page, view: Locator, layout: string): Promise<void> {
+const INLINE = '```kioku.view@1\ndatabase: reading-list\n```\n';
+
+/** Adds a view from the + after the view's title, or after its tabs */
+async function addView(page: Page, view: Locator, row: string): Promise<void> {
 	await clickOnHover(view.locator('h3'), view.getByRole('button', { name: 'Add a view' }));
-	await page.getByRole('menuitem', { name: layout, exact: true }).click();
+	await page.getByRole('menuitem', { name: row, exact: true }).click();
 }
 
 /** Picks a row of the shown view's menu, from its tab */
@@ -23,7 +35,7 @@ async function pick(page: Page, view: Locator, tab: string, row: string): Promis
 }
 
 test.describe('the views of a database in a page', () => {
-	test('should add, rename, duplicate and delete the database’s saved views from a block that is the database', async ({
+	test('should add, rename, duplicate and delete the database’s views from an inline database, its block staying as written', async ({
 		page,
 		workspace
 	}) => {
@@ -33,11 +45,11 @@ test.describe('the views of a database in a page', () => {
 			yaml,
 			`${before.slice(0, before.indexOf('views:'))}views:\n  - name: Books\n    type: table\n`
 		);
-		const view = await openShelf(page, workspace, 'database: reading-list');
+		const view = await openShelf(page, workspace, INLINE);
 
 		// One view has no tab and a + after the title, under the pointer
 		await expect(view.getByRole('button', { name: 'Books', exact: true })).toHaveCount(0);
-		await expect(view.getByRole('img', { name: 'Linked view' })).toHaveCount(0);
+		await expect(view.getByRole('img', { name: /^Linked view/ })).toHaveCount(0);
 		await addView(page, view, 'Board');
 		const name = view.getByRole('textbox', { name: 'View name' });
 		await expect(name).toBeFocused();
@@ -46,7 +58,6 @@ test.describe('the views of a database in a page', () => {
 		await page.keyboard.press('Enter');
 		await expect(view).toHaveAccessibleName('Reading list · By status');
 		await expect.poll(() => workspace.read(yaml)).toContain('- name: By status\n    type: board\n');
-		await expect.poll(() => workspace.read('shelf.md')).toContain('view: By status\n```');
 
 		await pick(page, view, 'By status', 'Duplicate');
 		await expect(view).toHaveAccessibleName('Reading list · By status copy');
@@ -55,7 +66,6 @@ test.describe('the views of a database in a page', () => {
 		await page.keyboard.press('Enter');
 		await expect(view).toHaveAccessibleName('Reading list · Other');
 		await expect.poll(() => workspace.read(yaml)).toContain('- name: Other\n    type: board\n');
-		await expect.poll(() => workspace.read('shelf.md')).toContain('view: Other\n```');
 		// It has the database's sidebar and page too
 		await pick(page, view, 'Other', 'Delete view');
 		await expect.poll(() => workspace.read(yaml)).not.toContain('Other');
@@ -63,9 +73,37 @@ test.describe('the views of a database in a page', () => {
 		await pick(page, view, 'By status', 'Delete view');
 		await expect(view).toHaveAccessibleName('Reading list · Books');
 		await expect.poll(() => workspace.read(yaml)).not.toContain('By status');
-		expect(await workspace.read('shelf.md')).toContain(
-			'```kioku.view@1\ndatabase: reading-list\n```'
-		);
+		expect(await workspace.read('shelf.md')).toBe(titled('Shelf', INLINE));
+	});
+
+	test('should change the database’s view from an inline database, which ⌘Z takes back, its page staying as written', async ({
+		page,
+		workspace
+	}) => {
+		const yaml = 'reading-list/database.yaml';
+		const before = await workspace.read(yaml);
+		const view = await openShelf(page, workspace, INLINE);
+		await clickOnHover(view, view.getByRole('button', { name: 'Filter', exact: true }));
+		await page.getByRole('option', { name: 'Status' }).click();
+		await page.getByRole('checkbox', { name: 'Done' }).click();
+		await page.keyboard.press('Escape');
+		await expect(view.getByLabel('1 page')).toBeVisible();
+		await expect
+			.poll(() => workspace.read(yaml))
+			.toContain('      - property: Status\n        is: Done\n');
+		expect(await workspace.read('shelf.md')).toBe(titled('Shelf', INLINE));
+
+		// The database's own page shows it too
+		await view.getByRole('button', { name: 'Open Reading list' }).click();
+		await expect(page.getByRole('button', { name: 'Status: Done' })).toBeVisible();
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+		await expect(view.getByLabel('1 page')).toBeVisible();
+
+		await expect(async () => {
+			await page.keyboard.press('Meta+z');
+			await expect.poll(() => workspace.read(yaml), { timeout: 1000 }).toBe(before);
+		}).toPass();
+		await expect(view.getByLabel('3 pages')).toBeVisible();
 	});
 
 	test('should add, rename, duplicate and delete a linked view’s own views in its block alone', async ({
@@ -73,12 +111,17 @@ test.describe('the views of a database in a page', () => {
 		workspace
 	}) => {
 		const yaml = await workspace.read('reading-list/database.yaml');
-		const block = 'database: reading-list\ntabs:\n  - name: Books';
+		const block = linkedView('Books', 'reading-list');
 		const view = await openShelf(page, workspace, block);
-		const written = (text: string): Promise<void> =>
-			expect.poll(() => workspace.read('shelf.md')).toContain(`\`\`\`kioku.view@1\n${text}\n\`\`\``);
+		const covers = '  - name: Covers\n    database: reading-list\n    type: gallery\n';
+		const written = (added: string): Promise<void> =>
+			expect
+				.poll(() => workspace.read('shelf.md'))
+				.toBe(titled('Shelf', block.replace(/```\n$/, `${added}$&`)));
 
-		await expect(view.getByRole('img', { name: 'Linked view' })).toBeVisible();
+		await expect(
+			view.getByRole('img', { name: 'Linked view of Reading list', exact: true })
+		).toBeVisible();
 		await expect(view.getByRole('button', { name: 'Books', exact: true })).toHaveCount(0);
 		await addView(page, view, 'Gallery');
 		await expect(view.getByRole('textbox', { name: 'View name' })).toBeFocused();
@@ -86,18 +129,87 @@ test.describe('the views of a database in a page', () => {
 		await page.keyboard.press('Enter');
 		await expect(view).toHaveAccessibleName('Reading list · Covers');
 		await expect(view.getByRole('button', { name: 'Books', exact: true })).toBeVisible();
-		await written(`${block}\n  - name: Covers\n    type: gallery`);
+		await written(covers);
 
 		await pick(page, view, 'Covers', 'Duplicate');
 		await expect(view).toHaveAccessibleName('Reading list · Covers copy');
-		await written(
-			`${block}\n  - name: Covers\n    type: gallery\n  - name: Covers copy\n    type: gallery`
-		);
+		await written(`${covers}${covers.replace('Covers', 'Covers copy')}`);
 		await pick(page, view, 'Covers copy', 'Delete view');
 		await expect(view).toHaveAccessibleName('Reading list · Covers');
 		await pick(page, view, 'Covers', 'Delete view');
 		await expect(view).toHaveAccessibleName('Reading list · Books');
-		await written(block);
+		await written('');
 		expect(await workspace.read('reading-list/database.yaml')).toBe(yaml);
+	});
+
+	test('should add a copy of one of its database’s views to a linked view, and a view of another database', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'errands/database.yaml',
+			'title: Errands\nproperties: []\nviews:\n  - name: Open\n    type: list\n'
+		);
+		await workspace.write('errands/post.md', titled('Post a letter', ''));
+		const view = await openShelf(page, workspace, linkedView('Books', 'reading-list'));
+		const read = (): Promise<string> => workspace.read('shelf.md');
+
+		await clickOnHover(view.locator('h3'), view.getByRole('button', { name: 'Add a view' }));
+		await expect(page.getByText('Views on Reading list')).toBeVisible();
+		await page.getByRole('menuitem', { name: 'Finished', exact: true }).click();
+		await expect(view).toHaveAccessibleName('Reading list · Finished');
+		await expect
+			.poll(read)
+			.toContain(
+				'  - name: Finished\n    database: reading-list\n    filter:\n      - property: Status\n        is: Done\n'
+			);
+
+		// Notion's New view of the other one: a plain table, or a copy of one of its views
+		await view.getByRole('button', { name: 'Add a view' }).click();
+		await page.getByRole('menuitem', { name: 'View of another database…' }).click();
+		await page
+			.getByRole('dialog', { name: 'View of another database' })
+			.getByRole('option', { name: 'Errands' })
+			.click();
+		const errands = editor(page).getByRole('region', { name: /^Errands · / });
+		await expect(errands.getByText('Post a letter')).toBeVisible();
+		await page
+			.getByRole('dialog', { name: 'New view' })
+			.getByRole('option', { name: 'Open' })
+			.click();
+		await expect(errands).toHaveAccessibleName('Errands · Open');
+		await expect(errands.getByRole('textbox', { name: 'Database title' })).toHaveText('Errands');
+		await expect.poll(read).toContain('  - name: Open\n    database: errands\n    type: list\n```');
+
+		// New adds to the shown view's database
+		await errands.getByRole('button', { name: 'New page in Errands' }).click();
+		await page.keyboard.type('Buy stamps');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.exists('errands/buy-stamps.md')).toBe(true);
+	});
+
+	test('should show the view picked last on the database’s page in its inline block, and say what a block misses', async ({
+		page,
+		workspace
+	}) => {
+		const mixed = '```kioku.view@1\ndatabase: errands\nviews:\n  - name: Books\n```\n';
+		const view = await openShelf(page, workspace, `${INLINE}\n${mixed}`);
+		const missing = editor(page).getByRole('region', { name: 'View block' });
+		await expect(missing).toContainText("This view doesn't name its database");
+		await expect(view).toHaveAccessibleName('Reading list · All books');
+
+		await openDatabase(page, 'Reading list');
+		await page.getByRole('button', { name: 'Finished' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+		await expect(view).toHaveAccessibleName('Reading list · Finished');
+
+		// A database picked for it is the view's
+		await missing.getByRole('option', { name: 'Reading list' }).click();
+		await expect(editor(page).getByRole('region', { name: 'Reading list · Books' })).toContainText(
+			"its own `database:` isn't used"
+		);
+		await expect
+			.poll(() => workspace.read('shelf.md'))
+			.toContain('  - name: Books\n    database: reading-list\n');
 	});
 });

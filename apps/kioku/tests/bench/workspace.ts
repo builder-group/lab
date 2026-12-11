@@ -264,17 +264,30 @@ Everything for this week, from the databases below.
 ## Open tasks
 
 \`\`\`kioku.view@1
-database: Tasks
-view: Open
-limit: 10
+views:
+  - name: Open
+    database: Tasks
+    filter:
+      - property: Status
+        is_not: Done
+    sort:
+      - property: Due
+        direction: ascending
+    columns: [Status, Priority, Due, Project]
 \`\`\`
 
 ## Projects
 
 \`\`\`kioku.view@1
-database: Projects
-view: Active
-limit: 10
+views:
+  - name: Active
+    database: Projects
+    filter:
+      - property: Stage
+        is: Active
+    sort:
+      - property: Started
+        direction: descending
 \`\`\`
 `;
 

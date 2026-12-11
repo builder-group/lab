@@ -7,6 +7,7 @@ import {
 	expect,
 	expectPage,
 	holdCalls,
+	linkedView,
 	settled,
 	showChanges,
 	shownPane,
@@ -225,9 +226,10 @@ test.describe('agent edits', () => {
 		page,
 		workspace
 	}) => {
-		const view = (lines: string): string =>
-			`\`\`\`kioku.view@1\ndatabase: reading-list\n${lines}\n\`\`\`\n`;
-		await workspace.write('Books.md', `Shelf:\n\n${view('view: All books')}\nThe end.\n`);
+		await workspace.write(
+			'Books.md',
+			`Shelf:\n\n${linkedView('All books', 'reading-list')}\nThe end.\n`
+		);
 		workspace.commit();
 		await workspace.open(page);
 		const schema = await workspace.read('reading-list/database.yaml');
@@ -239,7 +241,7 @@ test.describe('agent edits', () => {
 		);
 		await agent.edit(
 			'Books.md',
-			`Shelf:\n\n${view('view: Finished\ntype: gallery\nsort:\n  - property: Rating\n    direction: descending')}\nThe end. Read more.\n`,
+			`Shelf:\n\n${linkedView('Finished', 'reading-list', 'type: gallery', 'sort:', '  - property: Rating', '    direction: descending')}\nThe end. Read more.\n`,
 			'Match the Notion page'
 		);
 
@@ -247,7 +249,9 @@ test.describe('agent edits', () => {
 		await changesList(page).getByRole('button', { name: 'Books', exact: true }).click();
 		const main = page.getByRole('main');
 		const viewChange = main.getByRole('group', { name: 'Change' }).first();
-		await expect(viewChange.getByText('Reading list › All books', { exact: true })).toBeVisible();
+		await expect(
+			viewChange.getByText('Reading list › All books · Table', { exact: true })
+		).toBeVisible();
 		await expect(
 			viewChange.getByText('Reading list › Finished · Gallery · sorted by Rating, highest first')
 		).toBeVisible();

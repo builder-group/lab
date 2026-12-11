@@ -450,6 +450,15 @@
             }
           ]
         },
+        "limit": {
+          "description": "How many rows show before \"Load more\"",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 1
+        },
         "name": {
           "type": "string"
         },

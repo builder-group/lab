@@ -5,6 +5,7 @@ import {
 	type Database,
 	type DatabaseProperty,
 	type DatabaseView,
+	type Diagnostic,
 	type FilterOp,
 	type NumberFormat,
 	type PropertyType,
@@ -125,10 +126,11 @@ export function pageProperties(schema: TDatabaseSchema): TPageProperty[] {
 	});
 }
 
-/** What Rust found in the shown view and the file as a whole that changes what the view shows */
-export function viewProblems(schema: TDatabaseSchema, view: string): string[] {
-	return schema.diagnostics.flatMap((d) => {
-		return (d.kind === 'view' && d.view === view) || d.kind === 'syntax' ? [d.message] : [];
+/** What Rust found that changes what the view `view` shows: in it, and in its file or view block as a whole */
+export function viewProblems(diagnostics: readonly Diagnostic[], view: string): string[] {
+	return diagnostics.flatMap((d) => {
+		const isOfView = d.kind === 'view' && (d.view == null || d.view === view);
+		return isOfView || d.kind === 'syntax' ? [d.message] : [];
 	});
 }
 

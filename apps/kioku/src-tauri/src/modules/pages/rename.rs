@@ -990,7 +990,7 @@ mod tests {
             format!("views:\n  - name: All\n    order: [{row}, alien, {file}]\n  - name: Board\n    type: board\n    order:\n      - {row}\n")
         };
         let week = |row: &str| {
-            format!("Dune tonight\n\n```kioku.view@1\ndatabase: Films\norder: [{row}]\n```\n\n```kioku.view@1\ndatabase: Books\norder: [dune]\n```\n")
+            format!("Dune tonight\n\n```kioku.view@1\nviews:\n  - database: Films\n    order: [{row}]\n  - database: Books\n    order: [dune]\n```\n")
         };
         saved(
             &root,
@@ -1798,8 +1798,8 @@ mod tests {
     #[test]
     fn a_database_renamed_to_a_number_keeps_its_relations_and_view_blocks() {
         use crate::modules::database::commands::read_database;
-        use crate::modules::database::definition::check_block;
         use crate::modules::database::schema::Schemas;
+        use crate::modules::database::view_blocks;
         use crate::modules::pages::commands::create_database;
         let (dir, root) = workspace();
         let made = create_database(root.clone(), "".into(), "Year plan".into(), None).unwrap();
@@ -1835,6 +1835,6 @@ mod tests {
             format!("```kioku.view@1\n{block}```\n")
         );
         let schemas = Schemas::load(dir.path()).unwrap();
-        assert_eq!(check_block(&schemas, block), Ok(()));
+        assert_eq!(view_blocks::check(&schemas, block), Ok(()));
     }
 }

@@ -1094,7 +1094,7 @@ mod tests {
 
     #[test]
     fn split_texts_gives_the_pieces_change_parts_gives() {
-        let view = |filter: &str| format!("```kioku.view@1\ndatabase: Books\n{filter}```\n");
+        let view = |database: &str| format!("```kioku.view@1\ndatabase: {database}\n```\n");
         let fixtures = [
             (
                 "---\nStatus: Reading\n---\nOne\n\nTwo\n\nThree\n".to_string(),
@@ -1105,8 +1105,8 @@ mod tests {
                 "---\nA: 1\n---\nOne\nTwo\n".to_string(),
             ),
             (
-                format!("Intro\n{}Outro\n", view("")),
-                format!("Intro changed\n{}Outro\n", view("filter: Done\n")),
+                format!("Intro\n{}Outro\n", view("books")),
+                format!("Intro changed\n{}Outro\n", view("films")),
             ),
         ];
         for (before, after) in fixtures {

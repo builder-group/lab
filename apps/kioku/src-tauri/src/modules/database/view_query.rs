@@ -1,9 +1,6 @@
 //! What a view shows and the query of its rows, for the window and `kioku mcp` alike, by the format spec's views
-//! (section 7.5) and the body spec's view block:
+//! (section 7.5), a database's own and a linked view's alike:
 //!
-//! - **A view block** shows its saved view with the block's filters added, and the rest of its settings replacing the
-//!   view's where the block sets them, its widths column by column; `group_by: none` turns grouping off, sub-groups
-//!   too.
 //! - **Layouts fill in** what a view leaves out: a board without `group_by` groups by its first `status` property,
 //!   else its first `select`, and a view without `columns` shows as many properties as its layout does
 //!   (`ViewType::default_columns`). Only a table calculates, and a `sub_group_by` shows only inside a `group_by`, by
@@ -18,7 +15,6 @@ use crate::modules::database::definition::{
 use crate::modules::database::query::{
     Calculation, Filter, FilterNode, FilterOp, GroupBy, RowQuery, Sort, SortDirection,
 };
-use crate::modules::database::view_blocks::BlockView;
 use kioku_format::title::TITLE_KEY;
 use kioku_format::views::ViewType;
 use serde::{Deserialize, Serialize};
@@ -66,17 +62,14 @@ impl From<&Database> for ViewDatabase {
 pub enum ViewSource {
     /// A saved view by name: every row without one, or with a name the database has no view of
     Saved { name: Option<String> },
-    /// A view as the window shows it, with changes not written yet
-    Shown { view: DatabaseView },
-    /// One view of a ` ```kioku.view ` block, with the saved view it names
-    Block { block: BlockView },
+    /// A view as the window shows it, a linked view's or a database's with changes not written yet
+    Shown { view: Box<DatabaseView> },
 }
 
 /// What a view shows: the view as its layout shows it, the properties it shows, and its rows' query
 #[derive(Debug, Clone, Serialize, specta::Type)]
 pub struct ViewQuery {
-    /// The view with a block's settings over its saved view's, a board's grouping filled in, and without
-    /// calculations where its layout has none
+    /// The view with a board's grouping filled in, and without calculations where its layout has none
     pub view: DatabaseView,
     /// The properties it shows, in order: its `columns`, or the first its layout shows without them
     pub columns: Vec<String>,
@@ -94,7 +87,7 @@ pub fn view_query(
     today: Option<String>,
     search: Option<String>,
 ) -> ViewQuery {
-    let view = layout_view(database, composed(database, source));
+    let view = layout_view(database, named(database, source));
     let columns = shown_columns(database, &view);
     let query = row_query(folder, database, &view, this, today, search);
     return ViewQuery {
@@ -104,46 +97,16 @@ pub fn view_query(
     };
 }
 
-/// The view `source` names, a block's composed with its saved view
-fn composed(database: &ViewDatabase, source: &ViewSource) -> DatabaseView {
-    let saved = |name: Option<&str>| {
-        return name
+/// The view `source` names
+fn named(database: &ViewDatabase, source: &ViewSource) -> DatabaseView {
+    return match source {
+        ViewSource::Saved { name } => name
+            .as_deref()
             .and_then(|name| database.views.iter().find(|v| v.name == name))
             .cloned()
-            .unwrap_or_else(DatabaseView::all);
+            .unwrap_or_else(DatabaseView::all),
+        ViewSource::Shown { view } => (**view).clone(),
     };
-    return match source {
-        ViewSource::Saved { name } => saved(name.as_deref()),
-        ViewSource::Shown { view } => view.clone(),
-        ViewSource::Block { block } => with_block(saved(block.view.as_deref()), block),
-    };
-}
-
-/// `saved` with a block's settings: its filters added, and the rest replacing the view's where the block sets it
-fn with_block(saved: DatabaseView, block: &BlockView) -> DatabaseView {
-    let own = &block.own;
-    let mut view = own.applied(&saved);
-    let filters = own.filters.iter().flatten();
-    view.filters = saved.filters.iter().chain(filters).cloned().collect();
-    let groups = own.groups.iter().flatten().flatten();
-    let groups: Vec<FilterGroup> = saved
-        .groups
-        .iter()
-        .flatten()
-        .chain(groups)
-        .cloned()
-        .collect();
-    view.groups = (!groups.is_empty()).then_some(groups);
-    if let Some(Some(widths)) = &own.widths {
-        let mut all = saved.widths.unwrap_or_default();
-        all.extend(widths.clone());
-        view.widths = Some(all);
-    }
-    // Ungrouped, it has no sub-groups either
-    if own.group_by == Some(None) {
-        view.sub_group_by = None;
-    }
-    return view;
 }
 
 /// `view` with what its layout fills in: a board's grouping by its first status, else select, property, and no
@@ -421,15 +384,6 @@ mod tests {
         };
     }
 
-    fn block(block: Value) -> ViewSource {
-        let mut fields = json!({ "database": "Books", "view": block["view"], "own": block });
-        let own = fields["own"].as_object_mut().unwrap();
-        own.remove("view");
-        return ViewSource::Block {
-            block: serde_json::from_value(fields).unwrap(),
-        };
-    }
-
     fn shows(database: &ViewDatabase, source: ViewSource) -> ViewQuery {
         return view_query("Books", database, &source, None, None, None);
     }
@@ -545,7 +499,8 @@ mod tests {
     #[test]
     fn a_condition_sort_and_calculation_on_a_reverse_side_reach_the_index() {
         // Notes is the side another database stores, as a view of the rows related to the page showing it filters
-        let source = block(json!({
+        let source = shown(json!({
+            "name": "Related",
             "filters": [{ "property": "Notes", "op": "contains", "value": "$this" }],
             "sorts": [{ "property": "Notes", "direction": "descending" }],
         }));
@@ -670,64 +625,5 @@ mod tests {
         assert_eq!(open.columns, ["Status"]);
         let all = shows(&books(), ViewSource::Saved { name: None });
         assert_eq!(all.view, DatabaseView::all());
-    }
-
-    #[test]
-    fn a_block_adds_its_filters_to_its_saved_views_and_replaces_the_rest_it_sets() {
-        let own = shows(
-            &books(),
-            block(json!({
-                "view": "Open",
-                "filters": [{ "property": "Week", "op": "contains", "value": "$this" }],
-            })),
-        );
-        assert_eq!(
-            serde_json::to_value(&own.view.filters).unwrap(),
-            json!([
-                { "property": "Status", "op": "is", "value": "Open" },
-                { "property": "Week", "op": "contains", "value": "$this" },
-            ])
-        );
-        assert_eq!(own.view.sorts.len(), 1);
-        assert_eq!(own.view.group_by.as_ref().unwrap().property, "Status");
-
-        // Its sort, layout, grouping, columns, order and widths replace the saved view's
-        let replaced = shows(
-            &books(),
-            block(json!({
-                "view": "Open",
-                "type": "board",
-                "sorts": [{ "property": "Status", "direction": "descending" }],
-                "groupBy": { "property": "Rating", "hideEmpty": true },
-                "columns": [],
-                "order": ["Kiln", "Shed"],
-                "widths": { "Status": 120 },
-            })),
-        );
-        assert_eq!(replaced.view.kind, Some(ViewType::Board));
-        assert!(replaced.view.sorts[0].direction == SortDirection::Descending);
-        assert_eq!(replaced.view.group_by.unwrap().property, "Rating");
-        assert_eq!(replaced.columns, Vec::<String>::new());
-        assert_eq!(
-            replaced.view.order,
-            Some(vec!["Kiln".into(), "Shed".into()])
-        );
-        assert_eq!(
-            replaced
-                .view
-                .widths
-                .unwrap()
-                .into_iter()
-                .collect::<Vec<_>>(),
-            [("Status".to_string(), 120), ("title".to_string(), 280)]
-        );
-
-        // `group_by: none` turns the saved view's grouping off, and a block without a view shows every row
-        let off = shows(&books(), block(json!({ "view": "Open", "groupBy": null })));
-        assert_eq!(off.view.group_by, None);
-        assert_eq!(off.view.columns, Some(vec!["Status".into()]));
-        let all = shows(&books(), block(json!({})));
-        assert_eq!(all.view.name, "All");
-        assert!(all.view.filters.is_empty());
     }
 }

@@ -403,9 +403,10 @@
 			"version": 1
 		},
 		"identity": "kioku.view@1",
-		"description": "A database's rows in the page, as a saved view shows them or with the block's own filter, sort and grouping, and tabs of views.",
+		"description": "A database in the page, with its own views, or a linked view: views of the block’s own, of any database, each with its filter, sort and grouping.",
 		"examples": [
-			"```kioku.view@1\ndatabase: work/projects\nview: Active\nfilter:\n  - property: Owner\n    contains: $this\nlimit: 25\n```\n"
+			"```kioku.view@1\ndatabase: work/projects\n```\n",
+			"```kioku.view@1\nviews:\n  - name: Owned\n    database: work/projects\n    filter:\n      - property: Owner\n        contains: $this\n    limit: 25\n```\n"
 		],
 		"options": []
 	},

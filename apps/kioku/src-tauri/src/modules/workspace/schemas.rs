@@ -1,5 +1,6 @@
-//! JSON Schemas of the format's own YAML files, `database.yaml` and `kioku.yaml`, made from the types below and
-//! committed in `crates/kioku-format/schemas/` as `database.json` and `workspace.json`, for editors and agents.
+//! JSON Schemas of the format's own YAML, `database.yaml`, `kioku.yaml` and a ` ```kioku.view ` block's, made from
+//! the types below and committed in `crates/kioku-format/schemas/` as `database.json`, `workspace.json` and
+//! `view.json`, for editors and agents.
 //! They describe what Kioku writes, strictly; Kioku's readers (`database::definition`, the settings readers) stay
 //! tolerant and the authority on what a file means. A test writes them again and fails when they were stale, as the
 //! bindings' does, and reads the tour's and the playground's files against them.
@@ -110,6 +111,8 @@ enum OptionEntry {
 #[serde(deny_unknown_fields)]
 struct View {
     name: String,
+    /// The database it shows, by its folder's path
+    database: Option<String>,
     #[serde(rename = "type")]
     #[schemars(with = "Option<ViewKind>")]
     kind: Option<String>,
@@ -136,6 +139,9 @@ struct View {
     show_page_icon: Option<bool>,
     /// Where a row opens, such as `side_peek`, `center_peek` or `full_page`
     open: Option<String>,
+    /// How many rows show before "Load more"
+    #[schemars(range(min = 1))]
+    limit: Option<u32>,
     /// Column widths in pixels, by property
     widths: Option<BTreeMap<String, f64>>,
     /// How many of a table's columns, from the title, stay in place as it scrolls sideways; 1 without it
@@ -255,6 +261,48 @@ pub struct SettingsFile {
     properties: Vec<Property>,
 }
 
+/// A page's ` ```kioku.view ` block, which shows a database in the page
+#[derive(Deserialize, JsonSchema)]
+#[serde(untagged)]
+#[schemars(title = "Kioku view block")]
+enum ViewBlock {
+    Inline(InlineDatabase),
+    Linked(LinkedView),
+}
+
+/// An inline database: the database itself, with its own views
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct InlineDatabase {
+    /// The database, by its folder's path
+    database: String,
+    /// `false` hides the database's name over the block
+    show_title: Option<bool>,
+}
+
+/// A linked view: views of the block's own, each naming its database
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct LinkedView {
+    views: Vec<View>,
+    /// `false` hides the shown view's database's name over the block
+    show_title: Option<bool>,
+}
+
+/// A schema's `View`, whose `database` only a view block's views have, and have to
+fn with_views(schema: schemars::Schema, is_block: bool) -> schemars::Schema {
+    let mut json = schema.to_value();
+    let view = &mut json["$defs"]["View"];
+    if is_block {
+        if let Some(required) = view["required"].as_array_mut() {
+            required.push("database".into());
+        }
+    } else if let Some(properties) = view["properties"].as_object_mut() {
+        properties.remove("database");
+    }
+    return schemars::Schema::try_from(json).unwrap_or_default();
+}
+
 /// The committed schemas, by file name in `crates/kioku-format/schemas/`
 fn schemas() -> Vec<(&'static str, String)> {
     let json = |schema: schemars::Schema| {
@@ -264,7 +312,14 @@ fn schemas() -> Vec<(&'static str, String)> {
         );
     };
     return vec![
-        ("database.json", json(schemars::schema_for!(DatabaseFile))),
+        (
+            "database.json",
+            json(with_views(schemars::schema_for!(DatabaseFile), false)),
+        ),
+        (
+            "view.json",
+            json(with_views(schemars::schema_for!(ViewBlock), true)),
+        ),
         ("workspace.json", json(schemars::schema_for!(SettingsFile))),
     ];
 }
@@ -272,6 +327,7 @@ fn schemas() -> Vec<(&'static str, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kioku_format::views::is_view_block;
     use std::path::Path;
 
     #[test]
@@ -306,6 +362,29 @@ mod tests {
         }
     }
 
+    /// Every view block of a page below `folder`, read as JSON
+    fn view_blocks(folder: &Path, out: &mut Vec<(String, Value)>) {
+        for entry in std::fs::read_dir(folder).unwrap().flatten() {
+            let path = entry.path();
+            if entry.file_type().unwrap().is_dir() {
+                view_blocks(&path, out);
+            } else if path.extension().is_some_and(|extension| extension == "md") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                let document = kioku_markdown::parse(&text);
+                for block in kioku_markdown::walk(&document.blocks) {
+                    let kioku_markdown::BlockKind::FencedBlock { name, text, .. } = &block.kind
+                    else {
+                        continue;
+                    };
+                    if is_view_block(name) {
+                        let doc = kioku_format::yaml::to_json(text).unwrap();
+                        out.push((path.display().to_string(), doc));
+                    }
+                }
+            }
+        }
+    }
+
     #[test]
     fn the_tour_and_the_playground_are_what_the_schemas_describe() {
         let app = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -325,6 +404,13 @@ mod tests {
             files(&root, "kioku.yaml", &mut found);
             for (path, json) in found {
                 let read = serde_json::from_value::<SettingsFile>(json);
+                assert!(read.is_ok(), "{path}: {:?}", read.err());
+            }
+            let mut found = Vec::new();
+            view_blocks(&root, &mut found);
+            assert!(!found.is_empty());
+            for (path, json) in found {
+                let read = serde_json::from_value::<ViewBlock>(json);
                 assert!(read.is_ok(), "{path}: {:?}", read.err());
             }
         }

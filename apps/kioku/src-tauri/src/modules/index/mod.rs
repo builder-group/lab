@@ -954,8 +954,8 @@ mod tests {
         );
         write(
             root,
-            "In a tab.md",
-            "```kioku.view@1\ndatabase: tools\ntabs:\n  - view: All\n  - database: garden/beds/\n```\n",
+            "Linked.md",
+            "```kioku.view@1\nviews:\n  - database: tools\n  - database: garden/beds/\n```\n",
         );
         write(root, "Other.md", "```kioku.view@1\ndatabase: tools\n```\n");
         write(
@@ -974,9 +974,9 @@ mod tests {
 
         assert_eq!(
             viewing("garden/beds"),
-            ["By name.md", "By path.md", "In a tab.md"]
+            ["By name.md", "By path.md", "Linked.md"]
         );
-        assert_eq!(viewing("tools"), ["In a tab.md", "Other.md"]);
+        assert_eq!(viewing("tools"), ["Linked.md", "Other.md"]);
         assert_eq!(viewing("log/2026"), ["Years.md"]);
     }
 

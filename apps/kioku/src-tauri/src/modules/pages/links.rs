@@ -223,7 +223,7 @@ fn scan(text: &str, span: Span, skip: &[Span]) -> Vec<(usize, usize)> {
 }
 
 /// Rewrites the `database:` of every ` ```kioku.view ` block in a page that `rename` maps to a new database name,
-/// keeping each line's quotes and comment. Only the block's top-level key counts, and blocks are found by
+/// keeping each line's quotes and comment: the block's top-level key and those of its `views:`. Blocks are found by
 /// `kioku_markdown`, also inside lists and quotes. `None` when nothing changed.
 pub fn rewrite_view_databases(
     text: &str,
@@ -241,7 +241,7 @@ pub fn rewrite_view_databases(
     for (source, yaml) in sources {
         // The source's lines are the YAML's with their containers' prefixes, `> ` or an item's indent
         let mut at = source.start;
-        let mut tabs = TabKeys::default();
+        let mut views = ViewKeys::default();
         for (line, yaml_line) in text[source.start..source.end]
             .split_inclusive('\n')
             .zip(yaml.split_inclusive('\n'))
@@ -253,7 +253,7 @@ pub fn rewrite_view_databases(
             let Some(prefix) = content.strip_suffix(key) else {
                 continue;
             };
-            let next = if tabs.is_tab_key(key) {
+            let next = if views.is_view_key(key) {
                 key_line(key, "database", false, rename)
             } else {
                 key_line(key, "database", true, rename)
@@ -273,27 +273,27 @@ pub fn rewrite_view_databases(
     return Some(out);
 }
 
-/// Which lines of a ` ```kioku.view ` block are a tab's own keys: those of the items of its top-level `tabs:` list,
+/// Which lines of a ` ```kioku.view ` block are a view's own keys: those of the items of its top-level `views:` list,
 /// at the items' indent, and not the keys nested deeper, such as a filter's
 #[derive(Default)]
-struct TabKeys {
-    is_in_tabs: bool,
+struct ViewKeys {
+    is_in_views: bool,
     /// The indent of the list's `-`, from its first item
     dash: Option<usize>,
 }
 
-impl TabKeys {
-    fn is_tab_key(&mut self, line: &str) -> bool {
+impl ViewKeys {
+    fn is_view_key(&mut self, line: &str) -> bool {
         let rest = line.trim_start_matches(' ');
         let indent = line.len() - rest.len();
         if indent == 0 && !rest.starts_with("- ") {
-            self.is_in_tabs = rest.strip_prefix("tabs:").is_some_and(|after| {
+            self.is_in_views = rest.strip_prefix("views:").is_some_and(|after| {
                 return after.trim().is_empty() || after.trim_start().starts_with('#');
             });
             self.dash = None;
             return false;
         }
-        if !self.is_in_tabs {
+        if !self.is_in_views {
             return false;
         }
         if rest.starts_with("- ") && self.dash.is_none() {
@@ -502,21 +502,21 @@ mod tests {
     #[test]
     fn rewrites_the_database_of_view_blocks_in_lists_and_quotes() {
         let rename = |name: &str| (name == "Pillars").then(|| "Life/Areas".to_string());
-        let page = "database: Pillars\n\n```kioku.view@1\ndatabase: Pillars\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n\n- In a list\n\n  ```kioku.view@1\n  database: \"Pillars\" # areas\n  ```\n\n> ```kioku.view@1\n> database: Pillars\n> ```\n\n```yaml\ndatabase: Pillars\n```\n";
+        let page = "database: Pillars\n\n```kioku.view@1\ndatabase: Pillars\n```\n\n- In a list\n\n  ```kioku.view@1\n  database: \"Pillars\" # areas\n  ```\n\n> ```kioku.view@1\n> database: Pillars\n> ```\n\n```yaml\ndatabase: Pillars\n```\n";
         assert_eq!(
             rewrite_view_databases(page, &rename).unwrap(),
-            "database: Pillars\n\n```kioku.view@1\ndatabase: Life/Areas\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n\n- In a list\n\n  ```kioku.view@1\n  database: \"Life/Areas\" # areas\n  ```\n\n> ```kioku.view@1\n> database: Life/Areas\n> ```\n\n```yaml\ndatabase: Pillars\n```\n"
+            "database: Pillars\n\n```kioku.view@1\ndatabase: Life/Areas\n```\n\n- In a list\n\n  ```kioku.view@1\n  database: \"Life/Areas\" # areas\n  ```\n\n> ```kioku.view@1\n> database: Life/Areas\n> ```\n\n```yaml\ndatabase: Pillars\n```\n"
         );
         assert_eq!(rewrite_view_databases("no views\n", &rename), None);
     }
 
     #[test]
-    fn rewrites_the_database_of_each_tab_but_not_a_filter_s() {
+    fn rewrites_the_database_of_each_linked_view_but_not_a_filter_s() {
         let rename = |name: &str| (name == "Pillars").then(|| "Life/Areas".to_string());
-        let page = "```kioku.view@1\ndatabase: Pillars\ntabs:\n  - name: Active\n    database: Pillars\n    filter:\n      - property: Pillar\n        database: Pillars\n  - database: Pillars # all\n```\n";
+        let page = "```kioku.view@1\nviews:\n  - name: Active\n    database: Pillars\n    filter:\n      - property: Pillar\n        database: Pillars\n  - database: Pillars # all\n```\n";
         assert_eq!(
             rewrite_view_databases(page, &rename).unwrap(),
-            "```kioku.view@1\ndatabase: Life/Areas\ntabs:\n  - name: Active\n    database: Life/Areas\n    filter:\n      - property: Pillar\n        database: Pillars\n  - database: Life/Areas # all\n```\n"
+            "```kioku.view@1\nviews:\n  - name: Active\n    database: Life/Areas\n    filter:\n      - property: Pillar\n        database: Pillars\n  - database: Life/Areas # all\n```\n"
         );
     }
 }

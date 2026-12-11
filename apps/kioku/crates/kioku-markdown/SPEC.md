@@ -978,49 +978,44 @@ The narrow one.
 
 ### 10.4 View
 
-Rows of a database shown in a page. It takes no attributes. Its body:
+Rows of a database shown in a page. It takes no attributes. Its body is one of two things:
 
-- `database`, required: the database's folder path from the workspace's root, as the workspace format [names a database](../kioku-format/SPEC.md#7-databases-and-templates). When it is ambiguous, the block says so and shows no rows.
-- `view`: the name of one of the database's saved views. Without it, the block shows all rows, laid out as the database's first view that filters none out.
-- What the view shows, for this block only. The ones used most are `filter`, a list of conditions, each a `property` and one operator, such as `is`, `is_not`, `contains`, `above`, `before`, `is_empty: true` or `within: this_week`; `sort`, a list of `property` and `direction`, `ascending` or `descending`; `columns`, the properties shown; `type`, `table`, `list`, `board` or `gallery`; and `group_by`, a property. All of them are the keys of a saved view, except `name`, as in the workspace format's [views](../kioku-format/SPEC.md#75-views): `filter` adds to the saved view's filter, and the others replace the saved view's, `widths` column by column. A key turns off what the saved view sets with the value a view has without it: `sort: []`, `group_by: none`, which turns sub-groups off too, `sub_group_by: none`, `order: []`, `wrap: false`, `show_vertical_lines: true`, `show_page_icon: true`, `open: side_peek`, `frozen_columns: 1`, `calculate: {}` and `card_size: medium`. `columns: []` hides every property. A writer writes no key with the value the saved view has.
-- `limit`: how many rows show before "Load more". 10 without it.
-- `show_title`: `false` hides the database's name over the block, its tabs and toolbar staying. The block's own, also with `tabs`. A writer writes it only as `false`.
-- `tabs`: several views shown as tabs. Each tab is a mapping of `name`, its label, and the keys above but `show_title`. A tab without `database` shows the block's. With `tabs`, the block's top-level keys other than `database`, `show_title` and `tabs` apply to no tab, and a writer writes none.
-- **Order:** `database`, `view`, `type`, `filter`, `sort`, `group_by`, `sub_group_by`, `columns`, `order`, `wrap`, `show_vertical_lines`, `show_page_icon`, `open`, `widths`, `frozen_columns`, `calculate`, `preview`, `card_size`, `limit`, `show_title`, `tabs`. In a tab, `name` comes first.
-- In a filter, the value `$this` is the page holding the block, also when an embed shows it in another page (section 6.3). A relation to this page is `contains: $this`. The word `this` is only a word.
+- `database`: an inline database, the database itself with its own views. A change made in the block, such as to a filter, changes the database's view. A database is named by its folder path from the workspace's root, as the workspace format [names a database](../kioku-format/SPEC.md#7-databases-and-templates).
+- `views`: a linked view, a list of views that are the block's own. Each is a view as in the database's file, with the same [keys](../kioku-format/SPEC.md#75-views), and `database`, required, the database it shows. A change made in the block changes only the block.
+
+In both:
+
+- `show_title`: `false` hides the database's name over the block. A writer writes it only as `false`.
+- **Order:** `database`, `show_title`, `views`. In a view, `name`, `database`, then the keys as the workspace format lists them.
+- With `views`, a `database` beside it isn't used, and the block says so. With neither, in a view without `database`, or where no database or more than one has the name, the block says that and shows no rows.
+- In a filter, the value `$this` is the page holding the block, also when an embed shows it in another page (section 6.3). A relation to this page is `contains: $this`.
 
 <a id="ex-view"></a>
 
 ````md
 ```kioku.view@1
 database: work/projects
-view: Active
-filter:
-  - property: Owner
-    contains: $this
-sort:
-  - property: Due
-    direction: ascending
-limit: 25
 ```
 ````
 
-<a id="ex-view-tabs"></a>
+<a id="ex-view-linked"></a>
 
 ````md
 ```kioku.view@1
-database: tasks
-tabs:
-  - name: Today
-    view: Today
-  - name: Board
-    type: board
-    group_by: Status
+views:
+  - name: This week
+    database: tasks
+    filter:
+      - property: Project
+        contains: $this
+    sort:
+      - property: Due
+        direction: ascending
+    limit: 25
   - name: Reading
     database: reading-list
-    filter:
-      - property: Status
-        is: Reading
+    type: board
+    group_by: Status
 ```
 ````
 
@@ -1164,7 +1159,7 @@ None yet.
 ### 14.3 Naming a block
 
 - **When.** A writer adds an anchor only when it makes a link, an embed or a synced block that refers to the block, and never to a block nothing refers to.
-- **The id** is made from the block's words, its text or title, a view's the name of its first tab or else the saved view it names (section 10.4), or for a block without them the words of the first block inside it that has some, so a synced block or columns starting with a view take the view's name: decomposed (NFD) and lowercased, keeping ASCII letters and digits, with `-` for each run of anything else and none at the ends, cut after its third word and at 40 characters. When that leaves nothing, the id is the block's kind: `paragraph`, `heading`, `item`, `quote`, `callout`, `code`, `image`, `video`, `audio`, `pdf` or `file`, `bookmark` or `embed`, the name of a container or fenced block, such as `view`, or `block` for any other.
+- **The id** is made from the block's words, its text or title, a linked view's the name of its first view (section 10.4), or for a block without them the words of the first block inside it that has some, so a synced block or columns starting with a view take the view's name: decomposed (NFD) and lowercased, keeping ASCII letters and digits, with `-` for each run of anything else and none at the ends, cut after its third word and at 40 characters. When that leaves nothing, the id is the block's kind: `paragraph`, `heading`, `item`, `quote`, `callout`, `code`, `image`, `video`, `audio`, `pdf` or `file`, `bookmark` or `embed`, the name of a container or fenced block, such as `view`, or `block` for any other.
 - **A name taken.** An id the page already has gets `-2`, or `-3` and so on.
 - **Never changed.** A writer keeps an anchor with its block when the block is edited or moved within the page, moves it with the block to another page (workspace format, section 8), and gives a copy of a block, such as a duplicate or pasted text, none.
 
@@ -1229,6 +1224,5 @@ Text.
 
 ```kioku.view@1
 database: lisbon-trip/packing
-view: Not packed
 ```
 ````

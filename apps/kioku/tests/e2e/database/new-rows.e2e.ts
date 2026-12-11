@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import {
 	expect,
 	holdCalls,
+	linkedView,
 	openDatabase,
 	openPage,
 	openRow,
@@ -9,7 +10,8 @@ import {
 	rowTitles,
 	settled,
 	tableRow,
-	test
+	test,
+	titled
 } from '../test';
 
 /** The "+ New page" of the view in `place`, not the sidebar's */
@@ -228,7 +230,10 @@ test.describe('new rows', () => {
 		);
 		await workspace.write(
 			'days/monday.md',
-			'---\ntitle: Monday\n---\n```kioku.view@1\ndatabase: reading-list\nfilter:\n  - property: Author\n    is: Nobody\n```\n'
+			titled(
+				'Monday',
+				linkedView('Books', 'reading-list', 'filter:', '  - property: Author', '    is: Nobody')
+			)
 		);
 		workspace.commit();
 		await workspace.open(page);
@@ -262,7 +267,15 @@ test.describe('new rows', () => {
 			page,
 			workspace,
 			'Shelf',
-			'```kioku.view@1\ndatabase: reading-list\ntype: list\ngroup_by: Status\nsort:\n  - property: title\n    direction: ascending\n```\n'
+			linkedView(
+				'Books',
+				'reading-list',
+				'type: list',
+				'group_by: Status',
+				'sort:',
+				'  - property: title',
+				'    direction: ascending'
+			)
 		);
 		const view = page.getByRole('region', { name: /^Reading list/ });
 		await view.getByRole('button', { name: 'New page in Done' }).click();

@@ -2,6 +2,7 @@ import {
 	clickOnHover,
 	editor,
 	expect,
+	linkedView,
 	openDatabase,
 	openPage,
 	pointAt,
@@ -33,7 +34,7 @@ test.describe('right-click menus', () => {
 		await page.getByRole('menuitem', { name: 'Add to Favorites' }).click();
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
-			.toContain('garden-plan.md');
+			.toContain('- garden-plan\n');
 	});
 
 	test('should give focus to the tab or row after Escape closes its menu, without a ring', async ({
@@ -244,17 +245,15 @@ test.describe('right-click menus', () => {
 		playground
 	}) => {
 		// A view block sits inside the page's editable body, which mustn't count as a field being typed in
-		const view = (database: string, type: string, extra = ''): string =>
-			`\`\`\`kioku.view@1\ndatabase: ${database}\ntype: ${type}\n${extra}\`\`\`\n`;
 		await openPage(
 			page,
 			playground,
 			'Row menus',
 			[
-				view('Ingredients', 'table'),
-				view('People', 'list'),
-				view('Projects', 'board', 'group_by: Stage\n'),
-				view('Recipes', 'gallery')
+				linkedView('Table', 'ingredients'),
+				linkedView('List', 'people', 'type: list'),
+				linkedView('Board', 'projects', 'type: board', 'group_by: Stage'),
+				linkedView('Gallery', 'recipes', 'type: gallery')
 			].join('\n')
 		);
 		const body = editor(page);

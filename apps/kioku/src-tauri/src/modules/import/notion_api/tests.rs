@@ -5,6 +5,7 @@
 use super::*;
 use crate::modules::database::definition;
 use crate::modules::database::query::{self, RowQuery};
+use crate::modules::database::view_blocks::{self, ViewBlock};
 use crate::modules::{files, index};
 use kioku_interop::notion::api::Zone;
 use serde_json::{json, Value};
@@ -230,7 +231,21 @@ fn imports_a_real_recording_the_app_reads_without_problems() {
                 .collect();
             let yaml = yaml.as_str();
             *counts.entry("view blocks").or_default() += 1;
-            if let Err(error) = definition::check_block(&schemas, yaml) {
+            if let ViewBlock::Database {
+                database: Some(database),
+                ..
+            } = view_blocks::read(yaml)
+            {
+                *counts.entry("inline databases").or_default() += 1;
+                let folder = schemas.find_folder(&database).unwrap_or_default();
+                let read = schemas.definition(&folder).unwrap();
+                if definition::database(&folder, &read, &schemas).views.len() > 1 {
+                    *counts
+                        .entry("inline databases of several views")
+                        .or_default() += 1;
+                }
+            }
+            if let Err(error) = view_blocks::check(&schemas, yaml) {
                 add("view block", format!("{name} #{n}: {error}"));
             }
         }

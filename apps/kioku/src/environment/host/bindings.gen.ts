@@ -581,20 +581,19 @@ export const commands = {
 	 */
 	editDatabase: (rootPath: string, database: string, edit: DatabaseEdit) => typedError<DatabaseEdited, KiokuError>(__TAURI_INVOKE("edit_database", { rootPath, database, edit })),
 	/**
-	 *  `source`, a page's ` ```kioku.view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
-	 *  changing only the lines of what changes. The page's editor writes it into the block, as typing; see
-	 *  `edit::in_block`.
+	 *  `source`, a page's ` ```kioku.view ` block's YAML, with `edit` made, changing only the lines of what changes. The
+	 *  page's editor writes it into the block, as typing; see `edit::in_block`.
 	 */
-	withViewBlock: (rootPath: string, source: string, tab: number | null, change: ViewBlockChange) => typedError<string, KiokuError>(__TAURI_INVOKE("with_view_block", { rootPath, source, tab, change })),
+	withViewBlock: (rootPath: string, source: string, edit: ViewBlockEdit) => typedError<string, KiokuError>(__TAURI_INVOKE("with_view_block", { rootPath, source, edit })),
 	/**
 	 *  Changes a view an embed shows in the page that holds it, `path`: the `view`th view block in page order of the
 	 *  block anchored `anchor`, or of the whole page without one, in `base`, the page's text the embed showed, as
 	 *  `with_view_block` changes a block, merged with the page as it is now. The original holds the view's settings, so
 	 *  the change shows in every page showing it, and in Changes as that page's; see `Op::EditEmbeddedView`.
 	 */
-	editEmbeddedView: (rootPath: string, path: string, anchor: string | null, view: number, tab: number | null, base: string, change: ViewBlockChange) => typedError<null, KiokuError>(__TAURI_INVOKE("edit_embedded_view", { rootPath, path, anchor, view, tab, base, change })),
-	/**  Pages' ` ```kioku.view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read` */
-	readViewBlocks: (sources: string[]) => typedError<ViewBlock[], KiokuError>(__TAURI_INVOKE("read_view_blocks", { sources })),
+	editEmbeddedView: (rootPath: string, path: string, anchor: string | null, view: number, base: string, edit: ViewBlockEdit) => typedError<null, KiokuError>(__TAURI_INVOKE("edit_embedded_view", { rootPath, path, anchor, view, base, edit })),
+	/**  A page's ` ```kioku.view ` block, `source` being its YAML, as the page shows it, see `view_blocks::read_checked` */
+	readViewBlock: (rootPath: string, source: string) => typedError<ViewBlock, KiokuError>(__TAURI_INVOKE("read_view_block", { rootPath, source })),
 	/**
 	 *  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`, titled `title`,
 	 *  the title as the person typed it
@@ -828,33 +827,6 @@ export type BlockRun = {
 export type BlockSpan = {
 	start: number,
 	end: number,
-};
-
-/**  A tab of a block with `tabs:`: its label and the view it shows */
-export type BlockTab = {
-	/**
-	 *  `name:`, else its view's name, else its database's; two tabs of one name are told apart with ` 2`, since the
-	 *  view bar picks tabs by name
-	 */
-	name: string,
-	view: BlockView,
-};
-
-/**  One view of a block: the database and saved view it shows, and what the block sets itself */
-export type BlockView = {
-	/**  `database:`, the database's folder, or its name when only one database has it */
-	database: string | null,
-	/**  `view:`, a saved view's name; all rows without one */
-	view: string | null,
-	/**
-	 *  What the block sets over the saved view: its filters, which are added to the view's, and the rest, which
-	 *  replaces the view's, `null` turning a setting of the view off
-	 */
-	own: ViewPatch,
-	/**  `limit:`, the rows shown before "Load more"; the page's default when missing */
-	limit?: number | null,
-	/**  What the block sets that Kioku doesn't read and that changes what it shows, in words for the person */
-	problems?: string[],
 };
 
 /**  A property that reads one that is gone, such as a rollup of another database */
@@ -1102,6 +1074,8 @@ export type DatabaseProperty = {
 /**  A saved way to look at a database: which rows show, in what order and how */
 export type DatabaseView = {
 	name: string,
+	/**  `database:`, the database a linked view's view shows; a database's own views have none */
+	database?: string | null,
 	type?: ViewType | null,
 	/**  Rows must match every filter and every group */
 	filters: ViewFilter[],
@@ -1126,6 +1100,8 @@ export type DatabaseView = {
 	showPageIcon?: boolean | null,
 	/**  How a row opens from the view, `open:`; a side peek when missing, like Notion */
 	open?: OpenPagesIn | null,
+	/**  How many rows show before "Load more", `limit:`, Notion's Load limit */
+	limit?: number | null,
 	/**  Columns dragged to a width of their own, in px by property name, `widths:`; the rest take their type's */
 	widths?: { [key in string]: number } | null,
 	/**
@@ -2184,20 +2160,6 @@ export type SyncStatus = {
 	isDefaultBranch: boolean,
 };
 
-/**  A change of the views a linked view lists itself, its `tabs:` */
-export type TabsChange = 
-/**
- *  Adds a view of the change's database after the others, which takes the rest of the change. The first one makes
- *  the block a linked view of that database
- */
-{ kind: "add"; name: string } | 
-/**  Adds a copy of the tab's view after the others */
-{ kind: "duplicate"; name: string } | 
-/**  Names the tab's view */
-{ kind: "rename"; name: string } | 
-/**  Removes the tab's view */
-{ kind: "remove" };
-
 /**  A template of a database as its New menu lists it */
 export type Template = {
 	/**  Its name in the database's `_templates/`, as `templates:` in `database.yaml` names it */
@@ -2325,38 +2287,38 @@ export type VersionsChanged = {
 	root: string,
 };
 
-/**  A view block as the page shows it: the block read as one view, and its tabs when it has `tabs:` */
-export type ViewBlock = {
-	view: BlockView,
-	/**  The tabs of a block with `tabs:`, like a Notion linked view's; `None` for a block of one view */
-	tabs?: BlockTab[] | null,
-	/**  `show_title: false`, which hides the database's name over the block, also with tabs */
-	isTitleHidden: boolean,
-};
+/**  A view block, one of two things */
+export type ViewBlock = 
+/**  An inline database: the database itself, with its own views */
+{ kind: "database"; 
+/**  `database:`, its folder, or its folder's name; `None` for a block that says neither kind */
+database: string | null; 
+/**  `show_title: false`, which hides the database's name over the block */
+isTitleHidden: boolean; 
+/**  What doesn't read in the block */
+diagnostics: Diagnostic[] } | 
+/**  A linked view: views of the block's own, each naming its database */
+{ kind: "views"; views: DatabaseView[]; 
+/**  `show_title: false`, which hides the shown view's database's name over the block */
+isTitleHidden: boolean; 
+/**  What doesn't read in the block and its views */
+diagnostics: Diagnostic[] };
 
+/**  A change of a view block. What changes a linked view's views is named as `DatabaseEdit`'s changes of a database's. */
+export type ViewBlockEdit = 
+/**  Makes it an inline database, the one at the folder `database` */
+{ kind: "setDatabase"; database: string } | 
+/**  Shows or hides the database's name over the block */
+{ kind: "showTitle"; isShown: boolean } | 
 /**
- *  What an edit of a view block sets. A setting left out stays as it is, and `null` takes the block's own out, so the
- *  saved view's shows again.
+ *  A new view of a linked view at the end named `name`: a copy of its view `like` when given, with `patch` set. The
+ *  first one makes a block that shows nothing yet a linked view.
  */
-export type ViewBlockChange = {
-	/**  The database it shows, by its folder */
-	database?: string | null,
-	/**  The saved view it shows; `null` shows every row */
-	view?: string | null,
-	/**  How many rows show before Load more; `null` goes back to the block's default */
-	limit?: number | null,
-	/**  Hides or shows the database's name over the block, `show_title: false`, the block's own also with tabs */
-	isTitleHidden?: boolean | null,
-	/**
-	 *  The block's own settings by the names `read_database` gives a view's. One the saved view has too, or has none
-	 *  of either, goes back to it, so the block stays as short as it can.
-	 */
-	patch?: ViewPatch,
-	/**  The saved view the settings are over; every row without one */
-	over?: string | null,
-	/**  What it does to a linked view's own list of views, `tabs:`, along with the rest */
-	tabs?: TabsChange | null,
-};
+{ kind: "addView"; name: string; like?: string | null; patch?: ViewPatch } | 
+/**  Sets what `patch` has of a linked view's view, its name and database included, leaving the rest as written */
+{ kind: "setView"; name: string; patch: ViewPatch } | 
+/**  Takes a view out of a linked view; the last one stays */
+{ kind: "removeView"; name: string };
 
 /**
  *  What a view's rules read of its database: its own properties, the reverse sides other databases add, and its saved
@@ -2404,11 +2366,12 @@ export type ViewPart = {
 
 /**
  *  What a view edit sets, by the names `read_database` gives a view's settings. A setting left out stays as it is,
- *  and `null` takes it out, as does an empty list or map, or a setting's default. What a view block sets over its saved
- *  view is one too, where `null` turns the saved view's setting off.
+ *  and `null` takes it out, as does an empty list or map, or a setting's default.
  */
 export type ViewPatch = {
 	name?: string | null,
+	/**  The database a linked view's view shows */
+	database?: string | null,
 	type?: ViewType | null,
 	filters?: ViewFilter[] | null,
 	groups?: FilterGroup[] | null,
@@ -2421,6 +2384,7 @@ export type ViewPatch = {
 	showVerticalLines?: boolean | null,
 	showPageIcon?: boolean | null,
 	open?: OpenPagesIn | null,
+	limit?: number | null,
 	widths?: { [key in string]: number } | null,
 	frozenColumns?: number | null,
 	calculate?: { [key in string]: string } | null,
@@ -2436,10 +2400,7 @@ export type ViewProperty = {
 
 /**  What a view shows: the view as its layout shows it, the properties it shows, and its rows' query */
 export type ViewQuery = {
-	/**
-	 *  The view with a block's settings over its saved view's, a board's grouping filled in, and without
-	 *  calculations where its layout has none
-	 */
+	/**  The view with a board's grouping filled in, and without calculations where its layout has none */
 	view: DatabaseView,
 	/**  The properties it shows, in order: its `columns`, or the first its layout shows without them */
 	columns: string[],
@@ -2470,10 +2431,8 @@ export type ViewSort = {
 export type ViewSource = 
 /**  A saved view by name: every row without one, or with a name the database has no view of */
 { kind: "saved"; name: string | null } | 
-/**  A view as the window shows it, with changes not written yet */
-{ kind: "shown"; view: DatabaseView } | 
-/**  One view of a ` ```kioku.view ` block, with the saved view it names */
-{ kind: "block"; block: BlockView };
+/**  A view as the window shows it, a linked view's or a database's with changes not written yet */
+{ kind: "shown"; view: DatabaseView };
 
 /**  A view's layout */
 export type ViewType = 

@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { box, expect, openPage, settled, sidebar, test } from '../test';
+import { box, expect, linkedView, openPage, settled, sidebar, test } from '../test';
 
 // A 1×1 PNG
 const PNG = Buffer.from(
@@ -104,12 +104,12 @@ test.describe('gallery', () => {
 		page,
 		playground
 	}) => {
-		const gallery = '```kioku.view@1\ndatabase: Recipes\ntype: gallery\n```';
+		const gallery = linkedView('Gallery', 'recipes', 'type: gallery');
 		await openPage(
 			page,
 			playground,
 			'Narrow',
-			`::::columns\n:::column\nOne\n:::\n\n:::column\n${gallery}\n:::\n\n:::column\nThree\n:::\n\n:::column\nFour\n:::\n::::\n`
+			`::::columns\n:::column\nOne\n:::\n\n:::column\n${gallery}:::\n\n:::column\nThree\n:::\n\n:::column\nFour\n:::\n::::\n`
 		);
 		const card = page.getByRole('link', { name: 'Pancakes', exact: true });
 		await expect(card).toBeVisible();
@@ -129,8 +129,13 @@ test.describe('gallery', () => {
 			'ingredients/database.yaml',
 			schema.replaceAll('In pantry', 'In the pantry at home')
 		);
-		const gallery =
-			'```kioku.view@1\ndatabase: Ingredients\ntype: gallery\npreview: none\ncolumns: [In the pantry at home]\n```';
+		const gallery = linkedView(
+			'Gallery',
+			'ingredients',
+			'type: gallery',
+			'preview: none',
+			'columns: [In the pantry at home]'
+		).trimEnd();
 		const columns = ['One', gallery, 'Three', 'Four'].map((text) => `:::column\n${text}\n:::\n`);
 		await openPage(page, playground, 'Narrow', `::::columns\n${columns.join('\n')}::::\n`);
 		const card = page.getByRole('link', { name: 'Beans', exact: true });

@@ -76,7 +76,7 @@ import {
 import type { TLayout } from '../layouts';
 import { carriedStyle, type TDragging } from '../use-pointer-drag';
 import { moved, useReorder, type TReorder } from '../use-reorder';
-import type { useViews } from '../views/use-views';
+import type { TViewsState } from '../views/use-views';
 import { AddPropertyPopover } from './AddProperty';
 import { DATE_FORMATS, isNumberRollup } from './format';
 import { OPTION_FILL, optionColor, optionStyle } from './option-colors';
@@ -86,12 +86,23 @@ import { RelatedTo } from './RelatedTo';
 /**
  * The views and the shown one, with what Rust works out of the shown one: the properties it shows, and a view in
  * another layout with what that layout fills in, which a view switched to it gets written, as Notion's new board gets
- * its group
+ * its group. A linked view also adds views of other databases.
  */
-export type TViews = ReturnType<typeof useViews> & {
+export type TViews = TViewsState & {
 	columns: readonly string[];
 	inLayout: (view: TView, layout: TLayout) => Promise<TView>;
+	linked?: TLinkedViews;
 };
+
+/** What a linked view's + offers besides a new view of the shown view's database */
+export interface TLinkedViews {
+	/** The database's title */
+	database: string;
+	/** Its own views, to copy */
+	saved: readonly TView[];
+	/** Adds a view of another database, which it asks for */
+	addOther: () => void;
+}
 
 /** What a database's own page can change: its saved views and its database.yaml */
 export interface TDatabaseControls {

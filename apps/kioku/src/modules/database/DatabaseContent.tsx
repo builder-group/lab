@@ -12,7 +12,7 @@ import {
 	type TOpenPagesIn,
 	type TTypedTitle
 } from '../workspace';
-import { DEFAULT_VIEW, viewProblems, type TDatabaseSchema } from './database';
+import { DEFAULT_VIEW, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { LoadMoreRow, NewRow } from './rows/FootRow';
@@ -237,7 +237,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			onContextMenu={onContextMenu}
 		>
 			{menu}
-			<ViewProblems messages={[...viewProblems(schema, view.name), ...problems]} />
+			<ViewProblems messages={problems} />
 			<layout.View
 				folder={folder}
 				schema={schema}
@@ -304,8 +304,8 @@ interface TDatabaseContentProps {
 	search?: string;
 	/** Empties the view's search, which a search that finds nothing offers */
 	onClearSearch?: () => void;
-	/** What a view block sets that Kioku doesn't read and that changes what it shows, as Rust says it */
-	problems?: string[];
+	/** What Rust found that changes what the view shows, see `viewProblems` */
+	problems?: readonly string[];
 	/** A view block, whose left is the page's block handles rather than room for row checkboxes */
 	isInPage?: boolean;
 }
@@ -349,10 +349,10 @@ const FilteredOut: React.FC<{ onEditFilters?: () => void; newPage: React.ReactNo
 };
 
 /**
- * What Rust found wrong with the shown view, or with database.yaml as a whole, in the view's place like Notion's
- * notices: the view shows without the parts it names until the file is fixed
+ * What Rust found wrong with the shown view, or with its file as a whole, in the view's place like Notion's notices:
+ * the view shows without the parts it names until the file is fixed
  */
-const ViewProblems: React.FC<{ messages: string[] }> = (props) => {
+const ViewProblems: React.FC<{ messages: readonly string[] }> = (props) => {
 	const { messages } = props;
 	if (!messages.length) {
 		return null;

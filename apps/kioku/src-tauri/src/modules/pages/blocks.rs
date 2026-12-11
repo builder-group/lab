@@ -566,7 +566,7 @@ fn no_block() -> String {
 mod tests {
     use super::*;
     use crate::modules::database::commands::edit_embedded_view;
-    use crate::modules::database::edit::ViewBlockChange;
+    use crate::modules::database::edit::{ViewBlockEdit, ViewPatch};
     use crate::modules::files::commands::read_text;
     use crate::modules::pages::apply::{self, Author, Base, Done, Op};
     use crate::modules::pages::commands::{
@@ -1155,11 +1155,14 @@ mod tests {
             "properties: []\n".into(),
         )
         .unwrap();
-        let text = ":::synced ^shelf\n\n```kioku.view@1\ndatabase: Books\n```\n\n:::\n";
+        let text = ":::synced ^shelf\n\n```kioku.view@1\nviews:\n  - name: Shelf\n    database: Books\n```\n\n:::\n";
         write_text(root.clone(), "shelf.md".into(), text.into()).unwrap();
-        let change = ViewBlockChange {
-            limit: Some(Some(5)),
-            ..ViewBlockChange::default()
+        let limit = |limit: u32| ViewBlockEdit::SetView {
+            name: "Shelf".into(),
+            patch: ViewPatch {
+                limit: Some(Some(limit)),
+                ..ViewPatch::default()
+            },
         };
         let edit = |base: &str| {
             return edit_embedded_view(
@@ -1167,32 +1170,26 @@ mod tests {
                 "shelf.md".into(),
                 Some("SHELF".into()),
                 0,
-                None,
                 base.into(),
-                change.clone(),
+                limit(5),
             );
         };
 
         edit(text).unwrap();
         let limited =
-            ":::synced ^shelf\n\n```kioku.view@1\ndatabase: Books\nlimit: 5\n```\n\n:::\n";
+            ":::synced ^shelf\n\n```kioku.view@1\nviews:\n  - name: Shelf\n    database: Books\n    limit: 5\n```\n\n:::\n";
         assert_eq!(read(&dir, "shelf.md"), limited);
 
         // A view put before it since is no reason to change that one: the embed's text names the view it showed
-        let before = format!("```kioku.view@1\ndatabase: Books\nview: Mine\n```\n\n{limited}");
+        let before = format!("```kioku.view@1\ndatabase: Books\n```\n\n{limited}");
         write_text(root.clone(), "shelf.md".into(), before.clone()).unwrap();
-        let change = ViewBlockChange {
-            limit: Some(Some(9)),
-            ..ViewBlockChange::default()
-        };
         edit_embedded_view(
             root.clone(),
             "shelf.md".into(),
             None,
             0,
-            None,
             limited.into(),
-            change,
+            limit(9),
         )
         .unwrap();
         assert_eq!(

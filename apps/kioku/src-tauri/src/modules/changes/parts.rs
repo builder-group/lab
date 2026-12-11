@@ -661,25 +661,27 @@ mod tests {
 
     #[test]
     fn a_view_block_is_a_part_of_its_own() {
-        let view = |filter: &str| format!("```kioku.view@1\ndatabase: Books\n{filter}```\n");
-        let before = format!("Intro\n{}Outro\n", view(""));
-        let after = format!("Intro changed\n{}Outro\n", view("filter: Done\n"));
+        let view = |name: &str| {
+            return format!(
+                "```kioku.view@1\nviews:\n  - name: {name}\n    database: books\n```\n"
+            );
+        };
+        let before = format!("Intro\n{}Outro\n", view("Open"));
+        let after = format!("Intro changed\n{}Outro\n", view("Done"));
         let pieces = split(&before, &after);
         let parts = parts(&pieces);
         assert_eq!(parts.len(), 2);
         assert_eq!(parts[0].after, "Intro changed\n");
         assert!(parts[0].view.is_none());
         let view_part = parts[1].view.as_ref().unwrap();
-        assert_eq!(
-            view_part.before.as_ref().unwrap().view.own.filters,
-            Some(Vec::new())
-        );
-        assert_eq!(
-            view_part.after.as_ref().unwrap().view.database.as_deref(),
-            Some("Books")
-        );
-        assert_eq!(parts[1].before, view(""));
-        assert_eq!(parts[1].after, view("filter: Done\n"));
+        let names = |block: &Option<ViewBlock>| match block {
+            Some(ViewBlock::Views { views, .. }) => views[0].name.clone(),
+            other => panic!("{other:?} lists no view"),
+        };
+        assert_eq!(names(&view_part.before), "Open");
+        assert_eq!(names(&view_part.after), "Done");
+        assert_eq!(parts[1].before, view("Open"));
+        assert_eq!(parts[1].after, view("Done"));
         assert_eq!(join(&pieces, |p| &p.after), after);
     }
 

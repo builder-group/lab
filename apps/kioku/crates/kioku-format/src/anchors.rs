@@ -101,22 +101,19 @@ pub fn new_id_of(block: &Block, document: &Document) -> String {
 }
 
 /// What a new anchor of `block` is made from, its words and its kind, by `kioku_markdown::anchor_words`, with a
-/// view's words its first tab's name or the saved view it names
+/// linked view's words the name of its first view
 #[must_use]
 pub fn words_of(block: &Block) -> (String, String) {
     anchor_words(block, &settings_words)
 }
 
-/// The words of a fenced block's settings: a view's first tab's `name`, or its `view`
+/// The words of a fenced block's settings: a linked view's first view's `name`
 fn settings_words(block: &str, yaml: &str) -> Option<String> {
     if !is_view_block(block) {
         return None;
     }
     let settings = crate::yaml::to_json(yaml).ok()?;
-    settings["tabs"][0]["name"]
-        .as_str()
-        .or_else(|| settings["view"].as_str())
-        .map(str::to_string)
+    settings["views"][0]["name"].as_str().map(str::to_string)
 }
 
 /// Whether two ids are the same, which compares them without case
@@ -164,12 +161,10 @@ mod tests {
     }
 
     #[test]
-    fn a_view_s_words_are_its_first_tab_s_name_or_its_saved_view() {
+    fn a_linked_view_s_words_are_its_first_view_s_name() {
         let words = |text: &str| words_of(&kioku_markdown::parse(text).blocks[0]);
-        let tabs = ":::synced\n\n```kioku.view@1\ndatabase: notes\ntabs:\n  - name: \"Inbox: new\"\n  - name: Pinned\n```\n\n:::\n";
-        assert_eq!(words(tabs), ("Inbox: new".into(), "synced".into()));
-        let saved = "```kioku.view@1\ndatabase: notes\nview: Active\n```\n";
-        assert_eq!(words(saved), ("Active".into(), "view".into()));
+        let linked = ":::synced\n\n```kioku.view@1\nviews:\n  - name: \"Inbox: new\"\n    database: notes\n```\n\n:::\n";
+        assert_eq!(words(linked), ("Inbox: new".into(), "synced".into()));
         let bare = "```kioku.view@1\ndatabase: notes\n```\n";
         assert_eq!(words(bare), (String::new(), "view".into()));
     }

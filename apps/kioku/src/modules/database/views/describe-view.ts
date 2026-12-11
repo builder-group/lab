@@ -18,7 +18,6 @@ import { filterRoot, groupOf, isCondition, needsValue } from '../filters/filters
 import { layoutOf } from '../layouts';
 import { describeRepeat } from '../templates/repeat';
 import type { TRepeat } from '../templates/template-settings';
-import type { TViewBlockSpec } from './view-block';
 
 /*
  * Views and database.yaml changes in words, for reviewing a change, such as an agent's, without reading YAML:
@@ -63,91 +62,58 @@ function describeSort(sort: TSort, properties: TProperty[]): string {
 	return `${columnName(sort.property)}, ${sort.direction === 'descending' ? descending : ascending}`;
 }
 
-/**
- * The parts of a view in words: layout, filter, sort, grouping and shown properties. `parts` limits it to the
- * ones a block sets, for a view block.
- */
-function viewParts(
-	view: Partial<TView>,
-	properties: TProperty[],
-	parts: ReadonlySet<'type' | 'filter' | 'sort' | 'group' | 'columns'> = ALL_PARTS
-): string[] {
-	const words: string[] = [];
-	if (parts.has('type')) {
-		words.push(layoutOf(view).label);
-	}
-	const root = filterRoot({ ...DEFAULT_VIEW, ...view });
-	if (parts.has('filter') && root.items.length > 0) {
+/** A view in words: "Gallery · Date is within next 7 days · sorted by Date, newest first" */
+export function describeView(view: TView, properties: TProperty[]): string {
+	const words = [layoutOf(view).label];
+	const root = filterRoot(view);
+	if (root.items.length > 0) {
 		words.push(
 			root.items
 				.map((n) => describeFilter(n, properties))
 				.join(root.conjunction === 'all' ? ' and ' : ' or ')
 		);
 	}
-	const sorts = view.sorts ?? [];
-	if (parts.has('sort') && sorts.length > 0) {
-		words.push(`sorted by ${sorts.map((s) => describeSort(s, properties)).join(', then ')}`);
+	if (view.sorts.length > 0) {
+		words.push(`sorted by ${view.sorts.map((s) => describeSort(s, properties)).join(', then ')}`);
 	}
-	if (parts.has('group')) {
-		const hidden = (view.groupBy?.hide ?? []).map((v) =>
-			v == null ? `no ${view.groupBy?.property ?? 'value'}` : String(v)
-		);
-		const hiding =
-			(view.groupBy?.hideEmpty === true ? ', hiding empty groups' : '') +
-			(hidden.length > 0 ? `, hiding ${hidden.join(', ')}` : '');
-		// A block can turn its view's grouping off
-		words.push(
-			view.groupBy == null ? 'not grouped' : `grouped by ${view.groupBy.property}${hiding}`
-		);
+	const grouping = groupWords(view);
+	if (grouping != null) {
+		words.push(grouping);
 	}
-	if (parts.has('columns') && view.columns != null) {
+	if (view.columns != null) {
 		words.push(
 			view.columns.length > 0 ? `shows ${view.columns.join(', ')}` : 'shows no properties'
 		);
 	}
-	return words;
+	return words.join(' · ');
 }
 
-const ALL_PARTS = new Set(['type', 'filter', 'sort', 'group', 'columns'] as const);
-
-/** A saved view in words: "Gallery · Date is within next 7 days · sorted by Date, newest first" */
-export function describeView(view: TView, properties: TProperty[]): string {
-	const parts = new Set(ALL_PARTS);
-	if (view.groupBy == null) {
-		parts.delete('group');
+/** "grouped by Status, hiding Done", `null` for a view that doesn't group */
+function groupWords(view: TView): string | null {
+	const { groupBy } = view;
+	if (groupBy == null) {
+		return null;
 	}
-	return viewParts(view, properties, parts).join(' · ');
+	const hidden = (groupBy.hide ?? []).map((v) =>
+		v == null ? `no ${groupBy.property}` : String(v)
+	);
+	const hiding =
+		(groupBy.hideEmpty === true ? ', hiding empty groups' : '') +
+		(hidden.length > 0 ? `, hiding ${hidden.join(', ')}` : '');
+	return `grouped by ${groupBy.property}${hiding}`;
 }
 
 /**
- * A ` ```kioku.view ` block in words: its database and view, then what the block sets itself, such as
- * "Media › To consume · Gallery · Status is Not started". `database` is its database's title, its folder's name without
- * one. `tab` names a tab of a block with tabs, in place of its view.
+ * A view of a linked view in words, with its database and name: "Media › To consume · Gallery · Status is Not started".
+ * `database` is its database's title, its folder's name without one.
  */
-export function describeViewBlock(
-	spec: TViewBlockSpec,
+export function describeLinkedView(
+	view: TView,
 	properties: TProperty[],
-	database: string | null = null,
-	tab: string | null = null
+	database: string | null = null
 ): string {
-	const parts = new Set<'type' | 'filter' | 'sort' | 'group' | 'columns'>(['filter']);
-	const { own } = spec;
-	if (own.type != null) {
-		parts.add('type');
-	}
-	if (own.sorts != null) {
-		parts.add('sort');
-	}
-	// `null` is `group_by: none`
-	if (own.groupBy !== undefined) {
-		parts.add('group');
-	}
-	if (own.columns != null) {
-		parts.add('columns');
-	}
-	const title = `${database ?? spec.database?.split('/').at(-1) ?? 'No database'} › ${tab ?? spec.view ?? 'All'}`;
-	const view = { ...own, filters: own.filters ?? [], sorts: own.sorts ?? [] };
-	return [title, ...viewParts(view, properties, parts)].join(' · ');
+	const title = database ?? view.database?.split('/').at(-1) ?? 'No database';
+	return `${title} › ${view.name} · ${describeView(view, properties)}`;
 }
 
 export interface TSchemaChange {
@@ -348,8 +314,6 @@ function viewDetails(before: TView, after: TView, properties: TProperty[]): TSch
 		view.sorts.length > 0
 			? view.sorts.map((s) => describeSort(s, properties)).join(', then ')
 			: null;
-	const groupWords = (view: TView): string | null =>
-		view.groupBy == null ? null : (viewParts(view, properties, GROUP_PART)[0] ?? null);
 	const layout = (view: TView): string => layoutOf(view).label;
 	details.push(
 		...changeOf('Sort', sortWords(before), sortWords(after)),
@@ -371,8 +335,6 @@ function viewDetails(before: TView, after: TView, properties: TProperty[]): TSch
 	}
 	return details;
 }
-
-const GROUP_PART = new Set(['group'] as const);
 
 /** "Sort added", "Sort removed" or "Sort changed", by what was and is */
 function changeOf(what: string, before: string | null, after: string | null): TSchemaDetail[] {

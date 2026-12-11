@@ -69,7 +69,6 @@ Synced text.
 
 \`\`\`kioku.view@1
 database: reading-list
-view: Table
 \`\`\`
 `;
 

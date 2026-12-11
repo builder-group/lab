@@ -763,14 +763,18 @@ fn rollup_of_pages(name: &str, kind: &Kind, inner: &Value, scope: &Scope) -> Opt
     )
 }
 
-/// A view's lines in `database.yaml`'s `views:` list, its notes as comments above it
-pub fn saved_view_lines(view: &View) -> Vec<String> {
+/// A view's lines in a `views:` list, its notes as comments above it: of a `database.yaml`, or of a view block with
+/// `database`, the folder of the database the view shows
+pub fn view_lines(view: &View, database: Option<&str>) -> Vec<String> {
     let mut out = Vec::new();
     for comment in view.comments() {
         out.push(format!("  # From Notion: {}", comment.replace('\n', " ")));
     }
     let mut entries = Hash::new();
     entries.insert(text("name"), text(&view.name));
+    if let Some(database) = database {
+        entries.insert(text("database"), text(database));
+    }
     entries.extend(view.entries.iter().map(|(k, v)| (text(k), v.clone())));
     // The item's first line starts at its dash, and the lines under it are indented already
     let item = format!("  {}", database::write_item(&Yaml::Hash(entries), 2, false));
@@ -778,55 +782,23 @@ pub fn saved_view_lines(view: &View) -> Vec<String> {
     out
 }
 
-/// A ` ```kioku.view ` block with a tab for each view, as a Notion linked view with tabs. `database:` at the top
-/// is the first tab's, and a tab of another database names its own.
-pub fn tabs_yaml(tabs: &[(String, View)]) -> String {
-    let mut out = String::new();
-    for (_, view) in tabs {
-        for comment in view.comments() {
-            out.push_str(&format!(
-                "# From Notion, {}: {}\n",
-                view.name.replace('\n', " "),
-                comment.replace('\n', " ")
-            ));
+/// A linked view's YAML: its views, each with its database's folder
+pub fn linked_yaml(views: &[(String, View)]) -> String {
+    let mut out = "views:\n".to_string();
+    for (folder, view) in views {
+        for line in view_lines(view, Some(folder)) {
+            out.push_str(&line);
+            out.push('\n');
         }
     }
-    let shared = tabs.first().map(|(d, _)| d.as_str()).unwrap_or_default();
-    let items = tabs
-        .iter()
-        .map(|(folder, view)| {
-            let mut entries = Hash::new();
-            entries.insert(text("name"), text(&view.name));
-            if folder != shared {
-                entries.insert(text("database"), text(folder));
-            }
-            entries.extend(view.entries.iter().map(|(k, v)| (text(k), v.clone())));
-            Yaml::Hash(entries)
-        })
-        .collect();
-    let mut block = Hash::new();
-    block.insert(text("database"), text(shared));
-    block.insert(text("tabs"), Yaml::Array(items));
-    out.push_str(&database::write(&block));
     out
 }
 
-/// A ` ```kioku.view ` block's YAML: the database, its saved view or the view itself, with its notes as comments
-pub fn block_yaml(folder: &str, saved: Option<&str>, view: Option<&View>) -> String {
-    let mut out = String::new();
-    for comment in view.into_iter().flat_map(View::comments) {
-        out.push_str(&format!("# From Notion: {}\n", comment.replace('\n', " ")));
-    }
+/// An inline database's YAML
+pub fn inline_yaml(folder: &str) -> String {
     let mut block = Hash::new();
     block.insert(text("database"), text(folder));
-    if let Some(saved) = saved {
-        block.insert(text("view"), text(saved));
-    }
-    if let Some(view) = view {
-        block.extend(view.entries.iter().map(|(k, v)| (text(k), v.clone())));
-    }
-    out.push_str(&database::write(&block));
-    out
+    database::write(&block)
 }
 
 /// A filter's date as a view writes it: a relative day, `today` or `one_month_ago`, which Notion and the format name
@@ -897,7 +869,14 @@ mod tests {
         }
     }
 
-    /// A linked view with `filter`, on the page `term-page`, as the block Kioku writes
+    /// A view's YAML alone, its notes as comments above it
+    fn view_yaml(view: &View) -> String {
+        let comments = view.comments().map(|c| format!("# From Notion: {c}\n"));
+        let entries = view.entries.iter().map(|(k, v)| (text(k), v.clone()));
+        comments.collect::<String>() + &database::write(&entries.collect())
+    }
+
+    /// A linked view's view with `filter`, on the page `term-page`, as Kioku writes it
     fn block(filter: Value) -> String {
         let schema = days();
         let row_ref = |page: &str| (page == "spring").then(|| "terms/spring".to_string());
@@ -915,7 +894,7 @@ mod tests {
             &scope,
         )
         .unwrap();
-        block_yaml("days", None, Some(&view))
+        view_yaml(&view)
     }
 
     #[test]
@@ -927,7 +906,7 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "database: days\ntype: table\nfilter:\n  - property: Date\n    on_or_after: one_month_ago\n  - property: Date\n    before: one_week_from_now\n  - property: Date\n    within: next_year\n"
+            "type: table\nfilter:\n  - property: Date\n    on_or_after: one_month_ago\n  - property: Date\n    before: one_week_from_now\n  - property: Date\n    within: next_year\n"
         );
     }
 
@@ -940,13 +919,13 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "# From Notion: filtered by Date after \"someday\"\n# From Notion: one of an \"or\" filter's conditions is left out, so the view shows only the rows the others match\ndatabase: days\ntype: table\nfilter:\n  - any:\n      - property: Date\n        on_or_after: one_week_ago\n      - property: title\n        contains: \"<<\"\n"
+            "# From Notion: filtered by Date after \"someday\"\n# From Notion: one of an \"or\" filter's conditions is left out, so the view shows only the rows the others match\ntype: table\nfilter:\n  - any:\n      - property: Date\n        on_or_after: one_week_ago\n      - property: title\n        contains: \"<<\"\n"
         );
         // Without a condition Kioku can say, the whole `or` goes, noted
         let none = block(json!({ "or": [{ "property": "d", "date": { "after": "someday" } }] }));
         assert_eq!(
             none,
-            "# From Notion: filtered by Date after \"someday\"\ndatabase: days\ntype: table\n"
+            "# From Notion: filtered by Date after \"someday\"\ntype: table\n"
         );
     }
 
@@ -959,7 +938,7 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "# From Notion: filtered by {\"date\":{\"after\":\"2026-12-01\"}}\n# From Notion: filtered by {\"property\":\"d\"}\n# From Notion: filtered by {\"date\":\"today\",\"property\":\"d\"}\ndatabase: days\ntype: table\n"
+            "# From Notion: filtered by {\"date\":{\"after\":\"2026-12-01\"}}\n# From Notion: filtered by {\"property\":\"d\"}\n# From Notion: filtered by {\"date\":\"today\",\"property\":\"d\"}\ntype: table\n"
         );
     }
 
@@ -972,7 +951,7 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "# From Notion: In progress is a status and a status group in Notion; the filter on Stage reads it as the group\ndatabase: days\ntype: table\nfilter:\n  - property: Stage\n    in_group: doing\n  - property: Stage\n    in_group: done\n  - property: Stage\n    is: Paused\n"
+            "# From Notion: In progress is a status and a status group in Notion; the filter on Stage reads it as the group\ntype: table\nfilter:\n  - property: Stage\n    in_group: doing\n  - property: Stage\n    in_group: done\n  - property: Stage\n    is: Paused\n"
         );
     }
 
@@ -984,7 +963,7 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "database: days\ntype: table\nfilter:\n  - property: Stage\n    is_not:\n      - Done\n      - Dropped\n  - property: Stage\n    is_not: Paused\n"
+            "type: table\nfilter:\n  - property: Stage\n    is_not:\n      - Done\n      - Dropped\n  - property: Stage\n    is_not: Paused\n"
         );
         // One named as a status too reads as the group, as `equals` does, noted
         let yaml = block(
@@ -992,7 +971,7 @@ mod tests {
         );
         assert_eq!(
             yaml,
-            "# From Notion: In progress is a status and a status group in Notion; the filter on Stage reads it as the group\ndatabase: days\ntype: table\nfilter:\n  - all:\n      - property: Stage\n        is_not:\n          - In progress\n          - Paused\n      - property: Stage\n        is_not:\n          - Done\n          - Dropped\n"
+            "# From Notion: In progress is a status and a status group in Notion; the filter on Stage reads it as the group\ntype: table\nfilter:\n  - all:\n      - property: Stage\n        is_not:\n          - In progress\n          - Paused\n      - property: Stage\n        is_not:\n          - Done\n          - Dropped\n"
         );
     }
 
@@ -1004,7 +983,7 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "database: days\ntype: table\nfilter:\n  - property: Date\n    between:\n      start: one_month_ago\n      end: today\n  - property: Date\n    between:\n      start: today\n      end: one_month_from_now\n"
+            "type: table\nfilter:\n  - property: Date\n    between:\n      start: one_month_ago\n      end: today\n  - property: Date\n    between:\n      start: today\n      end: one_month_from_now\n"
         );
     }
 
@@ -1018,7 +997,7 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "database: days\ntype: table\nfilter:\n  - property: title\n    starts_with: W\n  - property: title\n    does_not_contain: old\n  - property: Week\n    does_not_contain: terms/spring\n  - property: Week\n    at_least: 2\n"
+            "type: table\nfilter:\n  - property: title\n    starts_with: W\n  - property: title\n    does_not_contain: old\n  - property: Week\n    does_not_contain: terms/spring\n  - property: Week\n    at_least: 2\n"
         );
     }
 
@@ -1031,7 +1010,7 @@ mod tests {
         ] }));
         assert_eq!(
             yaml,
-            "# From Notion: filtered by {\"property\":\"t\",\"rollup\":{\"every\":{\"relation\":{\"contains\":\"spring\"}}}}\ndatabase: days\ntype: table\nfilter:\n  - property: Term\n    contains: $this\n  - property: Term\n    does_not_contain: terms/spring\n"
+            "# From Notion: filtered by {\"property\":\"t\",\"rollup\":{\"every\":{\"relation\":{\"contains\":\"spring\"}}}}\ntype: table\nfilter:\n  - property: Term\n    contains: $this\n  - property: Term\n    does_not_contain: terms/spring\n"
         );
     }
 

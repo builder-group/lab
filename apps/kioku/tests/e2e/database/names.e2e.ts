@@ -3,11 +3,13 @@ import {
 	clickOnHover,
 	editor,
 	expect,
+	linkedView,
 	openDatabase,
 	openPalette,
 	sidebar,
 	tableRow,
 	test,
+	titled,
 	type TWorkspace
 } from '../test';
 
@@ -114,7 +116,10 @@ test.describe('names typed in a database and the sidebar', () => {
 		await withNamedBook(workspace);
 		await workspace.write(
 			'shelf.md',
-			'---\ntitle: Shelf of @2026-12-03\n---\n```kioku.view@1\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status\n```\n'
+			titled(
+				'Shelf of @2026-12-03',
+				linkedView('Board', 'reading-list', 'type: board', 'group_by: Status')
+			)
 		);
 		workspace.commit();
 		await workspace.open(page);
@@ -191,7 +196,13 @@ test.describe('names typed in a database and the sidebar', () => {
 			NAMED.replace('Piranesi ', 'A [[welcome]], ')
 		);
 		const block = (type: string): string =>
-			`\`\`\`kioku.view@1\ndatabase: reading-list\ntype: ${type}\nfilter:\n  - { property: Status, is: Done }\n\`\`\`\n`;
+			linkedView(
+				'Done',
+				'reading-list',
+				`type: ${type}`,
+				'filter:',
+				'  - { property: Status, is: Done }'
+			);
 		await workspace.write(
 			'shelf.md',
 			`---\ntitle: Shelf\n---\n${['table', 'board', 'list', 'gallery'].map(block).join('\n')}`

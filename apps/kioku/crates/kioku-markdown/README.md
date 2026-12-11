@@ -40,7 +40,6 @@ Ask [Ana]{color=blue} for the keys.
 
 ```kioku.view@1
 database: lisbon/packing
-view: Not packed
 ```
 
 ![[lisbon#^packing]]

@@ -4,11 +4,10 @@ import { chipWords, pillText } from '../filters/filter-words';
 import { testSchema } from '../test-schema';
 import {
 	describeFilter,
+	describeLinkedView,
 	describeSchemaChange,
-	describeView,
-	describeViewBlock
+	describeView
 } from './describe-view';
-import type { TViewBlockSpec } from './view-block';
 
 const PROPERTIES: TProperty[] = [
 	{
@@ -65,22 +64,13 @@ describe('describeView function', () => {
 	});
 });
 
-describe('describeViewBlock function', () => {
-	it('should name the database and view, then what the block sets', () => {
-		const spec: TViewBlockSpec = {
-			database: 'Media',
-			view: 'Upcoming',
-			own: {
-				type: 'list',
-				filters: [{ property: 'Status', op: 'is_empty', value: null }],
-				groupBy: null,
-				columns: ['Status']
-			},
-			problems: []
-		};
-		expect(describeViewBlock(spec, PROPERTIES)).toBe(
-			'Media › Upcoming · List · Status is empty · not grouped · shows Status'
-		);
+describe('describeLinkedView function', () => {
+	it('should name the database and view, then what the view shows', () => {
+		const view: TView = { ...UPCOMING, database: 'work/media', columns: ['Status'] };
+		const words =
+			'Upcoming · Gallery · Date is within next 7 days · sorted by Date, newest first · shows Status';
+		expect(describeLinkedView(view, PROPERTIES)).toBe(`media › ${words}`);
+		expect(describeLinkedView(view, PROPERTIES, 'Media')).toBe(`Media › ${words}`);
 	});
 });
 

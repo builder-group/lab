@@ -6,6 +6,7 @@ import {
 	clickOnHover,
 	editor,
 	expect,
+	linkedView,
 	motionSettled,
 	openPage,
 	overlaps,
@@ -16,27 +17,36 @@ import {
 	type TBox
 } from '../test';
 
-// A view in each place it can be edited in: a block of one view, a tab of one, and an embed showing one, whose block
-// `file` holds
+// A view with settings of its own, in the places a block's view is kept
+const CARDS = [
+	'type: gallery',
+	'sort:',
+	'  - { property: Rating, direction: descending }',
+	'open: center_peek'
+];
+
+// The same view in each kind of block and in an embed of one: the page Shelf that shows it, and the file that keeps
+// its settings
 const VIEW_PLACES = [
 	{
-		where: 'in a block',
-		pages: { 'Shelf.md': '```kioku.view@1\ndatabase: reading-list\nview: Cards\n```\n' },
-		file: 'Shelf.md'
+		where: 'of an inline database',
+		pages: { 'Shelf.md': '```kioku.view@1\ndatabase: reading-list\n```\n' },
+		file: 'reading-list/database.yaml'
 	},
 	{
-		where: 'in a tab of a block',
+		where: 'of a linked view',
 		pages: {
-			'Shelf.md':
-				'```kioku.view@1\ndatabase: reading-list\ntabs:\n  - name: Cards\n    view: Cards\n  - name: Finished\n    view: Finished\n```\n'
+			'Shelf.md': linkedView('Cards', 'reading-list', ...CARDS).replace(
+				/```\n$/,
+				'  - name: Other\n    database: reading-list\n```\n'
+			)
 		},
 		file: 'Shelf.md'
 	},
 	{
-		where: 'in an embed of a block',
+		where: 'of a linked view in an embed',
 		pages: {
-			'Original.md':
-				':::synced ^shelf\n\n```kioku.view@1\ndatabase: reading-list\nview: Cards\n```\n\n:::\n',
+			'Original.md': `:::synced ^shelf\n\n${linkedView('Cards', 'reading-list', ...CARDS)}\n:::\n`,
 			'Shelf.md': '![[Original#^shelf]]\n'
 		},
 		file: 'Original.md'
@@ -105,10 +115,12 @@ test.describe('blocks', () => {
 				'- Inside a list',
 				'',
 				'  ```kioku.view@1',
-				'  database: "Plans & Reviews/Daily Tracking"',
-				'  sort:',
-				'    - property: Habit 3',
-				'      direction: descending',
+				'  views:',
+				'    - name: All',
+				'      database: "Plans & Reviews/Daily Tracking"',
+				'      sort:',
+				'        - property: Habit 3',
+				'          direction: descending',
 				'  ```',
 				''
 			].join('\n')
@@ -182,31 +194,6 @@ test.describe('blocks', () => {
 			.toBe('Before\n\n![](Media/clip.mp4)\n\nAfter\n');
 	});
 
-	test('should write an embed’s view and filter back into its block', async ({
-		page,
-		playground
-	}) => {
-		// No fixed clock: the editor's change events are debounced by the time
-		await playground.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Life Hub' }).click();
-		// The page that opened first may show the same embed until Life Hub replaces it
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Life Hub');
-		const inbox = editor(page).getByRole('region', { name: 'Notes · Inbox' });
-		await expect(inbox).toBeVisible();
-		// A view above still loading its first rows grows when they come and moves Inbox down the page, so a press
-		// and its release could land on different elements
-		await expect(editor(page).locator('[aria-busy="true"]')).toHaveCount(0);
-		await inbox.getByRole('button', { name: 'All', exact: true }).click();
-		await expect(page.getByRole('region', { name: 'Notes · All' })).toBeVisible();
-		await expect
-			.poll(() => playground.read('life-hub.md'))
-			.toContain('## Inbox\n\n```kioku.view@1\ndatabase: Notes\n```\n');
-		// Every other block stays as written
-		expect(await playground.read('life-hub.md')).toContain(
-			'> [!note] Pillars, pipelines and vaults\n> Everything links up to a pillar.\n\n## Pillars'
-		);
-	});
-
 	test('should keep a page scrolled down while the views above load', async ({
 		page,
 		playground
@@ -235,47 +222,50 @@ test.describe('blocks', () => {
 		await expect(embed.getByLabel('3 pages')).toBeVisible();
 
 		await embed.getByRole('button', { name: 'Finished' }).click();
-		await expect.poll(() => workspace.read('Books.md')).toContain('view: Finished');
 		await expect(page.getByRole('region', { name: 'Reading list · Finished' })).toBeVisible();
+		// The view shown is the device's, also on the database's page
+		expect(await workspace.read('Books.md')).toBe(
+			'Shelf:\n\n```kioku.view@1\ndatabase: reading-list\n```\n'
+		);
+		await page.getByRole('button', { name: 'Open Reading list' }).click();
+		await expect(page.getByRole('button', { name: 'Finished' })).toHaveAttribute(
+			'data-current',
+			''
+		);
 	});
 
-	test('should switch an embed’s own tabs and write a change into the shown tab only', async ({
+	test('should switch a linked view’s views and write a change into the shown one only', async ({
 		page,
 		workspace
 	}) => {
-		const block = [
-			'```kioku.view@1',
-			'database: reading-list',
-			'tabs:',
-			'  - name: Finished',
-			'    view: Finished',
-			'  - name: Reading now',
-			'    filter:',
-			'      - property: Status',
-			'        is: Reading',
-			'```'
-		].join('\n');
-		await workspace.write('Books.md', `Shelf:\n\n${block}\n`);
-		workspace.commit();
-		await workspace.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Books' }).click();
-		const finished = page.getByRole('region', { name: 'Reading list · Finished' });
-		await expect(finished.getByText('Piranesi')).toBeVisible();
-		// The block's own tabs, not the database's saved views
-		await expect(finished.getByRole('button', { name: 'All books' })).toHaveCount(0);
+		const finished = linkedView(
+			'Done',
+			'reading-list',
+			'filter:',
+			'  - { property: Status, is: Done }'
+		);
+		const block = finished.replace(
+			/```\n$/,
+			'  - name: Reading now\n    database: reading-list\n    filter:\n      - property: Status\n        is: Reading\n```\n'
+		);
+		await openPage(page, workspace, 'Books', `Shelf:\n\n${block}`);
+		const done = page.getByRole('region', { name: 'Reading list · Done' });
+		await expect(done.getByText('Piranesi')).toBeVisible();
+		// The block's own views, not the database's
+		await expect(done.getByRole('button', { name: 'All books' })).toHaveCount(0);
 
-		await finished.getByRole('button', { name: 'Reading now' }).click();
+		await done.getByRole('button', { name: 'Reading now' }).click();
 		const reading = page.getByRole('region', { name: 'Reading list · Reading now' });
 		await expect(reading.getByText('The Dispossessed')).toBeVisible();
 		await expect(reading.getByText('Piranesi')).toHaveCount(0);
-		// The shown tab is the device's, never the file's
-		expect(await workspace.read('Books.md')).toBe(`Shelf:\n\n${block}\n`);
+		// The shown view is the device's, never the file's
+		expect(await workspace.read('Books.md')).toBe(`Shelf:\n\n${block}`);
 
 		await clickOnHover(reading, reading.getByRole('button', { name: 'View settings' }));
 		await page.getByRole('menuitem', { name: /^Properties/ }).click();
 		await page.getByRole('button', { name: 'Hide Author' }).click();
-		const hidden = block.replace(/```$/, '    columns:\n      - Status\n      - Rating\n```');
-		await expect.poll(() => workspace.read('Books.md')).toBe(`Shelf:\n\n${hidden}\n`);
+		const hidden = block.replace(/```\n$/, '    columns:\n      - Status\n      - Rating\n```\n');
+		await expect.poll(() => workspace.read('Books.md')).toBe(`Shelf:\n\n${hidden}`);
 	});
 
 	test('should list the page’s headings in a table of contents as they change', async ({
@@ -318,7 +308,7 @@ test.describe('blocks', () => {
 		page,
 		playground
 	}) => {
-		await playground.write('Days.md', 'Every day:\n\n```kioku.view@1\ndatabase: Daily\n```\n');
+		await playground.write('Days.md', `Every day:\n\n${linkedView('All', 'daily')}`);
 		playground.commit();
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Days' }).click();
@@ -326,8 +316,15 @@ test.describe('blocks', () => {
 		const shownRows = days.locator('[data-row-title]');
 		await expect(shownRows).toHaveCount(10);
 
+		// The last row of those loaded, whatever rows above the window the table leaves unmounted as it scrolls
+		const lastIs = async (index: number): Promise<void> => {
+			await days.getByRole('button', { name: 'Load more' }).scrollIntoViewIfNeeded();
+			const row = days.locator(`[data-index="${index}"]`).locator('[data-row-title]');
+			await expect(row).toHaveCount(1);
+			await expect(days.locator(`[data-index="${index + 1}"]`)).toHaveCount(0);
+		};
 		await days.getByRole('button', { name: 'Load more' }).click();
-		await expect(shownRows).toHaveCount(20);
+		await lastIs(19);
 
 		// Matches Notion: View settings › Layout › Load limit
 		await days.getByRole('button', { name: 'View settings' }).click();
@@ -336,17 +333,13 @@ test.describe('blocks', () => {
 		await page.getByRole('option', { name: '25' }).click();
 		await expect
 			.poll(() => playground.read('Days.md'))
-			.toBe('Every day:\n\n```kioku.view@1\ndatabase: Daily\nlimit: 25\n```\n');
-		// Its foot in view, so the table draws its last rows: the 25th is the last, whatever rows above the window the
-		// table leaves unmounted as it scrolls
+			.toBe(`Every day:\n\n${linkedView('All', 'daily', 'limit: 25')}`);
 		await page.keyboard.press('Escape');
-		await days.getByRole('button', { name: 'Load more' }).scrollIntoViewIfNeeded();
-		await expect(days.locator('[data-index="24"]').locator('[data-row-title]')).toHaveCount(1);
-		await expect(days.locator('[data-index="25"]')).toHaveCount(0);
+		await lastIs(24);
 	});
 
 	for (const { where, pages, file } of VIEW_PLACES) {
-		test(`should keep every option of a view ${where}, as the database’s page does, until it is the saved view’s again`, async ({
+		test(`should keep every option of a view ${where}, as the database’s page does`, async ({
 			page,
 			workspace
 		}) => {
@@ -355,7 +348,7 @@ test.describe('blocks', () => {
 				'reading-list/database.yaml',
 				schema.replace(
 					'views:\n',
-					'views:\n  - name: Cards\n    type: gallery\n    open: center_peek\n    sort:\n      - { property: Rating, direction: descending }\n'
+					`views:\n  - name: Cards\n${CARDS.map((line) => `    ${line}\n`).join('')}`
 				)
 			);
 			for (const [name, text] of Object.entries(pages)) {
@@ -383,22 +376,17 @@ test.describe('blocks', () => {
 			await expect.poll(block).toContain('preview: none');
 			await choose('Card size', 'Large');
 			await expect.poll(block).toContain('card_size: large');
-			// Side peek is a view's default, which the block says, since its saved view opens elsewhere
+			// A default is taken out, rather than written
 			await choose('Open pages in', 'Side peek');
-			await expect.poll(block).toContain('open: side_peek');
-
-			// What the saved view has goes back to it
-			await choose('Card size', 'Medium');
-			await choose('Open pages in', 'Center peek');
 			await expect.poll(block).not.toContain('open:');
-			expect(await block()).not.toContain('card_size');
+			await choose('Card size', 'Medium');
+			await expect.poll(block).not.toContain('card_size');
 			await page.keyboard.press('Escape');
 
-			// A sort taken away stays away, though its saved view has one
 			await view.getByRole('button', { name: 'Sort' }).click();
 			await page.getByRole('button', { name: 'Rating' }).click();
 			await page.getByRole('button', { name: 'Delete sort' }).click();
-			await expect.poll(block).toContain('sort: []');
+			await expect.poll(block).not.toContain('property: Rating');
 		});
 	}
 
@@ -407,10 +395,7 @@ test.describe('blocks', () => {
 		playground
 	}) => {
 		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join('\n\n');
-		await playground.write(
-			'Days.md',
-			`Every day:\n\n\`\`\`kioku.view@1\ndatabase: Daily\n\`\`\`\n\n${lines}\n`
-		);
+		await playground.write('Days.md', `Every day:\n\n${linkedView('All', 'daily')}\n${lines}\n`);
 		playground.commit();
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Days' }).click();
@@ -465,8 +450,13 @@ test.describe('blocks', () => {
 		page,
 		workspace
 	}) => {
-		const view =
-			'```kioku.view@1\ndatabase: reading-list\nfilter:\n  - property: Status\n    is: Done\n```';
+		const view = linkedView(
+			'All books',
+			'reading-list',
+			'filter:',
+			'  - property: Status',
+			'    is: Done'
+		).trimEnd();
 		await workspace.write(
 			'Shelf.md',
 			`::::columns\n:::column\n${view}\n:::\n\n:::column\nMiddle\n:::\n\n:::column\nRight\n:::\n::::\n`
@@ -570,8 +560,7 @@ test.describe('blocks', () => {
 		page,
 		workspace
 	}) => {
-		const view = (name: string): string =>
-			`\`\`\`kioku.view@1\ndatabase: reading-list\nview: ${name}\ntype: list\n\`\`\``;
+		const view = (name: string): string => linkedView(name, 'reading-list', 'type: list').trimEnd();
 		await workspace.write(
 			'Focus.md',
 			`::::columns\n:::column\n${view('Finished')}\n:::\n\n:::column\n${view('All books')}\n:::\n\n:::column\nRight\n:::\n::::\n`
@@ -638,7 +627,8 @@ test.describe('blocks', () => {
 			.getByRole('radiogroup', { name: 'Layout' })
 			.getByRole('radio', { name: 'List' })
 			.click();
-		await expect.poll(() => workspace.read('Shelf.md')).toContain('type: list');
+		const yaml = (): Promise<string> => workspace.read('Packing for trips/database.yaml');
+		await expect.poll(yaml).toContain('type: list');
 		await expect(page.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true');
 		// The four tiles are one row, so ↓ and ↑ step along it as → and ← do, rather than by a row of three
 		await page.getByRole('radio', { name: 'List' }).press('ArrowDown');
@@ -649,7 +639,7 @@ test.describe('blocks', () => {
 		);
 		await page.keyboard.press('ArrowUp');
 		await expect(page.getByRole('radio', { name: 'List' })).toBeFocused();
-		await expect.poll(() => workspace.read('Shelf.md')).toContain('type: list');
+		await expect.poll(yaml).toContain('type: list');
 	});
 
 	test('should hide a view’s database title from its Layout settings, kept in its block, its tabs staying, as Notion does', async ({
@@ -688,8 +678,16 @@ test.describe('blocks', () => {
 		page,
 		workspace
 	}) => {
-		const block =
-			'```kioku.view@1\ndatabase: reading-list\nfilter:\n  - property: Status\n    is: Done\nsort:\n  - property: Rating\n    direction: descending\n```';
+		const block = linkedView(
+			'All books',
+			'reading-list',
+			'filter:',
+			'  - property: Status',
+			'    is: Done',
+			'sort:',
+			'  - property: Rating',
+			'    direction: descending'
+		);
 		await workspace.write('Books.md', `Shelf:\n\n${block}\n`);
 		workspace.commit();
 		await workspace.open(page);
@@ -718,7 +716,7 @@ test.describe('blocks', () => {
 	}) => {
 		await workspace.write(
 			'Books.md',
-			'Shelf:\n\n```kioku.view@1\ndatabase: reading-list\nview: All books\ncolumns: [Status, Author]\n```\n'
+			`Shelf:\n\n${linkedView('All books', 'reading-list', 'columns: [Status, Author]')}`
 		);
 		workspace.commit();
 		await workspace.open(page);
@@ -733,9 +731,7 @@ test.describe('blocks', () => {
 		await page.getByRole('option', { name: 'Status' }).click();
 		await expect
 			.poll(() => workspace.read('Books.md'))
-			.toContain(
-				'group_by:\n  property: Status\n  hide_empty: true\ncolumns: [Status, Author]\n```'
-			);
+			.toContain('    group_by:\n      property: Status\n    columns: [Status, Author]\n```');
 		await page.keyboard.press('Escape');
 		await expect(embed.getByRole('button', { name: /^Reading\s*1$/ })).toBeVisible();
 
@@ -1191,7 +1187,7 @@ test.describe('block chrome', () => {
 		await page.keyboard.press('ArrowDown');
 		await expect(tooltip).toHaveText('A new database as its own page.');
 		await page.keyboard.press('ArrowDown');
-		await expect(tooltip).toHaveText('Shows a database from elsewhere, with its own views.');
+		await expect(tooltip).toHaveText('Views of a database from elsewhere, kept in this page.');
 
 		await page.keyboard.press('Escape');
 		await expect(menu).toBeHidden();

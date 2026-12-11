@@ -1128,11 +1128,12 @@ impl<'a> Import<'a> {
     }
 
     fn view_yaml(&self, folder: &str, note: &ViewNote, current: Option<usize>) -> Vec<String> {
-        let mut block = Hash::new();
-        block.insert(text("database"), text(folder));
+        let mut inline = Hash::new();
+        inline.insert(text("database"), text(folder));
         let Some(&d) = self.database_by_folder.get(folder) else {
-            return lines(&database::write(&block));
+            return lines(&database::write(&inline));
         };
+        let mut view = Hash::new();
         let title_column = self.databases[d].title_column.as_deref();
         let mut unmatched = Vec::new();
         let mut filters = Vec::new();
@@ -1161,12 +1162,25 @@ impl<'a> Import<'a> {
                     Yaml::Hash(condition)
                 })
                 .collect();
-            block.insert(text("filter"), Yaml::Array(conditions));
+            view.insert(text("filter"), Yaml::Array(conditions));
         }
         let sorts = self.view_sorts(d, &note.sorts, title_column);
         if !sorts.is_empty() {
-            block.insert(text("sort"), Yaml::Array(sorts));
+            view.insert(text("sort"), Yaml::Array(sorts));
         }
+        // Notion's export doesn't tell the two apart: what filters or sorts as the database doesn't is a linked view
+        let block = if view.is_empty() {
+            inline
+        } else {
+            let mut linked = Hash::new();
+            linked.insert(text("name"), text("From Notion"));
+            linked.extend(inline);
+            linked.extend(view);
+            let mut block = Hash::new();
+            let views = Yaml::Array(vec![Yaml::Hash(linked)]);
+            block.insert(text("views"), views);
+            block
+        };
         let mut out = lines(&database::write(&block));
         if !filters.is_empty() {
             out.push(

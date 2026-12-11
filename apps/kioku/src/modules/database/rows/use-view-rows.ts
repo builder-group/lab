@@ -19,11 +19,11 @@ import { useHeldRow, type THeldRowState } from './use-held-row';
 export function useViewRows(
 	schema: TDatabaseSchema | null,
 	shown: TShownView | null,
-	firstRows: number | null = null
+	firstRows: number | null | undefined = null
 ): TViewRowsState {
 	const [cap, setCap] = React.useState<{ key: string; rows: number | null }>({
 		key: '',
-		rows: firstRows
+		rows: firstRows ?? null
 	});
 	const [inView, setInView] = React.useState<TRowWindow>(() => rowWindow(null, 0, 0));
 	const properties = React.useMemo(() => (schema == null ? [] : allProperties(schema)), [schema]);

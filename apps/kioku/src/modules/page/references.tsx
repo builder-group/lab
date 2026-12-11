@@ -13,7 +13,7 @@ import {
 	Toolbar,
 	ToolbarMenuButton
 } from '@/components';
-import { commands, type EmbedTarget, type Shown, type ViewBlockChange } from '@/environment';
+import { commands, type EmbedTarget, type Shown, type ViewBlockEdit } from '@/environment';
 import { counted } from '@/lib';
 import { ViewBlockView } from '../database';
 import {
@@ -434,12 +434,12 @@ function embeddedViews(
 	const EmbeddedView: React.FC<TDatabaseViewProps> = (props) => {
 		const { source, isSelected } = props;
 		const ref = React.useRef<HTMLDivElement>(null);
-		const writeChange = (tab: number | null, change: ViewBlockChange): Promise<void> =>
+		const writeEdit = (edit: ViewBlockEdit): Promise<void> =>
 			workspace.references.editEmbeddedView(
 				path,
-				{ anchor, view: viewIndex(ref.current), tab },
+				{ anchor, view: viewIndex(ref.current) },
 				text(),
-				change
+				edit
 			);
 		return (
 			<div ref={ref}>
@@ -450,7 +450,7 @@ function embeddedViews(
 					isSelected={isSelected}
 					onSourceChange={() => {}}
 					onRemove={() => {}}
-					writeChange={writeChange}
+					writeEdit={writeEdit}
 				/>
 			</div>
 		);

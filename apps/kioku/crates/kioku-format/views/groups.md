@@ -7,10 +7,12 @@ title: Groups
 In the order of its options, and no status last.
 
 ```kioku.view@1
-database: books
-group_by:
-  property: Status
-  hide_empty: true
+views:
+  - name: Books
+    database: books
+    group_by:
+      property: Status
+      hide_empty: true
 ```
 
 - Want to read
@@ -27,14 +29,16 @@ group_by:
 ## By name, with the sort inside
 
 ```kioku.view@1
-database: books
-group_by:
-  property: Status
-  hide_empty: true
-  sort: ascending
-sort:
-  - property: Pages
-    direction: ascending
+views:
+  - name: Books
+    database: books
+    group_by:
+      property: Status
+      hide_empty: true
+      sort: ascending
+    sort:
+      - property: Pages
+        direction: ascending
 ```
 
 - Read
@@ -51,10 +55,12 @@ sort:
 ## A list, in the group of each of its items
 
 ```kioku.view@1
-database: books
-group_by:
-  property: Kind
-  hide_empty: true
+views:
+  - name: Books
+    database: books
+    group_by:
+      property: Kind
+      hide_empty: true
 ```
 
 - Novel
@@ -71,11 +77,13 @@ group_by:
 ## Hidden groups
 
 ```kioku.view@1
-database: books
-group_by:
-  property: Status
-  hide_empty: true
-  hide: [Read, null]
+views:
+  - name: Books
+    database: books
+    group_by:
+      property: Status
+      hide_empty: true
+      hide: [Read, null]
 ```
 
 - Want to read

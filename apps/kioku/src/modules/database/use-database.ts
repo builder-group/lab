@@ -472,18 +472,9 @@ interface TDatabaseRowsState {
 // Rows a gallery shows at first, and "Load more" adds, on a database's page
 export const PAGE_SIZE = 100;
 
-// Rows a view block shows before "Load more" while its block sets no `limit`, Notion's load limit, so
-// a page with several big views opens fast
+// Rows a view in a page shows before "Load more" while the view has no `limit`, Notion's load limit, so a page with
+// several big views opens fast
 export const VIEW_BLOCK_ROWS = 10;
-
-// The load limits Notion offers for a view in a page
-export const VIEW_BLOCK_LIMITS = [10, 25, 50, 100] as const;
-
-/** A view in a page's load limit, Notion's: the rows it shows before "Load more", and how View settings sets it */
-export interface TLoadLimit {
-	value: number;
-	onChange: (limit: number) => void;
-}
 
 // Search results shown at once; more narrow down by typing
 const SEARCH_RESULTS = 50;

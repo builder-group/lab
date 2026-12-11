@@ -1,50 +1,47 @@
 import React from 'react';
-import { commands, type BlockTab, type BlockView, type ViewPatch } from '@/environment';
-import type { TFilterGroup } from '../database';
+import { commands, type ViewBlock } from '@/environment';
+import { useWorkspace } from '../../workspace';
+import type { TView } from '../database';
 
 /**
- * One view of a ` ```kioku.view ` block: a database's saved view shown in a page, with `own` what this block sets over
- * it, its own filters added and the rest replacing the view's, as Rust reads the block (`read_view_blocks`). See
- * crates/kioku-markdown/SPEC.md, "View".
+ * A ` ```kioku.view ` block as Rust reads it (`read_view_block`), one of two things: an inline database, the database
+ * itself with its own views, or a linked view, with views of its own. See crates/kioku-markdown/SPEC.md, "View".
  */
-export type TViewBlockSpec = Omit<BlockView, 'own'> & {
-	own: Omit<ViewPatch, 'name' | 'groups'> & { groups?: TFilterGroup[] | null };
-};
-
-/** A tab of a block with `tabs:`: its label and the view it shows */
-export type TViewBlockTab = Omit<BlockTab, 'view'> & { view: TViewBlockSpec };
-
-/** A view block as Rust reads it: the block as one view, and its tabs when it has `tabs:` */
-export interface TViewBlock {
-	view: TViewBlockSpec;
-	tabs?: TViewBlockTab[];
-	/** `show_title: false`, which hides the database's name over the block */
-	isTitleHidden: boolean;
-}
+export type TViewBlock =
+	| Extract<ViewBlock, { kind: 'database' }>
+	| (Omit<Extract<ViewBlock, { kind: 'views' }>, 'views'> & { views: TView[] });
 
 /**
- * The blocks of `sources`, each a block's YAML, as Rust reads them, in their order; `null` until the first are read.
- * While other sources are read, the blocks read last stay, so a block the person changes keeps showing until Rust
- * answers its new text.
+ * The block of the YAML `source`, and what reads it again from other YAML, such as the block's with an edit made,
+ * resolving once it shows. The block is `null` until it is first read; while its source changes, the one read last
+ * stays, so a block the person changes keeps showing until Rust answers. Read again when `databases` changes, since
+ * what doesn't fit them is among the block's diagnostics.
  */
-export function useViewBlocks(sources: readonly string[]): TViewBlock[] | null {
-	const key = JSON.stringify(sources);
-	const [read, setRead] = React.useState<TViewBlock[] | null>(null);
+export function useViewBlock(source: string, databases: unknown): TViewBlockState {
+	const { root } = useWorkspace();
+	const [block, setBlock] = React.useState<TViewBlock | null>(null);
+	// Reads land in the order they were asked for
+	const readRef = React.useRef(0);
+
+	const show = React.useCallback(
+		async (yaml: string): Promise<void> => {
+			const read = ++readRef.current;
+			const next = (await commands.readViewBlock(root, yaml)) as TViewBlock;
+			if (read === readRef.current) {
+				setBlock((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
+			}
+		},
+		[root]
+	);
 
 	React.useEffect(() => {
-		let isCurrent = true;
-		void commands
-			.readViewBlocks(JSON.parse(key) as string[])
-			.then((blocks) => {
-				if (isCurrent) {
-					setRead(blocks as TViewBlock[]);
-				}
-			})
-			.catch((error: unknown) => console.error(error));
-		return () => {
-			isCurrent = false;
-		};
-	}, [key]);
+		show(source).catch((error: unknown) => console.error(error));
+	}, [show, source, databases]);
 
-	return read;
+	return { block, show };
+}
+
+interface TViewBlockState {
+	block: TViewBlock | null;
+	show: (yaml: string) => Promise<void>;
 }

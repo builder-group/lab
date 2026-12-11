@@ -1783,19 +1783,20 @@ mod tests {
         );
     }
 
-    /// The rows a ` ```kioku.view ` block with `yaml` shows on the page at `this`, composed as the window and agents
-    /// compose it (`view_query`)
-    fn block_rows(conn: &mut Connection, root: &Path, yaml: &str, this: &str) -> Vec<String> {
+    /// The rows a linked view's view `yaml` shows on the page at `this` (`view_query`)
+    fn linked_rows(conn: &mut Connection, root: &Path, yaml: &str, this: &str) -> Vec<String> {
         use crate::modules::database::definition;
         use crate::modules::database::view_query::{view_query, ViewDatabase, ViewSource};
-        let block = crate::modules::database::view_blocks::read(yaml).view;
+        let view = definition::read_view(&kioku_format::yaml::to_json(yaml).unwrap(), "");
         let schemas = Schemas::load(root).unwrap();
         let folder = schemas
-            .find_folder(block.database.as_deref().unwrap())
+            .find_folder(view.database.as_deref().unwrap())
             .unwrap();
         let read = schemas.definition(&folder).unwrap();
         let database = ViewDatabase::from(&definition::database(&folder, &read, &schemas));
-        let source = ViewSource::Block { block };
+        let source = ViewSource::Shown {
+            view: Box::new(view),
+        };
         let shown = view_query(
             &folder,
             &database,
@@ -1817,18 +1818,18 @@ mod tests {
         let ingredients =
             "database: Ingredients\nfilter:\n  - property: Recipes\n    contains: $this\n";
         assert_eq!(
-            block_rows(&mut conn, dir.path(), ingredients, "recipes/pancakes.md"),
+            linked_rows(&mut conn, dir.path(), ingredients, "recipes/pancakes.md"),
             ["Butter", "Eggs", "Flour", "Milk"]
         );
         // The declaring side, shown on an ingredient
         let recipes =
             "database: Recipes\nfilter:\n  - property: Ingredients\n    contains: $this\n";
         assert_eq!(
-            block_rows(&mut conn, dir.path(), recipes, "ingredients/butter.md"),
+            linked_rows(&mut conn, dir.path(), recipes, "ingredients/butter.md"),
             ["Pancakes"]
         );
         // On a page no row relates to, neither side shows a row
-        assert!(block_rows(&mut conn, dir.path(), ingredients, "life-hub.md").is_empty());
+        assert!(linked_rows(&mut conn, dir.path(), ingredients, "life-hub.md").is_empty());
     }
 
     #[test]

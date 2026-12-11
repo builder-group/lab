@@ -22,7 +22,7 @@ use kioku_format::views::is_other_layout;
 pub use kioku_format::views::ViewType;
 use kioku_format::yaml;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::Value;
 use std::collections::BTreeMap;
 use yaml_rust2::{Yaml, YamlLoader};
 
@@ -171,6 +171,9 @@ pub fn plain_types(settings: &str) -> Vec<DatabaseProperty> {
 #[serde(rename_all = "camelCase")]
 pub struct DatabaseView {
     pub name: String,
+    /// `database:`, the database a linked view's view shows; a database's own views have none
+    #[specta(optional)]
+    pub database: Option<String>,
     #[serde(rename = "type")]
     #[specta(optional)]
     pub kind: Option<ViewType>,
@@ -204,6 +207,9 @@ pub struct DatabaseView {
     /// How a row opens from the view, `open:`; a side peek when missing, like Notion
     #[specta(optional)]
     pub open: Option<OpenPagesIn>,
+    /// How many rows show before "Load more", `limit:`, Notion's Load limit
+    #[specta(optional)]
+    pub limit: Option<u32>,
     /// Columns dragged to a width of their own, in px by property name, `widths:`; the rest take their type's
     #[specta(optional)]
     pub widths: Option<BTreeMap<String, u32>>,
@@ -229,6 +235,7 @@ impl DatabaseView {
     pub(crate) fn all() -> DatabaseView {
         return DatabaseView {
             name: "All".to_string(),
+            database: None,
             kind: None,
             filters: Vec::new(),
             groups: None,
@@ -241,6 +248,7 @@ impl DatabaseView {
             show_vertical_lines: None,
             show_page_icon: None,
             open: None,
+            limit: None,
             widths: None,
             frozen_columns: None,
             calculate: None,
@@ -465,44 +473,10 @@ pub fn parse(text: &str) -> Definition {
     out.properties = read_properties(&doc, &mut out.diagnostics);
     out.page = read_page(&doc["page"], &mut out.diagnostics);
 
-    match &doc["views"] {
-        Yaml::Array(items) => {
-            for (i, item) in items.iter().enumerate() {
-                let fallback = format!("View {}", i + 1);
-                let Yaml::Hash(hash) = item else {
-                    out.diagnostics.push(problem(
-                        DiagnosticKind::View,
-                        format!(
-                            "{fallback} isn't a mapping such as `name: Inbox`, so it is left out"
-                        ),
-                    ));
-                    continue;
-                };
-                let written = json["views"][i].clone();
-                let mut view = read_view(&written, &fallback);
-                // Tabs are told apart by name, so a hand-written duplicate gets a number
-                view.name = unique_name(&out.views, &view.name);
-                let mut kept = Vec::new();
-                unknown_keys(
-                    hash,
-                    &view_keys(),
-                    &format!("the view “{}”", view.name),
-                    &mut kept,
-                );
-                out.diagnostics.extend(kept.into_iter().map(|d| Diagnostic {
-                    view: Some(view.name.clone()),
-                    ..d
-                }));
-                out.written_views.push((view.name.clone(), written));
-                out.views.push(view);
-            }
-        }
-        Yaml::BadValue | Yaml::Null => {}
-        _ => out.diagnostics.push(problem(
-            DiagnosticKind::View,
-            "`views:` is a list such as `- name: Inbox`, so it is left out".to_string(),
-        )),
-    }
+    let read = read_views(&doc["views"], &json["views"], &[]);
+    out.diagnostics.extend(read.diagnostics);
+    out.written_views = read.written;
+    out.views = read.views;
     if out.views.is_empty() {
         out.views.push(DatabaseView::all());
     }
@@ -522,7 +496,62 @@ pub fn parse(text: &str) -> Definition {
     return out;
 }
 
-fn problem(kind: DiagnosticKind, message: String) -> Diagnostic {
+/// A list of views read, `views:` of a `database.yaml` or of a view block
+#[derive(Debug, Default)]
+pub struct ReadViews {
+    pub views: Vec<DatabaseView>,
+    /// Each as written, by the name it shows under, for `check_view`
+    pub written: Vec<(String, Value)>,
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+/// The views of `list`, the value of `views:`, which `json` is as JSON. `own` are the keys its views take beside every
+/// view's.
+pub fn read_views(list: &Yaml, json: &Value, own: &[&'static str]) -> ReadViews {
+    let mut out = ReadViews::default();
+    let items = match list {
+        Yaml::Array(items) => items,
+        Yaml::BadValue | Yaml::Null => return out,
+        _ => {
+            out.diagnostics.push(problem(
+                DiagnosticKind::View,
+                "`views:` is a list such as `- name: Inbox`, so it is left out".to_string(),
+            ));
+            return out;
+        }
+    };
+    let keys: Vec<&str> = view_keys().into_iter().chain(own.iter().copied()).collect();
+    for (i, item) in items.iter().enumerate() {
+        let fallback = format!("View {}", i + 1);
+        let Yaml::Hash(hash) = item else {
+            out.diagnostics.push(problem(
+                DiagnosticKind::View,
+                format!("{fallback} isn't a mapping such as `name: Inbox`, so it is left out"),
+            ));
+            continue;
+        };
+        let written = json[i].clone();
+        let mut view = read_view(&written, &fallback);
+        // Tabs are told apart by name, so a hand-written duplicate gets a number
+        view.name = unique_name(&out.views, &view.name);
+        let mut kept = Vec::new();
+        unknown_keys(
+            hash,
+            &keys,
+            &format!("the view \u{201c}{}\u{201d}", view.name),
+            &mut kept,
+        );
+        out.diagnostics.extend(kept.into_iter().map(|d| Diagnostic {
+            view: Some(view.name.clone()),
+            ..d
+        }));
+        out.written.push((view.name.clone(), written));
+        out.views.push(view);
+    }
+    return out;
+}
+
+pub(crate) fn problem(kind: DiagnosticKind, message: String) -> Diagnostic {
     return Diagnostic {
         kind,
         view: None,
@@ -530,7 +559,7 @@ fn problem(kind: DiagnosticKind, message: String) -> Diagnostic {
     };
 }
 
-fn unknown_keys(
+pub(crate) fn unknown_keys(
     hash: &yaml_rust2::yaml::Hash,
     known: &[&str],
     place: &str,
@@ -728,6 +757,12 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
         .get("name")
         .and_then(json_text)
         .unwrap_or_else(|| fallback.to_string());
+    view.database = item.get("database").and_then(json_text);
+    view.limit = item
+        .get("limit")
+        .and_then(Value::as_u64)
+        .and_then(|limit| u32::try_from(limit).ok())
+        .filter(|limit| *limit > 0);
     view.kind = item
         .get("type")
         .and_then(Value::as_str)
@@ -823,13 +858,6 @@ fn filter_entries(view: &Value) -> Vec<&Value> {
     };
 }
 
-/// Whether a view's `filter:` holds a condition Kioku doesn't read, so the view shows rows it would leave out
-pub fn has_unread_filter(view: &Value) -> bool {
-    return filter_entries(view)
-        .into_iter()
-        .any(|entry| read_filter(entry).is_none());
-}
-
 /// A view's sort, `None` for an entry that names no property
 pub fn read_sort(sort: &Value) -> Option<ViewSort> {
     let property = sort.get("property")?.as_str()?.to_string();
@@ -844,9 +872,9 @@ pub fn read_sort(sort: &Value) -> Option<ViewSort> {
     });
 }
 
-/// A view's `group_by:` or `sub_group_by:`: `Status` is short for `{ property: Status }`, and `none` groups by nothing
+/// A view's `group_by:` or `sub_group_by:`: `Status` is short for `{ property: Status }`
 fn read_group(value: Option<&Value>) -> Option<ViewGroupBy> {
-    let group = match value {
+    return match value {
         Some(Value::String(property)) => Some(ViewGroupBy {
             property: property.clone(),
             hide_empty: None,
@@ -873,7 +901,6 @@ fn read_group(value: Option<&Value>) -> Option<ViewGroupBy> {
         }),
         _ => None,
     };
-    return group.filter(|g| g.property != "none");
 }
 
 /// An entry of a view's filter, `None` for one Kioku doesn't read, a group with such a condition whole
@@ -1096,31 +1123,39 @@ pub fn database(folder: &str, definition: &Definition, schemas: &Schemas) -> Dat
 }
 
 /// Why a view of the layout `name` shows as a table
-pub fn no_layout(name: &str) -> String {
+fn no_layout(name: &str) -> String {
     return format!("Kioku doesn't have the layout {name}, so this view shows as a table");
 }
 
-/// A diagnostic for each saved view that doesn't fit the database, the same check `kioku mcp` refuses with, or whose
-/// layout Kioku doesn't have
+/// A diagnostic for each saved view `check_view` finds a problem with
 fn check_views(folder: &str, definition: &Definition, schema: &Schema) -> Vec<Diagnostic> {
     return definition
         .written_views
         .iter()
-        .filter_map(|(name, written)| {
-            let layout = written["type"]
-                .as_str()
-                .filter(|layout| is_other_layout(layout));
-            let message = match filter_input::view(schema, folder, written) {
-                Err(message) => message,
-                Ok(()) => no_layout(layout?),
-            };
-            return Some(Diagnostic {
-                kind: DiagnosticKind::View,
-                view: Some(name.clone()),
-                message,
-            });
-        })
+        .filter_map(|(name, written)| check_view(folder, schema, name, written))
         .collect();
+}
+
+/// The diagnostic of a view called `name` of the database at `folder`, as `written`, in its `database.yaml` or a view
+/// block, that doesn't fit the database, the same check `kioku mcp` refuses with, or whose layout Kioku doesn't have
+pub fn check_view(
+    folder: &str,
+    schema: &Schema,
+    name: &str,
+    written: &Value,
+) -> Option<Diagnostic> {
+    let layout = written["type"]
+        .as_str()
+        .filter(|layout| is_other_layout(layout));
+    let message = match filter_input::view(schema, folder, written) {
+        Err(message) => message,
+        Ok(()) => no_layout(layout?),
+    };
+    return Some(Diagnostic {
+        kind: DiagnosticKind::View,
+        view: Some(name.to_string()),
+        message,
+    });
 }
 
 fn reverse_sides(schema: &Schema) -> Vec<DatabaseProperty> {
@@ -1189,113 +1224,6 @@ pub fn refusal(path: &str, diagnostic: &Diagnostic) -> String {
         ),
         None => format!("In {path}: {}", diagnostic.message),
     };
-}
-
-/// Checks a ```kioku.view block's YAML: its database, its saved view and the properties its filter, sort,
-/// group_by and columns name. `kioku mcp` refuses a block that doesn't fit with this message.
-pub fn check_block(schemas: &Schemas, block: &str) -> Result<(), String> {
-    let spec = yaml::to_json(block).ok().filter(Value::is_object);
-    let Some(spec) = spec else {
-        return Err(
-            "A ```kioku.view block holds YAML such as `database: Media` and `view: Upcoming`"
-                .to_string(),
-        );
-    };
-    // Whether the database's name shows over the block, Notion's "Show data source titles"
-    match spec.get("show_title") {
-        None | Some(Value::Null | Value::Bool(_)) => {}
-        Some(other) => {
-            return Err(format!(
-                "`show_title` is false to hide the database's name over the block, not {other}"
-            ))
-        }
-    }
-    let Some(tabs) = spec.get("tabs") else {
-        return check_view_spec(schemas, &spec);
-    };
-    // A block with tabs: each tab is a view of its own, with the block's database unless it names one
-    let Some(tabs) = tabs.as_array().filter(|t| !t.is_empty()) else {
-        return Err("A ```kioku.view block's `tabs:` is a list of views, each with the keys of a block of one view and a `name:`".to_string());
-    };
-    for (n, tab) in tabs.iter().enumerate() {
-        let Some(tab) = tab.as_object() else {
-            return Err(format!(
-                "Tab {} of a ```kioku.view block is a mapping of a view's keys",
-                n + 1
-            ));
-        };
-        if tab.contains_key("show_title") {
-            return Err(format!(
-                "Tab {} of a ```kioku.view block takes no `show_title:`, which is the block's own",
-                n + 1
-            ));
-        }
-        let mut view = tab.clone();
-        if let Some(name) = view.remove("name") {
-            if !name.is_string() {
-                return Err(format!(
-                    "Tab {} of a ```kioku.view block has a `name:` that isn't text",
-                    n + 1
-                ));
-            }
-        }
-        if !view.contains_key("database") {
-            if let Some(database) = spec.get("database") {
-                view.insert("database".to_string(), database.clone());
-            }
-        }
-        check_view_spec(schemas, &Value::Object(view))?;
-    }
-    return Ok(());
-}
-
-/// Checks one view of a ```kioku.view block: a block of one view, or a tab
-fn check_view_spec(schemas: &Schemas, spec: &Value) -> Result<(), String> {
-    let Some(database) = spec.get("database").and_then(json_text) else {
-        return Err("A ```kioku.view block needs `database:`, the database's folder. list_pages lists databases.".to_string());
-    };
-    let Some(folder) = schemas.find_folder(&database) else {
-        return Err(format!(
-            "A ```kioku.view block names {database:?}, which is no database, or the name of more than one. list_pages lists them by folder."
-        ));
-    };
-    if let Some(view) = spec.get("view").and_then(json_text) {
-        let names: Vec<String> = schemas
-            .definition(&folder)
-            .map(|d| {
-                d.written_views
-                    .iter()
-                    .map(|(name, _)| name.clone())
-                    .collect()
-            })
-            .unwrap_or_default();
-        if !names.contains(&view) {
-            let known = if names.is_empty() {
-                "It has no saved views; leave out `view:` to show all rows.".to_string()
-            } else {
-                format!("Its views are {}.", names.join(", "))
-            };
-            return Err(format!("{folder} has no view {view:?}. {known}"));
-        }
-    }
-    // Rows shown before "Load more", Notion's load limit
-    match spec.get("limit") {
-        None | Some(Value::Null) => {}
-        Some(limit) if limit.as_u64().is_some_and(|n| n > 0) => {}
-        Some(other) => {
-            return Err(format!(
-                "`limit` is how many rows the block shows before Load more, such as 10, not {other}"
-            ))
-        }
-    }
-    let schema = schemas.get(&folder).cloned().unwrap_or_default();
-    let mut view: Map<String, Value> = spec.as_object().cloned().unwrap_or_default();
-    view.remove("database");
-    view.remove("view");
-    view.remove("limit");
-    view.remove("show_title");
-    return filter_input::view(&schema, &folder, &Value::Object(view))
-        .map_err(|e| format!("In the ```kioku.view block for {folder}: {e}"));
 }
 
 #[cfg(test)]

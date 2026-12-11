@@ -1,5 +1,14 @@
 import type { Page } from '@playwright/test';
-import { box, clickOnHover, expect, openDatabase, rowTitles, sidebar, test } from '../test';
+import {
+	box,
+	clickOnHover,
+	expect,
+	linkedView,
+	openDatabase,
+	openPage,
+	rowTitles,
+	test
+} from '../test';
 
 async function openReadingList(page: Page): Promise<void> {
 	await openDatabase(page, 'Reading list');
@@ -307,66 +316,24 @@ test.describe('filters and sorts', () => {
 			.toMatch(/- property: Date\n\s+on_or_after: one_week_ago/);
 	});
 
-	test('should filter a view block by its chips and write the block', async ({
+	test('should filter a linked view by its chips and write the block', async ({
 		page,
 		workspace
 	}) => {
-		await workspace.write('Books.md', 'Shelf:\n\n```kioku.view@1\ndatabase: reading-list\n```\n');
-		workspace.commit();
-		await workspace.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Books' }).click();
-		const embed = page.getByRole('region', { name: 'Reading list · All' });
-		await expect(embed.getByLabel('3 pages')).toBeVisible();
+		const block = linkedView('Mine', 'reading-list');
+		await openPage(page, workspace, 'Books', `Shelf:\n\n${block}`);
+		const view = page.getByRole('region', { name: 'Reading list · Mine' });
+		await expect(view.getByLabel('3 pages')).toBeVisible();
 
-		await clickOnHover(embed, embed.getByRole('button', { name: 'Filter', exact: true }));
+		await clickOnHover(view, view.getByRole('button', { name: 'Filter', exact: true }));
 		await page.getByRole('option', { name: 'Status' }).click();
 		await page.getByRole('checkbox', { name: 'Done' }).click();
 		await page.keyboard.press('Escape');
-		await expect(embed.getByRole('button', { name: 'Status: Done' })).toBeVisible();
-		await expect(embed.getByLabel('1 page')).toBeVisible();
+		await expect(view.getByRole('button', { name: 'Status: Done' })).toBeVisible();
+		await expect(view.getByLabel('1 page')).toBeVisible();
+		const filter = ['filter:', '  - property: Status', '    is: Done'];
 		await expect
 			.poll(() => workspace.read('Books.md'))
-			.toContain('filter:\n  - property: Status\n    is: Done\n```');
-	});
-
-	test('should show the filters of the saved view a block shows beside its own, count them all and open the view', async ({
-		page,
-		workspace
-	}) => {
-		const database = await workspace.read('reading-list/database.yaml');
-		await workspace.write(
-			'reading-list/database.yaml',
-			`${database.trimEnd()}\n  - name: Unfinished\n    filter:\n      - property: Status\n        is_not: Done\n`
-		);
-		await workspace.write(
-			'Books.md',
-			'```kioku.view@1\ndatabase: reading-list\nview: Unfinished\nfilter:\n  - property: Rating\n    is_empty: true\n```\n'
-		);
-		workspace.commit();
-		await workspace.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Books' }).click();
-		const embed = page.getByRole('region', { name: 'Reading list · Unfinished' });
-
-		// View settings counts both, and its row shows the chips, the saved view's first
-		await clickOnHover(embed, embed.getByRole('button', { name: 'View settings' }));
-		const row = page.getByRole('menuitem', { name: 'Filter' });
-		await expect(row).toContainText('2 filters');
-		await row.click();
-		const chips = embed.getByRole('toolbar', { name: 'Filters and sorts' });
-		await expect(chips.getByRole('button')).toHaveText([
-			'Status: Is not Done',
-			'Rating: Is empty',
-			'Filter'
-		]);
-
-		// The saved view's can't be removed here: its pill says where it is from and opens it there
-		await chips.getByRole('button', { name: 'Status: Is not Done' }).click();
-		await expect(page.getByText('From the view “Unfinished” of Reading list')).toBeVisible();
-		await page.getByRole('button', { name: 'Edit in Reading list' }).click();
-		await expect(page.getByRole('button', { name: 'Unfinished' })).toHaveAttribute(
-			'data-current',
-			''
-		);
-		await expect.poll(() => rowTitles(page)).toEqual(['Four Thousand Weeks', 'The Dispossessed']);
+			.toContain(linkedView('Mine', 'reading-list', ...filter));
 	});
 });

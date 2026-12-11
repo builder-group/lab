@@ -409,7 +409,7 @@ test.describe('popups', () => {
 	// page as a popup closes would scroll it away from the view
 	const lines = (from: number): string =>
 		Array.from({ length: 40 }, (_, at) => `Line ${from + at} of the page.\n`).join('\n');
-	const text = `${lines(0)}\n\`\`\`kioku.view@1\ndatabase: reading-list\nview: All books\n\`\`\`\n\n\`\`\`js\nlet a = 1;\n\`\`\`\n\n${lines(40)}`;
+	const text = `${lines(0)}\n\`\`\`kioku.view@1\ndatabase: reading-list\n\`\`\`\n\n\`\`\`js\nlet a = 1;\n\`\`\`\n\n${lines(40)}`;
 
 	for (const place of ['page', 'side_peek', 'center_peek'] as const) {
 		const name = { page: 'a page', side_peek: 'the side peek', center_peek: 'the center peek' }[

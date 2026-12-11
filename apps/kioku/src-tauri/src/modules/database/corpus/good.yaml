@@ -43,7 +43,7 @@ views:
     filter:
       - property: Released
         is_empty: true
-    group_by: none
+    limit: 25
   - name: By status
     type: board
     group_by:

@@ -7,6 +7,7 @@
 use super::set_up::{SEED, SEED_FILES};
 use crate::modules::database::definition;
 use crate::modules::database::schema::Schemas;
+use crate::modules::database::view_blocks;
 use crate::modules::files;
 use crate::modules::pages::images::PICTURE_KEYS;
 use crate::modules::pages::resolve;
@@ -67,7 +68,7 @@ fn page_problems(root: &Path, schemas: &Schemas, path: &str, text: &str) -> Vec<
     for block in walk(&document.blocks) {
         if let BlockKind::FencedBlock { name, text, .. } = &block.kind {
             if is_view_block(name) {
-                if let Err(error) = definition::check_block(schemas, text) {
+                if let Err(error) = view_blocks::check(schemas, text) {
                     out.push(format!("{path}: {error}"));
                 }
             }

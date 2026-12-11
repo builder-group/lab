@@ -137,7 +137,7 @@ commands![
     database::commands::edit_database,
     database::commands::with_view_block,
     database::commands::edit_embedded_view,
-    database::commands::read_view_blocks,
+    database::commands::read_view_block,
     templates::commands::create_from_template,
     templates::commands::start_from_template,
     templates::commands::run_repeats,

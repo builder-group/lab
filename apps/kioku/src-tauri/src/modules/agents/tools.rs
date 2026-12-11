@@ -5,10 +5,11 @@ use crate::common::format_words;
 use crate::environment::git;
 use crate::modules::agents::checks;
 use crate::modules::changes::agent_edits::{self, Agent};
-use crate::modules::database::definition;
+use crate::modules::database::definition::{self, Diagnostic};
 use crate::modules::database::filter_input;
 use crate::modules::database::query::{self, RowQuery};
 use crate::modules::database::schema::Schemas;
+use crate::modules::database::view_blocks;
 use crate::modules::database::view_query::{self, ViewDatabase, ViewSource};
 use crate::modules::files::names::{free_path, is_database};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
@@ -236,6 +237,22 @@ pub fn read_page(root: &Path, args: ReadPageArgs) -> Result<String, String> {
     let embeds = embeds_shown(root, &path, &text)?;
     if !embeds.is_empty() {
         answer["embeds"] = Value::Array(embeds);
+    }
+    let blocks = view_block_texts(&text);
+    if !blocks.is_empty() {
+        // What its view blocks read differently from what they say, as a database's file lists
+        let schemas = Schemas::load(root)?;
+        let diagnostics: Vec<Diagnostic> = blocks
+            .iter()
+            .flat_map(|block| {
+                view_blocks::read_checked(block, &schemas)
+                    .diagnostics()
+                    .to_vec()
+            })
+            .collect();
+        if !diagnostics.is_empty() {
+            answer["diagnostics"] = json!(diagnostics);
+        }
     }
     return Ok(to_json(&answer));
 }
@@ -553,7 +570,7 @@ fn yaml_json(text: &str) -> Option<Value> {
 }
 
 /// The YAML inside each ```kioku.view block of a page, at any depth, as `kioku_markdown` reads them
-fn view_blocks(text: &str) -> Vec<String> {
+fn view_block_texts(text: &str) -> Vec<String> {
     let document = kioku_markdown::parse(text);
     return walk(&document.blocks)
         .filter_map(|block| match &block.kind {
@@ -570,8 +587,8 @@ fn check_views(root: &Path, path: &str, base: &str, text: &str) -> Result<(), St
     if !is_page(path) {
         return Ok(());
     }
-    let before = view_blocks(base);
-    let added: Vec<String> = view_blocks(text)
+    let before = view_block_texts(base);
+    let added: Vec<String> = view_block_texts(text)
         .into_iter()
         .filter(|b| !before.contains(b))
         .collect();
@@ -580,7 +597,7 @@ fn check_views(root: &Path, path: &str, base: &str, text: &str) -> Result<(), St
     }
     let schemas = Schemas::load(root)?;
     for block in added {
-        definition::check_block(&schemas, &block)?;
+        view_blocks::check(&schemas, &block)?;
     }
     return Ok(());
 }
@@ -925,7 +942,7 @@ mod tests {
         let mut properties = Map::new();
         properties.insert("Status".to_string(), json!("{{title}}"));
         properties.insert("Started".to_string(), json!("@{{date}}"));
-        let body = "Read since @{{date}}, due @2026-12-02T09:30 and away @2026-11-23/2026-11-29.\n\n> [!tip] {icon=🌱}\n> [Keep notes]{color=red} as you go {background=blue}\n\n```kioku.view@1\ndatabase: Reading list\nfilter:\n  - property: title\n    contains: $this\n```\n";
+        let body = "Read since @{{date}}, due @2026-12-02T09:30 and away @2026-11-23/2026-11-29.\n\n> [!tip] {icon=🌱}\n> [Keep notes]{color=red} as you go {background=blue}\n\n```kioku.view@1\nviews:\n  - name: Named here\n    database: Reading list\n    filter:\n      - property: title\n        contains: $this\n```\n";
         create_page(
             root,
             &agent(),
@@ -1694,67 +1711,28 @@ mod tests {
             reason: "Show the books".to_string(),
             summary: None,
         };
-        edit_page(
-            root,
-            &agent(),
-            block("database: Reading list\nview: Inbox\ncolumns: [Rating]\n"),
-        )
-        .unwrap();
-        let error = edit_page(
-            root,
-            &agent(),
-            block("database: Reading list\ncolumns: [Pages]\n"),
-        )
-        .unwrap_err();
-        assert!(
-            error.contains("\"Pages\"") && error.contains("Rating"),
-            "{error}"
-        );
-        let error = edit_page(
-            root,
-            &agent(),
-            block("database: Reading list\nview: Later\n"),
-        )
-        .unwrap_err();
-        assert!(
-            error.contains("\"Later\"") && error.contains("Inbox"),
-            "{error}"
-        );
-        let error = edit_page(root, &agent(), block("database: Films\n")).unwrap_err();
+        let refused = |yaml: &str| edit_page(root, &agent(), block(yaml)).unwrap_err();
+        let error = refused("database: Films\n");
         assert!(error.contains("\"Films\""), "{error}");
-        // A load limit is a count of rows
-        let error = edit_page(
-            root,
-            &agent(),
-            block("database: Reading list\nlimit: lots\n"),
-        )
-        .unwrap_err();
+        // An inline database shows the database's own views, so a view's keys beside it are a mistake
+        let error = refused("database: Reading list\ncolumns: [Rating]\n");
+        assert!(error.contains("`columns:`"), "{error}");
+        // Each of a linked view's views is checked against its own database, which it names
+        let linked = |keys: &str| {
+            return format!("views:\n  - name: Rated\n    database: Reading list\n    columns: [Rating]\n  - name: Last\n    {keys}\n");
+        };
+        let error = refused(&linked("database: Reading list\n    columns: [Pages]"));
+        assert!(
+            error.contains("\u{201c}Last\u{201d}")
+                && error.contains("\"Pages\"")
+                && error.contains("Rating"),
+            "{error}"
+        );
+        let error = refused(&linked("database: Reading list\n    limit: lots"));
         assert!(error.contains("`limit`"), "{error}");
-        // Each tab is checked as a view, with the block's database unless it names its own
-        let error = edit_page(
-            root,
-            &agent(),
-            block("database: Reading list\ntabs:\n  - name: Rated\n    columns: [Rating]\n  - columns: [Pages]\n"),
-        )
-        .unwrap_err();
-        assert!(error.contains("\"Pages\""), "{error}");
-        let error = edit_page(
-            root,
-            &agent(),
-            block("tabs:\n  - database: Reading list\n  - name: Films\n"),
-        )
-        .unwrap_err();
-        assert!(error.contains("needs `database:`"), "{error}");
-        let page = read(root, "Garden.md");
-        edit_page(
-            root,
-            &agent(),
-            EditPageArgs {
-                base_id: page["base_id"].as_str().unwrap().to_string(),
-                ..block("database: Reading list\ntabs:\n  - name: Rated\n    view: Inbox\n    columns: [Rating]\n  - name: All\n")
-            },
-        )
-        .unwrap();
+        let error = refused(&linked("columns: [Rating]"));
+        assert!(error.contains("doesn't name its database"), "{error}");
+        edit_page(root, &agent(), block(&linked("database: Reading list"))).unwrap();
     }
 
     #[test]
@@ -1849,9 +1827,15 @@ mod tests {
             refused.contains("Reading list has no property \"Finished\""),
             "{refused}"
         );
-        // read_page lists it for the agent too
+        // read_page lists it for the agent too, as it does in a page whose block says the same
         assert_eq!(
             read(root, path)["diagnostics"][0]["message"],
+            json!(shown.message)
+        );
+        let block = "```kioku.view@1\nviews:\n  - name: Finished\n    database: Reading list\n    filter:\n      - property: Finished\n        is: true\n```\n";
+        files::write(root, "Shelf.md", block).unwrap();
+        assert_eq!(
+            read(root, "Shelf.md")["diagnostics"][0]["message"],
             json!(shown.message)
         );
     }

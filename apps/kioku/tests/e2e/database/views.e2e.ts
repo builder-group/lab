@@ -554,10 +554,7 @@ views:
 			await workspace.write(`Tasks/${name}.md`, '---\nStatus: Todo\n---\n');
 		}
 		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i}`).join('\n\n');
-		await workspace.write(
-			'Plan.md',
-			`${lines}\n\n\`\`\`kioku.view@1\ndatabase: Tasks\nview: Cards\n\`\`\`\n`
-		);
+		await workspace.write('Plan.md', `${lines}\n\n\`\`\`kioku.view@1\ndatabase: Tasks\n\`\`\`\n`);
 		workspace.commit();
 		await workspace.open(page);
 		await page.getByRole('treeitem', { name: 'Plan', exact: true }).click();

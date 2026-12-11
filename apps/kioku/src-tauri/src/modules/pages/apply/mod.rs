@@ -42,7 +42,7 @@ use crate::common::{ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
 use crate::modules::changes::agent_edits::{self, Agent};
 use crate::modules::database::edit::TypeChange;
-use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited, ViewBlockChange};
+use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited, ViewBlockEdit};
 use crate::modules::database::new_row::RowLink;
 use crate::modules::files::{self, trust, version, watcher, FilesChanged};
 use crate::modules::pages::rename as pages_rename;
@@ -297,10 +297,9 @@ pub enum Op {
         path: String,
         anchor: Option<String>,
         view: usize,
-        tab: Option<usize>,
         base: Base,
         // Boxed, as most ops are much smaller
-        change: Box<ViewBlockChange>,
+        edit: Box<ViewBlockEdit>,
     },
 }
 
@@ -678,10 +677,9 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             path,
             anchor,
             view,
-            tab,
             base,
-            change,
-        } => blocks::edit_embedded_view(root, author, path, (anchor, view, tab), base, &change),
+            edit,
+        } => blocks::edit_embedded_view(root, author, path, (anchor, view), base, &edit),
         Op::MoveBlocks {
             path,
             runs,

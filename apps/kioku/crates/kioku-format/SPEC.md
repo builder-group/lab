@@ -155,7 +155,7 @@ These rules hold for frontmatter, Kioku's YAML files and the YAML of fenced bloc
 - **Keys** follow the same rules: `"Due date: final": 2026-12-04`.
 - **In double quotes,** only `"`, `\`, control characters and U+0085, U+2028 and U+2029 are escaped: `\"`, `\\`, `\t`, `\n`, else `\xNN` or `\uNNNN`. Everything else, emoji and other scripts included, is written as itself.
 - **Text with line endings** is a block scalar: `|-`, `|` when it ends in one line ending, or `|+` when it ends in more, with an indentation indicator, as `|2-`, when its first line starts with a space.
-- **Lists.** A list of page links is written one item per line. Any other list, `aliases` and `order` included, is written `[a, b]`.
+- **Lists.** A list of page links, `order` and a new list in Kioku's YAML files are written one item per line. Any other list is written `[a, b]`. A reader reads either anywhere.
 - A key without a value is written `Due:`.
 - **Paths** in YAML, such as `icon`, `cover` or a block's `image`, are written as they are, never URL-escaped.
 
@@ -219,7 +219,7 @@ views:
     hide: [Area]
   ```
 
-- **Editing.** A writer changes only the lines of what changes: a new filter is its own few lines, and every other line, comments, key order, quotes and list style included, stays as written. A new list is written one item per line.
+- **Editing.** A writer changes only the lines of what changes: a new filter is its own few lines, and every other line, comments, key order, quotes and list style included, stays as written.
 - **Reading what doesn't fit.** A reader reads the file tolerantly and says what doesn't fit, so a person can fix it:
   - a key it doesn't know, at the top, in a property, an option, `page`, a view or `templates`, is kept as written
   - a property without `name` is left out; an unknown `type` reads as `text`, an unknown number `format` as a plain number, and a status option with an unknown `group` is in `todo`
@@ -344,11 +344,12 @@ A view is a mapping. Every layout reads:
 - `name`: its name
 - `type`: its layout, `table` (without `type`), `board`, `list` or `gallery`. `calendar` and `timeline` are layouts too, whose `date` names the date property their rows are placed by and `end_date` a second one they end at, and so is another owner's, by a name as a block of theirs has (body spec, section 9.2), such as `acme.map`. A reader without a view's layout keeps every key of it and shows it as a table, saying so.
 - `filter` (section 7.6) and `sort`, a list of `{ property, direction }` with `direction` `ascending`, also without it, or `descending`
-- `group_by`: `{ property, hide_empty, hide, sort, colors }`, or a property's name alone, or `none`
-- `sub_group_by`: groups inside each group by a second property: `{ property, hide_empty, hide, sort }`, or a property's name alone, or `none`, read as `group_by`'s keys. It is read only with `group_by` and by another property.
+- `group_by`: `{ property, hide_empty, hide, sort, colors }`, or a property's name alone
+- `sub_group_by`: groups inside each group by a second property: `{ property, hide_empty, hide, sort }`, or a property's name alone, read as `group_by`'s keys. It is read only with `group_by` and by another property.
 - `columns`: the shown properties in order, reverse sides included, in a board or gallery those on each card. Without it a table shows every property, a list or board the first three, and a gallery none, its cards showing their title only. `columns: []` shows none.
 - `order`: the rows' file names without `.md`, in the order they were placed by hand, matched as names compare (section 3): they come first in their group, in this order, while the view has no sort, and order the rows its sorts tie; a name that names no row is skipped
 - `open`: where a row opens, `side_peek` (without `open`), `center_peek` or `full_page`
+- `limit`: how many rows show before "Load more". Without it, a view block shows 10 and the database's own page all of them.
 
 A table also reads `wrap`, the columns whose text wraps, `title` for the title, or `true` for every column; `show_vertical_lines`, `false` for no lines between its columns; `show_page_icon`, `false` for no page icon before a row's title, each shown without it and written only as `false`; `widths`, each dragged column's width in pixels; `frozen_columns`, how many columns, counted from the title among those shown, stay in place while the others scroll sideways, 1 without it, the title alone, and `0` for none; and `calculate`, a function by property, such as `Hours: sum`, over every row the view matches. `count`, `count_values`, `empty` and `not_empty` take any property, `sum`, `average`, `min` and `max` a number, and `checked`, `unchecked` and `percent_checked` a checkbox. A gallery reads `preview`, the picture on each card: `cover`, the row's `cover`; `content`, the first image in the row's body, else its first lines; `none`; or a `files` property's name, its first image; without it, the cover where a row has one and the content elsewhere. It also reads `card_size`, `small`, `medium` (without it) or `large`. A view keeps the keys of other layouts for when it switches back.
 
@@ -383,7 +384,7 @@ views:
     order: [fix-the-gate, order-tiles]
 ```
 
-A page shows a view of any database through a view block, the [body spec's](../kioku-markdown/SPEC.md#104-view) section 10.4, which takes the keys above for the block only.
+A page shows a database, or views of its own with these keys, through a view block, the [body spec's](../kioku-markdown/SPEC.md#104-view) section 10.4.
 
 ### 7.6 Filters
 
@@ -419,7 +420,7 @@ templates:
     - template: weekly-review
       every: week
       on: [monday]
-      at: '08:00'
+      at: "08:00"
 ```
 
 - **Default.** `default` names the template a new row starts from, by its file name without `.md`; without it a new row is empty.
