@@ -146,6 +146,13 @@ test.describe('database views', () => {
 		await page.keyboard.press('ControlOrMeta+z');
 		await expect(tabs).toHaveText(['All books', 'Finished', 'Unread']);
 		await expect.poll(() => workspace.read(file)).toBe(definition + added);
+
+		// From the keys, ⌥→ moves a focused tab a place, and it keeps focus
+		await tabs.nth(1).focus();
+		await page.keyboard.press('Alt+ArrowRight');
+		await expect(tabs).toHaveText(['All books', 'Unread', 'Finished']);
+		await expect(tabs.nth(2)).toBeFocused();
+		await expect.poll(() => workspace.read(file)).toMatch(/Unread[\s\S]*- name: Finished/);
 	});
 
 	test('should reorder the properties a view shows in View settings, the others sliding aside', async ({

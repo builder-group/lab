@@ -628,6 +628,9 @@ export const LayoutIcon: React.FC<{ view: TView }> = (props) => {
 
 // The gap between tabs, for fitting them
 const TAB_GAP = 2;
+// The room the tabs' row keeps on each side inside its clip, and takes back with a negative margin, so a tab lifted by a
+// drag shows its whole shadow at the row's ends with nothing moved
+const LIFT_ROOM = 8;
 
 interface TViewTabsProps {
 	views: TViews;
@@ -660,7 +663,7 @@ const ViewTabs: React.FC<TViewTabsProps> = (props) => {
 			const children = Array.from(measure.children) as HTMLElement[];
 			const more = children.pop()?.offsetWidth ?? 0;
 			const widths = children.map((child) => child.offsetWidth);
-			const available = row.clientWidth - (canAdd ? ADD_VIEW + TAB_GAP : 0);
+			const available = row.clientWidth - 2 * LIFT_ROOM - (canAdd ? ADD_VIEW + TAB_GAP : 0);
 			setFit(fitTabs(widths, views.activeIndex, available, more));
 		};
 		update();
@@ -699,7 +702,8 @@ const ViewTabs: React.FC<TViewTabsProps> = (props) => {
 			items={shownNames}
 			onMove={moveTab}
 			isDisabled={!canEdit || renaming != null}
-			className="relative flex min-w-16 flex-1 items-center gap-0.5 overflow-hidden"
+			// Room for a lifted tab's shadow inside the row's clip, outside its tabs' place, see `LIFT_ROOM`
+			className="relative -m-2 flex min-w-20 flex-1 items-center gap-0.5 overflow-hidden p-2"
 		>
 			<div
 				ref={measureRef}

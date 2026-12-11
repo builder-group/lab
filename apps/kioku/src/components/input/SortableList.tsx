@@ -242,6 +242,8 @@ class Sorter {
 	private timer = 0;
 	private scrollFrame = 0;
 	private stopListening: (() => void) | null = null;
+	/** What had focus when ⌥ and an arrow moved an item, given back once `items` follows */
+	private refocus: HTMLElement | null = null;
 
 	update(props: TSorterProps): void {
 		this.props = props;
@@ -352,12 +354,20 @@ class Sorter {
 		if (from < 0 || to < 0 || to >= this.props.items.length || !this.allows(from, to)) {
 			return;
 		}
+		const focused = document.activeElement;
+		this.refocus = focused instanceof HTMLElement ? focused : null;
 		this.props.onMove(from, to);
 		this.announce('moved', from, to);
 	}
 
 	/** `items` changed: a drop that waited for it ends, and a drag the change pulled the items from under ends at once */
 	itemsChanged(key: string): void {
+		// An item a key moved keeps focus where its element was taken out and put back
+		const refocus = this.refocus;
+		this.refocus = null;
+		if (refocus != null && refocus.isConnected && document.activeElement !== refocus) {
+			refocus.focus({ preventScroll: true });
+		}
 		if (this.phase === 'held' && key !== this.heldKey) {
 			this.finish();
 		} else if (this.phase === 'active' || this.phase === 'settling') {

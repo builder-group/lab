@@ -1206,7 +1206,8 @@
 		transition: transform var(--duration-fast) var(--ease-out-quint);
 	}
 
-	&[data-sorting][data-lifted][data-sortable-item] {
+	/* Its marks repeated outrank a row's or a tab's highlight under the pointer, as `:not()`s and `:hover` add up */
+	&[data-sorting][data-lifted][data-sortable-item][data-sortable-item][data-lifted] {
 		position: relative;
 		z-index: 1;
 		background-color: var(--color-overlay);
@@ -1214,11 +1215,14 @@
 		transition-property: box-shadow, background-color;
 	}
 
-	&[data-sorting][data-lifted][data-sortable-item]:is([data-keyed], [data-settling]) {
+	&[data-sorting][data-lifted][data-sortable-item][data-sortable-item][data-lifted]:is(
+			[data-keyed],
+			[data-settling]
+		) {
 		transition-property: transform, box-shadow, background-color;
 	}
 
-	&[data-sorting][data-lifted][data-sortable-item][data-settling] {
+	&[data-sorting][data-lifted][data-sortable-item][data-sortable-item][data-lifted][data-settling] {
 		background-color: transparent;
 		box-shadow: none;
 	}
