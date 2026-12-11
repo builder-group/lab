@@ -62,8 +62,9 @@ export interface TPageOptions {
  * - While Markdown mode has the page, reads go to its text, keeping the selection, and the editor falls behind. Once
  *   the mode is left, the next read hands the file to the editor, which keeps every block whose bytes are the same.
  * - A save the Markdown engine refused has the editor read the file again through `bodyOnDisk`, outside this
- *   sequence, since it is the editor's save that a read here would wait for. Edits it refuses again stay waiting in
- *   the editor, which every flush tries again, and are told like typing a write couldn't land (`keepRefused`).
+ *   sequence, since it is the editor's save that a read here would wait for. An edit it refuses again is saved as
+ *   plain text (`tellSavedPlain`). Edits it can't save even so stay waiting in the editor, which every flush tries
+ *   again, and are told like typing a write couldn't land (`keepRefused`).
  * - Typing a write couldn't land, for any reason, such as a page deleted meanwhile or a full disk, stays on the page,
  *   which reads show as typed rather than the file, and waits in a toast that writes it
  *   again. The text it merges from stays where it was until it lands.
@@ -349,6 +350,16 @@ export class PageCx {
 				`${errorMessage(error)} Your typing is kept here until you write it again.`
 			);
 		}
+	}
+
+	/** Tells that a block of the page was saved as plain text, which the Markdown engine couldn't write as it is */
+	tellSavedPlain(): void {
+		toasts.add({
+			title: `Part of “${this.workspace.tree.pageTitle(this.path)}” was saved as plain text`,
+			description:
+				'Kioku couldn’t write your last change as it is here. Its words are saved, and undoing it saves the page as it was.',
+			type: 'error'
+		});
 	}
 
 	/**

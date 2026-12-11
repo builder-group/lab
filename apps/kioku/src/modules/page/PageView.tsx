@@ -380,6 +380,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								}}
 								onChange={(body) => page.save(body)}
 								onWritten={(body) => page.written(body)}
+								onSavedPlain={() => page.tellSavedPlain()}
 								onSaveRefused={(error) => page.keepRefused(error)}
 								readText={() => page.bodyOnDisk()}
 								onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}

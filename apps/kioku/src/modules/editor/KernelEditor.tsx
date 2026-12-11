@@ -68,6 +68,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		linkForUrl,
 		onChange,
 		onWritten,
+		onSavedPlain,
 		onSaveRefused,
 		readText,
 		lastEdit,
@@ -107,6 +108,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleIsHeadingTitle = useEventCallback(() => isHeadingTitle);
 	const handleChange = useEventCallback(onChange);
 	const handleWritten = useEventCallback((text: string) => (onWritten ?? onChange)(text));
+	const handleSavedPlain = useEventCallback(() => onSavedPlain?.());
 	const handleSaveRefused = useEventCallback(
 		(error: unknown) => onSaveRefused?.(error) ?? tellError("Couldn't save this page", error)
 	);
@@ -309,6 +311,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			onChange: (text) => handleChange(text),
 			onWritten: (text) => handleWritten(text),
 			readText: () => handleReadText(),
+			onSavedPlain: () => handleSavedPlain(),
 			onSaveRefused: (error) => handleSaveRefused(error),
 			onError: (error) => tellError("Couldn't add the file", error)
 		});
@@ -419,6 +422,8 @@ export interface TKernelEditorProps {
 	onChange: (markdown: string) => void;
 	/** The page's text after a change Rust wrote in it, see `TKernelEditorOptions`; left out, `onChange` gets it */
 	onWritten?: (markdown: string) => void;
+	/** A save wrote a block as plain text, see `TKernelEditorOptions` */
+	onSavedPlain?: () => void;
 	/**
 	 * The engine refused a save again after the editor recovered, see `TKernelEditorOptions`; left out, it is told in
 	 * a toast

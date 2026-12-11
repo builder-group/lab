@@ -166,6 +166,27 @@ describe('tables', () => {
 		expect(table?.child(2).lastChild?.textContent).toBe('');
 	});
 
+	it('should put a row’s cells beyond the table’s columns in its last one', async () => {
+		// Prepare
+		const page = await open(PAGE);
+		const state = EditorState.create({ doc: page.doc, plugins: tableKeysPlugin() });
+		const table = state.doc.nodeAt(tablePos(state.doc));
+		const align = (table?.attrs['align'] as string[]).slice(0, 2);
+
+		// Act
+		const { state: after } = state.applyTransaction(
+			state.tr.setNodeMarkup(tablePos(state.doc), undefined, { align })
+		);
+
+		// Assert
+		const rows = after.doc.nodeAt(tablePos(after.doc))?.children ?? [];
+		expect(rows.map((row) => row.children.map((cell) => cell.textContent))).toEqual([
+			['Item', 'Qty Note'],
+			['Tent', '1 big'],
+			['Stove', '2 gas | petrol']
+		]);
+	});
+
 	it('should edit a table as its source when a row holds more cells than the header', async () => {
 		// Prepare
 		const text = '| a | b |\n| - | - |\n| 1 | 2 | 3 |\n';

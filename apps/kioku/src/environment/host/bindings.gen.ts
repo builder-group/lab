@@ -625,9 +625,11 @@ export const commands = {
 	/**
 	 *  Writes the editor's `EditDocument` over `original`, the text it was read from, and returns the crate's `Output`:
 	 *  the new text, every block's new span and the changed ranges. The write guard runs before it returns, so a
-	 *  serializer bug that would change a block the person didn't touch is refused before anything reaches the file.
+	 *  serializer bug that would change a block the person didn't touch is refused before anything reaches the file. What
+	 *  would be refused is written `plainly` when asked to, as plain text where it can't be as its block is, see
+	 *  `kioku_markdown::serialize_plainly`.
 	 */
-	serializePage: (edit: string, original: string) => typedError<string, KiokuError>(__TAURI_INVOKE("serialize_page", { edit, original })),
+	serializePage: (edit: string, original: string, plainly: boolean) => typedError<string, KiokuError>(__TAURI_INVOKE("serialize_page", { edit, original, plainly })),
 	/**
 	 *  The text, date mentions and page links in each of `values`, a text property's values, as JSON of
 	 *  `kioku_markdown::Inline`s, see `kioku_format::property_text::parts`
