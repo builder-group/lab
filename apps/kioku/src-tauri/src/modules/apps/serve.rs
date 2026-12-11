@@ -116,7 +116,7 @@ pub fn answer(url: &str, origin: &str, ancestors: &[String]) -> Option<Answer> {
     if path.is_empty() {
         return Some(shell(token, query, origin, ancestors));
     }
-    return Some(file(&served, token, path, origin).unwrap_or_else(not_found));
+    return Some(file(&served, token, path, origin, ancestors).unwrap_or_else(not_found));
 }
 
 fn not_found() -> Answer {
@@ -151,17 +151,25 @@ fn shell(token: &str, query: &str, origin: &str, ancestors: &[String]) -> Answer
 }
 
 /// The policy of every file of an app: its own files and the runtime, nothing to reach out to, framed only by the shell
-pub fn app_policy(origin: &str, token: &str) -> String {
+/// in the window. `frame-ancestors` holds for every frame above, so it names the window's origins beside the shell's.
+pub fn app_policy(origin: &str, token: &str, ancestors: &[String]) -> String {
     let own = format!("{origin}/app/{token}/");
     let runtime = format!("{origin}/_kioku/");
     return format!(
-        "default-src 'none'; script-src {own} {runtime}; style-src {own} {runtime} 'unsafe-inline'; img-src {own} data: blob:; font-src {own} {runtime} data:; media-src {own} data: blob:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors {origin}"
+        "default-src 'none'; script-src {own} {runtime}; style-src {own} {runtime} 'unsafe-inline'; img-src {own} data: blob:; font-src {own} {runtime} data:; media-src {own} data: blob:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors {origin} {}",
+        ancestors.join(" ")
     );
 }
 
 /// One of the app's files, while the app may run; `None` for a path outside its folder, hidden or a link, and while
 /// the person hasn't allowed it as it is now
-fn file(served: &Served, token: &str, path: &str, origin: &str) -> Option<Answer> {
+fn file(
+    served: &Served,
+    token: &str,
+    path: &str,
+    origin: &str,
+    ancestors: &[String],
+) -> Option<Answer> {
     let path = percent_decode_str(path).decode_utf8().ok()?;
     if !is_relative_path(&path) {
         return None;
@@ -196,7 +204,10 @@ fn file(served: &Served, token: &str, path: &str, origin: &str) -> Option<Answer
     };
     let headers = vec![
         ("Content-Type", kind.to_string()),
-        ("Content-Security-Policy", app_policy(origin, token)),
+        (
+            "Content-Security-Policy",
+            app_policy(origin, token, ancestors),
+        ),
         ("Access-Control-Allow-Origin", "*".to_string()),
         ("X-Content-Type-Options", "nosniff".to_string()),
         ("Cache-Control", "no-store".to_string()),

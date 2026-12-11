@@ -1,1 +1,116 @@
-# placeholder
+# Building a Kioku app
+
+A Kioku app adds blocks to pages and views to databases. It is a folder of plain files in the workspace, `.kioku/apps/<owner>.<name>/`: a manifest, `app.yaml`, and an HTML page with its script and styles for each block and view. There is no build step and no package to install. Kioku serves the files as they are, adds its runtime to each page, and shows the page in a sandboxed frame in the block's or view's place.
+
+## The steps
+
+1. Pick an id, `owner.name` in lowercase letters, digits and dashes, such as `acme.reading-log`. Start from a template with `create_app`: `blank` (a block that keeps a line of text), `weather` (a block that asks a web API) or `habits` (a block and a view over a database's rows).
+2. Write `app.yaml` and the pages with `write_app_file`, one whole file per call. Writing through Kioku keeps the person's Allow, so the block in their window reloads with your change at once.
+3. Run `check_app` after each change. It lists the manifest's problems, entries that are missing, and what the page's policy will refuse, such as an inline script or a `fetch` of its own. Fix every line it names.
+4. Put the block on a page with `edit_page` or `create_page`, using one of the block's `examples` as a starting point, and ask the person to look. The first time, the block shows a card asking them to allow the app on their device; nothing of yours runs before they click Allow.
+5. Read `app_logs` to see what the page logged: `console` output, uncaught errors and policy refusals. A call that failed says why in its result too.
+
+## The manifest
+
+````yaml
+id: acme.reading-log
+name: Reading log
+version: 1.0.0
+description: Minutes read each day, as bars on a page.
+icon: star
+api: 1
+databases:
+  days:
+    label: A reading log
+    description: One row per day, with a date and the minutes read.
+    properties: [date, number]
+blocks:
+  - name: bars
+    label: Reading bars
+    description: The last weeks' minutes read, a bar a day.
+    keywords: [reading, chart]
+    entry: bars.html
+    database: days
+    height: 140
+    examples:
+      - "```acme.reading-log.bars@1\ndatabase: reading\n```\n"
+permissions:
+  - database: days
+    can: [read]
+    reason: Shows the minutes you logged.
+````
+
+- `databases:` names a shape of database by the property types it needs. The person connects a block to a database of theirs that fits, with one click in the block, which writes `database: <folder>` into the block. Your page reads the real property names from `kioku.context.database.properties`, so look a property up by its type, or let the person pick one and keep the name in the block's data.
+- A block's `database:` names the shape it needs; a block without one needs no database.
+- `views:` adds a layout to a database's views: `name`, `label`, `entry` and the `database` shape. The person picks it from the view's `+` menu beside Table and Board. Its page gets the view's rows: the view's filters and sorts apply before the query's own.
+- `permissions:` lists everything the app may do, each with a `reason` the person reads before allowing it. `database: <key>` with `can:` some of `read`, `update`, `create`; `network: https://api.example.com`, an HTTPS origin, or `https://*.example.com`. Ask for only what you use: widening the permissions asks the person again.
+- `icon:` is a name from Kioku's block icons, such as `calendar`, `sun`, `star`, `heart`, `globe`, `clock`, `layout-grid` or `shapes`.
+
+## A block's data
+
+A block on a page is a fenced block named by your app and block, with YAML in it:
+
+````markdown
+```acme.reading-log.bars@1
+database: reading
+weeks: 6
+```
+````
+
+`database:` is the person's choice. Everything else is yours: read it with `kioku.block.data()` and replace it with `kioku.block.setData({ weeks: 8 })`, which writes the YAML as one Undo step. Keep it small and readable, since people and agents edit it too.
+
+## A page
+
+```html
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="bars.css" />
+    <script type="module" src="bars.js"></script>
+  </head>
+  <body>
+    <div id="bars"></div>
+  </body>
+</html>
+```
+
+```js
+await kioku.ready();
+const database = kioku.context.database;
+const date = database.properties.find((p) => p.type === 'date').name;
+const minutes = database.properties.find((p) => p.type === 'number').name;
+
+async function draw() {
+  const read = await kioku.rows.query({
+    filter: [{ property: date, op: 'on_or_after', value: '2026-11-01' }],
+    sort: [{ property: date, direction: 'ascending' }]
+  });
+  if (!read.ok) {
+    document.body.textContent = read.message;
+    return;
+  }
+  // read.value.rows: [{ id, title, values: { [property]: value } }]
+}
+
+kioku.on('changed', () => void draw());
+await draw();
+```
+
+- Scripts and styles are files of their own: the page's policy refuses inline `<script>`, `eval`, and any file from outside the app's folder. Use `type="module"` scripts, so `await` works at the top and one file can import another with a relative path.
+- The page can't reach the web itself. `kioku.fetch(url)` asks Kioku, which makes the request to a declared origin; its answer has `status`, `headers`, `body` and `json()`.
+- The page has no `localStorage` or cookies. `kioku.storage` keeps values for your app on this device.
+- Every call returns `{ ok: true, value }` or `{ ok: false, code, message }` and never throws. Check `ok`, and show the `message` to the person where it helps.
+- `kioku.on('changed')` says the block's data or the database's rows changed elsewhere, such as by the person or an agent: read again what you show. `kioku.on('context')` says the theme or the connected database changed.
+- A row's id is its page; `kioku.open(id)` shows it in the side peek. A date reads and writes as `"2026-12-11"`, a checkbox as `true` or `false`.
+- `kioku.context.today` is today in the person's time zone, and `kioku.context.readOnly` says writes are refused, such as in a review.
+
+## Looking like Kioku
+
+Kioku's stylesheet comes first in every page: plain buttons, inputs and selects already look like Kioku's, and the page's background is transparent on the page. Use its variables for anything of your own, so the app follows the person's theme as it changes:
+
+- colors: `--kioku-text`, `--kioku-text-muted`, `--kioku-text-faint`, `--kioku-bg`, `--kioku-bg-subtle`, `--kioku-line`, `--kioku-fill-hover`, `--kioku-fill-control`, `--kioku-accent`, `--kioku-accent-text`, `--kioku-success`, `--kioku-warning`, `--kioku-error`, `--kioku-link`
+- type and shape: `--kioku-font`, `--kioku-font-mono`, `--kioku-text-size`, `--kioku-small-size`, `--kioku-radius`, `--kioku-radius-box`, `--kioku-control-h`
+- classes: `kioku-field` (a label over its input), `kioku-muted` (secondary text), `kioku-card` (a raised box), `kioku-primary` (a button that is the main action)
+
+A block's frame takes its page's height as it changes, so let the content set it; `height:` in the manifest is only the room it keeps while loading. A view fills its place. Keep blocks quiet like Notion's: no border around the whole block, no title that repeats the page's, text at the page's size.

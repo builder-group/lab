@@ -205,9 +205,23 @@ async function queryRows(env: TFrameEnv, query: TQuery): Promise<TResult> {
 	});
 }
 
-/** A row as an app sees it: its page as its id, its values by property name */
+/**
+ * A row as an app sees it: its page as its id, its values by property name, a date that isn't a range as its day,
+ * `"2026-12-11"`, however its file writes it
+ */
 function shownRow(row: Row): { id: string; title: string; values: Record<string, unknown> } {
-	return { id: row.path, title: row.title, values: row.properties };
+	const values = Object.fromEntries(
+		Object.entries(row.properties).map(([name, value]) => [name, plainDate(value)])
+	);
+	return { id: row.path, title: row.title, values };
+}
+
+function plainDate(value: unknown): unknown {
+	if (value instanceof Object && 'start' in value && typeof value.start === 'string') {
+		const end = 'end' in value ? value.end : null;
+		return end == null ? value.start : value;
+	}
+	return value;
 }
 
 const OPS = new Set([
@@ -384,14 +398,19 @@ function openRow(env: TFrameEnv, id: string): TResult {
 
 // MARK: - The web and storage
 
+/** A request through Rust, which refuses an origin the app doesn't declare: that refusal is `not_allowed` */
 async function fetchFor(env: TFrameEnv, args: Record<string, unknown>): Promise<TResult> {
-	const response = await commands.appFetch(env.workspace.root, env.app.id, {
-		url: String(args['url'] ?? ''),
-		method: typeof args['method'] === 'string' ? args['method'] : null,
-		headers: (args['headers'] as Record<string, string> | null) ?? null,
-		body: typeof args['body'] === 'string' ? args['body'] : null
-	});
-	return ok(response);
+	try {
+		const response = await commands.appFetch(env.workspace.root, env.app.id, {
+			url: String(args['url'] ?? ''),
+			method: typeof args['method'] === 'string' ? args['method'] : null,
+			headers: (args['headers'] as Record<string, string> | null) ?? null,
+			body: typeof args['body'] === 'string' ? args['body'] : null
+		});
+		return ok(response);
+	} catch (error) {
+		return fail(isErrorKind(error, 'invalid') ? 'not_allowed' : codeOf(error), messageOf(error));
+	}
 }
 
 function storageOf(env: TFrameEnv): ReturnType<typeof STORAGE.at> {
@@ -422,9 +441,6 @@ export function clearStorage(root: string, appId: string): void {
 // MARK: - Errors
 
 function codeOf(error: unknown): TErrorCode {
-	if (isErrorKind(error, 'invalid')) {
-		return 'not_allowed';
-	}
 	if (isErrorKind(error, 'notFound') || isErrorKind(error, 'deletedSinceRead')) {
 		return 'not_found';
 	}

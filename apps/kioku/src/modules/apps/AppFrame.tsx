@@ -5,8 +5,10 @@ import { useFilesChanged } from '../workspace';
 import { answer, type TFrameEnv } from './host-api';
 
 /*
- * An app's page in the window: Kioku's shell from Rust's loopback server, framed with `sandbox="allow-scripts"` and no
- * `allow-same-origin`, which frames the app's page the same way and passes it the MessagePort this part makes. Every
+ * An app's page in the window: Kioku's shell from Rust's loopback server, which frames the app's page with
+ * `sandbox="allow-scripts"` and no `allow-same-origin` and passes it the MessagePort this part makes. The shell keeps
+ * its own origin, the loopback server's, so the app's page may name it in `frame-ancestors`; it is sandboxed against
+ * popups, forms and moving the window, and can't reach the window, whose origin it doesn't share. Every
  * call over that port is answered by `host-api.ts`; the page's height, for a block, and its console, for `kioku mcp`'s
  * `app_logs`, come over it too. The page gets Kioku's theme as `--kioku-*` variables. See docs/apps.md.
  */
@@ -140,7 +142,7 @@ export const AppFrame: React.FC<TAppFrameProps> = (props) => {
 			className="kioku-app-frame"
 			title={title}
 			src={url.url}
-			sandbox="allow-scripts"
+			sandbox="allow-scripts allow-same-origin"
 			referrerPolicy="no-referrer"
 			style={fitsContent ? { height } : undefined}
 			onLoad={connect}

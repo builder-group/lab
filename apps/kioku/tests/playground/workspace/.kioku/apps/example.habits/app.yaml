@@ -1,0 +1,34 @@
+id: example.habits
+name: Habits
+version: 1.0.0
+description: A habit's days as a heatmap on a page, and a Year view of every habit in a daily log.
+icon: calendar
+author: Kioku
+api: 1
+databases:
+  days:
+    label: A daily log
+    description: One row per day, with a date and a checkbox for each habit.
+    properties: [date, checkbox]
+blocks:
+  - name: heatmap
+    label: Habit heatmap
+    description: Half a year of one habit as a grid of days; click a day to check it.
+    icon: calendar
+    keywords: [habit, streak, tracker, heatmap]
+    entry: heatmap.html
+    database: days
+    height: 168
+    examples:
+      - "```example.habits.heatmap@1\ndatabase: daily-tracking\nhabit: Workout\n```\n"
+views:
+  - name: year
+    label: Year
+    description: Every habit of the view's days on a grid of the year.
+    icon: layout-grid
+    entry: year.html
+    database: days
+permissions:
+  - database: days
+    can: [read, update, create]
+    reason: Shows the days you checked a habit, and checks the day you click.

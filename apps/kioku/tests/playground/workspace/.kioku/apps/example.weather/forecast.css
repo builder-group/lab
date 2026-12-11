@@ -1,0 +1,43 @@
+.weather {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 28px;
+	padding: 6px 2px;
+}
+
+.weather-now {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.weather-icon {
+	font-size: 34px;
+	line-height: 1;
+}
+
+.weather-temperature {
+	font-size: 24px;
+	font-weight: 600;
+}
+
+.weather-days {
+	display: flex;
+	gap: 16px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.weather-days li {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	font-size: var(--kioku-small-size);
+}
+
+.weather-days li span:first-child {
+	color: var(--kioku-text-muted);
+}

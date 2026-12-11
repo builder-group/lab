@@ -1,0 +1,67 @@
+/* The heatmap's look on Kioku's variables, so it follows the theme */
+.habits {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 4px 2px;
+}
+
+.habits-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.habits-head h2 {
+	margin: 0;
+	font-size: var(--kioku-text-size);
+	font-weight: 600;
+}
+
+.habits-grid {
+	display: grid;
+	grid-auto-flow: column;
+	grid-template-rows: repeat(7, 12px);
+	grid-auto-columns: 12px;
+	gap: 3px;
+	overflow-x: auto;
+}
+
+.habits-day {
+	width: 12px;
+	height: 12px;
+	min-height: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 3px;
+	background: var(--kioku-fill-control);
+}
+
+.habits-day:hover {
+	outline: 1px solid var(--kioku-text-faint);
+}
+
+.habits-day[data-done='true'] {
+	background: var(--kioku-success);
+}
+
+.habits-day[data-today] {
+	outline: 1.5px solid var(--kioku-text);
+	outline-offset: 1px;
+}
+
+.habits-day[data-future] {
+	visibility: hidden;
+}
+
+.habits-rows {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.habits-row h3 {
+	margin: 0 0 6px;
+	font-size: var(--kioku-small-size);
+	font-weight: 500;
+}

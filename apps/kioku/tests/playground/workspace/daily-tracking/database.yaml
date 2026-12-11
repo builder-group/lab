@@ -59,3 +59,8 @@ views:
     sort:
       - property: Steps
         direction: descending
+  - name: Year
+    type: example.habits.year
+    filter:
+      - property: Date
+        on_or_after: 2026-10-01

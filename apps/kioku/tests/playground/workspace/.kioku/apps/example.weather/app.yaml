@@ -1,0 +1,20 @@
+id: example.weather
+name: Weather
+version: 1.0.0
+description: The weather now and the next days for a place, from Open-Meteo.
+icon: sun
+author: Kioku
+api: 1
+blocks:
+  - name: forecast
+    label: Weather
+    description: The weather now and the next five days for a place you name in the block.
+    icon: sun
+    keywords: [weather, forecast, temperature]
+    entry: forecast.html
+    height: 120
+    examples:
+      - "```example.weather.forecast@1\nplace: Berlin\nlatitude: 52.52\nlongitude: 13.41\n```\n"
+permissions:
+  - network: https://api.open-meteo.com
+    reason: Asks Open-Meteo for the forecast of the block's place. It sends only the place's coordinates.
