@@ -100,7 +100,12 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 						}
 					}}
 					data-page-scroll
-					className={cn('relative min-h-0 flex-1 overflow-auto', isBesidePeek && 'scrollbar-x')}
+					className={cn(
+						'relative min-h-0 flex-1 overflow-auto',
+						// Where macOS always shows scroll bars, as with a mouse, the bar's room is kept, so a page that grows past the
+						// window doesn't move its column; bars over the page take none
+						isBesidePeek ? 'scrollbar-x' : '[scrollbar-gutter:stable]'
+					)}
 				>
 					{/* The page's layout, a size container, so what the page sizes by its width, such as a full-width page's
 					margins or a database's table running to the pane's right padding, follows the width it lays out at */}

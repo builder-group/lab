@@ -96,6 +96,15 @@
 	color: var(--base-content);
 }
 
+/* Where the code shows above it, its error alone */
+.kioku-kernel
+	.ProseMirror
+	.kioku-source[data-type='mermaid']:is([data-editing], :has([data-show='split']))
+	.kioku-mermaid-error
+	pre {
+	display: none;
+}
+
 .kioku-kernel .ProseMirror .kioku-mermaid-empty {
 	margin: 0;
 	padding: 12px;
