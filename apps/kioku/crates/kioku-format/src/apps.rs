@@ -1,5 +1,5 @@
 //! An app's manifest, `.kioku/apps/<id>/app.yaml`: what the app is, the blocks and database views it adds, the shapes
-//! of database it connects to and the permissions it asks for (the spec's section 12).
+//! of database it connects to and the permissions it asks for (SPEC section 12).
 //!
 //! [`read`] takes the manifest's text and its folder's name and answers the manifest as far as it reads, with every
 //! problem found, each naming its field and saying the fix, so a person, an agent's `check_app` and the window read
@@ -11,7 +11,8 @@
 //! use kioku_format::apps;
 //!
 //! let text = "id: example.hello\nname: Hello\nversion: 0.1.0\ndescription: Says hello.\napi: 1\n\
-//!     blocks:\n  - name: hello\n    label: Hello\n    description: A greeting.\n    entry: hello.html\n";
+//!     blocks:\n  - name: hello\n    label: Hello\n    description: A greeting.\n    entry: hello.html\n    \
+//!     examples: [\"```example.hello.hello@1\\ntext: Hi\\n```\\n\"]\n";
 //! let (manifest, problems) = apps::read(text, "example.hello");
 //! assert!(problems.is_empty(), "{problems:?}");
 //! assert_eq!(manifest.unwrap().blocks[0].name, "hello");

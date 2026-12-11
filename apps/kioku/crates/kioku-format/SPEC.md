@@ -20,7 +20,7 @@ This is the normative spec of a Kioku workspace: a folder of pages and databases
 - A workspace is a folder, usually a git repository. Its `kioku.yaml` at the root is the workspace's manifest: its format's version (section 9) and the settings its people share (section 11). A workspace without one is in version 1 and has no settings.
 - A page is a UTF-8 file whose name ends in `.md`, in any letter case. Its body is by the body spec.
 - A file or folder whose name starts with `.` isn't part of the workspace.
-- The root folder `.kioku/` is reserved for files a later version shares with the workspace, such as plugins and themes, never one person's state. Kioku creates nothing there yet.
+- The root folder `.kioku/` is reserved for files the workspace shares beyond its pages, never one person's state. `.kioku/apps/<id>/` holds the workspace's apps (section 12); the rest of `.kioku/` is reserved for a later version, such as themes.
 - **Subpages.** A page's subpages, databases and attachments live in the folder of its file name, `garden-plan/` beside `garden-plan.md`.
 - **A folder that is both.** A folder holding a `database.yaml` is a database. A page beside it with the same name is that database's page, shown with it, and has no subpages of its own.
 - **Moves.** Moving or renaming a page's file, or any folder, moves the folder of its name with it and rewrites every path that passes through it: page links and embeds (section 8), Markdown links, media and file blocks, `icon`, `cover` and paths in fenced blocks, views' `database`, the parent's `order` and `favorites` in `kioku.yaml`. It also rewrites the moved page's own relative paths that lead outside it.
@@ -480,7 +480,7 @@ Writes: links to `ana.md`, `van/wiring.md` and `q1-plan.md`
 The body spec reserves the names inside a body. In the workspace:
 
 - **Files:** `kioku.yaml` at the root, and `database.yaml` in a folder.
-- **Folders:** `.kioku/` at the root (section 2), and `_templates` in a database's folder.
+- **Folders:** `.kioku/` at the root (section 2), with `.kioku/apps/` for apps (section 12), and `_templates` in a database's folder.
 - **Names starting with `_`,** of any file or folder: a slug never starts with one, so a name a later version gives a file of its own clashes with no page.
 - **Frontmatter:** the page's own keys `title`, `icon`, `cover`, `cover_position`, `order`, `created`, `full_width`, `locked` and `aliases`, and every key starting with `$`, with which a later version's new keys start, so no property's name does.
 
@@ -507,4 +507,43 @@ properties:
   - name: Mood
     type: select
     options: [Good, Okay, { name: Bad, color: red }]
+```
+
+## 12. Apps
+
+An app adds blocks to pages and layouts to databases' views. Each app is a folder `.kioku/apps/<id>/`, shared with the workspace like its pages, holding its manifest `app.yaml` and the files its blocks and views show, such as HTML, scripts, styles and images. `crates/kioku-format/schemas/app.json` describes the manifest.
+
+- **Id.** `<id>` is an identity as a block's (body spec section 9.2), `owner.name`, without a version, and is the manifest's `id:`.
+- **Manifest.** `id`, `name`, `version` (the app's own, free text), `description` and `api`, the host API it was written for, `1`; optionally `icon` and `author`. `databases:` maps a key to a shape of database the app works with: its `label`, `description` and the property types such a database has. `blocks:` and `views:` list what it adds, each with a `name`, a `label` and its `entry`, the page it shows, relative to the app's folder; a block also has a `description` and `examples`, whole blocks as a page holds them. `permissions:` lists what it may do, each with a `reason`: `database: <key>` with `can:` some of `read`, `update` and `create`, or `network: <origin>`, such as `https://api.example.com` or `https://*.example.com`.
+- **Blocks.** An app's block is a fenced block whose identity is `<id>.<name>@<version>` (body spec section 9), and whose body is YAML: its own data, and `database:`, the folder of the database a person connected it to.
+- **Views.** A database's view whose `type:` is `<id>.<name>` (section 7.5) shows in the app's layout; a reader without the app shows it as a table and keeps the `type:`.
+- **Approval.** What a person allows an app belongs to their device, never to the workspace.
+
+```yaml
+id: example.habits
+name: Habits
+version: 0.1.0
+description: A habit's days as a heatmap.
+api: 1
+databases:
+  days:
+    label: Daily log
+    properties: [date, checkbox]
+blocks:
+  - name: heatmap
+    label: Habit heatmap
+    description: A habit's days in the last weeks.
+    entry: heatmap.html
+    database: days
+    examples:
+      - "```example.habits.heatmap@1\ndatabase: habits/days\nhabit: Read\n```\n"
+views:
+  - name: year
+    label: Year
+    entry: year.html
+    database: days
+permissions:
+  - database: days
+    can: [read, update]
+    reason: Shows the days and checks one off.
 ```

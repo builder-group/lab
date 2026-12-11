@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kioku app.yaml",
+  "description": "An app's manifest, `.kioku/apps/<id>/app.yaml`: what the app is, the blocks and views it adds, the databases it\nworks with and what it may do",
+  "type": "object",
+  "properties": {
+    "api": {
+      "description": "The host API it was written for",
+      "type": "integer",
+      "format": "uint32",
+      "maximum": 1,
+      "minimum": 1
+    },
+    "author": {
+      "description": "Who made it",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AppBlockEntry"
+      }
+    },
+    "databases": {
+      "description": "The shapes of database a person connects it to, by the key blocks, views and permissions name them by",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/AppDatabase"
+      }
+    },
+    "description": {
+      "description": "What it does, in a sentence",
+      "type": "string"
+    },
+    "icon": {
+      "description": "A name from the editor's icon set",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "id": {
+      "description": "`owner.name`, the name of the app's folder, such as `example.habits`",
+      "type": "string",
+      "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$"
+    },
+    "name": {
+      "description": "What a person calls it",
+      "type": "string"
+    },
+    "permissions": {
+      "description": "What it may do, each with a reason the person reads before allowing it",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AppPermission"
+      }
+    },
+    "version": {
+      "description": "The app's own version, such as `0.1.0`",
+      "type": "string"
+    },
+    "views": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AppViewEntry"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "version",
+    "description",
+    "api"
+  ],
+  "$defs": {
+    "AppAccess": {
+      "type": "string",
+      "enum": [
+        "read",
+        "update",
+        "create"
+      ]
+    },
+    "AppBlockEntry": {
+      "description": "A block the app adds to pages, ` ```<app id>.<name>@<version> `",
+      "type": "object",
+      "properties": {
+        "database": {
+          "description": "The database key it reads, see `databases`",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "entry": {
+          "description": "The page the block shows, relative to the app's folder",
+          "type": "string"
+        },
+        "examples": {
+          "description": "Whole blocks as a page holds them, fence and body, which agents copy",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "height": {
+          "description": "Its height in pixels before its page says its own",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "maximum": 2000,
+          "minimum": 24
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "keywords": {
+          "description": "More words the slash menu finds it by",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "label": {
+          "description": "What the slash menu shows",
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "version": {
+          "description": "The version of its body, which its fence names",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "label",
+        "description",
+        "entry"
+      ]
+    },
+    "AppDatabase": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "description": "What a person calls it",
+          "type": "string"
+        },
+        "properties": {
+          "description": "The property types a database needs at least one of each, such as `date` and `checkbox`",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PropertyKind"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "label"
+      ]
+    },
+    "AppPermission": {
+      "description": "A permission: a database's rows, or a web origin",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "can": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/AppAccess"
+              }
+            },
+            "database": {
+              "description": "The database key, see `databases`",
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "database",
+            "can",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "network": {
+              "description": "An origin, `https://api.example.com`, or a subdomain wildcard, `https://*.example.com`",
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "network",
+            "reason"
+          ]
+        }
+      ]
+    },
+    "AppViewEntry": {
+      "description": "A layout the app adds to databases' views, a view's `type: <app id>.<name>`",
+      "type": "object",
+      "properties": {
+        "database": {
+          "description": "The database key its rows are of, see `databases`",
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "entry": {
+          "description": "The page the view shows, relative to the app's folder",
+          "type": "string"
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "label",
+        "entry",
+        "database"
+      ]
+    },
+    "PropertyKind": {
+      "type": "string",
+      "enum": [
+        "text",
+        "number",
+        "select",
+        "multi_select",
+        "status",
+        "date",
+        "checkbox",
+        "url",
+        "email",
+        "phone",
+        "files",
+        "created",
+        "edited",
+        "relation",
+        "rollup",
+        "formula"
+      ]
+    }
+  }
+}

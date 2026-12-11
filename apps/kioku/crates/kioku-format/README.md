@@ -44,9 +44,10 @@ The `specta` feature derives `serde::Serialize`, `serde::Deserialize` and `spect
 - **Dates** (`dates`): a date property's value, a day, a day and time or a range of either, as every writer writes and every reader reads it.
 - **Databases** (`database`): the words `database.yaml` takes, such as a property's type, an option's color or a repeat's period, its keys, its title, the color each option shows in, and the writer of new entries in the style people write by hand.
 - **Templates** (`template`): a template's variables, `{{date}}`, and its frontmatter read and changed with them in it.
+- **Apps** (`apps`): an app's manifest, `app.yaml`, read with each problem and its fix, the permissions it asks for as words, the web origins it may reach, and an app block's YAML body read and written.
 - **Layout and order** (`layout`, `order`): the names of the format's own files, and a folder's `order:` list.
 
-`schemas/` holds the JSON Schemas of `database.yaml`, `kioku.yaml` and a page's view block, for editors and agents. The app writes them from the types it reads those files into, and a test fails when they are stale.
+`schemas/` holds the JSON Schemas of `database.yaml`, `kioku.yaml`, a page's view block and an app's `app.yaml`, for editors and agents. The app writes them from the types it reads those files into, and a test fails when they are stale.
 
 Errors are typed (`Refusal`, `YamlError`, `Conflict`) with a neutral `Display`; the words a person reads belong to the app.
 

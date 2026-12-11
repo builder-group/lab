@@ -1,8 +1,8 @@
-//! JSON Schemas of the format's own YAML, `database.yaml`, `kioku.yaml` and a ` ```kioku.view ` block's, made from
-//! the types below and committed in `crates/kioku-format/schemas/` as `database.json`, `workspace.json` and
-//! `view.json`, for editors and agents.
-//! They describe what Kioku writes, strictly; Kioku's readers (`database::definition`, the settings readers) stay
-//! tolerant and the authority on what a file means. A test writes them again and fails when they were stale, as the
+//! JSON Schemas of the format's own YAML, `database.yaml`, `kioku.yaml`, a ` ```kioku.view ` block's and an app's
+//! `app.yaml`, made from the types below and committed in `crates/kioku-format/schemas/` as `database.json`,
+//! `workspace.json`, `view.json` and `app.json`, for editors and agents.
+//! They describe what Kioku writes, strictly; Kioku's readers (`database::definition`, the settings readers,
+//! `kioku_format::apps`) stay tolerant and the authority on what a file means. A test writes them again and fails when they were stale, as the
 //! bindings' does, and reads the tour's and the playground's files against them.
 
 // The types exist for their schema: only serde and schemars read their fields
@@ -289,6 +289,118 @@ struct LinkedView {
     show_title: Option<bool>,
 }
 
+/// An app's manifest, `.kioku/apps/<id>/app.yaml`: what the app is, the blocks and views it adds, the databases it
+/// works with and what it may do
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(title = "Kioku app.yaml")]
+pub struct AppFile {
+    /// `owner.name`, the name of the app's folder, such as `example.habits`
+    #[schemars(regex(pattern = r"^[a-z0-9-]+(\.[a-z0-9-]+)+$"))]
+    id: String,
+    /// What a person calls it
+    name: String,
+    /// The app's own version, such as `0.1.0`
+    version: String,
+    /// What it does, in a sentence
+    description: String,
+    /// A name from the editor's icon set
+    icon: Option<String>,
+    /// Who made it
+    author: Option<String>,
+    /// The host API it was written for
+    #[schemars(range(min = 1, max = 1))]
+    api: u32,
+    /// The shapes of database a person connects it to, by the key blocks, views and permissions name them by
+    #[serde(default)]
+    databases: BTreeMap<String, AppDatabase>,
+    #[serde(default)]
+    blocks: Vec<AppBlockEntry>,
+    #[serde(default)]
+    views: Vec<AppViewEntry>,
+    /// What it may do, each with a reason the person reads before allowing it
+    #[serde(default)]
+    permissions: Vec<AppPermission>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct AppDatabase {
+    /// What a person calls it
+    label: String,
+    description: Option<String>,
+    /// The property types a database needs at least one of each, such as `date` and `checkbox`
+    #[serde(default)]
+    properties: Vec<PropertyKind>,
+}
+
+/// A block the app adds to pages, ` ```<app id>.<name>@<version> `
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct AppBlockEntry {
+    #[schemars(regex(pattern = r"^[a-z0-9-]+$"))]
+    name: String,
+    /// The version of its body, which its fence names
+    #[schemars(range(min = 1))]
+    version: Option<u32>,
+    /// What the slash menu shows
+    label: String,
+    description: String,
+    icon: Option<String>,
+    /// More words the slash menu finds it by
+    keywords: Option<Vec<String>>,
+    /// The page the block shows, relative to the app's folder
+    entry: String,
+    /// The database key it reads, see `databases`
+    database: Option<String>,
+    /// Its height in pixels before its page says its own
+    #[schemars(range(min = 24, max = 2000))]
+    height: Option<u32>,
+    /// Whole blocks as a page holds them, fence and body, which agents copy
+    #[serde(default)]
+    examples: Vec<String>,
+}
+
+/// A layout the app adds to databases' views, a view's `type: <app id>.<name>`
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct AppViewEntry {
+    #[schemars(regex(pattern = r"^[a-z0-9-]+$"))]
+    name: String,
+    label: String,
+    description: Option<String>,
+    icon: Option<String>,
+    /// The page the view shows, relative to the app's folder
+    entry: String,
+    /// The database key its rows are of, see `databases`
+    database: String,
+}
+
+/// A permission: a database's rows, or a web origin
+#[derive(Deserialize, JsonSchema)]
+#[serde(untagged)]
+enum AppPermission {
+    Database {
+        /// The database key, see `databases`
+        database: String,
+        can: Vec<AppAccess>,
+        reason: String,
+    },
+    Network {
+        /// An origin, `https://api.example.com`, or a subdomain wildcard, `https://*.example.com`
+        network: String,
+        reason: String,
+    },
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum AppAccess {
+    Read,
+    Update,
+    Create,
+}
+
 /// A schema's `View`, whose `database` only a view block's views have, and have to
 fn with_views(schema: schemars::Schema, is_block: bool) -> schemars::Schema {
     let mut json = schema.to_value();
@@ -321,6 +433,7 @@ fn schemas() -> Vec<(&'static str, String)> {
             json(with_views(schemars::schema_for!(ViewBlock), true)),
         ),
         ("workspace.json", json(schemars::schema_for!(SettingsFile))),
+        ("app.json", json(schemars::schema_for!(AppFile))),
     ];
 }
 
@@ -404,6 +517,15 @@ mod tests {
             files(&root, "kioku.yaml", &mut found);
             for (path, json) in found {
                 let read = serde_json::from_value::<SettingsFile>(json);
+                assert!(read.is_ok(), "{path}: {:?}", read.err());
+            }
+            let mut found = Vec::new();
+            let apps = root.join(kioku_format::apps::APPS_FOLDER);
+            if apps.is_dir() {
+                files(&apps, kioku_format::apps::MANIFEST, &mut found);
+            }
+            for (path, json) in found {
+                let read = serde_json::from_value::<AppFile>(json);
                 assert!(read.is_ok(), "{path}: {:?}", read.err());
             }
             let mut found = Vec::new();
