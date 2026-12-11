@@ -69,6 +69,14 @@
             "type": "paragraph"
           },
           {
+            "content": [],
+            "span": [
+              196,
+              196
+            ],
+            "type": "paragraph"
+          },
+          {
             "info": "kioku.view",
             "name": "kioku.view",
             "source": [
@@ -89,7 +97,7 @@
           "kind": "bullet",
           "span": [
             166,
-            431
+            302
           ],
           "tight": false
         },
@@ -102,6 +110,14 @@
           302
         ],
         "type": "item"
+      },
+      {
+        "content": [],
+        "span": [
+          308,
+          308
+        ],
+        "type": "paragraph"
       },
       {
         "children": [
@@ -301,7 +317,7 @@
           "delimiter": "-",
           "kind": "bullet",
           "span": [
-            166,
+            309,
             431
           ],
           "tight": false

@@ -138,6 +138,20 @@ A container inside another has fewer colons than the one around it, as a code fe
 
 **Cost.** Elsewhere an embed shows as its brackets, so the page doesn't hold what it shows.
 
+## An empty line is a blank line
+
+One blank line separates two blocks, and each more is a line left empty for room.
+
+**Why.** It is what people already type to leave room, and it is quiet: in a plain text editor the page has the same room, and every app reads the same blocks. Other apps lose only the room.
+
+**Turned down.**
+
+- _`<br>`, `&nbsp;` or a `\` on a line of its own._ Each shows in every app, some as text, and reads as noise in the file.
+- _A `:::space` block._ Two lines of syntax, shown elsewhere as text, for nothing.
+- _Dropping them._ People leave lines empty to set a page's parts apart, and one that goes when the page is reopened reads as lost work.
+
+**Cost.** A page from elsewhere with two blank lines in a row shows room its author may not have meant. An empty line between two items makes two lists of one, where other apps see a single one.
+
 ## An edit changes what was edited
 
 A writer keeps the bytes of everything else.

@@ -5,7 +5,7 @@
 //! A line break goes out of every mark, so it ends the line rather than standing between a mark's delimiters.
 
 use super::index::Index;
-use crate::ast::{Attr, Span};
+use crate::ast::{Attr, InlineKind, Span};
 use crate::edit::{EditInline, EditInlineKind, EditInlineNode};
 
 /// `content` with the line breaks and spaces its marks can't hold at their edges beside them, in the same order
@@ -104,6 +104,34 @@ fn take(
         taken.reverse();
     }
     taken
+}
+
+/// Whether a node writes nothing in a paragraph of its own: a line break, or text of only spaces, marked or not
+pub(super) fn is_blank(node: &EditInline, ix: &Index) -> bool {
+    let is_space = |text: &str| text.trim_matches([' ', '\t', '\n', '\r']).is_empty();
+    let node = match node {
+        EditInline::Keep(keep) => {
+            let kept = ix.inline(keep.span).map(|inline| &inline.node.kind);
+            return match kept {
+                Some(InlineKind::SoftBreak | InlineKind::LineBreak) => true,
+                Some(InlineKind::Text { text }) => is_space(text),
+                _ => false,
+            };
+        }
+        EditInline::Node(node) => &node.kind,
+    };
+    match node {
+        EditInlineKind::SoftBreak | EditInlineKind::LineBreak => true,
+        EditInlineKind::Text { text } => is_space(text),
+        EditInlineKind::Emph { children }
+        | EditInlineKind::Strong { children }
+        | EditInlineKind::Strike { children }
+        | EditInlineKind::Highlight { children }
+        | EditInlineKind::Span { children, .. } => {
+            !holds_spaces(node) && !children.is_empty() && children.iter().all(|n| is_blank(n, ix))
+        }
+        _ => false,
+    }
 }
 
 fn text_node(span: Option<Span>, text: &str) -> EditInline {

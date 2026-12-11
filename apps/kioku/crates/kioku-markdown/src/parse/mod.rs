@@ -8,9 +8,8 @@
 //! - the inline forms comrak doesn't know, in `inline.rs`, and the reserved forms and the leading title heading, in
 //!   `compat.rs`
 //!
-//! Link reference definitions are the one exception: comrak keeps no node for them, so the lines between blocks
-//! are scanned for them, see [`Ctx::definitions`]. The scan only labels lines comrak already consumed and moves no
-//! block's boundary.
+//! comrak keeps no node for two things, which are read from the lines between its blocks: link reference definitions,
+//! see [`Ctx::definitions`], and empty lines, see [`Ctx::with_empty_lines`]. Neither moves a block's boundary.
 
 mod compat;
 mod inline;
@@ -292,7 +291,7 @@ impl<'t> Ctx<'t> {
         let body = frontmatter
             .as_ref()
             .map_or(0, |f| self.line_of(f.body(self.text).max(1) - 1) + 1);
-        let blocks = self.blocks(root, &Chain::default(), (body, self.lines.len()));
+        let blocks = self.blocks(root, &Chain::default(), (body, self.lines.len()), true);
         let leading_heading = compat::leading_heading(&blocks);
         Document {
             frontmatter,
@@ -303,12 +302,13 @@ impl<'t> Ctx<'t> {
 
     /// The blocks inside a container, with each list's items in its place. `region` is the lines its blocks stand
     /// on, from the first to the one after the last, where the link reference definitions comrak reads without a
-    /// node are found.
+    /// node are found. `starts_empty` when empty lines may stand before the first, as in a page or a container.
     fn blocks<'a>(
         &self,
         parent: &'a AstNode<'a>,
         chain: &Chain,
         region: (usize, usize),
+        starts_empty: bool,
     ) -> Vec<Block> {
         let mut out: Vec<Block> = Vec::new();
         // An item's or quote's first line carries its marker before its blocks. A to-do's holds no definition, as
@@ -398,7 +398,112 @@ impl<'t> Ctx<'t> {
         if let Some(from) = gap {
             self.definitions(from, region.1, chain, head && from == region.0, &mut out);
         }
+        let is_item = matches!(
+            parent.data.borrow().value,
+            NodeValue::Item(_) | NodeValue::TaskItem(_)
+        );
+        self.with_empty_lines(out, chain, starts_empty.then_some(region.0), is_item)
+    }
+
+    /// `blocks`, siblings in a container, with its empty lines among them (the spec's section 2.2): of the blank
+    /// lines right before a block, the first is the separator and each more is an empty paragraph, when nothing but
+    /// blank lines stands between the block and the one before it. Those before the first count from line `first`,
+    /// none without one. An empty line between two items parts their list.
+    fn with_empty_lines(
+        &self,
+        blocks: Vec<Block>,
+        chain: &Chain,
+        first: Option<usize>,
+        is_item: bool,
+    ) -> Vec<Block> {
+        let mut out = Vec::with_capacity(blocks.len());
+        // The line after the block before
+        let mut after = first;
+        let mut parts_list = false;
+        for block in blocks {
+            let line = self.line_of(block.span.start);
+            let last = self.line_of(block.span.end.saturating_sub(1).max(block.span.start));
+            if let Some(after) = after {
+                let blank = (after..line)
+                    .rev()
+                    .take_while(|&line| self.is_blank(line, chain))
+                    .count();
+                if blank == line.saturating_sub(after) {
+                    out.extend((after + 1..line).map(|line| {
+                        let end = self.content_end(line);
+                        Block {
+                            span: Span::new(end, end),
+                            kind: BlockKind::Paragraph {
+                                content: Vec::new(),
+                                attrs: None,
+                                anchor: None,
+                            },
+                        }
+                    }));
+                    parts_list |= blank > 1 && matches!(block.kind, BlockKind::Item { .. });
+                }
+            }
+            // An item of only definitions so far reads as an empty one, which an empty line ends
+            let is_head = is_item && after.is_none();
+            if !(is_head && matches!(block.kind, BlockKind::Definition { .. })) {
+                after = Some(last + 1);
+            }
+            out.push(block);
+        }
+        if parts_list {
+            self.part_lists(&mut out);
+        }
         out
+    }
+
+    /// Whether a line of a container's is blank, behind the container's prefixes
+    fn is_blank(&self, line: usize, chain: &Chain) -> bool {
+        let start = self.lines[line];
+        let mut body = &self.text[start..self.content_end(line)];
+        if line == 0 {
+            body = body.trim_start_matches('\u{feff}');
+        }
+        let stripped = layout::strip(body, chain, false);
+        body[stripped.pos.min(body.len())..]
+            .trim_matches([' ', '\t'])
+            .is_empty()
+    }
+
+    /// Gives the items of each list that empty lines part a list of their own
+    fn part_lists(&self, blocks: &mut [Block]) {
+        let list_of = |block: &Block| match &block.kind {
+            BlockKind::Item { list, .. } => Some(list.span),
+            _ => None,
+        };
+        for part in blocks.chunk_by_mut(|a, b| list_of(a) == list_of(b)) {
+            let span = Span::new(part[0].span.start, part[part.len() - 1].span.end);
+            if list_of(&part[0]).is_none_or(|list| list == span) {
+                continue;
+            }
+            let first = match &part[0].kind {
+                BlockKind::Item { number, .. } => *number,
+                _ => None,
+            };
+            let is_tight = self.is_tight(part);
+            for block in part {
+                if let BlockKind::Item { list, .. } = &mut block.kind {
+                    list.span = span;
+                    list.start = first;
+                    list.tight = is_tight;
+                }
+            }
+        }
+    }
+
+    /// Whether no blank line stands between a list's items or between the blocks of one
+    fn is_tight(&self, items: &[Block]) -> bool {
+        let no_blank = |blocks: &[Block]| {
+            blocks.windows(2).all(|pair| {
+                self.line_of(pair[1].span.start)
+                    <= self.line_of(pair[0].span.end.saturating_sub(1).max(pair[0].span.start)) + 1
+            })
+        };
+        no_blank(items) && items.iter().all(|item| no_blank(item.children()))
     }
 
     /// Link reference definitions in lines `from..to`, which comrak reads without a node: each from a line starting
@@ -496,7 +601,7 @@ impl<'t> Ctx<'t> {
     ) -> Block {
         let first = self.line_of(span.start);
         let region_end = closer.map_or(parent_end, |(line, _)| line);
-        let children = self.blocks(node, chain, (first + 1, region_end));
+        let children = self.blocks(node, chain, (first + 1, region_end), true);
         let head = self.container_head(span.start);
         let end = match (closer, children.last()) {
             (Some((_, close)), _) => close.end,
@@ -572,6 +677,7 @@ impl<'t> Ctx<'t> {
             node,
             &chain.with(Seg::Space(layout.lead + layout.indent)),
             self.region(span, 0),
+            false,
         );
         let (attrs, anchor) = hoist(&mut children);
         let kind = BlockKind::Item {
@@ -689,7 +795,8 @@ impl<'t> Ctx<'t> {
             }
             NodeValue::BlockQuote => {
                 drop(data);
-                let mut children = self.blocks(node, &chain.with(Seg::Quote), self.region(span, 0));
+                let chain = chain.with(Seg::Quote);
+                let mut children = self.blocks(node, &chain, self.region(span, 0), false);
                 let (attrs, anchor) = hoist(&mut children);
                 BlockKind::Quote {
                     attrs,
@@ -927,7 +1034,7 @@ impl<'t> Ctx<'t> {
         }
         // The callout's first line is its title's
         let span = self.block_span(node.data.borrow().sourcepos);
-        let children = self.blocks(node, chain, self.region(span, 1));
+        let children = self.blocks(node, chain, self.region(span, 1), false);
         // A blank line between the first line and the first block says the callout's own line is empty
         if let (None, Some(first)) = (&title, children.first()) {
             let line_end = layout::line_end(self.text, span.start);

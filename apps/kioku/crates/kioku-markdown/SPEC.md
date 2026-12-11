@@ -72,6 +72,76 @@ What is above an app's level it keeps as written and shows as text or code, as i
   - of a list, or of an item: none in a tight list, one blank line in a loose one (section 3)
   - of a table: none
   - Section 9.5 adds the rule for a container's own lines.
+- **Empty lines.** A line left empty between two blocks, for room, is an empty paragraph. Of the blank lines between two blocks, the first is their separator and each more is an empty line. A line holding only spaces or tabs after its line prefixes is blank.
+  - A page and a container may start with empty lines: the first blank line after the frontmatter, the page's start or the opening line means nothing, and each more is one.
+  - Blank lines between a list's items, beyond one, end the list: the items after them are a list of their own, with its own start number.
+  - Blank lines at the start of an item, a quote or a callout (section 5.1), and at the end of a page or any holder, mean nothing. A writer writes no empty line there.
+  - An empty line takes no attributes and no anchor.
+
+<a id="ex-empty-lines"></a>
+
+```md
+The first day is for arriving.
+
+
+The second starts early:
+
+- Tent
+- Stove
+
+
+- Passport
+
+:::toggle If it rains
+
+
+The museum.
+
+
+The café.
+
+:::
+```
+
+A list that starts over after an empty line, and one in a quote:
+
+<a id="ex-empty-lines-lists"></a>
+
+```md
+1. Lisbon
+2. Porto
+
+
+1. Faro
+
+> - Ferry
+>
+>
+> Book it early.
+```
+
+Blank lines that aren't empty lines:
+
+<a id="read-empty-lines-ends"></a>
+
+```md
+:::toggle Plan
+
+Trains.
+
+
+:::
+
+>
+>
+> Book them early.
+>
+>
+```
+
+Tree: `toggle "Plan" [paragraph], quote [paragraph]`
+
+**Elsewhere.** GitHub and Obsidian's reading view show the blocks without the room, and the items around an empty line as one loose list, counted on from its first number.
 
 ## 3. The base: CommonMark and GFM
 
@@ -1061,7 +1131,7 @@ For programs that change pages. Reading or writing a page takes none of it.
 
 - **A changed block** is one whose own text changed: a leaf's text, or a holder's own lines, such as an item's marker, a callout's first line or a container's opening and closing lines. A holder whose blocks changed hasn't changed itself.
 - A writer that changes a page:
-  1. keeps the bytes of every unchanged block and of the separators next to it. A new block takes the separator its siblings use, and deleting a block keeps the separator before it, or after it when it is first.
+  1. keeps the bytes of every unchanged block and of the separators next to it. A new block takes the separator its siblings use, and deleting a block keeps the separator before it, or after it when it is first. Deleting an empty line deletes exactly its line.
   2. moves a block with its bytes, changing only its line prefixes, such as `> ` or an item's indent. An item that moves into another list takes that list's marker.
   3. writes a changed or new block in the forms its siblings and parent use, such as their bullet character, number delimiter and indent, and in canonical form where they don't decide. So an edited item of a `*` list stays `*`, and an edited callout of an unknown kind keeps its kind. In a changed leaf, the source of each inline construct the edit didn't touch is kept, and only new or edited ones take canonical form. An edited paragraph keeps its line breaks, and new text is one line per paragraph. A changed or new table row has no padding.
   4. keeps numbered items' numbers as written, except as follows. The first item's number is the list's start, and a reader counts from it. A new or moved item takes one more than the item before it, or the start when it goes first. Deleting or moving the first item gives the new first item the start. In a list whose items all have one number, a new item takes it too.

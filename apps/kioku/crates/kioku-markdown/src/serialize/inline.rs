@@ -1233,12 +1233,12 @@ pub(super) fn table(
         let children = cells
             .iter()
             .map(|&span| Placed {
-                span: cell_span(&w.out, span),
+                span: Some(cell_span(&w.out, span)),
                 children: Vec::new(),
             })
             .collect();
         placed.push(Placed {
-            span: Span::new(row_start, w.out.len()),
+            span: Some(Span::new(row_start, w.out.len())),
             children,
         });
         prev = here;
