@@ -29,8 +29,9 @@
  * The list family, `data-list`: bulleted, numbered and to-do items and toggles pad 1px toward a neighbor of the
  * family instead of 6px, as Notion's do, so consecutive items sit 30px apart, a nested item 30px under its parent's
  * line, and a run of them keeps 6px against the blocks around it. An item whose nested items show ends with its last
- * one, whose bottom pads for both: 1px when the item after the holder is of the family, else 6px. A colored one keeps
- * its own 1px too, so its color ends a thin line short of the next one's, as without nested items.
+ * one, whose bottom pads for both: 1px when the item after the holder is of the family, else 6px. A colored one pads
+ * its own bottom, outside its color, as without nested items, and its last one 1px inside it, so its color is as tall
+ * whatever comes after it.
  */
 .kioku-kernel [data-list]:has(+ [data-list]),
 .kioku-kernel [data-list]:has(+ [data-list]) .kk-group > [data-list]:last-child {
@@ -50,6 +51,22 @@
 		> .kk-content > .kk-group > [data-list]:last-child
 	) {
 	--kk-room-bottom: 0px;
+}
+
+.kioku-kernel [data-list][data-background][data-nested]:not(:has(+ [data-list])) {
+	--kk-room-bottom: 6px;
+}
+
+.kioku-kernel [data-list][data-background] > .kk-content > .kk-group > [data-list]:last-child,
+.kioku-kernel
+	[data-list][data-background]
+	> .kk-content
+	> .kk-group
+	> [data-list]:last-child
+	> .kk-content
+	> .kk-group
+	> [data-list]:last-child {
+	--kk-room-bottom: 1px;
 }
 
 /*
