@@ -325,7 +325,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			focus: (at, typed, isCaretBefore) => editor.focus(at, typed, isCaretBefore),
 			caret: () => editor.caret(),
 			settle: () => editor.settle(),
-			receive: (text, written) => editor.receive(text, written),
+			receive: (text, written, isOutside) => editor.receive(text, written, { isOutside }),
 			outline: () => editor.outline(),
 			onOutlineChange: (listener) => editor.onOutlineChange(listener),
 			headingElement: (index) => editor.headingElement(index),
@@ -515,7 +515,7 @@ export interface TKernelEditorHandle {
 	/** Waits until the changes typed so far are saved, as a flush before the page closes needs */
 	settle: () => Promise<void>;
 	/** Takes the page's text from disk without remounting, see `KernelEditorCx.receive` */
-	receive: (text: string, written?: string | null) => Promise<TReceived>;
+	receive: (text: string, written?: string | null, isOutside?: boolean) => Promise<TReceived>;
 	/** The page's headings as typed, the same array while none changes, see `KernelEditorCx.outline` */
 	outline: () => readonly TOutlineHeading[];
 	/** Calls `listener` after every change of `outline`; returns what stops it */

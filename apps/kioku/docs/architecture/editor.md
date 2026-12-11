@@ -45,7 +45,7 @@ An agent's write, another app's or git's reaches the open page as a `FilesChange
 - An empty line the file doesn't hold, one at the end of the page or of a block ([empty lines](../../crates/kioku-markdown/SPEC.md#22-the-block-tree)), is the editor's alone, a block the person made since, so it stays where it is.
 - Where the new text only gave a block the person is typing in an anchor, the block keeps the typing and takes the new reading's origin, so the next save writes both. Rust gives anchors with the page's saves held (`holdSaves`) from when it takes the block's place until the editor took what it wrote, since a save in between would merge the typing over the anchor's line.
 
-While an IME composes, the text waits, for up to a minute. ⌘Z undoes only the person's typing, never an agent's or another app's, whose change is taken back through review's Discard. An outside change applied to an open page tints the blocks it brought for a moment, unless it brought many, as a rewrite or a pull does.
+While an IME composes, the text waits, for up to a minute. ⌘Z undoes only the person's typing, never an agent's or another app's, whose change is taken back through review's Discard. A change from outside the app, applied to an open page, tints the blocks it brought for a moment, unless it brought many, as a rewrite or a pull does. A rename of the person's own that rewrites links here tints nothing.
 
 ## Text mode
 

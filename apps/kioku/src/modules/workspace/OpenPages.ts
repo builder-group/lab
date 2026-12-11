@@ -72,13 +72,13 @@ export class OpenPages {
 	/**
 	 * Has the open pages whose file one of `paths` names read it again, but `by`, whose own write it was; `''` names
 	 * every file. `WorkspaceCx` calls it after its writes and outside changes, and `RepeatsCx` for the pages a run of
-	 * repeats made.
+	 * repeats made. A change from outside the app, `isOutside`, shows for a moment where it arrives.
 	 */
-	reload(paths: readonly string[], by: PageCx | null = null): void {
+	reload(paths: readonly string[], by: PageCx | null = null, isOutside = false): void {
 		for (const page of this.$pages.get()) {
 			const path = page.path;
 			if (page !== by && paths.some((p) => p === '' || p === path || path.startsWith(`${p}/`))) {
-				page.reload();
+				page.reload(isOutside);
 			}
 		}
 	}

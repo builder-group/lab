@@ -635,10 +635,9 @@ test.describe('text formatting', () => {
 			targets.filter({ hasText: /^Page$/ })
 		);
 
-		// The page goes last in this page's order, as any page made in the window does
+		// Alone in this page, the new one needs no order
 		await expectPage(workspace, 'content.md', {
 			title: 'Content',
-			properties: { order: ['seeds'] },
 			body: '[[content/seeds]]\n\nAfter\n'
 		});
 		await expect
