@@ -1168,7 +1168,6 @@ fn the_report_counts_each_thing_that_isnt_as_in_notion() {
 ### Pages
 
 - Captions of code, left out: 1
-- Empty lines, left out: 1
 - Mentions in titles and text properties of pages that weren't imported, now text: 1
 - Pages and databases now at the top, since the page they are in wasn't imported: 1
 
@@ -1249,5 +1248,35 @@ fn keeps_each_line_break_of_a_paragraph_also_before_and_inside_a_bold_run() {
     assert_eq!(
         text,
         "Goal: a quiet garden\\\n**Today:** sow the beans\\\n**This week:**\\\nweed\n"
+    );
+}
+
+#[test]
+fn keeps_the_empty_lines_between_blocks_without_their_color() {
+    let block = |kind: &str, text: &str, color: &str| {
+        let rich = match text {
+            "" => json!([]),
+            _ => json!([run(text, false, false, "default")]),
+        };
+        json!({ "type": kind, kind: { "rich_text": rich, "color": color } })
+    };
+    let list = [
+        block("paragraph", "Beans", "default"),
+        block("paragraph", "", "red"),
+        block("paragraph", " ", "default"),
+        block("numbered_list_item", "Dig", "default"),
+        block("paragraph", "", "default"),
+        block("numbered_list_item", "Sow", "default"),
+        block("paragraph", "", "default"),
+    ];
+
+    let edit = kioku_markdown::EditDocument {
+        frontmatter: None,
+        blocks: blocks::blocks(&mut Plain, &list),
+    };
+
+    assert_eq!(
+        kioku_markdown::serialize(&edit, "").unwrap().text,
+        "Beans\n\n\n\n1. Dig\n\n\n1. Sow\n"
     );
 }

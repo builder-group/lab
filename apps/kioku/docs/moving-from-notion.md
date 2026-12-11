@@ -55,7 +55,7 @@ And Kioku has no place for:
 - form, chart, map and dashboard views, also as a linked view's tab; the report counts them
 - grouping a date by week or month, grouping a status by its groups, and a gallery's sub-groups: views group by each value instead, or a gallery by its groups alone, and say so in a YAML comment above the view
 - a board's card preview, a gallery's Fit image and frozen columns: a YAML comment above the view names each
-- descriptions of databases, properties and options, formatting and links to the web in a text property, and empty lines
+- descriptions of databases, properties and options, and formatting and links to the web in a text property
 - filters on people whose name no row shows or by when rows were made or edited, Notion's other conditions Kioku's filters don't have, and sorts by created or edited time in a database without a property keeping those times: a YAML comment above the view names each, and the report counts them. A condition of an "or" filter Kioku can't say is left out while the others stay, so such a view shows fewer rows than Notion's until the condition is set again
 - formulas using what Kioku's formulas don't have, such as `formatNumber` or `id`, rollups with functions Kioku doesn't have, such as `median`, and created and edited times: they keep the values they had as plain properties, and the report names each
 - people, which become a multi-select of names, created-by, ID and place properties, which become text, and buttons and verification, which are left out

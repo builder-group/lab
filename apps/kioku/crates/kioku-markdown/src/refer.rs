@@ -54,11 +54,11 @@ pub fn anchor_of(block: &Block) -> Option<&Anchor> {
 }
 
 /// Whether a writer may give the block an anchor: every block with a lead line but a table, a divider, a block
-/// equation, an embed block, indented code and the blocks only kept
+/// equation, an embed block, an empty line, indented code and the blocks only kept
 #[must_use]
 pub fn takes_anchor(block: &Block) -> bool {
     match &block.kind {
-        BlockKind::Paragraph { .. } => embed_of(block).is_none(),
+        BlockKind::Paragraph { .. } => embed_of(block).is_none() && !block.is_empty_line(),
         BlockKind::Code { fenced, .. } => *fenced,
         BlockKind::Heading { .. }
         | BlockKind::Item { .. }
@@ -576,8 +576,10 @@ pub fn replaced_by(text: &str, block: Span, markdown: &str) -> Result<String> {
         return Err(BlockEditError::UnclosedEnd);
     }
     block_at(&own.blocks, block).ok_or(BlockEditError::NoBlock(block))?;
+    // The page's last line may be spaces, a blank line more between its blocks and these
     let added: Vec<EditBlock> = document.blocks[count..]
         .iter()
+        .skip_while(|block| block.is_empty_line())
         .map(EditBlock::keep)
         .collect();
     let blocks = replaced(&document.blocks[..count], block, block, &mut |_| {

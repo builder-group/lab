@@ -473,11 +473,8 @@ impl<'a> Build<'a> {
         blocks.iter().any(|block| {
             let is_its_database = block["type"] == "child_database"
                 && block["id"].as_str().map(id).as_deref() == Some(database);
-            let is_empty = block["type"] == "paragraph"
-                && blocks::plain(&block["paragraph"]["rich_text"])
-                    .trim()
-                    .is_empty()
-                && block["has_children"].as_bool() != Some(true);
+            let is_empty =
+                blocks::is_empty_line(block) && block["has_children"].as_bool() != Some(true);
             !is_its_database && !is_empty
         })
     }
