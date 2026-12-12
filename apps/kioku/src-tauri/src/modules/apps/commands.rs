@@ -3,11 +3,14 @@
 //! log. Reading a block against its connected databases and which databases fit an app are the database module's.
 
 use super::fetch::{self, AppRequest, AppResponse};
+use super::jobs::{self, DueJob, JobRun};
 use super::logs::{self, AppLogEntry};
-use super::{approvals, serve, AppInfo};
+use super::package::{self, AppPackage};
+use super::{approvals, device, serve, AppInfo};
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
-use crate::modules::pages::apply::{self, Author, Done, Op};
+use crate::modules::pages::app_writes::{self, RowWrite, RowWrote, Target};
+use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op};
 use kioku_format::apps::{setting_values, write_block_body, AppSetting};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -109,17 +112,271 @@ pub fn app_frame_url(root_path: String, id: String, entry: String) -> Result<Str
     });
 }
 
-/// A request to the web the app makes through Kioku, to an origin it declares, while the person allows it
+/// A request to the web the app makes through Kioku, to an origin it declares, while the person allows it, for its
+/// job's run `run` when a job makes it, which counts against the run's limits
 #[tauri::command(async)]
 #[specta::specta]
 pub fn app_fetch(
     root_path: String,
     id: String,
     request: AppRequest,
+    run: Option<String>,
 ) -> Result<AppResponse, KiokuError> {
     let root = root(&root_path)?;
     let info = app(&root, &id)?;
-    return fetch::fetch(&info, &request);
+    return fetch::fetch(&root, &info, &request, run.as_deref());
+}
+
+/// Sets a secret of the app on this device, or clears it with `None`; only the person's typing on the app's page
+/// calls it, and nothing ever reads a value back to the window
+#[tauri::command(async)]
+#[specta::specta]
+pub fn set_app_secret(
+    root_path: String,
+    id: String,
+    name: String,
+    value: Option<String>,
+) -> Result<AppInfo, KiokuError> {
+    let root = root(&root_path)?;
+    let info = app(&root, &id)?;
+    let declared = info
+        .manifest
+        .as_ref()
+        .is_some_and(|m| m.secrets.iter().any(|s| s.name == name));
+    if !declared {
+        return Err(KiokuError::invalid(format!(
+            "{} asks for no secret {name}",
+            info.name
+        )));
+    }
+    device::change(&root, &id, |state| {
+        match value.map(|v| v.trim().to_string()) {
+            Some(value) if !value.is_empty() => {
+                state.secrets.insert(name.clone(), value);
+            }
+            _ => {
+                state.secrets.remove(&name);
+            }
+        }
+    })?;
+    super::changed(&root);
+    return app(&root, &id);
+}
+
+/// Sets up the app's job on this device: connects its database `key` to the folder `database`, which allows the app
+/// that database as a block's pick does, or sets its settings
+#[tauri::command(async)]
+#[specta::specta]
+pub fn set_up_app_job(
+    root_path: String,
+    id: String,
+    job: String,
+    database: Option<JobConnect>,
+    settings: Option<AppData>,
+) -> Result<AppInfo, KiokuError> {
+    let root = root(&root_path)?;
+    let settings = match settings.map(|s| s.0) {
+        Some(Value::Object(map)) => Some(map),
+        Some(_) => return Err(KiokuError::invalid("A job's settings are an object by key")),
+        None => None,
+    };
+    jobs::set_up(
+        &root,
+        &id,
+        &job,
+        database.map(|d| (d.key, d.folder)),
+        settings,
+    )?;
+    return app(&root, &id);
+}
+
+/// A database a job is connected to, by its key in the manifest
+#[derive(Debug, Clone, PartialEq, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct JobConnect {
+    pub key: String,
+    pub folder: String,
+}
+
+/// Turns the app's job off on this device, or on again
+#[tauri::command(async)]
+#[specta::specta]
+pub fn set_app_job_on(
+    root_path: String,
+    id: String,
+    job: String,
+    on: bool,
+) -> Result<AppInfo, KiokuError> {
+    let root = root(&root_path)?;
+    jobs::set_on(&root, &id, &job, on)?;
+    return app(&root, &id);
+}
+
+/// The jobs to run at `now`, milliseconds since 1970 by the window's clock: scheduled ones due, including those missed
+/// while Kioku was closed, once, and those an agent asked for
+#[tauri::command(async)]
+#[specta::specta]
+pub fn due_app_jobs(root_path: String, now: f64) -> Result<Vec<DueJob>, KiokuError> {
+    let root = root(&root_path)?;
+    return Ok(jobs::due(&root, now as i64));
+}
+
+/// The jobs a change of the files `paths` runs, leaving out the jobs' apps' own writes
+#[tauri::command(async)]
+#[specta::specta]
+pub fn app_jobs_for_change(
+    root_path: String,
+    paths: Vec<String>,
+) -> Result<Vec<DueJob>, KiokuError> {
+    let root = root(&root_path)?;
+    return Ok(jobs::for_change(&root, &paths));
+}
+
+/// Starts a run of the app's job, `trigger` saying what ran it: `schedule`, `change`, `manual` or `agent`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn start_app_job(
+    root_path: String,
+    id: String,
+    job: String,
+    trigger: String,
+) -> Result<JobRun, KiokuError> {
+    let root = root(&root_path)?;
+    return jobs::start(&root, &id, &job, &trigger);
+}
+
+/// Ends the run `run`, which started at `at` by the window's clock, with why it failed, or what it said it did
+#[tauri::command(async)]
+#[specta::specta]
+pub fn finish_app_job(
+    root_path: String,
+    run: String,
+    at: f64,
+    error: Option<String>,
+    message: Option<String>,
+) -> Result<(), KiokuError> {
+    let root = root(&root_path)?;
+    return jobs::finish(&root, &run, at as i64, error, message);
+}
+
+/// A write of the app's to a connected database's rows, a block's or view's, or its job's run `run`, credited to the
+/// app, see `pages::app_writes`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn app_write(
+    root_path: String,
+    id: String,
+    run: Option<String>,
+    target: Target,
+    write: RowWrite,
+) -> Result<RowWrote, KiokuError> {
+    let root = root(&root_path)?;
+    return app_writes::write(&root, &id, run.as_deref(), &target, write);
+}
+
+/// What a `.kiokuapp` file holds, for the Add app sheet: the app, and what is new beside the workspace's app of its
+/// id; a file that isn't a whole app says why. `source` is the file's path in the app, or its bytes in the browser.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_app_package(
+    root_path: String,
+    source: PackageSource,
+) -> Result<AppPackage, KiokuError> {
+    let root = root(&root_path)?;
+    let bytes = source.bytes()?;
+    return package::read(&root, &bytes).map_err(KiokuError::invalid);
+}
+
+/// Adds the app a `.kiokuapp` file holds, or updates the workspace's app of its id to it, as the person's change
+/// through the one write pipeline, and allows it on this device as it is, in one step
+#[tauri::command(async)]
+#[specta::specta]
+pub fn add_app_package(root_path: String, source: PackageSource) -> Result<AppInfo, KiokuError> {
+    let root = root(&root_path)?;
+    let bytes = source.bytes()?;
+    let id = add_package(&root, &bytes).map_err(KiokuError::invalid)?;
+    super::changed(&root);
+    return app(&root, &id);
+}
+
+/// Adds the app a `.kiokuapp`'s `bytes` hold to the workspace at `root`, or updates its app of that id, as the person's
+/// change, and allows it; answers its id. A text file is written from the one there, a picture put back whole, and a
+/// file the new version leaves out deleted, so Changes shows the update file by file.
+pub fn add_package(root: &Path, bytes: &[u8]) -> Result<String, String> {
+    let id = package::read(root, bytes)?.id;
+    let files = package::unpack(bytes)?;
+    let folder = super::folder_of(root, &id);
+    let rel = super::rel_folder(&id);
+    let mut ops = Vec::new();
+    let mut restored = Vec::new();
+    for (path, bytes) in &files {
+        let at = format!("{rel}/{path}");
+        let current = std::fs::read(folder.join(path)).ok();
+        if current.as_deref() == Some(bytes.as_slice()) {
+            continue;
+        }
+        match String::from_utf8(bytes.clone()) {
+            Ok(text) => ops.push(Op::Write {
+                path: at,
+                text,
+                base: match current {
+                    Some(current) => Base::Text(String::from_utf8_lossy(&current).to_string()),
+                    None => Base::New,
+                },
+                merge: Merge::Never,
+            }),
+            Err(_) => {
+                if current.is_some() {
+                    ops.push(Op::Delete { path: at.clone() });
+                }
+                restored.push((at, bytes.clone()));
+            }
+        }
+    }
+    let mut gone = Vec::new();
+    package::collect(&folder, "", &mut gone);
+    for path in gone.into_iter().filter(|path| !files.contains_key(path)) {
+        ops.push(Op::Delete {
+            path: format!("{rel}/{path}"),
+        });
+    }
+    if !restored.is_empty() {
+        ops.push(Op::Restore { files: restored });
+    }
+    if !ops.is_empty() {
+        apply::apply(root, &Author::You, ops).map_err(|e| e.message)?;
+    }
+    let info = super::info(root, &id).ok_or_else(|| "The app wasn't added.".to_string())?;
+    let manifest = info.manifest.clone().unwrap_or_default();
+    approvals::allow(root, &id, &info.hash, &manifest, &[])?;
+    return Ok(id);
+}
+
+/// A `.kiokuapp` file: its path, as the app's file dialog or Finder gives it, or its bytes, as a browser reads them
+#[derive(Debug, Clone, PartialEq, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PackageSource {
+    pub path: Option<String>,
+    pub bytes: Option<Vec<u8>>,
+}
+
+impl PackageSource {
+    fn bytes(self) -> Result<Vec<u8>, KiokuError> {
+        if let Some(bytes) = self.bytes {
+            return Ok(bytes);
+        }
+        let path = self
+            .path
+            .ok_or_else(|| KiokuError::invalid("Give the file's path or its bytes"))?;
+        let size = std::fs::metadata(&path)
+            .map_err(|e| KiokuError::invalid(format!("Can't read {path}: {e}")))?
+            .len();
+        if size > package::MAX_BYTES {
+            return Err(KiokuError::invalid(package::too_big()));
+        }
+        return std::fs::read(&path)
+            .map_err(|e| KiokuError::invalid(format!("Can't read {path}: {e}")));
+    }
 }
 
 /// A block's own data, a JSON object, `unknown` in the bindings, see `AppBlockData`

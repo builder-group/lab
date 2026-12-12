@@ -5,7 +5,9 @@ import {
 	onAppsChanged,
 	type AppBlock,
 	type AppInfo,
-	type ApprovalState
+	type AppPackage,
+	type ApprovalState,
+	type PackageSource
 } from '@/environment';
 import { $appLayouts } from '../database';
 import { appBlock, BlockRegistry, BUILT_IN_BLOCKS, BUILT_IN_REGISTRY } from '../editor';
@@ -37,6 +39,11 @@ export class AppsCx {
 	readonly $reviewed = createState<ReadonlyMap<string, readonly TReviewedDatabase[]>>(new Map());
 	/** Whether the apps were listed once, so editors start with their blocks rather than start again */
 	readonly $isListed = createState(false);
+	/**
+	 * The `.kiokuapp` file the Add app sheet shows: what Rust read of it, or why it can't be added, `null` while no
+	 * sheet is open
+	 */
+	readonly $adding = createState<TAdding | null>(null);
 	// The built-ins' registry stands while the workspace has no app blocks, so its pages read as they always did
 	private registryKey = '[]';
 	private loading: Promise<void> | null = null;
@@ -72,6 +79,41 @@ export class AppsCx {
 			.finally(() => this.$isListed.set(true));
 		this.loading = run;
 		return run;
+	}
+
+	/**
+	 * Reads a `.kiokuapp` file, opened with Kioku, dropped on the window or picked in Settings › Apps, into the Add app
+	 * sheet, which shows the app, or why it can't be added
+	 */
+	async openPackage(source: PackageSource, name: string): Promise<void> {
+		try {
+			const read = await commands.readAppPackage(this.root, source);
+			this.$adding.set({ source, name, package: read, refusal: null });
+		} catch (error) {
+			this.$adding.set({ source, name, package: null, refusal: messageOf(error) });
+		}
+	}
+
+	/**
+	 * Adds the app of the sheet's file, or updates the workspace's app of its id, as the person's change, and allows
+	 * it, in one step; then shows its page
+	 */
+	async addPackage(): Promise<void> {
+		const adding = this.$adding.get();
+		if (adding?.package == null) {
+			return;
+		}
+		// Added here, so no toast says it arrived, whichever comes first, the listing or the answer
+		this.known?.set(adding.package.id, 'allowed');
+		const app = await commands.addAppPackage(this.root, adding.source);
+		this.$adding.set(null);
+		await this.load();
+		this.onReview(app.id);
+	}
+
+	/** Opens the app's page in Settings › Apps */
+	openPage(id: string): void {
+		this.onReview(id);
 	}
 
 	/** The app of `id`, `null` while the workspace has none */
@@ -120,6 +162,29 @@ export class AppsCx {
 	/** Connects the app to a database the person picked, which allows it that database */
 	async connect(id: string, database: string): Promise<void> {
 		this.put(await commands.connectAppDatabase(this.root, id, database));
+	}
+
+	/**
+	 * Sets the app's secret `name` on this device, kept in the app's state in Kioku's own folder, never in the
+	 * workspace; `null` clears it
+	 */
+	async setSecret(id: string, name: string, value: string | null): Promise<void> {
+		this.put(await commands.setAppSecret(this.root, id, name, value));
+	}
+
+	/** Connects the job's database to `folder` on this device, which allows the app that database */
+	async connectJob(id: string, job: string, key: string, folder: string): Promise<void> {
+		this.put(await commands.setUpAppJob(this.root, id, job, { key, folder }, null));
+	}
+
+	/** Sets the job's settings on this device */
+	async setJobSettings(id: string, job: string, settings: Record<string, unknown>): Promise<void> {
+		this.put(await commands.setUpAppJob(this.root, id, job, null, settings));
+	}
+
+	/** Turns the job off on this device, or on again, which also clears its failures */
+	async setJobOn(id: string, job: string, on: boolean): Promise<void> {
+		this.put(await commands.setAppJobOn(this.root, id, job, on));
 	}
 
 	/** Turns the app off on this device, or on again, keeping what the person allowed it */
@@ -242,6 +307,22 @@ export class AppsCx {
 			this.$registry.set({ registry: BUILT_IN_REGISTRY, version });
 		}
 	}
+}
+
+/** A `.kiokuapp` file in the Add app sheet */
+export interface TAdding {
+	source: PackageSource;
+	/** The file's name */
+	name: string;
+	package: AppPackage | null;
+	/** Why it can't be added, Rust's words */
+	refusal: string | null;
+}
+
+function messageOf(error: unknown): string {
+	return typeof error === 'object' && error != null && 'message' in error
+		? String((error as { message: unknown }).message)
+		: String(error);
 }
 
 /** A database a block or view of an app is connected to, by folder, with the name a person knows it by */

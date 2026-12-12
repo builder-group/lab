@@ -13,7 +13,7 @@ export interface TPermissionLine {
 	text: string;
 	subject: string;
 	reason: string;
-	kind: 'database' | 'network' | 'sends';
+	kind: 'database' | 'network' | 'sends' | 'job';
 }
 
 /** The lines of an app's permissions, the database named as `databaseName` gives it, else as the one connected */
@@ -23,6 +23,20 @@ export function permissionLines(
 ): TPermissionLine[] {
 	const permissions = app.manifest?.permissions ?? [];
 	const lines: TPermissionLine[] = permissions.map((permission) => line(permission, databaseName));
+	for (const job of app.manifest?.jobs ?? []) {
+		const shown = app.jobs.find((entry) => entry.name === job.name);
+		lines.push({
+			keys: [
+				job.schedule != null ? `job:${job.name}:schedule:${job.schedule}` : null,
+				job.change != null ? `job:${job.name}:change:${job.change}` : null,
+				job.manual ? `job:${job.name}:manual` : null
+			].filter((key): key is string => key != null),
+			text: `${shown?.when ?? 'Runs in the background'}:`,
+			subject: job.description ?? job.label.toLowerCase(),
+			reason: '',
+			kind: 'job'
+		});
+	}
 	const reads = lines.find((l) => l.kind === 'database');
 	for (const network of lines.filter((l) => l.kind === 'network')) {
 		if (reads != null) {

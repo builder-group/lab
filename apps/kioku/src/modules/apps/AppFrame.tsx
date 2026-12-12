@@ -197,12 +197,12 @@ function withTimeout<T>(
 }
 
 /** The theme the window shows, which its frames' `color-scheme` follows */
-function schemeShown(): 'light' | 'dark' {
+export function schemeShown(): 'light' | 'dark' {
 	return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
 }
 
 /** What the page's `kioku.context` holds, with the theme's values as `--kioku-*` variables */
-async function contextOf(env: TFrameEnv): Promise<Record<string, unknown>> {
+export async function contextOf(env: TFrameEnv): Promise<Record<string, unknown>> {
 	const { workspace, app, instance, databases, readOnly, pagePath } = env;
 	const read = await Promise.all(
 		databases.map(async (entry) => {

@@ -938,7 +938,7 @@ pub fn read_app_block(
 }
 
 /// The property names of each connected database a property setting picks from, by key; none without such a setting
-fn property_names(
+pub fn property_names(
     root: &Path,
     databases: &BTreeMap<String, String>,
     settings: &[AppSetting],

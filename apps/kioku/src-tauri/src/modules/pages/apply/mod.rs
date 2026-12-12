@@ -723,6 +723,8 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             let before = apps::hash(root, &id);
             let step = delete(root, author, &path)?;
             let _ = if files::is_app_folder(&path) {
+                // What the app kept on this device, its secrets and jobs' runs, goes with its Allow
+                apps::device::forget(root, &id);
                 apps::approvals::revoke_held(root, &id)
             } else {
                 apps::approvals::carry(root, &id, &before)
@@ -922,11 +924,14 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
             })
             .collect(),
     };
-    // The workspace's apps are the one hidden folder Kioku writes in, a file's text at a time, and deletes in, a file or
-    // an app at a time
+    // The workspace's apps are the one hidden folder Kioku writes in, a file's text at a time or new files' bytes, as
+    // adding an app from a file does, and deletes in, a file or an app at a time
     let is_app_write = match op {
         Op::Write { path, .. } => files::is_app_file(path),
         Op::Delete { path } => files::is_app_file(path) || files::is_app_folder(path),
+        Op::Restore { files: restored } => {
+            !restored.is_empty() && restored.iter().all(|(path, _)| files::is_app_file(path))
+        }
         _ => false,
     };
     for path in paths {

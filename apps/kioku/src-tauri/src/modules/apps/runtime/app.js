@@ -4,6 +4,10 @@
  * message over the MessagePort the window hands the page through Kioku's shell, answered with a result, never a
  * throw, and given up with `timeout` after 10 seconds. It also sends the page's height for a block, its console and
  * uncaught errors for `kioku mcp`'s `app_logs`, and applies the window's theme as the `--kioku-*` variables.
+ *
+ * In a job's page, `/.job/<entry>`, it imports the job's module once Kioku connected, calls its default export with
+ * `kioku`, and tells the window how the run went: done with what the function returned, a line of text, or failed with
+ * its error.
  */
 (() => {
 	'use strict';
@@ -133,11 +137,15 @@
 			})
 			.join(' ');
 		logs.push({ level, message: message.slice(0, 4000), time: Date.now() });
-		logTimer ??= setTimeout(() => {
-			logTimer = null;
+		logTimer ??= setTimeout(flushLogs, 250);
+	}
+	function flushLogs() {
+		clearTimeout(logTimer);
+		logTimer = null;
+		if (logs.length > 0) {
 			post({ type: 'log', entries: logs });
 			logs = [];
-		}, 250);
+		}
 	}
 	for (const level of ['log', 'info', 'warn', 'error']) {
 		const original = console[level].bind(console);
@@ -223,6 +231,13 @@
 					values: values ?? {},
 					title: options?.title ?? null,
 					database: options?.database ?? null
+				}),
+			upsert: (change) =>
+				call('rows.upsert', {
+					key: change?.key ?? null,
+					values: change?.values ?? {},
+					title: change?.title ?? null,
+					database: change?.database ?? null
 				})
 		}),
 		open: (id) => call('open', { id }),
@@ -242,4 +257,36 @@
 		})
 	});
 	Object.defineProperty(window, 'kioku', { value: kioku, enumerable: true });
+
+	// MARK: - A job's run
+
+	const JOB = '/.job/';
+	const at = location.pathname.indexOf(JOB);
+	if (at >= 0) {
+		const module = new URL(
+			location.pathname.slice(0, at + 1) + location.pathname.slice(at + JOB.length),
+			location.href
+		).href;
+		void ready.then(async () => {
+			try {
+				const job = await import(module);
+				if (typeof job.default !== 'function') {
+					throw new Error(
+						"The job's module has no default export. Write `export default async function run(kioku) { … }`."
+					);
+				}
+				const said = await job.default(kioku);
+				flushLogs();
+				post({ type: 'done', ok: true, message: typeof said === 'string' ? said : null });
+			} catch (error) {
+				console.error(error);
+				flushLogs();
+				post({
+					type: 'done',
+					ok: false,
+					message: error instanceof Error ? error.message : String(error)
+				});
+			}
+		});
+	}
 })();

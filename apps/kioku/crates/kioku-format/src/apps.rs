@@ -62,6 +62,10 @@ pub struct Manifest {
     pub views: Vec<AppView>,
     /// What it may do, each with the developer's reason
     pub permissions: Vec<Permission>,
+    /// Its background functions, which run without a page while Kioku is open
+    pub jobs: Vec<AppJob>,
+    /// The values a person gives it on their device, such as a token, which Kioku puts into its requests
+    pub secrets: Vec<AppSecret>,
 }
 
 /// A shape of database an app works with, which a person connects a real database to
@@ -175,6 +179,61 @@ pub struct AppView {
     pub database: String,
     /// What a person sets in View settings › Layout, in the order shown
     pub settings: Vec<AppSetting>,
+}
+
+/// A job an app runs without a page while Kioku is open: on a schedule, after a database changed, or when a person or
+/// an agent runs it
+#[derive(Debug, Clone, PartialEq, Default)]
+#[cfg_attr(
+    feature = "specta",
+    derive(serde::Serialize, serde::Deserialize, specta::Type)
+)]
+#[cfg_attr(feature = "specta", serde(rename_all = "camelCase"))]
+pub struct AppJob {
+    /// Its name in the app, `sync`
+    pub name: String,
+    /// What a person calls it, "Fetch feeds"
+    pub label: String,
+    /// What it does, in a sentence, which its permission line says
+    pub description: Option<String>,
+    /// The module it runs, relative to the app's folder, whose default export is the job's function
+    pub entry: String,
+    /// The keys of the database shapes it works with, as a block's
+    pub databases: Vec<String>,
+    /// Minutes between runs, `schedule: 1h`, at least [`MIN_SCHEDULE`]
+    pub schedule: Option<u32>,
+    /// The key of the database whose changes run it, `change: tasks`, one of `databases`
+    pub change: Option<String>,
+    /// Whether a person's Run now or an agent may run it
+    pub manual: bool,
+    /// What a person sets on the app's page, as a block's settings
+    pub settings: Vec<AppSetting>,
+}
+
+/// The fewest minutes between two runs of a scheduled job
+pub const MIN_SCHEDULE: u32 = 15;
+/// The most minutes between two runs of a scheduled job, a week
+pub const MAX_SCHEDULE: u32 = 7 * 24 * 60;
+
+/// A value a person gives an app on their device, such as an API token, which Kioku puts into the app's requests to
+/// `origin` where a request names it, `{{secret.NAME}}`, so the app's code never holds it
+#[derive(Debug, Clone, PartialEq, Default)]
+#[cfg_attr(
+    feature = "specta",
+    derive(serde::Serialize, serde::Deserialize, specta::Type)
+)]
+#[cfg_attr(feature = "specta", serde(rename_all = "camelCase"))]
+pub struct AppSecret {
+    /// How a request names it, `GITHUB_TOKEN`
+    pub name: String,
+    /// What the field is called, "Personal access token"
+    pub label: String,
+    /// Where a person gets one, an https URL
+    pub help: Option<String>,
+    /// The one origin it is sent to, one the app's network permissions allow
+    pub origin: String,
+    /// Whether the app waits, saying "Set up", until it is set; `true` unless written
+    pub required: bool,
 }
 
 /// A setting of a block or view: a field of its Settings, which Kioku draws and writes into its data under `key`
@@ -416,7 +475,22 @@ const TOP_KEYS: &[&str] = &[
     "blocks",
     "views",
     "permissions",
+    "jobs",
+    "secrets",
 ];
+const JOB_KEYS: &[&str] = &[
+    "name",
+    "label",
+    "description",
+    "entry",
+    "database",
+    "databases",
+    "schedule",
+    "change",
+    "manual",
+    "settings",
+];
+const SECRET_KEYS: &[&str] = &["name", "label", "help", "origin", "required"];
 const SHAPE_KEYS: &[&str] = &["label", "description", "properties"];
 const SETTING_KEYS: &[&str] = &[
     "type",
@@ -669,6 +743,7 @@ impl Reader {
         let blocks = self.blocks(doc, &id, &keys);
         let views = self.views(doc, &keys);
         let permissions = self.permissions(doc, &keys);
+        let jobs = self.jobs(doc, &keys);
 
         // Every database a block or view uses is read through a permission, as a person is asked for it
         let readable: Vec<&str> = permissions
@@ -689,7 +764,12 @@ impl Reader {
                     .iter()
                     .enumerate()
                     .map(|(i, v)| (format!("views[{i}].database"), v.database.clone())),
-            );
+            )
+            .chain(jobs.iter().enumerate().flat_map(|(i, j)| {
+                j.databases
+                    .iter()
+                    .map(move |key| (format!("jobs[{i}].database"), key.clone()))
+            }));
         for (field, key) in used {
             if keys.contains(&key.as_str()) && !readable.contains(&key.as_str()) {
                 self.problem(
@@ -701,7 +781,7 @@ impl Reader {
             }
         }
 
-        Manifest {
+        let mut manifest = Manifest {
             id,
             name,
             version,
@@ -713,7 +793,11 @@ impl Reader {
             blocks,
             views,
             permissions,
-        }
+            jobs,
+            secrets: Vec::new(),
+        };
+        manifest.secrets = self.secrets(doc, &manifest);
+        manifest
     }
 
     fn databases(&mut self, doc: &Map<String, Value>) -> Vec<DatabaseShape> {
@@ -1212,6 +1296,183 @@ impl Reader {
         out
     }
 
+    fn jobs(&mut self, doc: &Map<String, Value>, keys: &[&str]) -> Vec<AppJob> {
+        let mut seen = Vec::new();
+        let mut out = Vec::new();
+        for (i, item) in self.list(doc, "jobs", "").iter().enumerate() {
+            let at = format!("jobs[{i}]");
+            let Value::Object(map) = item else {
+                self.problem(
+                    at,
+                    "A job must be a mapping with `name`, `label`, `entry` and when it runs: `schedule`, `change` or `manual`.",
+                );
+                continue;
+            };
+            self.unknown_keys(map, JOB_KEYS, &at);
+            let name = self.name(map, &at, &mut seen, "sync");
+            let label = self.text(map, "label", &at, "Fetch feeds");
+            let description = self.optional_text(map, "description", &at);
+            let entry = self.entry(map, &at, "sync.js");
+            if !entry.is_empty()
+                && is_relative_path(&entry)
+                && !(entry.ends_with(".js") || entry.ends_with(".mjs"))
+            {
+                self.problem(
+                    join(&at, "entry"),
+                    format!("A job runs a module, `{entry}` isn't one. Name a `.js` file whose default export is the job's function, such as `entry: sync.js`."),
+                );
+            }
+            let mut databases = self.block_databases(map, &at, keys);
+            let schedule = match map.get("schedule") {
+                None | Some(Value::Null) => None,
+                Some(value) => {
+                    let text = match value {
+                        Value::String(text) => text.clone(),
+                        other => other.to_string(),
+                    };
+                    match parse_schedule(&text) {
+                        Some(minutes) if (MIN_SCHEDULE..=MAX_SCHEDULE).contains(&minutes) => {
+                            Some(minutes)
+                        }
+                        Some(_) => {
+                            self.problem(
+                                join(&at, "schedule"),
+                                format!("A job runs at most every 15 minutes and at least once a week, so `schedule` is from `15m` to `7d`, not `{text}`."),
+                            );
+                            None
+                        }
+                        None => {
+                            self.problem(
+                                join(&at, "schedule"),
+                                format!("`{text}` isn't a time between runs. Write minutes, hours or days, such as `30m`, `1h` or `1d`."),
+                            );
+                            None
+                        }
+                    }
+                }
+            };
+            let change = self.optional_text(map, "change", &at);
+            if let Some(key) = &change {
+                if !keys.contains(&key.as_str()) {
+                    self.problem(
+                        join(&at, "change"),
+                        format!(
+                            "`{key}` isn't one of the app's `databases`. `change` names the database whose changes run the job, one of: {}.",
+                            keys.join(", ")
+                        ),
+                    );
+                } else if !databases.contains(key) {
+                    databases.push(key.clone());
+                }
+            }
+            let manual = match map.get("manual") {
+                None | Some(Value::Null) => false,
+                Some(Value::Bool(manual)) => *manual,
+                Some(_) => {
+                    self.problem(
+                        join(&at, "manual"),
+                        "`manual` is `true` or `false`: whether the job has Run now on the app's page.",
+                    );
+                    false
+                }
+            };
+            if schedule.is_none() && change.is_none() && !manual && !map.contains_key("schedule") {
+                self.problem(
+                    at.clone(),
+                    "A job says when it runs: `schedule: 1h`, `change: <database key>`, `manual: true`, or several.",
+                );
+            }
+            let node = self.yaml["jobs"][i]["settings"].clone();
+            let settings = self.settings(map, &at, &node, &databases);
+            out.push(AppJob {
+                name,
+                label,
+                description,
+                entry,
+                databases,
+                schedule,
+                change,
+                manual,
+                settings,
+            });
+        }
+        out
+    }
+
+    fn secrets(&mut self, doc: &Map<String, Value>, manifest: &Manifest) -> Vec<AppSecret> {
+        let mut seen: Vec<String> = Vec::new();
+        let mut out = Vec::new();
+        for (i, item) in self.list(doc, "secrets", "").iter().enumerate() {
+            let at = format!("secrets[{i}]");
+            let Value::Object(map) = item else {
+                self.problem(
+                    at,
+                    "A secret must be a mapping with `name`, `label` and the `origin` it is sent to.",
+                );
+                continue;
+            };
+            self.unknown_keys(map, SECRET_KEYS, &at);
+            let name = self.text(map, "name", &at, "API_TOKEN");
+            if !name.is_empty() && !is_secret_name(&name) {
+                self.problem(
+                    join(&at, "name"),
+                    format!("`{name}` can't name a secret. Use capitals, digits and `_`, starting with a capital, such as `API_TOKEN`."),
+                );
+            } else if seen.contains(&name) {
+                self.problem(
+                    join(&at, "name"),
+                    format!("Two secrets have the name `{name}`. Give each its own."),
+                );
+            }
+            seen.push(name.clone());
+            let label = self.text(map, "label", &at, "API token");
+            let help = self.optional_text(map, "help", &at);
+            if let Some(help) = &help {
+                if !help.starts_with("https://") {
+                    self.problem(
+                        join(&at, "help"),
+                        "`help` is the https address of the page where a person gets the value.",
+                    );
+                }
+            }
+            let origin = self
+                .text(map, "origin", &at, "https://api.example.com")
+                .trim_end_matches('/')
+                .to_string();
+            if !origin.is_empty() {
+                if let Some(message) = origin_problem(&origin) {
+                    self.problem(join(&at, "origin"), message);
+                } else if origin.contains('*') {
+                    self.problem(
+                        join(&at, "origin"),
+                        "A secret goes to one origin, without a wildcard, such as `https://api.github.com`.",
+                    );
+                } else if !origin_allowed(manifest, &origin) {
+                    self.problem(
+                        join(&at, "origin"),
+                        format!("The app may not reach `{origin}`, so its secret could never be sent. Add `- network: {origin}` with a reason to `permissions`."),
+                    );
+                }
+            }
+            let required = match map.get("required") {
+                None | Some(Value::Null) => true,
+                Some(Value::Bool(required)) => *required,
+                Some(_) => {
+                    self.problem(join(&at, "required"), "`required` is `true` or `false`.");
+                    true
+                }
+            };
+            out.push(AppSecret {
+                name,
+                label,
+                help,
+                origin,
+                required,
+            });
+        }
+        out
+    }
+
     fn permissions(&mut self, doc: &Map<String, Value>, keys: &[&str]) -> Vec<Permission> {
         let mut out = Vec::new();
         for (i, item) in self.list(doc, "permissions", "").iter().enumerate() {
@@ -1302,6 +1563,46 @@ fn join(at: &str, key: &str) -> String {
 fn is_name(name: &str) -> bool {
     name.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
         && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+}
+
+/// `NAME`: a capital, then capitals, digits and `_`
+fn is_secret_name(name: &str) -> bool {
+    name.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+}
+
+/// The minutes a job's `schedule` names, `30m`, `1h` or `1d`, `None` for text that names none
+#[must_use]
+pub fn parse_schedule(text: &str) -> Option<u32> {
+    let text = text.trim();
+    let unit = text.chars().last()?;
+    let number: u32 = text[..text.len() - unit.len_utf8()].trim().parse().ok()?;
+    let minutes = match unit {
+        'm' => 1,
+        'h' => 60,
+        'd' => 24 * 60,
+        _ => return None,
+    };
+    number.checked_mul(minutes).filter(|m| *m > 0)
+}
+
+/// A schedule's minutes as a person reads them, "every hour", "every 30 minutes", "every 2 days"
+#[must_use]
+pub fn schedule_words(minutes: u32) -> String {
+    let (count, one, many) = if minutes % (24 * 60) == 0 {
+        (minutes / (24 * 60), "day", "days")
+    } else if minutes % 60 == 0 {
+        (minutes / 60, "hour", "hours")
+    } else {
+        (minutes, "minute", "minutes")
+    };
+    if count == 1 {
+        format!("every {one}")
+    } else {
+        format!("every {count} {many}")
+    }
 }
 
 /// The image's MIME type when an app's `icon` names one it may be, a PNG, SVG or WebP by its extension; `None` for an
@@ -1560,6 +1861,17 @@ pub fn permission_keys(manifest: &Manifest) -> Vec<String> {
                     permission.network.as_deref().unwrap_or_default()
                 ));
             }
+        }
+    }
+    for job in &manifest.jobs {
+        if let Some(minutes) = job.schedule {
+            keys.push(format!("job:{}:schedule:{minutes}", job.name));
+        }
+        if let Some(key) = &job.change {
+            keys.push(format!("job:{}:change:{key}", job.name));
+        }
+        if job.manual {
+            keys.push(format!("job:{}:manual", job.name));
         }
     }
     keys.sort();
@@ -2064,6 +2376,134 @@ permissions:
             assert!(
                 found.is_some_and(|p| p.message.contains(says)),
                 "{to:?} should name {field} saying {says:?}: {problems:#?}"
+            );
+        }
+    }
+
+    const FEEDS: &str = r#"id: example.feeds
+name: Feeds
+version: 1.0.0
+description: Feeds into a reading list.
+api: 1
+databases:
+  reading:
+    label: Reading list
+    properties:
+      Link: url
+      Published: date
+jobs:
+  - name: sync
+    label: Fetch feeds
+    description: fetches your feeds and adds new posts to your reading list
+    entry: sync.js
+    database: reading
+    schedule: 1h
+    manual: true
+    settings:
+      feeds:
+        type: text
+        label: Feeds
+        required: true
+  - name: tidy
+    label: Tidy
+    entry: tidy.js
+    change: reading
+secrets:
+  - name: FEED_TOKEN
+    label: Token
+    help: https://example.com/tokens
+    origin: https://feeds.example.com
+permissions:
+  - database: reading
+    can: [read, update, create]
+    reason: Adds new posts.
+  - network: https://feeds.example.com
+    reason: Reads the feeds.
+"#;
+
+    #[test]
+    fn reads_jobs_and_secrets_and_holds_each_job_as_permissions() {
+        let (manifest, problems) = read(FEEDS, "example.feeds");
+        assert!(problems.is_empty(), "{problems:#?}");
+        let manifest = manifest.unwrap();
+        let sync = &manifest.jobs[0];
+        assert_eq!(
+            (sync.schedule, sync.manual, sync.change.as_deref()),
+            (Some(60), true, None)
+        );
+        assert_eq!(sync.settings[0].key, "feeds");
+        // A change trigger's database is one the job works with
+        assert_eq!(manifest.jobs[1].databases, ["reading"]);
+        assert_eq!(manifest.secrets[0].origin, "https://feeds.example.com");
+        assert!(manifest.secrets[0].required);
+        let keys = permission_keys(&manifest);
+        for key in [
+            "job:sync:schedule:60",
+            "job:sync:manual",
+            "job:tidy:change:reading",
+        ] {
+            assert!(keys.contains(&key.to_string()), "{keys:?}");
+        }
+        assert_eq!(parse_schedule("30m"), Some(30));
+        assert_eq!(parse_schedule("2d"), Some(2880));
+        assert_eq!(parse_schedule("soon"), None);
+        assert_eq!(schedule_words(60), "every hour");
+        assert_eq!(schedule_words(90), "every 90 minutes");
+        assert_eq!(schedule_words(2880), "every 2 days");
+
+        let cases: &[(&str, &str, &str, &str)] = &[
+            (
+                "schedule: 1h",
+                "schedule: 5m",
+                "jobs[0].schedule",
+                "15 minutes",
+            ),
+            (
+                "schedule: 1h",
+                "schedule: often",
+                "jobs[0].schedule",
+                "minutes, hours or days",
+            ),
+            (
+                "change: reading",
+                "change: tasks",
+                "jobs[1].change",
+                "isn't one of",
+            ),
+            ("change: reading", "", "jobs[1]", "says when it runs"),
+            (
+                "entry: tidy.js",
+                "entry: tidy.html",
+                "jobs[1].entry",
+                "module",
+            ),
+            (
+                "name: FEED_TOKEN",
+                "name: feed-token",
+                "secrets[0].name",
+                "capitals",
+            ),
+            (
+                "origin: https://feeds.example.com",
+                "origin: https://other.example.com",
+                "secrets[0].origin",
+                "- network: https://other.example.com",
+            ),
+            (
+                "help: https://example.com/tokens",
+                "help: example.com",
+                "secrets[0].help",
+                "https",
+            ),
+        ];
+        for (from, to, field, says) in cases {
+            let text = FEEDS.replacen(from, to, 1);
+            let (_, problems) = read(&text, "example.feeds");
+            assert!(
+                problems
+                    .iter()
+                    .any(|p| p.field == *field && p.message.contains(says)),
+                "{from} -> {to}: {problems:#?}"
             );
         }
     }

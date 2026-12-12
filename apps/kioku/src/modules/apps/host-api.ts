@@ -1,4 +1,3 @@
-import { isoDay } from '@/components';
 import {
 	commands,
 	deviceRecord,
@@ -9,6 +8,8 @@ import {
 	type FilterNode,
 	type Row,
 	type RowQuery,
+	type RowWrite,
+	type RowWrote,
 	type Sort
 } from '@/environment';
 import type { WorkspaceCx } from '../workspace';
@@ -16,9 +17,11 @@ import { mayAccess } from './permissions';
 
 /*
  * The window's half of an app's API: each call a frame makes, checked against what the app declares and what the
- * person allowed on this device, then carried out through the window's own paths, so an app's write is the person's
- * write: one Undo step, through `pages::apply`, shown in Changes. Rust's `app_frame_url` serves only an allowed app's
- * files, `app_fetch` checks its origins again, and the frame itself can reach nothing but this port. See docs/apps.md.
+ * person allowed on this device, then carried out through Rust. A write to rows is the app's, not the person's: Rust's
+ * `app_write` checks it again and credits it to the app, so Changes and History show it under the app's name and the
+ * person reviews and discards it there, as an agent's. A block's own data is the page's, written as the person's edit.
+ * Rust's `app_frame_url` serves only an allowed app's files, `app_fetch` checks its origins again, and the frame itself
+ * can reach nothing but this port. See docs/apps.md.
  */
 
 export type TResult<T = unknown> =
@@ -39,7 +42,8 @@ export type TErrorCode =
  */
 export type TInstance =
 	| { kind: 'block'; name: string; identity: string; id: string | null }
-	| { kind: 'view'; name: string; view: string };
+	| { kind: 'view'; name: string; view: string }
+	| { kind: 'job'; name: string; trigger: string };
 
 /** What the host answers a frame from, read at each call so it follows the block and the view as they change */
 export interface TFrameEnv {
@@ -65,6 +69,13 @@ export interface TFrameEnv {
 	view: { layout: string; settings: () => unknown } | null;
 	/** The page showing the block or view, which `$this` in a filter means */
 	pagePath: string | null;
+	/**
+	 * A job's run, for a job: its id, which its writes and requests name so Rust credits them to the app and keeps to
+	 * the run's limits, and its settings as Rust worked them out
+	 */
+	job: { run: string; settings: unknown } | null;
+	/** What a person calls the block, view or job, which Changes gives as the reason of the app's writes */
+	label: string;
 }
 
 /** A database a block or view is connected to: its folder, under the manifest's key */
@@ -110,6 +121,8 @@ export async function answer(env: TFrameEnv, method: string, params: unknown): P
 				return await updateRow(env, String(args['id'] ?? ''), args['values'], keyOf(args));
 			case 'rows.create':
 				return await createRow(env, args['values'], args['title'], keyOf(args));
+			case 'rows.upsert':
+				return await upsertRow(env, args['key'], args['values'], args['title'], keyOf(args));
 			case 'open':
 				return openRow(env, String(args['id'] ?? ''));
 			case 'fetch':
@@ -130,6 +143,9 @@ export async function answer(env: TFrameEnv, method: string, params: unknown): P
 
 /** The block's or view's settings, each default where it has none, as Rust works them out */
 async function settingsOf(env: TFrameEnv): Promise<TResult> {
+	if (env.job != null) {
+		return ok(env.job.settings ?? {});
+	}
 	if (env.block != null) {
 		return blockData(env);
 	}
@@ -459,11 +475,7 @@ async function updateRow(
 	if (!set.ok) {
 		return set;
 	}
-	const [row] = (await commands.queryRows(env.workspace.root, { folder, path: id, limit: 1 })).rows;
-	if (row == null) {
-		return fail('not_found', `No row "${id}" in ${folder}.`);
-	}
-	await env.workspace.content.setProperties(id, { set: set.value }, row.properties);
+	await writeRows(env, reached.value, { kind: 'update', id, values: set.value });
 	return ok(null);
 }
 
@@ -486,20 +498,89 @@ async function createRow(
 	if (!set.ok) {
 		return set;
 	}
-	const path = await env.workspace.maker.createRow(
+	const wrote = await writeRows(env, reached.value, {
+		kind: 'create',
+		values: set.value,
+		title: typeof title === 'string' ? title : null
+	});
+	return ok(await rowAt(env, folder, wrote.id, set.value));
+}
+
+/**
+ * Sets the values of the row whose property `key` holds the value `values` gives it, or adds a row with them, as a
+ * sync keeps one row per item, in one step of Rust's
+ */
+async function upsertRow(
+	env: TFrameEnv,
+	key: unknown,
+	values: unknown,
+	title: unknown,
+	database: string | null
+): Promise<TResult> {
+	if (typeof key !== 'string' || key === '') {
+		return fail(
+			'invalid',
+			"upsert names the property it finds a row by, such as { key: 'Link', values }."
+		);
+	}
+	if (values == null || typeof values !== 'object' || !(key in values)) {
+		return fail('invalid', `values must hold a value for "${key}", which finds the row.`);
+	}
+	if (env.readOnly) {
+		return fail('read_only', "This workspace can't be changed here.");
+	}
+	const reached = connected(env, 'create', database);
+	if (!reached.ok) {
+		return reached;
+	}
+	if (!mayAccess(env.app, reached.value.key, 'update')) {
+		return fail(
+			'not_allowed',
+			`${env.app.name} doesn't declare "update" for the database "${reached.value.key}". Add it to the permission's \`can\` in app.yaml.`
+		);
+	}
+	const { folder } = reached.value;
+	const schema = await commands.readDatabase(env.workspace.root, folder);
+	const set = valuesFor(schema, values);
+	if (!set.ok) {
+		return set;
+	}
+	const wrote = await writeRows(env, reached.value, {
+		kind: 'upsert',
+		key,
+		values: set.value,
+		title: typeof title === 'string' ? title : null
+	});
+	return ok({ ...(await rowAt(env, folder, wrote.id, set.value)), created: wrote.created });
+}
+
+/**
+ * A write to rows through Rust, credited to the app in Changes and History rather than the person's, so it is no step
+ * of their Undo; a job's names its run, which keeps to the run's limits
+ */
+function writeRows(env: TFrameEnv, database: TConnected, write: RowWrite): Promise<RowWrote> {
+	return commands.appWrite(
+		env.workspace.root,
+		env.app.id,
+		env.job?.run ?? null,
 		{
-			folder,
-			template: null,
-			title: typeof title === 'string' ? { text: title } : null,
-			at: isoDay(new Date()),
-			properties: set.value,
-			links: [],
-			showing: env.pagePath
+			key: database.key,
+			folder: database.folder,
+			from: env.label
 		},
-		false
+		write
 	);
+}
+
+/** The row at `path` as an app sees it, or what was written while the index catches up */
+async function rowAt(
+	env: TFrameEnv,
+	folder: string,
+	path: string,
+	values: Record<string, unknown>
+): Promise<{ id: string; title: string; values: Record<string, unknown> }> {
 	const [row] = (await commands.queryRows(env.workspace.root, { folder, path, limit: 1 })).rows;
-	return ok(row != null ? shownRow(row) : { id: path, title: '', values: set.value });
+	return row != null ? shownRow(row) : { id: path, title: '', values };
 }
 
 /**
@@ -531,6 +612,9 @@ function databaseOfRow(env: TFrameEnv, id: string): string | null {
 }
 
 function openRow(env: TFrameEnv, id: string): TResult {
+	if (env.job != null) {
+		return fail('unavailable', 'A job runs without a window, so it opens nothing.');
+	}
 	const reached = connected(env, 'read', databaseOfRow(env, id));
 	if (!reached.ok) {
 		return reached;
@@ -547,12 +631,17 @@ function openRow(env: TFrameEnv, id: string): TResult {
 /** A request through Rust, which refuses an origin the app doesn't declare: that refusal is `not_allowed` */
 async function fetchFor(env: TFrameEnv, args: Record<string, unknown>): Promise<TResult> {
 	try {
-		const response = await commands.appFetch(env.workspace.root, env.app.id, {
-			url: String(args['url'] ?? ''),
-			method: typeof args['method'] === 'string' ? args['method'] : null,
-			headers: (args['headers'] as Record<string, string> | null) ?? null,
-			body: typeof args['body'] === 'string' ? args['body'] : null
-		});
+		const response = await commands.appFetch(
+			env.workspace.root,
+			env.app.id,
+			{
+				url: String(args['url'] ?? ''),
+				method: typeof args['method'] === 'string' ? args['method'] : null,
+				headers: (args['headers'] as Record<string, string> | null) ?? null,
+				body: typeof args['body'] === 'string' ? args['body'] : null
+			},
+			env.job?.run ?? null
+		);
 		return ok(response);
 	} catch (error) {
 		return fail(isErrorKind(error, 'invalid') ? 'not_allowed' : codeOf(error), messageOf(error));

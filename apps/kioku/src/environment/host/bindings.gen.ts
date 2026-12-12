@@ -610,8 +610,11 @@ export const commands = {
 	 *  has problems or waits for the person's Allow
 	 */
 	appFrameUrl: (rootPath: string, id: string, entry: string) => typedError<string, KiokuError>(__TAURI_INVOKE("app_frame_url", { rootPath, id, entry })),
-	/**  A request to the web the app makes through Kioku, to an origin it declares, while the person allows it */
-	appFetch: (rootPath: string, id: string, request: AppRequest) => typedError<AppResponse, KiokuError>(__TAURI_INVOKE("app_fetch", { rootPath, id, request })),
+	/**
+	 *  A request to the web the app makes through Kioku, to an origin it declares, while the person allows it, for its
+	 *  job's run `run` when a job makes it, which counts against the run's limits
+	 */
+	appFetch: (rootPath: string, id: string, request: AppRequest, run: string | null) => typedError<AppResponse, KiokuError>(__TAURI_INVOKE("app_fetch", { rootPath, id, request, run })),
 	/**
 	 *  An app block's YAML body read, with its settings worked out against the block's manifest and the databases it is
 	 *  connected to
@@ -638,6 +641,47 @@ export const commands = {
 	createAppDatabase: (rootPath: string, id: string, key: string) => typedError<string, KiokuError>(__TAURI_INVOKE("create_app_database", { rootPath, id, key })),
 	/**  Adds what an app's frame logged to its log, which `kioku mcp`'s `app_logs` reads */
 	appLog: (rootPath: string, id: string, entries: AppLogEntry[]) => typedError<null, KiokuError>(__TAURI_INVOKE("app_log", { rootPath, id, entries })),
+	/**
+	 *  Sets a secret of the app on this device, or clears it with `None`; only the person's typing on the app's page
+	 *  calls it, and nothing ever reads a value back to the window
+	 */
+	setAppSecret: (rootPath: string, id: string, name: string, value: string | null) => typedError<AppInfo, KiokuError>(__TAURI_INVOKE("set_app_secret", { rootPath, id, name, value })),
+	/**
+	 *  Sets up the app's job on this device: connects its database `key` to the folder `database`, which allows the app
+	 *  that database as a block's pick does, or sets its settings
+	 */
+	setUpAppJob: (rootPath: string, id: string, job: string, database: {
+	key: string,
+	folder: string,
+} | null, settings: unknown | null) => typedError<AppInfo, KiokuError>(__TAURI_INVOKE("set_up_app_job", { rootPath, id, job, database, settings })),
+	/**  Turns the app's job off on this device, or on again */
+	setAppJobOn: (rootPath: string, id: string, job: string, on: boolean) => typedError<AppInfo, KiokuError>(__TAURI_INVOKE("set_app_job_on", { rootPath, id, job, on })),
+	/**
+	 *  The jobs to run at `now`, milliseconds since 1970 by the window's clock: scheduled ones due, including those missed
+	 *  while Kioku was closed, once, and those an agent asked for
+	 */
+	dueAppJobs: (rootPath: string, now: number | null) => typedError<DueJob[], KiokuError>(__TAURI_INVOKE("due_app_jobs", { rootPath, now })),
+	/**  The jobs a change of the files `paths` runs, leaving out the jobs' apps' own writes */
+	appJobsForChange: (rootPath: string, paths: string[]) => typedError<DueJob[], KiokuError>(__TAURI_INVOKE("app_jobs_for_change", { rootPath, paths })),
+	/**  Starts a run of the app's job, `trigger` saying what ran it: `schedule`, `change`, `manual` or `agent` */
+	startAppJob: (rootPath: string, id: string, job: string, trigger: string) => typedError<JobRun, KiokuError>(__TAURI_INVOKE("start_app_job", { rootPath, id, job, trigger })),
+	/**  Ends the run `run`, which started at `at` by the window's clock, with why it failed, or what it said it did */
+	finishAppJob: (rootPath: string, run: string, at: number | null, error: string | null, message: string | null) => typedError<null, KiokuError>(__TAURI_INVOKE("finish_app_job", { rootPath, run, at, error, message })),
+	/**
+	 *  A write of the app's to a connected database's rows, a block's or view's, or its job's run `run`, credited to the
+	 *  app, see `pages::app_writes`
+	 */
+	appWrite: (rootPath: string, id: string, run: string | null, target: Target, write: RowWrite) => typedError<RowWrote, KiokuError>(__TAURI_INVOKE("app_write", { rootPath, id, run, target, write })),
+	/**
+	 *  What a `.kiokuapp` file holds, for the Add app sheet: the app, and what is new beside the workspace's app of its
+	 *  id; a file that isn't a whole app says why. `source` is the file's path in the app, or its bytes in the browser.
+	 */
+	readAppPackage: (rootPath: string, source: PackageSource) => typedError<AppPackage, KiokuError>(__TAURI_INVOKE("read_app_package", { rootPath, source })),
+	/**
+	 *  Adds the app a `.kiokuapp` file holds, or updates the workspace's app of its id to it, as the person's change
+	 *  through the one write pipeline, and allows it on this device as it is, in one step
+	 */
+	addAppPackage: (rootPath: string, source: PackageSource) => typedError<AppInfo, KiokuError>(__TAURI_INVOKE("add_app_package", { rootPath, source })),
 	/**
 	 *  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`, titled `title`,
 	 *  the title as the person typed it
@@ -919,6 +963,37 @@ export type AppInfo = {
 	/**  Its files as they are now, see `hash` */
 	hash: string,
 	approval: Approval,
+	/**  Its jobs as this device runs them */
+	jobs: JobInfo[],
+	/**  Its secrets, and whether each is set on this device */
+	secrets: SecretInfo[],
+	/**  The labels of its required secrets without a value here, which its blocks wait for as for a setting */
+	missingSecrets: string[],
+};
+
+/**
+ *  A job an app runs without a page while Kioku is open: on a schedule, after a database changed, or when a person or
+ *  an agent runs it
+ */
+export type AppJob = {
+	/**  Its name in the app, `sync` */
+	name: string,
+	/**  What a person calls it, "Fetch feeds" */
+	label: string,
+	/**  What it does, in a sentence, which its permission line says */
+	description: string | null,
+	/**  The module it runs, relative to the app's folder, whose default export is the job's function */
+	entry: string,
+	/**  The keys of the database shapes it works with, as a block's */
+	databases: string[],
+	/**  Minutes between runs, `schedule: 1h`, at least [`MIN_SCHEDULE`] */
+	schedule: number | null,
+	/**  The key of the database whose changes run it, `change: tasks`, one of `databases` */
+	change: string | null,
+	/**  Whether a person's Run now or an agent may run it */
+	manual: boolean,
+	/**  What a person sets on the app's page, as a block's settings */
+	settings: AppSetting[],
 };
 
 /**  One line an app's frame logged */
@@ -932,6 +1007,19 @@ export type AppLogEntry = {
 
 /**  An app menu item that acts in the window, sent to it as an `app-menu` event */
 export type AppMenu = "new_page" | "new_tab" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_text_mode" | "next_tab" | "previous_tab" | "open_settings" | "close_workspace" | "find" | "show_shortcuts";
+
+/**  What a `.kiokuapp` holds, as the Add app sheet shows it */
+export type AppPackage = {
+	id: string,
+	manifest: Manifest,
+	icon: AppIcon | null,
+	/**  Its files, by path in its folder */
+	files: string[],
+	/**  The workspace's app of the same id, which adding it updates, `None` for a new app */
+	update: PackageUpdate | null,
+	/**  When each job runs, in the person's words, by name, as its permission line says it */
+	whens: { [key in string]: string },
+};
 
 /**  A request an app asks Kioku to make */
 export type AppRequest = {
@@ -949,6 +1037,23 @@ export type AppResponse = {
 	headers: { [key in string]: string },
 	/**  The body as text */
 	body: string,
+};
+
+/**
+ *  A value a person gives an app on their device, such as an API token, which Kioku puts into the app's requests to
+ *  `origin` where a request names it, `{{secret.NAME}}`, so the app's code never holds it
+ */
+export type AppSecret = {
+	/**  How a request names it, `GITHUB_TOKEN` */
+	name: string,
+	/**  What the field is called, "Personal access token" */
+	label: string,
+	/**  Where a person gets one, an https URL */
+	help: string | null,
+	/**  The one origin it is sent to, one the app's network permissions allow */
+	origin: string,
+	/**  Whether the app waits, saying "Set up", until it is set; `true` unless written */
+	required: boolean,
 };
 
 /**  A setting of a block or view: a field of its Settings, which Kioku draws and writes into its data under `key` */
@@ -1494,6 +1599,13 @@ export type DiscardedRename = {
 	tree: TreeChange,
 };
 
+/**  A job to run now, and what ran it */
+export type DueJob = {
+	app: string,
+	job: string,
+	trigger: string,
+};
+
 /**  What an embed shows */
 export type EmbedTarget = 
 /**
@@ -1732,6 +1844,70 @@ export type IndexProgress = {
 	total: number,
 };
 
+/**  A database a job is connected to, by its key in the manifest */
+export type JobConnect = {
+	key: string,
+	folder: string,
+};
+
+/**  A database a job works with */
+export type JobDatabase = {
+	key: string,
+	/**  The shape's label, "Reading list" */
+	label: string,
+	/**  The folder it is connected to on this device */
+	folder: string | null,
+};
+
+/**  A job of an app as this device sees it, for the app's page */
+export type JobInfo = {
+	name: string,
+	label: string,
+	description: string | null,
+	/**  When it runs, as its permission line says it, "Runs every hour while Kioku is open" */
+	when: string,
+	/**  Whether the person or an agent may run it now */
+	manual: boolean,
+	state: JobState,
+	/**  What it waits for while it needs setting up: the labels of its databases, settings and the app's secrets */
+	missing: string[],
+	/**  Its databases by the manifest's key, with the folder each is connected to here */
+	databases: JobDatabase[],
+	/**  Its settings' values, each default where it has none */
+	settings: unknown,
+	last: LastRun | null,
+	/**  Whether a run is going now */
+	running: boolean,
+};
+
+/**
+ *  What the window needs to run a job: the run's id, which its calls name, the frame's address, its databases and
+ *  settings
+ */
+export type JobRun = {
+	run: string,
+	app: string,
+	job: string,
+	label: string,
+	url: string,
+	trigger: string,
+	/**  The connected databases, by key, in the manifest's order */
+	databases: JobDatabase[],
+	settings: unknown,
+	/**  How long it may take, in seconds */
+	seconds: number,
+};
+
+export type JobState = 
+/**  It runs when its triggers say */
+"ready" | 
+/**  It waits for a database, a setting or a secret */
+"needsSetup" | 
+/**  The person turned it off */
+"off" | 
+/**  It failed `FAILURES_TO_STOP` times in a row and turned off */
+"stopped";
+
 export type KiokuError = {
 	kind: ErrorKind,
 	/**  What happened, written for the person, or for the agent when an agent made the call */
@@ -1749,6 +1925,19 @@ export type LastEdit = {
 	author: string | null,
 	/**  The page has changes that aren't in a version yet */
 	isUnsaved: boolean,
+};
+
+/**  How a job's last run went */
+export type LastRun = {
+	/**  When it started, in milliseconds since 1970 by the window's clock */
+	at: number | null,
+	/**  What ran it: `schedule`, `change`, `manual` or `agent` */
+	trigger: string,
+	ok: boolean,
+	/**  What it did, or why it failed */
+	message: string,
+	/**  How many rows it changed or added */
+	writes: number,
 };
 
 /**  Lines of a text, counted from 0, `end` not included */
@@ -1838,6 +2027,10 @@ export type Manifest = {
 	views: AppView[],
 	/**  What it may do, each with the developer's reason */
 	permissions: Permission[],
+	/**  Its background functions, which run without a page while Kioku is open */
+	jobs: AppJob[],
+	/**  The values a person gives it on their device, such as a token, which Kioku puts into its requests */
+	secrets: AppSecret[],
 };
 
 /**  What the window shows, which View's toggles and Find follow, see `set_menu_state` */
@@ -1939,6 +2132,22 @@ export type OpenPagesIn =
 
 /**  An option's `color:`, Notion's option colors; `default` is no color of its own */
 export type OptionColor = "default" | "gray" | "brown" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | "red";
+
+/**  A `.kiokuapp` file: its path, as the app's file dialog or Finder gives it, or its bytes, as a browser reads them */
+export type PackageSource = {
+	path: string | null,
+	bytes: number[] | null,
+};
+
+/**  What an update changes in the workspace's app of its id */
+export type PackageUpdate = {
+	/**  The version the workspace has */
+	fromVersion: string,
+	/**  The permissions, as `permission_keys` writes them, the workspace's app doesn't have */
+	newPermissions: string[],
+	/**  The names of blocks, views and jobs it adds, `block:<name>`, `view:<name>` or `job:<name>` */
+	newParts: string[],
+};
 
 /**  A page or database as a card shows it */
 export type PageCard = {
@@ -2359,6 +2568,21 @@ export type RowQuery = {
 	calculate?: Calculation[],
 };
 
+/**  A write to a connected database's rows */
+export type RowWrite = 
+/**  Sets values of the row `id` */
+{ kind: "update"; id: string; values: unknown } | 
+/**  Adds a row */
+{ kind: "create"; values: unknown; title: string | null } | 
+/**  Sets the values of the row whose property `key` has the value `values` gives it, or adds one */
+{ kind: "upsert"; key: string; values: unknown; title: string | null };
+
+/**  What a write did: the row's id, and whether it is new */
+export type RowWrote = {
+	id: string,
+	created: boolean,
+};
+
 export type SearchHit = {
 	path: string,
 	title: string,
@@ -2369,6 +2593,16 @@ export type SearchHit = {
 	snippet: string,
 	/**  Whether the page matches only some of the words, found since none matched them all */
 	partial: boolean,
+};
+
+/**  A secret an app asks for, as the window shows it: never its value */
+export type SecretInfo = {
+	name: string,
+	label: string,
+	help: string | null,
+	origin: string,
+	required: boolean,
+	isSet: boolean,
 };
 
 /**  The values the person saw of the properties a change sets or removes, by name, `null` for none */
@@ -2518,6 +2752,17 @@ export type SyncStatus = {
 	 *  when there's no telling, so the footer names a branch only when it is clearly another one.
 	 */
 	isDefaultBranch: boolean,
+};
+
+/**
+ *  Which database a write goes to: its key in the manifest, and for a block or view the folder it is connected to,
+ *  which a job's run knows from its setup
+ */
+export type Target = {
+	key: string | null,
+	folder: string | null,
+	/**  What wrote it, the block's or view's label, which Changes gives as the reason */
+	from: string | null,
 };
 
 /**  A template of a database as its New menu lists it */

@@ -7,6 +7,10 @@
 //! anything but its own files (`connect-src 'none'`), and can't navigate its frame to another site, since the
 //! shell's `frame-src` refuses it. A token stands for one app of one workspace for this run, so a page on the web
 //! can't name one.
+//!
+//! A job runs in the same shell, framing `.job/<entry>`: a page of Kioku's with the runtime alone, which imports the
+//! job's module and calls its default export with `kioku`. The path starts with a hidden name, which no file of an
+//! app can have, and is served only for a job's `entry` of an allowed app.
 
 use super::approvals::ApprovalState;
 use kioku_format::apps::is_relative_path;
@@ -26,6 +30,9 @@ const SHELL_JS: &str = include_str!("runtime/shell.js");
 /// What an app's page gets before its own head, the runtime's look and script
 pub const INJECTED: &str =
     "<link rel=\"stylesheet\" href=\"/_kioku/app.css\"><script src=\"/_kioku/app.js\"></script>";
+
+/// The folder a job's page is served under, `/app/<token>/.job/<entry>`
+pub const JOB_PATH: &str = ".job";
 
 /// The app a token stands for
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -116,7 +123,50 @@ pub fn answer(url: &str, origin: &str, ancestors: &[String]) -> Option<Answer> {
     if path.is_empty() {
         return Some(shell(token, query, origin, ancestors));
     }
+    if let Some(entry) = path
+        .strip_prefix(JOB_PATH)
+        .and_then(|rest| rest.strip_prefix('/'))
+    {
+        return Some(job_page(&served, token, entry, origin, ancestors).unwrap_or_else(not_found));
+    }
     return Some(file(&served, token, path, origin, ancestors).unwrap_or_else(not_found));
+}
+
+/// The page a job runs in: the runtime alone, which sees `/.job/` in its address and runs the module `entry`, while
+/// the app is allowed and `entry` is one of its jobs'
+fn job_page(
+    served: &Served,
+    token: &str,
+    entry: &str,
+    origin: &str,
+    ancestors: &[String],
+) -> Option<Answer> {
+    let entry = percent_decode_str(entry).decode_utf8().ok()?;
+    let info = super::info(&served.root, &served.id)?;
+    if info.approval.state != ApprovalState::Allowed {
+        return None;
+    }
+    let is_job = info
+        .manifest
+        .as_ref()
+        .is_some_and(|m| m.jobs.iter().any(|j| j.entry == entry));
+    if !is_job {
+        return None;
+    }
+    let html = format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\">{INJECTED}</head><body></body></html>"
+    );
+    let headers = vec![
+        ("Content-Type", "text/html; charset=utf-8".to_string()),
+        (
+            "Content-Security-Policy",
+            app_policy(origin, token, ancestors),
+        ),
+        ("X-Content-Type-Options", "nosniff".to_string()),
+        ("Cache-Control", "no-store".to_string()),
+        ("Referrer-Policy", "no-referrer".to_string()),
+    ];
+    return Some((200, html.into_bytes(), headers));
 }
 
 fn not_found() -> Answer {

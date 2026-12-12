@@ -8,14 +8,20 @@
 //! - **Frames.** The app's pages run in sandboxed frames that the loopback server serves, see `serve`; they reach
 //!   the window over a message channel, and the web only through `fetch`, by the origins the app declares.
 //! - **Writes** of an app's files go through `pages::apply` like any other, which keeps an approval across Kioku's own
-//!   writes, see `approvals::carry`.
+//!   writes, see `approvals::carry`. An app's own writes to rows are credited to it, see `pages::app_writes`.
+//! - **Jobs** run an app's functions without a page while Kioku is open, see `jobs`; what an app keeps on this device
+//!   beside its approval, its secrets and its jobs' runs, is in `device`.
+//! - **Packages**, `.kiokuapp` files, carry an app from one workspace to another, see `package`.
 
 pub mod approvals;
 pub mod commands;
+pub mod device;
 pub mod fetch;
 pub mod icon;
+pub mod jobs;
 pub mod lint;
 pub mod logs;
+pub mod package;
 pub mod serve;
 pub mod syntax;
 pub mod templates;
@@ -47,6 +53,24 @@ pub struct AppInfo {
     /// Its files as they are now, see `hash`
     pub hash: String,
     pub approval: Approval,
+    /// Its jobs as this device runs them
+    pub jobs: Vec<jobs::JobInfo>,
+    /// Its secrets, and whether each is set on this device
+    pub secrets: Vec<SecretInfo>,
+    /// The labels of its required secrets without a value here, which its blocks wait for as for a setting
+    pub missing_secrets: Vec<String>,
+}
+
+/// A secret an app asks for, as the window shows it: never its value
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SecretInfo {
+    pub name: String,
+    pub label: String,
+    pub help: Option<String>,
+    pub origin: String,
+    pub required: bool,
+    pub is_set: bool,
 }
 
 /// The folder of the app `id`
@@ -97,6 +121,31 @@ fn info_with(root: &Path, id: &str, record: Option<&approvals::Record>) -> AppIn
     let (manifest, problems) = read_manifest(root, id);
     let hash = hash(root, id);
     let approval = approvals::state(manifest.as_ref(), &hash, record);
+    let jobs = jobs::infos(root, manifest.as_ref(), id, approval.state);
+    let device = device::read(root, id);
+    let secrets = manifest
+        .as_ref()
+        .map(|m| {
+            m.secrets
+                .iter()
+                .map(|s| SecretInfo {
+                    name: s.name.clone(),
+                    label: s.label.clone(),
+                    help: s.help.clone(),
+                    origin: s.origin.clone(),
+                    required: s.required,
+                    is_set: device
+                        .secrets
+                        .get(&s.name)
+                        .is_some_and(|v| !v.trim().is_empty()),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let missing_secrets = manifest
+        .as_ref()
+        .map(|m| jobs::missing_secrets(m, &device.secrets))
+        .unwrap_or_default();
     return AppInfo {
         id: id.to_string(),
         folder: rel_folder(id),
@@ -110,6 +159,9 @@ fn info_with(root: &Path, id: &str, record: Option<&approvals::Record>) -> AppIn
         problems,
         hash,
         approval,
+        jobs,
+        secrets,
+        missing_secrets,
     };
 }
 
@@ -140,6 +192,13 @@ pub fn read_manifest(root: &Path, id: &str) -> (Option<Manifest>, Vec<Problem>) 
                     .iter()
                     .enumerate()
                     .map(|(i, v)| (format!("views[{i}].entry"), &v.entry)),
+            )
+            .chain(
+                manifest
+                    .jobs
+                    .iter()
+                    .enumerate()
+                    .map(|(i, j)| (format!("jobs[{i}].entry"), &j.entry)),
             );
         let icon = manifest
             .icon

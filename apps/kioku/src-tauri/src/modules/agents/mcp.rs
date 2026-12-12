@@ -10,7 +10,7 @@ use crate::environment::configs::app;
 use crate::environment::git;
 use crate::modules::agents::apps::{
     self as app_tools, AppIdArgs, AppLogsArgs, CreateAppArgs, DeleteAppArgs, DeleteAppFileArgs,
-    ReadAppFileArgs, WriteAppFileArgs,
+    ReadAppFileArgs, RunAppJobArgs, WriteAppFileArgs,
 };
 use crate::modules::agents::tools::{
     self, CreateFromTemplateArgs, CreatePageArgs, DeletePageArgs, EditPageArgs, ListPagesArgs,
@@ -502,6 +502,39 @@ impl KiokuServer {
     }
 
     #[tool(
+        description = "An app's jobs, its background functions, on this device: when each runs, whether the person set it up, and how its last run went",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
+    async fn app_jobs(
+        &self,
+        Parameters(args): Parameters<AppIdArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self
+            .run(&context, move |root, _| app_tools::app_jobs(root, args))
+            .await;
+    }
+
+    #[tool(
+        description = "Run an app's job that has `manual: true`, as the person's Run now on the app's page does. Kioku runs it within a minute while it is open; its writes show in Changes under the app's name.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = true,
+        )
+    )]
+    async fn run_app_job(
+        &self,
+        Parameters(args): Parameters<RunAppJobArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self
+            .run(&context, move |root, _| app_tools::run_app_job(root, args))
+            .await;
+    }
+
+    #[tool(
         description = "What an app's pages logged in Kioku, their console and their errors, last lines last",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
@@ -632,6 +665,7 @@ mod tests {
                 "move_page",
                 "rename_page",
                 "rename_property",
+                "run_app_job",
                 "write_app_file"
             ]
         );
@@ -654,6 +688,7 @@ mod tests {
         assert_eq!(
             offered,
             [
+                "app_jobs",
                 "app_logs",
                 "check_app",
                 "get_app_guide",

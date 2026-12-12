@@ -9,6 +9,18 @@
 /** The runtime, ready to call at once; calls made before Kioku connects wait for it */
 declare const kioku: Kioku;
 
+/**
+ * A job: the default export of its entry module, which Kioku calls with `kioku` in a hidden page while Kioku is open.
+ * It has the same API but `block` and `open`, under the run's limits: 30 seconds, 50 requests and 1,000 rows written.
+ * Return a line, such as "Added 3 items", which the app's page shows as the last run's result; a throw fails the run.
+ *
+ * ```js
+ * /** @type {KJob} *\/
+ * export default async function (kioku) { … }
+ * ```
+ */
+type KJob = (kioku: Kioku) => Promise<string | void> | string | void;
+
 interface Kioku {
 	/** The API's version, 1 */
 	readonly api: 1;
@@ -25,8 +37,8 @@ interface Kioku {
 	on(event: 'changed', listener: (what: { data?: boolean; rows?: boolean }) => void): () => void;
 
 	/**
-	 * The block's or view's settings, as its manifest's `settings:` declares them, by key, each default filled in. A
-	 * required one is always there: Kioku shows Set up in the block's place until the person sets it.
+	 * The block's, view's or job's settings, as its manifest's `settings:` declares them, by key, each default filled in.
+	 * A required one is always there: Kioku shows Set up in the block's place, or holds the job, until the person sets it.
 	 */
 	settings(): Promise<KResult<KData>>;
 
@@ -60,8 +72,8 @@ interface Kioku {
 		/** One row by its id as it is now, such as to add to a value it holds, whatever a view's filters keep */
 		get(id: string, options?: { database?: string }): Promise<KResult<KRow>>;
 		/**
-		 * Sets values of a row, by property name; `null` empties one. A date takes `"2026-12-11"`. One Undo step, and the
-		 * change shows in Changes like the person's.
+		 * Sets values of a row, by property name; `null` empties one. A date takes `"2026-12-11"`. Every write of an app
+		 * waits in Changes under the app's name, where the person reviews and discards it, as an agent's edit does.
 		 */
 		update(
 			id: string,
@@ -73,14 +85,27 @@ interface Kioku {
 			values: Record<string, unknown>,
 			options?: { title?: string; database?: string }
 		): Promise<KResult<KRow>>;
+		/**
+		 * Sets the values of the row whose property `key` holds the value `values` gives it, or makes one, so a sync keeps
+		 * one row per item: `{ key: 'Link', values: { Link: url, Read: false }, title }`. Needs `update` and `create`.
+		 */
+		upsert(change: {
+			key: string;
+			values: Record<string, unknown>;
+			title?: string;
+			database?: string;
+		}): Promise<KResult<KRow & { created: boolean }>>;
 	};
 
-	/** Opens a row or page in the side peek, by its `id` */
+	/** Opens a row or page in the side peek, by its `id`. Not in a job. */
 	open(id: string): Promise<KResult<null>>;
 
 	/**
 	 * A request to the web through Kioku, only to an origin the app declares as a `network` permission. A page has no
-	 * `fetch` of its own: its policy refuses every connection.
+	 * `fetch` of its own: its policy refuses every connection. Name a secret the manifest declares as
+	 * `{{secret.NAME}}` in a header or the query, `Authorization: 'Bearer {{secret.GITHUB_TOKEN}}'`, and Kioku puts its
+	 * value in on the way out, only for the secret's own origin; the page never sees it. Without the value, it fails
+	 * and says so.
 	 */
 	fetch(url: string, init?: KRequestInit): Promise<KResult<KResponse>>;
 
@@ -128,7 +153,9 @@ interface KContext {
 		 * one; it stays as the block is edited or moved within its page.
 		 */
 		| { kind: 'block'; name: string; identity: string; id: string | null }
-		| { kind: 'view'; name: string; view: string };
+		| { kind: 'view'; name: string; view: string }
+		/** A job's run, and what ran it: `schedule`, `change`, `manual` or `agent` */
+		| { kind: 'job'; name: string; trigger: 'schedule' | 'change' | 'manual' | 'agent' };
 	/** The page holding the block, or the database's page for a view */
 	page: { id: string; title: string } | null;
 	/** The connected database, the first of a block's several, `null` until the person connects one */

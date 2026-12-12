@@ -28,6 +28,14 @@ pub struct AppIdArgs {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+pub struct RunAppJobArgs {
+    /// The app's id, such as "example.feeds"
+    pub id: String,
+    /// The job's name in its app.yaml, such as "sync"
+    pub job: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct AppLogsArgs {
     /// The app's id, such as "example.habits"
     pub id: String,
@@ -167,6 +175,57 @@ fn app(root: &Path, id: &str) -> Result<AppInfo, String> {
 pub fn check_app(root: &Path, args: AppIdArgs) -> Result<String, String> {
     let app = app(root, &args.id)?;
     return Ok(lint::report(&app.id, &lint::check(root, &app)));
+}
+
+/// The app's jobs on this device: when each runs, whether it is set up, and its last run
+pub fn app_jobs(root: &Path, args: AppIdArgs) -> Result<String, String> {
+    let app = app(root, &args.id)?;
+    if app.jobs.is_empty() {
+        return Ok(format!(
+            "{} has no jobs. A job is declared under `jobs:` in app.yaml.",
+            app.name
+        ));
+    }
+    let lines: Vec<String> = app
+        .jobs
+        .iter()
+        .map(|job| {
+            use workspace_apps::jobs::JobState;
+            let state = match job.state {
+                JobState::Ready if job.running => "running now".to_string(),
+                JobState::Ready => "ready".to_string(),
+                JobState::NeedsSetup => format!(
+                    "needs setting up on the app's page: {}",
+                    job.missing.join(", ")
+                ),
+                JobState::Off => "turned off by the person".to_string(),
+                JobState::Stopped => "turned off after failing 3 times in a row".to_string(),
+            };
+            let last = job.last.as_ref().map_or("never ran".to_string(), |last| {
+                format!(
+                    "last run {} by {}: {}",
+                    if last.ok { "went well" } else { "failed" },
+                    last.trigger,
+                    last.message
+                )
+            });
+            return format!(
+                "- {} ({}): {}. {state}; {last}",
+                job.name, job.label, job.when
+            );
+        })
+        .collect();
+    return Ok(lines.join("\n"));
+}
+
+/// Asks Kioku to run an app's job that has `manual: true`; the open app runs it within a minute
+pub fn run_app_job(root: &Path, args: RunAppJobArgs) -> Result<String, String> {
+    let now = chrono::Utc::now().timestamp_millis();
+    let job = workspace_apps::jobs::request(root, args.id.trim(), args.job.trim(), now)?;
+    return Ok(format!(
+        "Asked for a run of {}. Kioku runs it within a minute while it is open, and nothing runs while it is closed; app_jobs says how it went, and its writes show in Kioku's Changes under the app's name.",
+        job.label
+    ));
 }
 
 /// The app's last log lines, `HH:MM:SS level message`, oldest first

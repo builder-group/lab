@@ -2,24 +2,55 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { commands, type AppInfo, type Database } from '@/environment';
 import { useFilesChanged, useWorkspace } from '../workspace';
+import { AddAppSheet, useAppFileDrop } from './AddAppSheet';
+import { AppJobs } from './AppJobs';
 import { AppsCx } from './AppsCx';
+import { JobsCx } from './JobsCx';
 
 const AppsContext = React.createContext<AppsCx | null>(null);
+const JobsContext = React.createContext<JobsCx | null>(null);
 
 /**
  * The open workspace's apps, for every block and view below, listed while it is mounted. What is below shows once
  * they are listed, one quick read, so pages open with the apps' blocks rather than open again when they arrive.
  */
 export const AppsProvider: React.FC<{ children: React.ReactNode }> = (props) => {
-	const { root, tabs } = useWorkspace();
+	const workspace = useWorkspace();
+	const { root, tabs } = workspace;
 	const apps = React.useMemo(
 		() => new AppsCx(root, (id) => tabs.openSettings('apps', { part: id })),
 		[root, tabs]
 	);
+	const jobs = React.useMemo(() => new JobsCx(workspace), [workspace]);
 	React.useEffect(() => apps.mount(), [apps]);
 	const isListed = useFeatureState(apps.$isListed);
-	return <AppsContext value={apps}>{isListed ? props.children : null}</AppsContext>;
+	// Jobs start once the apps are listed, so a job's frame finds its app
+	React.useEffect(() => (isListed ? jobs.mount() : undefined), [jobs, isListed]);
+	return (
+		<AppsContext value={apps}>
+			<JobsContext value={jobs}>
+				{isListed ? props.children : null}
+				{isListed ? <AppJobs jobs={jobs} /> : null}
+				<AppFiles />
+			</JobsContext>
+		</AppsContext>
+	);
 };
+
+/** The Add app sheet, for a `.kiokuapp` file dropped on the window or picked in Settings › Apps */
+const AppFiles: React.FC = () => {
+	useAppFileDrop();
+	return <AddAppSheet />;
+};
+
+/** The open workspace's jobs, which the app's page runs now */
+export function useJobs(): JobsCx {
+	const jobs = React.use(JobsContext);
+	if (jobs == null) {
+		throw new Error('useJobs needs an AppsProvider');
+	}
+	return jobs;
+}
 
 export function useApps(): AppsCx {
 	const apps = React.use(AppsContext);

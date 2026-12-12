@@ -17,11 +17,13 @@ import {
 	tryOrTell,
 	type TBadgeColor
 } from '@/components';
-import { commands, type AppInfo } from '@/environment';
+import { commands, isNative, type AppInfo } from '@/environment';
 import { BlockIcon, isBlockIcon } from '../editor';
 import { useWorkspace } from '../workspace';
+import { PACKAGE_EXTENSION } from './AddAppSheet';
 import { AppMark } from './AppMark';
 import { useApp, useApps, useDatabases } from './AppsProvider';
+import { JobsGroup, SecretsGroup } from './JobsGroup';
 import { newPermissionLines, permissionLines, type TPermissionLine } from './permissions';
 
 /**
@@ -97,7 +99,62 @@ const AppList: React.FC = () => {
 					);
 				})
 			)}
+			<SettingRow
+				label="Add from file"
+				description="A .kiokuapp file someone shared with you. You can also drop one on the window."
+			>
+				<AddFromFile />
+			</SettingRow>
 		</SettingsGroup>
+	);
+};
+
+/**
+ * Add from file…, which picks a `.kiokuapp` file and opens the Add app sheet for it, as dropping one on the window does:
+ * the app's own dialog, or a file input where the window runs in a browser
+ */
+const AddFromFile: React.FC = () => {
+	const apps = useApps();
+	const inputRef = React.useRef<HTMLInputElement>(null);
+	const pick = async (): Promise<void> => {
+		if (!isNative) {
+			inputRef.current?.click();
+			return;
+		}
+		const { open } = await import('@tauri-apps/plugin-dialog');
+		const path = await open({
+			multiple: false,
+			filters: [{ name: 'Kioku app', extensions: [PACKAGE_EXTENSION.slice(1)] }]
+		});
+		if (typeof path === 'string') {
+			await apps.openPackage({ path, bytes: null }, path.split('/').at(-1) ?? path);
+		}
+	};
+	return (
+		<>
+			<Button variant="default" onClick={() => void tryOrTell("Couldn't open the file", pick)}>
+				Add from file…
+			</Button>
+			<input
+				ref={inputRef}
+				type="file"
+				accept={PACKAGE_EXTENSION}
+				hidden
+				data-add-app-file=""
+				onChange={(event) => {
+					const file = event.currentTarget.files?.[0];
+					event.currentTarget.value = '';
+					if (file == null) {
+						return;
+					}
+					void file
+						.arrayBuffer()
+						.then((buffer) =>
+							apps.openPackage({ path: null, bytes: [...new Uint8Array(buffer)] }, file.name)
+						);
+				}}
+			/>
+		</>
 	);
 };
 
@@ -136,6 +193,8 @@ const AppPage: React.FC<{ id: string }> = (props) => {
 			</header>
 			<StateGroup app={app} />
 			<AddsGroup app={app} />
+			<SecretsGroup app={app} />
+			<JobsGroup app={app} />
 			<CanGroup app={app} />
 			<FolderGroup app={app} />
 		</>

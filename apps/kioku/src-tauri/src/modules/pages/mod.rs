@@ -1,3 +1,4 @@
+pub mod app_writes;
 pub mod apply;
 pub mod blocks;
 pub mod commands;

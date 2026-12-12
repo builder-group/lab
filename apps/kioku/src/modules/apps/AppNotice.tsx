@@ -172,10 +172,13 @@ interface TConnectDatabaseProps {
  * its Settings, rather than an error from its page
  */
 export const SetUp: React.FC<TSetUpProps> = (props) => {
-	const { app, block, missing, onSetUp } = props;
-	const labels = missing.map(
-		(key) => block.settings.find((setting) => setting.key === key)?.label.toLowerCase() ?? key
-	);
+	const { app, block, missing, secrets = [], onSetUp } = props;
+	const labels =
+		secrets.length > 0
+			? secrets.map((label) => label.toLowerCase())
+			: missing.map(
+					(key) => block.settings.find((setting) => setting.key === key)?.label.toLowerCase() ?? key
+				);
 	const list =
 		labels.length <= 1
 			? (labels[0] ?? '')
@@ -185,7 +188,11 @@ export const SetUp: React.FC<TSetUpProps> = (props) => {
 			mark={<AppMark app={app} size="large" />}
 			title={block.label}
 			label={`Set up ${block.label}`}
-			why={`Choose its ${list} to show it.`}
+			why={
+				secrets.length > 0
+					? `Give ${app.name} your ${list} on its page to show it.`
+					: `Choose its ${list} to show it.`
+			}
 			isInline
 		>
 			{onSetUp != null ? (
@@ -202,6 +209,8 @@ interface TSetUpProps {
 	block: AppBlock;
 	/** The keys of the required settings without a value */
 	missing: readonly string[];
+	/** The labels of the app's required secrets without a value, which the app's page sets */
+	secrets?: readonly string[];
 	/** Opens its Settings, `null` where the page can't be changed */
 	onSetUp: (() => void) | null;
 }

@@ -77,7 +77,9 @@ export const AppView: React.FC<TAppViewProps> = (props) => {
 		block: null,
 		viewQuery: () => queryRef.current,
 		view: { layout: appType, settings: () => settingsRef.current },
-		pagePath: layout.thisPath
+		pagePath: layout.thisPath,
+		job: null,
+		label: view.label
 	};
 	return (
 		<AppFrame

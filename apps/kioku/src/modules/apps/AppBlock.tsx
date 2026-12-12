@@ -255,6 +255,17 @@ const ConnectedBlock: React.FC<
 				/>
 			);
 		}
+		if (app.missingSecrets.length > 0) {
+			return (
+				<SetUp
+					app={app}
+					block={block}
+					missing={[]}
+					secrets={app.missingSecrets}
+					onSetUp={() => apps.openPage(app.id)}
+				/>
+			);
+		}
 		if (read.missing.length > 0) {
 			return (
 				<SetUp
@@ -279,7 +290,9 @@ const ConnectedBlock: React.FC<
 			block: { identity, source: () => sourceRef.current, setSource, anchored },
 			viewQuery: null,
 			view: null,
-			pagePath
+			pagePath,
+			job: null,
+			label: block.label
 		};
 		return (
 			<AppFrame

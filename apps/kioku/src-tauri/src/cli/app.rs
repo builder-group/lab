@@ -1,5 +1,6 @@
-//! `kioku app new <id> [--name <name>] [--template <template>]` and `kioku app check [<id>]`: start an app in a
-//! workspace and check its apps, see `modules::agents::apps`. The workspace is `--workspace <folder>`, else
+//! `kioku app new <id> [--name <name>] [--template <template>]`, `kioku app check [<id>]` and
+//! `kioku app pack <id> [--out <file>]`: start an app in a workspace, check its apps, and make a `.kiokuapp` of one
+//! that another workspace adds, see `modules::agents::apps` and `modules::apps::package`. The workspace is `--workspace <folder>`, else
 //! `KIOKU_WORKSPACE`, else the current folder.
 
 use super::flag;
@@ -9,7 +10,7 @@ use crate::modules::apps::{self, lint, templates};
 use crate::modules::pages::apply::Author;
 use std::path::PathBuf;
 
-const USAGE: &str = "Usage: kioku app new <id> [--name <name>] [--template <template>] [--workspace <folder>]\n       kioku app check [<id>] [--workspace <folder>]";
+const USAGE: &str = "Usage: kioku app new <id> [--name <name>] [--template <template>] [--workspace <folder>]\n       kioku app check [<id>] [--workspace <folder>]\n       kioku app pack <id> [--out <file>] [--workspace <folder>]";
 
 pub fn run(args: &[String]) -> i32 {
     let Some((command, rest)) = args.split_first() else {
@@ -28,6 +29,7 @@ pub fn run(args: &[String]) -> i32 {
         ("new", [id]) => new(&root, id, rest),
         ("check", []) => check(&root, None),
         ("check", [id]) => check(&root, Some(id)),
+        ("pack", [id]) => pack(&root, id, rest),
         _ => {
             eprintln!("{USAGE}");
             2
@@ -69,6 +71,34 @@ fn workspace(args: &[String]) -> Result<PathBuf, String> {
         ));
     }
     return Ok(path);
+}
+
+/// Writes the app `id` as `<id>.kiokuapp`, or to `--out`, after checking it as adding it will
+fn pack(root: &std::path::Path, id: &str, args: &[String]) -> i32 {
+    let out = flag(args, "--out")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(format!("{id}.{}", apps::package::EXTENSION)));
+    let bytes = match apps::package::pack(root, id) {
+        Ok(bytes) => bytes,
+        Err(message) => {
+            eprintln!("{message}");
+            return 1;
+        }
+    };
+    if let Some(app) = apps::info(root, id) {
+        let findings = lint::check(root, &app);
+        if !findings.is_empty() {
+            eprintln!("{}", lint::report(id, &findings));
+            eprintln!("Fix these first: Kioku refuses to add an app with problems.");
+            return 1;
+        }
+    }
+    if let Err(error) = std::fs::write(&out, bytes) {
+        eprintln!("Can't write {}: {error}", out.display());
+        return 1;
+    }
+    println!("Wrote {}", out.display());
+    return 0;
 }
 
 fn new(root: &std::path::Path, id: &str, args: &[String]) -> i32 {
