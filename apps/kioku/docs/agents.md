@@ -18,7 +18,7 @@ To try it by hand:
 
 ## Tools
 
-- `get_guide`: the workspace's rules, the view and filter syntax, templates, date mentions, colors and attributes, every block with its description and examples from the editor's registry (`blocks.gen.json`, see [blocks](blocks.md#the-fields)), and the workspace's `AGENTS.md`
+- `get_guide`: the workspace's rules, a database.yaml's properties and how a row writes each type's value, how to make a database in a page, the view and filter syntax with every setting a view keeps, templates, date mentions, colors and attributes, every block with its description and examples from the editor's registry (`blocks.gen.json`, see [blocks](blocks.md#the-fields)), and the workspace's `AGENTS.md`
 - `list_pages`, `read_page` (text, properties and `base_id`, under `views` what each view block shows, an inline database with its views or a linked view's own views with their databases, under `embeds` what each embed of the page shows, one level deep, or why it shows nothing, and under `diagnostics` what its view blocks say that doesn't fit), `search` and `query_database` read files and the index directly
 - `edit_page`: find and replace edits, a whole text with `allow_removing` when it removes most of the page, or `properties` to set
 - `create_page`: a path, or a database and title, answering the file it made
