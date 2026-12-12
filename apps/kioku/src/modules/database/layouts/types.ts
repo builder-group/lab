@@ -49,8 +49,8 @@ export interface TLayout {
 	/** Whether its foot shows Notion's Calculate, the view's `calculate:` */
 	calculates: boolean;
 	/**
-	 * Whether `DatabaseContent` runs it, with its foot, to the window's edge on a database's own page, as Notion's
-	 * table does; a layout may also break out by itself, as a board does, in a page and on its database's page alike
+	 * Whether `DatabaseContent` runs it, with its foot, past its column to the window's edge, on a database's page and
+	 * in a page alike, as Notion's table does; a layout may also break out by itself, as a board does
 	 */
 	breaksOut: boolean;
 	/**

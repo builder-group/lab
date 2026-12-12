@@ -36,6 +36,8 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 	const [loaded, setLoaded] = React.useState<TKnownSchema | null>(() =>
 		recallSchema(workspace, folder)
 	);
+	// Why the last read failed, for the folder it read
+	const [failed, setFailed] = React.useState<{ folder: string; error: string } | null>(null);
 	// Reads land in the order they were asked for, so an older read can't replace a newer one
 	const readRef = React.useRef(0);
 	const lastReadRef = React.useRef<Promise<void>>(Promise.resolve());
@@ -47,14 +49,19 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 	const reload = React.useCallback((): Promise<void> => {
 		const read = ++readRef.current;
 		const done = (async (): Promise<void> => {
-			const schema = await commands.readDatabase(workspace.root, folder).catch((error: unknown) => {
-				console.error(error);
-				return null;
-			});
+			let error: string | null = null;
+			const schema = await commands
+				.readDatabase(workspace.root, folder)
+				.catch((reason: unknown) => {
+					console.error(reason);
+					error = errorMessage(reason);
+					return null;
+				});
 			if (read !== readRef.current) {
 				await lastReadRef.current;
 				return;
 			}
+			setFailed(error == null ? null : { folder, error });
 			if (schema != null) {
 				// Keeps the same object while nothing changed, so views don't query again
 				const next = rememberSchema(workspace, folder, schema);
@@ -103,11 +110,14 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 		[edit]
 	);
 
-	return { schema, edit, editSchema, reload };
+	const error = failed?.folder === folder ? failed.error : null;
+	return { schema, error, edit, editSchema, reload };
 }
 
 export interface TDatabaseSchemaState {
 	schema: TDatabaseSchema | null;
+	/** Why the last read failed, such as a file that can't be read */
+	error: string | null;
 	/** Changes database.yaml through Rust and reads it again, throwing a refusal */
 	edit: (edit: DatabaseEdit) => Promise<DatabaseEdited>;
 	/** `edit`, telling a refusal, which answers `null` */
@@ -159,19 +169,21 @@ export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 /**
  * The folders of the databases `names` name, as view blocks' `database:` name them, through Rust's one reading
  * (`commands.findDatabases`): a folder's path, or a folder's name only one database has, compared as names.
- * Each name maps to its folder or `null` for none; the map is `null` until the first answer. Read again when
- * `schemas`, `useDatabaseSchemas`' map, changes, since a title or a new database changes what a name names.
+ * Each name maps to its folder or `null` for none; the map is `null` until the first answer, and while asking failed,
+ * which `error` says why. Read again when `schemas`, `useDatabaseSchemas`' map, changes, since a title or a new
+ * database changes what a name names.
  */
 export function useDatabaseFolders(
 	names: readonly (string | null | undefined)[],
 	schemas: ReadonlyMap<string, TDatabaseSchema>
-): ReadonlyMap<string, string | null> | null {
+): { folders: ReadonlyMap<string, string | null> | null; error: string | null } {
 	const workspace = useWorkspace();
 	const key = JSON.stringify([...new Set(names.filter((name) => name != null))].sort());
 	const [found, setFound] = React.useState<{
 		key: string;
 		schemas: ReadonlyMap<string, TDatabaseSchema>;
-		folders: ReadonlyMap<string, string | null>;
+		folders: ReadonlyMap<string, string | null> | null;
+		error: string | null;
 	} | null>(null);
 
 	React.useEffect(() => {
@@ -179,14 +191,19 @@ export function useDatabaseFolders(
 		const asked = JSON.parse(key) as string[];
 		void commands
 			.findDatabases(workspace.root, asked)
-			.then((folders) => new Map(asked.map((name, i) => [name, folders[i] ?? null])))
-			.catch((error: unknown) => {
-				console.error(error);
-				return new Map<string, string | null>();
-			})
-			.then((folders) => {
+			.then(
+				(folders) => ({
+					folders: new Map(asked.map((name, i) => [name, folders[i] ?? null])),
+					error: null
+				}),
+				(error: unknown) => {
+					console.error(error);
+					return { folders: null, error: errorMessage(error) };
+				}
+			)
+			.then((answer) => {
 				if (isCurrent) {
-					setFound({ key, schemas, folders });
+					setFound({ key, schemas, ...answer });
 				}
 			});
 		return () => {
@@ -195,7 +212,7 @@ export function useDatabaseFolders(
 	}, [workspace, key, schemas]);
 
 	// An answer for other names is no answer; one from before the databases changed still is, until the next
-	return found?.key === key ? found.folders : null;
+	return found?.key === key ? found : { folders: null, error: null };
 }
 
 /**

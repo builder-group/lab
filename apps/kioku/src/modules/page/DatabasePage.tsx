@@ -5,7 +5,7 @@ import { toasts, tryOrTell } from '@/components';
 import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
 import { PAGE_TITLE, PageFrame } from '@/ui';
-import { DatabasePageView, useDatabaseSchema } from '../database';
+import { DatabasePageView, useDatabaseSchema, ViewStatus } from '../database';
 import type { TLineEditorHandle } from '../editor';
 import { LineText, TitleField } from '../links';
 import {
@@ -46,7 +46,26 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 	}
 
 	if (schema == null) {
-		return null;
+		// Its title is known from the files, so it shows at once, with why its views aren't there yet under it
+		return (
+			<PageFrame width="full" className="pt-0">
+				<PageHeader
+					owner={folder}
+					icon={null}
+					hasCover={false}
+					readOnly
+					layout="inline"
+					isTight
+					onSet={() => {}}
+					onSetIcon={() => {}}
+				>
+					<h1 className={cn(PAGE_TITLE, DATABASE_TITLE)}>
+						{workspace.tree.titleOf(folder) || 'New database'}
+					</h1>
+				</PageHeader>
+				<ViewStatus error={database.error} />
+			</PageFrame>
+		);
 	}
 	const setKey = (key: THeaderKey, value: string | number | null): void => {
 		if (key === 'cover') {

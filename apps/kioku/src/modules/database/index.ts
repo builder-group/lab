@@ -2,6 +2,7 @@ export * from './database';
 export * from './DatabaseContent';
 export * from './views/PlacedView';
 export * from './views/view-place';
+export * from './views/ViewStatus';
 export * from './views/describe-view';
 export * from './views/view-block';
 export * from './views/shown-view';

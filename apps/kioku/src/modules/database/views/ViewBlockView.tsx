@@ -50,6 +50,7 @@ import { useDatabaseViews, useLinkedViews, type TViewsState } from './use-views'
 import { useViewBlock, type TViewBlock } from './view-block';
 import type { TViewPlace } from './view-place';
 import { LayoutIcon } from './ViewBar';
+import { ViewStatus } from './ViewStatus';
 
 /**
  * A database inside a page, from a ` ```kioku.view ` block: the database's name as a heading, which renames it, then
@@ -86,12 +87,13 @@ interface TViewBlockViewProps {
 const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	const { source } = props;
 	const schemas = useDatabaseSchemas();
-	const { block, show } = useViewBlock(source, schemas);
+	const { block, error, show } = useViewBlock(source, schemas);
 	const edit = useBlockEdit(props, show);
 	// What was just done here, which the block's next state goes on from
 	const [started, setStarted] = React.useState<TStarted | null>(null);
+	// Reading the block's YAML is one quick call, so the block shows nothing until it answers, but why it failed
 	if (block == null) {
-		return null;
+		return error == null ? null : <ViewStatus error={error} />;
 	}
 	const of = { ...props, schemas, edit, started, onStarted: setStarted };
 	return block.kind === 'database' ? (
@@ -120,7 +122,7 @@ const InlineDatabase: React.FC<TBlockProps<Extract<TViewBlock, { kind: 'database
 	const { block, schemas, onStarted } = props;
 	const { database } = block;
 	const workspace = useWorkspace();
-	const { folder, schema, read, isLoading } = useBlockDatabase(database, schemas);
+	const { folder, schema, read, isLoading, error } = useBlockDatabase(database, schemas);
 	const state = useDatabaseViews(folder ?? '', schema?.views ?? null, read.edit);
 	const isShown = schema != null;
 	// One just made from Database - Inline takes the caret in its title as it shows
@@ -135,7 +137,7 @@ const InlineDatabase: React.FC<TBlockProps<Extract<TViewBlock, { kind: 'database
 		if (isLoading && workspace.maker.isNaming(database)) {
 			return null;
 		}
-		return <MissingDatabase {...props} database={database} isLoading={isLoading} />;
+		return <MissingDatabase {...props} database={database} isLoading={isLoading} error={error} />;
 	}
 	return (
 		<DatabaseBlock
@@ -159,7 +161,7 @@ const LinkedView: React.FC<TBlockProps<Extract<TViewBlock, { kind: 'views' }>>> 
 	const state = useLinkedViews(thisPath, block.views, edit);
 	const { view } = state;
 	const database = block.views.length === 0 ? null : (view.database ?? null);
-	const { folder, schema, read, isLoading } = useBlockDatabase(database, schemas);
+	const { folder, schema, read, isLoading, error } = useBlockDatabase(database, schemas);
 	const sectionRef = React.useRef<HTMLElement>(null);
 	const [isAddingOther, setIsAddingOther] = React.useState(false);
 	const anchor = (): Element | null =>
@@ -171,6 +173,7 @@ const LinkedView: React.FC<TBlockProps<Extract<TViewBlock, { kind: 'views' }>>> 
 				{...props}
 				database={database}
 				isLoading={isLoading}
+				error={error}
 				state={block.views.length === 0 ? undefined : state}
 			/>
 		);
@@ -426,9 +429,11 @@ function useBlockDatabase(
 	schema: TDatabaseSchema | null;
 	read: TDatabaseSchemaState;
 	isLoading: boolean;
+	/** Why finding or reading the database failed */
+	error: string | null;
 } {
 	const workspace = useWorkspace();
-	const named = useDatabaseFolders([database], schemas);
+	const { folders: named, error: findError } = useDatabaseFolders([database], schemas);
 	const answer = database == null ? null : (named?.get(database) ?? null);
 	// The database the block showed last, and where its folder is now while it is a database there
 	const [shown, setShown] = React.useState<{ folder: string; schema: TDatabaseSchema } | null>(
@@ -460,7 +465,8 @@ function useBlockDatabase(
 		folder,
 		schema: own ?? held,
 		read,
-		isLoading: named == null || (isAnswer && own == null)
+		isLoading: named == null || (isAnswer && own == null),
+		error: findError ?? read.error
 	};
 }
 
@@ -497,15 +503,7 @@ function useBlockEdit(
 const NEW_VIEW_NAME = 'Table';
 
 function viewFailed(message: string): React.ReactNode {
-	return (
-		<p
-			role="alert"
-			className="text-muted flex h-(--h-view-bar-compact) items-center gap-1.5 text-sm"
-		>
-			<DatabaseIcon className="text-faint size-icon-sm shrink-0" />
-			Couldn't show this view: {message}
-		</p>
-	);
+	return <ViewStatus error={message} />;
 }
 
 /**
@@ -640,7 +638,7 @@ interface TPickerPopoverProps {
  */
 const MissingDatabase: React.FC<TMissingDatabaseProps> = (props) => {
 	const { block, schemas, source, thisPath, readOnly, isSelected = false } = props;
-	const { database, isLoading, state, edit, onStarted, onRemove } = props;
+	const { database, isLoading, error, state, edit, onStarted, onRemove } = props;
 	const workspace = useWorkspace();
 	const missing = database ?? null;
 	const isLinking = block.kind === 'views' && state == null;
@@ -648,12 +646,16 @@ const MissingDatabase: React.FC<TMissingDatabaseProps> = (props) => {
 	const moved = missing == null ? null : workspace.paths.latestPathBelow(missing);
 	const isFollowing =
 		moved != null && moved !== missing && workspace.tree.entry(moved)?.kind === 'database';
-	if ((isLoading || isFollowing || !schemas.size) && missing != null) {
+	if ((isLoading || isFollowing || !schemas.size || error != null) && missing != null) {
+		// The name the block gives is known at once, and why its rows aren't there yet follows
 		return (
-			<p className="text-subtle flex h-(--h-view-bar-compact) animate-pulse items-center gap-1.5 text-sm">
-				<DatabaseIcon className="text-faint size-icon-sm shrink-0" />
-				{missing}
-			</p>
+			<>
+				<p className="text-subtle flex h-(--h-view-bar-compact) items-center gap-1.5 text-sm">
+					<DatabaseIcon className="text-faint size-icon-sm shrink-0" />
+					{missing}
+				</p>
+				<ViewStatus error={error} className="pt-0" />
+			</>
 		);
 	}
 	// The shown view's own after the block's
@@ -706,6 +708,8 @@ interface TMissingDatabaseProps extends TBlockProps<TViewBlock> {
 	/** What the block or its shown view names */
 	database: string | null;
 	isLoading: boolean;
+	/** Why finding or reading the database failed */
+	error: string | null;
 	/** A linked view's views, of which the one shown misses its database */
 	state?: TViewsState;
 }

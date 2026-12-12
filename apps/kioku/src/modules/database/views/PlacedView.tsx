@@ -74,7 +74,7 @@ const PlacedViewContent: React.FC<Omit<TPlacedViewProps, 'isLocked'>> = (props) 
 		() => placeRequest(place, folder, schema, view, search),
 		[place, folder, schema, view, search]
 	);
-	const shown = useShownView(request);
+	const { shown, error } = useShownView(request);
 	const rows = useViewRows(schema, shown, limitOf(place, view));
 	// A view in a page starts with its chips hidden, as Notion's linked views do, so a dashboard shows its rows
 	const chips = useChipBar(isInPage);
@@ -141,6 +141,7 @@ const PlacedViewContent: React.FC<Omit<TPlacedViewProps, 'isLocked'>> = (props) 
 				schema={schema}
 				schemas={schemas}
 				shown={shown}
+				error={error}
 				rows={rows}
 				thisPath={thisPathOf(place)}
 				controls={controls}

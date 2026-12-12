@@ -1,6 +1,6 @@
 import React from 'react';
 import { commands, type RowQuery, type ViewRequest, type ViewSource } from '@/environment';
-import { isoDay } from '@/lib';
+import { errorMessage, isoDay } from '@/lib';
 import { useWorkspace, type WorkspaceCx } from '../../workspace';
 import type { TDatabaseSchema, TView, TViewType } from '../database';
 import { recall, remember } from '../last-shown';
@@ -76,10 +76,11 @@ export async function shownViews(requests: readonly ViewRequest[]): Promise<TSho
 }
 
 /**
- * What each request shows, asked once per change of the requests, `null` until the first answer. While the next
- * answer is on its way the last one stays, so a view's change keeps it on screen until Rust answers.
+ * What each request shows, asked once per change of the requests, `null` until the first answer, and why the last ask
+ * failed. While the next answer is on its way the last one stays, so a view's change keeps it on screen until Rust
+ * answers.
  */
-export function useShownViews(requests: readonly ViewRequest[] | null): TShownView[] | null {
+export function useShownViews(requests: readonly ViewRequest[] | null): TShownViews {
 	const workspace = useWorkspace();
 	const { paths } = workspace;
 	const key = requests == null ? null : JSON.stringify(requests);
@@ -89,6 +90,7 @@ export function useShownViews(requests: readonly ViewRequest[] | null): TShownVi
 	const [answer, setAnswer] = React.useState<TKnownViews | null>(() =>
 		key == null ? null : recall(workspace, viewsKey(key))
 	);
+	const [failed, setFailed] = React.useState<{ key: string; error: string } | null>(null);
 	// An answer of databases renamed or moved here since stands for them where they are now, until the answer there
 	const moved = React.useMemo(() => {
 		if (answer == null || folders == null || answer.folders === folders) {
@@ -113,12 +115,26 @@ export function useShownViews(requests: readonly ViewRequest[] | null): TShownVi
 					setAnswer(next);
 				}
 			})
-			.catch((error: unknown) => console.error(error));
+			.catch((error: unknown) => {
+				console.error(error);
+				if (isCurrent) {
+					setFailed({ key, error: errorMessage(error) });
+				}
+			});
 		return () => {
 			isCurrent = false;
 		};
 	}, [workspace, key]);
-	return answer != null && answer.folders === folders ? answer.shown : moved;
+	return {
+		shown: answer != null && answer.folders === folders ? answer.shown : moved,
+		error: failed != null && failed.key === key ? failed.error : null
+	};
+}
+
+interface TShownViews {
+	shown: TShownView[] | null;
+	/** Why asking failed, for the requests asked last */
+	error: string | null;
 }
 
 /**
@@ -145,8 +161,12 @@ function viewsKey(requests: string): string {
 	return `views:${requests}`;
 }
 
-/** What one request shows, see `useShownViews` */
-export function useShownView(request: ViewRequest | null): TShownView | null {
+/** What one request shows, and why asking failed, see `useShownViews` */
+export function useShownView(request: ViewRequest | null): {
+	shown: TShownView | null;
+	error: string | null;
+} {
 	const requests = React.useMemo(() => (request == null ? null : [request]), [request]);
-	return useShownViews(requests)?.[0] ?? null;
+	const { shown, error } = useShownViews(requests);
+	return { shown: shown?.[0] ?? null, error };
 }
