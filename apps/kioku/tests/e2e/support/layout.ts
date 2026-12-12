@@ -274,3 +274,29 @@ export async function recordAttribute(
 			id
 		);
 }
+
+/**
+ * Records the fewest elements matching `selector` the window shows from now on, read on every change of the DOM, and
+ * returns a reader of it: for a part that must never blank, such as a view's rows while a drop lands or ⌘K opens,
+ * which a check made once could miss
+ */
+export async function recordFewest(page: Page, selector: string): Promise<() => Promise<number>> {
+	const id = await page.evaluate((watched) => {
+		const records = ((window as unknown as { __kiokuFewest?: number[] }).__kiokuFewest ??= []);
+		const index = records.length;
+		const read = (): void => {
+			records[index] = Math.min(
+				records[index] ?? Infinity,
+				document.querySelectorAll(watched).length
+			);
+		};
+		read();
+		new MutationObserver(read).observe(document.body, { subtree: true, childList: true });
+		return index;
+	}, selector);
+	return () =>
+		page.evaluate(
+			(index) => (window as unknown as { __kiokuFewest: number[] }).__kiokuFewest[index] ?? 0,
+			id
+		);
+}

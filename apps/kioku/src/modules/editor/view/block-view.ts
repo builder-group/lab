@@ -19,6 +19,7 @@ import {
 } from '../spec/types';
 import { toggleOpen } from '../state/view-state';
 import { type BlockPortals, type TPortalContext, type TPortalHandle } from './BlockPortals';
+import { isOutsideMark } from './outside-marks';
 import { TABLE_SOURCE_VIEW } from './TableSource';
 
 /**
@@ -98,7 +99,7 @@ export class BlockView implements NodeView {
 			mutation.type === 'attributes' &&
 			mutation.target === this.dom &&
 			mutation.attributeName === 'style';
-		return isWidth || this.isChrome(mutation.target);
+		return isWidth || isOutsideMark(mutation) || this.isChrome(mutation.target);
 	}
 
 	private isChrome(target: EventTarget | null): boolean {

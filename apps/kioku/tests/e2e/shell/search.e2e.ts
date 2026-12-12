@@ -4,6 +4,7 @@ import {
 	expect,
 	holdCalls,
 	openPalette,
+	recordFewest,
 	settingsTab,
 	settled,
 	showHistory,
@@ -12,6 +13,7 @@ import {
 	sidebarTab,
 	tableRow,
 	test,
+	titled,
 	windowTabs
 } from '../test';
 
@@ -121,6 +123,38 @@ test.describe('command palette', () => {
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('Reading');
 		await expect(preview).toContainText('3 pages');
 		await expect(preview).toContainText('Piranesi');
+	});
+
+	test('should keep the page behind and the preview drawn as ⌘K opens and its highlight moves, never blank', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'kiwi-notes.md',
+			titled('Kiwi notes', 'Ripe in October.\n\nPick before frost.\n')
+		);
+		await workspace.write('kiwi-list.md', titled('Kiwi list', 'Two vines by the shed.\n'));
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
+		await expect(shownPane(page).locator('.kk-block').first()).toBeVisible();
+		const behind = await shownPane(page).locator('.kk-block').count();
+		const pageBlocks = await recordFewest(page, 'main [data-tab-pane] .kk-block');
+		const palette = await openPalette(page, 'kiwi');
+		const results = palette.getByRole('option');
+		await expect.poll(() => results.count()).toBeGreaterThan(1);
+		const preview = palette.getByRole('region', { name: 'Page preview' });
+		await expect(preview.locator('.kk-block').first()).toBeVisible();
+		const previewBlocks = await recordFewest(page, '[aria-label="Page preview"] .kk-block');
+		// From one page to the next and back, the page shown stays until the next has drawn
+		for (const key of ['ArrowDown', 'ArrowUp', 'ArrowDown', 'ArrowUp']) {
+			await page.keyboard.press(key);
+			await settled(page);
+		}
+		expect(await previewBlocks()).toBeGreaterThan(0);
+		await page.keyboard.press('Escape');
+		await settled(page);
+		expect(await pageBlocks()).toBe(behind);
 	});
 
 	test('should offer Search deleted pages for a query without results, opening Trash searching for it', async ({
