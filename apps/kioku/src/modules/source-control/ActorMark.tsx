@@ -2,7 +2,7 @@ import React from 'react';
 import { Avatar, avatarTile, Tooltip, type TAvatarSize, type TIcon } from '@/components';
 import { cn } from '@/lib';
 import { ClaudeIcon, CursorIcon, GithubIcon, NotionIcon, OpenAIIcon, OutsideEditIcon } from '@/ui';
-import { AppMark, useAppNamed } from '../apps';
+import { AppMark, useCreditedApp } from '../apps';
 import {
 	agentBrand,
 	agentHue,
@@ -77,16 +77,23 @@ const Mark: React.FC<{ author: TAuthor; size: TActorSize; className?: string }> 
 				</LogoTile>
 			);
 		case 'agent':
-			return <AgentMark name={author.name} size={size} className={className} />;
+			return (
+				<AgentMark name={author.name} session={author.session} size={size} className={className} />
+			);
 		default:
 			return null;
 	}
 };
 
-/** An agent's logo or letters, or the icon of the app of that name */
-const AgentMark: React.FC<{ name: string; size: TActorSize; className?: string }> = (props) => {
-	const { name, size, className } = props;
-	const app = useAppNamed(name);
+/** An agent's logo or letters, or the icon of the app it is, by its session's app id */
+const AgentMark: React.FC<{
+	name: string;
+	session?: string;
+	size: TActorSize;
+	className?: string;
+}> = (props) => {
+	const { name, session, size, className } = props;
+	const app = useCreditedApp(name, session);
 	if (app != null) {
 		return (
 			<span role="img" aria-label={name} data-app-credit={app.id} className="flex shrink-0">

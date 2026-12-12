@@ -555,20 +555,62 @@ async function upsertRow(
 }
 
 /**
- * A write to rows through Rust, credited to the app in Changes and History rather than the person's, so it is no step
- * of their Undo; a job's names its run, which keeps to the run's limits
+ * A write to rows through Rust, credited to the app in Changes and History rather than the person's. A block's or
+ * view's write is the person's click in the app, so it is a step of their ⌘Z, as a Notion embed's is: undoing an
+ * update writes the values it replaced, again as the app's, and undoing a new row moves it to Trash. A job's runs in
+ * the background, so it is none, and names its run, which keeps to the run's limits.
  */
-function writeRows(env: TFrameEnv, database: TConnected, write: RowWrite): Promise<RowWrote> {
-	return commands.appWrite(
-		env.workspace.root,
-		env.app.id,
-		env.job?.run ?? null,
-		{
-			key: database.key,
-			folder: database.folder,
-			from: env.label
-		},
-		write
+async function writeRows(env: TFrameEnv, database: TConnected, write: RowWrite): Promise<RowWrote> {
+	const send = (next: RowWrite): Promise<RowWrote> =>
+		commands.appWrite(
+			env.workspace.root,
+			env.app.id,
+			env.job?.run ?? null,
+			{ key: database.key, folder: database.folder, from: env.label },
+			next
+		);
+	if (env.job != null) {
+		return send(write);
+	}
+	const before = write.kind === 'update' ? await valuesBefore(env, write.id, write.values) : null;
+	const wrote = await send(write);
+	const { workspace } = env;
+	const places = workspace.places.of([wrote.id, database.folder, env.pagePath]);
+	if (write.kind === 'update' && before != null) {
+		workspace.history.record({
+			undo: () => send({ kind: 'update', id: wrote.id, values: before }),
+			redo: () => send(write),
+			places
+		});
+	} else if (wrote.created) {
+		let restore: (() => Promise<void>) | null = null;
+		workspace.history.record({
+			undo: async () => {
+				restore = await workspace.pages.remove(wrote.id);
+			},
+			redo: async () => {
+				await restore?.();
+			},
+			places
+		});
+	}
+	return wrote;
+}
+
+/** The values the row `id` has now of the properties `values` sets, `null` for one it has none of */
+async function valuesBefore(
+	env: TFrameEnv,
+	id: string,
+	values: unknown
+): Promise<Record<string, unknown> | null> {
+	const folder = id.split('/').slice(0, -1).join('/');
+	const [row] = (await commands.queryRows(env.workspace.root, { folder, path: id, limit: 1 })).rows;
+	if (row == null) {
+		return null;
+	}
+	const properties = row.properties as Record<string, unknown>;
+	return Object.fromEntries(
+		Object.keys(values as Record<string, unknown>).map((name) => [name, properties[name] ?? null])
 	);
 }
 

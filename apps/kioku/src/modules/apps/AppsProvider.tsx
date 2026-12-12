@@ -62,14 +62,18 @@ export function useApps(): AppsCx {
 }
 
 /**
- * The workspace's app named `name`, as Changes and History credit an app's writes, `null` for an agent or where no
- * apps are listed
+ * The app an agent's write is credited to: by its session, `app:<id>`, which the app's writes carry, else by its name,
+ * as a saved version's trailer keeps only the name; `null` for an agent that isn't an app of the workspace
  */
-export function useAppNamed(name: string): AppInfo | null {
+export function useCreditedApp(name: string, session: string | undefined): AppInfo | null {
 	const apps = React.use(AppsContext);
 	const list = useFeatureState(apps?.$apps ?? NO_APPS);
-	return list.find((app) => app.name === name) ?? null;
+	const id = session?.startsWith(APP_SESSION) === true ? session.slice(APP_SESSION.length) : null;
+	return list.find((app) => (id != null ? app.id === id : app.name === name)) ?? null;
 }
+
+/** The session an app's writes are credited under, before its id, as Rust's `app_writes` names it */
+const APP_SESSION = 'app:';
 
 const NO_APPS = createState<readonly AppInfo[]>([]);
 

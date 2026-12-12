@@ -300,7 +300,7 @@ test.describe('apps', () => {
 		await expect(changed.getByRole('treeitem', { name: /^app\.yaml .*Deleted$/ })).toBeVisible();
 	});
 
-	test("should show a habit's days and check the day clicked, each write credited to the app in Changes", async ({
+	test("should show a habit's days and check the day clicked, each write credited to the app in Changes and undone with ⌘Z", async ({
 		page,
 		playground
 	}) => {
@@ -331,6 +331,25 @@ test.describe('apps', () => {
 		const credited = changesList(page).locator('[data-app-credit="example.habits"]');
 		await expect(credited).toHaveCount(2);
 		await expect(credited.first()).toHaveAccessibleName('Habits');
+
+		// The person's clicks in the app are steps of their ⌘Z, as a Notion embed's are: pressed in the app's page, the
+		// new row goes to Trash, then the checked day is unchecked, still the app's write, and ⌘⇧Z does it again
+		await sidebarTab(page, 'Pages').click();
+		const day = app.getByRole('button', { name: '2026-09-08: done' });
+		await day.focus();
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => playground.exists('daily-tracking/2026-09-06.md')).toBe(false);
+		await page.keyboard.press('Meta+z');
+		await expect
+			.poll(() => playground.read('daily-tracking/2026-09-08.md'))
+			.not.toContain('Workout: true');
+		await expect(app.getByRole('button', { name: '2026-09-08: not done' })).toBeVisible();
+		await page.keyboard.press('Meta+Shift+z');
+		await expect
+			.poll(() => playground.read('daily-tracking/2026-09-08.md'))
+			.toContain('Workout: true');
+		await sidebarTab(page, 'Versions').click();
+		await expect(credited.first()).toBeVisible();
 	});
 
 	test('should show an app block first on a page as the app when the page opens, its YAML closed', async ({

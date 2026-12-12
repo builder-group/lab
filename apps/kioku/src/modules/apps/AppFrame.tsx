@@ -70,6 +70,10 @@ export const AppFrame: React.FC<TAppFrameProps> = (props) => {
 				);
 			} else if (message.type === 'height' && fitsContent) {
 				setHeight(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, message.height)));
+			} else if (message.type === 'undo') {
+				// ⌘Z in the app's page, outside its fields, is the window's, as it is outside the frame
+				const { history } = envRef.current.workspace;
+				void (message.isRedo ? history.redo() : history.undo());
 			} else if (message.type === 'log') {
 				logs = [...logs, ...message.entries].slice(-100);
 				window.clearTimeout(logTimer);
@@ -176,7 +180,8 @@ type TFrameMessage =
 	| { type: 'hello' }
 	| { type: 'call'; id: number; method: string; params: unknown }
 	| { type: 'height'; height: number }
-	| { type: 'log'; entries: AppLogEntry[] };
+	| { type: 'log'; entries: AppLogEntry[] }
+	| { type: 'undo'; isRedo: boolean };
 
 const MIN_HEIGHT = 32;
 const MAX_HEIGHT = 2400;

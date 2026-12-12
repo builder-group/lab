@@ -166,6 +166,27 @@
 		]);
 	});
 
+	// MARK: - Undo
+
+	// ⌘Z and ⌘⇧Z outside the page's own fields are the window's, which takes back the app's last write as the person's
+	// step, as it would outside the frame; a field keeps its own
+	document.addEventListener('keydown', (event) => {
+		const target = event.target;
+		const isField =
+			target instanceof HTMLElement &&
+			(target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+		if (
+			isField ||
+			!(event.metaKey || event.ctrlKey) ||
+			event.altKey ||
+			event.key.toLowerCase() !== 'z'
+		) {
+			return;
+		}
+		event.preventDefault();
+		post({ type: 'undo', isRedo: event.shiftKey });
+	});
+
 	// MARK: - Height, for a block
 
 	let lastHeight = 0;
