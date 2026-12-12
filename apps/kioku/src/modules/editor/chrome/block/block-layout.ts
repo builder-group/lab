@@ -1,5 +1,6 @@
 import type { Node } from 'prosemirror-model';
 import type { EditorView } from 'prosemirror-view';
+import type { TMarquee } from '@/components';
 import { blockAttrs } from '../../model/schema';
 import {
 	blockAround,
@@ -382,14 +383,6 @@ export type TRect = Pick<
 	DOMRect,
 	'left' | 'top' | 'width' | 'height' | 'right' | 'bottom' | 'x' | 'y'
 >;
-
-/** A selection rectangle from where the drag started to the pointer, in viewport coordinates */
-export interface TMarquee {
-	x0: number;
-	y0: number;
-	x1: number;
-	y1: number;
-}
 
 /*
  * How far left of a block's box its gutter reaches, the + and the handle and Notion's 10px before the block, at the

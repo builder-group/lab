@@ -578,13 +578,15 @@ export class TableGridCx {
 		this.host.focus();
 	}
 
-	/** The selected rows to Trash, and the selection let go */
+	/**
+	 * The selected rows to Trash, which asks first for more than one; the rows leave the selection as they go, and a
+	 * Cancel keeps it
+	 */
 	trashSelected(): void {
 		if (this.input.isReadOnly) {
 			return;
 		}
 		this.input.onTrash([...this.input.selected]);
-		this.input.onSelectRows(new Set());
 	}
 
 	// An arrow or Tab: Shift with an arrow moves the range's far corner, as in a spreadsheet, and Tab wraps to the next
@@ -768,6 +770,7 @@ export interface TTableGridInput {
 	/** Adds a row below the one at `below`, or last for `null`, see `TLayoutProps.onAddRow` */
 	onAddRow: (group?: RowGroup, sub?: RowGroup | null, below?: string | null) => void;
 	onSelectRows: (paths: ReadonlySet<string>) => void;
+	/** Moves rows to Trash from the keys, asking first for more than one, see `TLayoutProps.onDeleteRows` */
 	onTrash: (paths: string[]) => void;
 	/** Opens a row as a click on its Open does */
 	onOpen: (path: string) => void;

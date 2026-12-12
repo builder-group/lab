@@ -137,7 +137,7 @@ export function pageActions(input: TPageActionInput): TPageAction[][] {
 			label: 'Move to…',
 			icon: CornerUpRightIcon,
 			shortcut: PAGE_KEYS.moveTo.label,
-			run: () => workspace.$movingPath.set(path)
+			run: () => workspace.$moving.set([path])
 		},
 		...(!isSidebar
 			? [

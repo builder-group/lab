@@ -64,7 +64,8 @@ test.describe('database views on disk changes', () => {
 		const tasks = page.getByRole('region', { name: 'Tasks · All' });
 		const calls = recordCalls(page);
 
-		await tasks.getByRole('checkbox').first().click();
+		// The Done cell's box, not the rows' selection boxes in the gutter
+		await tasks.locator('[data-cell]').getByRole('checkbox').first().click();
 		await expect.poll(() => workspace.read('Tasks/Water the beans.md')).toContain('Done: true');
 
 		// Its own read after the write, which the change it caused waits for rather than reading twice; two when the

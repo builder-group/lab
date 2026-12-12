@@ -317,14 +317,13 @@ export interface TCarried {
 }
 
 /**
- * The gutter left of the rows, as Notion's: a hovered row's +, which adds a row below it, its ⋮⋮, then its checkbox
- * where the table has them, every row's while some are ticked. They tick rows into the selection the floating bar acts
- * on; Shift-click ticks every row from the one ticked last. A view block has no checkboxes, its left being the page's
- * margin.
+ * The gutter left of the rows, as Notion's: a hovered row's +, which adds a row below it, its ⋮⋮, then its checkbox,
+ * every row's while some are ticked, on a database's page and in a view block alike. They tick rows into the selection
+ * the floating bar acts on; ⌘-click ticks or unticks one, as a click does, and Shift-click ticks every row from the one
+ * ticked last. Its empty places start the view's selection rectangle, see `useRowMarquee`.
  */
 export const RowGutter: React.FC<{
 	rows: { row: Row; line: number; top: number; height: number }[];
-	canTick: boolean;
 	hoveredLine: number | null;
 	onHover: (line: number) => void;
 	selected: ReadonlySet<string>;
@@ -335,16 +334,12 @@ export const RowGutter: React.FC<{
 	/** Adds a row below `row` on `line`, with the caret in its name */
 	onAddBelow: (row: Row, line: number) => void;
 }> = (props) => {
-	const { rows, canTick, hoveredLine, onHover, selected, onTick, rowDrag, groupOf, onAddBelow } =
-		props;
+	const { rows, hoveredLine, onHover, selected, onTick, rowDrag, groupOf, onAddBelow } = props;
 	const workspace = useWorkspace();
 	const { canDrag, drag } = rowDrag;
-	if (!canTick && !canDrag) {
-		return null;
-	}
 	return (
-		// With ticks within the margin of a database beside its peek; without, a view in a page, under the blocks' + and ⋮⋮
-		<div className={cn('absolute top-0', canTick ? '-left-17 w-17' : '-left-13 w-13')}>
+		// Within the margin of a database beside its peek, and of a page beside a view block
+		<div className="absolute top-0 -left-17 w-17">
 			{rows.map(({ row, line, top, height }) => (
 				<div
 					key={line}
@@ -375,7 +370,7 @@ export const RowGutter: React.FC<{
 							/>
 						</div>
 					) : null}
-					{canTick && (selected.size > 0 || hoveredLine === line) ? (
+					{selected.size > 0 || hoveredLine === line ? (
 						<div className="absolute inset-y-0 right-0 flex w-8 items-center justify-center">
 							<Checkbox
 								aria-label={`Select ${workspace.tree.pageTitle(row.path)}`}

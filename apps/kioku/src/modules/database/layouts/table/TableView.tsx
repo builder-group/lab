@@ -27,14 +27,13 @@ import { RollupSetup, type TDatabaseControls } from '../../properties/PropertyMe
 import { NewRow } from '../../rows/FootRow';
 import { GroupHeader } from '../../rows/GroupHeader';
 import { rowsNamed } from '../../rows/related-rows';
-import { groupSpanAt, rowAt, rowsAt, type TRowItem } from '../../rows/row-window';
+import { groupSpanAt, rowAt, type TRowItem } from '../../rows/row-window';
 import { groupLabel, type TNewRowCells } from '../../rows/rows';
 import type { TRowOrder } from '../../rows/use-row-order';
 import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
 import { useHeld } from '../../use-held';
 import { ROW_TEXT } from '../parts/row-text';
 import { CarriedRows, RowGutter, useRowDrag } from './row-drag';
-import { SelectionBar } from './SelectionBar';
 import { BODY_ROW, frozenStyle, TABLE_FOOT_ROW, TABLE_ROWS, TO_LAST_ROW } from './table-classes';
 import { TableFoot } from './TableFoot';
 import { TableGridCx, type TCell, type TCellWrite, type TPaste } from './TableGridCx';
@@ -88,8 +87,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onRename,
 		selected,
 		onSelectRows,
-		hasRowBoxes,
-		onTrash,
+		onDeleteRows,
 		trashed,
 		newRow,
 		isNewRowPlaced,
@@ -201,7 +199,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onPaste: (pasted) => void paste(pasted),
 		onAddRow,
 		onSelectRows,
-		onTrash,
+		onTrash: onDeleteRows,
 		onOpen: (path) => onOpenRow(path),
 		canSetUp: controls != null,
 		isReadOnly
@@ -539,35 +537,22 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						className="group/head sticky top-0 z-[2] mb-11.25 bg-(--table-fill)"
 						onPointerEnter={() => setHoveredLine(null)}
 					>
-						{hasRowBoxes ? (
-							<div
-								className={cn(
-									'absolute bottom-0 -left-8 flex h-(--content-table-row) w-8 items-center justify-center',
-									selected.size === 0 && 'opacity-0 group-hover/head:opacity-100'
-								)}
-							>
-								<Checkbox
-									aria-label="Select all"
-									checked={selected.size > 0 && selected.size >= page.rows.length}
-									indeterminate={selected.size > 0 && selected.size < page.rows.length}
-									onClick={(e) => {
-										e.preventDefault();
-										grid.tickAll();
-									}}
-								/>
-							</div>
-						) : null}
-						{selected.size > 0 && !isReadOnly ? (
-							<SelectionBar
-								folder={folder}
-								rows={rowsAt(page, selected)}
-								count={selected.size}
-								properties={properties}
-								onSet={(rows, name, value) => void setValues(rows.map((row) => [row, name, value]))}
-								onTrash={() => grid.trashSelected()}
-								onClear={() => onSelectRows(new Set())}
+						<div
+							className={cn(
+								'absolute bottom-0 -left-8 flex h-(--content-table-row) w-8 items-center justify-center',
+								selected.size === 0 && 'opacity-0 group-hover/head:opacity-100'
+							)}
+						>
+							<Checkbox
+								aria-label="Select all"
+								checked={selected.size > 0 && selected.size >= page.rows.length}
+								indeterminate={selected.size > 0 && selected.size < page.rows.length}
+								onClick={(e) => {
+									e.preventDefault();
+									grid.tickAll();
+								}}
 							/>
-						) : null}
+						</div>
 						<div
 							ref={headRef}
 							onWheel={forwardWheel}
@@ -605,7 +590,6 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					>
 						<RowGutter
 							rows={gutterRows}
-							canTick={hasRowBoxes}
 							hoveredLine={hoveredLine}
 							onHover={setHoveredLine}
 							selected={selected}
@@ -813,6 +797,8 @@ interface TTableViewProps {
 	rowOrder: TRowOrder;
 	/** Moves rows to Trash, and the rows moved last, see `TLayoutProps.trashed` */
 	onTrash: (paths: string[]) => void;
+	/** Moves rows to Trash from Backspace or Delete, asking first for more than one */
+	onDeleteRows: (paths: string[]) => void;
 	trashed: readonly string[];
 	/** Opens the menu of rows at a point, the one a right-click opens */
 	onRowMenu: (paths: string[], x: number, y: number, owner: Element) => void;
@@ -871,8 +857,6 @@ interface TTableViewProps {
 	/** Rows selected from a range, which the selection bar acts on */
 	selected: ReadonlySet<string>;
 	onSelectRows: (paths: ReadonlySet<string>) => void;
-	/** Whether rows show their checkboxes in the gutter left of the table, as on a database's own page */
-	hasRowBoxes: boolean;
 	/** What shows under the rows and above "New page" and the calculations: why none match and "Load more" */
 	foot: React.ReactNode;
 }

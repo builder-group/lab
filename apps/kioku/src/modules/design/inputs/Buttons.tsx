@@ -403,7 +403,7 @@ const VARIANTS: Record<
 	ghost: {
 		rule: "macOS's toolbar item: no bezel, quiet until hovered; error for a destructive one in a bar",
 		intents: ['neutral', 'error'],
-		label: (intent) => (intent === 'error' ? 'Move to Trash' : 'Set property')
+		label: (intent) => (intent === 'error' ? 'Move to Trash' : 'Edit property')
 	},
 	outline: {
 		rule: "A button inside a page's content, as Notion draws a filtered view's Edit filters: a hairline on any surface",

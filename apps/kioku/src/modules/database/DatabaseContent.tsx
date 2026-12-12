@@ -1,6 +1,13 @@
 import { useCompute, useEventCallback } from 'feature-react/state';
 import React from 'react';
-import { Button, ListFilterIcon, PlusIcon, TriangleAlertIcon, tryOrTell } from '@/components';
+import {
+	Alert,
+	Button,
+	ListFilterIcon,
+	PlusIcon,
+	TriangleAlertIcon,
+	tryOrTell
+} from '@/components';
 import type { Row, RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import {
@@ -16,9 +23,18 @@ import { DEFAULT_VIEW, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { LoadMoreRow, NewRow } from './rows/FootRow';
-import { keptPlace, listedCount, rowItems, withEdits, type TPendingEdit } from './rows/row-window';
+import { RowSelection, RowSelectionContext, useRowMarquee } from './rows/row-selection';
+import {
+	keptPlace,
+	listedCount,
+	rowItems,
+	rowsAt,
+	withEdits,
+	type TPendingEdit
+} from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
 import { isFilteredOut, setRowValue } from './rows/rows';
+import { SelectionBar } from './rows/SelectionBar';
 import { useOpenRow } from './rows/use-open-row';
 import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
@@ -79,9 +95,12 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	);
 	const groups = page?.groups;
 	// The rows of a layout that fetches them itself, see `TLayoutProps.onListRows`
-	const listedRef = React.useRef<readonly string[] | null>(null);
-	const onListRows = React.useCallback((listed: readonly string[] | null): void => {
-		listedRef.current = listed;
+	const listedRef = React.useRef<readonly Row[] | null>(null);
+	// Also as state, for the selection bar's rows on a board
+	const [listed, setListed] = React.useState<readonly Row[] | null>(null);
+	const onListRows = React.useCallback((rows: readonly Row[] | null): void => {
+		listedRef.current = rows;
+		setListed(rows);
 	}, []);
 	// From the view as it is when the peek's mode changes, not as it was when the row opened
 	const setOpenMode = useEventCallback((open: TOpenPagesIn) =>
@@ -89,7 +108,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	);
 	const openRow = useOpenRow(
 		view,
-		() => listedRef.current ?? page?.rows.map((row) => row.path) ?? [],
+		() => (listedRef.current ?? page?.rows ?? []).map((row) => row.path),
 		views == null ? undefined : setOpenMode
 	);
 	const items = React.useMemo(() => rowItems(groups, count, collapsed), [groups, count, collapsed]);
@@ -110,11 +129,69 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	if (selected !== picked) {
 		setPicked(selected);
 	}
+	const anchorRef = React.useRef<string | null>(null);
+	const selection = React.useMemo(
+		() =>
+			new RowSelection(
+				selected,
+				setPicked,
+				() => (listed ?? page?.rows ?? []).map((row) => row.path),
+				anchorRef
+			),
+		[selected, page, listed]
+	);
 	const [trashed, setTrashed] = React.useState<readonly string[]>([]);
 	const onTrash = useEventCallback((rows: string[]): void => {
 		setTrashed(rows);
 		void moveToTrash(workspace, ...rows.map((path) => nodeOf(workspace, path)));
 	});
+	// Backspace or Delete on selected rows, which asks first when more than one would go
+	const [asking, setAsking] = React.useState<string[]>([]);
+	const [isAsking, setIsAsking] = React.useState(false);
+	const onDeleteRows = useEventCallback((rows: string[]): void => {
+		if (rows.length <= 1) {
+			onTrash(rows);
+			return;
+		}
+		setAsking(rows);
+		setIsAsking(true);
+	});
+	const ask = (
+		<Alert
+			open={isAsking}
+			title={`Move ${asking.length} pages to Trash?`}
+			message="Undo brings them back."
+			actions={[
+				{
+					label: 'Move to Trash',
+					isDestructive: true,
+					onAction: () => {
+						setIsAsking(false);
+						onTrash(asking);
+					}
+				}
+			]}
+			onCancel={() => setIsAsking(false)}
+		/>
+	);
+	const marquee = useRowMarquee(contentRef, selected, setPicked);
+	// The keys on selected cards or rows outside a table's grid, which takes its own
+	const onKeyDown = (event: React.KeyboardEvent): void => {
+		// Within the view, since a view block sits in the page's editable text
+		const field = (event.target as Element).closest(
+			'[role="grid"], input, textarea, [contenteditable="true"]'
+		);
+		if (selected.size === 0 || (field != null && event.currentTarget.contains(field))) {
+			return;
+		}
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			setPicked(NO_ROWS);
+		} else if ((event.key === 'Backspace' || event.key === 'Delete') && !isReadOnly) {
+			event.preventDefault();
+			onDeleteRows([...selected]);
+		}
+	};
 	const rowMenu = useRowMenu();
 	// A right-click on a row or card opens its menu, marking it while open; on one of the selected rows, the menu acts
 	// on all of them. A field being typed in keeps the system's menu; only one inside the row counts, since a view block
@@ -150,6 +227,13 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		);
 		void held.cx.write(row.path, write, keptPlace(page, row)).then((until) => {
 			setEdits((list) => list.map((e) => (e === edit ? { ...e, until } : e)));
+		});
+	});
+	const onSetSelected = useEventCallback((rows: Row[], name: string, value: unknown): void => {
+		void workspace.history.joined(async () => {
+			for (const row of rows) {
+				onSetValue(row, name, value);
+			}
 		});
 	});
 	const onRename = useEventCallback(async (row: Row, title: TTypedTitle): Promise<void> => {
@@ -233,57 +317,81 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			style={layout.breaksOut ? breakOut : undefined}
 			data-break-out={layout.breaksOut && breakOut != null ? '' : undefined}
 			className={cn(
-				'group/content transition-opacity',
+				'group/content transition-opacity outline-none',
 				// A layout that fetches its groups' rows itself dims by its own queries
 				isStale && layout.rows !== 'groups' && 'opacity-70'
 			)}
 			onContextMenu={onContextMenu}
+			onPointerDown={marquee.onPointerDown}
+			onKeyDown={onKeyDown}
+			// Takes the keys after a rectangle selected rows, so Escape and Backspace act on them
+			tabIndex={-1}
 		>
 			{menu}
+			{ask}
+			{marquee.marquee}
+			{selected.size > 0 && !isReadOnly ? (
+				<SelectionBar
+					folder={folder}
+					rows={listed?.filter((row) => selected.has(row.path)) ?? rowsAt(page, selected)}
+					count={selected.size}
+					properties={properties}
+					onSet={onSetSelected}
+					onTrash={() => onTrash([...selected])}
+					onMore={(button) => {
+						const box = button.getBoundingClientRect();
+						rowMenu.openAt([...selected], box.left, box.bottom, button);
+					}}
+					onClear={() => setPicked(NO_ROWS)}
+				/>
+			) : null}
 			<ViewProblems messages={problems} />
-			<layout.View
-				folder={folder}
-				schema={schema}
-				schemas={schemas}
-				view={view}
-				query={shown.query}
-				properties={properties}
-				columns={columns}
-				page={page}
-				onLand={holdPage}
-				items={items}
-				revision={revision}
-				groupProperty={groupProperty}
-				groupName={groupName}
-				subGroupProperty={subGroupProperty}
-				subGroupName={subGroupName}
-				collapsed={collapsed}
-				thisPath={thisPath}
-				controls={controls}
-				views={views}
-				search={search}
-				isInPage={isInPage}
-				selected={selected}
-				onSelectRows={setPicked}
-				foot={foot}
-				reload={reload}
-				onListRows={onListRows}
-				onOpenRow={openRow}
-				onTrash={onTrash}
-				trashed={trashed}
-				onRowMenu={rowMenu.openAt}
-				onShowRows={showRows}
-				onToggleGroup={onToggleGroup}
-				edits={edits}
-				onSetValue={onSetValue}
-				onRename={onRename}
-				newRow={held.newRow}
-				isNewRowPlaced={held.isNewRowPlaced}
-				held={held.inPage}
-				onAddRow={addRow}
-				onAddRows={held.addRows}
-				onFocusRow={onFocusRow}
-			/>
+			<RowSelectionContext value={selection}>
+				<layout.View
+					folder={folder}
+					schema={schema}
+					schemas={schemas}
+					view={view}
+					query={shown.query}
+					properties={properties}
+					columns={columns}
+					page={page}
+					onLand={holdPage}
+					items={items}
+					revision={revision}
+					groupProperty={groupProperty}
+					groupName={groupName}
+					subGroupProperty={subGroupProperty}
+					subGroupName={subGroupName}
+					collapsed={collapsed}
+					thisPath={thisPath}
+					controls={controls}
+					views={views}
+					search={search}
+					isInPage={isInPage}
+					selected={selected}
+					onSelectRows={setPicked}
+					foot={foot}
+					reload={reload}
+					onListRows={onListRows}
+					onOpenRow={openRow}
+					onTrash={onTrash}
+					trashed={trashed}
+					onRowMenu={rowMenu.openAt}
+					onShowRows={showRows}
+					onToggleGroup={onToggleGroup}
+					edits={edits}
+					onSetValue={onSetValue}
+					onRename={onRename}
+					newRow={held.newRow}
+					isNewRowPlaced={held.isNewRowPlaced}
+					held={held.inPage}
+					onAddRow={addRow}
+					onAddRows={held.addRows}
+					onFocusRow={onFocusRow}
+					onDeleteRows={onDeleteRows}
+				/>
+			</RowSelectionContext>
 		</div>
 	);
 };

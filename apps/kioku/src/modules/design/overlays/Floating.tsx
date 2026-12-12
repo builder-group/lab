@@ -5,6 +5,7 @@ import {
 	AnchoredTooltip,
 	ArrowDownUpIcon,
 	Button,
+	cn,
 	Dialog,
 	DialogBody,
 	DialogContent,
@@ -16,6 +17,7 @@ import {
 	Input,
 	ListFilterIcon,
 	ListRow,
+	Marquee,
 	Popover,
 	PopoverContent,
 	PopoverControlRow,
@@ -36,10 +38,12 @@ import {
 	toastWithUndo,
 	Tooltip,
 	TooltipSide,
+	trackMarquee,
 	Trash2Icon,
 	useDrillIn,
 	useRested,
 	type TAlertAction,
+	type TMarquee,
 	type TToastType
 } from '@/components';
 import { Row, Section } from '../kit/Section';
@@ -230,6 +234,19 @@ export const Floating: React.FC = () => (
 				/>
 			</Row>
 		</Section>
+		<Section
+			title="Marquee"
+			doc="The rectangle a drag from an empty place draws to select what it crosses: blocks in a page, rows and cards in a view"
+			props="box: { x0, y0, x1, y1 } | null; trackMarquee(start, { onBox, onEnd(isDrawn) })"
+		>
+			<Row
+				label="Drag"
+				rule="Drawn once the pointer has gone a few pixels, so a click stays a click; what it touches shows selected as it goes"
+				isWide
+			>
+				<MarqueeExample />
+			</Row>
+		</Section>
 		<Section title="Tooltip" doc="A short label, and its shortcut, on hover or keyboard focus">
 			<Row
 				label="Hover or Tab"
@@ -364,6 +381,66 @@ const DrillInExample: React.FC = () => {
 };
 
 /** An alert live from its trigger, closing on any answer */
+/** Tiles a rectangle dragged from the empty area around them selects */
+const MarqueeExample: React.FC = () => {
+	const [box, setBox] = React.useState<TMarquee | null>(null);
+	const [picked, setPicked] = React.useState<ReadonlySet<number>>(() => new Set());
+	const tilesRef = React.useRef<(HTMLDivElement | null)[]>([]);
+	return (
+		<div
+			className="bg-base-100 border-separator grid w-full grid-cols-4 gap-3 rounded-(--radius-card) border-[0.5px] p-6 select-none"
+			onPointerDown={(event) => {
+				if (event.button !== 0) {
+					return;
+				}
+				event.preventDefault();
+				trackMarquee(
+					{ x: event.clientX, y: event.clientY },
+					{
+						onBox: (drawn) => {
+							setBox(drawn);
+							const crossed = new Set<number>();
+							tilesRef.current.forEach((tile, i) => {
+								const rect = tile?.getBoundingClientRect();
+								if (
+									rect != null &&
+									rect.right > Math.min(drawn.x0, drawn.x1) &&
+									rect.left < Math.max(drawn.x0, drawn.x1) &&
+									rect.bottom > Math.min(drawn.y0, drawn.y1) &&
+									rect.top < Math.max(drawn.y0, drawn.y1)
+								) {
+									crossed.add(i);
+								}
+							});
+							setPicked(crossed);
+						},
+						onEnd: (isDrawn) => {
+							setBox(null);
+							if (!isDrawn) {
+								setPicked(new Set());
+							}
+						}
+					}
+				);
+			}}
+		>
+			{[0, 1, 2, 3].map((i) => (
+				<div
+					key={i}
+					ref={(element) => {
+						tilesRef.current[i] = element;
+					}}
+					className={cn(
+						'shadow-card h-12 rounded-(--radius-card) border-[0.5px] border-(--card-edge) transition-colors duration-100',
+						picked.has(i) ? 'bg-primary/10' : 'bg-base-100'
+					)}
+				/>
+			))}
+			<Marquee box={box} />
+		</div>
+	);
+};
+
 const AlertExample: React.FC<{
 	trigger: string;
 	title: string;

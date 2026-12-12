@@ -250,7 +250,7 @@ properties:
 			.toContain('Organization: Imaginary Press');
 	});
 
-	test('should set a relation’s cells by pasted titles, the fill handle and Set property on selected rows, on both sides', async ({
+	test('should set a relation’s cells by pasted titles, the fill handle and Edit property on selected rows, on both sides', async ({
 		page,
 		workspace
 	}) => {
@@ -299,7 +299,7 @@ properties:
 		await page.keyboard.press('Shift+ArrowDown');
 		await page.keyboard.press('Escape');
 		const bar = page.getByRole('toolbar', { name: 'Selected pages' });
-		await bar.getByRole('button', { name: 'Set property' }).click();
+		await bar.getByRole('button', { name: 'Edit property' }).click();
 		await page.getByRole('option', { name: 'Project' }).click();
 		await page.getByRole('option', { name: 'Garden' }).click();
 		await expect.poll(() => workspace.read('Tasks/Paint.md')).toContain('Projects/Garden');
@@ -394,8 +394,8 @@ properties:
 		const bar = page.getByRole('toolbar', { name: 'Selected pages' });
 		await expect(bar).toContainText('2 selected');
 
-		// Set property searches its properties, one line each
-		await bar.getByRole('button', { name: 'Set property' }).click();
+		// Edit property searches its properties, one line each
+		await bar.getByRole('button', { name: 'Edit property' }).click();
 		await page.getByRole('textbox', { name: 'Search…' }).fill('organ');
 		await expect(page.getByRole('option')).toHaveText([/Organization/]);
 		await page.getByRole('option', { name: 'Organization' }).click();
