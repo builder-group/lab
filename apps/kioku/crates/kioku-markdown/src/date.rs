@@ -172,8 +172,16 @@ mod tests {
             Some("2026-12-02")
         );
         // A time zone is reserved: the mention ends at its time
-        for zoned in ["@2026-12-02T09:30Z", "@2026-12-02T09:30+01:00", "@2026-12-02T09:30-05:00."] {
-            assert_eq!(value(zoned, None).as_deref(), Some("2026-12-02T09:30"), "{zoned}");
+        for zoned in [
+            "@2026-12-02T09:30Z",
+            "@2026-12-02T09:30+01:00",
+            "@2026-12-02T09:30-05:00.",
+        ] {
+            assert_eq!(
+                value(zoned, None).as_deref(),
+                Some("2026-12-02T09:30"),
+                "{zoned}"
+            );
         }
         let range = mention_at("@2026-11-23T08:00/2026-11-29", 0, None).unwrap();
         assert_eq!(range.start.as_deref(), Some("2026-11-23T08:00"));
