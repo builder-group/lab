@@ -1,7 +1,7 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import { createState } from 'feature-state';
 import React from 'react';
-import { WindowHeader } from '@/components';
+import { ErrorBoundary, WindowHeader } from '@/components';
 import { PaneShownContext, useIsPaneShown } from '@/hooks';
 import { cn, focusInPlace } from '@/lib';
 import { DatabasePage, PageView, textPlace } from '../page';
@@ -11,6 +11,7 @@ import { withinBound, withShown } from './kept-tabs';
 import { NewTab } from './NewTab';
 import { DATABASE_VIEWS, PAGE_VIEWS, PagePane } from './PagePane';
 import type { ShellCx } from './ShellCx';
+import { PaneFailed } from './start/WindowFailed';
 import { Breadcrumb, LockedBadge, PageActions } from './TopBar';
 
 /**
@@ -70,6 +71,10 @@ export const TabPanes: React.FC<{ shell: ShellCx; isShown: boolean }> = (props) 
 	});
 };
 
+function paneFailed(message: string): React.ReactNode {
+	return <PaneFailed message={message} />;
+}
+
 // A hidden pane keeps its layout and isn't drawn, see `useHiddenPlace`
 const HIDDEN_PANE = 'invisible';
 
@@ -105,7 +110,10 @@ const TabPane = React.memo<{
 			className={cn('absolute inset-0 flex min-h-0 min-w-0 flex-col', !isShown && HIDDEN_PANE)}
 		>
 			<PaneShownContext value={shown}>
-				<TabPaneBody shell={shell} tabId={tab.id} path={tab.path} scrollRef={scrollRef} />
+				{/* A render error stays in its tab, and opening another page there tries again */}
+				<ErrorBoundary retryKey={tab.path} fallback={paneFailed}>
+					<TabPaneBody shell={shell} tabId={tab.id} path={tab.path} scrollRef={scrollRef} />
+				</ErrorBoundary>
 			</PaneShownContext>
 		</div>
 	);

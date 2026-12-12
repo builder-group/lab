@@ -224,21 +224,28 @@ export const App: React.FC = () => {
 			</ErrorBoundary>
 		);
 	}
+	// Home and Opening keep the window's frame when a part of them fails, as a workspace does
 	if (opening != null) {
 		return (
-			<Opening
-				path={opening.path}
-				error={opening.error}
-				onChoose={() => void choose()}
-				onBack={() => {
-					// A slow open that finishes later is dropped, and the workspace that was open shows again
-					attemptRef.current++;
-					setOpening(null);
-				}}
-			/>
+			<ErrorBoundary fallback={windowFailed}>
+				<Opening
+					path={opening.path}
+					error={opening.error}
+					onChoose={() => void choose()}
+					onBack={() => {
+						// A slow open that finishes later is dropped, and the workspace that was open shows again
+						attemptRef.current++;
+						setOpening(null);
+					}}
+				/>
+			</ErrorBoundary>
 		);
 	}
-	return <HomeWindow window={place} home={home} />;
+	return (
+		<ErrorBoundary fallback={windowFailed}>
+			<HomeWindow window={place} home={home} />
+		</ErrorBoundary>
+	);
 };
 
 function windowFailed(message: string): React.ReactNode {
