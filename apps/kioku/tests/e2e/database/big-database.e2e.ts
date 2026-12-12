@@ -153,10 +153,7 @@ test.describe('big databases', () => {
 		await expect.poll(async () => (await rowTitles(page))[0]).toBe('Row 0001');
 	});
 
-	test('should drag a row in a scrolled table to where it shows, reading the rows above the window', async ({
-		page,
-		workspace
-	}) => {
+	test('should drag a row in a scrolled table to where it shows', async ({ page, workspace }) => {
 		test.slow();
 		await writeBigDatabase(workspace);
 		await workspace.open(page);
@@ -170,8 +167,8 @@ test.describe('big databases', () => {
 			await expect(tableRow(page, 'Row 0705')).toBeInViewport({ timeout: 1000 });
 		}).toPass();
 
-		// The table holds only its window, so the order names every row from the first through the drop, as the rows
-		// above it showed, and none jumps to the top
+		// The order names every row from the first through the drop, as the rows above it showed, and none jumps to the
+		// top
 		await dragRow(page, 'Row 0705', 'Row 0702');
 		const shown = async (): Promise<string[]> =>
 			(await rowTitles(page)).filter((title) => title >= 'Row 0700' && title <= 'Row 0706');
@@ -216,9 +213,10 @@ test.describe('big databases', () => {
 		await expect
 			.poll(async () => (await rowTitles(page)).slice(0, 4))
 			.toEqual(['Row 1498', 'Row 0700', 'Row 1500', 'Row 1499']);
+		// Every row but the last, which follows anyway
 		await expect
 			.poll(() => workspace.read('Big/database.yaml'))
-			.toMatch(/order:\n\s+- Row 1498\n\s+- Row 0700\n[^]*- Row 0002\n\s+- Row 0001\n/);
+			.toMatch(/order:\n\s+- Row 1498\n\s+- Row 0700\n[^]*- Row 0003\n\s+- Row 0002\n(?!\s+- Row)/);
 		// The end moves as the rows near it are read
 		await expect
 			.poll(async () => {
