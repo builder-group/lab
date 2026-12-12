@@ -58,14 +58,20 @@ pub struct QueryDatabaseArgs {
     /// operators and what each takes are get_guide's "Views". Examples:
     /// {"property": "Date", "on_or_after": "today"}, {"property": "Date", "within": "next_7_days"},
     /// {"any": [{"property": "Stage", "in_group": "doing"}, {"property": "title", "contains": "draft"}]}.
-    /// {"property": "Status", "op": "is", "value": "Done"} works too. Unknown properties, operators and values
-    /// are errors that name them.
+    /// {"property": "Status", "op": "is", "value": "Done"} works too. Unknown properties and operators, and values
+    /// an operator doesn't take, are errors that name them; a value that is no option of a select or status is
+    /// named under `notes`, with the options.
     pub filters: Option<Vec<Value>>,
     /// Sorts in order: {"property": "Rating", "direction": "descending"}
     pub sorts: Option<Vec<Value>>,
     /// A saved view's name, such as "Inbox": its rows as the person sees them, in its order and groups, with
-    /// `filters` added and `sorts` replacing its own. The answer lists the properties it shows as `columns`.
+    /// `filters` added and `sorts` replacing its own. The answer lists the properties it shows as `columns`, and
+    /// the totals of its `calculate` as `totals`.
     pub view: Option<String>,
+    /// A property to group the rows by, as a view's group_by, replacing a view's own. Rows come group after group,
+    /// a row with several values once in each, and `groups` lists the groups in order, each with its `value` and
+    /// `count`.
+    pub group_by: Option<String>,
     /// At most this many rows, 100 by default
     pub limit: Option<u32>,
 }
@@ -359,6 +365,12 @@ pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, St
         ));
     };
     let schema = schemas.get(&folder).cloned().unwrap_or_default();
+    let notes: Vec<String> = args
+        .filters
+        .iter()
+        .flatten()
+        .flat_map(|node| filter_input::values_not_options(&schema, node))
+        .collect();
     let filters = args
         .filters
         .unwrap_or_default()
@@ -410,6 +422,14 @@ pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, St
         query = view;
         columns = Some(shown.columns);
     }
+    if let Some(property) = &args.group_by {
+        query.group_by = Some(query::GroupBy {
+            property: filter_input::named_property(&schema, &folder, property)?,
+            hide_empty: true,
+            sort: None,
+        });
+        query.sub_group_by = None;
+    }
     let page = query::rows(root, &query)?;
     let mut answer = json!({
         "matching": page.matching,
@@ -418,6 +438,16 @@ pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, St
     });
     if let Some(columns) = columns {
         answer["columns"] = json!(columns);
+    }
+    // Which group each row is in, since a row with several values comes once in each
+    if let Some(groups) = &page.groups {
+        answer["groups"] = json!(groups);
+    }
+    if !page.totals.is_empty() {
+        answer["totals"] = json!(page.totals);
+    }
+    if !notes.is_empty() {
+        answer["notes"] = json!(notes);
     }
     return Ok(to_json(&answer));
 }
@@ -1427,6 +1457,7 @@ mod tests {
                 ]),
                 sorts: None,
                 view: None,
+                group_by: None,
                 limit: None,
             },
         )
@@ -1457,6 +1488,7 @@ mod tests {
                         json!({ "property": "title", "direction": "descending" }),
                     ]),
                     view: None,
+                    group_by: None,
                     limit: None,
                 },
             )
@@ -1481,6 +1513,78 @@ mod tests {
     }
 
     #[test]
+    fn query_database_groups_rows_and_says_each_group() {
+        let dir = guided_workspace();
+        let root = dir.path();
+        files::write(
+            root,
+            "Reading list/database.yaml",
+            "properties:\n  - name: Status\n    type: select\n    options: [Reading, Done]\n  - name: Pages\n    type: number\nviews:\n  - name: All\n    calculate:\n      Pages: sum\n",
+        )
+        .unwrap();
+        files::write(
+            root,
+            "Reading list/Piranesi.md",
+            "---\nStatus: Done\nPages: 272\n---\n",
+        )
+        .unwrap();
+        files::write(
+            root,
+            "Reading list/Circe.md",
+            "---\nStatus: Done\nPages: 400\n---\n",
+        )
+        .unwrap();
+        let query = |view: Option<&str>, group_by: Option<&str>| {
+            let args = QueryDatabaseArgs {
+                database: "Reading list".to_string(),
+                filters: None,
+                sorts: None,
+                view: view.map(str::to_string),
+                group_by: group_by.map(str::to_string),
+                limit: None,
+            };
+            return query_database(root, args);
+        };
+        let grouped: Value = serde_json::from_str(&query(None, Some("Status")).unwrap()).unwrap();
+        let groups: Vec<(Value, Value)> = grouped["groups"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|g| (g["value"].clone(), g["count"].clone()))
+            .collect();
+        // In option order, each with its count, and the rows group after group
+        assert_eq!(
+            groups,
+            [(json!("Reading"), json!(1)), (json!("Done"), json!(2))]
+        );
+        assert_eq!(grouped["rows"][0]["title"], json!("Dune"));
+        // A view's calculations come as its totals
+        let all: Value = serde_json::from_str(&query(Some("All"), None).unwrap()).unwrap();
+        assert_eq!(all["totals"][0]["value"], json!(672), "{all}");
+        assert!(all.get("groups").is_none());
+        let error = query(None, Some("Shelf")).unwrap_err();
+        assert!(error.contains("no property \"Shelf\""), "{error}");
+
+        // A value that is no option matches nothing, and the answer says which options there are
+        let args = QueryDatabaseArgs {
+            database: "Reading list".to_string(),
+            filters: Some(vec![
+                json!({ "any": [{ "property": "Status", "is": ["Finished", "Done"] }] }),
+            ]),
+            sorts: None,
+            view: None,
+            group_by: None,
+            limit: None,
+        };
+        let typo: Value = serde_json::from_str(&query_database(root, args).unwrap()).unwrap();
+        assert_eq!(
+            typo["notes"],
+            json!(["\"Finished\" isn't an option of Status, whose options are Reading and Done."])
+        );
+        assert_eq!(typo["matching"], json!(2));
+    }
+
+    #[test]
     fn query_database_shows_a_saved_view_as_the_person_sees_it() {
         let dir = guided_workspace();
         let root = dir.path();
@@ -1499,6 +1603,7 @@ mod tests {
                     filters: Some(filters),
                     sorts: None,
                     view: Some(view.to_string()),
+                    group_by: None,
                     limit: None,
                 },
             );
@@ -1562,6 +1667,7 @@ mod tests {
                     filters: None,
                     sorts: None,
                     view: Some(view.to_string()),
+                    group_by: None,
                     limit: None,
                 },
             )

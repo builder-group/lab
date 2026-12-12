@@ -254,7 +254,7 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Rows of a database with their properties, filtered and sorted",
+        description = "Rows of a database with their properties, computed ones included, filtered, sorted and grouped, or a saved view's rows as the person sees them",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn query_database(

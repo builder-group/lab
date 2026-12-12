@@ -197,6 +197,49 @@ fn checked_filter(
     return Ok(json!({ "property": property, "op": op, "value": value }));
 }
 
+/// Notes on the values a filter compares a select, multi-select or status property with that aren't among its
+/// options, with the options it has. Such a value is no error, since a row may hold a value another app wrote, but
+/// one an agent mistyped matches nothing, so its answer says so.
+pub fn values_not_options(schema: &Schema, node: &Value) -> Vec<String> {
+    let mut notes = Vec::new();
+    for group in ["any", "all"] {
+        if let Some(items) = node.get(group).and_then(Value::as_array) {
+            for item in items {
+                notes.extend(values_not_options(schema, item));
+            }
+            return notes;
+        }
+    }
+    let Some(name) = node.get("property").and_then(Value::as_str) else {
+        return notes;
+    };
+    let Some(options) = schema.property(name).and_then(|p| p.kind.options()) else {
+        return notes;
+    };
+    let compared = match node.get("op").and_then(Value::as_str) {
+        Some(op) => compares_values(op).then(|| node.get("value")).flatten(),
+        None => node
+            .as_object()
+            .and_then(|item| item.iter().find(|(key, _)| compares_values(key)))
+            .map(|(_, value)| value),
+    };
+    let values: Vec<&str> = match compared {
+        Some(Value::String(value)) => vec![value.as_str()],
+        Some(Value::Array(values)) => values.iter().filter_map(Value::as_str).collect(),
+        _ => Vec::new(),
+    };
+    for value in values {
+        if !value.is_empty() && !options.iter().any(|option| option == value) {
+            let listed: Vec<&str> = options.iter().map(String::as_str).collect();
+            notes.push(format!(
+                "{value:?} isn't an option of {name}, whose options are {}.",
+                format_words::listed(&listed, "and")
+            ));
+        }
+    }
+    return notes;
+}
+
 /// A day a date filter takes: `YYYY-MM-DD`, or a relative day such as today or one_week_ago
 fn is_day(text: &str) -> bool {
     return relative_days().contains(&text) || dates::parse_text(text).is_some();
@@ -226,6 +269,12 @@ pub fn sort(schema: &Schema, folder: &str, sort: &Value) -> Result<Value, String
             "A sort is {{\"property\": \"Rating\", \"direction\": \"descending\"}}, not {sort}"
         )),
     };
+}
+
+/// The property `name` names, as a filter's or sort's does, `None` for the title: an error lists the database's
+/// properties when it has none of that name
+pub fn named_property(schema: &Schema, folder: &str, name: &str) -> Result<Option<String>, String> {
+    return property(schema, folder, Some(&Value::String(name.to_string())));
 }
 
 /// The property a filter or sort names: `None` for the title, which views call `title`
