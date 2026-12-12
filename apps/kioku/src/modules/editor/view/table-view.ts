@@ -13,6 +13,7 @@ import {
 	removeRow
 } from '../ops/table';
 import type { BlockPortals, TPortalHandle } from './BlockPortals';
+import { isOutsideMark } from './outside-marks';
 import { TableHandles, type TTableCommand, type TTableHandlesProps } from './TableHandles';
 
 /**
@@ -85,7 +86,11 @@ export class TableView implements NodeView {
 		mutation: MutationRecord | { type: 'selection'; target: globalThis.Node }
 	): boolean {
 		// Only the rows are the document's; the frame, the style and the handles are the view's own
-		return !this.contentDOM.contains(mutation.target) || this.isHandles(mutation.target);
+		return (
+			!this.contentDOM.contains(mutation.target) ||
+			isOutsideMark(mutation) ||
+			this.isHandles(mutation.target)
+		);
 	}
 
 	private isHandles(target: EventTarget | null): boolean {
