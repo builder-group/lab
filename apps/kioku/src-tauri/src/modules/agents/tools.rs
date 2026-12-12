@@ -155,8 +155,8 @@ pub struct RenamePageArgs {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct MovePageArgs {
     pub path: String,
-    /// The folder to move it into, such as "Archive", or "" for the top level. It keeps its name, with " 2" added
-    /// when the name is taken there.
+    /// The folder to move it into, such as "Archive", or "" for the top level. It keeps its name, with "-2" added
+    /// when the name is taken there. A folder that isn't there yet is made by rename_page to a path inside it.
     pub folder: String,
     pub reason: String,
     /// A name for your whole work in this session, such as "Bring over the Notion views", which names its version.
@@ -961,7 +961,8 @@ pub fn move_page(root: &Path, agent: &Agent, args: MovePageArgs) -> Result<Strin
         page_path(root, &folder)?;
         if !root.join(&folder).is_dir() {
             return Err(format!(
-                "{folder} isn't a folder. list_pages shows the folders."
+                "{folder} isn't a folder yet. rename_page to a path inside it makes it, such as {folder}/{}.",
+                names::name_of(&path)
             ));
         }
     }
@@ -1054,13 +1055,14 @@ pub fn rename_property(
         Done::Rows(paths) => paths.len(),
         _ => 0,
     };
-    let rows = match changed {
-        0 => "no row had it".to_string(),
-        1 => "1 row".to_string(),
-        n => format!("{n} rows"),
+    // The rows and templates holding it and the pages whose view blocks name it, beside its database.yaml
+    let files = match changed {
+        0 => "; no row, template or view block held it".to_string(),
+        1 => " and 1 row, template or page with a view block naming it".to_string(),
+        n => format!(" and {n} rows, templates or pages with a view block naming it"),
     };
     return Ok(format!(
-        "{done} in {title}: its database.yaml and {rows}, with the views and view blocks naming it. It shows in Kioku's Changes as yours until it is in a version."
+        "{done} in {title}'s database.yaml{files}. It shows in Kioku's Changes as yours until it is in a version."
     ));
 }
 
@@ -1473,7 +1475,7 @@ mod tests {
         let answer = rename("Status", Some("Reading"), Some("Started")).unwrap();
         assert!(
             answer.contains("Renamed Status's option Reading to Started")
-                && answer.contains("1 row"),
+                && answer.contains("database.yaml and 1 row,"),
             "{answer}"
         );
         assert!(fs_read(root, "Reading list/Dune.md").contains("Status: Started"));
@@ -1519,6 +1521,32 @@ mod tests {
         );
         // A page without view blocks has no such list
         assert!(read(root, "Garden.md").get("views").is_none());
+    }
+
+    #[test]
+    fn move_page_adds_dash_two_to_a_taken_name_and_points_at_rename_for_a_new_folder() {
+        let dir = guided_workspace();
+        let root = dir.path();
+        files::write(root, "Archive/Garden.md", "Old plans.\n").unwrap();
+        let move_to = |folder: &str| {
+            let args = MovePageArgs {
+                path: "Garden.md".to_string(),
+                folder: folder.to_string(),
+                reason: "File it".to_string(),
+                summary: None,
+            };
+            return move_page(root, &agent(), args);
+        };
+        let error = move_to("Old").unwrap_err();
+        assert!(
+            error.contains("rename_page") && error.contains("Old/Garden.md"),
+            "{error}"
+        );
+        let answer = move_to("Archive").unwrap();
+        assert!(
+            answer.starts_with("Moved to Archive/Garden-2.md."),
+            "{answer}"
+        );
     }
 
     #[test]

@@ -352,7 +352,7 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Move a page or folder into another folder under its own name, like rename_page, with \" 2\" added when the name is taken there. It shows in Kioku as yours until it is in a version.",
+        description = "Move a page or folder into another folder under its own name, like rename_page, with \"-2\" added when the name is taken there, and answers where it went. It shows in Kioku as yours until it is in a version.",
         annotations(
             read_only_hint = false,
             destructive_hint = true,
