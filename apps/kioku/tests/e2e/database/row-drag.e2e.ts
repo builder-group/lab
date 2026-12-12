@@ -46,6 +46,9 @@ const BY_TITLE = [
 	'Race plan'
 ];
 
+// The Grain rows of Ingredients, by title as nothing else orders them
+const GRAIN = ['Flour', 'Noodles', 'Oats', 'Pasta', 'Tortillas'];
+
 const BY_HOURS = `  - name: By hours
     sort:
       - property: Hours
@@ -92,6 +95,36 @@ async function showSorted(
 	return place === 'linked view' ? 'shelf.md' : 'projects/database.yaml';
 }
 
+/**
+ * Shows the Ingredients database sorted by Kind in `place`, as its first view, All ingredients, does: on its page, as
+ * an inline database in another page, or as a linked view there. Answers the file the view is kept in.
+ */
+async function showByKind(
+	page: Page,
+	playground: TWorkspace,
+	place: 'page' | 'inline database' | 'linked view'
+): Promise<string> {
+	const block =
+		place === 'linked view'
+			? linkedView(
+					'By kind',
+					'ingredients',
+					'sort:',
+					'  - property: Kind',
+					'    direction: ascending'
+				)
+			: '```kioku.view@1\ndatabase: ingredients\n```\n';
+	await playground.write('shelf.md', titled('Shelf', `Intro\n\n${block}`));
+	playground.commit('Show the ingredients by kind');
+	await playground.open(page);
+	if (place === 'page') {
+		await openDatabase(page, 'Ingredients');
+		return 'ingredients/database.yaml';
+	}
+	await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+	return place === 'linked view' ? 'shelf.md' : 'ingredients/database.yaml';
+}
+
 test.describe('row drag', () => {
 	test('should drag a row by its handle into the view’s order, with the selected rows together, as Notion does', async ({
 		page,
@@ -115,9 +148,10 @@ test.describe('row drag', () => {
 				'Newsletter'
 			]);
 		await expect(page.locator('[data-drop-line]')).toBeHidden();
+		// Only the rows the drop placed and passed: the rest follow by the order they were made in, then by title
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- balcony-garden\n\s+- race-plan\n\s+- budget-spreadsheet/);
+			.toMatch(/order:\n\s+- balcony-garden\n\s+- race-plan\n(?!\s+- [\w-]+\n)/);
 		await settled(page);
 		const top = (await box(tableRow(page, 'Race plan'))).y;
 		expect(new Set((await frames()).map((at) => at.y))).toEqual(new Set([top]));
@@ -257,6 +291,40 @@ test.describe('row drag', () => {
 		});
 	}
 
+	// Rows a sort ties are in the order they were placed in, so a drop among them saves it without asking, as Notion
+	// does, and a drop among rows the sort orders differently still asks, the same wherever the view shows
+	for (const [place, where] of PLACES) {
+		test(`should save a drop among rows the sort ties without asking, ${where}`, async ({
+			page,
+			playground
+		}) => {
+			const kept = await showByKind(page, playground, place);
+			const grain = (titles: string[]): string[] => titles.filter((title) => GRAIN.includes(title));
+			await expect.poll(async () => grain(await rowTitles(page))).toEqual(GRAIN);
+			const before = await playground.read(kept);
+
+			// Oats above Noodles, both Grain
+			await dragRow(page, 'Oats', 'Noodles');
+			await expect
+				.poll(async () => grain(await rowTitles(page)))
+				.toEqual(['Flour', 'Oats', 'Noodles', 'Pasta', 'Tortillas']);
+			await expect(page.getByRole('dialog')).toBeHidden();
+			await expect
+				.poll(() => playground.read(kept))
+				.toMatch(/order:\n\s+- flour\n\s+- oats\n(?!\s+- [\w-]+\n)/);
+			expect(await playground.read(kept)).toContain('property: Kind');
+
+			// Oats above Milk, a Dairy, would break the sort, so it asks; Don't remove leaves both
+			const written = await playground.read(kept);
+			await dragRow(page, 'Oats', 'Milk');
+			const question = page.getByRole('dialog', { name: 'Would you like to remove sorting?' });
+			await question.getByRole('button', { name: "Don't remove" }).click();
+			await expect(question).toBeHidden();
+			expect(await playground.read(kept)).toBe(written);
+			expect(written).not.toBe(before);
+		});
+	}
+
 	test('should give a row dragged into another group the group’s value, as a board’s card gets its column’s', async ({
 		page,
 		playground
@@ -289,9 +357,10 @@ test.describe('row drag', () => {
 				'Balcony garden',
 				'Race plan'
 			]);
+		// Shipped's rows after Budget spreadsheet follow by title, so only it is named
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- budget-spreadsheet\n\s+- balcony-garden\n\s+- race-plan/);
+			.toMatch(/order:\n\s+- budget-spreadsheet\n(?!\s+- [\w-]+\n)/);
 		await settled(page);
 		const top = (await box(tableRow(page, 'Balcony garden'))).y;
 		expect(new Set((await frames()).map((at) => at.y))).toEqual(new Set([top]));

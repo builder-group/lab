@@ -10,7 +10,7 @@ use crate::modules::database::schema::{Kind, RollupFunction, Schema, Schemas, St
 use crate::modules::index::{self, created, sql};
 use chrono::{Local, NaiveDate};
 pub use kioku_format::database::SortDirection;
-use kioku_format::names::fold;
+use kioku_format::names::{fold, stem_of};
 use kioku_format::title::{Days, TITLE_KEY};
 use kioku_format::views::THIS_PAGE;
 use rusqlite::types::{ToSql, ValueRef};
@@ -256,6 +256,134 @@ pub fn query_rows_many(
     return windows_of(conn, root, &schemas, queries);
 }
 
+/// A row as a drop in its view places it, see `placing`
+#[derive(Debug, Clone, PartialEq)]
+pub struct Placed {
+    /// Its file name without `.md`
+    pub name: String,
+    /// The values of the group and sub-group it shows in, `null` without one. A row in several groups shows in each.
+    pub group: Value,
+    pub sub: Value,
+    /// Rows with the same number are in one group and tie on every sort, so only the view's `order` orders them
+    pub tie: i64,
+    /// Where the row goes among rows nothing else orders, see `unsorted_order`
+    pub fallback: i64,
+}
+
+/// The rows a view shows, as `placing` reads them, and the file names of every row of its database
+#[derive(Debug, Clone, Default)]
+pub struct Placing {
+    /// In the order the view shows them, a row once in each group it is in
+    pub rows: Vec<Placed>,
+    pub names: Vec<String>,
+}
+
+/// The rows of `query`'s view as a drop places them: every one its filters match, without a search or a window
+pub fn placing(root: &Path, query: &RowQuery) -> Result<Placing, String> {
+    let schemas = Schemas::load(root)?;
+    let reads = read_folders(&schemas, std::slice::from_ref(query));
+    return index::read(root, index::Scope::Folders(&reads), |conn| {
+        return placing_on(conn, root, &schemas, query);
+    });
+}
+
+/// `placing` on `conn`, see `query_rows`
+#[cfg(test)]
+pub fn query_placing(
+    conn: &mut Connection,
+    root: &Path,
+    query: &RowQuery,
+) -> Result<Placing, String> {
+    let schemas = Schemas::load(root)?;
+    for folder in read_folders(&schemas, std::slice::from_ref(query)) {
+        index::refresh(conn, root, Some(&folder))?;
+    }
+    return placing_on(conn, root, &schemas, query);
+}
+
+fn placing_on(
+    conn: &Connection,
+    root: &Path,
+    schemas: &Schemas,
+    query: &RowQuery,
+) -> Result<Placing, String> {
+    let query = RowQuery {
+        search: None,
+        calculate: Vec::new(),
+        offset: 0,
+        limit: 0,
+        ..query.clone()
+    };
+    let schema = schemas.get(&query.folder).cloned().unwrap_or_default();
+    let now = Local::now().naive_local();
+    let today = query
+        .today
+        .as_deref()
+        .and_then(|t| NaiveDate::parse_from_str(t, "%Y-%m-%d").ok())
+        .unwrap_or(now.date());
+    let mut engine = Engine::new(conn, root, schemas, now);
+    let Ordered {
+        where_clause,
+        args,
+        grouped,
+        group,
+        sub,
+        ties,
+        order,
+        ..
+    } = ordered(conn, &mut engine, &schema, schemas, &query, today)?;
+    let key_of = |key: &Option<(&GroupBy, GroupKey)>| {
+        return key
+            .as_ref()
+            .map_or_else(|| "NULL".to_string(), |(_, k)| k.key.clone());
+    };
+    // The terms of the groups and sorts rank the rows they tie the same, as the view's ORDER BY compares them
+    let tie = if ties == 0 {
+        "0".to_string()
+    } else {
+        format!("dense_rank() OVER (ORDER BY {})", order[..ties].join(", "))
+    };
+    let fallback = format!(
+        "dense_rank() OVER (ORDER BY {})",
+        unsorted_order().join(", ")
+    );
+    let mut statement = conn
+        .prepare(&format!(
+            "SELECT pages.path, {}, {}, {tie}, {fallback} FROM {grouped} WHERE {where_clause}
+             ORDER BY {}",
+            key_of(&group),
+            key_of(&sub),
+            order.join(", ")
+        ))
+        .map_err(sql)?;
+    let rows = statement
+        .query_map(params_from_iter(args.iter()), |r| {
+            let path: String = r.get(0)?;
+            return Ok(Placed {
+                name: stem_of(&path).to_string(),
+                group: sql_json(r.get_ref(1)?),
+                sub: sql_json(r.get_ref(2)?),
+                tie: r.get(3)?,
+                fallback: r.get(4)?,
+            });
+        })
+        .map_err(sql)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(sql)?;
+    let names = conn
+        .prepare_cached("SELECT path FROM pages WHERE folder = ?1")
+        .and_then(|mut s| {
+            return s
+                .query_map(params![query.folder], |r| r.get::<_, String>(0))?
+                .collect::<Result<Vec<_>, _>>();
+        })
+        .map_err(sql)?
+        .iter()
+        .map(|path| stem_of(path).to_string())
+        .collect();
+    return Ok(Placing { rows, names });
+}
+
 // The databases `queries` read, each with the databases its relations name, which the index brings up to date first
 fn read_folders(schemas: &Schemas, queries: &[RowQuery]) -> Vec<String> {
     let mut reads: Vec<String> = Vec::new();
@@ -319,36 +447,41 @@ struct Window {
     limit: u32,
 }
 
-/// `query`'s page for each of `windows`, its own window left aside: the matching rows are counted, grouped and
-/// ordered once
-fn query_windows(
+/// What orders a query's rows, worked out once into SQL: its conditions, the joins that put a row once in each group
+/// it is in, and the terms of its `ORDER BY`
+struct Ordered<'q> {
+    where_clause: String,
+    /// The arguments the conditions bind, the first of `args`
+    where_args: usize,
+    /// The arguments the conditions and the groups bind
+    group_args: usize,
+    args: Vec<Box<dyn ToSql>>,
+    /// The rows with their computed values
+    from: String,
+    /// `from` with a row once in each group it is in
+    grouped: String,
+    group: Option<(&'q GroupBy, GroupKey)>,
+    sub: Option<(&'q GroupBy, GroupKey)>,
+    /// Relations the SQL sorts or groups by, see `Plan::related`
+    related: Vec<String>,
+    /// The terms of the groups and sorts, the first of `order`, which the rows a sort ties share
+    ties: usize,
+    order: Vec<String>,
+}
+
+/// `query`'s conditions, groups and order as SQL, with the computed values they read worked out
+fn ordered<'q>(
     conn: &Connection,
-    root: &Path,
+    engine: &mut Engine,
+    schema: &Schema,
     schemas: &Schemas,
-    query: &RowQuery,
-    windows: &[Window],
-) -> Result<Vec<RowPage>, String> {
-    let reads = related_folders(schemas, &query.folder);
-    let reads_versions = reads.iter().any(|folder| {
-        return schemas.get(folder).is_some_and(|schema| {
-            return schema
-                .properties
-                .iter()
-                .any(|p| matches!(p.kind, Kind::Created | Kind::Edited));
-        });
-    });
-    let schema = schemas.get(&query.folder).cloned().unwrap_or_default();
-    let now = Local::now().naive_local();
-    let today = query
-        .today
-        .as_deref()
-        .and_then(|t| NaiveDate::parse_from_str(t, "%Y-%m-%d").ok())
-        .unwrap_or(now.date());
-    let mut engine = Engine::new(conn, root, schemas, now);
+    query: &'q RowQuery,
+    today: NaiveDate,
+) -> Result<Ordered<'q>, String> {
     let mut plan = Plan {
         conn,
-        engine: &mut engine,
-        schema: &schema,
+        engine,
+        schema,
         schemas,
         query,
         today,
@@ -404,6 +537,7 @@ fn query_windows(
     for sort in &query.sorts {
         order.extend(plan.sort_sql(sort));
     }
+    let ties = order.len();
     if let Some(names) = query.order.as_ref().filter(|names| !names.is_empty()) {
         let names: Vec<String> = names.iter().map(|name| fold(name)).collect();
         let list = plan.bind(serde_json::to_string(&names).unwrap_or_default());
@@ -415,7 +549,7 @@ fn query_windows(
     order.extend(unsorted_order());
 
     let Plan {
-        mut args,
+        args,
         computed,
         related,
         ..
@@ -436,6 +570,60 @@ fn query_windows(
         .chain(group.iter().chain(&sub).map(|(_, key)| key.join.as_str()))
         .collect::<Vec<_>>()
         .join(" ");
+    return Ok(Ordered {
+        where_clause,
+        where_args,
+        group_args,
+        args,
+        from,
+        grouped,
+        group,
+        sub,
+        related,
+        ties,
+        order,
+    });
+}
+
+/// `query`'s page for each of `windows`, its own window left aside: the matching rows are counted, grouped and
+/// ordered once
+fn query_windows(
+    conn: &Connection,
+    root: &Path,
+    schemas: &Schemas,
+    query: &RowQuery,
+    windows: &[Window],
+) -> Result<Vec<RowPage>, String> {
+    let reads = related_folders(schemas, &query.folder);
+    let reads_versions = reads.iter().any(|folder| {
+        return schemas.get(folder).is_some_and(|schema| {
+            return schema
+                .properties
+                .iter()
+                .any(|p| matches!(p.kind, Kind::Created | Kind::Edited));
+        });
+    });
+    let schema = schemas.get(&query.folder).cloned().unwrap_or_default();
+    let now = Local::now().naive_local();
+    let today = query
+        .today
+        .as_deref()
+        .and_then(|t| NaiveDate::parse_from_str(t, "%Y-%m-%d").ok())
+        .unwrap_or(now.date());
+    let mut engine = Engine::new(conn, root, schemas, now);
+    let Ordered {
+        where_clause,
+        where_args,
+        group_args,
+        mut args,
+        from,
+        grouped,
+        group,
+        sub,
+        related,
+        order,
+        ..
+    } = ordered(conn, &mut engine, &schema, schemas, query, today)?;
     let counting = lap("query: counts and groups");
     let matching: u32 = conn
         .query_row(
@@ -1326,7 +1514,7 @@ fn summed(counted: impl Iterator<Item = (Value, u32)>) -> Vec<(Value, u32)> {
 
 /// Whether a row whose group key is `value` is in the group `group` that `order_groups` made: an option's by its
 /// text without case or accents, a checkbox's by its state, the group without a value by an empty one
-fn is_in_group(value: &Value, group: &Value) -> bool {
+pub(super) fn is_in_group(value: &Value, group: &Value) -> bool {
     return match (value, group) {
         (Value::Null, Value::Null) => true,
         (Value::String(s), Value::Null) => s.is_empty(),
@@ -2272,6 +2460,44 @@ mod tests {
         page("Alps", "2026-02-28");
         let trips = run(&mut conn, root, &query("trips", json!([])));
         assert_eq!(&titles(&trips)[..2], ["Alps", "Baltic"]);
+    }
+
+    #[test]
+    fn a_drop_reads_the_rows_a_sort_ties_and_their_order_without_one() {
+        let (dir, mut conn) = read_only_playground();
+        let mut ingredients = query("ingredients", json!([]));
+        ingredients.sorts =
+            vec![
+                serde_json::from_value(json!({ "property": "Kind", "direction": "ascending" }))
+                    .unwrap(),
+            ];
+        let placing = query_placing(&mut conn, dir.path(), &ingredients).unwrap();
+        let page = run(&mut conn, dir.path(), &ingredients);
+        let shown: Vec<&str> = page.rows.iter().map(|row| stem_of(&row.path)).collect();
+        let placed: Vec<&str> = placing.rows.iter().map(|row| row.name.as_str()).collect();
+        assert_eq!(placed, shown);
+        assert_eq!(placing.names.len(), shown.len());
+        let tie = |name: &str| {
+            placing
+                .rows
+                .iter()
+                .find(|row| row.name == name)
+                .unwrap()
+                .tie
+        };
+        // Oats and Noodles are both Grain, and Milk Dairy
+        assert_eq!(tie("oats"), tie("noodles"));
+        assert!(tie("milk") < tie("oats"));
+        // Rows nothing else orders go by title, as the copy has no versions
+        let fallback = |name: &str| {
+            return placing
+                .rows
+                .iter()
+                .find(|row| row.name == name)
+                .unwrap()
+                .fallback;
+        };
+        assert!(fallback("noodles") < fallback("oats"));
     }
 
     #[test]

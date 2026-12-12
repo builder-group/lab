@@ -204,7 +204,7 @@ async function switchTabs(page: Page): Promise<void> {
 	await settle(page);
 }
 
-/** The 2,000-row database: open as a table and a board, scroll, filter and sort */
+/** The 2,000-row database: open as a table and a board, scroll, drop a row, filter and sort */
 async function database(page: Page): Promise<void> {
 	const open: number[] = [];
 	for (let run = 0; run < RUNS; run++) {
@@ -255,6 +255,39 @@ async function database(page: Page): Promise<void> {
 		await settle(page);
 	}
 	record(`Show the ${String(TASKS)}-row database as a board`, BUDGET.open, board);
+
+	// A row dropped at the top: from the release to the frame that shows it there
+	const grid = page.getByRole('grid', { name: 'Pages' });
+	const titles = grid.locator('[data-row-title]');
+	const handle = page.getByRole('button', { name: 'Drag to move, click to open menu' });
+	const drop: number[] = [];
+	for (let run = 0; run < RUNS; run++) {
+		const dragged = titles.nth(3);
+		const title = (await dragged.innerText()).trim();
+		await dragged.hover();
+		await expect(handle).toBeVisible();
+		const from = await handle.boundingBox();
+		const to = await titles.first().boundingBox();
+		if (from == null || to == null) {
+			throw new Error('The rows to drag aren’t shown');
+		}
+		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(from.x + 40, to.y + 2, { steps: 8 });
+		await expect(page.locator('[data-drop-line]')).toBeVisible();
+		drop.push(
+			await timeInput(
+				page,
+				() => page.mouse.up(),
+				// The first row of the table, not of the faded copy the pointer carries
+				`() => [...(${PANE}?.querySelectorAll('[role="grid"][aria-label="Pages"] [data-row-title]') ?? [])]
+					.find((title) => title.closest('[aria-hidden="true"]') == null)
+					?.textContent?.trim() === ${JSON.stringify(title)}`
+			)
+		);
+		await settle(page);
+	}
+	record(`Drop a row in the ${String(TASKS)}-row table`, BUDGET.click, drop);
 
 	// A filter: Status, then each run checks or clears Done
 	await page.getByRole('button', { name: 'Filter', exact: true }).click();

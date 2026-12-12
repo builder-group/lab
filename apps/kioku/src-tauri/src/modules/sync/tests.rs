@@ -187,6 +187,60 @@ fn views_added_to_a_database_on_both_devices_merge_without_asking() {
     );
 }
 
+#[test]
+fn rows_dragged_in_one_view_on_both_devices_keep_both_drops_and_never_repeat() {
+    let schema = |order: &[&str]| {
+        let names: String = order.iter().map(|n| format!("      - {n}\n")).collect();
+        format!("properties:\n  - name: Status\n    type: select\n\nviews:\n  - name: All\n    order:\n{names}")
+    };
+    let base = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
+    // Near each other, which git's line merge can't take apart: both drops stay
+    let d = two_devices();
+    save(&d.here, "Books/database.yaml", &schema(&base));
+    sync(d.here.clone()).unwrap();
+    sync(d.there.clone()).unwrap();
+    save(
+        &d.there,
+        "Books/database.yaml",
+        &schema(&["a", "c", "b", "d", "e", "f", "g", "h", "i", "j"]),
+    );
+    sync(d.there.clone()).unwrap();
+    save(
+        &d.here,
+        "Books/database.yaml",
+        &schema(&["a", "e", "b", "c", "d", "f", "g", "h", "i", "j"]),
+    );
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(true));
+    // There c went above b, here e below a
+    assert_eq!(
+        read(&d.here, "Books/database.yaml"),
+        schema(&["a", "e", "c", "b", "d", "f", "g", "h", "i", "j"])
+    );
+
+    // The same row dragged to far-apart places, which git merges cleanly into a list naming it twice: it lands once,
+    // where this device put it
+    let d = two_devices();
+    save(&d.here, "Books/database.yaml", &schema(&base));
+    sync(d.here.clone()).unwrap();
+    sync(d.there.clone()).unwrap();
+    save(
+        &d.there,
+        "Books/database.yaml",
+        &schema(&["a", "b", "c", "d", "f", "g", "h", "i", "j", "e"]),
+    );
+    sync(d.there.clone()).unwrap();
+    save(
+        &d.here,
+        "Books/database.yaml",
+        &schema(&["e", "a", "b", "c", "d", "f", "g", "h", "i", "j"]),
+    );
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(true));
+    assert_eq!(
+        read(&d.here, "Books/database.yaml"),
+        schema(&["e", "a", "b", "c", "d", "f", "g", "h", "i", "j"])
+    );
+}
+
 /// The same line of Plan.md changed on both devices, as a conflict on this Mac
 fn conflicting_plan() -> Devices {
     let d = two_devices();

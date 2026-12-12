@@ -63,14 +63,17 @@ impl Keys {
         Keys(children.iter().map(|c| (fold(&c.name), c.key())).collect())
     }
 
+    fn key(&self, name: &str) -> TitleKey {
+        self.0
+            .get(&fold(name))
+            .cloned()
+            .unwrap_or_else(|| title_key(name, name))
+    }
+
     fn is_by_title(&self, names: &[String]) -> bool {
-        let key = |name: &String| {
-            self.0
-                .get(&fold(name))
-                .cloned()
-                .unwrap_or_else(|| title_key(name, name))
-        };
-        names.windows(2).all(|pair| key(&pair[0]) <= key(&pair[1]))
+        names
+            .windows(2)
+            .all(|pair| self.key(&pair[0]) <= self.key(&pair[1]))
     }
 }
 
@@ -115,18 +118,43 @@ pub fn is_by_title(children: &[Child]) -> bool {
 /// The shortest start of `shown`, the names of a folder's `children` in the order they should be listed in, that
 /// gives that order as `order:`: it still holds every name of `listed`, the list before, and the names after it are
 /// in title order. So a drop changes the list only by the page it placed and the pages it passed, and the list stays
-/// absent while the order is the titles'.
+/// absent while the order is the titles'. See `shortest_by`, which a database view's order shares.
 #[must_use]
 pub fn shortest<'a>(shown: &'a [String], listed: &[String], children: &[Child]) -> &'a [String] {
     let keys = Keys::of(children);
+    shortest_by(shown, listed, |name| keys.key(name))
+}
+
+/// The lean rule of every manual order: the shortest start of `shown`, names in the order they should show in, that
+/// gives that order as a list whose names come first and the rest after them in the order `key` sorts them, the
+/// fallback order. It holds every name of `listed`, the list before, matched as names compare, so a drop changes the
+/// list only by the names it placed and those it passed.
+///
+/// ```
+/// use kioku_format::order::shortest_by;
+///
+/// let shown: Vec<String> = ["c", "a", "b", "d"].map(String::from).into();
+/// assert_eq!(shortest_by(&shown, &[], |name| name.clone()), ["c"]);
+/// assert_eq!(shortest_by(&shown, &["b".into()], |name| name.clone()), ["c", "a", "b"]);
+/// ```
+#[must_use]
+pub fn shortest_by<'a, K: Ord>(
+    shown: &'a [String],
+    listed: &[String],
+    key: impl Fn(&String) -> K,
+) -> &'a [String] {
     let listed: HashSet<String> = listed.iter().map(|name| fold(name)).collect();
-    let mut end = shown
+    let after_listed = shown
         .iter()
         .rposition(|name| listed.contains(&fold(name)))
         .map_or(0, |at| at + 1);
-    while !keys.is_by_title(&shown[end..]) {
-        end += 1;
+    let keys: Vec<K> = shown.iter().map(key).collect();
+    // Where the names that follow the fallback order to the end start
+    let mut sorted_from = shown.len().saturating_sub(1);
+    while sorted_from > 0 && keys[sorted_from - 1] <= keys[sorted_from] {
+        sorted_from -= 1;
     }
+    let end = after_listed.max(sorted_from);
     &shown[..end]
 }
 

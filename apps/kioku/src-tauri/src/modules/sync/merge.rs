@@ -294,7 +294,9 @@ fn merge_file(
 }
 
 /// Files both devices changed that git merged line by line into YAML that no longer reads, such as a frontmatter
-/// with a key twice. Each is a conflict, since a clean line merge isn't proof the result still holds.
+/// with a key twice, or into an `order:` that names one thing twice, as when both devices dragged the same row to
+/// different places. Each is a conflict for Kioku's own merge first, since a clean line merge isn't proof the result
+/// still holds.
 fn unreadable_merges(
     top: &Path,
     base: &str,
@@ -329,7 +331,7 @@ fn unreadable_merges(
         } else {
             reads_as_mapping(&merged)
         };
-        if reads {
+        if reads && !repeats_a_name(&path, &merged) {
             continue;
         }
         let blob = |rev: &str| git::rev(top, &format!("{rev}:{path}"));
@@ -341,6 +343,43 @@ fn unreadable_merges(
         });
     }
     return Ok(found);
+}
+
+/// Whether an `order:` of `text`, the file at `path`, a page's frontmatter or a YAML file, in a view or anywhere,
+/// names a thing twice
+fn repeats_a_name(path: &str, text: &str) -> bool {
+    let yaml = if names::is_page(path) {
+        let Some(split) = frontmatter::split(text) else {
+            return false;
+        };
+        split.yaml
+    } else {
+        text
+    };
+    let Ok(docs) = YamlLoader::load_from_str(yaml) else {
+        return false;
+    };
+    fn repeats(value: &Yaml) -> bool {
+        return match value {
+            Yaml::Hash(map) => map.iter().any(|(key, value)| {
+                let is_order = key.as_str() == Some(kioku_format::order::KEY);
+                if let (true, Yaml::Array(items)) = (is_order, value) {
+                    let mut seen = HashSet::new();
+                    let is_repeated = items
+                        .iter()
+                        .filter_map(Yaml::as_str)
+                        .any(|name| !seen.insert(names::fold(name)));
+                    if is_repeated {
+                        return true;
+                    }
+                }
+                repeats(value)
+            }),
+            Yaml::Array(items) => items.iter().any(repeats),
+            _ => false,
+        };
+    }
+    return docs.iter().any(repeats);
 }
 
 fn reads_as_mapping(text: &str) -> bool {
