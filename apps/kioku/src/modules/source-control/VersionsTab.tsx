@@ -1,12 +1,6 @@
 import React from 'react';
 import {
-	Button,
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
+	Alert,
 	EllipsisIcon,
 	EmptyState,
 	IconButton,
@@ -211,38 +205,29 @@ export const DiscardAllDialog: React.FC<TDiscardAllDialogProps> = (props) => {
 		}
 	}
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="max-w-sm">
-				<DialogHeader>
-					<DialogTitle>
-						{toDiscard.length === 1
-							? `Discard changes to ${workspace.tree.pageTitle(toDiscard[0]?.path ?? '')}?`
-							: `Discard changes to ${toDiscard.length} files?`}
-					</DialogTitle>
-					<DialogDescription>
-						{discardAllWarning(toDiscard, {
-							isPage: (path) => workspace.tree.isPage(path),
-							title: (path) => workspace.tree.pageTitle(path)
-						})}
-					</DialogDescription>
-				</DialogHeader>
-				<DialogFooter>
-					<Button variant="ghost" onClick={() => onOpenChange(false)}>
-						Cancel
-					</Button>
-					<Button
-						variant="default"
-						intent="error"
-						onClick={() => {
-							onOpenChange(false);
-							void discardAll(workspace, toDiscard);
-						}}
-					>
-						Discard all
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+		<Alert
+			open={open}
+			title={
+				toDiscard.length === 1
+					? `Discard changes to “${workspace.tree.pageTitle(toDiscard[0]?.path ?? '')}”?`
+					: `Discard changes to ${toDiscard.length} files?`
+			}
+			message={discardAllWarning(toDiscard, {
+				isPage: (path) => workspace.tree.isPage(path),
+				title: (path) => workspace.tree.pageTitle(path)
+			})}
+			actions={[
+				{
+					label: 'Discard all',
+					isDestructive: true,
+					onAction: () => {
+						onOpenChange(false);
+						void discardAll(workspace, toDiscard);
+					}
+				}
+			]}
+			onCancel={() => onOpenChange(false)}
+		/>
 	);
 };
 

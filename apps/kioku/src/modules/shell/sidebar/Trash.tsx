@@ -1,6 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
+	Alert,
 	Button,
 	EmptyState,
 	FileTextIcon,
@@ -67,8 +68,9 @@ const TrashList: React.FC<{ initialQuery: string; onClose: () => void }> = (prop
 	const workspace = useWorkspace();
 	const [items, setItems] = React.useState<TrashItem[] | null>(null);
 	const [query, setQuery] = React.useState(initialQuery);
-	// The row asking whether to delete forever, by its key
-	const [confirming, setConfirming] = React.useState<string | null>(null);
+	// The page the alert asks about deleting forever, kept while it fades out
+	const [confirming, setConfirming] = React.useState<TrashItem | null>(null);
+	const [isConfirming, setIsConfirming] = React.useState(false);
 	const now = useNow(30_000);
 
 	const load = React.useCallback(
@@ -115,7 +117,7 @@ const TrashList: React.FC<{ initialQuery: string; onClose: () => void }> = (prop
 	};
 
 	const deleteForever = async (item: TrashItem): Promise<void> => {
-		setConfirming(null);
+		setIsConfirming(false);
 		await tryOrTell(`Couldn't delete “${titleOf(item)}” forever`, () =>
 			commands.deleteForever(workspace.root, item.path, item.version)
 		);
@@ -168,12 +170,12 @@ const TrashList: React.FC<{ initialQuery: string; onClose: () => void }> = (prop
 								key={key}
 								item={item}
 								now={now}
-								isConfirming={confirming === key}
 								onOpen={() => open(item)}
 								onRestore={() => void restore(item)}
-								onDelete={() => setConfirming(key)}
-								onConfirm={() => void deleteForever(item)}
-								onCancel={() => setConfirming(null)}
+								onDelete={() => {
+									setConfirming(item);
+									setIsConfirming(true);
+								}}
 							/>
 						);
 					})
@@ -182,35 +184,29 @@ const TrashList: React.FC<{ initialQuery: string; onClose: () => void }> = (prop
 			<p className="border-separator text-subtle shrink-0 border-t-[0.5px] px-3 py-2 text-xs text-pretty">
 				Versions keep every page saved before it was deleted. Delete forever takes it off this list.
 			</p>
+			<Alert
+				open={isConfirming}
+				title={`Delete “${confirming != null ? titleOf(confirming) : ''}” forever?`}
+				message="It leaves Trash. Versions saved before it was deleted still hold it."
+				actions={[
+					{
+						label: 'Delete forever',
+						isDestructive: true,
+						onAction: () => confirming != null && void deleteForever(confirming)
+					}
+				]}
+				onCancel={() => setIsConfirming(false)}
+			/>
 		</>
 	);
 };
 
 const TrashRow: React.FC<TTrashRowProps> = (props) => {
-	const { item, now, isConfirming, onOpen, onRestore, onDelete, onConfirm, onCancel } = props;
+	const { item, now, onOpen, onRestore, onDelete } = props;
 	const workspace = useWorkspace();
 	const isReadOnly = useIsReadOnly();
 	const title = titleOf(item);
 	const Icon = item.isDatabase ? Table2Icon : FileTextIcon;
-	if (isConfirming) {
-		return (
-			<div
-				role="listitem"
-				aria-label={title}
-				className="bg-fill-subtle flex min-h-(--row-2-h) items-center gap-2 rounded px-2 py-1.5"
-			>
-				<span className="min-w-0 flex-1 text-sm">
-					Delete <span className="font-medium">{title}</span> forever?
-				</span>
-				<Button variant="ghost" onClick={onCancel}>
-					Cancel
-				</Button>
-				<Button variant="default" intent="error" autoFocus onClick={onConfirm}>
-					Delete forever
-				</Button>
-			</div>
-		);
-	}
 	return (
 		<div
 			role="listitem"
@@ -248,12 +244,9 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 interface TTrashRowProps {
 	item: TrashItem;
 	now: number;
-	isConfirming: boolean;
 	onOpen: () => void;
 	onRestore: () => void;
 	onDelete: () => void;
-	onConfirm: () => void;
-	onCancel: () => void;
 }
 
 function keyOf(item: TrashItem): string {

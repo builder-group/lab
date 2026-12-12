@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+	Alert,
 	AnchoredCard,
 	AnchoredTooltip,
 	ArrowDownUpIcon,
@@ -38,6 +39,7 @@ import {
 	Trash2Icon,
 	useDrillIn,
 	useRested,
+	type TAlertAction,
 	type TToastType
 } from '@/components';
 import { Row, Section } from '../kit/Section';
@@ -174,13 +176,58 @@ export const Floating: React.FC = () => (
 		</Section>
 		<Section
 			title="Dialog"
-			doc="A modal window for a decision or a flow of its own; Escape and × close it"
+			doc="A modal window for a flow of its own, with fields; Escape and × close it"
 		>
 			<Row
 				label="Variants"
-				rule="default for a question or a flow such as Import; ⌘K and Move to are palette, near the top"
+				rule="default for a flow with fields, such as Import; a question is an Alert; ⌘K and Move to are palette, near the top"
 			>
 				<DialogExample />
+			</Row>
+		</Section>
+		<Section
+			title="Alert"
+			doc="A question that waits for an answer, macOS's alert: a narrow card with a bold title, a short line and its buttons"
+			props="title, message?, actions: { label, isDestructive?, onAction }[], cancelLabel?, onCancel"
+		>
+			<Row
+				label="Side by side"
+				rule="Two short buttons share the width, Cancel first; the first action is the default, focused, which Return presses and Escape cancels"
+			>
+				<AlertExample
+					trigger="Remove sorting"
+					title="Would you like to remove sorting?"
+					actions={[{ label: 'Remove', isDestructive: true }]}
+					cancelLabel="Don't remove"
+				/>
+			</Row>
+			<Row
+				label="Stacked"
+				rule="A label longer than half the width stacks every button full width, the default on top and Cancel last"
+			>
+				<AlertExample
+					trigger="Delete original"
+					title="Delete original?"
+					message="These blocks are synced in 2 other pages. If you delete the original, the blocks will no longer be synced."
+					actions={[{ label: 'Delete and unsync copies', isDestructive: true }]}
+				/>
+			</Row>
+			<Row
+				label="isDestructive"
+				rule="An action that deletes or takes away is red, a filled red button where it is the default; any other default is the accent"
+			>
+				<AlertExample
+					trigger="Destructive"
+					title="Move 3 pages to Trash?"
+					message="Undo brings them back."
+					actions={[{ label: 'Move to Trash', isDestructive: true }]}
+				/>
+				<AlertExample
+					trigger="Not destructive"
+					title="Save a version?"
+					message="Every change not in a version yet goes into it."
+					actions={[{ label: 'Save' }]}
+				/>
 			</Row>
 		</Section>
 		<Section title="Tooltip" doc="A short label, and its shortcut, on hover or keyboard focus">
@@ -316,6 +363,38 @@ const DrillInExample: React.FC = () => {
 	);
 };
 
+/** An alert live from its trigger, closing on any answer */
+const AlertExample: React.FC<{
+	trigger: string;
+	title: string;
+	message?: string;
+	actions: readonly [Omit<TAlertAction, 'onAction'>, ...Omit<TAlertAction, 'onAction'>[]];
+	cancelLabel?: string;
+}> = (props) => {
+	const { trigger, title, message, actions, cancelLabel } = props;
+	const [isOpen, setIsOpen] = React.useState(false);
+	const [first, ...rest] = actions;
+	const close = (): void => setIsOpen(false);
+	return (
+		<>
+			<Button variant="outline" onClick={() => setIsOpen(true)}>
+				{trigger}
+			</Button>
+			<Alert
+				open={isOpen}
+				title={title}
+				message={message}
+				actions={[
+					{ ...first, onAction: close },
+					...rest.map((action) => ({ ...action, onAction: close }))
+				]}
+				cancelLabel={cancelLabel}
+				onCancel={close}
+			/>
+		</>
+	);
+};
+
 const DialogExample: React.FC = () => {
 	const [isOpen, setIsOpen] = React.useState(false);
 	return (
@@ -325,16 +404,20 @@ const DialogExample: React.FC = () => {
 			</Button>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Delete “Field notes” forever?</DialogTitle>
-					<DialogDescription>It leaves Trash and can't be restored.</DialogDescription>
+					<DialogTitle>Add a favorite</DialogTitle>
+					<DialogDescription>
+						A page you open often, kept at the top of the sidebar.
+					</DialogDescription>
 				</DialogHeader>
-				<DialogBody />
+				<DialogBody>
+					<Input aria-label="Page" placeholder="Search pages…" />
+				</DialogBody>
 				<DialogFooter>
 					<Button variant="ghost" onClick={() => setIsOpen(false)}>
 						Cancel
 					</Button>
-					<Button intent="error" onClick={() => setIsOpen(false)}>
-						Delete forever
+					<Button intent="primary" onClick={() => setIsOpen(false)}>
+						Add
 					</Button>
 				</DialogFooter>
 			</DialogContent>

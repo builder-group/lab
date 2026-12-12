@@ -34,6 +34,7 @@ export const KiokuLibrary: React.FC<{ children: React.ReactNode }> = (props) => 
 
 const LABELS: TLibraryLabels = {
 	back: 'Back',
+	cancel: 'Cancel',
 	close: 'Close',
 	clear: 'Clear',
 	dismiss: 'Dismiss',

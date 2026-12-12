@@ -126,7 +126,7 @@ test.describe('synced blocks', () => {
 		const menu = await syncedMenu(page);
 		await expect(menu.getByText('Synced block', { exact: true })).toBeVisible();
 		await menu.getByRole('option', { name: 'Delete', exact: true }).click();
-		const ask = page.getByRole('dialog', { name: 'Delete original?' });
+		const ask = page.getByRole('alertdialog', { name: 'Delete original?' });
 		await expect(ask).toContainText('These blocks are synced in 1 other page.');
 		await ask.getByRole('button', { name: 'Delete and unsync copies' }).click();
 		// Rust writes the original's page before the copies'

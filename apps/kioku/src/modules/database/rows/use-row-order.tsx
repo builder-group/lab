@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Dialog, DialogContent, DialogTitle, tellError } from '@/components';
+import { Alert, tellError } from '@/components';
 import { commands, type RowQuery } from '@/environment';
 import { useWorkspace } from '../../workspace';
 import type { TView } from '../database';
@@ -71,26 +71,13 @@ export function useRowOrder(view: TView, views: TViews | null, query: RowQuery):
 	};
 
 	const dialog = (
-		<Dialog
+		<Alert
 			open={asking != null}
-			onOpenChange={(isOpen) => {
-				if (!isOpen) {
-					answer(false);
-				}
-			}}
-		>
-			<DialogContent className="max-w-(--w-card) gap-1 p-3">
-				<DialogTitle className="mb-2 text-center text-sm">
-					Would you like to remove sorting?
-				</DialogTitle>
-				<Button variant="soft" intent="error" autoFocus onClick={() => answer(true)}>
-					Remove
-				</Button>
-				<Button variant="ghost" onClick={() => answer(false)}>
-					Don't remove
-				</Button>
-			</DialogContent>
-		</Dialog>
+			title="Would you like to remove sorting?"
+			actions={[{ label: 'Remove', isDestructive: true, onAction: () => answer(true) }]}
+			cancelLabel="Don't remove"
+			onCancel={() => answer(false)}
+		/>
 	);
 
 	return { canOrder: views != null, isSorted, place, dialog };

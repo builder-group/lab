@@ -526,6 +526,12 @@
 	--radius-group: var(--macos-form-card-radius);
 	--radius-panel: 12px;
 	/*
+	 * An alert, macOS 26's: concentric with its capsule buttons, their radius plus the inset around them, so it reads as
+	 * the Mac's alert rather than a dialog
+	 */
+	--radius-alert: calc(var(--step-control-large) / 2 + var(--alert-inset));
+	--alert-inset: 16px;
+	/*
 	 * A content toolbar, over a selection or a block: a rounded rectangle concentric with its buttons' plates, the
 	 * plate's radius plus the inset around them, `--group-inset`, Notion's shape, so content chrome reads apart from the
 	 * window's capsules
@@ -661,6 +667,8 @@
 	--w-empty-state: 440px;
 	/* A palette dialog, `DialogContent variant="palette"`, as wide as Notion's Move to */
 	--w-dialog-palette: 720px;
+	/* An alert, as narrow as macOS's, so its title and buttons center in one column */
+	--w-alert: 260px;
 	/* A line that marks a place: where a drop lands, a changed block's bar, a column's resize edge */
 	--w-indicator: 3px;
 	/* A `Tile`'s preview band, one height for every tile in a grid */

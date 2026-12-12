@@ -411,7 +411,7 @@ test.describe('command palette', () => {
 		await search.fill('discard');
 		await palette.getByRole('option', { name: /^Discard all changes/ }).click();
 		// It asks first, as from Versions' ⋯, and Cancel keeps the change
-		const confirm = page.getByRole('dialog', { name: /^Discard changes to/ });
+		const confirm = page.getByRole('alertdialog', { name: /^Discard changes to/ });
 		await expect(confirm).toBeVisible();
 		await confirm.getByRole('button', { name: 'Cancel' }).click();
 		await expect(confirm).toBeHidden();

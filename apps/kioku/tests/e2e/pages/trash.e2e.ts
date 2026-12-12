@@ -56,7 +56,10 @@ test.describe('trash', () => {
 		await openTrash(page);
 		await expect(trash.getByRole('listitem')).toHaveCount(1);
 		await trashRow(trash, 'Trips').getByRole('button', { name: 'Delete forever' }).click();
-		await trash.getByRole('button', { name: 'Delete forever' }).click();
+		await page
+			.getByRole('alertdialog', { name: 'Delete “Trips” forever?' })
+			.getByRole('button', { name: 'Delete forever' })
+			.click();
 		await expect(trash.getByText('No deleted pages yet')).toBeVisible();
 		await page.keyboard.press('Escape');
 		await page.keyboard.press('Meta+s');

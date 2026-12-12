@@ -207,7 +207,7 @@ test.describe('big databases', () => {
 		await expect(tableRow(page, 'Row 1498')).toBeVisible();
 
 		await dragRow(page, 'Row 1498', 'Row 0700');
-		const question = page.getByRole('dialog', { name: 'Would you like to remove sorting?' });
+		const question = page.getByRole('alertdialog', { name: 'Would you like to remove sorting?' });
 		await question.getByRole('button', { name: 'Remove', exact: true }).click();
 
 		await expect
