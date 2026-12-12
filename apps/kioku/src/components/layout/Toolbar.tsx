@@ -1,6 +1,9 @@
+import { Separator as SeparatorPrimitive } from '@base-ui/react/separator';
+import { Toolbar as ToolbarPrimitive } from '@base-ui/react/toolbar';
 import React from 'react';
 import { ChevronDownIcon } from '../display/icons';
 import { Button, IconButton, type TButtonProps, type TIconButtonProps } from '../input/Button';
+import { ToolbarItemsContext } from '../internal';
 import { cn } from '../lib';
 import { PopupSurface, type TPopupSurfaceProps } from '../overlay/PopupSurface';
 
@@ -19,35 +22,64 @@ import { PopupSurface, type TPopupSurfaceProps } from '../overlay/PopupSurface';
  * they recede beside what they float over. On a card or a row of content, `variant="card"`, a block's bar is a control
  * high, so it fits a line of either. `variant="bare"` draws a block's tools without the plate, in the
  * page's margin or on a row of their own, as a file row's, where nothing sits under them.
+ *
+ * It is Base UI's toolbar, one Tab stop: ← and → move among the buttons it holds, round from the last to the first,
+ * passing over separators, and Tab leaves it from the one last focused. Every `Button` and `IconButton` inside is one of
+ * its items with no prop, a popup's trigger too, see `PlainButton`; a disabled one stays focusable, as a toolbar's do.
  */
 export const Toolbar: React.FC<TToolbarProps> = (props) => {
-	const { variant = 'default', className, ...rest } = props;
-	if (variant === 'bare') {
-		const {
-			placement: _placement,
-			layer: _layer,
-			origin: _origin,
-			isKeepingFocus: _keeping,
-			...bare
-		} = rest;
-		return (
-			<div
-				role="toolbar"
-				data-slot="toolbar"
-				data-variant="bare"
-				className={cn(BLOCK_TOOLBAR_GROUP, className)}
-				{...bare}
-			/>
-		);
-	}
+	const {
+		variant = 'default',
+		placement,
+		layer,
+		origin,
+		isKeepingFocus,
+		className,
+		onKeyDown,
+		onFocus,
+		children,
+		...rest
+	} = props;
+	const isBare = variant === 'bare';
 	return (
-		<PopupSurface
-			role="toolbar"
+		<ToolbarPrimitive.Root
 			data-slot="toolbar"
 			data-variant={variant}
-			className={cn('shadow-toolbar', SURFACE_GROUPS[variant], className)}
+			className={cn(
+				isBare ? BLOCK_TOOLBAR_GROUP : ['shadow-toolbar', SURFACE_GROUPS[variant]],
+				className
+			)}
+			render={
+				isBare
+					? undefined
+					: (rootProps) => (
+							<PopupSurface
+								{...rootProps}
+								placement={placement}
+								layer={layer}
+								origin={origin}
+								isKeepingFocus={isKeepingFocus}
+							/>
+						)
+			}
+			// The arrows move among its items only from its items: not from a popup it opened, whose keys and focus reach it
+			// through React's portal, nor from text being edited in it
+			onKeyDown={(event) => {
+				onKeyDown?.(event);
+				if (isFromElsewhere(event)) {
+					event.preventBaseUIHandler();
+				}
+			}}
+			onFocus={(event) => {
+				onFocus?.(event);
+				if (isFromElsewhere(event)) {
+					event.preventBaseUIHandler();
+				}
+			}}
 			{...rest}
-		/>
+		>
+			<ToolbarItemsContext value>{children}</ToolbarItemsContext>
+		</ToolbarPrimitive.Root>
 	);
 };
 
@@ -128,7 +160,20 @@ export type TToolbarMenuButtonProps = Omit<TButtonProps, 'size'> & {
 // The axis, which Settings › Components shows each of
 export const TOOLBAR_MENU_BUTTON_SIZES = ['regular', 'large'] as const;
 
-/** A hairline between a toolbar's groups */
+/** A hairline between a toolbar's groups, which the arrows pass over */
 export const ToolbarSeparator: React.FC = () => (
-	<span aria-hidden data-slot="toolbar-separator" className="bg-separator mx-1 h-4 w-px shrink-0" />
+	<SeparatorPrimitive
+		orientation="vertical"
+		data-slot="toolbar-separator"
+		className="bg-separator mx-1 h-4 w-px shrink-0"
+	/>
 );
+
+/** Whether an event reached a toolbar from outside its items: from a popup in a portal, or from text being edited */
+function isFromElsewhere(event: React.SyntheticEvent<HTMLElement>): boolean {
+	const { target } = event;
+	return (
+		!(target instanceof Node && event.currentTarget.contains(target)) ||
+		(target instanceof HTMLElement && target.isContentEditable)
+	);
+}

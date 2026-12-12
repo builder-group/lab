@@ -46,7 +46,7 @@ test.describe('filters and sorts', () => {
 	}) => {
 		await workspace.open(page);
 		await openReadingList(page);
-		const chips = page.getByRole('toolbar', { name: 'Filters and sorts' });
+		const chips = page.getByRole('group', { name: 'Filters and sorts' });
 
 		// Filter asks for the property first, listed in the view's column order as Notion's, then opens the new pill's
 		// editor
@@ -114,7 +114,7 @@ test.describe('filters and sorts', () => {
 	}) => {
 		await workspace.open(page);
 		await openReadingList(page);
-		const chips = page.getByRole('toolbar', { name: 'Filters and sorts' });
+		const chips = page.getByRole('group', { name: 'Filters and sorts' });
 		const yaml = (): Promise<string> => workspace.read('reading-list/database.yaml');
 		const ring = (): Promise<boolean> =>
 			page.evaluate(() => document.querySelector(':focus-visible') != null);
@@ -174,7 +174,7 @@ test.describe('filters and sorts', () => {
 		await page.keyboard.press('Escape');
 		await expect(
 			page
-				.getByRole('toolbar', { name: 'Filters and sorts' })
+				.getByRole('group', { name: 'Filters and sorts' })
 				.getByRole('button', { name: 'Status: Reading, Done' })
 		).toBeVisible();
 	});
@@ -227,7 +227,7 @@ test.describe('filters and sorts', () => {
 		await page.keyboard.press('Escape');
 		await expect(
 			page
-				.getByRole('toolbar', { name: 'Filters and sorts' })
+				.getByRole('group', { name: 'Filters and sorts' })
 				.getByRole('button', { name: '2 sorts' })
 		).toBeVisible();
 
@@ -235,7 +235,7 @@ test.describe('filters and sorts', () => {
 		await page.getByRole('button', { name: '2 sorts' }).click();
 		await page.getByRole('button', { name: 'Delete sort' }).click();
 		await expect.poll(yaml).not.toContain('sort:');
-		await expect(page.getByRole('toolbar', { name: 'Filters and sorts' })).toBeHidden();
+		await expect(page.getByRole('group', { name: 'Filters and sorts' })).toBeHidden();
 	});
 
 	test('should mark Filter and Sort in the accent from their first pill, and View settings only once they fold into it, as Notion does', async ({
@@ -267,7 +267,7 @@ test.describe('filters and sorts', () => {
 		await page.keyboard.press('Escape');
 		await expect(
 			page
-				.getByRole('toolbar', { name: 'Filters and sorts' })
+				.getByRole('group', { name: 'Filters and sorts' })
 				.getByRole('button', { name: 'Status', exact: true })
 		).toBeVisible();
 		await expect.poll(() => color('Filter')).not.toBe(neutral);
@@ -289,7 +289,7 @@ test.describe('filters and sorts', () => {
 		await playground.open(page);
 		await openDatabase(page, 'Daily');
 		await expect(page.getByLabel('7 of 60 pages', { exact: true })).toBeVisible();
-		const chips = page.getByRole('toolbar', { name: 'Filters and sorts' });
+		const chips = page.getByRole('group', { name: 'Filters and sorts' });
 
 		await chips.getByRole('button', { name: 'Date: This week' }).click();
 		await page.getByRole('combobox', { name: 'Condition', exact: true }).click();

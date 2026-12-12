@@ -184,9 +184,7 @@ test.describe('databases', () => {
 		// As Notion's, the sort shows as its chip under the tabs, not as an arrow in the column's header, whose only
 		// icon stays its type's
 		await expect(
-			page
-				.getByRole('toolbar', { name: 'Filters and sorts' })
-				.getByRole('button', { name: /Rating/ })
+			page.getByRole('group', { name: 'Filters and sorts' }).getByRole('button', { name: /Rating/ })
 		).toBeVisible();
 		await expect(page.getByRole('columnheader', { name: 'Rating' }).locator('svg')).toHaveCount(1);
 

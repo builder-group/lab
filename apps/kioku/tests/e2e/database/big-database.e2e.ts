@@ -119,7 +119,7 @@ test.describe('big databases', () => {
 		await expect.poll(async () => (await rowTitles(page))[0]).toBe('Row 0700');
 		// The sort's chip row has "+ Filter", which asks for the property first
 		await page
-			.getByRole('toolbar', { name: 'Filters and sorts' })
+			.getByRole('group', { name: 'Filters and sorts' })
 			.getByRole('button', { name: 'Add a filter' })
 			.click();
 		await page.getByRole('option', { name: 'Note' }).click();

@@ -494,7 +494,7 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('button', { name: 'Choose a template' })).toHaveCount(0);
 
 		// Filter in View settings shows the view's filter as chips, as its icon does in a wider view
-		await expect(embed.getByRole('toolbar', { name: 'Filters and sorts' })).toHaveCount(0);
+		await expect(embed.getByRole('group', { name: 'Filters and sorts' })).toHaveCount(0);
 		await embed.getByRole('button', { name: 'View settings' }).click();
 		await page.getByRole('menuitem', { name: /^Filter/ }).click();
 		await expect(embed.getByRole('button', { name: 'Status: Done' })).toBeVisible();
@@ -694,13 +694,13 @@ test.describe('blocks', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Books' }).click();
 		const embed = page.getByRole('region', { name: 'Reading list · All books' });
 		await expect(embed.getByLabel('1 page', { exact: true })).toBeVisible();
-		await expect(embed.getByRole('toolbar', { name: 'Filters and sorts' })).toHaveCount(0);
+		await expect(embed.getByRole('group', { name: 'Filters and sorts' })).toHaveCount(0);
 
 		await clickOnHover(embed, embed.getByRole('button', { name: 'Sort', exact: true }));
 		await expect(embed.getByRole('button', { name: 'Status: Done' })).toBeVisible();
 		await expect(
 			embed
-				.getByRole('toolbar', { name: 'Filters and sorts' })
+				.getByRole('group', { name: 'Filters and sorts' })
 				.getByRole('button', { name: /^Rating/ })
 		).toBeVisible();
 
