@@ -404,16 +404,16 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 	};
 }
 
-// What databases showed last, their schemas, rows and boards' columns, by what was asked, so a view opened again
+// What databases showed last, their schemas, views as Rust works them out, rows and boards' columns, by what was asked, so a view opened again
 // shows them while it reads them again. Bounded, the oldest forgotten first.
 const lastShown = new WeakMap<WorkspaceCx, Map<string, unknown>>();
 const LAST_SHOWN = 40;
 
-function recall<T>(workspace: WorkspaceCx, key: string): T | null {
+export function recall<T>(workspace: WorkspaceCx, key: string): T | null {
 	return (lastShown.get(workspace)?.get(key) as T | undefined) ?? null;
 }
 
-function remember(workspace: WorkspaceCx, key: string, value: unknown): void {
+export function remember(workspace: WorkspaceCx, key: string, value: unknown): void {
 	let known = lastShown.get(workspace);
 	if (known == null) {
 		known = new Map();

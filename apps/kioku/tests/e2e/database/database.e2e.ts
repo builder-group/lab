@@ -2,6 +2,7 @@ import type { Locator } from '@playwright/test';
 import {
 	box,
 	expect,
+	holdCalls,
 	openDatabase,
 	openRow,
 	recordAfterRelease,
@@ -88,6 +89,27 @@ test.describe('databases', () => {
 		await expect(grid).not.toHaveAttribute('data-no-lines');
 		await expect(icon).toHaveCount(1);
 		await expect.poll(yaml).not.toMatch(/show_vertical_lines|show_page_icon/);
+	});
+
+	test('should show a database opened again with its rows at once, while its view and rows are read again', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		await expect(tableRow(page, 'Piranesi')).toBeVisible();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Welcome');
+		await settled(page);
+
+		const releaseViews = await holdCalls(page, 'view_queries');
+		const releaseRows = await holdCalls(page, 'query_rows');
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await expect(tableRow(page, 'Piranesi')).toBeVisible();
+		await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0);
+		releaseViews();
+		releaseRows();
+		await expect(tableRow(page, 'The Dispossessed')).toBeVisible();
 	});
 
 	test('should show rows, filter by view and sort from a column header', async ({

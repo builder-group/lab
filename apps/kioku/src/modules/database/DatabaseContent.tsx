@@ -178,9 +178,10 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		);
 	}
 	if (page == null || shown == null) {
-		// The first query of a big database reads every row into the index
+		// The first query of a big database reads every row into the index. The line shows after a moment, so a quick
+		// read shows nothing.
 		return (
-			<p role="status" aria-busy="true" className="text-subtle mt-6 animate-pulse text-sm">
+			<p role="status" aria-busy="true" className="text-subtle animate-delayed-in mt-6 text-sm">
 				Loading pages…
 			</p>
 		);
