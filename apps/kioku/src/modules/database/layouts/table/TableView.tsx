@@ -205,18 +205,20 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		canSetUp: controls != null,
 		isReadOnly
 	});
-	// A rollup's setup over its cell, where the database can be changed
+	// A rollup's setup over its cell, where the database can be changed. It follows the edit rather than the controls,
+	// which are made anew on each render of the view, so the rows keep their memo while the table scrolls.
+	const editSchema = controls?.editSchema;
 	const setupOf = React.useCallback(
 		(property: TProperty): React.ReactNode =>
-			controls == null || property.type !== 'rollup' ? undefined : (
+			editSchema == null || property.type !== 'rollup' ? undefined : (
 				<RollupSetup
 					property={property}
 					properties={properties}
 					schemas={schemas}
-					editSchema={controls.editSchema}
+					editSchema={editSchema}
 				/>
 			),
-		[controls, properties, schemas]
+		[editSchema, properties, schemas]
 	);
 	const cursor = useFeatureState(grid.$cursor);
 	const editing = useFeatureState(grid.$editing);
@@ -389,6 +391,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		}
 	});
 
+	const renameRow = useEventCallback(
+		(row: Row, title: TTypedTitle): void => void rename(row, title)
+	);
 	const selectCell = useEventCallback((cell: TCell, isExtending: boolean): void =>
 		grid.select(cell, isExtending)
 	);
@@ -725,7 +730,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 												onStartEditing={startEditing}
 												onStopEditing={stopEditing}
 												onSetValue={onSetValue}
-												onRename={(renamed, title) => void rename(renamed, title)}
+												onRename={renameRow}
 												setupOf={setupOf}
 												isPeeked={peeked === row.path}
 												openAs={openMode(openIn)}

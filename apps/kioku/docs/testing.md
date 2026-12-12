@@ -77,6 +77,7 @@ Block tests open a page in the editor as the app does (`testing/test-editor.ts`)
 - **Queries** run over a copy of the [playground](../tests/playground/README.md) for relations, rollups, formulas and grouped queries, one copy shared by the tests that only read it.
 - **Work counted.** Some tests count the work a change causes rather than time it, which holds under any load: a typing save runs at most a few git processes (`changes/commands.rs`), and `tests/e2e/database/database-signals.e2e.ts` and `tests/e2e/source-control/watcher.e2e.ts` record the window's calls to check that a write queries only the views and pages it touched.
 - **The watcher on FSEvents.** `files::watcher::tests::watching` follows a real workspace through macOS's FSEvents, which a busy Mac delivers seconds late, so a test waits for what it expects rather than for a time, and one test stands in for a stalled FSEvents with a watcher that hears nothing, to prove the walk by stamps, see [the watcher checks that FSEvents keeps up](decisions/the-watcher-checks-it-keeps-up.md). They wait seconds for silence too, so the checks skip them in the suite and run them in a process of their own, one at a time, `check` only when the branch changed the `files` module.
+- **Crashes and two writers.** `pages/apply/durability.rs` runs `apply` in processes of its own, as the app and `kioku mcp` run: two writers on one page lose nothing, in the normal run, and `cargo test -p kioku --lib crash_mid_write -- --ignored --nocapture` kills a writing process dozens of times and checks every file is whole and the workspace opens again with its index current.
 - **Timings** in Rust tests hold only in a release build (`cargo test --release`), since a debug build beside other work takes several times as long; the default run checks the result and prints the time.
 - **The Markdown crate.** Its corpus, writing rules and write guard are tested in `crates/kioku-markdown/tests/`, see [its README](../crates/kioku-markdown/README.md#tests).
 - **The specs.** Each crate's `tests/spec.rs` checks every example of its `SPEC.md` and `COMPATIBILITY.md` by its anchor, so a spec and its crate can't drift apart. `src-tauri/src/modules/database/spec_views.rs` runs the format's [views](../crates/kioku-format/views/README.md), each with the rows it must show, through the database engine.
@@ -170,6 +171,7 @@ pnpm e2e:perf perf                                                             #
 pnpm e2e:perf search-perf                                                      # ⌘K on a workspace the size of a real Notion import
 pnpm e2e:perf watcher agents                                                   # a write outside showing in the window
 cargo test --release -p kioku-markdown --test budgets -- --ignored --nocapture # the engine on the long page
+cargo test --release -p kioku --lib twenty_thousand_pages -- --ignored --nocapture   # a 20,000-page workspace: first open, search and a 10,000-row database's queries
 cargo test --release -p kioku --lib search_seven_thousand -- --ignored --nocapture   # the index's query and first build
 ```
 
@@ -177,7 +179,20 @@ cargo test --release -p kioku --lib search_seven_thousand -- --ignored --nocaptu
 
 ### The benchmark
 
-`pnpm bench` times what a person waits for on a workspace the size of a real life planner, from the input event to the frame that shows the result: opening pages and databases, switching tabs, scrolling, filtering and sorting 2,000 rows, typing, the menus, the side peek, a new row, a database made in a page and the window's start. It runs on demand, not in a check tier, and prints a table of each scenario's median beside its budget, failing on one over it; `KIOKU_BENCH_ONLY=database,menus` runs some parts. The budgets come from what feels instant: 100 ms for a click's result, 50 ms for a menu, a frame of 16 ms for a key and for scrolling, and 300 ms for opening something big.
+`pnpm bench` times what a person waits for on a workspace the size of a real life planner, from the input event to the frame that shows the result: opening a short page and one of 2,000 blocks, switching tabs, opening databases of 1,000, 2,000 and 10,000 rows, scrolling, filtering and sorting the 2,000 and the 10,000, typing, ⌘K's first result, the menus, the side peek, a new row, a database made in a page and the window's start. It prints a table of each scenario's median of several runs beside its budget, or for a scroll the 95th percentile of its frames, and fails on one over it; `KIOKU_BENCH_ONLY=database,menus` runs some parts.
+
+It is not in a check tier, since its timings need a quiet Mac. Run it, with nothing else at work, before merging a change to how pages, tables, ⌘K or menus render, or to Rust's index and queries, and compare with the last run's table, which `.local/bench/` keeps.
+
+The budgets are what a person still feels as instant:
+
+| Budget | For                                                     | Why                                                                                |
+| ------ | ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 16 ms  | a key in a page or a cell                               | one frame at 60 Hz: a key that misses it shows late under the next                 |
+| 17 ms  | each frame of a scroll                                  | a frame on time; a dropped one reads as a stutter                                  |
+| 50 ms  | a menu, a popup, a picker, ⌘K's results for a key       | it follows the hand, as a native menu does                                         |
+| 100 ms | a click's result: a page, a tab, a filter, a sort, New  | under a tenth of a second a result reads as caused by the click, past it as a wait |
+| 300 ms | opening something big: a long page, a database, a board | the most a screen may take before it needs to say it is working                    |
+| 1 s    | the window's start to its last page                     | a launch, which a person expects to take a moment                                  |
 
 - **The build is the shipped one.** `playwright.bench.config.ts` runs the window's release bundle, kept with `whenIdle` through `VITE_KIOKU_BENCH`, so each scenario starts on a quiet window, and the Rust side in the `bench-bridge` profile: the release build's optimizations with `debug_assertions`, since `kioku serve` exists only there. `KIOKU_TRACE_TIMING=1` prints `common::timing`'s laps in it.
 - **The workspace is generated.** `tests/bench/workspace.ts` writes the same made-up workspace on every run: notes in folders, long journal pages, databases with relations, rollups, formulas and several views, and photos. It has a long history, thousands of versions after a first one of nearly everything, as a workspace used for years has, with pages made and renamed along the way, and its objects are loose, as Kioku's versions leave them until git's gc packs them, so what grows with a history and a repository's size shows: a page's history, a version opened from it and a version saved. A run works on a clone of it under `.local/bench/` and deletes the clone at the end.

@@ -23,6 +23,7 @@ pub use search::*;
 use entry::{delete_page, property_text, upsert_page, write_page, PageEntry};
 
 use crate::common::clock;
+use crate::common::timing::lap;
 use crate::environment::{events, log, workspace};
 use crate::modules::files::{self, fresh, fresh::Reader};
 use kioku_format::links::{self, Pages, Resolved};
@@ -78,6 +79,7 @@ pub fn read<T>(
     scope: Scope<'_>,
     work: impl FnOnce(&Connection) -> Result<T, String>,
 ) -> Result<T, String> {
+    let refreshing = lap("index: refresh");
     with_index(root, |conn| {
         return match scope {
             Scope::All => refresh(conn, root, None),
@@ -86,6 +88,7 @@ pub fn read<T>(
                 .try_for_each(|folder| refresh(conn, root, Some(folder))),
         };
     })?;
+    drop(refreshing);
     let readers = workspace::get(root).state::<IndexReaders>();
     let taken = readers
         .0
@@ -371,6 +374,7 @@ fn refresh_paths(
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(sql)?;
     let mut written = Vec::new();
+    let mut is_changed = false;
     for path in paths {
         if files::is_hidden_path(path) {
             continue;
@@ -393,15 +397,17 @@ fn refresh_paths(
             .into_iter()
             .filter(|p| !on_disk.contains(p))
             .collect();
-        if !on_disk.contains(path) {
+        if !on_disk.contains(path) && indexed_stamp(&tx, path)?.is_some() {
             gone.push(path.clone());
         }
+        is_changed |= !gone.is_empty();
         for path in gone {
             delete_page(&tx, &path)?;
         }
         for path in on_disk {
             let Some(stamp) = fs::metadata(root.join(&path)).ok().map(|m| stamp_of(&m)) else {
                 delete_page(&tx, &path)?;
+                is_changed = true;
                 continue;
             };
             if indexed_stamp(&tx, &path)? == Some(stamp) {
@@ -412,12 +418,19 @@ fn refresh_paths(
                     upsert_page(&tx, &path, &text, stamp)?;
                     written.push(path);
                 }
-                Ok(None) => delete_page(&tx, &path)?,
+                Ok(None) => {
+                    delete_page(&tx, &path)?;
+                    is_changed = true;
+                }
                 Err(()) => {}
             }
         }
     }
-    relink(&tx)?;
+    // Only a page read or gone changes a title a link shows, as in `refresh_by_stamps`: a change the watcher named that
+    // the index already has, such as a database.yaml a view's sort was saved in, leaves the links as they are
+    if is_changed || !written.is_empty() {
+        relink(&tx)?;
+    }
     tx.commit().map_err(sql)?;
     let written: Vec<&str> = written.iter().map(String::as_str).collect();
     return created::fill(conn, root, &written);
@@ -818,11 +831,14 @@ pub fn sql(error: rusqlite::Error) -> String {
 }
 
 #[cfg(test)]
+mod scale;
+
+#[cfg(test)]
 mod tests {
     use super::entry::tests::PARSE_PANICS;
     use super::*;
     use crate::modules::database::query::{
-        query_rows, Filter, FilterNode, FilterOp, GroupBy, RowPage, RowQuery, Sort, SortDirection,
+        query_rows, Filter, FilterNode, FilterOp, RowPage, RowQuery, Sort, SortDirection,
     };
     use serde_json::json;
     use std::time::Instant;
@@ -1480,98 +1496,5 @@ mod tests {
             slowest < BUDGET,
             "slowest search {slowest:?}, budget {BUDGET:?}"
         );
-    }
-
-    /// `cargo test --release -- --ignored --nocapture` prints how long a big database takes
-    #[test]
-    #[ignore]
-    fn ten_thousand_rows() {
-        let dir = tempfile::tempdir().unwrap();
-        fs::create_dir_all(dir.path().join(".git")).unwrap();
-        write(
-            dir.path(),
-            "Big/database.yaml",
-            "properties:\n  - name: Status\n    type: select\n    options: [To read, Reading, Done]\n  - name: Rating\n    type: number\n  - name: Pillar\n    type: relation\n    database: Pillars\n    reverse: Rows\n  - name: Score\n    type: formula\n    formula: prop(\"Rating\") * 2 + length(prop(\"Author\"))\n",
-        );
-        write(
-            dir.path(),
-            "Pillars/database.yaml",
-            "properties:\n  - name: Count\n    type: rollup\n    relation: Rows\n    property: title\n    function: count\n  - name: Average rating\n    type: rollup\n    relation: Rows\n    property: Score\n    function: average\n",
-        );
-        for i in 0..50 {
-            write(dir.path(), &format!("Pillars/Pillar {i}.md"), "A pillar\n");
-        }
-        let statuses = ["To read", "Reading", "Done"];
-        for i in 0..10_000 {
-            write(
-                dir.path(),
-                &format!("Big/Row {i}.md"),
-                &format!(
-                    "---\nStatus: {}\nRating: {}\nAuthor: Author {}\nPillar: \"[[Pillar {}]]\"\n---\nNotes for row {i} with some words to search.\n",
-                    statuses[i % 3],
-                    i % 5,
-                    i % 97,
-                    i % 50
-                ),
-            );
-        }
-        let mut conn = open(dir.path()).unwrap();
-        let time = |conn: &mut Connection, label: &str, q: &RowQuery| {
-            let start = Instant::now();
-            let page = query_rows(conn, dir.path(), q).unwrap();
-            eprintln!(
-                "{label}: {:?} ({} matching)",
-                start.elapsed(),
-                page.matching
-            );
-            return page;
-        };
-        let big = |filters: Vec<Filter>, sorts: Vec<Sort>| RowQuery {
-            folder: "Big".into(),
-            ..query(filters, sorts)
-        };
-        let stored = big(
-            vec![filter("Status", FilterOp::IsNot, json!("Done"))],
-            vec![sort("Rating", SortDirection::Descending)],
-        );
-        time(&mut conn, "first query, building the index", &stored);
-        time(
-            &mut conn,
-            "stored filter and sort, relation and formula shown",
-            &stored,
-        );
-        let linked = big(
-            vec![filter("Pillar", FilterOp::Contains, json!("Pillar 7"))],
-            vec![],
-        );
-        assert_eq!(time(&mut conn, "relation contains", &linked).matching, 200);
-        let by_formula = big(
-            vec![filter("Score", FilterOp::Above, json!(14))],
-            vec![sort("Score", SortDirection::Descending)],
-        );
-        time(&mut conn, "formula filter and sort", &by_formula);
-        let mut grouped = big(vec![], vec![]);
-        grouped.group_by = Some(GroupBy {
-            property: Some("Status".into()),
-            hide_empty: true,
-            sort: None,
-        });
-        time(&mut conn, "grouped by status", &grouped);
-        let pillars = RowQuery {
-            folder: "Pillars".into(),
-            ..query(
-                vec![],
-                vec![sort("Average rating", SortDirection::Descending)],
-            )
-        };
-        let page = time(
-            &mut conn,
-            "rollups over 10,000 reverse links, sorted",
-            &pillars,
-        );
-        assert_eq!(page.rows[0].properties["Count"], json!(200));
-        let start = Instant::now();
-        let hits = search_in(&mut conn, dir.path(), "author 42", 20).unwrap();
-        eprintln!("search: {:?} ({} hits)", start.elapsed(), hits.len());
     }
 }

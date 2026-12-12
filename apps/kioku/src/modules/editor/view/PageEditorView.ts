@@ -14,7 +14,7 @@ import { keepScroll } from '@/lib';
 export class PageEditorView extends EditorView {
 	private readonly stateUpdate: { isRunning: boolean };
 
-	constructor(place: HTMLElement, props: DirectEditorProps) {
+	constructor(place: HTMLElement | { mount: HTMLElement }, props: DirectEditorProps) {
 		const stateUpdate = { isRunning: false };
 		super(place, { ...props, handleScrollToSelection: () => !stateUpdate.isRunning });
 		this.stateUpdate = stateUpdate;

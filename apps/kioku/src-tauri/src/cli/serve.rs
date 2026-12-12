@@ -44,7 +44,8 @@ fn parse(args: &[String]) -> Result<Config, String> {
     return Ok(config);
 }
 
-#[cfg(test)]
+// `parse` is part of debug builds only, as `kioku serve` is
+#[cfg(all(test, debug_assertions))]
 mod tests {
     use super::*;
 
