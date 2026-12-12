@@ -461,6 +461,7 @@ templates:
   - a page's and `kioku.yaml`'s `order:` of what is in its folder (sections 5 and 11)
   - `favorites:` in `kioku.yaml` (section 11)
   - a template's name in `templates:`, its `default` and a repeat's `template` (section 7.7)
+- **After a merge.** A writer that merges two devices' versions keeps the references true across them: each side's moves since their last common version rewrite the references the other side added or changed that name what moved and nothing there now. A rewrite of a reference that names something leaves it as written, so it is safe to run again.
 - **Links to blocks.** A link or an embed whose heading part is `^id`, `[[van/wiring#^fuses]]` or `![[van/wiring#^fuses]]`, names the block holding that anchor in the page its target names, the first in page order, comparing ids without case (body spec, section 8.4). An embed is a link, so the rules above keep it true, with its `#^id`.
   - A writer that moves an anchored block to another page moves its anchor with it, adding `-2` or more when that page has its id, and in the same change rewrites by that page's full path every link and embed naming the block.
   - A link naming an id that no block of its page holds names the page, and a reader says the block is missing. When one other page holds the id, a reader may offer to point the link there.

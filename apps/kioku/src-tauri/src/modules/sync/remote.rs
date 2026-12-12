@@ -352,7 +352,8 @@ pub fn pull(root: &Path) -> Result<Pull, String> {
                 files: merged.conflicts.len() as u32,
             }));
         }
-        merge::commit_merge(root, &merged.tree, &ours, &theirs, MERGE_MESSAGE)?
+        let tree = merge::repaired(root, &ours, &theirs, &merged.tree)?;
+        merge::commit_merge(root, &tree, &ours, &theirs, MERGE_MESSAGE)?
     };
     if let Some(waiting) = move_to(root, &target)? {
         return Ok(Pull::Done(waiting));

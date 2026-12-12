@@ -9,6 +9,7 @@ use crate::common::KiokuError;
 use crate::environment::git::{self, run, run_ok, run_with_env};
 use crate::environment::workspace;
 use crate::modules::history::git::{executables, identity_args};
+use crate::modules::sync::repair;
 use kioku_format::frontmatter;
 use kioku_format::names;
 use kioku_format::title;
@@ -155,7 +156,19 @@ pub fn resolve(
         }
     }
     let tree = tree_with_entries(root, &merged.tree, &replaced).map_err(KiokuError::git)?;
+    let tree = repaired(root, ours, theirs, &tree).map_err(KiokuError::git)?;
     return Ok((tree, copies));
+}
+
+/// `tree`, a merge of `ours` and `theirs`, with the references each side wrote to what the other moved pointed at
+/// where it went, see `repair`
+pub fn repaired(root: &Path, ours: &str, theirs: &str, tree: &str) -> Result<String, String> {
+    let top = top_of(root)?;
+    let replaced = repair::repairs(root, &top, ours, theirs, tree)?;
+    if replaced.is_empty() {
+        return Ok(tree.to_string());
+    }
+    return tree_with_entries(root, tree, &replaced);
 }
 
 /// A merge commit of `tree` after `ours` and `theirs`, named `message`
@@ -374,7 +387,7 @@ fn top_of(root: &Path) -> Result<PathBuf, String> {
     ));
 }
 
-fn merge_base(top: &Path, ours: &str, theirs: &str) -> Option<String> {
+pub(super) fn merge_base(top: &Path, ours: &str, theirs: &str) -> Option<String> {
     return run(top, &["merge-base", ours, theirs])
         .ok()
         .filter(|o| o.ok)

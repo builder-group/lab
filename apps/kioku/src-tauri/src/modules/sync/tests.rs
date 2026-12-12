@@ -694,3 +694,53 @@ fn a_merged_tree_keeps_an_executable_file_executable() {
     let listed = run_ok(root, &["ls-tree", &tree]).unwrap();
     assert!(listed.starts_with("100755 blob"), "{listed}");
 }
+
+// MARK: - Renames
+
+fn retitle(root: &str, path: &str, title: &str) {
+    crate::modules::pages::commands::retitle_page(root.into(), path.into(), title.into(), None)
+        .unwrap();
+}
+
+fn last_message(root: &str) -> String {
+    return run_ok(Path::new(root), &["log", "-1", "--format=%B"]).unwrap();
+}
+
+#[test]
+fn a_version_names_the_renames_kioku_made() {
+    let d = two_devices();
+    retitle(&d.here, "Plan.md", "Garden plan");
+    make_version(d.here.clone(), None).unwrap();
+
+    assert!(
+        last_message(&d.here).contains("Kioku-Moved: Plan.md -> garden-plan.md"),
+        "{}",
+        last_message(&d.here)
+    );
+    // Only once: the next version names it no more
+    save(&d.here, "Note.md", "two\n");
+    assert!(!last_message(&d.here).contains("Kioku-Moved"));
+}
+
+#[test]
+fn a_link_to_a_page_the_other_device_renamed_follows_it_in_the_merge() {
+    let d = two_devices();
+    retitle(&d.here, "Plan.md", "Garden plan");
+    make_version(d.here.clone(), None).unwrap();
+    sync(d.here.clone()).unwrap();
+    save(&d.there, "Links.md", "See [[Plan#Second|the plan]].\n");
+
+    assert_eq!(sync(d.there.clone()).unwrap(), synced(true));
+
+    assert_eq!(
+        read(&d.there, "Links.md"),
+        "See [[garden-plan#Second|the plan]].\n"
+    );
+    assert_eq!(parents(&d.there), 2);
+    // The repair is in the merge, so the device that renamed gets it too
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(true));
+    assert_eq!(
+        read(&d.here, "Links.md"),
+        "See [[garden-plan#Second|the plan]].\n"
+    );
+}
