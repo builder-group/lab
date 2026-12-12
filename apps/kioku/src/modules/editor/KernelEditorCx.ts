@@ -217,28 +217,35 @@ export class KernelEditorCx {
 			settle: () => this.settle(),
 			placeOf: (node: Node) => this.placeOf(node)
 		};
-		this.view = new PageEditorView(root, {
-			state: this.state,
-			editable: () => !this.options.isReadOnly(),
-			attributes: {
-				...WRITING_ATTRIBUTES,
-				'role': 'textbox',
-				'aria-multiline': 'true',
-				'aria-label': this.options.label
-			},
-			nodeViews: {
-				block: (node, view, getPos, decorations) =>
-					new BlockView(node, view, getPos, env, decorations),
-				table: (node, view, getPos) => new TableView(node, view, getPos, env.portals),
-				line: (node) => new LineView(node, 'div', 'kk-line'),
-				table_row: (node) => new LineView(node, 'tr'),
-				table_cell: (node) => new LineView(node, 'td'),
-				...(views != null ? inlineViews({ host: views.host, portals: views.portals }) : {})
-			},
-			handlePaste: (view, event) => this.paste(view, event),
-			handleDrop: (view, event) => this.dropFiles(view, event),
-			dispatchTransaction: (tr) => this.apply(tr)
-		});
+		// Built apart from the window and put in once whole: WebKit's work for each node put into a shown page grows with
+		// the page, and a page of 2,000 blocks put in node by node took it half a second more
+		const dom = globalThis.document.createElement('div');
+		this.view = new PageEditorView(
+			{ mount: dom },
+			{
+				state: this.state,
+				editable: () => !this.options.isReadOnly(),
+				attributes: {
+					...WRITING_ATTRIBUTES,
+					'role': 'textbox',
+					'aria-multiline': 'true',
+					'aria-label': this.options.label
+				},
+				nodeViews: {
+					block: (node, view, getPos, decorations) =>
+						new BlockView(node, view, getPos, env, decorations),
+					table: (node, view, getPos) => new TableView(node, view, getPos, env.portals),
+					line: (node) => new LineView(node, 'div', 'kk-line'),
+					table_row: (node) => new LineView(node, 'tr'),
+					table_cell: (node) => new LineView(node, 'td'),
+					...(views != null ? inlineViews({ host: views.host, portals: views.portals }) : {})
+				},
+				handlePaste: (view, event) => this.paste(view, event),
+				handleDrop: (view, event) => this.dropFiles(view, event),
+				dispatchTransaction: (tr) => this.apply(tr)
+			}
+		);
+		root.append(dom);
 	}
 
 	private apply(tr: Transaction): void {
