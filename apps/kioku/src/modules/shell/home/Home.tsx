@@ -366,7 +366,7 @@ const PageTile: React.FC<{ card: PageCard; workspace: string; onOpen: () => void
  * with its two lines, so the card that comes takes its place and nothing around it moves
  */
 const PendingTile: React.FC = () => (
-	<Tile aria-hidden tabIndex={-1} isDisabled title="" meta={['\u00a0', '\u00a0']} />
+	<Tile aria-hidden tabIndex={-1} isDisabled title={'\u00a0'} meta={['\u00a0', '\u00a0']} />
 );
 
 /** A workspace's name: as its glimpse read it, else its folder's */

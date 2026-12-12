@@ -22,7 +22,8 @@ export class AppsCx {
 	});
 	/** Whether the apps were listed once, so editors start with their blocks rather than start again */
 	readonly $isListed = createState(false);
-	private registryKey = '';
+	// The built-ins' registry stands while the workspace has no app blocks, so its pages read as they always did
+	private registryKey = '[]';
 	private loading: Promise<void> | null = null;
 
 	constructor(readonly root: string) {}
