@@ -553,6 +553,12 @@ export const commands = {
 	 */
 	queryRowsMany: (rootPath: string, queries: RowQuery[]) => typedError<RowPage[], KiokuError>(__TAURI_INVOKE("query_rows_many", { rootPath, queries })),
 	/**
+	 *  The view's `order:` once the rows of `drop` land where it says, in the view whose rows `query` reads, its `order`
+	 *  the view's list as the window has it; or that the drop would break the view's sort. The window writes the order
+	 *  as any other change of the view. See `row_order::place`.
+	 */
+	placeRows: (rootPath: string, query: RowQuery, drop: RowDrop) => typedError<Placement, KiokuError>(__TAURI_INVOKE("place_rows", { rootPath, query, drop })),
+	/**
 	 *  What each view shows and its rows' query, see `view_query::view_query`; worked out from what is sent, without
 	 *  reading the workspace, so a view's change asks once
 	 */
@@ -1773,6 +1779,13 @@ export type PlacedEntry = {
 	after: string | null,
 } & FileEntry;
 
+/**  What a drop writes */
+export type Placement = 
+/**  The view's `order:` that shows the rows where they were dropped */
+{ kind: "order"; order: string[] } | 
+/**  The rows would land among rows the view's sorts order differently, so the sort decides unless it goes */
+{ kind: "breaksSort" };
+
 /**  What a preview is for: a mention needs the title only, a bookmark its image and icon, an embed its poster */
 export type PreviewFor = "mention" | "bookmark" | "embed";
 
@@ -1929,6 +1942,22 @@ export type Row = {
 	title: string,
 	/**  Frontmatter values, with relations as `{ path, title }` lists and computed values added */
 	properties: { [key in string]: unknown },
+};
+
+/**  Rows dropped in a view, by the rows they land between in the group they land in */
+export type RowDrop = {
+	/**  The file names of the rows dropped, without `.md`, in the order they show */
+	moved: string[],
+	/**  The value of the group they land in, as the query's groups give it; `null` without one */
+	group?: unknown,
+	/**  The value of the sub-group they land in */
+	sub?: unknown,
+	/**  The row they land right after in the group, `None` at its start */
+	after?: string | null,
+	/**  The row they land right before in the group, `None` at its end */
+	before?: string | null,
+	/**  Takes the view's sorts away and keeps its rows as they showed, with the drop, as Notion's Remove sorting does */
+	unsort?: boolean,
 };
 
 export type RowGroup = {

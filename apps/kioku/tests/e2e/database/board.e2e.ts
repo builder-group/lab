@@ -363,9 +363,10 @@ test.describe('board', () => {
 			'top'
 		);
 		await expect(shipped.getByRole('link')).toHaveText([/Race plan/, /Budget spreadsheet/]);
+		// Budget spreadsheet follows by title, so only Race plan is named
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- race-plan\n\s+- budget-spreadsheet/);
+			.toMatch(/order:\n\s+- race-plan\n(?!\s+- [\w-]+\n)/);
 
 		// "New" at a column's foot makes a page with the column's value
 		await column(page, 'Planned').getByRole('button', { name: 'New page', exact: true }).click();
@@ -440,11 +441,55 @@ test.describe('board', () => {
 		const question = page.getByRole('dialog', { name: 'Would you like to remove sorting?' });
 		await question.getByRole('button', { name: 'Remove', exact: true }).click();
 		await expect(shipped.getByRole('link')).toHaveText([/Budget spreadsheet/, /Race plan/]);
-		// Every row as the sort showed it becomes the order
+		// The sort goes, and the order keeps every card as the sort showed it, naming only those their titles wouldn't
+		// put there: Shipped's two now follow by title, so neither is named
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- chapter-outline\n.*\n\s+- budget-spreadsheet\n\s+- race-plan\n/s);
-		expect(await playground.read('projects/database.yaml')).not.toContain('direction: descending');
+			.not.toContain('direction: descending');
+		expect(await playground.read('projects/database.yaml')).not.toContain('- budget-spreadsheet');
+	});
+
+	test('should save a drop among a sorted column’s cards the sort ties without asking, as a table’s row drop does', async ({
+		page,
+		playground
+	}) => {
+		const schema = await playground.read('ingredients/database.yaml');
+		const board = `  - name: Shelves
+    type: board
+    group_by:
+      property: Kind
+    sort:
+      - property: In pantry
+        direction: descending
+`;
+		await playground.write('ingredients/database.yaml', `${schema.trimEnd()}\n${board}`);
+		playground.commit('Add the board by kind');
+		await playground.open(page);
+		await openDatabase(page, 'Ingredients');
+		await page.getByRole('button', { name: 'Shelves' }).click();
+		const grain = column(page, 'Grain');
+		// In the pantry first, by title as nothing else orders them
+		const sorted = [/Flour/, /Oats/, /Pasta/, /Noodles/, /Tortillas/];
+		await expect(grain.getByRole('link')).toHaveText(sorted);
+
+		// Pasta above Flour, both in the pantry, lands and is written without asking
+		await dragCard(
+			page,
+			grain.getByRole('link', { name: 'Pasta' }),
+			grain.getByRole('link', { name: 'Flour' }),
+			'top'
+		);
+		await expect(grain.getByRole('link')).toHaveText([
+			/Pasta/,
+			/Flour/,
+			/Oats/,
+			/Noodles/,
+			/Tortillas/
+		]);
+		await expect(page.getByRole('dialog')).toBeHidden();
+		await expect
+			.poll(() => playground.read('ingredients/database.yaml'))
+			.toMatch(/order:\n\s+- pasta\n(?!\s+- [\w-]+\n)/);
 	});
 
 	test('should hold a card added with the blue New last in its column, whatever the sort, until its peek closes, as a table its row', async ({
@@ -886,9 +931,16 @@ views:
 			);
 			expect(drawn).toEqual(drawn.map(() => [landed.x, landed.y].map(Math.round)));
 		}
+		await expect(column(page, 'Done').getByRole('link')).toHaveText([
+			/The Overstory/,
+			/Piranesi/,
+			/The Dispossessed/
+		]);
+		// The Overstory is named, and the two after it follow by title
 		await expect
 			.poll(() => visual.read('reading-list/database.yaml'))
-			.toMatch(/order:\n(\s+- .+\n)*\s+- the-overstory\n\s+- piranesi\n\s+- the-dispossessed/);
+			.toMatch(/order:\n\s+- the-overstory\n/);
+		expect(await visual.read('reading-list/database.yaml')).not.toContain('- piranesi');
 	});
 
 	test("should keep a card's long text inside the card", async ({ page, workspace }) => {

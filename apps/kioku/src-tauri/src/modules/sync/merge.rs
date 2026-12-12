@@ -9,6 +9,7 @@ use crate::common::KiokuError;
 use crate::environment::git::{self, run, run_ok, run_with_env};
 use crate::environment::workspace;
 use crate::modules::history::git::{executables, identity_args};
+use crate::modules::sync::repair;
 use kioku_format::frontmatter;
 use kioku_format::names;
 use kioku_format::title;
@@ -89,8 +90,8 @@ pub fn merge(root: &Path, ours: &str, theirs: &str) -> Result<Merged, String> {
             stages.insert(conflict.path.clone(), conflict);
         }
     }
-
-    let mut replaced: Vec<(String, Option<String>)> = Vec::new();
+    // A file one side moved is one file in the merge, also where git's likeness didn't pair it
+    let mut replaced = repair::fold(root, &top, ours, theirs, &mut stages)?;
     let mut conflicts = Vec::new();
     for conflict in stages.into_values() {
         match merge_structured(&top, &conflict)? {
@@ -155,7 +156,19 @@ pub fn resolve(
         }
     }
     let tree = tree_with_entries(root, &merged.tree, &replaced).map_err(KiokuError::git)?;
+    let tree = repaired(root, ours, theirs, &tree).map_err(KiokuError::git)?;
     return Ok((tree, copies));
+}
+
+/// `tree`, a merge of `ours` and `theirs`, with the references each side wrote to what the other moved pointed at
+/// where it went, see `repair`
+pub fn repaired(root: &Path, ours: &str, theirs: &str, tree: &str) -> Result<String, String> {
+    let top = top_of(root)?;
+    let replaced = repair::repairs(root, &top, ours, theirs, tree)?;
+    if replaced.is_empty() {
+        return Ok(tree.to_string());
+    }
+    return tree_with_entries(root, tree, &replaced);
 }
 
 /// A merge commit of `tree` after `ours` and `theirs`, named `message`
@@ -281,7 +294,9 @@ fn merge_file(
 }
 
 /// Files both devices changed that git merged line by line into YAML that no longer reads, such as a frontmatter
-/// with a key twice. Each is a conflict, since a clean line merge isn't proof the result still holds.
+/// with a key twice, or into an `order:` that names one thing twice, as when both devices dragged the same row to
+/// different places. Each is a conflict for Kioku's own merge first, since a clean line merge isn't proof the result
+/// still holds.
 fn unreadable_merges(
     top: &Path,
     base: &str,
@@ -316,7 +331,7 @@ fn unreadable_merges(
         } else {
             reads_as_mapping(&merged)
         };
-        if reads {
+        if reads && !repeats_a_name(&path, &merged) {
             continue;
         }
         let blob = |rev: &str| git::rev(top, &format!("{rev}:{path}"));
@@ -328,6 +343,43 @@ fn unreadable_merges(
         });
     }
     return Ok(found);
+}
+
+/// Whether an `order:` of `text`, the file at `path`, a page's frontmatter or a YAML file, in a view or anywhere,
+/// names a thing twice
+fn repeats_a_name(path: &str, text: &str) -> bool {
+    let yaml = if names::is_page(path) {
+        let Some(split) = frontmatter::split(text) else {
+            return false;
+        };
+        split.yaml
+    } else {
+        text
+    };
+    let Ok(docs) = YamlLoader::load_from_str(yaml) else {
+        return false;
+    };
+    fn repeats(value: &Yaml) -> bool {
+        return match value {
+            Yaml::Hash(map) => map.iter().any(|(key, value)| {
+                let is_order = key.as_str() == Some(kioku_format::order::KEY);
+                if let (true, Yaml::Array(items)) = (is_order, value) {
+                    let mut seen = HashSet::new();
+                    let is_repeated = items
+                        .iter()
+                        .filter_map(Yaml::as_str)
+                        .any(|name| !seen.insert(names::fold(name)));
+                    if is_repeated {
+                        return true;
+                    }
+                }
+                repeats(value)
+            }),
+            Yaml::Array(items) => items.iter().any(repeats),
+            _ => false,
+        };
+    }
+    return docs.iter().any(repeats);
 }
 
 fn reads_as_mapping(text: &str) -> bool {
@@ -374,7 +426,7 @@ fn top_of(root: &Path) -> Result<PathBuf, String> {
     ));
 }
 
-fn merge_base(top: &Path, ours: &str, theirs: &str) -> Option<String> {
+pub(super) fn merge_base(top: &Path, ours: &str, theirs: &str) -> Option<String> {
     return run(top, &["merge-base", ours, theirs])
         .ok()
         .filter(|o| o.ok)

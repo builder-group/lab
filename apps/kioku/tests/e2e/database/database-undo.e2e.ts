@@ -84,12 +84,11 @@ test.describe('undo in databases', () => {
 		await expect
 			.poll(() => playground.read('projects/balcony-garden.md'))
 			.toContain('Stage: Backlog');
-		// The card's value and the column's order it wrote a moment later go back together
-		await expect.poll(() => playground.read('projects/database.yaml')).toContain('order:');
+		// Alone in Backlog it needs no order, so only its value changes and goes back
 
 		await page.keyboard.press('Meta+z');
 		await expect.poll(() => playground.read('projects/balcony-garden.md')).toContain('Stage: Idea');
-		await expect.poll(() => playground.read('projects/database.yaml')).not.toContain('order:');
+		expect(await playground.read('projects/database.yaml')).not.toContain('order:');
 		await expect(
 			page.getByRole('listitem', { name: 'Idea', exact: true }).getByRole('link', {
 				name: 'Balcony garden'

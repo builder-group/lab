@@ -27,7 +27,7 @@ export function benchWorkspace(): { root: string; remove: () => void } {
 
 /**
  * Times one input to the frame that shows its result: from the input event, as the window takes it in the capture
- * phase, to the end of the frame in which `isShown` first holds, which is read once per animation frame. `isShown` is
+ * phase, a press, a key or the release that ends a drag, to the end of the frame in which `isShown` first holds, which is read once per animation frame. `isShown` is
  * the source of a function run in the window; it must not hold before the input. A task posted from that frame's
  * animation callback runs once the frame is drawn, so the time includes the style, layout and paint of the result.
  */
@@ -48,7 +48,7 @@ export async function timeInput(
 				run.start = performance.now();
 			}
 		};
-		const types = ['pointerdown', 'keydown'] as const;
+		const types = ['pointerdown', 'pointerup', 'keydown'] as const;
 		for (const type of types) {
 			window.addEventListener(type, onInput, { capture: true });
 		}
