@@ -5,7 +5,7 @@ use crate::common::format_words;
 use crate::environment::git;
 use crate::modules::agents::checks;
 use crate::modules::changes::agent_edits::{self, Agent};
-use crate::modules::database::definition::{self, Diagnostic};
+use crate::modules::database::definition::{self, Diagnostic, ViewType};
 use crate::modules::database::filter_input;
 use crate::modules::database::query::{self, RowQuery};
 use crate::modules::database::schema::Schemas;
@@ -58,14 +58,20 @@ pub struct QueryDatabaseArgs {
     /// operators and what each takes are get_guide's "Views". Examples:
     /// {"property": "Date", "on_or_after": "today"}, {"property": "Date", "within": "next_7_days"},
     /// {"any": [{"property": "Stage", "in_group": "doing"}, {"property": "title", "contains": "draft"}]}.
-    /// {"property": "Status", "op": "is", "value": "Done"} works too. Unknown properties, operators and values
-    /// are errors that name them.
+    /// {"property": "Status", "op": "is", "value": "Done"} works too. Unknown properties and operators, and values
+    /// an operator doesn't take, are errors that name them; a value that is no option of a select or status is
+    /// named under `notes`, with the options.
     pub filters: Option<Vec<Value>>,
     /// Sorts in order: {"property": "Rating", "direction": "descending"}
     pub sorts: Option<Vec<Value>>,
     /// A saved view's name, such as "Inbox": its rows as the person sees them, in its order and groups, with
-    /// `filters` added and `sorts` replacing its own. The answer lists the properties it shows as `columns`.
+    /// `filters` added and `sorts` replacing its own. The answer lists the properties it shows as `columns`, and
+    /// the totals of its `calculate` as `totals`.
     pub view: Option<String>,
+    /// A property to group the rows by, as a view's group_by, replacing a view's own. Rows come group after group,
+    /// a row with several values once in each, and `groups` lists the groups in order, each with its `value` and
+    /// `count`.
+    pub group_by: Option<String>,
     /// At most this many rows, 100 by default
     pub limit: Option<u32>,
 }
@@ -103,7 +109,8 @@ pub struct CreatePageArgs {
     pub path: Option<String>,
     /// A database folder, to add a row
     pub database: Option<String>,
-    /// The row's title, which names its file as the app names pages: characters such as / or : become spaces
+    /// The page's title, written as `title:`. With database, it also names the row's file as the app names pages:
+    /// characters such as / or : become spaces. The answer names the file made.
     pub title: Option<String>,
     pub properties: Option<Map<String, Value>>,
     /// Markdown below the properties
@@ -148,9 +155,25 @@ pub struct RenamePageArgs {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct MovePageArgs {
     pub path: String,
-    /// The folder to move it into, such as "Archive", or "" for the top level. It keeps its name, with " 2" added
-    /// when the name is taken there.
+    /// The folder to move it into, such as "Archive", or "" for the top level. It keeps its name, with "-2" added
+    /// when the name is taken there. A folder that isn't there yet is made by rename_page to a path inside it.
     pub folder: String,
+    pub reason: String,
+    /// A name for your whole work in this session, such as "Bring over the Notion views", which names its version.
+    /// Give it once; it stays.
+    pub summary: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct RenamePropertyArgs {
+    /// The database folder, such as "Reading list", or its folder name when only one database has it
+    pub database: String,
+    /// The property's name, or with `option` the select, multi-select or status property it is an option of
+    pub property: String,
+    /// One of the property's options, to rename that option instead of the property
+    pub option: Option<String>,
+    /// The new name. With `option`, null removes the option, and the value of every row that has it.
+    pub to: Option<String>,
     pub reason: String,
     /// A name for your whole work in this session, such as "Bring over the Notion views", which names its version.
     /// Give it once; it stays.
@@ -240,21 +263,61 @@ pub fn read_page(root: &Path, args: ReadPageArgs) -> Result<String, String> {
     }
     let blocks = view_block_texts(&text);
     if !blocks.is_empty() {
-        // What its view blocks read differently from what they say, as a database's file lists
+        // What each view block shows, and what its blocks read differently from what they say, as a database's
+        // file lists
         let schemas = Schemas::load(root)?;
-        let diagnostics: Vec<Diagnostic> = blocks
+        let read: Vec<view_blocks::ViewBlock> = blocks
             .iter()
-            .flat_map(|block| {
-                view_blocks::read_checked(block, &schemas)
-                    .diagnostics()
-                    .to_vec()
-            })
+            .map(|block| view_blocks::read_checked(block, &schemas))
+            .collect();
+        answer["views"] =
+            Value::Array(read.iter().map(|b| view_block_shown(&schemas, b)).collect());
+        let diagnostics: Vec<Diagnostic> = read
+            .iter()
+            .flat_map(|block| block.diagnostics().to_vec())
             .collect();
         if !diagnostics.is_empty() {
             answer["diagnostics"] = json!(diagnostics);
         }
     }
     return Ok(to_json(&answer));
+}
+
+/// What a page's ```kioku.view block shows, in its order on the page: an inline database by its folder, title and
+/// the views it shows as tabs, which query_database answers by name, or a linked view's own views, each with its
+/// database and layout
+fn view_block_shown(schemas: &Schemas, block: &view_blocks::ViewBlock) -> Value {
+    return match block {
+        view_blocks::ViewBlock::Database { database, .. } => {
+            let Some(folder) = database
+                .as_deref()
+                .and_then(|name| schemas.find_folder(name))
+            else {
+                return json!({ "inline_database": database, "missing": true });
+            };
+            let read = schemas.definition(&folder).unwrap_or_default();
+            let shown = definition::database(&folder, read.as_ref(), schemas);
+            let views: Vec<&str> = shown.views.iter().map(|v| v.name.as_str()).collect();
+            json!({
+                "inline_database": folder,
+                "title": schemas.get(&folder).map(|s| s.title.clone()),
+                "views": views,
+            })
+        }
+        view_blocks::ViewBlock::Views { views, .. } => {
+            let views: Vec<Value> = views
+                .iter()
+                .map(|view| {
+                    json!({
+                        "name": view.name,
+                        "database": view.database.as_deref().and_then(|name| schemas.find_folder(name)),
+                        "type": view.kind.unwrap_or(ViewType::Table).name(),
+                    })
+                })
+                .collect();
+            json!({ "linked_view": views })
+        }
+    };
 }
 
 /// What each embed block of the page shows, one level deep: its line, and the Markdown of the page or block it
@@ -342,6 +405,12 @@ pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, St
         ));
     };
     let schema = schemas.get(&folder).cloned().unwrap_or_default();
+    let notes: Vec<String> = args
+        .filters
+        .iter()
+        .flatten()
+        .flat_map(|node| filter_input::values_not_options(&schema, node))
+        .collect();
     let filters = args
         .filters
         .unwrap_or_default()
@@ -393,6 +462,14 @@ pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, St
         query = view;
         columns = Some(shown.columns);
     }
+    if let Some(property) = &args.group_by {
+        query.group_by = Some(query::GroupBy {
+            property: filter_input::named_property(&schema, &folder, property)?,
+            hide_empty: true,
+            sort: None,
+        });
+        query.sub_group_by = None;
+    }
     let page = query::rows(root, &query)?;
     let mut answer = json!({
         "matching": page.matching,
@@ -401,6 +478,16 @@ pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, St
     });
     if let Some(columns) = columns {
         answer["columns"] = json!(columns);
+    }
+    // Which group each row is in, since a row with several values comes once in each
+    if let Some(groups) = &page.groups {
+        answer["groups"] = json!(groups);
+    }
+    if !page.totals.is_empty() {
+        answer["totals"] = json!(page.totals);
+    }
+    if !notes.is_empty() {
+        answer["notes"] = json!(notes);
     }
     return Ok(to_json(&answer));
 }
@@ -518,10 +605,37 @@ fn base_blob(root: &Path, path: &str, base_id: &str) -> Result<(String, String),
     return Ok((id.to_string(), text));
 }
 
+/// Refuses `properties` set on `path` when it is a row of a database and a value doesn't fit its property, see
+/// `checks::check_row_properties`, and answers the notes for the agent's answer. A page outside a database, and a
+/// template, hold any properties.
+fn check_row(
+    root: &Path,
+    path: &str,
+    properties: Option<&Map<String, Value>>,
+) -> Result<Vec<String>, String> {
+    let (Some(properties), Some((folder, _))) = (properties, path.rsplit_once('/')) else {
+        return Ok(Vec::new());
+    };
+    let schemas = Schemas::load(root)?;
+    return match schemas.get(folder) {
+        Some(schema) => checks::check_row_properties(schema, properties),
+        None => Ok(Vec::new()),
+    };
+}
+
+/// A write's answer with the notes on what it wrote after it
+fn with_notes(answer: String, notes: &[String]) -> String {
+    if notes.is_empty() {
+        return answer;
+    }
+    return format!("{answer} Note: {}", notes.join(" "));
+}
+
 pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<String, String> {
     let path = page_path(root, &args.path)?;
     let reason = require_reason(&args.reason)?;
     let (base_id, base_text) = base_blob(root, &path, &args.base_id)?;
+    let notes = check_row(root, &path, args.properties.as_ref())?;
     let author = author(agent, reason, args.summary);
     let base = Base::Blob(base_id);
     let mut text = match (&args.text, &args.edits, &args.properties) {
@@ -538,11 +652,12 @@ pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<Strin
                 rename: Vec::new(),
                 base,
             };
-            return match apply::apply_one(root, &author, op).map_err(|e| e.message)? {
-                Done::Properties { wrote, .. } => Ok(reply(&path, wrote)),
-                Done::Moved(relocated) => Ok(retitled(&relocated)),
-                _ => Ok(reply(&path, Wrote::Written)),
+            let answer = match apply::apply_one(root, &author, op).map_err(|e| e.message)? {
+                Done::Properties { wrote, .. } => reply(&path, wrote),
+                Done::Moved(relocated) => retitled(&relocated),
+                _ => reply(&path, Wrote::Written),
             };
+            return Ok(with_notes(answer, &notes));
         }
         (None, None, None) => return Err("Give edits, text or properties".to_string()),
     };
@@ -561,7 +676,8 @@ pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<Strin
     check_views(root, &path, &base_text, &text)?;
     checks::check_anchors(&path, &base_text, &text)?;
     check_embeds(root, &path, &base_text, &text)?;
-    return write(root, &author, &path, text, base);
+    let answer = write(root, &author, &path, text, base)?;
+    return Ok(with_notes(answer, &notes));
 }
 
 /// The first YAML document of `text`, as JSON. `None` when it doesn't parse.
@@ -727,11 +843,12 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
         ));
     }
     let is_page = is_page(&path);
-    if !is_page && args.properties.is_some() {
+    if !is_page && (args.properties.is_some() || args.title.is_some()) {
         return Err(format!(
-            "{path} is a YAML file, not a page: give its whole text as body, without properties"
+            "{path} is a YAML file, not a page: give its whole text as body, without properties or title; a database's title is `title:` in it"
         ));
     }
+    let notes = check_row(root, &path, args.properties.as_ref())?;
     let body = args.body.unwrap_or_default();
     if !is_page && yaml_json(&body).is_none() {
         return Err(format!(
@@ -744,21 +861,26 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
         None if path == SETTINGS_FILE => with_version(body),
         None => body,
     };
-    // A page made for a title has it as `title:`, its first key
-    let text = match (&args.path, &args.title) {
-        (None, Some(title)) => title::with_title(&text, title, true)
+    // A page made with a title has it as `title:`, its first key, also one made at a path of its own
+    let text = match &args.title {
+        Some(title) => title::with_title(&text, title, true)
             .map_err(|refusal| format_words::refusal(refusal, &path))?,
-        _ => text,
+        None => text,
     };
     checks::check_markdown(&path, "", &text)?;
     check_views(root, &path, "", &text)?;
-    return write(
+    write(
         root,
         &author(agent, reason, args.summary),
         &path,
         text,
         Base::New,
+    )?;
+    // Named, since a row's file name is the app's slug of its title, which the agent didn't write
+    let answer = format!(
+        "Made {path}. It shows in Kioku's Changes as yours until it is in a version, and the person can discard it there."
     );
+    return Ok(with_notes(answer, &notes));
 }
 
 pub fn create_from_template(
@@ -767,6 +889,25 @@ pub fn create_from_template(
     args: CreateFromTemplateArgs,
 ) -> Result<String, String> {
     let reason = require_reason(&args.reason)?;
+    let schemas = Schemas::load(root)?;
+    let folder = schemas.find_asked(&args.database);
+    // A database without a default template still takes rows, from create_page
+    let has_default = folder
+        .as_ref()
+        .and_then(|f| schemas.definition(f))
+        .is_some_and(|definition| definition.default_template.is_some());
+    if let (Some(folder), None, false) = (&folder, &args.template, has_default) {
+        return Err(format!(
+            "{folder} has no default template. Name one with `template`, or add a row without one with create_page and `database` and `title`; a template is a page made in {folder}/_templates/."
+        ));
+    }
+    let mut notes = Vec::new();
+    if let (Some(properties), Some(schema)) = (
+        &args.properties,
+        folder.as_ref().and_then(|f| schemas.get(f)),
+    ) {
+        notes = checks::check_row_properties(schema, properties)?;
+    }
     let from = templates::FromTemplate {
         database: args.database,
         template: args.template,
@@ -783,10 +924,11 @@ pub fn create_from_template(
     let made =
         templates::create_from_template(root, &author, from, today).map_err(|e| e.message)?;
     return Ok(if made.is_new {
-        format!(
+        let answer = format!(
             "Made {}. It shows in Kioku's Changes as yours until it is in a version, and the person can discard it there.",
             made.path
-        )
+        );
+        with_notes(answer, &notes)
     } else {
         format!(
             "{} is there already, so nothing was made. read_page reads it.",
@@ -819,7 +961,8 @@ pub fn move_page(root: &Path, agent: &Agent, args: MovePageArgs) -> Result<Strin
         page_path(root, &folder)?;
         if !root.join(&folder).is_dir() {
             return Err(format!(
-                "{folder} isn't a folder. list_pages shows the folders."
+                "{folder} isn't a folder yet. rename_page to a path inside it makes it, such as {folder}/{}.",
+                names::name_of(&path)
             ));
         }
     }
@@ -858,6 +1001,69 @@ fn relocated(verb: &str, done: Done) -> String {
         "{verb} to {}.{along}{rewritten} Links, images, favorites and database names follow it. It shows in Kioku's Changes as yours until it is in a version.",
         relocated.path
     );
+}
+
+/// Renames a database's property, or one of its options, as the app's property menu does: in its database.yaml, in
+/// every row and template that has it, and in the views and view blocks naming it, as one change
+pub fn rename_property(
+    root: &Path,
+    agent: &Agent,
+    args: RenamePropertyArgs,
+) -> Result<String, String> {
+    let reason = require_reason(&args.reason)?;
+    let schemas = Schemas::load(root)?;
+    let Some(database) = schemas.find_asked(&args.database) else {
+        return Err(format!(
+            "{} isn't a database. list_pages lists them.",
+            args.database.trim_matches('/')
+        ));
+    };
+    let title = schemas
+        .get(&database)
+        .map_or(database.clone(), |schema| schema.title.clone());
+    let (op, done) = match (args.option, args.to) {
+        (Some(option), to) => {
+            let done = match &to {
+                Some(to) => format!("Renamed {}'s option {option} to {to}", args.property),
+                None => format!("Removed {}'s option {option}", args.property),
+            };
+            let op = Op::RenameOption {
+                database: database.clone(),
+                property: args.property,
+                from: option,
+                to,
+            };
+            (op, done)
+        }
+        (None, Some(to)) => {
+            let done = format!("Renamed the property {} to {to}", args.property);
+            let op = Op::RenameProperty {
+                database: database.clone(),
+                from: args.property,
+                to,
+            };
+            (op, done)
+        }
+        (None, None) => {
+            return Err(format!(
+                "Give `to`, the property's new name. To remove a property, edit {database}/database.yaml; its rows keep their values."
+            ))
+        }
+    };
+    let author = author(agent, reason, args.summary);
+    let changed = match apply::apply_one(root, &author, op).map_err(|e| e.message)? {
+        Done::Rows(paths) => paths.len(),
+        _ => 0,
+    };
+    // The rows and templates holding it and the pages whose view blocks name it, beside its database.yaml
+    let files = match changed {
+        0 => "; no row, template or view block held it".to_string(),
+        1 => " and 1 row, template or page with a view block naming it".to_string(),
+        n => format!(" and {n} rows, templates or pages with a view block naming it"),
+    };
+    return Ok(format!(
+        "{done} in {title}'s database.yaml{files}. It shows in Kioku's Changes as yours until it is in a version."
+    ));
 }
 
 pub fn delete_page(root: &Path, agent: &Agent, args: DeletePageArgs) -> Result<String, String> {
@@ -1216,9 +1422,13 @@ mod tests {
             reason: "Add the next book".to_string(),
             summary: None,
         };
-        create_page(root, &agent(), args).unwrap();
+        let answer = create_page(root, &agent(), args).unwrap();
 
-        // Named by a slug of its title, which it holds as `title:`
+        // Named by a slug of its title, which it holds as `title:`, and the answer names it
+        assert!(
+            answer.starts_with("Made Reading list/piranesi.md."),
+            "{answer}"
+        );
         let listed = list_pages(root, ListPagesArgs::default()).unwrap();
         assert!(listed.contains("Reading list/piranesi.md"));
         let page = read(root, "Reading list/piranesi.md");
@@ -1228,6 +1438,115 @@ mod tests {
         );
         assert_eq!(page["title"], json!("Piranesi"));
         assert_eq!(page["properties"]["Status"], json!("Reading"));
+
+        // A value the database doesn't take is refused with its options, and nothing is made
+        let finished = CreatePageArgs {
+            path: None,
+            database: Some("Reading list".to_string()),
+            title: Some("Circe".to_string()),
+            properties: Some(Map::from_iter([("Status".to_string(), json!("Finished"))])),
+            body: None,
+            reason: "Add a book".to_string(),
+            summary: None,
+        };
+        let error = create_page(root, &agent(), finished).unwrap_err();
+        assert!(
+            error.contains("its options are Reading and Done"),
+            "{error}"
+        );
+        assert!(!root.join("Reading list/circe.md").exists());
+    }
+
+    #[test]
+    fn rename_property_takes_an_option_or_a_property_into_every_row() {
+        let dir = guided_workspace();
+        let root = dir.path();
+        let rename = |property: &str, option: Option<&str>, to: Option<&str>| {
+            let args = RenamePropertyArgs {
+                database: "Reading list".to_string(),
+                property: property.to_string(),
+                option: option.map(str::to_string),
+                to: to.map(str::to_string),
+                reason: "Clearer names".to_string(),
+                summary: None,
+            };
+            return rename_property(root, &agent(), args);
+        };
+        let answer = rename("Status", Some("Reading"), Some("Started")).unwrap();
+        assert!(
+            answer.contains("Renamed Status's option Reading to Started")
+                && answer.contains("database.yaml and 1 row,"),
+            "{answer}"
+        );
+        assert!(fs_read(root, "Reading list/Dune.md").contains("Status: Started"));
+        assert!(fs_read(root, "Reading list/database.yaml").contains("Started"));
+
+        rename("Status", None, Some("Stage")).unwrap();
+        assert!(fs_read(root, "Reading list/Dune.md").contains("Stage: Started"));
+        assert!(fs_read(root, "Reading list/database.yaml").contains("name: Stage"));
+        // Credited to the agent, as its other writes
+        let credited = agent_edits::attributed_paths(root).unwrap();
+        assert!(credited.contains("Reading list/Dune.md"), "{credited:?}");
+
+        let error = rename("Status", None, Some("State")).unwrap_err();
+        assert!(error.contains("has no property Status"), "{error}");
+        assert!(rename("Stage", None, None)
+            .unwrap_err()
+            .contains("Give `to`"));
+    }
+
+    #[test]
+    fn read_page_says_what_each_view_block_shows() {
+        let dir = guided_workspace();
+        let root = dir.path();
+        files::write(
+            root,
+            "Reading list/database.yaml",
+            "title: Reading list\nproperties:\n  - name: Status\n    type: select\n    options: [Reading, Done]\nviews:\n  - name: Shelf\n  - name: By status\n    type: board\n",
+        )
+        .unwrap();
+        files::write(
+            root,
+            "Books.md",
+            "```kioku.view@1\ndatabase: Reading list\n```\n\n```kioku.view@1\nviews:\n  - name: Done\n    database: Reading list\n    type: list\n    filter:\n      - property: Status\n        is: Done\n```\n",
+        )
+        .unwrap();
+        let page = read(root, "Books.md");
+        assert_eq!(
+            page["views"],
+            json!([
+                { "inline_database": "Reading list", "title": "Reading list", "views": ["Shelf", "By status"] },
+                { "linked_view": [{ "name": "Done", "database": "Reading list", "type": "list" }] },
+            ])
+        );
+        // A page without view blocks has no such list
+        assert!(read(root, "Garden.md").get("views").is_none());
+    }
+
+    #[test]
+    fn move_page_adds_dash_two_to_a_taken_name_and_points_at_rename_for_a_new_folder() {
+        let dir = guided_workspace();
+        let root = dir.path();
+        files::write(root, "Archive/Garden.md", "Old plans.\n").unwrap();
+        let move_to = |folder: &str| {
+            let args = MovePageArgs {
+                path: "Garden.md".to_string(),
+                folder: folder.to_string(),
+                reason: "File it".to_string(),
+                summary: None,
+            };
+            return move_page(root, &agent(), args);
+        };
+        let error = move_to("Old").unwrap_err();
+        assert!(
+            error.contains("rename_page") && error.contains("Old/Garden.md"),
+            "{error}"
+        );
+        let answer = move_to("Archive").unwrap();
+        assert!(
+            answer.starts_with("Moved to Archive/Garden-2.md."),
+            "{answer}"
+        );
     }
 
     #[test]
@@ -1243,6 +1562,7 @@ mod tests {
                 ]),
                 sorts: None,
                 view: None,
+                group_by: None,
                 limit: None,
             },
         )
@@ -1273,6 +1593,7 @@ mod tests {
                         json!({ "property": "title", "direction": "descending" }),
                     ]),
                     view: None,
+                    group_by: None,
                     limit: None,
                 },
             )
@@ -1297,6 +1618,78 @@ mod tests {
     }
 
     #[test]
+    fn query_database_groups_rows_and_says_each_group() {
+        let dir = guided_workspace();
+        let root = dir.path();
+        files::write(
+            root,
+            "Reading list/database.yaml",
+            "properties:\n  - name: Status\n    type: select\n    options: [Reading, Done]\n  - name: Pages\n    type: number\nviews:\n  - name: All\n    calculate:\n      Pages: sum\n",
+        )
+        .unwrap();
+        files::write(
+            root,
+            "Reading list/Piranesi.md",
+            "---\nStatus: Done\nPages: 272\n---\n",
+        )
+        .unwrap();
+        files::write(
+            root,
+            "Reading list/Circe.md",
+            "---\nStatus: Done\nPages: 400\n---\n",
+        )
+        .unwrap();
+        let query = |view: Option<&str>, group_by: Option<&str>| {
+            let args = QueryDatabaseArgs {
+                database: "Reading list".to_string(),
+                filters: None,
+                sorts: None,
+                view: view.map(str::to_string),
+                group_by: group_by.map(str::to_string),
+                limit: None,
+            };
+            return query_database(root, args);
+        };
+        let grouped: Value = serde_json::from_str(&query(None, Some("Status")).unwrap()).unwrap();
+        let groups: Vec<(Value, Value)> = grouped["groups"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|g| (g["value"].clone(), g["count"].clone()))
+            .collect();
+        // In option order, each with its count, and the rows group after group
+        assert_eq!(
+            groups,
+            [(json!("Reading"), json!(1)), (json!("Done"), json!(2))]
+        );
+        assert_eq!(grouped["rows"][0]["title"], json!("Dune"));
+        // A view's calculations come as its totals
+        let all: Value = serde_json::from_str(&query(Some("All"), None).unwrap()).unwrap();
+        assert_eq!(all["totals"][0]["value"], json!(672), "{all}");
+        assert!(all.get("groups").is_none());
+        let error = query(None, Some("Shelf")).unwrap_err();
+        assert!(error.contains("no property \"Shelf\""), "{error}");
+
+        // A value that is no option matches nothing, and the answer says which options there are
+        let args = QueryDatabaseArgs {
+            database: "Reading list".to_string(),
+            filters: Some(vec![
+                json!({ "any": [{ "property": "Status", "is": ["Finished", "Done"] }] }),
+            ]),
+            sorts: None,
+            view: None,
+            group_by: None,
+            limit: None,
+        };
+        let typo: Value = serde_json::from_str(&query_database(root, args).unwrap()).unwrap();
+        assert_eq!(
+            typo["notes"],
+            json!(["\"Finished\" isn't an option of Status, whose options are Reading and Done."])
+        );
+        assert_eq!(typo["matching"], json!(2));
+    }
+
+    #[test]
     fn query_database_shows_a_saved_view_as_the_person_sees_it() {
         let dir = guided_workspace();
         let root = dir.path();
@@ -1315,6 +1708,7 @@ mod tests {
                     filters: Some(filters),
                     sorts: None,
                     view: Some(view.to_string()),
+                    group_by: None,
                     limit: None,
                 },
             );
@@ -1378,6 +1772,7 @@ mod tests {
                     filters: None,
                     sorts: None,
                     view: Some(view.to_string()),
+                    group_by: None,
                     limit: None,
                 },
             )
@@ -1784,6 +2179,22 @@ mod tests {
         )
         .unwrap();
         create("Plans/v1.2", "Next steps\n").unwrap();
+        // A page at a path of its own keeps the title it was given, and the answer names the file
+        let titled = CreatePageArgs {
+            path: Some("Plans/trip".to_string()),
+            database: None,
+            title: Some("Coast trip".to_string()),
+            properties: None,
+            body: Some("Packing.\n".to_string()),
+            reason: "Set up".to_string(),
+            summary: None,
+        };
+        let answer = create_page(root, &agent(), titled).unwrap();
+        assert!(answer.starts_with("Made Plans/trip.md."), "{answer}");
+        assert_eq!(
+            fs_read(root, "Plans/trip.md"),
+            "---\ntitle: Coast trip\n---\nPacking.\n"
+        );
         let error = create("Notes.txt", "Plain\n").unwrap_err();
         assert!(
             error.contains("Notes.txt") && error.contains("kioku.yaml"),
@@ -1906,5 +2317,12 @@ mod tests {
             refused,
             "Journal has no template Weekly. Its templates: Daily."
         );
+        // A database without a default template points at create_page for a plain row
+        let plain = CreateFromTemplateArgs {
+            database: "Reading list".to_string(),
+            ..args()
+        };
+        let error = create_from_template(root, &agent(), plain).unwrap_err();
+        assert!(error.contains("create_page"), "{error}");
     }
 }

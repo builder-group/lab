@@ -10,7 +10,7 @@ use crate::environment::configs::app;
 use crate::environment::git;
 use crate::modules::agents::tools::{
     self, CreateFromTemplateArgs, CreatePageArgs, DeletePageArgs, EditPageArgs, ListPagesArgs,
-    MovePageArgs, QueryDatabaseArgs, ReadPageArgs, RenamePageArgs, SearchArgs,
+    MovePageArgs, QueryDatabaseArgs, ReadPageArgs, RenamePageArgs, RenamePropertyArgs, SearchArgs,
 };
 use crate::modules::agents::{guide, seen};
 use crate::modules::changes::agent_edits::Agent;
@@ -226,7 +226,7 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "A page's text, properties and base_id",
+        description = "A page's text, properties and base_id. Also, in page order, what each ```kioku.view block shows under `views` (an inline database with its views, which query_database answers by name, or a linked view's own views), what each embed shows under `embeds`, and what its blocks or a database.yaml say that Kioku reads differently under `diagnostics`. A database's schema and views are its `<folder>/database.yaml`.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn read_page(
@@ -254,7 +254,7 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Rows of a database with their properties, filtered and sorted",
+        description = "Rows of a database with their properties, computed ones included, filtered, sorted and grouped, or a saved view's rows as the person sees them",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn query_database(
@@ -352,7 +352,7 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Move a page or folder into another folder under its own name, like rename_page, with \" 2\" added when the name is taken there. It shows in Kioku as yours until it is in a version.",
+        description = "Move a page or folder into another folder under its own name, like rename_page, with \"-2\" added when the name is taken there, and answers where it went. It shows in Kioku as yours until it is in a version.",
         annotations(
             read_only_hint = false,
             destructive_hint = true,
@@ -368,6 +368,27 @@ impl KiokuServer {
         return self
             .run(&context, move |root, agent| {
                 tools::move_page(root, agent, args)
+            })
+            .await;
+    }
+
+    #[tool(
+        description = "Rename a database's property, or with `option` one of its options, as the app does: in its database.yaml, every row and template holding it, and the views and view blocks naming it. Renaming the name in database.yaml with edit_page leaves the rows' values behind; use this. With `option` and no `to`, it removes the option from the property and its rows. It shows in Kioku as yours until it is in a version.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false,
+        )
+    )]
+    async fn rename_property(
+        &self,
+        Parameters(args): Parameters<RenamePropertyArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self
+            .run(&context, move |root, agent| {
+                tools::rename_property(root, agent, args)
             })
             .await;
     }
@@ -458,7 +479,8 @@ mod tests {
                 "delete_page",
                 "edit_page",
                 "move_page",
-                "rename_page"
+                "rename_page",
+                "rename_property"
             ]
         );
         // Only the tools that change or remove what is there are destructive
@@ -468,6 +490,7 @@ mod tests {
         };
         assert_eq!(destructive("create_page"), Some(false));
         assert_eq!(destructive("delete_page"), Some(true));
+        assert_eq!(destructive("rename_property"), Some(true));
 
         let server = KiokuServer::new(Some(READ_ONLY));
         let offered: Vec<String> = server

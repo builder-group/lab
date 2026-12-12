@@ -9,11 +9,19 @@
 //! - [`check_anchors`] refuses a block anchor a write gives a second block of the page, and a synced block written
 //!   without one, by the body spec's anchors and synced block. Where an embed leads is `kioku mcp`'s check, as it
 //!   needs the workspace.
+//! - [`check_row_properties`] refuses values an agent sets on a database row that don't fit the database: a property
+//!   it doesn't have, a value of another type, an option it doesn't list, a relation that isn't page links, or a
+//!   property Kioku works out itself. The format reads such values as no value or text, so they would be lost quietly.
 
+use crate::common::format_words;
+use crate::modules::database::dates;
+use crate::modules::database::schema::{Kind as PropertyKind, Schema};
 use crate::modules::pages::blocks::SYNCED;
 use kioku_format::frontmatter;
+use kioku_format::links;
 use kioku_format::names::is_page;
 use kioku_markdown::{walk, BlockKind};
+use serde_json::{Map, Value};
 use std::collections::HashMap;
 use yaml_rust2::YamlLoader;
 
@@ -274,6 +282,142 @@ pub fn check_anchors(path: &str, base: &str, text: &str) -> Result<(), String> {
     return Ok(());
 }
 
+/// Refuses `properties` an agent sets on a row of the database `schema` describes where a value doesn't fit its
+/// property, naming each and how to write it. Null removes a property, and the page's own keys, such as `icon`, are
+/// no properties. A value holding a template's variable, such as `{{date}}`, is left to the template. A name the
+/// database doesn't declare is a row's key of its own, which the format keeps, so it passes with a note for the
+/// agent's answer, in case it meant one that is.
+pub fn check_row_properties(
+    schema: &Schema,
+    properties: &Map<String, Value>,
+) -> Result<Vec<String>, String> {
+    let mut problems = Vec::new();
+    let mut notes = Vec::new();
+    for (name, value) in properties {
+        if value.is_null()
+            || frontmatter::OWN_KEYS.contains(&name.as_str())
+            || frontmatter::is_reserved_key(name)
+            || value.as_str().is_some_and(|text| text.contains("{{"))
+        {
+            continue;
+        }
+        let Some(property) = schema.property(name) else {
+            let settable: Vec<&str> = schema
+                .properties
+                .iter()
+                .filter(|p| is_written(&p.kind))
+                .map(|p| p.name.as_str())
+                .collect();
+            notes.push(format!(
+                "{} has no property {name:?}, so it is written as a key of the row's own that no column shows; declare it in its database.yaml to make it one. Its properties: {}.",
+                schema.title,
+                format_words::listed(&settable, "and")
+            ));
+            continue;
+        };
+        if let Some(problem) = value_problem(name, &property.kind, value) {
+            problems.push(problem);
+        }
+    }
+    if problems.is_empty() {
+        return Ok(notes);
+    }
+    // Every one, however many, so a single retry can fix them all
+    return Err(format!("Nothing was written. {}", problems.join(" ")));
+}
+
+/// Whether a row holds values of the property in its frontmatter, rather than Kioku working them out
+fn is_written(kind: &PropertyKind) -> bool {
+    return !matches!(
+        kind,
+        PropertyKind::Created
+            | PropertyKind::Edited
+            | PropertyKind::Reverse { .. }
+            | PropertyKind::Rollup { .. }
+            | PropertyKind::Formula(_)
+    );
+}
+
+/// What is wrong with `value` for the property `name` of `kind`, with how to write it, `None` when it fits
+fn value_problem(name: &str, kind: &PropertyKind, value: &Value) -> Option<String> {
+    let strings = |value: &Value| -> Option<Vec<String>> {
+        return match value {
+            Value::String(text) => Some(vec![text.clone()]),
+            Value::Array(items) => items
+                .iter()
+                .map(|item| item.as_str().map(str::to_string))
+                .collect(),
+            _ => None,
+        };
+    };
+    let not_options = |options: &[String], values: &[String]| -> Option<String> {
+        let unknown: Vec<&str> = values
+            .iter()
+            .filter(|v| !options.contains(v))
+            .map(String::as_str)
+            .collect();
+        if unknown.is_empty() {
+            return None;
+        }
+        let quoted: Vec<String> = unknown.iter().map(|v| format!("{v:?}")).collect();
+        let listed: Vec<&str> = options.iter().map(String::as_str).collect();
+        let options = if listed.is_empty() {
+            "it has none yet".to_string()
+        } else {
+            format!("its options are {}", format_words::listed(&listed, "and"))
+        };
+        return Some(format!(
+            "{} isn't an option of {name}: {options}. Add an option to its database.yaml first to use a new one.",
+            format_words::listed(&quoted.iter().map(String::as_str).collect::<Vec<_>>(), "and")
+        ));
+    };
+    match kind {
+        PropertyKind::Created | PropertyKind::Edited => Some(format!(
+            "{name} is when the row was made or edited, which Kioku keeps itself; leave it out."
+        )),
+        PropertyKind::Rollup { .. } | PropertyKind::Formula(_) => Some(format!(
+            "{name} is worked out by Kioku from the row's other properties; leave it out."
+        )),
+        PropertyKind::Reverse { database, relation } => Some(format!(
+            "{name} lists the rows of {database} whose {relation} links here; set {relation} on those rows instead."
+        )),
+        PropertyKind::Number if !value.is_number() => Some(format!(
+            "{name} is a number: write it as one, such as 7, not {value}."
+        )),
+        PropertyKind::Checkbox if !value.is_boolean() => Some(format!(
+            "{name} is a checkbox: write true or false, not {value}."
+        )),
+        PropertyKind::Date if dates::from_json(value).is_none() => Some(format!(
+            "{name} is a date: write \"2026-12-14\", \"2026-12-14T09:30\", or a range {{\"start\": \"2026-12-14\", \"end\": \"2026-12-16T17:00\"}}, not {value}."
+        )),
+        PropertyKind::Select(_) | PropertyKind::Status(_) | PropertyKind::MultiSelect(_) => {
+            let many = matches!(kind, PropertyKind::MultiSelect(_));
+            let Some(values) = strings(value).filter(|_| many || value.is_string()) else {
+                let form = if many { "a list of option names" } else { "one option's name" };
+                return Some(format!("{name} takes {form}, not {value}."));
+            };
+            not_options(&kind.options().unwrap_or_default(), &values)
+        }
+        PropertyKind::Relation { database, .. } => {
+            let values = strings(value).unwrap_or_default();
+            let is_links = !values.is_empty() || value.as_array().is_some_and(Vec::is_empty);
+            if is_links && values.iter().all(|v| links::parse_value(v).is_some()) {
+                return None;
+            }
+            Some(format!(
+                "{name} links rows of {database}: write each as a page link by its path, such as [\"[[{database}/row-name]]\"], not {value}."
+            ))
+        }
+        PropertyKind::Files if strings(value).is_none() => Some(format!(
+            "{name} takes a path or web address, or a list of them, not {value}."
+        )),
+        PropertyKind::Text | PropertyKind::Url | PropertyKind::Email | PropertyKind::Phone if value.is_array() || value.is_object() => {
+            Some(format!("{name} takes one value, not {value}."))
+        }
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -404,6 +548,105 @@ mod tests {
         assert_eq!(
             check_removal("Garden.md", "Tomatoes along the fence.\n", "Peas.\n", false),
             Ok(())
+        );
+    }
+
+    fn books() -> Schema {
+        use crate::modules::database::schema::{Property, StatusGroup};
+        let property = |name: &str, kind: PropertyKind| Property {
+            name: name.to_string(),
+            kind,
+        };
+        return Schema {
+            properties: vec![
+                property("Pages", PropertyKind::Number),
+                property("Owned", PropertyKind::Checkbox),
+                property("Read", PropertyKind::Date),
+                property(
+                    "Shelf",
+                    PropertyKind::Select(vec!["Home".into(), "Office".into()]),
+                ),
+                property("Tags", PropertyKind::MultiSelect(vec!["Sci-fi".into()])),
+                property(
+                    "Stage",
+                    PropertyKind::Status(vec![("Reading".into(), StatusGroup::Doing)]),
+                ),
+                property(
+                    "Author",
+                    PropertyKind::Relation {
+                        database: "people".into(),
+                        reverse: Some("Books".into()),
+                    },
+                ),
+                property("Score", PropertyKind::Formula(Err("not parsed".into()))),
+            ],
+            title: "Books".to_string(),
+            ..Schema::default()
+        };
+    }
+
+    #[test]
+    fn row_properties_that_fit_the_database_pass() {
+        let set = serde_json::json!({
+            "Pages": 412,
+            "Owned": true,
+            "Read": { "start": "2026-12-14T09:30", "end": "2026-12-16T17:00" },
+            "Shelf": "Home",
+            "Tags": ["Sci-fi"],
+            "Stage": "Reading",
+            "Author": ["[[people/ursula-le-guin]]"],
+            "icon": "📚",
+            "Shelf note": null,
+        });
+        let notes = check_row_properties(&books(), set.as_object().unwrap()).unwrap();
+        assert!(notes.is_empty(), "{notes:?}");
+        // A template's variable is the template's to fill in
+        let template = serde_json::json!({ "Read": "{{date}}" });
+        assert!(check_row_properties(&books(), template.as_object().unwrap()).is_ok());
+    }
+
+    #[test]
+    fn row_properties_that_dont_fit_are_refused_with_how_to_write_them() {
+        let refusal = |set: serde_json::Value| {
+            return check_row_properties(&books(), set.as_object().unwrap()).unwrap_err();
+        };
+        let number = refusal(serde_json::json!({ "Pages": "412" }));
+        assert!(number.contains("Pages is a number"), "{number}");
+        let checkbox = refusal(serde_json::json!({ "Owned": "yes" }));
+        assert!(checkbox.contains("true or false"), "{checkbox}");
+        let range = refusal(serde_json::json!({ "Read": "2026-12-14/2026-12-16" }));
+        assert!(range.contains("{\"start\""), "{range}");
+        let option = refusal(serde_json::json!({ "Stage": "Finished" }));
+        assert!(
+            option.contains("\"Finished\" isn't an option of Stage: its options are Reading"),
+            "{option}"
+        );
+        let tags = refusal(serde_json::json!({ "Tags": ["Sci-fi", "Poetry"] }));
+        assert!(
+            tags.contains("\"Poetry\" isn't an option of Tags"),
+            "{tags}"
+        );
+        let link = refusal(serde_json::json!({ "Author": ["Ursula Le Guin"] }));
+        assert!(link.contains("[[people/row-name]]"), "{link}");
+        let formula = refusal(serde_json::json!({ "Score": 3 }));
+        assert!(formula.contains("worked out by Kioku"), "{formula}");
+        // Every problem at once, so one retry fixes them all
+        let all = refusal(serde_json::json!({
+            "Author": "Ursula", "Owned": 1, "Pages": "1", "Read": "soon", "Score": 1, "Shelf": "Attic",
+        }));
+        for name in ["Author", "Owned", "Pages", "Read", "Score", "Shelf"] {
+            assert!(all.contains(name), "{name}: {all}");
+        }
+    }
+
+    #[test]
+    fn a_name_the_database_doesnt_declare_passes_with_a_note() {
+        let set = serde_json::json!({ "Rating": 5 });
+        let notes = check_row_properties(&books(), set.as_object().unwrap()).unwrap();
+        assert_eq!(notes.len(), 1);
+        assert!(
+            notes[0].contains("Books has no property \"Rating\""),
+            "{notes:?}"
         );
     }
 }
