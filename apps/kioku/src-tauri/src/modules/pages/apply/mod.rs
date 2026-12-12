@@ -1036,6 +1036,29 @@ mod tests {
     }
 
     #[test]
+    fn another_apps_save_just_before_the_rename_is_merged_not_overwritten() {
+        let (dir, root) = saved_plan();
+        let file = dir.path().join("Plan.md");
+        let outside = PLAN.replace("Four", "Four, from another app");
+        let written = outside.clone();
+        crate::modules::files::faults::before(move || std::fs::write(&file, written).unwrap());
+
+        write_text(
+            root.clone(),
+            "Plan.md".into(),
+            PLAN.replace("One", "One, typed"),
+            Some(PLAN.into()),
+        )
+        .unwrap();
+
+        assert_eq!(read(&dir, "Plan.md"), outside.replace("One", "One, typed"));
+        assert_eq!(
+            crate::modules::testing::credits_of(&root, "Plan.md"),
+            Some(vec!["Outside Kioku".to_string()])
+        );
+    }
+
+    #[test]
     fn a_create_whose_link_fails_writes_nothing_and_takes_back_the_links_before_it() {
         let (dir, root) = workspace();
         let root = Path::new(&root);

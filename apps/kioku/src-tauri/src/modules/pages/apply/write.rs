@@ -27,30 +27,43 @@ pub(super) fn write(
     base: Base,
     merge: Merge,
 ) -> Result<Step, KiokuError> {
-    let Planned {
-        content,
-        wrote,
-        found,
-        ..
-    } = plan_write(root, author, &path, text, base, merge)?;
-    let Some(content) = content else {
-        return Ok(Step {
-            done: Done::Wrote(Wrote::Unchanged),
-            touched: Vec::new(),
-        });
-    };
-    files::write_bytes(root, &path, &content)?;
-    return Ok(Step {
-        done: Done::Wrote(wrote),
-        touched: vec![Touched {
-            path,
+    // Another app may write the file between its read and the rename, as an editor's autosave can. The write is then
+    // planned again from the file as it is, which credits that change to Outside Kioku and merges as with any other.
+    for _ in 0..WRITE_ATTEMPTS {
+        let Planned {
+            content,
+            wrote,
             found,
-            record: true,
-            kept: None,
-            written: Some(content),
-        }],
-    });
+            current,
+        } = plan_write(root, author, &path, text.clone(), base.clone(), merge)?;
+        let Some(content) = content else {
+            return Ok(Step {
+                done: Done::Wrote(Wrote::Unchanged),
+                touched: Vec::new(),
+            });
+        };
+        if !files::write_bytes_over(root, &path, &content, current.as_deref())? {
+            continue;
+        }
+        return Ok(Step {
+            done: Done::Wrote(wrote),
+            touched: vec![Touched {
+                path,
+                found,
+                record: true,
+                kept: None,
+                written: Some(content),
+            }],
+        });
+    }
+    return Err(KiokuError::new(
+        ErrorKind::ChangedSinceRead,
+        format!("Another app kept changing {path} while Kioku wrote it, so it wasn't written. Try again."),
+    ));
 }
+
+/// How often `write` plans again when another app wrote the file meanwhile
+const WRITE_ATTEMPTS: usize = 3;
 
 /// What a write makes of a file, worked out with all of its checks and its merge, with nothing written yet
 pub(super) struct Planned {
