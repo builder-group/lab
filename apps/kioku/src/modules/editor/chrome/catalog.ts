@@ -85,6 +85,11 @@ export function blockGroups(entries: readonly TMenuEntry[]): TBlockGroup[] {
 	return groups;
 }
 
+/** Whether `group` is an app's, whose blocks the app's manifest adds, rather than one of Kioku's own */
+export function isAppGroup(group: TBlockGroup): boolean {
+	return !BUILT_IN_GROUPS.includes(group);
+}
+
 /**
  * The entries the / menu offers for what was typed after the slash, best match first: names that start with it,
  * then names with a word that does, then other words and the Markdown shortcut, then names that hold it anywhere

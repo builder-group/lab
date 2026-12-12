@@ -12,9 +12,10 @@ import {
 	useRested,
 	type TListNavigation
 } from '@/components';
+import { APP_PART_ICONS } from '@/ui';
 import { BUILT_IN_REGISTRY } from '../built-in';
 import { BUILT_IN_INLINES } from '../inline/inline';
-import { blockGroups, filterBlocks, MenuCatalog, type TMenuEntry } from './catalog';
+import { blockGroups, filterBlocks, isAppGroup, MenuCatalog, type TMenuEntry } from './catalog';
 import { placeAtLine } from './placement';
 import { $recentBlocks, suggestedBlocks, type SlashMenuCx } from './SlashMenuCx';
 
@@ -175,7 +176,15 @@ const SlashMenuList: React.FC<{
 				{groups.map((group, groupIndex) => (
 					<div key={group.label} role="group" aria-label={group.label}>
 						{groupIndex > 0 ? <PopoverSeparator /> : null}
-						<PopoverLabel>{group.label}</PopoverLabel>
+						{/* An app's section, its blocks each with the app's own mark, says what they are with the block glyph */}
+						{group.isApp ? (
+							<PopoverLabel data-app-group="" className="flex items-center gap-1.5">
+								<APP_PART_ICONS.block aria-hidden className="size-icon-xs" />
+								{group.label}
+							</PopoverLabel>
+						) : (
+							<PopoverLabel>{group.label}</PopoverLabel>
+						)}
 						{group.items.map((row, offset) => {
 							const index = group.start + offset;
 							const item = row.block;
@@ -249,6 +258,7 @@ function slashGroups(
 					{ label: 'Suggested', items: rowsOf(suggestedBlocks(recent, catalog)) },
 					...blockGroups(catalog).map((group) => ({
 						label: group,
+						isApp: isAppGroup(group),
 						items: rowsOf(items.filter((item) => item.group === group))
 					}))
 				];
@@ -265,6 +275,8 @@ function rowCount(groups: TSlashGroup[]): number {
 
 interface TSlashGroup {
 	label: string;
+	/** An app's group, whose label carries the block glyph */
+	isApp?: boolean;
 	items: TSlashRow[];
 	start: number;
 }
