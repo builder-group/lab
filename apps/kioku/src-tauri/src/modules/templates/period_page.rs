@@ -155,8 +155,9 @@ mod tests {
             ("Weeks/database.yaml", DATED),
             (
                 "Weeks/23.11 - 29.11 <<.md",
-                "---\nDate: { start: 2026-11-23, end: 2026-11-29 }\n---\n",
+                "---\nDate: 2026-11-23/2026-11-29\n---\n",
             ),
+            // A range written as a mapping, as before
             (
                 "Weeks/weekly.md",
                 "---\nDate: { start: 2020-11-30, end: 2020-12-06 }\n---\n",

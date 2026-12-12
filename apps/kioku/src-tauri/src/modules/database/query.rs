@@ -739,7 +739,7 @@ impl Field {
         };
     }
 
-    /// A date's first or last day as `YYYY-MM-DD`, also for `{ start, end }` ranges in frontmatter
+    /// A date's first or last day as `YYYY-MM-DD`, also for ranges in frontmatter, `start/end` or `{ start, end }`
     fn day(&self, end: bool) -> String {
         let Field::Json {
             doc,
@@ -750,15 +750,23 @@ impl Field {
         else {
             return format!("substr({}, 1, 10)", self.value());
         };
-        let side = if end {
-            format!(
-                "coalesce(json_extract({doc}, {path} || '.end'), json_extract({doc}, {path} || '.start'))"
+        let (side, text) = if end {
+            let text = format!("json_extract({doc}, {path})");
+            (
+                format!(
+                    "coalesce(json_extract({doc}, {path} || '.end'), json_extract({doc}, {path} || '.start'))"
+                ),
+                // A range's end follows its `/`
+                format!("substr({text}, instr({text}, '/') + 1)"),
             )
         } else {
-            format!("json_extract({doc}, {path} || '.start')")
+            (
+                format!("json_extract({doc}, {path} || '.start')"),
+                format!("json_extract({doc}, {path})"),
+            )
         };
         return format!(
-            "substr(CASE json_type({doc}, {path}) WHEN 'object' THEN {side} ELSE json_extract({doc}, {path}) END, 1, 10)"
+            "substr(CASE json_type({doc}, {path}) WHEN 'object' THEN {side} ELSE {text} END, 1, 10)"
         );
     }
 
@@ -2272,6 +2280,43 @@ mod tests {
         page("Alps", "2026-02-28");
         let trips = run(&mut conn, root, &query("trips", json!([])));
         assert_eq!(&titles(&trips)[..2], ["Alps", "Baltic"]);
+    }
+
+    #[test]
+    fn a_date_range_matches_by_its_first_and_last_days_in_either_form() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::create_dir_all(root.join(".git")).unwrap();
+        fs::create_dir_all(root.join("trips")).unwrap();
+        fs::write(
+            root.join("trips/database.yaml"),
+            "title: Trips\nproperties:\n  - name: When\n    type: date\n",
+        )
+        .unwrap();
+        for (name, when) in [
+            ("Alps", "2026-11-23/2026-11-29"),
+            ("Baltic", "{ start: 2026-11-24, end: 2026-11-30T18:00 }"),
+            ("Coast", "2026-11-01T09:00/2026-11-20T18:00"),
+            ("Delta", "2026-11-28"),
+        ] {
+            fs::write(
+                root.join(format!("trips/{name}.md")),
+                format!("---\ntitle: {name}\nWhen: {when}\n---\n"),
+            )
+            .unwrap();
+        }
+        let mut conn = open(root).unwrap();
+        // A range overlapping the days asked for matches, by its last day as well as its first
+        let between = json!([{ "property": "When", "op": "between",
+            "value": { "start": "2026-11-28", "end": "2026-12-01" } }]);
+        let trips = run(&mut conn, root, &query("trips", between));
+        assert_eq!(titles(&trips), ["Alps", "Baltic", "Delta"]);
+        let late = json!([{ "property": "When", "op": "between",
+            "value": { "start": "2026-11-30", "end": "2026-12-01" } }]);
+        assert_eq!(
+            titles(&run(&mut conn, root, &query("trips", late))),
+            ["Baltic"]
+        );
     }
 
     #[test]

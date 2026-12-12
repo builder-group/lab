@@ -26,6 +26,12 @@ describe('formatting', () => {
 			start: '2026-07-01',
 			end: '2026-09-30'
 		});
+		expect(readDate('2026-07-01/2026-09-30T18:00')).toEqual({
+			start: '2026-07-01',
+			end: '2026-09-30T18:00'
+		});
+		expect(readDate('2026-07-01')).toEqual({ start: '2026-07-01', end: null });
+		expect(readDate('2026-07-01/soon')).toBeNull();
 		expect(readDate('soon')).toBeNull();
 	});
 

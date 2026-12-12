@@ -484,35 +484,22 @@ pub fn date_range(start: DateValue, end: Option<DateValue>) -> DateValue {
 
 /// A date mention's first day and a range's last, as [`DateValue::to_json`] writes them
 pub fn mention_ends(date: &DateValue) -> (String, Option<String>) {
-    match date.to_json() {
-        serde_json::Value::Object(range) => (
-            range["start"].as_str().unwrap_or("").to_string(),
-            range["end"].as_str().map(String::from),
-        ),
-        value => (value.as_str().unwrap_or("").to_string(), None),
+    let text = yaml_date(date);
+    match text.split_once('/') {
+        Some((start, end)) => (start.to_string(), Some(end.to_string())),
+        None => (text, None),
     }
 }
 
-/// A date mention as the body writes it, `2023-06-17` or a range `2023-06-17/2023-06-19`, from
-/// [`DateValue::to_json`]
+/// A date mention as the body writes it, `2023-06-17` or a range `2023-06-17/2023-06-19`, the form
+/// [`DateValue::to_json`] stores too
 pub fn mention_date(date: &DateValue) -> String {
-    match mention_ends(date) {
-        (start, Some(end)) => format!("{start}/{end}"),
-        (start, None) => start,
-    }
+    yaml_date(date)
 }
 
-/// A date as Kioku stores it: `2023-06-17`, `2023-06-17T09:30` or `{ start, end }`
+/// A date as Kioku stores it: `2023-06-17`, `2023-06-17T09:30` or a range `2023-06-17/2023-06-19`
 pub fn yaml_date(date: &DateValue) -> String {
-    match date.to_json() {
-        serde_json::Value::String(text) => text,
-        serde_json::Value::Object(range) => format!(
-            "{{ start: {}, end: {} }}",
-            range["start"].as_str().unwrap_or(""),
-            range["end"].as_str().unwrap_or("")
-        ),
-        _ => String::new(),
-    }
+    date.to_json().as_str().unwrap_or_default().to_string()
 }
 
 #[cfg(test)]
@@ -538,11 +525,11 @@ mod tests {
         );
         assert_eq!(
             date("June 1, 2023 → June 30, 2023").as_deref(),
-            Some("{ start: 2023-06-01, end: 2023-06-30 }")
+            Some("2023-06-01/2023-06-30")
         );
         assert_eq!(
             date("June 1, 2023 9:00 AM → 10:30 AM").as_deref(),
-            Some("{ start: 2023-06-01T09:00, end: 2023-06-01T10:30 }")
+            Some("2023-06-01T09:00/2023-06-01T10:30")
         );
         assert_eq!(date("June 2023"), None);
         assert_eq!(date("Someday"), None);

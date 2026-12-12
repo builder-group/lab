@@ -388,7 +388,7 @@ fn value_problem(name: &str, kind: &PropertyKind, value: &Value) -> Option<Strin
             "{name} is a checkbox: write true or false, not {value}."
         )),
         PropertyKind::Date if dates::from_json(value).is_none() => Some(format!(
-            "{name} is a date: write \"2026-12-14\", \"2026-12-14T09:30\", or a range {{\"start\": \"2026-12-14\", \"end\": \"2026-12-16T17:00\"}}, not {value}."
+            "{name} is a date: write \"2026-12-14\", \"2026-12-14T09:30\", or a range \"2026-12-14/2026-12-16\", not {value}."
         )),
         PropertyKind::Select(_) | PropertyKind::Status(_) | PropertyKind::MultiSelect(_) => {
             let many = matches!(kind, PropertyKind::MultiSelect(_));
@@ -614,8 +614,8 @@ mod tests {
         assert!(number.contains("Pages is a number"), "{number}");
         let checkbox = refusal(serde_json::json!({ "Owned": "yes" }));
         assert!(checkbox.contains("true or false"), "{checkbox}");
-        let range = refusal(serde_json::json!({ "Read": "2026-12-14/2026-12-16" }));
-        assert!(range.contains("{\"start\""), "{range}");
+        let range = refusal(serde_json::json!({ "Read": "2026-12-14 to 2026-12-16" }));
+        assert!(range.contains("\"2026-12-14/2026-12-16\""), "{range}");
         let option = refusal(serde_json::json!({ "Stage": "Finished" }));
         assert!(
             option.contains("\"Finished\" isn't an option of Stage: its options are Reading"),

@@ -22,10 +22,17 @@ export function isNumberRollup(fn: string | null, shown: TPropertyType | null): 
 	}
 }
 
-/** Reads `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM` or `{ start, end }`, `null` when the value isn't a date */
+/**
+ * Reads `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM`, a range `start/end` of either, or a range written `{ start, end }`, `null`
+ * when the value isn't a date
+ */
 export function readDate(value: unknown): TDateRange | null {
 	if (typeof value === 'string' && DATE.test(value)) {
-		return { start: value, end: null };
+		const [start, end, ...more] = value.split('/');
+		if (end == null) {
+			return { start, end: null };
+		}
+		return DATE.test(end) && more.length === 0 ? { start, end } : null;
 	}
 	const object = asObject<{ start?: unknown; end?: unknown }>(value);
 	if (typeof object?.start === 'string' && DATE.test(object.start)) {

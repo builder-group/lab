@@ -1,7 +1,7 @@
 //! A date property's value as a row stores it, by the format spec's section 7.2: a day `2026-11-30`, a day and time
-//! `2026-11-30T09:30`, or a range `{ start, end }` of either. Every writer of a date value, an app's editor or an
-//! importer, writes it through [`DateValue::to_json`], or [`written`] for a value handed to it, and every reader reads
-//! it through [`from_json`].
+//! `2026-11-30T09:30`, or a range `2026-11-30/2026-12-02` of either, as a date mention writes one. A reader also reads
+//! a range written `{ start, end }`. Every writer of a date value, an app's editor or an importer, writes it through
+//! [`DateValue::to_json`], or [`written`] for a value handed to it, and every reader reads it through [`from_json`].
 //!
 //! Also the words a date filter takes for a day or a period relative to the reader's day, by the spec's section 7.6:
 //! [`RELATIVE_DAYS`], read with [`relative_day`], and [`WINDOWS`], read with [`window`].
@@ -10,9 +10,11 @@
 //! use kioku_format::dates::{self, DateValue};
 //! use serde_json::json;
 //!
-//! let range = dates::from_json(&json!({ "start": "2026-11-30", "end": "2026-12-02T18:00" })).unwrap();
+//! let range = dates::from_json(&json!("2026-11-30/2026-12-02T18:00")).unwrap();
 //! assert!(range.has_time);
-//! assert_eq!(range.to_json(), json!({ "start": "2026-11-30T00:00", "end": "2026-12-02T18:00" }));
+//! assert_eq!(range.to_json(), json!("2026-11-30T00:00/2026-12-02T18:00"));
+//! let read = dates::from_json(&json!({ "start": "2026-11-30", "end": "2026-12-02T18:00" }));
+//! assert_eq!(read, Some(range));
 //! assert_eq!(dates::parse_text("2026-11-30").unwrap().to_json(), json!("2026-11-30"));
 //! assert_eq!(dates::written(&json!({ "start": "2026-11-30", "end": null })), Some(json!("2026-11-30")));
 //! ```
@@ -49,8 +51,8 @@ impl DateValue {
         (start, self.end.map_or(start, |e| e.date()).max(start))
     }
 
-    /// As a row stores it: `2026-11-30`, `2026-11-30T09:30` or a `{ start, end }` range, both ends with a time when
-    /// either has one. A range whose ends are the same is that one day or moment.
+    /// As a row stores it: `2026-11-30`, `2026-11-30T09:30` or a range `2026-11-30/2026-12-02`, both ends with a time
+    /// when either has one. A range whose ends are the same is that one day or moment.
     #[must_use]
     pub fn to_json(self) -> Value {
         let text = |d: NaiveDateTime| {
@@ -62,7 +64,7 @@ impl DateValue {
         };
         match self.end {
             Some(end) if end != self.start => {
-                serde_json::json!({ "start": text(self.start), "end": text(end) })
+                Value::String(format!("{}/{}", text(self.start), text(end)))
             }
             _ => Value::String(text(self.start)),
         }
@@ -106,25 +108,32 @@ pub fn parse_text(text: &str) -> Option<DateValue> {
         })
 }
 
-/// A date property's value: a date, or a `{ start, end }` range
+/// A date property's value: a date, or a range `start/end`, or `{ start, end }` as it was written before
 #[must_use]
 pub fn from_json(value: &Value) -> Option<DateValue> {
     match value {
-        Value::String(text) => parse_text(text),
-        Value::Object(range) => {
-            let start = parse_text(range.get("start")?.as_str()?)?;
-            let end = range
+        Value::String(text) => match text.split_once('/') {
+            Some((start, end)) => range(parse_text(start)?, Some(parse_text(end)?)),
+            None => parse_text(text),
+        },
+        Value::Object(fields) => {
+            let end = fields
                 .get("end")
                 .and_then(Value::as_str)
                 .and_then(parse_text);
-            Some(DateValue {
-                end: end.map(|e| e.start),
-                has_time: start.has_time || end.is_some_and(|e| e.has_time),
-                ..start
-            })
+            range(parse_text(fields.get("start")?.as_str()?)?, end)
         }
         _ => None,
     }
+}
+
+/// The range from `start` to `end`, with a time when either end has one
+fn range(start: DateValue, end: Option<DateValue>) -> Option<DateValue> {
+    Some(DateValue {
+        end: end.map(|e| e.start),
+        has_time: start.has_time || end.is_some_and(|e| e.has_time),
+        ..start
+    })
 }
 
 /// Periods `within` takes, relative to the reader's day, in the order a filter offers them: days, the calendar's
@@ -382,10 +391,19 @@ mod tests {
         for value in [
             json!("2026-11-30"),
             json!("2026-11-30T09:30"),
-            json!({ "start": "2026-11-30", "end": "2026-12-02" }),
+            json!("2026-11-30/2026-12-02"),
+            json!("2026-11-30T09:30/2026-12-02T18:00"),
         ] {
             assert_eq!(from_json(&value).unwrap().to_json(), value);
         }
+        // A range written as a mapping, as before, is written as a range
+        assert_eq!(
+            from_json(&json!({ "start": "2026-11-30", "end": "2026-12-02" }))
+                .unwrap()
+                .to_json(),
+            json!("2026-11-30/2026-12-02")
+        );
+        assert_eq!(from_json(&json!("2026-11-30/soon")), None);
         assert_eq!(
             parse_text("2026-11-30T09:30:15").unwrap().to_json(),
             json!("2026-11-30T09:30")
@@ -395,7 +413,7 @@ mod tests {
 
     #[test]
     fn a_range_whose_ends_are_the_same_is_written_as_one_day() {
-        let same = from_json(&json!({ "start": "2026-11-30", "end": "2026-11-30" })).unwrap();
+        let same = from_json(&json!("2026-11-30/2026-11-30")).unwrap();
         assert_eq!(same.to_json(), json!("2026-11-30"));
         let moment = json!({ "start": "2026-11-30T09:30", "end": "2026-11-30T09:30" });
         assert_eq!(
@@ -406,7 +424,7 @@ mod tests {
         let day_and_time = json!({ "start": "2026-11-30", "end": "2026-11-30T18:00" });
         assert_eq!(
             from_json(&day_and_time).unwrap().to_json(),
-            json!({ "start": "2026-11-30T00:00", "end": "2026-11-30T18:00" })
+            json!("2026-11-30T00:00/2026-11-30T18:00")
         );
     }
 
@@ -423,7 +441,7 @@ mod tests {
         // Either end with a time gives both one
         assert_eq!(
             written(&json!({ "start": "2026-11-30 09:30", "end": "2026-12-02" })),
-            Some(json!({ "start": "2026-11-30T09:30", "end": "2026-12-02T00:00" }))
+            Some(json!("2026-11-30T09:30/2026-12-02T00:00"))
         );
         assert_eq!(
             written(&json!({ "start": "2026-11-30", "end": "2026-11-30" })),

@@ -855,8 +855,8 @@ pub fn set_properties(
 
 /// The page as it is with the changed properties as the person saw them, which `SetProperties` checks the change
 /// against property by property under the lock. A number seen as `5` where the file has `5.0` counts as the same, a
-/// date seen as the window handed it, `{ start, end }`, as the format writes it, and a relation's rows, `{ path, title }`,
-/// as the links that name them, however they are written.
+/// date seen as the window handed it, `{ start, end }`, as the same date however the file writes it, and a relation's
+/// rows, `{ path, title }`, as the links that name them, however they are written.
 fn seen_base(root: &Path, path: &str, seen: &Map<String, Value>) -> String {
     // A page that isn't there or can't be read is refused by `apply` before its base counts
     let Ok(current) = files::read(root, path) else {
@@ -907,6 +907,11 @@ fn shows_rows(root: &Path, path: &str, key: &str, now: &Map<String, Value>, seen
 fn is_same(a: &Value, b: &Value) -> bool {
     return match (a, b) {
         (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),
+        // A range written `{ start, end }`, as before, and the same range written `start/end`
+        (Value::Object(_), _) | (_, Value::Object(_)) => {
+            let date = kioku_format::dates::from_json;
+            a == b || date(a).is_some_and(|d| date(b) == Some(d))
+        }
         _ => a == b,
     };
 }
@@ -1313,7 +1318,7 @@ mod tests {
                 "Range",
                 json!({ "start": "2026-11-30T09:30", "end": "2026-12-02" })
             ),
-            "---\nWhen: { start: 2026-11-30T09:30, end: 2026-12-02T00:00 }\n---\nBody\n"
+            "---\nWhen: 2026-11-30T09:30/2026-12-02T00:00\n---\nBody\n"
         );
         // A change made before the window read the last one back, which it saw as it handed it over
         let path = "Range.md";
@@ -1324,6 +1329,23 @@ mod tests {
         let changes = props(&[("When", json!({ "start": "2026-12-01", "end": null }))]);
         set_properties(root.clone(), path.into(), changes, SeenValues(seen)).unwrap();
         assert_eq!(read(&dir, path), "---\nWhen: 2026-12-01\n---\nBody\n");
+        // A range a file still writes `{ start, end }` is the range the window saw, and is written as one
+        let path = "Old.md";
+        let old = "---\nWhen: { start: 2026-11-02, end: 2026-11-08 }\n---\nBody\n";
+        write_text(root.clone(), path.into(), old.into()).unwrap();
+        let seen = Map::from_iter([(
+            "When".to_string(),
+            json!({ "start": "2026-11-02", "end": "2026-11-08" }),
+        )]);
+        let changes = props(&[(
+            "When",
+            json!({ "start": "2026-11-09", "end": "2026-11-15" }),
+        )]);
+        set_properties(root.clone(), path.into(), changes, SeenValues(seen)).unwrap();
+        assert_eq!(
+            read(&dir, path),
+            "---\nWhen: 2026-11-09/2026-11-15\n---\nBody\n"
+        );
         // A page not written yet the same way
         let text = with_properties(
             "Body\n".into(),

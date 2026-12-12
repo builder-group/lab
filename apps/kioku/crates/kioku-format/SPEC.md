@@ -246,7 +246,7 @@ Each property is a mapping with a `name` and a `type`. `key` is reserved for the
 | `select` | a string, one of `options` |
 | `multi_select` | a list of strings; one string counts as a list of one |
 | `status` | a string, one of `options`, each `{ name, group }` with a `group` of `todo`, `doing` or `done` |
-| `date` | a day `2026-11-30`, a day and time `2026-11-30T09:30`, or a range `{ start, end }` of either |
+| `date` | a day `2026-11-30`, a day and time `2026-11-30T09:30`, or a range of either, `2026-11-30/2026-12-02`, as a date mention writes one |
 | `checkbox` | `true` or `false`; none is unchecked |
 | `url`, `email`, `phone` | a string |
 | `relation` | a list of page links (section 7.3); one link counts as a list of one |
@@ -255,7 +255,7 @@ Each property is a mapping with a `name` and a `type`. `key` is reserved for the
 | `rollup`, `formula` | none: worked out by the reader (section 7.4), never written |
 
 - **Options.** A `select`, `multi_select` or `status` option is a name or `{ name, color }`. `color` is one of `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` and `red`. An option without one, or with another word, takes a color picked from its name, the same for every reader and never `default`; listed options take different colors while the nine last, and a `status` option without one takes its group's: gray for `todo`, blue for `doing`, green for `done`. A writer that renames an option without a `color` writes the color it showed in, so a rename doesn't change it. A value that isn't one of the property's options shows in `default`.
-- **Date values.** A writer writes a range with a time at either end with a time at both, and a range whose ends are the same as that one day or moment. A reader also reads a space before the time, `2026-11-30 09:30`, and seconds, which it doesn't show. A time is local, as a mention's is; a time zone after it, `Z`, `+01:00` or `-05:00`, is reserved for a later version, and a writer writes none.
+- **Date values.** A writer writes a range with a time at either end with a time at both, and a range whose ends are the same as that one day or moment. A reader also reads a range written `{ start, end }`, a space before the time, `2026-11-30 09:30`, and seconds, which it doesn't show. A time is local, as a mention's is; a time zone after it, `Z`, `+01:00` or `-05:00`, is reserved for a later version, and a writer writes none.
 - **Date formats.** `format` on a `date`, `created` or `edited` property is how a reader shows it: `full` "November 30, 2026", `short` "11/30/2026", `iso` "2026-11-30", or `relative`, which says Today, Tomorrow or Yesterday on those days and the day otherwise. Without it a date shows as "Nov 30, 2026". A time follows in each, "09:30".
 - **Files.** A path in a `files` value MAY be written with `%20` for a space, as a Markdown link does, or plainly.
 

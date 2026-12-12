@@ -134,8 +134,7 @@ fn imports_a_zipped_export_with_its_parts() {
         read(root, "life-hub/goals/run-a-marathon.md"),
         "---\ntitle: Run a marathon\nStatus: Active\nDue: 2023-06-01\nDone: false\nTags: [Sport, Outdoor]\nBudget: 120\nPillar (DB):\n  - \"[[life-hub/pillars/health]]\"\nNotes: |-\n  Slow and steady,\n  then faster\n---\nSee [[life-hub/goals/run-a-marathon/training-plan]].\n"
     );
-    assert!(read(root, "life-hub/goals/read-20-books.md")
-        .contains("Due: { start: 2024-01-01, end: 2024-12-31 }\n"));
+    assert!(read(root, "life-hub/goals/read-20-books.md").contains("Due: 2024-01-01/2024-12-31\n"));
     let ship = read(root, "life-hub/goals/ship-kioku.md");
     assert!(ship.contains("Due: 2026-11-27T09:30\n"));
     // A paragraph after the properties is page text, even when it looks like one
