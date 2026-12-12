@@ -196,13 +196,13 @@ const ChoiceList: React.FC<{
 	onPick: (value: string) => void;
 }> = (props) => {
 	const { choices, value, onPick } = props;
+	// Plain rows of the popover, which its ↑ and ↓ move between, the chosen one marked current and checked
 	return (
-		<div role="listbox" className="flex max-h-72 flex-col overflow-y-auto">
+		<div className="flex max-h-72 flex-col overflow-y-auto">
 			{choices.map((choice) => (
 				<PopoverItem
 					key={choice.value}
-					role="option"
-					aria-selected={choice.value === value}
+					aria-current={choice.value === value ? 'true' : undefined}
 					onClick={() => onPick(choice.value)}
 					isChecked={choice.value === value}
 					className="pr-7"

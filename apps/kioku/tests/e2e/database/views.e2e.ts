@@ -315,7 +315,7 @@ test.describe('database views', () => {
 		);
 		await pick(
 			page.getByRole('button', { name: 'Filter value' }),
-			page.getByRole('option', { name: 'Complete' }),
+			page.getByRole('button', { name: 'Complete', exact: true }),
 			() => expect(page.getByLabel('2 of 6 pages', { exact: true })).toBeVisible({ timeout: 2000 })
 		);
 
@@ -325,7 +325,7 @@ test.describe('database views', () => {
 		await page.getByRole('menuitem', { name: 'Add filter rule' }).click();
 		await pick(
 			page.getByRole('button', { name: 'Filter value' }).nth(1),
-			page.getByRole('option', { name: 'In progress' }),
+			page.getByRole('button', { name: 'In progress', exact: true }),
 			() => expect(page.getByLabel('0 of 6 pages', { exact: true })).toBeVisible({ timeout: 2000 })
 		);
 		await pick(
