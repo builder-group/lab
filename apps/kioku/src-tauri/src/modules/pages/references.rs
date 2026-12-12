@@ -12,6 +12,7 @@
 //! Apps register here too: an app block's `database:` and an app setting that names a database or a property each
 //! become a kind of their own, with their rewrite in both callers.
 
+use crate::environment::git;
 use crate::modules::database::row_rename;
 use crate::modules::database::schema::Schemas;
 use crate::modules::database::view_blocks;
@@ -23,6 +24,7 @@ use kioku_format::names::{
 };
 use serde_json::Value;
 use std::collections::HashSet;
+use std::path::Path;
 
 /// A kind of reference to a path, a file name or a database
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -171,6 +173,25 @@ impl<'a> Moved<'a> {
             .map(|(from, to)| (stem_of(from).to_string(), stem_of(to).to_string()))
             .collect();
     }
+}
+
+/// Every file of the workspace, from its folder: those in the last version that are still there, and those added since
+pub fn files_of(root: &Path) -> Result<Vec<String>, String> {
+    let listed = git::run_ok(
+        root,
+        &[
+            "ls-files",
+            "-z",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+        ],
+    )?;
+    return Ok(listed
+        .split('\0')
+        .filter(|path| !path.is_empty() && root.join(path).exists())
+        .map(String::from)
+        .collect());
 }
 
 /// Where `path` is after `from` moved to `to`, as names compare, `None` when the move doesn't take it

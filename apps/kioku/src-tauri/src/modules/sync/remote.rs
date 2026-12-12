@@ -297,7 +297,11 @@ fn writing_percent(line: &str) -> Option<u8> {
 #[derive(Debug)]
 pub enum Pull {
     Done(SyncResult),
-    Push { pulled: bool },
+    /// `moved` is the versions the pull moved the branch from and to, `None` when it didn't
+    Push {
+        pulled: bool,
+        moved: Option<(String, String)>,
+    },
 }
 
 /// What a sync says where either side is in a version of the format this build doesn't know
@@ -318,7 +322,10 @@ pub fn pull(root: &Path) -> Result<Pull, String> {
     let branch = current_branch(root)?;
     let remote_ref = format!("{REMOTE}/{branch}");
     let Some(theirs) = commit_of(root, &remote_ref)? else {
-        return Ok(Pull::Push { pulled: false });
+        return Ok(Pull::Push {
+            pulled: false,
+            moved: None,
+        });
     };
     // Also where it would only add versions: a folder in a version this build doesn't know is never written
     if is_newer_at(root, &theirs)? {
@@ -341,7 +348,10 @@ pub fn pull(root: &Path) -> Result<Pull, String> {
     }
     let ours = commit_of(root, "HEAD")?.ok_or("No version here")?;
     if is_ancestor(root, &theirs, &ours)? {
-        return Ok(Pull::Push { pulled: false });
+        return Ok(Pull::Push {
+            pulled: false,
+            moved: None,
+        });
     }
     let target = if is_ancestor(root, &ours, &theirs)? {
         theirs
@@ -358,7 +368,10 @@ pub fn pull(root: &Path) -> Result<Pull, String> {
     if let Some(waiting) = move_to(root, &target)? {
         return Ok(Pull::Done(waiting));
     }
-    return Ok(Pull::Push { pulled: true });
+    return Ok(Pull::Push {
+        pulled: true,
+        moved: Some((ours, target)),
+    });
 }
 
 /// Moves the branch and the files to `target`, a version after the current one, keeping every edit not in a

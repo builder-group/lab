@@ -9,6 +9,7 @@ use crate::modules::files::{self, trust, version};
 use crate::modules::sync::failure::{self, Failure};
 use crate::modules::sync::merge::{self, Conflict, Keep};
 use crate::modules::sync::remote::{self, Pull, SyncResult, SyncStatus, MERGE_MESSAGE};
+use crate::modules::sync::repair;
 use crate::modules::sync::sizes::{self, FileSize};
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names;
@@ -124,7 +125,12 @@ fn sync_now(root: &Path) -> Result<SyncResult, KiokuError> {
         }
         let pulled = match locked_change(&root, || remote::pull(&root))? {
             Pull::Done(result) => return Ok(result),
-            Pull::Push { pulled } => pulled || pulled_before,
+            Pull::Push { pulled, moved } => {
+                if let Some((from, to)) = moved {
+                    repair::local_edits(&root, &from, &to).map_err(KiokuError::git)?;
+                }
+                pulled || pulled_before
+            }
         };
         match push_now(&root, pulled)? {
             PushEnd::Behind if attempt == 0 => pulled_before = pulled,
