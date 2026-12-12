@@ -2,12 +2,12 @@ import type { Locator, Page } from '@playwright/test';
 import {
 	box,
 	clickOnHover,
-	drag,
 	editor,
 	expect,
 	linkedView,
 	openDatabase,
 	sidebar,
+	slide,
 	test,
 	titled,
 	type TWorkspace
@@ -159,7 +159,7 @@ test.describe('the views of a database in a page', () => {
 		await expect(tabs).toHaveText(['Books', 'Covers']);
 
 		const left = await box(tabs.first());
-		await drag(page, tabs.last(), { x: left.x + 4, y: left.y + left.height / 2 });
+		await slide(page, tabs.last(), { x: left.x + 4, y: left.y + left.height / 2 });
 		await expect(tabs).toHaveText(['Covers', 'Books']);
 		await expect(view).toHaveAccessibleName('Reading list · Books');
 		await expect

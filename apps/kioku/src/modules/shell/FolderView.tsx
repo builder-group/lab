@@ -36,7 +36,10 @@ export const FolderView: React.FC<{ folder: string }> = (props) => {
 									<Button
 										variant="bare"
 										size="auto"
-										{...opensPage((target) => workspace.tabs.open(child.path, target))}
+										{...opensPage(
+											(target) => workspace.tabs.open(child.path, target),
+											() => workspace.readAhead(child.path)
+										)}
 									/>
 								}
 								className="text-base-content w-full justify-start gap-2.5"

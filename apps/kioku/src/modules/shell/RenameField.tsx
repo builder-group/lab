@@ -2,7 +2,7 @@ import type React from 'react';
 import { tryOrTell } from '@/components';
 import { cn } from '@/lib';
 import { TypedLine } from '../links';
-import { isBlankTitle, pageName, titleInput, useTitleLine, useWorkspace } from '../workspace';
+import { isBlankTitle, pageName, useTitleLine, useWorkspace } from '../workspace';
 
 /**
  * A page's name typed in place, in its sidebar row or under its crumb, see `TypedLine`. It renames the page, as
@@ -25,9 +25,7 @@ export const RenameField: React.FC<TRenameFieldProps> = (props) => {
 				onEnd={(typed) => {
 					onDone();
 					if (typed != null && !isBlankTitle(typed)) {
-						void tryOrTell("Couldn't rename the page", () =>
-							workspace.pages.rename(path, titleInput(typed))
-						);
+						void tryOrTell("Couldn't rename the page", () => workspace.renameAsTyped(path, typed));
 					}
 				}}
 			/>

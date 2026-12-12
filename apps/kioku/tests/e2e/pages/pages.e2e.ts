@@ -7,6 +7,7 @@ import {
 	editor,
 	expect,
 	expectPage,
+	holdCalls,
 	png,
 	settled,
 	showChanges,
@@ -30,6 +31,41 @@ test.describe('pages', () => {
 		await expect(sidebarTab(page, 'Versions').locator('[data-state]')).toHaveCount(0);
 		await showChanges(page);
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
+	});
+
+	test('should show a page at once when opened again or pressed in the sidebar, and read it again behind', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const tree = sidebar(page);
+		const title = page.getByRole('textbox', { name: 'Page title' });
+
+		// Pressed: the page is read as the button goes down, so the click shows it without waiting for a read
+		const row = tree.getByRole('treeitem', { name: 'Garden plan' });
+		await row.hover();
+		await page.mouse.down();
+		await settled(page, 0);
+		const releaseFirst = await holdCalls(page, 'read_page');
+		await page.mouse.up();
+		await expect(title).toHaveText('Garden plan');
+		await expect(editor(page)).toContainText('Tomatoes along the fence.');
+		releaseFirst();
+		await page.unroute('**/invoke/read_page');
+
+		// Opened again: the page as it was read last shows at once
+		await tree.getByRole('treeitem', { name: 'Welcome' }).click();
+		await expect(editor(page)).toContainText('one jar of marmalade');
+		await settled(page);
+		const release = await holdCalls(page, 'read_page');
+		await tree.getByRole('treeitem', { name: 'Garden plan' }).click();
+		await expect(title).toHaveText('Garden plan');
+		await expect(editor(page)).toContainText('Tomatoes along the fence.');
+
+		// Its file is read again behind it, so a change since shows once the read answers
+		await workspace.write('garden-plan.md', '---\ntitle: Garden plan\n---\nBeans by the shed.\n');
+		release();
+		await expect(editor(page)).toContainText('Beans by the shed.');
 	});
 
 	test('should save typing to disk and into a version @smoke', async ({ page, workspace }) => {

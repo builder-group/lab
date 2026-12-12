@@ -3,6 +3,7 @@ import { commands, type RowQuery, type ViewRequest, type ViewSource } from '@/en
 import { isoDay } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import type { TDatabaseSchema, TView, TViewType } from '../database';
+import { recall, remember } from '../last-shown';
 
 /**
  * What a view shows, as Rust works it out (`view_queries`, `database/view_query.rs`): the view as its layout shows
@@ -79,11 +80,15 @@ export async function shownViews(requests: readonly ViewRequest[]): Promise<TSho
  * answer is on its way the last one stays, so a view's change keeps it on screen until Rust answers.
  */
 export function useShownViews(requests: readonly ViewRequest[] | null): TShownView[] | null {
-	const { paths } = useWorkspace();
+	const workspace = useWorkspace();
+	const { paths } = workspace;
 	const key = requests == null ? null : JSON.stringify(requests);
 	// The databases the answer is of, which another database's view never shows
 	const folders = requests?.map((r) => r.folder).join('\n') ?? null;
-	const [answer, setAnswer] = React.useState<{ folders: string; shown: TShownView[] } | null>(null);
+	// The answer to the same requests the last time, so a view shown again shows its rows at once, asked again behind
+	const [answer, setAnswer] = React.useState<{ folders: string; shown: TShownView[] } | null>(() =>
+		key == null ? null : recall(workspace, `views:${key}`)
+	);
 	// An answer of databases renamed or moved here since stands for them where they are now, until the answer there
 	const moved = React.useMemo(() => {
 		if (answer == null || folders == null || answer.folders === folders) {
@@ -103,15 +108,17 @@ export function useShownViews(requests: readonly ViewRequest[] | null): TShownVi
 		const asked = JSON.parse(key) as ViewRequest[];
 		void shownViews(asked)
 			.then((shown) => {
+				const next = { folders: asked.map((r) => r.folder).join('\n'), shown };
+				remember(workspace, `views:${key}`, next);
 				if (isCurrent) {
-					setAnswer({ folders: asked.map((r) => r.folder).join('\n'), shown });
+					setAnswer(next);
 				}
 			})
 			.catch((error: unknown) => console.error(error));
 		return () => {
 			isCurrent = false;
 		};
-	}, [key]);
+	}, [workspace, key]);
 	return answer != null && answer.folders === folders ? answer.shown : moved;
 }
 

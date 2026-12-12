@@ -12,7 +12,7 @@ const RULES: &str = "# Working in Kioku
 - A folder with a database.yaml is a database: each `.md` file in it is a row, with its properties in YAML frontmatter under the names and types the database.yaml declares. Any other `.md` file is a page, and folders group pages. The workspace's AGENTS.md, at the end of this guide when it has one, says how this one is laid out.
 - Change pages with edit_page, create_page, create_from_template, rename_page, move_page and delete_page. Each writes the workspace's files at once. Kioku shows the change in its Changes list under your name until it is in a version, and the person can discard it there or revert the version later.
 - A page's title is `title:` in its frontmatter, and a database row's Name; its file name is a slug of the title: `garden-plan.md` for \"Garden plan\". A title holds date mentions and page links as text does, such as `title: \"Notes for @2026-12-02\"` or `title: Review of [[van/wiring]]`, as the `title:` of a database's database.yaml does, and its file name is a slug of its words, the day as written and a link as its page's title. create_page with a title names the file and writes `title:` for you, and an edit that changes a title renames the page or database. A page without `title:` takes its title from its file name.
-- rename_page and move_page work as a rename in the app does: a page's folder of subpages and images (`trip/` beside `trip.md`), favorites and a database's templates in its `_templates/` folder move with it, and links, relative image paths and database names follow.
+- rename_page and move_page work as a rename in the app does: a page's folder of subpages and images (`trip/` beside `trip.md`), favorites and a database's templates in its `_templates/` folder move with it, and links, relative image paths and database names follow. rename_property does the same for a database's property or option: its rows' values follow.
 - Link to a page by its path from the workspace's root without `.md`: `[[ideas/garden-plan]]`, also in properties. A link names the page at that path. Links other tools wrote by a file name, a path's end, a title or an alias still name their page, but write the full path. A view's `database:` names a database by its folder's path.
 - Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighboring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
 - create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
@@ -22,7 +22,7 @@ const RULES: &str = "# Working in Kioku
 - Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it.
 - A page write that breaks its Markdown is refused with the line: a `:::` container left open, a `:::` line that closes nothing, a code fence left open, or frontmatter that doesn't read as YAML. Problems the page already had don't count.
 - A whole text for edit_page that would remove half or more of the page's text is refused unless you pass `allow_removing: true`. Pass it only when the person asked for that removal; otherwise change the page with edits.
-- Set database properties with `properties`, such as {\"Status\": \"Done\"}; null removes one.
+- Set database properties with `properties`, such as {\"Status\": \"Done\"}; null removes one. Each value must fit its property, see Databases below; one that doesn't is refused with how to write it.
 - A page's icon and cover are `icon` (an emoji) and `cover` in its frontmatter, set like properties: {\"icon\": \"🧭\"}. A database's are top-level keys of its database.yaml.
 - Give every write a short reason, written for the person: what changes and why. Name your whole work once with `summary`, such as \"Bring over the Notion views\"; Kioku saves your changes as a version of their own under that name, else under your first reason.
 - Editing files directly also shows in Kioku, but credited to Outside Kioku, without your name or reasons. Use the tools.
@@ -31,6 +31,51 @@ const RULES: &str = "# Working in Kioku
 # Dates
 
 A date in text is a mention, like Notion's @Today: `@` and an ISO date. A day `@2026-12-02`, a day and time `@2026-12-02T09:30`, or a range `@2026-11-23/2026-11-29`, each end with or without a time. The app shows it as Today, Tomorrow, Yesterday or the day, so write the date, never the words. Dates are in the person's time zone. The `@` starts a word: `me@2026-12-02.com` stays text, as does anything in code. A page mention is a page link, `[[Page]]`. A text property holds both too, such as `Note: Call [[people/ana]] on @2026-12-02`.
+
+# Databases
+
+A database is a folder with a database.yaml, which read_page reads at `<folder>/database.yaml`: its `title`, `icon`, `properties`, `views` and `templates`. Each property is a `name` and a `type`: {property_types}. A row holds the values of every type but created, edited, rollup and formula, which Kioku works out, and a relation's `reverse`, which shows on the other database. How a row writes each, as `properties` of a write:
+
+- number: 7 or 0.5, not \"7\"; `format:` is {number_formats}, with `currency: EUR` for a currency
+- checkbox: true or false
+- date: \"2026-12-14\", \"2026-12-14T09:30\", or a range {\"start\": \"2026-12-14T09:30\", \"end\": \"2026-12-16T17:00\"}
+- select and status: one option's name; multi_select: a list of them
+- relation: page links to rows of its `database:`, by path: [\"[[people/ana]]\", \"[[people/ben]]\"]
+- files: a path beside the row or a web address, or a list of them
+- text, url, email and phone: a string
+
+```yaml
+title: Projects
+icon: 🚀
+properties:
+  - name: Stage
+    type: status
+    options:
+      - { name: Idea, group: todo } # group: {status_groups}
+      - { name: Building, group: doing, color: blue }
+      - { name: Shipped, group: done }
+  - name: Priority
+    type: select
+    options: # their order is the order views sort and group by
+      - { name: High, color: red }
+      - Low # a color picked from its name
+  - name: Owner
+    type: relation
+    database: people # the folder of the database it links
+    reverse: Projects # the property the other database shows, listing these rows
+  - name: Open tasks
+    type: rollup
+    relation: Tasks
+    property: title
+    function: count # count, count_values, sum, average, min, max, checked, unchecked, percent_checked or show
+  - name: Score
+    type: formula
+    formula: prop(\"Hours\") * 2 # Notion's formulas 2.0
+```
+
+Option colors: {option_colors}. Add a property, an option or a color by editing database.yaml; reorder options by moving their lines. Rename a property or an option, or remove an option, with rename_property, never in database.yaml: a name changed there leaves every row's value behind.
+
+A new database is its database.yaml, made with create_page at `<folder>/database.yaml`. A database in a page, Notion's inline database, lives in the page's folder of subpages: for `trip.md`, make `trip/packing/database.yaml` first, then add a ```kioku.view block with `database: trip/packing` to the page. A full-page database inside a page is the same folder, linked from the page on a line of its own: `[[trip/packing]]`. Moving or renaming the page takes its databases along, and the blocks naming them follow.
 
 # Templates
 
@@ -125,9 +170,11 @@ views:
     limit: 25 # rows before Load more; 10 without it
 ```
 
-Write one or the other: no view keys beside `database:`. `show_title: false` beside either hides the database's name over the block.
+Write one or the other: no view keys beside `database:`. `show_title: false` beside either hides the database's name over the block. read_page lists what each view block of a page shows under `views`; query_database with `view` answers a database's saved view, and a linked view's rows are query_database with that view's filters, sorts and grouping.
 
-Filter operators: {operators}. at_least and at_most take numbers; after, before, on_or_after and on_or_before take dates: YYYY-MM-DD, {days}; between takes dates as { start, end }; within takes {windows}; in_group takes a status group, {groups}; is_empty takes true or false. is, is_not, contains and does_not_contain take a list for any or none of several values. `title` is the title. query_database takes the same filters.
+A view's other settings, which every view has: `columns`, the properties it shows in order, so a property left out is hidden; `open`, how a row opens, {open_pages}; `order`, rows' file names in a dragged order; `limit`, in a view block; and `date` and `end_date`, the dates a calendar or timeline from Notion goes by, which Kioku shows as a table. `group_by` also takes `sort`, {group_sorts}, `colors: false` and `hide`. A table also takes `wrap`, the columns whose text wraps, or true for all; `widths`, a column's width in px by name, `title` for the title; `frozen_columns`, how many columns from the title stay in place while the rest scroll, 1 without it; `calculate`, a function by property, such as `Hours: sum`; and `show_vertical_lines` and `show_page_icon`, false to hide them. A gallery takes `preview`, cover, content, none or a files property's name, and `card_size`, {card_sizes}. These are the view's, shared by everyone who opens it, as Notion's are; which view a person has open is theirs and isn't in the files.
+
+Filter operators: {operators}. above, below, at_least and at_most take numbers; after, before, on_or_after and on_or_before take dates: YYYY-MM-DD, {days}; between takes dates as { start, end }; within takes {windows}; in_group takes a status group, {groups}; is_empty takes true or false. is, is_not, contains and does_not_contain take a list for any or none of several values. `title` is the title. query_database takes the same filters.
 ";
 
 /// The window's blocks as its registry describes them, written by `src/modules/editor/blocks/registry-data.test.ts`
@@ -137,6 +184,7 @@ const BLOCKS: &str = include_str!("blocks.gen.json");
 /// What the guide takes of a block of `BLOCKS`
 #[derive(Deserialize)]
 struct GuideBlock {
+    id: String,
     label: String,
     description: String,
     /// Markdown as a page holds it, each ending with a line ending
@@ -147,8 +195,16 @@ struct GuideBlock {
 fn guide_blocks() -> String {
     let blocks: Vec<GuideBlock> = serde_json::from_str(BLOCKS).unwrap_or_default();
     let mut out = String::new();
+    let mut seen: Vec<String> = Vec::new();
     for block in blocks {
-        out.push_str(&format!("## {}\n\n{}\n\n", block.label, block.description));
+        // Two blocks of one name, such as a synced block's original and its copies, are told apart by their id
+        let heading = if seen.contains(&block.label) {
+            format!("{} ({})", block.label, block.id)
+        } else {
+            block.label.clone()
+        };
+        seen.push(block.label.clone());
+        out.push_str(&format!("## {heading}\n\n{}\n\n", block.description));
         for example in &block.examples {
             // A fence longer than any run of backticks inside, so an example holding a fence stays whole
             let longest = example.split(|c| c != '`').map(str::len).max().unwrap_or(0);
@@ -171,7 +227,36 @@ fn guide_rules() -> String {
         .collect();
     let days: Vec<&str> = RELATIVE_DAYS.iter().map(|day| day.name).collect();
     let groups: Vec<&str> = StatusGroup::ALL.iter().map(|group| group.name()).collect();
+    let words = |names: Vec<&str>, and: &str| format_words::listed(&names, and);
+    use kioku_format::database::{
+        CardSize, GroupSort, NumberFormat, OpenPagesIn, OptionColor, PropertyType,
+    };
     return RULES
+        .replace(
+            "{property_types}",
+            &words(PropertyType::ALL.iter().map(|t| t.name()).collect(), "and"),
+        )
+        .replace(
+            "{number_formats}",
+            &words(NumberFormat::ALL.iter().map(|f| f.name()).collect(), "or"),
+        )
+        .replace("{status_groups}", &words(groups.clone(), "or"))
+        .replace(
+            "{option_colors}",
+            &words(OptionColor::ALL.iter().map(|c| c.name()).collect(), "and"),
+        )
+        .replace(
+            "{open_pages}",
+            &words(OpenPagesIn::ALL.iter().map(|o| o.name()).collect(), "or"),
+        )
+        .replace(
+            "{group_sorts}",
+            &words(GroupSort::ALL.iter().map(|g| g.name()).collect(), "or"),
+        )
+        .replace(
+            "{card_sizes}",
+            &words(CardSize::ALL.iter().map(|c| c.name()).collect(), "or"),
+        )
         .replace("{layouts}", &format_words::view_types())
         .replace("{operators}", &format_words::listed(&operators, "and"))
         .replace("{days}", &format_words::listed(&days, "or"))
@@ -229,12 +314,29 @@ mod tests {
             assert!(guide.contains(&format!(" {word}")), "{word}");
         }
         assert!(!guide.contains("{colors}") && !guide.contains("{operators}"));
-        // Every block the window has, with its examples, from the registry's data
+        // The format's words for a database.yaml, from its own lists, and every view key a layout reads
+        use kioku_format::database::{OptionColor, PropertyType, VIEW_KEYS};
+        use kioku_format::views::ViewType;
+        let types = PropertyType::ALL.iter().map(|t| t.name());
+        let colors = OptionColor::ALL.iter().map(|c| c.name());
+        for word in types.chain(colors) {
+            assert!(guide.contains(&format!(" {word}")), "{word}");
+        }
+        let layout_keys = ViewType::ALL.iter().flat_map(|kind| kind.keys().iter());
+        for key in VIEW_KEYS.iter().chain(layout_keys) {
+            let taught = guide.contains(&format!("`{key}`")) || guide.contains(&format!(" {key}:"));
+            assert!(taught, "{key}");
+        }
+        assert!(!guide.contains("{property_types}") && !guide.contains("{card_sizes}"));
+        // Every block the window has, with its examples, from the registry's data, two of a name told apart
         let blocks: Vec<GuideBlock> = serde_json::from_str(BLOCKS).expect("blocks.gen.json reads");
         assert!(blocks.len() > 10);
+        assert!(
+            guide.contains("## Synced block\n") && guide.contains("## Synced block (embedded)\n")
+        );
         for block in blocks {
             assert!(
-                guide.contains(&format!("## {}\n", block.label)),
+                guide.contains(&format!("## {}", block.label)),
                 "{}",
                 block.label
             );

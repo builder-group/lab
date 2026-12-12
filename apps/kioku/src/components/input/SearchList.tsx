@@ -2,17 +2,19 @@ import React from 'react';
 import { CheckIcon, PlusIcon } from '../display/icons';
 import { cn, focusOnMount, foldText, rankMatch } from '../lib';
 import { useScrollEdges } from '../lib/use-scroll-edges';
-import { ListRow, useListNavigation } from '../overlay/List';
+import { ListRow, useListNavigation, type TListRowProps } from '../overlay/List';
 import { MenuSearch } from '../overlay/MenuSearch';
 import { PopoverLabel } from '../overlay/Popover';
 import { useLibrary } from '../provider/LibraryProvider';
+import { SortableHandle, SortableItem, SortableList } from './SortableList';
 
 /**
  * A search field over a list of choices, for the inside of a popover, like Notion's option and relation pickers.
  * Arrow keys move the highlight, Enter picks it, and a query without an exact match can offer to create it.
  * Items are filtered by their label unless `isFiltered` says the caller already did, such as for a search.
  * Focus stays in the field: a row's trailing control is for the pointer, and → at the query's end or ⌘Enter opens
- * the highlighted row's own menu through `onItemMenu`, so Tab never walks every row.
+ * the highlighted row's own menu through `onItemMenu`, so Tab never walks every row. With `sortable`, its items show
+ * a ⋮⋮ before their content that drags them into order, a `SortableList`'s.
  */
 export const SearchList = <GValue extends string>(
 	props: TSearchListProps<GValue>
@@ -38,6 +40,7 @@ export const SearchList = <GValue extends string>(
 		isPickedByTab = false,
 		isFocused = true,
 		initialHighlight: initialHighlightProp,
+		sortable,
 		className
 	} = props;
 	const { labels } = useLibrary();
@@ -108,6 +111,86 @@ export const SearchList = <GValue extends string>(
 		}
 	};
 
+	const rowProps = (item: TSearchListItem<GValue>, index: number): TListRowProps => ({
+		'aria-selected': item.isChecked === true,
+		'aria-label': item.label,
+		...navigation.row(index),
+		'onClick': () => pick(index),
+		'className': cn('group/item', item.trailing != null ? 'pr-1' : 'pr-7')
+	});
+	const rowContent = (item: TSearchListItem<GValue>): React.ReactNode => (
+		<>
+			{item.leading != null ? (
+				<span className="-ml-1 flex opacity-0 group-hover/item:opacity-100 group-data-highlighted/item:opacity-100">
+					{item.leading}
+				</span>
+			) : null}
+			<span className="flex min-w-0 flex-1 items-center gap-2 truncate">
+				{item.content ?? item.label}
+			</span>
+			{item.isChecked === true ? (
+				<CheckIcon
+					className={cn('text-base-content', item.trailing == null && 'absolute right-2')}
+				/>
+			) : null}
+			{item.trailing != null ? (
+				// Shown while the row is hovered or highlighted, as Notion's option ⋯
+				<span className="flex opacity-0 group-hover/item:opacity-100 group-data-highlighted/item:opacity-100">
+					{item.trailing}
+				</span>
+			) : null}
+		</>
+	);
+	const sorted = new Set<string>(sortable?.items ?? []);
+	const listProps = {
+		ref: listRef,
+		role: 'listbox',
+		// It ends on a whole row where the popup cuts it, see `useWholeRowLists`
+		className: cn(
+			'min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--menu-inset) pb-(--menu-inset)',
+			below != null && 'pt-(--menu-inset)'
+		)
+	};
+	const rows = (
+		<>
+			{hint != null && query === '' && count > 0 ? <PopoverLabel>{hint}</PopoverLabel> : null}
+			{shown.map((item, index) => {
+				const groupLabel = item.group !== shown[index - 1]?.group ? item.group : undefined;
+				return (
+					<React.Fragment key={item.value}>
+						{groupLabel ? <PopoverLabel>{groupLabel}</PopoverLabel> : null}
+						{sorted.has(item.value) ? (
+							<SortableItem id={item.value} render={<ListRow {...rowProps(item, index)} />}>
+								<SortableHandle tabIndex={-1} className="-ml-1" />
+								{rowContent(item)}
+							</SortableItem>
+						) : (
+							<ListRow {...rowProps(item, index)}>{rowContent(item)}</ListRow>
+						)}
+					</React.Fragment>
+				);
+			})}
+			{canCreate ? (
+				<ListRow
+					aria-selected={false}
+					{...navigation.row(shown.length)}
+					onClick={() => pick(shown.length)}
+				>
+					<PlusIcon />
+					<span className="text-muted shrink-0">{createLabel ?? labels.create}</span>
+					{renderCreate != null ? (
+						renderCreate(query.trim())
+					) : (
+						<span className="truncate">{query.trim()}</span>
+					)}
+				</ListRow>
+			) : null}
+			{count === 0 && !isLoading ? (
+				<div className="text-subtle px-2 py-1.5 text-sm">{emptyText}</div>
+			) : null}
+		</>
+	);
+
 	return (
 		<div className={cn('flex min-h-0 flex-col', className)}>
 			{/* Once the rows scroll under the field, a line marks where they go, as a picker's does, unless what is below
@@ -131,70 +214,19 @@ export const SearchList = <GValue extends string>(
 				/>
 			</div>
 			{below}
-			<div
-				ref={listRef}
-				role="listbox"
-				// It ends on a whole row where the popup cuts it, see `useWholeRowLists`
-				className={cn(
-					'min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--menu-inset) pb-(--menu-inset)',
-					below != null && 'pt-(--menu-inset)'
-				)}
-			>
-				{hint != null && query === '' && count > 0 ? <PopoverLabel>{hint}</PopoverLabel> : null}
-				{shown.map((item, index) => {
-					const groupLabel = item.group !== shown[index - 1]?.group ? item.group : undefined;
-					return (
-						<React.Fragment key={item.value}>
-							{groupLabel ? <PopoverLabel>{groupLabel}</PopoverLabel> : null}
-							<ListRow
-								aria-selected={item.isChecked === true}
-								aria-label={item.label}
-								{...navigation.row(index)}
-								onClick={() => pick(index)}
-								className={cn('group/item', item.trailing != null ? 'pr-1' : 'pr-7')}
-							>
-								{item.leading != null ? (
-									<span className="-ml-1 flex opacity-0 group-hover/item:opacity-100 group-data-highlighted/item:opacity-100">
-										{item.leading}
-									</span>
-								) : null}
-								<span className="flex min-w-0 flex-1 items-center gap-2 truncate">
-									{item.content ?? item.label}
-								</span>
-								{item.isChecked === true ? (
-									<CheckIcon
-										className={cn('text-base-content', item.trailing == null && 'absolute right-2')}
-									/>
-								) : null}
-								{item.trailing != null ? (
-									// Shown while the row is hovered or highlighted, as Notion's option ⋯
-									<span className="flex opacity-0 group-hover/item:opacity-100 group-data-highlighted/item:opacity-100">
-										{item.trailing}
-									</span>
-								) : null}
-							</ListRow>
-						</React.Fragment>
-					);
-				})}
-				{canCreate ? (
-					<ListRow
-						aria-selected={false}
-						{...navigation.row(shown.length)}
-						onClick={() => pick(shown.length)}
-					>
-						<PlusIcon />
-						<span className="text-muted shrink-0">{createLabel ?? labels.create}</span>
-						{renderCreate != null ? (
-							renderCreate(query.trim())
-						) : (
-							<span className="truncate">{query.trim()}</span>
-						)}
-					</ListRow>
-				) : null}
-				{count === 0 && !isLoading ? (
-					<div className="text-subtle px-2 py-1.5 text-sm">{emptyText}</div>
-				) : null}
-			</div>
+			{sortable != null ? (
+				<SortableList
+					items={sortable.items}
+					onMove={sortable.onMove}
+					canMove={sortable.canMove}
+					nameOf={(value) => items.find((item) => item.value === value)?.label ?? value}
+					{...listProps}
+				>
+					{rows}
+				</SortableList>
+			) : (
+				<div {...listProps}>{rows}</div>
+			)}
 		</div>
 	);
 };
@@ -236,7 +268,17 @@ export interface TSearchListProps<GValue extends string> {
 	 * or something is typed, as Notion's pickers do
 	 */
 	initialHighlight?: number;
+	/** Items that drag into order by a ⋮⋮ before their content, such as a property's options */
+	sortable?: TSearchListSortable<GValue>;
 	className?: string;
+}
+
+/** What of a `SearchList` drags into order, see `SortableList` */
+export interface TSearchListSortable<GValue extends string> {
+	/** The values that drag, in the order their items show; others, such as a value that isn't an option, stay */
+	items: readonly GValue[];
+	onMove: (from: number, to: number) => void;
+	canMove?: (from: number, to: number) => boolean;
 }
 
 export interface TSearchListItem<GValue extends string> {

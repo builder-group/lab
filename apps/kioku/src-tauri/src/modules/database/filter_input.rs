@@ -197,6 +197,49 @@ fn checked_filter(
     return Ok(json!({ "property": property, "op": op, "value": value }));
 }
 
+/// Notes on the values a filter compares a select, multi-select or status property with that aren't among its
+/// options, with the options it has. Such a value is no error, since a row may hold a value another app wrote, but
+/// one an agent mistyped matches nothing, so its answer says so.
+pub fn values_not_options(schema: &Schema, node: &Value) -> Vec<String> {
+    let mut notes = Vec::new();
+    for group in ["any", "all"] {
+        if let Some(items) = node.get(group).and_then(Value::as_array) {
+            for item in items {
+                notes.extend(values_not_options(schema, item));
+            }
+            return notes;
+        }
+    }
+    let Some(name) = node.get("property").and_then(Value::as_str) else {
+        return notes;
+    };
+    let Some(options) = schema.property(name).and_then(|p| p.kind.options()) else {
+        return notes;
+    };
+    let compared = match node.get("op").and_then(Value::as_str) {
+        Some(op) => compares_values(op).then(|| node.get("value")).flatten(),
+        None => node
+            .as_object()
+            .and_then(|item| item.iter().find(|(key, _)| compares_values(key)))
+            .map(|(_, value)| value),
+    };
+    let values: Vec<&str> = match compared {
+        Some(Value::String(value)) => vec![value.as_str()],
+        Some(Value::Array(values)) => values.iter().filter_map(Value::as_str).collect(),
+        _ => Vec::new(),
+    };
+    for value in values {
+        if !value.is_empty() && !options.iter().any(|option| option == value) {
+            let listed: Vec<&str> = options.iter().map(String::as_str).collect();
+            notes.push(format!(
+                "{value:?} isn't an option of {name}, whose options are {}.",
+                format_words::listed(&listed, "and")
+            ));
+        }
+    }
+    return notes;
+}
+
 /// A day a date filter takes: `YYYY-MM-DD`, or a relative day such as today or one_week_ago
 fn is_day(text: &str) -> bool {
     return relative_days().contains(&text) || dates::parse_text(text).is_some();
@@ -209,23 +252,38 @@ fn relative_days() -> Vec<&'static str> {
 
 /// A sort in the index's form, a mapping of `property` and `direction`
 pub fn sort(schema: &Schema, folder: &str, sort: &Value) -> Result<Value, String> {
+    let Some(written) = sort.as_object() else {
+        return Err(format!(
+            "A sort is {{\"property\": \"Date\", \"direction\": \"descending\"}}, not {sort}"
+        ));
+    };
     let property = property(schema, folder, sort.get("property"))?;
+    let label = property.as_deref().unwrap_or(TITLE_KEY);
+    if let Some(key) = written
+        .keys()
+        .find(|key| *key != "property" && *key != "direction")
+    {
+        return Err(format!(
+            "A sort has `property` and `direction`, not `{key}`: {{\"property\": \"{label}\", \"direction\": \"descending\"}}"
+        ));
+    }
     let direction = match sort.get("direction") {
         None => Some(SortDirection::Ascending),
         Some(word) => word.as_str().and_then(SortDirection::parse),
     };
-    let is_known = sort.as_object().is_some_and(|sort| {
-        sort.keys()
-            .all(|key| key == "property" || key == "direction")
-    });
     return match direction {
-        Some(direction) if is_known => {
-            Ok(json!({ "property": property, "direction": direction.name() }))
-        }
-        _ => Err(format!(
-            "A sort is {{\"property\": \"Rating\", \"direction\": \"descending\"}}, not {sort}"
+        Some(direction) => Ok(json!({ "property": property, "direction": direction.name() })),
+        None => Err(format!(
+            "The sort on {label} goes ascending or descending, not {}",
+            sort["direction"]
         )),
     };
+}
+
+/// The property `name` names, as a filter's or sort's does, `None` for the title: an error lists the database's
+/// properties when it has none of that name
+pub fn named_property(schema: &Schema, folder: &str, name: &str) -> Result<Option<String>, String> {
+    return property(schema, folder, Some(&Value::String(name.to_string())));
 }
 
 /// The property a filter or sort names: `None` for the title, which views call `title`
@@ -645,11 +703,26 @@ mod tests {
             sort(&schema, "Media", &json!({ "property": "title" })).unwrap(),
             json!({ "property": null, "direction": "ascending" })
         );
-        assert!(sort(
+        // Each mistake named with how to write it, the property's own name in the example
+        let key = sort(
             &schema,
             "Media",
-            &json!({ "property": "Date", "order": "newest" })
+            &json!({ "property": "Date", "order": "newest" }),
         )
-        .is_err());
+        .unwrap_err();
+        assert!(
+            key.contains("not `order`") && key.contains("\"property\": \"Date\""),
+            "{key}"
+        );
+        let direction = sort(
+            &schema,
+            "Media",
+            &json!({ "property": "Date", "direction": "up" }),
+        )
+        .unwrap_err();
+        assert_eq!(
+            direction,
+            "The sort on Date goes ascending or descending, not \"up\""
+        );
     }
 }

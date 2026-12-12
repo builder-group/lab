@@ -165,8 +165,10 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							tabIndex={-1}
 							data-row-open={openAs.mode}
 							title={isPeeked ? 'Close the peek' : `Open in ${openAs.label.toLowerCase()}`}
-							{...opensPage((target, e) =>
-								isPeeked && target === 'current-tab' ? workspace.peek(null) : onOpen(row.path, e)
+							{...opensPage(
+								(target, e) =>
+									isPeeked && target === 'current-tab' ? workspace.peek(null) : onOpen(row.path, e),
+								() => workspace.readAhead(row.path)
 							)}
 							className={cn(
 								'text-muted control-small bg-base-100 shadow-card absolute top-1/2 right-1.5 -translate-y-1/2 px-1.5 opacity-0 transition-opacity duration-100 group-hover:opacity-100',

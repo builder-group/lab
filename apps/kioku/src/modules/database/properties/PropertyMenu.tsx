@@ -14,6 +14,7 @@ import {
 	IconButton,
 	Input,
 	ListFilterIcon,
+	moved,
 	PinIcon,
 	PinOffIcon,
 	PlusIcon,
@@ -32,6 +33,9 @@ import {
 	Select,
 	Settings2Icon,
 	SigmaIcon,
+	SortableHandle,
+	SortableItem,
+	SortableList,
 	SUBMENU_OFFSET,
 	Trash2Icon,
 	tryOrTell,
@@ -73,8 +77,8 @@ import {
 	type TView
 } from '../database';
 import type { TLayout } from '../layouts';
+import { useHeld } from '../use-held';
 import type { TDragging } from '../use-pointer-drag';
-import { moved, useReorder, type TReorder } from '../use-reorder';
 import type { TViewsState } from '../views/use-views';
 import { AddPropertyPopover } from './AddProperty';
 import { DATE_FORMATS, isNumberRollup } from './format';
@@ -949,9 +953,9 @@ export function optionsOf(property: TProperty): PropertyOption[] {
 }
 
 /**
- * A select, multi-select or status property's options in Notion's Edit property: dragged by their handle to
- * reorder, clicked to open the option's menu below its row, and added at the end. A status lists them under its
- * groups.
+ * A select, multi-select or status property's options in Notion's Edit property: dragged by their ⋮⋮ into another
+ * order, the others sliding aside, clicked to open the option's menu below its row, and added at the end. A status
+ * lists them under its groups, each dragged within its own.
  */
 const OptionsEditor: React.FC<{
 	folder: string;
@@ -979,56 +983,55 @@ const OptionsEditor: React.FC<{
 		]);
 	};
 	const order = useOptionOrder(property, save);
-	const rows = (names: readonly string[]): React.ReactNode => (
-		<div className="flex flex-col">
-			{names.map((option) => (
-				// The library's row, highlighted under the pointer, while its menu is open and where a dragged option lands
-				<Row
-					key={option}
-					data-reorder-row=""
-					data-highlighted={order.dragged === option ? '' : undefined}
-					className="list-row-hover"
-				>
-					<OptionHandle option={option} handle={order.handle(option)} />
-					<OptionPopover
-						place="below"
-						trigger={
-							<Button
-								variant="bare"
-								size="auto"
-								aria-label={`Edit ${option}`}
-								className="group/option h-full min-w-0 flex-1 justify-start gap-1 font-normal"
-							>
-								<OptionBadge property={property} option={option} className="min-w-0" />
-								{/* `›` turns to `⌄` while the option's menu is open below it, as Notion's */}
-								<ChevronRightIcon className="text-faint size-icon-sm ml-auto shrink-0 transition-transform duration-100 group-data-popup-open/option:rotate-90" />
-							</Button>
-						}
-						isOpen={open === option}
-						onOpenChange={(isOpen) => setOpen(isOpen ? option : null)}
-						folder={folder}
-						property={property}
-						option={option}
-						editSchema={editSchema}
-						reload={reload}
-						onRenamed={setOpen}
-					/>
-				</Row>
-			))}
-		</div>
-	);
+	const rows = (names: readonly string[]): React.ReactNode =>
+		names.map((option) => (
+			// The library's row, highlighted under the pointer and while its menu is open
+			<SortableItem key={option} id={option} render={<Row className="list-row-hover" />}>
+				<SortableHandle />
+				<OptionPopover
+					place="below"
+					trigger={
+						<Button
+							variant="bare"
+							size="auto"
+							aria-label={`Edit ${option}`}
+							className="group/option h-full min-w-0 flex-1 justify-start gap-1 font-normal"
+						>
+							<OptionBadge property={property} option={option} className="min-w-0" />
+							{/* `›` turns to `⌄` while the option's menu is open below it, as Notion's */}
+							<ChevronRightIcon className="text-faint size-icon-sm ml-auto shrink-0 transition-transform duration-100 group-data-popup-open/option:rotate-90" />
+						</Button>
+					}
+					isOpen={open === option}
+					onOpenChange={(isOpen) => setOpen(isOpen ? option : null)}
+					folder={folder}
+					property={property}
+					option={option}
+					editSchema={editSchema}
+					reload={reload}
+					onRenamed={setOpen}
+				/>
+			</SortableItem>
+		));
 
 	return (
 		<div className="flex flex-col">
 			<PopoverLabel>Options</PopoverLabel>
-			{property.type === 'status'
-				? STATUS_GROUPS.map((g) => (
-						<React.Fragment key={g.group}>
-							<div className="text-subtle px-2 pt-1 text-xs">{g.label}</div>
-							{rows(order.names.filter((name) => groupOf(property, name) === g.group))}
-						</React.Fragment>
-					))
-				: rows(order.names)}
+			<SortableList
+				items={order.names}
+				onMove={order.onMove}
+				canMove={order.canMove}
+				className="flex flex-col"
+			>
+				{property.type === 'status'
+					? STATUS_GROUPS.map((g) => (
+							<React.Fragment key={g.group}>
+								<div className="text-subtle px-2 pt-1 text-xs">{g.label}</div>
+								{rows(order.names.filter((name) => groupOf(property, name) === g.group))}
+							</React.Fragment>
+						))
+					: rows(order.names)}
+			</SortableList>
 			<div className="p-1">
 				<Input
 					value={draft}
@@ -1048,8 +1051,9 @@ const OptionsEditor: React.FC<{
 };
 
 /**
- * A property's options in the order they show, a status's by its groups, and the handles that drag them into another,
- * which `save` writes: a status's within their group, since the groups keep their order
+ * A property's options in the order they show, a status's by its groups, and the move of one into another place,
+ * which `save` writes: a status's within their group, since the groups keep their order. The options show in the
+ * order they were let go in until the property shows it, see `useHeld`.
  */
 export function useOptionOrder(
 	property: TProperty,
@@ -1059,45 +1063,29 @@ export function useOptionOrder(
 		property.type === 'status'
 			? STATUS_GROUPS.flatMap((g) => optionsOf(property).filter((o) => o.group === g.group))
 			: optionsOf(property);
-	const names = options.map((option) => option.name);
-	const reorder = useReorder(
-		names,
-		(from, to) => void save(moved(options, from, to)),
-		(from, to) => options[from]?.group === options[to]?.group
-	);
-	const order = reorder.order.flatMap((i) => names[i] ?? []);
+	const [shown, hold] = useHeld(options.map((option) => option.name).join(SEPARATOR));
+	const names = shown === '' ? [] : shown.split(SEPARATOR);
+	const ordered = names.flatMap((name) => options.find((option) => option.name === name) ?? []);
 	return {
-		names: order,
-		dragged: reorder.target == null ? null : (order[reorder.target] ?? null),
-		handle: (option) => reorder.handle(names.indexOf(option))
+		names,
+		onMove: (from, to) => {
+			const next = moved(ordered, from, to);
+			hold(next.map((option) => option.name).join(SEPARATOR));
+			void save(next);
+		},
+		canMove: (from, to) => ordered[from]?.group === ordered[to]?.group
 	};
 }
 
 interface TOptionOrder {
 	names: readonly string[];
-	/** The option being dragged */
-	dragged: string | null;
-	handle: (option: string) => ReturnType<TReorder['handle']>;
+	/** A `SortableList`'s, see `SortableList` */
+	onMove: (from: number, to: number) => void;
+	canMove: (from: number, to: number) => boolean;
 }
 
-/** An option's ⋮⋮ before its name, which drags it, see `useOptionOrder` */
-export const OptionHandle: React.FC<{
-	option: string;
-	handle: ReturnType<TReorder['handle']>;
-}> = (props) => {
-	const { option, handle } = props;
-	return (
-		<span
-			aria-label={`Move ${option}`}
-			// Never the row's own click, which edits or picks the option
-			onClick={(e) => e.stopPropagation()}
-			className="text-faint flex cursor-grab touch-none items-center active:cursor-grabbing"
-			{...handle}
-		>
-			<GripVerticalIcon className="size-icon-sm" />
-		</span>
-	);
-};
+// Between names in the key of an order, a character no name holds
+const SEPARATOR = '\u0000';
 
 /**
  * An option's menu as a popover at the option, as Notion's: below its row in Edit property and on a board's column,

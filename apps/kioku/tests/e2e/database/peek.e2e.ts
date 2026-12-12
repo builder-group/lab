@@ -6,6 +6,7 @@ import {
 	deviceSettings,
 	expect,
 	expectPage,
+	holdCalls,
 	openDatabase,
 	openRow,
 	overlaps,
@@ -35,6 +36,32 @@ async function expectPeekDocked(page: Page, least: number): Promise<void> {
 }
 
 test.describe('row peek', () => {
+	test('should show a row opened in the side peek with its text at once, its page read as the button went down', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'reading-list/piranesi.md',
+			'---\ntitle: Piranesi\nStatus: Done\n---\nThe House is valuable beyond all measure.\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const row = tableRow(page, 'Piranesi');
+		await row.locator('[data-row-title]').hover();
+		await row.getByRole('button', { name: 'Open', exact: true }).hover();
+		await page.mouse.down();
+		await settled(page, 0);
+		const release = await holdCalls(page, 'read_page');
+		await page.mouse.up();
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
+		await expect(peek.getByRole('textbox', { name: 'Page text' })).toContainText(
+			'valuable beyond all measure'
+		);
+		release();
+	});
+
 	test('should open a row in a side peek, edit it, move with the arrows and close with Escape @smoke', async ({
 		page,
 		workspace

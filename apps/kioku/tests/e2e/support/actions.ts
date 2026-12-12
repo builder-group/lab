@@ -279,3 +279,25 @@ export async function drag(page: Page, item: Locator, to: { x: number; y: number
 	await expect(page.locator('[data-drop-line]')).toBeVisible();
 	await page.mouse.up();
 }
+
+/**
+ * Drags an item of a short list, a `SortableList`'s such as an option or a view's tab, by `grip`, its ⋮⋮ or the item
+ * itself, to `to` as a person does: presses on its middle, moves there in steps, and lets go once the item is lifted,
+ * since on a loaded run the moves can reach the window after a release sent at once. `isReleased: false` holds it there,
+ * such as to look at the list mid-drag.
+ */
+export async function slide(
+	page: Page,
+	grip: Locator,
+	to: { x: number; y: number },
+	options: { isReleased?: boolean } = {}
+): Promise<void> {
+	const from = await box(grip);
+	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(to.x, to.y, { steps: 8 });
+	await expect(page.locator('[data-sortable-item][data-lifted]')).toBeVisible();
+	if (options.isReleased !== false) {
+		await page.mouse.up();
+	}
+}
