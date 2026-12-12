@@ -6,6 +6,7 @@ import {
 	changesList,
 	clickOnHover,
 	expect,
+	holdCalls,
 	overlaps,
 	settled,
 	sidebar,
@@ -330,6 +331,25 @@ test.describe('sidebar', () => {
 		await finished.click({ button: 'middle' });
 		await expect(page.getByRole('tab', { name: 'Reading list' })).toBeVisible();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
+	});
+
+	test('should show a name typed in a row at once, while the rename is on its way, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const tree = sidebar(page);
+		const row = tree.getByRole('treeitem', { name: 'Garden plan' });
+		await clickOnHover(row, row.getByRole('button', { name: 'More' }));
+		await page.getByRole('menuitem', { name: 'Rename' }).click();
+		await page.keyboard.type('Vegetable plan');
+		const release = await holdCalls(page, 'retitle_page');
+		await page.keyboard.press('Enter');
+		await expect(tree.getByRole('treeitem', { name: 'Vegetable plan' })).toBeVisible();
+		await expect(tree.getByRole('treeitem', { name: 'Garden plan' })).toHaveCount(0);
+		release();
+		await expect.poll(() => workspace.exists('vegetable-plan.md')).toBe(true);
+		await expect(tree.getByRole('treeitem', { name: 'Vegetable plan' })).toBeVisible();
 	});
 
 	test('should star a page into Favorites and kioku.yaml', async ({ page, workspace }) => {
