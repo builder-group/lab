@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toasts } from '@/components';
 import { CommandError, commands, type ErrorKind, type PropertyChanges } from '@/environment';
+import { OpenPages } from './OpenPages';
 import { PageCx, type TPageEditor } from './PageCx';
 import type { WorkspaceCx } from './WorkspaceCx';
 
@@ -42,6 +43,7 @@ vi.mock('@/components', async (importOriginal) => ({
 
 const ON_DISK = '---\ntitle: Garden plan\n---\nTomatoes.\n';
 const TYPED = '---\ntitle: Garden plan\n---\nTomatoes. Beans.\n';
+const AGENT_EDIT = '---\ntitle: Garden plan\n---\nTomatoes. Peppers.\n';
 
 /** A stand-in for the workspace with one page on disk, whose next save fails with `kind` when given */
 function workspace(kind?: ErrorKind) {
@@ -66,12 +68,7 @@ function workspace(kind?: ErrorKind) {
 		});
 	}
 	const fake = {
-		openPages: {
-			add: () => () => {},
-			takeTyping: () => null,
-			lastRead: () => null,
-			keepRead: () => {}
-		},
+		openPages: new OpenPages(),
 		paths: { pathAfterMoves: (path: string) => Promise.resolve(path) },
 		readPage: async () => {
 			if (disk == null) {
@@ -82,8 +79,10 @@ function workspace(kind?: ErrorKind) {
 		},
 		content: { savePage, setProperties: vi.fn() },
 		tabs: { open: vi.fn() },
-		tree: { pageTitle: (path: string) => path },
-		versions: { $changes: { get: () => [] } }
+		tree: { pageTitle: (path: string) => path, has: () => disk != null },
+		versions: { $changes: { get: () => [] } },
+		/** Writes `text` to the page's file, as an agent does */
+		writeOutside: (text: string) => (disk = text)
 	};
 	return fake as typeof fake & WorkspaceCx;
 }
@@ -232,6 +231,58 @@ describe('PageCx class', () => {
 				'---\ntitle: Garden plan\n---\nBeans.\n',
 				false
 			);
+		});
+	});
+
+	describe('a page opened again', () => {
+		it('should show the read it closed with at once', async () => {
+			// Prepare
+			const files = workspace();
+			const close = new PageCx(files, 'garden-plan.md', { isTab: true, isTextMode: false }).mount();
+			await settled();
+			close();
+			await settled();
+
+			// Act
+			const page = new PageCx(files, 'garden-plan.md', { isTab: true, isTextMode: false });
+			page.mount();
+
+			// Assert
+			expect(page.$file.get()?.body).toBe('Tomatoes.\n');
+		});
+
+		it('should keep no read that a change told as the page closes overtook', async () => {
+			// Prepare
+			const files = workspace();
+			const { openPages } = files;
+			const close = new PageCx(files, 'garden-plan.md', { isTab: true, isTextMode: false }).mount();
+			await settled();
+
+			// Act: the change arrives while the page writes its typing as it closes
+			close();
+			files.writeOutside(AGENT_EDIT);
+			openPages.reload(['garden-plan.md'], null, true);
+			await settled();
+
+			// Assert
+			expect(openPages.lastRead('garden-plan.md')).toBeNull();
+		});
+
+		it('should keep no read older than a change told while its read again was on its way', async () => {
+			// Prepare
+			const files = workspace();
+			const { openPages } = files;
+			const close = new PageCx(files, 'garden-plan.md', { isTab: true, isTextMode: false }).mount();
+			await settled();
+
+			// Act: the page closes before it read the change again
+			files.writeOutside(AGENT_EDIT);
+			openPages.reload(['garden-plan.md'], null, true);
+			close();
+			await settled();
+
+			// Assert
+			expect(openPages.lastRead('garden-plan.md')?.text).not.toBe(ON_DISK);
 		});
 	});
 });

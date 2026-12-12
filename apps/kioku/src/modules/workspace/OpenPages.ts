@@ -93,7 +93,7 @@ export class OpenPages {
 	private forgetReads(paths: readonly string[]): void {
 		this.forgotten += 1;
 		for (const path of [...this.reads.keys()]) {
-			if (paths.some((p) => p === '' || p === path || path.startsWith(`${p}/`))) {
+			if (isNamed(path, paths)) {
 				this.reads.delete(path);
 			}
 		}
@@ -125,14 +125,20 @@ export class OpenPages {
 	/**
 	 * Has the open pages whose file one of `paths` names read it again, but `by`, whose own write it was; `''` names
 	 * every file. `WorkspaceCx` calls it after its writes and outside changes, and `RepeatsCx` for the pages a run of
-	 * repeats made. A change from outside the app, `isOutside`, shows for a moment where it arrives.
+	 * repeats made. A change from outside the app, `isOutside`, shows for a moment where it arrives. A page closing
+	 * reads nothing, but forgets its last read, which it would otherwise keep for its next open.
 	 */
 	reload(paths: readonly string[], by: PageCx | null = null, isOutside = false): void {
 		this.forgetReads(paths);
+		const isChanged = (page: PageCx): boolean => page !== by && isNamed(page.path, paths);
 		for (const page of this.$pages.get()) {
-			const path = page.path;
-			if (page !== by && paths.some((p) => p === '' || p === path || path.startsWith(`${p}/`))) {
+			if (isChanged(page)) {
 				page.reload(isOutside);
+			}
+		}
+		for (const page of this.closing.keys()) {
+			if (isChanged(page)) {
+				page.forgetRead();
 			}
 		}
 	}
@@ -168,6 +174,11 @@ export class OpenPages {
 		}
 		this.forgetReads(moves.map((move) => move.from));
 	}
+}
+
+// Whether one of `paths` names the file at `path`, as itself or a folder above it, `''` naming every file
+function isNamed(path: string, paths: readonly string[]): boolean {
+	return paths.some((p) => p === '' || p === path || path.startsWith(`${p}/`));
 }
 
 // Reads of closed pages kept at most, a few tabs' worth of going back and forth

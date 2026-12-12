@@ -120,8 +120,12 @@ export class PageCx {
 	private reading: Promise<unknown> = Promise.resolve();
 	// The body of the file as last read, with its tree as Rust parsed it in the same call, see `parsedBody`
 	private readBody: { body: string; parsed: string } | null = null;
-	// The file as last read whole, which the page keeps for its next open once it closes, see `OpenPages.lastRead`
-	private lastRead: PageRead | null = null;
+	// The file as last read whole, which the page keeps for its next open once it closes, see `OpenPages.lastRead`, with
+	// `changesTold` as the read was asked
+	private lastRead: { read: PageRead; told: number } | null = null;
+	// Counts the changes of the file told to the page, by `reload` or `forgetRead`, so a read asked before the last of
+	// them, such as one on its way as the page closes, isn't kept for its next open
+	private changesTold = 0;
 	// The text's first block takes the caret once the editor is there, after an Enter in the title, see `goOnInText`
 	private goOn: { rest: string; hold: KeyHold | null } | null = null;
 	// Typing a save couldn't write, with the text it was made from, `null` for a page deleted meanwhile; see
@@ -159,14 +163,17 @@ export class PageCx {
 		);
 		// Opened again, or read ahead, the page shows the file as read then at once, and reads it again behind it
 		const known = kept == null && !this.isTextMode ? openPages.lastRead(this.path) : null;
-		if (known != null && this.workspace.tree.has(this.path)) {
-			this.lastRead = known;
+		const isKnown = known != null && this.workspace.tree.has(this.path);
+		if (isKnown) {
 			this.readBody = { body: known.file.body, parsed: known.body };
 			this.diskText = known.text;
 			this.lastWritten = known.text;
 			this.show(known.file);
 		}
 		this.reload();
+		if (isKnown) {
+			this.lastRead = { read: known, told: this.changesTold };
+		}
 		return () => {
 			this.isMounted = false;
 			this.goOn?.hold?.release();
@@ -174,16 +181,18 @@ export class PageCx {
 			stopBusy();
 			const flushing = this.flush();
 			leave(busyUntil(`closing the page ${this.path}`, flushing));
-			// Kept for the next open while nothing was typed since the file was read
+			// Kept for the next open while nothing was typed or told since the file was read
 			void flushing.then(() => {
-				const read = this.lastRead;
+				const last = this.lastRead;
 				if (
-					read != null &&
-					read.text === this.lastWritten &&
+					last != null &&
+					last.told === this.changesTold &&
+					last.read.text === this.lastWritten &&
 					this.unsaved == null &&
-					!this.isTextMode
+					!this.isTextMode &&
+					this.workspace.tree.has(this.path)
 				) {
-					openPages.keepRead(this.path, read);
+					openPages.keepRead(this.path, last.read);
 				}
 			});
 		};
@@ -494,6 +503,7 @@ export class PageCx {
 	 * a moment where the editor takes it, as a rename of the person's own that rewrites a link here doesn't.
 	 */
 	reload(isOutside = false): void {
+		this.changesTold += 1;
 		this.isOutsideChanged ||= isOutside;
 		if (this.isReading) {
 			this.isReadQueued = true;
@@ -509,6 +519,11 @@ export class PageCx {
 			} while (this.isReadQueued && this.isMounted);
 			this.isReading = false;
 		})();
+	}
+
+	/** The file changed while the page closes, so its last read isn't kept for its next open, see `OpenPages.reload` */
+	forgetRead(): void {
+		this.changesTold += 1;
 	}
 
 	/**
@@ -533,11 +548,12 @@ export class PageCx {
 				// A read as the page is renamed waits for the rename
 				const path = await this.workspace.paths.pathAfterMoves(this.path);
 				// The file, split and its body parsed in one call, as the page shows it and its editor reads it
+				const told = this.changesTold;
 				const reading = this.workspace.readPage(path).catch(() => null);
 				this.reading = reading;
 				read = await reading;
 				text = read?.text ?? null;
-				this.lastRead = read;
+				this.lastRead = read != null ? { read, told } : null;
 			} while ((this.pending != null || this.changing > 0) && this.isMounted);
 			if (!this.isMounted) {
 				return;
