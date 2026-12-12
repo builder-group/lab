@@ -3,6 +3,8 @@
 //!
 //! - **Kept spans.** Every node kept by its span is a node of the page as it was read, so nothing is copied from
 //!   a span that names no node, or lies outside the page.
+//! - **Kept blocks.** A block kept by its span and copied where it stood lies outside the declared changes, so
+//!   the write guard holds it to its bytes: only a block that moved or was written anew is in a change.
 //! - **Origins.** A block and a block inside it can't both have been read as the same block of the page, so an
 //!   edit tree naming one block's span at two depths is refused before anything is written.
 //! - **Places.** The answer's spans are what [`parse`](crate::parse) reads from the output, in the edit tree's
@@ -13,7 +15,7 @@ use crate::edit::{EditBlock, EditDocument, EditFrontmatter, EditInline, EditKind
 use crate::error::{NodeKind, SerializeError};
 
 use super::index::Index;
-use super::{Output, Placed};
+use super::{Change, Output, Placed};
 
 /// Refuses an edit tree that keeps a span which isn't a node of the page, before anything reads the page at it
 pub(super) fn check_kept(edit: &EditDocument, ix: &Index) -> Result<(), SerializeError> {
@@ -73,6 +75,39 @@ fn kept_inlines(nodes: &[EditInline], ix: &Index) -> Result<(), SerializeError> 
             }
             EditInline::Keep(_) => {}
             EditInline::Node(node) => kept_inlines(node.kind.children(), ix)?,
+        }
+    }
+    Ok(())
+}
+
+/// Refuses `declared`, the changes the writer answers, when they reach over a kept block that `copied`, the changes
+/// its copies of the page alone make, leave alone, unless the writer wrote it out, `rewritten`
+pub(super) fn check_kept_outside(
+    blocks: &[EditBlock],
+    copied: &[Change],
+    declared: &[Change],
+    rewritten: &[Span],
+) -> Result<(), SerializeError> {
+    let overlaps = |span: Span, changes: &[Change]| {
+        changes
+            .iter()
+            .any(|c| c.original.start < span.end && span.start < c.original.end)
+    };
+    for block in blocks {
+        match block {
+            EditBlock::Keep(keep)
+                if overlaps(keep.span, declared)
+                    && !overlaps(keep.span, copied)
+                    && !rewritten.contains(&keep.span) =>
+            {
+                return Err(SerializeError::KeptInChange { span: keep.span });
+            }
+            EditBlock::Keep(_) => {}
+            EditBlock::Node(node) => {
+                if let Some(children) = holds(&node.kind) {
+                    check_kept_outside(children, copied, declared, rewritten)?;
+                }
+            }
         }
     }
     Ok(())
@@ -184,7 +219,44 @@ fn misplaced(node: NodeKind, span: Span) -> SerializeError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::edit::Keep;
     use crate::parse::parse;
+
+    #[test]
+    fn a_kept_block_in_a_declared_change_is_refused_unless_its_copy_moved() {
+        let keep = |start, end| {
+            EditBlock::Keep(Keep {
+                span: Span::new(start, end),
+            })
+        };
+        let change = |start, end| Change {
+            original: Span::new(start, end),
+            output: Span::new(start, end),
+        };
+        let blocks = [keep(0, 3), keep(5, 8)];
+        // A change widened over the second block, which was copied where it stood
+        assert_eq!(
+            check_kept_outside(&blocks, &[change(3, 5)], &[change(3, 8)], &[]),
+            Err(SerializeError::KeptInChange {
+                span: Span::new(5, 8)
+            })
+        );
+        // Moved, so its copy is a change already
+        assert_eq!(
+            check_kept_outside(&blocks, &[change(3, 8)], &[change(3, 8)], &[]),
+            Ok(())
+        );
+        // Written out by the writer, for a holder's anchor at the end of its text
+        assert_eq!(
+            check_kept_outside(
+                &blocks,
+                &[change(3, 5)],
+                &[change(3, 8)],
+                &[Span::new(5, 8)]
+            ),
+            Ok(())
+        );
+    }
 
     fn place(start: usize, end: usize, children: Vec<Placed>) -> Placed {
         Placed {

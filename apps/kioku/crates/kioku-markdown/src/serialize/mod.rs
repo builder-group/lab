@@ -179,6 +179,7 @@ pub fn serialize_inline(content: &[EditInline]) -> Result<String> {
         colons: None,
         containers: 0,
         anew: Vec::new(),
+        rewritten: Vec::new(),
     };
     let ctx = BlockCtx {
         own: Chain::default(),
@@ -219,10 +220,14 @@ fn write(
         colons: None,
         containers: 0,
         anew: anew.to_vec(),
+        rewritten: Vec::new(),
     };
     let (frontmatter, blocks) = writer.document(edit)?;
+    // What the copies alone leave unchanged, against which the declared changes are checked
+    let copied = changes(&writer.runs, original.len(), writer.out.len());
     let runs = cut(&writer.runs, &writer.written);
     let changes = changes(&runs, original.len(), writer.out.len());
+    places::check_kept_outside(&edit.blocks, &copied, &changes, &writer.rewritten)?;
     Ok(Output {
         text: writer.out,
         frontmatter,
@@ -257,6 +262,8 @@ pub(crate) struct Writer<'d> {
     containers: usize,
     /// Kept blocks to write out instead, whose bytes wouldn't read as them where they stand now, see `anew`
     anew: Vec<Span>,
+    /// Kept blocks written out since their lead text carries a holder's other attributes or anchor now
+    rewritten: Vec<Span>,
 }
 
 /// Attributes and an anchor that end a lead text
@@ -1326,6 +1333,7 @@ impl<'d> Writer<'d> {
                 let (_, info) = origin.ok_or_else(|| Self::unknown(NodeKind::Block, keep.span))?;
                 let block = info.block.expect("blocks have a block");
                 let written = EditBlock::written(block);
+                self.rewritten.push(keep.span);
                 return self.block(&written, origin, chain, lead, style, holder);
             }
         }
