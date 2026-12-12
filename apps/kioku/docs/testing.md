@@ -179,7 +179,20 @@ cargo test --release -p kioku --lib search_seven_thousand -- --ignored --nocaptu
 
 ### The benchmark
 
-`pnpm bench` times what a person waits for on a workspace the size of a real life planner, from the input event to the frame that shows the result: opening pages and databases, switching tabs, scrolling, filtering and sorting 2,000 rows, typing, the menus, the side peek, a new row, a database made in a page and the window's start. It runs on demand, not in a check tier, and prints a table of each scenario's median beside its budget, failing on one over it; `KIOKU_BENCH_ONLY=database,menus` runs some parts. The budgets come from what feels instant: 100 ms for a click's result, 50 ms for a menu, a frame of 16 ms for a key and for scrolling, and 300 ms for opening something big.
+`pnpm bench` times what a person waits for on a workspace the size of a real life planner, from the input event to the frame that shows the result: opening a short page and one of 2,000 blocks, switching tabs, opening databases of 1,000, 2,000 and 10,000 rows, scrolling, filtering and sorting the 2,000 and the 10,000, typing, ⌘K's first result, the menus, the side peek, a new row, a database made in a page and the window's start. It prints a table of each scenario's median of several runs beside its budget, or for a scroll the 95th percentile of its frames, and fails on one over it; `KIOKU_BENCH_ONLY=database,menus` runs some parts.
+
+It is not in a check tier, since its timings need a quiet Mac. Run it, with nothing else at work, before merging a change to how pages, tables, ⌘K or menus render, or to Rust's index and queries, and compare with the last run's table, which `.local/bench/` keeps.
+
+The budgets are what a person still feels as instant:
+
+| Budget | For                                                     | Why                                                                                |
+| ------ | ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 16 ms  | a key in a page or a cell                               | one frame at 60 Hz: a key that misses it shows late under the next                 |
+| 17 ms  | each frame of a scroll                                  | a frame on time; a dropped one reads as a stutter                                  |
+| 50 ms  | a menu, a popup, a picker, ⌘K's results for a key       | it follows the hand, as a native menu does                                         |
+| 100 ms | a click's result: a page, a tab, a filter, a sort, New  | under a tenth of a second a result reads as caused by the click, past it as a wait |
+| 300 ms | opening something big: a long page, a database, a board | the most a screen may take before it needs to say it is working                    |
+| 1 s    | the window's start to its last page                     | a launch, which a person expects to take a moment                                  |
 
 - **The build is the shipped one.** `playwright.bench.config.ts` runs the window's release bundle, kept with `whenIdle` through `VITE_KIOKU_BENCH`, so each scenario starts on a quiet window, and the Rust side in the `bench-bridge` profile: the release build's optimizations with `debug_assertions`, since `kioku serve` exists only there. `KIOKU_TRACE_TIMING=1` prints `common::timing`'s laps in it.
 - **The workspace is generated.** `tests/bench/workspace.ts` writes the same made-up workspace on every run: notes in folders, long journal pages, databases with relations, rollups, formulas and several views, and photos. It has a long history, thousands of versions after a first one of nearly everything, as a workspace used for years has, with pages made and renamed along the way, and its objects are loose, as Kioku's versions leave them until git's gc packs them, so what grows with a history and a repository's size shows: a page's history, a version opened from it and a version saved. A run works on a clone of it under `.local/bench/` and deletes the clone at the end.
