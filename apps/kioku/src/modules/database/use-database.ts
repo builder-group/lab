@@ -33,8 +33,8 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 		false
 	);
 	// The schema read last time the database showed, so a view opened again shows its rows at once
-	const [loaded, setLoaded] = React.useState<{ key: string; schema: TDatabaseSchema } | null>(() =>
-		recall(workspace, `schema:${folder}`)
+	const [loaded, setLoaded] = React.useState<TKnownSchema | null>(() =>
+		recallSchema(workspace, folder)
 	);
 	// Reads land in the order they were asked for, so an older read can't replace a newer one
 	const readRef = React.useRef(0);
@@ -57,10 +57,8 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 			}
 			if (schema != null) {
 				// Keeps the same object while nothing changed, so views don't query again
-				const key = JSON.stringify(schema);
-				const next = { key, schema };
-				remember(workspace, `schema:${folder}`, next);
-				setLoaded((current) => (current?.key === key ? current : next));
+				const next = rememberSchema(workspace, folder, schema);
+				setLoaded((current) => (current?.key === next.key ? current : next));
 			}
 		})();
 		lastReadRef.current = done;
@@ -120,17 +118,37 @@ export interface TDatabaseSchemaState {
  * its page opens with its title and views at once; nothing when one is known already, which its page reads again
  */
 export function readSchemaAhead(workspace: WorkspaceCx, folder: string): void {
-	if (recall(workspace, `schema:${folder}`) != null) {
+	if (recallSchema(workspace, folder) != null) {
 		return;
 	}
 	commands.readDatabase(workspace.root, folder).then(
 		(schema) => {
-			if (schema != null && recall(workspace, `schema:${folder}`) == null) {
-				remember(workspace, `schema:${folder}`, { key: JSON.stringify(schema), schema });
+			if (schema != null && recallSchema(workspace, folder) == null) {
+				rememberSchema(workspace, folder, schema);
 			}
 		},
 		() => undefined
 	);
+}
+
+// A schema as read last, with its JSON as the key that tells a read that changed nothing
+interface TKnownSchema {
+	key: string;
+	schema: TDatabaseSchema;
+}
+
+function recallSchema(workspace: WorkspaceCx, folder: string): TKnownSchema | null {
+	return recall<TKnownSchema>(workspace, `schema:${folder}`);
+}
+
+function rememberSchema(
+	workspace: WorkspaceCx,
+	folder: string,
+	schema: TDatabaseSchema
+): TKnownSchema {
+	const known = { key: JSON.stringify(schema), schema };
+	remember(workspace, `schema:${folder}`, known);
+	return known;
 }
 
 /**
