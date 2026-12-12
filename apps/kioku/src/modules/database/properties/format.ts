@@ -28,7 +28,7 @@ export function isNumberRollup(fn: string | null, shown: TPropertyType | null): 
  */
 export function readDate(value: unknown): TDateRange | null {
 	if (typeof value === 'string' && DATE.test(value)) {
-		const [start, end, ...more] = value.split('/');
+		const [start = value, end, ...more] = value.split('/');
 		if (end == null) {
 			return { start, end: null };
 		}
