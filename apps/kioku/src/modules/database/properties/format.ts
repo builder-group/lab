@@ -23,8 +23,8 @@ export function isNumberRollup(fn: string | null, shown: TPropertyType | null): 
 }
 
 /**
- * Reads `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM`, a range `start/end` of either, or a range written `{ start, end }`, `null`
- * when the value isn't a date
+ * Reads a date as a row stores it, `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM` or a range `start/end` of either, or as the picker
+ * hands it over, `{ start, end }`, which a row shows until Rust reads it back; `null` when the value isn't a date
  */
 export function readDate(value: unknown): TDateRange | null {
 	if (typeof value === 'string' && DATE.test(value)) {

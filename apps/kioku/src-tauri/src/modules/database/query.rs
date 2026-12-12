@@ -739,35 +739,22 @@ impl Field {
         };
     }
 
-    /// A date's first or last day as `YYYY-MM-DD`, also for ranges in frontmatter, `start/end` or `{ start, end }`
+    /// A date's first or last day as `YYYY-MM-DD`, also of a range, `start/end`
     fn day(&self, end: bool) -> String {
-        let Field::Json {
-            doc,
-            path,
-            kind: Some(Kind::Date),
-            ..
-        } = self
-        else {
-            return format!("substr({}, 1, 10)", self.value());
-        };
-        let (side, text) = if end {
-            let text = format!("json_extract({doc}, {path})");
-            (
-                format!(
-                    "coalesce(json_extract({doc}, {path} || '.end'), json_extract({doc}, {path} || '.start'))"
-                ),
-                // A range's end follows its `/`
-                format!("substr({text}, instr({text}, '/') + 1)"),
+        let value = self.value();
+        if end
+            && matches!(
+                self,
+                Field::Json {
+                    kind: Some(Kind::Date),
+                    ..
+                }
             )
-        } else {
-            (
-                format!("json_extract({doc}, {path} || '.start')"),
-                format!("json_extract({doc}, {path})"),
-            )
-        };
-        return format!(
-            "substr(CASE json_type({doc}, {path}) WHEN 'object' THEN {side} ELSE {text} END, 1, 10)"
-        );
+        {
+            // A range's last day follows its `/`
+            return format!("substr(substr({value}, instr({value}, '/') + 1), 1, 10)");
+        }
+        return format!("substr({value}, 1, 10)");
     }
 
     /// The value to sort and group by: a date's day, a list's first item
@@ -2283,7 +2270,7 @@ mod tests {
     }
 
     #[test]
-    fn a_date_range_matches_by_its_first_and_last_days_in_either_form() {
+    fn a_date_range_matches_by_its_first_and_last_days() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         fs::create_dir_all(root.join(".git")).unwrap();
@@ -2295,7 +2282,7 @@ mod tests {
         .unwrap();
         for (name, when) in [
             ("Alps", "2026-11-23/2026-11-29"),
-            ("Baltic", "{ start: 2026-11-24, end: 2026-11-30T18:00 }"),
+            ("Baltic", "2026-11-24T00:00/2026-11-30T18:00"),
             ("Coast", "2026-11-01T09:00/2026-11-20T18:00"),
             ("Delta", "2026-11-28"),
         ] {

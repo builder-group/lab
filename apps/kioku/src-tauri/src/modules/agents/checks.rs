@@ -387,9 +387,12 @@ fn value_problem(name: &str, kind: &PropertyKind, value: &Value) -> Option<Strin
         PropertyKind::Checkbox if !value.is_boolean() => Some(format!(
             "{name} is a checkbox: write true or false, not {value}."
         )),
-        PropertyKind::Date if dates::from_json(value).is_none() => Some(format!(
+        // A date as a row stores it, or as a picker hands one over, which is written as stored
+        PropertyKind::Date if dates::from_json(value).is_none() && dates::written(value).is_none() => {
+            Some(format!(
             "{name} is a date: write \"2026-12-14\", \"2026-12-14T09:30\", or a range \"2026-12-14/2026-12-16\", not {value}."
-        )),
+            ))
+        }
         PropertyKind::Select(_) | PropertyKind::Status(_) | PropertyKind::MultiSelect(_) => {
             let many = matches!(kind, PropertyKind::MultiSelect(_));
             let Some(values) = strings(value).filter(|_| many || value.is_string()) else {
@@ -590,7 +593,7 @@ mod tests {
         let set = serde_json::json!({
             "Pages": 412,
             "Owned": true,
-            "Read": { "start": "2026-12-14T09:30", "end": "2026-12-16T17:00" },
+            "Read": "2026-12-14T09:30/2026-12-16T17:00",
             "Shelf": "Home",
             "Tags": ["Sci-fi"],
             "Stage": "Reading",

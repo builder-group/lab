@@ -157,11 +157,7 @@ mod tests {
                 "Weeks/23.11 - 29.11 <<.md",
                 "---\nDate: 2026-11-23/2026-11-29\n---\n",
             ),
-            // A range written as a mapping, as before
-            (
-                "Weeks/weekly.md",
-                "---\nDate: { start: 2020-11-30, end: 2020-12-06 }\n---\n",
-            ),
+            ("Weeks/weekly.md", "---\nDate: 2020-11-30/2020-12-06\n---\n"),
             ("Weeks/undated.md", "Long notes\n"),
         ]);
         let weekly = repeat(Period::Week, "Weekly");
@@ -207,7 +203,7 @@ mod tests {
         );
         std::fs::write(
             dir.path().join("Journal/monday.md"),
-            "---\nDate: { start: 2026-11-30, end: 2026-12-06 }\n---\n",
+            "---\nDate: 2026-11-30/2026-12-06\n---\n",
         )
         .unwrap();
         assert_eq!(
