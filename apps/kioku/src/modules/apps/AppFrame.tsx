@@ -36,7 +36,7 @@ export const AppFrame: React.FC<TAppFrameProps> = (props) => {
 		// The app's files changed: a new frame loads them
 		commands
 			.appFrameUrl(workspace.root, app.id, entry)
-			.then((next) => isLive && setMade({ key: urlKey, url: next }))
+			.then((next) => isLive && setMade({ key: urlKey, url: `${next}&scheme=${schemeShown()}` }))
 			.catch((error: unknown) => isLive && setMade({ key: urlKey, error: messageOf(error) }));
 		return () => {
 			isLive = false;
@@ -98,9 +98,12 @@ export const AppFrame: React.FC<TAppFrameProps> = (props) => {
 
 	React.useEffect(() => () => portRef.current?.close(), []);
 
-	// The theme follows the window's; the context, the database and the block's place
+	// The theme follows the window's, the frames' scheme first; the context, the database and the block's place
 	React.useEffect(() => {
-		const observer = new MutationObserver(sendContext);
+		const observer = new MutationObserver(() => {
+			frameRef.current?.contentWindow?.postMessage({ kioku: 'scheme', scheme: schemeShown() }, '*');
+			sendContext();
+		});
 		observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 		return () => observer.disconnect();
 	}, [sendContext]);
@@ -190,6 +193,11 @@ function withTimeout<T>(
 	]);
 }
 
+/** The theme the window shows, which its frames' `color-scheme` follows */
+function schemeShown(): 'light' | 'dark' {
+	return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+}
+
 /** What the page's `kioku.context` holds, with the theme's values as `--kioku-*` variables */
 async function contextOf(env: TFrameEnv): Promise<Record<string, unknown>> {
 	const { workspace, app, instance, database, readOnly, pagePath } = env;
@@ -197,7 +205,6 @@ async function contextOf(env: TFrameEnv): Promise<Record<string, unknown>> {
 		database != null
 			? await commands.readDatabase(workspace.root, database.folder).catch(() => null)
 			: null;
-	const isDark = document.documentElement.classList.contains('dark');
 	return {
 		api: 1,
 		app: { id: app.id, name: app.name, version: app.manifest?.version ?? '' },
@@ -216,7 +223,7 @@ async function contextOf(env: TFrameEnv): Promise<Record<string, unknown>> {
 						}))
 					}
 				: null,
-		theme: isDark ? 'dark' : 'light',
+		theme: schemeShown(),
 		readOnly,
 		today: isoDay(new Date()),
 		tokens: themeTokens()

@@ -44,6 +44,11 @@
 		});
 	}
 
+	// The scheme the shell framed the page with, until the context's theme: the frame stays transparent only while
+	// the page's scheme is its frame's
+	document.documentElement.style.colorScheme =
+		new URLSearchParams(location.search).get('scheme') === 'dark' ? 'dark' : 'light';
+
 	function applyTheme(next) {
 		const root = document.documentElement;
 		root.dataset.theme = next.theme;

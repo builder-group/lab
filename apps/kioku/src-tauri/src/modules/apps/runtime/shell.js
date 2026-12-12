@@ -3,10 +3,16 @@
  * app's page with `sandbox="allow-scripts"`, and the shell's policy allows framing only the app's own files, so the
  * page can't navigate its frame to another site with data in the address. The window hands the shell a MessagePort,
  * which the shell passes on to the page once it has loaded, and again after the page reloads.
+ *
+ * Each frame's `color-scheme` matches the window's theme, `scheme=` in its address and then the window's messages, as
+ * WebKit paints an opaque canvas behind a frame whose page has another scheme than the frame's element.
  */
 (() => {
 	'use strict';
-	const entry = new URLSearchParams(location.search).get('entry') ?? '';
+	const query = new URLSearchParams(location.search);
+	const entry = query.get('entry') ?? '';
+	let scheme = query.get('scheme') === 'dark' ? 'dark' : 'light';
+	document.documentElement.style.colorScheme = scheme;
 	let port = null;
 	let frame = null;
 	let isLoaded = false;
@@ -20,12 +26,15 @@
 
 	window.addEventListener('message', (event) => {
 		const data = event.data;
-		if (
-			event.source !== window.parent ||
-			data == null ||
-			data.kioku !== 'connect' ||
-			event.ports[0] == null
-		) {
+		if (event.source !== window.parent || data == null) {
+			return;
+		}
+		if (data.kioku === 'scheme' && (data.scheme === 'light' || data.scheme === 'dark')) {
+			scheme = data.scheme;
+			document.documentElement.style.colorScheme = scheme;
+			return;
+		}
+		if (data.kioku !== 'connect' || event.ports[0] == null) {
 			return;
 		}
 		port = event.ports[0];
@@ -47,7 +56,8 @@
 			}
 			deliver();
 		});
-		frame.src = entry;
+		// The page takes the scheme first thing, before Kioku's context says the theme
+		frame.src = `${entry}?scheme=${scheme}`;
 		document.body.append(frame);
 	});
 })();
