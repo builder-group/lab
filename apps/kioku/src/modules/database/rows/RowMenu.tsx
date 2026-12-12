@@ -20,11 +20,11 @@ import { PLACE_ICONS } from '@/ui';
 import {
 	openTargetOf,
 	propertyChange,
-	useIsReadOnly,
 	useWorkspace,
 	type TOpenMode,
 	type TOpenPress
 } from '../../workspace';
+import { useIsViewReadOnly } from '../read-only';
 
 /**
  * A row's or a card's menu, opened by right-clicking it or a click on a table row's handle, as Notion's: open it as its
@@ -39,7 +39,7 @@ import {
 export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 	const { target, onClose, onOpen, onTrash, openAs } = props;
 	const workspace = useWorkspace();
-	const isReadOnly = useIsReadOnly();
+	const isReadOnly = useIsViewReadOnly();
 	const paths = target?.paths ?? [];
 	const [first] = paths;
 	const isOne = paths.length === 1 && first != null;
@@ -163,7 +163,7 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 	);
 };
 
-// What is left while nothing can change, see `useIsReadOnly`
+// What is left while nothing can change, see `useIsViewReadOnly`
 const READS = new Set(['open', 'peek', 'new-tab', 'link']);
 
 // Longer than the menu's closing

@@ -23,7 +23,6 @@ import { cn } from '@/lib';
 import {
 	baseName,
 	pageName,
-	useIsReadOnly,
 	useShownTitle,
 	useWorkspace,
 	type TOpenPress,
@@ -32,6 +31,7 @@ import {
 import { isManyValued, type TDatabaseSchema, type TProperty, type TView } from '../../database';
 import { optionColor, optionStyle } from '../../properties/option-colors';
 import { OptionPopover, optionsOf, tellingEdit, type TViews } from '../../properties/PropertyMenu';
+import { useIsViewReadOnly } from '../../read-only';
 import { GroupHeader, groupKey, GroupLabel } from '../../rows/GroupHeader';
 import { isMovableGroup, movedValue } from '../../rows/row-order';
 import { SELECTED_CARD, useCardPick } from '../../rows/row-selection';
@@ -80,7 +80,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		onRowMenu
 	} = props;
 	const workspace = useWorkspace();
-	const isReadOnly = useIsReadOnly();
+	const isReadOnly = useIsViewReadOnly();
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
 	const [caps, setCaps] = React.useState<ReadonlyMap<string, number>>(() => new Map());

@@ -14,14 +14,14 @@ import {
 	moveToTrash,
 	nodeOf,
 	openMode,
-	useIsReadOnly,
 	useWorkspace,
 	type TOpenPagesIn,
 	type TTypedTitle
 } from '../workspace';
 import { DEFAULT_VIEW, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
-import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
+import type { TDatabaseControls } from './properties/PropertyMenu';
+import { useIsViewReadOnly } from './read-only';
 import { LoadMoreRow, NewRow } from './rows/FootRow';
 import { RowSelection, RowSelectionContext, useRowMarquee } from './rows/row-selection';
 import {
@@ -40,6 +40,7 @@ import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
 import { useHeld } from './use-held';
 import type { TShownView } from './views/view-query';
+import { ViewStatus } from './views/ViewStatus';
 
 /**
  * A view's rows in its layout, grouped when the view groups, with "Load more" when the view shows only its first
@@ -55,20 +56,21 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		shown,
 		thisPath = null,
 		controls = null,
-		views = null,
 		search = '',
 		onClearSearch,
 		problems = [],
 		isInPage = false
 	} = props;
 	const { properties, held } = rows;
+	const views = controls?.views ?? null;
 	// The view as Rust works out its layout shows it, and the properties it shows
 	const view = shown?.view ?? DEFAULT_VIEW;
 	const layout = layoutOf(view);
 	const workspace = useWorkspace();
-	const isReadOnly = useIsReadOnly();
+	const isReadOnly = useIsViewReadOnly();
 	const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());
-	const { error, isStale, revision, reload, count, showRows, loadMore } = rows;
+	const { isStale, revision, reload, count, showRows, loadMore } = rows;
+	const error = props.error ?? rows.error;
 	// Edits show at once, until the rows read after their write arrive
 	const [edits, setEdits] = React.useState<TPendingEdit[]>([]);
 	const withValues = React.useMemo(
@@ -112,10 +114,10 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		views == null ? undefined : setOpenMode
 	);
 	const items = React.useMemo(() => rowItems(groups, count, collapsed), [groups, count, collapsed]);
-	// A full-page database's table runs to the window's edge, as Notion's does, so wide tables show more columns.
+	// A table runs past its column to the window's edge, as Notion's does, so wide tables show more columns.
 	// Measured once its rows show, since the content isn't drawn while they load.
 	const contentRef = React.useRef<HTMLDivElement>(null);
-	const breakOut = useBreakOut(contentRef, controls != null && layout.breaksOut && page != null, 0);
+	const breakOut = useBreakOut(contentRef, layout.breaksOut && page != null, 0);
 	// Rows picked by their checkboxes or a cell range, which bulk actions and the row menu act on
 	const [picked, setPicked] = React.useState<ReadonlySet<string>>(NO_ROWS);
 	// A row moved to Trash or away leaves the selection, as Notion's does, so the bar and the checkboxes count only rows
@@ -256,21 +258,9 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		})
 	);
 
-	if (error != null) {
-		return (
-			<p role="alert" className="text-muted py-3 text-sm">
-				Couldn't show these pages: {error}
-			</p>
-		);
-	}
-	if (page == null || shown == null) {
-		// The first query of a big database reads every row into the index. The line shows after a moment, so a quick
-		// read shows nothing.
-		return (
-			<p role="status" aria-busy="true" className="text-subtle animate-delayed-in mt-6 text-sm">
-				Loading pages…
-			</p>
-		);
+	if (error != null || page == null || shown == null) {
+		// The first query of a big database reads every row into the index
+		return <ViewStatus error={error} />;
 	}
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
@@ -366,7 +356,6 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					collapsed={collapsed}
 					thisPath={thisPath}
 					controls={controls}
-					views={views}
 					search={search}
 					isInPage={isInPage}
 					selected={selected}
@@ -404,13 +393,13 @@ interface TDatabaseContentProps {
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	/** What the view shows, as Rust works it out, `null` until it answers, see `useShownView` */
 	shown: TShownView | null;
+	/** Why working out what the view shows failed, which shows in the rows' place */
+	error?: string | null;
 	rows: ReturnType<typeof useViewRows>;
 	/** The page showing the view, which `contains: $this` means */
 	thisPath?: string | null;
-	/** Header menus that change views and properties, on the database's own page */
+	/** What changes the views and the database's properties, `null` while the view is read-only, see `useIsViewReadOnly` */
 	controls?: TDatabaseControls | null;
-	/** The views, for what a board changes in its view, such as hidden groups and a dragged order */
-	views?: TViews | null;
 	/** The words typed in the view's search, which a board queries its cards with too */
 	search?: string;
 	/** Empties the view's search, which a search that finds nothing offers */

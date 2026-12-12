@@ -416,7 +416,7 @@ fn texts(top: &Path, conflict: &Conflict) -> Result<[Option<String>; 3], String>
 // MARK: - Trees
 
 /// The repository's top, where paths in trees start
-fn top_of(root: &Path) -> Result<PathBuf, String> {
+pub fn top_of(root: &Path) -> Result<PathBuf, String> {
     let prefix = workspace::get(root).prefix()?;
     if prefix.is_empty() {
         return Ok(root.to_path_buf());

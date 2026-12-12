@@ -12,13 +12,18 @@
 //!
 //! The repair is part of the merge's tree, so it is in the merge's version, "Synced with another device", and reaches
 //! the other device with it. Paths here start at the checkout's top, as git's trees have them.
+//!
+//! Edits here that no version holds yet are no side of a merge, and a sync that only catches up merges nothing. So once
+//! a sync moved the branch, by a merge or by catching up, `local_edits` points their references at what the versions
+//! brought in moved, as the person's own edits through `pages::apply`.
 
 use crate::environment::git::{self, run_ok};
 use crate::environment::workspace;
 use crate::modules::changes::renames;
 use crate::modules::database::schema::Schemas;
+use crate::modules::pages::apply::{self, Author, Base, Merge, Op};
 use crate::modules::pages::references::{self, Moved};
-use crate::modules::sync::merge::{merge_base, Conflict};
+use crate::modules::sync::merge::{merge_base, top_of, Conflict};
 use kioku_format::names;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -159,6 +164,47 @@ pub fn repairs(
         }
     }
     return Ok(replaced);
+}
+
+/// Points the references in the edits here not in a version yet at what the versions from `from` to `to` moved, where
+/// they name something no longer there, see the module. Run once a sync moved the branch from `from` to `to`, outside
+/// the workspace's lock, which `apply` takes; a file changed again meanwhile keeps the change and isn't repaired.
+pub fn local_edits(root: &Path, from: &str, to: &str) -> Result<(), String> {
+    let top = top_of(root)?;
+    let prefix = workspace::get(root).prefix()?;
+    let moves = side(&top, &prefix, from, to)?.moves;
+    if moves.is_empty() {
+        return Ok(());
+    }
+    let edited: Vec<String> = git::status(root)?
+        .into_iter()
+        .map(|entry| entry.path)
+        .filter(|path| names::is_page(path) || names::is_yaml(path))
+        .collect();
+    if edited.is_empty() {
+        return Ok(());
+    }
+    let files = references::files_of(root)?;
+    let schemas = Schemas::load(root).unwrap_or_default();
+    let moved = Moved::new(moves, files.iter().map(String::as_str), &schemas);
+    let ops: Vec<Op> = edited
+        .into_iter()
+        .filter_map(|path| {
+            let text = std::fs::read_to_string(root.join(&path)).ok()?;
+            let now = references::rewrite_moved(&path, &text, &moved)?;
+            return Some(Op::Write {
+                path,
+                text: now,
+                base: Base::Text(text),
+                merge: Merge::Refuse,
+            });
+        })
+        .collect();
+    if ops.is_empty() {
+        return Ok(());
+    }
+    apply::apply(root, &Author::You, ops).map_err(|error| error.to_string())?;
+    return Ok(());
 }
 
 /// Makes a file one side moved one file in the merge, where git's likeness didn't pair its old and new text, as with

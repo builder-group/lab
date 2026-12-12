@@ -330,7 +330,7 @@ test.describe('filters and sorts', () => {
 		await page.getByRole('checkbox', { name: 'Done' }).click();
 		await page.keyboard.press('Escape');
 		await expect(view.getByRole('button', { name: 'Status: Done' })).toBeVisible();
-		await expect(view.getByLabel('1 page')).toBeVisible();
+		await expect(view.getByLabel('1 of 3 pages')).toBeVisible();
 		const filter = ['filter:', '  - property: Status', '    is: Done'];
 		await expect
 			.poll(() => workspace.read('Books.md'))

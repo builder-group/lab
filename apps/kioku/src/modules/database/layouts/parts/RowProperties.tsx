@@ -1,10 +1,10 @@
 import React from 'react';
 import type { Row } from '@/environment';
 import { cn } from '@/lib';
-import { useIsReadOnly } from '../../../workspace';
 import type { TProperty } from '../../database';
 import { hasValue } from '../../properties/format';
 import { isEditable, PropertyField } from '../../properties/PropertyField';
+import { useIsViewReadOnly } from '../../read-only';
 
 /**
  * A row's shown properties as Notion's cards and lists show them: side by side on a list's line, or stacked on a
@@ -65,7 +65,7 @@ const CardValue: React.FC<{
 }> = (props) => {
 	const { folder, row, property, isStacked, onSetValue } = props;
 	const [isEditing, setIsEditing] = React.useState(false);
-	const isReadOnly = useIsReadOnly();
+	const isReadOnly = useIsViewReadOnly();
 	// A checkbox says nothing without its name, after its box as on Notion's cards; a list's line shows the box
 	const hasName = property.type === 'checkbox' && isStacked;
 	const canEdit = onSetValue != null && !isReadOnly && isEditable(property);

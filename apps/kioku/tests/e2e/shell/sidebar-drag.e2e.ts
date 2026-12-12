@@ -291,14 +291,14 @@ test.describe('sidebar drag', () => {
 		const lisbon = editor(page).getByText('Lisbon', { exact: true });
 		await expect(lisbon).toBeVisible();
 
-		// Its block keeps showing the database, not even for a moment a loading line or that the database is gone,
+		// Its block keeps showing the database, not even for a moment a loading status or that the database is gone,
 		// whose field would take the keys
 		await page.evaluate(() => {
 			new MutationObserver(() => {
 				const text = document.querySelector('[aria-label="Page text"]');
 				if (
 					document.body.textContent?.includes('No database named') === true ||
-					text?.querySelector('.animate-pulse') != null
+					text?.querySelector('[aria-busy="true"]') != null
 				) {
 					document.documentElement.dataset['lost'] = '';
 				}
