@@ -5,7 +5,7 @@ import { toasts, tryOrTell } from '@/components';
 import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
 import { PAGE_TITLE, PageFrame } from '@/ui';
-import { DatabaseBody, useDatabaseSchema } from '../database';
+import { DatabasePageView, useDatabaseSchema } from '../database';
 import type { TLineEditorHandle } from '../editor';
 import { LineText, TitleField } from '../links';
 import {
@@ -100,7 +100,7 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 				>
 					<DatabaseTitle folder={folder} readOnly={isReadOnly} />
 				</PageHeader>
-				<DatabaseBody folder={folder} schema={schema} database={database} />
+				<DatabasePageView folder={folder} schema={schema} database={database} />
 			</PageFrame>
 			{pagePanel}
 		</>

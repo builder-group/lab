@@ -89,7 +89,7 @@ test.describe('the views of a database in a page', () => {
 		await page.getByRole('option', { name: 'Status' }).click();
 		await page.getByRole('checkbox', { name: 'Done' }).click();
 		await page.keyboard.press('Escape');
-		await expect(view.getByLabel('1 page')).toBeVisible();
+		await expect(view.getByLabel('1 of 3 pages')).toBeVisible();
 		await expect
 			.poll(() => workspace.read(yaml))
 			.toContain('      - property: Status\n        is: Done\n');
@@ -99,7 +99,7 @@ test.describe('the views of a database in a page', () => {
 		await view.getByRole('button', { name: 'Open Reading list' }).click();
 		await expect(page.getByRole('button', { name: 'Status: Done' })).toBeVisible();
 		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
-		await expect(view.getByLabel('1 page')).toBeVisible();
+		await expect(view.getByLabel('1 of 3 pages')).toBeVisible();
 
 		await expect(async () => {
 			await page.keyboard.press('Meta+z');

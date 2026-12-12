@@ -3,10 +3,11 @@ import { splitBlockLink, type WorkspaceCx } from '../workspace';
 import type { TDatabaseSchema } from './database';
 import { recallSchema, rememberSchema } from './last-shown';
 import { firstWindow } from './rows/use-view-rows';
-import { rememberRowPage, VIEW_BLOCK_ROWS } from './use-database';
+import { rememberRowPage } from './use-database';
 import { shownView } from './views/shown-view';
 import { viewNamed } from './views/use-views';
-import { rememberShownViews, shownViews, viewRequest } from './views/view-query';
+import { limitOf, PAGE_PLACE, placeRequest, type TViewPlace } from './views/view-place';
+import { rememberShownViews, shownViews } from './views/view-query';
 
 /**
  * Reads the database at `folder` before it shows, such as as the pointer goes down on its sidebar row, or as Database -
@@ -18,7 +19,7 @@ import { rememberShownViews, shownViews, viewRequest } from './views/view-query'
 export function readDatabaseAhead(
 	workspace: WorkspaceCx,
 	folder: string,
-	place: TDatabasePlace = { kind: 'page' }
+	place: TViewPlace = PAGE_PLACE
 ): void {
 	let reading = readsAhead.get(workspace);
 	if (reading == null) {
@@ -58,32 +59,23 @@ export function readLinkAhead(workspace: WorkspaceCx, link: string, from: string
 	);
 }
 
-/** Where a database shows: on its own page, or in a view block in the page `thisPath` */
-export type TDatabasePlace = { kind: 'page' } | { kind: 'block'; thisPath: string };
-
 // The databases being read ahead, by workspace, so a second press doesn't read one again meanwhile
 const readsAhead = new WeakMap<WorkspaceCx, Set<string>>();
 
-async function readAhead(
-	workspace: WorkspaceCx,
-	folder: string,
-	place: TDatabasePlace
-): Promise<void> {
+async function readAhead(workspace: WorkspaceCx, folder: string, place: TViewPlace): Promise<void> {
 	const schema: TDatabaseSchema = await commands.readDatabase(workspace.root, folder);
 	// A read of the page's own that landed meanwhile is as new
 	if (recallSchema(workspace, folder) == null) {
 		rememberSchema(workspace, folder, schema);
 	}
-	// The view and the rows as the page's `DatabaseBody` or the block's `DatabaseBlock` ask for them first
+	// The view and the rows as `PlacedView` asks for them first
 	const { view } = viewNamed(schema.views, shownView(workspace.root, folder));
-	const thisPath = place.kind === 'block' ? place.thisPath : null;
-	const requests = [viewRequest(folder, schema, { kind: 'shown', view }, thisPath)];
+	const requests = [placeRequest(place, folder, schema, view)];
 	const [shown] = await shownViews(requests);
 	if (shown == null) {
 		return;
 	}
 	rememberShownViews(workspace, requests, [shown]);
-	const cap = view.limit ?? (place.kind === 'block' ? VIEW_BLOCK_ROWS : null);
-	const query = { ...shown.query, ...firstWindow(shown.view, cap) };
+	const query = { ...shown.query, ...firstWindow(shown.view, limitOf(place, view)) };
 	rememberRowPage(workspace, query, await commands.queryRows(workspace.root, query));
 }
