@@ -17,8 +17,8 @@ const manager = ToastPrimitive.createToastManager();
  * Shows toasts from anywhere, also outside React: `toasts.add({ title, type: 'success', actionProps: { children:
  * 'Undo', onClick } })`. `type` picks the icon: success, error, warning, loading or none for information, and with the
  * action how long it stays, `timeOf`, which no caller sets. One with the `id` of a toast that shows takes its place.
- * Its × is on its top left corner, and around it a ring runs down the time it has left; a toast that stays has no
- * ring.
+ * Its × is on its top left corner, and around it a ring runs down the time it has left over a faint track; a toast
+ * that stays has no ring.
  * Several stack as macOS's notifications do: one shows, the others sit exactly behind it, counted by a `+N` on its
  * top-right corner, and spread into a list while the pointer is over the stack. No card peeks out above the front one,
  * as a web toast stack's does.
@@ -172,6 +172,15 @@ const ToastClose: React.FC<{ toast: ToastPrimitive.Root.ToastObject }> = (props)
 				<XIcon className="size-icon-xs" />
 				{time != null ? (
 					<svg aria-hidden viewBox="0 0 20 20" className="absolute inset-0 size-full -rotate-90">
+						{/* The track the time runs down over, so the × keeps its edge where the time is gone */}
+						<circle
+							cx="10"
+							cy="10"
+							r="9.25"
+							fill="none"
+							strokeWidth="1.5"
+							className="stroke-separator-strong"
+						/>
 						<circle
 							cx="10"
 							cy="10"
