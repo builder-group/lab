@@ -443,7 +443,7 @@ moment  = day , [ "T" , hour , ":" , minute ] ;
 day     = digit , digit , digit , digit , "-" , digit , digit , "-" , digit , digit ;
 ```
 
-- A mention is a day, `@2026-12-02`, a day and time, `@2026-12-02T09:30`, or a range, `@2026-11-23/2026-11-29`, whose ends MAY have times. The hour is 00 to 23 and the minute 00 to 59, and a day that doesn't exist, such as `@2026-02-30`, is text. A time has no time zone: it is what a clock shows where the page is read.
+- A mention is a day, `@2026-12-02`, a day and time, `@2026-12-02T09:30`, or a range, `@2026-11-23/2026-11-29`, whose ends MAY have times. The hour is 00 to 23 and the minute 00 to 59, and a day that doesn't exist, such as `@2026-02-30`, is text. A time has no time zone: it is what a clock shows where the page is read. A time zone after a time, `Z`, `+01:00` or `-05:00`, is reserved (COMPATIBILITY, section 6).
 - The `@` starts a word: after a letter or digit of any script, `_`, `@`, `.`, `/`, `-` or `\` it is text. The mention ends a word: followed by a letter or digit, `_`, `/`, `-`, a `.` and a letter or digit, or a `:` after a time or before a digit, it is text. So `me@2026-12-02.com` is an email address, and `@2026-12-02: bring the plan` is a mention.
 - A reader shows a mention as a date in its own words, such as "Today" or "Dec 2, 2026", so the file stays the same while the words follow the calendar. A mention has no label.
 - In a database's template, `@{{date}}` is a mention of the day a page is made for.
@@ -455,6 +455,8 @@ Booked for @2026-12-09, from @2026-12-09T09:30 to @2026-12-11.
 
 Kickoff @2026-12-02: bring the plan.
 ```
+
+Tree: `paragraph [text, mention, text, mention, text, mention, text], paragraph [text, mention, text]`
 
 <a id="read-date-mention-text"></a>
 

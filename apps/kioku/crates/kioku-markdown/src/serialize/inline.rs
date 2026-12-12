@@ -787,7 +787,11 @@ impl<'d> Writer<'d> {
                 }
                 self.push(&mention);
                 if let Some(after) = at.after {
-                    if !is_whole(&format!("{mention}{after}"), None) {
+                    // A letter, `+` or `-` may start a time zone, which is reserved
+                    if after.is_alphanumeric()
+                        || after == '+'
+                        || !is_whole(&format!("{mention}{after}"), None)
+                    {
                         self.push(" ");
                     }
                 }

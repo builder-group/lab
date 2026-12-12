@@ -1,6 +1,8 @@
 //! Date mentions, `@` and an ISO 8601 day: `@2026-12-02`, `@2026-12-02T09:30`, or a range
 //! `@2026-11-23/2026-11-29` whose ends may have times. A template's `@{{date}}` is a mention too. The `@` must
-//! start a word, and the mention must end one, so `me@2026-12-02.com` stays text, as do days that don't exist.
+//! start a word, and the mention must end one, so `me@2026-12-02.com` stays text, as do days that don't exist. A time
+//! zone after a time, `Z`, `+01:00` or `-05:00`, is reserved: the mention ends at its time, read as local, and the zone
+//! is text after it.
 
 /// The template variable a mention can hold instead of a day, `@{{date}}`: the day a page is made from the template
 pub const TEMPLATE_TODAY: &str = "{{date}}";
@@ -34,7 +36,7 @@ pub(crate) fn mention_at(text: &str, at: usize, before: Option<char>) -> Option<
     }
     let rest = text.get(at + 1..)?;
     if let Some(after) = rest.strip_prefix(TEMPLATE_TODAY) {
-        return ends_word(after).then(|| Mention {
+        return ends_word(after, false).then(|| Mention {
             len: 1 + TEMPLATE_TODAY.len(),
             value: TEMPLATE_TODAY.to_string(),
             start: None,
@@ -43,13 +45,15 @@ pub(crate) fn mention_at(text: &str, at: usize, before: Option<char>) -> Option<
     }
     let first = day(rest)?;
     let mut len = first;
+    let mut last = first;
     let mut end = None;
     if rest.as_bytes().get(first) == Some(&b'/') {
         let second = day(&rest[first + 1..])?;
         end = Some(rest[first + 1..first + 1 + second].to_string());
         len = first + 1 + second;
+        last = second;
     }
-    ends_word(&rest[len..]).then(|| Mention {
+    ends_word(&rest[len..], last == TIMED_LEN).then(|| Mention {
         len: 1 + len,
         value: rest[..len].to_string(),
         start: Some(rest[..first].to_string()),
@@ -57,19 +61,44 @@ pub(crate) fn mention_at(text: &str, at: usize, before: Option<char>) -> Option<
     })
 }
 
-/// Nothing after the mention that would continue a word, a path or a time: not a letter, digit, `_`, `/`, `:`
-/// or `-`, and not `.` followed by a letter or digit
-fn ends_word(after: &str) -> bool {
+/// Nothing after the mention that would continue a word, a path or a time: not a letter, digit, `_`, `/` or `-`,
+/// not `.` followed by a letter or digit, and not `:` after a time or before a digit. A time zone after a time ends
+/// the mention as what follows the zone would.
+fn ends_word(after: &str, after_time: bool) -> bool {
+    if let Some(zone) = zone(after).filter(|_| after_time) {
+        return ends_word(&after[zone..], false);
+    }
     let mut chars = after.chars();
     match chars.next() {
         None => true,
-        Some(c) if c.is_alphanumeric() || matches!(c, '_' | '/' | ':' | '-') => false,
+        Some(':') => !after_time && !chars.next().is_some_and(|c| c.is_ascii_digit()),
+        Some(c) if c.is_alphanumeric() || matches!(c, '_' | '/' | '-') => false,
         Some('.') => !chars
             .next()
             .is_some_and(|c| c.is_alphanumeric() || c == '_'),
         Some(_) => true,
     }
 }
+
+/// The length of a time zone at the start of `text`: `Z`, or `+` or `-` and `HH:MM`
+fn zone(text: &str) -> Option<usize> {
+    let b = text.as_bytes();
+    let is_offset = |b: &[u8]| {
+        b.len() >= 6
+            && matches!(b[0], b'+' | b'-')
+            && b[1..3].iter().all(u8::is_ascii_digit)
+            && b[3] == b':'
+            && b[4..6].iter().all(u8::is_ascii_digit)
+    };
+    match b.first()? {
+        b'Z' => Some(1),
+        _ if is_offset(b) => Some(6),
+        _ => None,
+    }
+}
+
+/// The length of `YYYY-MM-DDTHH:MM`
+const TIMED_LEN: usize = 16;
 
 /// The length of `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM` at the start of `text`, when it names a real day and time
 fn day(text: &str) -> Option<usize> {
@@ -94,7 +123,7 @@ fn day(text: &str) -> Option<usize> {
         let minute = digits(14..16);
         if let (Some(hour), Some(minute), Some(b':')) = (hour, minute, b.get(13)) {
             if hour < 24 && minute < 60 {
-                return Some(16);
+                return Some(TIMED_LEN);
             }
         }
         return None;
@@ -137,6 +166,15 @@ mod tests {
             Some("2028-02-29")
         );
         assert_eq!(value("@{{date}}", Some('(')).as_deref(), Some("{{date}}"));
+        // A `:` ends a mention of a day, unless a digit follows
+        assert_eq!(
+            value("@2026-12-02: bring the plan", None).as_deref(),
+            Some("2026-12-02")
+        );
+        // A time zone is reserved: the mention ends at its time
+        for zoned in ["@2026-12-02T09:30Z", "@2026-12-02T09:30+01:00", "@2026-12-02T09:30-05:00."] {
+            assert_eq!(value(zoned, None).as_deref(), Some("2026-12-02T09:30"), "{zoned}");
+        }
         let range = mention_at("@2026-11-23T08:00/2026-11-29", 0, None).unwrap();
         assert_eq!(range.start.as_deref(), Some("2026-11-23T08:00"));
         assert_eq!(range.end.as_deref(), Some("2026-11-29"));
@@ -154,7 +192,11 @@ mod tests {
             ("@2026-12-02T09", None),
             ("@2026-12-02x", None),
             ("@2026-12-02/2026", None),
-            ("@2026-12-02:", None),
+            ("@2026-12-02:30", None),
+            ("@2026-12-02T09:30:15", None),
+            ("@2026-12-02T09:30Zulu", None),
+            ("@2026-12-02T09:30-05", None),
+            ("@2026-12-02Z", None),
         ] {
             assert_eq!(value(text, before), None, "{text:?} after {before:?}");
         }

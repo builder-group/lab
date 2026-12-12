@@ -141,6 +141,7 @@ Kioku's own forms as people, agents and other Markdown tools write them loosely.
 - **Unclosed blocks.** A container that is never closed runs to the end of its parent. A code block, HTML block, block comment or block equation inside a container ends at the first line that closes a container around it, as the body spec's section 9.3 says.
 - **Attributes.** Single-quoted values and any spacing inside the braces.
 - **Ids,** reserved: Pandoc's `{#id}` in attributes is kept, not shown, and means nothing yet. It isn't an anchor.
+- **Time zones,** reserved: `Z`, or `+` or `-` and `HH:MM`, right after a mention's time, as in `@2026-12-02T09:30-05:00`. The mention ends at its time, which reads as local, and the zone is text after it; a zone after a range's first end makes the range text. A writer puts a space between a mention and text after it starting with `+`, `-` or a letter. A later version may read the zone as the time's.
 
 <a id="read-container-tight"></a>
 

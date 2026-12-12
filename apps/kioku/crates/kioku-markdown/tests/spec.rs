@@ -1,7 +1,7 @@
 //! The page body's examples, taken from `SPEC.md`, `COMPATIBILITY.md` and `README.md` by their anchors:
 //!
 //! - `ex-…` is canonical text: it reads back byte for byte kept, written out with origins, and written from its
-//!   tree alone as a writer writes new blocks
+//!   tree alone as a writer writes new blocks. With a `Tree:` line it also reads as that tree, as `read-…` does.
 //! - `read-…` reads as the tree its `Tree:` line states, at the detail the line gives. When the text after it says
 //!   "A writer writes it as", the `ex-…` that follows is what writing its tree gives.
 //!
@@ -90,22 +90,15 @@ fn examples_in(spec: &str) -> Vec<Example> {
             tree: None,
             after: String::new(),
         });
-        // The tree line of a `read-` example follows its block
+        // An example's tree line follows its block
         if let Some(tree) = lines[k + 1..]
             .iter()
             .take_while(|l| !l.starts_with("<a id="))
             .find_map(|l| l.strip_prefix("Tree: "))
         {
-            if id.starts_with("read-") {
-                out.last_mut().unwrap().tree = Some(tree.to_string());
-            }
+            out.last_mut().unwrap().tree = Some(tree.to_string());
         }
         i = k + 1;
-    }
-    for example in &mut out {
-        if !example.id.starts_with("read-") {
-            example.tree = None;
-        }
     }
     out
 }
