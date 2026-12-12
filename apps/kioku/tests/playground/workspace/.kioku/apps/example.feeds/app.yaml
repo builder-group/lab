@@ -1,0 +1,55 @@
+id: example.feeds
+name: Feeds
+version: 1.0.0
+description: Pulls the RSS and Atom feeds you follow into a reading list, and shows the latest items on a page.
+icon: icon.svg
+author: Kioku
+api: 1
+databases:
+  items:
+    label: Reading list
+    description: One row per item a feed published, found again by its link.
+    properties:
+      Link: url
+      Source: text
+      Published: date
+      Read: checkbox
+jobs:
+  - name: pull
+    label: Pull feeds
+    description: adds each feed's new items to the reading list, and updates those it already has
+    entry: pull.js
+    database: items
+    schedule: 1h
+    manual: true
+    settings:
+      feeds:
+        type: text
+        label: Feeds
+        description: The feeds' addresses, separated by spaces. Each one's site needs a network permission.
+        default: https://blog.rust-lang.org/feed.xml https://hnrss.org/frontpage
+blocks:
+  - name: latest
+    label: Latest from feeds
+    description: The newest items of the reading list, unread first; a click opens one.
+    icon: rss
+    keywords: [feeds, rss, atom, reading, news]
+    entry: latest.html
+    database: items
+    height: 200
+    examples:
+      - "```example.feeds.latest@1\ndatabase: reading-list\n```\n"
+    settings:
+      count:
+        type: number
+        label: Items
+        description: How many items it lists.
+        default: 8
+permissions:
+  - database: items
+    can: [read, update, create]
+    reason: Adds the items it pulls to the reading list, and lists the newest on a page.
+  - network: https://blog.rust-lang.org
+    reason: Pulls the Rust blog's feed.
+  - network: https://hnrss.org
+    reason: Pulls Hacker News' front page feed.

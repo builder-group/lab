@@ -321,6 +321,10 @@ pub struct AppFile {
     blocks: Vec<AppBlockEntry>,
     #[serde(default)]
     views: Vec<AppViewEntry>,
+    #[serde(default)]
+    jobs: Vec<AppJobEntry>,
+    #[serde(default)]
+    secrets: Vec<AppSecretEntry>,
     /// What it may do, each with a reason the person reads before allowing it
     #[serde(default)]
     permissions: Vec<AppPermission>,
@@ -445,6 +449,51 @@ struct AppViewEntry {
     database: String,
     /// Its fields in View settings › Layout, by the key of the view's `settings:` each is kept under
     settings: Option<BTreeMap<String, AppSettingEntry>>,
+}
+
+/// Code the app runs in the background while Kioku is open, each a permission of its own; at least one trigger
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct AppJobEntry {
+    #[schemars(regex(pattern = r"^[a-z0-9-]+$"))]
+    name: String,
+    /// What a person calls it
+    label: String,
+    /// What it does, which its permission line ends with, such as "adds each feed's new items to the reading list"
+    description: Option<String>,
+    /// The module it runs, `.js` or `.mjs`, relative to the app's folder, whose default export is the job
+    #[schemars(regex(pattern = r"\.m?js$"))]
+    entry: String,
+    /// The database key it works with, see `databases`
+    database: Option<String>,
+    /// The database keys it works with, for a job of several
+    databases: Option<Vec<String>>,
+    /// Runs it this often while Kioku is open, `30m`, `1h` or `1d`, from 15 minutes to 7 days
+    #[schemars(regex(pattern = r"^[0-9]+[mhd]$"))]
+    schedule: Option<String>,
+    /// Runs it a short while after this database changes, by its key, never for the app's own writes
+    change: Option<String>,
+    /// Runs it when the person, or an agent, asks
+    manual: Option<bool>,
+    /// Its settings, as a block's
+    settings: Option<BTreeMap<String, AppSettingEntry>>,
+}
+
+/// A value the app needs but never holds, such as an API token, which Kioku puts into requests to its origin
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct AppSecretEntry {
+    /// How a request names it, `{{secret.<name>}}`
+    #[schemars(regex(pattern = r"^[A-Z][A-Z0-9_]*$"))]
+    name: String,
+    /// What a person calls it
+    label: String,
+    /// Where a person gets one, an `https:` address
+    help: Option<String>,
+    /// The origin it is sent to, which a `network` permission declares
+    origin: String,
+    /// Whether the app's blocks and jobs wait for it, `true` without it
+    required: Option<bool>,
 }
 
 /// A permission: a database's rows, or a web origin

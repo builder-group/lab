@@ -1591,9 +1591,9 @@ pub fn parse_schedule(text: &str) -> Option<u32> {
 /// A schedule's minutes as a person reads them, "every hour", "every 30 minutes", "every 2 days"
 #[must_use]
 pub fn schedule_words(minutes: u32) -> String {
-    let (count, one, many) = if minutes % (24 * 60) == 0 {
+    let (count, one, many) = if minutes.is_multiple_of(24 * 60) {
         (minutes / (24 * 60), "day", "days")
-    } else if minutes % 60 == 0 {
+    } else if minutes.is_multiple_of(60) {
         (minutes / 60, "hour", "hours")
     } else {
         (minutes, "minute", "minutes")

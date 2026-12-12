@@ -1,0 +1,25 @@
+id: example.repeat
+name: Repeat
+version: 1.0.0
+description: Makes the next task when you mark a repeating task done, due one day, week, month or year later.
+icon: icon.svg
+author: Kioku
+api: 1
+databases:
+  tasks:
+    label: Tasks
+    description: Tasks with a due date, a checkbox for done, and how often each repeats.
+    properties:
+      Due: date
+      Done: checkbox
+      Repeat: select
+jobs:
+  - name: next
+    label: Make the next task
+    description: makes the next task of each repeating task you mark done
+    entry: next.js
+    change: tasks
+permissions:
+  - database: tasks
+    can: [read, update, create]
+    reason: Reads the tasks you mark done, makes the next of each that repeats, and takes Repeat off the one done.

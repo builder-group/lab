@@ -59,6 +59,24 @@ databases:
 habits: [Workout, Read]
 ```
 
+## Feeds
+
+The newest items of the reading list its Pull feeds job keeps, every hour while Kioku is open. Connect a database, or make one from the app's template, then set up the job on the app's page in Settings › Apps.
+
+```example.feeds.latest@1
+```
+
+## GitHub
+
+Your open pull requests. It asks for a token on the app's page, which stays on this device.
+
+```example.github.pulls@1
+```
+
+## Repeat
+
+Repeat has no block: once allowed and connected to a tasks database on its page, it makes the next task when you check a repeating one done.
+
 ## A block of a missing app
 
 ```example.tasks.board@1

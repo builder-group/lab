@@ -2,6 +2,7 @@ import React from 'react';
 import { Avatar, avatarTile, Tooltip, type TAvatarSize, type TIcon } from '@/components';
 import { cn } from '@/lib';
 import { ClaudeIcon, CursorIcon, GithubIcon, NotionIcon, OpenAIIcon, OutsideEditIcon } from '@/ui';
+import { AppMark, useAppNamed } from '../apps';
 import {
 	agentBrand,
 	agentHue,
@@ -16,6 +17,7 @@ import {
  * - a person, you included, is the tile with the initials of their name
  * - an agent is its product's logo, smaller, on the same tile, Claude's in its orange; an agent Kioku has no logo for
  *   shows its two letters on its own hue
+ * - an app of the workspace, credited as an agent is, is its own icon, as Settings › Apps shows it
  * - Notion, for an import, is its logo on the tile, and a change made outside Kioku a quiet glyph on it
  *
  * `row` is 16px, for History, Changes and the background-work card; `panel` 20px, for the page panel's history;
@@ -74,34 +76,47 @@ const Mark: React.FC<{ author: TAuthor; size: TActorSize; className?: string }> 
 					<NotionIcon className={LOGO} />
 				</LogoTile>
 			);
-		case 'agent': {
-			const brand = agentBrand(author.name);
-			if (brand != null) {
-				const Icon = BRANDS[brand];
-				return (
-					<LogoTile label={author.name} brand={brand} size={size} className={className}>
-						<Icon className={LOGO} />
-					</LogoTile>
-				);
-			}
-			return (
-				<span
-					role="img"
-					aria-label={author.name}
-					style={{ '--agent-hue': agentHue(author.name) } as React.CSSProperties}
-					className={cn(
-						avatarTile(AVATAR_SIZE[size]),
-						'agent-avatar relative flex shrink-0 items-center justify-center font-semibold select-none',
-						className
-					)}
-				>
-					{agentInitials(author.name)}
-				</span>
-			);
-		}
+		case 'agent':
+			return <AgentMark name={author.name} size={size} className={className} />;
 		default:
 			return null;
 	}
+};
+
+/** An agent's logo or letters, or the icon of the app of that name */
+const AgentMark: React.FC<{ name: string; size: TActorSize; className?: string }> = (props) => {
+	const { name, size, className } = props;
+	const app = useAppNamed(name);
+	if (app != null) {
+		return (
+			<span role="img" aria-label={name} data-app-credit={app.id} className="flex shrink-0">
+				<AppMark app={app} size={AVATAR_SIZE[size]} className={className} />
+			</span>
+		);
+	}
+	const brand = agentBrand(name);
+	if (brand != null) {
+		const Icon = BRANDS[brand];
+		return (
+			<LogoTile label={name} brand={brand} size={size} className={className}>
+				<Icon className={LOGO} />
+			</LogoTile>
+		);
+	}
+	return (
+		<span
+			role="img"
+			aria-label={name}
+			style={{ '--agent-hue': agentHue(name) } as React.CSSProperties}
+			className={cn(
+				avatarTile(AVATAR_SIZE[size]),
+				'agent-avatar relative flex shrink-0 items-center justify-center font-semibold select-none',
+				className
+			)}
+		>
+			{agentInitials(name)}
+		</span>
+	);
 };
 
 /** The initials of a name on its tile */
@@ -155,13 +170,18 @@ const BRANDS: Record<TAgentBrand, TIcon> = {
 	github: GithubIcon
 };
 
-/** "Claude Code" and, when known, "Session 3f2a9c1e" */
+// The session an app's writes are credited under, `app:<id>`, see Rust's `pages::app_writes`
+const APP_SESSION = 'app:';
+
+/** "Claude Code" and, when known, "Session 3f2a9c1e", or "App" for an app's writes */
 const AgentTooltip: React.FC<{ name: string; session: string | undefined }> = (props) => {
 	const { name, session } = props;
 	return (
 		<span className="flex flex-col">
 			<span>{name}</span>
-			{session != null && session !== '' ? (
+			{session?.startsWith(APP_SESSION) === true ? (
+				<span className="text-subtle font-normal">App</span>
+			) : session != null && session !== '' ? (
 				<span className="text-subtle font-normal">Session {session.slice(0, 8)}</span>
 			) : null}
 		</span>

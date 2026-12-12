@@ -280,8 +280,11 @@ fn settings_of(
     return setting_values(&job.settings, &Value::Object(record.settings.clone()), &has);
 }
 
-/// The files each app last wrote, by workspace and app, with a hash of their bytes then
-static OWN: LazyLock<Mutex<HashMap<(PathBuf, String), HashMap<String, String>>>> =
+/// The files an app last wrote, by path, with a hash of their bytes then
+type OwnFiles = HashMap<String, String>;
+
+/// Each app's own writes, by workspace and app
+static OWN: LazyLock<Mutex<HashMap<(PathBuf, String), OwnFiles>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
 /// Keeps that the app `id` wrote the file `path` as it is now, which a change of its database then doesn't run its jobs
@@ -870,13 +873,16 @@ mod tests {
             Some(vec!["Feeds".to_string()])
         );
         // Its own writes don't run its change job; the person's edit of the row does
-        assert!(for_change(root, &[first.id.clone()]).is_empty());
+        assert!(for_change(root, std::slice::from_ref(&first.id)).is_empty());
         fs::write(
             root.join(&first.id),
             "---\ntitle: A\nLink: https://example.com/c\n---\n",
         )
         .unwrap();
-        assert_eq!(for_change(root, &[first.id.clone()])[0].job, "tidy");
+        assert_eq!(
+            for_change(root, std::slice::from_ref(&first.id))[0].job,
+            "tidy"
+        );
         finish(root, &run, 0, None, None).unwrap();
         let last = super::super::info(root, "example.feeds").unwrap().jobs[0]
             .last

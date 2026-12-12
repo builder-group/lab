@@ -1,6 +1,7 @@
-import type { FrameLocator, Locator, Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
 	block,
+	changesList,
 	editor,
 	expect,
 	openDatabase,
@@ -10,6 +11,7 @@ import {
 	toasts,
 	type TWorkspace
 } from '../test';
+import { appFrame, appPage, openApps } from './support';
 
 /*
  * Apps in a workspace, from the playground's `.kioku/apps/`: their blocks on a page and their layouts in a view, each
@@ -31,19 +33,9 @@ const HEATMAP = [
 	''
 ].join('\n');
 
-/** The app's page inside the frame Kioku shows it in, the shell's frame around it; the `nth` of its kind on the page */
-function appFrame(page: Page, title: string, nth = 0): FrameLocator {
-	return page.locator(`iframe[title="${title}"]`).nth(nth).contentFrame().frameLocator('iframe');
-}
-
 /** A block or view of `app` waiting for the person's OK in its place */
 function waiting(page: Page, app: string): Locator {
 	return page.getByRole('group', { name: `${app} waits` });
-}
-
-/** The app's page in Settings › Apps, by its header */
-function appPage(page: Page, id: string): Locator {
-	return page.locator(`[data-app-page="${id}"]`);
 }
 
 /**
@@ -57,15 +49,6 @@ async function allow(page: Page, app: string): Promise<void> {
 	await expect(page.locator('[data-app-state="on"]')).toBeVisible();
 	await sidebarTab(page, 'Pages').click();
 	await expect(cards).toHaveCount(0);
-}
-
-/** Opens the app list, Workspace settings › Apps */
-async function openApps(page: Page): Promise<void> {
-	await sidebarTab(page, 'Workspace settings').click();
-	await page
-		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Apps' })
-		.click();
 }
 
 /** Opens the block's Settings from its block menu, the block selected by ↓ from the line `before` it */
@@ -296,7 +279,7 @@ test.describe('apps', () => {
 		await expect(changed.getByRole('treeitem', { name: /^app\.yaml .*Deleted$/ })).toBeVisible();
 	});
 
-	test("should show a habit's days and check the day clicked, through the database's own writes", async ({
+	test("should show a habit's days and check the day clicked, each write credited to the app in Changes", async ({
 		page,
 		playground
 	}) => {
@@ -306,7 +289,7 @@ test.describe('apps', () => {
 		await expect(app.getByRole('button', { name: '2026-09-07: done' })).toBeVisible();
 		await expect(app.getByRole('button', { name: '2026-09-08: not done' })).toBeVisible();
 
-		// A day with a row: its checkbox, written as the person's own edit would be
+		// A day with a row: its checkbox, through the one write pipeline, as the app's write
 		await app.getByRole('button', { name: '2026-09-08: not done' }).click();
 		await expect
 			.poll(() => playground.read('daily-tracking/2026-09-08.md'))
@@ -320,6 +303,13 @@ test.describe('apps', () => {
 					: ''
 			)
 			.toMatch(/Date: 2026-09-06[\s\S]*Workout: true/);
+
+		// Both writes are the app's, not the person's: Changes credits each to Habits with its icon, as an agent's. The
+		// app's frame has the keys, so Versions opens from its tab.
+		await sidebarTab(page, 'Versions').click();
+		const credited = changesList(page).locator('[data-app-credit="example.habits"]');
+		await expect(credited).toHaveCount(2);
+		await expect(credited.first()).toHaveAccessibleName('Habits');
 	});
 
 	test("should keep an app block's YAML out of sight until Edit YAML opens it under the block, which Undo takes back", async ({

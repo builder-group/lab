@@ -59,6 +59,8 @@ permissions:
 - `views:` adds a layout to a database's views: `name`, `label`, `entry`, the `database` shape and its own `settings:`, which show under View settings › Layout and are kept in the view's `settings:` in database.yaml. The person picks it from the view's `+` menu beside Table and Board. To add one yourself, add a view with `type: <app id>.<name>`, such as `type: acme.reading-log.month`, to the database's database.yaml with `edit_page`, after its own views, since the first view is the one the database opens with. Its page gets the view's rows: the view's filters and sorts apply before the query's own.
 - `permissions:` lists everything the app may do, each with a `reason` the person reads before allowing it. `database: <key>` with `can:` some of `read`, `update`, `create`; `network: https://api.example.com`, an HTTPS origin, or `https://*.example.com`. Ask for only what you use: widening the permissions asks the person again.
 - The app's `icon:` is one emoji, such as `📚`, or the path of a square PNG, SVG or WebP image in the app's folder, such as `icon.svg`, at most 256 KB. The person sees it in Settings › Apps, beside the app's blocks in the `/` menu and in a block waiting for their OK; without one, Kioku draws the name's first letter. `check_app` says when the image is missing, too large or not square.
+- `jobs:` adds code that runs in the background while Kioku is open, never while it is closed: `name`, `label`, a `description` that finishes its permission line ("adds each feed's new items to the reading list"), an `entry` module, its `database:` or `databases:`, its `settings:`, and at least one trigger: `schedule: 1h` (`30m`, `1h`, `1d`; 15 minutes to 7 days), `change: <database key>`, which runs it a short while after that database changes but never for its own writes, and `manual: true`, Run now on the app's page and your `run_app_job`. Each job is a permission line of its own, so adding one asks the person again. The person connects its database and sets its settings on the app's page.
+- `secrets:` names what the app needs but must never hold, such as an API token: `name` (`GITHUB_TOKEN`), `label`, a `help` URL where the person gets one, and the `origin` it is sent to, which a `network` permission declares. The person pastes it on the app's page; it stays on their device. Name it in a request, never ask for its value: `kioku.fetch(url, { headers: { Authorization: 'Bearer {{secret.GITHUB_TOKEN}}' } })`, and Kioku puts it in on the way to that origin only.
 - A block's or view's own `icon:` is a name from Kioku's block icons, such as `calendar`, `sun`, `star`, `heart`, `globe`, `clock`, `layout-grid` or `shapes`, which shows where the app has no icon of its own.
 
 ## A block's data
@@ -120,8 +122,35 @@ await draw();
 - `kioku.on('changed')` says the block's data or settings, or the database's rows, changed elsewhere, such as by the person or an agent: read again what you show. `kioku.on('context')` says the theme or the connected database changed.
 - A query's `filter` is a view's: `{ property, op, value }`, with `in_group` for a status's group (`todo`, `doing`, `done`), `within` for a span from today (`today`, `this_week`, `past_7_days`), `between` for two days, and `{ any: [...] }` or `{ all: [...] }` of them. A status property in `kioku.context.database.properties` has `groups`, its options by group, so an app tells done tasks without knowing their names.
 - `kioku.rows.get(id)` reads one row as it is now, such as before adding to a number it holds.
+- `kioku.rows.upsert({ key: 'Link', values: { Link: url, Read: false }, title })` sets the values of the row whose `Link` is that url, or makes it, so a sync keeps one row per item. It needs `update` and `create`.
+- Every write to rows is credited to your app in Changes and History, where the person reviews and discards it, as an agent's edit; it is no step of the person's Undo.
 - A row's id is its page; `kioku.open(id)` shows it in the side peek. A date reads and writes as `"2026-12-11"`, a checkbox as `true` or `false`.
 - `kioku.context.today` is today in the person's time zone, and `kioku.context.readOnly` says writes are refused, such as in a review.
+
+## A job
+
+A job's entry is a module whose default export is the job. Kioku calls it with `kioku` in a hidden page, the same API but `block` and `open`, and the line it returns shows as the run's result on the app's page; a throw fails the run. A run has 30 seconds, 50 requests and 1,000 rows written, and three failures in a row turn the job off, so let a run do what fits and leave the rest to the next.
+
+```js
+/** @type {KJob} */
+export default async function pull(kioku) {
+  const { value: settings } = await kioku.settings();
+  const answer = await kioku.fetch(settings.feed);
+  if (!answer.ok) throw new Error(answer.message);
+  let added = 0;
+  for (const item of itemsOf(answer.value.text)) {
+    const written = await kioku.rows.upsert({
+      key: 'Link',
+      values: { Link: item.link },
+      title: item.title
+    });
+    if (written.ok && written.value.created) added += 1;
+  }
+  return `Added ${added} new items.`;
+}
+```
+
+`app_jobs` says how each job stands on the person's device, and `run_app_job` asks Kioku to run a manual one within a minute while it is open; read its result with `app_jobs` and its logs with `app_logs`.
 
 ## Looking like Kioku
 

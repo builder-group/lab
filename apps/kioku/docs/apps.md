@@ -1,11 +1,11 @@
 # Apps
 
-An app adds blocks to pages and layouts to databases' views: a habit heatmap on a page, a Year view beside a daily log's table. It lives in the workspace as a folder of plain files, `.kioku/apps/<owner.name>/`, so it travels with the workspace, shows in Changes and goes back with a version like a page. What a person allows an app stays on their device. The format is the workspace spec's [section 12](../crates/kioku-format/SPEC.md#12-apps), the manifest's schema `crates/kioku-format/schemas/app.json`, and the choices behind the design are in [apps as sandboxed pages](decisions/apps.md).
+An app adds blocks to pages, layouts to databases' views and jobs that run in the background: a habit heatmap on a page, a Year view beside a daily log's table, a feed pulled into a reading list every hour. It lives in the workspace as a folder of plain files, `.kioku/apps/<owner.name>/`, so it travels with the workspace, shows in Changes and goes back with a version like a page. What a person allows an app stays on their device. The format is the workspace spec's [section 12](../crates/kioku-format/SPEC.md#12-apps), the manifest's schema `crates/kioku-format/schemas/app.json`, and the choices behind the design are in [apps as sandboxed pages](decisions/apps.md).
 
 ## What an app is
 
-- **`app.yaml`**, the manifest: who the app is and its icon, the shapes of database it works with, its blocks and views, and its permissions, each with a reason a person reads. Rust reads and checks it in `kioku-format`'s `apps` module, so the window, `kioku mcp` and `kioku app check` name the same problems.
-- **Pages**, HTML with scripts and styles beside them, one per block and view. There is no build step: Kioku serves the files as they are, adds its runtime first in each page's head, and gives the runtime's types in `kioku-app.d.ts`, so an editor checks the calls.
+- **`app.yaml`**, the manifest: who the app is and its icon, the shapes of database it works with, its blocks, views and jobs, the secrets it needs, and its permissions, each with a reason a person reads. Rust reads and checks it in `kioku-format`'s `apps` module, so the window, `kioku mcp` and `kioku app check` name the same problems.
+- **Pages**, HTML with scripts and styles beside them, one per block and view, and a module per job. There is no build step: Kioku serves the files as they are, adds its runtime first in each page's head, and gives the runtime's types in `kioku-app.d.ts`, so an editor checks the calls.
 
 ## Blocks
 
@@ -37,12 +37,34 @@ A manifest's `databases:` names the shapes of database the app works with, each 
 
 A block may work with several databases, `databases: [tasks, days]` in its manifest entry. It asks for each in the manifest's order, and its fence keeps them by key, `databases: {tasks: actions, days: daily-tracking}`; a block of one keeps the shorthand `database: actions`. Each permission names the key it covers. The page reads every connected database's properties by their real names, from `kioku.context.databases` by key, and `kioku.context.database` is the first; a rows call names its database by key, `{ database: 'days' }`, and may leave it out when the block has one, or for a row id, whose database Kioku knows. There is no mapping of keys to columns to keep: a column the person picks is a `property` setting.
 
+## Jobs
+
+A job is code of the app that runs without a page in view, as Shortcuts' automations and Zapier's zaps do. The manifest's `jobs:` gives each a name, a label, an `entry` module whose default export is the job, the databases it works with, its settings, and its triggers, at least one:
+
+- `schedule: 1h`, an interval from 15 minutes to 7 days
+- `change: <database key>`, a short while after that database changes, never for the app's own writes
+- `manual: true`, Run now on the app's page, and an agent's `run_app_job` over `kioku mcp`
+
+Jobs run only while Kioku is open. When a workspace opens, a scheduled job that never ran, or whose last run is at least one interval old, runs once; then the window looks every minute. The window's clock decides, and Rust decides what is due from it and keeps how each run went, so a test's clock moves schedules.
+
+A run is the job's module in a hidden frame of its app, the same sandbox, runtime and API as a block's but `block` and `open`, under the run's limits: 30 seconds, 50 requests and 1,000 rows written. The function's returned line is the run's result, a throw its failure; three failures in a row turn the job off, and its row says so. Runs go one at a time. `kioku.rows.upsert({ key, values })` keeps one row per item, found by the property `key`, so a sync adds what is new and updates what changed.
+
+The app's page lists each job under **Jobs**: when it runs, how its last run went or what it waits for, Run now and Turn off, and below it the database it waits for, from those that fit or a new one from the app's template, and its settings. A job is a line of what the app can do, "Runs every hour while Kioku is open: …", so a job added by an update asks for the person's OK again. Its setup, its runs and whether it is off are this device's, in the app's state in Kioku's own folder, so a shared workspace's apps never run on someone's device unasked and its collaborators don't all run them.
+
+## Secrets
+
+A manifest's `secrets:` names what an app needs and must not hold, such as an API token: a name, `GITHUB_TOKEN`, a label, a help URL and the origin it is for, which a `network` permission declares. The app's page has a field per secret under **Secrets**; the value is kept in the app's state in Kioku's own folder on this device, never in the workspace, its versions or the Keychain. The app names it in a request, `Authorization: 'Bearer {{secret.GITHUB_TOKEN}}'` in a header or the query, and Rust puts the value in on the way out, only to the secret's own origin; the page never holds it. A block whose app misses a required secret shows Set up, which opens the app's page.
+
+## Adding an app from a file
+
+A `.kiokuapp` file is a zip of an app's folder, which `kioku app pack <id>` makes. Picked with **Add from file…** in Settings › Apps, or dropped on the window, it opens one **Add app** sheet, as a browser's Add extension: the app's icon, name, author and description, what it adds and what it can do. Rust reads the file with the same checks as `check_app`, its size, files and paths kept to limits, and refuses a broken app with the reason. **Add and allow** writes the folder through `pages::apply` as the person's change, so Changes lists it and Discard takes it back, and allows the app, in one step; Cancel adds nothing. An app of the same id shows as an update, from its version to the new one, with what is new marked.
+
 ## Managing apps
 
 An app is managed in one place, Workspace settings › Apps, as Shopify's, Obsidian's and Notion's apps are managed in their settings rather than where they show. It is a section of settings, not a mode beside Pages and Versions: managing apps is rare, and the bar's modes are for daily work.
 
 - **The list** shows each app with its icon, name, one line and how it stands on this device: needs your OK, on, off, or has problems, which `check_app` names. Without apps, it says how to get one: an agent's `create_app`, or `kioku app new` in a terminal.
-- **The app's page**, opened from its row in the list or its row under Apps in the sidebar, which is selected while it shows, with Apps or Back to the list: its icon, name, id, version and author, how it stands with the one action that changes it, what it **adds**, its blocks by their `/` names and its layouts, and what it **can** do, one line per permission in plain words with the developer's reason, the databases by the names of those it is connected to. Then its folder, with Show in Finder, and **Remove app**, which asks first, then deletes the folder as the person's change through `pages::apply`, so Changes lists it and Discard brings it back; pages keep its blocks as written.
+- **The app's page**, opened from its row in the list or its row under Apps in the sidebar, which is selected while it shows, with Apps or Back to the list: its icon, name, id, version and author, how it stands with the one action that changes it, what it **adds**, its blocks by their `/` names and its layouts, its **secrets** and **jobs**, and what it **can** do, one line per permission in plain words with the developer's reason, the databases by the names of those it is connected to. Then its folder, with Show in Finder, and **Remove app**, which asks first, then deletes the folder as the person's change through `pages::apply`, so Changes lists it and Discard brings it back; pages keep its blocks as written.
 - **Arrivals.** When an app arrives, by an agent's `create_app`, a sync or a copied folder, or starts waiting again after an update, a toast says so once, with Review to its page. Opening a workspace tells only of apps waiting again, not of every app it has.
 
 ## Asking before an app runs
@@ -73,11 +95,11 @@ The window hands the shell a `MessagePort`, which the shell passes to the page. 
 The runtime defines `kioku` before the page's scripts run; `kioku-app.d.ts` is its reference. Every call answers `{ ok: true, value }` or `{ ok: false, code, message }`, never a throw, and gives up after ten seconds. The message says what to change, such as the properties a database has.
 
 - **Context**: the app, where it shows, the page or the database, the connected databases' properties by key, the theme, whether writes are refused and today's date. It is sent again when it changes.
-- **Settings**: `kioku.settings()`, the block's or view's settings with their defaults, see [settings](#settings).
+- **Settings**: `kioku.settings()`, the block's, view's or job's settings with their defaults, see [settings](#settings).
 - **Block data**: read and write the fence's YAML. A write is one Undo step of the page. `block.id()` names this one block, see [one block's own state](#one-blocks-own-state).
-- **Rows**: query, get, update and create rows of a connected database, named by key when the block has several. A query's filter is a view's: the same ops, `in_group` for a status's group and `within` for a span from today among them, and `any` and `all` of them, which Rust's query takes as they are. A status property in the context carries its options' groups. A write goes through the window's own path for a cell's value or a new row, so it is one Undo step, merges with an agent's writes and is credited as the person's in Changes.
+- **Rows**: query, get, update, create and upsert rows of a connected database, named by key when the block has several. A query's filter is a view's: the same ops, `in_group` for a status's group and `within` for a span from today among them, and `any` and `all` of them, which Rust's query takes as they are. A status property in the context carries its options' groups. A write goes to Rust's `pages::app_writes`, which checks it against the manifest and what the person connected again and writes it through `pages::apply` as the app's: Changes and History credit it to the app by name, with its icon, as they credit an agent, the person reviews and discards it there, and it is no step of the person's Undo.
 - **Open**: a row in the side peek.
-- **Fetch**: a request through Rust to an origin the manifest declares, HTTPS only. Rust checks the origin again and sends no cookies, follows no redirect, and caps the time and the size of the answer.
+- **Fetch**: a request through Rust to an origin the manifest declares, HTTPS only. Rust checks the origin again, puts in the secrets it names, sends no cookies, follows no redirect, and caps the time and the size of the answer.
 - **Storage**: values for the app on this device, kept in the window's storage by workspace and app, and cleared when the app is removed. Every block and view of the app shares them, so a block keys its own by its id.
 - **Height and logs**: a block's frame follows its page's height; the page's console, errors and what its policy refused go to `kioku mcp`'s `app_logs`.
 
@@ -87,7 +109,7 @@ The runtime's stylesheet sets Kioku's design tokens as `--kioku-*` variables, th
 
 ## Building an app
 
-`kioku mcp`'s `get_app_guide` gives an agent everything it needs with no other context: how an app is put together, the API's types, the manifest's schema and a whole example. `create_app` starts one from a template, `read_app_file` reads a file or lists them, `write_app_file` writes one and `delete_app_file` deletes one, `delete_app` deletes a whole app, `check_app` lists its problems, a script that doesn't parse and what its frame would refuse, and `app_logs` what its pages logged. Each write and delete goes through `pages::apply`, credited to the agent, and keeps the person's Allow as an edit through Kioku does; deleting an app forgets it. In a terminal, `kioku app new` and `kioku app check` do the same. The playground's `.kioku/apps/` holds the examples, each small enough to copy:
+`kioku mcp`'s `get_app_guide` gives an agent everything it needs with no other context: how an app is put together, the API's types, the manifest's schema and a whole example. `create_app` starts one from a template, `read_app_file` reads a file or lists them, `write_app_file` writes one and `delete_app_file` deletes one, `delete_app` deletes a whole app, `check_app` lists its problems, a script that doesn't parse and what its frame would refuse, `app_logs` what its pages logged, `app_jobs` how its jobs stand, and `run_app_job` asks Kioku to run one within a minute while it is open. Each write and delete goes through `pages::apply`, credited to the agent, and keeps the person's Allow as an edit through Kioku does; deleting an app forgets it. In a terminal, `kioku app new` and `kioku app check` do the same, and `kioku app pack` makes a `.kiokuapp` file to share. The playground's `.kioku/apps/` holds the examples, each small enough to copy:
 
 - **Habits**: a heatmap of the habit picked in its settings, a `property` of checkboxes, and a Year view of every habit. It and Weather are also the templates.
 - **Weather**: a forecast for the latitude and longitude set in its settings, `number` settings, through `kioku.fetch`.
@@ -95,9 +117,12 @@ The runtime's stylesheet sets Kioku's design tokens as `--kioku-*` variables, th
 - **Charts**: a bar, line or donut chart, or one number, of any database, as a block or a view, its group, measure and number picked in settings and drawn with the theme's colors.
 - **Form**: fields picked in its settings, a `property` setting of several, that add a row, then say so.
 - **Today**: one block over two databases, the tasks due and today's habits.
+- **Feeds**: a scheduled job that pulls the RSS and Atom feeds in its settings into a reading list with `upsert`, from a database template, and a block of the latest items.
+- **Repeat**: no UI; a job that a tasks database's change runs, which makes the next task when a repeating one is done.
+- **GitHub**: a block of the person's open pull requests, with a token secret.
 
 `check_app` parses each script with macOS's JavaScriptCore, the engine the frame runs it in, as a module: JavaScriptCore's public API checks a classic script, so the check reads the module as an async function's body in strict mode, its imports and exports written as blanks first. It runs nothing of the app, so an error at run time shows only in `app_logs` once a person opens the page; loading the pages headless, with the person's Allow still pending, is later work.
 
 ## Not yet
 
-Background functions, an app gallery or directory with screenshots, paid apps, apps installed for one device rather than the workspace, and apps on a row's page are later work. Writes are credited to the person, not yet to the app.
+Jobs while Kioku is closed, an app gallery or directory with screenshots, paid apps, apps installed for one device rather than the workspace, and apps on a row's page are later work. A feed or site an app reaches must be a declared origin, so Feeds follows only the sites its manifest names.

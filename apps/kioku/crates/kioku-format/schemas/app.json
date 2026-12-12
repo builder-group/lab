@@ -47,6 +47,12 @@
       "type": "string",
       "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$"
     },
+    "jobs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AppJobEntry"
+      }
+    },
     "name": {
       "description": "What a person calls it",
       "type": "string"
@@ -56,6 +62,12 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/AppPermission"
+      }
+    },
+    "secrets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AppSecretEntry"
       }
     },
     "version": {
@@ -211,6 +223,87 @@
         "properties"
       ]
     },
+    "AppJobEntry": {
+      "description": "Code the app runs in the background while Kioku is open, each a permission of its own; at least one trigger",
+      "type": "object",
+      "properties": {
+        "change": {
+          "description": "Runs it a short while after this database changes, by its key, never for the app's own writes",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "database": {
+          "description": "The database key it works with, see `databases`",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "databases": {
+          "description": "The database keys it works with, for a job of several",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "description": "What it does, which its permission line ends with, such as \"adds each feed's new items to the reading list\"",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "entry": {
+          "description": "The module it runs, `.js` or `.mjs`, relative to the app's folder, whose default export is the job",
+          "type": "string",
+          "pattern": "\\.m?js$"
+        },
+        "label": {
+          "description": "What a person calls it",
+          "type": "string"
+        },
+        "manual": {
+          "description": "Runs it when the person, or an agent, asks",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "schedule": {
+          "description": "Runs it this often while Kioku is open, `30m`, `1h` or `1d`, from 15 minutes to 7 days",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]+[mhd]$"
+        },
+        "settings": {
+          "description": "Its settings, as a block's",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "$ref": "#/$defs/AppSettingEntry"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "label",
+        "entry"
+      ]
+    },
     "AppPermission": {
       "description": "A permission: a database's rows, or a web origin",
       "anyOf": [
@@ -253,6 +346,45 @@
             "reason"
           ]
         }
+      ]
+    },
+    "AppSecretEntry": {
+      "description": "A value the app needs but never holds, such as an API token, which Kioku puts into requests to its origin",
+      "type": "object",
+      "properties": {
+        "help": {
+          "description": "Where a person gets one, an `https:` address",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "description": "What a person calls it",
+          "type": "string"
+        },
+        "name": {
+          "description": "How a request names it, `{{secret.<name>}}`",
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "origin": {
+          "description": "The origin it is sent to, which a `network` permission declares",
+          "type": "string"
+        },
+        "required": {
+          "description": "Whether the app's blocks and jobs wait for it, `true` without it",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "label",
+        "origin"
       ]
     },
     "AppSettingEntry": {

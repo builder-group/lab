@@ -66,6 +66,8 @@ export default defineConfig({
 			env: {
 				KIOKU_STATE_DIR: stateDir,
 				KIOKU_NOTION_API_URL: `http://127.0.0.1:${port + 2}`,
+				// Apps' requests go to the stand-in for the web below, so no test reaches the real web
+				KIOKU_APPS_WEB_URL: `http://127.0.0.1:${port + 3}`,
 				// The sites the embed tests serve on this Mac count as the web, which the app's fetches are kept to
 				KIOKU_LOCAL_SITES: '1',
 				KIOKU_NOTION_RATE: '50',
@@ -73,6 +75,11 @@ export default defineConfig({
 				// window's dev hook, see tests/e2e/shell/sizes.e2e.ts
 				KIOKU_SIDEBAR_SIZE: 'medium'
 			}
+		},
+		{
+			// The web as apps' tests see it, see tests/e2e/support/web-stand-in.ts
+			command: `node tests/e2e/support/web-stand-in.ts ${port + 3}`,
+			url: `http://127.0.0.1:${port + 3}/health`
 		},
 		{
 			command: `pnpm exec vite dev --port ${port}`,

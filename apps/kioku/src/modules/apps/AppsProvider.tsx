@@ -1,4 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
+import { createState } from 'feature-state';
 import React from 'react';
 import { commands, type AppInfo, type Database } from '@/environment';
 import { useFilesChanged, useWorkspace } from '../workspace';
@@ -59,6 +60,18 @@ export function useApps(): AppsCx {
 	}
 	return apps;
 }
+
+/**
+ * The workspace's app named `name`, as Changes and History credit an app's writes, `null` for an agent or where no
+ * apps are listed
+ */
+export function useAppNamed(name: string): AppInfo | null {
+	const apps = React.use(AppsContext);
+	const list = useFeatureState(apps?.$apps ?? NO_APPS);
+	return list.find((app) => app.name === name) ?? null;
+}
+
+const NO_APPS = createState<readonly AppInfo[]>([]);
 
 /** The app of `id` as it is now, `null` while the workspace has none */
 export function useApp(id: string): AppInfo | null {

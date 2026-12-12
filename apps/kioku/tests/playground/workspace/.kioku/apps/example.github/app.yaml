@@ -1,0 +1,25 @@
+id: example.github
+name: GitHub
+version: 1.0.0
+description: Your open pull requests on GitHub in a block, with each one's repository.
+icon: icon.svg
+author: Kioku
+api: 1
+secrets:
+  - name: GITHUB_TOKEN
+    label: Personal access token
+    help: https://github.com/settings/personal-access-tokens
+    origin: https://api.github.com
+blocks:
+  - name: pulls
+    label: Pull requests
+    description: The open pull requests you opened, newest first.
+    icon: git-pull-request
+    keywords: [github, pull requests, code, review]
+    entry: pulls.html
+    height: 160
+    examples:
+      - "```example.github.pulls@1\n```\n"
+permissions:
+  - network: https://api.github.com
+    reason: Asks GitHub for your open pull requests, with your token, which only GitHub gets.
