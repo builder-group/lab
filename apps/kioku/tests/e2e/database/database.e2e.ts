@@ -112,6 +112,21 @@ test.describe('databases', () => {
 		await expect(tableRow(page, 'The Dispossessed')).toBeVisible();
 	});
 
+	test('should open a database pressed in the sidebar with its title at once, its schema read as the button went down', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).hover();
+		await page.mouse.down();
+		await settled(page, 0);
+		const release = await holdCalls(page, 'read_database');
+		await page.mouse.up();
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+		release();
+		await expect(tableRow(page, 'Piranesi')).toBeVisible();
+	});
+
 	test('should show rows, filter by view and sort from a column header', async ({
 		page,
 		workspace

@@ -116,6 +116,24 @@ export interface TDatabaseSchemaState {
 }
 
 /**
+ * Reads the schema of the database at `folder` before it shows, such as as the pointer goes down on its sidebar row, so
+ * its page opens with its title and views at once; nothing when one is known already, which its page reads again
+ */
+export function readSchemaAhead(workspace: WorkspaceCx, folder: string): void {
+	if (recall(workspace, `schema:${folder}`) != null) {
+		return;
+	}
+	commands.readDatabase(workspace.root, folder).then(
+		(schema) => {
+			if (schema != null && recall(workspace, `schema:${folder}`) == null) {
+				remember(workspace, `schema:${folder}`, { key: JSON.stringify(schema), schema });
+			}
+		},
+		() => undefined
+	);
+}
+
+/**
  * Every database in the workspace by folder, as Rust reads them, for relation targets and view blocks. Read
  * again when databases come or go, and when a database.yaml changes.
  */
