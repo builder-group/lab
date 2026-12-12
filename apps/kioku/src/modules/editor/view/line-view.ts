@@ -1,5 +1,6 @@
 import type { Node } from 'prosemirror-model';
 import type { NodeView } from 'prosemirror-view';
+import { isOutsideMark } from './outside-marks';
 
 /**
  * The element of a line, a table row or a table cell. Their attributes are bookkeeping, spans and keys that every
@@ -28,5 +29,11 @@ export class LineView implements NodeView {
 		}
 		this.node = node;
 		return true;
+	}
+
+	ignoreMutation(
+		mutation: MutationRecord | { type: 'selection'; target: globalThis.Node }
+	): boolean {
+		return isOutsideMark(mutation);
 	}
 }

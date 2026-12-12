@@ -331,7 +331,6 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 			renderPreview={(item, typed) =>
 				item.path != null ? (
 					<PagePreviewPane
-						key={item.path}
 						path={item.path}
 						// A match in the text shows where it is in the page
 						query={item.snippet != null ? typed : undefined}

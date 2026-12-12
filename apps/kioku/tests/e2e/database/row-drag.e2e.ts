@@ -4,13 +4,17 @@ import {
 	clickOnHover,
 	dragRow,
 	expect,
+	linkedView,
 	openDatabase,
 	recordAfterRelease,
+	recordFewest,
 	rowHandle,
 	rowTitles,
 	settled,
+	sidebar,
 	tableRow,
 	test,
+	titled,
 	type TWorkspace
 } from '../test';
 
@@ -41,6 +45,52 @@ const BY_TITLE = [
 	'Newsletter',
 	'Race plan'
 ];
+
+const BY_HOURS = `  - name: By hours
+    sort:
+      - property: Hours
+        direction: descending
+    columns: [Stage, Hours]
+`;
+
+// Where a view shows, and how a test's name says it
+const PLACES = [
+	['page', 'on the database’s page'],
+	['inline database', 'in an inline database in a page'],
+	['linked view', 'in a linked view']
+] as const;
+
+/**
+ * Shows the Projects database sorted by Hours, most first, in `place`: on its page, as an inline database in another
+ * page, or as a linked view there. Answers the file the view is kept in.
+ */
+async function showSorted(
+	page: Page,
+	playground: TWorkspace,
+	place: 'page' | 'inline database' | 'linked view'
+): Promise<string> {
+	if (place === 'linked view') {
+		const keys = ['sort:', '  - property: Hours', '    direction: descending'];
+		const block = linkedView('By hours', 'projects', ...keys, 'columns: [Stage, Hours]');
+		await playground.write('shelf.md', titled('Shelf', `Intro\n\n${block}`));
+	} else {
+		const schema = await playground.read('projects/database.yaml');
+		await playground.write(
+			'projects/database.yaml',
+			schema.replace('views:\n', `views:\n${BY_HOURS}`)
+		);
+		const block = '```kioku.view@1\ndatabase: projects\n```\n';
+		await playground.write('shelf.md', titled('Shelf', `Intro\n\n${block}`));
+	}
+	playground.commit('Show the projects by hours');
+	await playground.open(page);
+	if (place === 'page') {
+		await openDatabase(page, 'Projects');
+		return 'projects/database.yaml';
+	}
+	await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+	return place === 'linked view' ? 'shelf.md' : 'projects/database.yaml';
+}
 
 test.describe('row drag', () => {
 	test('should drag a row by its handle into the view’s order, with the selected rows together, as Notion does', async ({
@@ -159,56 +209,53 @@ test.describe('row drag', () => {
 		expect(await rowTitles(page)).toEqual(BY_TITLE);
 	});
 
-	test('should ask to remove the sort on a drop, keeping the sorted rows with the drop as the order, as Notion does', async ({
-		page,
-		playground
-	}) => {
-		await withView(
+	// A view is one concept wherever it shows: the same drop asks the same question on the database's page, in an
+	// inline database in another page and in a linked view, and the rows never blank as it opens or as they land
+	for (const [place, where] of PLACES) {
+		test(`should ask to remove the sort on a drop, keeping the sorted rows with the drop as the order, as Notion does, ${where}`, async ({
 			page,
-			playground,
-			'By hours',
-			`  - name: By hours
-    sort:
-      - property: Hours
-        direction: descending
-    columns: [Stage, Hours]
-`
-		);
-		const sorted = [
-			'Chapter outline',
-			'Gym routine v2',
-			'Newsletter',
-			'Race plan',
-			'Budget spreadsheet',
-			'Balcony garden'
-		];
-		await expect.poll(() => rowTitles(page)).toEqual(sorted);
+			playground
+		}) => {
+			const kept = await showSorted(page, playground, place);
+			const sorted = [
+				'Chapter outline',
+				'Gym routine v2',
+				'Newsletter',
+				'Race plan',
+				'Budget spreadsheet',
+				'Balcony garden'
+			];
+			await expect.poll(() => rowTitles(page)).toEqual(sorted);
+			const fewest = await recordFewest(page, 'tr[data-row-path]');
 
-		// Don't remove leaves the rows and the sort
-		await dragRow(page, 'Balcony garden', 'Gym routine v2');
-		const question = page.getByRole('dialog', { name: 'Would you like to remove sorting?' });
-		await question.getByRole('button', { name: "Don't remove" }).click();
-		await expect(question).toBeHidden();
-		expect(await rowTitles(page)).toEqual(sorted);
+			// Don't remove leaves the rows and the sort
+			await dragRow(page, 'Balcony garden', 'Gym routine v2');
+			const question = page.getByRole('dialog', { name: 'Would you like to remove sorting?' });
+			await question.getByRole('button', { name: "Don't remove" }).click();
+			await expect(question).toBeHidden();
+			expect(await rowTitles(page)).toEqual(sorted);
 
-		// Remove takes the sort away and keeps the rows as they showed, with the drop
-		await dragRow(page, 'Balcony garden', 'Gym routine v2');
-		await expect(question.getByRole('button', { name: 'Remove', exact: true })).toBeFocused();
-		await question.getByRole('button', { name: 'Remove', exact: true }).click();
-		const dropped = [
-			'Chapter outline',
-			'Balcony garden',
-			'Gym routine v2',
-			'Newsletter',
-			'Race plan',
-			'Budget spreadsheet'
-		];
-		await expect.poll(() => rowTitles(page)).toEqual(dropped);
-		await expect
-			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/order:\n\s+- chapter-outline\n\s+- balcony-garden\n\s+- gym-routine-v2/);
-		expect(await playground.read('projects/database.yaml')).not.toContain('direction: descending');
-	});
+			// Remove takes the sort away and keeps the rows as they showed, with the drop
+			await dragRow(page, 'Balcony garden', 'Gym routine v2');
+			await expect(question.getByRole('button', { name: 'Remove', exact: true })).toBeFocused();
+			await question.getByRole('button', { name: 'Remove', exact: true }).click();
+			const dropped = [
+				'Chapter outline',
+				'Balcony garden',
+				'Gym routine v2',
+				'Newsletter',
+				'Race plan',
+				'Budget spreadsheet'
+			];
+			await expect.poll(() => rowTitles(page)).toEqual(dropped);
+			await expect
+				.poll(() => playground.read(kept))
+				.toMatch(/order:\n\s+- chapter-outline\n\s+- balcony-garden\n\s+- gym-routine-v2/);
+			expect(await playground.read(kept)).not.toContain('direction: descending');
+			await settled(page);
+			expect(await fewest()).toBe(sorted.length);
+		});
+	}
 
 	test('should give a row dragged into another group the group’s value, as a board’s card gets its column’s', async ({
 		page,

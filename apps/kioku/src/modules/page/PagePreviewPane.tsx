@@ -1,4 +1,4 @@
-import { useFeatureState } from 'feature-react/state';
+import { useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { commands } from '@/environment';
 import { cn, counted } from '@/lib';
@@ -12,19 +12,19 @@ import { PAGE_RENDER } from './PageView';
  * its file: the head, then a page's blocks through its own renderer, read-only and a little smaller, or a database's
  * pages as rows. With `query`, the words found in the page's text are marked as find in page marks them, and the
  * first scrolls into view, so a match in the text shows where it is.
+ *
+ * As the highlight moves, the page shown stays until the next one has drawn, which reads its file and draws its blocks
+ * a moment later, so the pane never blanks in between.
  */
 export const PagePreviewPane: React.FC<TPagePreviewPaneProps> = (props) => {
 	const { path, query, className } = props;
-	const workspace = useWorkspace();
-	const isDatabase = !workspace.tree.isPage(path);
+	// The page drawn last, `null` before the first
+	const [drawn, setDrawn] = React.useState<string | null>(null);
+	const isWaiting = drawn != null && drawn !== path;
 	return (
-		<div
-			role="region"
-			aria-label="Page preview"
-			className={cn('flex min-h-0 flex-col gap-1 overflow-hidden', className)}
-		>
-			<PreviewHead path={path} isLarge />
-			{isDatabase ? <DatabaseRows folder={path} /> : <PageBody path={path} query={query} />}
+		<div className={cn('grid min-h-0', className)}>
+			{isWaiting ? <Preview key={drawn} path={drawn} query={query} /> : null}
+			<Preview key={path} path={path} query={query} isHidden={isWaiting} onDrawn={setDrawn} />
 		</div>
 	);
 };
@@ -36,9 +36,46 @@ interface TPagePreviewPaneProps {
 	className?: string;
 }
 
+/** One page's or database's preview, laid over the one before while it draws */
+const Preview: React.FC<{
+	path: string;
+	query?: string;
+	isHidden?: boolean;
+	onDrawn?: (path: string) => void;
+}> = (props) => {
+	const { path, query, isHidden = false, onDrawn } = props;
+	const workspace = useWorkspace();
+	const isDatabase = !workspace.tree.isPage(path);
+	const drawn = useEventCallback(() => onDrawn?.(path));
+	// A database's rows come from the files known, so it draws at once
+	React.useLayoutEffect(() => {
+		if (isDatabase) {
+			drawn();
+		}
+	}, [isDatabase, drawn]);
+	return (
+		<div
+			role={isHidden ? undefined : 'region'}
+			aria-label={isHidden ? undefined : 'Page preview'}
+			aria-hidden={isHidden || undefined}
+			className={cn(
+				'col-start-1 row-start-1 flex min-h-0 flex-col gap-1 overflow-hidden',
+				isHidden && 'invisible'
+			)}
+		>
+			<PreviewHead path={path} isLarge />
+			{isDatabase ? (
+				<DatabaseRows folder={path} />
+			) : (
+				<PageBody path={path} query={query} onDrawn={drawn} />
+			)}
+		</div>
+	);
+};
+
 /** The page's blocks, read-only, from its file as it is, its first part or the part up to the words searched for */
-const PageBody: React.FC<{ path: string; query?: string }> = (props) => {
-	const { path, query } = props;
+const PageBody: React.FC<{ path: string; query?: string; onDrawn: () => void }> = (props) => {
+	const { path, query, onDrawn } = props;
 	const workspace = useWorkspace();
 	const [file, setFile] = React.useState<{ body: string; isHeadingTitle: boolean } | null>(null);
 	const body = file?.body ?? null;
@@ -101,6 +138,33 @@ const PageBody: React.FC<{ path: string; query?: string }> = (props) => {
 			setMatches([]);
 		};
 	}, [body, words]);
+
+	// Drawn once the renderer shows its blocks, or at once for a page without any
+	React.useEffect(() => {
+		const content = contentRef.current;
+		if (body == null || content == null) {
+			return;
+		}
+		const isDrawn = (): boolean =>
+			body.trim() === '' || content.querySelector('[data-ready]') != null;
+		if (isDrawn()) {
+			onDrawn();
+			return;
+		}
+		const observer = new MutationObserver(() => {
+			if (isDrawn()) {
+				observer.disconnect();
+				onDrawn();
+			}
+		});
+		observer.observe(content, {
+			subtree: true,
+			childList: true,
+			attributes: true,
+			attributeFilter: ['data-ready']
+		});
+		return () => observer.disconnect();
+	}, [body, onDrawn]);
 
 	if (body == null) {
 		return null;
