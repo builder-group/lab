@@ -312,6 +312,19 @@ test.describe('apps', () => {
 		await expect(credited.first()).toHaveAccessibleName('Habits');
 	});
 
+	test('should show an app block first on a page as the app when the page opens, its YAML closed', async ({
+		page,
+		playground
+	}) => {
+		await page.clock.setFixedTime(TODAY);
+		await openPage(page, playground, 'Workouts', HEATMAP);
+		await allow(page, 'Habits');
+		const heatmap = block(page, 'example.habits.heatmap');
+		await expect(appFrame(page, 'Habits: Habit heatmap').getByLabel('Days')).toBeVisible();
+		await expect(heatmap.locator('pre.kioku-source-code')).toBeHidden();
+		await expect(heatmap).not.toHaveClass(/kioku-block-selected/);
+	});
+
 	test("should keep an app block's YAML out of sight until Edit YAML opens it under the block, which Undo takes back", async ({
 		page,
 		playground
