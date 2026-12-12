@@ -544,6 +544,57 @@ impl<'de> Deserialize<'de> for EditInline {
     }
 }
 
+/// How deep an edit payload's JSON may nest: an object and an array for each of the deepest blocks and inline nodes
+/// that [`parse`](crate::parse) reads, and a few levels for the page, a table's rows and attributes
+const MAX_JSON_DEPTH: usize = 4 * crate::parse::MAX_DEPTH + 16;
+
+/// Reads an edit payload, an [`EditDocument`] or inline nodes, from JSON as deep as the trees
+/// [`parse`](crate::parse) reads. `serde_json` alone stops at 128 levels, which a tree of about 60 nested blocks
+/// passes.
+///
+/// ```
+/// use kioku_markdown::{edit_from_json, EditDocument};
+///
+/// let item = |inner: String| format!(r#"{{"type": "item", "list": "bullet", "children": [{inner}]}}"#);
+/// let deep = (0..90).fold(r#"{"type": "rule"}"#.to_string(), |inner, _| item(inner));
+/// let edit: EditDocument = edit_from_json(&format!(r#"{{"blocks": [{deep}]}}"#))?;
+/// assert_eq!(edit.blocks.len(), 1);
+/// # Ok::<(), serde_json::Error>(())
+/// ```
+///
+/// # Errors
+///
+/// When the JSON doesn't read as `T` or nests deeper than any tree `parse` reads.
+pub fn edit_from_json<T: serde::de::DeserializeOwned>(json: &str) -> serde_json::Result<T> {
+    let mut depth = 0usize;
+    let mut deepest = 0;
+    let (mut in_string, mut escaped) = (false, false);
+    for byte in json.bytes() {
+        match byte {
+            _ if escaped => escaped = false,
+            b'\\' if in_string => escaped = true,
+            b'"' => in_string = !in_string,
+            b'{' | b'[' if !in_string => {
+                depth += 1;
+                deepest = deepest.max(depth);
+            }
+            b'}' | b']' if !in_string => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    if deepest > MAX_JSON_DEPTH {
+        return Err(serde_json::Error::custom(format!(
+            "the tree nests deeper than {MAX_JSON_DEPTH} levels of JSON"
+        )));
+    }
+    let mut deserializer = serde_json::Deserializer::from_str(json);
+    // The depth is checked above
+    deserializer.disable_recursion_limit();
+    let value = T::deserialize(&mut deserializer)?;
+    deserializer.end()?;
+    Ok(value)
+}
+
 // MARK: - From a parsed page
 
 impl EditDocument {

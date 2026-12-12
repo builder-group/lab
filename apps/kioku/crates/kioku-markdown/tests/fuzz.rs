@@ -108,6 +108,48 @@ fn deep_nesting_stays_within_the_stack() {
     }
 }
 
+/// A page link's label nests no deeper than the tree, and an edit tree as deep as a page nests reads from the
+/// editor's JSON, past `serde_json`'s own limit of 128 levels, and saves
+#[test]
+fn one_depth_limit_holds_for_labels_and_edits() {
+    /// How deep inline nodes nest in a parsed page, in its JSON
+    fn depth(value: &Value) -> usize {
+        let nested = |key: &str| {
+            value[key]
+                .as_array()
+                .map_or(0, |nodes| nodes.iter().map(depth).max().unwrap_or(0))
+        };
+        match value {
+            Value::Array(values) => values.iter().map(depth).max().unwrap_or(0),
+            Value::Object(_) => {
+                usize::from(value.get("type").is_some())
+                    + nested("children")
+                        .max(nested("content"))
+                        .max(nested("blocks"))
+            }
+            _ => 0,
+        }
+    }
+    let label = format!("{}b{}", "<u>".repeat(90), "</u>".repeat(90));
+    let page = format!("{}[[p|{label}]]{}\n", "*".repeat(180), "*".repeat(180));
+    let tree = serde_json::to_value(parse(&page)).expect("JSON");
+    // The paragraph, then at most 100 levels of inline nodes
+    assert!(depth(&tree) <= 101, "{}", depth(&tree));
+
+    let page = format!("{}x\n", "- ".repeat(100));
+    let document = parse(&page);
+    let edit = EditDocument {
+        frontmatter: None,
+        blocks: document.blocks.iter().map(EditBlock::written).collect(),
+    };
+    let json = serde_json::to_string(&edit).expect("JSON");
+    let read: EditDocument = kioku_markdown::edit_from_json(&json).expect("reads");
+    assert_eq!(read, edit);
+    assert_eq!(serialize(&read, &page).expect("saves").text, page);
+    let deeper = format!("{}{}", "[".repeat(1000), "]".repeat(1000));
+    assert!(kioku_markdown::edit_from_json::<EditDocument>(&deeper).is_err());
+}
+
 /// The inputs the crate review found to panic, with lone `\r` line endings
 #[test]
 fn lone_carriage_returns_end_lines() {

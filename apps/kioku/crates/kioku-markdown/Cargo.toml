@@ -20,7 +20,8 @@ specta = ["dep:specta"]
 # Without default features: no CLI and no syntax highlighting, so the crate stays small
 comrak = { version = "1.2", default-features = false }
 serde = { version = "1.0.229", features = ["derive"] }
-# The edit payload's nodes are told apart by their keys, read through `serde_json::Value`
-serde_json = "1.0.154"
+# The edit payload's nodes are told apart by their keys, read through `serde_json::Value`, and its JSON is read as
+# deep as the trees `parse` reads, past serde_json's own limit
+serde_json = { version = "1.0.154", features = ["unbounded_depth"] }
 # Pinned with the app's, see src-tauri/Cargo.toml
 specta = { version = "=2.0.0-rc.25", features = ["derive"], optional = true }

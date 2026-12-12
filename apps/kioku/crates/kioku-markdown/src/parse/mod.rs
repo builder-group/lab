@@ -123,7 +123,7 @@ fn blanked(text: &str, body: usize) -> String {
 /// ```
 #[must_use]
 pub fn parse_inline(text: &str) -> Vec<Inline> {
-    inline::line(text, Span::new(0, text.len()))
+    inline::line(text, Span::new(0, text.len()), 0)
 }
 
 /// comrak's options for Kioku's grammar. Containers are block directives that need a name, so a title may hold
@@ -669,7 +669,7 @@ impl<'t> Ctx<'t> {
             let span = Span::new(start + tail.text_end - title.len(), start + tail.text_end);
             Line {
                 span,
-                content: inline::line(self.text, span),
+                content: inline::line(self.text, span, 0),
             }
         });
         (

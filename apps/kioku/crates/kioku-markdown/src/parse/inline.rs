@@ -41,8 +41,10 @@ impl Ctx<'_> {
     fn inline<'a>(&self, node: &'a AstNode<'a>) -> Option<Inline> {
         let data = node.data.borrow();
         let span = self.span(data.sourcepos);
-        // A node nested deeper than the tree may be is kept as its source
-        if node.first_child().is_some() && self.inline_depth.get() >= MAX_DEPTH {
+        // A node nested deeper than the tree may be is kept as its source. A page link's label is its children.
+        let is_labeled =
+            matches!(data.value, NodeValue::WikiLink(_)) && span.of(self.text).contains('|');
+        if (node.first_child().is_some() || is_labeled) && self.inline_depth.get() >= MAX_DEPTH {
             return Some(Inline {
                 span,
                 kind: InlineKind::Text {
@@ -132,7 +134,12 @@ impl Ctx<'_> {
         if start >= end {
             return Vec::new();
         }
-        line(self.text, Span::new(start, end))
+        // As deep as the link's own children would be, so the label shares the tree's one depth limit
+        line(
+            self.text,
+            Span::new(start, end),
+            self.inline_depth.get() + 1,
+        )
     }
 
     // MARK: - `[text]{attrs}`
@@ -515,10 +522,10 @@ fn nesting(nodes: &[Inline]) -> usize {
 
 /// Inline Markdown for one line of a block's syntax, such as a directive's title at `span` in `text`. It's parsed on
 /// its own, so a title that would start a block there, such as `1. Intro` or `# Plans`, is read with its first
-/// marker character escaped.
-pub(crate) fn line(text: &str, span: Span) -> Vec<Inline> {
+/// marker character escaped. `depth` is how deep in the tree the line's nodes stand.
+pub(crate) fn line(text: &str, span: Span, depth: usize) -> Vec<Inline> {
     let source = &text[span.start..span.end];
-    if let Some(mut content) = parse_line(source) {
+    if let Some(mut content) = parse_line(source, depth) {
         shift(&mut content, &|at| span.start + at);
         return content;
     }
@@ -529,7 +536,7 @@ pub(crate) fn line(text: &str, span: Span) -> Vec<Inline> {
     };
     if let Some(k) = escape {
         let escaped = format!("{}\\{}", &source[..k], &source[k..]);
-        if let Some(mut content) = parse_line(&escaped) {
+        if let Some(mut content) = parse_line(&escaped, depth) {
             shift(&mut content, &|at| {
                 span.start + if at > k { at - 1 } else { at }
             });
@@ -544,8 +551,8 @@ pub(crate) fn line(text: &str, span: Span) -> Vec<Inline> {
     }]
 }
 
-/// The inline nodes of `source` when it parses as one paragraph
-fn parse_line(source: &str) -> Option<Vec<Inline>> {
+/// The inline nodes of `source` when it parses as one paragraph, `depth` levels deep in the tree
+fn parse_line(source: &str, depth: usize) -> Option<Vec<Inline>> {
     let arena = Arena::new();
     let root = parse_document(&arena, source, &options());
     let mut children = root.children();
@@ -553,7 +560,9 @@ fn parse_line(source: &str) -> Option<Vec<Inline>> {
     if children.next().is_some() || !matches!(paragraph.data.borrow().value, NodeValue::Paragraph) {
         return None;
     }
-    Some(Ctx::new(source).inlines(paragraph))
+    let ctx = Ctx::new(source);
+    ctx.inline_depth.set(depth);
+    Some(ctx.inlines(paragraph))
 }
 
 fn shift(nodes: &mut [Inline], f: &dyn Fn(usize) -> usize) {

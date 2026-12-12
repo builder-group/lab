@@ -68,7 +68,7 @@ impl TitleInput {
             TitleInput::Text(text) => Ok(title::escaped(text)),
             TitleInput::Written(written) => Ok(written.trim().to_string()),
             TitleInput::Content(json) => {
-                let content: Vec<kioku_markdown::EditInline> = serde_json::from_str(json)
+                let content: Vec<kioku_markdown::EditInline> = kioku_markdown::edit_from_json(json)
                     .map_err(|e| KiokuError::invalid(format!("The title doesn't read: {e}")))?;
                 title::write(&content).map_err(|_| {
                     KiokuError::invalid("A title holds text, date mentions and page links only")
