@@ -1,0 +1,146 @@
+[
+ {
+  "example": 198,
+  "section": "Tables",
+  "start_line": 3326,
+  "markdown": "| foo | bar |\n| --- | --- |\n| baz | bim |\n"
+ },
+ {
+  "example": 199,
+  "section": "Tables",
+  "start_line": 3350,
+  "markdown": "| abc | defghi |\n:-: | -----------:\nbar | baz\n"
+ },
+ {
+  "example": 200,
+  "section": "Tables",
+  "start_line": 3374,
+  "markdown": "| f\\|oo  |\n| ------ |\n| b `\\|` az |\n| b **\\|** im |\n"
+ },
+ {
+  "example": 201,
+  "section": "Tables",
+  "start_line": 3400,
+  "markdown": "| abc | def |\n| --- | --- |\n| bar | baz |\n> bar\n"
+ },
+ {
+  "example": 202,
+  "section": "Tables",
+  "start_line": 3425,
+  "markdown": "| abc | def |\n| --- | --- |\n| bar | baz |\nbar\n\nbar\n"
+ },
+ {
+  "example": 203,
+  "section": "Tables",
+  "start_line": 3457,
+  "markdown": "| abc | def |\n| --- |\n| bar |\n"
+ },
+ {
+  "example": 204,
+  "section": "Tables",
+  "start_line": 3471,
+  "markdown": "| abc | def |\n| --- | --- |\n| bar |\n| bar | baz | boo |\n"
+ },
+ {
+  "example": 205,
+  "section": "Tables",
+  "start_line": 3499,
+  "markdown": "| abc | def |\n| --- | --- |\n"
+ },
+ {
+  "example": 279,
+  "section": "Task list items",
+  "start_line": 5108,
+  "markdown": "- [ ] foo\n- [x] bar\n"
+ },
+ {
+  "example": 280,
+  "section": "Task list items",
+  "start_line": 5120,
+  "markdown": "- [x] foo\n  - [ ] bar\n  - [x] baz\n- [ ] bim\n"
+ },
+ {
+  "example": 491,
+  "section": "Strikethrough",
+  "start_line": 7714,
+  "markdown": "~~Hi~~ Hello, world!\n"
+ },
+ {
+  "example": 492,
+  "section": "Strikethrough",
+  "start_line": 7723,
+  "markdown": "This ~~has a\n\nnew paragraph~~.\n"
+ },
+ {
+  "example": 621,
+  "section": "Autolinks",
+  "start_line": 9213,
+  "markdown": "www.commonmark.org\n"
+ },
+ {
+  "example": 622,
+  "section": "Autolinks",
+  "start_line": 9221,
+  "markdown": "Visit www.commonmark.org/help for more information.\n"
+ },
+ {
+  "example": 623,
+  "section": "Autolinks",
+  "start_line": 9233,
+  "markdown": "Visit www.commonmark.org.\n\nVisit www.commonmark.org/a.b.\n"
+ },
+ {
+  "example": 624,
+  "section": "Autolinks",
+  "start_line": 9247,
+  "markdown": "www.google.com/search?q=Markup+(business)\n\nwww.google.com/search?q=Markup+(business)))\n\n(www.google.com/search?q=Markup+(business))\n\n(www.google.com/search?q=Markup+(business)\n"
+ },
+ {
+  "example": 625,
+  "section": "Autolinks",
+  "start_line": 9266,
+  "markdown": "www.google.com/search?q=(business))+ok\n"
+ },
+ {
+  "example": 626,
+  "section": "Autolinks",
+  "start_line": 9277,
+  "markdown": "www.google.com/search?q=commonmark&hl=en\n\nwww.google.com/search?q=commonmark&hl;\n"
+ },
+ {
+  "example": 627,
+  "section": "Autolinks",
+  "start_line": 9288,
+  "markdown": "www.commonmark.org/he<lp\n"
+ },
+ {
+  "example": 628,
+  "section": "Autolinks",
+  "start_line": 9299,
+  "markdown": "http://commonmark.org\n\n(Visit https://encrypted.google.com/search?q=Markup+(business))\n\nAnonymous FTP is available at ftp://foo.bar.baz.\n"
+ },
+ {
+  "example": 629,
+  "section": "Autolinks",
+  "start_line": 9325,
+  "markdown": "foo@bar.baz\n"
+ },
+ {
+  "example": 630,
+  "section": "Autolinks",
+  "start_line": 9333,
+  "markdown": "hello@mail+xyz.example isn't valid, but hello+xyz@mail.example is.\n"
+ },
+ {
+  "example": 631,
+  "section": "Autolinks",
+  "start_line": 9343,
+  "markdown": "a.b-c_d@a.b\n\na.b-c_d@a.b.\n\na.b-c_d@a.b-\n\na.b-c_d@a.b_\n"
+ },
+ {
+  "example": 652,
+  "section": "Disallowed Raw HTML",
+  "start_line": 9647,
+  "markdown": "<strong> <title> <style> <em>\n\n<blockquote>\n  <xmp> is disallowed.  <XMP> is also disallowed.\n</blockquote>\n"
+ }
+]

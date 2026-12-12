@@ -3,7 +3,7 @@
 
 use chrono::{Datelike, Duration, Local, NaiveDate, NaiveDateTime, TimeZone, Timelike};
 pub use kioku_format::dates::{
-    from_json, parse_text, relative_day, window, DateValue, RELATIVE_DAYS, WINDOWS,
+    from_json, parse_text, relative_day, window, written, DateValue, RELATIVE_DAYS, WINDOWS,
 };
 
 /// Text that sorts and compares like the date, for SQL

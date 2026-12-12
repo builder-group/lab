@@ -1,10 +1,11 @@
 //! A dry run of saving over a folder of real pages: every unedited page must come back byte for byte, a
 //! one-character edit at the deepest line must change that line only on at least 99% of them, and a list moved out
-//! of its item must read as moved. Prints the failures and timings. The pages stay outside the repository, so the
-//! test is ignored by default:
+//! of its item must read as moved. Prints the failures and timings. It runs over the playground workspace,
+//! `tests/playground/workspace`, by default, and over a folder of real pages kept outside the repository with
+//! `KIOKU_PAGES`:
 //!
 //! ```sh
-//! KIOKU_PAGES=/path/to/workspace cargo test --release --test real_pages_serialize -- --ignored --nocapture
+//! KIOKU_PAGES=/path/to/workspace cargo test --release --test real_pages_serialize -- --nocapture
 //! ```
 
 mod support;
@@ -50,10 +51,11 @@ impl Tally {
 }
 
 #[test]
-#[ignore = "needs KIOKU_PAGES, a folder of real pages"]
 fn real_pages_save_byte_stable() {
-    let root =
-        PathBuf::from(std::env::var("KIOKU_PAGES").expect("KIOKU_PAGES names a folder of pages"));
+    let root = std::env::var_os("KIOKU_PAGES").map_or_else(
+        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/playground/workspace"),
+        PathBuf::from,
+    );
     let mut pages = Vec::new();
     collect(&root, &mut pages);
     pages.sort();

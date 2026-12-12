@@ -759,7 +759,7 @@ export const OPENABLE_LINKS = ["https://","http://","mailto:","tel:"] as const;
 
 export const OPTION_COLORS = ["default","gray","brown","orange","yellow","green","blue","purple","pink","red"] as const;
 
-export const PAGE_OWN_KEYS = ["title","icon","cover","cover_position","order","created","full_width","locked","aliases"] as const;
+export const PAGE_OWN_KEYS = ["title","icon","cover","cover_position","order","created","full_width","locked","aliases","lang"] as const;
 
 export const PLAIN_TYPES = ["text","number","select","multi_select","date","checkbox","url","email","phone"] as const;
 

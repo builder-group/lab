@@ -339,7 +339,7 @@ test.describe('templates', () => {
 		await expect.poll(() => playground.exists('weekly-reviews/weekly-review.md')).toBe(true);
 		// with the template's fixed presets, as Notion's, kept up to date by hand
 		expect(await playground.read('weekly-reviews/weekly-review.md')).toMatch(
-			/^---\ntitle: Weekly review\nMonth: "\[\[monthly-reviews\/2026-11\]\]"\nQuarter: "\[\[quarter-reviews\/2026-q4\]\]"\nYear: "\[\[annual-reviews\/2026\]\]"\nDate: \{ start: 2026-11-23, end: 2026-11-29 \}\n---\n## Wins\n/
+			/^---\ntitle: Weekly review\nMonth: "\[\[monthly-reviews\/2026-11\]\]"\nQuarter: "\[\[quarter-reviews\/2026-q4\]\]"\nYear: "\[\[annual-reviews\/2026\]\]"\nDate: 2026-11-23\/2026-11-29\n---\n## Wins\n/
 		);
 		// Once the repeats' run is answered, which made the week's page
 		await settled(page);
@@ -385,7 +385,7 @@ test.describe('templates', () => {
 		await expect(tracking.getByRole('row').filter({ hasText: '2026-10-26' })).toBeVisible();
 		const text = await playground.read('weekly-reviews/weekly-review.md');
 		expect(text).toMatch(
-			/^---\ntitle: Weekly review\nMonth: "\[\[monthly-reviews\/2026-11\]\]"\nQuarter: "\[\[quarter-reviews\/2026-q4\]\]"\nYear: "\[\[annual-reviews\/2026\]\]"\nDate: \{ start: 2026-10-26, end: 2026-11-01 \}\n---\n## Wins\n/
+			/^---\ntitle: Weekly review\nMonth: "\[\[monthly-reviews\/2026-11\]\]"\nQuarter: "\[\[quarter-reviews\/2026-q4\]\]"\nYear: "\[\[annual-reviews\/2026\]\]"\nDate: 2026-10-26\/2026-11-01\n---\n## Wins\n/
 		);
 		expect(text).toContain(
 			linkedView('Days', 'daily-tracking', 'filter:', '  - property: Week', '    contains: $this')

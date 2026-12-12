@@ -1308,7 +1308,10 @@ mod tests {
         )
         .unwrap();
         assert!(window.contains("Started: 2026-03-01\n"), "{window}");
-        assert!(window.contains("2026-03-02T00:00"), "{window}");
+        assert!(
+            window.contains("Read: 2026-03-01T09:00/2026-03-02T00:00\n"),
+            "{window}"
+        );
 
         let created = CreatePageArgs {
             path: Some("Started.md".to_string()),

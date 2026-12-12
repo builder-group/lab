@@ -99,10 +99,12 @@ fn appended(content: &[Inline]) -> (Option<Span>, &'static str) {
         Some(Inline {
             span,
             kind: InlineKind::Text { text },
+            ..
         }) if text.ends_with(char::is_alphanumeric) => (Some(*span), "x"),
         Some(Inline {
             span,
             kind: InlineKind::Text { .. },
+            ..
         }) => (Some(*span), " x"),
         _ => (None, " x"),
     }
@@ -139,10 +141,10 @@ pub fn edit_deepest(document: &Document, keep_line: bool) -> Option<(EditDocumen
                     text.push_str(add);
                 }
             }
-            (None, add) => content.push(Inline {
-                span: Span::default(),
-                kind: InlineKind::Text { text: add.into() },
-            }),
+            (None, add) => content.push(Inline::new(
+                Span::default(),
+                InlineKind::Text { text: add.into() },
+            )),
         }
     }
 

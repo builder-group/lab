@@ -1,8 +1,9 @@
-//! Parses every `.md` page under a folder of real pages, checks the spans, and prints timings. The pages aren't
-//! part of the repository, so the test is ignored by default:
+//! Parses every `.md` page under a folder of pages, checks the spans, and prints timings. It runs over the
+//! playground workspace, `tests/playground/workspace`, by default, and over a folder of real pages kept outside the
+//! repository with `KIOKU_PAGES`:
 //!
 //! ```sh
-//! KIOKU_PAGES=/path/to/workspace cargo test --release --test real_pages -- --ignored --nocapture
+//! KIOKU_PAGES=/path/to/workspace cargo test --release --test real_pages -- --nocapture
 //! ```
 
 mod common;
@@ -15,10 +16,11 @@ use std::time::{Duration, Instant};
 use kioku_markdown::{extract, parse};
 
 #[test]
-#[ignore = "needs KIOKU_PAGES, a folder of real pages"]
 fn real_pages_parse_with_valid_spans() {
-    let root =
-        PathBuf::from(std::env::var("KIOKU_PAGES").expect("KIOKU_PAGES names a folder of pages"));
+    let root = std::env::var_os("KIOKU_PAGES").map_or_else(
+        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/playground/workspace"),
+        PathBuf::from,
+    );
     let mut pages = Vec::new();
     collect(&root, &mut pages);
     pages.sort();

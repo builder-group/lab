@@ -12,6 +12,9 @@
 //! see [`Ctx::definitions`], and empty lines, see [`Ctx::with_empty_lines`]. Neither moves a block's boundary.
 
 mod compat;
+#[cfg(test)]
+mod conformance;
+mod definition;
 mod inline;
 
 use std::cell::Cell;
@@ -100,23 +103,14 @@ pub fn frontmatter(text: &str) -> Option<Frontmatter> {
     None
 }
 
-/// Whether `text`, the lines of a link reference definition so far, is whole, so a line starting with `[` after it
-/// starts another. comrak decides: it is whole when comrak reads it alone as definitions and nothing else. A
-/// definition such as `[f]:` takes its destination from the next line, and an open title its next lines, which may
-/// start with `[` themselves.
-fn is_whole_definition(text: &str) -> bool {
-    let arena = Arena::new();
-    parse_document(&arena, text, &options())
-        .first_child()
-        .is_none()
-}
-
-/// `text` with every byte before `body` dropped but the line endings, so comrak reads lines blank there
+/// `text` with every line before `body` left blank, one `\n` each, so comrak reads as many lines there as Kioku
+/// does. A lone `\r` ending a line stays a line of its own, which kept beside the next line's `\n` would read as one
+/// `\r\n`.
 fn blanked(text: &str, body: usize) -> String {
-    let mut out: String = text[..body]
-        .chars()
-        .filter(|c| matches!(c, '\n' | '\r'))
-        .collect();
+    let lines = layout::lines_inclusive(&text[..body])
+        .filter(|line| layout::has_ending(line))
+        .count();
+    let mut out = "\n".repeat(lines);
     out.push_str(&text[body..]);
     out
 }
@@ -133,7 +127,7 @@ fn blanked(text: &str, body: usize) -> String {
 /// ```
 #[must_use]
 pub fn parse_inline(text: &str) -> Vec<Inline> {
-    inline::line(text, Span::new(0, text.len()))
+    inline::line(text, Span::new(0, text.len()), 0)
 }
 
 /// comrak's options for Kioku's grammar. Containers are block directives that need a name, so a title may hold
@@ -506,47 +500,69 @@ impl<'t> Ctx<'t> {
         no_blank(items) && items.iter().all(|item| no_blank(item.children()))
     }
 
-    /// Link reference definitions in lines `from..to`, which comrak reads without a node: each from a line starting
-    /// with `[` to the next blank line, or to the next line starting with `[` once it is whole. `head` when line
+    /// Link reference definitions in lines `from..to`, which comrak reads without a node. Each run of lines without a
+    /// blank one between them is read as comrak reads a paragraph's start, definition after definition, see
+    /// `definition`; a line comrak took that this doesn't goes with the definition before it. `head` when line
     /// `from` is an item's or quote's first line, whose markers come before its first definition.
     fn definitions(&self, from: usize, to: usize, chain: &Chain, head: bool, out: &mut Vec<Block>) {
-        let mut current: Option<(usize, usize)> = None;
-        let flush = |current: &mut Option<(usize, usize)>, out: &mut Vec<Block>| {
-            if let Some((start, end)) = current.take() {
-                out.push(Block {
-                    span: Span::new(start, end),
-                    kind: BlockKind::Definition {
-                        text: self.unprefixed(Span::new(start, end), chain),
-                    },
-                });
-            }
-        };
+        // Each line of the run: where its text starts and ends, and the text without its indent
+        let mut run: Vec<(usize, usize, &str)> = Vec::new();
         for line in from..to.min(self.lines.len()) {
             let content = if head && line == from {
                 self.head_content(line, chain)
             } else {
                 self.content(line, chain)
             };
-            let Some((at, content)) = content else {
-                flush(&mut current, out);
-                continue;
-            };
-            let lead = content.len() - content.trim_start().len();
-            let end = self.content_end(line);
-            if content.trim().is_empty() {
-                flush(&mut current, out);
-            } else if content.trim_start().starts_with('[')
-                && current.is_none_or(|(start, end)| {
-                    is_whole_definition(&self.unprefixed(Span::new(start, end), chain))
-                })
-            {
-                flush(&mut current, out);
-                current = Some((at + lead, end));
-            } else if let Some((_, e)) = current.as_mut() {
-                *e = end;
+            match content {
+                Some((at, content)) if !content.trim().is_empty() => {
+                    let text = content.trim_start();
+                    run.push((
+                        at + content.len() - text.len(),
+                        self.content_end(line),
+                        text,
+                    ));
+                }
+                _ => self.definition_run(&std::mem::take(&mut run), chain, out),
             }
         }
-        flush(&mut current, out);
+        self.definition_run(&run, chain, out);
+    }
+
+    fn definition_run(&self, run: &[(usize, usize, &str)], chain: &Chain, out: &mut Vec<Block>) {
+        let mut joined = String::new();
+        let mut starts = Vec::with_capacity(run.len());
+        for (_, _, text) in run {
+            starts.push(joined.len());
+            joined.push_str(text);
+            joined.push('\n');
+        }
+        let opens = |line: usize| run[line].2.starts_with('[');
+        let mut line = 0;
+        while line < run.len() {
+            let mut next = line + 1;
+            if let Some(len) = opens(line)
+                .then(|| definition::len(&joined[starts[line]..]))
+                .flatten()
+            {
+                let end = starts[line] + len;
+                while next < run.len() && starts[next] < end {
+                    next += 1;
+                }
+            }
+            while next < run.len() && !opens(next) {
+                next += 1;
+            }
+            if opens(line) {
+                let span = Span::new(run[line].0, run[next - 1].1);
+                out.push(Block {
+                    span,
+                    kind: BlockKind::Definition {
+                        text: self.unprefixed(span, chain),
+                    },
+                });
+            }
+            line = next;
+        }
     }
 
     /// A block nested deeper than [`MAX_DEPTH`], kept as its source
@@ -657,7 +673,7 @@ impl<'t> Ctx<'t> {
             let span = Span::new(start + tail.text_end - title.len(), start + tail.text_end);
             Line {
                 span,
-                content: inline::line(self.text, span),
+                content: inline::line(self.text, span, 0),
             }
         });
         (
@@ -770,7 +786,7 @@ impl<'t> Ctx<'t> {
                 let mut content = self.inlines(node);
                 let (attrs, anchor) = self.lead_tail(&mut content);
                 // comrak keeps the spaces after a to-do's `[ ]` beyond the first; a paragraph never starts with any
-                let lead = trim_leading_space(&mut content);
+                let lead = trim_leading_space(&mut content, self.text);
                 return Block {
                     span: Span::new(span.start + lead, span.end),
                     kind: BlockKind::Paragraph {
@@ -1144,8 +1160,9 @@ fn html_text(literal: &str) -> String {
     out
 }
 
-/// Drops spaces and tabs from the start of the first text node, and returns how many bytes it dropped
-fn trim_leading_space(content: &mut Vec<Inline>) -> usize {
+/// Drops spaces and tabs written as themselves from the start of the first text node, and returns how many bytes it
+/// dropped. One written as an entity, `&#9;`, is text.
+fn trim_leading_space(content: &mut Vec<Inline>, source: &str) -> usize {
     let Some(Inline {
         span,
         kind: crate::ast::InlineKind::Text { text },
@@ -1153,7 +1170,11 @@ fn trim_leading_space(content: &mut Vec<Inline>) -> usize {
     else {
         return 0;
     };
-    let lead = text.len() - text.trim_start_matches([' ', '\t']).len();
+    let lead = text
+        .bytes()
+        .zip(source[span.start..].bytes())
+        .take_while(|&(value, written)| value == written && matches!(value, b' ' | b'\t'))
+        .count();
     if lead == 0 {
         return 0;
     }

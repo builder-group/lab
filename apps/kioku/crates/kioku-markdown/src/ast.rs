@@ -110,6 +110,7 @@ impl std::error::Error for SpanError {}
 /// A parsed page: its frontmatter, then its body's blocks, each with its byte span in the page
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
+#[non_exhaustive]
 pub struct Document {
     /// The YAML frontmatter, when the page starts with one
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -123,9 +124,22 @@ pub struct Document {
     pub blocks: Vec<Block>,
 }
 
+impl Document {
+    /// A body of `blocks` alone, without frontmatter or a leading heading, such as a part of a page to read on its own
+    #[must_use]
+    pub const fn of_blocks(blocks: Vec<Block>) -> Document {
+        Document {
+            frontmatter: None,
+            leading_heading: None,
+            blocks,
+        }
+    }
+}
+
 /// The body's leading level-1 heading, see [`Document::leading_heading`]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
+#[non_exhaustive]
 pub struct LeadingHeading {
     /// The heading's span, that of the body's first block but for empty lines
     pub span: Span,
@@ -136,6 +150,7 @@ pub struct LeadingHeading {
 /// YAML frontmatter between `---` lines at the start of the page, see [`frontmatter`](crate::frontmatter)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
+#[non_exhaustive]
 pub struct Frontmatter {
     /// From the opening `---`, after a byte order mark, to the end of the closing one, without its line ending
     pub span: Span,
@@ -154,6 +169,7 @@ impl Frontmatter {
 /// A block of the body: where it is, and what it is
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
+#[non_exhaustive]
 pub struct Block {
     /// From the block's first byte, such as a list item's marker or a quote's `>`, to the end of its last line,
     /// without the line ending
@@ -164,6 +180,12 @@ pub struct Block {
 }
 
 impl Block {
+    /// A block at `span`, as a writer of its own trees makes one
+    #[must_use]
+    pub const fn new(span: Span, kind: BlockKind) -> Block {
+        Block { span, kind }
+    }
+
     /// The blocks this one holds: an item's, a quote's, a callout's or a container's, none for the other kinds
     #[must_use]
     pub fn children(&self) -> &[Block] {
@@ -546,6 +568,7 @@ impl std::fmt::Display for BlockName {
 /// A block anchor, ` ^id` ending the line a block's attributes go on: reserved for block links, kept and not shown
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
+#[non_exhaustive]
 pub struct Anchor {
     /// From `^` to the end of the id
     pub span: Span,
@@ -556,6 +579,7 @@ pub struct Anchor {
 /// The list an item belongs to
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
+#[non_exhaustive]
 pub struct List {
     /// From the first item's marker to the end of the last item; items with the same span form one list
     pub span: Span,
@@ -585,6 +609,7 @@ pub enum ListKind {
 /// A to-do's checkbox, `[ ]` or `[x]`
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
+#[non_exhaustive]
 pub struct Task {
     /// The character between the brackets
     pub span: Span,
@@ -610,6 +635,7 @@ pub enum Align {
 /// A table's row
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
+#[non_exhaustive]
 pub struct Row {
     /// The row's line, from its first byte to its last, without the line ending
     pub span: Span,
@@ -623,6 +649,7 @@ pub struct Row {
 /// A table's cell
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
+#[non_exhaustive]
 pub struct Cell {
     /// The cell's content without the pipes and the spaces around it
     pub span: Span,
@@ -633,6 +660,7 @@ pub struct Cell {
 /// A line of inline Markdown that is part of its block's syntax, such as a directive's or callout's title
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
+#[non_exhaustive]
 pub struct Line {
     /// From the line's first byte of content to its last, without the line ending
     pub span: Span,
@@ -643,6 +671,7 @@ pub struct Line {
 /// Pandoc's attributes, `{key=value .class #id}`, in the order written
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
+#[non_exhaustive]
 pub struct Attrs {
     /// From `{` to `}`
     pub span: Span,
@@ -696,12 +725,55 @@ pub(crate) const CELL_BREAK: &str = "<br>";
 /// An inline node of a paragraph, heading, title or table cell: where it is, and what it is
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
+#[non_exhaustive]
 pub struct Inline {
     /// The node's source, from its first byte to its last
     pub span: Span,
     /// What the node is, with its fields; in JSON they're the node's own, beside `type`
     #[serde(flatten)]
     pub kind: InlineKind,
+}
+
+impl Inline {
+    /// An inline node at `span`, as a writer of its own trees makes one
+    #[must_use]
+    pub const fn new(span: Span, kind: InlineKind) -> Inline {
+        Inline { span, kind }
+    }
+
+    /// The inline nodes this one holds: a mark's, link's or span's text, an image's alt text or a page link's label,
+    /// none for the other kinds
+    #[must_use]
+    pub fn children(&self) -> &[Inline] {
+        match &self.kind {
+            InlineKind::Emph { children }
+            | InlineKind::Strong { children }
+            | InlineKind::Strike { children }
+            | InlineKind::Underline { children }
+            | InlineKind::Highlight { children }
+            | InlineKind::Link { children, .. }
+            | InlineKind::Image { children, .. }
+            | InlineKind::WikiLink { children, .. }
+            | InlineKind::Span { children, .. } => children,
+            _ => &[],
+        }
+    }
+
+    /// [`children`](Inline::children) to change, `None` for the kinds that hold none
+    pub(crate) fn children_mut(&mut self) -> Option<&mut Vec<Inline>> {
+        match &mut self.kind {
+            InlineKind::Emph { children }
+            | InlineKind::Strong { children }
+            | InlineKind::Strike { children }
+            | InlineKind::Underline { children }
+            | InlineKind::Highlight { children }
+            | InlineKind::Link { children, .. }
+            | InlineKind::Image { children, .. }
+            | InlineKind::WikiLink { children, .. }
+            | InlineKind::Span { children, .. } => Some(children),
+            _ => None,
+        }
+    }
 }
 
 /// What an inline node is. In JSON the variant is the node's `type`, in snake case, and its fields sit beside

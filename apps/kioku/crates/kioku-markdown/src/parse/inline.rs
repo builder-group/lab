@@ -41,8 +41,10 @@ impl Ctx<'_> {
     fn inline<'a>(&self, node: &'a AstNode<'a>) -> Option<Inline> {
         let data = node.data.borrow();
         let span = self.span(data.sourcepos);
-        // A node nested deeper than the tree may be is kept as its source
-        if node.first_child().is_some() && self.inline_depth.get() >= MAX_DEPTH {
+        // A node nested deeper than the tree may be is kept as its source. A page link's label is its children.
+        let is_labeled =
+            matches!(data.value, NodeValue::WikiLink(_)) && span.of(self.text).contains('|');
+        if (node.first_child().is_some() || is_labeled) && self.inline_depth.get() >= MAX_DEPTH {
             return Some(Inline {
                 span,
                 kind: InlineKind::Text {
@@ -132,7 +134,12 @@ impl Ctx<'_> {
         if start >= end {
             return Vec::new();
         }
-        line(self.text, Span::new(start, end))
+        // As deep as the link's own children would be, so the label shares the tree's one depth limit
+        line(
+            self.text,
+            Span::new(start, end),
+            self.inline_depth.get() + 1,
+        )
     }
 
     // MARK: - `[text]{attrs}`
@@ -152,10 +159,12 @@ impl Ctx<'_> {
             return nodes;
         }
         let mut out: Vec<Part> = Vec::with_capacity(nodes.len());
-        // Indexes into `out` of the open `[`s, each a part of its own
-        let mut openers: Vec<usize> = Vec::new();
+        // The open `[`s, each a part of its own: its index into `out`, and how deep the parts after it nest, which
+        // the stack carries so no part is measured twice
+        let mut openers: Vec<(usize, usize)> = Vec::new();
         for (i, node) in nodes.iter().enumerate() {
             let (InlineKind::Text { text }, Some(map)) = (&node.kind, &maps[i]) else {
+                deepen(&mut openers, nesting(std::slice::from_ref(node)));
                 out.push(Part::Node(i));
                 continue;
             };
@@ -167,28 +176,25 @@ impl Ctx<'_> {
                 match byte {
                     b'[' if literal(map, k, k + 1) => {
                         push_text(&mut out, i, last, k);
-                        openers.push(out.len());
+                        openers.push((out.len(), 0));
                         out.push(Part::Text(i, k, k + 1));
                         last = k + 1;
                     }
                     b']' if literal(map, k, k + 1) => {
-                        let Some(opener) = openers.pop() else {
+                        let Some((opener, inner)) = openers.pop() else {
                             continue;
                         };
-                        let Some((found, end)) = attrs::parse_braced(text, k + 1) else {
+                        // Text parts nest 1 deep
+                        let inner = inner.max(1);
+                        let found = attrs::parse_braced(text, k + 1)
+                            .filter(|&(_, end)| literal(map, k + 1, end));
+                        let Some((found, end)) = found else {
+                            deepen(&mut openers, inner);
                             continue;
                         };
-                        if !literal(map, k + 1, end) {
-                            continue;
-                        }
                         // A span nested deeper than the tree may be stays text
-                        let inner = out[opener + 1..]
-                            .iter()
-                            .map(|part| part.nesting(&nodes))
-                            .max()
-                            .unwrap_or(0)
-                            .max(1);
                         if self.inline_depth.get() + inner >= MAX_DEPTH {
+                            deepen(&mut openers, inner);
                             continue;
                         }
                         push_text(&mut out, i, last, k);
@@ -198,6 +204,7 @@ impl Ctx<'_> {
                         };
                         let open_map = maps[oi].as_ref().expect("a node with an opener has a map");
                         let base = node.span.start;
+                        deepen(&mut openers, inner + 1);
                         out.push(Part::Made(Inline {
                             span: Span::new(nodes[oi].span.start + open_map[ok], base + map[end]),
                             kind: InlineKind::Span {
@@ -360,14 +367,10 @@ enum Part {
     Made(Inline),
 }
 
-impl Part {
-    /// How many levels deep the part nests, as `nesting` counts
-    fn nesting(&self, nodes: &[Inline]) -> usize {
-        match self {
-            Part::Node(i) => nesting(std::slice::from_ref(&nodes[*i])),
-            Part::Text(..) => 1,
-            Part::Made(node) => nesting(std::slice::from_ref(node)),
-        }
+/// Notes a node `depth` levels deep after the latest open tag or bracket, whose second field is the deepest so far
+fn deepen(open: &mut [(usize, usize)], depth: usize) {
+    if let Some((_, deepest)) = open.last_mut() {
+        *deepest = (*deepest).max(depth);
     }
 }
 
@@ -415,7 +418,8 @@ fn join(nodes: &[Inline], maps: &[Option<Vec<usize>>], parts: Vec<Part>) -> Vec<
 /// levels. A span's children are paired too, since a span is made of nodes this pass hasn't seen.
 fn underlines(nodes: Vec<Inline>, room: usize) -> Vec<Inline> {
     let mut out: Vec<Inline> = Vec::with_capacity(nodes.len());
-    let mut open: Vec<usize> = Vec::new();
+    // The open `<u>`s: each one's index into `out`, and how deep the nodes after it nest
+    let mut open: Vec<(usize, usize)> = Vec::new();
     for node in nodes {
         let node = match node.kind {
             InlineKind::Span { attrs, children } => Inline {
@@ -429,26 +433,33 @@ fn underlines(nodes: Vec<Inline>, room: usize) -> Vec<Inline> {
         };
         match &node.kind {
             InlineKind::Html { text } if text.eq_ignore_ascii_case(UNDERLINE.0) => {
-                open.push(out.len());
+                deepen(&mut open, 1);
+                open.push((out.len(), 0));
                 out.push(node);
             }
             InlineKind::Html { text } if text.eq_ignore_ascii_case(UNDERLINE.1) => {
-                let Some(start) = open.pop() else {
+                let Some((start, inner)) = open.pop() else {
                     out.push(node);
                     continue;
                 };
-                if nesting(&out[start + 1..]) >= room {
+                if inner >= room {
+                    deepen(&mut open, inner);
+                    deepen(&mut open, 1);
                     out.push(node);
                     continue;
                 }
                 let children = out.split_off(start + 1);
                 let opener = out.pop().expect("the opening tag is at `start`");
+                deepen(&mut open, inner + 1);
                 out.push(Inline {
                     span: Span::new(opener.span.start, node.span.end),
                     kind: InlineKind::Underline { children },
                 });
             }
-            _ => out.push(node),
+            _ => {
+                deepen(&mut open, nesting(std::slice::from_ref(&node)));
+                out.push(node);
+            }
         }
     }
     out
@@ -465,19 +476,8 @@ pub(crate) fn cell_breaks(nodes: Vec<Inline>) -> Vec<Inline> {
                 node.kind = InlineKind::LineBreak;
                 return node;
             }
-            match &mut node.kind {
-                InlineKind::Emph { children }
-                | InlineKind::Strong { children }
-                | InlineKind::Strike { children }
-                | InlineKind::Underline { children }
-                | InlineKind::Highlight { children }
-                | InlineKind::Span { children, .. }
-                | InlineKind::Link { children, .. }
-                | InlineKind::Image { children, .. }
-                | InlineKind::WikiLink { children, .. } => {
-                    *children = cell_breaks(std::mem::take(children));
-                }
-                _ => {}
+            if let Some(children) = node.children_mut() {
+                *children = cell_breaks(std::mem::take(children));
             }
             node
         })
@@ -493,28 +493,17 @@ fn is_break_tag(html: &str) -> bool {
 fn nesting(nodes: &[Inline]) -> usize {
     nodes
         .iter()
-        .map(|node| match &node.kind {
-            InlineKind::Emph { children }
-            | InlineKind::Strong { children }
-            | InlineKind::Strike { children }
-            | InlineKind::Underline { children }
-            | InlineKind::Highlight { children }
-            | InlineKind::Span { children, .. }
-            | InlineKind::Link { children, .. }
-            | InlineKind::Image { children, .. }
-            | InlineKind::WikiLink { children, .. } => 1 + nesting(children),
-            _ => 1,
-        })
+        .map(|node| 1 + nesting(node.children()))
         .max()
         .unwrap_or(0)
 }
 
 /// Inline Markdown for one line of a block's syntax, such as a directive's title at `span` in `text`. It's parsed on
 /// its own, so a title that would start a block there, such as `1. Intro` or `# Plans`, is read with its first
-/// marker character escaped.
-pub(crate) fn line(text: &str, span: Span) -> Vec<Inline> {
+/// marker character escaped. `depth` is how deep in the tree the line's nodes stand.
+pub(crate) fn line(text: &str, span: Span, depth: usize) -> Vec<Inline> {
     let source = &text[span.start..span.end];
-    if let Some(mut content) = parse_line(source) {
+    if let Some(mut content) = parse_line(source, depth) {
         shift(&mut content, &|at| span.start + at);
         return content;
     }
@@ -525,7 +514,7 @@ pub(crate) fn line(text: &str, span: Span) -> Vec<Inline> {
     };
     if let Some(k) = escape {
         let escaped = format!("{}\\{}", &source[..k], &source[k..]);
-        if let Some(mut content) = parse_line(&escaped) {
+        if let Some(mut content) = parse_line(&escaped, depth) {
             shift(&mut content, &|at| {
                 span.start + if at > k { at - 1 } else { at }
             });
@@ -540,8 +529,8 @@ pub(crate) fn line(text: &str, span: Span) -> Vec<Inline> {
     }]
 }
 
-/// The inline nodes of `source` when it parses as one paragraph
-fn parse_line(source: &str) -> Option<Vec<Inline>> {
+/// The inline nodes of `source` when it parses as one paragraph, `depth` levels deep in the tree
+fn parse_line(source: &str, depth: usize) -> Option<Vec<Inline>> {
     let arena = Arena::new();
     let root = parse_document(&arena, source, &options());
     let mut children = root.children();
@@ -549,26 +538,19 @@ fn parse_line(source: &str) -> Option<Vec<Inline>> {
     if children.next().is_some() || !matches!(paragraph.data.borrow().value, NodeValue::Paragraph) {
         return None;
     }
-    Some(Ctx::new(source).inlines(paragraph))
+    let ctx = Ctx::new(source);
+    ctx.inline_depth.set(depth);
+    Some(ctx.inlines(paragraph))
 }
 
 fn shift(nodes: &mut [Inline], f: &dyn Fn(usize) -> usize) {
     for node in nodes {
         node.span = Span::new(f(node.span.start), f(node.span.end));
-        match &mut node.kind {
-            InlineKind::Span { attrs, children } => {
-                attrs.span = Span::new(f(attrs.span.start), f(attrs.span.end));
-                shift(children, f);
-            }
-            InlineKind::Emph { children }
-            | InlineKind::Strong { children }
-            | InlineKind::Strike { children }
-            | InlineKind::Underline { children }
-            | InlineKind::Highlight { children }
-            | InlineKind::Link { children, .. }
-            | InlineKind::Image { children, .. }
-            | InlineKind::WikiLink { children, .. } => shift(children, f),
-            _ => {}
+        if let InlineKind::Span { attrs, .. } = &mut node.kind {
+            attrs.span = Span::new(f(attrs.span.start), f(attrs.span.end));
+        }
+        if let Some(children) = node.children_mut() {
+            shift(children, f);
         }
     }
 }

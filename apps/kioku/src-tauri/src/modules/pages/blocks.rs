@@ -244,16 +244,14 @@ fn body_blocks<'a>(document: &'a Document, text: &str) -> &'a [kioku_markdown::B
 
 /// The first lines of `blocks` as plain text, as much as a card shows
 fn glimpse_lines(blocks: &[kioku_markdown::Block]) -> Vec<String> {
-    let first = Document {
-        frontmatter: None,
-        leading_heading: None,
-        blocks: blocks
+    let first = Document::of_blocks(
+        blocks
             .iter()
             .filter(|block| !block.is_empty_line())
             .take(GLIMPSE_LINES)
             .cloned()
             .collect(),
-    };
+    );
     let mut chars = 0;
     return kioku_markdown::search_text(&first)
         .lines()

@@ -62,8 +62,9 @@
 //! # Depth
 //!
 //! The tree nests at most 100 levels: a quote, callout or inline node deeper than that is kept as its source, an
-//! `html` block or a text node, and comrak opens no list or container that deep. So no walk over the tree runs out
-//! of stack, however deep a page nests.
+//! `html` block or a text node, and comrak opens no list or container that deep. A page link's label counts from
+//! the link. So no walk over the tree runs out of stack, however deep a page nests, and [`edit_from_json`] reads an
+//! edit tree as deep from JSON.
 //!
 //! # The grammar
 //!
@@ -98,8 +99,8 @@ pub use ast::{
 };
 pub use date::TEMPLATE_TODAY;
 pub use edit::{
-    EditAttrs, EditBlock, EditCell, EditDocument, EditFrontmatter, EditInline, EditInlineKind,
-    EditInlineNode, EditKind, EditNode, EditRow, Keep,
+    edit_from_json, EditAttrs, EditBlock, EditCell, EditDocument, EditFrontmatter, EditInline,
+    EditInlineKind, EditInlineNode, EditKind, EditNode, EditRow, Keep,
 };
 pub use error::{GuardError, GuardErrorKind, NodeKind, SaveError, SerializeError, Unwritable};
 pub use extract::{extract, DateMention, Extract, Heading, NamedBlock, PageLink};

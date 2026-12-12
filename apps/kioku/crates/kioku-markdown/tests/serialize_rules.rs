@@ -274,6 +274,17 @@ fn a_date_mention_is_written_from_its_days() {
         mention(None, None),
         format!("On @{}\n", kioku_markdown::TEMPLATE_TODAY)
     );
+    // Text after a time that would read as its zone, which is reserved, is set apart
+    for zone in ["+01:00", "-05:00", "Z"] {
+        let (written, _) = write(vec![paragraph(vec![
+            inline(EditInlineKind::Date {
+                start: Some("2026-12-02T09:30".into()),
+                end: None,
+            }),
+            text(zone),
+        ])]);
+        assert_eq!(written, format!("@2026-12-02T09:30 {zone}\n"));
+    }
 }
 
 #[test]

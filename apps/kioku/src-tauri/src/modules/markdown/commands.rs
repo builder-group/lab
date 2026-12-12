@@ -52,7 +52,7 @@ pub fn read_property_texts(values: Vec<String>) -> Result<Vec<String>, KiokuErro
 #[specta::specta]
 pub fn write_property_text(content: String) -> Result<String, KiokuError> {
     return answered(|| {
-        let content: Vec<EditInline> = serde_json::from_str(&content)
+        let content: Vec<EditInline> = kioku_markdown::edit_from_json(&content)
             .map_err(|e| KiokuError::invalid(format!("The text doesn't read: {e}")))?;
         return property_text::write(&content).map_err(|_| {
             KiokuError::invalid(
@@ -74,7 +74,7 @@ fn answered(run: impl FnOnce() -> Result<String, KiokuError>) -> Result<String, 
 
 /// Every refusal is `Invalid`: the tree doesn't read, can't be written, or the guard refuses what it would write
 fn serialize(edit: &str, original: &str, plainly: bool) -> Result<Output, KiokuError> {
-    let edit: EditDocument = serde_json::from_str(edit)
+    let edit: EditDocument = kioku_markdown::edit_from_json(edit)
         .map_err(|e| KiokuError::invalid(format!("The editor's tree doesn't read: {e}")))?;
     let serialize = match plainly {
         true => kioku_markdown::serialize_plainly,

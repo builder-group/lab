@@ -238,7 +238,7 @@ mod tests {
         assert_eq!(run.next_due.as_deref(), Some("2026-11-28T08:00"));
         assert_eq!(
             read(&dir, "Reviews/weekly.md"),
-            "---\ntitle: Weekly\nSpan: { start: 2026-11-23, end: 2026-11-29 }\n---\n## Wins\n"
+            "---\ntitle: Weekly\nSpan: 2026-11-23/2026-11-29\n---\n## Wins\n"
         );
 
         let run = run_repeats(root, at("2026-11-28T08:00")).unwrap();
