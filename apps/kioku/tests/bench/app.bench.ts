@@ -9,7 +9,7 @@ import {
 	valueOf,
 	type TScenario
 } from './support';
-import { BENCH_PAGES, TASKS, VERSIONS } from './workspace';
+import { ARCHIVE, BENCH_PAGES, BOOK_BLOCKS, CONTACTS, TASKS, VERSIONS } from './workspace';
 
 /*
  * `pnpm bench`: what a person waits for on a workspace the size of a real life planner, from the input event to the
@@ -17,8 +17,9 @@ import { BENCH_PAGES, TASKS, VERSIONS } from './workspace';
  * does, on a fresh copy of tests/bench/workspace.ts's workspace. Each scenario runs several times and reports the
  * median, or for a scroll the 95th percentile of its frames. It prints a table and fails on a scenario over budget.
  *
- * Budgets, from what feels instant: 100 ms for a click's result, 50 ms for a menu or popup, 16 ms, one frame at 60 Hz,
- * for a key and for each frame of a scroll, and 300 ms for opening something big, such as a database or a long page.
+ * Budgets, from what feels instant, see docs/testing.md: 100 ms for a click's result, 50 ms for a menu, a popup or ⌘K's
+ * results, 16 ms, one frame at 60 Hz, for a key and 17 for each frame of a scroll, and 300 ms for opening something
+ * big, such as a database or a long page.
  */
 
 const RUNS = 5;
@@ -126,6 +127,8 @@ test('time the day-to-day actions on a big workspace', async ({ page }) => {
 			['pages', () => openPages(page)],
 			['tabs', () => switchTabs(page)],
 			['database', () => database(page)],
+			['big-database', () => bigDatabases(page)],
+			['search', () => search(page)],
 			['typing', () => typing(page)],
 			['menus', () => menus(page)],
 			['rows', () => rows(page)],
@@ -142,7 +145,7 @@ test('time the day-to-day actions on a big workspace', async ({ page }) => {
 		}
 	} finally {
 		console.log(
-			`\nkioku bench, ${String(TASKS)}-row database, about 6,700 pages and ${String(VERSIONS)} versions:\n${report(scenarios)}\n`
+			`\nkioku bench, about 16,700 pages and ${String(VERSIONS)} versions:\n${report(scenarios)}\n`
 		);
 		workspace.remove();
 	}
@@ -172,12 +175,18 @@ async function openPages(page: Page): Promise<void> {
 	record('Open a note from the sidebar, first time', BUDGET.click, cold);
 	record('Open a note from the sidebar, again', BUDGET.click, warm);
 
-	const journals = [BENCH_PAGES.journal(1), BENCH_PAGES.journal(2)];
+	// The long page, from another one each time, so it opens anew rather than as a tab kept
 	const long: number[] = [];
 	for (let run = 0; run < RUNS; run++) {
-		long.push(await open(journals[run % 2] ?? ''));
+		await openElsewhere(page, BENCH_PAGES.note(run));
+		long.push(await open(BENCH_PAGES.book));
 	}
-	record('Open a 400-block page from the sidebar', BUDGET.open, long);
+	record(`Open a ${blocks(BOOK_BLOCKS)}-block page from the sidebar`, BUDGET.open, long);
+}
+
+/** A count as the scenarios' names write it, such as 2,000 */
+function blocks(count: number): string {
+	return count.toLocaleString('en-US');
 }
 
 /** Two open tabs, back and forth */
@@ -206,36 +215,14 @@ async function switchTabs(page: Page): Promise<void> {
 
 /** The 2,000-row database: open as a table and a board, scroll, drop a row, filter and sort */
 async function database(page: Page): Promise<void> {
-	const open: number[] = [];
-	for (let run = 0; run < RUNS; run++) {
-		await openElsewhere(page, BENCH_PAGES.note(run));
-		open.push(
-			await timeInput(
-				page,
-				() => treeItem(page, BENCH_PAGES.tasks).click(),
-				tableShown(BENCH_PAGES.tasks)
-			)
-		);
-		await settle(page);
-	}
-	record(`Open the ${String(TASKS)}-row database as a table`, BUDGET.open, open);
-
-	// Scrolling the table, a screen's worth of rows a second
-	const scroll = await frameGaps(
-		page,
-		`(frame) => {
-			const grid = document.querySelector('[role="grid"][aria-label="Pages"]');
-			let box = grid?.parentElement;
-			while (box != null && !(getComputedStyle(box).overflowY === 'auto' && box.scrollHeight > box.clientHeight)) {
-				box = box.parentElement;
-			}
-			if (box == null) { return false; }
-			box.scrollTop += 40;
-			return frame < 120;
-		}`
-	);
-	record(`Scroll the ${String(TASKS)}-row table, each frame`, BUDGET.frame, scroll, 'p95');
-	await settle(page);
+	const tasks = {
+		name: BENCH_PAGES.tasks,
+		rows: TASKS,
+		filter: ['Status', 'Done'],
+		sort: 'Due'
+	} as const;
+	await openTable(page, tasks);
+	await scrollTable(page, tasks);
 
 	// A board: the view's tab, then back to the table
 	const view = (name: string): Locator =>
@@ -254,7 +241,7 @@ async function database(page: Page): Promise<void> {
 		await expect(page.getByRole('grid', { name: 'Pages' })).toBeVisible();
 		await settle(page);
 	}
-	record(`Show the ${String(TASKS)}-row database as a board`, BUDGET.open, board);
+	record(`Show the ${blocks(TASKS)}-row database as a board`, BUDGET.open, board);
 
 	// A row dropped at the top: from the release to the frame that shows it there
 	const grid = page.getByRole('grid', { name: 'Pages' });
@@ -287,13 +274,78 @@ async function database(page: Page): Promise<void> {
 		);
 		await settle(page);
 	}
-	record(`Drop a row in the ${String(TASKS)}-row table`, BUDGET.click, drop);
+	record(`Drop a row in the ${blocks(TASKS)}-row table`, BUDGET.click, drop);
 
-	// A filter: Status, then each run checks or clears Done
+	await filterTable(page, tasks);
+	await sortTable(page, tasks);
+}
+
+/** The 1,000-row and the 10,000-row database: open, and the biggest scrolled, filtered and sorted */
+async function bigDatabases(page: Page): Promise<void> {
+	await openTable(page, { name: BENCH_PAGES.contacts, rows: CONTACTS });
+	const archive = {
+		name: BENCH_PAGES.archive,
+		rows: ARCHIVE,
+		filter: ['Status', 'Read'],
+		sort: 'Added'
+	} as const;
+	await openTable(page, archive);
+	await scrollTable(page, archive);
+	await filterTable(page, archive);
+	await sortTable(page, archive);
+}
+
+interface TTable {
+	name: string;
+	rows: number;
+	/** The property a filter is on and the option each run checks or clears */
+	filter?: readonly [string, string];
+	/** The date property sorted by */
+	sort?: string;
+}
+
+/** The database from the sidebar, as a table, from another page each time */
+async function openTable(page: Page, table: TTable): Promise<void> {
+	const open: number[] = [];
+	for (let run = 0; run < RUNS; run++) {
+		await openElsewhere(page, BENCH_PAGES.note(run));
+		open.push(
+			await timeInput(page, () => treeItem(page, table.name).click(), tableShown(table.name))
+		);
+		await settle(page);
+	}
+	record(`Open the ${blocks(table.rows)}-row database as a table`, BUDGET.open, open);
+}
+
+/** Scrolling the table shown, a screen's worth of rows a second */
+async function scrollTable(page: Page, table: TTable): Promise<void> {
+	const scroll = await frameGaps(
+		page,
+		`(frame) => {
+			const grid = document.querySelector('[role="grid"][aria-label="Pages"]');
+			let box = grid?.parentElement;
+			while (box != null && !(getComputedStyle(box).overflowY === 'auto' && box.scrollHeight > box.clientHeight)) {
+				box = box.parentElement;
+			}
+			if (box == null) { return false; }
+			box.scrollTop += 40;
+			return frame < 120;
+		}`
+	);
+	record(`Scroll the ${blocks(table.rows)}-row table, each frame`, BUDGET.frame, scroll, 'p95');
+	await settle(page);
+}
+
+/** A filter on the table shown: each run checks or clears one option */
+async function filterTable(page: Page, table: TTable): Promise<void> {
+	const [property, option] = table.filter ?? [];
+	if (property == null || option == null) {
+		return;
+	}
 	await page.getByRole('button', { name: 'Filter', exact: true }).click();
-	await page.getByRole('option', { name: 'Status' }).click();
-	const done = page.getByRole('checkbox', { name: 'Done' });
-	await expect(done).toBeVisible();
+	await page.getByRole('option', { name: property }).click();
+	const checkbox = page.getByRole('checkbox', { name: option });
+	await expect(checkbox).toBeVisible();
 	await settle(page);
 	const filter: number[] = [];
 	for (let run = 0; run < RUNS; run++) {
@@ -301,7 +353,7 @@ async function database(page: Page): Promise<void> {
 		filter.push(
 			await timeInput(
 				page,
-				() => done.click(),
+				() => checkbox.click(),
 				`() => {
 					const count = [...document.querySelectorAll('[role="status"]')]
 						.map((element) => element.getAttribute('aria-label'))
@@ -312,15 +364,20 @@ async function database(page: Page): Promise<void> {
 		);
 		await settle(page);
 	}
-	record('Change a filter', BUDGET.click, filter);
+	record(`Change a filter of the ${blocks(table.rows)}-row table`, BUDGET.click, filter);
 	await page.keyboard.press('Escape');
 	await settle(page);
+}
 
-	// Sort by Due, each run the other way
+/** Sorting the table shown by a date, each run the other way */
+async function sortTable(page: Page, table: TTable): Promise<void> {
+	if (table.sort == null) {
+		return;
+	}
 	const sort: number[] = [];
 	for (let run = 0; run < RUNS; run++) {
 		const before = await firstRowTitle(page);
-		await page.getByRole('columnheader', { name: 'Due' }).getByRole('button').click();
+		await page.getByRole('columnheader', { name: table.sort }).getByRole('button').click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Sort', exact: true }).click();
 		const order = run % 2 === 0 ? 'Sort descending' : 'Sort ascending';
 		const button = page.getByRole('button', { name: order });
@@ -337,14 +394,54 @@ async function database(page: Page): Promise<void> {
 		);
 		await settle(page);
 	}
-	record('Sort', BUDGET.click, sort);
+	record(`Sort the ${blocks(table.rows)}-row table`, BUDGET.click, sort);
+}
+
+/**
+ * ⌘K's first result for a page's name: its last key, from the key to the frame whose first page is the one named, the
+ * keys before typed outside the timing
+ */
+async function search(page: Page): Promise<void> {
+	const palette = page.getByRole('dialog', { name: 'Search' });
+	const field = palette.getByRole('textbox', { name: 'Search pages or type a command' });
+	const runs: number[] = [];
+	for (let run = 0; run < RUNS; run++) {
+		await page.keyboard.press('Meta+k');
+		await expect(field).toBeFocused();
+		// Notes are named "… note 0123"; the first three digits list ten of them
+		const stem = `note 01${String(run)}`;
+		await page.keyboard.type(stem);
+		await expect(
+			palette.getByRole('group', { name: 'Pages' }).getByRole('option').first()
+		).toContainText(stem);
+		await settle(page);
+		const first = await palette
+			.getByRole('group', { name: 'Pages' })
+			.getByRole('option')
+			.first()
+			.innerText();
+		// A last digit whose note isn't the first already
+		const digit = ['7', '3'].find((d) => !first.includes(`${stem}${d}`)) ?? '7';
+		runs.push(
+			await timeInput(
+				page,
+				() => page.keyboard.type(digit),
+				`() => document.querySelector('[role="dialog"][aria-label="Search"] [role="group"][aria-label="Pages"] [role="option"]')
+					?.textContent?.includes(${JSON.stringify(`${stem}${digit}`)}) === true`
+			)
+		);
+		await page.keyboard.press('Escape');
+		await expect(palette).toBeHidden();
+		await settle(page);
+	}
+	record('Type the last key of a name in ⌘K, to its page first', BUDGET.menu, runs);
 }
 
 /** Keys in a long page and in a table cell, at a fast typist's pace */
 async function typing(page: Page): Promise<void> {
-	await openElsewhere(page, BENCH_PAGES.journal(1));
+	await openElsewhere(page, BENCH_PAGES.book);
 	const text = page.getByRole('textbox', { name: 'Page text' });
-	const paragraph = text.locator(':scope > .kk-block[data-kind="text"]').nth(150);
+	const paragraph = text.locator(':scope > .kk-block[data-kind="text"]').nth(750);
 	await paragraph.scrollIntoViewIfNeeded();
 	await paragraph.click();
 	await page.keyboard.press('End');
@@ -360,7 +457,7 @@ async function typing(page: Page): Promise<void> {
 			)
 		);
 	}
-	record('Type a key in a 400-block page', BUDGET.key, keys);
+	record(`Type a key in a ${blocks(BOOK_BLOCKS)}-block page`, BUDGET.key, keys);
 	await settle(page, 1000);
 
 	// A table cell's text
