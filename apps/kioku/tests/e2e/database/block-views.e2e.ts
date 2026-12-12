@@ -108,6 +108,30 @@ test.describe('the views of a database in a page', () => {
 		await expect(view.getByLabel('3 pages')).toBeVisible();
 	});
 
+	test('should lock an inline database’s rows and views with its page, keeping its tabs and search, as Notion’s Lock page', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('shelf.md', `---\ntitle: Shelf\nlocked: true\n---\n${INLINE}`);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+		const view = editor(page).getByRole('region', { name: /^Reading list · / });
+		await expect(view.getByRole('row', { name: /Piranesi/ })).toBeVisible();
+
+		// The view's bar stays, without what changes the view or adds a row
+		await expect(view.getByRole('button', { name: 'Search in view' })).toBeVisible();
+		await expect(view.getByRole('button', { name: 'View settings' })).toBeHidden();
+		await expect(view.getByRole('button', { name: /^New page in / })).toBeHidden();
+		await expect(view.getByRole('button', { name: 'New page' })).toBeHidden();
+
+		// A row's menu only opens and links, as everywhere nothing can change
+		await view.getByRole('row', { name: /Piranesi/ }).click({ button: 'right' });
+		const menu = page.getByRole('menu', { name: 'Row actions' });
+		await expect(menu.getByRole('menuitem', { name: 'Copy link' })).toBeVisible();
+		await expect(menu.getByRole('menuitem', { name: 'Move to Trash' })).toBeHidden();
+	});
+
 	test('should add, rename, duplicate and delete a linked view’s own views in its block alone', async ({
 		page,
 		workspace

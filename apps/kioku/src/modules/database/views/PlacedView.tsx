@@ -144,7 +144,6 @@ const PlacedViewContent: React.FC<Omit<TPlacedViewProps, 'isLocked'>> = (props) 
 				rows={rows}
 				thisPath={thisPathOf(place)}
 				controls={controls}
-				views={isReadOnly ? null : views}
 				search={search}
 				problems={problems}
 				onClearSearch={() => setSearch('')}

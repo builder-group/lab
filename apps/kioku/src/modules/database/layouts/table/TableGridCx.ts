@@ -776,7 +776,7 @@ export interface TTableGridInput {
 	onOpen: (path: string) => void;
 	/** Whether a rollup's cell opens its setup, on a database's own page */
 	canSetUp?: boolean;
-	/** Whether cells only show, see `useIsReadOnly` */
+	/** Whether cells only show, see `useIsViewReadOnly` */
 	isReadOnly: boolean;
 }
 

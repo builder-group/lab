@@ -23,7 +23,6 @@ import {
 	opensPage,
 	openTargetOf,
 	PageIcon,
-	useIsReadOnly,
 	useTextLine,
 	useWorkspace
 } from '../../workspace';
@@ -34,6 +33,7 @@ import {
 	type TProperty,
 	type TPropertyType
 } from '../database';
+import { useIsViewReadOnly } from '../read-only';
 import { useRowSearch, type TFoundRow } from '../use-database';
 import { FilesEditor } from './FilesField';
 import { DATE_FORMATS, hasValue, readDate, readLinks, readList } from './format';
@@ -75,7 +75,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 	} = props;
 	const workspace = useWorkspace();
 	const anchorRef = React.useRef<HTMLDivElement>(null);
-	const isReadOnly = useIsReadOnly();
+	const isReadOnly = useIsViewReadOnly();
 	const canEdit = !readOnly && !isReadOnly && (isEditable(property) || setup != null);
 	const editing = isEditing && canEdit;
 	const close = (): void => onEditingChange(false);

@@ -4,16 +4,11 @@ import { Button, PlusIcon } from '@/components';
 import { commands, type CardPreview, type CardSize, type Row, type RowGroup } from '@/environment';
 import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
-import {
-	coverStyle,
-	useIsReadOnly,
-	useWorkspace,
-	type TOpenPress,
-	type TTypedTitle
-} from '../../../workspace';
+import { coverStyle, useWorkspace, type TOpenPress, type TTypedTitle } from '../../../workspace';
 import type { TProperty } from '../../database';
 import { isImageFile } from '../../properties/FilesField';
 import { readList } from '../../properties/format';
+import { useIsViewReadOnly } from '../../read-only';
 import { GroupHeader, groupKey } from '../../rows/GroupHeader';
 import { SELECTED_CARD, useCardPick } from '../../rows/row-selection';
 import type { TRowSection } from '../../use-database';
@@ -206,7 +201,7 @@ interface TGalleryCardProps {
 /** Notion's "New page" card at the end of a gallery, which opens the new page */
 const NewPageCard: React.FC<{ onAdd: () => void }> = (props) => {
 	const { onAdd } = props;
-	if (useIsReadOnly()) {
+	if (useIsViewReadOnly()) {
 		return null;
 	}
 	return (

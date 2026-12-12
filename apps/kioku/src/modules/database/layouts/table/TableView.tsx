@@ -15,7 +15,6 @@ import { cn } from '@/lib';
 import { writeClipboard } from '../../../editor';
 import {
 	openMode,
-	useIsReadOnly,
 	useWorkspace,
 	type TOpenPagesIn,
 	type TOpenPress,
@@ -24,6 +23,7 @@ import {
 } from '../../../workspace';
 import { isManyValued, type TDatabaseSchema, type TProperty } from '../../database';
 import { RollupSetup, type TDatabaseControls } from '../../properties/PropertyMenu';
+import { useIsViewReadOnly } from '../../read-only';
 import { NewRow } from '../../rows/FootRow';
 import { GroupHeader } from '../../rows/GroupHeader';
 import { rowsNamed } from '../../rows/related-rows';
@@ -71,6 +71,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		subGroupProperty,
 		subGroupName,
 		controls,
+		isInPage,
 		wrapped,
 		hasVerticalLines,
 		hasPageIcons,
@@ -117,7 +118,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		}
 	}, [hasFoot]);
 	const [grid] = React.useState(() => new TableGridCx());
-	const isReadOnly = useIsReadOnly();
+	const isReadOnly = useIsViewReadOnly();
 	const focusGrid = React.useCallback((): void => {
 		if (boxRef.current != null) {
 			focusInPlace(boxRef.current);
@@ -256,7 +257,6 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		return isRepeated ? `${key}/${grid.groupOfLine(line) ?? ''}` : key;
 	};
 
-	const isViewBlock = controls == null;
 	const columnSizes = useColumnWidths({
 		folder,
 		page,
@@ -620,10 +620,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 							// Columns past the right edge are cut there without a fade, as a board's are, Notion's and a native
 							// scroll view's; the frozen columns cover the start. In a page the scroll bar shows on hover, like
 							// Notion's.
-							className={cn(
-								'isolate overflow-x-auto overflow-y-hidden',
-								isViewBlock && 'scrollbar-x'
-							)}
+							className={cn('isolate overflow-x-auto overflow-y-hidden', isInPage && 'scrollbar-x')}
 						>
 							<table
 								style={tableStyle}
@@ -834,8 +831,10 @@ interface TTableViewProps {
 	subGroupName: string;
 	onShowRows: (start: number, end: number) => void;
 	onToggleGroup: (key: string) => void;
-	/** `null` shows the rows without header menus, as a view block might */
+	/** `null` shows the rows without header menus, while the view is read-only */
 	controls: TDatabaseControls | null;
+	/** A view block, whose table scrolls sideways with a bar shown on hover */
+	isInPage: boolean;
 	/** Columns whose cells wrap onto more lines, the view's `wrap`, `title` for the title */
 	wrapped: ReadonlySet<string>;
 	/** Lines between the columns, Notion's Show vertical lines, the view's `show_vertical_lines` */

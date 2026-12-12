@@ -14,14 +14,14 @@ import {
 	moveToTrash,
 	nodeOf,
 	openMode,
-	useIsReadOnly,
 	useWorkspace,
 	type TOpenPagesIn,
 	type TTypedTitle
 } from '../workspace';
 import { DEFAULT_VIEW, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
-import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
+import type { TDatabaseControls } from './properties/PropertyMenu';
+import { useIsViewReadOnly } from './read-only';
 import { LoadMoreRow, NewRow } from './rows/FootRow';
 import { RowSelection, RowSelectionContext, useRowMarquee } from './rows/row-selection';
 import {
@@ -55,18 +55,18 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		shown,
 		thisPath = null,
 		controls = null,
-		views = null,
 		search = '',
 		onClearSearch,
 		problems = [],
 		isInPage = false
 	} = props;
 	const { properties, held } = rows;
+	const views = controls?.views ?? null;
 	// The view as Rust works out its layout shows it, and the properties it shows
 	const view = shown?.view ?? DEFAULT_VIEW;
 	const layout = layoutOf(view);
 	const workspace = useWorkspace();
-	const isReadOnly = useIsReadOnly();
+	const isReadOnly = useIsViewReadOnly();
 	const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());
 	const { error, isStale, revision, reload, count, showRows, loadMore } = rows;
 	// Edits show at once, until the rows read after their write arrive
@@ -115,7 +115,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	// A full-page database's table runs to the window's edge, as Notion's does, so wide tables show more columns.
 	// Measured once its rows show, since the content isn't drawn while they load.
 	const contentRef = React.useRef<HTMLDivElement>(null);
-	const breakOut = useBreakOut(contentRef, controls != null && layout.breaksOut && page != null, 0);
+	const breakOut = useBreakOut(contentRef, !isInPage && layout.breaksOut && page != null, 0);
 	// Rows picked by their checkboxes or a cell range, which bulk actions and the row menu act on
 	const [picked, setPicked] = React.useState<ReadonlySet<string>>(NO_ROWS);
 	// A row moved to Trash or away leaves the selection, as Notion's does, so the bar and the checkboxes count only rows
@@ -366,7 +366,6 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					collapsed={collapsed}
 					thisPath={thisPath}
 					controls={controls}
-					views={views}
 					search={search}
 					isInPage={isInPage}
 					selected={selected}
@@ -407,10 +406,8 @@ interface TDatabaseContentProps {
 	rows: ReturnType<typeof useViewRows>;
 	/** The page showing the view, which `contains: $this` means */
 	thisPath?: string | null;
-	/** Header menus that change views and properties, on the database's own page */
+	/** What changes the views and the database's properties, `null` while the view is read-only, see `useIsViewReadOnly` */
 	controls?: TDatabaseControls | null;
-	/** The views, for what a board changes in its view, such as hidden groups and a dragged order */
-	views?: TViews | null;
 	/** The words typed in the view's search, which a board queries its cards with too */
 	search?: string;
 	/** Empties the view's search, which a search that finds nothing offers */

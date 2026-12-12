@@ -94,10 +94,11 @@ export interface TLayoutProps {
 	collapsed: ReadonlySet<string>;
 	/** The page showing the view, which `contains: $this` means */
 	thisPath: string | null;
-	/** Header menus that change views and properties, on the database's own page */
+	/**
+	 * What changes the views and the database's properties, such as a column's menu, its width or a dragged order;
+	 * `null` while the view is read-only, see `useIsViewReadOnly`
+	 */
 	controls: TDatabaseControls | null;
-	/** The views, for what a layout changes in its view, such as a dragged order; `null` where it can't */
-	views: TViews | null;
 	/** The words typed in the view's search */
 	search: string;
 	/** A view block, whose left is the page's block handles */

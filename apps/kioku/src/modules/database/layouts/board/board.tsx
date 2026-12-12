@@ -15,7 +15,7 @@ const BoardLayout: React.FC<TLayoutProps> = (props) => (
 		page={props.page}
 		revision={props.revision}
 		thisPath={props.thisPath}
-		views={props.views}
+		views={props.controls?.views ?? null}
 		edits={props.edits}
 		held={props.held}
 		reload={props.reload}
