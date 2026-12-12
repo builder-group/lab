@@ -452,6 +452,8 @@ const OptionEditor: React.FC<{
 		trailing: isOption(option) ? (
 			<IconButton
 				label={`Edit ${option}`}
+				// What opened the option's menu, which a second press closes, rather than the row's ⋮⋮
+				data-option-menu=""
 				// Out of the Tab order, so Tab doesn't walk every option; → or ⌘Enter opens it from the search
 				tabIndex={-1}
 				onPointerDown={(e) => e.preventDefault()}
@@ -565,7 +567,7 @@ const OptionEditor: React.FC<{
 					place="beside"
 					anchor={() => rowOf(editing)}
 					// The row's ⋯
-					opener={() => rowOf(editing)?.querySelector('button') ?? null}
+					opener={() => rowOf(editing)?.querySelector('[data-option-menu]') ?? null}
 					isOpen
 					onOpenChange={(isOpen) => !isOpen && setEditing(null)}
 					// The keys go back to the picker's search
