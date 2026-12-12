@@ -56,7 +56,10 @@ interface Kioku {
 	 */
 	fetch(url: string, init?: KRequestInit): Promise<KResult<KResponse>>;
 
-	/** Values kept for this app on this device only, never in the workspace, such as a running timer */
+	/**
+	 * Values kept for this app on this device only, never in the workspace, such as a running timer. Every block and view
+	 * of the app shares them, so key a block's own by `context.page.id`.
+	 */
 	readonly storage: {
 		get<T = unknown>(key: string): Promise<KResult<T | null>>;
 		set(key: string, value: unknown): Promise<KResult<null>>;
@@ -91,6 +94,7 @@ interface KContext {
 	app: { id: string; name: string; version: string };
 	/** Where this page shows: a block on a page, or a view of a database */
 	instance:
+		/** `identity` is the block's kind as its fence names it, such as `acme.reading-log.bars@1`, the same for every such block */
 		| { kind: 'block'; name: string; identity: string }
 		| { kind: 'view'; name: string; view: string };
 	/** The page holding the block, or the database's page for a view */

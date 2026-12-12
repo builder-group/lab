@@ -4,10 +4,10 @@ A Kioku app adds blocks to pages and views to databases. It is a folder of plain
 
 ## The steps
 
-1. Pick an id, `owner.name` in lowercase letters, digits and dashes, such as `acme.reading-log`. Start from a template with `create_app`: `blank` (a block that keeps a line of text), `weather` (a block that asks a web API) or `habits` (a block and a view over a database's rows).
+1. Pick an id, `owner.name` in lowercase letters, digits and dashes, such as `acme.reading-log`. Start from a template with `create_app`: `blank` (a block that keeps a line of text), `weather` (a block that asks a web API) or `habits` (a block and a view over a database's rows). Its answer holds the template's files, since the tools can't read an app's files back.
 2. Write `app.yaml` and the pages with `write_app_file`, one whole file per call. Writing through Kioku keeps the person's Allow, so the block in their window reloads with your change at once.
 3. Run `check_app` after each change. It lists the manifest's problems, entries that are missing, and what the page's policy will refuse, such as an inline script or a `fetch` of its own. Fix every line it names.
-4. Put the block on a page with `edit_page` or `create_page`, using one of the block's `examples` as a starting point, and ask the person to look. The first time, the block shows a card asking them to allow the app on their device; nothing of yours runs before they click Allow.
+4. Put the block on a page with `edit_page` or `create_page`, using one of the block's `examples` as a starting point, and ask the person to look. When you know which of their databases the block is for, write its folder as `database:`; without it, Kioku shows the databases that fit and the person picks one. The first time, the block shows a card asking them to allow the app on their device. Kioku draws both cards itself: your page runs only once the app is allowed and, for a block with a `database`, connected, so `kioku.context.database` is set there.
 5. Read `app_logs` to see what the page logged: `console` output, uncaught errors and policy refusals. A call that failed says why in its result too.
 
 ## The manifest
@@ -42,7 +42,7 @@ permissions:
 
 - `databases:` names a shape of database by the property types it needs. The person connects a block to a database of theirs that fits, with one click in the block, which writes `database: <folder>` into the block. Your page reads the real property names from `kioku.context.database.properties`, so look a property up by its type, or let the person pick one and keep the name in the block's data.
 - A block's `database:` names the shape it needs; a block without one needs no database.
-- `views:` adds a layout to a database's views: `name`, `label`, `entry` and the `database` shape. The person picks it from the view's `+` menu beside Table and Board. Its page gets the view's rows: the view's filters and sorts apply before the query's own.
+- `views:` adds a layout to a database's views: `name`, `label`, `entry` and the `database` shape. The person picks it from the view's `+` menu beside Table and Board. To add one yourself, add a view with `type: <app id>.<name>`, such as `type: acme.reading-log.month`, to the database's database.yaml with `edit_page`, after its own views, since the first view is the one the database opens with. Its page gets the view's rows: the view's filters and sorts apply before the query's own.
 - `permissions:` lists everything the app may do, each with a `reason` the person reads before allowing it. `database: <key>` with `can:` some of `read`, `update`, `create`; `network: https://api.example.com`, an HTTPS origin, or `https://*.example.com`. Ask for only what you use: widening the permissions asks the person again.
 - `icon:` is a name from Kioku's block icons, such as `calendar`, `sun`, `star`, `heart`, `globe`, `clock`, `layout-grid` or `shapes`.
 
@@ -57,7 +57,7 @@ weeks: 6
 ```
 ````
 
-`database:` is the person's choice. Everything else is yours: read it with `kioku.block.data()` and replace it with `kioku.block.setData({ weeks: 8 })`, which writes the YAML as one Undo step. Keep it small and readable, since people and agents edit it too.
+`database:` is the connected database's folder, which the page reads as `kioku.context.database` and can't change. Everything else is yours: read it with `kioku.block.data()` and replace it with `kioku.block.setData({ weeks: 8 })`, which writes the YAML as one Undo step. Keep it small and readable, since people and agents edit it too.
 
 ## A page
 
@@ -98,8 +98,8 @@ await draw();
 ```
 
 - Scripts and styles are files of their own: the page's policy refuses inline `<script>`, `eval`, and any file from outside the app's folder. Use `type="module"` scripts, so `await` works at the top and one file can import another with a relative path.
-- The page can't reach the web itself. `kioku.fetch(url)` asks Kioku, which makes the request to a declared origin; its answer has `status`, `headers`, `body` and `json()`.
-- The page has no `localStorage` or cookies. `kioku.storage` keeps values for your app on this device.
+- The page can't reach the web itself. `kioku.fetch(url)` asks Kioku, which makes the request to a declared origin; its answer has `status`, `headers`, `text` and `json()`.
+- The page has no `localStorage` or cookies. `kioku.storage` keeps values for your app on this device, shared by all its blocks and views: key a block's own values by `kioku.context.page.id`, and keep what should travel with the page in the block's data.
 - Every call returns `{ ok: true, value }` or `{ ok: false, code, message }` and never throws. Check `ok`, and show the `message` to the person where it helps.
 - `kioku.on('changed')` says the block's data or the database's rows changed elsewhere, such as by the person or an agent: read again what you show. `kioku.on('context')` says the theme or the connected database changed.
 - A row's id is its page; `kioku.open(id)` shows it in the side peek. A date reads and writes as `"2026-12-11"`, a checkbox as `true` or `false`.
