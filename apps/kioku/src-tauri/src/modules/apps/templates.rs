@@ -83,7 +83,7 @@ fn blank() -> Vec<(String, String)> {
 name: Hello
 version: 0.1.0
 description: A block that keeps a line of text in the page.
-icon: sparkles
+icon: 👋
 api: 1
 blocks:
   - name: hello

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button } from '@/components';
+import { Button, type TIcon } from '@/components';
 import {
 	defineBlock,
 	isBlockIcon,
@@ -34,6 +34,8 @@ export interface TAppBlockEntry {
 	label: string;
 	description: string;
 	icon: string | null;
+	/** The app's own mark, its emoji or image, which the `/` menu draws in place of `icon` so its blocks show whose */
+	glyph: TIcon | null;
 	keywords: readonly string[];
 	examples: readonly string[];
 	/** Its height before its page tells its own, in pixels */
@@ -52,6 +54,7 @@ export function appBlock(entry: TAppBlockEntry): TBlockDefinition {
 		description: entry.description,
 		examples: entry.examples,
 		icon: isBlockIcon(entry.icon) ? entry.icon : 'shapes',
+		...(entry.glyph != null ? { glyph: entry.glyph } : {}),
 		markdown: { code: entry.name, owner: entry.app, version: entry.version },
 		content: { code: true },
 		attrs: { info: { type: 'string', default: identity } },

@@ -140,7 +140,10 @@ fn state_line(app: &AppInfo) -> String {
     return match app.approval.state {
         ApprovalState::NeedsNothing => "runs, it asks for no permission".to_string(),
         ApprovalState::Allowed => "allowed on this device".to_string(),
-        ApprovalState::Asks => "waits for the person's Allow in its block".to_string(),
+        ApprovalState::Asks => {
+            "waits for the person's Allow, on its page in Settings › Apps".to_string()
+        }
+        ApprovalState::Off => "turned off on this device by the person".to_string(),
     };
 }
 

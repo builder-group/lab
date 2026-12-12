@@ -1,10 +1,10 @@
 import React from 'react';
-import { CircleAlertIcon, ShapesIcon } from '@/components';
+import { CircleAlertIcon, ShapesIcon, tryOrTell } from '@/components';
 import type { TLayoutProps } from '../database';
 import { useIsReadOnly, useWorkspace } from '../workspace';
 import { AppFrame } from './AppFrame';
-import { appIcon, AppNotice, ApprovalCard } from './AppNotice';
-import { useApp } from './AppsProvider';
+import { AppNotice, AppWaits, ConnectNamed } from './AppNotice';
+import { useApp, useApps } from './AppsProvider';
 import type { TFrameEnv } from './host-api';
 
 /**
@@ -17,7 +17,7 @@ export const AppView: React.FC<TAppViewProps> = (props) => {
 	const app = useApp(appId);
 	const workspace = useWorkspace();
 	const isReadOnly = useIsReadOnly();
-	const [isDismissed, setIsDismissed] = React.useState(false);
+	const apps = useApps();
 	const queryRef = React.useRef(layout.query);
 	React.useEffect(() => {
 		queryRef.current = layout.query;
@@ -50,18 +50,20 @@ export const AppView: React.FC<TAppViewProps> = (props) => {
 		);
 	}
 	const bound = { folder: layout.folder, key: view.database, name: layout.schema.title };
-	const asks =
-		app.approval.state === 'asks' ||
-		(app.approval.state !== 'needsNothing' && !app.approval.databases.includes(bound.folder));
-	if (asks) {
-		return isDismissed ? (
-			<AppNotice
-				icon={appIcon(app.manifest?.icon)}
-				title={`${app.name} isn't allowed on this device`}
-				why="It waits for your OK before it shows this view."
+	if (app.approval.state === 'asks' || app.approval.state === 'off') {
+		return <AppWaits app={app} database={{ folder: bound.folder, name: bound.name }} />;
+	}
+	// The view is its database's own, which the app isn't connected to on this device yet
+	if (app.approval.state !== 'needsNothing' && !app.approval.databases.includes(bound.folder)) {
+		return (
+			<ConnectNamed
+				app={app}
+				database={{ folder: bound.folder, title: bound.name }}
+				onConnect={() =>
+					void tryOrTell(`Couldn't connect ${app.name}`, () => apps.connect(app.id, bound.folder))
+				}
+				isReadOnly={isReadOnly}
 			/>
-		) : (
-			<ApprovalCard app={app} database={bound} onNotNow={() => setIsDismissed(true)} />
 		);
 	}
 	const env: TFrameEnv = {

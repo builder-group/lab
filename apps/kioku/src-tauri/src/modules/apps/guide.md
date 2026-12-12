@@ -7,7 +7,7 @@ A Kioku app adds blocks to pages and views to databases. It is a folder of plain
 1. Pick an id, `owner.name` in lowercase letters, digits and dashes, such as `acme.reading-log`. Start from a template with `create_app`: `blank` (a block that keeps a line of text), `weather` (a block that asks a web API) or `habits` (a block and a view over a database's rows). Its answer holds the template's files; `read_app_file` reads one back later, or lists them without a path.
 2. Write `app.yaml` and the pages with `write_app_file`, one whole file per call, and remove what you don't use with `delete_app_file`, such as a template's other pages. `delete_app` removes a whole app, such as a scratch one. Writing through Kioku keeps the person's Allow, so the block in their window reloads with your change at once.
 3. Run `check_app` after each change. It lists the manifest's problems, entries that are missing, a script that doesn't parse, with its line, and what the page's policy will refuse, such as an inline script or a `fetch` of its own. Fix every line it names. It doesn't run the page, so an error while it runs shows only in `app_logs`, once the person opens it.
-4. Put the block on a page with `edit_page` or `create_page`, using one of the block's `examples` as a starting point, and ask the person to look. When you know which of their databases the block is for, write its folder as `database:`; without it, Kioku shows the databases that fit and the person picks one. The first time, the block shows a card asking them to allow the app on their device. Kioku draws both cards itself: your page runs only once the app is allowed and, for a block with a `database`, connected, so `kioku.context.database` is set there.
+4. Put the block on a page with `edit_page` or `create_page`, using one of the block's `examples` as a starting point, and ask the person to look. When you know which of their databases the block is for, write its folder as `database:`; without it, Kioku shows the databases that fit and the person picks one. The first time, the block says the app needs their OK, with Review app, which opens the app's page in Settings › Apps, where they allow it on their device; Kioku also tells them in a toast when your app arrives. Kioku draws the block's cards itself: your page runs only once the app is allowed and, for a block with a `database`, connected, so `kioku.context.database` is set there.
 5. Read `app_logs` to see what the page logged: `console` output, uncaught errors and policy refusals. A call that failed says why in its result too.
 
 ## The manifest
@@ -17,7 +17,7 @@ id: acme.reading-log
 name: Reading log
 version: 1.0.0
 description: Minutes read each day, as bars on a page.
-icon: star
+icon: 📚
 api: 1
 databases:
   days:
@@ -44,7 +44,8 @@ permissions:
 - A block's `database:` names the shape it needs; a block without one needs no database.
 - `views:` adds a layout to a database's views: `name`, `label`, `entry` and the `database` shape. The person picks it from the view's `+` menu beside Table and Board. To add one yourself, add a view with `type: <app id>.<name>`, such as `type: acme.reading-log.month`, to the database's database.yaml with `edit_page`, after its own views, since the first view is the one the database opens with. Its page gets the view's rows: the view's filters and sorts apply before the query's own.
 - `permissions:` lists everything the app may do, each with a `reason` the person reads before allowing it. `database: <key>` with `can:` some of `read`, `update`, `create`; `network: https://api.example.com`, an HTTPS origin, or `https://*.example.com`. Ask for only what you use: widening the permissions asks the person again.
-- `icon:` is a name from Kioku's block icons, such as `calendar`, `sun`, `star`, `heart`, `globe`, `clock`, `layout-grid` or `shapes`.
+- The app's `icon:` is one emoji, such as `📚`, or the path of a square PNG, SVG or WebP image in the app's folder, such as `icon.svg`, at most 256 KB. The person sees it in Settings › Apps, beside the app's blocks in the `/` menu and in a block waiting for their OK; without one, Kioku draws the name's first letter. `check_app` says when the image is missing, too large or not square.
+- A block's or view's own `icon:` is a name from Kioku's block icons, such as `calendar`, `sun`, `star`, `heart`, `globe`, `clock`, `layout-grid` or `shapes`, which shows where the app has no icon of its own.
 
 ## A block's data
 

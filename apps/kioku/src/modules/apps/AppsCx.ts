@@ -1,14 +1,24 @@
 import { createState } from 'feature-state';
-import { commands, onAppsChanged, type AppBlock, type AppInfo } from '@/environment';
+import { toasts, type TIcon } from '@/components';
+import {
+	commands,
+	onAppsChanged,
+	type AppBlock,
+	type AppInfo,
+	type ApprovalState
+} from '@/environment';
 import { $appLayouts } from '../database';
 import { appBlock, BlockRegistry, BUILT_IN_BLOCKS, BUILT_IN_REGISTRY } from '../editor';
 import { appLayout } from './app-layout';
+import { appGlyph } from './AppMark';
+import { clearStorage } from './host-api';
 
 /**
  * The open workspace's apps as this device sees them: each app Rust read from `.kioku/apps/`, with its problems and
  * whether the person allowed it here, and what the rest of the window learns from them: the block registry editors
  * read, with every app's blocks beside the built-ins, and the layouts views offer. It lists them again whenever
- * anything under `.kioku/apps/` changes. See docs/apps.md.
+ * anything under `.kioku/apps/` changes, and says so in a toast when an app arrives or starts waiting for the person's
+ * OK again, once each time, with Review, which opens the app's page in Settings › Apps. See docs/apps.md.
  */
 export class AppsCx {
 	readonly $apps = createState<readonly AppInfo[]>([]);
@@ -20,13 +30,26 @@ export class AppsCx {
 		registry: BUILT_IN_REGISTRY,
 		version: 0
 	});
+	/**
+	 * The database a block or view waiting for an app's OK is connected to, by app, kept as Review app opens the app's
+	 * page, so its Allow covers that database too and its permissions name it
+	 */
+	readonly $reviewed = createState<ReadonlyMap<string, TReviewedDatabase>>(new Map());
 	/** Whether the apps were listed once, so editors start with their blocks rather than start again */
 	readonly $isListed = createState(false);
 	// The built-ins' registry stands while the workspace has no app blocks, so its pages read as they always did
 	private registryKey = '[]';
 	private loading: Promise<void> | null = null;
+	// Each app's state at the last listing, `null` before the first, which arrivals are told against
+	private known: Map<string, ApprovalState> | null = null;
+	// The `/` menu's glyph of each app's icon, kept while the icon stays, so the registry isn't made again for it
+	private glyphs = new Map<string, { key: string; glyph: TIcon | null }>();
 
-	constructor(readonly root: string) {}
+	/** `onReview` opens the app's page in Settings › Apps, as a toast's Review does */
+	constructor(
+		readonly root: string,
+		private readonly onReview: (id: string) => void = () => {}
+	) {}
 
 	/** Lists the apps and follows their changes; returns what stops following */
 	mount(): () => void {
@@ -73,9 +96,25 @@ export class AppsCx {
 		return { appId, app, block };
 	}
 
-	/** Allows the app as it is now on this device, with `databases` it may use */
+	/** Allows the app as it is now on this device, with `databases` it may use and the one it was reviewed from */
 	async allow(id: string, databases: string[]): Promise<void> {
-		this.put(await commands.allowApp(this.root, id, databases));
+		const reviewed = this.$reviewed.get().get(id);
+		const all = [...new Set([...databases, ...(reviewed != null ? [reviewed.folder] : [])])];
+		this.put(await commands.allowApp(this.root, id, all));
+		const left = new Map(this.$reviewed.get());
+		left.delete(id);
+		this.$reviewed.set(left);
+	}
+
+	/** Keeps the database a block or view of the app is connected to, as Review app opens the app's page */
+	review(id: string, database: TReviewedDatabase | null): void {
+		const next = new Map(this.$reviewed.get());
+		if (database != null) {
+			next.set(id, database);
+		} else {
+			next.delete(id);
+		}
+		this.$reviewed.set(next);
 	}
 
 	/** Connects the app to a database the person picked, which allows it that database */
@@ -83,9 +122,18 @@ export class AppsCx {
 		this.put(await commands.connectAppDatabase(this.root, id, database));
 	}
 
-	/** Forgets what this device allowed the app, which then asks again */
-	async revoke(id: string): Promise<void> {
-		await commands.revokeApp(this.root, id);
+	/** Turns the app off on this device, or on again, keeping what the person allowed it */
+	async setOn(id: string, on: boolean): Promise<void> {
+		this.put(await commands.setAppOn(this.root, id, on));
+	}
+
+	/**
+	 * Removes the app: its folder goes as the person's delete through the one write pipeline, so Changes shows it and
+	 * Discard brings it back, and what it kept on this device goes with it. Pages keep its blocks as written.
+	 */
+	async remove(app: AppInfo): Promise<void> {
+		await commands.removePath(this.root, app.folder);
+		clearStorage(this.root, app.id);
 		await this.load();
 	}
 
@@ -93,7 +141,68 @@ export class AppsCx {
 		this.take(this.$apps.get().map((known) => (known.id === app.id ? app : known)));
 	}
 
+	/**
+	 * Tells of an app that arrived since the last listing, by an agent's `create_app`, a sync or a copied folder, and of
+	 * one that waits for the person's OK again: an update that asks for more, or files changed outside Kioku. At the
+	 * first listing, only the latter, so opening a workspace doesn't announce every app it has.
+	 */
+	private announce(apps: readonly AppInfo[]): void {
+		const before = this.known;
+		this.known = new Map(apps.map((app) => [app.id, app.approval.state]));
+		for (const app of apps) {
+			const was = before?.get(app.id);
+			const asks = app.approval.state === 'asks';
+			const isAgain =
+				asks &&
+				(app.approval.why === 'widened' || app.approval.why === 'updated') &&
+				(before == null || (was != null && was !== 'asks'));
+			if (before != null && was == null) {
+				this.tell(
+					app,
+					`${app.name} was added to this workspace`,
+					asks ? 'It needs your OK on this device before it runs.' : 'See what it adds.'
+				);
+			} else if (isAgain) {
+				this.tell(
+					app,
+					app.approval.why === 'widened'
+						? `${app.name} was updated and asks for more`
+						: `${app.name} changed outside Kioku`,
+					'It stays off until you allow it on this device.'
+				);
+			}
+		}
+	}
+
+	private tell(app: AppInfo, title: string, description: string): void {
+		const id = toasts.add({
+			id: `app-arrived:${app.id}`,
+			title,
+			description,
+			actionProps: {
+				children: 'Review',
+				onClick: () => {
+					toasts.close(id);
+					this.onReview(app.id);
+				}
+			}
+		});
+	}
+
+	/** The `/` menu's glyph for the app's icon, the same one while the icon stays */
+	private glyphOf(app: AppInfo): TIcon | null {
+		const key = JSON.stringify(app.icon);
+		const kept = this.glyphs.get(app.id);
+		if (kept?.key === key) {
+			return kept.glyph;
+		}
+		const glyph = appGlyph(app);
+		this.glyphs.set(app.id, { key, glyph });
+		return glyph;
+	}
+
 	private take(apps: readonly AppInfo[]): void {
+		this.announce(apps);
 		this.$apps.set(apps);
 		$appLayouts.set(
 			apps.flatMap((app) => (app.manifest?.views ?? []).map((view) => appLayout(app, view)))
@@ -109,12 +218,15 @@ export class AppsCx {
 						label: block.label,
 						description: block.description,
 						icon: block.icon,
+						glyph: this.glyphOf(app),
 						keywords: block.keywords,
 						examples: block.examples,
 						height: block.height
 					}))
 		);
-		const key = JSON.stringify(entries);
+		// The glyphs are functions, which JSON leaves out, so the icons they draw count in the key
+		const key =
+			entries.length === 0 ? '[]' : JSON.stringify([entries, apps.map((app) => app.icon)]);
 		if (key === this.registryKey) {
 			return;
 		}
@@ -129,4 +241,10 @@ export class AppsCx {
 			this.$registry.set({ registry: BUILT_IN_REGISTRY, version });
 		}
 	}
+}
+
+/** A database a block or view of an app is connected to, by folder, with the name a person knows it by */
+export interface TReviewedDatabase {
+	folder: string;
+	name: string;
 }

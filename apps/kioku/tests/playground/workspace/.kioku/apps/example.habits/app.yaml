@@ -2,7 +2,7 @@ id: example.habits
 name: Habits
 version: 1.0.0
 description: A habit's days as a heatmap on a page, and a Year view of every habit in a daily log.
-icon: calendar
+icon: 🔥
 author: Kioku
 api: 1
 databases:

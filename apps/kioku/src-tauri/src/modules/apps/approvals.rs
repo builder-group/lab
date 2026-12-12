@@ -5,6 +5,9 @@
 //! agent can allow an app. Per app it keeps the hash of the files the person allowed, the permissions they allowed as
 //! `kioku_format::apps::permission_keys`, and the databases they connected it to.
 //!
+//! The person can also turn an app off on this device, which keeps what they allowed, so turning it on again asks
+//! nothing new; an app that is off doesn't run, whatever else it waits for.
+//!
 //! An app asks again when its permissions grow, and when its files changed other than through Kioku's own writes:
 //! a pull, an import, another editor or an agent writing files directly. A write through `pages::apply`, the
 //! person's or an agent's through `kioku mcp`, moves the allowed hash along with it (`carry`), so building an app
@@ -42,6 +45,8 @@ pub enum ApprovalState {
     Allowed,
     /// It waits for the person's Allow
     Asks,
+    /// The person turned it off on this device
+    Off,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
@@ -74,6 +79,9 @@ pub struct Record {
     pub databases: Vec<String>,
     #[serde(default)]
     pub time: i64,
+    /// Whether the person turned it off on this device
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub off: bool,
 }
 
 fn path(root: &Path) -> Option<PathBuf> {
@@ -114,6 +122,14 @@ pub fn state(manifest: Option<&Manifest>, hash: &str, record: Option<&Record>) -
         new_permissions: new,
         databases: databases.clone(),
     };
+    if record.is_some_and(|r| r.off) {
+        return Approval {
+            state: ApprovalState::Off,
+            why: None,
+            new_permissions: Vec::new(),
+            databases,
+        };
+    }
     if keys.is_empty() {
         return Approval {
             state: ApprovalState::NeedsNothing,
@@ -160,6 +176,7 @@ pub fn allow(
         record.permissions = permission_keys(manifest);
         add_databases(record, databases);
         record.time = chrono::Utc::now().timestamp();
+        record.off = false;
         return write(root, &records);
     });
 }
@@ -175,12 +192,21 @@ pub fn connect(root: &Path, id: &str, database: &str) -> Result<(), String> {
     });
 }
 
-/// Forgets what the person allowed the app. Takes the workspace's lock.
-pub fn revoke(root: &Path, id: &str) -> Result<(), String> {
-    return workspace::locked(root, || revoke_held(root, id));
+/// Turns the app off on this device, or on again, keeping what the person allowed it. Takes the workspace's lock.
+pub fn set_off(root: &Path, id: &str, off: bool) -> Result<(), String> {
+    return workspace::locked(root, || {
+        let mut records = read(root);
+        let record = records.apps.entry(id.to_string()).or_default();
+        if record.off == off {
+            return Ok(());
+        }
+        record.off = off;
+        return write(root, &records);
+    });
 }
 
-/// `revoke` for a caller holding the workspace's lock, as `pages::apply` does when it deletes an app
+/// Forgets what the person allowed the app, for a caller holding the workspace's lock, as `pages::apply` does when it
+/// deletes an app
 pub fn revoke_held(root: &Path, id: &str) -> Result<(), String> {
     let mut records = read(root);
     if records.apps.remove(id).is_none() {
@@ -254,7 +280,7 @@ mod tests {
             hash: "h".into(),
             permissions: permission_keys(&m),
             databases: vec!["daily".into()],
-            time: 0,
+            ..Record::default()
         };
         let allowed = state(Some(&m), "h", Some(&record));
         assert_eq!(allowed.state, ApprovalState::Allowed);
@@ -278,6 +304,16 @@ mod tests {
         assert_eq!(
             state(Some(&m), "h", Some(&connected)).why,
             Some(AskReason::First)
+        );
+        // Off keeps what was allowed, and doesn't run, even when it asks for nothing
+        let off = Record {
+            off: true,
+            ..record.clone()
+        };
+        assert_eq!(state(Some(&m), "h", Some(&off)).state, ApprovalState::Off);
+        assert_eq!(
+            state(Some(&Manifest::default()), "", Some(&off)).state,
+            ApprovalState::Off
         );
     }
 }

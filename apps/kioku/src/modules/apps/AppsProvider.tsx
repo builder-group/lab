@@ -11,8 +11,11 @@ const AppsContext = React.createContext<AppsCx | null>(null);
  * they are listed, one quick read, so pages open with the apps' blocks rather than open again when they arrive.
  */
 export const AppsProvider: React.FC<{ children: React.ReactNode }> = (props) => {
-	const { root } = useWorkspace();
-	const apps = React.useMemo(() => new AppsCx(root), [root]);
+	const { root, tabs } = useWorkspace();
+	const apps = React.useMemo(
+		() => new AppsCx(root, (id) => tabs.openSettings('apps', { part: id })),
+		[root, tabs]
+	);
 	React.useEffect(() => apps.mount(), [apps]);
 	const isListed = useFeatureState(apps.$isListed);
 	return <AppsContext value={apps}>{isListed ? props.children : null}</AppsContext>;

@@ -4,7 +4,7 @@ An app adds blocks to pages and layouts to databases' views: a habit heatmap on 
 
 ## What an app is
 
-- **`app.yaml`**, the manifest: who the app is, the shapes of database it works with, its blocks and views, and its permissions, each with a reason a person reads. Rust reads and checks it in `kioku-format`'s `apps` module, so the window, `kioku mcp` and `kioku app check` name the same problems.
+- **`app.yaml`**, the manifest: who the app is and its icon, the shapes of database it works with, its blocks and views, and its permissions, each with a reason a person reads. Rust reads and checks it in `kioku-format`'s `apps` module, so the window, `kioku mcp` and `kioku app check` name the same problems.
 - **Pages**, HTML with scripts and styles beside them, one per block and view. There is no build step: Kioku serves the files as they are, adds its runtime first in each page's head, and gives the runtime's types in `kioku-app.d.ts`, so an editor checks the calls.
 
 ## Blocks
@@ -23,15 +23,30 @@ A database view whose `type:` names an app's view, `type: example.habits.year`, 
 
 A manifest's `databases:` names the shapes of database the app works with by the property types they need, `days: [date, checkbox]`. A block offers the workspace's databases that fit and is connected with one click; a view is connected to its own database. The page reads the connected database's properties by their real names from `kioku.context.database`, so there is no mapping of keys to columns to keep.
 
+## Managing apps
+
+An app is managed in one place, Workspace settings › Apps, as Shopify's, Obsidian's and Notion's apps are managed in their settings rather than where they show. It is a section of settings, not a mode beside Pages and Versions: managing apps is rare, and the bar's modes are for daily work.
+
+- **The list** shows each app with its icon, name, one line and how it stands on this device: needs your OK, on, off, or has problems, which `check_app` names. Without apps, it says how to get one: an agent's `create_app`, or `kioku app new` in a terminal.
+- **The app's page**, opened from its row inside settings, with ← and Back to the list: its icon, name, id, version and author, how it stands with the one action that changes it, what it **adds**, its blocks by their `/` names and its layouts, and what it **can** do, one line per permission in plain words with the developer's reason, the databases by the names of those it is connected to. Then its folder, with Show in Finder, and **Remove app**, which asks first, then deletes the folder as the person's change through `pages::apply`, so Changes lists it and Discard brings it back; pages keep its blocks as written.
+- **Arrivals.** When an app arrives, by an agent's `create_app`, a sync or a copied folder, or starts waiting again after an update, a toast says so once, with Review to its page. Opening a workspace tells only of apps waiting again, not of every app it has.
+
 ## Asking before an app runs
 
-An app runs only once the person allowed it on this device. Its block or view shows a card in its place, as Notion's embeds wait for a click: what the app will do, one line per permission with the developer's reason, and Allow or Not now. An app that asks for nothing runs without the card. Kioku asks again when:
+An app runs only once the person allowed it on this device. Until then its block or view shows one line in its place, the app's icon and name and "Needs your OK on this device", with **Review app**, which opens the app's page; nothing in the block allows anything. Allow on this device there allows the app and the database of the block or view the person came from, so one click on the page covers both. An app that asks for nothing runs without it. Kioku asks again when:
 
-- the app's permissions widen, such as a new origin or `create` on a database
+- the app's permissions widen, such as a new origin or `create` on a database: the app stays off until allowed, as Chrome disables an extension whose update asks for more, and its page marks what is new
 - its files change outside Kioku, such as by a pull or another editor, since that is code the person hasn't seen run; a write through Kioku's own pipeline, such as `kioku mcp`'s `write_app_file`, keeps the approval, so an agent's edits show at once
-- a block is connected to a database the person hasn't allowed the app
 
-The approval is the app's permissions and a hash of its files, kept per workspace in git's folder, `<git dir>/kioku/<workspace>/`, as Kioku's other records of the device. Settings › Apps lists the apps, what each may do and whether this device allowed it, with Revoke.
+A block or view that names a database the app isn't connected to on this device, as an agent or a sync wrote it, asks in its place to connect that one, with Connect: connecting a database is setting the block up, as picking one is, and the person's click is the consent; the app's permissions were allowed on its page.
+
+**Turn off** on the app's page stops it on this device and keeps the approval, so **Turn on** runs it again without asking; its blocks wait meanwhile, saying it is turned off.
+
+The approval is the app's permissions, a hash of its files, the databases it is connected to and whether it is off, kept per workspace in git's folder, `<git dir>/kioku/<workspace>/`, as Kioku's other records of the device. Removing the app forgets it and what the app kept in storage.
+
+## The icon
+
+`app.yaml`'s `icon:` is one emoji, `icon: 🔥`, or the path of a square PNG, SVG or WebP image in the app's folder, `icon: icon.svg`, as Shopify's apps have an image and Notion's blocks an emoji. Rust reads the image and hands it to the window as a `data:` URL, so the list shows it before the app is allowed, when the loopback server serves none of its files; an image over 256 KB isn't handed over. Without an icon, the window draws the name's first letter on an avatar's tile. The icon shows in the list, on the app's page, in a waiting block, and beside the app's blocks in the `/` menu, where an app without one keeps its blocks' own icons from the editor's set. The manifest's check names an `icon:` that is neither, and a missing image as a problem; `check_app` also says when the image is too large to show or isn't square.
 
 ## The sandbox
 
@@ -48,7 +63,7 @@ The runtime defines `kioku` before the page's scripts run; `kioku-app.d.ts` is i
 - **Rows**: query, get, update and create rows of the connected database. A query's filter is a view's: the same ops, `in_group` for a status's group and `within` for a span from today among them, and `any` and `all` of them, which Rust's query takes as they are. A status property in the context carries its options' groups. A write goes through the window's own path for a cell's value or a new row, so it is one Undo step, merges with an agent's writes and is credited as the person's in Changes.
 - **Open**: a row in the side peek.
 - **Fetch**: a request through Rust to an origin the manifest declares, HTTPS only. Rust checks the origin again and sends no cookies, follows no redirect, and caps the time and the size of the answer.
-- **Storage**: values for the app on this device, kept in the window's storage by workspace and app, and cleared by Revoke. Every block and view of the app shares them, so a block keys its own by its id.
+- **Storage**: values for the app on this device, kept in the window's storage by workspace and app, and cleared when the app is removed. Every block and view of the app shares them, so a block keys its own by its id.
 - **Height and logs**: a block's frame follows its page's height; the page's console, errors and what its policy refused go to `kioku mcp`'s `app_logs`.
 
 ## The look
@@ -63,4 +78,4 @@ The runtime's stylesheet sets Kioku's design tokens as `--kioku-*` variables, th
 
 ## Not yet
 
-Background functions, an app gallery, paid apps, apps installed for one device rather than the workspace, and apps on a row's page are later work. Writes are credited to the person, not yet to the app.
+Background functions, an app gallery or directory with screenshots, paid apps, apps installed for one device rather than the workspace, and apps on a row's page are later work. Writes are credited to the person, not yet to the app.

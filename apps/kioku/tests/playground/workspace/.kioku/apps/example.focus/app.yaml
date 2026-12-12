@@ -2,7 +2,7 @@ id: example.focus
 name: Focus
 version: 1.0.0
 description: A focus timer for a task, which adds the minutes you focused to it, and a Today view of your tasks.
-icon: clock
+icon: ⏱️
 author: Kioku
 api: 1
 databases:

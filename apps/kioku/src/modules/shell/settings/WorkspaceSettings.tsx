@@ -2,7 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { Button, Select, SettingsGroup, Switch, tryOrTell } from '@/components';
 import { commands } from '@/environment';
-import { AppsSettings } from '../../apps';
+import { AppsSettings, useAppsTitle } from '../../apps';
 import { useIsReadOnly, useWorkspace, type TSettingsSection } from '../../workspace';
 import { SyncSettings } from '../backup/SyncSettings';
 import type { ShellCx } from '../ShellCx';
@@ -27,12 +27,20 @@ export const WorkspaceSettingsView: React.FC<{ shell: ShellCx; section: TSetting
 	const { shell, section } = props;
 	const { tabs } = useWorkspace();
 	const at = useFeatureState(tabs.$settingsFocus);
+	const part = useFeatureState(tabs.$settingsPart);
 	const focus = React.useMemo(
 		() => ({ at, clear: () => tabs.$settingsFocus.set(null) }),
 		[at, tabs]
 	);
+	// An app's page inside Apps, whose ← leads back to the list
+	const appPart = section === 'apps' ? part : null;
+	const appsTitle = useAppsTitle(appPart);
 	return (
-		<SettingsPage label={sectionInfo(section).label} focus={focus}>
+		<SettingsPage
+			label={section === 'apps' ? appsTitle : sectionInfo(section).label}
+			focus={focus}
+			back={appPart != null ? { label: 'Apps', open: () => tabs.openSettings('apps') } : undefined}
+		>
 			{section === 'workspace' ? <GeneralSection /> : null}
 			{section === 'connections' ? <ConnectionsSection shell={shell} /> : null}
 			{section === 'apps' ? <AppsSettings /> : null}

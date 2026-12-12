@@ -1,6 +1,7 @@
 import React from 'react';
 import {
 	Input,
+	NavButton,
 	SettingRow,
 	SidebarRow,
 	SidebarSection,
@@ -18,15 +19,17 @@ import type { TSectionInfo } from './settings-sections';
  */
 
 /**
- * A section's page: its title in the pane's bar, as System Settings' toolbar shows it, and its groups in a column of
+ * A section's page: its title in the pane's bar, as System Settings' toolbar shows it, after a ← on a page inside the
+ * section, and its groups in a column of
  * settings' width, or a page's for Components, which shows its examples side by side in both themes
  */
 export const SettingsPage: React.FC<TSettingsPageProps> = (props) => {
-	const { label, isWide = false, focus, children } = props;
+	const { label, isWide = false, focus, back, children } = props;
 	return (
 		<SettingsFocusContext value={focus}>
 			<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-				<WindowHeader className="pl-4">
+				<WindowHeader className="gap-1 pl-4">
+					{back != null ? <NavButton label={`Back to ${back.label}`} onClick={back.open} /> : null}
 					<h1 className="text-base-content truncate px-1 text-base font-semibold">{label}</h1>
 				</WindowHeader>
 				<div className="min-h-0 flex-1 overflow-y-auto">
@@ -53,6 +56,8 @@ interface TSettingsPageProps {
 	isWide?: boolean;
 	/** The setting a link landed on, and how to end the landing */
 	focus: TSettingsFocus;
+	/** Where the bar's ← leads, on a page inside a section, such as an app's in Apps */
+	back?: { label: string; open: () => void };
 	children: React.ReactNode;
 }
 

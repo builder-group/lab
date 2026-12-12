@@ -36,7 +36,7 @@
       "type": "string"
     },
     "icon": {
-      "description": "A name from the editor's icon set",
+      "description": "Its mark in Settings › Apps and the `/` menu: one emoji, or the path of a square PNG, SVG or WebP image in the\napp's folder, at most 256 KB",
       "type": [
         "string",
         "null"

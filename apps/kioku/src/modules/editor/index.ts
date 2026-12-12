@@ -50,4 +50,4 @@ export { appBlock, BUILT_IN_BLOCKS, type TAppBlockEntry } from './blocks';
 export { BUILT_IN_REGISTRY } from './built-in';
 export { BlockRegistry } from './spec/registry';
 export type { TAppBlockProps } from './spec/host';
-export { blockIcon, isBlockIcon, type TBlockIcon } from './spec';
+export { BlockIcon, blockIcon, isBlockIcon, type TBlockIcon } from './spec';

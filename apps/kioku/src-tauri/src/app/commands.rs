@@ -141,7 +141,7 @@ commands![
     apps::commands::list_apps,
     apps::commands::allow_app,
     apps::commands::connect_app_database,
-    apps::commands::revoke_app,
+    apps::commands::set_app_on,
     apps::commands::app_frame_url,
     apps::commands::app_fetch,
     apps::commands::read_app_block,

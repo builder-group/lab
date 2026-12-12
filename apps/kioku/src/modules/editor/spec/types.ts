@@ -26,6 +26,11 @@ export interface TBlockDefinition {
 	 */
 	examples: readonly string[];
 	icon: TBlockIcon;
+	/**
+	 * What menus draw in place of `icon` where the block's mark isn't one of the set, such as an app's emoji or image;
+	 * agents and the block's data still name `icon`
+	 */
+	glyph?: TIcon;
 	markdown: TBlockMarkdown;
 	content: TBlockContent;
 	/**

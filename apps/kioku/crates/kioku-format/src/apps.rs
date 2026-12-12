@@ -47,7 +47,8 @@ pub struct Manifest {
     pub version: String,
     /// What it does, in a sentence
     pub description: String,
-    /// A name from the editor's icon set
+    /// Its mark where a person sees the app: one emoji, or the path of a square PNG, SVG or WebP image in its folder,
+    /// `icon.png`, which `icon_image` tells apart
     pub icon: Option<String>,
     /// Who made it
     pub author: Option<String>,
@@ -348,6 +349,29 @@ impl Reader {
         }
     }
 
+    /// An app's `icon` is one emoji, or an image's path inside its folder with an extension a window draws
+    fn check_icon(&mut self, icon: &str) {
+        let fix = "Write one emoji, such as `icon: 🔥`, or the path of a square PNG, SVG or WebP image in the app's folder, such as `icon: icon.png`.";
+        if crate::media::names_a_file(icon) {
+            if !is_relative_path(icon) {
+                self.problem(
+                    "icon",
+                    format!("The icon `{icon}` is outside the app's folder. {fix}"),
+                );
+            } else if icon_image(icon).is_none() {
+                self.problem(
+                    "icon",
+                    format!("The icon `{icon}` isn't a PNG, SVG or WebP image. {fix}"),
+                );
+            }
+        } else if !is_emoji(icon) {
+            self.problem(
+                "icon",
+                format!("The icon `{icon}` isn't one emoji or an image's path. {fix}"),
+            );
+        }
+    }
+
     fn list<'a>(&mut self, map: &'a Map<String, Value>, key: &str, at: &str) -> &'a [Value] {
         match map.get(key) {
             None | Some(Value::Null) => &[],
@@ -393,7 +417,12 @@ impl Reader {
         let name = self.text(doc, "name", "", "Habits");
         let version = self.text(doc, "version", "", "0.1.0");
         let description = self.text(doc, "description", "", "A year of a habit at a glance.");
-        let icon = self.optional_text(doc, "icon", "");
+        let icon = self
+            .optional_text(doc, "icon", "")
+            .map(|icon| icon.trim().to_string());
+        if let Some(icon) = &icon {
+            self.check_icon(icon);
+        }
         let author = self.optional_text(doc, "author", "");
         let api = match doc.get("api") {
             Some(Value::Number(n)) if n.as_u64() == Some(u64::from(API_VERSION)) => API_VERSION,
@@ -801,6 +830,33 @@ fn is_name(name: &str) -> bool {
         && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 
+/// The image's MIME type when an app's `icon` names one it may be, a PNG, SVG or WebP by its extension; `None` for an
+/// emoji or another kind of file
+#[must_use]
+pub fn icon_image(icon: &str) -> Option<&'static str> {
+    if !crate::media::names_a_file(icon) {
+        return None;
+    }
+    let extension = icon.rsplit_once('.')?.1.to_ascii_lowercase();
+    match extension.as_str() {
+        "png" => Some("image/png"),
+        "svg" => Some("image/svg+xml"),
+        "webp" => Some("image/webp"),
+        _ => None,
+    }
+}
+
+/// Whether `text` is one emoji as a person picks it: no letters, digits or spaces of ASCII, and no longer than the
+/// longest sequences joined into one, such as a family or a flag
+#[must_use]
+pub fn is_emoji(text: &str) -> bool {
+    !text.is_ascii()
+        && text.chars().count() <= 10
+        && text
+            .chars()
+            .all(|c| !c.is_ascii_alphanumeric() && !c.is_whitespace() && !c.is_alphabetic())
+}
+
 /// Whether `path` stays inside a folder: relative, without `..`, `.`, empty parts or a hidden part
 #[must_use]
 pub fn is_relative_path(path: &str) -> bool {
@@ -1130,7 +1186,7 @@ mod tests {
 name: Habits
 version: 0.1.0
 description: A year of habits at a glance.
-icon: flame
+icon: 🔥
 api: 1
 databases:
   days:
@@ -1200,12 +1256,10 @@ permissions:
             ),
             ("api: 1", "api: 2", "api", "api: 1"),
             ("name: Habits\n", "", "name", "missing"),
-            (
-                "icon: flame",
-                "icon: flame\ncolour: red",
-                "colour",
-                "isn't a key",
-            ),
+            ("icon: 🔥", "icon: 🔥\ncolour: red", "colour", "isn't a key"),
+            ("icon: 🔥", "icon: flame", "icon", "one emoji"),
+            ("icon: 🔥", "icon: ../icon.png", "icon", "outside"),
+            ("icon: 🔥", "icon: icon.gif", "icon", "PNG, SVG or WebP"),
             (
                 "  - name: heatmap",
                 "  - name: 2heat",

@@ -1,4 +1,4 @@
-import type { FrameLocator, Page } from '@playwright/test';
+import type { FrameLocator, Locator, Page } from '@playwright/test';
 import {
 	block,
 	editor,
@@ -7,12 +7,14 @@ import {
 	openPage,
 	sidebarTab,
 	test,
+	toasts,
 	type TWorkspace
 } from '../test';
 
 /*
  * Apps in a workspace, from the playground's `.kioku/apps/`: their blocks on a page and their layouts in a view, each
- * asking once on this device before it runs, in a sandboxed frame that reaches the workspace only through Kioku.
+ * waiting for the person's OK on this device, given on the app's page in Settings › Apps, before it runs in a
+ * sandboxed frame that reaches the workspace only through Kioku.
  */
 
 // The day the playground's daily tracking log runs to, which `kioku.context.today` then is
@@ -34,12 +36,36 @@ function appFrame(page: Page, title: string, nth = 0): FrameLocator {
 	return page.locator(`iframe[title="${title}"]`).nth(nth).contentFrame().frameLocator('iframe');
 }
 
-/** Allows the app on the first of its cards, which allows it for every block of the page */
+/** A block or view of `app` waiting for the person's OK in its place */
+function waiting(page: Page, app: string): Locator {
+	return page.getByRole('group', { name: `${app} waits` });
+}
+
+/** The app's page in Settings › Apps, by its header */
+function appPage(page: Page, id: string): Locator {
+	return page.locator(`[data-app-page="${id}"]`);
+}
+
+/**
+ * Allows the app from the first of its blocks or views waiting on the page: Review app opens the app's page in
+ * Settings › Apps, Allow there allows it for every block, and Pages goes back to where the block is
+ */
 async function allow(page: Page, app: string): Promise<void> {
-	const cards = page.getByRole('group', { name: `Allow ${app}` });
-	await expect(cards.first()).toBeVisible();
-	await cards.first().getByRole('button', { name: 'Allow', exact: true }).click();
+	const cards = waiting(page, app);
+	await cards.first().getByRole('button', { name: 'Review app' }).click();
+	await page.getByRole('button', { name: 'Allow on this device' }).click();
+	await expect(page.locator('[data-app-state="on"]')).toBeVisible();
+	await sidebarTab(page, 'Pages').click();
 	await expect(cards).toHaveCount(0);
+}
+
+/** Opens the app list, Workspace settings › Apps */
+async function openApps(page: Page): Promise<void> {
+	await sidebarTab(page, 'Workspace settings').click();
+	await page
+		.getByRole('navigation', { name: 'Settings sections' })
+		.getByRole('button', { name: 'Apps' })
+		.click();
 }
 
 async function openWorkouts(page: Page, playground: TWorkspace): Promise<void> {
@@ -48,36 +74,209 @@ async function openWorkouts(page: Page, playground: TWorkspace): Promise<void> {
 }
 
 test.describe('apps', () => {
-	test('should ask before an app runs, and remember Allow on this device only @smoke', async ({
+	test("should wait for the OK given on the app's page in Settings, and remember it on this device only @smoke", async ({
 		page,
 		playground
 	}) => {
 		await openWorkouts(page, playground);
-		// Matches Notion's and Chrome's asks: what it will do, on which database, and why, before any of its code runs
-		const card = page.getByRole('group', { name: 'Allow Habits' });
-		await expect(card).toContainText('Allow Habits on this device?');
-		await expect(card).toContainText('Reads, changes and adds rows in');
-		await expect(card).toContainText('Daily Tracking');
-		await expect(card).toContainText('Shows the days you checked a habit');
+		// Differs from Notion, whose block asks in place: the block only says so and leads to where the app is managed
+		const card = waiting(page, 'Habits');
+		await expect(card).toContainText('Needs your OK on this device');
+		await expect(card.getByRole('button', { name: /^Allow/ })).toHaveCount(0);
 		await expect(page.locator('iframe[title="Habits: Habit heatmap"]')).toHaveCount(0);
 
-		// Not now leaves it waiting, with a way back to the card
-		await card.getByRole('button', { name: 'Not now' }).click();
-		await expect(page.getByText("Habits isn't allowed on this device")).toBeVisible();
-		await page.getByRole('button', { name: 'Review…' }).click();
-		await allow(page, 'Habits');
+		// The app's page: what it adds, what it can do on the block's database and why, then Allow
+		await card.getByRole('button', { name: 'Review app' }).click();
+		const header = appPage(page, 'example.habits');
+		await expect(header).toContainText('Habits');
+		await expect(header).toContainText('example.habits · Version 1.0.0 · Kioku');
+		await expect(page.locator('[data-app-state="asks"]')).toContainText(
+			'Needs your OK on this device'
+		);
+		const adds = page.getByRole('region', { name: 'Adds' });
+		await expect(adds).toContainText('Habit heatmap');
+		await expect(adds).toContainText('/habit heatmap');
+		await expect(adds).toContainText('Year');
+		const can = page.getByRole('region', { name: 'Can' });
+		await expect(can).toContainText('Reads, changes and adds rows in Daily Tracking');
+		await expect(can).toContainText('Shows the days you checked a habit');
+		await page.getByRole('button', { name: 'Allow on this device' }).click();
+		await expect(page.locator('[data-app-state="on"]')).toContainText(
+			'You allowed it on this device'
+		);
+
+		await sidebarTab(page, 'Pages').click();
 		await expect(appFrame(page, 'Habits: Habit heatmap').getByLabel('Days')).toBeVisible();
 
 		// Kept for this device, outside the workspace's files: the page opens straight to the app
 		await page.reload();
 		await expect(appFrame(page, 'Habits: Habit heatmap').getByLabel('Days')).toBeVisible();
-		await expect(page.getByRole('group', { name: 'Allow Habits' })).toHaveCount(0);
-		await sidebarTab(page, 'Workspace settings').click();
-		await page.getByRole('button', { name: 'Apps' }).click();
+		await expect(waiting(page, 'Habits')).toHaveCount(0);
+
+		// Turned off, it keeps the Allow and waits in its place; on again, it runs without asking
+		await openApps(page);
 		const row = page.locator('[data-app="example.habits"]');
-		await expect(row).toContainText('Allowed on this device');
-		await row.getByRole('button', { name: 'Revoke' }).click();
-		await expect(row).toContainText('Waits for your OK');
+		await expect(row).toContainText('On');
+		await row.click();
+		await page.getByRole('button', { name: 'Turn off' }).click();
+		await expect(page.locator('[data-app-state="off"]')).toBeVisible();
+		await sidebarTab(page, 'Pages').click();
+		await expect(waiting(page, 'Habits')).toContainText('Turned off on this device');
+		await waiting(page, 'Habits').getByRole('button', { name: 'Review app' }).click();
+		await page.getByRole('button', { name: 'Turn on' }).click();
+		await expect(page.locator('[data-app-state="on"]')).toBeVisible();
+		await sidebarTab(page, 'Pages').click();
+		await expect(appFrame(page, 'Habits: Habit heatmap').getByLabel('Days')).toBeVisible();
+	});
+
+	test("should ask to connect a database a block names that the app wasn't connected to here", async ({
+		page,
+		playground
+	}) => {
+		// Allowed from Settings alone, then a block an agent wrote names a database: connecting it is the person's click
+		await page.clock.setFixedTime(TODAY);
+		await playground.open(page);
+		await openApps(page);
+		await page.locator('[data-app="example.habits"]').click();
+		await page.getByRole('button', { name: 'Allow on this device' }).click();
+		await expect(page.locator('[data-app-state="on"]')).toBeVisible();
+		await openPage(page, playground, 'Workouts', HEATMAP);
+		const card = page.getByRole('group', { name: 'Connect Habits' });
+		await expect(card).toContainText('Connect Habits to Daily Tracking?');
+		await card.getByRole('button', { name: 'Connect', exact: true }).click();
+		await expect(appFrame(page, 'Habits: Habit heatmap').getByLabel('Days')).toBeVisible();
+	});
+
+	test("should list the workspace's apps with their icons and how each stands on this device", async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openApps(page);
+		const habits = page.locator('[data-app="example.habits"]');
+		const weather = page.locator('[data-app="example.weather"]');
+		await expect(habits).toContainText('Needs your OK');
+		await expect(habits).toContainText("A habit's days as a heatmap on a page");
+		// An emoji, or an image from the app's folder
+		await expect(habits.locator('[data-app-mark="emoji"]')).toHaveText('🔥');
+		await expect(weather.locator('img[data-app-mark="image"]')).toHaveAttribute(
+			'src',
+			/^data:image\/svg\+xml;base64,/
+		);
+
+		// An app arriving, such as an agent's or a sync's, says so once, with the way to its page; its problems show there
+		await playground.write(
+			'.kioku/apps/test.notes/app.yaml',
+			[
+				'id: test.notes',
+				'name: Notes',
+				'version: 0.1.0',
+				'description: Keeps a note.',
+				'api: 1',
+				'blocks:',
+				'  - name: note',
+				'    label: Note',
+				'    description: A note.',
+				'    entry: note.html',
+				'    examples:',
+				'      - "```test.notes.note@1\\n```\\n"',
+				''
+			].join('\n')
+		);
+		const arrived = toasts(page).filter({ hasText: 'Notes was added to this workspace' });
+		await expect(arrived).toHaveCount(1);
+		const notes = page.locator('[data-app="test.notes"]');
+		await expect(notes).toContainText('Has problems');
+		// Without an icon, its initial
+		await expect(notes).toContainText('N');
+		await arrived.getByRole('button', { name: 'Review' }).click();
+		await expect(appPage(page, 'test.notes')).toBeVisible();
+		await expect(page.locator('[data-app-state="problems"]')).toBeVisible();
+		await expect(page.getByText("The app's folder has no note.html")).toBeVisible();
+		// ← goes back to the list, and so does Back
+		await page.getByRole('button', { name: 'Back to Apps' }).click();
+		await expect(notes).toBeVisible();
+		await expect(toasts(page).filter({ hasText: 'Notes was added' })).toHaveCount(0);
+	});
+
+	test("should show an app's icon beside its blocks in the / menu", async ({
+		page,
+		playground
+	}) => {
+		await openPage(page, playground, 'Blank', '---\ntitle: Blank\n---\n');
+		await editor(page).click();
+		await page.keyboard.type('/habit heat');
+		const row = page.getByRole('option', { name: 'Habit heatmap' });
+		await expect(row.locator('[data-app-mark="emoji"]')).toHaveText('🔥');
+		await page.keyboard.press('Escape');
+	});
+
+	test('should ask again when an update widens what the app can do, and mark what is new', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openApps(page);
+		await page.locator('[data-app="example.weather"]').click();
+		await page.getByRole('button', { name: 'Allow on this device' }).click();
+		await expect(page.locator('[data-app-state="on"]')).toBeVisible();
+
+		// A sync brings a version that reaches one more site
+		const manifest = await playground.read('.kioku/apps/example.weather/app.yaml');
+		await playground.write(
+			'.kioku/apps/example.weather/app.yaml',
+			manifest.replace(
+				'permissions:\n',
+				'permissions:\n  - network: https://api.example.org\n    reason: Asks for the pollen count.\n'
+			)
+		);
+		const asks = toasts(page).filter({ hasText: 'Weather was updated and asks for more' });
+		await expect(asks).toHaveCount(1);
+		await asks.getByRole('button', { name: 'Review' }).click();
+		await expect(page.locator('[data-app-state="asks"]')).toContainText(
+			'Updated, and asks for more'
+		);
+		const fresh = page
+			.locator('[data-permission="network"]')
+			.filter({ hasText: 'api.example.org' });
+		await expect(fresh).toContainText('New');
+		await expect(
+			page.locator('[data-permission="network"]').filter({ hasText: 'api.open-meteo.com' })
+		).not.toContainText('New');
+		await page.getByRole('button', { name: 'Allow on this device' }).click();
+		await expect(page.locator('[data-app-state="on"]')).toBeVisible();
+	});
+
+	test('should remove an app from its page, after asking, as a change Changes can take back', async ({
+		page,
+		playground
+	}) => {
+		await openPage(
+			page,
+			playground,
+			'Forecast',
+			'---\ntitle: Forecast\n---\n```example.weather.forecast@1\nplace: Berlin\n```\n'
+		);
+		await waiting(page, 'Weather').getByRole('button', { name: 'Review app' }).click();
+		await page.getByRole('button', { name: 'Remove app…' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Remove Weather?' });
+		await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
+		await expect(page.locator('[data-app="example.weather"]')).toHaveCount(0);
+		await expect(page.locator('[data-app="example.habits"]')).toBeVisible();
+		await expect.poll(() => playground.exists('.kioku/apps/example.weather/app.yaml')).toBe(false);
+
+		// The page keeps the block as written, which now says what it needs
+		await sidebarTab(page, 'Pages').click();
+		await expect(page.getByText('Needs the Weather app')).toBeVisible();
+		expect(await playground.read('Forecast.md')).toContain('```example.weather.forecast@1');
+
+		// A change of the person's, which Changes lists
+		await sidebarTab(page, 'Versions').click();
+		const changed = page.getByRole('tree', { name: 'Changed files' });
+		await expect(
+			changed.getByRole('treeitem', { name: '.kioku / apps / example.weather' })
+		).toBeVisible();
+		await expect(changed.getByRole('treeitem', { name: /^app\.yaml .*Deleted$/ })).toBeVisible();
 	});
 
 	test("should show a habit's days and check the day clicked, through the database's own writes", async ({

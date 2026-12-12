@@ -128,7 +128,8 @@ function menuEntry(
 		kind: 'block',
 		id: entry.id,
 		label: entry.label,
-		icon: blockIcon(entry.icon ?? spec.icon),
+		icon:
+			entry.icon == null && spec.glyph != null ? spec.glyph : blockIcon(entry.icon ?? spec.icon),
 		group: spec.group ?? 'Basic blocks',
 		hint: entry.hint,
 		about: entry.about,

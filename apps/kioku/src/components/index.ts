@@ -255,7 +255,12 @@ export { ActionRow, type TActionRowProps } from './layout/ActionRow';
 export { Card, CARD_VARIANTS, cardVariants, type TCardProps } from './layout/Card';
 export { ContentRow, type TContentRowProps } from './layout/ContentRow';
 export { FloatingBar, FloatingBarHost, FloatingBarLead } from './layout/FloatingBar';
-export { SettingRow, type TSettingRowProps } from './layout/SettingRow';
+export {
+	SettingLinkRow,
+	SettingRow,
+	type TSettingLinkRowProps,
+	type TSettingRowProps
+} from './layout/SettingRow';
 export {
 	SettingsGroup,
 	SettingsHeader,

@@ -172,6 +172,7 @@ mod tests {
             folder: ".kioku/apps/example.weather".into(),
             manifest: Some(manifest),
             name: "Weather".into(),
+            icon: None,
             problems: Vec::new(),
             hash: "h".into(),
             approval: Approval {

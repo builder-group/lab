@@ -2,7 +2,7 @@ id: example.weather
 name: Weather
 version: 1.0.0
 description: The weather now and the next days for a place, from Open-Meteo.
-icon: sun
+icon: icon.svg
 author: Kioku
 api: 1
 blocks:

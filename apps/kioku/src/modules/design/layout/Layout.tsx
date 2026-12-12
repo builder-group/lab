@@ -1,6 +1,8 @@
 import React from 'react';
 import {
 	ActionRow,
+	Avatar,
+	Badge,
 	BoldIcon,
 	Button,
 	CaptionsIcon,
@@ -36,6 +38,7 @@ import {
 	SearchIcon,
 	SegmentedControl,
 	Select,
+	SettingLinkRow,
 	SettingRow,
 	SettingsGroup,
 	SettingsHeader,
@@ -741,6 +744,32 @@ const Layout: React.FC = () => (
 					</SettingsGroup>
 				</div>
 			</Row>
+			<Row
+				label="SettingLinkRow"
+				rule="A row that opens a page of its own, as System Settings' rows into a pane: one button, a leading mark, a line, a status and a chevron"
+				isWide
+			>
+				<div className="w-full">
+					<SettingsGroup>
+						<SettingLinkRow
+							label="Habits"
+							description="A habit's days as a heatmap on a page"
+							leading={<Avatar name="Habits" size="large" />}
+							trailing={
+								<Badge variant="tint" color="warning">
+									Needs your OK
+								</Badge>
+							}
+						/>
+						<SettingLinkRow
+							label="Weather"
+							description="The weather now and the next days for a place"
+							leading={<Avatar name="Weather" size="large" />}
+							trailing={<span className="text-muted text-sm">On</span>}
+						/>
+					</SettingsGroup>
+				</div>
+			</Row>
 		</Section>
 	</>
 );
@@ -873,6 +902,7 @@ export const LAYOUT: TCategoryContent = {
 		FloatingBar,
 		FloatingBarLead,
 		SettingRow,
+		SettingLinkRow,
 		SettingsGroup,
 		SettingsHeader,
 		Toolbar,

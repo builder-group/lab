@@ -603,8 +603,8 @@ export const commands = {
 	allowApp: (rootPath: string, id: string, databases: string[]) => typedError<AppInfo, KiokuError>(__TAURI_INVOKE("allow_app", { rootPath, id, databases })),
 	/**  Connects the app to a database the person picked in its block, allowing it that database and nothing else */
 	connectAppDatabase: (rootPath: string, id: string, database: string) => typedError<AppInfo, KiokuError>(__TAURI_INVOKE("connect_app_database", { rootPath, id, database })),
-	/**  Forgets what this device allowed the app, which then asks again */
-	revokeApp: (rootPath: string, id: string) => typedError<null, KiokuError>(__TAURI_INVOKE("revoke_app", { rootPath, id })),
+	/**  Turns the app off on this device, or on again, keeping what the person allowed it: off, it doesn't run */
+	setAppOn: (rootPath: string, id: string, on: boolean) => typedError<AppInfo, KiokuError>(__TAURI_INVOKE("set_app_on", { rootPath, id, on })),
 	/**
 	 *  The address the window frames the app's page `entry` at, one of its blocks' or views' pages, refused while the app
 	 *  has problems or waits for the person's Allow
@@ -868,6 +868,11 @@ export type AppClosing = number;
 /**  A block's own data, a JSON object, `unknown` in the bindings, see `AppBlockData` */
 export type AppData = unknown;
 
+/**  An app's icon, `None` on `AppInfo` when it has none the window can draw, which then draws the app's initial */
+export type AppIcon = { kind: "emoji"; emoji: string } | 
+/**  The image as a `data:` URL */
+{ kind: "image"; url: string };
+
 /**  An app of the workspace as this device sees it */
 export type AppInfo = {
 	/**  Its folder's name, which its manifest's `id` must be */
@@ -878,6 +883,8 @@ export type AppInfo = {
 	manifest: Manifest | null,
 	/**  The manifest's name, else the id */
 	name: string,
+	/**  Its icon as the window draws it, `None` for one it draws the app's initial for */
+	icon: AppIcon | null,
 	/**  What is wrong with it: its manifest's problems, and entries its folder doesn't hold */
 	problems: Problem[],
 	/**  Its files as they are now, see `hash` */
@@ -948,7 +955,9 @@ export type ApprovalState =
 /**  The person allowed it as it is now */
 "allowed" | 
 /**  It waits for the person's Allow */
-"asks";
+"asks" | 
+/**  The person turned it off on this device */
+"off";
 
 /**  Something changed under `.kioku/apps/`, the workspace's apps, which the window lists again */
 export type AppsChanged = {
@@ -1710,7 +1719,10 @@ export type Manifest = {
 	version: string,
 	/**  What it does, in a sentence */
 	description: string,
-	/**  A name from the editor's icon set */
+	/**
+	 *  Its mark where a person sees the app: one emoji, or the path of a square PNG, SVG or WebP image in its folder,
+	 *  `icon.png`, which `icon_image` tells apart
+	 */
 	icon: string | null,
 	/**  Who made it */
 	author: string | null,

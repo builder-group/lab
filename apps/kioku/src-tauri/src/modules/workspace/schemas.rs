@@ -304,7 +304,8 @@ pub struct AppFile {
     version: String,
     /// What it does, in a sentence
     description: String,
-    /// A name from the editor's icon set
+    /// Its mark in Settings › Apps and the `/` menu: one emoji, or the path of a square PNG, SVG or WebP image in the
+    /// app's folder, at most 256 KB
     icon: Option<String>,
     /// Who made it
     author: Option<String>,

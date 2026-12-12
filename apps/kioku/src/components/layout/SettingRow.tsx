@@ -1,5 +1,8 @@
+import { Button as ButtonPrimitive } from '@base-ui/react/button';
 import React from 'react';
+import { ChevronRightIcon } from '../display/icons';
 import { PathText } from '../display/PathText';
+import { renderPlainButton } from '../internal';
 import { cn } from '../lib';
 
 /**
@@ -34,8 +37,8 @@ export const SettingRow: React.FC<TSettingRowProps> = (props) => {
 			data-highlighted={isHighlighted ? '' : undefined}
 			data-disabled={isDisabled ? '' : undefined}
 			className={cn(
-				'data-highlighted:bg-fill-hover relative flex min-h-(--h-setting-row) gap-x-6 gap-y-2 px-2.5 py-2 transition-colors duration-300 first:rounded-t-(--radius-group) last:rounded-b-(--radius-group)',
-				"not-first:before:bg-separator-group not-first:before:absolute not-first:before:inset-x-2.5 not-first:before:top-0 not-first:before:h-px not-first:before:content-['']",
+				SETTING_ROW,
+				'data-highlighted:bg-fill-hover gap-x-6 gap-y-2 transition-colors duration-300',
 				isStacked ? 'flex-col' : 'items-center justify-between',
 				isBeside && 'flex-wrap',
 				isAligned && !isStacked && '@max-xl:flex-col @max-xl:items-start @xl:justify-start',
@@ -107,3 +110,49 @@ export interface TSettingRowProps extends Omit<React.ComponentProps<'div'>, 'chi
 	isDisabled?: boolean;
 	children?: React.ReactNode;
 }
+
+/**
+ * A row of a `SettingsGroup` that opens a page of its own, as System Settings' rows that lead into a pane, such as an
+ * app in Settings › Apps: the whole row is one button, with what leads it, such as the thing's icon, its name and one
+ * line, then a value or status and a chevron at its end, and the hover fill of a row under the pointer.
+ */
+export const SettingLinkRow: React.FC<TSettingLinkRowProps> = (props) => {
+	const { label, description, leading, trailing, className, ...rest } = props;
+	return (
+		<ButtonPrimitive
+			render={renderPlainButton}
+			data-slot="setting-row"
+			className={cn(
+				SETTING_ROW,
+				'hover:bg-fill-hover focus-visible:outline-ring-inset w-full items-center gap-x-3 text-left outline-none',
+				className
+			)}
+			{...rest}
+		>
+			{leading}
+			<span className="flex min-w-0 flex-1 flex-col gap-0.5 py-0.5">
+				<span className="text-base-content truncate text-sm">{label}</span>
+				{description != null ? (
+					<span className="text-muted truncate text-xs">{description}</span>
+				) : null}
+			</span>
+			{trailing}
+			<ChevronRightIcon aria-hidden className="text-faint size-icon-xs shrink-0" />
+		</ButtonPrimitive>
+	);
+};
+
+export type TSettingLinkRowProps = Omit<ButtonPrimitive.Props, 'children' | 'className'> & {
+	label: string;
+	/** One line on it, cut where it runs long */
+	description?: React.ReactNode;
+	/** What leads it, such as an icon or an avatar */
+	leading?: React.ReactNode;
+	/** A value or status before the chevron */
+	trailing?: React.ReactNode;
+	className?: string;
+};
+
+// A row's place in its group's card, its padding, corners and the hairline above every row but the first
+const SETTING_ROW =
+	"relative flex min-h-(--h-setting-row) px-2.5 py-2 first:rounded-t-(--radius-group) last:rounded-b-(--radius-group) not-first:before:bg-separator-group not-first:before:absolute not-first:before:inset-x-2.5 not-first:before:top-0 not-first:before:h-px not-first:before:content-['']";

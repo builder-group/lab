@@ -61,14 +61,15 @@ pub fn connect_app_database(
     return app(&root, &id);
 }
 
-/// Forgets what this device allowed the app, which then asks again
+/// Turns the app off on this device, or on again, keeping what the person allowed it: off, it doesn't run
 #[tauri::command(async)]
 #[specta::specta]
-pub fn revoke_app(root_path: String, id: String) -> Result<(), KiokuError> {
+pub fn set_app_on(root_path: String, id: String, on: bool) -> Result<AppInfo, KiokuError> {
     let root = root(&root_path)?;
-    approvals::revoke(&root, &id)?;
+    app(&root, &id)?;
+    approvals::set_off(&root, &id, !on)?;
     super::changed(&root);
-    return Ok(());
+    return app(&root, &id);
 }
 
 /// The address the window frames the app's page `entry` at, one of its blocks' or views' pages, refused while the app
@@ -215,10 +216,23 @@ mod tests {
         let after = list_apps(root_path.clone()).unwrap();
         assert_eq!(after[0].approval.why, Some(AskReason::Updated));
 
-        revoke_app(root_path.clone(), id.clone()).unwrap();
-        let revoked = list_apps(root_path.clone()).unwrap();
-        assert_eq!(revoked[0].approval.why, Some(AskReason::First));
-        assert!(revoked[0].approval.databases.is_empty());
+        // Off keeps the Allow and refuses the frame; on again, it is as it was
+        allow_app(root_path.clone(), id.clone(), Vec::new()).unwrap();
+        let off = set_app_on(root_path.clone(), id.clone(), false).unwrap();
+        assert_eq!(off.approval.state, ApprovalState::Off);
+        assert!(app_frame_url(root_path.clone(), id.clone(), "weather.html".into()).is_err());
+        let on = set_app_on(root_path.clone(), id.clone(), true).unwrap();
+        assert_eq!(on.approval.state, ApprovalState::Allowed);
+
+        // Removing the app, the person's delete of its folder through the one pipeline, forgets the Allow
+        crate::modules::pages::commands::remove_path(
+            root_path.clone(),
+            ".kioku/apps/example.weather".into(),
+        )
+        .unwrap();
+        assert!(!folder.exists());
+        assert!(list_apps(root_path.clone()).unwrap().is_empty());
+        assert!(approvals::read(dir.path()).apps.is_empty());
     }
 
     #[test]

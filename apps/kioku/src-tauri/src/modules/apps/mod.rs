@@ -13,6 +13,7 @@
 pub mod approvals;
 pub mod commands;
 pub mod fetch;
+pub mod icon;
 pub mod lint;
 pub mod logs;
 pub mod serve;
@@ -39,6 +40,8 @@ pub struct AppInfo {
     pub manifest: Option<Manifest>,
     /// The manifest's name, else the id
     pub name: String,
+    /// Its icon as the window draws it, `None` for one it draws the app's initial for
+    pub icon: Option<icon::AppIcon>,
     /// What is wrong with it: its manifest's problems, and entries its folder doesn't hold
     pub problems: Vec<Problem>,
     /// Its files as they are now, see `hash`
@@ -102,6 +105,7 @@ fn info_with(root: &Path, id: &str, record: Option<&approvals::Record>) -> AppIn
             .map(|m| m.name.clone())
             .filter(|name| !name.is_empty())
             .unwrap_or_else(|| id.to_string()),
+        icon: icon::resolve(&folder_of(root, id), manifest.as_ref()),
         manifest,
         problems,
         hash,
@@ -137,13 +141,19 @@ pub fn read_manifest(root: &Path, id: &str) -> (Option<Manifest>, Vec<Problem>) 
                     .enumerate()
                     .map(|(i, v)| (format!("views[{i}].entry"), &v.entry)),
             );
-        for (field, entry) in entries {
+        let icon = manifest
+            .icon
+            .as_ref()
+            .filter(|icon| format::icon_image(icon).is_some())
+            .map(|icon| ("icon".to_string(), icon));
+        for (field, entry) in entries.chain(icon) {
             let is_there = format::is_relative_path(entry) && folder.join(entry).is_file();
             if format::is_relative_path(entry) && !is_there {
+                let key = if field == "icon" { "icon" } else { "entry" };
                 problems.push(Problem {
                     field,
                     message: format!(
-                        "The app's folder has no {entry}. Add the file, or point `entry` at the page the block or view shows."
+                        "The app's folder has no {entry}. Add the file, or point `{key}` at the file it names."
                     ),
                 });
             }

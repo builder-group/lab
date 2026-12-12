@@ -5,7 +5,7 @@ import { commands, type AppBlockData, type AppInfo, type Database } from '@/envi
 import type { BlockRegistry, TAppBlockProps } from '../editor';
 import { useWorkspace } from '../workspace';
 import { AppFrame } from './AppFrame';
-import { appIcon, AppNotice, ApprovalCard, ConnectDatabase } from './AppNotice';
+import { AppNotice, AppWaits, ConnectDatabase, ConnectNamed } from './AppNotice';
 import { fitsShape, useApp, useApps, useDatabases } from './AppsProvider';
 import { blockId, type TFrameEnv } from './host-api';
 
@@ -114,7 +114,6 @@ const ConnectedBlock: React.FC<
 	const workspace = useWorkspace();
 	const apps = useApps();
 	const databases = useDatabases();
-	const [isDismissed, setIsDismissed] = React.useState(false);
 	const shape = app.manifest?.databases.find((entry) => entry.key === block.database) ?? null;
 	const database =
 		read.database != null
@@ -187,26 +186,28 @@ const ConnectedBlock: React.FC<
 		shape != null && database != null
 			? { folder: database.folder, key: shape.key, name: database.title }
 			: null;
-	const asks =
-		app.approval.state === 'asks' ||
-		(bound != null &&
-			app.approval.state !== 'needsNothing' &&
-			!app.approval.databases.includes(bound.folder));
-	if (asks) {
-		if (isDismissed) {
-			return (
-				<AppNotice
-					icon={appIcon(app.manifest?.icon)}
-					title={`${app.name} isn't allowed on this device`}
-					why="It waits for your OK before it runs."
-				>
-					<Button variant="default" onClick={() => setIsDismissed(false)}>
-						Review…
-					</Button>
-				</AppNotice>
-			);
-		}
-		return <ApprovalCard app={app} database={bound} onNotNow={() => setIsDismissed(true)} />;
+
+	// The app runs once it is allowed or asks for nothing, and isn't off; its OK is given on its page in Settings
+	if (app.approval.state === 'asks' || app.approval.state === 'off') {
+		return <AppWaits app={app} database={bound} />;
+	}
+	// A database the block names but this device hasn't connected the app to, as an agent or a sync wrote it
+	if (
+		bound != null &&
+		database != null &&
+		app.approval.state !== 'needsNothing' &&
+		!app.approval.databases.includes(bound.folder)
+	) {
+		return (
+			<ConnectNamed
+				app={app}
+				database={database}
+				onConnect={() =>
+					void tryOrTell(`Couldn't connect ${app.name}`, () => apps.connect(app.id, bound.folder))
+				}
+				isReadOnly={readOnly}
+			/>
+		);
 	}
 
 	const env: TFrameEnv = {

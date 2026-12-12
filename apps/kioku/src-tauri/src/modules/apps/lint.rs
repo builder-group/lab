@@ -27,6 +27,14 @@ pub fn check(root: &Path, app: &AppInfo) -> Vec<Finding> {
         })
         .collect();
     let folder = super::folder_of(root, &app.id);
+    if let Some(manifest) = &app.manifest {
+        for message in super::icon::findings(&folder, manifest) {
+            findings.push(Finding {
+                at: manifest.icon.clone().unwrap_or_default(),
+                message,
+            });
+        }
+    }
     let mut files = Vec::new();
     collect(&folder, "", &mut files);
     files.sort();
