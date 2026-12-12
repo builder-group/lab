@@ -101,6 +101,33 @@ test.describe('apps', () => {
 		await expect(app.getByRole('button', { name: '2026-09-07: done' })).toBeVisible();
 	});
 
+	test("should add a focus timer's minutes to its task when the time is up, running on across a reload", async ({
+		page,
+		playground
+	}) => {
+		// The Focus example keeps its running timer in the app's storage on this device and writes the row when it ends
+		await page.clock.install({ time: TODAY });
+		await openPage(
+			page,
+			playground,
+			'Focus',
+			'---\ntitle: Focus\n---\n```example.focus.timer@1\ndatabase: actions\nminutes: 25\n```\n'
+		);
+		await allow(page, 'Focus');
+		const app = appFrame(page, 'Focus: Focus timer');
+		await app.getByRole('combobox', { name: 'Task' }).selectOption({ label: 'Buy tax folder 18' });
+		await app.getByRole('button', { name: 'Start' }).click();
+		await expect(app.getByRole('button', { name: 'Stop' })).toBeVisible();
+
+		await page.reload();
+		await expect(app.getByRole('button', { name: 'Stop' })).toBeVisible();
+		await page.clock.fastForward('25:00');
+		await expect
+			.poll(() => playground.read('actions/buy-tax-folder-18.md'))
+			.toContain('Focus minutes: 25');
+		await expect(app.getByRole('button', { name: 'Start' })).toBeVisible();
+	});
+
 	test("should say which app a block needs when the workspace doesn't have it", async ({
 		page,
 		playground

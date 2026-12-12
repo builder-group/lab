@@ -15,6 +15,8 @@ properties:
     type: relation
     database: weekly-reviews
     reverse: Actions
+  - name: Focus minutes
+    type: number
 
 views:
   - name: Open
@@ -27,3 +29,8 @@ views:
     sort:
       - property: Due
         direction: ascending
+  - name: Today
+    type: example.focus.today
+    sort:
+      - property: Focus minutes
+        direction: descending

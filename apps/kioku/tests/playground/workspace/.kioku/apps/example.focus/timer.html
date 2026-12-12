@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<link rel="stylesheet" href="focus.css" />
+		<script type="module" src="timer.js"></script>
+	</head>
+	<body>
+		<p id="problem" class="focus-problem" hidden></p>
+		<div id="timer" class="focus-timer" hidden>
+			<div id="clock" class="focus-clock is-faint">25:00</div>
+			<div class="focus-body">
+				<div id="idle" class="focus-controls">
+					<select id="task" aria-label="Task"></select>
+					<button id="start" type="button" class="kioku-primary">Start</button>
+				</div>
+				<div id="running" class="focus-controls" hidden>
+					<span class="kioku-muted">Focusing on</span>
+					<button id="running-task" type="button" class="focus-task"></button>
+					<button id="stop" type="button">Stop</button>
+				</div>
+				<div id="progress" class="focus-progress" hidden><div id="progress-fill"></div></div>
+				<div id="note" class="focus-note kioku-muted"></div>
+			</div>
+		</div>
+	</body>
+</html>

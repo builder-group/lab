@@ -21,6 +21,15 @@ latitude: 52.52
 longitude: 13.41
 ```
 
+## Focus
+
+Pick an action and focus on it; when the time is up, its minutes go into the action's Focus minutes.
+
+```example.focus.timer@1
+database: actions
+minutes: 25
+```
+
 ## A block of a missing app
 
 ```example.tasks.board@1

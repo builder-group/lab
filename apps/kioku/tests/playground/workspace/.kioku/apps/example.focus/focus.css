@@ -1,0 +1,163 @@
+/* Shared by the timer block and the Today view */
+
+[hidden] {
+	display: none !important;
+}
+
+.focus-problem {
+	margin: 0;
+	padding: 4px 2px;
+	color: var(--kioku-text-muted);
+}
+
+.focus-timer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 16px;
+	padding: 6px 2px;
+}
+
+.focus-clock {
+	min-width: 4.5ch;
+	font-size: 28px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.1;
+}
+
+.focus-clock.is-faint {
+	color: var(--kioku-text-faint);
+}
+
+.focus-body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 200px;
+}
+
+.focus-controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.focus-controls select {
+	flex: 1;
+	min-width: 160px;
+	max-width: 360px;
+}
+
+.focus-task {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--kioku-text);
+	font: inherit;
+	text-align: left;
+	text-decoration: underline;
+	text-decoration-color: var(--kioku-line);
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+
+.focus-task:hover {
+	text-decoration-color: currentColor;
+}
+
+.focus-note {
+	font-size: var(--kioku-small-size);
+}
+
+.focus-note.is-done {
+	color: var(--kioku-success);
+}
+
+.focus-progress {
+	height: 3px;
+	overflow: hidden;
+	border-radius: 2px;
+	background: var(--kioku-fill-control);
+}
+
+.focus-progress > div {
+	height: 100%;
+	background: var(--kioku-accent);
+	transition: width 1s linear;
+}
+
+/* The Today view */
+
+.today {
+	padding: 4px 0 12px;
+}
+
+.today-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 4px 8px 8px;
+	border-bottom: 1px solid var(--kioku-line);
+}
+
+.today-total {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.today-rows {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.today-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 120px 6ch;
+	align-items: center;
+	gap: 12px;
+	padding: 6px 8px;
+	border-bottom: 1px solid var(--kioku-line);
+	border-radius: 0;
+	cursor: pointer;
+}
+
+.today-row:hover {
+	background: var(--kioku-fill-hover);
+}
+
+.today-title {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.today-title .kioku-muted {
+	margin-left: 8px;
+	font-size: var(--kioku-small-size);
+}
+
+.today-bar {
+	height: 6px;
+	overflow: hidden;
+	border-radius: 3px;
+	background: var(--kioku-fill-control);
+}
+
+.today-bar > div {
+	height: 100%;
+	background: var(--kioku-accent);
+}
+
+.today-minutes {
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+.today-empty {
+	padding: 16px 8px;
+}

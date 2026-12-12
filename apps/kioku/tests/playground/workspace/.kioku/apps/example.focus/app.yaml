@@ -1,0 +1,34 @@
+id: example.focus
+name: Focus
+version: 1.0.0
+description: A focus timer for a task, which adds the minutes you focused to it, and a Today view of your tasks.
+icon: clock
+author: Kioku
+api: 1
+databases:
+  tasks:
+    label: A task list
+    description: Tasks with a number for the minutes focused on them, such as Focus minutes, and a due date.
+    properties: [date, number]
+blocks:
+  - name: timer
+    label: Focus timer
+    description: Pick a task and start 25 minutes of focus; when it ends, the minutes go into the task's Focus minutes.
+    icon: clock
+    keywords: [focus, pomodoro, timer, tasks]
+    entry: timer.html
+    database: tasks
+    height: 72
+    examples:
+      - "```example.focus.timer@1\ndatabase: actions\nminutes: 25\n```\n"
+views:
+  - name: today
+    label: Today
+    description: Tasks with their focus minutes, and the minutes focused in all.
+    icon: clock
+    entry: today.html
+    database: tasks
+permissions:
+  - database: tasks
+    can: [read, update]
+    reason: Lists your tasks to pick from, and adds the minutes you focused to the task's Focus minutes.

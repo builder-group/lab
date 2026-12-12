@@ -53,7 +53,7 @@ The runtime's stylesheet sets Kioku's design tokens as `--kioku-*` variables, th
 
 ## Building an app
 
-`kioku mcp`'s `get_app_guide` gives an agent everything it needs with no other context: how an app is put together, the API's types, the manifest's schema and a whole example. `create_app` starts one from a template, `write_app_file` writes a file, `check_app` lists its problems and what its frame would refuse, and `app_logs` what its pages logged. In a terminal, `kioku app new` and `kioku app check` do the same. The playground's `.kioku/apps/` holds the examples, Habits and Weather, which are also the templates.
+`kioku mcp`'s `get_app_guide` gives an agent everything it needs with no other context: how an app is put together, the API's types, the manifest's schema and a whole example. `create_app` starts one from a template, `write_app_file` writes a file, `check_app` lists its problems and what its frame would refuse, and `app_logs` what its pages logged. In a terminal, `kioku app new` and `kioku app check` do the same. The playground's `.kioku/apps/` holds the examples: Habits and Weather, which are also the templates, and Focus, a timer that writes a task's minutes and a Today view of the tasks due.
 
 ## Not yet
 
