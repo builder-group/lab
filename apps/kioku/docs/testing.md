@@ -77,6 +77,7 @@ Block tests open a page in the editor as the app does (`testing/test-editor.ts`)
 - **Queries** run over a copy of the [playground](../tests/playground/README.md) for relations, rollups, formulas and grouped queries, one copy shared by the tests that only read it.
 - **Work counted.** Some tests count the work a change causes rather than time it, which holds under any load: a typing save runs at most a few git processes (`changes/commands.rs`), and `tests/e2e/database/database-signals.e2e.ts` and `tests/e2e/source-control/watcher.e2e.ts` record the window's calls to check that a write queries only the views and pages it touched.
 - **The watcher on FSEvents.** `files::watcher::tests::watching` follows a real workspace through macOS's FSEvents, which a busy Mac delivers seconds late, so a test waits for what it expects rather than for a time, and one test stands in for a stalled FSEvents with a watcher that hears nothing, to prove the walk by stamps, see [the watcher checks that FSEvents keeps up](decisions/the-watcher-checks-it-keeps-up.md). They wait seconds for silence too, so the checks skip them in the suite and run them in a process of their own, one at a time, `check` only when the branch changed the `files` module.
+- **Crashes and two writers.** `pages/apply/durability.rs` runs `apply` in processes of its own, as the app and `kioku mcp` run: two writers on one page lose nothing, in the normal run, and `cargo test -p kioku --lib crash_mid_write -- --ignored --nocapture` kills a writing process dozens of times and checks every file is whole and the workspace opens again with its index current.
 - **Timings** in Rust tests hold only in a release build (`cargo test --release`), since a debug build beside other work takes several times as long; the default run checks the result and prints the time.
 - **The Markdown crate.** Its corpus, writing rules and write guard are tested in `crates/kioku-markdown/tests/`, see [its README](../crates/kioku-markdown/README.md#tests).
 - **The specs.** Each crate's `tests/spec.rs` checks every example of its `SPEC.md` and `COMPATIBILITY.md` by its anchor, so a spec and its crate can't drift apart. `src-tauri/src/modules/database/spec_views.rs` runs the format's [views](../crates/kioku-format/views/README.md), each with the rows it must show, through the database engine.
@@ -170,6 +171,7 @@ pnpm e2e:perf perf                                                             #
 pnpm e2e:perf search-perf                                                      # ⌘K on a workspace the size of a real Notion import
 pnpm e2e:perf watcher agents                                                   # a write outside showing in the window
 cargo test --release -p kioku-markdown --test budgets -- --ignored --nocapture # the engine on the long page
+cargo test --release -p kioku --lib twenty_thousand_pages -- --ignored --nocapture   # a 20,000-page workspace: first open, search and a 10,000-row database's queries
 cargo test --release -p kioku --lib search_seven_thousand -- --ignored --nocapture   # the index's query and first build
 ```
 
