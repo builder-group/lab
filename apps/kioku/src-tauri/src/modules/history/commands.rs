@@ -568,6 +568,24 @@ mod tests {
     }
 
     #[test]
+    fn a_version_never_deletes_a_file_icloud_keeps_in_the_cloud() {
+        let (dir, root) = workspace();
+        let paths: Vec<String> = ["Journal.md", "Goals/Run.md"].map(String::from).to_vec();
+        history::git::commit(dir.path(), &paths, "Start").unwrap();
+
+        // iCloud frees space by moving a file to the cloud, leaving `.Run.md.icloud` in its place
+        std::fs::remove_file(dir.path().join("Goals/Run.md")).unwrap();
+        std::fs::write(dir.path().join("Goals/.Run.md.icloud"), "bplist").unwrap();
+        write_text(root.clone(), "Journal.md".into(), "Slept well\n".into()).unwrap();
+        make_version(root, None).unwrap();
+
+        let saved = git::run_ok(dir.path(), &["ls-tree", "-r", "--name-only", "HEAD"]).unwrap();
+        assert!(saved.lines().any(|path| path == "Goals/Run.md"), "{saved}");
+        let journal = git::run_ok(dir.path(), &["show", "HEAD:Journal.md"]).unwrap();
+        assert_eq!(journal, "Slept well\n");
+    }
+
+    #[test]
     fn last_edit_names_the_agent_of_unsaved_and_saved_changes() {
         let (dir, root) = workspace();
         let paths: Vec<String> = ["Journal.md", "Goals/Run.md"].map(String::from).to_vec();

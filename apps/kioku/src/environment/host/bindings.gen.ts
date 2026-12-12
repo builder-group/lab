@@ -2507,6 +2507,8 @@ export type WorkspaceInfo = {
 	 *  checks for changes itself.
 	 */
 	isWatched: boolean,
+	/**  The app that syncs the folder on its own, such as iCloud Drive, which the window warns of, see `synced_by` */
+	syncedBy: string | null,
 };
 
 /**  The workspace's settings in `kioku.yaml`, as the window shows them */

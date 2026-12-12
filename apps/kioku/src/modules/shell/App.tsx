@@ -15,6 +15,7 @@ import {
 	rememberFolder,
 	startFolder
 } from './start/start-folders';
+import { warnIfSynced } from './start/synced-folder';
 import { WindowFailed } from './start/WindowFailed';
 import { followSystemMenu } from './window/system-menu';
 import { WindowCx } from './window/WindowCx';
@@ -70,6 +71,7 @@ export const App: React.FC = () => {
 				setRecent(recentFolders());
 				setWorkspace(cx);
 				setOpening(null);
+				warnIfSynced(cx);
 				return cx;
 			} catch (e) {
 				if (attempt === attemptRef.current) {

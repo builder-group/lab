@@ -23,7 +23,7 @@ pub use search::*;
 use entry::{delete_page, property_text, upsert_page, write_page, PageEntry};
 
 use crate::common::clock;
-use crate::environment::{events, workspace};
+use crate::environment::{events, log, workspace};
 use crate::modules::files::{self, fresh, fresh::Reader};
 use kioku_format::links::{self, Pages, Resolved};
 use kioku_format::names::{fold, is_page};
@@ -407,13 +407,13 @@ fn refresh_paths(
             if indexed_stamp(&tx, &path)? == Some(stamp) {
                 continue;
             }
-            match fs::read_to_string(root.join(&path)) {
-                Ok(text) => {
+            match read_text(root, &path) {
+                Ok(Some(text)) => {
                     upsert_page(&tx, &path, &text, stamp)?;
                     written.push(path);
                 }
-                // A file that isn't UTF-8 text isn't a page
-                Err(_) => delete_page(&tx, &path)?,
+                Ok(None) => delete_page(&tx, &path)?,
+                Err(()) => {}
             }
         }
     }
@@ -510,9 +510,9 @@ fn refresh_by_stamps(
             let tx = begin(conn)?;
             for (path, entry) in &pages {
                 match entry {
-                    Some(entry) => write_page(&tx, entry)?,
-                    // A file that isn't UTF-8 text isn't a page
-                    None => delete_page(&tx, path)?,
+                    Ok(Some(entry)) => write_page(&tx, entry)?,
+                    Ok(None) => delete_page(&tx, path)?,
+                    Err(()) => {}
                 }
             }
             tx.commit().map_err(sql)?;
@@ -678,16 +678,34 @@ fn begin(conn: &mut Connection) -> Result<rusqlite::Transaction<'_>, String> {
 
 /// Reads and parses `pages` on a few threads, since parsing is most of a big refresh. `None` for a file that isn't
 /// UTF-8 text. Fails rather than leave pages out, so the refresh reads them again.
+/// What a page's file reads as, see `read_text`
+type PageRead<T> = Result<Option<T>, ()>;
+
+/// A page's text, `None` for a file that isn't UTF-8 text, which isn't a page. A file that can't be read now, such as
+/// one a synced folder is still downloading, is an error, noted in the log, and its entry stays as it was until a
+/// later refresh reads it.
+fn read_text(root: &Path, path: &str) -> PageRead<String> {
+    return match fs::read_to_string(root.join(path)) {
+        Ok(text) => Ok(Some(text)),
+        Err(error) if error.kind() == std::io::ErrorKind::InvalidData => Ok(None),
+        Err(error) => {
+            log::note(format_args!(
+                "Index: can't read {path}, keeping its entry: {error}"
+            ));
+            Err(())
+        }
+    };
+}
+
 fn read_pages<'a>(
     root: &Path,
     pages: &[(&'a str, Stamp)],
-) -> Result<Vec<(&'a str, Option<PageEntry>)>, String> {
+) -> Result<Vec<(&'a str, PageRead<PageEntry>)>, String> {
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
     let chunk = pages.len().div_ceil(threads).max(1);
     let read = |&(path, stamp): &(&'a str, Stamp)| {
-        let entry = fs::read_to_string(root.join(path))
-            .ok()
-            .map(|text| PageEntry::read(path, &text, stamp));
+        let entry =
+            read_text(root, path).map(|text| text.map(|text| PageEntry::read(path, &text, stamp)));
         return (path, entry);
     };
     return std::thread::scope(|scope| {
@@ -868,6 +886,37 @@ mod tests {
 
         assert_eq!(found("lentils"), pages.len() - 1);
         assert_eq!(found("beans"), 0);
+    }
+
+    #[test]
+    fn a_page_that_cant_be_read_keeps_its_entry() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        crate::modules::testing::opened(root);
+        write(root, "Beans.md", "Beans\n");
+        write(root, "Rice.md", "Rice\n");
+        let found = |text: &str| -> usize {
+            return read(root, Scope::All, |conn| search(conn, text, 10))
+                .unwrap()
+                .len();
+        };
+        assert_eq!(found("beans"), 1);
+        fresh::watch_started(root);
+        found("beans");
+
+        // A synced folder's file that is still downloading fails to read, as one without permission does
+        write(root, "Beans.md", "Beans and lentils\n");
+        write(root, "Rice.md", "Rice and lentils\n");
+        let locked = fs::Permissions::from_mode(0o000);
+        fs::set_permissions(root.join("Beans.md"), locked).unwrap();
+        fresh::changed(root, &["Beans.md".to_string(), "Rice.md".to_string()]);
+        let kept = found("beans");
+        let read_again = found("lentils");
+        fs::set_permissions(root.join("Beans.md"), fs::Permissions::from_mode(0o644)).unwrap();
+
+        assert_eq!(kept, 1);
+        assert_eq!(read_again, 1);
     }
 
     #[test]

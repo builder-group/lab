@@ -35,6 +35,8 @@ pub struct WorkspaceInfo {
     /// A watcher follows the folder and tells the window of changes, see `files::watcher`. Without one the window
     /// checks for changes itself.
     pub is_watched: bool,
+    /// The app that syncs the folder on its own, such as iCloud Drive, which the window warns of, see `synced_by`
+    pub synced_by: Option<String>,
 }
 
 /// Opens a folder as a workspace, made a git repository if it is in none and set up when it has no versions, an
@@ -66,12 +68,34 @@ pub fn open(path: String, start: WorkspaceStart) -> Result<WorkspaceInfo, KiokuE
     // Only where events reach a window: `kioku mcp` and tests check stamps instead. After set-up, so the watcher
     // doesn't report its files.
     let is_watched = events::is_connected() && files::watcher::start(&root);
+    let synced_by = std::env::home_dir().and_then(|home| synced_by(&root, &home));
     return Ok(WorkspaceInfo {
         is_new,
         path,
         name,
         user,
         is_watched,
+        synced_by,
+    });
+}
+
+/// The app that syncs the folder at `path` on its own: iCloud Drive for one under `~/Library/Mobile Documents`, or the
+/// app of a folder under `~/Library/CloudStorage`, such as Dropbox or Google Drive. Such an app can move a page off
+/// the Mac while it stays listed, and rewrites files and git's records while Kioku writes them, see
+/// `docs/known-limits.md`.
+fn synced_by(path: &Path, home: &Path) -> Option<String> {
+    let real = |path: &Path| fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let (path, library) = (real(path), real(home).join("Library"));
+    if path.starts_with(library.join("Mobile Documents")) {
+        return Some("iCloud Drive".to_string());
+    }
+    let folder = path.strip_prefix(library.join("CloudStorage")).ok()?;
+    let name = folder.components().next()?.as_os_str().to_string_lossy();
+    // Named `<app>-<account>`, such as `GoogleDrive-me@example.com`
+    let app = name.split_once('-').map_or(name.as_ref(), |(app, _)| app);
+    return Some(match app {
+        "GoogleDrive" => "Google Drive".to_string(),
+        app => app.to_string(),
     });
 }
 
@@ -136,6 +160,31 @@ fn check_folder(path: &Path) -> Result<(), KiokuError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_folder_a_cloud_app_syncs_is_named_by_its_app() {
+        let home = tempfile::tempdir().unwrap();
+        let home = home.path();
+        let library = home.join("Library");
+        let at = |folder: &str| -> Option<String> {
+            let path = library.join(folder);
+            fs::create_dir_all(&path).unwrap();
+            return synced_by(&path, home);
+        };
+
+        assert_eq!(
+            at("Mobile Documents/com~apple~CloudDocs/Notes").as_deref(),
+            Some("iCloud Drive")
+        );
+        assert_eq!(
+            at("CloudStorage/GoogleDrive-me@example.com/My Drive/Notes").as_deref(),
+            Some("Google Drive")
+        );
+        assert_eq!(at("CloudStorage/Dropbox/Notes").as_deref(), Some("Dropbox"));
+        let own = home.join("Notes");
+        fs::create_dir_all(&own).unwrap();
+        assert_eq!(synced_by(&own, home), None);
+    }
     use crate::common::ErrorKind;
     use crate::modules::changes::commands::changes;
     use crate::modules::history::commands::{make_version, versions};
