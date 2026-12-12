@@ -27,6 +27,7 @@ export {
 export * from './build';
 export * from './floating-bars';
 export * from './hold-selection';
+export * from './press-drag';
 export * from './idle';
 export * from './keys';
 export * from './scroll-parent';
