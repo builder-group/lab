@@ -46,14 +46,15 @@ export interface TFrameEnv {
 	workspace: WorkspaceCx;
 	app: AppInfo;
 	instance: TInstance;
-	/** The connected database by folder, and its key in the manifest */
-	database: { folder: string; key: string } | null;
+	/** The connected databases by folder, with their keys in the manifest, in the manifest's order */
+	databases: readonly TConnected[];
 	readOnly: boolean;
 	/**
 	 * The block's YAML and its write, for a block, and its anchor's give, `null` where the page can't be changed. The
-	 * block's id is its link address, `blockId`.
+	 * block's id is its link address, `blockId`. `identity` is its fence's, which Rust reads its manifest entry by.
 	 */
 	block: {
+		identity: string;
 		source: () => string;
 		setSource: (source: string) => void;
 		anchored: (() => Promise<string>) | null;
@@ -62,6 +63,12 @@ export interface TFrameEnv {
 	viewQuery: (() => RowQuery) | null;
 	/** The page showing the block or view, which `$this` in a filter means */
 	pagePath: string | null;
+}
+
+/** A database a block or view is connected to: its folder, under the manifest's key */
+export interface TConnected {
+	key: string;
+	folder: string;
 }
 
 const ok = <T>(value: T): TResult<T> => ({ ok: true, value });
@@ -94,11 +101,11 @@ export async function answer(env: TFrameEnv, method: string, params: unknown): P
 			case 'rows.query':
 				return await queryRows(env, (args['query'] ?? {}) as TQuery);
 			case 'rows.get':
-				return await getRow(env, String(args['id'] ?? ''));
+				return await getRow(env, String(args['id'] ?? ''), keyOf(args));
 			case 'rows.update':
-				return await updateRow(env, String(args['id'] ?? ''), args['values']);
+				return await updateRow(env, String(args['id'] ?? ''), args['values'], keyOf(args));
 			case 'rows.create':
-				return await createRow(env, args['values'], args['title']);
+				return await createRow(env, args['values'], args['title'], keyOf(args));
 			case 'open':
 				return openRow(env, String(args['id'] ?? ''));
 			case 'fetch':
@@ -121,11 +128,15 @@ async function blockData(env: TFrameEnv): Promise<TResult> {
 	if (env.block == null) {
 		return fail('unavailable', 'A view has no block data; keep its settings in kioku.storage.');
 	}
-	const read = await commands.readAppBlock(env.workspace.root, env.block.source());
+	const read = await commands.readAppBlock(
+		env.workspace.root,
+		env.block.identity,
+		env.block.source()
+	);
 	if (read.problem != null) {
 		return fail('invalid', `The block's YAML doesn't read: ${read.problem}`);
 	}
-	return ok(read.data ?? {});
+	return ok(read.values ?? {});
 }
 
 /**
@@ -162,11 +173,19 @@ async function setBlockData(env: TFrameEnv, data: unknown): Promise<TResult> {
 		return fail('invalid', 'setData takes an object, such as { habit: "Workout" }.');
 	}
 	const own = { ...(data as Record<string, unknown>) };
-	// Which database a block is connected to is the person's to choose, never the app's
+	// Which databases a block is connected to is the person's to choose, never the app's
 	delete own['database'];
+	delete own['databases'];
+	const { identity } = env.block;
 	const source = env.block.source();
-	const read = await commands.readAppBlock(env.workspace.root, source);
-	const next = await commands.withAppBlock(env.workspace.root, source, read.database, own);
+	const read = await commands.readAppBlock(env.workspace.root, identity, source);
+	const next = await commands.withAppBlock(
+		env.workspace.root,
+		identity,
+		source,
+		read.databases,
+		own
+	);
 	if (next !== source) {
 		env.block.setSource(next);
 	}
@@ -176,19 +195,37 @@ async function setBlockData(env: TFrameEnv, data: unknown): Promise<TResult> {
 // MARK: - Rows
 
 interface TQuery {
+	database?: unknown;
 	filter?: unknown;
 	sort?: unknown;
 	limit?: unknown;
 	offset?: unknown;
 }
 
-/** The connected database when the app may `access` it, else why not */
-function connected(env: TFrameEnv, access: Access): TResult<{ folder: string; key: string }> {
-	const { database, app } = env;
+/** The database key a call names, `database: 'tasks'`, `null` for the only one */
+function keyOf(args: Record<string, unknown>): string | null {
+	return typeof args['database'] === 'string' ? args['database'] : null;
+}
+
+/**
+ * The connected database a call names by its key, the only one without it, when the app may `access` it, else why
+ * not
+ */
+function connected(env: TFrameEnv, access: Access, key: string | null): TResult<TConnected> {
+	const { databases, app } = env;
+	if (key == null && databases.length > 1) {
+		return fail(
+			'invalid',
+			`This connects to several databases; name one with database: ${databases.map((d) => `'${d.key}'`).join(' or ')}.`
+		);
+	}
+	const database = key == null ? databases[0] : databases.find((entry) => entry.key === key);
 	if (database == null) {
 		return fail(
 			'not_connected',
-			'No database is connected yet; the person connects one in the block.'
+			key == null
+				? 'No database is connected yet; the person connects one in the block.'
+				: `No database "${key}" is connected here. It connects ${databases.map((d) => d.key).join(', ') || 'none'}.`
 		);
 	}
 	if (!mayAccess(app, database.key, access)) {
@@ -204,7 +241,11 @@ function connected(env: TFrameEnv, access: Access): TResult<{ folder: string; ke
 }
 
 async function queryRows(env: TFrameEnv, query: TQuery): Promise<TResult> {
-	const reached = connected(env, 'read');
+	const reached = connected(
+		env,
+		'read',
+		typeof query.database === 'string' ? query.database : null
+	);
 	if (!reached.ok) {
 		return reached;
 	}
@@ -223,7 +264,9 @@ async function queryRows(env: TFrameEnv, query: TQuery): Promise<TResult> {
 		Math.max(1, Number(query.limit ?? DEFAULT_ROWS) || DEFAULT_ROWS)
 	);
 	const offset = Math.max(0, Number(query.offset ?? 0) || 0);
-	const base: RowQuery = env.viewQuery?.() ?? { folder, limit };
+	// A view's own database takes its filters and sorts; another the view also connects to, none
+	const isViews = env.viewQuery != null && reached.value.key === env.databases[0]?.key;
+	const base: RowQuery = (isViews ? env.viewQuery?.() : null) ?? { folder, limit };
 	const page = await commands.queryRows(env.workspace.root, {
 		...base,
 		folder,
@@ -243,8 +286,8 @@ async function queryRows(env: TFrameEnv, query: TQuery): Promise<TResult> {
 }
 
 /** One row of the connected database by its id, as it is now, whatever a view's filters keep */
-async function getRow(env: TFrameEnv, id: string): Promise<TResult> {
-	const reached = connected(env, 'read');
+async function getRow(env: TFrameEnv, id: string, key: string | null): Promise<TResult> {
+	const reached = connected(env, 'read', key ?? databaseOfRow(env, id));
 	if (!reached.ok) {
 		return reached;
 	}
@@ -370,11 +413,16 @@ function isRowOf(id: string, folder: string): boolean {
 	return rest != null && !rest.includes('/') && /\.md$/i.test(rest);
 }
 
-async function updateRow(env: TFrameEnv, id: string, values: unknown): Promise<TResult> {
+async function updateRow(
+	env: TFrameEnv,
+	id: string,
+	values: unknown,
+	key: string | null
+): Promise<TResult> {
 	if (env.readOnly) {
 		return fail('read_only', "This workspace can't be changed here.");
 	}
-	const reached = connected(env, 'update');
+	const reached = connected(env, 'update', key ?? databaseOfRow(env, id));
 	if (!reached.ok) {
 		return reached;
 	}
@@ -395,11 +443,16 @@ async function updateRow(env: TFrameEnv, id: string, values: unknown): Promise<T
 	return ok(null);
 }
 
-async function createRow(env: TFrameEnv, values: unknown, title: unknown): Promise<TResult> {
+async function createRow(
+	env: TFrameEnv,
+	values: unknown,
+	title: unknown,
+	key: string | null
+): Promise<TResult> {
 	if (env.readOnly) {
 		return fail('read_only', "This workspace can't be changed here.");
 	}
-	const reached = connected(env, 'create');
+	const reached = connected(env, 'create', key);
 	if (!reached.ok) {
 		return reached;
 	}
@@ -448,8 +501,13 @@ function valuesFor(schema: Database, values: unknown): TResult<Record<string, un
 	return ok(set);
 }
 
+/** The key of the connected database a row's id is in, which a call on a row names without saying */
+function databaseOfRow(env: TFrameEnv, id: string): string | null {
+	return env.databases.find((entry) => isRowOf(id, entry.folder))?.key ?? null;
+}
+
 function openRow(env: TFrameEnv, id: string): TResult {
-	const reached = connected(env, 'read');
+	const reached = connected(env, 'read', databaseOfRow(env, id));
 	if (!reached.ok) {
 		return reached;
 	}

@@ -33,7 +33,7 @@ export const AppView: React.FC<TAppViewProps> = (props) => {
 		);
 	}
 	const shape = app.manifest?.databases.find((entry) => entry.key === view.database) ?? null;
-	const missing = (shape?.properties ?? []).filter(
+	const missing = [...new Set((shape?.properties ?? []).map((p) => p.type))].filter(
 		(type) => !layout.properties.some((property) => property.type === type)
 	);
 	if (app.problems.length > 0 || missing.length > 0) {
@@ -51,7 +51,7 @@ export const AppView: React.FC<TAppViewProps> = (props) => {
 	}
 	const bound = { folder: layout.folder, key: view.database, name: layout.schema.title };
 	if (app.approval.state === 'asks' || app.approval.state === 'off') {
-		return <AppWaits app={app} database={{ folder: bound.folder, name: bound.name }} />;
+		return <AppWaits app={app} databases={[{ folder: bound.folder, name: bound.name }]} />;
 	}
 	// The view is its database's own, which the app isn't connected to on this device yet
 	if (app.approval.state !== 'needsNothing' && !app.approval.databases.includes(bound.folder)) {
@@ -70,7 +70,7 @@ export const AppView: React.FC<TAppViewProps> = (props) => {
 		workspace,
 		app,
 		instance: { kind: 'view', name: view.name, view: layout.view.name },
-		database: { folder: bound.folder, key: bound.key },
+		databases: [{ folder: bound.folder, key: bound.key }],
 		readOnly: isReadOnly,
 		block: null,
 		viewQuery: () => queryRef.current,

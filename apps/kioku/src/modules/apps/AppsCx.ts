@@ -31,10 +31,10 @@ export class AppsCx {
 		version: 0
 	});
 	/**
-	 * The database a block or view waiting for an app's OK is connected to, by app, kept as Review app opens the app's
-	 * page, so its Allow covers that database too and its permissions name it
+	 * The databases a block or view waiting for an app's OK is connected to, by app, kept as Review app opens the app's
+	 * page, so its Allow covers those databases too and its permissions name them
 	 */
-	readonly $reviewed = createState<ReadonlyMap<string, TReviewedDatabase>>(new Map());
+	readonly $reviewed = createState<ReadonlyMap<string, readonly TReviewedDatabase[]>>(new Map());
 	/** Whether the apps were listed once, so editors start with their blocks rather than start again */
 	readonly $isListed = createState(false);
 	// The built-ins' registry stands while the workspace has no app blocks, so its pages read as they always did
@@ -98,19 +98,19 @@ export class AppsCx {
 
 	/** Allows the app as it is now on this device, with `databases` it may use and the one it was reviewed from */
 	async allow(id: string, databases: string[]): Promise<void> {
-		const reviewed = this.$reviewed.get().get(id);
-		const all = [...new Set([...databases, ...(reviewed != null ? [reviewed.folder] : [])])];
+		const reviewed = this.$reviewed.get().get(id) ?? [];
+		const all = [...new Set([...databases, ...reviewed.map((entry) => entry.folder)])];
 		this.put(await commands.allowApp(this.root, id, all));
 		const left = new Map(this.$reviewed.get());
 		left.delete(id);
 		this.$reviewed.set(left);
 	}
 
-	/** Keeps the database a block or view of the app is connected to, as Review app opens the app's page */
-	review(id: string, database: TReviewedDatabase | null): void {
+	/** Keeps the databases a block or view of the app is connected to, as Review app opens the app's page */
+	review(id: string, databases: readonly TReviewedDatabase[]): void {
 		const next = new Map(this.$reviewed.get());
-		if (database != null) {
-			next.set(id, database);
+		if (databases.length > 0) {
+			next.set(id, databases);
 		} else {
 			next.delete(id);
 		}
@@ -221,7 +221,8 @@ export class AppsCx {
 						glyph: this.glyphOf(app),
 						keywords: block.keywords,
 						examples: block.examples,
-						height: block.height
+						height: block.height,
+						hasSettings: block.settings.length > 0
 					}))
 		);
 		// The glyphs are functions, which JSON leaves out, so the icons they draw count in the key

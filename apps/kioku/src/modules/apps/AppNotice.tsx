@@ -1,6 +1,6 @@
 import React from 'react';
 import { AppWindowIcon, Button, Card, cn, type TIcon } from '@/components';
-import type { AppInfo, Database, DatabaseShape } from '@/environment';
+import type { AppBlock, AppInfo, Database, DatabaseShape } from '@/environment';
 import { useWorkspace } from '../workspace';
 import { AppMark } from './AppMark';
 import type { TReviewedDatabase } from './AppsCx';
@@ -73,7 +73,7 @@ interface TAppNoticeProps {
  * Shopify's and Notion's are. The database the block or view is connected to goes along, so Allow there covers it.
  */
 export const AppWaits: React.FC<TAppWaitsProps> = (props) => {
-	const { app, database } = props;
+	const { app, databases } = props;
 	const apps = useApps();
 	const { tabs } = useWorkspace();
 	const isOff = app.approval.state === 'off';
@@ -88,7 +88,7 @@ export const AppWaits: React.FC<TAppWaitsProps> = (props) => {
 			<Button
 				variant="default"
 				onClick={() => {
-					apps.review(app.id, database);
+					apps.review(app.id, databases);
 					tabs.openSettings('apps', { part: app.id });
 				}}
 			>
@@ -100,21 +100,24 @@ export const AppWaits: React.FC<TAppWaitsProps> = (props) => {
 
 interface TAppWaitsProps {
 	app: AppInfo;
-	/** The database the block or view is connected to, which Allow on the app's page covers too */
-	database: TReviewedDatabase | null;
+	/** The databases the block or view is connected to, which Allow on the app's page covers too */
+	databases: readonly TReviewedDatabase[];
 }
 
 /**
- * A block not connected to a database yet: the workspace's databases with every property type its shape needs, one
- * click each, as Notion's linked view asks for its source. Connecting allows the app that database.
+ * A block not connected to a database it needs yet: the workspace's databases that fit its shape, one click each, as
+ * Notion's linked view asks for its source, or, when none fits, Create, which makes one from the app's template.
+ * Connecting allows the app that database. A block of several databases asks for each in turn.
  */
 export const ConnectDatabase: React.FC<TConnectDatabaseProps> = (props) => {
-	const { app, shape, databases, onConnect, isReadOnly } = props;
+	const { app, shape, gone, databases, onConnect, onCreate, isReadOnly } = props;
 	const fitting = databases ?? [];
+	const types = shape.properties.map((p) => p.type.replace('_', '-'));
 	const needs =
-		shape.properties.length <= 1
-			? (shape.properties[0] ?? '')
-			: `${shape.properties.slice(0, -1).join(', ')} and ${shape.properties.at(-1) ?? ''}`;
+		types.length <= 1
+			? (types[0] ?? '')
+			: `${types.slice(0, -1).join(', ')} and ${types.at(-1) ?? ''}`;
+	const what = `${shape.label.toLowerCase()}, a database with ${needs} properties`;
 	return (
 		<AppNotice
 			mark={<AppMark app={app} size="large" />}
@@ -123,18 +126,24 @@ export const ConnectDatabase: React.FC<TConnectDatabaseProps> = (props) => {
 			why={
 				databases == null
 					? 'Looking for databases…'
-					: fitting.length === 0
-						? `It needs ${shape.label.toLowerCase()}: a database with ${needs} properties. Add one, then connect it here.`
-						: `It shows ${shape.label.toLowerCase()}: a database with ${needs} properties. Pick one.`
+					: gone != null
+						? `${gone} isn't there any more. Pick another ${what}.`
+						: fitting.length === 0
+							? `It needs ${what}. None fits yet, so Kioku can make one.`
+							: `Pick your ${what}.`
 			}
 		>
-			{isReadOnly
-				? null
-				: fitting.map((database) => (
-						<Button key={database.folder} variant="default" onClick={() => onConnect(database)}>
-							{database.title}
-						</Button>
-					))}
+			{isReadOnly || databases == null ? null : fitting.length === 0 ? (
+				<Button variant="default" intent="primary" onClick={onCreate}>
+					Create “{shape.label}”
+				</Button>
+			) : (
+				fitting.map((database) => (
+					<Button key={database.folder} variant="default" onClick={() => onConnect(database)}>
+						{database.title}
+					</Button>
+				))
+			)}
 		</AppNotice>
 	);
 };
@@ -142,10 +151,53 @@ export const ConnectDatabase: React.FC<TConnectDatabaseProps> = (props) => {
 interface TConnectDatabaseProps {
 	app: AppInfo;
 	shape: DatabaseShape;
+	/** The folder the block names that isn't a database any more, `null` for a block that names none */
+	gone: string | null;
 	/** The databases that fit the shape, `null` while they load */
 	databases: readonly Database[] | null;
 	onConnect: (database: Database) => void;
+	/** Makes a database from the shape's template and connects it */
+	onCreate: () => void;
 	isReadOnly: boolean;
+}
+
+/**
+ * A block with a required setting the person hasn't set: one line saying what it waits for, with Set up, which opens
+ * its Settings, rather than an error from its page
+ */
+export const SetUp: React.FC<TSetUpProps> = (props) => {
+	const { app, block, missing, onSetUp } = props;
+	const labels = missing.map(
+		(key) => block.settings.find((setting) => setting.key === key)?.label.toLowerCase() ?? key
+	);
+	const list =
+		labels.length <= 1
+			? (labels[0] ?? '')
+			: `${labels.slice(0, -1).join(', ')} and ${labels.at(-1) ?? ''}`;
+	return (
+		<AppNotice
+			mark={<AppMark app={app} size="large" />}
+			title={block.label}
+			label={`Set up ${block.label}`}
+			why={`Choose its ${list} to show it.`}
+			isInline
+		>
+			{onSetUp != null ? (
+				<Button variant="default" onClick={onSetUp}>
+					Set up
+				</Button>
+			) : null}
+		</AppNotice>
+	);
+};
+
+interface TSetUpProps {
+	app: AppInfo;
+	block: AppBlock;
+	/** The keys of the required settings without a value */
+	missing: readonly string[];
+	/** Opens its Settings, `null` where the page can't be changed */
+	onSetUp: (() => void) | null;
 }
 
 /**

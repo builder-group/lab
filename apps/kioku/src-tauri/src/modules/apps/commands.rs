@@ -6,9 +6,16 @@ use super::logs::{self, AppLogEntry};
 use super::{approvals, serve, AppInfo};
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
-use kioku_format::apps::{read_block_body, write_block_body};
+use crate::modules::database::definition;
+use crate::modules::database::schema::Schemas;
+use crate::modules::pages::apply::{self, Author, Done, Op};
+use kioku_format::apps::{
+    read_block_body, setting_values, write_block_body, AppBlock, AppSetting, AppSettingKind,
+};
+use kioku_format::database::PropertyType;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Every app of the workspace, by id, as this device sees it
@@ -123,33 +130,108 @@ pub fn app_fetch(
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct AppBlockData {
-    /// The database it is connected to, `database:`, by folder
-    pub database: Option<String>,
-    /// Its other keys, the block's own data, `{}` when the body doesn't read
+    /// The databases it is connected to, by folder under the manifest's keys
+    pub databases: BTreeMap<String, String>,
+    /// Its other keys, the block's own data as written, `{}` when the body doesn't read
     // Note: serde_json's `Value` sends the bindings' export into an endless loop, so it is `unknown` there
     #[specta(type = specta_typescript::Unknown)]
     pub data: Value,
+    /// The data with each setting's default where it has none, which the app's page reads
+    #[specta(type = specta_typescript::Unknown)]
+    pub values: Value,
+    /// The keys of the required settings the block has no value for, which it waits for, saying "Set up"
+    pub missing: Vec<String>,
     /// Why the body doesn't read, when it doesn't
     pub problem: Option<String>,
 }
 
-/// An app block's YAML body read
+/// The block an identity names, ` example.habits.heatmap@1 `, in the app's manifest as it is now
+fn block_of(root: &Path, identity: &str) -> Option<AppBlock> {
+    let bare = identity.split('@').next().unwrap_or(identity);
+    let version: u32 = identity
+        .split_once('@')
+        .and_then(|(_, v)| v.parse().ok())
+        .unwrap_or(1);
+    let (id, name) = bare.rsplit_once('.')?;
+    let (manifest, _) = super::read_manifest(root, super::info(root, id)?.id.as_str());
+    return manifest?
+        .blocks
+        .into_iter()
+        .find(|block| block.name == name && version <= block.version);
+}
+
+/// An app block's YAML body read, with its settings worked out against the block's manifest and the databases it is
+/// connected to
 #[tauri::command(async)]
 #[specta::specta]
-pub fn read_app_block(root_path: String, source: String) -> Result<AppBlockData, KiokuError> {
-    root(&root_path)?;
-    return Ok(match read_block_body(&source) {
-        Ok((database, data)) => AppBlockData {
-            database,
-            data,
-            problem: None,
-        },
-        Err(problem) => AppBlockData {
-            database: None,
-            data: Value::Object(serde_json::Map::new()),
-            problem: Some(problem),
-        },
+pub fn read_app_block(
+    root_path: String,
+    identity: String,
+    source: String,
+) -> Result<AppBlockData, KiokuError> {
+    let root = root(&root_path)?;
+    let block = block_of(&root, &identity);
+    let keys = block
+        .as_ref()
+        .map(|b| b.databases.clone())
+        .unwrap_or_default();
+    let body = match read_block_body(&source, &keys) {
+        Ok(body) => body,
+        Err(problem) => {
+            let empty = Value::Object(serde_json::Map::new());
+            return Ok(AppBlockData {
+                databases: BTreeMap::new(),
+                data: empty.clone(),
+                values: empty,
+                missing: Vec::new(),
+                problem: Some(problem),
+            });
+        }
+    };
+    let settings = block.map(|b| b.settings).unwrap_or_default();
+    let names = property_names(&root, &body.databases, &settings);
+    let has = |setting: &AppSetting, name: &str| {
+        let key = setting
+            .database
+            .clone()
+            .or_else(|| keys.first().cloned())
+            .unwrap_or_default();
+        return names
+            .get(&key)
+            .is_some_and(|names| names.iter().any(|n| n == name));
+    };
+    let (values, missing) = setting_values(&settings, &body.data, &has);
+    return Ok(AppBlockData {
+        databases: body.databases,
+        data: body.data,
+        values,
+        missing,
+        problem: None,
     });
+}
+
+/// The property names of each connected database a property setting picks from, by key; none without such a setting
+fn property_names(
+    root: &Path,
+    databases: &BTreeMap<String, String>,
+    settings: &[AppSetting],
+) -> BTreeMap<String, Vec<String>> {
+    if !settings.iter().any(|s| s.kind == AppSettingKind::Property) {
+        return BTreeMap::new();
+    }
+    let Ok(schemas) = Schemas::load(root) else {
+        return BTreeMap::new();
+    };
+    return databases
+        .iter()
+        .filter_map(|(key, folder)| {
+            let schema = schemas.databases.get(folder.trim_matches('/'))?;
+            Some((
+                key.clone(),
+                schema.properties.iter().map(|p| p.name.clone()).collect(),
+            ))
+        })
+        .collect();
 }
 
 /// A block's own data, a JSON object, `unknown` in the bindings, see `AppBlockData`
@@ -157,17 +239,84 @@ pub fn read_app_block(root_path: String, source: String) -> Result<AppBlockData,
 #[serde(transparent)]
 pub struct AppData(#[specta(type = specta_typescript::Unknown)] pub Value);
 
-/// An app block's YAML body with its database and data, which the page then saves as any edit of the block
+/// An app block's YAML body with its databases and data, which the page then saves as any edit of the block
 #[tauri::command(async)]
 #[specta::specta]
 pub fn with_app_block(
     root_path: String,
+    identity: String,
     source: String,
-    database: Option<String>,
+    databases: BTreeMap<String, String>,
     data: AppData,
 ) -> Result<String, KiokuError> {
-    root(&root_path)?;
-    return write_block_body(&source, database.as_deref(), &data.0).map_err(KiokuError::invalid);
+    let root = root(&root_path)?;
+    let keys = block_of(&root, &identity)
+        .map(|b| b.databases)
+        .unwrap_or_default();
+    return write_block_body(&source, &keys, &databases, &data.0).map_err(KiokuError::invalid);
+}
+
+/// The workspace's databases that fit each of the app's database shapes, by key: those with a property of each type
+/// its template names, by folder
+#[tauri::command(async)]
+#[specta::specta]
+pub fn fitting_databases(
+    root_path: String,
+    id: String,
+) -> Result<BTreeMap<String, Vec<String>>, KiokuError> {
+    let root = root(&root_path)?;
+    let info = app(&root, &id)?;
+    let shapes = info.manifest.map(|m| m.databases).unwrap_or_default();
+    let schemas = Schemas::load(&root)?;
+    let types: Vec<(String, Vec<PropertyType>)> = schemas
+        .folders()
+        .into_iter()
+        .filter_map(|folder| {
+            let read = schemas.definition(&folder)?;
+            let database = definition::database(&folder, &read, &schemas);
+            let kinds = database.properties.iter().map(|p| p.kind).collect();
+            Some((folder, kinds))
+        })
+        .collect();
+    return Ok(shapes
+        .iter()
+        .map(|shape| {
+            let fitting = types
+                .iter()
+                .filter(|(_, kinds)| shape.fits(kinds))
+                .map(|(folder, _)| folder.clone())
+                .collect();
+            (shape.key.clone(), fitting)
+        })
+        .collect());
+}
+
+/// Makes a database from the app's template for `key`, at the workspace's top, titled the shape's label and with its
+/// properties, through the one write pipeline as the person's, and answers its folder. Connecting it is the window's
+/// next step, the person's click as picking one is.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn create_app_database(
+    root_path: String,
+    id: String,
+    key: String,
+) -> Result<String, KiokuError> {
+    let root = root(&root_path)?;
+    let info = app(&root, &id)?;
+    let shape = info
+        .manifest
+        .and_then(|m| m.databases.into_iter().find(|shape| shape.key == key))
+        .ok_or_else(|| KiokuError::not_found(format!("{id} has no database {key}")))?;
+    let op = Op::CreateDatabase {
+        folder: String::new(),
+        title: kioku_format::title::escaped(&shape.label),
+        last_among: None,
+        properties: shape.properties,
+    };
+    return match apply::apply_one(&root, &Author::You, op)? {
+        Done::Added(path) => Ok(path),
+        _ => Err(KiokuError::from("The database wasn't made")),
+    };
 }
 
 /// Adds what an app's frame logged to its log, which `kioku mcp`'s `app_logs` reads
@@ -307,16 +456,22 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         opened(dir.path());
         let root_path = dir.path().to_string_lossy().to_string();
-        let read =
-            read_app_block(root_path.clone(), "database: daily\nhabit: Read\n".into()).unwrap();
-        assert_eq!(read.database.as_deref(), Some("daily"));
+        let identity = "example.habits.heatmap@1".to_string();
+        let read = read_app_block(
+            root_path.clone(),
+            identity.clone(),
+            "database: daily\nhabit: Read\n".into(),
+        )
+        .unwrap();
+        assert_eq!(read.databases[""], "daily");
         assert_eq!(read.data, serde_json::json!({ "habit": "Read" }));
-        let broken = read_app_block(root_path.clone(), "- a\n".into()).unwrap();
+        let broken = read_app_block(root_path.clone(), identity.clone(), "- a\n".into()).unwrap();
         assert!(broken.problem.is_some());
         let written = with_app_block(
             root_path,
+            identity,
             "database: daily\nhabit: Read\n".into(),
-            Some("daily".into()),
+            read.databases,
             AppData(serde_json::json!({ "habit": "Workout" })),
         )
         .unwrap();

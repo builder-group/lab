@@ -1,8 +1,10 @@
 // The weather of the block's place from Open-Meteo, through kioku.fetch: the page itself can reach no site, and Kioku
-// lets it reach only the origin app.yaml declares. The block's data names the place:
+// lets it reach only the origin app.yaml declares. The block's settings name the place, which the person sets in its
+// Settings and Kioku keeps in its data:
 //   place: Berlin
 //   latitude: 52.52
 //   longitude: 13.41
+// Latitude and longitude are required, so Kioku shows "Set up" until both are set and this page always has them.
 
 import { weatherIcon } from './icons.js';
 
@@ -22,7 +24,7 @@ async function load() {
 	const longitude = Number(data.longitude);
 	$('place').textContent = data.place ?? '';
 	if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-		tell('Add latitude and longitude to the block, such as latitude: 52.52 and longitude: 13.41.');
+		tell('Set the latitude and longitude in the block's Settings.');
 		return;
 	}
 	const url =

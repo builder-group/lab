@@ -22,6 +22,9 @@ import {
 /** Edit YAML, the block menu's way to the block's data as text */
 const EDIT_YAML: TBlockAction = { id: 'edit-yaml', label: 'Edit YAML', icon: 'code' };
 
+/** Settings, the block menu's way to the fields its manifest declares, for a block that has any */
+const SETTINGS: TBlockAction = { id: 'settings', label: 'Settings', icon: 'sliders-horizontal' };
+
 /** An app's block as its manifest declares it, the data `appBlock` makes a spec of */
 export interface TAppBlockEntry {
 	/** The app's id, `example.habits` */
@@ -40,6 +43,8 @@ export interface TAppBlockEntry {
 	examples: readonly string[];
 	/** Its height before its page tells its own, in pixels */
 	height: number | null;
+	/** Whether its manifest declares settings, which its block menu's Settings opens */
+	hasSettings: boolean;
 }
 
 /** The block of an app's manifest entry, claiming its identity up to its version */
@@ -58,7 +63,7 @@ export function appBlock(entry: TAppBlockEntry): TBlockDefinition {
 		markdown: { code: entry.name, owner: entry.app, version: entry.version },
 		content: { code: true },
 		attrs: { info: { type: 'string', default: identity } },
-		actions: [EDIT_YAML],
+		actions: entry.hasSettings ? [SETTINGS, EDIT_YAML] : [EDIT_YAML],
 		group: entry.appName,
 		slash: [
 			{
@@ -119,8 +124,16 @@ const AppPart: React.FC<TBlockPartProps & { height: number | null }> = (props) =
 	const Block = host.apps?.Block;
 	const identity = String(attrs['info'] ?? '').split(/\s+/)[0] ?? '';
 	const rootRef = React.useRef<HTMLDivElement>(null);
+	const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
 	useBlockAction(rootRef, (id) => {
-		if (id !== EDIT_YAML.id || readOnly) {
+		if (readOnly) {
+			return false;
+		}
+		if (id === SETTINGS.id) {
+			setIsSettingsOpen(true);
+			return true;
+		}
+		if (id !== EDIT_YAML.id) {
 			return false;
 		}
 		edit();
@@ -161,6 +174,8 @@ const AppPart: React.FC<TBlockPartProps & { height: number | null }> = (props) =
 				height={height}
 				anchor={anchor}
 				anchored={references != null && !readOnly ? () => references.anchor(place) : null}
+				isSettingsOpen={isSettingsOpen}
+				onSettingsOpenChange={setIsSettingsOpen}
 			/>
 			{!readOnly ? (
 				<Button

@@ -1,14 +1,14 @@
 // A habit's last half year as a grid of days, a column per week. A click checks or unchecks the day, making its row
-// when the log has none. The block's data says which habit: `habit: Workout`.
-import { addDays, dateProperty, dayCell, habitProperties, rowsByDay, weekStart } from './habits.js';
+// when the log has none. Which habit is the block's `habit` setting, a checkbox the person picks in its Settings;
+// Kioku shows "Set up" in the block's place until it is set, so this page always has one.
+import { addDays, dateProperty, dayCell, rowsByDay, weekStart } from './habits.js';
 
 const WEEKS = 26;
-const select = document.getElementById('habit');
+const name = document.getElementById('name');
 const grid = document.getElementById('grid');
 const summary = document.getElementById('summary');
 const problem = document.getElementById('problem');
 
-let data = {};
 let days = new Map();
 
 function tell(message) {
@@ -19,16 +19,13 @@ function tell(message) {
 async function load() {
 	const context = kioku.context;
 	const dateName = dateProperty(context.database);
-	const habits = habitProperties(context.database);
 	const read = await kioku.block.data();
-	data = read.ok ? read.value : {};
-	const habit = habits.includes(data.habit) ? data.habit : habits[0];
+	const habit = read.ok ? read.value.habit : null;
 	if (dateName == null || habit == null) {
 		tell('Connect a database with a date and a checkbox for each habit.');
 		return;
 	}
-	select.replaceChildren(...habits.map((name) => new Option(name, name, false, name === habit)));
-	select.disabled = context.readOnly;
+	name.textContent = habit;
 
 	const first = weekStart(addDays(context.today, -7 * (WEEKS - 1)));
 	const rows = await rowsByDay(dateName, first);
@@ -83,13 +80,6 @@ grid.addEventListener('click', async (event) => {
 		days.set(day, written.value);
 	} else {
 		row.values[habit] = isDone;
-	}
-});
-
-select.addEventListener('change', async () => {
-	const saved = await kioku.block.setData({ ...data, habit: select.value });
-	if (!saved.ok) {
-		tell(saved.message);
 	}
 });
 

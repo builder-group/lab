@@ -1,6 +1,6 @@
 import React from 'react';
 import { isoDay } from '@/components';
-import { commands, type AppLogEntry } from '@/environment';
+import { commands, type AppLogEntry, type Database } from '@/environment';
 import { useFilesChanged } from '../workspace';
 import { answer, type TFrameEnv } from './host-api';
 
@@ -108,9 +108,10 @@ export const AppFrame: React.FC<TAppFrameProps> = (props) => {
 		return () => observer.disconnect();
 	}, [sendContext]);
 	const blockId = env.instance.kind === 'block' ? env.instance.id : null;
+	const connectedKey = env.databases.map((entry) => `${entry.key}=${entry.folder}`).join(',');
 	React.useEffect(() => {
 		sendContext();
-	}, [sendContext, env.database?.folder, env.readOnly, blockId]);
+	}, [sendContext, connectedKey, env.readOnly, blockId]);
 
 	// What the page shows changed elsewhere: the block's data, or rows of its database
 	const isFirstRef = React.useRef(true);
@@ -125,10 +126,12 @@ export const AppFrame: React.FC<TAppFrameProps> = (props) => {
 		});
 	}, [changeKey]);
 	useFilesChanged((change) => {
-		const folder = envRef.current.database?.folder;
+		const folders = envRef.current.databases.map((entry) => entry.folder);
 		if (
-			folder != null &&
-			change.paths.some((path) => path === '' || path === folder || path.startsWith(`${folder}/`))
+			change.paths.some(
+				(path) =>
+					path === '' || folders.some((folder) => path === folder || path.startsWith(`${folder}/`))
+			)
 		) {
 			portRef.current?.postMessage({ type: 'changed', what: { rows: true } });
 		}
@@ -200,33 +203,39 @@ function schemeShown(): 'light' | 'dark' {
 
 /** What the page's `kioku.context` holds, with the theme's values as `--kioku-*` variables */
 async function contextOf(env: TFrameEnv): Promise<Record<string, unknown>> {
-	const { workspace, app, instance, database, readOnly, pagePath } = env;
-	const schema =
-		database != null
-			? await commands.readDatabase(workspace.root, database.folder).catch(() => null)
-			: null;
+	const { workspace, app, instance, databases, readOnly, pagePath } = env;
+	const read = await Promise.all(
+		databases.map(async (entry) => {
+			const schema = await commands.readDatabase(workspace.root, entry.folder).catch(() => null);
+			return [entry.key, schema != null ? shownDatabase(schema) : null] as const;
+		})
+	);
+	const byKey = Object.fromEntries(read.filter(([, shown]) => shown != null));
 	return {
 		api: 1,
 		app: { id: app.id, name: app.name, version: app.manifest?.version ?? '' },
 		instance,
 		page: pagePath != null ? { id: pagePath, title: workspace.tree.titleOf(pagePath) } : null,
-		database:
-			schema != null
-				? {
-						id: schema.folder,
-						name: schema.title,
-						properties: schema.properties.map((property) => ({
-							name: property.name,
-							type: property.type,
-							...(property.options != null ? { options: property.options } : {}),
-							...(property.groups != null ? { groups: property.groups } : {})
-						}))
-					}
-				: null,
+		database: read[0]?.[1] ?? null,
+		databases: byKey,
 		theme: schemeShown(),
 		readOnly,
 		today: isoDay(new Date()),
 		tokens: themeTokens()
+	};
+}
+
+/** A database as an app's page reads it in its context: its properties by their real names, with their options */
+function shownDatabase(schema: Database): Record<string, unknown> {
+	return {
+		id: schema.folder,
+		name: schema.title,
+		properties: schema.properties.map((property) => ({
+			name: property.name,
+			type: property.type,
+			...(property.options != null ? { options: property.options } : {}),
+			...(property.groups != null ? { groups: property.groups } : {})
+		}))
 	};
 }
 

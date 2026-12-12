@@ -7,9 +7,11 @@ author: Kioku
 api: 1
 databases:
   tasks:
-    label: A task list
+    label: Tasks
     description: Tasks with a number for the minutes focused on them, such as Focus minutes, and a due date.
-    properties: [date, number]
+    properties:
+      Due: date
+      Focus minutes: number
 blocks:
   - name: timer
     label: Focus timer

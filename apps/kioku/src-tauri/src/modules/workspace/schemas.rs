@@ -330,9 +330,71 @@ struct AppDatabase {
     /// What a person calls it
     label: String,
     description: Option<String>,
-    /// The property types a database needs at least one of each, such as `date` and `checkbox`
-    #[serde(default)]
-    properties: Vec<PropertyKind>,
+    /// Its template, by property name and type, such as `{ Date: date, Done: checkbox }`: a database fits when it has a
+    /// property of each type, and Kioku makes one with these properties when the person has none that fits
+    properties: BTreeMap<String, TemplateKind>,
+}
+
+/// A type a database template's property may have
+#[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum TemplateKind {
+    Text,
+    Number,
+    Select,
+    MultiSelect,
+    Status,
+    Date,
+    Checkbox,
+    Url,
+    Email,
+    Phone,
+    Files,
+}
+
+/// A field of a block's or view's Settings, kept under its key in the block's data
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct AppSettingEntry {
+    #[serde(rename = "type")]
+    kind: AppSettingKind,
+    /// What the field is called
+    label: String,
+    /// A line under the field
+    description: Option<String>,
+    /// Its value while the person set none, of the setting's type
+    default: Option<Value>,
+    /// The block waits, saying "Set up", until it is set; a required setting has no default
+    required: Option<bool>,
+    /// A select's choices: words, or `{ value, label }`
+    options: Option<Vec<AppSettingOption>>,
+    /// A property setting's property types; any without them
+    types: Option<Vec<PropertyKind>>,
+    /// A property setting's database key, the block's only one without it
+    database: Option<String>,
+    /// A property setting that holds a list of property names
+    multiple: Option<bool>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum AppSettingKind {
+    Text,
+    Number,
+    Select,
+    Toggle,
+    Date,
+    Property,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(untagged)]
+enum AppSettingOption {
+    Value(String),
+    Labeled {
+        value: String,
+        label: Option<String>,
+    },
 }
 
 /// A block the app adds to pages, ` ```<app id>.<name>@<version> `
@@ -352,8 +414,12 @@ struct AppBlockEntry {
     keywords: Option<Vec<String>>,
     /// The page the block shows, relative to the app's folder
     entry: String,
-    /// The database key it reads, see `databases`
+    /// The database key it connects to, see `databases`
     database: Option<String>,
+    /// The database keys it connects to, for a block of several; `database` names one
+    databases: Option<Vec<String>>,
+    /// Its Settings' fields by the key of the block's data each is kept under, in the order shown
+    settings: Option<BTreeMap<String, AppSettingEntry>>,
     /// Its height in pixels before its page says its own
     #[schemars(range(min = 24, max = 2000))]
     height: Option<u32>,
@@ -375,6 +441,8 @@ struct AppViewEntry {
     entry: String,
     /// The database key its rows are of, see `databases`
     database: String,
+    /// Its fields in View settings › Layout, by the key of the view's `settings:` each is kept under
+    settings: Option<BTreeMap<String, AppSettingEntry>>,
 }
 
 /// A permission: a database's rows, or a web origin

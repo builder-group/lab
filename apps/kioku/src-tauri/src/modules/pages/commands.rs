@@ -370,6 +370,7 @@ pub fn create_database(
         folder,
         title: title::escaped(&title),
         last_among,
+        properties: Vec::new(),
     };
     return match apply::apply_one(&root, &Author::You, op)? {
         Done::Added(path) => Ok(Created::listed(&root, path, Vec::new())),

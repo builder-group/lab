@@ -256,14 +256,14 @@ const CanGroup: React.FC<{ app: AppInfo }> = (props) => {
 	const { app } = props;
 	const apps = useApps();
 	const databases = useDatabases();
-	const reviewed = useFeatureState(apps.$reviewed).get(app.id);
+	const reviewed = useFeatureState(apps.$reviewed).get(app.id) ?? [];
 	const connected = [
 		...app.approval.databases.map(
 			(folder) => databases?.find((database) => database.folder === folder)?.title ?? folder
 		),
-		...(reviewed != null && !app.approval.databases.includes(reviewed.folder)
-			? [reviewed.name]
-			: [])
+		...reviewed
+			.filter((entry) => !app.approval.databases.includes(entry.folder))
+			.map((entry) => entry.name)
 	].join(', ');
 	const name = (): string | null => (connected !== '' ? connected : null);
 	const lines = permissionLines(app, name);

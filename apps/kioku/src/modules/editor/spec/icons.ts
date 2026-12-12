@@ -6,6 +6,7 @@ import {
 	BookmarkIcon,
 	CalendarIcon,
 	CaptionsIcon,
+	ChartColumnIcon,
 	ClockIcon,
 	CloudIcon,
 	CodeIcon,
@@ -38,6 +39,7 @@ import {
 	Maximize2Icon,
 	MessageSquareTextIcon,
 	MinusIcon,
+	NotebookPenIcon,
 	PencilIcon,
 	PresentationIcon,
 	QuoteIcon,
@@ -48,12 +50,14 @@ import {
 	Rows2Icon,
 	ShapesIcon,
 	SigmaIcon,
+	SlidersHorizontalIcon,
 	SmileIcon,
 	SquareDashedIcon,
 	SquareKanbanIcon,
 	SquarePlayIcon,
 	StarIcon,
 	SunMediumIcon,
+	SunriseIcon,
 	Table2Icon,
 	TableIcon,
 	TableOfContentsIcon,
@@ -112,6 +116,7 @@ const BLOCK_ICONS = {
 	'rows-2': Rows2Icon,
 	'side-peek': PLACE_ICONS.side_peek,
 	'sigma': SigmaIcon,
+	'sliders-horizontal': SlidersHorizontalIcon,
 	'smile': SmileIcon,
 	'square-dashed': SquareDashedIcon,
 	'square-play': SquarePlayIcon,
@@ -128,6 +133,7 @@ const BLOCK_ICONS = {
 	'workflow': WorkflowIcon,
 	// For apps' blocks and views, which name an icon from this set in their app.yaml
 	'calendar': CalendarIcon,
+	'chart-column': ChartColumnIcon,
 	'clock': ClockIcon,
 	'cloud': CloudIcon,
 	'flag': FlagIcon,
@@ -137,11 +143,13 @@ const BLOCK_ICONS = {
 	'leaf': LeafIcon,
 	'lightbulb': LightbulbIcon,
 	'map': MapIcon,
+	'notebook-pen': NotebookPenIcon,
 	'presentation': PresentationIcon,
 	'shapes': ShapesIcon,
 	'square-kanban': SquareKanbanIcon,
 	'star': StarIcon,
-	'sun': SunMediumIcon
+	'sun': SunMediumIcon,
+	'sunrise': SunriseIcon
 } as const satisfies Record<string, TIcon>;
 
 /** The name of an icon a block may show, such as `heading-1` */

@@ -7,9 +7,11 @@ author: Kioku
 api: 1
 databases:
   days:
-    label: A daily log
+    label: Daily log
     description: One row per day, with a date and a checkbox for each habit.
-    properties: [date, checkbox]
+    properties:
+      Date: date
+      Workout: checkbox
 blocks:
   - name: heatmap
     label: Habit heatmap
@@ -21,6 +23,13 @@ blocks:
     height: 168
     examples:
       - "```example.habits.heatmap@1\ndatabase: daily-tracking\nhabit: Workout\n```\n"
+    settings:
+      habit:
+        type: property
+        label: Habit
+        description: The checkbox the grid shows.
+        types: [checkbox]
+        required: true
 views:
   - name: year
     label: Year

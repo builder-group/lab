@@ -336,13 +336,15 @@ pub(super) fn create(
     });
 }
 
-/// `Op::CreateDatabase`: a database titled `title` in `folder`, with a table view, as `create` makes a page
+/// `Op::CreateDatabase`: a database titled `title` in `folder`, with a table view and `properties`, as `create` makes
+/// a page
 pub(super) fn create_database(
     root: &Path,
     author: &Author,
     folder: &str,
     title: &str,
     last_among: Option<Vec<String>>,
+    properties: &[kioku_format::apps::ShapeProperty],
 ) -> Result<Step, KiokuError> {
     let folder = folder.trim_matches('/');
     let words = shown::words_in(root, folder, title, Days::Written)?;
@@ -353,15 +355,18 @@ pub(super) fn create_database(
         true,
     );
     let file = database_file(&path);
-    let mut touched = write(
-        root,
-        author,
-        file,
-        kioku_format::database::new_file(title),
-        Base::New,
-        Merge::Refuse,
-    )?
-    .touched;
+    let mut text = kioku_format::database::new_file(title);
+    // Each property as the database's own Add property makes it, so a status starts with its options
+    for property in properties {
+        let edit = crate::modules::database::edit::DatabaseEdit::AddProperty {
+            name: property.name.clone(),
+            kind: property.kind,
+            settings: std::collections::BTreeMap::new(),
+        };
+        text = crate::modules::database::edit::in_file(&text, &path, &Default::default(), &edit)
+            .map_err(KiokuError::invalid)?;
+    }
+    let mut touched = write(root, author, file, text, Base::New, Merge::Refuse)?.touched;
     if let Some(others) = last_among {
         touched.extend(put_last(
             root,

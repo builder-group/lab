@@ -78,9 +78,47 @@ pub struct DatabaseShape {
     pub label: String,
     /// What it holds, in a sentence
     pub description: Option<String>,
-    /// The property types a database needs at least one of each, such as `date` and `checkbox`
-    pub properties: Vec<PropertyType>,
+    /// Its template: the properties a database of this shape has, by the name a new one gets and their type, in the
+    /// order written. A database fits when it has a property of each type, whatever their names.
+    pub properties: Vec<ShapeProperty>,
 }
+
+/// A property of a database shape's template, `Date: date`
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "specta",
+    derive(serde::Serialize, serde::Deserialize, specta::Type)
+)]
+pub struct ShapeProperty {
+    /// The name a database made from the template gives it
+    pub name: String,
+    /// Its type, `type:` as the window reads it
+    #[cfg_attr(feature = "specta", serde(rename = "type"))]
+    pub kind: PropertyType,
+}
+
+impl DatabaseShape {
+    /// Whether a database with properties of `types` fits the shape: one of each type its template has
+    #[must_use]
+    pub fn fits(&self, types: &[PropertyType]) -> bool {
+        self.properties.iter().all(|p| types.contains(&p.kind))
+    }
+}
+
+/// The property types a database template may name: those a new property needs nothing more for
+pub const TEMPLATE_TYPES: [PropertyType; 11] = [
+    PropertyType::Text,
+    PropertyType::Number,
+    PropertyType::Select,
+    PropertyType::MultiSelect,
+    PropertyType::Status,
+    PropertyType::Date,
+    PropertyType::Checkbox,
+    PropertyType::Url,
+    PropertyType::Email,
+    PropertyType::Phone,
+    PropertyType::Files,
+];
 
 /// A block an app adds, written ` ```<app id>.<name>@<version> ` with a YAML body
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -104,12 +142,15 @@ pub struct AppBlock {
     pub keywords: Vec<String>,
     /// The page it shows, relative to the app's folder
     pub entry: String,
-    /// The key of the database shape it connects to
-    pub database: Option<String>,
+    /// The keys of the database shapes it connects to, in the order written: `database: days`, or
+    /// `databases: [tasks, days]`
+    pub databases: Vec<String>,
     /// Its height in pixels before its page tells its own
     pub height: Option<u32>,
     /// Markdown holding the block as it is written
     pub examples: Vec<String>,
+    /// What a person sets in its Settings, in the order shown
+    pub settings: Vec<AppSetting>,
 }
 
 /// A layout an app adds to a database's views, `type: <app id>.<name>` in `database.yaml`
@@ -132,6 +173,144 @@ pub struct AppView {
     pub entry: String,
     /// The key of the database shape it shows
     pub database: String,
+    /// What a person sets in View settings › Layout, in the order shown
+    pub settings: Vec<AppSetting>,
+}
+
+/// A setting of a block or view: a field of its Settings, which Kioku draws and writes into its data under `key`
+#[derive(Debug, Clone, PartialEq, Default)]
+#[cfg_attr(
+    feature = "specta",
+    derive(serde::Serialize, serde::Deserialize, specta::Type)
+)]
+#[cfg_attr(feature = "specta", serde(rename_all = "camelCase"))]
+pub struct AppSetting {
+    /// The key of the block's data it is kept under, `habit`
+    pub key: String,
+    /// What it holds, `type:` as the window reads it
+    #[cfg_attr(feature = "specta", serde(rename = "type"))]
+    pub kind: AppSettingKind,
+    /// What the field is called, "Habit"
+    pub label: String,
+    /// A line under the field
+    pub description: Option<String>,
+    /// Its value while the person set none
+    pub default: Option<AppSettingValue>,
+    /// Whether the block waits, saying "Set up", until it is set
+    pub required: bool,
+    /// A select's choices
+    pub options: Vec<AppSettingOption>,
+    /// A property's types it may be of; any without them
+    pub types: Vec<PropertyType>,
+    /// A property's database key, the block's only one without it
+    pub database: Option<String>,
+    /// Whether a property setting holds a list of properties
+    pub multiple: bool,
+}
+
+/// What a setting holds
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(
+    feature = "specta",
+    derive(serde::Serialize, serde::Deserialize, specta::Type)
+)]
+#[cfg_attr(feature = "specta", serde(rename_all = "snake_case"))]
+pub enum AppSettingKind {
+    /// A line of text
+    #[default]
+    Text,
+    /// A number
+    Number,
+    /// One of its `options`
+    Select,
+    /// `true` or `false`
+    Toggle,
+    /// A day, `2026-12-12`
+    Date,
+    /// The name of a property of a connected database, or a list of names with `multiple`
+    Property,
+}
+
+impl AppSettingKind {
+    const ALL: [AppSettingKind; 6] = [
+        AppSettingKind::Text,
+        AppSettingKind::Number,
+        AppSettingKind::Select,
+        AppSettingKind::Toggle,
+        AppSettingKind::Date,
+        AppSettingKind::Property,
+    ];
+
+    /// Its word in `type:`
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            AppSettingKind::Text => "text",
+            AppSettingKind::Number => "number",
+            AppSettingKind::Select => "select",
+            AppSettingKind::Toggle => "toggle",
+            AppSettingKind::Date => "date",
+            AppSettingKind::Property => "property",
+        }
+    }
+
+    fn parse(word: &str) -> Option<AppSettingKind> {
+        AppSettingKind::ALL
+            .into_iter()
+            .find(|kind| kind.name() == word)
+    }
+}
+
+/// A choice of a select setting
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "specta",
+    derive(serde::Serialize, serde::Deserialize, specta::Type)
+)]
+pub struct AppSettingOption {
+    /// What the data holds, `bar`
+    pub value: String,
+    /// What the person reads, "Bar chart"
+    pub label: String,
+}
+
+/// A setting's value as its default is written
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(
+    feature = "specta",
+    derive(serde::Serialize, serde::Deserialize, specta::Type)
+)]
+#[cfg_attr(feature = "specta", serde(untagged))]
+pub enum AppSettingValue {
+    /// A toggle's
+    Toggle(bool),
+    /// A number's
+    Number(f64),
+    /// A text's, a select's, a day or a property's name
+    Text(String),
+    /// A property setting's names with `multiple`
+    List(Vec<String>),
+}
+
+impl AppSettingValue {
+    /// The value as JSON, as the block's data holds it
+    #[must_use]
+    pub fn json(&self) -> Value {
+        match self {
+            AppSettingValue::Toggle(b) => Value::Bool(*b),
+            AppSettingValue::Number(n) => {
+                serde_json::Number::from_f64(*n).map_or(Value::Null, |n| {
+                    n.as_f64()
+                        .filter(|f| f.fract() == 0.0 && f.abs() < 1e15)
+                        .map_or(Value::Number(n), |f| Value::from(f as i64))
+                })
+            }
+            AppSettingValue::Text(text) => Value::String(text.clone()),
+            AppSettingValue::List(items) => {
+                Value::Array(items.iter().cloned().map(Value::String).collect())
+            }
+        }
+    }
 }
 
 /// What an app may do: work with a connected database, or reach a web origin
@@ -239,6 +418,17 @@ const TOP_KEYS: &[&str] = &[
     "permissions",
 ];
 const SHAPE_KEYS: &[&str] = &["label", "description", "properties"];
+const SETTING_KEYS: &[&str] = &[
+    "type",
+    "label",
+    "description",
+    "default",
+    "required",
+    "options",
+    "types",
+    "database",
+    "multiple",
+];
 const BLOCK_KEYS: &[&str] = &[
     "name",
     "version",
@@ -248,10 +438,20 @@ const BLOCK_KEYS: &[&str] = &[
     "keywords",
     "entry",
     "database",
+    "databases",
     "height",
     "examples",
+    "settings",
 ];
-const VIEW_KEYS: &[&str] = &["name", "label", "description", "icon", "entry", "database"];
+const VIEW_KEYS: &[&str] = &[
+    "name",
+    "label",
+    "description",
+    "icon",
+    "entry",
+    "database",
+    "settings",
+];
 const DATABASE_PERMISSION_KEYS: &[&str] = &["database", "can", "reason"];
 const NETWORK_PERMISSION_KEYS: &[&str] = &["network", "reason"];
 
@@ -280,14 +480,36 @@ pub fn read(text: &str, folder: &str) -> (Option<Manifest>, Vec<Problem>) {
             )
         }
     };
-    let mut reader = Reader::default();
+    let mut reader = Reader {
+        problems: Vec::new(),
+        yaml: yaml::first(text).ok().flatten().unwrap_or(Yaml::BadValue),
+    };
     let manifest = reader.manifest(&doc, folder);
     (Some(manifest), reader.problems)
 }
 
-#[derive(Default)]
 struct Reader {
     problems: Vec<Problem>,
+    /// The manifest as YAML, whose mappings keep the order the file writes their keys in
+    yaml: Yaml,
+}
+
+/// The entries of `map` in the order the file writes them, which `node`, the mapping as YAML, keeps and JSON doesn't
+fn in_order<'a>(map: &'a Map<String, Value>, node: &Yaml) -> Vec<(&'a String, &'a Value)> {
+    let mut out: Vec<(&String, &Value)> = Vec::new();
+    if let Yaml::Hash(hash) = node {
+        for key in hash.keys() {
+            if let Some(entry) = yaml::scalar_text(key).and_then(|name| map.get_key_value(&name)) {
+                out.push(entry);
+            }
+        }
+    }
+    for entry in map {
+        if !out.iter().any(|(key, _)| *key == entry.0) {
+            out.push(entry);
+        }
+    }
+    out
 }
 
 impl Reader {
@@ -457,7 +679,11 @@ impl Reader {
         let used = blocks
             .iter()
             .enumerate()
-            .filter_map(|(i, b)| Some((format!("blocks[{i}].database"), b.database.clone()?)))
+            .flat_map(|(i, b)| {
+                b.databases
+                    .iter()
+                    .map(move |key| (format!("blocks[{i}].database"), key.clone()))
+            })
             .chain(
                 views
                     .iter()
@@ -497,13 +723,14 @@ impl Reader {
             Some(_) => {
                 self.problem(
                     "databases",
-                    "`databases` must be a mapping of keys to shapes, such as `days: { label: Daily log, properties: [date, checkbox] }`.",
+                    "`databases` must be a mapping of keys to shapes, such as `days: { label: Daily log, properties: { Date: date, Done: checkbox } }`.",
                 );
                 return Vec::new();
             }
         };
         let mut out = Vec::new();
-        for (key, shape) in shapes {
+        let node = self.yaml["databases"].clone();
+        for (key, shape) in in_order(shapes, &node) {
             let at = format!("databases.{key}");
             if !is_name(key) {
                 self.problem(
@@ -521,38 +748,279 @@ impl Reader {
             self.unknown_keys(shape, SHAPE_KEYS, &at);
             let label = self.text(shape, "label", &at, "Daily log");
             let description = self.optional_text(shape, "description", &at);
-            let mut properties = Vec::new();
-            let items = self.list(shape, "properties", &at);
-            if items.is_empty() {
-                self.problem(
-                    join(&at, "properties"),
-                    "`properties` lists the property types a database needs, such as `[date, checkbox]`.",
-                );
-            }
-            for (i, item) in items.iter().enumerate() {
-                let kind = item.as_str().and_then(PropertyType::parse);
-                match kind {
-                    Some(kind) => properties.push(kind),
-                    None => self.problem(
-                        format!("{at}.properties[{i}]"),
-                        format!(
-                            "`{}` isn't a property type. Use one of: {}.",
-                            item.as_str()
-                                .map_or_else(|| item.to_string(), str::to_string),
-                            PropertyType::ALL
-                                .iter()
-                                .map(|t| t.name())
-                                .collect::<Vec<_>>()
-                                .join(", ")
-                        ),
-                    ),
-                }
-            }
+            let node = self.yaml["databases"][key.as_str()]["properties"].clone();
+            let properties = self.shape_properties(shape, &at, &node);
             out.push(DatabaseShape {
                 key: key.clone(),
                 label,
                 description,
                 properties,
+            });
+        }
+        out
+    }
+
+    /// A shape's template, `properties: { Date: date, Done: checkbox }`, in the order written
+    fn shape_properties(
+        &mut self,
+        shape: &Map<String, Value>,
+        at: &str,
+        node: &Yaml,
+    ) -> Vec<ShapeProperty> {
+        let field = join(at, "properties");
+        let example = "such as `properties: { Date: date, Done: checkbox }`";
+        let map = match shape.get("properties") {
+            Some(Value::Object(map)) if !map.is_empty() => map,
+            _ => {
+                self.problem(
+                    field,
+                    format!("`properties` names the properties a database of this shape has, each with its type, {example}. Kioku makes a database from it when the person has none that fits."),
+                );
+                return Vec::new();
+            }
+        };
+        let mut out = Vec::new();
+        for (name, kind) in in_order(map, node) {
+            let word = kind.as_str().unwrap_or_default();
+            match PropertyType::parse(word).filter(|t| TEMPLATE_TYPES.contains(t)) {
+                Some(kind) => out.push(ShapeProperty {
+                    name: name.clone(),
+                    kind,
+                }),
+                None => self.problem(
+                    format!("{field}.{name}"),
+                    format!(
+                        "`{}` isn't a property type a new database can have. Use one of: {}.",
+                        kind.as_str()
+                            .map_or_else(|| kind.to_string(), str::to_string),
+                        TEMPLATE_TYPES.map(PropertyType::name).join(", ")
+                    ),
+                ),
+            }
+        }
+        out
+    }
+
+    /// A block's `database: <key>` or `databases: [<key>, …]`, each a key of the app's `databases`
+    fn block_databases(
+        &mut self,
+        map: &Map<String, Value>,
+        at: &str,
+        keys: &[&str],
+    ) -> Vec<String> {
+        if map.contains_key("database") && map.contains_key("databases") {
+            self.problem(
+                join(at, "databases"),
+                "A block names one database with `database: days` or several with `databases: [tasks, days]`, not both.",
+            );
+        }
+        if let Some(key) = self.database_key(map, at, keys) {
+            return vec![key];
+        }
+        let mut out: Vec<String> = Vec::new();
+        for (i, item) in self.list(map, "databases", at).iter().enumerate() {
+            let Some(key) = item.as_str() else {
+                self.problem(
+                    format!("{at}.databases[{i}]"),
+                    "Each of `databases` is a key of the app's `databases`, such as `tasks`.",
+                );
+                continue;
+            };
+            if !keys.contains(&key) {
+                self.problem(
+                    format!("{at}.databases[{i}]"),
+                    format!(
+                        "`{key}` isn't one of the app's `databases`. Use one of: {}.",
+                        keys.join(", ")
+                    ),
+                );
+            }
+            if !out.iter().any(|k| k == key) {
+                out.push(key.to_string());
+            }
+        }
+        out
+    }
+
+    /// The settings of a block or view, `settings: { habit: { type: property, label: Habit } }`, whose property
+    /// settings name one of `databases`, the keys it connects to
+    fn settings(
+        &mut self,
+        map: &Map<String, Value>,
+        at: &str,
+        node: &Yaml,
+        databases: &[String],
+    ) -> Vec<AppSetting> {
+        let fields = match map.get("settings") {
+            None | Some(Value::Null) => return Vec::new(),
+            Some(Value::Object(fields)) => fields,
+            Some(_) => {
+                self.problem(
+                    join(at, "settings"),
+                    "`settings` maps each key of the block's data to its field, such as `habit: { type: property, label: Habit, types: [checkbox] }`.",
+                );
+                return Vec::new();
+            }
+        };
+        let mut out = Vec::new();
+        for (key, field) in in_order(fields, node) {
+            let at = format!("{at}.settings.{key}");
+            if !is_name(key) || key == DATABASE_KEY || key == DATABASES_KEY {
+                self.problem(
+                    at.clone(),
+                    format!("`{key}` can't be a setting's key. Start with a letter and use letters, digits and `-`; `database` and `databases` are the block's connections."),
+                );
+            }
+            let Value::Object(field) = field else {
+                self.problem(at, "A setting is a mapping with `type` and `label`.");
+                continue;
+            };
+            self.unknown_keys(field, SETTING_KEYS, &at);
+            let kind = match field
+                .get("type")
+                .and_then(Value::as_str)
+                .and_then(AppSettingKind::parse)
+            {
+                Some(kind) => kind,
+                None => {
+                    self.problem(
+                        join(&at, "type"),
+                        format!(
+                            "`type` is one of: {}.",
+                            AppSettingKind::ALL.map(AppSettingKind::name).join(", ")
+                        ),
+                    );
+                    AppSettingKind::Text
+                }
+            };
+            let label = self.text(field, "label", &at, "Habit");
+            let description = self.optional_text(field, "description", &at);
+            let required = field
+                .get("required")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let multiple = field
+                .get("multiple")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            for (word, holds) in [
+                ("options", kind == AppSettingKind::Select),
+                ("types", kind == AppSettingKind::Property),
+                ("database", kind == AppSettingKind::Property),
+                ("multiple", kind == AppSettingKind::Property),
+            ] {
+                if field.contains_key(word) && !holds {
+                    self.problem(
+                        join(&at, word),
+                        format!("A {} setting has no `{word}`. Remove it.", kind.name()),
+                    );
+                }
+            }
+            let mut options = Vec::new();
+            if kind == AppSettingKind::Select {
+                for (i, item) in self.list(field, "options", &at).iter().enumerate() {
+                    match item {
+                        Value::String(value) => options.push(AppSettingOption {
+                            value: value.clone(),
+                            label: value.clone(),
+                        }),
+                        Value::Object(option) => match (
+                            option.get("value").and_then(Value::as_str),
+                            option.get("label").and_then(Value::as_str),
+                        ) {
+                            (Some(value), label) => options.push(AppSettingOption {
+                                value: value.to_string(),
+                                label: label.unwrap_or(value).to_string(),
+                            }),
+                            _ => self.problem(format!("{at}.options[{i}]"), "An option is a word, such as `bar`, or `{ value: bar, label: Bar chart }`."),
+                        },
+                        _ => self.problem(format!("{at}.options[{i}]"), "An option is a word, such as `bar`, or `{ value: bar, label: Bar chart }`."),
+                    }
+                }
+                if options.is_empty() {
+                    self.problem(
+                        join(&at, "options"),
+                        "A select setting lists its `options`, such as `[bar, line]`.",
+                    );
+                }
+            }
+            let mut types = Vec::new();
+            let mut database = None;
+            if kind == AppSettingKind::Property {
+                for (i, item) in self.list(field, "types", &at).iter().enumerate() {
+                    match item.as_str().and_then(PropertyType::parse) {
+                        Some(t) => types.push(t),
+                        None => self.problem(
+                            format!("{at}.types[{i}]"),
+                            format!("`{item}` isn't a property type."),
+                        ),
+                    }
+                }
+                database = self.optional_text(field, "database", &at);
+                match (&database, databases.len()) {
+                    (_, 0) => self.problem(
+                        at.clone(),
+                        "A property setting picks a property of a connected database, so the block names one with `database:`.",
+                    ),
+                    (None, n) if n > 1 => self.problem(
+                        join(&at, "database"),
+                        format!("The block connects to several databases, so say which one's property this is, such as `database: {}`.", databases[0]),
+                    ),
+                    (Some(key), _) if !databases.contains(key) => self.problem(
+                        join(&at, "database"),
+                        format!("`{key}` isn't a database the block connects to. Use one of: {}.", databases.join(", ")),
+                    ),
+                    _ => {}
+                }
+            }
+            let default = match field.get("default") {
+                None | Some(Value::Null) => None,
+                Some(value) => {
+                    let read = default_of(kind, multiple, &options, value);
+                    if read.is_none() {
+                        self.problem(
+                            join(&at, "default"),
+                            format!(
+                                "`{value}` isn't a value of a {} setting{}.",
+                                kind.name(),
+                                match kind {
+                                    AppSettingKind::Select => format!(
+                                        ": use one of its options, {}",
+                                        options
+                                            .iter()
+                                            .map(|o| o.value.as_str())
+                                            .collect::<Vec<_>>()
+                                            .join(", ")
+                                    ),
+                                    AppSettingKind::Date =>
+                                        ": write a day, such as `2026-12-12`".to_string(),
+                                    AppSettingKind::Property if multiple =>
+                                        ": write a list of property names".to_string(),
+                                    _ => String::new(),
+                                }
+                            ),
+                        );
+                    }
+                    read
+                }
+            };
+            if required && default.is_some() {
+                self.problem(
+                    join(&at, "required"),
+                    "A required setting waits for the person, so it has no `default`. Remove one of them.",
+                );
+            }
+            out.push(AppSetting {
+                key: key.clone(),
+                kind,
+                label,
+                description,
+                default,
+                required,
+                options,
+                types,
+                database,
+                multiple,
             });
         }
         out
@@ -654,7 +1122,9 @@ impl Reader {
                 .filter_map(|k| k.as_str().map(str::to_string))
                 .collect();
             let entry = self.entry(map, &at, "heatmap.html");
-            let database = self.database_key(map, &at, keys);
+            let databases = self.block_databases(map, &at, keys);
+            let node = self.yaml["blocks"][i]["settings"].clone();
+            let settings = self.settings(map, &at, &node, &databases);
             let height = match map.get("height") {
                 None | Some(Value::Null) => None,
                 Some(Value::Number(n)) if n.as_u64().is_some_and(|h| (20..=4000).contains(&h)) => {
@@ -693,9 +1163,10 @@ impl Reader {
                 icon,
                 keywords,
                 entry,
-                database,
+                databases,
                 height,
                 examples,
+                settings,
             });
         }
         out
@@ -726,6 +1197,8 @@ impl Reader {
                 );
                 String::new()
             });
+            let node = self.yaml["views"][i]["settings"].clone();
+            let settings = self.settings(map, &at, &node, std::slice::from_ref(&database));
             out.push(AppView {
                 name,
                 label,
@@ -733,6 +1206,7 @@ impl Reader {
                 icon,
                 entry,
                 database,
+                settings,
             });
         }
         out
@@ -1095,67 +1569,208 @@ pub fn permission_keys(manifest: &Manifest) -> Vec<String> {
 
 // MARK: - A block's body
 
-/// The key of an app block's body that names the database it is connected to, which only a person's choice changes
+/// The key of an app block's body that names the one database it is connected to, the shorthand of `databases:`,
+/// which only a person's choice changes
 pub const DATABASE_KEY: &str = "database";
 
-/// An app block's YAML body read: the database it is connected to, `database:`, and its other keys, the block's own
-/// data, as a JSON object. An empty body is no database and `{}`.
+/// The key of an app block's body that names its databases by the manifest's keys, `databases: { tasks: actions }`
+pub const DATABASES_KEY: &str = "databases";
+
+/// An app block's YAML body as read
+#[derive(Debug, Clone, PartialEq)]
+pub struct BlockBody {
+    /// The databases it is connected to, by folder under the manifest's keys. `database: <folder>` is the block's
+    /// first key's, `keys[0]`, or the key `""` for a block whose keys aren't known.
+    pub databases: std::collections::BTreeMap<String, String>,
+    /// Its other keys, the block's own data, a JSON object
+    pub data: Value,
+}
+
+/// An app block's YAML body read, for a block connecting to the manifest's database `keys`. An empty body is no
+/// database and `{}`.
 ///
 /// # Errors
 ///
 /// What is wrong, when the body isn't a YAML mapping.
-pub fn read_block_body(text: &str) -> Result<(Option<String>, Value), String> {
-    match yaml::to_json(text) {
-        Ok(Value::Null) => Ok((None, Value::Object(Map::new()))),
-        Ok(Value::Object(mut map)) => {
-            let database = match map.remove(DATABASE_KEY) {
-                Some(Value::String(path)) => Some(path).filter(|p| !p.trim().is_empty()),
-                Some(Value::Number(n)) => Some(n.to_string()),
-                _ => None,
-            };
-            Ok((database, Value::Object(map)))
+pub fn read_block_body(text: &str, keys: &[String]) -> Result<BlockBody, String> {
+    let mut map = match yaml::to_json(text) {
+        Ok(Value::Null) => Map::new(),
+        Ok(Value::Object(map)) => map,
+        Ok(_) => {
+            return Err("The block's data isn't a YAML mapping of keys and values.".to_string())
         }
-        Ok(_) => Err("The block's data isn't a YAML mapping of keys and values.".to_string()),
-        Err(error) => Err(format!("The block's data doesn't read as YAML: {error}.")),
+        Err(error) => return Err(format!("The block's data doesn't read as YAML: {error}.")),
+    };
+    let folder = |value: &Value| match value {
+        Value::String(path) => Some(path.clone()).filter(|p| !p.trim().is_empty()),
+        Value::Number(n) => Some(n.to_string()),
+        _ => None,
+    };
+    let mut databases = std::collections::BTreeMap::new();
+    if let Some(Value::Object(named)) = map.remove(DATABASES_KEY) {
+        for (key, value) in &named {
+            if let Some(path) = folder(value) {
+                databases.insert(key.clone(), path);
+            }
+        }
     }
+    if let Some(path) = map.remove(DATABASE_KEY).as_ref().and_then(folder) {
+        let key = keys.first().cloned().unwrap_or_default();
+        databases.entry(key).or_insert(path);
+    }
+    Ok(BlockBody {
+        databases,
+        data: Value::Object(map),
+    })
 }
 
-/// An app block's YAML body written whole: `database:` first, when it has one, then `data`'s keys, as people write YAML
-/// by hand. `text`, the body as it was, is kept when the result reads as the same data.
+/// An app block's YAML body written whole, for a block connecting to the manifest's database `keys`: its databases
+/// first, as `database: <folder>` for a block of one, else `databases:` by key in the manifest's order, then `data`'s
+/// keys, as people write YAML by hand. `text`, the body as it was, is kept when the result reads as the same.
 ///
 /// # Errors
 ///
-/// When `data` isn't a JSON object, or holds `database` itself.
+/// When `data` isn't a JSON object, or holds `database` or `databases` itself.
 pub fn write_block_body(
     text: &str,
-    database: Option<&str>,
+    keys: &[String],
+    databases: &std::collections::BTreeMap<String, String>,
     data: &Value,
 ) -> Result<String, String> {
     let Value::Object(map) = data else {
         return Err("The block's data must be an object of keys and values.".to_string());
     };
-    if map.contains_key(DATABASE_KEY) {
+    if map.contains_key(DATABASE_KEY) || map.contains_key(DATABASES_KEY) {
         return Err(
-            "`database` is the block's connection, which only the person changes; leave it out of the data."
+            "`database` and `databases` are the block's connections, which only the person changes; leave them out of the data."
                 .to_string(),
         );
     }
-    if let Ok((was_database, was_data)) = read_block_body(text) {
-        if was_database.as_deref() == database && &was_data == data {
+    if let Ok(was) = read_block_body(text, keys) {
+        if &was.databases == databases && &was.data == data {
             return Ok(text.to_string());
         }
     }
     let mut doc = Hash::new();
-    if let Some(database) = database {
-        doc.insert(
-            Yaml::String(DATABASE_KEY.to_string()),
-            Yaml::String(database.to_string()),
-        );
+    let is_one = keys.len() <= 1 && databases.len() <= 1;
+    if is_one {
+        if let Some(folder) = databases.values().next() {
+            doc.insert(
+                Yaml::String(DATABASE_KEY.to_string()),
+                Yaml::String(folder.clone()),
+            );
+        }
+    } else if !databases.is_empty() {
+        let mut named = Hash::new();
+        let ordered = keys
+            .iter()
+            .filter(|key| databases.contains_key(*key))
+            .chain(databases.keys().filter(|key| !keys.contains(key)));
+        for key in ordered {
+            named.insert(
+                Yaml::String(key.clone()),
+                Yaml::String(databases[key].clone()),
+            );
+        }
+        doc.insert(Yaml::String(DATABASES_KEY.to_string()), Yaml::Hash(named));
     }
     for (key, value) in map {
         doc.insert(Yaml::String(key.clone()), json_yaml(value));
     }
     Ok(database::write(&doc))
+}
+
+/// A block's settings worked out from its data: the data with each setting's default where it has none, and the keys
+/// of the required settings it has no value of the setting's type for, whose block says "Set up" until they are set.
+/// A property setting's value counts only when `has_property` says its database has it, by the setting's database
+/// key and the name.
+#[must_use]
+pub fn setting_values(
+    settings: &[AppSetting],
+    data: &Value,
+    has_property: &dyn Fn(&AppSetting, &str) -> bool,
+) -> (Value, Vec<String>) {
+    let mut values = data.as_object().cloned().unwrap_or_default();
+    let mut missing = Vec::new();
+    for setting in settings {
+        let given = values
+            .get(&setting.key)
+            .filter(|value| is_set(setting, value, has_property));
+        if given.is_none() {
+            if let Some(default) = &setting.default {
+                values.insert(setting.key.clone(), default.json());
+            } else if setting.required {
+                missing.push(setting.key.clone());
+            }
+        }
+    }
+    (Value::Object(values), missing)
+}
+
+/// Whether `value` is a value of `setting`'s type a person set: not empty, and for a property one its database has
+fn is_set(
+    setting: &AppSetting,
+    value: &Value,
+    has_property: &dyn Fn(&AppSetting, &str) -> bool,
+) -> bool {
+    match (setting.kind, value) {
+        (AppSettingKind::Toggle, Value::Bool(_)) | (AppSettingKind::Number, Value::Number(_)) => {
+            true
+        }
+        (AppSettingKind::Text, Value::String(text)) => !text.trim().is_empty(),
+        (AppSettingKind::Date, Value::String(day)) => is_day(day),
+        (AppSettingKind::Select, Value::String(word)) => {
+            setting.options.iter().any(|o| &o.value == word)
+        }
+        (AppSettingKind::Property, Value::String(name)) if !setting.multiple => {
+            has_property(setting, name)
+        }
+        (AppSettingKind::Property, Value::Array(names)) if setting.multiple => {
+            !names.is_empty()
+                && names.iter().all(|name| {
+                    name.as_str()
+                        .is_some_and(|name| has_property(setting, name))
+                })
+        }
+        _ => false,
+    }
+}
+
+/// Whether `text` is a day, `2026-12-12`
+fn is_day(text: &str) -> bool {
+    text.len() == 10 && crate::dates::parse_text(text).is_some_and(|d| !d.has_time)
+}
+
+/// A setting's `default:` as its type holds it, `None` when it isn't one
+fn default_of(
+    kind: AppSettingKind,
+    multiple: bool,
+    options: &[AppSettingOption],
+    value: &Value,
+) -> Option<AppSettingValue> {
+    match (kind, value) {
+        (AppSettingKind::Toggle, Value::Bool(b)) => Some(AppSettingValue::Toggle(*b)),
+        (AppSettingKind::Number, Value::Number(n)) => n.as_f64().map(AppSettingValue::Number),
+        (AppSettingKind::Text, Value::String(text)) => Some(AppSettingValue::Text(text.clone())),
+        (AppSettingKind::Text, Value::Number(n)) => Some(AppSettingValue::Text(n.to_string())),
+        (AppSettingKind::Date, Value::String(day)) if is_day(day) => {
+            Some(AppSettingValue::Text(day.clone()))
+        }
+        (AppSettingKind::Select, Value::String(word))
+            if options.iter().any(|o| &o.value == word) =>
+        {
+            Some(AppSettingValue::Text(word.clone()))
+        }
+        (AppSettingKind::Property, Value::String(name)) if !multiple => {
+            Some(AppSettingValue::Text(name.clone()))
+        }
+        (AppSettingKind::Property, Value::Array(names)) if multiple => names
+            .iter()
+            .map(|name| name.as_str().map(str::to_string))
+            .collect::<Option<Vec<_>>>()
+            .map(AppSettingValue::List),
+        _ => None,
+    }
 }
 
 /// A JSON value as YAML
@@ -1191,7 +1806,9 @@ api: 1
 databases:
   days:
     label: Daily log
-    properties: [date, checkbox]
+    properties:
+      Date: date
+      Workout: checkbox
 blocks:
   - name: heatmap
     label: Habit heatmap
@@ -1201,6 +1818,21 @@ blocks:
     height: 180
     examples:
       - "```example.habits.heatmap@1\ndatabase: daily-tracking\nhabit: Workout\n```\n"
+    settings:
+      habit:
+        type: property
+        label: Habit
+        types: [checkbox]
+        required: true
+      weeks:
+        type: number
+        label: Weeks
+        default: 26
+      look:
+        type: select
+        label: Look
+        options: [grid, { value: dots, label: Dots }]
+        default: grid
 views:
   - name: year
     label: Year
@@ -1221,8 +1853,32 @@ permissions:
         let manifest = manifest.unwrap();
         assert_eq!(
             manifest.databases[0].properties,
-            vec![PropertyType::Date, PropertyType::Checkbox]
+            vec![
+                ShapeProperty {
+                    name: "Date".into(),
+                    kind: PropertyType::Date
+                },
+                ShapeProperty {
+                    name: "Workout".into(),
+                    kind: PropertyType::Checkbox
+                }
+            ]
         );
+        assert!(manifest.databases[0].fits(&[
+            PropertyType::Checkbox,
+            PropertyType::Text,
+            PropertyType::Date
+        ]));
+        assert!(!manifest.databases[0].fits(&[PropertyType::Date]));
+        // Settings keep the order written
+        let settings = &manifest.blocks[0].settings;
+        assert_eq!(
+            settings.iter().map(|s| s.key.as_str()).collect::<Vec<_>>(),
+            ["habit", "weeks", "look"]
+        );
+        assert_eq!(settings[0].types, [PropertyType::Checkbox]);
+        assert_eq!(settings[1].default, Some(AppSettingValue::Number(26.0)));
+        assert_eq!(settings[2].options[1].label, "Dots");
         assert_eq!(manifest.blocks[0].version, 1);
         assert_eq!(manifest.blocks[0].height, Some(180));
         assert_eq!(manifest.views[0].database, "days");
@@ -1297,10 +1953,58 @@ permissions:
                 "YAML mapping",
             ),
             (
-                "    properties: [date, checkbox]",
-                "    properties: [date, tickbox]",
-                "databases.days.properties[1]",
+                "      Workout: checkbox",
+                "      Workout: tickbox",
+                "databases.days.properties.Workout",
                 "checkbox",
+            ),
+            (
+                "      Workout: checkbox",
+                "      Workout: relation",
+                "databases.days.properties.Workout",
+                "a new database can have",
+            ),
+            (
+                "    properties:\n      Date: date\n      Workout: checkbox\n",
+                "    properties: [date, checkbox]\n",
+                "databases.days.properties",
+                "Date: date",
+            ),
+            (
+                "        type: property",
+                "        type: column",
+                "blocks[0].settings.habit.type",
+                "toggle",
+            ),
+            (
+                "        default: 26",
+                "        default: many",
+                "blocks[0].settings.weeks.default",
+                "number setting",
+            ),
+            (
+                "        default: grid",
+                "        default: bars",
+                "blocks[0].settings.look.default",
+                "grid, dots",
+            ),
+            (
+                "        required: true",
+                "        required: true\n        default: Read",
+                "blocks[0].settings.habit.required",
+                "no `default`",
+            ),
+            (
+                "        types: [checkbox]",
+                "        types: [checkbox]\n        database: weeks",
+                "blocks[0].settings.habit.database",
+                "days",
+            ),
+            (
+                "    database: days\n    height",
+                "    databases: [days, weeks]\n    height",
+                "blocks[0].databases[1]",
+                "days",
             ),
             (
                 "    can: [read, update, create]",
@@ -1406,37 +2110,76 @@ permissions:
 
     #[test]
     fn reads_and_writes_a_blocks_body() {
-        let (database, data) =
-            read_block_body("database: daily-tracking\nhabit: Workout\n").unwrap();
-        assert_eq!(database.as_deref(), Some("daily-tracking"));
-        assert_eq!(data, json!({ "habit": "Workout" }));
-        assert_eq!(read_block_body("").unwrap(), (None, json!({})));
-        assert!(read_block_body("- a\n").is_err());
+        let one = vec!["days".to_string()];
+        let body = read_block_body("database: daily-tracking\nhabit: Workout\n", &one).unwrap();
+        assert_eq!(body.databases["days"], "daily-tracking");
+        assert_eq!(body.data, json!({ "habit": "Workout" }));
+        assert!(read_block_body("", &one).unwrap().databases.is_empty());
+        assert!(read_block_body("- a\n", &one).is_err());
 
-        let written = write_block_body(
-            "",
-            Some("daily-tracking"),
-            &json!({ "habit": "Workout", "place": { "name": "Lisbon", "lat": 38.72 }, "days": [1, 2], "on": true, "note": "2026-12-04" }),
-        )
-        .unwrap();
+        let data = json!({ "habit": "Workout", "place": { "name": "Lisbon", "lat": 38.72 }, "days": [1, 2], "on": true, "note": "2026-12-04" });
+        let written = write_block_body("", &one, &body.databases, &data).unwrap();
         assert!(
             written.starts_with("database: daily-tracking\n"),
             "{written}"
         );
         assert!(written.contains("note: \"2026-12-04\"\n"), "{written}");
-        let (database, again) = read_block_body(&written).unwrap();
-        assert_eq!(database.as_deref(), Some("daily-tracking"));
-        assert_eq!(
-            again,
-            json!({ "habit": "Workout", "place": { "name": "Lisbon", "lat": 38.72 }, "days": [1, 2], "on": true, "note": "2026-12-04" })
-        );
+        let again = read_block_body(&written, &one).unwrap();
+        assert_eq!(again.databases, body.databases);
+        assert_eq!(again.data, data);
         // Data the same as written keeps the text as it is, comments and all
         let kept = "habit: Workout # the morning one\n";
         assert_eq!(
-            write_block_body(kept, None, &json!({ "habit": "Workout" })).unwrap(),
+            write_block_body(
+                kept,
+                &one,
+                &Default::default(),
+                &json!({ "habit": "Workout" })
+            )
+            .unwrap(),
             kept
         );
-        assert!(write_block_body("", None, &json!({ "database": "x" })).is_err());
-        assert!(write_block_body("", None, &json!([1])).is_err());
+        assert!(
+            write_block_body("", &one, &Default::default(), &json!({ "database": "x" })).is_err()
+        );
+        assert!(write_block_body("", &one, &Default::default(), &json!([1])).is_err());
+
+        // Several databases, by key in the manifest's order
+        let two = vec!["tasks".to_string(), "days".to_string()];
+        let mut databases = std::collections::BTreeMap::new();
+        databases.insert("days".to_string(), "daily-tracking".to_string());
+        databases.insert("tasks".to_string(), "actions".to_string());
+        let written = write_block_body("", &two, &databases, &json!({})).unwrap();
+        assert_eq!(
+            written,
+            "databases:\n  tasks: actions\n  days: daily-tracking\n"
+        );
+        assert_eq!(
+            read_block_body(&written, &two).unwrap().databases,
+            databases
+        );
+        // The shorthand is the first key's
+        let short = read_block_body("database: actions\n", &two).unwrap();
+        assert_eq!(short.databases["tasks"], "actions");
+    }
+
+    #[test]
+    fn works_out_settings_with_their_defaults_and_what_is_missing() {
+        let (manifest, _) = read(HABITS, "example.habits");
+        let settings = manifest.unwrap().blocks[0].settings.clone();
+        let has = |_: &AppSetting, name: &str| name == "Workout";
+        let (values, missing) = setting_values(&settings, &json!({}), &has);
+        assert_eq!(values, json!({ "weeks": 26, "look": "grid" }));
+        assert_eq!(missing, ["habit"]);
+        // A property the database doesn't have is as good as none
+        let (_, missing) = setting_values(&settings, &json!({ "habit": "Gone" }), &has);
+        assert_eq!(missing, ["habit"]);
+        let (values, missing) =
+            setting_values(&settings, &json!({ "habit": "Workout", "weeks": 8 }), &has);
+        assert_eq!(
+            values,
+            json!({ "habit": "Workout", "weeks": 8, "look": "grid" })
+        );
+        assert!(missing.is_empty());
     }
 }

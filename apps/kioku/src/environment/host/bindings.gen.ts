@@ -612,10 +612,24 @@ export const commands = {
 	appFrameUrl: (rootPath: string, id: string, entry: string) => typedError<string, KiokuError>(__TAURI_INVOKE("app_frame_url", { rootPath, id, entry })),
 	/**  A request to the web the app makes through Kioku, to an origin it declares, while the person allows it */
 	appFetch: (rootPath: string, id: string, request: AppRequest) => typedError<AppResponse, KiokuError>(__TAURI_INVOKE("app_fetch", { rootPath, id, request })),
-	/**  An app block's YAML body read */
-	readAppBlock: (rootPath: string, source: string) => typedError<AppBlockData, KiokuError>(__TAURI_INVOKE("read_app_block", { rootPath, source })),
-	/**  An app block's YAML body with its database and data, which the page then saves as any edit of the block */
-	withAppBlock: (rootPath: string, source: string, database: string | null, data: AppData) => typedError<string, KiokuError>(__TAURI_INVOKE("with_app_block", { rootPath, source, database, data })),
+	/**
+	 *  An app block's YAML body read, with its settings worked out against the block's manifest and the databases it is
+	 *  connected to
+	 */
+	readAppBlock: (rootPath: string, identity: string, source: string) => typedError<AppBlockData, KiokuError>(__TAURI_INVOKE("read_app_block", { rootPath, identity, source })),
+	/**  An app block's YAML body with its databases and data, which the page then saves as any edit of the block */
+	withAppBlock: (rootPath: string, identity: string, source: string, databases: { [key in string]: string }, data: AppData) => typedError<string, KiokuError>(__TAURI_INVOKE("with_app_block", { rootPath, identity, source, databases, data })),
+	/**
+	 *  The workspace's databases that fit each of the app's database shapes, by key: those with a property of each type
+	 *  its template names, by folder
+	 */
+	fittingDatabases: (rootPath: string, id: string) => typedError<{ [key in string]: string[] }, KiokuError>(__TAURI_INVOKE("fitting_databases", { rootPath, id })),
+	/**
+	 *  Makes a database from the app's template for `key`, at the workspace's top, titled the shape's label and with its
+	 *  properties, through the one write pipeline as the person's, and answers its folder. Connecting it is the window's
+	 *  next step, the person's click as picking one is.
+	 */
+	createAppDatabase: (rootPath: string, id: string, key: string) => typedError<string, KiokuError>(__TAURI_INVOKE("create_app_database", { rootPath, id, key })),
 	/**  Adds what an app's frame logged to its log, which `kioku mcp`'s `app_logs` reads */
 	appLog: (rootPath: string, id: string, entries: AppLogEntry[]) => typedError<null, KiokuError>(__TAURI_INVOKE("app_log", { rootPath, id, entries })),
 	/**
@@ -844,20 +858,29 @@ export type AppBlock = {
 	keywords: string[],
 	/**  The page it shows, relative to the app's folder */
 	entry: string,
-	/**  The key of the database shape it connects to */
-	database: string | null,
+	/**
+	 *  The keys of the database shapes it connects to, in the order written: `database: days`, or
+	 *  `databases: [tasks, days]`
+	 */
+	databases: string[],
 	/**  Its height in pixels before its page tells its own */
 	height: number | null,
 	/**  Markdown holding the block as it is written */
 	examples: string[],
+	/**  What a person sets in its Settings, in the order shown */
+	settings: AppSetting[],
 };
 
 /**  An app block's YAML body as the window shows it */
 export type AppBlockData = {
-	/**  The database it is connected to, `database:`, by folder */
-	database: string | null,
-	/**  Its other keys, the block's own data, `{}` when the body doesn't read */
+	/**  The databases it is connected to, by folder under the manifest's keys */
+	databases: { [key in string]: string },
+	/**  Its other keys, the block's own data as written, `{}` when the body doesn't read */
 	data: unknown,
+	/**  The data with each setting's default where it has none, which the app's page reads */
+	values: unknown,
+	/**  The keys of the required settings the block has no value for, which it waits for, saying "Set up" */
+	missing: string[],
 	/**  Why the body doesn't read, when it doesn't */
 	problem: string | null,
 };
@@ -922,6 +945,64 @@ export type AppResponse = {
 	body: string,
 };
 
+/**  A setting of a block or view: a field of its Settings, which Kioku draws and writes into its data under `key` */
+export type AppSetting = {
+	/**  The key of the block's data it is kept under, `habit` */
+	key: string,
+	/**  What it holds, `type:` as the window reads it */
+	type: AppSettingKind,
+	/**  What the field is called, "Habit" */
+	label: string,
+	/**  A line under the field */
+	description: string | null,
+	/**  Its value while the person set none */
+	default: AppSettingValue | null,
+	/**  Whether the block waits, saying "Set up", until it is set */
+	required: boolean,
+	/**  A select's choices */
+	options: AppSettingOption[],
+	/**  A property's types it may be of; any without them */
+	types: PropertyType[],
+	/**  A property's database key, the block's only one without it */
+	database: string | null,
+	/**  Whether a property setting holds a list of properties */
+	multiple: boolean,
+};
+
+/**  What a setting holds */
+export type AppSettingKind = 
+/**  A line of text */
+"text" | 
+/**  A number */
+"number" | 
+/**  One of its `options` */
+"select" | 
+/**  `true` or `false` */
+"toggle" | 
+/**  A day, `2026-12-12` */
+"date" | 
+/**  The name of a property of a connected database, or a list of names with `multiple` */
+"property";
+
+/**  A choice of a select setting */
+export type AppSettingOption = {
+	/**  What the data holds, `bar` */
+	value: string,
+	/**  What the person reads, "Bar chart" */
+	label: string,
+};
+
+/**  A setting's value as its default is written */
+export type AppSettingValue = 
+/**  A toggle's */
+boolean | 
+/**  A number's */
+number | null | 
+/**  A text's, a select's, a day or a property's name */
+string | 
+/**  A property setting's names with `multiple` */
+string[];
+
 /**  A layout an app adds to a database's views, `type: <app id>.<name>` in `database.yaml` */
 export type AppView = {
 	/**  Its name in the app, `year` */
@@ -936,6 +1017,8 @@ export type AppView = {
 	entry: string,
 	/**  The key of the database shape it shows */
 	database: string,
+	/**  What a person sets in View settings › Layout, in the order shown */
+	settings: AppSetting[],
 };
 
 /**  Whether an app runs on this device, or what it waits for */
@@ -1254,8 +1337,11 @@ export type DatabaseShape = {
 	label: string,
 	/**  What it holds, in a sentence */
 	description: string | null,
-	/**  The property types a database needs at least one of each, such as `date` and `checkbox` */
-	properties: PropertyType[],
+	/**
+	 *  Its template: the properties a database of this shape has, by the name a new one gets and their type, in the
+	 *  order written. A database fits when it has a property of each type, whatever their names.
+	 */
+	properties: ShapeProperty[],
 };
 
 /**  A saved way to look at a database: which rows show, in what order and how */
@@ -2310,6 +2396,14 @@ export type SettingsChange =
 { kind: "propertyType"; name: string; before: DatabaseProperty | null; after: DatabaseProperty | null } | 
 /**  Keys Kioku doesn't name, or what `properties:` holds beyond types */
 { kind: "other" };
+
+/**  A property of a database shape's template, `Date: date` */
+export type ShapeProperty = {
+	/**  The name a database made from the template gives it */
+	name: string,
+	/**  Its type, `type:` as the window reads it */
+	type: PropertyType,
+};
 
 /**  A page or one of its blocks that an embed shows: the page's path, and the block's anchor, `None` for the page */
 export type Shown = {

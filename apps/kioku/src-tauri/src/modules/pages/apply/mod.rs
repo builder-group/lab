@@ -103,12 +103,13 @@ pub enum Op {
     },
     /// A new database in `folder`: a folder named for `title` as a page is (`untitled` for none), with `-2` added
     /// when that name or the page of its name is taken there, holding a `database.yaml` with its `title:`, no
-    /// property but the title and one table view, as Notion starts a new database. `last_among` puts it last like
-    /// `Create`'s.
+    /// property but the title and one table view, as Notion starts a new database, then `properties` in order, as
+    /// an app's database template names them. `last_among` puts it last like `Create`'s.
     CreateDatabase {
         folder: String,
         title: String,
         last_among: Option<Vec<String>>,
+        properties: Vec<kioku_format::apps::ShapeProperty>,
     },
     /// A copy of the page or database `path` beside it, named like it with `-2` added, the first free, as Notion's
     /// Duplicate makes one: a page with its folder of subpages and images, a database with every file in its folder,
@@ -656,7 +657,15 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             folder,
             title,
             last_among,
-        } => Ok(create_database(root, author, &folder, &title, last_among)?),
+            properties,
+        } => Ok(create_database(
+            root,
+            author,
+            &folder,
+            &title,
+            last_among,
+            &properties,
+        )?),
         Op::Duplicate { path } => Ok(duplicate(root, author, &path)?),
         Op::Add {
             folder,

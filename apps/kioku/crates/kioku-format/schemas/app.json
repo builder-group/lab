@@ -91,11 +91,21 @@
       "type": "object",
       "properties": {
         "database": {
-          "description": "The database key it reads, see `databases`",
+          "description": "The database key it connects to, see `databases`",
           "type": [
             "string",
             "null"
           ]
+        },
+        "databases": {
+          "description": "The database keys it connects to, for a block of several; `database` names one",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
         },
         "description": {
           "type": "string"
@@ -146,6 +156,16 @@
           "type": "string",
           "pattern": "^[a-z0-9-]+$"
         },
+        "settings": {
+          "description": "Its Settings' fields by the key of the block's data each is kept under, in the order shown",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "$ref": "#/$defs/AppSettingEntry"
+          }
+        },
         "version": {
           "description": "The version of its body, which its fence names",
           "type": [
@@ -178,16 +198,17 @@
           "type": "string"
         },
         "properties": {
-          "description": "The property types a database needs at least one of each, such as `date` and `checkbox`",
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/PropertyKind"
+          "description": "Its template, by property name and type, such as `{ Date: date, Done: checkbox }`: a database fits when it has a\nproperty of each type, and Kioku makes one with these properties when the person has none that fits",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/TemplateKind"
           }
         }
       },
       "additionalProperties": false,
       "required": [
-        "label"
+        "label",
+        "properties"
       ]
     },
     "AppPermission": {
@@ -234,6 +255,110 @@
         }
       ]
     },
+    "AppSettingEntry": {
+      "description": "A field of a block's or view's Settings, kept under its key in the block's data",
+      "type": "object",
+      "properties": {
+        "database": {
+          "description": "A property setting's database key, the block's only one without it",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "default": {
+          "description": "Its value while the person set none, of the setting's type"
+        },
+        "description": {
+          "description": "A line under the field",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "description": "What the field is called",
+          "type": "string"
+        },
+        "multiple": {
+          "description": "A property setting that holds a list of property names",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "options": {
+          "description": "A select's choices: words, or `{ value, label }`",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/AppSettingOption"
+          }
+        },
+        "required": {
+          "description": "The block waits, saying \"Set up\", until it is set; a required setting has no default",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "type": {
+          "$ref": "#/$defs/AppSettingKind"
+        },
+        "types": {
+          "description": "A property setting's property types; any without them",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/PropertyKind"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "label"
+      ]
+    },
+    "AppSettingKind": {
+      "type": "string",
+      "enum": [
+        "text",
+        "number",
+        "select",
+        "toggle",
+        "date",
+        "property"
+      ]
+    },
+    "AppSettingOption": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        }
+      ]
+    },
     "AppViewEntry": {
       "description": "A layout the app adds to databases' views, a view's `type: <app id>.<name>`",
       "type": "object",
@@ -264,6 +389,16 @@
         "name": {
           "type": "string",
           "pattern": "^[a-z0-9-]+$"
+        },
+        "settings": {
+          "description": "Its fields in View settings › Layout, by the key of the view's `settings:` each is kept under",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "$ref": "#/$defs/AppSettingEntry"
+          }
         }
       },
       "additionalProperties": false,
@@ -293,6 +428,23 @@
         "relation",
         "rollup",
         "formula"
+      ]
+    },
+    "TemplateKind": {
+      "description": "A type a database template's property may have",
+      "type": "string",
+      "enum": [
+        "text",
+        "number",
+        "select",
+        "multi_select",
+        "status",
+        "date",
+        "checkbox",
+        "url",
+        "email",
+        "phone",
+        "files"
       ]
     }
   }

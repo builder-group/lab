@@ -12,6 +12,10 @@
 	gap: 10px;
 }
 
+.habits-name {
+	font-weight: 500;
+}
+
 .habits-head h2 {
 	margin: 0;
 	font-size: var(--kioku-text-size);

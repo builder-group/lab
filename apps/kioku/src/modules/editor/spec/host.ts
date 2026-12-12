@@ -142,6 +142,9 @@ export interface TAppBlockProps {
 	readOnly: boolean;
 	/** Its height before its page tells its own, in pixels */
 	height: number | null;
+	/** Whether its Settings popover is open, which its block menu's Settings opens */
+	isSettingsOpen: boolean;
+	onSettingsOpenChange: (isOpen: boolean) => void;
 }
 
 /**
