@@ -152,10 +152,12 @@ impl Ctx<'_> {
             return nodes;
         }
         let mut out: Vec<Part> = Vec::with_capacity(nodes.len());
-        // Indexes into `out` of the open `[`s, each a part of its own
-        let mut openers: Vec<usize> = Vec::new();
+        // The open `[`s, each a part of its own: its index into `out`, and how deep the parts after it nest, which
+        // the stack carries so no part is measured twice
+        let mut openers: Vec<(usize, usize)> = Vec::new();
         for (i, node) in nodes.iter().enumerate() {
             let (InlineKind::Text { text }, Some(map)) = (&node.kind, &maps[i]) else {
+                deepen(&mut openers, nesting(std::slice::from_ref(node)));
                 out.push(Part::Node(i));
                 continue;
             };
@@ -167,28 +169,25 @@ impl Ctx<'_> {
                 match byte {
                     b'[' if literal(map, k, k + 1) => {
                         push_text(&mut out, i, last, k);
-                        openers.push(out.len());
+                        openers.push((out.len(), 0));
                         out.push(Part::Text(i, k, k + 1));
                         last = k + 1;
                     }
                     b']' if literal(map, k, k + 1) => {
-                        let Some(opener) = openers.pop() else {
+                        let Some((opener, inner)) = openers.pop() else {
                             continue;
                         };
-                        let Some((found, end)) = attrs::parse_braced(text, k + 1) else {
+                        // Text parts nest 1 deep
+                        let inner = inner.max(1);
+                        let found = attrs::parse_braced(text, k + 1)
+                            .filter(|&(_, end)| literal(map, k + 1, end));
+                        let Some((found, end)) = found else {
+                            deepen(&mut openers, inner);
                             continue;
                         };
-                        if !literal(map, k + 1, end) {
-                            continue;
-                        }
                         // A span nested deeper than the tree may be stays text
-                        let inner = out[opener + 1..]
-                            .iter()
-                            .map(|part| part.nesting(&nodes))
-                            .max()
-                            .unwrap_or(0)
-                            .max(1);
                         if self.inline_depth.get() + inner >= MAX_DEPTH {
+                            deepen(&mut openers, inner);
                             continue;
                         }
                         push_text(&mut out, i, last, k);
@@ -198,6 +197,7 @@ impl Ctx<'_> {
                         };
                         let open_map = maps[oi].as_ref().expect("a node with an opener has a map");
                         let base = node.span.start;
+                        deepen(&mut openers, inner + 1);
                         out.push(Part::Made(Inline {
                             span: Span::new(nodes[oi].span.start + open_map[ok], base + map[end]),
                             kind: InlineKind::Span {
@@ -360,14 +360,10 @@ enum Part {
     Made(Inline),
 }
 
-impl Part {
-    /// How many levels deep the part nests, as `nesting` counts
-    fn nesting(&self, nodes: &[Inline]) -> usize {
-        match self {
-            Part::Node(i) => nesting(std::slice::from_ref(&nodes[*i])),
-            Part::Text(..) => 1,
-            Part::Made(node) => nesting(std::slice::from_ref(node)),
-        }
+/// Notes a node `depth` levels deep after the latest open tag or bracket, whose second field is the deepest so far
+fn deepen(open: &mut [(usize, usize)], depth: usize) {
+    if let Some((_, deepest)) = open.last_mut() {
+        *deepest = (*deepest).max(depth);
     }
 }
 
@@ -415,7 +411,8 @@ fn join(nodes: &[Inline], maps: &[Option<Vec<usize>>], parts: Vec<Part>) -> Vec<
 /// levels. A span's children are paired too, since a span is made of nodes this pass hasn't seen.
 fn underlines(nodes: Vec<Inline>, room: usize) -> Vec<Inline> {
     let mut out: Vec<Inline> = Vec::with_capacity(nodes.len());
-    let mut open: Vec<usize> = Vec::new();
+    // The open `<u>`s: each one's index into `out`, and how deep the nodes after it nest
+    let mut open: Vec<(usize, usize)> = Vec::new();
     for node in nodes {
         let node = match node.kind {
             InlineKind::Span { attrs, children } => Inline {
@@ -429,26 +426,33 @@ fn underlines(nodes: Vec<Inline>, room: usize) -> Vec<Inline> {
         };
         match &node.kind {
             InlineKind::Html { text } if text.eq_ignore_ascii_case(UNDERLINE.0) => {
-                open.push(out.len());
+                deepen(&mut open, 1);
+                open.push((out.len(), 0));
                 out.push(node);
             }
             InlineKind::Html { text } if text.eq_ignore_ascii_case(UNDERLINE.1) => {
-                let Some(start) = open.pop() else {
+                let Some((start, inner)) = open.pop() else {
                     out.push(node);
                     continue;
                 };
-                if nesting(&out[start + 1..]) >= room {
+                if inner >= room {
+                    deepen(&mut open, inner);
+                    deepen(&mut open, 1);
                     out.push(node);
                     continue;
                 }
                 let children = out.split_off(start + 1);
                 let opener = out.pop().expect("the opening tag is at `start`");
+                deepen(&mut open, inner + 1);
                 out.push(Inline {
                     span: Span::new(opener.span.start, node.span.end),
                     kind: InlineKind::Underline { children },
                 });
             }
-            _ => out.push(node),
+            _ => {
+                deepen(&mut open, nesting(std::slice::from_ref(&node)));
+                out.push(node);
+            }
         }
     }
     out
