@@ -17,6 +17,7 @@ import { PAGE_TITLE, PageFrame } from '@/ui';
 import {
 	PropertyList,
 	readDatabaseAhead,
+	readLinkAhead,
 	TemplateBar,
 	TemplatePicker,
 	useDatabaseSchema,
@@ -384,6 +385,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								onOpenLink={(value, press) =>
 									void workspace.openLink(value, openTargetOf(press), path)
 								}
+								onReadLinkAhead={(value) => readLinkAhead(workspace, value, path)}
 								onLeaveTop={() => {
 									const focusTitle = titleFocusRef.current;
 									focusTitle?.();
@@ -544,6 +546,7 @@ const PagePart: React.FC<TPagePartProps> = (props) => {
 			markChanges={pageMarkDecorations}
 			onChange={() => {}}
 			onOpenLink={(value, press) => void workspace.openLink(value, openTargetOf(press), path)}
+			onReadLinkAhead={(value) => readLinkAhead(workspace, value, path)}
 			watchLinkIcon={(value, onIcon) =>
 				workspace.links.watch(path, value, (link) =>
 					onIcon(linkIcon(workspace, link), linkTitle(workspace, link))

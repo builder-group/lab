@@ -1,5 +1,5 @@
 import { commands } from '@/environment';
-import type { WorkspaceCx } from '../workspace';
+import { splitBlockLink, type WorkspaceCx } from '../workspace';
 import type { TDatabaseSchema } from './database';
 import { recallSchema, rememberSchema } from './last-shown';
 import { firstWindow } from './rows/use-view-rows';
@@ -32,6 +32,30 @@ export function readDatabaseAhead(
 	void readAhead(workspace, folder, place)
 		.catch(() => undefined)
 		.finally(() => reading.delete(folder));
+}
+
+/** Reads what `path` opens before it opens: a database as `readDatabaseAhead` does, a page as `WorkspaceCx.readAhead` */
+export function readPathAhead(workspace: WorkspaceCx, path: string): void {
+	if (workspace.tree.entry(path)?.kind === 'database') {
+		readDatabaseAhead(workspace, path);
+	} else {
+		workspace.readAhead(path);
+	}
+}
+
+/**
+ * Reads the page or database a `[[link]]` in the page at `from` names before it opens, as the button goes down on it,
+ * see `WorkspaceCx.openLink`. Links resolve as their icons show, so most are known already.
+ */
+export function readLinkAhead(workspace: WorkspaceCx, link: string, from: string): void {
+	const { target } = splitBlockLink(link);
+	if (target.trim() === '') {
+		return;
+	}
+	workspace.links.resolve(from, target).then(
+		(found) => found.kind === 'page' && readPathAhead(workspace, found.path),
+		() => undefined
+	);
 }
 
 /** Where a database shows: on its own page, or in a view block in the page `thisPath` */

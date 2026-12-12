@@ -33,6 +33,26 @@ test.describe('pages', () => {
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
 	});
 
+	test('should show a page a link in a page opens at once, read as the button went down on the link', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('trips.md', '---\ntitle: Trips\n---\nWhere we went.\n');
+		await workspace.write('plans.md', '---\ntitle: Plans\n---\nSee [[Trips]] first.\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Plans' }).click();
+		const link = editor(page).locator('a[data-type="wikilink"]', { hasText: 'Trips' });
+		await link.hover();
+		await page.mouse.down();
+		await settled(page, 0);
+		const release = await holdCalls(page, 'read_page');
+		await page.mouse.up();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Trips');
+		await expect(editor(page)).toContainText('Where we went.');
+		release();
+	});
+
 	test('should show a page at once when opened again or pressed in the sidebar, and read it again behind', async ({
 		page,
 		workspace
