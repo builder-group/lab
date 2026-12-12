@@ -269,7 +269,14 @@ class Sorter {
 		event: React.PointerEvent<HTMLElement>,
 		options: { keepsFocus: boolean }
 	): void {
-		if (event.button !== 0 || this.props.isDisabled || this.phase !== 'idle') {
+		if (event.button !== 0 || this.props.isDisabled) {
+			return;
+		}
+		// An item still sliding back after Escape takes its place at once, so a press right after it lifts an item
+		if (this.phase === 'settling' && this.session?.isDropped !== true) {
+			this.finish();
+		}
+		if (this.phase !== 'idle') {
 			return;
 		}
 		const from = this.props.items.indexOf(id);

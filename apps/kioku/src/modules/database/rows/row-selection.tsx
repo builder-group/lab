@@ -70,7 +70,9 @@ export function useRowMarquee(
 		const isInView = root?.contains(target) === true;
 		// Within the view, since a view block sits in the page's editable text
 		const hit = target.closest(NOT_EMPTY);
-		if (event.button !== 0 || root == null || !isInView || (hit != null && root.contains(hit))) {
+		// A control that took the press, such as a drag's grip, keeps it
+		const isTaken = event.defaultPrevented || (hit != null && root?.contains(hit) === true);
+		if (event.button !== 0 || root == null || !isInView || isTaken) {
 			return;
 		}
 		event.preventDefault();
@@ -98,9 +100,9 @@ export function useRowMarquee(
 	return { onPointerDown, marquee: <Marquee box={shown} /> };
 }
 
-// What a press starts on that isn't an empty place: a row or card, a control, a field or the text of a cell
+// What a press starts on that isn't an empty place: a row or card, a control, a field, a grip or the text of a cell
 const NOT_EMPTY =
-	'[data-row-path], button, a, input, textarea, [contenteditable="true"], [role="button"], [role="link"], [role="checkbox"], [role="columnheader"], [role="toolbar"], [role="tab"], [role="dialog"], [role="menu"], [data-slot="floating-bar"]';
+	'[data-row-path], button, a, input, textarea, select, [contenteditable="true"], [draggable="true"], [role="button"], [role="link"], [role="checkbox"], [role="columnheader"], [role="separator"], [role="toolbar"], [role="tab"], [role="dialog"], [role="menu"], [data-sortable-item], [data-slot="floating-bar"]';
 
 // The rows the rectangle crosses, in the order they show
 function crossed(root: HTMLElement, box: TMarquee): string[] {
