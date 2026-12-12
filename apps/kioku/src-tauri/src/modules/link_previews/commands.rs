@@ -23,7 +23,7 @@ pub struct PagePreview {
 /// What the page at `url` says about itself, for a bookmark, an embed or a mention on the page or database whose file
 /// is `page`. A bookmark's image and icon and an embed's poster are kept in the folder its files go in; Refresh
 /// preview names the image it had, as the block links it, as `replacing`, see `link_previews::preview`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn link_preview(
     root_path: String,
@@ -55,7 +55,7 @@ pub fn link_preview(
 
 /// Whether the page at `url` refuses to be shown in a frame, so the window shows a placeholder that opens it in the
 /// browser instead of a blank frame, see `link_previews::refuses_frames`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn refuses_frames(url: String) -> Result<bool, KiokuError> {
     return link_previews::refuses_frames(&url);
@@ -71,7 +71,7 @@ pub fn video_player_origin() -> Result<Option<String>, KiokuError> {
 
 /// Where a PDF on the web whose site refuses frames is served for the window's PDF viewer, `None` when it can't be,
 /// see `link_previews::pdf`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn web_pdf(url: String) -> Result<Option<String>, KiokuError> {
     return link_previews::pdf::served(&url);

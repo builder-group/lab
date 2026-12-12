@@ -24,12 +24,25 @@ pub fn commit(root: &Path, paths: &[String], message: &str) -> Result<(), String
 /// with git, also elsewhere in the checkout around a workspace inside one, stays staged and out of the version, and
 /// changes waiting for review stay out too. Built with git's plumbing, so no hook runs and no file is read but these.
 /// Git's own index then has these files as the version has them, as after a commit in a terminal.
+///
+/// A file iCloud moved off this Mac to free space looks deleted, so a version leaves it out (`is_evicted`).
 pub fn commit_with(
     root: &Path,
     paths: &[String],
     blobs: &[(String, Option<String>)],
     message: &str,
 ) -> Result<(), String> {
+    let paths: Vec<String> = paths
+        .iter()
+        .filter(|path| !is_evicted(root, path))
+        .cloned()
+        .collect();
+    let blobs: Vec<(String, Option<String>)> = blobs
+        .iter()
+        .filter(|(path, blob)| blob.is_some() || !is_evicted(root, path))
+        .cloned()
+        .collect();
+    let (paths, blobs) = (paths.as_slice(), blobs.as_slice());
     if paths.is_empty() && blobs.is_empty() {
         return Err("Nothing to save".to_string());
     }
@@ -706,6 +719,22 @@ pub fn switch_branch(root: &Path, branch: &str) -> Result<(), String> {
     }
     run_ok(root, &["checkout", "-q", branch, "--"])?;
     return Ok(());
+}
+
+/// Whether the file at `path` is gone only because iCloud keeps it in the cloud, leaving `.<name>.icloud` in its place,
+/// so saving it as deleted would delete it on every device
+fn is_evicted(root: &Path, path: &str) -> bool {
+    let full = root.join(path);
+    if full.exists() {
+        return false;
+    }
+    let Some(name) = full.file_name() else {
+        return false;
+    };
+    let mut placeholder = std::ffi::OsString::from(".");
+    placeholder.push(name);
+    placeholder.push(".icloud");
+    return full.with_file_name(placeholder).exists();
 }
 
 #[cfg(test)]

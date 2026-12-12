@@ -1,5 +1,6 @@
 use crate::common::KiokuError;
 use crate::environment::configs::app::{state_dir, APP_NAME};
+use crate::environment::log;
 use crate::environment::system::{self, SidebarSize};
 use crate::modules::device_settings;
 use tauri::webview::NewWindowResponse;
@@ -50,7 +51,9 @@ pub fn show_main(app: &AppHandle) -> tauri::Result<()> {
                 // Off the main thread, which `open` would hold up while the browser starts
                 std::thread::spawn(move || {
                     if let Err(error) = super::menu::open_url(url) {
-                        eprintln!("Couldn't open a link in the browser: {error:?}");
+                        log::note(format_args!(
+                            "Couldn't open a link in the browser: {error:?}"
+                        ));
                     }
                 });
             }
@@ -105,6 +108,15 @@ pub fn window_settings() -> Result<WindowSettings, KiokuError> {
     return Ok(WindowSettings {
         sidebar_size: system::sidebar_size(),
     });
+}
+
+/// Notes an error of the window in Kioku's log, such as one a page's view threw while drawing, see
+/// `environment::log`
+#[tauri::command]
+#[specta::specta]
+pub fn log_window_error(message: String) -> Result<(), KiokuError> {
+    log::note(format_args!("Window: {message}"));
+    return Ok(());
 }
 
 /// The address a new window asks for, when it is the web's, which the browser opens; anything else is dropped

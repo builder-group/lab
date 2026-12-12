@@ -23,7 +23,7 @@ pub use crate::modules::pages::apply::Discarded;
 /// agents' alike. A deleted file comes back as it was deleted, see `trust::bring_back_locked`. `discard_change` keeps
 /// the person's. Acts only while the file is `seen`, the blob id the person reviewed, `None` for no file, else is
 /// refused with `ChangedSinceRead`; what it overwrites is kept for `undo_discard`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn revert_change(
     root_path: String,
@@ -66,7 +66,7 @@ pub struct DiscardedRename {
 /// page is still `seen`: renames it back, pointing the links the rename changed back at it, and puts its text and
 /// each file whose links are then all that changed back to their last version, see `Revert::Rename`. What the page
 /// was is kept for `undo_discard` at `from`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn discard_rename(
     root_path: String,
@@ -136,7 +136,7 @@ pub struct DiscardedAll {
 /// deleted one back as it was deleted. Refused with `ChangedSinceRead`, before anything changes, when a file is no
 /// longer what the review showed. A file a rename already put back is skipped. Each file it changes is kept with its
 /// credits, for `undo_discard_all`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn discard_all(
     root_path: String,
@@ -191,7 +191,7 @@ pub fn discard_all(
 /// Puts back what `discard_all` changed, `files` as it answered them, in the opposite order: each rename done again,
 /// and each file as it was, with its credits, while it is still what the discard left, see `Op::Undiscard`. Refused with
 /// `ChangedSinceRead` at the first file that moved on since, the files before it staying back.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn undo_discard_all(
     root_path: String,
@@ -216,7 +216,7 @@ pub fn undo_discard_all(
 /// outside change is credited to them again. For a rename discarded, `to` is the path it had, and the page is renamed
 /// there again first, see `Op::Undiscard`. For the window's Undo of a Discard; answers what the rename moved, empty
 /// without one.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn undo_discard(
     root_path: String,
@@ -264,7 +264,7 @@ pub struct Brought {
 /// a delete: the person's edits and the changes credited to agents or Outside Kioku, still credited, also a file
 /// never in a version. A file made again meanwhile stays as it is. Answers the files brought back, with how the file
 /// list is now there, so the window doesn't read it all again.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn bring_back(root_path: String, paths: Vec<String>) -> Result<Listed<Brought>, KiokuError> {
     let root = root(&root_path)?;
@@ -283,7 +283,7 @@ pub fn bring_back(root_path: String, paths: Vec<String>) -> Result<Listed<Brough
 /// them, see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file
 /// only the person changed goes back to its last version, like `revert_change`, and like it acts only while the file is
 /// `seen`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn discard_change(
     root_path: String,
@@ -305,7 +305,7 @@ pub struct ChangeParts {
 
 /// Splits a file's change since its last version into parts, each with its id and who made it. An outside change
 /// not credited yet is credited first.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn change_parts(root_path: String, path: String) -> Result<ChangeParts, KiokuError> {
     return Ok(read_parts(&root(&root_path)?, &path)?.parts);
@@ -313,7 +313,7 @@ pub fn change_parts(root_path: String, path: String) -> Result<ChangeParts, Kiok
 
 /// The text of a file on disk, for the review's side of now. As `read_text`, but it also reads a hidden file, such
 /// as `.gitignore`, once git lists it as changed, so its outside edit can be reviewed; `.git/` never is.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn read_change_text(root_path: String, path: String) -> Result<String, KiokuError> {
     let root = root(&root_path)?;
@@ -338,7 +338,7 @@ pub fn read_change_text(root_path: String, path: String) -> Result<String, Kioku
 
 /// Splits the change from `before` to `after` into pieces as `change_parts` does, for diffs nothing acts on, such as
 /// a version against the one before or a view's YAML. Nothing credits them, so every part reads as yours.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn split_texts(before: String, after: String) -> Result<Vec<Piece>, KiokuError> {
     return Ok(parts::split(&before, &after));
@@ -348,7 +348,7 @@ pub fn split_texts(before: String, after: String) -> Result<Vec<Piece>, KiokuErr
 /// them for `seen`. Refused with `ChangedSinceRead` when the file is no longer `seen` or a part isn't in it any
 /// more, so the review reads it again and shows the file as it is. The write is made from `seen` with
 /// `Merge::Never`, since the parts were worked out against what the person saw.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn discard_parts(
     root_path: String,
@@ -532,7 +532,7 @@ impl From<Attribution> for AgentEdit {
 /// checked again under it, since an app or agent write landing meanwhile could look like one, and credited to Outside
 /// Kioku. The credits are read under it, since an agent's write through `kioku mcp` is credited after its file is
 /// recorded and would otherwise show as the person's.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
     let root = root(&root_path)?;
@@ -1506,6 +1506,7 @@ mod tests {
             root.clone(),
             "garden-plan.md".into(),
             "Garden notes".into(),
+            None,
         )
         .unwrap();
         let retitled = (read(&dir, "welcome.md"), read(&dir, "garden-notes.md"));

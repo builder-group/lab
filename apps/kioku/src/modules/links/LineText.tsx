@@ -12,7 +12,7 @@ export const LineText: React.FC<TLineTextProps> = (props) => {
 	const { line, path, linkOpens, className } = props;
 	const pieces = React.useMemo(() => linePieces(line), [line]);
 	return (
-		<span className={cn('kioku-line-text', className)}>
+		<span dir="auto" className={cn('kioku-line-text', className)}>
 			{pieces.map((piece, i) => {
 				// A piece is known by its place alone
 				const key = `${piece.type}:${String(i)}`;

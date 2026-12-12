@@ -80,7 +80,7 @@ pub struct NotionApiOutcome {
 
 /// Whether there is a secret, and whether an import runs or was stopped. Each window asks as it opens, so it never
 /// reads the secret, which macOS would ask the person to allow.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn notion_api_status(root_path: String) -> Result<NotionApiStatus, KiokuError> {
     let root = root(&root_path)?;
@@ -100,7 +100,7 @@ pub fn notion_api_status(root_path: String) -> Result<NotionApiStatus, KiokuErro
 }
 
 /// Keeps the integration's secret in the Keychain. Async, as the Keychain can wait on the person allowing it.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn notion_api_save_secret(secret: String) -> Result<(), KiokuError> {
     return Ok(secret::save(&secret)?);
@@ -108,7 +108,7 @@ pub fn notion_api_save_secret(secret: String) -> Result<(), KiokuError> {
 
 /// Imports everything shared with the integration, resuming a stopped import, and saves it as one version.
 /// Reports how far it is as `import-progress` events.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn notion_api_import(root_path: String) -> Result<NotionApiOutcome, KiokuError> {
     let root = root(&root_path)?;
@@ -179,7 +179,7 @@ pub fn notion_api_stop(root_path: String) -> Result<(), KiokuError> {
 }
 
 /// Forgets a stopped import, so the next one starts over. Async, as removing a big checkpoint takes a while.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn notion_api_start_over(root_path: String) -> Result<(), KiokuError> {
     let root = root(&root_path)?;

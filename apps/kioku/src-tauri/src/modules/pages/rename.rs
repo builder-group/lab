@@ -1004,7 +1004,7 @@ mod tests {
             ],
         );
         let retitle = |path: &str, title: &str| {
-            return retitle_page(root.clone(), path.into(), title.into()).unwrap();
+            return retitle_page(root.clone(), path.into(), title.into(), None).unwrap();
         };
 
         let relocated = retitle("Films/dune.md", "Dune two");
@@ -1230,7 +1230,7 @@ mod tests {
         );
 
         // Its title renames the file and the entry, so it stays last rather than sorting by title
-        retitle_page(root.clone(), made, "Algarve".into()).unwrap();
+        retitle_page(root.clone(), made, "Algarve".into(), None).unwrap();
         assert_eq!(
             read(&dir, "Trips.md"),
             "---\norder:\n  - Lisbon\n  - Porto\n  - algarve\n---\nAll trips\n"
@@ -1467,6 +1467,7 @@ mod tests {
             root.clone(),
             "Pillars/Health.md".into(),
             "Body & Mind".into(),
+            None,
         )
         .unwrap();
         assert_eq!(relocated.path, "Pillars/body-mind.md");
@@ -1492,15 +1493,21 @@ mod tests {
         assert!(outside.is_empty(), "{outside:?}");
 
         // A title whose slug is the page's own name changes only `title:`, and links by name stay
-        let same =
-            retitle_page(root.clone(), relocated.path.clone(), "Body & mind".into()).unwrap();
+        let same = retitle_page(
+            root.clone(),
+            relocated.path.clone(),
+            "Body & mind".into(),
+            None,
+        )
+        .unwrap();
         assert_eq!(same.path, "Pillars/body-mind.md");
         assert!(same.moves.is_empty());
         assert!(read(&dir, "Pillars/body-mind.md").starts_with("---\ntitle: Body & mind\n"));
         assert!(read(&dir, "Journal.md").contains("[[Pillars/body-mind]]"));
 
         // The same title again changes nothing
-        let again = retitle_page(root.clone(), same.answer.path, "Body & mind".into()).unwrap();
+        let again =
+            retitle_page(root.clone(), same.answer.path, "Body & mind".into(), None).unwrap();
         assert!(again.moves.is_empty() && again.rewritten.is_empty());
 
         // A file renamed outside Kioku keeps its name until its title next changes
@@ -1513,9 +1520,41 @@ mod tests {
             root.clone(),
             "Pillars/Wellbeing notes.md".into(),
             "Body & mind".into(),
+            None,
         )
         .unwrap();
         assert_eq!(kept.path, "Pillars/Wellbeing notes.md");
+    }
+
+    #[test]
+    fn a_retitle_that_saw_an_older_title_leaves_a_later_one() {
+        let (dir, root) = workspace();
+        std::fs::write(
+            dir.path().join("lisbon.md"),
+            "---\ntitle: Lisbon\n---\nTrams.\n",
+        )
+        .unwrap();
+        let porto = retitle_page(root.clone(), "lisbon.md".into(), "Porto".into(), None)
+            .unwrap()
+            .answer
+            .path;
+        // An agent gives it another title, keeping its file's name
+        let agents = read(&dir, &porto).replace("title: Porto", "title: Porto and Faro");
+        std::fs::write(dir.path().join(&porto), &agents).unwrap();
+
+        // An undo of the rename, which saw the title it wrote
+        let error = retitle_page(
+            root.clone(),
+            porto.clone(),
+            "Lisbon".into(),
+            Some("Porto".into()),
+        )
+        .unwrap_err();
+
+        assert_eq!(error.kind, ErrorKind::ChangedSinceRead);
+        assert_eq!(read(&dir, &porto), agents);
+        retitle_page(root, porto, "Lisbon".into(), Some("Porto and Faro".into())).unwrap();
+        assert!(read(&dir, "lisbon.md").contains("title: Lisbon"));
     }
 
     #[test]
@@ -1527,7 +1566,7 @@ mod tests {
         std::fs::write(dir.path().join("lisbon/beach.png"), "png").unwrap();
         std::fs::write(dir.path().join("Plans.md"), "Off to [[lisbon]].\n").unwrap();
         make_version(root.clone(), Some("Start".into())).unwrap();
-        retitle_page(root.clone(), "lisbon.md".into(), "Porto".into()).unwrap();
+        retitle_page(root.clone(), "lisbon.md".into(), "Porto".into(), None).unwrap();
         let now = read(&dir, "porto.md");
 
         let restored =
@@ -1641,10 +1680,10 @@ mod tests {
         assert_eq!(read(&dir, "untitled.md"), "---\ntitle: \"\"\n---\n");
         assert_eq!(read(&dir, "untitled-2.md"), "---\ntitle: \"\"\n---\nOne\n");
         // Titled, it takes its slug, and untitled again it takes the first free untitled name
-        let titled = retitle_page(root.clone(), second, "Plan".into()).unwrap();
+        let titled = retitle_page(root.clone(), second, "Plan".into(), None).unwrap();
         assert_eq!(titled.path, "plan.md");
         assert_eq!(read(&dir, "plan.md"), "---\ntitle: Plan\n---\nOne\n");
-        let untitled = retitle_page(root.clone(), titled.answer.path, "".into()).unwrap();
+        let untitled = retitle_page(root.clone(), titled.answer.path, "".into(), None).unwrap();
         assert_eq!(untitled.path, "untitled-2.md");
     }
 
@@ -1676,7 +1715,13 @@ mod tests {
 
         // A second page titled Garden plan makes the link by title name two. Kioku writes links by their full path,
         // which no new title takes over, so it leaves another tool's link by title as written
-        let made = retitle_page(root.clone(), "Allotment.md".into(), "Garden plan".into()).unwrap();
+        let made = retitle_page(
+            root.clone(),
+            "Allotment.md".into(),
+            "Garden plan".into(),
+            None,
+        )
+        .unwrap();
         assert_eq!(made.path, "garden-plan.md");
         assert!(made.rewritten.is_empty());
         assert_eq!(
@@ -1785,7 +1830,7 @@ mod tests {
             }
         );
 
-        let relocated = retitle_page(root.clone(), made, "Books".into()).unwrap();
+        let relocated = retitle_page(root.clone(), made, "Books".into(), None).unwrap();
         assert_eq!(relocated.path, "books");
         assert!(read(&dir, "books/database.yaml").starts_with("title: Books\n"));
         assert!(exists(&dir, "books/_templates/review.md"));
@@ -1814,7 +1859,7 @@ mod tests {
             ],
         );
 
-        let relocated = retitle_page(root.clone(), made.answer.path, "2026".into()).unwrap();
+        let relocated = retitle_page(root.clone(), made.answer.path, "2026".into(), None).unwrap();
 
         // Written plain, `2026` would read as a number; quoted values keep their quotes
         assert_eq!(relocated.path, "2026");

@@ -1,4 +1,5 @@
 import React from 'react';
+import { isComposingKey } from '@/lib';
 
 /**
  * Notion's caption under a media block, edited in place: muted 14px text, "Write a caption…" while empty. It shows
@@ -57,11 +58,14 @@ export const MediaCaption: React.FC<TMediaCaptionProps> = (props) => {
 				}
 			}}
 			onKeyDown={(event) => {
+				if (isComposingKey(event)) {
+					return;
+				}
 				// WebKit's own select all would take the whole page, the editor being the outer editable
 				if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a') {
 					event.preventDefault();
 					window.getSelection()?.selectAllChildren(event.currentTarget);
-				} else if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+				} else if (event.key === 'Enter') {
 					event.preventDefault();
 					event.currentTarget.blur();
 				} else if (event.key === 'Escape') {

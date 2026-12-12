@@ -3,11 +3,13 @@
 //! It runs without the app: reading goes straight to the workspace's files and index, and writes go to its files
 //! through `pages::apply`, the app's own pipeline, credited to the agent's session (see `changes::agent_edits`). The
 //! person sees them in the app's Changes under the agent's avatar, and discards them or lets them become a version.
-//! The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app.
+//! The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app, as it was when the server started or at
+//! its first call, so an agent never acts in a workspace it didn't read.
 
 use crate::common::clock;
 use crate::environment::configs::app;
 use crate::environment::git;
+use crate::environment::log;
 use crate::modules::agents::tools::{
     self, CreateFromTemplateArgs, CreatePageArgs, DeletePageArgs, EditPageArgs, ListPagesArgs,
     MovePageArgs, QueryDatabaseArgs, ReadPageArgs, RenamePageArgs, RenamePropertyArgs, SearchArgs,
@@ -69,6 +71,29 @@ pub fn workspace() -> Result<PathBuf, String> {
     return Ok(path);
 }
 
+/// The workspace a session works in: `fixed` once it is known, whatever the app opens since, with a note for the
+/// agent when the app's workspace is another one now. The first call fixes it.
+fn session_workspace(
+    fixed: &mut Option<PathBuf>,
+    current: Result<PathBuf, String>,
+) -> Result<(PathBuf, Option<String>), String> {
+    let Some(root) = fixed.clone() else {
+        let root = current?;
+        *fixed = Some(root.clone());
+        return Ok((root, None));
+    };
+    let note = match current {
+        Ok(now) if now != root => Some(format!(
+            "Kioku has another workspace open now, {}. This session still works in {}, the workspace it started \
+             in. To work in the other one, the person starts a new session.",
+            now.display(),
+            root.display()
+        )),
+        _ => None,
+    };
+    return Ok((root, note));
+}
+
 /// The agent's name and session: Claude Code's session id when it passes one, else one per process
 fn identify(client: Option<&Implementation>, started: i64) -> Agent {
     let raw = client.map(|c| c.name.clone()).unwrap_or_default();
@@ -101,6 +126,8 @@ fn identify(client: Option<&Implementation>, started: i64) -> Agent {
 pub struct KiokuServer {
     started: i64,
     agent: Arc<Mutex<Option<Agent>>>,
+    /// The workspace, fixed at the start or the first call, see `session_workspace`
+    root: Arc<Mutex<Option<PathBuf>>>,
     /// When the repeats last ran, so a session's calls run them at most once a minute
     repeated: Arc<Mutex<Option<Instant>>>,
     /// Whether this session noted its agent in this Mac's records, see `seen`
@@ -112,7 +139,7 @@ pub struct KiokuServer {
 }
 
 impl KiokuServer {
-    fn new(read_only: Option<&'static str>) -> Self {
+    fn new(read_only: Option<&'static str>, root: Option<PathBuf>) -> Self {
         let started = clock::secs(SystemTime::now());
         let mut tool_router = Self::tool_router();
         if read_only.is_some() {
@@ -126,6 +153,7 @@ impl KiokuServer {
         return Self {
             started,
             agent: Arc::new(Mutex::new(None)),
+            root: Arc::new(Mutex::new(root)),
             repeated: Arc::new(Mutex::new(None)),
             is_noted: Arc::new(Mutex::new(false)),
             read_only,
@@ -151,7 +179,7 @@ impl KiokuServer {
         *repeated = Some(Instant::now());
         let now = chrono::Local::now().naive_local();
         if let Err(e) = repeats::run_repeats(root, now) {
-            eprintln!("Couldn't run the repeats: {e}");
+            log::note(format_args!("Couldn't run the repeats: {e}"));
         }
     }
 
@@ -165,7 +193,7 @@ impl KiokuServer {
         *is_noted = true;
         let now = clock::secs(SystemTime::now());
         if let Err(e) = seen::remember(&app::state_dir(), root, &agent.name, now) {
-            eprintln!("Couldn't note the agent: {e}");
+            log::note(format_args!("Couldn't note the agent: {e}"));
         }
     }
 
@@ -179,21 +207,35 @@ impl KiokuServer {
         let agent = self.agent(context);
         let server = self.clone();
         let blocking = tokio::task::spawn_blocking(move || {
-            let root = workspace()?;
+            let (root, note) = {
+                let mut fixed = server.root.lock().unwrap_or_else(|e| e.into_inner());
+                session_workspace(&mut fixed, workspace())?
+            };
             if server.read_only.is_none() {
                 server.run_repeats(&root);
             }
             let result = work(&root, &agent);
             // After the work, so noting the agent never holds up its edit
             server.note_agent(&root, &agent);
-            return result;
+            return Ok((result, note));
         });
-        let result = blocking
-            .await
-            .unwrap_or_else(|e| Err(format!("Kioku failed on this call: {e}")));
+        let (result, note) = match blocking.await {
+            Ok(Ok(answered)) => answered,
+            Ok(Err(message)) => (Err(message), None),
+            Err(e) => (Err(format!("Kioku failed on this call: {e}")), None),
+        };
+        let note = note.map(ContentBlock::text);
         return match result {
-            Ok(text) => CallToolResult::success(vec![ContentBlock::text(text)]),
-            Err(message) => CallToolResult::error(vec![ContentBlock::text(message)]),
+            Ok(text) => CallToolResult::success(
+                std::iter::once(ContentBlock::text(text))
+                    .chain(note)
+                    .collect(),
+            ),
+            Err(message) => CallToolResult::error(
+                std::iter::once(ContentBlock::text(message))
+                    .chain(note)
+                    .collect(),
+            ),
         };
     }
 }
@@ -430,9 +472,10 @@ impl ServerHandler for KiokuServer {
 /// Serves MCP on stdin and stdout until stdin closes, offering only the tools that read when `is_read_only`, or when
 /// a newer Kioku saved the workspace. See `cli::mcp` for its arguments.
 pub fn serve(is_read_only: bool) -> Result<(), String> {
+    let root = workspace().ok();
     let read_only = if is_read_only {
         Some(READ_ONLY)
-    } else if workspace().is_ok_and(|root| version::is_newer(&root)) {
+    } else if root.as_deref().is_some_and(version::is_newer) {
         Some(NEWER)
     } else {
         None
@@ -442,7 +485,7 @@ pub fn serve(is_read_only: bool) -> Result<(), String> {
         .build()
         .map_err(|e| e.to_string())?;
     return runtime.block_on(async {
-        let service = KiokuServer::new(read_only)
+        let service = KiokuServer::new(read_only, root)
             .serve(rmcp::transport::stdio())
             .await
             .map_err(|e| e.to_string())?;
@@ -456,6 +499,26 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_session_stays_in_its_workspace_when_the_app_opens_another() {
+        let work = PathBuf::from("/notes/Work");
+        let personal = PathBuf::from("/notes/Personal");
+        let mut fixed = None;
+        assert!(session_workspace(&mut fixed, Err("No Kioku workspace yet.".into())).is_err());
+        assert_eq!(
+            session_workspace(&mut fixed, Ok(work.clone())).unwrap(),
+            (work.clone(), None)
+        );
+        let (root, note) = session_workspace(&mut fixed, Ok(personal)).unwrap();
+        assert_eq!(root, work);
+        assert!(note.unwrap().contains("/notes/Personal"));
+        // A workspace the app can't name now changes nothing
+        assert_eq!(
+            session_workspace(&mut fixed, Err("gone".into())).unwrap(),
+            (work, None)
+        );
+    }
+
+    #[test]
     fn identifies_claude_code_by_its_session() {
         let client = Implementation::new("claude-code", "2.1");
         let agent = identify(Some(&client), 7);
@@ -465,7 +528,7 @@ mod tests {
 
     #[test]
     fn every_tool_says_whether_it_writes_and_read_only_offers_only_the_readers() {
-        let tools = KiokuServer::new(None).tool_router.list_all();
+        let tools = KiokuServer::new(None, None).tool_router.list_all();
         let writes: Vec<&str> = tools
             .iter()
             .filter(|t| t.annotations.as_ref().unwrap().read_only_hint == Some(false))
@@ -492,7 +555,7 @@ mod tests {
         assert_eq!(destructive("delete_page"), Some(true));
         assert_eq!(destructive("rename_property"), Some(true));
 
-        let server = KiokuServer::new(Some(READ_ONLY));
+        let server = KiokuServer::new(Some(READ_ONLY), None);
         let offered: Vec<String> = server
             .tool_router
             .list_all()

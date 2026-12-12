@@ -73,7 +73,7 @@ pub struct Restored {
 /// The pages and databases that are gone, newest first: deletions not in a version yet, then those in versions
 /// whose page or database wasn't added again since, at most the newest thousand. Leaves out what is there now and
 /// what Delete forever took off on this device.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn trash_items(root_path: String) -> Result<Vec<TrashItem>, KiokuError> {
     let root = root(&root_path)?;
@@ -147,7 +147,7 @@ pub fn trash_items(root_path: String) -> Result<Vec<TrashItem>, KiokuError> {
 /// in is gone, it comes back at the top level under a free name, as Notion puts a page whose parent is gone among
 /// the private pages. Every file comes back byte for byte under its own name, or none does: a file made at one of
 /// the paths meanwhile refuses the restore with `createdMeanwhile`. Answers with how the file list is now there.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn restore_from_trash(
     root_path: String,
@@ -215,7 +215,7 @@ pub fn restore_from_trash(
 /// the review still read them; a deletion not in a version yet stays in Changes until the next version. Files no
 /// version has are let go of for good: the trust record and agents' credits drop them, so Changes and Undo no longer
 /// bring them back.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn delete_forever(
     root_path: String,

@@ -13,7 +13,7 @@ import {
 	tryOrTell,
 	type TSearchListItem
 } from '@/components';
-import { cn, rankMatch } from '@/lib';
+import { cn, isComposingKey, rankMatch } from '@/lib';
 import { PLACE_ICONS } from '@/ui';
 import type { TLine, TLineEdit } from '../../editor';
 import { TypedLine } from '../../links';
@@ -355,6 +355,9 @@ const TextEditor: React.FC<{
 		'onBlur': commit,
 		'onKeyDown': (e: React.KeyboardEvent) => {
 			e.stopPropagation();
+			if (isComposingKey(e)) {
+				return;
+			}
 			// Tab goes on to the next cell from a cell's box, and on a page to the next field
 			if (e.key === 'Enter' || e.key === 'Escape' || (isWrapping && e.key === 'Tab')) {
 				e.preventDefault();

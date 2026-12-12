@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { Schema } from 'prosemirror-model';
+import { Schema, type Node } from 'prosemirror-model';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -66,5 +66,37 @@ describe('codeHighlight function', () => {
 		await vi.waitFor(() => expect(coloredRuns(view)).toBe(1));
 		expect(view.state.doc.child(0).type.name).toBe('code_block');
 		expect(tokenize).toHaveBeenCalledTimes(1);
+	});
+
+	it('should read only the blocks a key changed, not the whole page', async () => {
+		// Prepare: a long page of code blocks under a paragraph
+		const read = vi.fn((node: Node) =>
+			node.type.name === 'code_block' ? { code: node.textContent, language: 'ts', offset: 1 } : null
+		);
+		const blocks = Array.from({ length: 50 }, (_, i) =>
+			schema.node('code_block', null, schema.text(`const a${i} = 1;`))
+		);
+		const doc = schema.node('doc', null, [
+			schema.node('paragraph', null, schema.text('Intro')),
+			...blocks
+		]);
+		const view = new EditorView(document.createElement('div'), {
+			state: EditorState.create({
+				doc,
+				plugins: [codeHighlight({ read }, async () => [[0, 5, '--shiki-light:#A82D39']])]
+			})
+		});
+		views.push(view);
+		await vi.waitFor(() => expect(coloredRuns(view)).toBe(50));
+		read.mockClear();
+
+		// Act: a key in the paragraph and one in the last block
+		view.dispatch(view.state.tr.insertText('!', 2));
+		const last = view.state.doc.content.size - 2;
+		view.dispatch(view.state.tr.insertText(' ', last));
+
+		// Assert
+		expect(read.mock.calls.length).toBeLessThan(5);
+		await vi.waitFor(() => expect(coloredRuns(view)).toBe(50));
 	});
 });

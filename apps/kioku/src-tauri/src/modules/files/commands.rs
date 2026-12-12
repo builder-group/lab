@@ -5,7 +5,7 @@ use crate::environment::workspace::root;
 use crate::modules::files;
 
 /// A file's text. `NotFound` when there is no file at `path`, and `Invalid` for a hidden one.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn read_text(root_path: String, path: String) -> Result<String, KiokuError> {
     let root = root(&root_path)?;
@@ -18,14 +18,14 @@ pub fn read_text(root_path: String, path: String) -> Result<String, KiokuError> 
 
 /// The workspace path of the file the page or database whose file is `page` links as `src`, such as an image, `None`
 /// for a web link or a path outside the workspace; see `kioku_format::media::resolve`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn media_path(page: String, src: String) -> Result<Option<String>, KiokuError> {
     return Ok(kioku_format::media::resolve(&page, &src));
 }
 
 /// The size of a file of the workspace in bytes, as a file block shows it. `NotFound` when there is none.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn file_size(root_path: String, path: String) -> Result<u64, KiokuError> {
     let root = root(&root_path)?;

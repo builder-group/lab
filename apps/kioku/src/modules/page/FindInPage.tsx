@@ -8,7 +8,7 @@ import {
 	XIcon
 } from '@/components';
 import { useWhileShown } from '@/hooks';
-import { focusInPlace } from '@/lib';
+import { focusInPlace, isComposingKey } from '@/lib';
 import { findRanges } from './find-ranges';
 
 /**
@@ -117,7 +117,10 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 					scrollToRange(found[0]);
 				}}
 				onKeyDown={(e) => {
-					if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+					if (isComposingKey(e)) {
+						return;
+					}
+					if (e.key === 'Enter') {
 						e.preventDefault();
 						step(e.shiftKey ? -1 : 1);
 					} else if (e.key === 'Escape') {

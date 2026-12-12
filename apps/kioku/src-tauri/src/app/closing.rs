@@ -11,6 +11,7 @@
 //! The app menu's Quit is Kioku's own item: macOS's standard one ends the app without asking the window.
 
 use crate::common::KiokuError;
+use crate::environment::log;
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Condvar, Mutex};
@@ -95,7 +96,9 @@ impl Ending {
                 let _ = done.send(());
             });
             if flushed.recv_timeout(timeout).is_err() {
-                eprintln!("Kioku's last writes didn't end in time, ending anyway");
+                log::note(format_args!(
+                    "Kioku's last writes didn't end in time, ending anyway"
+                ));
             }
             let mut waiting = self.0.lock().unwrap_or_else(|e| e.into_inner());
             let ends = waiting.take().unwrap_or_default();
@@ -119,7 +122,9 @@ fn flush_then(windows: Vec<WebviewWindow>, end: impl FnOnce() + Send + 'static) 
             })
             .collect();
         if !wait(&asked, FLUSH_TIMEOUT) {
-            eprintln!("A window didn't write its pages in time, closing anyway");
+            log::note(format_args!(
+                "A window didn't write its pages in time, closing anyway"
+            ));
         }
         save_version();
     };

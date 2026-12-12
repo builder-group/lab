@@ -6,6 +6,7 @@
 //! (`bridge.rs`). `cargo test export_bindings` writes the bindings and fails when they were stale.
 
 use crate::app::{closing, menu, window};
+use crate::common::error::KiokuError;
 use crate::modules::files::watcher::VersionsChanged;
 use crate::modules::files::FilesChanged;
 use crate::modules::import::ImportProgress;
@@ -15,6 +16,9 @@ use crate::modules::{
     agents, changes, database, device_settings, files, history, import, index, link_previews,
     markdown, pages, sync, templates, trash, workspace,
 };
+use std::panic::AssertUnwindSafe;
+use std::sync::Arc;
+use tauri::ipc::Invoke;
 use tauri_specta::collect_events;
 
 macro_rules! commands {
@@ -163,13 +167,62 @@ commands![
     closing::closing_flushed,
     menu::reveal_in_finder,
     menu::reveal_workspace,
+    menu::reveal_logs,
     menu::open_file,
     menu::open_url,
     menu::set_menu_state,
     window::window_settings,
+    window::log_window_error,
     device_settings::commands::device_settings,
     device_settings::commands::set_device_setting,
 ];
+
+/// The commands that run on the main thread, in the order the window calls them, such as `version_on_close`. Every
+/// other runs on a thread of its own, so a slow one never holds up the window or another call.
+const IN_ORDER: [&str; 8] = [
+    "window_settings",
+    "closing_flushed",
+    "device_settings",
+    "set_device_setting",
+    "launch_workspace",
+    "version_on_close",
+    "video_player_origin",
+    "notion_api_stop",
+];
+
+/// The table's handler, or another one, such as for commands with a raw body
+pub type Handler = Arc<dyn Fn(Invoke) -> bool + Send + Sync>;
+
+/// Answers `invoke` through `handler`, on the main thread for a command in `IN_ORDER` and on one of its own for
+/// every other. A command that panics, a bug, answers the window with an error rather than leaving its call waiting
+/// for good.
+pub fn answer(handler: Handler, invoke: Invoke) -> bool {
+    if IN_ORDER.contains(&invoke.message.command()) {
+        return guarded(&*handler, invoke);
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let resolver = invoke.resolver.clone();
+        let command = invoke.message.command().to_string();
+        if !guarded(&*handler, invoke) {
+            resolver.reject(KiokuError::invalid(format!("No command {command}")));
+        }
+    });
+    return true;
+}
+
+/// Runs `handler` on `invoke`, rejecting the call when the command panics
+fn guarded(handler: &(dyn Fn(Invoke) -> bool + Send + Sync), invoke: Invoke) -> bool {
+    let resolver = invoke.resolver.clone();
+    return catch_bug(|| handler(invoke), || resolver.reject(KiokuError::bug()));
+}
+
+/// `run`'s answer, or after `on_bug` `true` when it panics
+fn catch_bug(run: impl FnOnce() -> bool, on_bug: impl FnOnce()) -> bool {
+    return std::panic::catch_unwind(AssertUnwindSafe(run)).unwrap_or_else(|_| {
+        on_bug();
+        return true;
+    });
+}
 
 /// The commands and events, for the Tauri handler and the bindings
 pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
@@ -231,6 +284,25 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
 mod tests {
     use specta_typescript::Typescript;
     use std::path::Path;
+
+    #[test]
+    fn a_command_that_panics_is_answered() {
+        let mut answered = false;
+        assert!(super::catch_bug(|| panic!("a bug"), || answered = true));
+        assert!(answered);
+        assert!(!super::catch_bug(|| false, || unreachable!()));
+    }
+
+    #[test]
+    fn every_command_run_in_order_is_one() {
+        let names: Vec<String> = super::routes()
+            .iter()
+            .map(|r| r.name().to_string())
+            .collect();
+        for name in super::IN_ORDER {
+            assert!(names.iter().any(|n| n == name), "{name}");
+        }
+    }
 
     /// Written beside and compared first, so the file is touched only when it changes: Vite reloads every window
     /// that imports it, which made e2e tests running beside `cargo test` fail at random

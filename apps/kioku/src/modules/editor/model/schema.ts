@@ -122,7 +122,8 @@ export const schema = new Schema({
 		line: {
 			content: 'inline*',
 			attrs: { span: { default: null }, rev: { default: -1 }, key: { default: 0 } },
-			toDOM: () => ['div', { class: 'kk-line' }, 0]
+			// Each line reads in the direction of its first strong letter, so a Hebrew or Arabic line is right to left
+			toDOM: () => ['div', { class: 'kk-line', dir: 'auto' }, 0]
 		},
 		code_text: {
 			content: 'text*',
@@ -163,7 +164,7 @@ export const schema = new Schema({
 			content: 'inline*',
 			isolating: true,
 			attrs: { span: { default: null }, rev: { default: -1 }, key: { default: 0 } },
-			toDOM: () => ['td', 0]
+			toDOM: () => ['td', { dir: 'auto' }, 0]
 		},
 		text: { group: 'inline' },
 		hard_break: {

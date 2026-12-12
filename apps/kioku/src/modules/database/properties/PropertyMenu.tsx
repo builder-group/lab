@@ -51,7 +51,7 @@ import {
 	type PropertyVisibility,
 	type Setting
 } from '@/environment';
-import { cn } from '@/lib';
+import { cn, isComposingKey } from '@/lib';
 import { PageIcon, useWorkspace } from '../../workspace';
 import { CarriedName } from '../CarriedName';
 import {
@@ -445,7 +445,7 @@ const PropertyMenu: React.FC<
 						onBlur={(e) => void rename(e.currentTarget.value)}
 						onKeyDown={(e) => {
 							// Escape closes the menu keeping the typed name, as Enter does
-							if (e.key === 'Enter' || e.key === 'Escape') {
+							if ((e.key === 'Enter' || e.key === 'Escape') && !isComposingKey(e)) {
 								e.currentTarget.blur();
 							}
 						}}
@@ -792,7 +792,7 @@ const PropertySettings: React.FC<{
 					aria-label="Formula"
 					onBlur={(e) => set({ formula: e.currentTarget.value })}
 					onKeyDown={(e) => {
-						if (e.key === 'Enter' || e.key === 'Escape') {
+						if ((e.key === 'Enter' || e.key === 'Escape') && !isComposingKey(e)) {
 							e.currentTarget.blur();
 						}
 					}}
@@ -1040,7 +1040,7 @@ const OptionsEditor: React.FC<{
 					onChange={(e) => setDraft(e.target.value)}
 					onBlur={add}
 					onKeyDown={(e) => {
-						if (e.key === 'Enter') {
+						if (e.key === 'Enter' && !isComposingKey(e)) {
 							add();
 						}
 					}}
@@ -1210,7 +1210,7 @@ const OptionMenu: React.FC<TOptionMenuProps> = (props) => {
 					aria-label="Option name"
 					onBlur={(e) => void rename(e.currentTarget.value)}
 					onKeyDown={(e) => {
-						if (e.key === 'Enter' || e.key === 'Escape') {
+						if ((e.key === 'Enter' || e.key === 'Escape') && !isComposingKey(e)) {
 							e.currentTarget.blur();
 						}
 					}}

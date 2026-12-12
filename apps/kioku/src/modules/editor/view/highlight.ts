@@ -1,6 +1,7 @@
 import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
+import { changedRanges } from '../ops/changed-ranges';
 
 /**
  * Syntax colors for code blocks, from Shiki in a worker. A block shows as plain text first and takes its colors
@@ -13,12 +14,12 @@ export function codeHighlight(
 	tokenize: (code: string, language: string) => Promise<TTokenSpan[]> = tokenizeInWorker
 ): Plugin {
 	const read = typeof target === 'string' ? nodeTarget(target) : target.read;
-	return new Plugin<DecorationSet>({
+	return new Plugin<THighlightState>({
 		key: HIGHLIGHT_KEY,
 		state: {
-			init: () => DecorationSet.empty,
-			apply: (tr, decorations) => {
-				let next = decorations.map(tr.mapping, tr.doc);
+			init: () => ({ decorations: DecorationSet.empty, changes: [], serial: 0 }),
+			apply: (tr, state) => {
+				let next = state.decorations.map(tr.mapping, tr.doc);
 				const results = tr.getMeta(HIGHLIGHT_KEY) as THighlightResult[] | undefined;
 				for (const result of results ?? []) {
 					const to = result.pos + result.node.nodeSize;
@@ -30,11 +31,25 @@ export function codeHighlight(
 						)
 					);
 				}
-				return next;
+				if (!tr.docChanged) {
+					return { ...state, decorations: next };
+				}
+				const serial = state.serial + 1;
+				const changes = state.changes
+					.filter((change) => change.serial > serial - KEPT_CHANGES)
+					.map((change) => ({
+						serial: change.serial,
+						from: tr.mapping.map(change.from, -1),
+						to: tr.mapping.map(change.to, 1)
+					}));
+				for (const [from, to] of changedRanges([tr])) {
+					changes.push({ serial, from, to });
+				}
+				return { decorations: next, changes, serial };
 			}
 		},
 		props: {
-			decorations: (state) => HIGHLIGHT_KEY.getState(state)
+			decorations: (state) => HIGHLIGHT_KEY.getState(state)?.decorations
 		},
 		view: (view) => new HighlightView(view, read, tokenize)
 	});
@@ -67,7 +82,21 @@ export interface THighlightResponse {
 /** A colored run of a block's text: its start and end offsets and its inline style */
 export type TTokenSpan = [start: number, end: number, style: string];
 
-const HIGHLIGHT_KEY = new PluginKey<DecorationSet>('kioku-code-highlight');
+const HIGHLIGHT_KEY = new PluginKey<THighlightState>('kioku-code-highlight');
+
+/**
+ * The colors shown, and what the last transactions changed, by their serial, so the view reads only the blocks a
+ * key changed rather than the whole page
+ */
+interface THighlightState {
+	decorations: DecorationSet;
+	changes: { serial: number; from: number; to: number }[];
+	serial: number;
+}
+
+// How many transactions' changes are kept for the view, which reads them after each update, so it falls behind only
+// when many apply at once; then it reads the whole page
+const KEPT_CHANGES = 20;
 
 // How many blocks' colors are kept by their text
 const KNOWN_CODES = 2000;
@@ -94,18 +123,39 @@ class HighlightView {
 	private arrived: { node: Node; offset: number; spans: TTokenSpan[] }[] = [];
 	private flushTimer: number | null = null;
 	private isDestroyed = false;
+	// The serial of the changes read so far, see `THighlightState`
+	private scanned: number;
 
 	constructor(
 		private readonly view: EditorView,
 		private readonly read: THighlightTarget['read'],
 		private readonly tokenize: (code: string, language: string) => Promise<TTokenSpan[]>
 	) {
+		this.scanned = HIGHLIGHT_KEY.getState(view.state)?.serial ?? 0;
 		this.scan(view.state.doc);
 	}
 
-	update(view: EditorView, previous: { doc: Node }): void {
-		if (view.state.doc !== previous.doc) {
+	update(view: EditorView): void {
+		const state = HIGHLIGHT_KEY.getState(view.state);
+		if (state == null || state.serial === this.scanned) {
+			return;
+		}
+		// Fell behind, or a new state whose serials started again
+		const isBehind = state.serial < this.scanned || state.serial - this.scanned > KEPT_CHANGES;
+		const since = state.changes.filter((change) => change.serial > this.scanned);
+		this.scanned = state.serial;
+		if (isBehind) {
 			this.scan(view.state.doc);
+			return;
+		}
+		const doc = view.state.doc;
+		const shown = state.decorations;
+		for (const { from, to } of since) {
+			doc.nodesBetween(
+				Math.min(from, doc.content.size),
+				Math.min(to, doc.content.size),
+				(node, pos) => this.visit(node, pos, shown)
+			);
 		}
 	}
 
@@ -117,44 +167,47 @@ class HighlightView {
 	}
 
 	private scan(doc: Node): void {
-		const shown = HIGHLIGHT_KEY.getState(this.view.state);
-		doc.descendants((node, pos) => {
-			const code = this.read(node);
-			if (code == null) {
-				return !node.isTextblock;
+		const shown = HIGHLIGHT_KEY.getState(this.view.state)?.decorations;
+		doc.descendants((node, pos) => this.visit(node, pos, shown));
+	}
+
+	/** Asks for the colors of `node` at `pos` if it is code that changed; answers whether to look inside it */
+	private visit(node: Node, pos: number, shown: DecorationSet | undefined): boolean {
+		const code = this.read(node);
+		if (code == null) {
+			return !node.isTextblock;
+		}
+		const known = this.answers.get(node);
+		if (known != null) {
+			const isPlain = !shown?.find(pos + 1, pos + node.nodeSize - 1).length;
+			if (known.length > 0 && isPlain) {
+				this.apply(node, code.offset, known);
 			}
-			const known = this.answers.get(node);
-			if (known != null) {
+		} else if (!this.asked.has(node)) {
+			this.asked.add(node);
+			const key = `${code.language}\n${code.code}`;
+			const same = this.byCode.get(key);
+			if (same != null) {
+				this.answers.set(node, same);
 				const isPlain = !shown?.find(pos + 1, pos + node.nodeSize - 1).length;
-				if (known.length > 0 && isPlain) {
-					this.apply(node, code.offset, known);
+				if (same.length > 0 && isPlain) {
+					this.apply(node, code.offset, same);
 				}
-			} else if (!this.asked.has(node)) {
-				this.asked.add(node);
-				const key = `${code.language}\n${code.code}`;
-				const same = this.byCode.get(key);
-				if (same != null) {
-					this.answers.set(node, same);
-					const isPlain = !shown?.find(pos + 1, pos + node.nodeSize - 1).length;
-					if (same.length > 0 && isPlain) {
-						this.apply(node, code.offset, same);
-					}
-					return false;
-				}
-				void this.tokenize(code.code, code.language).then((spans) => {
-					this.answers.set(node, spans);
-					this.byCode.set(key, spans);
-					if (this.byCode.size > KNOWN_CODES) {
-						const oldest = this.byCode.keys().next().value;
-						if (oldest != null) {
-							this.byCode.delete(oldest);
-						}
-					}
-					this.apply(node, code.offset, spans);
-				});
+				return false;
 			}
-			return false;
-		});
+			void this.tokenize(code.code, code.language).then((spans) => {
+				this.answers.set(node, spans);
+				this.byCode.set(key, spans);
+				if (this.byCode.size > KNOWN_CODES) {
+					const oldest = this.byCode.keys().next().value;
+					if (oldest != null) {
+						this.byCode.delete(oldest);
+					}
+				}
+				this.apply(node, code.offset, spans);
+			});
+		}
+		return false;
 	}
 
 	// Blocks answered together, such as on opening a page, apply in one transaction

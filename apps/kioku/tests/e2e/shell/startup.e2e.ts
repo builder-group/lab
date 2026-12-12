@@ -98,4 +98,23 @@ test.describe('startup', () => {
 		await expect(alert).toContainText("Couldn't open “Notes”");
 		await expect(alert.getByRole('button', { name: 'Choose another folder' })).toBeVisible();
 	});
+
+	test('should note an error no code caught in Kioku’s log', async ({ browser, baseURL }) => {
+		// A window of its own, since every test's window fails on an error no code caught
+		const page = await browser.newPage();
+		try {
+			await page.goto(new URL('/', baseURL).toString());
+			await expect(sidebar(page).getByRole('button', { name: 'Open folder…' })).toBeVisible();
+			const marker = `Nobody caught this ${Date.now()}`;
+			await page.evaluate((marker) => {
+				void Promise.reject(new Error(marker));
+			}, marker);
+			// The bridge's log, under the run's KIOKU_STATE_DIR, see playwright.config.ts
+			// eslint-disable-next-line turbo/no-undeclared-env-vars
+			const log = path.join(process.env['KIOKU_E2E_STATE_DIR'] ?? '', 'logs', 'kioku.log');
+			await expect.poll(() => fs.readFile(log, 'utf8').catch(() => '')).toContain(marker);
+		} finally {
+			await page.close();
+		}
+	});
 });

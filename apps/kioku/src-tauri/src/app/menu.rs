@@ -8,6 +8,7 @@
 
 use crate::common::KiokuError;
 use crate::environment::configs::app::APP_NAME;
+use crate::environment::log;
 use crate::environment::workspace;
 use crate::modules::files;
 use serde::{Deserialize, Serialize};
@@ -189,7 +190,7 @@ fn toggle_label(id: &str, state: &MenuState) -> Option<&'static str> {
 
 /// Words View's toggles by what the window shows and turns Find on where a page can find, as the window reports it
 /// whenever one of those changes. Nothing outside the app, such as in the dev bridge, which has no menu.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn set_menu_state(state: MenuState) -> Result<(), KiokuError> {
     let Some(items) = CHANGING_ITEMS.get() else {
@@ -240,6 +241,7 @@ pub fn shortcuts() -> Vec<MenuShortcut> {
 
 const CLOSE_WINDOW: &str = "close_window";
 const QUIT: &str = "quit";
+const REVEAL_LOGS: &str = "reveal_logs";
 
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let item = |id: &str| -> tauri::Result<MenuItem<Wry>> {
@@ -338,6 +340,13 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     window_menu.set_as_windows_menu_for_nsapp()?;
     let help_menu = SubmenuBuilder::new(app, "Help")
         .item(&menu_only("show_shortcuts")?)
+        .item(&MenuItem::with_id(
+            app,
+            REVEAL_LOGS,
+            "Reveal Logs",
+            true,
+            None::<&str>,
+        )?)
         .build()?;
     // Lets macOS add its search of the menus to it
     #[cfg(target_os = "macos")]
@@ -371,6 +380,12 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
         crate::app::closing::quit(app);
         return;
     }
+    if id == REVEAL_LOGS {
+        if let Err(error) = reveal_logs() {
+            log::note(format_args!("Couldn't reveal the logs: {error}"));
+        }
+        return;
+    }
     if id == CLOSE_WINDOW {
         let focused = app
             .webview_windows()
@@ -398,7 +413,7 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
 
 /// Shows a file or folder of a workspace selected in a Finder window, `""` for the workspace's folder. Nothing
 /// outside the workspace is shown.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn reveal_in_finder(root_path: String, path: String) -> Result<(), KiokuError> {
     let root = workspace::root(&root_path)?;
@@ -410,9 +425,21 @@ pub fn reveal_in_finder(root_path: String, path: String) -> Result<(), KiokuErro
     return reveal(&path);
 }
 
+/// Shows Kioku's log selected in a Finder window, for a person to attach to a report, see `environment::log`
+#[tauri::command]
+#[specta::specta]
+pub fn reveal_logs() -> Result<(), KiokuError> {
+    let file = log::file();
+    // A log that has nothing in it yet starts now, so there is a file to show
+    if !file.exists() {
+        log::note(format_args!("Kioku {}", env!("CARGO_PKG_VERSION")));
+    }
+    return reveal(&file);
+}
+
 /// Shows the folder of a workspace this device remembers selected in a Finder window, open or not, as Home's Reveal
 /// in Finder does. Only a full path counts.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn reveal_workspace(folder: String) -> Result<(), KiokuError> {
     if !std::path::Path::new(&folder).is_absolute() {
@@ -444,7 +471,7 @@ fn reveal(path: &std::path::Path) -> Result<(), KiokuError> {
 /// Opens a file of a workspace in its default app, as a click on a file block does, such as a PDF in Preview. A file
 /// that would run as a program when opened, such as a script or an app, is refused: a workspace's files may come from
 /// a backup or an agent, so Kioku only shows those in Finder.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn open_file(root_path: String, path: String) -> Result<(), KiokuError> {
     let root = workspace::root(&root_path)?;
@@ -509,7 +536,7 @@ fn runs_when_opened(path: &str) -> bool {
 }
 
 /// Opens a web link with the system's default app: a link in a page's text, or a url, email or phone property's
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn open_url(url: String) -> Result<(), KiokuError> {
     return open_with(&url, |url| {

@@ -3,6 +3,7 @@ import { closeHistory } from 'prosemirror-history';
 import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { AtSignIcon, Link2Icon, type TIcon } from '@/components';
+import { isComposingKey } from '@/lib';
 import { PLACED } from '../model/page-source';
 import { markType, schema } from '../model/schema';
 import { blockAround, newBlock } from '../ops/blocks';
@@ -132,7 +133,7 @@ export class PasteMenuCx {
 				handleDOMEvents: {
 					keydown: (view, event) => {
 						const anchor = menuOf(view.state);
-						if (anchor == null || event.isComposing) {
+						if (anchor == null || isComposingKey(event, view)) {
 							return false;
 						}
 						const count = this.rows(anchor.url).length;

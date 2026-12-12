@@ -4,7 +4,7 @@ use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use crate::modules::index::{self, SearchHit};
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn search(root_path: String, text: String, limit: u32) -> Result<Vec<SearchHit>, KiokuError> {
     let root = root(&root_path)?;
@@ -14,7 +14,7 @@ pub fn search(root_path: String, text: String, limit: u32) -> Result<Vec<SearchH
 }
 
 /// Pages and databases by when they were last edited, the latest first, see `index::by_edit`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn pages_by_edit(root_path: String) -> Result<Vec<String>, KiokuError> {
     let root = root(&root_path)?;

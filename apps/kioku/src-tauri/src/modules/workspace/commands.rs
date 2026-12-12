@@ -18,7 +18,7 @@ static SHOWN: Mutex<Option<PathBuf>> = Mutex::new(None);
 /// Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp`. An empty folder starts
 /// as `start` says, the sample without it. The workspace the window showed before is no longer followed by its
 /// watcher, so its index checks stamps again, as `kioku mcp`'s does.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn open_workspace(
     path: String,
@@ -41,7 +41,7 @@ pub fn open_workspace(
 
 /// How many pages the workspace has of its own, beside the example's, which an import from Notion warns about, see
 /// `set_up::own_pages`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn own_page_count(root_path: String) -> Result<usize, KiokuError> {
     return workspace::set_up::own_pages(&crate::environment::workspace::root(&root_path)?);
@@ -64,7 +64,7 @@ pub fn launch_workspace() -> Result<Option<String>, KiokuError> {
 
 /// Whether `path` is a folder there is, for a workspace remembered from before, which may have been moved or deleted.
 /// Only a full path counts, so a word such as `serve` is never taken for a folder.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn folder_exists(path: String) -> Result<bool, KiokuError> {
     let path = std::path::Path::new(&path);
@@ -74,7 +74,7 @@ pub fn folder_exists(path: String) -> Result<bool, KiokuError> {
 /// Where Home's tour is: a folder of the app's own beside its records on this device (`app::state_dir`), so
 /// taking the tour asks nothing, as a sample shouldn't, and taking it again opens the same one. Opening it with the
 /// sample start sets it up the first time.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn tour_folder() -> Result<String, KiokuError> {
     let folder = app::state_dir().join(TOUR_FOLDER);
@@ -87,7 +87,7 @@ pub const TOUR_FOLDER: &str = "Kioku Tour";
 /// What Home shows of the workspace in `folder`, which needn't be open but must be one this device opened (see
 /// `remembered`): its name, when it was last edited, and the cards of `pages` that are there, titles in words for
 /// `today`, `YYYY-MM-DD`. See `workspace::glimpse`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn workspace_glimpse(
     folder: String,

@@ -1,6 +1,7 @@
 use crate::environment;
 use crate::modules::workspace::media;
 use crate::modules::{files, link_previews, pages};
+use std::sync::Arc;
 use tauri::{Emitter, Manager};
 
 // Note: the HTTP bridge is for development and tests, so release builds leave it out
@@ -15,17 +16,17 @@ pub mod window;
 
 pub fn run() {
     let commands = commands::builder();
-    let typed = commands.invoke_handler();
+    let typed: commands::Handler = Arc::new(commands.invoke_handler());
     // Commands with a raw body, outside the typed bindings, see `pages::commands::add_file_bytes`
-    let raw: Box<dyn Fn(tauri::ipc::Invoke) -> bool + Send + Sync> =
-        Box::new(tauri::generate_handler![pages::commands::add_file_bytes]);
+    let raw: commands::Handler =
+        Arc::new(tauri::generate_handler![pages::commands::add_file_bytes]);
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .menu(menu::build)
         .on_menu_event(menu::handle_event)
         .invoke_handler(move |invoke| match invoke.message.command() {
-            "add_file_bytes" => raw(invoke),
-            _ => typed(invoke),
+            "add_file_bytes" => commands::answer(raw.clone(), invoke),
+            _ => commands::answer(typed.clone(), invoke),
         })
         // Media in pages, read off the main thread
         .register_asynchronous_uri_scheme_protocol("kioku-file", |ctx, request, responder| {
