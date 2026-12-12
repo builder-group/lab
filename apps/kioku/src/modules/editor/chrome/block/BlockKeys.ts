@@ -91,7 +91,7 @@ export class BlockKeys {
 			return true;
 		}
 		if (selected != null && isKeys(event, BLOCK_KEYS.moveTo.keys, isMac())) {
-			this.menu.open(selected, this.gutter.anchorOf(selected), true);
+			this.menu.open(selected, this.gutter.anchorOf(selected), { isMoving: true });
 			return true;
 		}
 		const shift = isKeys(event, BLOCK_KEYS.up.keys, isMac())

@@ -309,6 +309,11 @@ export interface TBlockAction {
 	keys?: string;
 	/** Space and ⌘Enter run it on the selected block, as an image's Full screen */
 	primary?: boolean;
+	/**
+	 * Its row opens a submenu beside the menu, as Turn into's, whose rows the block's part draws there through
+	 * `useBlockPanel`, as an app block's Settings ›
+	 */
+	panel?: boolean;
 }
 
 /**
@@ -371,8 +376,8 @@ export interface TBlockPartProps extends TPortalContext {
 	edit: () => void;
 	/** Selects the block in blue, as a click on a media block does */
 	select: () => void;
-	/** Opens the block menu at `anchor`, as a toolbar's ⋯ does */
-	openMenu: (anchor: HTMLElement) => void;
+	/** Opens the block menu at `anchor`, as a toolbar's ⋯ does, at the submenu of its own action `panel` if given */
+	openMenu: (anchor: HTMLElement, panel?: string) => void;
 	/** Whether the block was made in this editor rather than read from the file, so its empty state opens its popover */
 	isNew: boolean;
 	/** The URL that loads an image written as `src` on this page */

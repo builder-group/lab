@@ -1,6 +1,7 @@
 import type React from 'react';
 import { type TActionPress } from '@/components';
 import { appConfig } from '@/environment/configs';
+import type { TBlockPanel } from './actions';
 import type { TBlockPlaces } from './types';
 
 /**
@@ -142,9 +143,10 @@ export interface TAppBlockProps {
 	readOnly: boolean;
 	/** Its height before its page tells its own, in pixels */
 	height: number | null;
-	/** Whether its Settings popover is open, which its block menu's Settings opens */
-	isSettingsOpen: boolean;
-	onSettingsOpenChange: (isOpen: boolean) => void;
+	/** Its block menu's Settings › while it shows, which the block draws its settings into */
+	settingsPanel: TBlockPanel | null;
+	/** Opens its block menu at Settings ›, as its Set up does */
+	onOpenSettings: () => void;
 }
 
 /**

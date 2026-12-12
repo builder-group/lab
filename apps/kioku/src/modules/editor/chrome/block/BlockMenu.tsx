@@ -33,6 +33,7 @@ import {
 import { counted, focusOnMount, keysLabel, relativeTime } from '@/lib';
 import type { TBlockRange } from '../../ops/blocks';
 import { LAST_COLOR_KEYS } from '../../ops/marks';
+import type { TBlockPanel } from '../../spec/actions';
 import { BlockIcon, blockIcon } from '../../spec/icons';
 import type { TBlockOption } from '../../spec/types';
 import type { TMenuEntry } from '../catalog';
@@ -105,8 +106,12 @@ interface TBlockMenuProps {
 const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (props) => {
 	const { chrome, menu } = props;
 	const { range, anchor, query } = menu;
-	// Turn into's, Color's or an option's submenu while it shows
-	const [submenu, setSubmenu] = React.useState<TSubmenu | null>(null);
+	// Turn into's, Color's, an option's or a block action's submenu while it shows, the one asked for first
+	const [submenu, setSubmenu] = React.useState<TSubmenu | null>(
+		menu.panel != null ? `panel-${menu.panel}` : null
+	);
+	// Whether the keys opened the shown submenu, so a block action's rows take the focus
+	const [isByKeys, setIsByKeys] = React.useState(false);
 	const aim = useSubmenuAim();
 	// Move to swaps the actions for a page search
 	const [isMoving, setIsMoving] = React.useState(menu.isMoving === true);
@@ -174,6 +179,9 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 	const optionOf = (kind: TSubmenu): TBlockOption | undefined =>
 		info.options.find((option) => optionSubmenu(option) === kind);
 	const subRows = (kind: TSubmenu): TSubRow[] => {
+		if (isPanel(kind)) {
+			return [];
+		}
 		const option = optionOf(kind);
 		return option?.type === 'choice'
 			? option.choices.map((choice) => ({
@@ -222,7 +230,8 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 					}))
 				];
 	// From a search, such as "turn", the query clears so the submenu shows beside its row
-	const openSubmenu = (kind: TSubmenu): void => {
+	const openSubmenu = (kind: TSubmenu, byKeys = false): void => {
+		setIsByKeys(byKeys);
 		if (query !== '') {
 			chrome.menu.setQuery('');
 			navigation.setActive(
@@ -235,13 +244,25 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 		setSubmenu(kind);
 	};
 	const actions: TAction[] = [
-		...info.own.map((action): TAction => ({
-			id: `block-${action.id}`,
-			label: action.label,
-			icon: blockIcon(action.icon),
-			shortcut: action.keys != null ? keysLabel(action.keys) : action.hint,
-			run: (press) => run(() => chrome.actions.runAction(range, action.id, press))
-		})),
+		...info.own.map((action): TAction => {
+			if (action.panel === true) {
+				const kind: TSubmenu = `panel-${action.id}`;
+				return {
+					id: `block-${action.id}`,
+					label: action.label,
+					icon: blockIcon(action.icon),
+					submenu: kind,
+					run: (press) => openSubmenu(kind, isKeyPress(press))
+				};
+			}
+			return {
+				id: `block-${action.id}`,
+				label: action.label,
+				icon: blockIcon(action.icon),
+				shortcut: action.keys != null ? keysLabel(action.keys) : action.hint,
+				run: (press) => run(() => chrome.actions.runAction(range, action.id, press))
+			};
+		}),
 		...info.options.map((option): TAction => {
 			if (option.type === 'boolean') {
 				const isOn = values?.[option.key] === true;
@@ -413,15 +434,37 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 	// A submenu shows beside its row, wherever the actions are scrolled
 	const submenuRowsRef = React.useRef(new Map<TSubmenu, HTMLDivElement>());
 	const [subTop, setSubTop] = React.useState<number | null>(null);
+	// Measured when the submenu changes, and once its row is there, as for a menu that opens on a submenu, whose rows
+	// mount after its first render
+	const [rowsMounted, setRowsMounted] = React.useState(0);
 	React.useLayoutEffect(() => {
 		const row = openKind != null ? submenuRowsRef.current.get(openKind) : undefined;
 		setSubTop(row != null ? row.offsetTop - (listRef.current?.scrollTop ?? 0) - 4 : null);
-	}, [openKind]);
+	}, [openKind, rowsMounted]);
 
 	const onKeyDown: TPopoverContentProps['onKeyDown'] = (event) => {
 		const key = event.key;
 		// The page search takes its own keys
 		if (isMoving) {
+			return;
+		}
+		if (openKind != null && isPanel(openKind)) {
+			// The block's rows take the keys from here, and give them back with ← or Escape
+			if (key === 'ArrowRight' || key === 'ArrowDown' || key === 'Enter') {
+				listRef.current?.parentElement
+					?.querySelector<HTMLElement>(
+						'[data-block-panel] :is(button, input):not([disabled], [data-slot=help-tip])'
+					)
+					?.focus();
+			} else if (key === 'ArrowLeft' || key === 'Escape') {
+				event.preventBaseUIHandler();
+				event.nativeEvent.stopImmediatePropagation();
+				event.stopPropagation();
+				setSubmenu(null);
+			} else {
+				return;
+			}
+			event.preventDefault();
 			return;
 		}
 		if (openKind != null) {
@@ -510,6 +553,10 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 									ref={(element: HTMLDivElement | null) => {
 										if (row.submenu != null && element != null) {
 											submenuRowsRef.current.set(row.submenu, element);
+											// The row of a submenu the menu opened on, there now to place it by
+											if (row.submenu === openKind && subTop == null) {
+												setRowsMounted((count) => count + 1);
+											}
 										}
 									}}
 									aria-selected={index === active}
@@ -553,7 +600,22 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 						{!rows.length ? <EmptyState variant="list" title="No actions" /> : null}
 						{needle === '' ? <BlockFooter chrome={chrome} range={range} /> : null}
 					</div>
-					{openKind != null && subTop != null ? (
+					{openKind != null && subTop != null && isPanel(openKind) ? (
+						<PanelSubmenu
+							label={info.own.find((action) => `panel-${action.id}` === openKind)?.label ?? ''}
+							top={subTop}
+							aim={aim}
+							isByKeys={isByKeys}
+							onShow={(panel) =>
+								chrome.actions.showPanel(range, openKind.slice('panel-'.length), panel)
+							}
+							onClose={() => {
+								setSubmenu(null);
+								listRef.current?.parentElement?.querySelector<HTMLElement>('input')?.focus();
+							}}
+							onCloseMenu={() => chrome.menu.close()}
+						/>
+					) : openKind != null && subTop != null ? (
 						<Submenu
 							label={
 								openKind === 'turn'
@@ -657,8 +719,61 @@ const Submenu: React.FC<{
 	);
 };
 
-/** Turn into's blocks, Color's colors, or an option's choices */
-type TSubmenu = 'turn' | 'color' | `option-${string}`;
+/**
+ * A block action's submenu, such as an app block's Settings ›: beside the menu at its row's height, as Turn into's, its
+ * rows drawn by the block's part into it (`useBlockPanel`), which closes it back to the menu
+ */
+const PanelSubmenu: React.FC<{
+	label: string;
+	top: number;
+	aim: TSubmenuAim;
+	isByKeys: boolean;
+	onShow: (panel: TBlockPanel | null) => void;
+	onClose: () => void;
+	onCloseMenu: () => void;
+}> = (props) => {
+	const { label, top, aim, isByKeys, onShow, onClose, onCloseMenu } = props;
+	const showRef = React.useRef(onShow);
+	const closeRef = React.useRef(onClose);
+	const closeMenuRef = React.useRef(onCloseMenu);
+	React.useEffect(() => {
+		showRef.current = onShow;
+		closeRef.current = onClose;
+		closeMenuRef.current = onCloseMenu;
+	});
+	const [element, setElement] = React.useState<HTMLElement | null>(null);
+	React.useEffect(() => {
+		if (element == null) {
+			return;
+		}
+		showRef.current({
+			element,
+			close: () => closeRef.current(),
+			closeMenu: () => closeMenuRef.current(),
+			isByKeys
+		});
+		return () => showRef.current(null);
+		// Handed over once per submenu shown
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [element]);
+	return (
+		<ListSubmenu label={label} top={top} aim={aim} role="menu" className="w-(--w-menu)">
+			<div ref={setElement} data-block-panel="" className="flex flex-col" />
+		</ListSubmenu>
+	);
+};
+
+/** Turn into's blocks, Color's colors, an option's choices, or a block action's rows */
+type TSubmenu = 'turn' | 'color' | `option-${string}` | `panel-${string}`;
+
+function isPanel(kind: TSubmenu): kind is `panel-${string}` {
+	return kind.startsWith('panel-');
+}
+
+/** Whether a key ran a row rather than a click */
+function isKeyPress(press: TActionPress): boolean {
+	return press instanceof KeyboardEvent || (press as { type?: string }).type === 'keydown';
+}
 
 function optionSubmenu(option: TBlockOption): TSubmenu {
 	return `option-${option.key}`;

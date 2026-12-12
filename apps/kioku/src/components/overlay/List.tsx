@@ -185,38 +185,48 @@ export type TListRowProps = Omit<useRender.ComponentProps<'div'>, 'onPointerLeav
  * way here leaves it open.
  */
 export const ListSubmenu: React.FC<TListSubmenuProps> = (props) => {
-	const { label, top, aim, className, children } = props;
+	const { label, top, aim, role = 'listbox', className, children } = props;
 	const ref = React.useRef<HTMLDivElement>(null);
 	const [place, setPlace] = React.useState<TListSubmenuPlace>({ top, side: 'right' });
-	// Measured again as its rows or its row change, since they change where it fits
+	// Measured again as its rows, its row or its size change, since they change where it fits; rows another part draws
+	// into it, as a block's Settings ›, change only its size
 	React.useLayoutEffect(() => {
 		const element = ref.current;
 		if (element == null) {
 			return;
 		}
-		const menu = (element.offsetParent ?? element).getBoundingClientRect();
-		const side: TListSubmenuPlace['side'] =
-			menu.right + element.offsetWidth + SUBMENU_EDGE <= window.innerWidth ? 'right' : 'left';
-		// A menu out of the window, such as a specimen in Settings › Components scrolled away, keeps it at its row
-		const isShown = menu.top < window.innerHeight && menu.bottom > 0;
-		const placed = isShown
-			? placeSubmenu({
-					levelTop: menu.top + top,
-					height: element.scrollHeight,
-					windowHeight: window.innerHeight,
-					wholeRows: (room) => wholeRowsHeight(element, room)
-				})
-			: { top: menu.top + top, maxHeight: null };
-		const next = {
-			top: placed.top - menu.top,
-			maxHeight: placed.maxHeight ?? undefined,
-			side
+		const measure = (): void => {
+			const menu = (element.offsetParent ?? element).getBoundingClientRect();
+			const side: TListSubmenuPlace['side'] =
+				menu.right + element.offsetWidth + SUBMENU_EDGE <= window.innerWidth ? 'right' : 'left';
+			// A menu out of the window, such as a specimen in Settings › Components scrolled away, keeps it at its row
+			const isShown = menu.top < window.innerHeight && menu.bottom > 0;
+			const placed = isShown
+				? placeSubmenu({
+						levelTop: menu.top + top,
+						height: element.scrollHeight,
+						windowHeight: window.innerHeight,
+						wholeRows: (room) => wholeRowsHeight(element, room)
+					})
+				: { top: menu.top + top, maxHeight: null };
+			const next = {
+				top: placed.top - menu.top,
+				maxHeight: placed.maxHeight ?? undefined,
+				side
+			};
+			setPlace((current) =>
+				current.top === next.top && current.maxHeight === next.maxHeight && current.side === side
+					? current
+					: next
+			);
 		};
-		setPlace((current) =>
-			current.top === next.top && current.maxHeight === next.maxHeight && current.side === side
-				? current
-				: next
-		);
+		measure();
+		const content = element.firstElementChild;
+		const observer = new ResizeObserver(measure);
+		if (content != null) {
+			observer.observe(content);
+		}
+		return () => observer.disconnect();
 	}, [top, children]);
 	return (
 		<div
@@ -228,7 +238,7 @@ export const ListSubmenu: React.FC<TListSubmenuProps> = (props) => {
 					unbind();
 				};
 			}}
-			role="listbox"
+			role={role}
 			aria-label={label}
 			onPointerEnter={aim.cancel}
 			data-side={place.side}
@@ -255,6 +265,8 @@ export interface TListSubmenuProps {
 	top: number;
 	/** The menu's `useSubmenuAim`, which its rows' changes go through */
 	aim: TSubmenuAim;
+	/** `menu` for rows of controls another part draws, rather than choices */
+	role?: 'listbox' | 'menu';
 	className?: string;
 	children: React.ReactNode;
 }

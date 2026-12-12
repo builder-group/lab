@@ -257,7 +257,7 @@ export class BlockView implements NodeView {
 			replaceFromUrl: (kind, url) => this.replaceFromUrl(kind, url),
 			edit: () => this.edit(),
 			select: () => this.select(),
-			openMenu: (anchor) => this.openMenu(anchor),
+			openMenu: (anchor, panel) => this.openMenu(anchor, panel),
 			isNew: blockAttrs(this.node).span == null,
 			imageUrl: (src) => this.env.imageUrl(src),
 			outline: this.env.outline,
@@ -320,11 +320,14 @@ export class BlockView implements NodeView {
 	}
 
 	/** Asks the chrome for the block menu, as the gutter's handle does */
-	private openMenu(anchor: HTMLElement): void {
+	private openMenu(anchor: HTMLElement, panel?: string): void {
 		const pos = this.getPos();
 		if (pos != null) {
 			this.dom.dispatchEvent(
-				new CustomEvent<TOpenMenu>(OPEN_MENU_EVENT, { bubbles: true, detail: { pos, anchor } })
+				new CustomEvent<TOpenMenu>(OPEN_MENU_EVENT, {
+					bubbles: true,
+					detail: { pos, anchor, panel: panel ?? null }
+				})
 			);
 		}
 	}
@@ -530,6 +533,8 @@ export const OPEN_MENU_EVENT = 'kioku-open-block-menu';
 export interface TOpenMenu {
 	pos: number;
 	anchor: HTMLElement;
+	/** The block's own action whose submenu it opens at, see `TBlockAction.panel` */
+	panel: string | null;
 }
 
 /** What block views need besides the node: the specs, where React parts render, and how images load */

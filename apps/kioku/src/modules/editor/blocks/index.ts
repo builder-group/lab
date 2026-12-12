@@ -62,4 +62,4 @@ export const BUILT_IN_BLOCKS = [
 	frame
 ];
 
-export { appBlock, type TAppBlockEntry } from './app/app';
+export { APP_SETTINGS_ID, appBlock, type TAppBlockEntry } from './app/app';

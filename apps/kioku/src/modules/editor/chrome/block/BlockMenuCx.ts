@@ -26,7 +26,12 @@ export class BlockMenuCx {
 	 * Opens the menu of `range` from `from`, the button pressed or where the handle would be, selecting the blocks unless
 	 * they are one of several selected runs
 	 */
-	open(range: TBlockRange, from: Element | TRect, isMoving = false): void {
+	open(
+		range: TBlockRange,
+		from: Element | TRect,
+		options: { isMoving?: boolean; panel?: string | null } = {}
+	): void {
+		const { isMoving = false, panel = null } = options;
 		// The page never scrolls for the menu, its blocks' selection neither: it opens where there is room, beside what
 		// opened it, and its actions scroll inside it
 		if (this.selection.runsFor(range).length === 1) {
@@ -43,7 +48,8 @@ export class BlockMenuCx {
 			blocks: blocks ?? anchor,
 			bounds: belowHeader(this.attached.frame),
 			query: '',
-			isMoving
+			isMoving,
+			panel
 		});
 	}
 
@@ -96,4 +102,6 @@ export interface TBlockMenu {
 	query: string;
 	/** Opens on Move to's page search, as ⌘⇧P does */
 	isMoving?: boolean;
+	/** Opens with the submenu of the block's own action of this id, as an app block's Set up opens Settings › */
+	panel?: string | null;
 }

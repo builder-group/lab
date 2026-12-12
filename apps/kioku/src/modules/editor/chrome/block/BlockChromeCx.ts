@@ -80,11 +80,11 @@ export class BlockChromeCx {
 		this.attached.frame = frame;
 		// A block's part asks for its menu, such as a toolbar's ⋯
 		const onOpenMenu = (event: Event): void => {
-			const { pos, anchor } = (event as CustomEvent<TOpenMenu>).detail;
+			const { pos, anchor, panel } = (event as CustomEvent<TOpenMenu>).detail;
 			const doc = this.attached.view?.state.doc;
 			const block = doc != null ? blockAt(doc, pos) : null;
 			if (block != null) {
-				this.menu.open(blockRange(block), anchor);
+				this.menu.open(blockRange(block), anchor, { panel });
 			}
 		};
 		frame.addEventListener(OPEN_MENU_EVENT, onOpenMenu);

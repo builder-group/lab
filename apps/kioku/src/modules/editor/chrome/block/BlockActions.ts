@@ -16,7 +16,7 @@ import {
 	type TBlock,
 	type TBlockRange
 } from '../../ops/blocks';
-import { runBlockAction } from '../../spec/actions';
+import { runBlockAction, showBlockPanel, type TBlockPanel } from '../../spec/actions';
 import { optionValue, withOption, type TOptionValue } from '../../spec/options';
 import { colorAttrs, shownColors, type BlockRegistry } from '../../spec/registry';
 import type { TBlockAction, TBlockAttrs, TBlockDefinition, TBlockOption } from '../../spec/types';
@@ -166,6 +166,14 @@ export class BlockActions {
 	runAction(range: TBlockRange, id: string, press?: TActionPress): boolean {
 		const dom = this.attached.view?.nodeDOM(range.from);
 		return dom instanceof HTMLElement && runBlockAction(dom, id, press);
+	}
+
+	/** Hands the block's part the submenu of its action `id` to draw into, or `null` once it closes */
+	showPanel(range: TBlockRange, id: string, panel: TBlockPanel | null): void {
+		const dom = this.attached.view?.nodeDOM(range.from);
+		if (dom instanceof HTMLElement) {
+			showBlockPanel(dom, panel, id);
+		}
 	}
 
 	/**

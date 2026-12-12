@@ -51,16 +51,19 @@ async function allow(page: Page, app: string): Promise<void> {
 	await expect(cards).toHaveCount(0);
 }
 
-/** Opens the block's Settings from its block menu, the block selected by ↓ from the line `before` it */
-async function openSettings(page: Page, before: string): Promise<Locator> {
+/** Opens the block menu of the block selected by ↓ from the line `before` it */
+async function openBlockMenu(page: Page, before: string): Promise<Locator> {
 	await editor(page).getByText(before, { exact: true }).click();
 	await page.keyboard.press('End');
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('Meta+/');
-	await page
-		.getByRole('dialog', { name: 'Block actions' })
-		.getByRole('option', { name: 'Settings' })
-		.click();
+	return page.getByRole('dialog', { name: 'Block actions' });
+}
+
+/** Opens the block's Settings › from its block menu, the block selected by ↓ from the line `before` it */
+async function openSettings(page: Page, before: string): Promise<Locator> {
+	const menu = await openBlockMenu(page, before);
+	await menu.getByRole('option', { name: 'Settings', exact: true }).click();
 	return page.locator('[data-app-settings]');
 }
 
@@ -345,12 +348,13 @@ test.describe('apps', () => {
 		await expect(heatmap).toHaveClass(/kioku-block-selected/);
 		await expect(source).toBeHidden();
 
-		// The block menu's Edit YAML opens it in the popover, where Enter is Done
+		// Settings › Edit YAML, the submenu's last row, opens it in the popover, where Enter is Done
 		await page.keyboard.press('Meta+/');
 		await page
 			.getByRole('dialog', { name: 'Block actions' })
-			.getByRole('option', { name: 'Edit YAML' })
+			.getByRole('option', { name: 'Settings', exact: true })
 			.click();
+		await page.locator('[data-app-settings]').getByRole('menuitem', { name: 'Edit YAML' }).click();
 		await expect(source).toBeVisible();
 		await expect(source).toContainText('habit: Workout');
 		await page.keyboard.press('ArrowRight');
@@ -508,15 +512,18 @@ test.describe('apps', () => {
 		await expect(page.locator('iframe[title="Habits: Habit heatmap"]')).toHaveCount(0);
 		await setUp.getByRole('button', { name: 'Set up' }).click();
 
-		// The property picker offers the connected database's checkboxes only
+		// Set up opens the block menu at Settings ›, whose picker row opens its page in place, as View settings' do
 		const settings = page.locator('[data-app-settings]');
-		await expect(settings).toContainText('Habit heatmap settings');
-		await settings.getByRole('combobox', { name: 'Habit' }).click();
-		await expect(page.getByRole('option', { name: 'Workout' })).toBeVisible();
-		await expect(page.getByRole('option', { name: 'Meditate' })).toBeVisible();
-		await expect(page.getByRole('option', { name: 'Steps' })).toHaveCount(0);
-		await page.getByRole('option', { name: 'Read' }).click();
+		await expect(settings).toBeVisible();
+		await settings.getByRole('menuitem', { name: /^Habit/ }).click();
+		// The property picker offers the connected database's checkboxes only
+		await expect(settings.getByRole('menuitemradio', { name: 'Workout' })).toBeVisible();
+		await expect(settings.getByRole('menuitemradio', { name: 'Meditate' })).toBeVisible();
+		await expect(settings.getByRole('menuitemradio', { name: 'Steps' })).toHaveCount(0);
+		await settings.getByRole('menuitemradio', { name: 'Read' }).click();
 		await expect.poll(() => playground.read('Habit.md')).toContain('habit: Read');
+		// A pick goes back to the rows, its value on the right
+		await expect(settings.getByRole('menuitem', { name: /^Habit/ })).toContainText('Read');
 		const app = appFrame(page, 'Habits: Habit heatmap');
 		await expect(app.getByLabel('Days')).toBeVisible();
 
@@ -533,8 +540,14 @@ test.describe('apps', () => {
 
 		// The block menu opens it again, with what the block holds now
 		const again = await openSettings(page, 'Before');
-		await expect(again.getByRole('combobox', { name: 'Habit' })).toContainText('Read');
+		await expect(again.getByRole('menuitem', { name: /^Habit/ })).toContainText('Read');
 		await expect(again.getByRole('textbox', { name: 'Weeks' })).toHaveValue('4');
+		await page.keyboard.press('Escape');
+
+		// “Habits settings…” leads to the app's page, where what the app shares is set
+		const menu = await openBlockMenu(page, 'Before');
+		await menu.getByRole('option', { name: 'Habits settings…' }).click();
+		await expect(page.locator('[data-app-page="example.habits"]')).toBeVisible();
 	});
 
 	test('should connect a block to two databases, one at a time, and show rows of both', async ({
@@ -615,11 +628,8 @@ test.describe('apps', () => {
 			.getByRole('button', { name: 'Set up' })
 			.click();
 		const settings = page.locator('[data-app-settings]');
-		await settings.getByRole('button', { name: /^Fields/ }).click();
-		await page
-			.getByRole('dialog', { name: 'Fields' })
-			.getByRole('button', { name: 'Notes' })
-			.click();
+		await settings.getByRole('menuitem', { name: /^Fields/ }).click();
+		await settings.getByRole('menuitemcheckbox', { name: 'Notes' }).click();
 		await expect.poll(() => playground.read('Signups.md')).toContain('fields:\n  - Notes');
 		await page.keyboard.press('Escape');
 		await page.keyboard.press('Escape');
@@ -659,8 +669,8 @@ test.describe('apps', () => {
 
 		// The chart's kind from its Settings: one number of all the rows
 		const settings = await openSettings(page, 'Before');
-		await settings.getByRole('combobox', { name: 'Chart' }).click();
-		await page.getByRole('option', { name: 'Number' }).click();
+		await settings.getByRole('menuitem', { name: /^Chart/ }).click();
+		await settings.getByRole('menuitemradio', { name: 'Number' }).click();
 		await expect.poll(() => playground.read('Chart.md')).toContain('chart: number');
 		await expect(chart.locator('.chart-number')).toHaveText('20');
 

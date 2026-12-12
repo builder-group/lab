@@ -286,8 +286,7 @@ export class AppsCx {
 						glyph: this.glyphOf(app),
 						keywords: block.keywords,
 						examples: block.examples,
-						height: block.height,
-						hasSettings: block.settings.length > 0
+						height: block.height
 					}))
 		);
 		// The glyphs are functions, which JSON leaves out, so the icons they draw count in the key

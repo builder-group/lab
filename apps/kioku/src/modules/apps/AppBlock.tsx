@@ -10,14 +10,18 @@ import {
 	type Database,
 	type DatabaseShape
 } from '@/environment';
-import type { BlockRegistry, TAppBlockProps } from '../editor';
+import {
+	APP_SETTINGS_ID,
+	useBlockAction,
+	type BlockRegistry,
+	type TAppBlockProps
+} from '../editor';
 import { useWorkspace } from '../workspace';
 import { AppFrame } from './AppFrame';
 import { AppNotice, AppWaits, ConnectDatabase, ConnectNamed, SetUp } from './AppNotice';
 import { useApp, useApps, useDatabases, useFitting } from './AppsProvider';
+import { BlockSettings } from './BlockSettings';
 import { blockId, type TFrameEnv } from './host-api';
-import { SettingsFields } from './SettingsFields';
-import { SettingsPopover } from './SettingsPopover';
 
 /**
  * An app's block on a page, what the editor shows in a ` ```owner.app.block@1 ` fence's place: the app's page in its
@@ -25,7 +29,34 @@ import { SettingsPopover } from './SettingsPopover';
  * fence's YAML is the block's data; its `database:` the person's choice of database, which only their click sets.
  */
 export const AppBlock: React.FC<TAppBlockProps> = (props) => {
-	const { identity, source, readOnly, onEdit } = props;
+	const { identity, onEdit, settingsPanel } = props;
+	const apps = useApps();
+	const { appId, block } = apps.blockOf(identity);
+	const app = useApp(appId);
+	const rootRef = React.useRef<HTMLDivElement>(null);
+	const isRunnable = app?.manifest != null && app.problems.length === 0 && block != null;
+	// The block menu's “<App> settings…”
+	useBlockAction(rootRef, (id) => {
+		if (id !== APP_SETTINGS_ID || app == null) {
+			return false;
+		}
+		apps.openPage(app.id);
+		return true;
+	});
+	return (
+		<div ref={rootRef}>
+			<BlockBody {...props} />
+			{/* A block that isn't running yet still has Edit YAML in its Settings › */}
+			{settingsPanel != null && !isRunnable ? (
+				<BlockSettings panel={settingsPanel} fields={null} onEditYaml={onEdit} />
+			) : null}
+		</div>
+	);
+};
+
+/** What the block shows: the app's page, or the card that says what is missing */
+const BlockBody: React.FC<TAppBlockProps> = (props) => {
+	const { identity, source, readOnly, onEdit, settingsPanel } = props;
 	const apps = useApps();
 	const { appId } = apps.blockOf(identity);
 	const app = useApp(appId);
@@ -93,11 +124,16 @@ export const AppBlock: React.FC<TAppBlockProps> = (props) => {
 	// The last read shows while the next one loads, so a change of the block's data never blanks its frame
 	if (read == null) {
 		return (
-			<div
-				className="kioku-app-frame"
-				style={{ height: block.height ?? DEFAULT_HEIGHT }}
-				aria-busy
-			/>
+			<>
+				<div
+					className="kioku-app-frame"
+					style={{ height: block.height ?? DEFAULT_HEIGHT }}
+					aria-busy
+				/>
+				{settingsPanel != null ? (
+					<BlockSettings panel={settingsPanel} fields={null} onEditYaml={onEdit} />
+				) : null}
+			</>
 		);
 	}
 	return <ConnectedBlock {...props} app={app} block={block} read={read.data} />;
@@ -105,7 +141,7 @@ export const AppBlock: React.FC<TAppBlockProps> = (props) => {
 
 /**
  * A block whose app is there and reads: connected to each database it needs, allowed, set up, then running, with its
- * Settings popover under it, which its block menu's Settings and its Set up open
+ * block menu's Settings › while it shows, which its Set up opens too
  */
 const ConnectedBlock: React.FC<
 	TAppBlockProps & {
@@ -125,14 +161,14 @@ const ConnectedBlock: React.FC<
 		pagePath,
 		anchor,
 		anchored,
-		isSettingsOpen,
-		onSettingsOpenChange
+		settingsPanel,
+		onOpenSettings,
+		onEdit
 	} = props;
 	const workspace = useWorkspace();
 	const apps = useApps();
 	const databases = useDatabases();
 	const fitting = useFitting(app.id);
-	const rootRef = React.useRef<HTMLDivElement>(null);
 
 	// Reads the source at each call, so a write right after another builds on it
 	const sourceRef = React.useRef(source);
@@ -272,7 +308,7 @@ const ConnectedBlock: React.FC<
 					app={app}
 					block={block}
 					missing={read.missing}
-					onSetUp={readOnly ? null : () => onSettingsOpenChange(true)}
+					onSetUp={readOnly ? null : onOpenSettings}
 				/>
 			);
 		}
@@ -307,28 +343,25 @@ const ConnectedBlock: React.FC<
 	})();
 
 	return (
-		<div ref={rootRef}>
+		<>
 			{content}
-			{block.settings.length > 0 ? (
-				<SettingsPopover
-					anchor={rootRef}
-					label={`${block.label} settings`}
-					isOpen={isSettingsOpen && !readOnly}
-					onOpenChange={onSettingsOpenChange}
-				>
-					<SettingsFields
-						settings={block.settings}
-						values={read.values as Record<string, unknown>}
-						missing={read.missing}
-						databaseOf={(setting) =>
-							databaseAt(read.databases[setting.database ?? block.databases[0] ?? ''])
-						}
-						onChange={setSetting}
-						isReadOnly={readOnly}
-					/>
-				</SettingsPopover>
+			{settingsPanel != null ? (
+				<BlockSettings
+					panel={settingsPanel}
+					fields={{
+						label: `${block.label} settings`,
+						settings: block.settings,
+						values: read.values as Record<string, unknown>,
+						missing: read.missing,
+						databaseOf: (setting) =>
+							databaseAt(read.databases[setting.database ?? block.databases[0] ?? '']),
+						onChange: setSetting,
+						isReadOnly: readOnly
+					}}
+					onEditYaml={onEdit}
+				/>
 			) : null}
-		</div>
+		</>
 	);
 };
 
