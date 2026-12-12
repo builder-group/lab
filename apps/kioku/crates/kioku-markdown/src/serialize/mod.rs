@@ -205,8 +205,10 @@ fn write(
     anew: &[Span],
 ) -> Result<Output> {
     places::check_origins(&edit.blocks)?;
+    let ix = Index::new(original, document);
+    places::check_kept(edit, &ix)?;
     let mut writer = Writer {
-        ix: Index::new(original, document),
+        ix,
         out: String::with_capacity(original.len() + 64),
         runs: Vec::new(),
         last_in_container: false,
@@ -419,12 +421,8 @@ impl<'d> Writer<'d> {
         let root = self.ix.root.clone();
         let bom = if text.starts_with('\u{feff}') { 3 } else { 0 };
         let front_origin = match &edit.frontmatter {
-            Some(EditFrontmatter::Keep(keep)) => {
-                if self.ix.doc.frontmatter.as_ref().map(|f| f.span) != Some(keep.span) {
-                    return Err(Self::unknown(NodeKind::Frontmatter, keep.span));
-                }
-                Some(Some(keep.span))
-            }
+            // `check_kept` made sure it's the page's
+            Some(EditFrontmatter::Keep(keep)) => Some(Some(keep.span)),
             Some(EditFrontmatter::Yaml { .. }) => Some(None),
             None => None,
         };

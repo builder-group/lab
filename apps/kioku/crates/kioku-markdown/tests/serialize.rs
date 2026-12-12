@@ -151,3 +151,40 @@ fn a_kept_span_that_isnt_a_node_is_refused() {
         serde_json::from_str(r#"{"blocks": [{"span": [0, 2]}]}"#).expect("a payload");
     assert!(serialize(&edit, text).is_err());
 }
+
+/// Kept spans are checked before anything reads the page at them, so a span past the page's end, one that splits a
+/// character or one that names no node is refused, wherever it stands in the tree, and nothing panics
+#[test]
+fn every_kept_span_is_checked_before_it_is_read() {
+    let text = "Price $5 and é\n\n:::toggle Hi\nInside\n:::\n\n| a |\n| - |\n| b |\n";
+    let payloads = [
+        // An inline node after text, whose `$` a written node before it looks for
+        r#"{"blocks": [{"type": "paragraph", "content": [{"type": "text", "text": "x"}, {"span": [5, 900]}]}]}"#,
+        // A span that splits `é`
+        r#"{"blocks": [{"type": "paragraph", "content": [{"type": "text", "text": "x"}, {"span": [13, 14]}]}]}"#,
+        // Inside a mark
+        r#"{"blocks": [{"type": "paragraph", "content": [{"type": "emph", "children": [{"span": [0, 900]}]}]}]}"#,
+        // A block in a container, whose colons are counted from what it keeps
+        r#"{"blocks": [{"type": "container", "name": "toggle", "children": [{"span": [800, 900]}]}]}"#,
+        // A container's title
+        r#"{"blocks": [{"type": "container", "name": "toggle", "title": [{"span": [800, 900]}], "children": []}]}"#,
+        // A table's row
+        r#"{"blocks": [{"type": "table", "align": ["none"], "rows": [{"span": [800, 900]}]}]}"#,
+        // The frontmatter, which the page hasn't
+        r#"{"frontmatter": {"span": [0, 3]}, "blocks": []}"#,
+    ];
+    for payload in payloads {
+        let edit: EditDocument = serde_json::from_str(payload).expect("a payload");
+        let result = std::panic::catch_unwind(|| serialize(&edit, text));
+        let result = result.unwrap_or_else(|_| panic!("panicked on {payload}"));
+        assert!(
+            matches!(
+                result,
+                Err(kioku_markdown::SaveError::Serialize(
+                    kioku_markdown::SerializeError::UnknownSpan { .. }
+                ))
+            ),
+            "{payload}: {result:?}"
+        );
+    }
+}

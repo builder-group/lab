@@ -1,16 +1,86 @@
 //! What [`serialize`](crate::serialize) checks of the spans it is given and of the places it answers, so an editor
 //! that keeps the answer's spans never holds one its next save is refused for:
 //!
+//! - **Kept spans.** Every node kept by its span is a node of the page as it was read, so nothing is copied from
+//!   a span that names no node, or lies outside the page.
 //! - **Origins.** A block and a block inside it can't both have been read as the same block of the page, so an
 //!   edit tree naming one block's span at two depths is refused before anything is written.
 //! - **Places.** The answer's spans are what [`parse`](crate::parse) reads from the output, in the edit tree's
 //!   shape: a block at each place, an empty line's too, a table's rows, and a written row's cells.
 
 use crate::ast::{Block, BlockKind, Document, Row, Span};
-use crate::edit::{EditBlock, EditKind};
+use crate::edit::{EditBlock, EditDocument, EditFrontmatter, EditInline, EditKind, EditRow};
 use crate::error::{NodeKind, SerializeError};
 
+use super::index::Index;
 use super::{Output, Placed};
+
+/// Refuses an edit tree that keeps a span which isn't a node of the page, before anything reads the page at it
+pub(super) fn check_kept(edit: &EditDocument, ix: &Index) -> Result<(), SerializeError> {
+    if let Some(EditFrontmatter::Keep(keep)) = &edit.frontmatter {
+        if ix.doc.frontmatter.as_ref().map(|f| f.span) != Some(keep.span) {
+            return Err(unknown(NodeKind::Frontmatter, keep.span));
+        }
+    }
+    kept_blocks(&edit.blocks, ix)
+}
+
+fn kept_blocks(blocks: &[EditBlock], ix: &Index) -> Result<(), SerializeError> {
+    for block in blocks {
+        let node = match block {
+            EditBlock::Keep(keep) => match ix.block(keep.span).and_then(|info| info.block) {
+                Some(_) => continue,
+                None => return Err(unknown(NodeKind::Block, keep.span)),
+            },
+            EditBlock::Node(node) => node,
+        };
+        match &node.kind {
+            EditKind::Paragraph { content, .. } | EditKind::Heading { content, .. } => {
+                kept_inlines(content, ix)?;
+            }
+            EditKind::Callout { title, .. } | EditKind::Container { title, .. } => {
+                kept_inlines(title.as_deref().unwrap_or_default(), ix)?;
+            }
+            EditKind::Table { rows, .. } => {
+                for row in rows {
+                    match row {
+                        EditRow::Keep(keep) if !ix.is_row(keep.span) => {
+                            return Err(unknown(NodeKind::TableRow, keep.span));
+                        }
+                        EditRow::Keep(_) => {}
+                        EditRow::Row { cells, .. } => {
+                            for cell in cells {
+                                kept_inlines(&cell.content, ix)?;
+                            }
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+        if let Some(children) = holds(&node.kind) {
+            kept_blocks(children, ix)?;
+        }
+    }
+    Ok(())
+}
+
+fn kept_inlines(nodes: &[EditInline], ix: &Index) -> Result<(), SerializeError> {
+    for node in nodes {
+        match node {
+            EditInline::Keep(keep) if ix.inline(keep.span).is_none() => {
+                return Err(unknown(NodeKind::Inline, keep.span));
+            }
+            EditInline::Keep(_) => {}
+            EditInline::Node(node) => kept_inlines(node.kind.children(), ix)?,
+        }
+    }
+    Ok(())
+}
+
+fn unknown(node: NodeKind, span: Span) -> SerializeError {
+    SerializeError::UnknownSpan { node, span }
+}
 
 /// Refuses an edit tree in which a block names the same origin as a block it is in
 pub(super) fn check_origins(blocks: &[EditBlock]) -> Result<(), SerializeError> {

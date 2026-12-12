@@ -739,6 +739,33 @@ impl From<&crate::ast::Attrs> for EditAttrs {
     }
 }
 
+impl EditInlineKind {
+    /// The inline nodes it holds: a mark's, link's or span's text, an image's alt text or a page link's label
+    #[must_use]
+    pub fn children(&self) -> &[EditInline] {
+        match self {
+            EditInlineKind::Emph { children }
+            | EditInlineKind::Strong { children }
+            | EditInlineKind::Strike { children }
+            | EditInlineKind::Underline { children }
+            | EditInlineKind::Highlight { children }
+            | EditInlineKind::Link { children, .. }
+            | EditInlineKind::Image { children, .. }
+            | EditInlineKind::WikiLink { children, .. }
+            | EditInlineKind::Span { children, .. } => children,
+            EditInlineKind::Text { .. }
+            | EditInlineKind::SoftBreak
+            | EditInlineKind::LineBreak
+            | EditInlineKind::Code { .. }
+            | EditInlineKind::Date { .. }
+            | EditInlineKind::Math { .. }
+            | EditInlineKind::Html { .. }
+            | EditInlineKind::Comment { .. }
+            | EditInlineKind::Footnote { .. } => &[],
+        }
+    }
+}
+
 impl EditInline {
     /// The node kept as it was read, by its span
     #[must_use]
