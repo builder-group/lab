@@ -189,7 +189,7 @@ fn toggle_label(id: &str, state: &MenuState) -> Option<&'static str> {
 
 /// Words View's toggles by what the window shows and turns Find on where a page can find, as the window reports it
 /// whenever one of those changes. Nothing outside the app, such as in the dev bridge, which has no menu.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn set_menu_state(state: MenuState) -> Result<(), KiokuError> {
     let Some(items) = CHANGING_ITEMS.get() else {
@@ -398,7 +398,7 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
 
 /// Shows a file or folder of a workspace selected in a Finder window, `""` for the workspace's folder. Nothing
 /// outside the workspace is shown.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn reveal_in_finder(root_path: String, path: String) -> Result<(), KiokuError> {
     let root = workspace::root(&root_path)?;
@@ -412,7 +412,7 @@ pub fn reveal_in_finder(root_path: String, path: String) -> Result<(), KiokuErro
 
 /// Shows the folder of a workspace this device remembers selected in a Finder window, open or not, as Home's Reveal
 /// in Finder does. Only a full path counts.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn reveal_workspace(folder: String) -> Result<(), KiokuError> {
     if !std::path::Path::new(&folder).is_absolute() {
@@ -444,7 +444,7 @@ fn reveal(path: &std::path::Path) -> Result<(), KiokuError> {
 /// Opens a file of a workspace in its default app, as a click on a file block does, such as a PDF in Preview. A file
 /// that would run as a program when opened, such as a script or an app, is refused: a workspace's files may come from
 /// a backup or an agent, so Kioku only shows those in Finder.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn open_file(root_path: String, path: String) -> Result<(), KiokuError> {
     let root = workspace::root(&root_path)?;
@@ -509,7 +509,7 @@ fn runs_when_opened(path: &str) -> bool {
 }
 
 /// Opens a web link with the system's default app: a link in a page's text, or a url, email or phone property's
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn open_url(url: String) -> Result<(), KiokuError> {
     return open_with(&url, |url| {

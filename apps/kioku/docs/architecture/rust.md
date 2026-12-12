@@ -82,7 +82,7 @@ The Markdown engine's trees, what `parse_page` answers and what `serialize_page`
 
 To add a command:
 
-1. Write it in the owning module's `commands.rs` with `#[tauri::command(async)]` and `#[specta::specta]`, and its tests beside it. Plain `#[tauri::command]` runs it on the main thread in the order calls arrive. Types it takes or returns derive `specta::Type`.
+1. Write it in the owning module's `commands.rs` with `#[tauri::command]` and `#[specta::specta]`, and its tests beside it. `commands::answer` runs it on a thread of its own, or on the main thread in the order calls arrive when `IN_ORDER` names it, and answers a panic with an error, so no call waits for good. Types it takes or returns derive `specta::Type`.
 2. Add it to the table in `app/commands.rs`.
 3. Run `cargo test export_bindings` and call it from the window as `commands.<name>`.
 

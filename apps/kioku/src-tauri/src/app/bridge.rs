@@ -104,6 +104,11 @@ impl Route {
             call,
         };
     }
+
+    #[cfg(test)]
+    pub fn name(&self) -> &str {
+        return &self.name;
+    }
 }
 
 /// Calls a command with its arguments in order, each read by name from the JSON object the window sent
@@ -140,7 +145,9 @@ macro_rules! command_with {
                 return Box::new(move |names, mut args| {
                     let mut names = names.iter();
                     $(let $arg: $arg = argument(&mut args, names.next())?;)*
-                    return answer(self($($arg),*));
+                    // A panic, a bug, answers as the app's handler does, see `commands::answer`
+                    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self($($arg),*)));
+                    return answer(result.unwrap_or_else(|_| Err(KiokuError::bug())));
                 });
             }
         }

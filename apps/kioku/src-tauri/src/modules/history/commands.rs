@@ -22,7 +22,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn read_blob(root_path: String, spec: String) -> Result<Option<String>, KiokuError> {
     return git::read_blob(&root(&root_path)?, &spec).map_err(KiokuError::git);
@@ -31,7 +31,7 @@ pub fn read_blob(root_path: String, spec: String) -> Result<Option<String>, Kiok
 /// Sets the name the person's versions are saved under: git's `user.name` in the repository's own settings, which
 /// stay on this device, never in the workspace, and which git itself uses too. An empty name takes it out, so git's
 /// global name, or "Kioku", is used again. Answers the name versions are saved under now.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn set_author_name(root_path: String, name: String) -> Result<String, KiokuError> {
     let root = root(&root_path)?;
@@ -53,7 +53,7 @@ pub fn set_author_name(root_path: String, name: String) -> Result<String, KiokuE
 /// A file both changed splits by author: the person's version has it as it would be without the credited change,
 /// see `agent_edits::without_agents`, and the credited version has it as it is. Where their edits change the same
 /// or neighboring lines, the whole file goes into the credited version.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, KiokuError> {
     let root = root(&root_path)?;
@@ -166,7 +166,7 @@ fn persons_part(
 }
 
 /// The message the person's own edits not in a version yet would get, `None` when there are none
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn version_message(root_path: String) -> Result<Option<String>, KiokuError> {
     let root = root(&root_path)?;
@@ -287,7 +287,7 @@ pub fn close_version() {
 }
 
 /// The local branches, for switching in the workspace menu
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn branches(root_path: String) -> Result<Vec<String>, KiokuError> {
     return history::git::branches(&root(&root_path)?).map_err(KiokuError::git);
@@ -295,7 +295,7 @@ pub fn branches(root_path: String) -> Result<Vec<String>, KiokuError> {
 
 /// Switches to another local branch. Refused while edits of the person's aren't in a version, so nothing of
 /// theirs moves between branches unsaved; git itself refuses when an outside change would be overwritten.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn switch_branch(root_path: String, branch: String) -> Result<(), KiokuError> {
     let root = root(&root_path)?;
@@ -316,7 +316,7 @@ pub fn switch_branch(root_path: String, branch: String) -> Result<(), KiokuError
 
 /// Up to `limit` versions newest first, of the workspace or of the page at `path`, after the version `before` when
 /// given, so History loads a page at a time
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn versions(
     root_path: String,
@@ -335,7 +335,7 @@ pub fn versions(
 
 /// One version with all its files, or with `path` as that page's history lists it, `None` when it isn't in the
 /// history. `versions` lists only the first files of a version that changed many.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn version(
     root_path: String,
@@ -367,7 +367,7 @@ pub struct LastEdit {
 /// at their files' modification time and named by their credits; otherwise the last version that touched it, named
 /// by its `Kioku-Agent:` and `Kioku-Outside:` trailers, at a page's own time, see
 /// `edited_at`. `None` for a path with neither.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, KiokuError> {
     let root = root(&root_path)?;
@@ -435,7 +435,7 @@ fn saved_edit(version: Version, path: &str) -> LastEdit {
 /// in no version yet counts from its file's creation, unsaved, by the agents whose writes it has or else the person.
 /// `None` for a page with neither. A page whose frontmatter says when it was made, `created:` as an import writes it
 /// from Notion's record, counts from then, by whoever added it.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn page_created(root_path: String, path: String) -> Result<Option<LastEdit>, KiokuError> {
     let root = root(&root_path)?;
@@ -482,7 +482,7 @@ fn recorded_creation(file: &Path) -> Option<i64> {
 /// page's text in the editor now, so typing not written yet counts. Like `last_edit`, lines not in a version count
 /// first: credited to the agents, or the outside change, whose last write has all of them, else they are the
 /// person's. Otherwise the newest version among the lines', named by its trailers.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn block_edit(
     root_path: String,

@@ -16,13 +16,13 @@ use std::path::Path;
 use std::sync::atomic::Ordering;
 
 /// What adding a file of `size` bytes means for the workspace's backup, see `sizes::file_size`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn file_size_for_backup(root_path: String, size: u64) -> Result<FileSize, KiokuError> {
     return Ok(sizes::file_size(&root(&root_path)?, size));
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn sync_status(root_path: String) -> Result<SyncStatus, KiokuError> {
     return remote::sync_status(&root(&root_path)?).map_err(KiokuError::git);
@@ -32,7 +32,7 @@ pub fn sync_status(root_path: String) -> Result<SyncStatus, KiokuError> {
 /// already this workspace's, then syncs, sending `BackupProgress` while it uploads. A connect that fails or is
 /// stopped with `stop_connecting` keeps no remote and is refused with what happened in words, as `invalid`. One
 /// that ends waiting for the person, such as on pages changed on both devices, stays connected.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn connect_backup(root_path: String, url: String) -> Result<SyncResult, KiokuError> {
     let root = root(&root_path)?;
@@ -81,7 +81,7 @@ pub fn connect_backup(root_path: String, url: String) -> Result<SyncResult, Kiok
 }
 
 /// Stops a `connect_backup` that is running for the workspace, such as a long first upload
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn stop_connecting(root_path: String) -> Result<(), KiokuError> {
     remote::stop_flag(&root(&root_path)?).store(true, Ordering::Relaxed);
@@ -89,7 +89,7 @@ pub fn stop_connecting(root_path: String) -> Result<(), KiokuError> {
 }
 
 /// Stops backing up: versions stay on this Mac, and the repository keeps what it has
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn stop_backup(root_path: String) -> Result<(), KiokuError> {
     return remote::remove_remote(&root(&root_path)?).map_err(KiokuError::git);
@@ -97,7 +97,7 @@ pub fn stop_backup(root_path: String) -> Result<(), KiokuError> {
 
 /// Fetches, brings the other device's versions in and pushes. Holds the lock only for the local steps, so saves
 /// don't wait for the network. When the other device pushed in between, it goes round once more.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn sync(root_path: String) -> Result<SyncResult, KiokuError> {
     let root = root(&root_path)?;
@@ -205,7 +205,7 @@ pub struct ConflictFile {
 }
 
 /// The conflicts between this device's versions and the other device's as last fetched, `None` without any
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn sync_conflicts(root_path: String) -> Result<Option<SyncConflicts>, KiokuError> {
     let root = root(&root_path)?;
@@ -248,7 +248,7 @@ pub fn sync_conflicts(root_path: String) -> Result<Option<SyncConflicts>, KiokuE
 }
 
 /// The text to start from when the person edits a conflict: both devices' text, merged where it merges
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn conflict_draft(
     root_path: String,
@@ -294,7 +294,7 @@ pub struct Resolved {
 /// Saves the merge with each conflict resolved as chosen, both devices' versions as its parents, brings the files
 /// to it and pushes. Refused when this Mac saved a version since the person looked, so a choice never applies to
 /// pages they didn't see.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn resolve_conflicts(
     root_path: String,

@@ -8,7 +8,7 @@ use std::path::Path;
 
 /// Imports a Notion export, a zip or an extracted folder, into the workspace and saves it as a version. Reports
 /// how far it is as `import-progress` events.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn notion_export_import(
     root_path: String,
