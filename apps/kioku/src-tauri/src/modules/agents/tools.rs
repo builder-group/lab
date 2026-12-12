@@ -519,10 +519,37 @@ fn base_blob(root: &Path, path: &str, base_id: &str) -> Result<(String, String),
     return Ok((id.to_string(), text));
 }
 
+/// Refuses `properties` set on `path` when it is a row of a database and a value doesn't fit its property, see
+/// `checks::check_row_properties`, and answers the notes for the agent's answer. A page outside a database, and a
+/// template, hold any properties.
+fn check_row(
+    root: &Path,
+    path: &str,
+    properties: Option<&Map<String, Value>>,
+) -> Result<Vec<String>, String> {
+    let (Some(properties), Some((folder, _))) = (properties, path.rsplit_once('/')) else {
+        return Ok(Vec::new());
+    };
+    let schemas = Schemas::load(root)?;
+    return match schemas.get(folder) {
+        Some(schema) => checks::check_row_properties(schema, properties),
+        None => Ok(Vec::new()),
+    };
+}
+
+/// A write's answer with the notes on what it wrote after it
+fn with_notes(answer: String, notes: &[String]) -> String {
+    if notes.is_empty() {
+        return answer;
+    }
+    return format!("{answer} Note: {}", notes.join(" "));
+}
+
 pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<String, String> {
     let path = page_path(root, &args.path)?;
     let reason = require_reason(&args.reason)?;
     let (base_id, base_text) = base_blob(root, &path, &args.base_id)?;
+    let notes = check_row(root, &path, args.properties.as_ref())?;
     let author = author(agent, reason, args.summary);
     let base = Base::Blob(base_id);
     let mut text = match (&args.text, &args.edits, &args.properties) {
@@ -539,11 +566,12 @@ pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<Strin
                 rename: Vec::new(),
                 base,
             };
-            return match apply::apply_one(root, &author, op).map_err(|e| e.message)? {
-                Done::Properties { wrote, .. } => Ok(reply(&path, wrote)),
-                Done::Moved(relocated) => Ok(retitled(&relocated)),
-                _ => Ok(reply(&path, Wrote::Written)),
+            let answer = match apply::apply_one(root, &author, op).map_err(|e| e.message)? {
+                Done::Properties { wrote, .. } => reply(&path, wrote),
+                Done::Moved(relocated) => retitled(&relocated),
+                _ => reply(&path, Wrote::Written),
             };
+            return Ok(with_notes(answer, &notes));
         }
         (None, None, None) => return Err("Give edits, text or properties".to_string()),
     };
@@ -562,7 +590,8 @@ pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<Strin
     check_views(root, &path, &base_text, &text)?;
     checks::check_anchors(&path, &base_text, &text)?;
     check_embeds(root, &path, &base_text, &text)?;
-    return write(root, &author, &path, text, base);
+    let answer = write(root, &author, &path, text, base)?;
+    return Ok(with_notes(answer, &notes));
 }
 
 /// The first YAML document of `text`, as JSON. `None` when it doesn't parse.
@@ -733,6 +762,7 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
             "{path} is a YAML file, not a page: give its whole text as body, without properties or title; a database's title is `title:` in it"
         ));
     }
+    let notes = check_row(root, &path, args.properties.as_ref())?;
     let body = args.body.unwrap_or_default();
     if !is_page && yaml_json(&body).is_none() {
         return Err(format!(
@@ -761,9 +791,10 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
         Base::New,
     )?;
     // Named, since a row's file name is the app's slug of its title, which the agent didn't write
-    return Ok(format!(
+    let answer = format!(
         "Made {path}. It shows in Kioku's Changes as yours until it is in a version, and the person can discard it there."
-    ));
+    );
+    return Ok(with_notes(answer, &notes));
 }
 
 pub fn create_from_template(
@@ -772,6 +803,13 @@ pub fn create_from_template(
     args: CreateFromTemplateArgs,
 ) -> Result<String, String> {
     let reason = require_reason(&args.reason)?;
+    let mut notes = Vec::new();
+    if let Some(properties) = &args.properties {
+        let schemas = Schemas::load(root)?;
+        if let Some(schema) = schemas.find_asked(&args.database).and_then(|f| schemas.get(&f)) {
+            notes = checks::check_row_properties(schema, properties)?;
+        }
+    }
     let from = templates::FromTemplate {
         database: args.database,
         template: args.template,
@@ -788,10 +826,11 @@ pub fn create_from_template(
     let made =
         templates::create_from_template(root, &author, from, today).map_err(|e| e.message)?;
     return Ok(if made.is_new {
-        format!(
+        let answer = format!(
             "Made {}. It shows in Kioku's Changes as yours until it is in a version, and the person can discard it there.",
             made.path
-        )
+        );
+        with_notes(answer, &notes)
     } else {
         format!(
             "{} is there already, so nothing was made. read_page reads it.",
@@ -1234,6 +1273,20 @@ mod tests {
         );
         assert_eq!(page["title"], json!("Piranesi"));
         assert_eq!(page["properties"]["Status"], json!("Reading"));
+
+        // A value the database doesn't take is refused with its options, and nothing is made
+        let finished = CreatePageArgs {
+            path: None,
+            database: Some("Reading list".to_string()),
+            title: Some("Circe".to_string()),
+            properties: Some(Map::from_iter([("Status".to_string(), json!("Finished"))])),
+            body: None,
+            reason: "Add a book".to_string(),
+            summary: None,
+        };
+        let error = create_page(root, &agent(), finished).unwrap_err();
+        assert!(error.contains("its options are Reading and Done"), "{error}");
+        assert!(!root.join("Reading list/circe.md").exists());
     }
 
     #[test]
