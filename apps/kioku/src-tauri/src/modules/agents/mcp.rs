@@ -457,7 +457,7 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Make a new app in .kioku/apps/ from a template at once. It shows in Kioku as yours until it is in a version.",
+        description = "Make a new app in .kioku/apps/ from a template at once, and answer its files, which the tools can't read back. It shows in Kioku as yours until it is in a version.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -477,7 +477,7 @@ impl KiokuServer {
                     reason: app_tools::require_reason(&args.reason)?,
                     summary: None,
                 };
-                app_tools::create_app(root, &author, args)
+                app_tools::create_app(root, &author, args, true)
             })
             .await;
     }

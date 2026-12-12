@@ -94,7 +94,7 @@ fn new(root: &std::path::Path, id: &str, args: &[String]) -> i32 {
         template: Some(template.to_string()),
         reason: "kioku app new".to_string(),
     };
-    return match app_tools::create_app(root, &Author::You, args) {
+    return match app_tools::create_app(root, &Author::You, args, false) {
         Ok(made) => {
             println!("{made}");
             0

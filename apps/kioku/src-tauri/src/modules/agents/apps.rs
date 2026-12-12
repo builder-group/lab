@@ -203,8 +203,14 @@ pub fn write_app_file(
     ));
 }
 
-/// Makes a new app from a template, refused when the workspace has one of that id
-pub fn create_app(root: &Path, author: &Author, args: CreateAppArgs) -> Result<String, String> {
+/// Makes a new app from a template, refused when the workspace has one of that id. With `show_files` the answer holds
+/// the template's files, for an agent, whose tools can't read an app's files back.
+pub fn create_app(
+    root: &Path,
+    author: &Author,
+    args: CreateAppArgs,
+    show_files: bool,
+) -> Result<String, String> {
     let id = args.id.trim();
     let template = args.template.as_deref().unwrap_or("blank");
     let name = args.name.trim();
@@ -231,7 +237,18 @@ pub fn create_app(root: &Path, author: &Author, args: CreateAppArgs) -> Result<S
     if let Some(problem) = problems.first() {
         return Err(format!("{id} can't be an app's id: {}", problem.message));
     }
-    let paths: Vec<String> = files.iter().map(|(path, _)| path.clone()).collect();
+    let mut shown = String::new();
+    for (path, text) in &files {
+        if show_files {
+            let language = path.rsplit('.').next().unwrap_or_default();
+            shown.push_str(&format!(
+                "\n{path}\n\n```{language}\n{}\n```\n",
+                text.trim_end()
+            ));
+        } else {
+            shown.push_str(&format!("- {path}\n"));
+        }
+    }
     let ops = files
         .into_iter()
         .map(|(path, text)| Op::Write {
@@ -243,8 +260,7 @@ pub fn create_app(root: &Path, author: &Author, args: CreateAppArgs) -> Result<S
         .collect();
     apply::apply(root, author, ops).map_err(|e| e.message)?;
     return Ok(format!(
-        "Made {id} from the {template} template:\n{}\nIts blocks show in the slash menu of Kioku's pages. Change its files with write_app_file and check it with check_app.",
-        paths.iter().map(|p| format!("- {p}")).collect::<Vec<_>>().join("\n")
+        "Made {id} from the {template} template. Its blocks show in the slash menu of Kioku's pages. Change its files with write_app_file, each whole, and check it with check_app. Its files:\n{shown}"
     ));
 }
 
@@ -278,13 +294,14 @@ mod tests {
             template: None,
             reason: "Start".into(),
         };
-        let made = create_app(root, &author, create("acme.reading-log")).unwrap();
+        let made = create_app(root, &author, create("acme.reading-log"), true).unwrap();
         assert!(
-            made.contains(".kioku/apps/acme.reading-log/app.yaml"),
+            made.contains(".kioku/apps/acme.reading-log/app.yaml")
+                && made.contains("id: acme.reading-log"),
             "{made}"
         );
-        assert!(create_app(root, &author, create("acme.reading-log")).is_err());
-        assert!(create_app(root, &author, create("Reading")).is_err());
+        assert!(create_app(root, &author, create("acme.reading-log"), true).is_err());
+        assert!(create_app(root, &author, create("Reading"), true).is_err());
         let check = |id: &str| check_app(root, AppIdArgs { id: id.into() });
         assert_eq!(
             check("acme.reading-log").unwrap(),

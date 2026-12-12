@@ -176,6 +176,11 @@ fn to_json(value: &Value) -> String {
 fn page_path(root: &Path, path: &str) -> Result<String, String> {
     let path = path.trim().trim_start_matches("./").to_string();
     files::resolve(root, &path)?;
+    if path.starts_with(&format!("{}/", kioku_format::apps::APPS_FOLDER)) {
+        return Err(format!(
+            "{path} is an app's file, which the tools don't read back: write it whole with write_app_file, see what is wrong with check_app, and what its pages logged with app_logs"
+        ));
+    }
     if files::is_hidden_path(&path) {
         return Err(format!("{path} is hidden from agents"));
     }
