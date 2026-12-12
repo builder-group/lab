@@ -338,7 +338,7 @@ export class ShellCx {
 			return true;
 		}
 		if (key === 'moveTo') {
-			this.workspace.$movingPath.set(path);
+			this.workspace.$moving.set([path]);
 			return true;
 		}
 		this.$renamingPath.set(path);

@@ -13,38 +13,42 @@ import { rankMatch } from '@/lib';
 import { PageIcon, parentPath, useWorkspace, type TTreeNode } from '../../workspace';
 
 /**
- * "Move to…": picks a page or database to put a page or database inside, or the top level, like Notion's. A page
- * moved into a database becomes one of its rows. The sidebar's pages and databases are listed; a database's rows,
+ * "Move to…": picks a page or database to put pages or databases inside, or the top level, like Notion's, one or
+ * several selected rows at once, as one step for ⌘Z. A page moved into a database becomes one of its rows. The sidebar's pages and databases are listed; a database's rows,
  * which the sidebar leaves out, and the pages inside them are found by typing, as in Notion.
  */
 export const MoveDialog: React.FC = () => {
 	const workspace = useWorkspace();
-	const path = useFeatureState(workspace.$movingPath);
+	const paths = useFeatureState(workspace.$moving);
 	return (
-		<Dialog open={path != null} onOpenChange={(open) => !open && workspace.$movingPath.set(null)}>
+		<Dialog open={paths != null} onOpenChange={(open) => !open && workspace.$moving.set(null)}>
 			<DialogContent
 				variant="palette"
 				aria-label="Move to"
 				// size: as tall as ⌘K at most, the palette it reads as
 				className="max-h-[min(420px,60vh)]"
 			>
-				{path != null ? (
-					<MoveList path={path} onDone={() => workspace.$movingPath.set(null)} />
+				{paths != null && paths.length > 0 ? (
+					<MoveList paths={paths} onDone={() => workspace.$moving.set(null)} />
 				) : null}
 			</DialogContent>
 		</Dialog>
 	);
 };
 
-const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
-	const { path, onDone } = props;
+const MoveList: React.FC<{ paths: readonly string[]; onDone: () => void }> = (props) => {
+	const { paths, onDone } = props;
+	const [path = ''] = paths;
 	const workspace = useWorkspace();
 	const tree = useFeatureState(workspace.tree.$tree);
 	const files = useFeatureState(workspace.tree.$files);
 	const [query, setQuery] = React.useState('');
-	const current = parentPath(path);
+	// Where they are, when all are in one place
+	const current = paths.every((p) => parentPath(p) === parentPath(path)) ? parentPath(path) : null;
 	// A page can't go inside itself or its subpages, the folder Rust lists beside it
-	const own = workspace.tree.entry(path)?.companion ?? path;
+	const owns = paths.map((p) => workspace.tree.entry(p)?.companion ?? p);
+	const isOwn = (folder: string): boolean =>
+		owns.some((own) => folder === own || folder.startsWith(`${own}/`));
 	// Each place's title by its folder, for the folders above a place and the toast
 	const titles = new Map(destinations(tree).map((d) => [d.folder, d.node.title]));
 	// A row's folder of subpages is named by its page beside it, as Rust lists it, which the sidebar doesn't list
@@ -74,7 +78,7 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 			)
 		},
 		...destinations(tree)
-			.filter((d) => d.folder !== own && !d.folder.startsWith(`${own}/`))
+			.filter((d) => !isOwn(d.folder))
 			.map((d) => ({
 				value: d.folder,
 				label: d.node.title,
@@ -90,7 +94,7 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 				)
 			})),
 		...pagesOffTree(files, tree, query, (path) => workspace.tree.pageTitle(path))
-			.filter((d) => d.folder !== own && !d.folder.startsWith(`${own}/`))
+			.filter((d) => !isOwn(d.folder))
 			.map((d) => ({
 				value: d.folder,
 				label: d.title,
@@ -105,17 +109,24 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 			}))
 	];
 
+	const moved =
+		paths.length === 1 ? `“${workspace.tree.pageTitle(path)}”` : `${paths.length} pages`;
 	const move = (folder: string): void => {
 		onDone();
 		// Read before the move, which takes the page's title away from its old path
-		const title = workspace.tree.pageTitle(path);
-		void tryOrTell("Couldn't move the page", async () => {
+		const what = moved;
+		const pages = paths.length === 1 ? 'the page' : 'the pages';
+		void tryOrTell(`Couldn't move ${pages}`, async () => {
 			// The move's step, which the toast's Undo takes back as ⌘Z does
-			const step = await workspace.history.action(() => workspace.pages.move(path, folder));
+			const step = await workspace.history.action(async () => {
+				for (const each of paths) {
+					await workspace.pages.move(each, folder);
+				}
+			});
 			workspace.history.toast(step, {
-				title: `Moved “${title}” to ${folder === '' ? 'the top level' : placeTitle(folder)}`,
+				title: `Moved ${what} to ${folder === '' ? 'the top level' : placeTitle(folder)}`,
 				type: 'success',
-				failure: "Couldn't move the page back"
+				failure: `Couldn't move ${pages} back`
 			});
 		});
 	};
@@ -126,7 +137,7 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 			query={query}
 			onQueryChange={setQuery}
 			onSelect={move}
-			placeholder={`Move “${workspace.tree.pageTitle(path)}” to…`}
+			placeholder={`Move ${moved} to…`}
 			emptyText="No pages match"
 			className="max-h-[inherit]"
 		/>

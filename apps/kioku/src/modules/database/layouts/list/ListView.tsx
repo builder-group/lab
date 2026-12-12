@@ -14,6 +14,7 @@ import {
 import { isManyValued, type TProperty } from '../../database';
 import { NewRow } from '../../rows/FootRow';
 import { GroupHeader } from '../../rows/GroupHeader';
+import { SELECTED_CARD, useCardPick } from '../../rows/row-selection';
 import { groupKeyAt, rowAt, type TRowItem } from '../../rows/row-window';
 import { groupLabel } from '../../rows/rows';
 import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
@@ -233,6 +234,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 	const workspace = useWorkspace();
 	const [isRenaming, setIsRenaming] = React.useState(false);
 	const isNaming = isNew || isRenaming;
+	const pick = useCardPick(row.path);
 	const rowRef = React.useRef<HTMLDivElement>(null);
 	const ref = React.useCallback(
 		(element: HTMLDivElement | null) => {
@@ -250,7 +252,8 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 			role={isNaming ? 'listitem' : 'link'}
 			tabIndex={0}
 			aria-label={workspace.tree.pageTitle(row.path)}
-			onClick={(e) => isNaming || onOpen(row.path, e)}
+			data-selected={pick.isSelected ? '' : undefined}
+			onClick={(e) => isNaming || pick.onPick(e) || onOpen(row.path, e)}
 			onAuxClick={(e) => isNaming || e.button !== 1 || onOpen(row.path, e)}
 			onKeyDown={(e) => {
 				if (e.key === 'Enter' && e.target === e.currentTarget) {
@@ -259,7 +262,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 			}}
 			onFocus={() => onFocus(row.path)}
 			onBlur={onBlur}
-			className="group/card"
+			className={cn('group/card', pick.isSelected && SELECTED_CARD)}
 		>
 			{/* The row's own icon, or the page glyph without one, as in Notion's lists */}
 			<PageIcon path={row.path} className="shrink-0" />

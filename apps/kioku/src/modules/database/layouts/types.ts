@@ -117,11 +117,13 @@ export interface TLayoutProps {
 	 * Says which rows a layout that fetches its groups' rows itself lists, in the order it shows them, which the
 	 * peek's ↑ and ↓ move between; the others list `page`'s
 	 */
-	onListRows: (paths: readonly string[] | null) => void;
+	onListRows: (rows: readonly Row[] | null) => void;
 	/** Opens a row as its view says, see `useOpenRow` */
 	onOpenRow: (path: string, press?: TOpenPress) => void;
 	/** Moves the rows at `paths` to Trash */
 	onTrash: (paths: string[]) => void;
+	/** Moves the rows at `paths` to Trash from Backspace or Delete, asking first in an alert for more than one */
+	onDeleteRows: (paths: string[]) => void;
 	/** The rows the person moved to Trash last, with `onTrash` or the row menu, past which a table's keys go on */
 	trashed: readonly string[];
 	/** Opens the menu of the rows at `paths` at a point in the window, the one a right-click opens */

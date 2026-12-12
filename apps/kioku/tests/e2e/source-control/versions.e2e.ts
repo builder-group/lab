@@ -543,7 +543,7 @@ test.describe('versions', () => {
 			.getByRole('treeitem')
 			.filter({ has: page.getByRole('button', { name: 'Errands', exact: true }) });
 		await clickOnHover(errands, errands.getByRole('button', { name: 'Discard changes' }));
-		const confirm = page.getByRole('dialog', { name: /^Delete Errands/ });
+		const confirm = page.getByRole('alertdialog', { name: /^Delete “Errands”/ });
 		await expect(confirm).toBeVisible();
 		await confirm.getByRole('button', { name: 'Cancel' }).click();
 		expect(await workspace.exists('Errands.md')).toBe(true);
@@ -648,7 +648,7 @@ test.describe('versions', () => {
 		await sidebar(page).getByRole('button', { name: 'More actions' }).first().click();
 		await page.getByRole('menuitem', { name: 'Discard all changes…' }).click();
 		// The confirm names the new page it deletes, and says Undo brings it back
-		const confirm = page.getByRole('dialog', { name: /^Discard changes to/ });
+		const confirm = page.getByRole('alertdialog', { name: /^Discard changes to/ });
 		await expect(confirm).toContainText('the new page “Errands” is deleted');
 		await expect(confirm).toContainText('Undo right after brings it all back.');
 		await confirm.getByRole('button', { name: 'Discard all' }).click();

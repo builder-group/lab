@@ -15,6 +15,7 @@ import type { TProperty } from '../../database';
 import { isImageFile } from '../../properties/FilesField';
 import { readList } from '../../properties/format';
 import { GroupHeader, groupKey } from '../../rows/GroupHeader';
+import { SELECTED_CARD, useCardPick } from '../../rows/row-selection';
 import type { TRowSection } from '../../use-database';
 import { CardTitle } from '../parts/CardTitle';
 import { CardTools } from '../parts/CardTools';
@@ -140,23 +141,28 @@ const GalleryCard: React.FC<TGalleryCardProps> = (props) => {
 	const { folder, row, columns, picture, onOpen, onSetValue, onRename, onMenu } = props;
 	const workspace = useWorkspace();
 	const [isRenaming, setIsRenaming] = React.useState(false);
+	const pick = useCardPick(row.path);
 	return (
 		<div
 			data-row-path={row.path}
+			data-selected={pick.isSelected ? '' : undefined}
 			// Not a button: url properties inside have their own open button
 			role="link"
 			tabIndex={0}
 			aria-label={workspace.tree.pageTitle(row.path)}
 			// The page is read as the button goes down, so it shows as the click opens it
 			onPointerDown={() => isRenaming || workspace.readAhead(row.path)}
-			onClick={(e) => isRenaming || onOpen(row.path, e)}
+			onClick={(e) => isRenaming || pick.onPick(e) || onOpen(row.path, e)}
 			onAuxClick={(e) => isRenaming || e.button !== 1 || onOpen(row.path, e)}
 			onKeyDown={(e) => {
 				if (e.key === 'Enter' && !isRenaming) {
 					onOpen(row.path);
 				}
 			}}
-			className="group/card bg-base-100 shadow-card hover:bg-surface-hover relative flex min-h-20 flex-col items-stretch overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-edge) text-left transition-colors duration-100"
+			className={cn(
+				'group/card bg-base-100 shadow-card hover:bg-surface-hover relative flex min-h-20 flex-col items-stretch overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-edge) text-left transition-colors duration-100',
+				pick.isSelected && SELECTED_CARD
+			)}
 		>
 			{picture}
 			{/* The title and properties spaced as a board's card, as Notion's are */}

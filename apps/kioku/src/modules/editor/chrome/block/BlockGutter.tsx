@@ -7,6 +7,7 @@ import {
 	DROP_LINE,
 	GUTTER_BUTTON,
 	GutterHint,
+	Marquee,
 	PlusIcon,
 	Tooltip
 } from '@/components';
@@ -84,21 +85,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 					style={{ top: line.top, left: line.left, width: line.width, height: line.height }}
 				/>
 			) : null}
-			{marquee != null
-				? createPortal(
-						<div
-							aria-hidden
-							className="bg-primary/10 border-primary/30 pointer-events-none fixed z-(--z-drag) rounded-(--radius-inner) border"
-							style={{
-								left: Math.min(marquee.x0, marquee.x1),
-								top: Math.min(marquee.y0, marquee.y1),
-								width: Math.abs(marquee.x1 - marquee.x0),
-								height: Math.abs(marquee.y1 - marquee.y0)
-							}}
-						/>,
-						document.body
-					)
-				: null}
+			<Marquee box={marquee} />
 			{drag != null
 				? createPortal(
 						<div

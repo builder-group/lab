@@ -124,6 +124,8 @@ export interface TLibrary {
 /** The words the library's parts say: names for screen readers, tooltips, placeholders and empty lists */
 export interface TLibraryLabels {
 	back: string;
+	/** An alert's Cancel */
+	cancel: string;
 	close: string;
 	clear: string;
 	dismiss: string;

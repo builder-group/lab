@@ -1,9 +1,11 @@
 import React from 'react';
 import {
+	Alert,
 	AnchoredCard,
 	AnchoredTooltip,
 	ArrowDownUpIcon,
 	Button,
+	cn,
 	Dialog,
 	DialogBody,
 	DialogContent,
@@ -15,6 +17,7 @@ import {
 	Input,
 	ListFilterIcon,
 	ListRow,
+	Marquee,
 	Popover,
 	PopoverContent,
 	PopoverControlRow,
@@ -35,9 +38,12 @@ import {
 	toastWithUndo,
 	Tooltip,
 	TooltipSide,
+	trackMarquee,
 	Trash2Icon,
 	useDrillIn,
 	useRested,
+	type TAlertAction,
+	type TMarquee,
 	type TToastType
 } from '@/components';
 import { Row, Section } from '../kit/Section';
@@ -174,13 +180,72 @@ export const Floating: React.FC = () => (
 		</Section>
 		<Section
 			title="Dialog"
-			doc="A modal window for a decision or a flow of its own; Escape and × close it"
+			doc="A modal window for a flow of its own, with fields; Escape and × close it"
 		>
 			<Row
 				label="Variants"
-				rule="default for a question or a flow such as Import; ⌘K and Move to are palette, near the top"
+				rule="default for a flow with fields, such as Import; a question is an Alert; ⌘K and Move to are palette, near the top"
 			>
 				<DialogExample />
+			</Row>
+		</Section>
+		<Section
+			title="Alert"
+			doc="A question that waits for an answer, macOS's alert: a narrow card with a bold title, a short line and its buttons"
+			props="title, message?, actions: { label, isDestructive?, onAction }[], cancelLabel?, onCancel"
+		>
+			<Row
+				label="Side by side"
+				rule="Two short buttons share the width, Cancel first; the first action is the default, focused, which Return presses and Escape cancels"
+			>
+				<AlertExample
+					trigger="Remove sorting"
+					title="Would you like to remove sorting?"
+					message="The rows then stay in the order you drag them to."
+					actions={[{ label: 'Remove' }]}
+					cancelLabel="Don't remove"
+				/>
+			</Row>
+			<Row
+				label="Stacked"
+				rule="A label longer than half the width stacks every button full width, the default on top and Cancel last"
+			>
+				<AlertExample
+					trigger="Delete original"
+					title="Delete original?"
+					message="These blocks are synced in 2 other pages. If you delete the original, the blocks will no longer be synced."
+					actions={[{ label: 'Delete and unsync copies', isDestructive: true }]}
+				/>
+			</Row>
+			<Row
+				label="isDestructive"
+				rule="An action that deletes or takes away is red, a filled red button where it is the default; any other default is the accent"
+			>
+				<AlertExample
+					trigger="Destructive"
+					title="Move 3 pages to Trash?"
+					message="Undo brings them back."
+					actions={[{ label: 'Move to Trash', isDestructive: true }]}
+				/>
+				<AlertExample
+					trigger="Not destructive"
+					title="Save a version?"
+					message="Every change not in a version yet goes into it."
+					actions={[{ label: 'Save' }]}
+				/>
+			</Row>
+		</Section>
+		<Section
+			title="Marquee"
+			doc="The rectangle a drag from an empty place draws to select what it crosses: blocks in a page, rows and cards in a view"
+			props="box: { x0, y0, x1, y1 } | null; trackMarquee(start, { onBox, onEnd(isDrawn) })"
+		>
+			<Row
+				label="Drag"
+				rule="Drawn once the pointer has gone a few pixels, so a click stays a click; what it touches shows selected as it goes"
+				isWide
+			>
+				<MarqueeExample />
 			</Row>
 		</Section>
 		<Section title="Tooltip" doc="A short label, and its shortcut, on hover or keyboard focus">
@@ -316,6 +381,98 @@ const DrillInExample: React.FC = () => {
 	);
 };
 
+/** An alert live from its trigger, closing on any answer */
+/** Tiles a rectangle dragged from the empty area around them selects */
+const MarqueeExample: React.FC = () => {
+	const [box, setBox] = React.useState<TMarquee | null>(null);
+	const [picked, setPicked] = React.useState<ReadonlySet<number>>(() => new Set());
+	const tilesRef = React.useRef<(HTMLDivElement | null)[]>([]);
+	return (
+		<div
+			className="bg-base-100 border-separator grid w-full grid-cols-4 gap-3 rounded-(--radius-card) border-[0.5px] p-6 select-none"
+			onPointerDown={(event) => {
+				if (event.button !== 0) {
+					return;
+				}
+				event.preventDefault();
+				trackMarquee(
+					{ x: event.clientX, y: event.clientY },
+					{
+						onBox: (drawn) => {
+							setBox(drawn);
+							const crossed = new Set<number>();
+							tilesRef.current.forEach((tile, i) => {
+								const rect = tile?.getBoundingClientRect();
+								if (
+									rect != null &&
+									rect.right > Math.min(drawn.x0, drawn.x1) &&
+									rect.left < Math.max(drawn.x0, drawn.x1) &&
+									rect.bottom > Math.min(drawn.y0, drawn.y1) &&
+									rect.top < Math.max(drawn.y0, drawn.y1)
+								) {
+									crossed.add(i);
+								}
+							});
+							setPicked(crossed);
+						},
+						onEnd: (isDrawn) => {
+							setBox(null);
+							if (!isDrawn) {
+								setPicked(new Set());
+							}
+						}
+					}
+				);
+			}}
+		>
+			{[0, 1, 2, 3].map((i) => (
+				<div
+					key={i}
+					ref={(element) => {
+						tilesRef.current[i] = element;
+					}}
+					className={cn(
+						'shadow-card h-12 rounded-(--radius-card) border-[0.5px] border-(--card-edge) transition-colors duration-100',
+						picked.has(i) ? 'bg-primary/10' : 'bg-base-100'
+					)}
+				/>
+			))}
+			<Marquee box={box} />
+		</div>
+	);
+};
+
+const AlertExample: React.FC<{
+	trigger: string;
+	title: string;
+	message?: string;
+	actions: readonly [Omit<TAlertAction, 'onAction'>, ...Omit<TAlertAction, 'onAction'>[]];
+	cancelLabel?: string;
+}> = (props) => {
+	const { trigger, title, message, actions, cancelLabel } = props;
+	const [isOpen, setIsOpen] = React.useState(false);
+	const [first, ...rest] = actions;
+	const close = (): void => setIsOpen(false);
+	return (
+		<>
+			<Button variant="outline" onClick={() => setIsOpen(true)}>
+				{trigger}
+			</Button>
+			<Alert
+				open={isOpen}
+				title={title}
+				message={message}
+				actions={[
+					{ ...first, onAction: close },
+					...rest.map((action) => ({ ...action, onAction: close }))
+				]}
+				cancelLabel={cancelLabel}
+				onCancel={close}
+			/>
+		</>
+	);
+};
+
 const DialogExample: React.FC = () => {
 	const [isOpen, setIsOpen] = React.useState(false);
 	return (
@@ -325,16 +482,20 @@ const DialogExample: React.FC = () => {
 			</Button>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Delete “Field notes” forever?</DialogTitle>
-					<DialogDescription>It leaves Trash and can't be restored.</DialogDescription>
+					<DialogTitle>Add a favorite</DialogTitle>
+					<DialogDescription>
+						A page you open often, kept at the top of the sidebar.
+					</DialogDescription>
 				</DialogHeader>
-				<DialogBody />
+				<DialogBody>
+					<Input aria-label="Page" placeholder="Search pages…" />
+				</DialogBody>
 				<DialogFooter>
 					<Button variant="ghost" onClick={() => setIsOpen(false)}>
 						Cancel
 					</Button>
-					<Button intent="error" onClick={() => setIsOpen(false)}>
-						Delete forever
+					<Button intent="primary" onClick={() => setIsOpen(false)}>
+						Add
 					</Button>
 				</DialogFooter>
 			</DialogContent>

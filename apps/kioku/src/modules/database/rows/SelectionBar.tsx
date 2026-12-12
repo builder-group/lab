@@ -1,8 +1,10 @@
 import React from 'react';
 import {
 	Button,
+	EllipsisIcon,
 	FloatingBar,
 	FloatingBarLead,
+	IconButton,
 	ListIcon,
 	Popover,
 	PopoverContent,
@@ -11,17 +13,18 @@ import {
 } from '@/components';
 import type { Row } from '@/environment';
 import { BAR_PRIORITY } from '@/lib';
-import type { TProperty } from '../../database';
-import { PropertyPicker } from '../../filters/FilterBar';
-import { isEditable, PropertyField } from '../../properties/PropertyField';
+import type { TProperty } from '../database';
+import { PropertyPicker } from '../filters/FilterBar';
+import { isEditable, PropertyField } from '../properties/PropertyField';
 
 /**
- * The floating bar while rows are selected, Kioku's bar for a selection with its bulk actions: how many, Set
- * property to give them all one value, Move to Trash, and × or Escape to clear the selection. A value set here is
- * written to every row as one step for ⌘Z.
+ * The floating bar while rows are selected, in any layout, Kioku's bar for a selection with its bulk actions: how
+ * many, Edit property to give them all one value, Move to Trash, ⋯ for the rows' menu, the one a right-click on them
+ * opens, with Duplicate, Move to… and Copy link, and × or Escape to clear the selection. A value set here is written to
+ * every row as one step for ⌘Z.
  */
 export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
-	const { folder, rows, count, properties, onSet, onTrash, onClear } = props;
+	const { folder, rows, count, properties, onSet, onTrash, onMore, onClear } = props;
 	const [setting, setSetting] = React.useState<TProperty | null>(null);
 	const [isPicking, setIsPicking] = React.useState(false);
 	const settable = properties.filter(isEditable);
@@ -60,7 +63,7 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 						render={
 							<Button variant="ghost" className="shrink-0">
 								<ListIcon />
-								Set property
+								Edit property
 							</Button>
 						}
 					/>
@@ -81,6 +84,9 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 				<Trash2Icon />
 				Move to Trash
 			</Button>
+			<IconButton label="More actions" onClick={(e) => onMore(e.currentTarget)}>
+				<EllipsisIcon />
+			</IconButton>
 		</FloatingBar>
 	);
 };
@@ -94,6 +100,8 @@ interface TSelectionBarProps {
 	properties: TProperty[];
 	onSet: (rows: Row[], name: string, value: unknown) => void;
 	onTrash: () => void;
+	/** Opens the rows' menu below `button` */
+	onMore: (button: HTMLElement) => void;
 	onClear: () => void;
 }
 

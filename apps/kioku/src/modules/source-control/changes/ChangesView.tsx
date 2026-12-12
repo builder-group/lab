@@ -1,15 +1,10 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
+	Alert,
 	ArrowRightIcon,
 	Button,
 	ChevronRightIcon,
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
 	FileTextIcon,
 	IconButton,
 	Input,
@@ -276,31 +271,22 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 				)}
 			</span>
 			<StatusBadge status={item.status} />
-			<Dialog open={isConfirming} onOpenChange={setIsConfirming}>
-				<DialogContent className="max-w-sm">
-					<DialogHeader>
-						<DialogTitle>Delete {fileTitle(workspace, item.path)}?</DialogTitle>
-						<DialogDescription>
-							The page is new since the last version, so discarding it deletes it.
-						</DialogDescription>
-					</DialogHeader>
-					<DialogFooter>
-						<Button variant="ghost" onClick={() => setIsConfirming(false)}>
-							Cancel
-						</Button>
-						<Button
-							variant="default"
-							intent="error"
-							onClick={() => {
-								setIsConfirming(false);
-								void discardChange(workspace, item);
-							}}
-						>
-							Delete
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+			<Alert
+				open={isConfirming}
+				title={`Delete “${fileTitle(workspace, item.path)}”?`}
+				message="The page is new since the last version, so discarding it deletes it."
+				actions={[
+					{
+						label: 'Delete',
+						isDestructive: true,
+						onAction: () => {
+							setIsConfirming(false);
+							void discardChange(workspace, item);
+						}
+					}
+				]}
+				onCancel={() => setIsConfirming(false)}
+			/>
 		</SidebarRow>
 	);
 };

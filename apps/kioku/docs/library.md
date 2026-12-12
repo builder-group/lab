@@ -6,17 +6,17 @@
 
 Everything comes from one entry, `@/components`, by name: `import { Button, Menu, MenuContent, CheckIcon } from '@/components'`. Nothing reaches a part's file, and `pnpm lint` rejects a deep import. The entry lists its exports by name, grouped as the folders are, so it reads as the library's table of contents.
 
-| Folder        | What it holds                                                                                                     |
-| ------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `tokens`      | the stylesheets, `tokens.css` on `macos.css`, and the theme contract, `THEME_TOKENS`                              |
-| `provider`    | `LibraryProvider`, which an app mounts once with its words, storage and dates, and the theme                      |
-| `input`       | buttons, fields, selects, switches, check boxes, sliders, the segmented control, the emoji picker, sortable lists |
-| `overlay`     | everything that floats: menus, popovers, pickers, lists, dialogs, tooltips, and `Row`, every floating list's row  |
-| `display`     | what shows a value or a state: badges, chips, keys, avatars, toasts, spinners, empty states, the icons            |
-| `layout`      | the frame: cards, headers, tabs, toolbars, the floating bar, the sidebar's rows, Settings' groups and rows        |
-| `date-picker` | the calendar and the date picker                                                                                  |
-| `lib`         | helpers a part's user needs too, such as `cn`, dates, matching and `useScrollEdges`                               |
-| `internal`    | what parts share and nothing outside them uses: overlay classes, the track, ref and opener helpers                |
+| Folder        | What it holds                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `tokens`      | the stylesheets, `tokens.css` on `macos.css`, and the theme contract, `THEME_TOKENS`                                     |
+| `provider`    | `LibraryProvider`, which an app mounts once with its words, storage and dates, and the theme                             |
+| `input`       | buttons, fields, selects, switches, check boxes, sliders, the segmented control, the emoji picker, sortable lists        |
+| `overlay`     | everything that floats: menus, popovers, pickers, lists, dialogs, alerts, tooltips, and `Row`, every floating list's row |
+| `display`     | what shows a value or a state: badges, chips, keys, avatars, toasts, spinners, empty states, the icons                   |
+| `layout`      | the frame: cards, headers, tabs, toolbars, the floating bar, the sidebar's rows, Settings' groups and rows               |
+| `date-picker` | the calendar and the date picker                                                                                         |
+| `lib`         | helpers a part's user needs too, such as `cn`, dates, matching and `useScrollEdges`                                      |
+| `internal`    | what parts share and nothing outside them uses: overlay classes, the track, ref and opener helpers                       |
 
 ## The vocabulary
 

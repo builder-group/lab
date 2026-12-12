@@ -13,7 +13,7 @@ import { TableView } from './TableView';
  * button under the rows, and leaves where each group has its own or where the filters hide every row, as Notion's.
  */
 const TableLayout: React.FC<TLayoutProps> = (props) => {
-	const { view, page, controls, views, isInPage, foot } = props;
+	const { view, page, controls, views, foot } = props;
 	const wrapped = React.useMemo(
 		() =>
 			new Set(
@@ -57,6 +57,7 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			openIn={view.open}
 			onOpenRow={props.onOpenRow}
 			onTrash={props.onTrash}
+			onDeleteRows={props.onDeleteRows}
 			trashed={props.trashed}
 			onRowMenu={props.onRowMenu}
 			onShowRows={props.onShowRows}
@@ -65,8 +66,6 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			onRename={props.onRename}
 			selected={props.selected}
 			onSelectRows={props.onSelectRows}
-			// Only a database's own page has room left of its table; a view block's is the page's block handles
-			hasRowBoxes={controls != null && !isInPage}
 			newRow={props.newRow}
 			isNewRowPlaced={props.isNewRowPlaced}
 			onAddRow={props.onAddRow}

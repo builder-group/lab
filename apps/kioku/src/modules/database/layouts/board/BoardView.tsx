@@ -34,6 +34,7 @@ import { optionColor, optionStyle } from '../../properties/option-colors';
 import { OptionPopover, optionsOf, tellingEdit, type TViews } from '../../properties/PropertyMenu';
 import { GroupHeader, groupKey, GroupLabel } from '../../rows/GroupHeader';
 import { isMovableGroup, movedValue } from '../../rows/row-order';
+import { SELECTED_CARD, useCardPick } from '../../rows/row-selection';
 import { heldGroup, withEdits, type THeldInPage, type TPendingEdit } from '../../rows/row-window';
 import { createRow, groupLabel, setRowValues } from '../../rows/rows';
 import { useRowOrder, type TRowDrop } from '../../rows/use-row-order';
@@ -209,7 +210,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const { cards } = landed;
 	// Column by column, as the cards read
 	React.useEffect(() => {
-		onListRows([...cells.keys()].flatMap((key) => (cards.get(key) ?? []).map((row) => row.path)));
+		onListRows([...cells.keys()].flatMap((key) => cards.get(key) ?? []));
 		return () => onListRows(null);
 	}, [cells, cards, onListRows]);
 
@@ -693,7 +694,7 @@ interface TBoardViewProps {
 	edits: readonly TPendingEdit[];
 	reload: () => number;
 	/** Says which cards it shows, see `TLayoutProps.onListRows` */
-	onListRows: (paths: readonly string[] | null) => void;
+	onListRows: (rows: readonly Row[] | null) => void;
 	onOpenRow: (path: string, press?: TOpenPress) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: TTypedTitle) => void;
@@ -1054,6 +1055,8 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 	// Notion's pencil on hover turns the title into a field, so a card is renamed without opening it
 	const [isRenaming, setIsRenaming] = React.useState(false);
 	const canRename = onRename != null && !isLifted && !row.path.startsWith(NEW_CARD);
+	const pick = useCardPick(row.path);
+	const isSelected = pick.isSelected && !isLifted;
 	return (
 		<div
 			// Not a button: url properties inside have their own open button
@@ -1065,8 +1068,9 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 			data-peeked={isPeeked ? '' : undefined}
 			data-carried={isCarried ? '' : undefined}
 			onPointerDown={isRenaming ? undefined : onPointerDown}
+			data-selected={isSelected ? '' : undefined}
 			onClick={(e) => {
-				if (!isRenaming) {
+				if (!isRenaming && !pick.onPick(e)) {
 					onOpen?.(e);
 				}
 			}}
@@ -1085,7 +1089,8 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				isCarried && 'opacity-40',
 				isHidden && 'hidden',
 				isLifted && ['shadow-(--sh-overlay)', CARRIED],
-				isPeeked && PEEKED
+				isPeeked && PEEKED,
+				isSelected && SELECTED_CARD
 			)}
 		>
 			<CardTitle
