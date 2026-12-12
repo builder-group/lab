@@ -18,7 +18,7 @@ import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { LoadMoreRow, NewRow } from './rows/FootRow';
 import { keptPlace, listedCount, rowItems, withEdits, type TPendingEdit } from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
-import { isFilteredOut, renameRow, setRowValue } from './rows/rows';
+import { isFilteredOut, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
 import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
@@ -153,7 +153,9 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		});
 	});
 	const onRename = useEventCallback(async (row: Row, title: TTypedTitle): Promise<void> => {
-		const write = tryOrTell("Couldn't rename the page", () => renameRow(workspace, row, title));
+		const write = tryOrTell("Couldn't rename the page", () =>
+			workspace.renameAsTyped(row.path, title)
+		);
 		await held.cx.write(row.path, write);
 	});
 	const onFocusRow = React.useCallback(

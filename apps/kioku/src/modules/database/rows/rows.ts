@@ -1,12 +1,6 @@
 import { commands, type NewRowValues, type Row, type RowPage } from '@/environment';
 import { isoDay } from '@/lib';
-import {
-	propertyChange,
-	titleInput,
-	type TStandIn,
-	type TTypedTitle,
-	type WorkspaceCx
-} from '../../workspace';
+import { propertyChange, type TStandIn, type TTypedTitle, type WorkspaceCx } from '../../workspace';
 import type { TDatabaseSchema, TView } from '../database';
 import { templateNamed } from '../templates/template-actions';
 import { shownViews, viewRequest } from '../views/view-query';
@@ -190,29 +184,6 @@ function splitReverse(
 		own: Object.fromEntries(entries.filter((entry) => !isReverse(entry))),
 		reverse: Object.fromEntries(entries.filter(isReverse))
 	};
-}
-
-/**
- * Renames a row's page, whose new title shows at once. A row just added is renamed once its file is there.
- */
-export async function renameRow(
-	workspace: WorkspaceCx,
-	row: Row,
-	title: TTypedTitle
-): Promise<void> {
-	const { pages, paths } = workspace;
-	workspace.showTitle(row.path, title);
-	const path = await paths.pathAfterMoves(row.path);
-	workspace.showTitle(path, title);
-	let renamed = path;
-	try {
-		renamed = await pages.rename(path, titleInput(title));
-	} finally {
-		// A page that moved keeps the title at its old path until the rows read show its new one
-		if (renamed === path) {
-			workspace.showTitle(path, null);
-		}
-	}
 }
 
 /**

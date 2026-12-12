@@ -397,6 +397,24 @@ export class WorkspaceCx {
 	}
 
 	/**
+	 * Renames the page at `path` to `title`, which shows at once, before the rename writes it, as Notion's does. A page
+	 * that moved keeps the title at its old path until the list names its new one, see `PathFollower`.
+	 */
+	async renameAsTyped(path: string, title: TTypedTitle): Promise<void> {
+		this.showTitle(path, title);
+		const at = await this.paths.pathAfterMoves(path);
+		this.showTitle(at, title);
+		let renamed = at;
+		try {
+			renamed = await this.pages.rename(at, titleInput(title));
+		} finally {
+			if (renamed === at) {
+				this.showTitle(at, null);
+			}
+		}
+	}
+
+	/**
 	 * Shows `title` as the page's title everywhere it is named while it is typed, before the rename to it is written:
 	 * its text as it is, or its words as Rust reads them while it holds a mention or a link. `null` shows the file's
 	 * title again.
