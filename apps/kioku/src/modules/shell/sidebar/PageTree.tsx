@@ -25,7 +25,7 @@ import {
 	DEFAULT_VIEW,
 	layoutOf,
 	newRowInTab,
-	readSchemaAhead,
+	readDatabaseAhead,
 	shownView,
 	showView,
 	type TDatabaseSchema,
@@ -337,7 +337,7 @@ const TreeItem: React.FC<TTreeItemProps> = React.memo((props) => {
 					// The page is read as the button goes down, so it shows as the click opens it
 					if (e.button === 0 && !isRenaming) {
 						if (node.kind === 'database') {
-							readSchemaAhead(workspace, node.path);
+							readDatabaseAhead(workspace, node.path);
 						} else {
 							workspace.readAhead(node.path);
 						}

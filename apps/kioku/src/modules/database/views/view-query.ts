@@ -1,7 +1,7 @@
 import React from 'react';
 import { commands, type RowQuery, type ViewRequest, type ViewSource } from '@/environment';
 import { isoDay } from '@/lib';
-import { useWorkspace } from '../../workspace';
+import { useWorkspace, type WorkspaceCx } from '../../workspace';
 import type { TDatabaseSchema, TView, TViewType } from '../database';
 import { recall, remember } from '../last-shown';
 
@@ -86,8 +86,8 @@ export function useShownViews(requests: readonly ViewRequest[] | null): TShownVi
 	// The databases the answer is of, which another database's view never shows
 	const folders = requests?.map((r) => r.folder).join('\n') ?? null;
 	// The answer to the same requests the last time, so a view shown again shows its rows at once, asked again behind
-	const [answer, setAnswer] = React.useState<{ folders: string; shown: TShownView[] } | null>(() =>
-		key == null ? null : recall(workspace, `views:${key}`)
+	const [answer, setAnswer] = React.useState<TKnownViews | null>(() =>
+		key == null ? null : recall(workspace, viewsKey(key))
 	);
 	// An answer of databases renamed or moved here since stands for them where they are now, until the answer there
 	const moved = React.useMemo(() => {
@@ -108,8 +108,7 @@ export function useShownViews(requests: readonly ViewRequest[] | null): TShownVi
 		const asked = JSON.parse(key) as ViewRequest[];
 		void shownViews(asked)
 			.then((shown) => {
-				const next = { folders: asked.map((r) => r.folder).join('\n'), shown };
-				remember(workspace, `views:${key}`, next);
+				const next = rememberShownViews(workspace, asked, shown);
 				if (isCurrent) {
 					setAnswer(next);
 				}
@@ -120,6 +119,30 @@ export function useShownViews(requests: readonly ViewRequest[] | null): TShownVi
 		};
 	}, [workspace, key]);
 	return answer != null && answer.folders === folders ? answer.shown : moved;
+}
+
+/**
+ * Keeps `shown` as what `requests` showed last, which `useShownViews` shows at once for the same requests, such as a
+ * view read ahead of its database showing
+ */
+export function rememberShownViews(
+	workspace: WorkspaceCx,
+	requests: readonly ViewRequest[],
+	shown: TShownView[]
+): TKnownViews {
+	const known = { folders: requests.map((r) => r.folder).join('\n'), shown };
+	remember(workspace, viewsKey(JSON.stringify(requests)), known);
+	return known;
+}
+
+// What requests showed, with the databases they are of, which another database's view never shows
+interface TKnownViews {
+	folders: string;
+	shown: TShownView[];
+}
+
+function viewsKey(requests: string): string {
+	return `views:${requests}`;
 }
 
 /** What one request shows, see `useShownViews` */

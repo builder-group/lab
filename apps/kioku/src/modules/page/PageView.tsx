@@ -16,6 +16,7 @@ import { cn } from '@/lib';
 import { PAGE_TITLE, PageFrame } from '@/ui';
 import {
 	PropertyList,
+	readDatabaseAhead,
 	TemplateBar,
 	TemplatePicker,
 	useDatabaseSchema,
@@ -443,7 +444,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								LinkPicker={LinkPicker}
 								createSubPage={(place, kind) =>
 									void tryOrTell(`Couldn't make the ${kind === 'page' ? 'page' : 'database'}`, () =>
-										workspace.maker.createSubPage(path, place, kind)
+										// The block an inline database shows in reads it meanwhile, so it shows with its rows as it is placed
+										workspace.maker.createSubPage(path, place, kind, (folder) =>
+											readDatabaseAhead(workspace, folder, { kind: 'block', thisPath: path })
+										)
 									)
 								}
 								turnIntoDatabase={(place) => workspace.references.tableToDatabase(path, place)}

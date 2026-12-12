@@ -4,6 +4,7 @@ import {
 	clickOnHover,
 	editor,
 	expect,
+	holdCalls,
 	linkedView,
 	noteTints,
 	openPage,
@@ -41,6 +42,39 @@ test.describe('new databases', () => {
 		await expect
 			.poll(() => workspace.read('welcome.md'))
 			.toContain('```kioku.view@1\ndatabase: welcome/pantry\n```');
+	});
+
+	test('should show a database made from /database with its table as its block is placed, read while the block was on its way', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		await editor(page).getByText('The pantry still has one jar of marmalade.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/database');
+		// The block's YAML is slow to come; what the block shows is read meanwhile, its first rows last
+		const placeBlock = await holdCalls(page, 'with_view_block');
+		const rowsRead = page.waitForResponse(
+			(response) =>
+				response.url().endsWith('/invoke/query_rows') &&
+				/^welcome\//.test(String(response.request().postDataJSON()?.query?.folder))
+		);
+		await page.keyboard.press('Enter');
+		await rowsRead;
+
+		// The block's own reads wait, so it shows from what was read ahead, its title taking the caret
+		const releaseViews = await holdCalls(page, 'view_queries');
+		const releaseRows = await holdCalls(page, 'query_rows');
+		placeBlock();
+		await expect(page.getByRole('textbox', { name: 'Database title' })).toBeFocused();
+		await expect(editor(page).getByRole('grid', { name: 'Pages' })).toBeVisible();
+		releaseViews();
+		releaseRows();
+		await page.keyboard.type('Pantry');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('region', { name: /^Pantry · / })).toBeVisible();
 	});
 
 	test('should offer a new empty database, then the databases there are, in a linked view, as Notion does', async ({

@@ -16,6 +16,7 @@ export * from './rows/rows';
 export * from './templates/TemplateBar';
 export * from './templates/TemplatePicker';
 export * from './use-database';
+export * from './read-ahead';
 export * from './rows/use-view-rows';
 export {
 	OptionBadge,
