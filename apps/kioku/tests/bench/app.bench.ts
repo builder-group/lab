@@ -344,7 +344,7 @@ async function filterTable(page: Page, table: TTable): Promise<void> {
 	}
 	await page.getByRole('button', { name: 'Filter', exact: true }).click();
 	await page.getByRole('option', { name: property }).click();
-	const checkbox = page.getByRole('checkbox', { name: option });
+	const checkbox = page.getByRole('checkbox', { name: option, exact: true });
 	await expect(checkbox).toBeVisible();
 	await settle(page);
 	const filter: number[] = [];
