@@ -270,6 +270,9 @@ export interface TDatabaseViewProps {
 /** The `/` menu's group of the app's own blocks, named after the app */
 export const APP_BLOCK_GROUP = appConfig.name;
 
+/** The `/` menu's one group of the blocks the workspace's apps add, each row naming its app */
+export const APPS_BLOCK_GROUP = 'Apps';
+
 /**
  * A `/` menu group, such as `Basic blocks` or `Media`; a group the built-ins don't name follows theirs, see
  * `blockGroups`

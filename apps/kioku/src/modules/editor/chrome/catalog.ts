@@ -1,6 +1,6 @@
 import type { TIcon } from '@/components';
 import { foldText, rankMatch } from '@/lib';
-import { APP_BLOCK_GROUP, type TBlockGroup } from '../spec/host';
+import { APP_BLOCK_GROUP, APPS_BLOCK_GROUP, type TBlockGroup } from '../spec/host';
 import { blockIcon } from '../spec/icons';
 import type { BlockRegistry } from '../spec/registry';
 import {
@@ -61,6 +61,8 @@ export interface TMenuEntry {
 	group: TBlockGroup;
 	/** The Markdown shortcut that makes it, shown on the right, such as `#` */
 	hint?: string;
+	/** Where it comes from, muted on the right, such as an app's block's app */
+	from?: string;
 	/** What it is in one short sentence, see `TSlashEntry.about` */
 	about?: string;
 	/** More words the / menu matches, such as `todo` for To-do list */
@@ -72,7 +74,12 @@ export interface TMenuEntry {
 }
 
 /** The groups of the built-in blocks, in the `/` menu's order */
-const BUILT_IN_GROUPS: readonly TBlockGroup[] = ['Basic blocks', 'Media', APP_BLOCK_GROUP];
+const BUILT_IN_GROUPS: readonly TBlockGroup[] = [
+	'Basic blocks',
+	'Media',
+	APP_BLOCK_GROUP,
+	APPS_BLOCK_GROUP
+];
 
 /** The `/` menu's groups in its order: the built-ins' groups, then any other a block names, as they first come */
 export function blockGroups(entries: readonly TMenuEntry[]): TBlockGroup[] {
@@ -83,11 +90,6 @@ export function blockGroups(entries: readonly TMenuEntry[]): TBlockGroup[] {
 		}
 	}
 	return groups;
-}
-
-/** Whether `group` is an app's, whose blocks the app's manifest adds, rather than one of Kioku's own */
-export function isAppGroup(group: TBlockGroup): boolean {
-	return !BUILT_IN_GROUPS.includes(group);
 }
 
 /**
@@ -137,6 +139,7 @@ function menuEntry(
 			entry.icon == null && spec.glyph != null ? spec.glyph : blockIcon(entry.icon ?? spec.icon),
 		group: spec.group ?? 'Basic blocks',
 		hint: entry.hint,
+		from: entry.from,
 		about: entry.about,
 		keywords: entry.keywords,
 		// The kernel turns blocks through their specs, see `ops/blocks.ts`

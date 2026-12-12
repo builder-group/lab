@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button, type TIcon } from '@/components';
 import {
+	APPS_BLOCK_GROUP,
 	defineBlock,
 	isBlockIcon,
 	useBlockAction,
@@ -41,7 +42,7 @@ export const APP_SETTINGS_ID = 'app-settings';
 export interface TAppBlockEntry {
 	/** The app's id, `example.habits` */
 	app: string;
-	/** The app's name, the `/` menu's group its blocks show in */
+	/** The app's name, which the `/` menu shows beside its blocks and finds them by */
 	appName: string;
 	/** The block's name in the app, `heatmap` */
 	name: string;
@@ -77,11 +78,15 @@ export function appBlock(entry: TAppBlockEntry): TBlockDefinition {
 			SETTINGS,
 			{ id: APP_SETTINGS_ID, label: `${entry.appName} settings…`, icon: 'app-window' }
 		],
-		group: entry.appName,
+		// One Apps section, each row with its app's icon and, where its name doesn't say it, the app's name
+		group: APPS_BLOCK_GROUP,
 		slash: [
 			{
 				id: `${entry.app}.${entry.name}`,
 				label: entry.label,
+				...(entry.label.toLowerCase().includes(entry.appName.toLowerCase())
+					? {}
+					: { from: entry.appName }),
 				about: entry.description,
 				keywords: [...entry.keywords, entry.appName.toLowerCase()]
 			}

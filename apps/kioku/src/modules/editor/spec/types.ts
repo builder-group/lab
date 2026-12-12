@@ -198,6 +198,8 @@ export interface TSlashEntry {
 	makes?: TSubPageKind;
 	/** The Markdown shortcut shown on the right */
 	hint?: string;
+	/** Where it comes from, muted on the right where a shortcut goes, such as the app an app's block is of */
+	from?: string;
 	/** What it is in one short sentence, shown beside its row once that rests, where the label alone doesn't say it */
 	about?: string;
 	keywords?: string[];

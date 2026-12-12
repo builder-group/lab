@@ -8,7 +8,7 @@ export type { TPortalContext } from '../view/BlockPortals';
 export { safeHref } from '../model/href';
 export { useCodeWrap } from '../state/code-wrap';
 export { CAPTION_ACTION, useBlockAction, useBlockPanel, type TBlockPanel } from './actions';
-export { APP_BLOCK_GROUP } from './host';
+export { APP_BLOCK_GROUP, APPS_BLOCK_GROUP } from './host';
 export { BlockIcon, blockIcon, isBlockIcon, type TBlockIcon } from './icons';
 export { optionChange, optionValue, type TOptionValue } from './options';
 export type {

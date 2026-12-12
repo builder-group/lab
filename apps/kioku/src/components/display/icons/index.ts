@@ -161,7 +161,6 @@ export {
 	SquareKanbanIcon,
 	SquarePlayIcon,
 	SquarePlusIcon,
-	SquareSlashIcon,
 	StarIcon,
 	StarOffIcon,
 	StrikethroughIcon,

@@ -206,7 +206,7 @@ test.describe('apps', () => {
 		await expect(toasts(page).filter({ hasText: 'Notes was added' })).toHaveCount(0);
 	});
 
-	test("should show an app's icon beside its blocks in the / menu, found by the app's name", async ({
+	test("should show an app's blocks in one Apps section of the / menu, each with its app's icon and name, found by the app's name", async ({
 		page,
 		playground
 	}) => {
@@ -216,7 +216,8 @@ test.describe('apps', () => {
 		const row = page.getByRole('option', { name: 'Habit heatmap' });
 		await expect(row.locator('[data-app-mark="emoji"]')).toHaveText('🔥');
 
-		// The app's name finds its blocks, and unfiltered they sit in the app's section
+		// The app's name finds its blocks, and unfiltered they sit in one Apps section, each naming its app on the right
+		// where its own name doesn't
 		await page.keyboard.press('Escape');
 		await editor(page).press('Meta+A');
 		await editor(page).press('Backspace');
@@ -226,9 +227,15 @@ test.describe('apps', () => {
 		await editor(page).press('Meta+A');
 		await editor(page).press('Backspace');
 		await page.keyboard.type('/');
-		const section = page.getByRole('group', { name: 'Habits' });
-		await expect(section.locator('[data-app-group]')).toHaveText('Habits');
+		const section = page.getByRole('group', { name: 'Apps' });
 		await expect(section.getByRole('option', { name: 'Habit heatmap' })).toBeVisible();
+		await expect(page.getByRole('group', { name: 'Habits' })).toHaveCount(0);
+		await expect(section.getByRole('option', { name: 'Chart' }).locator('[data-from]')).toHaveText(
+			'Charts'
+		);
+		await expect(
+			section.getByRole('option', { name: 'Latest from feeds' }).locator('[data-from]')
+		).toHaveCount(0);
 		await page.keyboard.press('Escape');
 	});
 
