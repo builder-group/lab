@@ -123,7 +123,7 @@ const WorkspaceTabs: React.FC<TWorkspaceTabsProps> = (props) => {
 	const workspace = useWorkspace();
 	const { tabs } = workspace;
 	const { list, currentId } = useFeatureState(tabs.$tabs);
-	const shown = useLeavingTabs(list);
+	const shown = useStripTabs(list);
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const ids = React.useMemo(() => list.map((tab) => tab.id), [list]);
 	const moveTab = React.useCallback(
@@ -165,7 +165,7 @@ const WorkspaceTabs: React.FC<TWorkspaceTabsProps> = (props) => {
 			aria-label="Tabs"
 			className="scrollbar-hide flex h-full min-w-0 shrink items-stretch overflow-x-auto"
 		>
-			{shown.map(({ tab, isLeaving }) => {
+			{shown.map(({ tab, isLeaving, isArriving }) => {
 				const index = list.indexOf(tab);
 				return (
 					<StripTab
@@ -174,6 +174,7 @@ const WorkspaceTabs: React.FC<TWorkspaceTabsProps> = (props) => {
 						tabs={tabs}
 						isCurrent={isShown && tab.id === currentId}
 						isLeaving={isLeaving}
+						isArriving={isArriving}
 						isLast={index === list.length - 1}
 						hasOthers={list.length > 1}
 						digit={isCommandHeld && !isLeaving ? jumpDigit(index, count) : null}
@@ -227,6 +228,7 @@ const SettingsTab: React.FC<{ window: WindowCx; isCurrent: boolean }> = (props) 
 	const { window: place, isCurrent } = props;
 	return (
 		<TabChip
+			isArriving
 			title={SETTINGS_TAB_TITLE}
 			isCurrent={isCurrent}
 			onPointerDown={(e) => {
@@ -250,18 +252,22 @@ const SettingsTab: React.FC<{ window: WindowCx; isCurrent: boolean }> = (props) 
 const SETTINGS_TAB_TITLE = `${appConfig.name} settings`;
 
 /**
- * The tabs to draw: the open ones, and for a moment after closing each closed one in its old place, so it can
- * shrink away rather than vanish
+ * The tabs to draw: the open ones, those just opened marked to grow in, and for a moment after closing each closed one
+ * in its old place, so it can shrink away rather than vanish. A tab only moved, such as by a drag, isn't one that
+ * arrives: moving its element starts its style anew, which would grow it from nothing again and jolt the strip.
  */
-function useLeavingTabs(list: TTab[]): { tab: TTab; isLeaving: boolean }[] {
+function useStripTabs(list: TTab[]): { tab: TTab; isLeaving: boolean; isArriving: boolean }[] {
 	const [leaving, setLeaving] = React.useState<{ tab: TTab; after: string | null }[]>([]);
+	const [arriving, setArriving] = React.useState<ReadonlySet<string>>(NO_TABS);
 	const [previous, setPrevious] = React.useState(list);
 	if (previous !== list) {
 		const ids = new Set(list.map((t) => t.id));
+		const before = new Set(previous.map((t) => t.id));
 		const gone = previous
 			.map((tab, i) => ({ tab, after: previous[i - 1]?.id ?? null }))
 			.filter(({ tab }) => !ids.has(tab.id));
 		setPrevious(list);
+		setArriving(new Set(list.filter((t) => !before.has(t.id)).map((t) => t.id)));
 		if (gone.length > 0) {
 			setLeaving((current) => [...current, ...gone]);
 		}
@@ -274,16 +280,22 @@ function useLeavingTabs(list: TTab[]): { tab: TTab; isLeaving: boolean }[] {
 		return () => window.clearTimeout(timer);
 	}, [leaving]);
 
-	const shown = list.map((tab) => ({ tab, isLeaving: false }));
+	const shown = list.map((tab) => ({ tab, isLeaving: false, isArriving: arriving.has(tab.id) }));
 	for (const { tab, after } of leaving) {
 		if (shown.some((s) => s.tab.id === tab.id)) {
 			continue;
 		}
 		const at = after == null ? 0 : shown.findIndex((s) => s.tab.id === after) + 1;
-		shown.splice(at > 0 || after == null ? at : shown.length, 0, { tab, isLeaving: true });
+		shown.splice(at > 0 || after == null ? at : shown.length, 0, {
+			tab,
+			isLeaving: true,
+			isArriving: false
+		});
 	}
 	return shown;
 }
+
+const NO_TABS: ReadonlySet<string> = new Set();
 
 /**
  * The sidebar toggle and back and forward, lined up with the sidebar after the traffic lights, in the same place on
@@ -374,8 +386,18 @@ interface THistoryButtonsProps {
 }
 
 const StripTab: React.FC<TStripTabProps> = (props) => {
-	const { tab, tabs, isCurrent, isLeaving, isLast, hasOthers, digit, onSelect, onPointerDown } =
-		props;
+	const {
+		tab,
+		tabs,
+		isCurrent,
+		isLeaving,
+		isArriving,
+		isLast,
+		hasOthers,
+		digit,
+		onSelect,
+		onPointerDown
+	} = props;
 	const workspace = useWorkspace();
 	const review = parseReviewPlace(tab.path);
 	const mode = modeOf(tab.path);
@@ -432,6 +454,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	return (
 		<TabChip
 			sortId={tab.id}
+			isArriving={isArriving}
 			title={title}
 			isCurrent={isCurrent}
 			hasClose={digit == null}
@@ -469,6 +492,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 const TabChip: React.FC<TTabChipProps> = (props) => {
 	const {
 		sortId,
+		isArriving = false,
 		title,
 		isCurrent,
 		hasClose = true,
@@ -504,7 +528,7 @@ const TabChip: React.FC<TTabChipProps> = (props) => {
 					e.preventDefault();
 				}
 			}}
-			className={STRIP_TAB}
+			className={cn(STRIP_TAB, isArriving && STRIP_TAB_ARRIVING)}
 		/>
 	);
 	return (
@@ -530,6 +554,8 @@ const TabChip: React.FC<TTabChipProps> = (props) => {
 interface TTabChipProps {
 	/** Its id in the strip's sortable list, for a tab that drags into another place */
 	sortId?: string;
+	/** Whether it grows in from nothing, as a tab just opened does */
+	isArriving?: boolean;
 	title: string;
 	isCurrent: boolean;
 	/** Whether its × shows on hover, not while its ⌘ digit does */
@@ -543,12 +569,15 @@ interface TTabChipProps {
 	onClose: () => void;
 }
 
-// The library's window tab, which grows in from nothing when it opens and shrinks away when it closes
+// The library's window tab, which shrinks away when it closes
 const STRIP_TAB = cn(
 	WINDOW_TAB,
 	'group/tab flex h-full w-45 max-w-45 min-w-25 shrink items-center justify-start overflow-hidden',
-	'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] motion-reduce:[transition-duration:100ms,100ms,100ms,100ms,0s,0s,var(--duration-fast)] starting:max-w-0 starting:min-w-0 starting:opacity-0'
+	'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] motion-reduce:[transition-duration:100ms,100ms,100ms,100ms,0s,0s,var(--duration-fast)]'
 );
+
+// A tab just opened grows in from nothing
+const STRIP_TAB_ARRIVING = 'starting:max-w-0 starting:min-w-0 starting:opacity-0';
 
 /** A tab's face: its icon, its title fading out at its end, and its ⌘ digit while ⌘ is held */
 const TabFace: React.FC<{ icon: React.ReactNode; title: string; digit: number | null }> = (
@@ -599,6 +628,8 @@ interface TStripTabProps {
 	isCurrent: boolean;
 	/** Closed a moment ago and shrinking away */
 	isLeaving: boolean;
+	/** Whether it was just opened, so it grows in */
+	isArriving: boolean;
 	isLast: boolean;
 	hasOthers: boolean;
 	/** The ⌘ digit that jumps to the tab, shown while ⌘ is held */

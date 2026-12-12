@@ -125,10 +125,33 @@ test.describe('tabs', () => {
 		await expect.poll(async () => (await box(tabs.first())).x).toBeCloseTo(first.x, 0);
 		await expect(tabs).toHaveText(['Welcome', 'Garden plan', 'Reading list']);
 
-		// Let go, it takes the place and stays selected, as a press selects it
+		// Let go, it takes the place and stays selected, as a press selects it, and the strip keeps its width all along,
+		// a moved tab growing in from nothing no more than any other
+		const widths = await page.evaluateHandle(() => {
+			const strip = document.querySelector('[role="tablist"][aria-label="Tabs"]');
+			const seen = new Set<number>();
+			const sample = (): void => {
+				seen.add(Math.round(strip?.getBoundingClientRect().width ?? 0));
+				requestAnimationFrame(sample);
+			};
+			sample();
+			return seen;
+		});
 		await slide(page, tabs.last(), beforeFirst);
 		await expect(tabs).toHaveText(['Reading list', 'Welcome', 'Garden plan']);
 		await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+		// Once the strip has settled, no slide or width running in it
+		await expect
+			.poll(() =>
+				page.evaluate(() => {
+					const strip = document.querySelector('[role="tablist"][aria-label="Tabs"]');
+					return strip?.hasAttribute('data-sorting') === true
+						? -1
+						: (strip?.getAnimations({ subtree: true }).length ?? 0);
+				})
+			)
+			.toBe(0);
+		expect(await widths.evaluate((seen) => seen.size)).toBe(1);
 
 		// ⌥ and an arrow moves the tab with the keys
 		await tabs.first().focus();
