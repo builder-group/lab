@@ -166,6 +166,7 @@ function placeIn(shown: TShownView, group: RowGroup | null, sub: RowGroup | null
 	const { groupBy, subGroupBy } = view;
 	return {
 		view,
+		query,
 		group:
 			group == null || groupBy == null ? null : { property: groupBy.property, value: group.value },
 		subGroup:

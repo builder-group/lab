@@ -353,6 +353,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		};
 		const place = {
 			view,
+			query: base,
 			group: { property: groupName, value: group.value },
 			subGroup: lane == null ? null : { property: subName, value: lane.value },
 			thisPath
