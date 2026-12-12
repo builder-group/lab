@@ -7,7 +7,7 @@ import { useWorkspace } from '../workspace';
 import { AppFrame } from './AppFrame';
 import { appIcon, AppNotice, ApprovalCard, ConnectDatabase } from './AppNotice';
 import { fitsShape, useApp, useApps, useDatabases } from './AppsProvider';
-import type { TFrameEnv } from './host-api';
+import { blockId, type TFrameEnv } from './host-api';
 
 /**
  * An app's block on a page, what the editor shows in a ` ```owner.app.block@1 ` fence's place: the app's page in its
@@ -99,7 +99,18 @@ const ConnectedBlock: React.FC<
 		read: AppBlockData;
 	}
 > = (props) => {
-	const { app, block, read, source, onSourceChange, readOnly, identity, pagePath } = props;
+	const {
+		app,
+		block,
+		read,
+		source,
+		onSourceChange,
+		readOnly,
+		identity,
+		pagePath,
+		anchor,
+		anchored
+	} = props;
 	const workspace = useWorkspace();
 	const apps = useApps();
 	const databases = useDatabases();
@@ -201,10 +212,15 @@ const ConnectedBlock: React.FC<
 	const env: TFrameEnv = {
 		workspace,
 		app,
-		instance: { kind: 'block', name: block.name, identity },
+		instance: {
+			kind: 'block',
+			name: block.name,
+			identity,
+			id: anchor != null ? blockId(pagePath, anchor) : null
+		},
 		database: bound != null ? { folder: bound.folder, key: bound.key } : null,
 		readOnly,
-		block: { source: () => sourceRef.current, setSource },
+		block: { source: () => sourceRef.current, setSource, anchored },
 		viewQuery: null,
 		pagePath
 	};

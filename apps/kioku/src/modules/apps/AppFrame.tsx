@@ -104,9 +104,10 @@ export const AppFrame: React.FC<TAppFrameProps> = (props) => {
 		observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 		return () => observer.disconnect();
 	}, [sendContext]);
+	const blockId = env.instance.kind === 'block' ? env.instance.id : null;
 	React.useEffect(() => {
 		sendContext();
-	}, [sendContext, env.database?.folder, env.readOnly]);
+	}, [sendContext, env.database?.folder, env.readOnly, blockId]);
 
 	// What the page shows changed elsewhere: the block's data, or rows of its database
 	const isFirstRef = React.useRef(true);

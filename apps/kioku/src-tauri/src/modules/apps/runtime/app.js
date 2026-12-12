@@ -204,7 +204,8 @@
 		},
 		block: Object.freeze({
 			data: () => call('block.data'),
-			setData: (data) => call('block.setData', { data })
+			setData: (data) => call('block.setData', { data }),
+			id: () => call('block.id')
 		}),
 		rows: Object.freeze({
 			query: (query) => call('rows.query', { query: query ?? {} }),

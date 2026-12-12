@@ -5,7 +5,8 @@ import { defineBlock, isBlockIcon, type TBlockDefinition, type TBlockPartProps }
  * An app's block, ```` ```example.habits.heatmap@1 ```` with a YAML body: a code fence whose language is the block's
  * identity, which every other reader keeps as code (body spec 9.6). Its spec is made from the app's manifest, so the
  * `/` menu, Turn into and agents learn it as they learn a built-in; its view is the apps module's frame, through the
- * host's `apps` capability. The YAML shows above the frame while the caret is in it, as a diagram's code does.
+ * host's `apps` capability. The YAML shows above the frame while the caret is in it, as a diagram's code does. The
+ * block's anchor names this one block, so an app keeps state for it alone, see docs/apps.md.
  */
 
 /** An app's block as its manifest declares it, the data `appBlock` makes a spec of */
@@ -80,7 +81,20 @@ export const missingApp = defineBlock({
 });
 
 const AppPart: React.FC<TBlockPartProps & { height: number | null }> = (props) => {
-	const { host, attrs, source, setSource, edit, isSelected, pagePath, readOnly, height } = props;
+	const {
+		host,
+		attrs,
+		source,
+		setSource,
+		edit,
+		isSelected,
+		pagePath,
+		readOnly,
+		height,
+		anchor,
+		place
+	} = props;
+	const references = host.references;
 	const Block = host.apps?.Block;
 	const identity = String(attrs['info'] ?? '').split(/\s+/)[0] ?? '';
 	if (Block == null) {
@@ -96,6 +110,8 @@ const AppPart: React.FC<TBlockPartProps & { height: number | null }> = (props) =
 			pagePath={pagePath}
 			readOnly={readOnly}
 			height={height}
+			anchor={anchor}
+			anchored={references != null && !readOnly ? () => references.anchor(place) : null}
 		/>
 	);
 };

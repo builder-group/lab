@@ -11,7 +11,11 @@ An app adds blocks to pages and layouts to databases' views: a habit heatmap on 
 
 An app's block is a fenced block named by the app and the block, ` ```example.habits.heatmap@1 `, whose body is YAML. The body is the block's data: `database:`, the database a person connected it to by folder, and the app's own keys, such as `habit: Workout`. The page calls `kioku.block.data()` and `setData()`; it never sets `database:`, which only the person's click does. A reader without the app keeps the fence as code, byte for byte, and Kioku shows "Needs the Habits app" in its place. The blocks join the editor's registry beside the built-ins, so they are in the `/` menu, Turn into and the blocks agents read, with the examples their manifest gives.
 
-## Views
+### One block's own state
+
+A block that keeps something of its own on the device, such as a running timer, asks `kioku.block.id()` and keys `kioku.storage` by it. The id is the block's page and its anchor, `focus.md#^code`, the address a link to the block has: the first time a block asks, Kioku gives its fence an anchor through Rust, ` ```example.focus.timer@1 ^code `, as Copy link to block does. A block that never asks gets none, and `context.instance.id` is `null` until it has one.
+
+The anchor is the body spec's identity of a block already ([section 8.4](../crates/kioku-markdown/SPEC.md#84-block-anchors)), so it needs no hidden registry and no new rule: writers keep it as the block is edited and moved within its page, and never give one to a copy, so a duplicated timer starts afresh rather than sharing the original's. An `id:` key in the fence's YAML would travel with a copy and need its own rule against duplicates, and an id derived from the block's place or content changes as the page around it does. Moving the block to another page changes its id, which loses what the device kept for it, as a moved embed's link is pointed again.
 
 A database view whose `type:` names an app's view, `type: example.habits.year`, shows the app's page in the view's place, offered beside Table and Board in the view's `+` menu and its Layout settings. Rust works the view's rows out as a table's, so its filters and sorts hold: the page's `kioku.rows.query` adds its own filter to the view's and its sort replaces the view's. A reader without the app shows the view as a table and keeps its `type:`.
 
@@ -40,11 +44,11 @@ The window hands the shell a `MessagePort`, which the shell passes to the page. 
 The runtime defines `kioku` before the page's scripts run; `kioku-app.d.ts` is its reference. Every call answers `{ ok: true, value }` or `{ ok: false, code, message }`, never a throw, and gives up after ten seconds. The message says what to change, such as the properties a database has.
 
 - **Context**: the app, where it shows, the page or the database, the connected database's properties, the theme, whether writes are refused and today's date. It is sent again when it changes.
-- **Block data**: read and write the fence's YAML. A write is one Undo step of the page.
+- **Block data**: read and write the fence's YAML. A write is one Undo step of the page. `block.id()` names this one block, see [one block's own state](#one-blocks-own-state).
 - **Rows**: query, update and create rows of the connected database. A write goes through the window's own path for a cell's value or a new row, so it is one Undo step, merges with an agent's writes and is credited as the person's in Changes.
 - **Open**: a row in the side peek.
 - **Fetch**: a request through Rust to an origin the manifest declares, HTTPS only. Rust checks the origin again and sends no cookies, follows no redirect, and caps the time and the size of the answer.
-- **Storage**: values for the app on this device, kept in the window's storage by workspace and app, and cleared by Revoke.
+- **Storage**: values for the app on this device, kept in the window's storage by workspace and app, and cleared by Revoke. Every block and view of the app shares them, so a block keys its own by its id.
 - **Height and logs**: a block's frame follows its page's height; the page's console, errors and what its policy refused go to `kioku mcp`'s `app_logs`.
 
 ## The look

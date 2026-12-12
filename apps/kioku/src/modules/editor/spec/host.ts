@@ -133,6 +133,10 @@ export interface TAppBlockProps {
 	onEdit: () => void;
 	isSelected: boolean;
 	pagePath: string;
+	/** The block's anchor, `^id` on its fence, which names this one block in its page; `null` until it has one */
+	anchor: string | null;
+	/** Gives the block an anchor, or answers the one it has; `null` where the page can't be changed */
+	anchored: (() => Promise<string>) | null;
 	readOnly: boolean;
 	/** Its height before its page tells its own, in pixels */
 	height: number | null;

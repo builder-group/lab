@@ -34,9 +34,12 @@ export type TErrorCode =
 	| 'network'
 	| 'timeout';
 
-/** Where a frame shows: a block on a page, or a view of a database */
+/**
+ * Where a frame shows: a block on a page, with its id once it has an anchor (`blockId`), or a view of a database
+ */
 export type TInstance =
-	{ kind: 'block'; name: string; identity: string } | { kind: 'view'; name: string; view: string };
+	| { kind: 'block'; name: string; identity: string; id: string | null }
+	| { kind: 'view'; name: string; view: string };
 
 /** What the host answers a frame from, read at each call so it follows the block and the view as they change */
 export interface TFrameEnv {
@@ -46,8 +49,15 @@ export interface TFrameEnv {
 	/** The connected database by folder, and its key in the manifest */
 	database: { folder: string; key: string } | null;
 	readOnly: boolean;
-	/** The block's YAML and its write, for a block */
-	block: { source: () => string; setSource: (source: string) => void } | null;
+	/**
+	 * The block's YAML and its write, for a block, and its anchor's give, `null` where the page can't be changed. The
+	 * block's id is its link address, `blockId`.
+	 */
+	block: {
+		source: () => string;
+		setSource: (source: string) => void;
+		anchored: (() => Promise<string>) | null;
+	} | null;
 	/** The view's query, its filters and sorts, for a view */
 	viewQuery: (() => RowQuery) | null;
 	/** The page showing the block or view, which `$this` in a filter means */
@@ -79,6 +89,8 @@ export async function answer(env: TFrameEnv, method: string, params: unknown): P
 				return await blockData(env);
 			case 'block.setData':
 				return await setBlockData(env, args['data']);
+			case 'block.id':
+				return await blockIdOf(env);
 			case 'rows.query':
 				return await queryRows(env, (args['query'] ?? {}) as TQuery);
 			case 'rows.update':
@@ -112,6 +124,29 @@ async function blockData(env: TFrameEnv): Promise<TResult> {
 		return fail('invalid', `The block's YAML doesn't read: ${read.problem}`);
 	}
 	return ok(read.data ?? {});
+}
+
+/**
+ * A block's id: its page and its anchor, `notes/plan.md#^code`, the address a link to the block has. An anchor is the
+ * body spec's identity of one block in its page, kept as the block is edited or moved within it and never given to a
+ * copy, so a duplicated block starts with nothing of the original's state.
+ */
+export function blockId(pagePath: string, anchor: string): string {
+	return `${pagePath}#^${anchor}`;
+}
+
+/** The block's id, giving it an anchor the first time one is asked for */
+async function blockIdOf(env: TFrameEnv): Promise<TResult> {
+	if (env.block == null || env.instance.kind !== 'block' || env.pagePath == null) {
+		return fail('unavailable', 'A view has no block id; key its state by context.page.id.');
+	}
+	if (env.instance.id != null) {
+		return ok(env.instance.id);
+	}
+	if (env.block.anchored == null) {
+		return fail('read_only', "This block has no id yet, and the page can't be changed here.");
+	}
+	return ok(blockId(env.pagePath, await env.block.anchored()));
 }
 
 async function setBlockData(env: TFrameEnv, data: unknown): Promise<TResult> {

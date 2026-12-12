@@ -20,16 +20,17 @@ const HEATMAP = [
 	''
 ].join('\n');
 
-/** The app's page inside the frame Kioku shows it in, the shell's frame around it */
-function appFrame(page: Page, title: string): FrameLocator {
-	return page.frameLocator(`iframe[title="${title}"]`).frameLocator('iframe');
+/** The app's page inside the frame Kioku shows it in, the shell's frame around it; the `nth` of its kind on the page */
+function appFrame(page: Page, title: string, nth = 0): FrameLocator {
+	return page.locator(`iframe[title="${title}"]`).nth(nth).contentFrame().frameLocator('iframe');
 }
 
+/** Allows the app on the first of its cards, which allows it for every block of the page */
 async function allow(page: Page, app: string): Promise<void> {
-	const card = page.getByRole('group', { name: `Allow ${app}` });
-	await expect(card).toBeVisible();
-	await card.getByRole('button', { name: 'Allow', exact: true }).click();
-	await expect(card).toHaveCount(0);
+	const cards = page.getByRole('group', { name: `Allow ${app}` });
+	await expect(cards.first()).toBeVisible();
+	await cards.first().getByRole('button', { name: 'Allow', exact: true }).click();
+	await expect(cards).toHaveCount(0);
 }
 
 async function openWorkouts(page: Page, playground: TWorkspace): Promise<void> {
@@ -101,31 +102,40 @@ test.describe('apps', () => {
 		await expect(app.getByRole('button', { name: '2026-09-07: done' })).toBeVisible();
 	});
 
-	test("should add a focus timer's minutes to its task when the time is up, running on across a reload", async ({
+	test("should add a focus timer's minutes to its task when the time is up, each timer on a page running apart", async ({
 		page,
 		playground
 	}) => {
-		// The Focus example keeps its running timer in the app's storage on this device and writes the row when it ends
+		// The Focus example keeps its running timer in the app's storage on this device, keyed by the block's id, and
+		// writes the row when it ends
+		const timer = '```example.focus.timer@1\ndatabase: actions\nminutes: 25\n```\n';
 		await page.clock.install({ time: TODAY });
-		await openPage(
-			page,
-			playground,
-			'Focus',
-			'---\ntitle: Focus\n---\n```example.focus.timer@1\ndatabase: actions\nminutes: 25\n```\n'
-		);
+		await openPage(page, playground, 'Focus', `---\ntitle: Focus\n---\n${timer}\n${timer}`);
 		await allow(page, 'Focus');
-		const app = appFrame(page, 'Focus: Focus timer');
-		await app.getByRole('combobox', { name: 'Task' }).selectOption({ label: 'Buy tax folder 18' });
-		await app.getByRole('button', { name: 'Start' }).click();
-		await expect(app.getByRole('button', { name: 'Stop' })).toBeVisible();
+		const first = appFrame(page, 'Focus: Focus timer', 0);
+		const second = appFrame(page, 'Focus: Focus timer', 1);
+		await expect(second.getByRole('button', { name: 'Start' })).toBeVisible();
+		await first
+			.getByRole('combobox', { name: 'Task' })
+			.selectOption({ label: 'Buy tax folder 18' });
+		await first.getByRole('button', { name: 'Start' }).click();
+		await expect(first.getByRole('button', { name: 'Stop' })).toBeVisible();
+		// The started block got an anchor of its own on its fence; the other, which keeps nothing, none
+		await expect
+			.poll(
+				async () =>
+					(await playground.read('Focus.md')).match(/^```example\.focus\.timer@1 \^/gm)?.length ?? 0
+			)
+			.toBe(1);
 
 		await page.reload();
-		await expect(app.getByRole('button', { name: 'Stop' })).toBeVisible();
+		await expect(first.getByRole('button', { name: 'Stop' })).toBeVisible();
+		await expect(second.getByRole('button', { name: 'Start' })).toBeVisible();
 		await page.clock.fastForward('25:00');
 		await expect
 			.poll(() => playground.read('actions/buy-tax-folder-18.md'))
 			.toContain('Focus minutes: 25');
-		await expect(app.getByRole('button', { name: 'Start' })).toBeVisible();
+		await expect(first.getByRole('button', { name: 'Start' })).toBeVisible();
 	});
 
 	test("should say which app a block needs when the workspace doesn't have it", async ({

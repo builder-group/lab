@@ -3,6 +3,7 @@
 //   minutes: 25            how long a focus lasts, 25 without it
 //   property: Focus minutes the number to add to, found by name or type without it
 // A running timer is kept in kioku.storage, so it survives closing the page and is credited when the page shows again.
+// It is keyed by the block's id, which the block gets the first time a timer starts, so two timers run apart.
 // Kioku shows the block only once the app is allowed and connected to a database, so the context has one.
 
 import { addMinutes, formatMinutes, minutesProperty, show } from './shared.js';
@@ -16,9 +17,10 @@ let timer = null; // { task, title, minutes, endsAt }
 let ticking = null;
 let finishing = false;
 
-// The app's storage is shared by all its blocks, so each page's timer has its own keys
+// The app's storage is shared by all its blocks, so each block keeps its own keys by its id, `null` until it has one
+let blockId = null;
 function key(name) {
-	return `${name}:${kioku.context.page?.id ?? ''}`;
+	return `${name}:${blockId}`;
 }
 
 function duration() {
@@ -95,6 +97,7 @@ async function loadTasks() {
 
 async function load() {
 	const database = kioku.context.database;
+	shown = `${database?.id}:${kioku.context.readOnly}`;
 	const read = await kioku.block.data();
 	data = read.ok ? read.value : {};
 	property = minutesProperty(database, data.property);
@@ -108,9 +111,10 @@ async function load() {
 	}
 	if (!(await loadTasks())) return;
 	problem(null);
-	const kept = await kioku.storage.get(key('timer'));
-	timer = kept.ok ? kept.value : null;
-	if (timer == null) {
+	blockId = kioku.context.instance.id;
+	const kept = blockId != null ? await kioku.storage.get(key('timer')) : null;
+	timer = kept?.ok ? kept.value : null;
+	if (timer == null && blockId != null) {
 		const last = await kioku.storage.get(key('task'));
 		if (last.ok && tasks.some((task) => task.id === last.value)) $('task').value = last.value;
 	}
@@ -121,6 +125,14 @@ async function load() {
 async function start() {
 	const task = tasks.find((t) => t.id === $('task').value);
 	if (task == null) return;
+	if (blockId == null) {
+		const given = await kioku.block.id();
+		if (!given.ok) {
+			note(given.message);
+			return;
+		}
+		blockId = given.value;
+	}
 	const minutes = duration();
 	timer = { task: task.id, title: task.title, minutes, endsAt: Date.now() + minutes * 60_000 };
 	const saved = await kioku.storage.set(key('timer'), timer);
@@ -199,10 +211,17 @@ function tick() {
 $('start').addEventListener('click', () => void start());
 $('stop').addEventListener('click', () => void stop());
 $('running-task').addEventListener('click', () => timer && void kioku.open(timer.task));
-$('task').addEventListener('change', () => void kioku.storage.set(key('task'), $('task').value));
+$('task').addEventListener('change', () => {
+	if (blockId != null) void kioku.storage.set(key('task'), $('task').value);
+});
 
 await kioku.ready();
-kioku.on('context', () => void load());
+// Read again for another database or whether writes are allowed; the block's id arriving changes neither
+let shown = null;
+kioku.on('context', (context) => {
+	const next = `${context.database?.id}:${context.readOnly}`;
+	if (next !== shown) void load();
+});
 kioku.on('changed', (what) => {
 	if (what.data) void load();
 	else if (what.rows) void loadTasks();

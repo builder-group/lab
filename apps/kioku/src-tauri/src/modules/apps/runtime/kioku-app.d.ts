@@ -29,6 +29,12 @@ interface Kioku {
 		data(): Promise<KResult<KData>>;
 		/** Replaces the block's data, written into the page as one Undo step. Not in a view. */
 		setData(data: KData): Promise<KResult<null>>;
+		/**
+		 * This one block's id, `context.instance.id`, giving the block one the first time it is asked for: Kioku writes an
+		 * anchor on its fence, ` ```acme.timer.clock@1 ^code `. Ask only once the block keeps something of its own, such
+		 * as when a timer starts, and key `storage` by it. A copy of the block gets an id of its own. Not in a view.
+		 */
+		id(): Promise<KResult<string>>;
 	};
 
 	/** Rows of the connected database; needs a `database` permission with `read`, `update` or `create` */
@@ -58,7 +64,7 @@ interface Kioku {
 
 	/**
 	 * Values kept for this app on this device only, never in the workspace, such as a running timer. Every block and view
-	 * of the app shares them, so key a block's own by `context.page.id`.
+	 * of the app shares them, so key one block's own by `kioku.block.id()`, and a view's by `context.page.id`.
 	 */
 	readonly storage: {
 		get<T = unknown>(key: string): Promise<KResult<T | null>>;
@@ -94,8 +100,12 @@ interface KContext {
 	app: { id: string; name: string; version: string };
 	/** Where this page shows: a block on a page, or a view of a database */
 	instance:
-		/** `identity` is the block's kind as its fence names it, such as `acme.reading-log.bars@1`, the same for every such block */
-		| { kind: 'block'; name: string; identity: string }
+		/**
+		 * `identity` is the block's kind as its fence names it, such as `acme.reading-log.bars@1`, the same for every such
+		 * block. `id` names this one block, its page and anchor, `notes/plan.md#^code`, `null` until `block.id()` gives it
+		 * one; it stays as the block is edited or moved within its page.
+		 */
+		| { kind: 'block'; name: string; identity: string; id: string | null }
 		| { kind: 'view'; name: string; view: string };
 	/** The page holding the block, or the database's page for a view */
 	page: { id: string; title: string } | null;

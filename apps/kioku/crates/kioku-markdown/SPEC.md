@@ -1158,7 +1158,7 @@ None yet.
 
 ### 14.3 Naming a block
 
-- **When.** A writer adds an anchor only when it makes a link, an embed or a synced block that refers to the block, and never to a block nothing refers to.
+- **When.** A writer adds an anchor only when it makes a link, an embed or a synced block that refers to the block, or when an app keeps something for that block alone (workspace format, section 12), and never to a block nothing refers to.
 - **The id** is made from the block's words, its text or title, a linked view's the name of its first view (section 10.4), or for a block without them the words of the first block inside it that has some, so a synced block or columns starting with a view take the view's name: decomposed (NFD) and lowercased, keeping ASCII letters and digits, with `-` for each run of anything else and none at the ends, cut after its third word and at 40 characters. When that leaves nothing, the id is the block's kind: `paragraph`, `heading`, `item`, `quote`, `callout`, `code`, `image`, `video`, `audio`, `pdf` or `file`, `bookmark` or `embed`, the name of a container or fenced block, such as `view`, or `block` for any other.
 - **A name taken.** An id the page already has gets `-2`, or `-3` and so on.
 - **Never changed.** A writer keeps an anchor with its block when the block is edited or moved within the page, moves it with the block to another page (workspace format, section 8), and gives a copy of a block, such as a duplicate or pasted text, none.
