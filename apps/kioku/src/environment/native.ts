@@ -166,3 +166,15 @@ export function onAppMenu(handler: (command: AppMenu) => void): () => void {
 	const unlisten = events.appMenu.listen((event) => handler(event.payload));
 	return () => void unlisten.then((stop) => stop());
 }
+
+/**
+ * Notes an error of the window in Kioku's log, with `where` it happened, such as a component's stack, see
+ * `environment::log` in src-tauri. A log that can't be written loses only the note.
+ */
+export function logError(error: unknown, where?: string): void {
+	const message =
+		error instanceof Error
+			? `${error.name}: ${error.message}\n${error.stack ?? ''}`
+			: String(error);
+	commands.logWindowError(where == null ? message : `${message}\n${where}`).catch(() => undefined);
+}

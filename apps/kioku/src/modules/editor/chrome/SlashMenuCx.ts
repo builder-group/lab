@@ -4,6 +4,7 @@ import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { toasts } from '@/components';
 import { deviceRecord, isListOf, isString } from '@/environment';
+import { isComposingKey } from '@/lib';
 import { emptyBlock } from '../model/read';
 import { blockAttrs, linkTo, nodeType, schema } from '../model/schema';
 import { blockAround, newBlock, newHolding, turnInto } from '../ops/blocks';
@@ -321,8 +322,8 @@ export class SlashMenuCx {
 				attributes: (state): Record<string, string> =>
 					SLASH_KEY.getState(state) != null ? { class: 'kioku-slash-open' } : {},
 				handleDOMEvents: {
-					keydown: (_view, event) => {
-						if (this.$menu.get() == null) {
+					keydown: (view, event) => {
+						if (this.$menu.get() == null || isComposingKey(event, view)) {
 							return false;
 						}
 						if (event.key === 'Escape') {

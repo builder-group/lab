@@ -18,6 +18,7 @@ export {
 	foldText,
 	MATCH_KINDS,
 	rankMatch,
+	isComposingKey,
 	isTypingTarget,
 	type TDateRange,
 	type TMatch,

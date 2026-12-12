@@ -4,9 +4,10 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 
 ## Versions and sync
 
-- Needs `git` 2.38 or later installed, which merging two devices' versions uses (`merge-tree --write-tree`); the Command Line Tools of macOS 12 can have 2.37, and newer ones or `brew install git` bring a later git. Nothing checks the version, so an older git fails at a sync that merges. Signing in to the backup is the Mac's own git setup: a person who never used git signs in once outside Kioku, such as with `gh auth login` for GitHub.
+- Needs `git` 2.38 or later installed: Kioku looks on `PATH`, then in Homebrew's folders, then for Apple's Command Line Tools, and says how to get git when it finds none. Merging two devices' versions needs 2.38 (`merge-tree --write-tree`); the Command Line Tools of macOS 12 can have 2.37, and newer ones or `brew install git` bring a later git. Nothing checks the version, so an older git fails at a sync that merges. Signing in to the backup is the Mac's own git setup: a person who never used git signs in once outside Kioku, such as with `gh auth login` for GitHub.
 - A workspace in a folder inside a repository's checkout makes versions and syncs on that repository's branch: what is staged outside the folder stays staged and out of Kioku's versions, and sync merges the whole branch. A file outside the workspace's folder that both devices changed has to be resolved with git.
 - GitHub can't hold a file over 100 MB, and Kioku doesn't take one out of the history once it is in a version. Media aren't put in Git LFS.
+- A workspace in a folder another app syncs, iCloud Drive or one under `~/Library/CloudStorage` such as Dropbox, gets a warning on open with how to move it, since that app moves pages off the Mac and rewrites files and git's records while Kioku writes. Kioku keeps an index entry it can't read and never saves a page iCloud moved off the Mac (`.<name>.icloud`) as deleted, but Changes still lists it as deleted. `~/Documents` synced by iCloud's Desktop & Documents isn't recognized.
 - A second device joins a backup by cloning the repository with git and opening the folder; Kioku has no "open from a backup" yet.
 - History of a renamed page shows versions from before the rename under their old name, without Restore.
 

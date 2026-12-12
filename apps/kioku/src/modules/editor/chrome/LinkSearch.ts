@@ -1,6 +1,7 @@
 import { createState } from 'feature-state';
 import { Plugin, PluginKey, type EditorState } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
+import { isComposingKey } from '@/lib';
 import { linkTo } from '../model/schema';
 import { findLinkQuery, findLinkText, type TLinkQuery, type TLinkSearch } from './link-query';
 
@@ -120,8 +121,8 @@ export class LinkSearch implements TLinkSearch {
 				},
 				// A DOM handler runs before every plugin's keymap, so Enter picks a page instead of splitting
 				handleDOMEvents: {
-					keydown: (_view, event) => {
-						if (this.$query.get() == null || this.onKey == null) {
+					keydown: (view, event) => {
+						if (this.$query.get() == null || this.onKey == null || isComposingKey(event, view)) {
 							return false;
 						}
 						const isHandled = this.onKey(event.key);

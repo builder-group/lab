@@ -4,6 +4,7 @@
 //! `closing.rs`.
 
 use crate::app::closing;
+use crate::environment::log;
 use dispatch2::DispatchQueue;
 use objc2::ffi::class_addMethod;
 use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
@@ -39,7 +40,7 @@ pub fn ask_first(app: &AppHandle) {
         })
     };
     if !is_added {
-        eprintln!("macOS won't ask before it quits Kioku");
+        log::note(format_args!("macOS won't ask before it quits Kioku"));
     }
 }
 

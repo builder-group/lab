@@ -20,6 +20,10 @@ export class LineView implements NodeView {
 		if (className != null) {
 			this.dom.className = className;
 		}
+		// A line of text reads in the direction of its first strong letter, as the schema's `dir` says
+		if (node.isTextblock) {
+			this.dom.dir = 'auto';
+		}
 		this.contentDOM = this.dom;
 	}
 

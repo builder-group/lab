@@ -346,7 +346,7 @@ fn split(key: &str) -> (&str, Option<&str>, &str) {
 /// What git prints for `args` in `root`, run as `git::git_command` runs it but without these overrides, which need
 /// no override: reading config and where the checkout starts runs nothing it names
 fn git_output(root: &Path, args: &[&str]) -> Result<String, String> {
-    let mut command: Command = crate::environment::git::plain_command();
+    let mut command: Command = crate::environment::git::plain_command()?;
     command
         .arg("-C")
         .arg(root)
@@ -354,8 +354,8 @@ fn git_output(root: &Path, args: &[&str]) -> Result<String, String> {
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let child = crate::common::process::spawn(&mut command)
-        .map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
+    let child =
+        crate::common::process::spawn(&mut command).map_err(|e| format!("Can't run git ({e})"))?;
     let output = crate::common::process::wait_within(child, TIMEOUT).map_err(|e| match e {
         crate::common::process::WaitError::TimedOut => format!(
             "Git didn't answer within {} seconds. It may be waiting for permission to read this folder, which \
@@ -444,6 +444,7 @@ mod tests {
 
     fn git(dir: &Path, args: &[&str]) {
         let status = crate::environment::git::plain_command()
+            .unwrap()
             .arg("-C")
             .arg(dir)
             .args(args)

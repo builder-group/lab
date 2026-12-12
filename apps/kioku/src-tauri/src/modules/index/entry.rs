@@ -1,6 +1,7 @@
 //! What the index keeps of one page, read from its text, and writing it to the tables or taking it out of them
 
 use super::{created, in_words, sql, Stamp};
+use crate::environment::log;
 use kioku_format::database;
 use kioku_format::frontmatter;
 use kioku_format::links;
@@ -62,7 +63,9 @@ impl PageEntry {
     pub(super) fn read(path: &str, text: &str, stamp: Stamp) -> PageEntry {
         let parsed = std::panic::catch_unwind(|| PageEntry::parsed(path, text, stamp));
         return parsed.unwrap_or_else(|_| {
-            eprintln!("Kioku's Markdown engine failed on {path}, so the index has only its title");
+            log::note(format_args!(
+                "Kioku's Markdown engine failed on {path}, so the index has only its title"
+            ));
             return PageEntry::titled(path, stamp);
         });
     }

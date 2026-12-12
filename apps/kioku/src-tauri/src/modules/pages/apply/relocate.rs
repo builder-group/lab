@@ -11,6 +11,7 @@ use super::{
 use crate::common::timing::lap;
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
+use crate::environment::log;
 use crate::modules::changes::agent_edits;
 use crate::modules::changes::discarded;
 use crate::modules::database::definition;
@@ -87,14 +88,18 @@ pub(super) fn rename(
         .cloned()
         .collect();
     let made = index::created::before_move(root, &pages).unwrap_or_else(|e| {
-        eprintln!("Couldn't read when the moved pages were made: {e}");
+        log::note(format_args!(
+            "Couldn't read when the moved pages were made: {e}"
+        ));
         return Vec::new();
     });
     let carrying = lap("move: carry out");
     rename::carry_out(root, &plan)?;
     drop(carrying);
     if let Err(e) = index::created::carry(root, &made) {
-        eprintln!("Couldn't carry when the moved pages were made: {e}");
+        log::note(format_args!(
+            "Couldn't carry when the moved pages were made: {e}"
+        ));
     }
     // Credits go with their files, so an agent's change or one made outside Kioku stays credited where the file went.
     // An agent's own move then credits on from the file as it was found.
@@ -722,7 +727,16 @@ pub(super) fn retitle(
     author: &Author,
     from: String,
     title: String,
+    seen: Option<String>,
 ) -> Result<Step, KiokuError> {
+    if let Some(seen) = seen {
+        if written_title(root, &from)?.as_deref() != Some(seen.as_str()) {
+            return Err(KiokuError::new(
+                ErrorKind::ChangedSinceRead,
+                format!("The title of {from} changed since, so it wasn't changed."),
+            ));
+        }
+    }
     return retitle_as(root, author, from, title, true);
 }
 

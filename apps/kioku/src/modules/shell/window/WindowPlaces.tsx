@@ -1,9 +1,11 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
+import { ErrorBoundary } from '@/components';
 import { Home, type THomeActions, type THomeHere } from '../home/Home';
 import { HomeSidebar } from '../home/HomeSidebar';
 import { KiokuSettings, KiokuSettingsSidebar } from '../settings/KiokuSettings';
 import { SidebarMain, SidebarPanel } from '../sidebar/SidebarPanel';
+import { PaneFailed } from '../start/WindowFailed';
 import type { WindowCx } from './WindowCx';
 
 /**
@@ -34,7 +36,9 @@ export const WindowPlaces: React.FC<TWindowPlacesProps> = (props) => {
 			</SidebarPanel>
 			{shown === 'home' ? (
 				<SidebarMain frame={place.sidebar}>
-					<Home home={home} here={here} />
+					<ErrorBoundary fallback={homeFailed}>
+						<Home home={home} here={here} />
+					</ErrorBoundary>
 				</SidebarMain>
 			) : (
 				// A settings page holds the `main` of its own
@@ -45,6 +49,10 @@ export const WindowPlaces: React.FC<TWindowPlacesProps> = (props) => {
 		</div>
 	);
 };
+
+function homeFailed(message: string): React.ReactNode {
+	return <PaneFailed message={message} />;
+}
 
 interface TWindowPlacesProps {
 	window: WindowCx;

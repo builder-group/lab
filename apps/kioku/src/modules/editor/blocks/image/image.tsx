@@ -16,7 +16,7 @@ import {
 	toasts,
 	ToolbarButton
 } from '@/components';
-import { keysLabel } from '@/lib';
+import { isComposingKey, keysLabel } from '@/lib';
 import {
 	CAPTION_ACTION,
 	defineBlock,
@@ -76,7 +76,7 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 			return;
 		}
 		const onKey = (event: KeyboardEvent): void => {
-			if (event.key === 'Escape' && !event.isComposing) {
+			if (event.key === 'Escape' && !isComposingKey(event)) {
 				event.preventDefault();
 				event.stopPropagation();
 				setIsExpanded(false);

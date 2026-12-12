@@ -5,6 +5,7 @@ use super::relocate::put_last;
 use super::{refused, resolve, Author, Base, Done, Merge, Step, Touched, Wrote};
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
+use crate::environment::log;
 use crate::modules::changes::agent_edits;
 use crate::modules::database::definition;
 use crate::modules::files;
@@ -27,30 +28,43 @@ pub(super) fn write(
     base: Base,
     merge: Merge,
 ) -> Result<Step, KiokuError> {
-    let Planned {
-        content,
-        wrote,
-        found,
-        ..
-    } = plan_write(root, author, &path, text, base, merge)?;
-    let Some(content) = content else {
-        return Ok(Step {
-            done: Done::Wrote(Wrote::Unchanged),
-            touched: Vec::new(),
-        });
-    };
-    files::write_bytes(root, &path, &content)?;
-    return Ok(Step {
-        done: Done::Wrote(wrote),
-        touched: vec![Touched {
-            path,
+    // Another app may write the file between its read and the rename, as an editor's autosave can. The write is then
+    // planned again from the file as it is, which credits that change to Outside Kioku and merges as with any other.
+    for _ in 0..WRITE_ATTEMPTS {
+        let Planned {
+            content,
+            wrote,
             found,
-            record: true,
-            kept: None,
-            written: Some(content),
-        }],
-    });
+            current,
+        } = plan_write(root, author, &path, text.clone(), base.clone(), merge)?;
+        let Some(content) = content else {
+            return Ok(Step {
+                done: Done::Wrote(Wrote::Unchanged),
+                touched: Vec::new(),
+            });
+        };
+        if !files::write_bytes_over(root, &path, &content, current.as_deref())? {
+            continue;
+        }
+        return Ok(Step {
+            done: Done::Wrote(wrote),
+            touched: vec![Touched {
+                path,
+                found,
+                record: true,
+                kept: None,
+                written: Some(content),
+            }],
+        });
+    }
+    return Err(KiokuError::new(
+        ErrorKind::ChangedSinceRead,
+        format!("Another app kept changing {path} while Kioku wrote it, so it wasn't written. Try again."),
+    ));
 }
+
+/// How often `write` plans again when another app wrote the file meanwhile
+const WRITE_ATTEMPTS: usize = 3;
 
 /// What a write makes of a file, worked out with all of its checks and its merge, with nothing written yet
 pub(super) struct Planned {
@@ -328,7 +342,7 @@ pub(super) fn create(
     let touched = write(root, author, path.clone(), text, Base::New, Merge::Refuse)?.touched;
     // It is the index's, a cache, so a failure makes the page all the same, and the index looks the time up instead
     if let Err(e) = index::created::made_now(root, std::slice::from_ref(&path)) {
-        eprintln!("Couldn't record when the page was made: {e}");
+        log::note(format_args!("Couldn't record when the page was made: {e}"));
     }
     return Ok(Step {
         done: Done::Added(path),
@@ -461,7 +475,7 @@ mod tests {
             Some(journal.clone()),
         )
         .unwrap();
-        let renamed = retitle_page(root.clone(), first, "Reading list".into()).unwrap();
+        let renamed = retitle_page(root.clone(), first, "Reading list".into(), None).unwrap();
         assert_eq!(renamed.path, "Journal/reading-list");
         assert_eq!(
             read(&dir, "Journal.md"),
@@ -472,10 +486,10 @@ mod tests {
         );
         let moved = read_database(root.clone(), renamed.answer.path).unwrap();
         assert_eq!(moved.views[0].name, "Table");
-        let kept = retitle_page(root.clone(), second.clone(), "".into()).unwrap();
+        let kept = retitle_page(root.clone(), second.clone(), "".into(), None).unwrap();
         assert_eq!(kept.path, second);
         // A plain folder isn't retitled
         std::fs::create_dir(dir.path().join("Plain")).unwrap();
-        assert!(retitle_page(root, "Plain".into(), "Other".into()).is_err());
+        assert!(retitle_page(root, "Plain".into(), "Other".into(), None).is_err());
     }
 }

@@ -1,3 +1,5 @@
+import { isComposingKey } from '@/lib';
+
 /**
  * Holds the text typed while the caret has nowhere to go yet: from asking for a new page until its title shows, which
  * is only after its file is written, and from an Enter in a title until the page's editor is there. Keys typed
@@ -48,7 +50,7 @@ export class KeyHold {
 	}
 
 	private readonly onKey = (event: KeyboardEvent): void => {
-		if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) {
+		if (isComposingKey(event) || event.metaKey || event.ctrlKey || event.altKey) {
 			return;
 		}
 		if (event.key.length === 1) {

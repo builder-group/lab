@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 
 /// Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`, titled `title`,
 /// the title as the person typed it
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn create_from_template(
     root_path: String,
@@ -62,7 +62,7 @@ pub struct Started {
 /// The page's text started from a template of its database, as Notion does when one is picked on an empty page: the
 /// template's body, and its presets where the page has no value. The window writes it through the page's own save,
 /// then the links its template presets from the other side (`templates::reverse_presets`).
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn start_from_template(
     root_path: String,
@@ -83,14 +83,14 @@ pub fn start_from_template(
 }
 
 /// Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn run_repeats(root_path: String, now: String) -> Result<RepeatsRun, KiokuError> {
     return repeats::run_repeats(&root(&root_path)?, moment(&now)?);
 }
 
 /// A database's templates, for its New menu, see `Template`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn database_templates(
     root_path: String,

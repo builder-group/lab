@@ -22,6 +22,7 @@ pub mod commands;
 
 use crate::common::clock;
 use crate::common::whole_file;
+use crate::environment::log;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::fs;
@@ -119,10 +120,10 @@ fn set_in(
             file
         }
         Read::Newer(_) => {
-            eprintln!(
+            log::note(format_args!(
                 "Settings: {} is of a newer Kioku, so it is left as it is and the change to “{key}” lasts until Kioku quits.",
                 path.display()
-            );
+            ));
             return Ok(false);
         }
         Read::Unreadable(reason) => {
@@ -202,15 +203,15 @@ fn set_aside(path: &Path, reason: &str) {
     let secs = clock::secs(SystemTime::now());
     let aside = path.with_file_name(format!("settings-unreadable-{secs}.json"));
     match fs::rename(path, &aside) {
-        Ok(()) => eprintln!(
+        Ok(()) => log::note(format_args!(
             "Settings: {} couldn't be read ({reason}), so Kioku starts from the defaults. It is kept as {}.",
             path.display(),
             aside.display()
-        ),
-        Err(e) => eprintln!(
+        )),
+        Err(e) => log::note(format_args!(
             "Settings: {} couldn't be read ({reason}) or set aside ({e}), so Kioku starts from the defaults.",
             path.display()
-        ),
+        )),
     }
 }
 
@@ -222,16 +223,16 @@ fn keep_older(migrations: &[Migration], path: &Path, from: u64, settings: &Setti
         .map_err(|e| e.to_string())
         .and_then(|_| write(migrations, path, settings));
     match kept {
-        Ok(()) => eprintln!(
+        Ok(()) => log::note(format_args!(
             "Settings: {} moved from version {from} to {}, the old file kept as {}.",
             path.display(),
             current(migrations),
             older.display()
-        ),
-        Err(e) => eprintln!(
+        )),
+        Err(e) => log::note(format_args!(
             "Settings: {} moved from version {from} but couldn't be written ({e}), so the change lasts until Kioku quits.",
             path.display()
-        ),
+        )),
     }
 }
 

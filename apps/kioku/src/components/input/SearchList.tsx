@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckIcon, PlusIcon } from '../display/icons';
-import { cn, focusOnMount, foldText, rankMatch } from '../lib';
+import { cn, focusOnMount, foldText, isComposingKey, rankMatch } from '../lib';
 import { useScrollEdges } from '../lib/use-scroll-edges';
 import { ListRow, useListNavigation, type TListRowProps } from '../overlay/List';
 import { MenuSearch } from '../overlay/MenuSearch';
@@ -81,6 +81,9 @@ export const SearchList = <GValue extends string>(
 	};
 
 	const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
+		if (isComposingKey(event)) {
+			return;
+		}
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			event.preventDefault();
 			navigation.move(event.key === 'ArrowDown' ? 1 : -1);

@@ -4,6 +4,7 @@ import {
 	FileCodeIcon,
 	FileInputIcon,
 	FilePlusIcon,
+	FileTextIcon,
 	FolderClosedIcon,
 	FolderOpenIcon,
 	HistoryIcon,
@@ -65,6 +66,16 @@ export const WINDOW_COMMANDS: TAppCommand<TWindowContext>[] = [
 		keywords: ['keys', 'hotkeys', 'shortcuts'],
 		isSearchOnly: true,
 		description: 'Every shortcut of the window and the editor, in Kioku settings'
+	},
+	{
+		id: 'reveal-logs',
+		icon: FileTextIcon,
+		label: 'Reveal logs',
+		keywords: ['log', 'debug', 'report', 'problem', 'bug', 'help'],
+		isSearchOnly: true,
+		description:
+			'Kioku’s log in Finder, as Help › Reveal Logs shows it, to attach to a report of a problem',
+		run: () => void tryOrTell("Couldn't reveal the logs", () => host.revealLogs())
 	},
 	...(
 		[

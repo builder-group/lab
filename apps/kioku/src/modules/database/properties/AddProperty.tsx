@@ -7,7 +7,7 @@ import {
 	PopoverLabel,
 	PopoverTrigger
 } from '@/components';
-import { cn } from '@/lib';
+import { cn, isComposingKey } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import { freeName, type TPropertyType } from '../database';
 import { PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
@@ -110,7 +110,7 @@ export const AddPropertyPopover: React.FC<TAddPropertyPopoverProps> = (props) =>
 						aria-label={picked != null ? 'Name the new property' : 'New property name'}
 						onChange={(e) => setName(e.target.value)}
 						onKeyDown={(e) => {
-							if (e.key !== 'Enter') {
+							if (e.key !== 'Enter' || isComposingKey(e)) {
 								return;
 							}
 							e.preventDefault();

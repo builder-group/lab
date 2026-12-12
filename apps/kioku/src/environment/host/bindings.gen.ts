@@ -126,8 +126,17 @@ export const commands = {
 	duplicatePath: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("duplicate_path", { rootPath, path })),
 	/**  Deletes a page or folder with everything in it, and answers the files it deleted */
 	removePath: (rootPath: string, path: string) => typedError<Listed<Removed>, KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
-	/**  Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path` */
-	retitlePage: (rootPath: string, path: string, title: TitleInput) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title })),
+	/**
+	 *  Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path`, and with `seen`, the
+	 *  title the caller last saw, such as an undo's, with `changedSinceRead` when it changed since
+	 */
+	retitlePage: (rootPath: string, path: string, title: TitleInput, seen: 
+/**  Text as it is, such as one pasted in a table's Name cell, which a mention or link in it doesn't start */
+({ text: string }) & { content?: never; written?: never } | 
+/**  The editor's inline nodes as JSON of `kioku_markdown::EditInline`s: text, date mentions and page links */
+({ content: string }) & { text?: never; written?: never } | 
+/**  A title as `title:` holds it */
+({ written: string }) & { content?: never; text?: never } | null) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title, seen })),
 	/**
 	 *  Renames a database to the name its title gives it, once a title typed into its `database.yaml` is done, see
 	 *  `Op::NameByTitle`
@@ -775,6 +784,8 @@ export const commands = {
 	 *  in Finder does. Only a full path counts.
 	 */
 	revealWorkspace: (folder: string) => typedError<null, KiokuError>(__TAURI_INVOKE("reveal_workspace", { folder })),
+	/**  Shows Kioku's log selected in a Finder window, for a person to attach to a report, see `environment::log` */
+	revealLogs: () => typedError<null, KiokuError>(__TAURI_INVOKE("reveal_logs")),
 	/**
 	 *  Opens a file of a workspace in its default app, as a click on a file block does, such as a PDF in Preview. A file
 	 *  that would run as a program when opened, such as a script or an app, is refused: a workspace's files may come from
@@ -789,6 +800,11 @@ export const commands = {
 	 */
 	setMenuState: (state: MenuState) => typedError<null, KiokuError>(__TAURI_INVOKE("set_menu_state", { state })),
 	windowSettings: () => typedError<WindowSettings, KiokuError>(__TAURI_INVOKE("window_settings")),
+	/**
+	 *  Notes an error of the window in Kioku's log, such as one a page's view threw while drawing, see
+	 *  `environment::log`
+	 */
+	logWindowError: (message: string) => typedError<null, KiokuError>(__TAURI_INVOKE("log_window_error", { message })),
 	/**
 	 *  The person's settings on this device. A new window has them before it paints, from `app/window.rs`; the window
 	 *  asks again after a reload, and the browser build asks before it starts.
@@ -3101,6 +3117,8 @@ export type WorkspaceInfo = {
 	 *  checks for changes itself.
 	 */
 	isWatched: boolean,
+	/**  The app that syncs the folder on its own, such as iCloud Drive, which the window warns of, see `synced_by` */
+	syncedBy: string | null,
 };
 
 /**  The workspace's settings in `kioku.yaml`, as the window shows them */

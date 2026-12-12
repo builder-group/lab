@@ -25,3 +25,17 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 		target.isContentEditable
 	);
 }
+
+/**
+ * Whether `event` belongs to an input method's composition, such as Enter confirming kana as kanji or Escape
+ * cancelling it, so a menu or field leaves it to the input method instead of acting on it. WebKit sends the Enter
+ * that ends a composition with `keyCode` 229 and often after `compositionend`, when `isComposing` is false already,
+ * deprecated as `keyCode` is. ProseMirror's `view.composing` tells for the editor.
+ */
+export function isComposingKey(
+	event: KeyboardEvent | { nativeEvent: KeyboardEvent },
+	view?: { composing: boolean }
+): boolean {
+	const key = 'nativeEvent' in event ? event.nativeEvent : event;
+	return key.isComposing || key.keyCode === 229 || view?.composing === true;
+}

@@ -10,6 +10,8 @@ mod serve;
 /// Runs the command `args` name, the process's arguments after the program, and answers its exit code; `None` when
 /// they name none, for the app to open its window
 pub fn run(args: &[String]) -> Option<i32> {
+    // The app too, which starts here
+    crate::environment::log::note_panics();
     let (command, rest) = args.split_first()?;
     let code = match command.as_str() {
         "app" => app::run(rest),

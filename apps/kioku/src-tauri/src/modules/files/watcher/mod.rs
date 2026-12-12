@@ -33,6 +33,7 @@ use keeping_up::{Attention, KeepingUp, Probe};
 use stamps::{changed_since, is_since, Listing};
 
 use crate::environment::events;
+use crate::environment::log;
 use crate::environment::workspace::{self, Workspace};
 use crate::modules::files;
 use crate::modules::files::fresh;
@@ -144,7 +145,7 @@ fn start_with(root: &Path, sink: impl Fn(Notice) + Send + 'static) -> bool {
     let probe = tempfile::Builder::new()
         .prefix("kioku-watch-")
         .tempdir()
-        .inspect_err(|error| eprintln!("Can't make the watcher's probe: {error}"))
+        .inspect_err(|error| log::note(format_args!("Can't make the watcher's probe: {error}")))
         .ok()
         .and_then(Probe::new);
     let (sender, receiver) = channel();
@@ -163,10 +164,10 @@ fn start_with(root: &Path, sink: impl Fn(Notice) + Send + 'static) -> bool {
     let watcher = match watcher {
         Ok(watcher) => watcher,
         Err(error) => {
-            eprintln!(
+            log::note(format_args!(
                 "Can't watch {}, so changes are checked by polling: {error}",
                 workspace.root.display()
-            );
+            ));
             fresh::watch_stopped(&workspace.root);
             return false;
         }
@@ -296,7 +297,10 @@ fn follow(
             }
             Ok(Ok(_)) | Err(RecvTimeoutError::Timeout) => {}
             Ok(Err(error)) => {
-                eprintln!("Watching {} failed: {error}", workspace.root.display());
+                log::note(format_args!(
+                    "Watching {} failed: {error}",
+                    workspace.root.display()
+                ));
                 batcher.lose_track(Instant::now());
             }
             Err(RecvTimeoutError::Disconnected) => return,

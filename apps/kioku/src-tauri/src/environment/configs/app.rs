@@ -41,6 +41,25 @@ fn state_dir_from(set: Option<String>, is_debug: bool) -> PathBuf {
         .unwrap_or_else(|| support_dir(is_debug));
 }
 
+/// The folder of the app's log, see `environment::log`: in the state folder when `KIOKU_STATE_DIR` moves it, such as
+/// for the e2e tests, else the build's own folder in `~/Library/Logs`, where Console finds it
+pub fn log_dir() -> PathBuf {
+    if cfg!(test) {
+        return std::env::temp_dir().join("kioku-test-state").join("logs");
+    }
+    if let Some(set) = std::env::var("KIOKU_STATE_DIR")
+        .ok()
+        .filter(|dir| !dir.trim().is_empty())
+    {
+        return PathBuf::from(set).join("logs");
+    }
+    let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
+    return home
+        .join("Library")
+        .join("Logs")
+        .join(app_id(cfg!(debug_assertions)));
+}
+
 /// The folder in Application Support of debug builds or of the release app
 fn support_dir(is_debug: bool) -> PathBuf {
     let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());

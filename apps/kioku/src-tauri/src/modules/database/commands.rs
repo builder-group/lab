@@ -28,7 +28,7 @@ use std::path::Path;
 /// The database named by folder path, or by its folder name when only one database has it, as Kioku reads its
 /// `database.yaml`: properties, the reverse sides other databases add, views, templates, and in `diagnostics`
 /// what doesn't fit. A file is parsed again only once the watcher or its stamp says it changed.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn read_database(root_path: String, database: String) -> Result<Database, KiokuError> {
     let root = root(&root_path)?;
@@ -45,7 +45,7 @@ pub fn read_database(root_path: String, database: String) -> Result<Database, Ki
 /// The folder of the database each of `names` names, as a view's `database:` names it: its folder's path, or its
 /// folder's name when only one database has it, compared as names (`Schemas::find_folder`). `None` where no database
 /// or more than one fits.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn find_databases(
     root_path: String,
@@ -56,7 +56,7 @@ pub fn find_databases(
 }
 
 /// Every database in the workspace, sorted by folder, like `read_database`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn read_databases(root_path: String) -> Result<Vec<Database>, KiokuError> {
     let root = root(&root_path)?;
@@ -74,7 +74,7 @@ pub fn read_databases(root_path: String) -> Result<Vec<Database>, KiokuError> {
 /// Reads `text` as the `database.yaml` of the database at `database`, a folder, the way the file would read with
 /// it: for a version of the file, or one about to be written. Its `diagnostics` are the ones a write of it would
 /// be checked by, see `pages::apply`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn check_database(
     root_path: String,
@@ -110,7 +110,7 @@ pub struct LinkRow {
 /// Adds or removes a relation link between two rows and returns the file it wrote. On a reverse
 /// property the link is written in the other row, which holds the relation, so it is never stored twice; see
 /// `Op::Link`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn link_row(root_path: String, args: LinkRow) -> Result<String, KiokuError> {
     let LinkRow {
@@ -138,7 +138,7 @@ pub fn link_row(root_path: String, args: LinkRow) -> Result<String, KiokuError> 
 /// It returns the rows it changed; a computed property other than a relation has no values in rows. A name taken
 /// already, one naming `from` in a frontmatter that can't be read, or a
 /// `database.yaml` that can't be changed line by line refuses the whole rename before any file is written.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn rename_property(
     root_path: String,
@@ -153,7 +153,7 @@ pub fn rename_property(
 /// Renames the option `from` of `property` to `to` in every row of `database` that has it, also as an item of a
 /// multi-select list, and in its `database.yaml`: the option itself and its views' filters and hidden groups, in one
 /// op like `rename_property`. `None` removes the option, and the property of a row it leaves without a value.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn rename_option(
     root_path: String,
@@ -173,7 +173,7 @@ pub fn rename_option(
 
 /// Changes `database`'s `database.yaml` as `edit` says, changing only the lines of what changes, and answers its
 /// text before and after, for the window's Undo, with what a removed property left broken. See `database::edit`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn edit_database(
     root_path: String,
@@ -192,7 +192,7 @@ pub fn edit_database(
 
 /// `source`, a page's ` ```kioku.view ` block's YAML, with `edit` made, changing only the lines of what changes. The
 /// page's editor writes it into the block, as typing; see `edit::in_block`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn with_view_block(
     root_path: String,
@@ -207,7 +207,7 @@ pub fn with_view_block(
 /// block anchored `anchor`, or of the whole page without one, in `base`, the page's text the embed showed, as
 /// `with_view_block` changes a block, merged with the page as it is now. The original holds the view's settings, so
 /// the change shows in every page showing it, and in Changes as that page's; see `Op::EditEmbeddedView`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn edit_embedded_view(
     root_path: String,
@@ -229,7 +229,7 @@ pub fn edit_embedded_view(
 }
 
 /// A page's ` ```kioku.view ` block, `source` being its YAML, as the page shows it, see `view_blocks::read_checked`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn read_view_block(root_path: String, source: String) -> Result<ViewBlock, KiokuError> {
     let schemas = Schemas::load(&root(&root_path)?)?;
@@ -259,7 +259,7 @@ pub struct ViewRequest {
 
 /// What each view shows and its rows' query, see `view_query::view_query`; worked out from what is sent, without
 /// reading the workspace, so a view's change asks once
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn view_queries(requests: Vec<ViewRequest>) -> Result<Vec<ViewQuery>, KiokuError> {
     return Ok(requests
@@ -270,7 +270,7 @@ pub fn view_queries(requests: Vec<ViewRequest>) -> Result<Vec<ViewQuery>, KiokuE
         .collect());
 }
 
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, KiokuError> {
     let root = root(&root_path)?;
@@ -279,7 +279,7 @@ pub fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, KiokuEr
 
 /// The pages of several queries in one call, each as `query_rows` answers it, such as a board's columns: queries
 /// that differ only in their window of rows sort their rows once, see `query::rows_many`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn query_rows_many(
     root_path: String,
@@ -291,7 +291,7 @@ pub fn query_rows_many(
 
 /// What a new row added in a view starts with, the same for every layout: its properties, and the links other rows
 /// get to it, which the row is made with; see `new_row::values`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn new_row_values(root_path: String, place: NewRowPlace) -> Result<NewRowValues, KiokuError> {
     let root = root(&root_path)?;
@@ -331,7 +331,7 @@ pub struct CardPreview {
 }
 
 /// The card previews of a gallery's rows, read from their files in one call; a row that can't be read has none
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn card_previews(
     root_path: String,

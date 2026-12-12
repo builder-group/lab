@@ -3,7 +3,7 @@ import { EmptyState } from '../display/EmptyState';
 import type { TIcon } from '../display/icons';
 import { SwitchMark } from '../input/Switch';
 import { usePointAnchor, type TMenuPoint } from '../internal';
-import { cn, foldText, rankMatch } from '../lib';
+import { cn, foldText, isComposingKey, rankMatch } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
 import { ListRow, useListNavigation } from './List';
 import { MenuShortcut, MenuTrailing } from './Menu';
@@ -52,7 +52,7 @@ export const ActionMenu: React.FC<TActionMenuProps> = (props) => {
 	};
 
 	const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
-		if (event.nativeEvent.isComposing) {
+		if (isComposingKey(event)) {
 			return;
 		}
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

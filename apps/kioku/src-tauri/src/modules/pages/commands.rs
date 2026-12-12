@@ -30,7 +30,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 /// Every file and folder of the workspace, in the order the sidebar lists them, see `pages::listing`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn file_entries(root_path: String) -> Result<Vec<FileEntry>, KiokuError> {
     return Ok(listing::entries(&root(&root_path)?)?);
@@ -38,7 +38,7 @@ pub fn file_entries(root_path: String) -> Result<Vec<FileEntry>, KiokuError> {
 
 /// Titles of pages and databases by path, in words as they show on `today`, the window's day, `YYYY-MM-DD`, and as
 /// written, see `pages::shown`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn page_titles(root_path: String, today: String) -> Result<shown::PageTitles, KiokuError> {
     let root = root(&root_path)?;
@@ -88,7 +88,7 @@ impl From<&str> for TitleInput {
 
 /// `title` in words as the title of the page at `path` shows it on `today`, the window's day, as the tab and the
 /// sidebar show a title as it is typed, before the rename writes it
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn shown_title(
     root_path: String,
@@ -105,7 +105,7 @@ pub fn shown_title(
 }
 
 /// Icons of pages and databases by path, see `pages::shown`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn page_icons(root_path: String) -> Result<HashMap<String, Icon>, KiokuError> {
     let root = root(&root_path)?;
@@ -118,7 +118,7 @@ pub fn page_icons(root_path: String) -> Result<HashMap<String, Icon>, KiokuError
 /// for a file it creates. When the file changed since, such as by an agent's write, the two merge three ways, and
 /// the write is refused with `ChangedSinceRead` where both change the same lines. An outside change of the file is
 /// credited to Outside Kioku first, so the write never makes it the person's.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn write_text(
     root_path: String,
@@ -132,7 +132,7 @@ pub fn write_text(
 /// Writes a page's text the person typed from `base`, the text the page last read or wrote. When an agent wrote
 /// the file meanwhile, the typing is merged with its write. Where both change the same lines the typing wins, since
 /// it is what the person sees, and the answer says so, so the page can tell them.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn save_page(
     root_path: String,
@@ -165,7 +165,7 @@ fn write(
 /// Writes an older version's text over the page at `path`, where it is today, as `write_text` does. A title the text
 /// has and the page hasn't renames the page to it, with everything a rename takes along, so a version from before a
 /// rename comes back with its name, and its links into the page's own folder lead there again.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn restore_text(
     root_path: String,
@@ -203,7 +203,7 @@ pub struct AddedFile {
 /// Adds a file to the page or database whose file is `page`, such as an uploaded icon or cover or a file block's
 /// upload, in the folder its files go in (`kioku_format::media::folder`) under the file's own name, with `-2` added
 /// when that is taken. Pages, YAML and hidden files are refused, since they would be read as pages or settings.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn add_file(
     root_path: String,
@@ -230,7 +230,7 @@ pub fn add_file(
 /// JSON, so a large video or recording goes over as it is. The workspace, page, name and link form are its headers
 /// `Kioku-Root`, `Kioku-Page`, `Kioku-Name` and `Kioku-LinkForm`, each percent-encoded. Not in the typed bindings, since
 /// its body is raw: the window calls it through `addFileBytes` in `src/environment`.
-#[tauri::command(async)]
+#[tauri::command]
 pub fn add_file_bytes(request: tauri::ipc::Request<'_>) -> Result<AddedFile, KiokuError> {
     let header = |name: &str| -> Result<String, KiokuError> {
         let value = request
@@ -257,7 +257,7 @@ pub fn add_file_bytes(request: tauri::ipc::Request<'_>) -> Result<AddedFile, Kio
 }
 
 /// Like `add_file` for an image the person picked in the app's file dialog, by its absolute path
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn copy_file(
     root_path: String,
@@ -292,7 +292,7 @@ pub struct Removed {
 }
 
 /// Deletes a page or folder with everything in it, and answers the files it deleted
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn remove_path(root_path: String, path: String) -> Result<Listed<Removed>, KiokuError> {
     let root = root(&root_path)?;
@@ -327,7 +327,7 @@ impl Created {
 /// Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, and a row of the
 /// database at `folder` gets `links` from other rows, such as those `new_row_values` gives, in the same op; see
 /// `Op::Create`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn create_page(
     root_path: String,
@@ -357,7 +357,7 @@ pub fn create_page(
 /// Makes a database titled the text `title` in `folder` and returns its folder's path and link, named for `title` as a
 /// page is, with `-2` added when that is taken there: a `database.yaml` with no property but the title, and one table
 /// view, see `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn create_database(
     root_path: String,
@@ -380,7 +380,7 @@ pub fn create_database(
 
 /// Copies the page or database `path` beside it, named like it with `-2` added, with its subpages, rows and files,
 /// and returns the copy's path, see `Op::Duplicate`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn duplicate_path(root_path: String, path: String) -> Result<String, KiokuError> {
     let op = Op::Duplicate { path };
@@ -390,24 +390,27 @@ pub fn duplicate_path(root_path: String, path: String) -> Result<String, KiokuEr
     };
 }
 
-/// Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path`
-#[tauri::command(async)]
+/// Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path`, and with `seen`, the
+/// title the caller last saw, such as an undo's, with `changedSinceRead` when it changed since
+#[tauri::command]
 #[specta::specta]
 pub fn retitle_page(
     root_path: String,
     path: String,
     title: TitleInput,
+    seen: Option<TitleInput>,
 ) -> Result<Listed<Relocated>, KiokuError> {
     let op = Op::Retitle {
         from: path,
         title: title.written()?,
+        seen: seen.map(|seen| seen.written()).transpose()?,
     };
     return relocated(&root(&root_path)?, op, &[]);
 }
 
 /// Renames a database to the name its title gives it, once a title typed into its `database.yaml` is done, see
 /// `Op::NameByTitle`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn name_by_title(root_path: String, path: String) -> Result<Listed<Relocated>, KiokuError> {
     return relocated(&root(&root_path)?, Op::NameByTitle { path }, &[]);
@@ -416,7 +419,7 @@ pub fn name_by_title(root_path: String, path: String) -> Result<Listed<Relocated
 /// Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
 /// favorites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
 /// has there is refused with `createdMeanwhile`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn rename_path(
     root_path: String,
@@ -429,7 +432,7 @@ pub fn rename_path(
 
 /// Moves a page or folder into `folder`, `""` for the top level, like `rename_path` under its own name, or with `-2`
 /// added when that is taken there
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn move_path(
     root_path: String,
@@ -444,7 +447,7 @@ pub fn move_path(
 /// `index` among `others`, the names of the rest of `folder` in the order the sidebar shows them, and keeps that
 /// order in the folder's page, see `Op::Place`. Without `index`, as for a page dropped onto another, it goes after
 /// the pages the folder lists.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn place_path(
     root_path: String,
@@ -488,7 +491,7 @@ fn listed(root: &Path, relocated: Relocated, also: &[String]) -> Listed<Relocate
 }
 
 /// What each of `links`, as written between the brackets in the page at `from`, names, see `pages::resolve`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn resolve_links(
     root_path: String,
@@ -499,7 +502,7 @@ pub fn resolve_links(
 }
 
 /// The pages that link to the page at `path`, each once, for its panel's Linked from, see `resolve::backlinks`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn backlinks(root_path: String, path: String) -> Result<Vec<Backlink>, KiokuError> {
     let root = root(&root_path)?;
@@ -511,7 +514,7 @@ pub fn backlinks(root_path: String, path: String) -> Result<Vec<Backlink>, Kioku
 /// inside the embeds `around` it, outermost first: the original's page path and text, with the block's span in that
 /// text, or why it shows nothing, a cycle or more than four embeds deep included. A link to a block reads the same
 /// with nothing around it. See `pages::blocks::read_embed`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn read_embed(
     root_path: String,
@@ -530,7 +533,7 @@ pub fn read_embed(
 /// What the hover card of the page link `link`, its text between `[[` and `]]`, in the page `host` shows: the page or
 /// database it names and the first lines of the page or of the block it links to, `None` while it names no one page.
 /// See `pages::blocks::glimpse`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn page_glimpse(
     root_path: String,
@@ -542,7 +545,7 @@ pub fn page_glimpse(
 
 /// The pages that show the page at `path` through an embed, or with `anchor` its block, most recently changed first,
 /// for "Shown in N pages" and before deleting an original
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn shown_in(
     root_path: String,
@@ -555,7 +558,7 @@ pub fn shown_in(
 
 /// Gives the block at `block` of the page `path`, its span in `base`, the text the page has, an anchor and answers
 /// it, or the one it has, for Copy link to block and a link or embed made to it; see `Op::Anchor`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn anchor_block(
     root_path: String,
@@ -573,7 +576,7 @@ pub fn anchor_block(
 
 /// Turns the sibling blocks from `first` to `last` of the page `path`, spans in `base`, into a synced block and
 /// answers its anchor, as Turn into synced block; see `Op::Sync`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn sync_blocks(
     root_path: String,
@@ -593,7 +596,7 @@ pub fn sync_blocks(
 
 /// Stops syncing the embed or synced block at `block` of the page `path`, its span in `base`, and answers the pages
 /// written, the block's own first; see `Op::Unsync`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn unsync_block(
     root_path: String,
@@ -612,7 +615,7 @@ pub fn unsync_block(
 /// Deletes the block at `block` of the page `path`, its span in `base`, with `unsync` writing a copy of it in place
 /// of every embed of it first, as Notion's Delete and unsync copies, and answers the pages written; see
 /// `Op::DeleteOriginal`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn delete_original(
     root_path: String,
@@ -633,7 +636,7 @@ pub fn delete_original(
 /// Moves runs of sibling blocks of the page `path`, spans in `base`, to the end of the page `to` in their order, as
 /// Move to does, with their anchors, pointing every link and embed naming one at `to`, and answers the pages written;
 /// see `Op::MoveBlocks`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn move_blocks(
     root_path: String,
@@ -657,7 +660,7 @@ pub fn move_blocks(
 /// Turns the simple table at `block` of the page `path`, its span in `base`, into a database in `folder`, with a view
 /// of it in the table's place, as Notion's Turn into database, and answers the database's folder; see
 /// `Op::TableToDatabase`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn table_to_database(
     root_path: String,
@@ -694,7 +697,7 @@ fn written_blocks(root_path: &str, op: Op) -> Result<Vec<String>, KiokuError> {
 
 /// `text` with the links whose target is `link`'s pointed at the page at `path` in the form a writer writes, its full
 /// path `[[ideas/garden-plan]]`, for picking the page an ambiguous link means
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn with_link_pointed(text: String, link: String, path: String) -> Result<String, KiokuError> {
     return Ok(resolve::with_link_pointed(&text, &link, &path));
@@ -702,7 +705,7 @@ pub fn with_link_pointed(text: String, link: String, path: String) -> Result<Str
 
 /// Adds a page or database to the sidebar's Favorites, before the favorite `before` or at their end, or takes it
 /// out, and returns the favorites after, see `Op::SetFavorite`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn set_favorite(
     root_path: String,
@@ -727,7 +730,7 @@ pub fn set_favorite(
 
 /// The workspace's name, Favorites and property types from `kioku.yaml`, none without the file, see
 /// `settings::read`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn read_settings(root_path: String) -> Result<WorkspaceSettings, KiokuError> {
     let root = root(&root_path)?;
@@ -740,7 +743,7 @@ pub fn read_settings(root_path: String) -> Result<WorkspaceSettings, KiokuError>
 
 /// What a change of `kioku.yaml` from `before` to `after` does, for Changes and History, see
 /// `settings::describe_change`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn describe_settings_change(
     root_path: String,
@@ -753,7 +756,7 @@ pub fn describe_settings_change(
 
 /// Names the workspace with `name:` in `kioku.yaml`, which the sidebar and Settings show. An empty name takes the
 /// key out, so the folder's name shows again.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn set_workspace_name(root_path: String, name: String) -> Result<(), KiokuError> {
     let root = root(&root_path)?;
@@ -773,7 +776,7 @@ pub fn set_workspace_name(root_path: String, name: String) -> Result<(), KiokuEr
 
 /// Changes the workspace's type of the property `name` of pages outside a database, in `kioku.yaml`, see
 /// `Op::SetPropertyType`. Answers the entry it had before, `null` for none, for an undo.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn set_property_type(
     root_path: String,
@@ -827,7 +830,7 @@ pub struct SeenValues(
 /// value the person saw of each property changed, `null` for none: one an agent changed since to another value is
 /// refused with `changedSinceRead`, and other changes since stay. A frontmatter that can't be read is refused with
 /// `invalid`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn set_properties(
     root_path: String,
@@ -911,7 +914,7 @@ fn is_same(a: &Value, b: &Value) -> bool {
 
 /// `text` with properties changed like `set_properties` does, for a page not written yet, such as a new row or a
 /// page from a template that waits in memory for its first edit
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn with_properties(text: String, changes: PropertyChanges) -> Result<String, KiokuError> {
     let refused = |refusal: frontmatter::Refusal| {
@@ -966,7 +969,7 @@ pub struct PropertyLink {
 }
 
 /// `text`, a page's, split into its properties, its frontmatter as written and its body, see `PageFile`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn read_page_file(text: String) -> Result<PageFile, KiokuError> {
     return Ok(page_file(&text));
@@ -974,7 +977,7 @@ pub fn read_page_file(text: String) -> Result<PageFile, KiokuError> {
 
 /// A page's file as opening it needs it, in one call: its text as `read_text` reads it, split as `read_page_file`
 /// splits it, and its body as `parse_page` reads it. `NotFound` when there is no file at `path`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn read_page(root_path: String, path: String) -> Result<PageRead, KiokuError> {
     let text = files::commands::read_text(root_path, path)?;
@@ -1367,7 +1370,7 @@ mod tests {
         let dated = retitle_page(
             root.clone(),
             dated,
-            content(r#"[{"type": "text", "text": "Notes for "}, {"type": "date", "start": "2026-12-03"}]"#),
+            content(r#"[{"type": "text", "text": "Notes for "}, {"type": "date", "start": "2026-12-03"}]"#), None,
         )
         .unwrap();
         let linked = create_page(root.clone(), "".into(), "".into(), "".into(), None, None)
@@ -1377,7 +1380,7 @@ mod tests {
         let linked = retitle_page(
             root.clone(),
             linked,
-            content(r#"[{"type": "text", "text": "Review of "}, {"type": "wiki_link", "target": "Pillars/Health", "children": []}]"#),
+            content(r#"[{"type": "text", "text": "Review of "}, {"type": "wiki_link", "target": "Pillars/Health", "children": []}]"#), None,
         )
         .unwrap();
         let read = |path: &str| read_text(root.clone(), path.into()).unwrap();
@@ -1435,7 +1438,7 @@ mod tests {
             .unwrap()
             .answer
             .path;
-        let plain = retitle_page(root.clone(), plain, "Plan for 2026-12-04".into()).unwrap();
+        let plain = retitle_page(root.clone(), plain, "Plan for 2026-12-04".into(), None).unwrap();
         assert!(read(&plain.path).starts_with("---\ntitle: Plan for 2026-12-04\n---\n"));
         rename_path(
             root.clone(),
@@ -1457,7 +1460,7 @@ mod tests {
         let content = r#"[{"type": "text", "text": "Log of "}, {"type": "wiki_link", "target": "Pillars/Health", "children": []},
             {"type": "text", "text": " for "}, {"type": "date", "start": "2026-12-03"}]"#;
         let title = TitleInput::Content(content.to_string());
-        let log = retitle_page(root.clone(), make(""), title)
+        let log = retitle_page(root.clone(), make(""), title, None)
             .unwrap()
             .answer
             .path;

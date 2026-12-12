@@ -290,6 +290,34 @@ pub fn write_bytes(root: &Path, rel: &str, content: &[u8]) -> Result<(), String>
     return prepare(root, rel, content, fs::File::sync_all)?.rename();
 }
 
+/// `write_bytes` of a file Kioku read as `expected`, `None` for no file. Other apps don't take the workspace's lock, so
+/// the file is read again just before the rename, and when another app wrote it since, such as an editor's autosave,
+/// nothing is written and the answer is `false`, for the caller to plan its write again from the file as it is now.
+pub fn write_bytes_over(
+    root: &Path,
+    rel: &str,
+    content: &[u8],
+    expected: Option<&[u8]>,
+) -> Result<bool, String> {
+    let prepared = prepare(root, rel, content, fs::File::sync_all)?;
+    #[cfg(test)]
+    faults::before_rename();
+    let now = match fs::read(&prepared.target) {
+        Ok(bytes) => Some(bytes),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => {
+            prepared.discard();
+            return Err(format!("Can't read {rel}: {e}"));
+        }
+    };
+    if now.as_deref() != expected {
+        prepared.discard();
+        return Ok(false);
+    }
+    prepared.rename()?;
+    return Ok(true);
+}
+
 /// `write_bytes` of many files, for an op that changes many at once, such as a property renamed across a big
 /// database. Each file's bytes go to its hidden file and are pushed to the disk, then one full sync empties the disk's
 /// own cache for all of them before any is renamed over its file. So each file is whole as `write_bytes` keeps it,
@@ -447,6 +475,27 @@ fn push(file: &fs::File) -> std::io::Result<()> {
         return Err(std::io::Error::last_os_error());
     }
     return Ok(());
+}
+
+/// What tests make happen inside a write, such as another app writing the file just before the rename
+#[cfg(test)]
+pub mod faults {
+    use std::cell::RefCell;
+
+    thread_local! {
+        static BEFORE_RENAME: RefCell<Option<Box<dyn FnOnce()>>> = RefCell::new(None);
+    }
+
+    /// Runs `action` once, just before the next rename of `write_bytes_over` on this thread
+    pub fn before(action: impl FnOnce() + 'static) {
+        BEFORE_RENAME.with_borrow_mut(|before| *before = Some(Box::new(action)));
+    }
+
+    pub(super) fn before_rename() {
+        if let Some(action) = BEFORE_RENAME.with_borrow_mut(Option::take) {
+            action();
+        }
+    }
 }
 
 // Names each write's hidden file apart from other threads' writes

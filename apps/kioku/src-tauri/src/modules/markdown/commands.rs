@@ -7,7 +7,7 @@ use kioku_format::property_text;
 use kioku_markdown::{EditDocument, EditInline, Output, SaveError};
 
 /// The text as `kioku_markdown::Document`, as JSON: frontmatter, then blocks and inline nodes with their byte spans
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn parse_page(text: String) -> Result<String, KiokuError> {
     return answered(|| {
@@ -21,7 +21,7 @@ pub fn parse_page(text: String) -> Result<String, KiokuError> {
 /// serializer bug that would change a block the person didn't touch is refused before anything reaches the file. What
 /// would be refused is written `plainly` when asked to, as plain text where it can't be as its block is, see
 /// `kioku_markdown::serialize_plainly`.
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn serialize_page(edit: String, original: String, plainly: bool) -> Result<String, KiokuError> {
     return answered(|| {
@@ -32,7 +32,7 @@ pub fn serialize_page(edit: String, original: String, plainly: bool) -> Result<S
 
 /// The text, date mentions and page links in each of `values`, a text property's values, as JSON of
 /// `kioku_markdown::Inline`s, see `kioku_format::property_text::parts`
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn read_property_texts(values: Vec<String>) -> Result<Vec<String>, KiokuError> {
     return values
@@ -48,7 +48,7 @@ pub fn read_property_texts(values: Vec<String>) -> Result<Vec<String>, KiokuErro
 
 /// The value of a text property that holds `content`, the editor's inline nodes as JSON of
 /// `kioku_markdown::EditInline`s
-#[tauri::command(async)]
+#[tauri::command]
 #[specta::specta]
 pub fn write_property_text(content: String) -> Result<String, KiokuError> {
     return answered(|| {
