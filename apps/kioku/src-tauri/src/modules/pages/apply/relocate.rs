@@ -14,6 +14,7 @@ use crate::environment::git;
 use crate::environment::log;
 use crate::modules::changes::agent_edits;
 use crate::modules::changes::discarded;
+use crate::modules::changes::renames;
 use crate::modules::database::definition;
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
@@ -101,6 +102,8 @@ pub(super) fn rename(
             "Couldn't carry when the moved pages were made: {e}"
         ));
     }
+    // So the version holding it names the move, which a small row's likeness can't tell
+    renames::record_locked(root, &plan.moves)?;
     // Credits go with their files, so an agent's change or one made outside Kioku stays credited where the file went.
     // An agent's own move then credits on from the file as it was found.
     let followed = agent_edits::follow_moves_locked(root, &plan.files)?;
