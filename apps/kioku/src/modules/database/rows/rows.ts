@@ -1,10 +1,9 @@
-import { commands, type NewRowValues, type Row, type RowPage } from '@/environment';
+import { commands, type NewRowValues, type Row, type RowPage, type RowQuery } from '@/environment';
 import { isoDay } from '@/lib';
 import { propertyChange, type TStandIn, type TTypedTitle, type WorkspaceCx } from '../../workspace';
 import type { TDatabaseSchema, TView } from '../database';
 import { databaseStore } from '../DatabaseStore';
 import { templateNamed } from '../templates/template-actions';
-import { shownViews, viewRequest } from '../views/view-query';
 import { relationChange } from './related-rows';
 
 /**
@@ -35,7 +34,7 @@ export async function createRow(
 	const { properties, links }: NewRowValues =
 		place == null
 			? { properties: {}, links: [] }
-			: await newPageHold.dropOnError(newRowValues(workspace, folder, schema, place));
+			: await newPageHold.dropOnError(newRowValues(workspace, folder, place));
 	options.onValues?.(properties);
 	const named = options.template === undefined ? schema.defaultTemplate : options.template;
 	const template =
@@ -75,6 +74,8 @@ export async function newRowInTab(workspace: WorkspaceCx, folder: string): Promi
 /** Where a row is added in a view */
 export interface TNewRowPlace {
 	view: TView;
+	/** The view's query as Rust worked it out, whose filters and day the row's values follow */
+	query: RowQuery;
 	/** The group it is added in, such as a board's column, by the query's value, `null` for the group without one */
 	group?: { property: string; value: unknown } | null;
 	/** The sub-group inside `group` it is added in, such as a board's row of columns */
@@ -86,18 +87,15 @@ export interface TNewRowPlace {
 /**
  * What a row added at `place` starts with: the properties the view's filters ask for, and in a group the group's
  * value, and the links other rows get to it through the reverse sides the filters name. Rust works them out from the
- * view's query, see `database::new_row`.
+ * view's query, which the view has already, see `database::new_row`.
  */
 async function newRowValues(
 	workspace: WorkspaceCx,
 	folder: string,
-	schema: TDatabaseSchema,
 	place: TNewRowPlace
 ): Promise<NewRowValues> {
 	const thisPath = place.thisPath ?? null;
-	const request = viewRequest(folder, schema, { kind: 'shown', view: place.view }, thisPath);
-	const [shown] = await shownViews([request]);
-	const { filters = [], today } = shown?.query ?? {};
+	const { filters = [], today } = place.query;
 	return commands.newRowValues(workspace.root, {
 		database: folder,
 		filters,

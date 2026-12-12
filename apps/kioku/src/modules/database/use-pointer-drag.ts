@@ -1,11 +1,11 @@
 import { useEventCallback } from 'feature-react/state';
 import React from 'react';
-import { holdSelection } from '@/lib';
+import { isPressOnControl, pressDrag } from '@/lib';
 
 /**
- * Dragging a card with the pointer, as a board moves rows: the drag starts once the pointer has
+ * Dragging a card with the pointer, as a board moves rows, through `pressDrag`: the drag starts once the pointer has
  * moved a few pixels, so a click still opens the card, and the card then follows the pointer until it is let go
- * or Escape cancels. `onMove` and `onDrop` get the pointer's position in the window; the views find what is under
+ * or Escape cancels, after which the release's click opens nothing either. `onMove` and `onDrop` get the pointer's position in the window; the views find what is under
  * it with `dropTarget`.
  */
 export function usePointerDrag<T>(options: TPointerDragOptions<T>): TPointerDrag<T> {
@@ -23,77 +23,51 @@ export function usePointerDrag<T>(options: TPointerDragOptions<T>): TPointerDrag
 
 	const start = React.useCallback(
 		(item: T, event: React.PointerEvent<HTMLElement>): void => {
-			const control = (event.target as Element).closest('button, input, a, [role="button"]');
+			const element = event.currentTarget;
 			if (
 				event.button !== 0 ||
-				(control != null &&
-					!(options.isStartedOnItself === true && control === event.currentTarget))
+				isPressOnControl(event.target, element, options.isStartedOnItself)
 			) {
 				return;
 			}
 			stopRef.current?.();
-			const element = event.currentTarget;
 			const rect = element.getBoundingClientRect();
-			const from = { x: event.clientX, y: event.clientY };
-			let isActive = false;
-
-			const move = (e: PointerEvent): void => {
-				if (!isActive && Math.hypot(e.clientX - from.x, e.clientY - from.y) < DRAG_DISTANCE) {
-					return;
-				}
-				if (!isActive) {
-					selection.carry();
-					onStart(item);
-				}
-				isActive = true;
-				e.preventDefault();
-				setDragging({
-					item,
-					x: e.clientX,
-					y: e.clientY,
-					grabX: from.x - rect.left,
-					grabY: from.y - rect.top,
-					width: rect.width,
-					height: rect.height
-				});
-				onMove(item, e.clientX, e.clientY);
-			};
-			const up = (e: PointerEvent): void => {
-				stop();
-				if (isActive) {
-					droppedAtRef.current = performance.now();
-					onDrop(item, e.clientX, e.clientY);
-				}
-			};
-			const key = (e: KeyboardEvent): void => {
-				if (e.key === 'Escape' && isActive) {
-					e.preventDefault();
-					// The drag's alone, rather than also what Escape does where the keys are
-					e.stopPropagation();
-					stop();
-					onCancel();
-				}
-			};
-			const stop = (): void => {
-				window.removeEventListener('pointermove', move);
-				window.removeEventListener('pointerup', up);
-				window.removeEventListener('pointercancel', cancel);
-				window.removeEventListener('keydown', key, true);
-				selection.release();
+			const grabX = event.clientX - rect.left;
+			const grabY = event.clientY - rect.top;
+			const end = (): void => {
 				stopRef.current = null;
 				setDragging(null);
 			};
-			const cancel = (): void => {
-				stop();
-				onCancel();
+			const stopPress = pressDrag(event, {
+				onStart: () => onStart(item),
+				onMove: (e) => {
+					setDragging({
+						item,
+						x: e.clientX,
+						y: e.clientY,
+						grabX,
+						grabY,
+						width: rect.width,
+						height: rect.height
+					});
+					onMove(item, e.clientX, e.clientY);
+				},
+				onDrop: (e) => {
+					end();
+					droppedAtRef.current = performance.now();
+					onDrop(item, e.clientX, e.clientY);
+				},
+				onCancel: () => {
+					end();
+					// The click the release causes is the drag's too
+					droppedAtRef.current = performance.now();
+					onCancel();
+				}
+			});
+			stopRef.current = (): void => {
+				stopPress();
+				end();
 			};
-			window.addEventListener('pointermove', move);
-			window.addEventListener('pointerup', up);
-			window.addEventListener('pointercancel', cancel);
-			window.addEventListener('keydown', key, true);
-			// No text selection while a card is carried
-			const selection = holdSelection();
-			stopRef.current = stop;
 		},
 		[onStart, onMove, onDrop, onCancel, options.isStartedOnItself]
 	);
@@ -124,7 +98,7 @@ export interface TPointerDrag<T> {
 	dragging: TDragging<T> | null;
 	/** Call from the card's `onPointerDown` */
 	start: (item: T, event: React.PointerEvent<HTMLElement>) => void;
-	/** Whether a drop just ended, so the click it causes doesn't open the card */
+	/** Whether a drag just ended, dropped or cancelled, so the click it causes doesn't open the card */
 	wasDropped: () => boolean;
 }
 
@@ -162,6 +136,4 @@ export function carriedStyle(dragging: TDragging<unknown>): React.CSSProperties 
 	};
 }
 
-// Pixels the pointer moves before a press becomes a drag
-const DRAG_DISTANCE = 4;
 const CLICK_AFTER_DROP_MS = 300;

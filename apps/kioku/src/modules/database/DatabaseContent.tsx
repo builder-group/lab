@@ -23,6 +23,7 @@ import { layoutOf } from './layouts';
 import type { TDatabaseControls } from './properties/PropertyMenu';
 import { useIsViewReadOnly } from './read-only';
 import { LoadMoreRow, NewRow } from './rows/FootRow';
+import { pendingAt, usePendingWrites } from './rows/pending-writes';
 import { RowSelection, RowSelectionContext, useRowMarquee } from './rows/row-selection';
 import {
 	keptPlace,
@@ -72,19 +73,14 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const { isStale, revision, reload, count, showRows, loadMore } = rows;
 	const error = props.error ?? rows.error;
 	// Edits show at once, until the rows read after their write arrive
-	const [edits, setEdits] = React.useState<TPendingEdit[]>([]);
+	const edits = usePendingWrites<TPendingEdit>();
+	const shownEdits = React.useMemo(() => pendingAt(edits.all, revision), [edits.all, revision]);
 	const withValues = React.useMemo(
-		() =>
-			rows.page == null
-				? null
-				: withEdits(
-						rows.page,
-						edits.filter((edit) => edit.until > revision)
-					),
-		[rows.page, edits, revision]
+		() => (rows.page == null ? null : withEdits(rows.page, shownEdits)),
+		[rows.page, shownEdits]
 	);
 	// Rust's rows once no value is being written, since rows read before a write lands still show the old values
-	const isWriting = edits.some((edit) => edit.until > revision);
+	const isWriting = shownEdits.length > 0;
 	const [answer, setAnswer] = React.useState(rows.page);
 	if (!isWriting && answer !== rows.page) {
 		setAnswer(rows.page);
@@ -222,13 +218,13 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	// show what is on disk rather than the edit
 	const onSetValue = useEventCallback((row: Row, name: string, value: unknown) => {
 		const edit: TPendingEdit = { path: row.path, name, value, until: Number.POSITIVE_INFINITY };
-		const isOther = (e: TPendingEdit): boolean => e.path !== row.path || e.name !== name;
-		setEdits((list) => [...list.filter((e) => isOther(e) && e.until > revision), edit]);
+		// In place of the cell's earlier edit, and of those landed
+		edits.show(edit, (e) => (e.path === row.path && e.name === name) || e.until <= revision);
 		const write = tryOrTell(`Couldn't change ${name}`, () =>
 			setRowValue(workspace, schema, row, name, value)
 		);
 		void held.cx.write(row.path, write, keptPlace(page, row)).then((until) => {
-			setEdits((list) => list.map((e) => (e === edit ? { ...e, until } : e)));
+			edits.settle(edit, { ...edit, until });
 		});
 	});
 	const onSetSelected = useEventCallback((rows: Row[], name: string, value: unknown): void => {
@@ -369,7 +365,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					onRowMenu={rowMenu.openAt}
 					onShowRows={showRows}
 					onToggleGroup={onToggleGroup}
-					edits={edits}
+					edits={edits.all}
 					onSetValue={onSetValue}
 					onRename={onRename}
 					newRow={held.newRow}

@@ -1,6 +1,6 @@
 import { useEventCallback } from 'feature-react/state';
 import React from 'react';
-import { holdSelection } from '@/lib';
+import { isPressOnControl, pressDrag } from '@/lib';
 import { findHolder, orderName, type TTreeNode } from '../../workspace';
 
 /*
@@ -84,14 +84,11 @@ export function useTreeDrag(options: TTreeDragOptions): TTreeDrag {
 
 	const start = React.useCallback(
 		(item: TTreeDragItem, event: React.PointerEvent<HTMLElement>): void => {
-			if (event.button !== 0 || (event.target as Element).closest('button, input')) {
+			if (event.button !== 0 || isPressOnControl(event.target, event.currentTarget)) {
 				return;
 			}
 			stopRef.current?.();
-			const element = event.currentTarget;
-			const rect = element.getBoundingClientRect();
-			const from = { x: event.clientX, y: event.clientY };
-			let isActive = false;
+			const { width } = event.currentTarget.getBoundingClientRect();
 			let drop: TTreeDrop | null = null;
 			// The collapsed row the pointer rests on, which opens after a moment
 			let resting: { key: string; timer: number } | null = null;
@@ -106,60 +103,33 @@ export function useTreeDrag(options: TTreeDragOptions): TTreeDrag {
 				resting =
 					key == null ? null : { key, timer: window.setTimeout(() => onRest(key), REST_MS) };
 			};
-			const move = (e: PointerEvent): void => {
-				if (!isActive && Math.hypot(e.clientX - from.x, e.clientY - from.y) < DRAG_DISTANCE) {
-					return;
-				}
-				if (!isActive) {
-					selection.carry();
-				}
-				isActive = true;
-				e.preventDefault();
-				scrollNear(containerRef.current, e.clientY);
-				drop = dropOf(item, e.clientX, e.clientY);
-				rest(drop?.inside ?? null);
-				setState({
-					item,
-					drop,
-					x: e.clientX,
-					y: e.clientY,
-					width: rect.width
-				});
-			};
-			const up = (): void => {
-				stop();
-				if (isActive) {
-					droppedAtRef.current = performance.now();
-					if (drop != null) {
-						onDrop(item, drop);
-					}
-				}
-			};
-			const key = (e: KeyboardEvent): void => {
-				if (e.key === 'Escape' && isActive) {
-					e.preventDefault();
-					e.stopPropagation();
-					droppedAtRef.current = performance.now();
-					stop();
-				}
-			};
-			const stop = (): void => {
+			const end = (): void => {
 				rest(null);
-				window.removeEventListener('pointermove', move);
-				window.removeEventListener('pointerup', up);
-				window.removeEventListener('pointercancel', stop);
-				window.removeEventListener('keydown', key, true);
-				selection.release();
+				droppedAtRef.current = performance.now();
 				stopRef.current = null;
 				setState(null);
 			};
-			window.addEventListener('pointermove', move);
-			window.addEventListener('pointerup', up);
-			window.addEventListener('pointercancel', stop);
-			window.addEventListener('keydown', key, true);
-			// A drag never selects text, such as the "Pages" label it passes
-			const selection = holdSelection();
-			stopRef.current = stop;
+			const stopPress = pressDrag(event, {
+				onMove: (e) => {
+					scrollNear(containerRef.current, e.clientY);
+					drop = dropOf(item, e.clientX, e.clientY);
+					rest(drop?.inside ?? null);
+					setState({ item, drop, x: e.clientX, y: e.clientY, width });
+				},
+				onDrop: () => {
+					end();
+					if (drop != null) {
+						onDrop(item, drop);
+					}
+				},
+				onCancel: end
+			});
+			stopRef.current = (): void => {
+				stopPress();
+				rest(null);
+				stopRef.current = null;
+				setState(null);
+			};
 		},
 		[containerRef, dropOf, onDrop, onRest]
 	);
@@ -411,8 +381,7 @@ function scrollNear(container: HTMLElement | null, y: number): void {
 	}
 }
 
-// Pixels the pointer moves before a press becomes a drag, and the rest before a collapsed row opens, like Notion's
-const DRAG_DISTANCE = 4;
+// The rest before a collapsed row opens, like Notion's
 const REST_MS = 600;
 const CLICK_AFTER_DROP_MS = 300;
 // A row's left padding and the indent of each level, as `TreeItem` lays them out

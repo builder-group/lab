@@ -2,6 +2,7 @@ import type { Row, RowGroup, RowPage } from '@/environment';
 import { readLinks } from '../properties/format';
 import { groupKey } from './GroupHeader';
 import type { THeldRow } from './HeldRowCx';
+import type { TPendingWrite } from './pending-writes';
 import { pageLink } from './row-order';
 
 /**
@@ -167,11 +168,8 @@ export interface TCellEdit {
 	value: unknown;
 }
 
-/** A value changed but not read back yet, which shows over the rows until they show the write */
-export interface TPendingEdit extends TCellEdit {
-	/** The rows' revision from which on they show the write, infinite while it runs */
-	until: number;
-}
+/** A value changed but not read back yet, which shows over the rows until they show the write, see `usePendingWrites` */
+export interface TPendingEdit extends TCellEdit, TPendingWrite {}
 
 /** `page` with `edits` laid over its rows; rows without an edit keep their identity, so they don't render again */
 export function withEdits(page: RowPage, edits: readonly TCellEdit[]): RowPage {

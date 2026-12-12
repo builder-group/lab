@@ -88,6 +88,33 @@ test.describe('synced blocks', () => {
 		expect(await workspace.read('Home.md')).toBe('![[Shelf#^shelf]]\n');
 	});
 
+	test('should give a database view first in a synced block its own handle, the synced block’s at its top', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(
+			page,
+			workspace,
+			'Shelf',
+			`Above\n\n:::synced ^shelf\n\n${linkedView('Books', 'reading-list')}\n:::\n\nBelow\n`
+		);
+		const shown = page.getByRole('region', { name: 'Reading list · Books' });
+		await expect(shown.getByText('Piranesi')).toBeVisible();
+
+		// Over its title or its rows, the view's own menu
+		const viewMenu = await blockMenu(page, shown.getByRole('heading').first());
+		await expect(viewMenu.getByText('Database - Inline', { exact: true })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(viewMenu).toBeHidden();
+
+		// Over the synced block's top, above the view, the synced block's
+		const synced = await box(block(page, 'synced'));
+		await page.mouse.move(synced.x + 200, synced.y + 3);
+		await page.getByRole('button', { name: 'Drag to move, click for block actions' }).click();
+		const menu = page.getByRole('listbox', { name: 'Block actions' });
+		await expect(menu.getByText('Synced block', { exact: true })).toBeVisible();
+	});
+
 	test('should unsync a copy into the original’s blocks, one step of ⌘Z and ⌘⇧Z in the editor', async ({
 		page,
 		workspace
