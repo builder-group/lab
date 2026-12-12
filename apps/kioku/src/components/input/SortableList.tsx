@@ -242,6 +242,8 @@ class Sorter {
 	private timer = 0;
 	private scrollFrame = 0;
 	private stopListening: (() => void) | null = null;
+	/** Stops following a press, from the press until its release */
+	private stopPress: (() => void) | null = null;
 	/** What had focus when ⌥ and an arrow moved an item, given back once `items` follows */
 	private refocus: HTMLElement | null = null;
 
@@ -320,7 +322,9 @@ class Sorter {
 			window.removeEventListener('scroll', scroll, true);
 			document.removeEventListener('selectstart', preventSelection);
 			cancelAnimationFrame(this.scrollFrame);
+			this.stopPress = null;
 		};
+		this.stopPress = stop;
 		window.addEventListener('pointermove', move);
 		window.addEventListener('pointerup', up);
 		window.addEventListener('pointercancel', cancel);
@@ -378,8 +382,9 @@ class Sorter {
 		}
 	}
 
-	/** The list goes, such as with the popover it sits in: a drop still settling is written first */
+	/** The list goes, such as with the popover it sits in, also mid-drag: a drop still settling is written first */
 	unmount(): void {
+		this.stopPress?.();
 		if (this.phase === 'settling' && this.session?.isDropped === true) {
 			this.commit();
 		}
@@ -617,6 +622,7 @@ class Sorter {
 			return;
 		}
 		if (event.key === 'Tab') {
+			this.announce('canceled', session.from);
 			this.finish();
 			return;
 		}
