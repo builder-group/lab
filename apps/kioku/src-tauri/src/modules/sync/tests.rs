@@ -744,3 +744,176 @@ fn a_link_to_a_page_the_other_device_renamed_follows_it_in_the_merge() {
         "See [[garden-plan#Second|the plan]].\n"
     );
 }
+
+/// Two devices with a database of pillars, `Pillars/health.md` a row of it, and a database of goals relating to it
+fn two_devices_with_pillars() -> Devices {
+    let d = two_devices();
+    for (path, text) in [
+        ("Pillars/database.yaml", "title: Pillars\n"),
+        ("Pillars/health.md", "---\ntitle: Health\n---\n"),
+        (
+            "Goals/database.yaml",
+            "title: Goals\nproperties:\n  - name: Pillar\n    type: relation\n    database: Pillars\n",
+        ),
+    ] {
+        write_text(d.here.clone(), path.into(), text.into()).unwrap();
+    }
+    make_version(d.here.clone(), Some("Pillars".into())).unwrap();
+    sync(d.here.clone()).unwrap();
+    assert_eq!(sync(d.there.clone()).unwrap(), synced(true));
+    return d;
+}
+
+/// The paths under `folder` on a device, from the workspace's folder
+fn files_in(root: &str, folder: &str) -> Vec<String> {
+    let mut found: Vec<String> = fs::read_dir(Path::new(root).join(folder))
+        .unwrap()
+        .map(|entry| format!("{folder}/{}", entry.unwrap().file_name().to_string_lossy()))
+        .collect();
+    found.sort();
+    return found;
+}
+
+/// Syncs the other device, then this one, and the other again, so both have every version
+fn sync_both(d: &Devices) -> (SyncResult, SyncResult) {
+    sync(d.there.clone()).unwrap();
+    let here = sync(d.here.clone()).unwrap();
+    let there = sync(d.there.clone()).unwrap();
+    return (here, there);
+}
+
+#[test]
+fn a_link_and_a_relation_to_a_page_retitled_on_the_other_device_follow_it() {
+    let d = two_devices_with_pillars();
+    retitle(&d.here, "Pillars/health.md", "Wellbeing");
+    make_version(d.here.clone(), None).unwrap();
+    write_text(
+        d.there.clone(),
+        "Goals/squat.md".into(),
+        "---\ntitle: Squat\nPillar:\n  - \"[[Pillars/health]]\"\n---\nFor [[Pillars/health#Strength|strength]].\n".into(),
+    )
+    .unwrap();
+    make_version(d.there.clone(), None).unwrap();
+
+    sync_both(&d);
+
+    for root in [&d.here, &d.there] {
+        assert_eq!(
+            read(root, "Goals/squat.md"),
+            "---\ntitle: Squat\nPillar:\n  - \"[[Pillars/wellbeing]]\"\n---\nFor [[Pillars/wellbeing#Strength|strength]].\n"
+        );
+        assert_eq!(
+            files_in(root, "Pillars"),
+            ["Pillars/database.yaml", "Pillars/wellbeing.md"]
+        );
+    }
+}
+
+#[test]
+fn a_row_retitled_on_one_device_and_edited_on_the_other_stays_one_row() {
+    let d = two_devices_with_pillars();
+    retitle(&d.here, "Pillars/health.md", "Wellbeing");
+    make_version(d.here.clone(), None).unwrap();
+    save(
+        &d.there,
+        "Pillars/health.md",
+        "---\ntitle: Health\n---\nSleep eight hours.\n",
+    );
+
+    let (here, there) = sync_both(&d);
+
+    assert_eq!((here, there), (synced(true), synced(true)));
+    for root in [&d.here, &d.there] {
+        assert_eq!(
+            files_in(root, "Pillars"),
+            ["Pillars/database.yaml", "Pillars/wellbeing.md"]
+        );
+        assert_eq!(
+            read(root, "Pillars/wellbeing.md"),
+            "---\ntitle: Wellbeing\n---\nSleep eight hours.\n"
+        );
+    }
+}
+
+#[test]
+fn a_page_retitled_on_both_devices_is_one_conflict_on_one_page() {
+    let d = two_devices_with_pillars();
+    save(&d.there, "Notes.md", "See [[Pillars/health]].\n");
+    retitle(&d.there, "Pillars/health.md", "Fitness");
+    make_version(d.there.clone(), None).unwrap();
+    sync(d.there.clone()).unwrap();
+    retitle(&d.here, "Pillars/health.md", "Wellbeing");
+    make_version(d.here.clone(), None).unwrap();
+
+    assert_eq!(
+        sync(d.here.clone()).unwrap(),
+        SyncResult::Conflict { files: 1 }
+    );
+    let conflicts = sync_conflicts(d.here.clone()).unwrap().unwrap();
+    let paths: Vec<&str> = conflicts.files.iter().map(|f| f.path.as_str()).collect();
+    assert_eq!(paths, ["Pillars/wellbeing.md"]);
+
+    // Keeping the other device's title keeps one row, and the links the other device rewrote name it
+    let choice = ConflictChoice {
+        path: "Pillars/wellbeing.md".into(),
+        keep: ConflictKeep::There,
+    };
+    let resolved = resolve_conflicts(
+        d.here.clone(),
+        conflicts.ours,
+        conflicts.theirs,
+        vec![choice],
+    );
+    assert_eq!(resolved.unwrap().result, synced(true));
+    assert_eq!(
+        files_in(&d.here, "Pillars"),
+        ["Pillars/database.yaml", "Pillars/wellbeing.md"]
+    );
+    assert!(read(&d.here, "Pillars/wellbeing.md").contains("title: Fitness"));
+    assert_eq!(read(&d.here, "Notes.md"), "See [[Pillars/wellbeing]].\n");
+}
+
+#[test]
+fn a_view_block_added_on_one_device_follows_a_database_retitled_on_the_other() {
+    let d = two_devices_with_pillars();
+    retitle(&d.here, "Pillars", "Areas");
+    make_version(d.here.clone(), None).unwrap();
+    save(
+        &d.there,
+        "Home.md",
+        "```kioku.view\ndatabase: Pillars\n```\n\n[[Pillars/health]]\n",
+    );
+
+    sync_both(&d);
+
+    for root in [&d.here, &d.there] {
+        assert_eq!(
+            read(root, "Home.md"),
+            "```kioku.view\ndatabase: areas\n```\n\n[[areas/health]]\n"
+        );
+        assert!(read(root, "Goals/database.yaml").contains("database: areas"));
+    }
+}
+
+#[test]
+fn a_view_added_to_a_database_retitled_on_the_other_device_lands_in_its_new_folder() {
+    let d = two_devices_with_pillars();
+    retitle(&d.here, "Pillars", "Areas");
+    make_version(d.here.clone(), None).unwrap();
+    save(
+        &d.there,
+        "Pillars/database.yaml",
+        "title: Pillars\nviews:\n  - name: Board\n    type: board\n",
+    );
+
+    let (here, there) = sync_both(&d);
+
+    assert_eq!((here, there), (synced(true), synced(true)));
+    for root in [&d.here, &d.there] {
+        assert!(!Path::new(root).join("Pillars").exists());
+        assert_eq!(
+            read(root, "areas/database.yaml"),
+            "title: Areas\nviews:\n  - name: Board\n    type: board\n"
+        );
+    }
+}

@@ -90,8 +90,8 @@ pub fn merge(root: &Path, ours: &str, theirs: &str) -> Result<Merged, String> {
             stages.insert(conflict.path.clone(), conflict);
         }
     }
-
-    let mut replaced: Vec<(String, Option<String>)> = Vec::new();
+    // A file one side moved is one file in the merge, also where git's likeness didn't pair it
+    let mut replaced = repair::fold(root, &top, ours, theirs, &mut stages)?;
     let mut conflicts = Vec::new();
     for conflict in stages.into_values() {
         match merge_structured(&top, &conflict)? {
