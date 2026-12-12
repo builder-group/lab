@@ -824,7 +824,8 @@ fn example_problem(text: &str, id: &str, name: &str, version: u32) -> Option<Str
     let names_it = word == identity || word == format!("{identity}@{version}");
     if fence.len() < 3 || !names_it {
         return Some(format!(
-            "An example starts with the block's fence, `{written}`, and ends with ``` on a line of its own."
+            "An example starts with the block's fence line, {written}, and ends with ``` on a line of its own; this one starts with {}.",
+            if first.is_empty() { "nothing" } else { first }
         ));
     }
     let body: Vec<&str> = lines.take_while(|line| line.trim_end() != fence).collect();
