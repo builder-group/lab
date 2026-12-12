@@ -284,7 +284,10 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 						label={`Open in ${openAs.label.toLowerCase()}`}
 						// The name keeps the caret until it opens, which takes it
 						onMouseDown={(e) => e.preventDefault()}
-						{...opensPage((_target, e) => onOpen(row.path, e))}
+						{...opensPage(
+							(_target, e) => onOpen(row.path, e),
+							() => workspace.readAhead(row.path)
+						)}
 					>
 						<openAs.icon />
 					</IconButton>
