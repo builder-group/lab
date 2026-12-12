@@ -10,6 +10,7 @@ use crate::modules::database::definition::{self, Database};
 use crate::modules::database::edit::{self, DatabaseEdit, DatabaseEdited, ViewBlockEdit};
 use crate::modules::database::new_row::{self, NewRowPlace, NewRowValues};
 use crate::modules::database::query::{self, RowPage, RowQuery};
+use crate::modules::database::row_order::{self, Placement, RowDrop};
 use crate::modules::database::schema::{not_a_database, Schemas};
 use crate::modules::database::view_blocks::{self, ViewBlock};
 use crate::modules::database::view_query::{self, ViewDatabase, ViewQuery, ViewSource};
@@ -275,6 +276,22 @@ pub fn view_queries(requests: Vec<ViewRequest>) -> Result<Vec<ViewQuery>, KiokuE
 pub fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, KiokuError> {
     let root = root(&root_path)?;
     return Ok(query::rows(&root, &query)?);
+}
+
+/// The view's `order:` once the rows of `drop` land where it says, in the view whose rows `query` reads, its `order`
+/// the view's list as the window has it; or that the drop would break the view's sort. The window writes the order
+/// as any other change of the view. See `row_order::place`.
+#[tauri::command]
+#[specta::specta]
+pub fn place_rows(
+    root_path: String,
+    query: RowQuery,
+    drop: RowDrop,
+) -> Result<Placement, KiokuError> {
+    let root = root(&root_path)?;
+    let placing = query::placing(&root, &query)?;
+    let order = query.order.unwrap_or_default();
+    return Ok(row_order::place(&placing, &order, &drop));
 }
 
 /// The pages of several queries in one call, each as `query_rows` answers it, such as a board's columns: queries

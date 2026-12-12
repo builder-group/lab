@@ -1,7 +1,7 @@
 //! What the serializer knows about the page as it was read: every node by its span, where it stood, and its line
 //! prefixes, so a kept node's bytes can be found, checked and moved.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::ast::{Anchor, Attrs, Block, BlockKind, Document, Inline, InlineKind, Span};
 use crate::layout::{self, Chain, Seg};
@@ -11,6 +11,7 @@ pub(super) struct Index<'d> {
     pub doc: &'d Document,
     blocks: HashMap<Span, BlockInfo<'d>>,
     inlines: HashMap<Span, InlineInfo<'d>>,
+    rows: HashSet<Span>,
     /// The attributes and anchor at the end of a block's lead text that belong to a list item or quote around it,
     /// by the block's span: an item's first paragraph carries the item's
     carried: HashMap<Span, Carried<'d>>,
@@ -69,6 +70,7 @@ impl<'d> Index<'d> {
             doc,
             blocks: HashMap::new(),
             inlines: HashMap::new(),
+            rows: HashSet::new(),
             carried: HashMap::new(),
             empty_lines: Vec::new(),
             root: Vec::new(),
@@ -173,6 +175,7 @@ impl<'d> Index<'d> {
                 }
                 BlockKind::Table { rows, .. } => {
                     for row in rows {
+                        self.rows.insert(row.span);
                         for cell in &row.cells {
                             self.add_inlines(&cell.content, false);
                         }
@@ -241,18 +244,7 @@ impl<'d> Index<'d> {
                 .or_insert(InlineInfo { node, line_start });
             line_start =
                 lines && matches!(node.kind, InlineKind::SoftBreak | InlineKind::LineBreak);
-            match &node.kind {
-                InlineKind::Emph { children }
-                | InlineKind::Strong { children }
-                | InlineKind::Strike { children }
-                | InlineKind::Underline { children }
-                | InlineKind::Highlight { children }
-                | InlineKind::Link { children, .. }
-                | InlineKind::Image { children, .. }
-                | InlineKind::WikiLink { children, .. }
-                | InlineKind::Span { children, .. } => self.add_inline_list(children, lines, false),
-                _ => {}
-            }
+            self.add_inline_list(node.children(), lines, false);
         }
     }
 
@@ -262,6 +254,11 @@ impl<'d> Index<'d> {
 
     pub fn inline(&self, span: Span) -> Option<InlineInfo<'d>> {
         self.inlines.get(&span).copied()
+    }
+
+    /// Whether a table row of the page has this span
+    pub fn is_row(&self, span: Span) -> bool {
+        self.rows.contains(&span)
     }
 
     /// The empty lines between `a` and `b`, when nothing else stood between them in the same container, none when

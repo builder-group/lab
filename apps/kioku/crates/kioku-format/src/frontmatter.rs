@@ -45,7 +45,7 @@ pub const FULL_WIDTH_KEY: &str = "full_width";
 
 /// The page's own keys, which say how the page looks or sorts and aren't its properties, in the order a writer
 /// writes them: the format spec's "Frontmatter"
-pub const OWN_KEYS: [&str; 9] = [
+pub const OWN_KEYS: [&str; 10] = [
     TITLE_KEY,
     "icon",
     "cover",
@@ -55,6 +55,8 @@ pub const OWN_KEYS: [&str; 9] = [
     FULL_WIDTH_KEY,
     LOCKED_KEY,
     ALIASES_KEY,
+    // Reserved for the page's language, read by nothing yet
+    "lang",
 ];
 
 /// Whether `name` is reserved for the page's own keys, as every one starting with `$` is: a key a later version adds
@@ -1083,6 +1085,7 @@ mod tests {
             (json!("yes"), "\"yes\""),
             (json!("10:30"), "\"10:30\""),
             (json!("2026-11-27"), "2026-11-27"),
+            (json!("2026-11-27/2026-11-29"), "2026-11-27/2026-11-29"),
             (json!("[[Health]]"), "\"[[Health]]\""),
             (json!("Two\nlines"), "|-\n  Two\n  lines"),
             (json!(true), "true"),

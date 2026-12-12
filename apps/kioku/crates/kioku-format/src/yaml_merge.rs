@@ -9,8 +9,8 @@
 //! - lists of mappings with a `name:`, such as properties and views, by name, each item merged as a mapping
 //! - mappings, key by key
 //!
-//! Anything else both changed, such as one value set to two different things or a list both reordered differently,
-//! is a conflict for the person, and so is a list whose items can't be told apart. The text Kioku can't take apart,
+//! A list both reordered keeps both sides' moves, see `merge_sequence`. Anything else both changed, such as one value
+//! set to two different things, is a conflict for the person, and so is a list whose items can't be told apart. The text Kioku can't take apart,
 //! such as a document that isn't a block mapping, is a conflict too.
 
 use std::collections::HashSet;
@@ -483,42 +483,89 @@ fn ensure_line_end(text: &mut String) {
 }
 
 /// The keys of a merged sequence in order. A key is in it when both sides have it, or one side added it; one that
-/// either side removed is gone. The order is ours, unless only theirs reordered what both kept, and each key one
-/// side added goes before the key after it on that side, or last when it was last there. `None` when both
-/// reordered what they kept differently.
+/// either side removed is gone. The keys both kept merge by their moves: those neither side moved keep base's order,
+/// and each key a side moved goes right after the key before it on that side, this side's move winning where both
+/// moved the same key, so two devices that dragged different rows both keep their drop. A key one side added goes
+/// before the key after it on that side, or last when it was last there.
 fn merge_sequence(base: &[String], ours: &[String], theirs: &[String]) -> Option<Vec<String>> {
-    let has = |list: &[String], k: &String| list.contains(k);
-    let kept: Vec<&String> = base
-        .iter()
-        .filter(|k| has(ours, k) && has(theirs, k))
-        .collect();
+    let set = |list: &[String]| list.iter().cloned().collect::<HashSet<String>>();
+    let (in_base, in_ours, in_theirs) = (set(base), set(ours), set(theirs));
+    let is_kept = |k: &String| in_ours.contains(k) && in_theirs.contains(k);
     let order_in = |list: &[String]| -> Vec<String> {
-        list.iter().filter(|k| kept.contains(k)).cloned().collect()
+        list.iter()
+            .filter(|k| in_base.contains(*k) && is_kept(k))
+            .cloned()
+            .collect()
     };
     let (order_b, order_o, order_t) = (order_in(base), order_in(ours), order_in(theirs));
-    if order_o != order_b && order_t != order_b && order_o != order_t {
-        return None;
-    }
-    let (first, second) = if order_o == order_b && order_t != order_b {
-        (theirs, ours)
-    } else {
-        (ours, theirs)
-    };
-    let is_kept = |k: &String| -> bool {
-        let in_base = has(base, k);
-        (has(ours, k) && has(theirs, k)) || !in_base
-    };
-    let mut out: Vec<String> = first.iter().filter(|k| is_kept(k)).cloned().collect();
-    for (i, k) in second.iter().enumerate() {
-        if out.contains(k) || !is_kept(k) {
-            continue;
+    let moved_o = moved(&order_b, &order_o);
+    let moved_t: HashSet<String> = moved(&order_b, &order_t)
+        .into_iter()
+        .filter(|k| !moved_o.contains(k))
+        .collect();
+    let mut out: Vec<String> = order_b
+        .iter()
+        .filter(|k| !moved_o.contains(*k) && !moved_t.contains(*k))
+        .cloned()
+        .collect();
+    place_moved(&mut out, &order_t, &moved_t);
+    place_moved(&mut out, &order_o, &moved_o);
+    for side in [ours, theirs] {
+        for (i, k) in side.iter().enumerate() {
+            if in_base.contains(k) || out.contains(k) {
+                continue;
+            }
+            let before = side[i + 1..]
+                .iter()
+                .find_map(|n| out.iter().position(|o| o == n));
+            out.insert(before.unwrap_or(out.len()), k.clone());
         }
-        let before = second[i + 1..]
-            .iter()
-            .find_map(|n| out.iter().position(|o| o == n));
-        out.insert(before.unwrap_or(out.len()), k.clone());
     }
     Some(out)
+}
+
+/// The keys of `side`, a reordering of `base`, that moved: those outside a longest run both have in the same order
+fn moved(base: &[String], side: &[String]) -> HashSet<String> {
+    let at: std::collections::HashMap<&String, usize> =
+        base.iter().enumerate().map(|(i, k)| (k, i)).collect();
+    let places: Vec<usize> = side.iter().filter_map(|k| at.get(k).copied()).collect();
+    // The longest increasing run of base's places, by patience sorting: the smallest end of a run of each length
+    let mut ends: Vec<usize> = Vec::new();
+    let mut previous: Vec<Option<usize>> = vec![None; places.len()];
+    for (i, place) in places.iter().enumerate() {
+        let length = ends.partition_point(|&end| places[end] < *place);
+        previous[i] = length.checked_sub(1).map(|l| ends[l]);
+        if length == ends.len() {
+            ends.push(i);
+        } else {
+            ends[length] = i;
+        }
+    }
+    let mut stays = HashSet::new();
+    let mut next = ends.last().copied();
+    while let Some(i) = next {
+        stays.insert(i);
+        next = previous[i];
+    }
+    side.iter()
+        .enumerate()
+        .filter(|(i, _)| !stays.contains(i))
+        .map(|(_, k)| k.clone())
+        .collect()
+}
+
+/// Puts each of `moved` into `out` right after the nearest key before it in `side` that `out` has, else first
+fn place_moved(out: &mut Vec<String>, side: &[String], moved: &HashSet<String>) {
+    for (i, k) in side.iter().enumerate() {
+        if !moved.contains(k) {
+            continue;
+        }
+        let after = side[..i]
+            .iter()
+            .rev()
+            .find_map(|p| out.iter().position(|o| o == p));
+        out.insert(after.map_or(0, |at| at + 1), k.clone());
+    }
 }
 
 #[cfg(test)]
@@ -552,11 +599,61 @@ mod tests {
     }
 
     #[test]
-    fn a_list_both_reordered_differently_is_a_conflict() {
-        let base = "order: [A, B, C]\n";
+    fn rows_dragged_on_both_devices_both_keep_their_place() {
+        let base = "order:\n  - a\n  - b\n  - c\n  - d\n  - e\n";
+        // This device moved e to the top, the other moved b after d
+        let ours = "order:\n  - e\n  - a\n  - b\n  - c\n  - d\n";
+        let theirs = "order:\n  - a\n  - c\n  - d\n  - b\n  - e\n";
         assert_eq!(
-            merged(base, "order: [C, B, A]\n", "order: [B, A, C]\n"),
-            None
+            merged(base, ours, theirs).as_deref(),
+            Some("order:\n  - e\n  - a\n  - c\n  - d\n  - b\n")
+        );
+        // Flow lists merge the same way
+        assert_eq!(
+            merged(
+                "order: [A, B, C]\n",
+                "order: [C, A, B]\n",
+                "order: [B, A, C]\n"
+            )
+            .as_deref(),
+            Some("order: [C, B, A]\n")
+        );
+    }
+
+    #[test]
+    fn a_row_dragged_on_both_devices_lands_where_this_device_put_it_once() {
+        let base = "order:\n  - a\n  - b\n  - c\n  - d\n";
+        let ours = "order:\n  - c\n  - a\n  - b\n  - d\n";
+        let theirs = "order:\n  - a\n  - b\n  - d\n  - c\n  - e\n";
+        assert_eq!(
+            merged(base, ours, theirs).as_deref(),
+            Some("order:\n  - c\n  - a\n  - b\n  - d\n  - e\n")
+        );
+    }
+
+    #[test]
+    fn moves_merge_in_a_long_list() {
+        let names: Vec<String> = (0..2000).map(|i| format!("row-{i}")).collect();
+        let text = |list: &[String]| {
+            format!(
+                "order:\n{}",
+                list.iter()
+                    .map(|n| format!("  - {n}\n"))
+                    .collect::<String>()
+            )
+        };
+        let mut ours = names.clone();
+        let moved = ours.remove(1500);
+        ours.insert(3, moved);
+        let mut theirs = names.clone();
+        let moved = theirs.remove(10);
+        theirs.push(moved);
+        let mut expected = ours.clone();
+        let moved = expected.remove(expected.iter().position(|n| n == "row-10").unwrap());
+        expected.push(moved);
+        assert_eq!(
+            merged(&text(&names), &text(&ours), &text(&theirs)),
+            Some(text(&expected))
         );
     }
 

@@ -25,6 +25,12 @@ pub enum SerializeError {
     },
     /// A node can't be written so that it reads back as itself
     Unwritable(Unwritable),
+    /// A kept block copied where it stood lies in a range the writer declared changed, where the write guard
+    /// wouldn't hold it to its bytes: a bug of the writer
+    KeptInChange {
+        /// The kept block's span
+        span: Span,
+    },
     /// The output doesn't read as the places the answer would give, so a save that keeps them would name nodes
     /// that aren't there
     Misplaced {
@@ -220,6 +226,11 @@ impl fmt::Display for SerializeError {
                 span.start, span.end
             ),
             SerializeError::Unwritable(what) => write!(f, "can't write {what}"),
+            SerializeError::KeptInChange { span } => write!(
+                f,
+                "the kept block at {}..{} lies in a range declared changed",
+                span.start, span.end
+            ),
             SerializeError::Misplaced { node, span } => write!(
                 f,
                 "the output doesn't read as a {node} at {}..{}, where the answer places one",

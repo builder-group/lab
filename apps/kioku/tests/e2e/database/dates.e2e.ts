@@ -117,9 +117,7 @@ test.describe('dates', () => {
 		await page.getByRole('gridcell', { name: 'Nov 15, 2026', exact: true }).click();
 		await expect
 			.poll(() => playground.read('weekly-reviews/2026-w45.md'))
-			.toMatch(
-				/^---\ntitle: 2026-W45\nDate: \{ start: 2026-11-09, end: 2026-11-15 \}\nFocus: Sleep earlier\n/
-			);
+			.toMatch(/^---\ntitle: 2026-W45\nDate: 2026-11-09\/2026-11-15\nFocus: Sleep earlier\n/);
 		await expect(page.getByRole('gridcell', { name: 'Nov 12, 2026', exact: true })).toHaveAttribute(
 			'data-in-band'
 		);

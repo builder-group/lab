@@ -68,7 +68,7 @@ impl TitleInput {
             TitleInput::Text(text) => Ok(title::escaped(text)),
             TitleInput::Written(written) => Ok(written.trim().to_string()),
             TitleInput::Content(json) => {
-                let content: Vec<kioku_markdown::EditInline> = serde_json::from_str(json)
+                let content: Vec<kioku_markdown::EditInline> = kioku_markdown::edit_from_json(json)
                     .map_err(|e| KiokuError::invalid(format!("The title doesn't read: {e}")))?;
                 title::write(&content).map_err(|_| {
                     KiokuError::invalid("A title holds text, date mentions and page links only")
@@ -1314,7 +1314,7 @@ mod tests {
                 "Range",
                 json!({ "start": "2026-11-30T09:30", "end": "2026-12-02" })
             ),
-            "---\nWhen: { start: 2026-11-30T09:30, end: 2026-12-02T00:00 }\n---\nBody\n"
+            "---\nWhen: 2026-11-30T09:30/2026-12-02T00:00\n---\nBody\n"
         );
         // A change made before the window read the last one back, which it saw as it handed it over
         let path = "Range.md";

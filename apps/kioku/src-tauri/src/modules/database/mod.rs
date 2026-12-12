@@ -11,6 +11,7 @@ pub mod option_rename;
 pub mod property_rename;
 pub mod property_types;
 pub mod query;
+pub mod row_order;
 pub mod row_rename;
 pub mod scalars;
 pub mod schema;

@@ -1,6 +1,6 @@
 //! Performance budgets of the engine on a long page, from the architecture review: parsing a 5,000-block page, and
 //! saving it with one changed block, the write guard included, as the editor's every save does, and saving pages of
-//! thousands of spans, which once took quadratic time. Timings are noisy
+//! thousands of spans, and pages built to make a pass quadratic. Timings are noisy
 //! while other work runs and mean nothing in a debug build, so the test is ignored by default:
 //!
 //! ```sh
@@ -130,5 +130,47 @@ fn many_spans_parse_and_save_in_linear_time() {
             text.len()
         );
         assert!(save_time <= Duration::from_millis(50), "save {save_time:?}");
+    }
+}
+
+/// Pages built to make a pass over nested or growing syntax quadratic: a link reference definition whose title runs
+/// over many lines starting with `[`, which comrak reads as one definition, and `[text]{attrs}` spans and `<u>` tags
+/// opened many times, around many pairs or around too deep a nesting. Each is 100,000 repeats and parses in tens of
+/// milliseconds; a quadratic pass takes minutes.
+#[test]
+#[ignore = "a timing budget, run in a release build"]
+fn hostile_pages_parse_in_linear_time() {
+    const N: usize = 100_000;
+    let pages = [
+        format!("[a]: /u \"t\n{}end\"\n", "[b\n".repeat(N)),
+        "[a]:\n/u\n".repeat(N),
+        format!(
+            "{}{}{}\n",
+            "[".repeat(N),
+            "[a]{.x} ".repeat(N),
+            "]{.x}".repeat(N)
+        ),
+        format!("{}a{}\n", "[".repeat(N), "]{.x}".repeat(N)),
+        format!("{}x{}\n", "<u>".repeat(N), "</u>".repeat(N)),
+        format!(
+            "{}{}{}\n",
+            "<u>".repeat(N),
+            "<u>a</u> ".repeat(N),
+            "</u>".repeat(N)
+        ),
+    ];
+    for text in pages {
+        let parse_time = median(3, || {
+            let _ = parse(&text);
+        });
+        println!(
+            "kioku-markdown, {} bytes starting {:?}: parse {parse_time:?}",
+            text.len(),
+            &text[..12]
+        );
+        assert!(
+            parse_time <= Duration::from_millis(500),
+            "parse {parse_time:?}"
+        );
     }
 }

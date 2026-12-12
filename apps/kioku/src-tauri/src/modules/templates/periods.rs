@@ -3,6 +3,7 @@
 
 use crate::modules::database::definition::{Period, Repeat, Weekday};
 use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime, NaiveTime};
+use kioku_format::dates::DateValue;
 use serde_json::{json, Value};
 
 /// The page a repeat makes for one occurrence
@@ -10,7 +11,7 @@ use serde_json::{json, Value};
 pub struct Occurrence {
     /// The day it is due, which the template's variables mean, and which a device remembers it made
     pub day: NaiveDate,
-    /// For the database's first date property: the day, or the period as a `{ start, end }` range
+    /// For the database's first date property: the day, or the period as a range `start/end`
     pub value: Value,
 }
 
@@ -50,7 +51,11 @@ pub fn occurrence(repeat: &Repeat, day: NaiveDate) -> Occurrence {
         Period::Day => json!(iso(day)),
         every => {
             let (start, end) = range(every, day);
-            json!({ "start": iso(start), "end": iso(end) })
+            DateValue {
+                end: Some(end.and_time(NaiveTime::MIN)),
+                ..DateValue::day(start)
+            }
+            .to_json()
         }
     };
     return Occurrence { day, value };
@@ -192,10 +197,7 @@ mod tests {
         };
         let this_week = due(&weekly, now).unwrap();
         assert_eq!(this_week.day, day("2026-11-26"));
-        assert_eq!(
-            this_week.value,
-            json!({ "start": "2026-11-23", "end": "2026-11-29" })
-        );
+        assert_eq!(this_week.value, json!("2026-11-23/2026-11-29"));
         let sundays = Repeat {
             weekdays: Some(vec![Weekday::Sunday]),
             ..repeat(Period::Week)
@@ -212,7 +214,7 @@ mod tests {
         assert_eq!(next_due(&monthly, now), Some(at("2026-11-30T00:00")));
         assert_eq!(
             due(&monthly, at("2026-11-30T09:00")).unwrap().value,
-            json!({ "start": "2026-11-01", "end": "2026-11-30" })
+            json!("2026-11-01/2026-11-30")
         );
 
         let quarter = due(&repeat(Period::Quarter), now).unwrap();

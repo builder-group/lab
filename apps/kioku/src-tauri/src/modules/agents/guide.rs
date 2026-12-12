@@ -38,7 +38,7 @@ A database is a folder with a database.yaml, which read_page reads at `<folder>/
 
 - number: 7 or 0.5, not \"7\"; `format:` is {number_formats}, with `currency: EUR` for a currency
 - checkbox: true or false
-- date: \"2026-12-14\", \"2026-12-14T09:30\", or a range {\"start\": \"2026-12-14T09:30\", \"end\": \"2026-12-16T17:00\"}
+- date: \"2026-12-14\", \"2026-12-14T09:30\", or a range \"2026-12-14T09:30/2026-12-16T17:00\"
 - select and status: one option's name; multi_select: a list of them
 - relation: page links to rows of its `database:`, by path: [\"[[people/ana]]\", \"[[people/ben]]\"]
 - files: a path beside the row or a web address, or a list of them

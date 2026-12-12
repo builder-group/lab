@@ -9,7 +9,7 @@ import {
 	PlusIcon,
 	Tooltip
 } from '@/components';
-import { commands, type Row, type RowPage, type RowQuery } from '@/environment';
+import type { Row, RowPage, RowQuery } from '@/environment';
 import { cn } from '@/lib';
 import { baseName, useWorkspace } from '../../../workspace';
 import type { TProperty } from '../../database';
@@ -117,43 +117,36 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 		return { top: edge - box.getBoundingClientRect().top, target };
 	};
 
-	// What the rows with the file names `moved` landing at `target` write in the view's order
+	// The rows with the file names `moved` landing at `target`, between the nearest rows of its group that stay
 	const dropOf = (
 		moved: string[],
 		target: TRowDropAt,
 		nameOf: (row: Row) => string = (row) => baseName(row.path)
 	): TRowDrop => {
-		const fetchedEnd = page.offset + page.rows.length;
-		const from = Math.max(target.start, page.offset);
-		const run = {
-			names: page.rows
-				.slice(from - page.offset, Math.min(target.end, fetchedEnd) - page.offset)
-				.map(nameOf),
-			isFromStart: page.offset <= target.start,
-			isToEnd: fetchedEnd >= target.end
+		const isMoved = new Set(moved);
+		// The row at an index among all matching rows that isn't dropped, `null` outside the group or those fetched
+		const nameAt = (index: number): string | null | undefined => {
+			const row = page.rows[index - page.offset];
+			if (index < target.start || index >= target.end || row == null) {
+				return null;
+			}
+			const name = nameOf(row);
+			return isMoved.has(name) ? undefined : name;
+		};
+		const nearest = (from: number, step: number): string | null => {
+			for (let index = from; ; index += step) {
+				const name = nameAt(index);
+				if (name !== undefined) {
+					return name;
+				}
+			}
 		};
 		return {
 			moved,
-			run,
-			at: Math.max(0, Math.min(run.names.length, target.before - from)),
-			// The rows from the first through those fetched, read again, as a scrolled table holds only its window
-			widen: async () => {
-				const wide = await commands.queryRows(workspace.root, {
-					...query,
-					offset: 0,
-					limit: fetchedEnd
-				});
-				const names = wide.rows.map((row) => baseName(row.path));
-				const end = Math.min(target.end, names.length);
-				return {
-					run: {
-						names: names.slice(target.start, end),
-						isFromStart: true,
-						isToEnd: end >= target.end
-					},
-					at: target.before - target.start
-				};
-			}
+			group: target.group?.value ?? null,
+			sub: target.sub?.value ?? null,
+			after: nearest(target.before - 1, -1),
+			before: nearest(target.before, 1)
 		};
 	};
 
@@ -165,17 +158,11 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 		const moving = rows.filter(
 			(row) => groupKeyAt(page.groups, rowIndex(page, row.path, group)) !== target.key
 		);
-		// Within a sorted group the drop asks to remove the sort; into another group it only gives the group's value
-		if (rowOrder.isSorted && !moving.length) {
-			rowOrder.place(drop);
-			return;
-		}
-		// The rows' values and the order, which the view saves a moment later, undo as one
-		workspace.history.joinNext();
 		const values = new Map<string, Record<string, unknown>>();
+		const changes: [Row, string, unknown][] = [];
 		const give = (row: Row, name: string, value: unknown): void => {
 			values.set(row.path, { ...values.get(row.path), [name]: value });
-			onSetValue(row, name, value);
+			changes.push([row, name, value]);
 		};
 		for (const row of moving) {
 			const from = groupSpanAt(page.groups, rowIndex(page, row.path, group));
@@ -194,8 +181,17 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 				give(row, subGroupName, movedValue(subGroupProperty, value, fromSub, toSub, title));
 			}
 		}
-		if (!rowOrder.isSorted) {
-			// The rows show where they were dropped, in their new group with its value, until Rust's rows arrive
+		// The rows' values and the order, which the view saves a moment later, undo as one
+		const setValues = (): void => {
+			if (changes.length > 0) {
+				workspace.history.joinNext();
+			}
+			for (const [row, name, value] of changes) {
+				onSetValue(row, name, value);
+			}
+		};
+		// The rows show where they were dropped, in their new group with its value, until Rust's rows arrive
+		const land = (): void => {
 			const landed = withLanded(
 				page,
 				rows.map((row) => row.path),
@@ -209,8 +205,19 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 			if (landed != null) {
 				onLand(landed);
 			}
-			rowOrder.place(drop);
+		};
+		// Into another group of a sorted view the rows only take its value, which the sort places them by
+		if (rowOrder.isSorted && moving.length > 0) {
+			setValues();
+			return;
 		}
+		// Within a sorted group they land once Rust finds they tie with the rows around them, else it asks
+		if (rowOrder.isSorted) {
+			void rowOrder.place(drop, land);
+			return;
+		}
+		land();
+		void rowOrder.place(drop, setValues);
 	};
 
 	// The row at `path`, just named where the view holds it, see `useHeldRow`, stays there in a view without a sort
@@ -232,7 +239,7 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 		};
 		onLand(page);
 		const name = baseName(path);
-		rowOrder.place(dropOf([name], target, (row) => (isIt(row) ? name : baseName(row.path))));
+		void rowOrder.place(dropOf([name], target, (row) => (isIt(row) ? name : baseName(row.path))));
 	};
 
 	// A click on the handle selects its row, unless it is among the selected, and opens their menu below it
@@ -264,7 +271,7 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 }
 
 interface TRowDragOptions {
-	/** The rows' query, which a drop reads the rows above the fetched ones by */
+	/** The rows' query, which says whether groups hide when empty */
 	query: RowQuery;
 	page: RowPage;
 	items: TRowItem[];

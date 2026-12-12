@@ -47,7 +47,7 @@ As Jupyter does. It puts format changes into the person's own versions file by f
 - **A fenced block's own version.** Kioku writes ` ```kioku.view@1 ` and ` ```kioku.contents@1 `, and reads one without a version as 1. A block in a version this Kioku doesn't know is kept byte for byte and shows its source under "This block needs a newer Kioku"; the rest of the workspace stays editable. Kioku's blocks follow the rules anyone's do, so those rules are tested on ours.
 - **When it changes.** Only when an older reader would misread or lose something: a key or form removed or renamed. An old name never gets a new meaning, and adding never changes the version, since readers keep what they don't know.
 - **What a reader doesn't know is kept and shown as such.** A filter's operator, a property's type, a fenced block or a key is never dropped by a write around it. A view with a condition Kioku doesn't know says so, since it shows rows the condition would leave out.
-- **Version 1 is frozen by the merge of pull request #83,** where real use starts. Nothing converts files from before it.
+- **Version 1 freezes when the owner starts using Kioku for real notes,** and says so; merging a pull request doesn't freeze it. Until then the format changes without a new version, and nothing converts files from before a change.
 
 ### Files newer than Kioku
 

@@ -245,25 +245,17 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			return;
 		}
 		const cell = (cards.get(to) ?? []).filter((r) => r.path !== row.path);
-		const run = {
-			names: cell.map((r) => baseName(r.path)),
-			isFromStart: true,
-			isToEnd: cell.length + (from === to ? 1 : 0) >= toCell.count
+		const nameAt = (at: number): string | null => {
+			const card = cell[at];
+			return card == null ? null : baseName(card.path);
 		};
 		const drop: TRowDrop = {
 			moved: [baseName(row.path)],
-			run,
-			at: index,
-			// A column's cards come from its first
-			widen: () => Promise.resolve({ run, at: index })
+			group: toCell.group.value,
+			sub: toCell.lane?.value ?? null,
+			after: nameAt(index - 1),
+			before: nameAt(index)
 		};
-		// Within a sorted cell the drop asks to remove the sort first, and the card stays until it does
-		if (from === to && isSorted) {
-			rowOrder.place(drop);
-			return;
-		}
-		// The card's values and its cell's order, which the view saves a moment later, undo as one
-		workspace.history.joinNext();
 		const changes: [string, unknown][] = [];
 		if (isOtherColumn && groupProperty != null) {
 			const value = row.properties[groupName];
@@ -298,10 +290,23 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			index,
 			until: Number.POSITIVE_INFINITY
 		};
-		setMoves((list) => [...list.filter((m) => m.row.path !== row.path), moved]);
-		holdLanded({ cards: withMoves(cards, [moved], isMulti), counts: landed.counts });
-		if (canOrder) {
-			rowOrder.place(drop);
+		// The card's values and its cell's order, which the view saves a moment later, undo as one
+		if (changes.length > 0) {
+			workspace.history.joinNext();
+		}
+		const land = (): void => {
+			setMoves((list) => [...list.filter((m) => m.row.path !== row.path), moved]);
+			holdLanded({ cards: withMoves(cards, [moved], isMulti), counts: landed.counts });
+		};
+		// Within a sorted cell the card lands once Rust finds it ties with the cards around it, else it asks to remove
+		// the sort first, and the card stays until it does
+		if (from === to && isSorted) {
+			await rowOrder.place(drop, land);
+		} else {
+			land();
+			if (canOrder) {
+				await rowOrder.place(drop);
+			}
 		}
 		if (changes.length > 0) {
 			const names = changes.map(([name]) => name).join(' and ');

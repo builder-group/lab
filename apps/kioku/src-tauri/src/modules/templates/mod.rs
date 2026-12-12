@@ -629,7 +629,7 @@ mod tests {
         assert_eq!(made.path, "Journal/weekly.md");
         assert_eq!(
             read(&dir, "Journal/weekly.md"),
-            "---\ntitle: Weekly\nDate: { start: 2026-12-28, end: 2027-01-03 }\n---\n## Wins\n"
+            "---\ntitle: Weekly\nDate: 2026-12-28/2027-01-03\n---\n## Wins\n"
         );
     }
 

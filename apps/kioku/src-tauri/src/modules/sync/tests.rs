@@ -187,6 +187,60 @@ fn views_added_to_a_database_on_both_devices_merge_without_asking() {
     );
 }
 
+#[test]
+fn rows_dragged_in_one_view_on_both_devices_keep_both_drops_and_never_repeat() {
+    let schema = |order: &[&str]| {
+        let names: String = order.iter().map(|n| format!("      - {n}\n")).collect();
+        format!("properties:\n  - name: Status\n    type: select\n\nviews:\n  - name: All\n    order:\n{names}")
+    };
+    let base = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
+    // Near each other, which git's line merge can't take apart: both drops stay
+    let d = two_devices();
+    save(&d.here, "Books/database.yaml", &schema(&base));
+    sync(d.here.clone()).unwrap();
+    sync(d.there.clone()).unwrap();
+    save(
+        &d.there,
+        "Books/database.yaml",
+        &schema(&["a", "c", "b", "d", "e", "f", "g", "h", "i", "j"]),
+    );
+    sync(d.there.clone()).unwrap();
+    save(
+        &d.here,
+        "Books/database.yaml",
+        &schema(&["a", "e", "b", "c", "d", "f", "g", "h", "i", "j"]),
+    );
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(true));
+    // There c went above b, here e below a
+    assert_eq!(
+        read(&d.here, "Books/database.yaml"),
+        schema(&["a", "e", "c", "b", "d", "f", "g", "h", "i", "j"])
+    );
+
+    // The same row dragged to far-apart places, which git merges cleanly into a list naming it twice: it lands once,
+    // where this device put it
+    let d = two_devices();
+    save(&d.here, "Books/database.yaml", &schema(&base));
+    sync(d.here.clone()).unwrap();
+    sync(d.there.clone()).unwrap();
+    save(
+        &d.there,
+        "Books/database.yaml",
+        &schema(&["a", "b", "c", "d", "f", "g", "h", "i", "j", "e"]),
+    );
+    sync(d.there.clone()).unwrap();
+    save(
+        &d.here,
+        "Books/database.yaml",
+        &schema(&["e", "a", "b", "c", "d", "f", "g", "h", "i", "j"]),
+    );
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(true));
+    assert_eq!(
+        read(&d.here, "Books/database.yaml"),
+        schema(&["e", "a", "b", "c", "d", "f", "g", "h", "i", "j"])
+    );
+}
+
 /// The same line of Plan.md changed on both devices, as a conflict on this Mac
 fn conflicting_plan() -> Devices {
     let d = two_devices();
@@ -693,4 +747,227 @@ fn a_merged_tree_keeps_an_executable_file_executable() {
 
     let listed = run_ok(root, &["ls-tree", &tree]).unwrap();
     assert!(listed.starts_with("100755 blob"), "{listed}");
+}
+
+// MARK: - Renames
+
+fn retitle(root: &str, path: &str, title: &str) {
+    crate::modules::pages::commands::retitle_page(root.into(), path.into(), title.into(), None)
+        .unwrap();
+}
+
+fn last_message(root: &str) -> String {
+    return run_ok(Path::new(root), &["log", "-1", "--format=%B"]).unwrap();
+}
+
+#[test]
+fn a_version_names_the_renames_kioku_made() {
+    let d = two_devices();
+    retitle(&d.here, "Plan.md", "Garden plan");
+    make_version(d.here.clone(), None).unwrap();
+
+    assert!(
+        last_message(&d.here).contains("Kioku-Moved: Plan.md -> garden-plan.md"),
+        "{}",
+        last_message(&d.here)
+    );
+    // Only once: the next version names it no more
+    save(&d.here, "Note.md", "two\n");
+    assert!(!last_message(&d.here).contains("Kioku-Moved"));
+}
+
+#[test]
+fn a_link_to_a_page_the_other_device_renamed_follows_it_in_the_merge() {
+    let d = two_devices();
+    retitle(&d.here, "Plan.md", "Garden plan");
+    make_version(d.here.clone(), None).unwrap();
+    sync(d.here.clone()).unwrap();
+    save(&d.there, "Links.md", "See [[Plan#Second|the plan]].\n");
+
+    assert_eq!(sync(d.there.clone()).unwrap(), synced(true));
+
+    assert_eq!(
+        read(&d.there, "Links.md"),
+        "See [[garden-plan#Second|the plan]].\n"
+    );
+    assert_eq!(parents(&d.there), 2);
+    // The repair is in the merge, so the device that renamed gets it too
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(true));
+    assert_eq!(
+        read(&d.here, "Links.md"),
+        "See [[garden-plan#Second|the plan]].\n"
+    );
+}
+
+/// Two devices with a database of pillars, `Pillars/health.md` a row of it, and a database of goals relating to it
+fn two_devices_with_pillars() -> Devices {
+    let d = two_devices();
+    for (path, text) in [
+        ("Pillars/database.yaml", "title: Pillars\n"),
+        ("Pillars/health.md", "---\ntitle: Health\n---\n"),
+        (
+            "Goals/database.yaml",
+            "title: Goals\nproperties:\n  - name: Pillar\n    type: relation\n    database: Pillars\n",
+        ),
+    ] {
+        write_text(d.here.clone(), path.into(), text.into()).unwrap();
+    }
+    make_version(d.here.clone(), Some("Pillars".into())).unwrap();
+    sync(d.here.clone()).unwrap();
+    assert_eq!(sync(d.there.clone()).unwrap(), synced(true));
+    return d;
+}
+
+/// The paths under `folder` on a device, from the workspace's folder
+fn files_in(root: &str, folder: &str) -> Vec<String> {
+    let mut found: Vec<String> = fs::read_dir(Path::new(root).join(folder))
+        .unwrap()
+        .map(|entry| format!("{folder}/{}", entry.unwrap().file_name().to_string_lossy()))
+        .collect();
+    found.sort();
+    return found;
+}
+
+/// Syncs the other device, then this one, and the other again, so both have every version
+fn sync_both(d: &Devices) -> (SyncResult, SyncResult) {
+    sync(d.there.clone()).unwrap();
+    let here = sync(d.here.clone()).unwrap();
+    let there = sync(d.there.clone()).unwrap();
+    return (here, there);
+}
+
+#[test]
+fn a_link_and_a_relation_to_a_page_retitled_on_the_other_device_follow_it() {
+    let d = two_devices_with_pillars();
+    retitle(&d.here, "Pillars/health.md", "Wellbeing");
+    make_version(d.here.clone(), None).unwrap();
+    write_text(
+        d.there.clone(),
+        "Goals/squat.md".into(),
+        "---\ntitle: Squat\nPillar:\n  - \"[[Pillars/health]]\"\n---\nFor [[Pillars/health#Strength|strength]].\n".into(),
+    )
+    .unwrap();
+    make_version(d.there.clone(), None).unwrap();
+
+    sync_both(&d);
+
+    for root in [&d.here, &d.there] {
+        assert_eq!(
+            read(root, "Goals/squat.md"),
+            "---\ntitle: Squat\nPillar:\n  - \"[[Pillars/wellbeing]]\"\n---\nFor [[Pillars/wellbeing#Strength|strength]].\n"
+        );
+        assert_eq!(
+            files_in(root, "Pillars"),
+            ["Pillars/database.yaml", "Pillars/wellbeing.md"]
+        );
+    }
+}
+
+#[test]
+fn a_row_retitled_on_one_device_and_edited_on_the_other_stays_one_row() {
+    let d = two_devices_with_pillars();
+    retitle(&d.here, "Pillars/health.md", "Wellbeing");
+    make_version(d.here.clone(), None).unwrap();
+    save(
+        &d.there,
+        "Pillars/health.md",
+        "---\ntitle: Health\n---\nSleep eight hours.\n",
+    );
+
+    let (here, there) = sync_both(&d);
+
+    assert_eq!((here, there), (synced(true), synced(true)));
+    for root in [&d.here, &d.there] {
+        assert_eq!(
+            files_in(root, "Pillars"),
+            ["Pillars/database.yaml", "Pillars/wellbeing.md"]
+        );
+        assert_eq!(
+            read(root, "Pillars/wellbeing.md"),
+            "---\ntitle: Wellbeing\n---\nSleep eight hours.\n"
+        );
+    }
+}
+
+#[test]
+fn a_page_retitled_on_both_devices_is_one_conflict_on_one_page() {
+    let d = two_devices_with_pillars();
+    save(&d.there, "Notes.md", "See [[Pillars/health]].\n");
+    retitle(&d.there, "Pillars/health.md", "Fitness");
+    make_version(d.there.clone(), None).unwrap();
+    sync(d.there.clone()).unwrap();
+    retitle(&d.here, "Pillars/health.md", "Wellbeing");
+    make_version(d.here.clone(), None).unwrap();
+
+    assert_eq!(
+        sync(d.here.clone()).unwrap(),
+        SyncResult::Conflict { files: 1 }
+    );
+    let conflicts = sync_conflicts(d.here.clone()).unwrap().unwrap();
+    let paths: Vec<&str> = conflicts.files.iter().map(|f| f.path.as_str()).collect();
+    assert_eq!(paths, ["Pillars/wellbeing.md"]);
+
+    // Keeping the other device's title keeps one row, and the links the other device rewrote name it
+    let choice = ConflictChoice {
+        path: "Pillars/wellbeing.md".into(),
+        keep: ConflictKeep::There,
+    };
+    let resolved = resolve_conflicts(
+        d.here.clone(),
+        conflicts.ours,
+        conflicts.theirs,
+        vec![choice],
+    );
+    assert_eq!(resolved.unwrap().result, synced(true));
+    assert_eq!(
+        files_in(&d.here, "Pillars"),
+        ["Pillars/database.yaml", "Pillars/wellbeing.md"]
+    );
+    assert!(read(&d.here, "Pillars/wellbeing.md").contains("title: Fitness"));
+    assert_eq!(read(&d.here, "Notes.md"), "See [[Pillars/wellbeing]].\n");
+}
+
+#[test]
+fn a_view_block_added_on_one_device_follows_a_database_retitled_on_the_other() {
+    let d = two_devices_with_pillars();
+    retitle(&d.here, "Pillars", "Areas");
+    make_version(d.here.clone(), None).unwrap();
+    save(
+        &d.there,
+        "Home.md",
+        "```kioku.view\ndatabase: Pillars\n```\n\n[[Pillars/health]]\n",
+    );
+
+    sync_both(&d);
+
+    for root in [&d.here, &d.there] {
+        assert_eq!(
+            read(root, "Home.md"),
+            "```kioku.view\ndatabase: areas\n```\n\n[[areas/health]]\n"
+        );
+        assert!(read(root, "Goals/database.yaml").contains("database: areas"));
+    }
+}
+
+#[test]
+fn a_view_added_to_a_database_retitled_on_the_other_device_lands_in_its_new_folder() {
+    let d = two_devices_with_pillars();
+    retitle(&d.here, "Pillars", "Areas");
+    make_version(d.here.clone(), None).unwrap();
+    save(
+        &d.there,
+        "Pillars/database.yaml",
+        "title: Pillars\nviews:\n  - name: Board\n    type: board\n",
+    );
+
+    let (here, there) = sync_both(&d);
+
+    assert_eq!((here, there), (synced(true), synced(true)));
+    for root in [&d.here, &d.there] {
+        assert!(!Path::new(root).join("Pillars").exists());
+        assert_eq!(
+            read(root, "areas/database.yaml"),
+            "title: Areas\nviews:\n  - name: Board\n    type: board\n"
+        );
+    }
 }

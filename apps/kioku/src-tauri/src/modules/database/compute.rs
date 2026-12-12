@@ -574,9 +574,7 @@ fn generic(value: &Value) -> Val {
         Value::Number(n) => n.as_f64().map(Val::Number).unwrap_or(Val::Empty),
         Value::String(s) => Val::Text(s.clone()),
         Value::Array(items) => Val::List(items.iter().map(generic).collect()),
-        Value::Object(_) => dates::from_json(value)
-            .map(Val::Date)
-            .unwrap_or(Val::Text(value.to_string())),
+        Value::Object(_) => Val::Text(value.to_string()),
     };
 }
 

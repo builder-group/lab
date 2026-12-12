@@ -80,6 +80,8 @@ assert_eq!(output.text, "# Plans\n\n- [ ] Pack for [[Lisbon]] @2026-12-02\n\nBoo
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
+The parsed tree is `#[non_exhaustive]`, so a later version can add a kind or a field without breaking a caller: match with a `_` arm and `..`, walk blocks with `walk` and `Block::children`, and inline nodes with `Inline::children`. The edit tree is open to build, since a caller makes one.
+
 ## Install
 
 The crate lives in Kioku's repository. It can't go on crates.io while it needs a fork of comrak ([how it reads a page](#how-it-reads-a-page)), so depend on it by path:
@@ -155,7 +157,9 @@ cargo clippy -p kioku-markdown --all-targets -- -D warnings
 - `tests/corpus/*.md` parse to their `*.ast.json`, and every node passes a span check: its bytes parse on their own to the same node. `KIOKU_UPDATE_CORPUS=1 cargo test --test corpus` rewrites them after a deliberate change; review the diff.
 - `tests/serialize.rs` saves every corpus page unchanged, with one character added and with a list moved; `tests/serialize_rules.rs` states the writing rules one by one.
 - `tests/fuzz.rs` makes random pages from the spec's constructs and arbitrary text with lone `\r`s and nestings thousands deep. `KIOKU_FUZZ_CASES` and `KIOKU_FUZZ_SEED` choose the pages, and a failure prints its seed.
-- `tests/real_pages.rs` and `tests/real_pages_serialize.rs` run the same checks over a folder of real pages outside the repository, named by `KIOKU_PAGES`.
+- `fuzz/` holds three [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz) targets on a nightly toolchain: `parse` (no panic, every span inside the page), `roundtrip` (kept output is the page, and written output passes the guard) and `serialize_edit` (random edits with random spans save or are refused, never panic). `fuzz/seed.sh` seeds them from the corpus, the specs and the playground and writes the dictionary from `tests/fuzz.rs`; then `cargo +nightly fuzz run -s none parse fuzz/corpus/parse -- -dict=fuzz/markdown.dict -max_total_time=180 -timeout=2`. Add what one finds to `tests/fuzz.rs`.
+- `src/parse/conformance.rs` reads every example of the CommonMark and GFM specs, vendored in `tests/conformance/` under their license: none panics, each is kept byte for byte, and one without Kioku's own syntax has comrak's blocks at comrak's spans, but for the differences COMPATIBILITY lists.
+- `tests/real_pages.rs` and `tests/real_pages_serialize.rs` run the same checks over every page of the playground workspace, `tests/playground/workspace`, or over a folder of real pages outside the repository named by `KIOKU_PAGES`.
 
 ## Rust version and license
 

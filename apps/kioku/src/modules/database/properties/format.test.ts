@@ -16,17 +16,23 @@ describe('formatting', () => {
 		expect(formatValue('2026-10-02T09:30', { ...due, dateFormat: 'full' })).toBe(
 			'October 2, 2026 09:30'
 		);
-		expect(
-			formatValue({ start: '2026-07-01', end: '2026-09-30' }, { ...due, dateFormat: 'iso' })
-		).toBe('2026-07-01 → 2026-09-30');
+		expect(formatValue('2026-07-01/2026-09-30', { ...due, dateFormat: 'iso' })).toBe(
+			'2026-07-01 → 2026-09-30'
+		);
 	});
 
-	it('should read stored dates', () => {
-		expect(readDate({ start: '2026-07-01', end: '2026-09-30' })).toEqual({
+	it('should read stored dates, and a date as the picker hands it over', () => {
+		expect(readDate('2026-07-01/2026-09-30T18:00')).toEqual({
 			start: '2026-07-01',
-			end: '2026-09-30'
+			end: '2026-09-30T18:00'
 		});
+		expect(readDate('2026-07-01')).toEqual({ start: '2026-07-01', end: null });
+		expect(readDate('2026-07-01/soon')).toBeNull();
 		expect(readDate('soon')).toBeNull();
+		expect(readDate({ start: '2026-07-01', end: null })).toEqual({
+			start: '2026-07-01',
+			end: null
+		});
 	});
 
 	it('should format numbers as percent and currency', () => {
@@ -41,7 +47,7 @@ describe('formatting', () => {
 		expect(formatValue('2026-11-27', date)).toBe('Nov 27, 2026');
 		// Text that looks like a date stays as typed
 		expect(formatValue('2026-11-27', { name: 'Note', type: 'text' })).toBe('2026-11-27');
-		expect(formatValue({ start: '2026-11-23', end: '2026-11-29' })).toBe('Nov 23 → Nov 29, 2026');
+		expect(formatValue('2026-11-23/2026-11-29')).toBe('Nov 23 → Nov 29, 2026');
 		expect(
 			formatValue([
 				{ path: 'Pillars/Health.md', title: 'Health' },

@@ -103,6 +103,13 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Kioku
                 .iter()
                 .map(|(path, _, blob)| (path.clone(), blob.clone())),
         );
+        let paths: Vec<String> = blobs.iter().map(|(path, _)| path.clone()).collect();
+        let moved = renames::trailers(root, &paths)?;
+        let message = if moved.is_empty() {
+            message
+        } else {
+            format!("{message}\n\n{moved}")
+        };
         let _saving = lap("version: commit");
         history::git::commit_with(root, &[], &blobs, &message).map_err(KiokuError::git)?;
         saved += 1;
@@ -123,7 +130,16 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Kioku
             .filter(|_| !has_yours)
             .or(title)
             .unwrap_or_else(|| message_of(root, &theirs));
-        let trailers = agent_edits::trailers(root, &paths)?;
+        let trailers = [
+            agent_edits::trailers(root, &paths)?,
+            renames::trailers(root, &paths)?,
+        ];
+        let trailers = trailers
+            .iter()
+            .filter(|t| !t.is_empty())
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n");
         history::git::commit_with(root, &[], &blobs, &format!("{message}\n\n{trailers}"))
             .map_err(KiokuError::git)?;
         saved += 1;
@@ -137,6 +153,12 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Kioku
     }
     trust::prune_clean_but_locked(root, &changed)?;
     agent_edits::forget_versioned_locked(root, &credited)?;
+    let saved_paths: Vec<String> = own
+        .iter()
+        .map(|c| c.path.clone())
+        .chain(credited.iter().cloned())
+        .collect();
+    renames::forget_versioned_locked(root, &saved_paths)?;
     agent_edits::prune_attribution_but_locked(root, &changed)?;
     return Ok(saved);
 }

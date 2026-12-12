@@ -13,6 +13,7 @@ This is what a reader also accepts in a page's body beyond the canonical forms o
 
 - A byte order mark, `\r\n` line endings and a lone `\r`, which ends a line as in CommonMark. A writer keeps them (body spec, section 2.1).
 - CommonMark's other forms: `*` and `+` bullets, `)` after numbers, `[X]`, setext headings, closing `#`s on a heading, `~~~` fences and indented code. Each reads as the item, heading or code block it is.
+- **CommonMark and GFM.** Without Kioku's own syntax a page reads as CommonMark 0.31.2 and GFM 0.29 read it, block for block, with these differences on purpose: a page whose first line is `---` and that has a later `---` line starts with frontmatter (body spec, section 2.2), not a rule or a setext heading, and a link reference definition is a block of its own.
 - Blank lines in a row between two blocks are empty lines, beyond the first (body spec, section 2.2), whatever the page's author meant by them.
 - A link reference definition is a leaf a writer never changes.
 - **HTML.** An HTML block is kept byte for byte and shown as its source, and nothing in it is read. In text, only the tags are HTML: they are kept and shown as their source, and the text between them is Markdown, as in CommonMark. A writer writes no HTML but `<u>…</u>`, and `<br>` in a table cell (body spec, sections 7.3 and 7.4).
@@ -140,6 +141,7 @@ Kioku's own forms as people, agents and other Markdown tools write them loosely.
 - **Unclosed blocks.** A container that is never closed runs to the end of its parent. A code block, HTML block, block comment or block equation inside a container ends at the first line that closes a container around it, as the body spec's section 9.3 says.
 - **Attributes.** Single-quoted values and any spacing inside the braces.
 - **Ids,** reserved: Pandoc's `{#id}` in attributes is kept, not shown, and means nothing yet. It isn't an anchor.
+- **Time zones,** reserved: `Z`, or `+` or `-` and `HH:MM`, right after a mention's time, as in `@2026-12-02T09:30-05:00`. The mention ends at its time, which reads as local, and the zone is text after it; a zone after a range's first end makes the range text. A writer puts a space between a mention and text after it starting with `+`, `-` or a letter. A later version may read the zone as the time's.
 
 <a id="read-container-tight"></a>
 

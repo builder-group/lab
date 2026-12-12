@@ -2,7 +2,7 @@
 title: Draft ten chapters
 Completed: 4
 Goal: 10
-Timeline: { start: 2026-10-01, end: 2026-12-31 }
+Timeline: 2026-10-01/2026-12-31
 Term: Short
 Priority: Medium
 Status: In progress
