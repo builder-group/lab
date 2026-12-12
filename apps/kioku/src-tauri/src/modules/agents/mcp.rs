@@ -226,7 +226,7 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "A page's text, properties and base_id",
+        description = "A page's text, properties and base_id. Also, in page order, what each ```kioku.view block shows under `views` (an inline database with its views, which query_database answers by name, or a linked view's own views), what each embed shows under `embeds`, and what its blocks or a database.yaml say that Kioku reads differently under `diagnostics`. A database's schema and views are its `<folder>/database.yaml`.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn read_page(

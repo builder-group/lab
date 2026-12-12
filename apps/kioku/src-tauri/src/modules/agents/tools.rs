@@ -5,7 +5,7 @@ use crate::common::format_words;
 use crate::environment::git;
 use crate::modules::agents::checks;
 use crate::modules::changes::agent_edits::{self, Agent};
-use crate::modules::database::definition::{self, Diagnostic};
+use crate::modules::database::definition::{self, Diagnostic, ViewType};
 use crate::modules::database::filter_input;
 use crate::modules::database::query::{self, RowQuery};
 use crate::modules::database::schema::Schemas;
@@ -263,21 +263,61 @@ pub fn read_page(root: &Path, args: ReadPageArgs) -> Result<String, String> {
     }
     let blocks = view_block_texts(&text);
     if !blocks.is_empty() {
-        // What its view blocks read differently from what they say, as a database's file lists
+        // What each view block shows, and what its blocks read differently from what they say, as a database's
+        // file lists
         let schemas = Schemas::load(root)?;
-        let diagnostics: Vec<Diagnostic> = blocks
+        let read: Vec<view_blocks::ViewBlock> = blocks
             .iter()
-            .flat_map(|block| {
-                view_blocks::read_checked(block, &schemas)
-                    .diagnostics()
-                    .to_vec()
-            })
+            .map(|block| view_blocks::read_checked(block, &schemas))
+            .collect();
+        answer["views"] =
+            Value::Array(read.iter().map(|b| view_block_shown(&schemas, b)).collect());
+        let diagnostics: Vec<Diagnostic> = read
+            .iter()
+            .flat_map(|block| block.diagnostics().to_vec())
             .collect();
         if !diagnostics.is_empty() {
             answer["diagnostics"] = json!(diagnostics);
         }
     }
     return Ok(to_json(&answer));
+}
+
+/// What a page's ```kioku.view block shows, in its order on the page: an inline database by its folder, title and
+/// the views it shows as tabs, which query_database answers by name, or a linked view's own views, each with its
+/// database and layout
+fn view_block_shown(schemas: &Schemas, block: &view_blocks::ViewBlock) -> Value {
+    return match block {
+        view_blocks::ViewBlock::Database { database, .. } => {
+            let Some(folder) = database
+                .as_deref()
+                .and_then(|name| schemas.find_folder(name))
+            else {
+                return json!({ "inline_database": database, "missing": true });
+            };
+            let read = schemas.definition(&folder).unwrap_or_default();
+            let shown = definition::database(&folder, read.as_ref(), schemas);
+            let views: Vec<&str> = shown.views.iter().map(|v| v.name.as_str()).collect();
+            json!({
+                "inline_database": folder,
+                "title": schemas.get(&folder).map(|s| s.title.clone()),
+                "views": views,
+            })
+        }
+        view_blocks::ViewBlock::Views { views, .. } => {
+            let views: Vec<Value> = views
+                .iter()
+                .map(|view| {
+                    json!({
+                        "name": view.name,
+                        "database": view.database.as_deref().and_then(|name| schemas.find_folder(name)),
+                        "type": view.kind.unwrap_or(ViewType::Table).name(),
+                    })
+                })
+                .collect();
+            json!({ "linked_view": views })
+        }
+    };
 }
 
 /// What each embed block of the page shows, one level deep: its line, and the Markdown of the page or block it
@@ -1442,6 +1482,34 @@ mod tests {
         assert!(rename("Stage", None, None)
             .unwrap_err()
             .contains("Give `to`"));
+    }
+
+    #[test]
+    fn read_page_says_what_each_view_block_shows() {
+        let dir = guided_workspace();
+        let root = dir.path();
+        files::write(
+            root,
+            "Reading list/database.yaml",
+            "title: Reading list\nproperties:\n  - name: Status\n    type: select\n    options: [Reading, Done]\nviews:\n  - name: Shelf\n  - name: By status\n    type: board\n",
+        )
+        .unwrap();
+        files::write(
+            root,
+            "Books.md",
+            "```kioku.view@1\ndatabase: Reading list\n```\n\n```kioku.view@1\nviews:\n  - name: Done\n    database: Reading list\n    type: list\n    filter:\n      - property: Status\n        is: Done\n```\n",
+        )
+        .unwrap();
+        let page = read(root, "Books.md");
+        assert_eq!(
+            page["views"],
+            json!([
+                { "inline_database": "Reading list", "title": "Reading list", "views": ["Shelf", "By status"] },
+                { "linked_view": [{ "name": "Done", "database": "Reading list", "type": "list" }] },
+            ])
+        );
+        // A page without view blocks has no such list
+        assert!(read(root, "Garden.md").get("views").is_none());
     }
 
     #[test]
