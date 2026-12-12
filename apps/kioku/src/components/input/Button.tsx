@@ -1,7 +1,7 @@
 import { Button as ButtonPrimitive } from '@base-ui/react/button';
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { renderPlainButton, type TWithIsDisabled } from '../internal';
+import { PlainButton, type TWithIsDisabled } from '../internal';
 import { cn } from '../lib';
 import { Tooltip } from '../overlay/Tooltip';
 
@@ -12,16 +12,15 @@ import { Tooltip } from '../overlay/Tooltip';
  * of an empty window, or `auto` for a button that is only its content inside text, a row or a chip. `default` is the
  * push button, `ghost` a borderless toolbar or row action, `default` with `intent="primary"` the one default action
  * of a surface. `isCurrent` marks the current one of a group, such as an open panel's button, as `data-current`. A
- * click doesn't take focus, see `renderPlainButton`.
+ * click doesn't take focus, and inside a `Toolbar` it is one of the toolbar's items, see `PlainButton`.
  */
 export const Button: React.FC<TButtonProps> = (props) => {
 	const { variant, intent, size, isCurrent = false, isDisabled, className, ...rest } = props;
 	return (
-		<ButtonPrimitive
+		<PlainButton
 			data-slot="button"
 			data-current={isCurrent ? '' : undefined}
 			disabled={isDisabled}
-			render={renderPlainButton}
 			className={cn(buttonVariants({ variant, intent, size }), className)}
 			{...rest}
 		/>
@@ -137,11 +136,10 @@ export const IconButton: React.FC<TIconButtonProps> = (props) => {
 	} = props;
 	return (
 		<Tooltip content={label} shortcut={shortcut}>
-			<ButtonPrimitive
+			<PlainButton
 				data-slot="icon-button"
 				data-current={isCurrent ? '' : undefined}
 				disabled={isDisabled}
-				render={renderPlainButton}
 				aria-label={label}
 				className={cn(
 					buttonVariants({ variant, intent, size: 'auto' }),

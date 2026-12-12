@@ -112,7 +112,7 @@ test.describe('databases', () => {
 		await expect(tableRow(page, 'The Dispossessed')).toBeVisible();
 	});
 
-	test('should open a database pressed in the sidebar with its title at once, its schema read as the button went down', async ({
+	test('should open a database pressed in the sidebar with its rows at once, read as the button went down', async ({
 		page,
 		workspace
 	}) => {
@@ -120,11 +120,16 @@ test.describe('databases', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).hover();
 		await page.mouse.down();
 		await settled(page, 0);
-		const release = await holdCalls(page, 'read_database');
+		const releaseSchema = await holdCalls(page, 'read_database');
+		const releaseViews = await holdCalls(page, 'view_queries');
+		const releaseRows = await holdCalls(page, 'query_rows');
 		await page.mouse.up();
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
-		release();
 		await expect(tableRow(page, 'Piranesi')).toBeVisible();
+		releaseSchema();
+		releaseViews();
+		releaseRows();
+		await expect(tableRow(page, 'The Dispossessed')).toBeVisible();
 	});
 
 	test('should show rows, filter by view and sort from a column header', async ({
@@ -184,9 +189,7 @@ test.describe('databases', () => {
 		// As Notion's, the sort shows as its chip under the tabs, not as an arrow in the column's header, whose only
 		// icon stays its type's
 		await expect(
-			page
-				.getByRole('toolbar', { name: 'Filters and sorts' })
-				.getByRole('button', { name: /Rating/ })
+			page.getByRole('group', { name: 'Filters and sorts' }).getByRole('button', { name: /Rating/ })
 		).toBeVisible();
 		await expect(page.getByRole('columnheader', { name: 'Rating' }).locator('svg')).toHaveCount(1);
 

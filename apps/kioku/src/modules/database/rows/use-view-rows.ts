@@ -1,8 +1,8 @@
 import React from 'react';
 import type { RowPage, RowQuery } from '@/environment';
 import { useWorkspace, type PathFollower } from '../../workspace';
-import { allProperties, type TDatabaseSchema, type TProperty } from '../database';
-import { useLayoutOf } from '../layouts';
+import { allProperties, type TDatabaseSchema, type TProperty, type TView } from '../database';
+import { layoutOf, useLayoutOf } from '../layouts';
 import { PAGE_SIZE, useDatabaseRows } from '../use-database';
 import type { TShownView } from '../views/view-query';
 import { listedCount, rowWindow, withHeld, type TRowWindow } from './row-window';
@@ -29,17 +29,13 @@ export function useViewRows(
 	const properties = React.useMemo(() => (schema == null ? [] : allProperties(schema)), [schema]);
 	// A different view, or another load limit, starts again from the first rows
 	const capKey = `${String(firstRows)}:${JSON.stringify(shown?.query ?? null)}`;
-	const { rows } = useLayoutOf(shown?.view ?? {});
-	const isPaged = rows === 'pages';
-	const isCounted = rows === 'groups';
+	const view = shown?.view ?? {};
+	// An app's layout counts once the workspace's apps are read
+	const isCounted = useLayoutOf(view).rows === 'groups';
 	const step = firstRows ?? PAGE_SIZE;
-	const rowCap = (cap.key === capKey ? cap.rows : firstRows) ?? (isPaged ? PAGE_SIZE : null);
-	const fetched =
-		rowCap != null && (isPaged || inView.offset >= rowCap) ? { offset: 0, limit: rowCap } : inView;
-	const windowLimit =
-		rowCap == null ? fetched.limit : Math.min(fetched.limit, rowCap - fetched.offset);
-	const limit = isCounted ? 0 : windowLimit;
-	const offset = isCounted ? 0 : fetched.offset;
+	const shownCap = cap.key === capKey ? cap.rows : firstRows;
+	const rowCap = rowCapOf(view, shownCap);
+	const { offset, limit } = viewWindow(view, shownCap, inView);
 	const query = React.useMemo(() => {
 		if (shown == null) {
 			return null;
@@ -87,6 +83,44 @@ export function useViewRows(
 		showRows,
 		loadMore: () => setCap({ key: capKey, rows: (rowCap ?? listed) + step })
 	};
+}
+
+/**
+ * The rows a view in `view`'s layout fetches while it shows `cap` rows until "Load more", `null` for all of them, and
+ * those around `inView` are in view, see `useViewRows`
+ */
+export function viewWindow(
+	view: Pick<TView, 'type' | 'otherType'>,
+	cap: number | null | undefined,
+	inView: TRowWindow
+): TRowWindow {
+	const { rows } = layoutOf(view);
+	if (rows === 'groups') {
+		return { offset: 0, limit: 0 };
+	}
+	const rowCap = rowCapOf(view, cap);
+	const fetched =
+		rowCap != null && (rows === 'pages' || inView.offset >= rowCap)
+			? { offset: 0, limit: rowCap }
+			: inView;
+	const limit = rowCap == null ? fetched.limit : Math.min(fetched.limit, rowCap - fetched.offset);
+	return { offset: fetched.offset, limit };
+}
+
+/** The rows a view fetches as it first shows, before any is in view, see `viewWindow` */
+export function firstWindow(
+	view: Pick<TView, 'type' | 'otherType'>,
+	cap: number | null | undefined
+): TRowWindow {
+	return viewWindow(view, cap, rowWindow(null, 0, 0));
+}
+
+// The rows a view shows until "Load more": `cap`, else every row, or `PAGE_SIZE` in a layout fetched by pages
+function rowCapOf(
+	view: Pick<TView, 'type' | 'otherType'>,
+	cap: number | null | undefined
+): number | null {
+	return cap ?? (layoutOf(view).rows === 'pages' ? PAGE_SIZE : null);
 }
 
 /** Whether `page` lists only rows `before` did, at the paths they have now, and counts no more */

@@ -1,4 +1,5 @@
 import { mergeProps } from '@base-ui/react/merge-props';
+import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
 import { useRender } from '@base-ui/react/use-render';
 import {
 	EmojiPicker as Picker,
@@ -20,7 +21,7 @@ import {
 	VolleyballIcon,
 	type TIcon
 } from '../display/icons';
-import { OVERLAY_LABEL } from '../internal';
+import { OVERLAY_LABEL, ToolbarRoot } from '../internal';
 import { Tab, TabTrack } from '../layout/Tabs';
 import { cn } from '../lib/cn';
 import { focusOnMount, wholeRowsHeight } from '../lib/popup-scroll';
@@ -37,15 +38,15 @@ import { Button, IconButton } from './Button';
 import { inputVariants } from './Input';
 
 /**
- * Notion's emoji picker, one header wherever it opens: a row of tabs, Emoji, and Upload with `upload`, with Remove at
- * its end when there is an icon to remove; then a filter field, the skin tone and a random pick, the emoji picked last
+ * Notion's emoji picker, one header wherever it opens: a row of tabs, Emoji, and Upload with `upload`, Base UI's tabs
+ * on the library's track, one Tab stop whose arrows choose a tab, with Remove at its end when there is an icon to remove; then a filter field, the skin tone and a random pick, the emoji picked last
  * on this device, and the emoji by category, with Notion's bar of categories at the foot, which jumps to one and marks
  * the one in view. The emoji data ships with the app, so it works offline.
  */
 export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 	const { onPick: onPickProp, onRemove, upload, className } = props;
 	const { labels } = useLibrary();
-	const [tab, setTab] = React.useState<'emoji' | 'upload'>('emoji');
+	const [tab, setTab] = React.useState<TTab>('emoji');
 	const [query, setQuery] = React.useState('');
 	const [recentStored, setRecent] = useStoredState(RECENT_EMOJI);
 	const recent = recentStored.slice(0, COLUMNS);
@@ -134,35 +135,42 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 	);
 	const tabs = upload == null ? TABS.slice(0, 1) : TABS;
 	return (
-		<div
+		<TabsPrimitive.Root
+			value={tab}
+			onValueChange={(value: TTab) => setTab(value)}
 			className={cn('flex h-(--h-picker) w-(--w-picker) flex-col', className)}
 			style={slack > 0 ? { height: `calc(var(--h-picker) - ${String(slack)}px)` } : undefined}
 		>
 			<div className="border-separator flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5">
-				<TabTrack role="tablist">
+				{/* A tab is chosen as the arrows reach it, as a Mac's tabs are */}
+				<TabsPrimitive.List activateOnFocus render={<TabTrack />}>
 					{tabs.map((value) => (
-						<Tab
-							key={value}
-							role="tab"
-							isCurrent={tab === value}
-							aria-selected={tab === value}
-							onClick={() => setTab(value)}
-						>
+						<TabsPrimitive.Tab key={value} value={value} render={<Tab isCurrent={tab === value} />}>
 							{value === 'emoji' ? labels.emoji.emojiTab : labels.emoji.uploadTab}
-						</Tab>
+						</TabsPrimitive.Tab>
 					))}
-				</TabTrack>
+				</TabsPrimitive.List>
 				<span className="flex-1" />
 				{remove}
 			</div>
-			{tab === 'emoji' ? (
-				picker
-			) : (
-				<div role="tabpanel" className="flex min-h-0 flex-1 flex-col p-3">
+			{/* A panel is no Tab stop of its own, as what it holds is: the filter field, or Upload's button */}
+			<TabsPrimitive.Panel
+				value="emoji"
+				tabIndex={-1}
+				className="flex min-h-0 flex-1 flex-col outline-none"
+			>
+				{picker}
+			</TabsPrimitive.Panel>
+			{upload != null ? (
+				<TabsPrimitive.Panel
+					value="upload"
+					tabIndex={-1}
+					className="flex min-h-0 flex-1 flex-col p-3 outline-none"
+				>
 					{upload}
-				</div>
-			)}
-		</div>
+				</TabsPrimitive.Panel>
+			) : null}
+		</TabsPrimitive.Root>
 	);
 };
 
@@ -198,6 +206,7 @@ export interface TEmojiPickerProps {
 }
 
 const TABS = ['emoji', 'upload'] as const;
+type TTab = (typeof TABS)[number];
 
 const COLUMNS = 10;
 
@@ -299,14 +308,13 @@ const CATEGORIES: readonly { id: string; icon: TIcon; groups: readonly number[] 
 
 /**
  * Notion's bar of categories under the list: a click jumps the list to a category, and the category at the list's
- * top is marked as it scrolls. A toolbar, so Tab stops once on the marked one and ← and → move between them. Recent
- * has no button, since Kioku's recent emoji stay in view above the list.
+ * top is marked as it scrolls. A toolbar, `ToolbarRoot`, so Tab stops once on it, on the marked one as the picker opens,
+ * and ← and → move between them. Recent has no button, since Kioku's recent emoji stay in view above the list.
  */
 const CategoryBar: React.FC<{ viewportRef: React.RefObject<HTMLDivElement | null> }> = (props) => {
 	const { viewportRef } = props;
 	const { labels } = useLibrary();
 	const [current, setCurrent] = React.useState(0);
-	const buttonsRef = React.useRef<(HTMLButtonElement | null)[]>([]);
 
 	// The category whose part of the list holds the viewport's top line
 	React.useEffect(() => {
@@ -346,31 +354,15 @@ const CategoryBar: React.FC<{ viewportRef: React.RefObject<HTMLDivElement | null
 		setCurrent(index);
 	};
 
-	const onKeyDown = (event: React.KeyboardEvent): void => {
-		const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-		const focused = buttonsRef.current.findIndex((button) => button === document.activeElement);
-		if (step === 0 || focused < 0) {
-			return;
-		}
-		event.preventDefault();
-		buttonsRef.current[(focused + step + CATEGORIES.length) % CATEGORIES.length]?.focus();
-	};
-
 	return (
-		<div
-			role="toolbar"
+		<ToolbarRoot
 			aria-label={labels.emoji.categories}
-			onKeyDown={onKeyDown}
 			className="border-separator flex shrink-0 items-center justify-between border-t-[0.5px] px-1.5 py-1"
 		>
 			{CATEGORIES.map((category, index) => (
 				<IconButton
 					key={category.id}
-					ref={(button) => {
-						buttonsRef.current[index] = button;
-					}}
 					label={labels.emoji.groups[index] ?? category.id}
-					tabIndex={index === current ? 0 : -1}
 					aria-current={index === current ? 'true' : undefined}
 					isCurrent={index === current}
 					onClick={() => jump(index)}
@@ -378,7 +370,7 @@ const CategoryBar: React.FC<{ viewportRef: React.RefObject<HTMLDivElement | null
 					<category.icon />
 				</IconButton>
 			))}
-		</div>
+		</ToolbarRoot>
 	);
 };
 

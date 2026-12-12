@@ -472,7 +472,7 @@ const Layout: React.FC = () => (
 		<Section
 			title="Toolbar"
 			doc="The one bar of tools: over selected text, in a block's corner, beside a change or floating at a page's foot, its place the only difference; 28 high, the regular control's 24px plates inset 2px, where the window's bars take the large one"
-			props="variant: default, block, bare"
+			props="variant: default, block, card, bare"
 		>
 			<Row
 				label="Over selected text"
@@ -485,6 +485,24 @@ const Layout: React.FC = () => (
 						<BoldIcon />
 					</ToolbarButton>
 					<ToolbarButton label="Italic" shortcut="⌘I">
+						<ItalicIcon />
+					</ToolbarButton>
+					<ToolbarButton label="Underline" shortcut="⌘U">
+						<UnderlineIcon />
+					</ToolbarButton>
+				</Toolbar>
+			</Row>
+			<Row
+				label="Keys"
+				rule="One Tab stop: ← and → move among its buttons, round from the last to the first, past the hairlines; a disabled one stays in reach, dimmed, as a toolbar's items are"
+			>
+				<Toolbar aria-label="Format text, one disabled">
+					<ToolbarMenuButton>Text</ToolbarMenuButton>
+					<ToolbarSeparator />
+					<ToolbarButton label="Bold" shortcut="⌘B">
+						<BoldIcon />
+					</ToolbarButton>
+					<ToolbarButton label="Italic" shortcut="⌘I" isDisabled>
 						<ItalicIcon />
 					</ToolbarButton>
 					<ToolbarButton label="Underline" shortcut="⌘U">

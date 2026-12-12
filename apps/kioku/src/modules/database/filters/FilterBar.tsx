@@ -318,7 +318,8 @@ export const PropertyPicker: React.FC<{
 
 /**
  * The pills of the shown view, Notion's: its sorts, the advanced filter and a pill per filter, each one control that
- * opens its editor, then "+ Filter". Filters that filter come first, like Notion's.
+ * opens its editor, then "+ Filter". Filters that filter come first, like Notion's. A group rather than a toolbar: its
+ * pills wrap onto lines as words do, where ← and → would read as moving along a line, so Tab reaches each.
  */
 export const ChipRow: React.FC<TChipRowProps> = (props) => {
 	const { views, properties, chips } = props;
@@ -337,7 +338,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 
 	return (
 		<div
-			role="toolbar"
+			role="group"
 			aria-label="Filters and sorts"
 			className="flex flex-wrap items-center gap-1.5 py-1.5"
 		>

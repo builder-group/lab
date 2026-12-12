@@ -78,6 +78,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		handleRef,
 		onReady,
 		onOpenLink,
+		onReadLinkAhead,
 		onLeaveTop,
 		watchLinkIcon,
 		imageUrl,
@@ -121,6 +122,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	// Read as the blocks ask, so a capability the page makes again holds for the host made once
 	const handleReferences = useEventCallback(() => references);
 	const handleOpenLink = useEventCallback(onOpenLink);
+	const handleReadLinkAhead = useEventCallback((value: string) => onReadLinkAhead?.(value));
 	const handleLeaveTop = useEventCallback(() => onLeaveTop?.() ?? false);
 	const handleWatchLinkIcon = useEventCallback(watchLinkIcon);
 	const handleImageUrl = useEventCallback((src: string) => imageUrl?.(src) ?? src);
@@ -167,6 +169,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const [host] = React.useState<TBlockHost>(() => ({
 		links: {
 			openPage: (value, press) => handleOpenLink(value, press),
+			readPageAhead: (value) => handleReadLinkAhead(value),
 			openUrl: (url) => openLink('url', url),
 			watchIcon: (value, onIcon) => handleWatchLinkIcon(value, onIcon)
 		},
@@ -439,6 +442,8 @@ export interface TKernelEditorProps {
 	readText?: () => Promise<string | null>;
 	/** A `[[link]]` was clicked, with the link as written */
 	onOpenLink: (value: string, press?: TLinkPress) => void;
+	/** Reads the page a link names as the button goes down on it, see `TLinksCapability.readPageAhead` */
+	onReadLinkAhead?: (value: string) => void;
 	/**
 	 * ↑ or ← from the page's first line, or Backspace at its start: the title takes the caret, answering `false` when
 	 * the page has no title that can

@@ -73,11 +73,7 @@ function viewsState(
 	select: (name: string) => void
 ): TViewsState {
 	const { views } = listed;
-	const activeIndex = Math.max(
-		0,
-		views.findIndex((v) => v.name === shown)
-	);
-	const view = views[activeIndex] ?? DEFAULT_VIEW;
+	const { index: activeIndex, view } = viewNamed(views, shown);
 	return {
 		views,
 		view,
@@ -109,6 +105,18 @@ function viewsState(
 			}
 		}
 	};
+}
+
+/** The view of `views` named `name`, else the first, and where it is among them */
+export function viewNamed(
+	views: readonly TView[],
+	name: string | null
+): { index: number; view: TView } {
+	const index = Math.max(
+		0,
+		views.findIndex((v) => v.name === name)
+	);
+	return { index, view: views[index] ?? DEFAULT_VIEW };
 }
 
 /**

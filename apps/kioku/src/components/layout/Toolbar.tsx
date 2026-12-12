@@ -1,6 +1,8 @@
+import { Separator as SeparatorPrimitive } from '@base-ui/react/separator';
 import React from 'react';
 import { ChevronDownIcon } from '../display/icons';
 import { Button, IconButton, type TButtonProps, type TIconButtonProps } from '../input/Button';
+import { ToolbarRoot } from '../internal';
 import { cn } from '../lib';
 import { PopupSurface, type TPopupSurfaceProps } from '../overlay/PopupSurface';
 
@@ -19,33 +21,42 @@ import { PopupSurface, type TPopupSurfaceProps } from '../overlay/PopupSurface';
  * they recede beside what they float over. On a card or a row of content, `variant="card"`, a block's bar is a control
  * high, so it fits a line of either. `variant="bare"` draws a block's tools without the plate, in the
  * page's margin or on a row of their own, as a file row's, where nothing sits under them.
+ *
+ * Its keys are Base UI's toolbar's, `ToolbarRoot`: one Tab stop, ← and → among its buttons, every `Button` and
+ * `IconButton` inside one of them with no prop, a popup's trigger too; a disabled one stays focusable, as a toolbar's do.
  */
 export const Toolbar: React.FC<TToolbarProps> = (props) => {
-	const { variant = 'default', className, ...rest } = props;
-	if (variant === 'bare') {
-		const {
-			placement: _placement,
-			layer: _layer,
-			origin: _origin,
-			isKeepingFocus: _keeping,
-			...bare
-		} = rest;
-		return (
-			<div
-				role="toolbar"
-				data-slot="toolbar"
-				data-variant="bare"
-				className={cn(BLOCK_TOOLBAR_GROUP, className)}
-				{...bare}
-			/>
-		);
-	}
+	const {
+		variant = 'default',
+		placement,
+		layer,
+		origin,
+		isKeepingFocus,
+		className,
+		...rest
+	} = props;
+	const isBare = variant === 'bare';
 	return (
-		<PopupSurface
-			role="toolbar"
+		<ToolbarRoot
 			data-slot="toolbar"
 			data-variant={variant}
-			className={cn('shadow-toolbar', SURFACE_GROUPS[variant], className)}
+			className={cn(
+				isBare ? BLOCK_TOOLBAR_GROUP : ['shadow-toolbar', SURFACE_GROUPS[variant]],
+				className
+			)}
+			render={
+				isBare
+					? undefined
+					: (rootProps) => (
+							<PopupSurface
+								{...rootProps}
+								placement={placement}
+								layer={layer}
+								origin={origin}
+								isKeepingFocus={isKeepingFocus}
+							/>
+						)
+			}
 			{...rest}
 		/>
 	);
@@ -128,7 +139,11 @@ export type TToolbarMenuButtonProps = Omit<TButtonProps, 'size'> & {
 // The axis, which Settings › Components shows each of
 export const TOOLBAR_MENU_BUTTON_SIZES = ['regular', 'large'] as const;
 
-/** A hairline between a toolbar's groups */
+/** A hairline between a toolbar's groups, which the arrows pass over */
 export const ToolbarSeparator: React.FC = () => (
-	<span aria-hidden data-slot="toolbar-separator" className="bg-separator mx-1 h-4 w-px shrink-0" />
+	<SeparatorPrimitive
+		orientation="vertical"
+		data-slot="toolbar-separator"
+		className="bg-separator mx-1 h-4 w-px shrink-0"
+	/>
 );

@@ -33,6 +33,26 @@ test.describe('pages', () => {
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
 	});
 
+	test('should show a page a link in a page opens at once, read as the button went down on the link', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('trips.md', '---\ntitle: Trips\n---\nWhere we went.\n');
+		await workspace.write('plans.md', '---\ntitle: Plans\n---\nSee [[Trips]] first.\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Plans' }).click();
+		const link = editor(page).locator('a[data-type="wikilink"]', { hasText: 'Trips' });
+		await link.hover();
+		await page.mouse.down();
+		await settled(page, 0);
+		const release = await holdCalls(page, 'read_page');
+		await page.mouse.up();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Trips');
+		await expect(editor(page)).toContainText('Where we went.');
+		release();
+	});
+
 	test('should show a page at once when opened again or pressed in the sidebar, and read it again behind', async ({
 		page,
 		workspace
@@ -545,7 +565,7 @@ test.describe('pages', () => {
 			.evaluate((viewport) => (viewport.scrollTop = viewport.scrollHeight));
 		await expect(category('Flags')).toHaveAttribute('aria-current', 'true');
 
-		// From the keyboard: Tab stops on the marked one, the arrows move along the bar and Enter jumps
+		// From the keyboard: the bar is one Tab stop, the arrows move along it and Enter jumps
 		await category('Flags').focus();
 		await page.keyboard.press('ArrowLeft');
 		await expect(category('Symbols')).toBeFocused();
@@ -713,7 +733,26 @@ test.describe('pages', () => {
 			page.getByRole('textbox', { name: 'Page title' }),
 			page.getByRole('button', { name: 'Add icon' })
 		);
-		await page.getByRole('tab', { name: 'Upload' }).click();
+		// The tabs are one Tab stop whose arrows choose a tab, each naming the panel it shows
+		const emojiTab = page.getByRole('tab', { name: 'Emoji' });
+		const uploadTab = page.getByRole('tab', { name: 'Upload' });
+		await expect(emojiTab).toHaveAttribute('aria-selected', 'true');
+		await expect(uploadTab).toHaveAttribute('tabindex', '-1');
+		await emojiTab.focus();
+		await page.keyboard.press('ArrowRight');
+		await expect(uploadTab).toBeFocused();
+		await expect(uploadTab).toHaveAttribute('aria-selected', 'true');
+		const panel = page.getByRole('tabpanel', { name: 'Upload' });
+		await expect(panel.getByRole('button', { name: 'Upload an image' })).toBeVisible();
+		await expect(uploadTab).toHaveAttribute(
+			'aria-controls',
+			(await panel.getAttribute('id')) ?? ''
+		);
+		await page.keyboard.press('ArrowLeft');
+		await expect(emojiTab).toHaveAttribute('aria-selected', 'true');
+		await expect(page.getByRole('searchbox', { name: 'Filter emoji' })).toBeVisible();
+
+		await uploadTab.click();
 		await expect(page.getByRole('button', { name: 'Upload an image' })).toBeVisible();
 		await page
 			.getByLabel('Upload icon')
