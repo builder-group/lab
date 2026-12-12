@@ -1,4 +1,5 @@
 import { mergeProps } from '@base-ui/react/merge-props';
+import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
 import { useRender } from '@base-ui/react/use-render';
 import {
 	EmojiPicker as Picker,
@@ -37,15 +38,15 @@ import { Button, IconButton } from './Button';
 import { inputVariants } from './Input';
 
 /**
- * Notion's emoji picker, one header wherever it opens: a row of tabs, Emoji, and Upload with `upload`, with Remove at
- * its end when there is an icon to remove; then a filter field, the skin tone and a random pick, the emoji picked last
+ * Notion's emoji picker, one header wherever it opens: a row of tabs, Emoji, and Upload with `upload`, Base UI's tabs
+ * on the library's track, one Tab stop whose arrows choose a tab, with Remove at its end when there is an icon to remove; then a filter field, the skin tone and a random pick, the emoji picked last
  * on this device, and the emoji by category, with Notion's bar of categories at the foot, which jumps to one and marks
  * the one in view. The emoji data ships with the app, so it works offline.
  */
 export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 	const { onPick: onPickProp, onRemove, upload, className } = props;
 	const { labels } = useLibrary();
-	const [tab, setTab] = React.useState<'emoji' | 'upload'>('emoji');
+	const [tab, setTab] = React.useState<TTab>('emoji');
 	const [query, setQuery] = React.useState('');
 	const [recentStored, setRecent] = useStoredState(RECENT_EMOJI);
 	const recent = recentStored.slice(0, COLUMNS);
@@ -134,35 +135,42 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 	);
 	const tabs = upload == null ? TABS.slice(0, 1) : TABS;
 	return (
-		<div
+		<TabsPrimitive.Root
+			value={tab}
+			onValueChange={(value: TTab) => setTab(value)}
 			className={cn('flex h-(--h-picker) w-(--w-picker) flex-col', className)}
 			style={slack > 0 ? { height: `calc(var(--h-picker) - ${String(slack)}px)` } : undefined}
 		>
 			<div className="border-separator flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5">
-				<TabTrack role="tablist">
+				{/* A tab is chosen as the arrows reach it, as a Mac's tabs are */}
+				<TabsPrimitive.List activateOnFocus render={<TabTrack />}>
 					{tabs.map((value) => (
-						<Tab
-							key={value}
-							role="tab"
-							isCurrent={tab === value}
-							aria-selected={tab === value}
-							onClick={() => setTab(value)}
-						>
+						<TabsPrimitive.Tab key={value} value={value} render={<Tab isCurrent={tab === value} />}>
 							{value === 'emoji' ? labels.emoji.emojiTab : labels.emoji.uploadTab}
-						</Tab>
+						</TabsPrimitive.Tab>
 					))}
-				</TabTrack>
+				</TabsPrimitive.List>
 				<span className="flex-1" />
 				{remove}
 			</div>
-			{tab === 'emoji' ? (
-				picker
-			) : (
-				<div role="tabpanel" className="flex min-h-0 flex-1 flex-col p-3">
+			{/* A panel is no Tab stop of its own, as what it holds is: the filter field, or Upload's button */}
+			<TabsPrimitive.Panel
+				value="emoji"
+				tabIndex={-1}
+				className="flex min-h-0 flex-1 flex-col outline-none"
+			>
+				{picker}
+			</TabsPrimitive.Panel>
+			{upload != null ? (
+				<TabsPrimitive.Panel
+					value="upload"
+					tabIndex={-1}
+					className="flex min-h-0 flex-1 flex-col p-3 outline-none"
+				>
 					{upload}
-				</div>
-			)}
-		</div>
+				</TabsPrimitive.Panel>
+			) : null}
+		</TabsPrimitive.Root>
 	);
 };
 
@@ -198,6 +206,7 @@ export interface TEmojiPickerProps {
 }
 
 const TABS = ['emoji', 'upload'] as const;
+type TTab = (typeof TABS)[number];
 
 const COLUMNS = 10;
 

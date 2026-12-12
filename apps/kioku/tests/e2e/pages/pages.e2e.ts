@@ -713,7 +713,26 @@ test.describe('pages', () => {
 			page.getByRole('textbox', { name: 'Page title' }),
 			page.getByRole('button', { name: 'Add icon' })
 		);
-		await page.getByRole('tab', { name: 'Upload' }).click();
+		// The tabs are one Tab stop whose arrows choose a tab, each naming the panel it shows
+		const emojiTab = page.getByRole('tab', { name: 'Emoji' });
+		const uploadTab = page.getByRole('tab', { name: 'Upload' });
+		await expect(emojiTab).toHaveAttribute('aria-selected', 'true');
+		await expect(uploadTab).toHaveAttribute('tabindex', '-1');
+		await emojiTab.focus();
+		await page.keyboard.press('ArrowRight');
+		await expect(uploadTab).toBeFocused();
+		await expect(uploadTab).toHaveAttribute('aria-selected', 'true');
+		const panel = page.getByRole('tabpanel', { name: 'Upload' });
+		await expect(panel.getByRole('button', { name: 'Upload an image' })).toBeVisible();
+		await expect(uploadTab).toHaveAttribute(
+			'aria-controls',
+			(await panel.getAttribute('id')) ?? ''
+		);
+		await page.keyboard.press('ArrowLeft');
+		await expect(emojiTab).toHaveAttribute('aria-selected', 'true');
+		await expect(page.getByRole('searchbox', { name: 'Filter emoji' })).toBeVisible();
+
+		await uploadTab.click();
 		await expect(page.getByRole('button', { name: 'Upload an image' })).toBeVisible();
 		await page
 			.getByLabel('Upload icon')
