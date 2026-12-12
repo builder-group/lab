@@ -22,47 +22,70 @@ import { viewOf } from './block-view';
  *   that holds no blocks yet its spec's hint, which a click fills with a first block. See `TBlockDefinition`.
  * - A text line holding only a page link is Notion's link to page, a row that highlights and opens as a whole.
  * - A numbered list counts from its first item's number.
- * - A block with a preview of its source, such as math, shows the source while the caret is in it.
+ * - A block with a preview of its source, such as math, shows the source while the caret is in it, once the caret
+ *   was placed: a page just opened has its caret at its start, which isn't the person's, so a math or app block first on
+ *   the page shows its preview.
  * - A block whose view `marksCaret`, such as a synced block, says when the caret is in it.
  *
  * The decorations that follow from the document are kept in the plugin's state and made again only for the
  * top-level blocks a change touched, and the one after each, whose numbering may follow; on a long page, making
  * them all on every key was most of a keystroke's time. Those that follow the caret are added on each update.
  */
-export function decorationsPlugin(registry: BlockRegistry): Plugin<DecorationSet> {
-	const key = new PluginKey<DecorationSet>('kioku-kernel-decorations');
-	return new Plugin<DecorationSet>({
+export function decorationsPlugin(registry: BlockRegistry): Plugin<TDecorationsState> {
+	const key = new PluginKey<TDecorationsState>('kioku-kernel-decorations');
+	return new Plugin<TDecorationsState>({
 		key,
 		state: {
-			init: (_config, state) =>
-				DecorationSet.create(state.doc, documentDecorations(state, registry, null)),
-			apply: (tr, set, before, state) => {
-				if (!isSameOpen(tr, before, state)) {
-					return DecorationSet.create(state.doc, documentDecorations(state, registry, null));
-				}
-				if (!tr.docChanged) {
-					return set;
-				}
-				const ranges = touchedBlocks(tr);
-				if (!ranges.length) {
-					return set;
-				}
-				let next = set.map(tr.mapping, tr.doc);
-				for (const [from, to] of ranges) {
-					// Inside the blocks, so the node decorations of the blocks around them stay
-					next = next.remove(next.find(from + 1, Math.max(from + 1, to - 1)));
-				}
-				return next.add(tr.doc, documentDecorations(state, registry, ranges));
+			init: (_config, state) => ({
+				set: DecorationSet.create(state.doc, documentDecorations(state, registry, null)),
+				isCaretPlaced: false
+			}),
+			apply: (tr, current, before, state) => {
+				const isCaretPlaced = current.isCaretPlaced || tr.selectionSet;
+				return { set: nextDecorations(tr, current.set, before, state, registry), isCaretPlaced };
 			}
 		},
 		props: {
 			decorations: (state) => {
-				const set = key.getState(state);
-				const caret = caretDecorations(state, registry);
-				return caret.length > 0 ? set?.add(state.doc, caret) : set;
+				const current = key.getState(state);
+				const caret = caretDecorations(state, registry, current?.isCaretPlaced === true);
+				return caret.length > 0 ? current?.set.add(state.doc, caret) : current?.set;
 			}
 		}
 	});
+}
+
+interface TDecorationsState {
+	/** The decorations that follow from the document */
+	set: DecorationSet;
+	/** Whether a step placed the caret since the page opened, by a click, a key or a jump to a spot */
+	isCaretPlaced: boolean;
+}
+
+/** `set` after `tr`, made again only for the top-level blocks it touched */
+function nextDecorations(
+	tr: Transaction,
+	set: DecorationSet,
+	before: EditorState,
+	state: EditorState,
+	registry: BlockRegistry
+): DecorationSet {
+	if (!isSameOpen(tr, before, state)) {
+		return DecorationSet.create(state.doc, documentDecorations(state, registry, null));
+	}
+	if (!tr.docChanged) {
+		return set;
+	}
+	const ranges = touchedBlocks(tr);
+	if (!ranges.length) {
+		return set;
+	}
+	let next = set.map(tr.mapping, tr.doc);
+	for (const [from, to] of ranges) {
+		// Inside the blocks, so the node decorations of the blocks around them stay
+		next = next.remove(next.find(from + 1, Math.max(from + 1, to - 1)));
+	}
+	return next.add(tr.doc, documentDecorations(state, registry, ranges));
 }
 
 /**
@@ -155,11 +178,15 @@ function isNumbered(spec: TBlockDefinition | null): boolean {
  * A text line's placeholder where the caret is, the source of a block with a preview while the caret is in it, and
  * the blocks holding the caret whose view marks it
  */
-function caretDecorations(state: EditorState, registry: BlockRegistry): Decoration[] {
+function caretDecorations(
+	state: EditorState,
+	registry: BlockRegistry,
+	isCaretPlaced: boolean
+): Decoration[] {
 	const items: Decoration[] = [];
 	const { selection } = state;
 	const head = selection.$head;
-	const editing = editingBlock(head);
+	const editing = isCaretPlaced ? editingBlock(head) : null;
 	if (editing != null) {
 		const node = state.doc.nodeAt(editing);
 		const spec = node != null ? registry.get(blockAttrs(node).kind) : null;

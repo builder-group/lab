@@ -287,6 +287,22 @@ test.describe('equation popover', () => {
 		await expect.poll(() => workspace.read('Content.md')).toBe(original.replace('x^2', 'x^2\n+ 1'));
 	});
 
+	test('should show an equation first on a page as rendered when the page opens or takes the focus, its TeX closed', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Content', '$$\nx^2\n$$\n\nAfter\n');
+		const equation = block(page, 'math');
+		const source = equation.locator('pre.kioku-source-code');
+		await expect(equation.locator('.katex-display')).toBeVisible();
+		await expect(source).toBeHidden();
+
+		// The page taking the focus, such as on coming back from another mode, isn't the person placing the caret
+		await editor(page).focus();
+		await expect(editor(page)).toBeFocused();
+		await expect(source).toBeHidden();
+	});
+
 	test('should show an empty equation as the bar that opens its popover', async ({
 		page,
 		workspace
