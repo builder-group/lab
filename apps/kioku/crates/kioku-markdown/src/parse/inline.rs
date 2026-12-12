@@ -476,19 +476,8 @@ pub(crate) fn cell_breaks(nodes: Vec<Inline>) -> Vec<Inline> {
                 node.kind = InlineKind::LineBreak;
                 return node;
             }
-            match &mut node.kind {
-                InlineKind::Emph { children }
-                | InlineKind::Strong { children }
-                | InlineKind::Strike { children }
-                | InlineKind::Underline { children }
-                | InlineKind::Highlight { children }
-                | InlineKind::Span { children, .. }
-                | InlineKind::Link { children, .. }
-                | InlineKind::Image { children, .. }
-                | InlineKind::WikiLink { children, .. } => {
-                    *children = cell_breaks(std::mem::take(children));
-                }
-                _ => {}
+            if let Some(children) = node.children_mut() {
+                *children = cell_breaks(std::mem::take(children));
             }
             node
         })
@@ -504,18 +493,7 @@ fn is_break_tag(html: &str) -> bool {
 fn nesting(nodes: &[Inline]) -> usize {
     nodes
         .iter()
-        .map(|node| match &node.kind {
-            InlineKind::Emph { children }
-            | InlineKind::Strong { children }
-            | InlineKind::Strike { children }
-            | InlineKind::Underline { children }
-            | InlineKind::Highlight { children }
-            | InlineKind::Span { children, .. }
-            | InlineKind::Link { children, .. }
-            | InlineKind::Image { children, .. }
-            | InlineKind::WikiLink { children, .. } => 1 + nesting(children),
-            _ => 1,
-        })
+        .map(|node| 1 + nesting(node.children()))
         .max()
         .unwrap_or(0)
 }
@@ -568,20 +546,11 @@ fn parse_line(source: &str, depth: usize) -> Option<Vec<Inline>> {
 fn shift(nodes: &mut [Inline], f: &dyn Fn(usize) -> usize) {
     for node in nodes {
         node.span = Span::new(f(node.span.start), f(node.span.end));
-        match &mut node.kind {
-            InlineKind::Span { attrs, children } => {
-                attrs.span = Span::new(f(attrs.span.start), f(attrs.span.end));
-                shift(children, f);
-            }
-            InlineKind::Emph { children }
-            | InlineKind::Strong { children }
-            | InlineKind::Strike { children }
-            | InlineKind::Underline { children }
-            | InlineKind::Highlight { children }
-            | InlineKind::Link { children, .. }
-            | InlineKind::Image { children, .. }
-            | InlineKind::WikiLink { children, .. } => shift(children, f),
-            _ => {}
+        if let InlineKind::Span { attrs, .. } = &mut node.kind {
+            attrs.span = Span::new(f(attrs.span.start), f(attrs.span.end));
+        }
+        if let Some(children) = node.children_mut() {
+            shift(children, f);
         }
     }
 }

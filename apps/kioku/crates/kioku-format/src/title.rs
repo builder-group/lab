@@ -158,17 +158,18 @@ pub fn parts(written: &str) -> Vec<Inline> {
             InlineKind::Text { .. }
             | InlineKind::Date { .. }
             | InlineKind::WikiLink { embed: false, .. } => node,
-            _ => Inline {
-                span: node.span,
-                kind: InlineKind::Text {
+            _ => Inline::new(
+                node.span,
+                InlineKind::Text {
                     text: node.span.of(written).to_string(),
                 },
-            },
+            ),
         };
         if let (
             Some(Inline {
                 span,
                 kind: InlineKind::Text { text },
+                ..
             }),
             InlineKind::Text { text: more },
         ) = (out.last_mut(), &node.kind)

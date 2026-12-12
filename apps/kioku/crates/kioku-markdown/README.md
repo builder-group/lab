@@ -80,6 +80,8 @@ assert_eq!(output.text, "# Plans\n\n- [ ] Pack for [[Lisbon]] @2026-12-02\n\nBoo
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
+The parsed tree is `#[non_exhaustive]`, so a later version can add a kind or a field without breaking a caller: match with a `_` arm and `..`, walk blocks with `walk` and `Block::children`, and inline nodes with `Inline::children`. The edit tree is open to build, since a caller makes one.
+
 ## Install
 
 The crate lives in Kioku's repository. It can't go on crates.io while it needs a fork of comrak ([how it reads a page](#how-it-reads-a-page)), so depend on it by path:

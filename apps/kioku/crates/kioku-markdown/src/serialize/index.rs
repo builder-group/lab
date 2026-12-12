@@ -244,18 +244,7 @@ impl<'d> Index<'d> {
                 .or_insert(InlineInfo { node, line_start });
             line_start =
                 lines && matches!(node.kind, InlineKind::SoftBreak | InlineKind::LineBreak);
-            match &node.kind {
-                InlineKind::Emph { children }
-                | InlineKind::Strong { children }
-                | InlineKind::Strike { children }
-                | InlineKind::Underline { children }
-                | InlineKind::Highlight { children }
-                | InlineKind::Link { children, .. }
-                | InlineKind::Image { children, .. }
-                | InlineKind::WikiLink { children, .. }
-                | InlineKind::Span { children, .. } => self.add_inline_list(children, lines, false),
-                _ => {}
-            }
+            self.add_inline_list(node.children(), lines, false);
         }
     }
 

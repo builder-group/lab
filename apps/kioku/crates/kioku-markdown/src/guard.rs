@@ -332,20 +332,11 @@ fn strip_tail(attrs: &mut Option<crate::ast::Attrs>, anchor: &mut Option<crate::
 fn strip_inlines(nodes: &mut [Inline]) {
     for node in nodes {
         node.span = Span::default();
-        match &mut node.kind {
-            InlineKind::Span { attrs, children } => {
-                attrs.span = Span::default();
-                strip_inlines(children);
-            }
-            InlineKind::Emph { children }
-            | InlineKind::Strong { children }
-            | InlineKind::Strike { children }
-            | InlineKind::Underline { children }
-            | InlineKind::Highlight { children }
-            | InlineKind::Link { children, .. }
-            | InlineKind::Image { children, .. }
-            | InlineKind::WikiLink { children, .. } => strip_inlines(children),
-            _ => {}
+        if let InlineKind::Span { attrs, .. } = &mut node.kind {
+            attrs.span = Span::default();
+        }
+        if let Some(children) = node.children_mut() {
+            strip_inlines(children);
         }
     }
 }
