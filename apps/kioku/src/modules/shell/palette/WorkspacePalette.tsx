@@ -325,6 +325,8 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 			groups={groups}
 			isSearching={isSearching}
 			onRun={run}
+			// The highlighted page is read ahead, so ↵ opens it at once
+			onHighlight={(item) => item.path != null && workspace.readAhead(item.path)}
 			renderPreview={(item, typed) =>
 				item.path != null ? (
 					<PagePreviewPane
