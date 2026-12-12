@@ -4,6 +4,7 @@ import {
 	Badge,
 	Button,
 	Dialog,
+	DialogBody,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
@@ -105,7 +106,7 @@ const PackageShown: React.FC<{ read: AppPackage }> = (props) => {
 				<div className="flex items-start gap-3">
 					<AppMark app={shown} size="xl" />
 					<div className="flex min-w-0 flex-col gap-1">
-						<DialogTitle>
+						<DialogTitle className="self-start">
 							{update != null ? `Update ${manifest.name}?` : `Add ${manifest.name}?`}
 						</DialogTitle>
 						<p className="text-muted text-xs">{meta}</p>
@@ -113,48 +114,53 @@ const PackageShown: React.FC<{ read: AppPackage }> = (props) => {
 					</div>
 				</div>
 			</DialogHeader>
-			{adds.length > 0 ? (
-				<section className="flex flex-col gap-1.5">
-					<h3 className="text-muted text-xs font-semibold">Adds</h3>
-					<ul className="flex flex-col gap-1 text-sm">
-						{adds.map((part) => (
-							<li key={part.key} className="flex items-center gap-2">
-								<span className="text-base-content">{part.label}</span>
-								<span className="text-muted">{part.kind}</span>
-								{newParts.has(part.key) ? (
-									<Badge variant="tint" color="warning">
-										New
-									</Badge>
-								) : null}
-							</li>
-						))}
-					</ul>
-				</section>
-			) : null}
-			<section className="flex flex-col gap-1.5">
-				<h3 className="text-muted text-xs font-semibold">Can</h3>
-				{lines.length === 0 ? (
-					<p className="text-sm">Nothing beyond its own blocks.</p>
-				) : (
-					<ul className="flex flex-col gap-2 text-sm">
-						{lines.map((line) => (
-							<li key={`${line.kind}:${line.keys.join(',')}`} data-permission={line.kind}>
-								<span className="text-base-content flex items-center gap-2">
-									{line.text} {line.subject}
-									{line.keys.some((key) => fresh.has(key)) ? (
+			<DialogBody
+				// size: an app of many permissions scrolls its list, keeping the sheet's buttons in view on a small window
+				className="max-h-[50vh] overflow-y-auto"
+			>
+				{adds.length > 0 ? (
+					<section className="flex flex-col gap-1.5">
+						<h3 className="text-muted text-xs font-semibold">Adds</h3>
+						<ul className="flex flex-col gap-1 text-sm">
+							{adds.map((part) => (
+								<li key={part.key} className="flex items-center gap-2">
+									<span className="text-base-content">{part.label}</span>
+									<span className="text-muted">{part.kind}</span>
+									{newParts.has(part.key) ? (
 										<Badge variant="tint" color="warning">
 											New
 										</Badge>
 									) : null}
-								</span>
-								{line.reason !== '' ? (
-									<span className="text-muted text-xs">{line.reason}</span>
-								) : null}
-							</li>
-						))}
-					</ul>
-				)}
-			</section>
+								</li>
+							))}
+						</ul>
+					</section>
+				) : null}
+				<section className="flex flex-col gap-1.5">
+					<h3 className="text-muted text-xs font-semibold">Can</h3>
+					{lines.length === 0 ? (
+						<p className="text-sm">Nothing beyond its own blocks.</p>
+					) : (
+						<ul className="flex flex-col gap-2 text-sm">
+							{lines.map((line) => (
+								<li key={`${line.kind}:${line.keys.join(',')}`} data-permission={line.kind}>
+									<span className="text-base-content flex items-center gap-2">
+										{line.text} {line.subject}
+										{line.keys.some((key) => fresh.has(key)) ? (
+											<Badge variant="tint" color="warning">
+												New
+											</Badge>
+										) : null}
+									</span>
+									{line.reason !== '' ? (
+										<span className="text-muted text-xs">{line.reason}</span>
+									) : null}
+								</li>
+							))}
+						</ul>
+					)}
+				</section>
+			</DialogBody>
 		</>
 	);
 };
