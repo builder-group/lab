@@ -18,7 +18,7 @@ import {
 	useListNavigation,
 	type TListRowNavigation
 } from '@/components';
-import { cn } from '@/lib';
+import { cn, isComposingKey } from '@/lib';
 import {
 	IconGlyph,
 	isPeekClick,
@@ -209,6 +209,9 @@ export const PaletteView: React.FC<TPaletteViewProps> = (props) => {
 					value={query}
 					onChange={(e) => onQuery(e.target.value)}
 					onKeyDown={(e) => {
+						if (isComposingKey(e)) {
+							return;
+						}
 						const isNext = e.key === 'ArrowDown' || (e.ctrlKey && e.key === 'n');
 						const isPrevious = e.key === 'ArrowUp' || (e.ctrlKey && e.key === 'p');
 						if (isNext || isPrevious) {

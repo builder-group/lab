@@ -9,6 +9,7 @@ import {
 	linkedView,
 	motionSettled,
 	openPage,
+	openPalette,
 	overlaps,
 	settled,
 	sidebar,
@@ -1218,6 +1219,41 @@ test.describe('block chrome', () => {
 		await expect(menu).toBeHidden();
 	});
 
+	test('should leave the keys that end an input method composition to it in the / and @ menus', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Blocks', 'Intro\n');
+		await editor(page).getByText('Intro').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/bul');
+		const menu = page.getByRole('listbox', { name: 'Blocks' });
+		await expect(menu.getByRole('option').first()).toHaveAccessibleName('Bulleted list');
+		// The Enter that confirms a conversion and the Escape that cancels one
+		await composingKeys(page, ['Enter', 'Escape'], { isComposing: true });
+		await expect(menu).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(menu).toBeHidden();
+
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('@tod');
+		const mentions = page.getByRole('listbox', { name: 'Mention' });
+		await expect(mentions.getByRole('option', { name: 'Today' })).toBeVisible();
+		await composingKeys(page, ['Enter'], { isComposing: true });
+		await expect(mentions).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect.poll(() => workspace.read('Blocks.md')).toBe('Intro\n\n/bul\n\n@tod\n');
+
+		// ⌘K's field, where WebKit's last Enter of a composition comes with only its key code
+		const palette = await openPalette(page, 'garden');
+		await expect(palette.getByRole('option', { name: /Garden plan/ }).first()).toBeVisible();
+		await composingKeys(page, ['Enter'], { keyCode: 229 });
+		await expect(palette).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(palette).toBeHidden();
+	});
+
 	test('should move a block by dragging its handle, as one undo step @smoke', async ({
 		page,
 		workspace
@@ -1769,4 +1805,25 @@ async function settledShot(locator: Locator): Promise<Buffer> {
 		last = next;
 	}
 	throw new Error('The screenshot never settled');
+}
+
+/** Keys pressed during an input method's composition, which a menu or field leaves to the input method */
+async function composingKeys(
+	page: Page,
+	keys: string[],
+	init: { isComposing?: boolean; keyCode?: number }
+): Promise<void> {
+	await page.evaluate(
+		([keys, init]) => {
+			const target = document.activeElement;
+			target?.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+			for (const key of keys) {
+				target?.dispatchEvent(
+					new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
+				);
+			}
+			target?.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+		},
+		[keys, init] as const
+	);
 }

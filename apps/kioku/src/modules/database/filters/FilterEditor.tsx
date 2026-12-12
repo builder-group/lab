@@ -27,7 +27,7 @@ import {
 	useListNavigation
 } from '@/components';
 import { THIS_PAGE } from '@/environment';
-import { cn, isoDay } from '@/lib';
+import { cn, isComposingKey, isoDay } from '@/lib';
 import { baseName } from '../../workspace';
 import {
 	columnName,
@@ -172,7 +172,7 @@ const TextValue: React.FC<{
 				onChange(typedValue(e.target.value, isNumber));
 			}}
 			onKeyDown={(e) => {
-				if (e.key === 'Enter') {
+				if (e.key === 'Enter' && !isComposingKey(e)) {
 					onEnter?.();
 				}
 			}}
@@ -251,7 +251,7 @@ const OptionsValue: React.FC<{
 	});
 
 	const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
-		if (event.nativeEvent.isComposing || !shown.length) {
+		if (isComposingKey(event) || !shown.length) {
 			return;
 		}
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

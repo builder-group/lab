@@ -88,6 +88,7 @@ At the start of a line, then a space.
 ## The / menu and Turn into
 
 - **S1** `/` opens the menu at the caret with "Type to search"; typing filters, Enter runs the first match, Esc closes: [block chrome › should filter the / menu as you type and run the first match on Enter](../tests/e2e/editor/blocks.e2e.ts)
+- Enter, Escape and the arrows that confirm or cancel an input method's composition, such as kana to kanji, stay the input method's in the / and @ menus, ⌘K, pickers and fields: [block chrome › should leave the keys that end an input method composition to it in the / and @ menus](../tests/e2e/editor/blocks.e2e.ts)
 - **S1** The menu opens below the caret's line, and above it near the bottom, inside the content area: [block chrome › should open the / menu below the caret, and above it near the bottom inside the content area](../tests/e2e/editor/blocks.e2e.ts)
 - The menu is at most 448px high, Notion's, with a popup's 24px rows like every menu, see [sizes by place](components.md#sizes-by-place), inside the content area and below the top bar; Suggested holds the blocks used last on this device, then common ones, so Quote and Callout show without scrolling: **untested**
 - Resting on a row with the pointer or the arrow keys says in one sentence what it makes, at the menu's side, as Notion's does but without pictures; a row whose name says it, such as Heading 1, has none: [block chrome › should say what a / menu row makes once the pointer or the keys rest on it](../tests/e2e/editor/blocks.e2e.ts)

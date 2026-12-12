@@ -1,4 +1,5 @@
 import { Plugin } from 'prosemirror-state';
+import { isComposingKey } from '@/lib';
 import {
 	blockAt,
 	blockRange,
@@ -176,6 +177,10 @@ export class BlockChromeCx {
 				attributes: (state) => blockSelectionAttributes(state),
 				handleDOMEvents: {
 					keydown: (view, event) => {
+						// ProseMirror keeps a composition's keys from keymaps, but not from a DOM handler
+						if (isComposingKey(event, view)) {
+							return false;
+						}
 						const isHandled = this.history.holdKey(event) || this.keys.keyDown(view, event);
 						if (isHandled) {
 							event.preventDefault();

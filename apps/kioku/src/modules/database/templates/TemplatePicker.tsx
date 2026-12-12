@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, ContentRow, FileIcon, FileTextIcon, PlusIcon } from '@/components';
 import { useWhileShown } from '@/hooks';
-import { cn } from '@/lib';
+import { cn, isComposingKey } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import { newTemplate, useTemplates } from './template-actions';
 
@@ -24,7 +24,12 @@ export const TemplatePicker: React.FC<TTemplatePickerProps> = (props) => {
 		const onKey = (event: KeyboardEvent): void => {
 			const target = event.target instanceof Element ? event.target : null;
 			const isElsewhere = target?.closest('button, [role="dialog"], [role="menu"]') != null;
-			if (event.key === 'Enter' && !event.defaultPrevented && !isElsewhere) {
+			if (
+				event.key === 'Enter' &&
+				!event.defaultPrevented &&
+				!isElsewhere &&
+				!isComposingKey(event)
+			) {
 				onEmpty();
 			}
 		};
