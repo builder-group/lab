@@ -159,6 +159,22 @@ pub struct MovePageArgs {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+pub struct RenamePropertyArgs {
+    /// The database folder, such as "Reading list", or its folder name when only one database has it
+    pub database: String,
+    /// The property's name, or with `option` the select, multi-select or status property it is an option of
+    pub property: String,
+    /// One of the property's options, to rename that option instead of the property
+    pub option: Option<String>,
+    /// The new name. With `option`, null removes the option, and the value of every row that has it.
+    pub to: Option<String>,
+    pub reason: String,
+    /// A name for your whole work in this session, such as "Bring over the Notion views", which names its version.
+    /// Give it once; it stays.
+    pub summary: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct DeletePageArgs {
     pub path: String,
     pub reason: String,
@@ -806,7 +822,10 @@ pub fn create_from_template(
     let mut notes = Vec::new();
     if let Some(properties) = &args.properties {
         let schemas = Schemas::load(root)?;
-        if let Some(schema) = schemas.find_asked(&args.database).and_then(|f| schemas.get(&f)) {
+        if let Some(schema) = schemas
+            .find_asked(&args.database)
+            .and_then(|f| schemas.get(&f))
+        {
             notes = checks::check_row_properties(schema, properties)?;
         }
     }
@@ -902,6 +921,68 @@ fn relocated(verb: &str, done: Done) -> String {
         "{verb} to {}.{along}{rewritten} Links, images, favorites and database names follow it. It shows in Kioku's Changes as yours until it is in a version.",
         relocated.path
     );
+}
+
+/// Renames a database's property, or one of its options, as the app's property menu does: in its database.yaml, in
+/// every row and template that has it, and in the views and view blocks naming it, as one change
+pub fn rename_property(
+    root: &Path,
+    agent: &Agent,
+    args: RenamePropertyArgs,
+) -> Result<String, String> {
+    let reason = require_reason(&args.reason)?;
+    let schemas = Schemas::load(root)?;
+    let Some(database) = schemas.find_asked(&args.database) else {
+        return Err(format!(
+            "{} isn't a database. list_pages lists them.",
+            args.database.trim_matches('/')
+        ));
+    };
+    let title = schemas
+        .get(&database)
+        .map_or(database.clone(), |schema| schema.title.clone());
+    let (op, done) = match (args.option, args.to) {
+        (Some(option), to) => {
+            let done = match &to {
+                Some(to) => format!("Renamed {}'s option {option} to {to}", args.property),
+                None => format!("Removed {}'s option {option}", args.property),
+            };
+            let op = Op::RenameOption {
+                database: database.clone(),
+                property: args.property,
+                from: option,
+                to,
+            };
+            (op, done)
+        }
+        (None, Some(to)) => {
+            let done = format!("Renamed the property {} to {to}", args.property);
+            let op = Op::RenameProperty {
+                database: database.clone(),
+                from: args.property,
+                to,
+            };
+            (op, done)
+        }
+        (None, None) => {
+            return Err(format!(
+                "Give `to`, the property's new name. To remove a property, edit {database}/database.yaml; its rows keep their values."
+            ))
+        }
+    };
+    let author = author(agent, reason, args.summary);
+    let changed = match apply::apply_one(root, &author, op).map_err(|e| e.message)? {
+        Done::Rows(paths) => paths.len(),
+        _ => 0,
+    };
+    let rows = match changed {
+        0 => "no row had it".to_string(),
+        1 => "1 row".to_string(),
+        n => format!("{n} rows"),
+    };
+    return Ok(format!(
+        "{done} in {title}: its database.yaml and {rows}, with the views and view blocks naming it. It shows in Kioku's Changes as yours until it is in a version."
+    ));
 }
 
 pub fn delete_page(root: &Path, agent: &Agent, args: DeletePageArgs) -> Result<String, String> {
@@ -1263,7 +1344,10 @@ mod tests {
         let answer = create_page(root, &agent(), args).unwrap();
 
         // Named by a slug of its title, which it holds as `title:`, and the answer names it
-        assert!(answer.starts_with("Made Reading list/piranesi.md."), "{answer}");
+        assert!(
+            answer.starts_with("Made Reading list/piranesi.md."),
+            "{answer}"
+        );
         let listed = list_pages(root, ListPagesArgs::default()).unwrap();
         assert!(listed.contains("Reading list/piranesi.md"));
         let page = read(root, "Reading list/piranesi.md");
@@ -1285,8 +1369,49 @@ mod tests {
             summary: None,
         };
         let error = create_page(root, &agent(), finished).unwrap_err();
-        assert!(error.contains("its options are Reading and Done"), "{error}");
+        assert!(
+            error.contains("its options are Reading and Done"),
+            "{error}"
+        );
         assert!(!root.join("Reading list/circe.md").exists());
+    }
+
+    #[test]
+    fn rename_property_takes_an_option_or_a_property_into_every_row() {
+        let dir = guided_workspace();
+        let root = dir.path();
+        let rename = |property: &str, option: Option<&str>, to: Option<&str>| {
+            let args = RenamePropertyArgs {
+                database: "Reading list".to_string(),
+                property: property.to_string(),
+                option: option.map(str::to_string),
+                to: to.map(str::to_string),
+                reason: "Clearer names".to_string(),
+                summary: None,
+            };
+            return rename_property(root, &agent(), args);
+        };
+        let answer = rename("Status", Some("Reading"), Some("Started")).unwrap();
+        assert!(
+            answer.contains("Renamed Status's option Reading to Started")
+                && answer.contains("1 row"),
+            "{answer}"
+        );
+        assert!(fs_read(root, "Reading list/Dune.md").contains("Status: Started"));
+        assert!(fs_read(root, "Reading list/database.yaml").contains("Started"));
+
+        rename("Status", None, Some("Stage")).unwrap();
+        assert!(fs_read(root, "Reading list/Dune.md").contains("Stage: Started"));
+        assert!(fs_read(root, "Reading list/database.yaml").contains("name: Stage"));
+        // Credited to the agent, as its other writes
+        let credited = agent_edits::attributed_paths(root).unwrap();
+        assert!(credited.contains("Reading list/Dune.md"), "{credited:?}");
+
+        let error = rename("Status", None, Some("State")).unwrap_err();
+        assert!(error.contains("has no property Status"), "{error}");
+        assert!(rename("Stage", None, None)
+            .unwrap_err()
+            .contains("Give `to`"));
     }
 
     #[test]

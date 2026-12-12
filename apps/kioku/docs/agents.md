@@ -24,8 +24,9 @@ To try it by hand:
 - `create_page`: a path, or a database and title, answering the file it made
 - `create_from_template`: a database, and optionally a template, a day `at`, a `title` and `properties`, see [templates](../crates/kioku-format/SPEC.md#77-templates-and-repeats)
 - `rename_page` (a page's `.md` can be left out), `move_page` (into a folder, under its own name or with `-2`) and `delete_page`
+- `rename_property`: a database's property, or one of its options, renamed in its `database.yaml`, every row and template holding it and the views and view blocks naming it, as the app's property menu does, or an option removed; a name changed in `database.yaml` by `edit_page` would leave the rows' values behind
 
-Each tool carries MCP's annotations, so an agent app can ask the person before a call that changes what is there. The read tools are `readOnlyHint`. `edit_page`, `rename_page`, `move_page` and `delete_page` are `destructiveHint`, and `create_page` and `create_from_template` only add. Every write but the two that create is `idempotentHint`, since calling it again with the same arguments changes nothing more. No tool reaches beyond the workspace (`openWorldHint: false`).
+Each tool carries MCP's annotations, so an agent app can ask the person before a call that changes what is there. The read tools are `readOnlyHint`. `edit_page`, `rename_page`, `move_page`, `rename_property` and `delete_page` are `destructiveHint`, and `create_page` and `create_from_template` only add. Every write but the two that create is `idempotentHint`, since calling it again with the same arguments changes nothing more. No tool reaches beyond the workspace (`openWorldHint: false`).
 
 Every write takes a `reason`, and can name the session's whole work with `summary`. Before a tool call, the server makes the repeating templates' pages that are due, at most once a minute, so today's page is there for an agent while the app is closed. Those pages are the person's, not the agent's.
 

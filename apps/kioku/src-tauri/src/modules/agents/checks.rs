@@ -19,9 +19,9 @@ use crate::modules::database::schema::{Kind as PropertyKind, Schema};
 use crate::modules::pages::blocks::SYNCED;
 use kioku_format::frontmatter;
 use kioku_format::links;
-use serde_json::{Map, Value};
 use kioku_format::names::is_page;
 use kioku_markdown::{walk, BlockKind};
+use serde_json::{Map, Value};
 use std::collections::HashMap;
 use yaml_rust2::YamlLoader;
 
@@ -322,7 +322,10 @@ pub fn check_row_properties(
     if problems.is_empty() {
         return Ok(notes);
     }
-    let named = problems.into_iter().take(NAMED_PROBLEMS).collect::<Vec<_>>();
+    let named = problems
+        .into_iter()
+        .take(NAMED_PROBLEMS)
+        .collect::<Vec<_>>();
     return Err(format!("Nothing was written. {}", named.join(" ")));
 }
 
@@ -330,7 +333,11 @@ pub fn check_row_properties(
 fn is_written(kind: &PropertyKind) -> bool {
     return !matches!(
         kind,
-        PropertyKind::Created | PropertyKind::Edited | PropertyKind::Reverse { .. } | PropertyKind::Rollup { .. } | PropertyKind::Formula(_)
+        PropertyKind::Created
+            | PropertyKind::Edited
+            | PropertyKind::Reverse { .. }
+            | PropertyKind::Rollup { .. }
+            | PropertyKind::Formula(_)
     );
 }
 
@@ -558,7 +565,10 @@ mod tests {
                 property("Pages", PropertyKind::Number),
                 property("Owned", PropertyKind::Checkbox),
                 property("Read", PropertyKind::Date),
-                property("Shelf", PropertyKind::Select(vec!["Home".into(), "Office".into()])),
+                property(
+                    "Shelf",
+                    PropertyKind::Select(vec!["Home".into(), "Office".into()]),
+                ),
                 property("Tags", PropertyKind::MultiSelect(vec!["Sci-fi".into()])),
                 property(
                     "Stage",
@@ -610,9 +620,15 @@ mod tests {
         let range = refusal(serde_json::json!({ "Read": "2026-12-14/2026-12-16" }));
         assert!(range.contains("{\"start\""), "{range}");
         let option = refusal(serde_json::json!({ "Stage": "Finished" }));
-        assert!(option.contains("\"Finished\" isn't an option of Stage: its options are Reading"), "{option}");
+        assert!(
+            option.contains("\"Finished\" isn't an option of Stage: its options are Reading"),
+            "{option}"
+        );
         let tags = refusal(serde_json::json!({ "Tags": ["Sci-fi", "Poetry"] }));
-        assert!(tags.contains("\"Poetry\" isn't an option of Tags"), "{tags}");
+        assert!(
+            tags.contains("\"Poetry\" isn't an option of Tags"),
+            "{tags}"
+        );
         let link = refusal(serde_json::json!({ "Author": ["Ursula Le Guin"] }));
         assert!(link.contains("[[people/row-name]]"), "{link}");
         let formula = refusal(serde_json::json!({ "Score": 3 }));
@@ -627,6 +643,9 @@ mod tests {
         let set = serde_json::json!({ "Rating": 5 });
         let notes = check_row_properties(&books(), set.as_object().unwrap()).unwrap();
         assert_eq!(notes.len(), 1);
-        assert!(notes[0].contains("Books has no property \"Rating\""), "{notes:?}");
+        assert!(
+            notes[0].contains("Books has no property \"Rating\""),
+            "{notes:?}"
+        );
     }
 }
