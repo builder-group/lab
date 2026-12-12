@@ -35,6 +35,9 @@ mod remove;
 mod settings;
 mod write;
 
+#[cfg(test)]
+mod durability;
+
 pub use properties::{related_rows, with_properties, written_values};
 
 use crate::common::timing::lap;
