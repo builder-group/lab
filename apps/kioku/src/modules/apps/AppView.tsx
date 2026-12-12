@@ -19,8 +19,10 @@ export const AppView: React.FC<TAppViewProps> = (props) => {
 	const isReadOnly = useIsReadOnly();
 	const apps = useApps();
 	const queryRef = React.useRef(layout.query);
+	const settingsRef = React.useRef(layout.view.settings);
 	React.useEffect(() => {
 		queryRef.current = layout.query;
+		settingsRef.current = layout.view.settings;
 	});
 	const view = app?.manifest?.views.find((entry) => entry.name === viewName) ?? null;
 	if (app == null || view == null) {
@@ -74,6 +76,7 @@ export const AppView: React.FC<TAppViewProps> = (props) => {
 		readOnly: isReadOnly,
 		block: null,
 		viewQuery: () => queryRef.current,
+		view: { layout: appType, settings: () => settingsRef.current },
 		pagePath: layout.thisPath
 	};
 	return (
@@ -83,7 +86,7 @@ export const AppView: React.FC<TAppViewProps> = (props) => {
 			fitsContent
 			initialHeight={VIEW_HEIGHT}
 			title={`${app.name}: ${view.label}`}
-			changeKey={JSON.stringify(layout.query)}
+			changeKey={JSON.stringify([layout.query, layout.view.settings ?? null])}
 		/>
 	);
 };

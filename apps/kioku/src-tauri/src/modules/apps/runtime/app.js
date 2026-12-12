@@ -207,6 +207,7 @@
 			set.add(listener);
 			return () => set.delete(listener);
 		},
+		settings: () => call('settings'),
 		block: Object.freeze({
 			data: () => call('block.data'),
 			setData: (data) => call('block.setData', { data }),
@@ -214,10 +215,15 @@
 		}),
 		rows: Object.freeze({
 			query: (query) => call('rows.query', { query: query ?? {} }),
-			get: (id) => call('rows.get', { id }),
-			update: (id, values) => call('rows.update', { id, values }),
+			get: (id, options) => call('rows.get', { id, database: options?.database ?? null }),
+			update: (id, values, options) =>
+				call('rows.update', { id, values, database: options?.database ?? null }),
 			create: (values, options) =>
-				call('rows.create', { values: values ?? {}, title: options?.title ?? null })
+				call('rows.create', {
+					values: values ?? {},
+					title: options?.title ?? null,
+					database: options?.database ?? null
+				})
 		}),
 		open: (id) => call('open', { id }),
 		fetch: async (url, init) =>

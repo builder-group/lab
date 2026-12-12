@@ -147,6 +147,7 @@ commands![
     apps::commands::read_app_block,
     apps::commands::with_app_block,
     apps::commands::fitting_databases,
+    apps::commands::read_app_view_settings,
     apps::commands::create_app_database,
     apps::commands::app_log,
     templates::commands::create_from_template,

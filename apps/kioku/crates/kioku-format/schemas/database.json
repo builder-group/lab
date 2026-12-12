@@ -486,6 +486,14 @@
             "null"
           ]
         },
+        "settings": {
+          "description": "An app's layout's settings, by the keys its app.yaml declares",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
         "show_page_icon": {
           "description": "`false` shows no page icon before a table row's title",
           "type": [

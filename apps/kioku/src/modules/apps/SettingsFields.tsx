@@ -10,7 +10,7 @@ import {
 	Select,
 	Switch
 } from '@/components';
-import type { AppSetting, Database } from '@/environment';
+import type { AppSetting, PropertyType } from '@/environment';
 import { fullDay } from '@/lib';
 
 /*
@@ -43,8 +43,8 @@ interface TSettingsFieldsProps {
 	settings: readonly AppSetting[];
 	/** The values with their defaults, by setting key, as Rust worked them out */
 	values: Record<string, unknown>;
-	/** The connected database a property setting picks from, `null` while none is connected */
-	databaseOf: (setting: AppSetting) => Database | null;
+	/** The properties of the connected database a property setting picks from, `null` while none is connected */
+	databaseOf: (setting: AppSetting) => TPickable | null;
 	/** Sets a setting's value; `null` takes it out of the data, back to its default */
 	onChange: (key: string, value: unknown) => void;
 	isReadOnly: boolean;
@@ -146,7 +146,7 @@ const SettingField: React.FC<TSettingFieldProps> = (props) => {
 interface TSettingFieldProps {
 	setting: AppSetting;
 	value: unknown;
-	database: Database | null;
+	database: TPickable | null;
 	onChange: (value: unknown) => void;
 	isReadOnly: boolean;
 	isMissing: boolean;
@@ -204,7 +204,7 @@ const TextField: React.FC<{
 const PropertiesSubmenu: React.FC<{
 	setting: AppSetting;
 	value: unknown;
-	database: Database | null;
+	database: TPickable | null;
 	onChange: (value: unknown) => void;
 	isReadOnly: boolean;
 }> = (props) => {
@@ -274,8 +274,13 @@ const DateSubmenu: React.FC<{
 	);
 };
 
+/** A database a property setting picks from: its properties, by name and type */
+export interface TPickable {
+	properties: readonly { name: string; type: PropertyType }[];
+}
+
 /** The names of the properties a property setting may pick, of its types, in the database's order */
-function propertiesFor(setting: AppSetting, database: Database | null): string[] {
+function propertiesFor(setting: AppSetting, database: TPickable | null): string[] {
 	return (database?.properties ?? [])
 		.filter((p) => setting.types.length === 0 || setting.types.includes(p.type))
 		.map((p) => p.name);

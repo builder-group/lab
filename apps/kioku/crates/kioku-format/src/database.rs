@@ -324,6 +324,7 @@ pub const VIEW_KEYS: &[&str] = &[
     "order",
     "open",
     "limit",
+    "settings",
 ];
 
 /// A ` ```kioku.view ` block's keys, in the order a writer puts them: `database`, an inline database's, or `views`, a

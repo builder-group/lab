@@ -88,6 +88,10 @@ pub struct ViewPatch {
     #[serde(default, deserialize_with = "some")]
     #[specta(optional, type = Option<CardSize>)]
     pub card_size: Option<Option<CardSize>>,
+    /// An app's layout's settings, an object by key, see `DatabaseView::settings`
+    #[serde(default, deserialize_with = "some")]
+    #[specta(optional, type = specta_typescript::Unknown)]
+    pub settings: Option<Option<Value>>,
 }
 
 /// Only what it sets, so the window tells a setting left out from one taken out, `null`. Written by hand because the
@@ -125,6 +129,7 @@ impl Serialize for ViewPatch {
             "calculate": calculate,
             "preview": preview,
             "cardSize": card_size,
+            "settings": settings,
         }
         return map.end();
     }
@@ -173,6 +178,7 @@ impl ViewPatch {
         take(&mut next.calculate, &self.calculate);
         take(&mut next.preview, &self.preview);
         take(&mut next.card_size, &self.card_size);
+        take(&mut next.settings, &self.settings);
         return next;
     }
 }
@@ -198,6 +204,7 @@ const VIEW_ORDER: &[&str] = &[
     "calculate",
     "preview",
     "card_size",
+    "settings",
 ];
 
 /// Whose list of views is edited, which is written alike in both but for `database:`
@@ -549,6 +556,14 @@ fn write_patch(
             "card_size",
             next.card_size.filter(|s| *s != CardSize::Medium).map(word),
         );
+    }
+    if next.settings != view.settings {
+        let settings = next
+            .settings
+            .as_ref()
+            .filter(|s| s.as_object().is_some_and(|o| !o.is_empty()))
+            .map(from_json);
+        set("settings", settings);
     }
 }
 

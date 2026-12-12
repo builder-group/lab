@@ -151,6 +151,8 @@ struct View {
     /// What a gallery's card shows
     preview: Option<String>,
     card_size: Option<String>,
+    /// An app's layout's settings, by the keys its app.yaml declares
+    settings: Option<BTreeMap<String, Value>>,
 }
 
 #[derive(Deserialize, JsonSchema)]

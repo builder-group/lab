@@ -256,6 +256,42 @@ pub fn with_app_block(
     return write_block_body(&source, &keys, &databases, &data.0).map_err(KiokuError::invalid);
 }
 
+/// An app's view's settings as read, see `AppBlockData`
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AppViewSettings {
+    /// The settings with each default where it has none
+    #[specta(type = specta_typescript::Unknown)]
+    pub values: Value,
+    /// The keys of the required settings it has no value for
+    pub missing: Vec<String>,
+}
+
+/// The settings of a view whose layout is the app's `layout`, `<app id>.<view name>`, over a database with the
+/// properties named `properties`, worked out against the view's manifest entry, with `settings` as its `settings:`
+/// holds them
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_app_view_settings(
+    root_path: String,
+    layout: String,
+    properties: Vec<String>,
+    settings: AppData,
+) -> Result<AppViewSettings, KiokuError> {
+    let root = root(&root_path)?;
+    let (id, name) = layout
+        .rsplit_once('.')
+        .ok_or_else(|| KiokuError::invalid(format!("{layout} isn't an app's layout")))?;
+    let fields = super::info(&root, id)
+        .and_then(|info| info.manifest)
+        .and_then(|m| m.views.into_iter().find(|v| v.name == name))
+        .map(|v| v.settings)
+        .unwrap_or_default();
+    let has = |_: &AppSetting, name: &str| properties.iter().any(|n| n == name);
+    let (values, missing) = setting_values(&fields, &settings.0, &has);
+    return Ok(AppViewSettings { values, missing });
+}
+
 /// The workspace's databases that fit each of the app's database shapes, by key: those with a property of each type
 /// its template names, by folder
 #[tauri::command(async)]

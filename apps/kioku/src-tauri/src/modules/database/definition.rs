@@ -232,6 +232,10 @@ pub struct DatabaseView {
     /// A gallery's card size, `card_size:`; medium when missing
     #[specta(optional)]
     pub card_size: Option<CardSize>,
+    /// An app's layout's settings, `settings:`, by the keys its manifest declares, which View settings › Layout sets
+    // Note: serde_json's `Value` sends the bindings' export into an endless loop, so it is `unknown` there
+    #[specta(optional, type = specta_typescript::Unknown)]
+    pub settings: Option<Value>,
 }
 
 impl DatabaseView {
@@ -259,6 +263,7 @@ impl DatabaseView {
             calculate: None,
             preview: None,
             card_size: None,
+            settings: None,
         };
     }
 }
@@ -852,6 +857,7 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
         .get("card_size")
         .and_then(Value::as_str)
         .and_then(CardSize::parse);
+    view.settings = item.get("settings").filter(|s| s.is_object()).cloned();
     return view;
 }
 

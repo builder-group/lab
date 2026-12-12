@@ -278,6 +278,7 @@ const ConnectedBlock: React.FC<
 			readOnly,
 			block: { identity, source: () => sourceRef.current, setSource, anchored },
 			viewQuery: null,
+			view: null,
 			pagePath
 		};
 		return (

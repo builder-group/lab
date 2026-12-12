@@ -625,6 +625,12 @@ export const commands = {
 	 */
 	fittingDatabases: (rootPath: string, id: string) => typedError<{ [key in string]: string[] }, KiokuError>(__TAURI_INVOKE("fitting_databases", { rootPath, id })),
 	/**
+	 *  The settings of a view whose layout is the app's `layout`, `<app id>.<view name>`, over a database with the
+	 *  properties named `properties`, worked out against the view's manifest entry, with `settings` as its `settings:`
+	 *  holds them
+	 */
+	readAppViewSettings: (rootPath: string, layout: string, properties: string[], settings: AppData) => typedError<AppViewSettings, KiokuError>(__TAURI_INVOKE("read_app_view_settings", { rootPath, layout, properties, settings })),
+	/**
 	 *  Makes a database from the app's template for `key`, at the workspace's top, titled the shape's label and with its
 	 *  properties, through the one write pipeline as the person's, and answers its folder. Connecting it is the window's
 	 *  next step, the person's click as picking one is.
@@ -1021,6 +1027,14 @@ export type AppView = {
 	settings: AppSetting[],
 };
 
+/**  An app's view's settings as read, see `AppBlockData` */
+export type AppViewSettings = {
+	/**  The settings with each default where it has none */
+	values: unknown,
+	/**  The keys of the required settings it has no value for */
+	missing: string[],
+};
+
 /**  Whether an app runs on this device, or what it waits for */
 export type Approval = {
 	state: ApprovalState,
@@ -1399,6 +1413,8 @@ export type DatabaseView = {
 	preview?: string | null,
 	/**  A gallery's card size, `card_size:`; medium when missing */
 	cardSize?: CardSize | null,
+	/**  An app's layout's settings, `settings:`, by the keys its manifest declares, which View settings › Layout sets */
+	settings?: unknown,
 };
 
 /**
@@ -2741,6 +2757,8 @@ export type ViewPatch = {
 	calculate?: { [key in string]: string } | null,
 	preview?: string | null,
 	cardSize?: CardSize | null,
+	/**  An app's layout's settings, an object by key, see `DatabaseView::settings` */
+	settings?: unknown,
 };
 
 /**  A property as a view's rules read it: its name and type */

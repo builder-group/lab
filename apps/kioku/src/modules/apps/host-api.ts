@@ -61,6 +61,8 @@ export interface TFrameEnv {
 	} | null;
 	/** The view's query, its filters and sorts, for a view */
 	viewQuery: (() => RowQuery) | null;
+	/** The view's layout, `<app id>.<view name>`, and its `settings:` as its database.yaml holds them, for a view */
+	view: { layout: string; settings: () => unknown } | null;
 	/** The page showing the block or view, which `$this` in a filter means */
 	pagePath: string | null;
 }
@@ -92,6 +94,8 @@ export async function answer(env: TFrameEnv, method: string, params: unknown): P
 	const args = (params ?? {}) as Record<string, unknown>;
 	try {
 		switch (method) {
+			case 'settings':
+				return await settingsOf(env);
 			case 'block.data':
 				return await blockData(env);
 			case 'block.setData':
@@ -122,7 +126,27 @@ export async function answer(env: TFrameEnv, method: string, params: unknown): P
 	}
 }
 
-// MARK: - The block's data
+// MARK: - Settings and the block's data
+
+/** The block's or view's settings, each default where it has none, as Rust works them out */
+async function settingsOf(env: TFrameEnv): Promise<TResult> {
+	if (env.block != null) {
+		return blockData(env);
+	}
+	const { view } = env;
+	const folder = env.databases[0]?.folder;
+	if (view == null || folder == null) {
+		return fail('unavailable', 'This has no settings.');
+	}
+	const schema = await commands.readDatabase(env.workspace.root, folder);
+	const read = await commands.readAppViewSettings(
+		env.workspace.root,
+		view.layout,
+		schema.properties.map((p) => p.name),
+		(view.settings() ?? {}) as never
+	);
+	return ok(read.values ?? {});
+}
 
 async function blockData(env: TFrameEnv): Promise<TResult> {
 	if (env.block == null) {
