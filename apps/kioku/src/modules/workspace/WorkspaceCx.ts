@@ -339,6 +339,16 @@ export class WorkspaceCx {
 	}
 
 	/**
+	 * Reads the page at `path` before it opens, such as as the pointer goes down on its row, so it shows at once when it
+	 * does, see `OpenPages.readAhead`
+	 */
+	readAhead(path: string): void {
+		if (this.tree.isPage(path)) {
+			this.openPages.readAhead(path, () => this.readPage(path));
+		}
+	}
+
+	/**
 	 * For an open that waits on Rust: whether the person is still where they asked for it. One into the current tab
 	 * that answers after they went elsewhere, such as a click in the sidebar during a slow link, would take them back.
 	 */

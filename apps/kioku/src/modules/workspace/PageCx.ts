@@ -120,6 +120,8 @@ export class PageCx {
 	private reading: Promise<unknown> = Promise.resolve();
 	// The body of the file as last read, with its tree as Rust parsed it in the same call, see `parsedBody`
 	private readBody: { body: string; parsed: string } | null = null;
+	// The file as last read whole, which the page keeps for its next open once it closes, see `OpenPages.lastRead`
+	private lastRead: PageRead | null = null;
 	// The text's first block takes the caret once the editor is there, after an Enter in the title, see `goOnInText`
 	private goOn: { rest: string; hold: KeyHold | null } | null = null;
 	// Typing a save couldn't write, with the text it was made from, `null` for a page deleted meanwhile; see
@@ -155,13 +157,35 @@ export class PageCx {
 			`the page ${this.path}`,
 			() => this.pending != null || this.saving != null || this.isReading || this.changing > 0
 		);
+		// Opened again, or read ahead, the page shows the file as read then at once, and reads it again behind it
+		const known = kept == null && !this.isTextMode ? openPages.lastRead(this.path) : null;
+		if (known != null && this.workspace.tree.has(this.path)) {
+			this.lastRead = known;
+			this.readBody = { body: known.file.body, parsed: known.body };
+			this.diskText = known.text;
+			this.lastWritten = known.text;
+			this.show(known.file);
+		}
 		this.reload();
 		return () => {
 			this.isMounted = false;
 			this.goOn?.hold?.release();
 			this.goOn = null;
 			stopBusy();
-			leave(busyUntil(`closing the page ${this.path}`, this.flush()));
+			const flushing = this.flush();
+			leave(busyUntil(`closing the page ${this.path}`, flushing));
+			// Kept for the next open while nothing was typed since the file was read
+			void flushing.then(() => {
+				const read = this.lastRead;
+				if (
+					read != null &&
+					read.text === this.lastWritten &&
+					this.unsaved == null &&
+					!this.isTextMode
+				) {
+					openPages.keepRead(this.path, read);
+				}
+			});
 		};
 	}
 
@@ -513,6 +537,7 @@ export class PageCx {
 				this.reading = reading;
 				read = await reading;
 				text = read?.text ?? null;
+				this.lastRead = read;
 			} while ((this.pending != null || this.changing > 0) && this.isMounted);
 			if (!this.isMounted) {
 				return;
