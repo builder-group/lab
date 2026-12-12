@@ -88,6 +88,25 @@ describe('decorationsPlugin function', () => {
 		expect(editing.map((d) => d.from)).toEqual([doc.child(0).nodeSize]);
 		expect(resting).toHaveLength(0);
 	});
+
+	it('should keep a source closed while the caret is where a page just opened puts it', () => {
+		// Prepare
+		const math = nodeType('block').create(
+			{ kind: 'math' },
+			nodeType('code_text').create(null, schema.text('x^2'))
+		);
+		const plugin = decorationsPlugin(registry);
+		const state = EditorState.create({
+			doc: page([math, block('text', 'After')]),
+			plugins: [plugin]
+		});
+
+		// Act
+		const set = plugin.props.decorations?.call(plugin, state) as DecorationSet;
+
+		// Assert
+		expect(set.find().filter((d) => attrs(d as never)['data-editing'] != null)).toHaveLength(0);
+	});
 });
 
 function page(blocks: Node[]): Node {
