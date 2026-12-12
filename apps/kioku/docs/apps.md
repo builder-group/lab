@@ -53,7 +53,7 @@ The runtime defines `kioku` before the page's scripts run; `kioku-app.d.ts` is i
 
 ## The look
 
-The runtime's stylesheet sets Kioku's design tokens as `--kioku-*` variables, the window's colors resolved for the theme shown, its fonts, sizes and radii, and styles plain buttons, fields and selects like the window's. A page that uses the variables follows the theme as it changes.
+The runtime's stylesheet sets Kioku's design tokens as `--kioku-*` variables, the window's colors resolved for the theme shown, its fonts, sizes and radii, and styles plain buttons, fields and selects like the window's. A page that uses the variables follows the theme as it changes. Each frame's `color-scheme` is the window's, the shell's and the page's alike, since WebKit paints an opaque canvas behind a frame whose page has another. Icons are best as small inline SVGs in the text's color, as the Weather example draws its own, which look like Kioku's and stay sharp where an emoji's look differs by system.
 
 ## Building an app
 

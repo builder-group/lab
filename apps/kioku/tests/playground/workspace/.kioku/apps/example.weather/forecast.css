@@ -13,8 +13,8 @@
 }
 
 .weather-icon {
-	font-size: 34px;
-	line-height: 1;
+	display: flex;
+	color: var(--kioku-text-muted);
 }
 
 .weather-temperature {
@@ -39,5 +39,10 @@
 }
 
 .weather-days li span:first-child {
+	color: var(--kioku-text-muted);
+}
+
+.weather-days li span:nth-child(2) {
+	display: flex;
 	color: var(--kioku-text-muted);
 }

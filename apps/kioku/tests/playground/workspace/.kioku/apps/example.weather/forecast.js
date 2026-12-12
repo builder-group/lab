@@ -4,19 +4,9 @@
 //   latitude: 52.52
 //   longitude: 13.41
 
-const API = 'https://api.open-meteo.com/v1/forecast';
+import { weatherIcon } from './icons.js';
 
-// WMO weather codes as Open-Meteo gives them, roughly
-function symbol(code) {
-	if (code === 0) return '☀️';
-	if (code <= 2) return '🌤️';
-	if (code === 3) return '☁️';
-	if (code <= 48) return '🌫️';
-	if (code <= 67) return '🌧️';
-	if (code <= 77) return '🌨️';
-	if (code <= 82) return '🌦️';
-	return '⛈️';
-}
+const API = 'https://api.open-meteo.com/v1/forecast';
 
 const $ = (id) => document.getElementById(id);
 
@@ -49,7 +39,7 @@ async function load() {
 	}
 	tell(null);
 	const forecast = answer.value.json();
-	$('icon').textContent = symbol(forecast.current.weather_code);
+	$('icon').replaceChildren(weatherIcon(forecast.current.weather_code, 32));
 	$('temperature').textContent = `${Math.round(forecast.current.temperature_2m)}°`;
 	const daily = forecast.daily;
 	$('days').replaceChildren(
@@ -58,7 +48,7 @@ async function load() {
 			const name = new Date(`${day}T12:00`).toLocaleDateString(undefined, { weekday: 'short' });
 			item.innerHTML = '<span></span><span></span><span></span>';
 			item.children[0].textContent = name;
-			item.children[1].textContent = symbol(daily.weather_code[i + 1]);
+			item.children[1].replaceChildren(weatherIcon(daily.weather_code[i + 1], 18));
 			item.children[2].textContent = `${Math.round(daily.temperature_2m_max[i + 1])}° ${Math.round(daily.temperature_2m_min[i + 1])}°`;
 			return item;
 		})
