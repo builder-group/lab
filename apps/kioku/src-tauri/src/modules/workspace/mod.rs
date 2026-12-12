@@ -214,6 +214,7 @@ mod tests {
         // The same folder runs them for a plain git
         fs::write(root.join("Plan.md"), "Edited outside\n").unwrap();
         git::plain_command()
+            .unwrap()
             .arg("-C")
             .arg(&root)
             .args(["add", "-A"])

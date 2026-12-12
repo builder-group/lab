@@ -13,12 +13,14 @@ use crate::common::process::{spawn, wait_within, Reading, WaitError, STOP_GRACE}
 use crate::environment::{git_config, workspace};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
+use std::ffi::OsStr;
 use std::io::{Read, Write};
+use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc;
+use std::sync::{mpsc, OnceLock};
 use std::time::{Duration, Instant};
 
 pub struct GitOutput {
@@ -113,8 +115,7 @@ fn run_bytes_within(
         })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let mut child =
-        spawn(&mut command).map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
+    let mut child = spawn(&mut command).map_err(|e| format!("Can't run git ({e})"))?;
     // Written from a thread while the output is read, so git never waits on a full stdout while Kioku waits on a
     // full stdin, as `cat-file --batch-check` does with thousands of ids
     let writer = match (input, child.stdin.take()) {
@@ -169,7 +170,7 @@ fn git_command(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Result<Comma
     if let Some((at, option)) = git_config::pack_option(&args) {
         args.insert(at, option);
     }
-    let mut command = plain_command();
+    let mut command = plain_command()?;
     command
         // A pager runs only for a terminal, which Kioku's git never has; this says so for any setting
         .arg("--no-pager")
@@ -206,16 +207,85 @@ fn git_command(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Result<Comma
 }
 
 /// `git` without the variables a git that started Kioku sets, such as `kioku mcp` run from a hook, which would point
-/// every call at another repository, index or configuration, and with git's words in English
-pub fn plain_command() -> Command {
-    let mut command = Command::new("git");
+/// every call at another repository, index or configuration, and with git's words in English. Fails with
+/// `GIT_MISSING` when the Mac has no git.
+pub fn plain_command() -> Result<Command, String> {
+    let Some(binary) = binary() else {
+        return Err(GIT_MISSING.to_string());
+    };
+    let mut command = Command::new(binary);
     #[cfg(test)]
     command.envs(faults::inherited());
     for name in INHERITED_REPOSITORY_ENV {
         command.env_remove(name);
     }
     command.env("LC_ALL", "C").env("LANGUAGE", "C");
-    return command;
+    return Ok(command);
+}
+
+/// What every git call fails with when the Mac has no git, saying how to get one
+pub const GIT_MISSING: &str = "Kioku needs git to save your notes and their versions, and this Mac has none. \
+    Install Apple's Command Line Tools by running `xcode-select --install` in Terminal, or git from Homebrew, \
+    then open Kioku again.";
+
+/// The git every call runs, looked up on the first call and kept once found
+fn binary() -> Option<&'static Path> {
+    static FOUND: OnceLock<PathBuf> = OnceLock::new();
+    if let Some(found) = FOUND.get() {
+        return Some(found);
+    }
+    let found = find_binary(
+        std::env::var_os("PATH").as_deref(),
+        &is_executable,
+        &has_command_line_tools,
+    )?;
+    return Some(FOUND.get_or_init(|| found));
+}
+
+/// Where git is: on `PATH`, then Homebrew's places, which an app started from Finder doesn't have on its `PATH`. Apple's
+/// `/usr/bin/git` counts only with the Command Line Tools installed: without them it is a stub that asks to install
+/// them and fails.
+fn find_binary(
+    path: Option<&OsStr>,
+    is_executable: &dyn Fn(&Path) -> bool,
+    has_command_line_tools: &dyn Fn() -> bool,
+) -> Option<PathBuf> {
+    let stub = Path::new(APPLE_GIT);
+    let on_path: Vec<PathBuf> = path
+        .map(|path| {
+            std::env::split_paths(path)
+                .map(|dir| dir.join("git"))
+                .collect()
+        })
+        .unwrap_or_default();
+    let found = on_path
+        .into_iter()
+        .chain(["/opt/homebrew/bin/git", "/usr/local/bin/git"].map(PathBuf::from))
+        .find(|candidate| candidate != stub && is_executable(candidate));
+    if found.is_some() {
+        return found;
+    }
+    return (is_executable(stub) && has_command_line_tools()).then(|| stub.to_path_buf());
+}
+
+const APPLE_GIT: &str = "/usr/bin/git";
+
+fn is_executable(path: &Path) -> bool {
+    return std::fs::metadata(path)
+        .map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+        .unwrap_or(false);
+}
+
+/// Whether Apple's developer tools are installed, which `/usr/bin/git` runs. `xcode-select -p` answers at once and
+/// never shows the install dialog.
+fn has_command_line_tools() -> bool {
+    return Command::new("/usr/bin/xcode-select")
+        .arg("-p")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success());
 }
 
 /// What git sets for the repository a command of its runs in, the variables git itself clears before it runs a
@@ -264,8 +334,7 @@ pub fn run_streamed(
         .stderr(Stdio::piped())
         // Its own process group, so stopping it also stops the pack and transport processes git starts
         .process_group(0);
-    let mut child =
-        spawn(&mut command).map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
+    let mut child = spawn(&mut command).map_err(|e| format!("Can't run git ({e})"))?;
     let stdout = Reading::of(child.stdout.take());
     let lines = read_lines(child.stderr.take());
     let mut stderr = Vec::new();
@@ -1003,6 +1072,33 @@ mod tests {
     use super::*;
     use crate::modules::history::git::commit;
     use std::fs;
+
+    #[test]
+    fn git_is_found_where_an_app_started_from_finder_has_it() {
+        let installed = |paths: &'static [&'static str]| {
+            move |p: &Path| paths.iter().any(|i| Path::new(i) == p)
+        };
+        let finder_path = OsStr::new("/usr/bin:/bin:/usr/sbin:/sbin");
+        let homebrew = installed(&["/usr/bin/git", "/opt/homebrew/bin/git"]);
+        assert_eq!(
+            find_binary(Some(finder_path), &homebrew, &|| true),
+            Some(PathBuf::from("/opt/homebrew/bin/git"))
+        );
+        // A git on PATH comes first, such as one a terminal's PATH names
+        let own = installed(&["/Users/a/bin/git", "/opt/homebrew/bin/git"]);
+        assert_eq!(
+            find_binary(Some(OsStr::new("/Users/a/bin:/usr/bin")), &own, &|| false),
+            Some(PathBuf::from("/Users/a/bin/git"))
+        );
+        // Apple's git only with the Command Line Tools, since without them it is a stub that asks to install them
+        let apple = installed(&["/usr/bin/git"]);
+        assert_eq!(
+            find_binary(Some(finder_path), &apple, &|| true),
+            Some(PathBuf::from(APPLE_GIT))
+        );
+        assert_eq!(find_binary(Some(finder_path), &apple, &|| false), None);
+        assert_eq!(find_binary(None, &installed(&[]), &|| true), None);
+    }
 
     #[test]
     fn git_answers_in_english_whatever_language_kioku_was_started_in() {
