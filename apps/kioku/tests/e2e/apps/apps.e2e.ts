@@ -724,6 +724,8 @@ test.describe('apps', () => {
 		await expect(view.getByText('Rows by Status')).toBeVisible();
 		await page.getByRole('button', { name: 'View settings' }).click();
 		await page.getByRole('menuitem', { name: /^Layout/ }).click();
+		// Under a label naming the app's layout, among the view's own rows
+		await expect(page.locator('[data-app-layout-settings]')).toHaveText('Chart');
 		await page.getByRole('combobox', { name: 'Group by' }).click();
 		await page.getByRole('option', { name: 'Priority' }).click();
 		await expect

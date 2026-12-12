@@ -1,5 +1,5 @@
 import React from 'react';
-import { PopoverSeparator } from '@/components';
+import { PopoverLabel, PopoverSeparator } from '@/components';
 import { commands, type AppView as TManifestView } from '@/environment';
 import type { TLayoutSettingsProps } from '../database';
 import { useWorkspace } from '../workspace';
@@ -7,8 +7,9 @@ import { SettingsFields } from './SettingsFields';
 
 /**
  * An app's view's settings, its rows of View settings › Layout, as a gallery's Card preview is: the fields its
- * manifest declares, kept in the view's `settings:` in database.yaml, so the view shows the same on every device.
- * Rust works out each default and what is missing, as for a block's.
+ * manifest declares under a label naming the layout, so they are found among the view's own rows, kept in the view's
+ * `settings:` in database.yaml, so the view shows the same on every device. Rust works out each default and what is
+ * missing, as for a block's.
  */
 export const ViewSettings: React.FC<TViewSettingsProps> = (props) => {
 	const { layout, view, views, properties } = props;
@@ -47,6 +48,7 @@ export const ViewSettings: React.FC<TViewSettingsProps> = (props) => {
 	return (
 		<>
 			<PopoverSeparator />
+			<PopoverLabel data-app-layout-settings="">{view.label}</PopoverLabel>
 			<SettingsFields
 				settings={view.settings}
 				values={read.values}
