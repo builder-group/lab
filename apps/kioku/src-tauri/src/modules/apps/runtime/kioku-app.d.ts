@@ -24,7 +24,16 @@ interface Kioku {
 	 */
 	on(event: 'changed', listener: (what: { data?: boolean; rows?: boolean }) => void): () => void;
 
-	/** The block's own data: the YAML mapping in its fence, without `database`, which only the person sets */
+	/**
+	 * The block's or view's settings, as its manifest's `settings:` declares them, by key, each default filled in. A
+	 * required one is always there: Kioku shows Set up in the block's place until the person sets it.
+	 */
+	settings(): Promise<KResult<KData>>;
+
+	/**
+	 * The block's own data: the YAML mapping in its fence, its settings' values among it, with each default filled in,
+	 * and without `database` or `databases`, which only the person sets
+	 */
 	readonly block: {
 		data(): Promise<KResult<KData>>;
 		/** Replaces the block's data, written into the page as one Undo step. Not in a view. */
@@ -37,7 +46,11 @@ interface Kioku {
 		id(): Promise<KResult<string>>;
 	};
 
-	/** Rows of the connected database; needs a `database` permission with `read`, `update` or `create` */
+	/**
+	 * Rows of a connected database; needs a `database` permission with `read`, `update` or `create`. A block of several
+	 * databases names the one it means by its key in app.yaml, `{ database: 'tasks' }`; with one, it may leave it out,
+	 * and `get` and `update` find a row's database by its id.
+	 */
 	readonly rows: {
 		/**
 		 * Rows by their properties' real names, as the database calls them. In a view, the view's filters and sorts apply
@@ -45,14 +58,21 @@ interface Kioku {
 		 */
 		query(query?: KQuery): Promise<KResult<KRows>>;
 		/** One row by its id as it is now, such as to add to a value it holds, whatever a view's filters keep */
-		get(id: string): Promise<KResult<KRow>>;
+		get(id: string, options?: { database?: string }): Promise<KResult<KRow>>;
 		/**
 		 * Sets values of a row, by property name; `null` empties one. A date takes `"2026-12-11"`. One Undo step, and the
 		 * change shows in Changes like the person's.
 		 */
-		update(id: string, values: Record<string, unknown>): Promise<KResult<null>>;
+		update(
+			id: string,
+			values: Record<string, unknown>,
+			options?: { database?: string }
+		): Promise<KResult<null>>;
 		/** Makes a row with these values, titled `title` or untitled */
-		create(values: Record<string, unknown>, options?: { title?: string }): Promise<KResult<KRow>>;
+		create(
+			values: Record<string, unknown>,
+			options?: { title?: string; database?: string }
+		): Promise<KResult<KRow>>;
 	};
 
 	/** Opens a row or page in the side peek, by its `id` */
@@ -111,8 +131,10 @@ interface KContext {
 		| { kind: 'view'; name: string; view: string };
 	/** The page holding the block, or the database's page for a view */
 	page: { id: string; title: string } | null;
-	/** The connected database, `null` until the person connects one */
+	/** The connected database, the first of a block's several, `null` until the person connects one */
 	database: KDatabase | null;
+	/** Every connected database, by its key in app.yaml's `databases:` */
+	databases: Record<string, KDatabase>;
 	theme: 'light' | 'dark';
 	/** Whether writes are refused here */
 	readOnly: boolean;
@@ -152,6 +174,8 @@ interface KRows {
 }
 
 interface KQuery {
+	/** The database's key in app.yaml, for a block of several databases */
+	database?: string;
 	filter?: KFilter[];
 	sort?: KSort[];
 	/** At most this many rows, 100 without it, 1,000 at most; page with `offset` */

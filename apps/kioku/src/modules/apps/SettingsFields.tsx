@@ -233,6 +233,7 @@ const PropertiesSubmenu: React.FC<{
 						<PopoverItem
 							key={name}
 							isChecked={isPicked}
+							aria-pressed={isPicked}
 							onClick={() => {
 								// In the database's order, whatever order they were checked in
 								const next = choices.filter((choice) =>

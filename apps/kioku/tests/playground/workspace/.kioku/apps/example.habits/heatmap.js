@@ -1,9 +1,9 @@
-// A habit's last half year as a grid of days, a column per week. A click checks or unchecks the day, making its row
-// when the log has none. Which habit is the block's `habit` setting, a checkbox the person picks in its Settings;
-// Kioku shows "Set up" in the block's place until it is set, so this page always has one.
+// A habit's last weeks as a grid of days, a column per week. A click checks or unchecks the day, making its row when
+// the log has none. Which habit is the block's `habit` setting, a checkbox the person picks in its Settings; Kioku
+// shows "Set up" in the block's place until it is set, so this page always has one. `weeks` comes with its default.
 import { addDays, dateProperty, dayCell, rowsByDay, weekStart } from './habits.js';
 
-const WEEKS = 26;
+let weeks = 26;
 const name = document.getElementById('name');
 const grid = document.getElementById('grid');
 const summary = document.getElementById('summary');
@@ -21,13 +21,14 @@ async function load() {
 	const dateName = dateProperty(context.database);
 	const read = await kioku.block.data();
 	const habit = read.ok ? read.value.habit : null;
+	weeks = read.ok ? Math.min(53, Math.max(1, Math.round(read.value.weeks))) || 26 : 26;
 	if (dateName == null || habit == null) {
 		tell('Connect a database with a date and a checkbox for each habit.');
 		return;
 	}
 	name.textContent = habit;
 
-	const first = weekStart(addDays(context.today, -7 * (WEEKS - 1)));
+	const first = weekStart(addDays(context.today, -7 * (weeks - 1)));
 	const rows = await rowsByDay(dateName, first);
 	if (!rows.ok) {
 		tell(rows.message);
@@ -41,7 +42,7 @@ async function load() {
 function draw(first, habit) {
 	const today = kioku.context.today;
 	const cells = [];
-	for (let day = first, i = 0; i < WEEKS * 7; i++, day = addDays(day, 1)) {
+	for (let day = first, i = 0; i < weeks * 7; i++, day = addDays(day, 1)) {
 		cells.push(dayCell(day, days.get(day)?.values[habit] === true, today));
 	}
 	grid.replaceChildren(...cells);

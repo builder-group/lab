@@ -9,7 +9,19 @@ An app adds blocks to pages and layouts to databases' views: a habit heatmap on 
 
 ## Blocks
 
-An app's block is a fenced block named by the app and the block, ` ```example.habits.heatmap@1 `, whose body is YAML. The body is the block's data: `database:`, the database a person connected it to by folder, and the app's own keys, such as `habit: Workout`. The page calls `kioku.block.data()` and `setData()`; it never sets `database:`, which only the person's click does. A reader without the app keeps the fence as code, byte for byte, and Kioku shows "Needs the Habits app" in its place. The block is the app's own UI, so its YAML stays out of sight: a click on it selects it, as on an embed, and Edit YAML in its block menu, or Enter on the selected block, opens the YAML in a popover under it, as an equation's TeX, where Enter is Done and Shift+Enter a new line. An edit there is one Undo step like the app's own writes. The blocks join the editor's registry beside the built-ins, so they are in the `/` menu, Turn into and the blocks agents read, with the examples their manifest gives.
+An app's block is a fenced block named by the app and the block, ` ```example.habits.heatmap@1 `, whose body is YAML. The body is the block's data: `database:`, the database a person connected it to by folder, or `databases:`, a key per database for a block of several, and the app's own keys, its settings among them, such as `habit: Workout`. The page calls `kioku.block.data()` and `setData()`; it never sets the databases, which only the person's click does. A reader without the app keeps the fence as code, byte for byte, and Kioku shows "Needs the Habits app" in its place. The block is the app's own UI, so its YAML stays out of sight: a click on it selects it, as on an embed, and Edit YAML in its block menu, or Enter on the selected block, opens the YAML in a popover under it, as an equation's TeX, where Enter is Done and Shift+Enter a new line. An edit there is one Undo step like the app's own writes. The blocks join the editor's registry beside the built-ins, so they are in the `/` menu, Turn into and the blocks agents read, with the examples their manifest gives.
+
+### Settings
+
+A block or view declares its settings in the manifest, each by the key it keeps its value under, with a type, a label and an optional description:
+
+- `text`, `number`, `toggle`, and `date`, a day
+- `select`, one of its `options`, each a `value` and the `label` a person reads
+- `property`, a property of a connected database, of the `types` given; `database:` names which of a block's databases when it has several, and `multiple: true` picks several, a list of names
+
+A setting has a `default`, or is `required`, which a person sets before the block shows; one can't be both, since a required setting waits for the person. The block menu's **Settings** opens a popover under the block, built from the library's popover rows as View settings is: a switch, a ⌄ choice, a field written as it is left, or a submenu of checks or a calendar. A property picker offers only the connected database's properties of the setting's types. A block missing a required setting shows one line in its place, its name and what it waits for, with **Set up**, which opens Settings. Edit YAML stays for the rest of the body.
+
+Rust works settings out, so every surface agrees: `read_app_block` fills each default, lists the required settings without a value, and counts a property setting set only when the connected database has that property. The page reads the values with `kioku.settings()`, defaults filled; a default is never written into the fence, so a change to the manifest's default reaches every block that didn't set its own. A view's settings are its rows of View settings › Layout, under the layout's own, kept in the view's `settings:` in `database.yaml`, so they are the view's for everyone, as its filters are.
 
 ### One block's own state
 
@@ -21,7 +33,9 @@ A database view whose `type:` names an app's view, `type: example.habits.year`, 
 
 ## Databases
 
-A manifest's `databases:` names the shapes of database the app works with by the property types they need, `days: [date, checkbox]`. A block offers the workspace's databases that fit and is connected with one click; a view is connected to its own database. The page reads the connected database's properties by their real names from `kioku.context.database`, so there is no mapping of keys to columns to keep.
+A manifest's `databases:` names the shapes of database the app works with, each a template of named properties, `properties: {Date: date, Workout: checkbox}`. A database fits a shape when it has a property of each type the template has, whatever their names, which Rust works out in `fitting_databases`. A block not yet connected offers the workspace's databases that fit, one click each, and **Create “<label>”**, which makes a database from the template at the workspace's top, titled with the shape's label and holding its properties, through `pages::apply` as New database does, then connects it. A view is connected to its own database.
+
+A block may work with several databases, `databases: [tasks, days]` in its manifest entry. It asks for each in the manifest's order, and its fence keeps them by key, `databases: {tasks: actions, days: daily-tracking}`; a block of one keeps the shorthand `database: actions`. Each permission names the key it covers. The page reads every connected database's properties by their real names, from `kioku.context.databases` by key, and `kioku.context.database` is the first; a rows call names its database by key, `{ database: 'days' }`, and may leave it out when the block has one, or for a row id, whose database Kioku knows. There is no mapping of keys to columns to keep: a column the person picks is a `property` setting.
 
 ## Managing apps
 
@@ -58,9 +72,10 @@ The window hands the shell a `MessagePort`, which the shell passes to the page. 
 
 The runtime defines `kioku` before the page's scripts run; `kioku-app.d.ts` is its reference. Every call answers `{ ok: true, value }` or `{ ok: false, code, message }`, never a throw, and gives up after ten seconds. The message says what to change, such as the properties a database has.
 
-- **Context**: the app, where it shows, the page or the database, the connected database's properties, the theme, whether writes are refused and today's date. It is sent again when it changes.
+- **Context**: the app, where it shows, the page or the database, the connected databases' properties by key, the theme, whether writes are refused and today's date. It is sent again when it changes.
+- **Settings**: `kioku.settings()`, the block's or view's settings with their defaults, see [settings](#settings).
 - **Block data**: read and write the fence's YAML. A write is one Undo step of the page. `block.id()` names this one block, see [one block's own state](#one-blocks-own-state).
-- **Rows**: query, get, update and create rows of the connected database. A query's filter is a view's: the same ops, `in_group` for a status's group and `within` for a span from today among them, and `any` and `all` of them, which Rust's query takes as they are. A status property in the context carries its options' groups. A write goes through the window's own path for a cell's value or a new row, so it is one Undo step, merges with an agent's writes and is credited as the person's in Changes.
+- **Rows**: query, get, update and create rows of a connected database, named by key when the block has several. A query's filter is a view's: the same ops, `in_group` for a status's group and `within` for a span from today among them, and `any` and `all` of them, which Rust's query takes as they are. A status property in the context carries its options' groups. A write goes through the window's own path for a cell's value or a new row, so it is one Undo step, merges with an agent's writes and is credited as the person's in Changes.
 - **Open**: a row in the side peek.
 - **Fetch**: a request through Rust to an origin the manifest declares, HTTPS only. Rust checks the origin again and sends no cookies, follows no redirect, and caps the time and the size of the answer.
 - **Storage**: values for the app on this device, kept in the window's storage by workspace and app, and cleared when the app is removed. Every block and view of the app shares them, so a block keys its own by its id.
@@ -72,7 +87,14 @@ The runtime's stylesheet sets Kioku's design tokens as `--kioku-*` variables, th
 
 ## Building an app
 
-`kioku mcp`'s `get_app_guide` gives an agent everything it needs with no other context: how an app is put together, the API's types, the manifest's schema and a whole example. `create_app` starts one from a template, `read_app_file` reads a file or lists them, `write_app_file` writes one and `delete_app_file` deletes one, `delete_app` deletes a whole app, `check_app` lists its problems, a script that doesn't parse and what its frame would refuse, and `app_logs` what its pages logged. Each write and delete goes through `pages::apply`, credited to the agent, and keeps the person's Allow as an edit through Kioku does; deleting an app forgets it. In a terminal, `kioku app new` and `kioku app check` do the same. The playground's `.kioku/apps/` holds the examples: Habits and Weather, which are also the templates, and Focus, a timer that writes a task's minutes and a Today view of the tasks due.
+`kioku mcp`'s `get_app_guide` gives an agent everything it needs with no other context: how an app is put together, the API's types, the manifest's schema and a whole example. `create_app` starts one from a template, `read_app_file` reads a file or lists them, `write_app_file` writes one and `delete_app_file` deletes one, `delete_app` deletes a whole app, `check_app` lists its problems, a script that doesn't parse and what its frame would refuse, and `app_logs` what its pages logged. Each write and delete goes through `pages::apply`, credited to the agent, and keeps the person's Allow as an edit through Kioku does; deleting an app forgets it. In a terminal, `kioku app new` and `kioku app check` do the same. The playground's `.kioku/apps/` holds the examples, each small enough to copy:
+
+- **Habits**: a heatmap of the habit picked in its settings, a `property` of checkboxes, and a Year view of every habit. It and Weather are also the templates.
+- **Weather**: a forecast for the latitude and longitude set in its settings, `number` settings, through `kioku.fetch`.
+- **Focus**: a timer that writes a task's minutes, and a Today view of the tasks due.
+- **Charts**: a bar, line or donut chart, or one number, of any database, as a block or a view, its group, measure and number picked in settings and drawn with the theme's colors.
+- **Form**: fields picked in its settings, a `property` setting of several, that add a row, then say so.
+- **Today**: one block over two databases, the tasks due and today's habits.
 
 `check_app` parses each script with macOS's JavaScriptCore, the engine the frame runs it in, as a module: JavaScriptCore's public API checks a classic script, so the check reads the module as an async function's body in strict mode, its imports and exports written as blanks first. It runs nothing of the app, so an error at run time shows only in `app_logs` once a person opens the page; loading the pages headless, with the person's Allow still pending, is later work.
 

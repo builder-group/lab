@@ -106,7 +106,8 @@ interface TAppWaitsProps {
 
 /**
  * A block not connected to a database it needs yet: the workspace's databases that fit its shape, one click each, as
- * Notion's linked view asks for its source, or, when none fits, Create, which makes one from the app's template.
+ * Notion's linked view asks for its source, and Create, which makes one from the app's template, the button to press
+ * when none fits.
  * Connecting allows the app that database. A block of several databases asks for each in turn.
  */
 export const ConnectDatabase: React.FC<TConnectDatabaseProps> = (props) => {
@@ -127,22 +128,27 @@ export const ConnectDatabase: React.FC<TConnectDatabaseProps> = (props) => {
 				databases == null
 					? 'Looking for databases…'
 					: gone != null
-						? `${gone} isn't there any more. Pick another ${what}.`
+						? `${gone} isn't there any more. Pick another ${what}, or make one.`
 						: fitting.length === 0
 							? `It needs ${what}. None fits yet, so Kioku can make one.`
-							: `Pick your ${what}.`
+							: `Pick your ${what}, or make one.`
 			}
 		>
-			{isReadOnly || databases == null ? null : fitting.length === 0 ? (
-				<Button variant="default" intent="primary" onClick={onCreate}>
-					Create “{shape.label}”
-				</Button>
-			) : (
-				fitting.map((database) => (
-					<Button key={database.folder} variant="default" onClick={() => onConnect(database)}>
-						{database.title}
+			{isReadOnly || databases == null ? null : (
+				<>
+					{fitting.map((database) => (
+						<Button key={database.folder} variant="default" onClick={() => onConnect(database)}>
+							{database.title}
+						</Button>
+					))}
+					<Button
+						variant="default"
+						intent={fitting.length === 0 ? 'primary' : undefined}
+						onClick={onCreate}
+					>
+						Create “{shape.label}”
 					</Button>
-				))
+				</>
 			)}
 		</AppNotice>
 	);

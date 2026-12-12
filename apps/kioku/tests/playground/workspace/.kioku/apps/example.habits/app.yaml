@@ -15,7 +15,7 @@ databases:
 blocks:
   - name: heatmap
     label: Habit heatmap
-    description: Half a year of one habit as a grid of days; click a day to check it.
+    description: One habit's last weeks as a grid of days; click a day to check it.
     icon: calendar
     keywords: [habit, streak, tracker, heatmap]
     entry: heatmap.html
@@ -30,6 +30,11 @@ blocks:
         description: The checkbox the grid shows.
         types: [checkbox]
         required: true
+      weeks:
+        type: number
+        label: Weeks
+        description: How many weeks the grid shows, up to 53.
+        default: 26
 views:
   - name: year
     label: Year

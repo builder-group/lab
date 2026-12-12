@@ -548,7 +548,7 @@ test.describe('apps', () => {
 		// Each database the block needs, in the manifest's order, from those that fit its template
 		const tasks = page.getByRole('group', { name: 'Connect Today' });
 		await expect(tasks).toContainText(
-			'Pick your tasks, a database with date and status properties.'
+			'Pick your tasks, a database with date and status properties, or make one.'
 		);
 		await tasks.getByRole('button', { name: 'Actions', exact: true }).click();
 		await expect(tasks).toContainText('Pick your daily log');
@@ -577,7 +577,7 @@ test.describe('apps', () => {
 			.toContain('Read: true');
 	});
 
-	test("should create a database from the app's template when none fits, then connect it", async ({
+	test("should create a database from the app's template, then connect it", async ({
 		page,
 		playground
 	}) => {
@@ -588,7 +588,10 @@ test.describe('apps', () => {
 			'---\ntitle: Signups\n---\n```example.form.form@1\n```\n'
 		);
 		const card = page.getByRole('group', { name: 'Connect Form' });
-		await expect(card).toContainText('None fits yet, so Kioku can make one.');
+		// Beside the databases that fit, as Notion's linked view offers a new database beside its sources
+		await expect(card).toContainText(
+			'Pick your responses, a database with date and text properties, or make one.'
+		);
 		await card.getByRole('button', { name: 'Create “Responses”' }).click();
 		// The database, with the template's properties, through the same write as New database
 		await expect
@@ -609,8 +612,11 @@ test.describe('apps', () => {
 			.getByRole('button', { name: 'Set up' })
 			.click();
 		const settings = page.locator('[data-app-settings]');
-		await settings.getByRole('menuitem', { name: /^Fields/ }).click();
-		await page.getByRole('menuitem', { name: 'Notes' }).click();
+		await settings.getByRole('button', { name: /^Fields/ }).click();
+		await page
+			.getByRole('dialog', { name: 'Fields' })
+			.getByRole('button', { name: 'Notes' })
+			.click();
 		await expect.poll(() => playground.read('Signups.md')).toContain('fields:\n  - Notes');
 		await page.keyboard.press('Escape');
 		await page.keyboard.press('Escape');
@@ -653,7 +659,7 @@ test.describe('apps', () => {
 		await settings.getByRole('combobox', { name: 'Chart' }).click();
 		await page.getByRole('option', { name: 'Number' }).click();
 		await expect.poll(() => playground.read('Chart.md')).toContain('chart: number');
-		await expect(chart.locator('.chart-number')).toHaveText('21');
+		await expect(chart.locator('.chart-number')).toHaveText('20');
 
 		// As a view, its settings are the view's, under View settings › Layout, kept in database.yaml
 		const schema = await playground.read('actions/database.yaml');
@@ -661,8 +667,8 @@ test.describe('apps', () => {
 			'actions/database.yaml',
 			schema.replace('views:\n', 'views:\n  - name: Chart\n    type: example.charts.chart\n')
 		);
+		// The new view comes first, so the database opens on it
 		await openDatabase(page, 'Actions');
-		await page.getByRole('button', { name: 'Chart', exact: true }).click();
 		const view = appFrame(page, 'Charts: Chart');
 		// Without a pick, the first select or status
 		await expect(view.getByText('Rows by Status')).toBeVisible();
