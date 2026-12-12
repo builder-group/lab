@@ -151,6 +151,14 @@ export function rememberShownViews(
 	return known;
 }
 
+/** Whether `requests` showed before, so a view of them shows at once */
+export function isShownViewKnown(
+	workspace: WorkspaceCx,
+	requests: readonly ViewRequest[]
+): boolean {
+	return recall(workspace, viewsKey(JSON.stringify(requests))) != null;
+}
+
 // What requests showed, with the databases they are of, which another database's view never shows
 interface TKnownViews {
 	folders: string;
