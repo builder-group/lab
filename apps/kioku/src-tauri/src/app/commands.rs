@@ -294,6 +294,8 @@ mod tests {
         assert!(!super::catch_bug(|| false, || unreachable!()));
     }
 
+    // The bridge's routes are part of debug builds only
+    #[cfg(debug_assertions)]
     #[test]
     fn every_command_run_in_order_is_one() {
         let names: Vec<String> = super::routes()
