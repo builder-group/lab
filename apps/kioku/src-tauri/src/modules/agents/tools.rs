@@ -178,7 +178,7 @@ fn page_path(root: &Path, path: &str) -> Result<String, String> {
     files::resolve(root, &path)?;
     if path.starts_with(&format!("{}/", kioku_format::apps::APPS_FOLDER)) {
         return Err(format!(
-            "{path} is an app's file, which the tools don't read back: write it whole with write_app_file, see what is wrong with check_app, and what its pages logged with app_logs"
+            "{path} is an app's file: read it with read_app_file, write it whole with write_app_file, see what is wrong with check_app, and what its pages logged with app_logs"
         ));
     }
     if files::is_hidden_path(&path) {

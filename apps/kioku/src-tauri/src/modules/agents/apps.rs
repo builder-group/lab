@@ -1,5 +1,6 @@
 //! `kioku mcp`'s tools for building the workspace's apps, and `kioku app`'s commands, as plain functions: the app
-//! guide, a new app from a template, writing an app's file, checking an app and reading its log. An app's files are
+//! guide, a new app from a template, reading, writing and deleting an app's file, deleting an app, checking an app and
+//! reading its log. An app's files are
 //! written through `pages::apply` like a page's, credited to the agent, so the person sees and reverts them in
 //! Changes; the person's Allow stays theirs, in the window.
 
@@ -42,6 +43,36 @@ pub struct WriteAppFileArgs {
     pub path: String,
     /// The file's whole text
     pub text: String,
+    pub reason: String,
+    /// A name for your whole work in this session, such as "Build a habits app", which names its version. Give it
+    /// once; it stays.
+    pub summary: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ReadAppFileArgs {
+    /// The app's id, such as "example.habits"
+    pub id: String,
+    /// The file's path in the app's folder, such as "app.yaml"; left out, the answer lists the app's files
+    pub path: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct DeleteAppFileArgs {
+    /// The app's id, such as "example.habits"
+    pub id: String,
+    /// The file's path in the app's folder, such as "heatmap.js"
+    pub path: String,
+    pub reason: String,
+    /// A name for your whole work in this session, such as "Build a habits app", which names its version. Give it
+    /// once; it stays.
+    pub summary: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct DeleteAppArgs {
+    /// The app's id, such as "acme.reading-log"
+    pub id: String,
     pub reason: String,
     /// A name for your whole work in this session, such as "Build a habits app", which names its version. Give it
     /// once; it stays.
@@ -203,8 +234,81 @@ pub fn write_app_file(
     ));
 }
 
+/// One of an app's files as it is now, or without `path` the list of its files
+pub fn read_app_file(root: &Path, args: ReadAppFileArgs) -> Result<String, String> {
+    let id = args.id.trim();
+    let folder = workspace_apps::rel_folder(id);
+    if !workspace_apps::folder_of(root, id).is_dir() {
+        return Err(app(root, id).err().unwrap_or_default());
+    }
+    let Some(path) = args.path.as_deref().filter(|p| !p.trim().is_empty()) else {
+        let mut listed: Vec<String> = crate::modules::files::files_below(root, &folder)?
+            .into_iter()
+            .filter_map(|rel| Some(rel.strip_prefix(&format!("{folder}/"))?.to_string()))
+            .collect();
+        listed.sort();
+        return Ok(format!("{folder}/ holds:\n- {}", listed.join("\n- ")));
+    };
+    let rel = app_file(id, path)?;
+    let bytes = std::fs::read(root.join(&rel)).map_err(|_| {
+        return format!("{id} has no file {path:?}; read_app_file without a path lists its files");
+    })?;
+    return String::from_utf8(bytes)
+        .map_err(|_| format!("{rel} isn't text, such as an image, so it can't be read here"));
+}
+
+/// Deletes one of an app's files, credited to the agent, and checks the app after
+pub fn delete_app_file(
+    root: &Path,
+    agent: &Agent,
+    args: DeleteAppFileArgs,
+) -> Result<String, String> {
+    let rel = app_file(&args.id, &args.path)?;
+    if rel.ends_with("/app.yaml") {
+        return Err(format!(
+            "app.yaml is the app itself: delete_app deletes {} whole",
+            args.id.trim()
+        ));
+    }
+    let author = agent_author(agent, &args.reason, args.summary)?;
+    apply::apply_one(root, &author, Op::Delete { path: rel.clone() }).map_err(|e| e.message)?;
+    let checked = match workspace_apps::info(root, args.id.trim()) {
+        Some(app) => lint::report(&app.id, &lint::check(root, &app)),
+        None => String::new(),
+    };
+    return Ok(format!(
+        "Deleted {rel}. Until the next version it shows in Kioku's Changes as yours, where the person can bring it back.\n{checked}"
+    ));
+}
+
+/// Deletes an app's folder whole, credited to the agent; its blocks then say they need the app
+pub fn delete_app(root: &Path, agent: &Agent, args: DeleteAppArgs) -> Result<String, String> {
+    let id = app(root, &args.id)?.id;
+    let author = agent_author(agent, &args.reason, args.summary)?;
+    let folder = workspace_apps::rel_folder(&id);
+    apply::apply_one(
+        root,
+        &author,
+        Op::Delete {
+            path: folder.clone(),
+        },
+    )
+    .map_err(|e| e.message)?;
+    return Ok(format!(
+        "Deleted {folder}/. Its blocks on pages stay as written and say they need the app. Until the next version it shows in Kioku's Changes as yours, where the person can bring it back."
+    ));
+}
+
+fn agent_author(agent: &Agent, reason: &str, summary: Option<String>) -> Result<Author, String> {
+    return Ok(Author::Agent {
+        agent: agent.clone(),
+        reason: require_reason(reason)?,
+        summary,
+    });
+}
+
 /// Makes a new app from a template, refused when the workspace has one of that id. With `show_files` the answer holds
-/// the template's files, for an agent, whose tools can't read an app's files back.
+/// the template's files, for an agent, which reads them in the same answer.
 pub fn create_app(
     root: &Path,
     author: &Author,
@@ -352,5 +456,45 @@ mod tests {
         assert!(get_app_guide(root)
             .unwrap()
             .contains("- acme.reading-log (Reading log): runs"));
+
+        // Read back, listed, and deleted a file and then the app, each through the pipeline
+        let read = |path: Option<&str>| {
+            read_app_file(
+                root,
+                ReadAppFileArgs {
+                    id: "acme.reading-log".into(),
+                    path: path.map(Into::into),
+                },
+            )
+        };
+        assert_eq!(
+            read(Some("hello.js")).unwrap(),
+            "fetch('https://x.example')"
+        );
+        assert!(
+            read(None).unwrap().contains("- hello.js"),
+            "{:?}",
+            read(None)
+        );
+        assert!(read(Some("../kioku.yaml")).is_err());
+        let delete_file = |path: &str| DeleteAppFileArgs {
+            id: "acme.reading-log".into(),
+            path: path.into(),
+            reason: "Tidy".into(),
+            summary: None,
+        };
+        let deleted = delete_app_file(root, &agent("s1"), delete_file("hello.js")).unwrap();
+        // The blank template's page loads hello.js, which the check after the delete names
+        assert!(deleted.contains("has no hello.js"), "{deleted}");
+        assert!(read(Some("hello.js")).is_err());
+        assert!(delete_app_file(root, &agent("s1"), delete_file("app.yaml")).is_err());
+        let gone = DeleteAppArgs {
+            id: "acme.reading-log".into(),
+            reason: "Scratch".into(),
+            summary: None,
+        };
+        delete_app(root, &agent("s1"), gone).unwrap();
+        assert!(!workspace_apps::folder_of(root, "acme.reading-log").exists());
+        assert!(check("acme.reading-log").is_err());
     }
 }

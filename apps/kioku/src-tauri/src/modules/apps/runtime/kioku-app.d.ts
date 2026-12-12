@@ -44,6 +44,8 @@ interface Kioku {
 		 * first: `filter` adds to them and `sort` replaces them.
 		 */
 		query(query?: KQuery): Promise<KResult<KRows>>;
+		/** One row by its id as it is now, such as to add to a value it holds, whatever a view's filters keep */
+		get(id: string): Promise<KResult<KRow>>;
 		/**
 		 * Sets values of a row, by property name; `null` empties one. A date takes `"2026-12-11"`. One Undo step, and the
 		 * change shows in Changes like the person's.
@@ -128,8 +130,10 @@ interface KProperty {
 	name: string;
 	/** Kioku's property type, such as `text`, `number`, `select`, `status`, `date`, `checkbox`, `relation` */
 	type: string;
-	/** A select's or status's options */
+	/** A select's or status's options, in order */
 	options?: string[];
+	/** A status's options by their group: not started, in progress or complete, such as `{ Done: 'done' }` */
+	groups?: Record<string, 'todo' | 'doing' | 'done'>;
 }
 
 interface KRow {
@@ -155,9 +159,16 @@ interface KQuery {
 	offset?: number;
 }
 
-interface KFilter {
+/** A filter as a view's: one property's, or `any` or `all` of a list of them */
+type KFilter = KPropertyFilter | { any: KFilter[] } | { all: KFilter[] };
+
+interface KPropertyFilter {
 	/** A property's name, `null` for the title */
 	property: string | null;
+	/**
+	 * `in_group` takes a status group, `todo`, `doing` or `done`; `within` a span from today, such as `today`,
+	 * `this_week`, `past_7_days` or `next_30_days`; `between` two days, `{ start: '2026-12-01', end: '2026-12-31' }`
+	 */
 	op:
 		| 'is'
 		| 'is_not'
@@ -170,7 +181,10 @@ interface KFilter {
 		| 'on_or_after'
 		| 'on_or_before'
 		| 'is_empty'
-		| 'is_not_empty';
+		| 'is_not_empty'
+		| 'in_group'
+		| 'within'
+		| 'between';
 	value?: unknown;
 }
 

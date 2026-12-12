@@ -93,6 +93,8 @@ export async function answer(env: TFrameEnv, method: string, params: unknown): P
 				return await blockIdOf(env);
 			case 'rows.query':
 				return await queryRows(env, (args['query'] ?? {}) as TQuery);
+			case 'rows.get':
+				return await getRow(env, String(args['id'] ?? ''));
 			case 'rows.update':
 				return await updateRow(env, String(args['id'] ?? ''), args['values']);
 			case 'rows.create':
@@ -240,6 +242,20 @@ async function queryRows(env: TFrameEnv, query: TQuery): Promise<TResult> {
 	});
 }
 
+/** One row of the connected database by its id, as it is now, whatever a view's filters keep */
+async function getRow(env: TFrameEnv, id: string): Promise<TResult> {
+	const reached = connected(env, 'read');
+	if (!reached.ok) {
+		return reached;
+	}
+	const { folder } = reached.value;
+	if (!isRowOf(id, folder)) {
+		return fail('not_found', `"${id}" isn't a row of ${folder}; use a row's id from rows.query.`);
+	}
+	const [row] = (await commands.queryRows(env.workspace.root, { folder, path: id, limit: 1 })).rows;
+	return row != null ? ok(shownRow(row)) : fail('not_found', `No row "${id}" in ${folder}.`);
+}
+
 /**
  * A row as an app sees it: its page as its id, its values by property name, a date that isn't a range as its day,
  * `"2026-12-11"`, however its file writes it
@@ -271,9 +287,13 @@ const OPS = new Set([
 	'on_or_after',
 	'on_or_before',
 	'is_empty',
-	'is_not_empty'
+	'is_not_empty',
+	'in_group',
+	'within',
+	'between'
 ]);
 
+/** The filter's list as Rust's query takes it, the views' own grammar: ops, and `any` and `all` of them */
 function readFilters(given: unknown, schema: Database): TResult<FilterNode[]> {
 	if (given == null) {
 		return ok([]);
@@ -286,6 +306,15 @@ function readFilters(given: unknown, schema: Database): TResult<FilterNode[]> {
 	}
 	const filters: FilterNode[] = [];
 	for (const item of given as Record<string, unknown>[]) {
+		const group = 'any' in item ? 'any' : 'all' in item ? 'all' : null;
+		if (group != null) {
+			const inner = readFilters(item[group], schema);
+			if (!inner.ok) {
+				return inner;
+			}
+			filters.push(group === 'any' ? { any: inner.value } : { all: inner.value });
+			continue;
+		}
 		const property = item['property'] == null ? null : String(item['property']);
 		const op = String(item['op'] ?? '');
 		if (!OPS.has(op)) {

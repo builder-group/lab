@@ -211,7 +211,8 @@ async function contextOf(env: TFrameEnv): Promise<Record<string, unknown>> {
 						properties: schema.properties.map((property) => ({
 							name: property.name,
 							type: property.type,
-							...(property.options != null ? { options: property.options } : {})
+							...(property.options != null ? { options: property.options } : {}),
+							...(property.groups != null ? { groups: property.groups } : {})
 						}))
 					}
 				: null,

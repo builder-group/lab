@@ -84,8 +84,15 @@ function draw() {
 	$('progress-fill').style.width = `${Math.min(100, ((total - left) / total) * 100)}%`;
 }
 
+// The tasks not done yet, by the status's groups where the database has a status, so the picker leaves Done out
+function notDone() {
+	const status = kioku.context.database.properties.find((p) => p.type === 'status' && p.groups);
+	if (status == null) return [];
+	return [{ any: ['todo', 'doing'].map((group) => ({ property: status.name, op: 'in_group', value: group })) }];
+}
+
 async function loadTasks() {
-	const read = await kioku.rows.query({ limit: 500 });
+	const read = await kioku.rows.query({ filter: notDone(), limit: 500 });
 	if (!read.ok) {
 		problem(read.message);
 		return false;
@@ -159,20 +166,16 @@ async function finish() {
 	if (finishing || timer == null) return;
 	finishing = true;
 	const done = timer;
-	const read = await kioku.rows.query({ filter: [{ property: null, op: 'is', value: done.title }] });
-	let row = read.ok ? read.value.rows.find((r) => r.id === done.task) : null;
-	if (read.ok && row == null) {
-		const all = await kioku.rows.query({ limit: 1000 });
-		row = all.ok ? all.value.rows.find((r) => r.id === done.task) : null;
-	}
-	if (row == null) {
+	const read = await kioku.rows.get(done.task);
+	if (!read.ok) {
 		finishing = false;
 		timer = null;
 		await kioku.storage.remove(key('timer'));
-		note(read.ok ? `${done.title} is gone, so the minutes weren't added.` : read.message);
+		note(read.code === 'not_found' ? `${done.title} is gone, so the minutes weren't added.` : read.message);
 		draw();
 		return;
 	}
+	const row = read.value;
 	const total = addMinutes(row.values[property.name], done.minutes);
 	const written = await kioku.rows.update(done.task, { [property.name]: total });
 	finishing = false;

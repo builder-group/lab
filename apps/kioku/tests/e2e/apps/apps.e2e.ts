@@ -115,9 +115,11 @@ test.describe('apps', () => {
 		const first = appFrame(page, 'Focus: Focus timer', 0);
 		const second = appFrame(page, 'Focus: Focus timer', 1);
 		await expect(second.getByRole('button', { name: 'Start' })).toBeVisible();
-		await first
-			.getByRole('combobox', { name: 'Task' })
-			.selectOption({ label: 'Buy tax folder 18' });
+		// The picker offers the tasks not done, by the status's groups
+		const tasks = first.getByRole('combobox', { name: 'Task' });
+		await expect(tasks.getByRole('option', { name: 'Buy tax folder 18' })).toHaveCount(1);
+		await expect(tasks.getByRole('option', { name: 'Book gym bag 7' })).toHaveCount(0);
+		await tasks.selectOption({ label: 'Buy tax folder 18' });
 		await first.getByRole('button', { name: 'Start' }).click();
 		await expect(first.getByRole('button', { name: 'Stop' })).toBeVisible();
 		// The started block got an anchor of its own on its fence; the other, which keeps nothing, none

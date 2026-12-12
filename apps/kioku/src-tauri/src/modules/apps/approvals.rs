@@ -177,13 +177,16 @@ pub fn connect(root: &Path, id: &str, database: &str) -> Result<(), String> {
 
 /// Forgets what the person allowed the app. Takes the workspace's lock.
 pub fn revoke(root: &Path, id: &str) -> Result<(), String> {
-    return workspace::locked(root, || {
-        let mut records = read(root);
-        if records.apps.remove(id).is_none() {
-            return Ok(());
-        }
-        return write(root, &records);
-    });
+    return workspace::locked(root, || revoke_held(root, id));
+}
+
+/// `revoke` for a caller holding the workspace's lock, as `pages::apply` does when it deletes an app
+pub fn revoke_held(root: &Path, id: &str) -> Result<(), String> {
+    let mut records = read(root);
+    if records.apps.remove(id).is_none() {
+        return Ok(());
+    }
+    return write(root, &records);
 }
 
 fn add_databases(record: &mut Record, databases: &[String]) {

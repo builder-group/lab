@@ -708,6 +708,18 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             folder,
         } => blocks::table_to_database(root, author, path, block, base, &folder),
 
+        Op::Delete { path } if files::is_app_file(&path) || files::is_app_folder(&path) => {
+            // An app's file goes as a write of its files does, keeping the person's Allow; its folder takes the app
+            let id = apps::app_of(&path).unwrap_or_default().to_string();
+            let before = apps::hash(root, &id);
+            let step = delete(root, author, &path)?;
+            let _ = if files::is_app_folder(&path) {
+                apps::approvals::revoke_held(root, &id)
+            } else {
+                apps::approvals::carry(root, &id, &before)
+            };
+            Ok(step)
+        }
         Op::Delete { path } => {
             let step = delete(root, author, &path)?;
             // Only for Trash to say when, so a record that can't be written doesn't stop the delete
@@ -901,8 +913,13 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
             })
             .collect(),
     };
-    // The workspace's apps are the one hidden folder Kioku writes in, a file's text at a time
-    let is_app_write = matches!(op, Op::Write { path, .. } if files::is_app_file(path));
+    // The workspace's apps are the one hidden folder Kioku writes in, a file's text at a time, and deletes in, a file or
+    // an app at a time
+    let is_app_write = match op {
+        Op::Write { path, .. } => files::is_app_file(path),
+        Op::Delete { path } => files::is_app_file(path) || files::is_app_folder(path),
+        _ => false,
+    };
     for path in paths {
         if files::is_hidden_path(path) && !is_app_write {
             return Err(KiokuError::invalid(match author {

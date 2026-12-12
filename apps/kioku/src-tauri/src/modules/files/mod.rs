@@ -219,6 +219,16 @@ pub fn is_app_file(rel: &str) -> bool {
         && kioku_format::apps::is_relative_path(path);
 }
 
+/// Whether `rel` is an app's folder, `.kioku/apps/<id>`, which deleting an app removes whole
+pub fn is_app_folder(rel: &str) -> bool {
+    return rel
+        .strip_prefix(kioku_format::apps::APPS_FOLDER)
+        .and_then(|rest| rest.strip_prefix('/'))
+        .is_some_and(|id| {
+            !id.contains('/') && kioku_markdown::identity(id).is_some_and(|_| !id.contains('@'))
+        });
+}
+
 /// `resolve` for a path the window names to read, which also refuses a hidden one, see `is_hidden_path`
 pub fn resolve_shown(root: &Path, rel: &str) -> Result<PathBuf, String> {
     if is_hidden_path(rel) {

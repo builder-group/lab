@@ -209,6 +209,7 @@
 		}),
 		rows: Object.freeze({
 			query: (query) => call('rows.query', { query: query ?? {} }),
+			get: (id) => call('rows.get', { id }),
 			update: (id, values) => call('rows.update', { id, values }),
 			create: (values, options) =>
 				call('rows.create', { values: values ?? {}, title: options?.title ?? null })

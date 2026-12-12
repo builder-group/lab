@@ -60,7 +60,7 @@ A block is named by an anchor, ` ^id` at the end of the line its attributes go o
 
 # Apps
 
-An app adds blocks to pages and layouts to databases' views, made of HTML and JavaScript in the workspace's `.kioku/apps/<id>/` with its manifest `app.yaml`. An app's block is a fence named by the app, such as ```` ```example.weather.today@1 ````, with YAML data as body; keep one as it is unless you build that app. To build or change an app, call get_app_guide first, then use create_app, write_app_file, check_app and app_logs. An app that asks for permissions runs only once the person allows it in its block; you never allow one.
+An app adds blocks to pages and layouts to databases' views, made of HTML and JavaScript in the workspace's `.kioku/apps/<id>/` with its manifest `app.yaml`. An app's block is a fence named by the app, such as ```` ```example.weather.today@1 ````, with YAML data as body; keep one as it is unless you build that app. To build or change an app, call get_app_guide first, then use create_app, read_app_file, write_app_file, delete_app_file, check_app and app_logs, and delete_app for one no longer wanted. An app that asks for permissions runs only once the person allows it in its block; you never allow one.
 
 # Blocks
 

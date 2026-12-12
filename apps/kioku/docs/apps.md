@@ -45,7 +45,7 @@ The runtime defines `kioku` before the page's scripts run; `kioku-app.d.ts` is i
 
 - **Context**: the app, where it shows, the page or the database, the connected database's properties, the theme, whether writes are refused and today's date. It is sent again when it changes.
 - **Block data**: read and write the fence's YAML. A write is one Undo step of the page. `block.id()` names this one block, see [one block's own state](#one-blocks-own-state).
-- **Rows**: query, update and create rows of the connected database. A write goes through the window's own path for a cell's value or a new row, so it is one Undo step, merges with an agent's writes and is credited as the person's in Changes.
+- **Rows**: query, get, update and create rows of the connected database. A query's filter is a view's: the same ops, `in_group` for a status's group and `within` for a span from today among them, and `any` and `all` of them, which Rust's query takes as they are. A status property in the context carries its options' groups. A write goes through the window's own path for a cell's value or a new row, so it is one Undo step, merges with an agent's writes and is credited as the person's in Changes.
 - **Open**: a row in the side peek.
 - **Fetch**: a request through Rust to an origin the manifest declares, HTTPS only. Rust checks the origin again and sends no cookies, follows no redirect, and caps the time and the size of the answer.
 - **Storage**: values for the app on this device, kept in the window's storage by workspace and app, and cleared by Revoke. Every block and view of the app shares them, so a block keys its own by its id.
@@ -57,7 +57,7 @@ The runtime's stylesheet sets Kioku's design tokens as `--kioku-*` variables, th
 
 ## Building an app
 
-`kioku mcp`'s `get_app_guide` gives an agent everything it needs with no other context: how an app is put together, the API's types, the manifest's schema and a whole example. `create_app` starts one from a template, `write_app_file` writes a file, `check_app` lists its problems and what its frame would refuse, and `app_logs` what its pages logged. In a terminal, `kioku app new` and `kioku app check` do the same. The playground's `.kioku/apps/` holds the examples: Habits and Weather, which are also the templates, and Focus, a timer that writes a task's minutes and a Today view of the tasks due.
+`kioku mcp`'s `get_app_guide` gives an agent everything it needs with no other context: how an app is put together, the API's types, the manifest's schema and a whole example. `create_app` starts one from a template, `read_app_file` reads a file or lists them, `write_app_file` writes one and `delete_app_file` deletes one, `delete_app` deletes a whole app, `check_app` lists its problems and what its frame would refuse, and `app_logs` what its pages logged. Each write and delete goes through `pages::apply`, credited to the agent, and keeps the person's Allow as an edit through Kioku does; deleting an app forgets it. In a terminal, `kioku app new` and `kioku app check` do the same. The playground's `.kioku/apps/` holds the examples: Habits and Weather, which are also the templates, and Focus, a timer that writes a task's minutes and a Today view of the tasks due.
 
 ## Not yet
 

@@ -9,7 +9,8 @@ use crate::common::clock;
 use crate::environment::configs::app;
 use crate::environment::git;
 use crate::modules::agents::apps::{
-    self as app_tools, AppIdArgs, AppLogsArgs, CreateAppArgs, WriteAppFileArgs,
+    self as app_tools, AppIdArgs, AppLogsArgs, CreateAppArgs, DeleteAppArgs, DeleteAppFileArgs,
+    ReadAppFileArgs, WriteAppFileArgs,
 };
 use crate::modules::agents::tools::{
     self, CreateFromTemplateArgs, CreatePageArgs, DeletePageArgs, EditPageArgs, ListPagesArgs,
@@ -422,6 +423,64 @@ impl KiokuServer {
     }
 
     #[tool(
+        description = "One of an app's files as it is now, whole, or without a path the list of the app's files",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
+    async fn read_app_file(
+        &self,
+        Parameters(args): Parameters<ReadAppFileArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self
+            .run(&context, move |root, _| {
+                app_tools::read_app_file(root, args)
+            })
+            .await;
+    }
+
+    #[tool(
+        description = "Delete one of an app's files at once, such as a template's file the app doesn't use, and check the app. It shows in Kioku as yours until it is in a version.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false,
+        )
+    )]
+    async fn delete_app_file(
+        &self,
+        Parameters(args): Parameters<DeleteAppFileArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self
+            .run(&context, move |root, agent| {
+                app_tools::delete_app_file(root, agent, args)
+            })
+            .await;
+    }
+
+    #[tool(
+        description = "Delete an app's folder whole at once; its blocks on pages stay as written and say they need the app. It shows in Kioku as yours until it is in a version.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false,
+        )
+    )]
+    async fn delete_app(
+        &self,
+        Parameters(args): Parameters<DeleteAppArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self
+            .run(&context, move |root, agent| {
+                app_tools::delete_app(root, agent, args)
+            })
+            .await;
+    }
+
+    #[tool(
         description = "What an app's pages logged in Kioku, their console and their errors, last lines last",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
@@ -457,7 +516,7 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Make a new app in .kioku/apps/ from a template at once, and answer its files, which the tools can't read back. It shows in Kioku as yours until it is in a version.",
+        description = "Make a new app in .kioku/apps/ from a template at once, and answer its files. It shows in Kioku as yours until it is in a version.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -545,6 +604,8 @@ mod tests {
                 "create_app",
                 "create_from_template",
                 "create_page",
+                "delete_app",
+                "delete_app_file",
                 "delete_page",
                 "edit_page",
                 "move_page",
@@ -576,6 +637,7 @@ mod tests {
                 "get_guide",
                 "list_pages",
                 "query_database",
+                "read_app_file",
                 "read_page",
                 "search"
             ]
