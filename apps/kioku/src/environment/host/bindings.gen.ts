@@ -126,8 +126,17 @@ export const commands = {
 	duplicatePath: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("duplicate_path", { rootPath, path })),
 	/**  Deletes a page or folder with everything in it, and answers the files it deleted */
 	removePath: (rootPath: string, path: string) => typedError<Listed<Removed>, KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
-	/**  Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path` */
-	retitlePage: (rootPath: string, path: string, title: TitleInput) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title })),
+	/**
+	 *  Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path`, and with `seen`, the
+	 *  title the caller last saw, such as an undo's, with `changedSinceRead` when it changed since
+	 */
+	retitlePage: (rootPath: string, path: string, title: TitleInput, seen: 
+/**  Text as it is, such as one pasted in a table's Name cell, which a mention or link in it doesn't start */
+({ text: string }) & { content?: never; written?: never } | 
+/**  The editor's inline nodes as JSON of `kioku_markdown::EditInline`s: text, date mentions and page links */
+({ content: string }) & { text?: never; written?: never } | 
+/**  A title as `title:` holds it */
+({ written: string }) & { content?: never; text?: never } | null) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title, seen })),
 	/**
 	 *  Renames a database to the name its title gives it, once a title typed into its `database.yaml` is done, see
 	 *  `Op::NameByTitle`

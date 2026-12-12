@@ -136,8 +136,13 @@ pub enum Op {
     /// Sets a page's or a database's title, `title:` in the page or its `database.yaml`, and renames it as `Rename`
     /// does to the name the title gets in its folder, with `-2` added when that is taken by another. A title whose
     /// name is the page's own leaves the name as it is, such as one only its case changed in, or the name a page
-    /// renamed outside Kioku has until its title next changes.
-    Retitle { from: String, title: String },
+    /// renamed outside Kioku has until its title next changes. With `seen`, the title as the caller last saw it written,
+    /// such as an undo's, refused with `changedSinceRead` when the title changed since, as an agent's write can.
+    Retitle {
+        from: String,
+        title: String,
+        seen: Option<String>,
+    },
     /// Renames a page or database to the name its title gives it, as `Retitle` does, for a title typed into its file,
     /// which the typing's saves leave where it is
     NameByTitle { path: String },
@@ -657,7 +662,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             others,
             index,
         } => place(root, author, from, folder, others, index),
-        Op::Retitle { from, title } => Ok(retitle(root, author, from, title)?),
+        Op::Retitle { from, title, seen } => Ok(retitle(root, author, from, title, seen)?),
         Op::NameByTitle { path } => Ok(name_by_title(root, author, path)?),
         Op::Anchor { path, block, base } => blocks::anchor(root, author, path, block, base),
         Op::Sync {
@@ -1751,7 +1756,7 @@ mod tests {
             None,
         )
         .unwrap();
-        let moved = retitle_page(root.clone(), "Blocks.md".into(), "Blo".into()).unwrap();
+        let moved = retitle_page(root.clone(), "Blocks.md".into(), "Blo".into(), None).unwrap();
         assert_eq!(moved.path, "blo.md");
         // The window's save, made from the text it read before the retitle
         let wrote = save_page(

@@ -470,7 +470,7 @@ mod tests {
             Some(journal.clone()),
         )
         .unwrap();
-        let renamed = retitle_page(root.clone(), first, "Reading list".into()).unwrap();
+        let renamed = retitle_page(root.clone(), first, "Reading list".into(), None).unwrap();
         assert_eq!(renamed.path, "Journal/reading-list");
         assert_eq!(
             read(&dir, "Journal.md"),
@@ -481,10 +481,10 @@ mod tests {
         );
         let moved = read_database(root.clone(), renamed.answer.path).unwrap();
         assert_eq!(moved.views[0].name, "Table");
-        let kept = retitle_page(root.clone(), second.clone(), "".into()).unwrap();
+        let kept = retitle_page(root.clone(), second.clone(), "".into(), None).unwrap();
         assert_eq!(kept.path, second);
         // A plain folder isn't retitled
         std::fs::create_dir(dir.path().join("Plain")).unwrap();
-        assert!(retitle_page(root, "Plain".into(), "Other".into()).is_err());
+        assert!(retitle_page(root, "Plain".into(), "Other".into(), None).is_err());
     }
 }

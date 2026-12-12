@@ -42,9 +42,10 @@ export class PageFiles {
 	 * The title keeps every character typed; only the file name drops what a slug can't hold. A string is text typed
 	 * in a plain field, which a mention or link in it doesn't start. Renames go one after another, and each renames
 	 * the page where the ones before left it: a title left again while its last rename is on its way, such as a date
-	 * picked and then deleted, names the page where it was.
+	 * picked and then deleted, names the page where it was. With `seen`, the title the caller last saw, as an undo has,
+	 * a title changed since, such as by an agent, is left as it is and the rename refused.
 	 */
-	rename(path: string, next: string | TitleInput): Promise<string> {
+	rename(path: string, next: string | TitleInput, seen?: TitleInput): Promise<string> {
 		const { root, tree, openPages, places, paths } = this.workspace;
 		const title: TitleInput = typeof next === 'string' ? { text: next } : next;
 		// The title as `title:` held it, its mentions and links included, for the Undo
@@ -57,7 +58,7 @@ export class PageFiles {
 					// A new page's first read can still be on its way when its title is typed at once, and would find it
 					// moved
 					await openPages.readsBelow(from);
-					const relocated = await commands.retitlePage(root, from, title);
+					const relocated = await commands.retitlePage(root, from, title, seen ?? null);
 					const shown =
 						'text' in title && title.text != null
 							? title.text.trim()
@@ -71,8 +72,11 @@ export class PageFiles {
 		// Where the page is now, followed through the undo and redo
 		let current = run;
 		this.writes.record(run, {
-			undo: async () => (current = Promise.resolve(await this.rename(await current, before))),
-			redo: async () => (current = Promise.resolve(await this.rename(await current, title))),
+			// Each only while the title is the one the other left, so neither overwrites a later one
+			undo: async () =>
+				(current = Promise.resolve(await this.rename(await current, before, title))),
+			redo: async () =>
+				(current = Promise.resolve(await this.rename(await current, title, before))),
 			places: [path, places.holderOf(path)],
 			isFollowed: true
 		});

@@ -389,17 +389,20 @@ pub fn duplicate_path(root_path: String, path: String) -> Result<String, KiokuEr
     };
 }
 
-/// Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path`
+/// Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path`, and with `seen`, the
+/// title the caller last saw, such as an undo's, with `changedSinceRead` when it changed since
 #[tauri::command]
 #[specta::specta]
 pub fn retitle_page(
     root_path: String,
     path: String,
     title: TitleInput,
+    seen: Option<TitleInput>,
 ) -> Result<Listed<Relocated>, KiokuError> {
     let op = Op::Retitle {
         from: path,
         title: title.written()?,
+        seen: seen.map(|seen| seen.written()).transpose()?,
     };
     return relocated(&root(&root_path)?, op, &[]);
 }
@@ -1366,7 +1369,7 @@ mod tests {
         let dated = retitle_page(
             root.clone(),
             dated,
-            content(r#"[{"type": "text", "text": "Notes for "}, {"type": "date", "start": "2026-12-03"}]"#),
+            content(r#"[{"type": "text", "text": "Notes for "}, {"type": "date", "start": "2026-12-03"}]"#), None,
         )
         .unwrap();
         let linked = create_page(root.clone(), "".into(), "".into(), "".into(), None, None)
@@ -1376,7 +1379,7 @@ mod tests {
         let linked = retitle_page(
             root.clone(),
             linked,
-            content(r#"[{"type": "text", "text": "Review of "}, {"type": "wiki_link", "target": "Pillars/Health", "children": []}]"#),
+            content(r#"[{"type": "text", "text": "Review of "}, {"type": "wiki_link", "target": "Pillars/Health", "children": []}]"#), None,
         )
         .unwrap();
         let read = |path: &str| read_text(root.clone(), path.into()).unwrap();
@@ -1434,7 +1437,7 @@ mod tests {
             .unwrap()
             .answer
             .path;
-        let plain = retitle_page(root.clone(), plain, "Plan for 2026-12-04".into()).unwrap();
+        let plain = retitle_page(root.clone(), plain, "Plan for 2026-12-04".into(), None).unwrap();
         assert!(read(&plain.path).starts_with("---\ntitle: Plan for 2026-12-04\n---\n"));
         rename_path(
             root.clone(),
@@ -1456,7 +1459,7 @@ mod tests {
         let content = r#"[{"type": "text", "text": "Log of "}, {"type": "wiki_link", "target": "Pillars/Health", "children": []},
             {"type": "text", "text": " for "}, {"type": "date", "start": "2026-12-03"}]"#;
         let title = TitleInput::Content(content.to_string());
-        let log = retitle_page(root.clone(), make(""), title)
+        let log = retitle_page(root.clone(), make(""), title, None)
             .unwrap()
             .answer
             .path;

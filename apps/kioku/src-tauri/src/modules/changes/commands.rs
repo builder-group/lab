@@ -1506,6 +1506,7 @@ mod tests {
             root.clone(),
             "garden-plan.md".into(),
             "Garden notes".into(),
+            None,
         )
         .unwrap();
         let retitled = (read(&dir, "welcome.md"), read(&dir, "garden-notes.md"));

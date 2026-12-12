@@ -90,6 +90,27 @@ describe('DataHistory class', () => {
 		expect(history.canRedo).toBe(false);
 	});
 
+	it('should put back the part of a joined step already undone when a later part is refused', async () => {
+		// Prepare: a card's new column and its place in the column's order, as one step
+		const history = new DataHistory();
+		const log: string[] = [];
+		const set = cell(history, log);
+		history.joinNext();
+		history.record({
+			undo: () => Promise.reject(new Error('Changed since')),
+			redo: vi.fn(),
+			places: ['Tasks']
+		});
+		set('first', 'second');
+
+		// Act
+		await history.undo();
+
+		// Assert: the order taken back and put back again, so the step is still as it was
+		expect(log).toEqual(['second', 'first', 'second']);
+		expect(history.canRedo).toBe(false);
+	});
+
 	it("should take back a step once when a toast's Undo took it back before ⌘Z", async () => {
 		// Prepare
 		const history = new DataHistory();

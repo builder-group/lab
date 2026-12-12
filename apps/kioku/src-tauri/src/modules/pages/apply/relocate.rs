@@ -727,7 +727,16 @@ pub(super) fn retitle(
     author: &Author,
     from: String,
     title: String,
+    seen: Option<String>,
 ) -> Result<Step, KiokuError> {
+    if let Some(seen) = seen {
+        if written_title(root, &from)?.as_deref() != Some(seen.as_str()) {
+            return Err(KiokuError::new(
+                ErrorKind::ChangedSinceRead,
+                format!("The title of {from} changed since, so it wasn't changed."),
+            ));
+        }
+    }
     return retitle_as(root, author, from, title, true);
 }
 

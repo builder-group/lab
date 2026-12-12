@@ -269,13 +269,23 @@ function joined(first: TDataStep, second: TDataStep): TDataStep {
 		get places() {
 			return [...first.places, ...second.places];
 		},
-		undo: async () => {
-			await second.undo();
-			await first.undo();
-		},
-		redo: async () => {
-			await first.redo();
-			await second.redo();
-		}
+		// Whole or not at all: when a later part is refused, the one already taken back or done again is put back
+		undo: () => inTurn(second.undo, first.undo, second.redo),
+		redo: () => inTurn(first.redo, second.redo, first.undo)
 	};
+}
+
+/** Runs `run` and then `then`, putting `run` back with `putBack` when `then` fails, and failing as `then` did */
+async function inTurn(
+	run: () => Promise<unknown>,
+	then: () => Promise<unknown>,
+	putBack: () => Promise<unknown>
+): Promise<void> {
+	await run();
+	try {
+		await then();
+	} catch (error) {
+		await putBack().catch(() => undefined);
+		throw error;
+	}
 }
