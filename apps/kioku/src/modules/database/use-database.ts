@@ -293,11 +293,16 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 		const asked = JSON.parse(key) as RowQuery;
 		commands
 			.queryRows(workspace.root, asked)
-			.then((result) => {
-				rememberRowPage(workspace, asked, result);
-				if (isCurrent) {
-					setPage({ key, page: result, error: null, revision });
+			.then((answer) => {
+				if (!isCurrent) {
+					rememberRowPage(workspace, asked, answer);
+					return;
 				}
+				setPage((last) => {
+					const result = withRowsKept(last?.page ?? null, answer);
+					rememberRowPage(workspace, asked, result);
+					return { key, page: result, error: null, revision };
+				});
 			})
 			.catch((error: unknown) => {
 				// An empty result and the reason rather than a table stuck loading; the next change on disk queries again
@@ -347,6 +352,30 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 		isStale: page?.key !== key,
 		reload
 	};
+}
+
+/**
+ * `page` with each row that reads as one of `last`'s as that row, so a table scrolled to the next window of rows, or
+ * read again after a write elsewhere, renders only the rows that changed
+ */
+export function withRowsKept(last: RowPage | null, page: RowPage): RowPage {
+	if (last == null || last.rows.length === 0) {
+		return page;
+	}
+	const known = new Map(last.rows.map((row) => [row.path, row]));
+	let isKept = false;
+	const rows = page.rows.map((row) => {
+		const before = known.get(row.path);
+		if (before == null || before.title !== row.title) {
+			return row;
+		}
+		if (JSON.stringify(before.properties) !== JSON.stringify(row.properties)) {
+			return row;
+		}
+		isKept = true;
+		return before;
+	});
+	return isKept ? { ...page, rows } : page;
 }
 
 /**
