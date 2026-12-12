@@ -252,21 +252,30 @@ fn relative_days() -> Vec<&'static str> {
 
 /// A sort in the index's form, a mapping of `property` and `direction`
 pub fn sort(schema: &Schema, folder: &str, sort: &Value) -> Result<Value, String> {
+    let Some(written) = sort.as_object() else {
+        return Err(format!(
+            "A sort is {{\"property\": \"Date\", \"direction\": \"descending\"}}, not {sort}"
+        ));
+    };
     let property = property(schema, folder, sort.get("property"))?;
+    let label = property.as_deref().unwrap_or(TITLE_KEY);
+    if let Some(key) = written
+        .keys()
+        .find(|key| *key != "property" && *key != "direction")
+    {
+        return Err(format!(
+            "A sort has `property` and `direction`, not `{key}`: {{\"property\": \"{label}\", \"direction\": \"descending\"}}"
+        ));
+    }
     let direction = match sort.get("direction") {
         None => Some(SortDirection::Ascending),
         Some(word) => word.as_str().and_then(SortDirection::parse),
     };
-    let is_known = sort.as_object().is_some_and(|sort| {
-        sort.keys()
-            .all(|key| key == "property" || key == "direction")
-    });
     return match direction {
-        Some(direction) if is_known => {
-            Ok(json!({ "property": property, "direction": direction.name() }))
-        }
-        _ => Err(format!(
-            "A sort is {{\"property\": \"Rating\", \"direction\": \"descending\"}}, not {sort}"
+        Some(direction) => Ok(json!({ "property": property, "direction": direction.name() })),
+        None => Err(format!(
+            "The sort on {label} goes ascending or descending, not {}",
+            sort["direction"]
         )),
     };
 }
@@ -694,11 +703,26 @@ mod tests {
             sort(&schema, "Media", &json!({ "property": "title" })).unwrap(),
             json!({ "property": null, "direction": "ascending" })
         );
-        assert!(sort(
+        // Each mistake named with how to write it, the property's own name in the example
+        let key = sort(
             &schema,
             "Media",
-            &json!({ "property": "Date", "order": "newest" })
+            &json!({ "property": "Date", "order": "newest" }),
         )
-        .is_err());
+        .unwrap_err();
+        assert!(
+            key.contains("not `order`") && key.contains("\"property\": \"Date\""),
+            "{key}"
+        );
+        let direction = sort(
+            &schema,
+            "Media",
+            &json!({ "property": "Date", "direction": "up" }),
+        )
+        .unwrap_err();
+        assert_eq!(
+            direction,
+            "The sort on Date goes ascending or descending, not \"up\""
+        );
     }
 }
