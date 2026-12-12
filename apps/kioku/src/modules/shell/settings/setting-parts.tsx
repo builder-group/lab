@@ -1,7 +1,6 @@
 import React from 'react';
 import {
 	Input,
-	NavButton,
 	SettingRow,
 	SidebarRow,
 	SidebarSection,
@@ -19,17 +18,16 @@ import type { TSectionInfo } from './settings-sections';
  */
 
 /**
- * A section's page: its title in the pane's bar, as System Settings' toolbar shows it, after a ← on a page inside the
- * section, and its groups in a column of
- * settings' width, or a page's for Components, which shows its examples side by side in both themes
+ * A section's page: its title in the pane's bar, as System Settings' toolbar shows it, and its groups in a column of
+ * settings' width, or a page's for Components, which shows its examples side by side in both themes. A page inside a
+ * section, such as an app's in Apps, is a row under the section's in the sidebar, which leads back, as Back does.
  */
 export const SettingsPage: React.FC<TSettingsPageProps> = (props) => {
-	const { label, isWide = false, focus, back, children } = props;
+	const { label, isWide = false, focus, children } = props;
 	return (
 		<SettingsFocusContext value={focus}>
 			<div className="flex min-h-0 min-w-0 flex-1 flex-col">
 				<WindowHeader className="gap-1 pl-4">
-					{back != null ? <NavButton label={`Back to ${back.label}`} onClick={back.open} /> : null}
 					<h1 className="text-base-content truncate px-1 text-base font-semibold">{label}</h1>
 				</WindowHeader>
 				<div className="min-h-0 flex-1 overflow-y-auto">
@@ -56,8 +54,6 @@ interface TSettingsPageProps {
 	isWide?: boolean;
 	/** The setting a link landed on, and how to end the landing */
 	focus: TSettingsFocus;
-	/** Where the bar's ← leads, on a page inside a section, such as an app's in Apps */
-	back?: { label: string; open: () => void };
 	children: React.ReactNode;
 }
 
@@ -69,26 +65,27 @@ export interface TSettingsFocus {
 
 /** A settings sidebar's group: its heading where it has one, then its sections, the one shown selected */
 export const SettingsNavGroup: React.FC<TSettingsNavGroupProps> = (props) => {
-	const { label, sections, current, isWithin = false, onOpen, children } = props;
+	const { label, sections, current, isWithin = false, onOpen, parts } = props;
 	return (
 		<>
 			{label != null ? (
 				<SidebarSection label={label} className="not-first:mt-(--sidebar-section-gap)" />
 			) : null}
 			{sections.map((item) => (
-				<SidebarRow
-					key={item.id}
-					type="button"
-					isCurrent={item.id === current && !isWithin}
-					isCurrentWithin={item.id === current && isWithin}
-					aria-current={item.id === current ? 'page' : undefined}
-					onClick={() => onOpen(item.id)}
-				>
-					<item.icon />
-					<span className="label-fade flex-1">{item.label}</span>
-				</SidebarRow>
+				<React.Fragment key={item.id}>
+					<SidebarRow
+						type="button"
+						isCurrent={item.id === current && !isWithin}
+						isCurrentWithin={item.id === current && isWithin}
+						aria-current={item.id === current ? 'page' : undefined}
+						onClick={() => onOpen(item.id)}
+					>
+						<item.icon />
+						<span className="label-fade flex-1">{item.label}</span>
+					</SidebarRow>
+					{item.id === current ? parts : null}
+				</React.Fragment>
 			))}
-			{children}
 		</>
 	);
 };
@@ -99,13 +96,13 @@ interface TSettingsNavGroupProps {
 	sections: TSectionInfo[];
 	current: string | null;
 	/**
-	 * Whether a part of the current section shows below it, such as a category of Components, which is then the one
-	 * selected
+	 * Whether one of the current section's `parts` shows, such as a category of Components or an app in Apps, which is
+	 * then the one selected
 	 */
 	isWithin?: boolean;
 	onOpen: (id: TSectionInfo['id']) => void;
-	/** Rows after the sections, such as Components' categories */
-	children?: React.ReactNode;
+	/** Rows of the current section's parts, under its row, indented, such as Components' categories or Apps' apps */
+	parts?: React.ReactNode;
 }
 
 /**

@@ -2,7 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { Button, Select, SettingsGroup, Switch, tryOrTell } from '@/components';
 import { commands } from '@/environment';
-import { AppsSettings, useAppsTitle } from '../../apps';
+import { AppsNavRows, AppsSettings, useAppsTitle } from '../../apps';
 import { useIsReadOnly, useWorkspace, type TSettingsSection } from '../../workspace';
 import { SyncSettings } from '../backup/SyncSettings';
 import type { ShellCx } from '../ShellCx';
@@ -32,15 +32,11 @@ export const WorkspaceSettingsView: React.FC<{ shell: ShellCx; section: TSetting
 		() => ({ at, clear: () => tabs.$settingsFocus.set(null) }),
 		[at, tabs]
 	);
-	// An app's page inside Apps, whose ← leads back to the list
+	// An app's page inside Apps, its row under Apps in the sidebar
 	const appPart = section === 'apps' ? part : null;
 	const appsTitle = useAppsTitle(appPart);
 	return (
-		<SettingsPage
-			label={section === 'apps' ? appsTitle : sectionInfo(section).label}
-			focus={focus}
-			back={appPart != null ? { label: 'Apps', open: () => tabs.openSettings('apps') } : undefined}
-		>
+		<SettingsPage label={section === 'apps' ? appsTitle : sectionInfo(section).label} focus={focus}>
 			{section === 'workspace' ? <GeneralSection /> : null}
 			{section === 'connections' ? <ConnectionsSection shell={shell} /> : null}
 			{section === 'apps' ? <AppsSettings /> : null}
@@ -51,19 +47,25 @@ export const WorkspaceSettingsView: React.FC<{ shell: ShellCx; section: TSetting
 
 /**
  * Workspace settings' sidebar: the workspace's sections, with no heading as Kioku settings has none, the shown one
- * selected. Kioku settings isn't one of its rows: it is the app's, opened by ⌘, or from Home, beside which its tab sits.
+ * selected, and while Apps shows its apps under it, as Components' categories are under Components. Kioku settings
+ * isn't one of its rows: it is the app's, opened by ⌘, or from Home, beside which its tab sits.
  */
 export const WorkspaceSettingsNav: React.FC<{
 	shell: ShellCx;
 	section: TSettingsSection | null;
 }> = (props) => {
 	const { shell, section } = props;
+	const { tabs } = useWorkspace();
+	const part = useFeatureState(tabs.$settingsPart);
+	const appPart = section === 'apps' ? part : null;
 	return (
 		<nav aria-label="Settings sections" className="flex flex-col px-2.5 pt-1">
 			<SettingsNavGroup
 				sections={WORKSPACE_SECTIONS}
 				current={section}
+				isWithin={appPart != null}
 				onOpen={(id) => shell.openSettings(id as TSettingsSection)}
+				parts={section === 'apps' ? <AppsNavRows current={appPart} /> : null}
 			/>
 		</nav>
 	);

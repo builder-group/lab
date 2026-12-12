@@ -191,8 +191,14 @@ test.describe('apps', () => {
 		await expect(appPage(page, 'test.notes')).toBeVisible();
 		await expect(page.locator('[data-app-state="problems"]')).toBeVisible();
 		await expect(page.getByText("The app's folder has no note.html")).toBeVisible();
-		// ← goes back to the list, and so does Back
-		await page.getByRole('button', { name: 'Back to Apps' }).click();
+		// The app's row under Apps in the sidebar is the one selected, and Apps leads back to the list
+		const nav = page.getByRole('navigation', { name: 'Settings sections' });
+		await expect(nav.getByRole('button', { name: 'Notes' })).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
+		await expect(page.getByRole('button', { name: /^Back to / })).toHaveCount(0);
+		await nav.getByRole('button', { name: 'Apps', exact: true }).click();
 		await expect(notes).toBeVisible();
 		await expect(toasts(page).filter({ hasText: 'Notes was added' })).toHaveCount(0);
 	});

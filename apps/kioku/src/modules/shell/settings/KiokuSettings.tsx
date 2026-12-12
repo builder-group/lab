@@ -117,28 +117,29 @@ export const KiokuSettingsSidebar: React.FC<TKiokuSettingsSidebarProps> = (props
 							current={shown.section}
 							isWithin={category != null}
 							onOpen={open}
-						>
-							{category != null
-								? DESIGN_CATEGORIES.map((entry, index) => (
-										<React.Fragment key={entry.id}>
-											{/* Each group's name above its first category, the library's apart from Kioku's own */}
-											{entry.group !== DESIGN_CATEGORIES[index - 1]?.group ? (
-												<SidebarSection label={DESIGN_GROUPS[entry.group]} className="pl-7" />
-											) : null}
-											<SidebarRow
-												type="button"
-												isCurrent={entry.id === category}
-												aria-current={entry.id === category ? 'page' : undefined}
-												onClick={() => place.openSettings('components', { part: entry.id })}
-												className="pl-7"
-											>
-												<entry.icon />
-												<span className="label-fade flex-1">{entry.label}</span>
-											</SidebarRow>
-										</React.Fragment>
-									))
-								: null}
-						</SettingsNavGroup>
+							parts={
+								category != null
+									? DESIGN_CATEGORIES.map((entry, index) => (
+											<React.Fragment key={entry.id}>
+												{/* Each group's name above its first category, the library's apart from Kioku's own */}
+												{entry.group !== DESIGN_CATEGORIES[index - 1]?.group ? (
+													<SidebarSection label={DESIGN_GROUPS[entry.group]} className="pl-7" />
+												) : null}
+												<SidebarRow
+													type="button"
+													isCurrent={entry.id === category}
+													aria-current={entry.id === category ? 'page' : undefined}
+													onClick={() => place.openSettings('components', { part: entry.id })}
+													className="pl-7"
+												>
+													<entry.icon />
+													<span className="label-fade flex-1">{entry.label}</span>
+												</SidebarRow>
+											</React.Fragment>
+										))
+									: null
+							}
+						/>
 					) : null}
 				</nav>
 			</div>

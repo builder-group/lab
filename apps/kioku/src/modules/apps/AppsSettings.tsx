@@ -12,6 +12,7 @@ import {
 	SettingLinkRow,
 	SettingRow,
 	SettingsGroup,
+	SidebarRow,
 	toasts,
 	tryOrTell,
 	type TBadgeColor
@@ -40,6 +41,30 @@ export function useAppsTitle(part: string | null): string {
 	const app = useApp(part ?? '');
 	return part != null ? (app?.name ?? 'App') : 'Apps';
 }
+
+/**
+ * The workspace's apps as rows under Apps in the settings sidebar, each with its mark, the one whose page shows
+ * selected, as Components' categories are under Components
+ */
+export const AppsNavRows: React.FC<{ current: string | null }> = (props) => {
+	const { current } = props;
+	const apps = useApps();
+	const list = useFeatureState(apps.$apps);
+	const { tabs } = useWorkspace();
+	return list.map((app) => (
+		<SidebarRow
+			key={app.id}
+			type="button"
+			isCurrent={app.id === current}
+			aria-current={app.id === current ? 'page' : undefined}
+			onClick={() => tabs.openSettings('apps', { part: app.id })}
+			className="pl-7"
+		>
+			<AppMark app={app} size="mini" />
+			<span className="label-fade flex-1">{app.name}</span>
+		</SidebarRow>
+	));
+};
 
 const AppList: React.FC = () => {
 	const apps = useApps();
