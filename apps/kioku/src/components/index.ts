@@ -139,6 +139,8 @@ export {
 export { Switch, SwitchMark } from './input/Switch';
 
 // Overlay
+export { Alert, type TAlertAction, type TAlertProps } from './overlay/Alert';
+export { Marquee, trackMarquee, type TMarquee, type TMarqueeHandlers } from './overlay/Marquee';
 export { AnchoredCard, type TAnchoredCardProps } from './overlay/AnchoredCard';
 export {
 	Dialog,

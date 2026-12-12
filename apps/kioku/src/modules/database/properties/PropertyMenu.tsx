@@ -107,7 +107,7 @@ export interface TLinkedViews {
 	addOther: () => void;
 }
 
-/** What a database's own page can change: its saved views and its database.yaml */
+/** What a view that isn't read-only can change: its views and its database's database.yaml */
 export interface TDatabaseControls {
 	views: TViews;
 	/** Changes database.yaml through Rust, telling a refusal, which answers `null` */

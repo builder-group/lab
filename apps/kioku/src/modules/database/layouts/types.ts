@@ -54,8 +54,8 @@ export interface TLayout {
 	/** Whether its foot shows Notion's Calculate, the view's `calculate:` */
 	calculates: boolean;
 	/**
-	 * Whether `DatabaseContent` runs it, with its foot, to the window's edge on a database's own page, as Notion's
-	 * table does; a layout may also break out by itself, as a board does, in a page and on its database's page alike
+	 * Whether `DatabaseContent` runs it, with its foot, past its column to the window's edge, on a database's page and
+	 * in a page alike, as Notion's table does; a layout may also break out by itself, as a board does
 	 */
 	breaksOut: boolean;
 	/**
@@ -99,10 +99,11 @@ export interface TLayoutProps {
 	collapsed: ReadonlySet<string>;
 	/** The page showing the view, which `contains: $this` means */
 	thisPath: string | null;
-	/** Header menus that change views and properties, on the database's own page */
+	/**
+	 * What changes the views and the database's properties, such as a column's menu, its width or a dragged order;
+	 * `null` while the view is read-only, see `useIsViewReadOnly`
+	 */
 	controls: TDatabaseControls | null;
-	/** The views, for what a layout changes in its view, such as a dragged order; `null` where it can't */
-	views: TViews | null;
 	/** The words typed in the view's search */
 	search: string;
 	/** A view block, whose left is the page's block handles */
@@ -122,11 +123,13 @@ export interface TLayoutProps {
 	 * Says which rows a layout that fetches its groups' rows itself lists, in the order it shows them, which the
 	 * peek's ↑ and ↓ move between; the others list `page`'s
 	 */
-	onListRows: (paths: readonly string[] | null) => void;
+	onListRows: (rows: readonly Row[] | null) => void;
 	/** Opens a row as its view says, see `useOpenRow` */
 	onOpenRow: (path: string, press?: TOpenPress) => void;
 	/** Moves the rows at `paths` to Trash */
 	onTrash: (paths: string[]) => void;
+	/** Moves the rows at `paths` to Trash from Backspace or Delete, asking first in an alert for more than one */
+	onDeleteRows: (paths: string[]) => void;
 	/** The rows the person moved to Trash last, with `onTrash` or the row menu, past which a table's keys go on */
 	trashed: readonly string[];
 	/** Opens the menu of the rows at `paths` at a point in the window, the one a right-click opens */

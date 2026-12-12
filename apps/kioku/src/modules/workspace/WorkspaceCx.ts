@@ -102,10 +102,10 @@ export class WorkspaceCx {
 	 */
 	readonly $peek = createState<TPeekTarget | null>(null);
 	/**
-	 * The page or database "Move to…" is choosing a place for, asked from any of its menus, a page's ⋯ or a database
-	 * row's; the shell's Move to dialog shows while it is set
+	 * The pages or databases "Move to…" is choosing a place for, asked from any of their menus, a page's ⋯, a database
+	 * row's or selected rows'; the shell's Move to dialog shows while it is set
 	 */
-	readonly $movingPath = createState<string | null>(null);
+	readonly $moving = createState<readonly string[] | null>(null);
 	/**
 	 * A block a link to it or a copy's original opens its page at, by its anchor: the page selects and shows it once
 	 * its text is in, then sets this back to `null`
@@ -465,10 +465,18 @@ export class WorkspaceCx {
 
 	/** Copies the page's `file://` URL, which pastes back into a page as a link to it, see `copy-link-is-a-file-url` */
 	copyLink(path: string): void {
-		const url = `file://${`${this.root}/${path}`
+		void copyText(this.fileUrl(path), 'link');
+	}
+
+	/** Copies the links of several pages, one per line, as `copyLink` copies one */
+	copyLinks(paths: readonly string[]): void {
+		void copyText(paths.map((path) => this.fileUrl(path)).join('\n'), 'links');
+	}
+
+	private fileUrl(path: string): string {
+		return `file://${`${this.root}/${path}`
 			.split('/')
 			.map((part) => encodeURIComponent(part))
 			.join('/')}`;
-		void copyText(url, 'link');
 	}
 }

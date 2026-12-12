@@ -277,7 +277,8 @@ describe('TableGridCx class', () => {
 			expect(grid.key(key('Backspace'))).toBe(true);
 
 			expect(onTrash).toHaveBeenCalledWith(['Tasks/C.md']);
-			expect(input.selected.size).toBe(0);
+			// Kept: the rows leave the selection as they go to Trash, and a Cancel of the alert keeps them selected
+			expect(input.selected.size).toBe(1);
 		});
 
 		it('should send ⌘V to the paste field without preventing it', () => {

@@ -2,6 +2,7 @@ import { commands, type NewRowValues, type Row, type RowPage } from '@/environme
 import { isoDay } from '@/lib';
 import { propertyChange, type TStandIn, type TTypedTitle, type WorkspaceCx } from '../../workspace';
 import type { TDatabaseSchema, TView } from '../database';
+import { databaseStore } from '../DatabaseStore';
 import { templateNamed } from '../templates/template-actions';
 import { shownViews, viewRequest } from '../views/view-query';
 import { relationChange } from './related-rows';
@@ -62,8 +63,9 @@ export async function createRow(
  */
 export async function newRowInTab(workspace: WorkspaceCx, folder: string): Promise<string> {
 	workspace.newPageHold.hold();
+	const store = databaseStore(workspace);
 	const schema: TDatabaseSchema = await workspace.newPageHold.dropOnError(
-		commands.readDatabase(workspace.root, folder)
+		Promise.resolve(store.schema(folder) ?? store.current(folder))
 	);
 	return createRow(workspace, folder, schema, null, null, {
 		open: (path) => workspace.tabs.open(path)

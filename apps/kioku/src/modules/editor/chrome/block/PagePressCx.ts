@@ -1,6 +1,6 @@
 import { createState } from 'feature-state';
 import { TextSelection, type EditorState, type Transaction } from 'prosemirror-state';
-import { isPopupOpen } from '@/components';
+import { isPopupOpen, trackMarquee, type TMarquee } from '@/components';
 import { emptyBlock } from '../../model/read';
 import { blockAttrs } from '../../model/schema';
 import { lineEnd, lineStart } from '../../ops/blocks';
@@ -8,7 +8,7 @@ import type { BlockRegistry } from '../../spec/registry';
 import { contentArea } from '../placement';
 import type { SlashMenuCx } from '../SlashMenuCx';
 import type { TAttached } from './attached';
-import { runsInBox, ViewLayout, type TMarquee } from './block-layout';
+import { runsInBox, ViewLayout } from './block-layout';
 import { isMac } from './BlockKeys';
 import { setBlockSelection, type BlockSelection } from './BlockSelection';
 import type { TBlockContext } from './context';
@@ -85,29 +85,19 @@ export class PagePressCx {
 		}
 		event.preventDefault();
 		const start = { x: event.clientX, y: event.clientY };
-		let isDrawing = false;
-		const onMove = (e: PointerEvent): void => {
-			if (!isDrawing && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 4) {
-				return;
+		trackMarquee(start, {
+			onBox: (box) => {
+				this.$marquee.set(box);
+				this.selectInBox(box);
+			},
+			onEnd: (isDrawn) => {
+				this.$marquee.set(null);
+				if (!isDrawn) {
+					this.pressOutside(event);
+					this.placeCaret(place, start.x, start.y);
+				}
 			}
-			isDrawing = true;
-			const box = { x0: start.x, y0: start.y, x1: e.clientX, y1: e.clientY };
-			this.$marquee.set(box);
-			this.selectInBox(box);
-		};
-		const onUp = (): void => {
-			window.removeEventListener('pointermove', onMove);
-			window.removeEventListener('pointerup', onUp);
-			window.removeEventListener('pointercancel', onUp);
-			this.$marquee.set(null);
-			if (!isDrawing) {
-				this.pressOutside(event);
-				this.placeCaret(place, start.x, start.y);
-			}
-		};
-		window.addEventListener('pointermove', onMove);
-		window.addEventListener('pointerup', onUp);
-		window.addEventListener('pointercancel', onUp);
+		});
 		return true;
 	}
 

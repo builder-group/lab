@@ -602,7 +602,7 @@ const Layout: React.FC = () => (
 						<FloatingBarLead>2 selected</FloatingBarLead>
 						<Button variant="ghost">
 							<ListIcon />
-							Set property
+							Edit property
 						</Button>
 						<Button variant="ghost">
 							<Trash2Icon />

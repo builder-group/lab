@@ -1,15 +1,5 @@
 import React from 'react';
-import {
-	Button,
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogTitle,
-	EllipsisIcon,
-	tellError,
-	Toolbar,
-	ToolbarButton
-} from '@/components';
+import { Alert, EllipsisIcon, tellError, Toolbar, ToolbarButton } from '@/components';
 import { counted } from '@/lib';
 import {
 	APP_BLOCK_GROUP,
@@ -129,30 +119,22 @@ const SyncedHeader: React.FC<TBlockPartProps> = (props) => {
 				{anchor != null && references != null ? <references.ShownIn anchor={anchor} /> : null}
 				{references != null && !readOnly ? <SyncedTools onCopy={copy} onMore={openMenu} /> : null}
 			</Toolbar>
-			<Dialog open={isAsking} onOpenChange={setIsAsking}>
-				<DialogContent className="max-w-(--w-card) gap-1 p-3">
-					<DialogTitle className="text-center text-sm">Delete original?</DialogTitle>
-					<DialogDescription className="text-subtle mb-2 text-center text-sm">
-						These blocks are synced in {counted(shownIn, 'other page', 'other pages')}. If you
-						delete the original, the blocks will no longer be synced.
-					</DialogDescription>
-					<Button
-						variant="soft"
-						intent="error"
-						autoFocus
-						onClick={() =>
+			<Alert
+				open={isAsking}
+				title="Delete original?"
+				message={`These blocks are synced in ${counted(shownIn, 'other page', 'other pages')}. If you delete the original, the blocks will no longer be synced.`}
+				actions={[
+					{
+						label: 'Delete and unsync copies',
+						isDestructive: true,
+						onAction: () =>
 							void deleteOriginal().catch((error: unknown) =>
 								tellError("Couldn't delete the block", error)
 							)
-						}
-					>
-						Delete and unsync copies
-					</Button>
-					<Button variant="ghost" onClick={() => setIsAsking(false)}>
-						Cancel
-					</Button>
-				</DialogContent>
-			</Dialog>
+					}
+				]}
+				onCancel={() => setIsAsking(false)}
+			/>
 		</div>
 	);
 };

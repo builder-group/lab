@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowDownIcon, Button, ContentRow, PlusIcon } from '@/components';
 import { cn } from '@/lib';
-import { useIsReadOnly } from '../../workspace';
+import { useIsViewReadOnly } from '../read-only';
 
 /**
  * Notion's "+ New page" at a view's end, or a group's, which adds a row there with the caret in its name. `label` is
@@ -11,7 +11,7 @@ export const NewRow: React.FC<{ onAdd?: () => void; label?: string; className?: 
 	props
 ) => {
 	const { onAdd, label, className } = props;
-	if (useIsReadOnly()) {
+	if (useIsViewReadOnly()) {
 		return null;
 	}
 	return (

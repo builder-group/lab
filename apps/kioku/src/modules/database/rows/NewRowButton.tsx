@@ -44,7 +44,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	const { folder, schema, variant = 'split', onNew } = props;
 	const workspace = useWorkspace();
 	const templates = useTemplates(folder);
-	// Its own read of database.yaml, so the menu shows a new default or repeat at once, also in a view block
+	// The database as the store has it, so the menu shows a new default or repeat at once, also in a view block
 	const database = useDatabaseSchema(folder);
 	const { schema: own, editSchema } = database;
 	// A default just picked counts at once, also for New, until database.yaml is written and read again

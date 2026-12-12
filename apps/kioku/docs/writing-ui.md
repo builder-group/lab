@@ -54,7 +54,7 @@ A temporary mode or a selection on a page shows one bar, floating at the bottom 
 Use it for:
 
 - a mode the person entered that changes what the page shows: an old version shown in place, with who and when, Compared with, Restore version and ×
-- a selection with actions on all of it: selected rows in a database, "2 selected", Set property, Move to Trash and ×
+- a selection with actions on all of it: selected rows in a database, "2 selected", Edit property, Move to Trash and ×
 - something on the open page that waits for the person's choice: "Changed on both devices" with Choose
 
 Don't use it for a single object's actions, which belong in its ⋯ and right-click menu, nor for news, which is a toast. Selected blocks keep Notion's way, the ⋮⋮ handle's menu and right-click, since a bar would only repeat that menu.

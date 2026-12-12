@@ -51,7 +51,7 @@ interface TViewBlockChangeProps {
  */
 function useViewWords(blocks: (TViewBlock | null)[]): (block: TViewBlock | null) => string | null {
 	const schemas = useDatabaseSchemas();
-	const named = useDatabaseFolders(
+	const { folders: named } = useDatabaseFolders(
 		blocks.flatMap((block) =>
 			block == null
 				? []

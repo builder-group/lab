@@ -1,6 +1,7 @@
 import type React from 'react';
 import {
 	ActionMenu,
+	Alert,
 	AnchoredCard,
 	AnchoredTooltip,
 	ContextMenu,
@@ -16,6 +17,7 @@ import {
 	HelpTip,
 	ListRow,
 	ListSubmenu,
+	Marquee,
 	Menu,
 	MenuCheckboxItem,
 	MenuContent,
@@ -116,6 +118,8 @@ export const OVERLAYS: TCategoryContent = {
 		PopoverHeader,
 		PopoverDrillItem,
 		PopoverControlRow,
+		Alert,
+		Marquee,
 		Dialog,
 		DialogContent,
 		DialogHeader,

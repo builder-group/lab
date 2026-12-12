@@ -864,6 +864,30 @@ fn a_link_and_a_relation_to_a_page_retitled_on_the_other_device_follow_it() {
 }
 
 #[test]
+fn an_edit_not_in_a_version_follows_a_page_retitled_on_the_other_device_when_a_sync_only_catches_up(
+) {
+    let d = two_devices_with_pillars();
+    retitle(&d.here, "Pillars/health.md", "Wellbeing");
+    make_version(d.here.clone(), None).unwrap();
+    sync(d.here.clone()).unwrap();
+    // Written on the other device and in no version yet, so its sync only catches up
+    write_text(
+        d.there.clone(),
+        "Goals/squat.md".into(),
+        "---\ntitle: Squat\nPillar:\n  - \"[[Pillars/health]]\"\n---\nFor [[Pillars/health|health]].\n".into(),
+    )
+    .unwrap();
+
+    assert_eq!(sync(d.there.clone()).unwrap(), synced(true));
+
+    assert_eq!(parents(&d.there), 1);
+    assert_eq!(
+        read(&d.there, "Goals/squat.md"),
+        "---\ntitle: Squat\nPillar:\n  - \"[[Pillars/wellbeing]]\"\n---\nFor [[Pillars/wellbeing|health]].\n"
+    );
+}
+
+#[test]
 fn a_row_retitled_on_one_device_and_edited_on_the_other_stays_one_row() {
     let d = two_devices_with_pillars();
     retitle(&d.here, "Pillars/health.md", "Wellbeing");

@@ -1,29 +1,46 @@
 import { useCompute, useEventCallback } from 'feature-react/state';
 import React from 'react';
-import { Button, ListFilterIcon, PlusIcon, TriangleAlertIcon, tryOrTell } from '@/components';
+import {
+	Alert,
+	Button,
+	ListFilterIcon,
+	PlusIcon,
+	TriangleAlertIcon,
+	tryOrTell
+} from '@/components';
 import type { Row, RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import {
 	moveToTrash,
 	nodeOf,
 	openMode,
-	useIsReadOnly,
 	useWorkspace,
 	type TOpenPagesIn,
 	type TTypedTitle
 } from '../workspace';
 import { DEFAULT_VIEW, type TDatabaseSchema } from './database';
 import { useLayoutOf } from './layouts';
-import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
+import type { TDatabaseControls } from './properties/PropertyMenu';
+import { useIsViewReadOnly } from './read-only';
 import { LoadMoreRow, NewRow } from './rows/FootRow';
-import { keptPlace, listedCount, rowItems, withEdits, type TPendingEdit } from './rows/row-window';
+import { RowSelection, RowSelectionContext, useRowMarquee } from './rows/row-selection';
+import {
+	keptPlace,
+	listedCount,
+	rowItems,
+	rowsAt,
+	withEdits,
+	type TPendingEdit
+} from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
 import { isFilteredOut, setRowValue } from './rows/rows';
+import { SelectionBar } from './rows/SelectionBar';
 import { useOpenRow } from './rows/use-open-row';
 import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
 import { useHeld } from './use-held';
 import type { TShownView } from './views/view-query';
+import { ViewStatus } from './views/ViewStatus';
 
 /**
  * A view's rows in its layout, grouped when the view groups, with "Load more" when the view shows only its first
@@ -39,20 +56,21 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		shown,
 		thisPath = null,
 		controls = null,
-		views = null,
 		search = '',
 		onClearSearch,
 		problems = [],
 		isInPage = false
 	} = props;
 	const { properties, held } = rows;
+	const views = controls?.views ?? null;
 	// The view as Rust works out its layout shows it, and the properties it shows
 	const view = shown?.view ?? DEFAULT_VIEW;
 	const layout = useLayoutOf(view);
 	const workspace = useWorkspace();
-	const isReadOnly = useIsReadOnly();
+	const isReadOnly = useIsViewReadOnly();
 	const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());
-	const { error, isStale, revision, reload, count, showRows, loadMore } = rows;
+	const { isStale, revision, reload, count, showRows, loadMore } = rows;
+	const error = props.error ?? rows.error;
 	// Edits show at once, until the rows read after their write arrive
 	const [edits, setEdits] = React.useState<TPendingEdit[]>([]);
 	const withValues = React.useMemo(
@@ -79,9 +97,12 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	);
 	const groups = page?.groups;
 	// The rows of a layout that fetches them itself, see `TLayoutProps.onListRows`
-	const listedRef = React.useRef<readonly string[] | null>(null);
-	const onListRows = React.useCallback((listed: readonly string[] | null): void => {
-		listedRef.current = listed;
+	const listedRef = React.useRef<readonly Row[] | null>(null);
+	// Also as state, for the selection bar's rows on a board
+	const [listed, setListed] = React.useState<readonly Row[] | null>(null);
+	const onListRows = React.useCallback((rows: readonly Row[] | null): void => {
+		listedRef.current = rows;
+		setListed(rows);
 	}, []);
 	// From the view as it is when the peek's mode changes, not as it was when the row opened
 	const setOpenMode = useEventCallback((open: TOpenPagesIn) =>
@@ -89,14 +110,14 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	);
 	const openRow = useOpenRow(
 		view,
-		() => listedRef.current ?? page?.rows.map((row) => row.path) ?? [],
+		() => (listedRef.current ?? page?.rows ?? []).map((row) => row.path),
 		views == null ? undefined : setOpenMode
 	);
 	const items = React.useMemo(() => rowItems(groups, count, collapsed), [groups, count, collapsed]);
-	// A full-page database's table runs to the window's edge, as Notion's does, so wide tables show more columns.
+	// A table runs past its column to the window's edge, as Notion's does, so wide tables show more columns.
 	// Measured once its rows show, since the content isn't drawn while they load.
 	const contentRef = React.useRef<HTMLDivElement>(null);
-	const breakOut = useBreakOut(contentRef, controls != null && layout.breaksOut && page != null, 0);
+	const breakOut = useBreakOut(contentRef, layout.breaksOut && page != null, 0);
 	// Rows picked by their checkboxes or a cell range, which bulk actions and the row menu act on
 	const [picked, setPicked] = React.useState<ReadonlySet<string>>(NO_ROWS);
 	// A row moved to Trash or away leaves the selection, as Notion's does, so the bar and the checkboxes count only rows
@@ -110,11 +131,69 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	if (selected !== picked) {
 		setPicked(selected);
 	}
+	const anchorRef = React.useRef<string | null>(null);
+	const selection = React.useMemo(
+		() =>
+			new RowSelection(
+				selected,
+				setPicked,
+				() => (listed ?? page?.rows ?? []).map((row) => row.path),
+				anchorRef
+			),
+		[selected, page, listed]
+	);
 	const [trashed, setTrashed] = React.useState<readonly string[]>([]);
 	const onTrash = useEventCallback((rows: string[]): void => {
 		setTrashed(rows);
 		void moveToTrash(workspace, ...rows.map((path) => nodeOf(workspace, path)));
 	});
+	// Backspace or Delete on selected rows, which asks first when more than one would go
+	const [asking, setAsking] = React.useState<string[]>([]);
+	const [isAsking, setIsAsking] = React.useState(false);
+	const onDeleteRows = useEventCallback((rows: string[]): void => {
+		if (rows.length <= 1) {
+			onTrash(rows);
+			return;
+		}
+		setAsking(rows);
+		setIsAsking(true);
+	});
+	const ask = (
+		<Alert
+			open={isAsking}
+			title={`Move ${asking.length} pages to Trash?`}
+			message="Undo brings them back."
+			actions={[
+				{
+					label: 'Move to Trash',
+					isDestructive: true,
+					onAction: () => {
+						setIsAsking(false);
+						onTrash(asking);
+					}
+				}
+			]}
+			onCancel={() => setIsAsking(false)}
+		/>
+	);
+	const marquee = useRowMarquee(contentRef, selected, setPicked);
+	// The keys on selected cards or rows outside a table's grid, which takes its own
+	const onKeyDown = (event: React.KeyboardEvent): void => {
+		// Within the view, since a view block sits in the page's editable text
+		const field = (event.target as Element).closest(
+			'[role="grid"], input, textarea, [contenteditable="true"]'
+		);
+		if (selected.size === 0 || (field != null && event.currentTarget.contains(field))) {
+			return;
+		}
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			setPicked(NO_ROWS);
+		} else if ((event.key === 'Backspace' || event.key === 'Delete') && !isReadOnly) {
+			event.preventDefault();
+			onDeleteRows([...selected]);
+		}
+	};
 	const rowMenu = useRowMenu();
 	// A right-click on a row or card opens its menu, marking it while open; on one of the selected rows, the menu acts
 	// on all of them. A field being typed in keeps the system's menu; only one inside the row counts, since a view block
@@ -152,6 +231,13 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			setEdits((list) => list.map((e) => (e === edit ? { ...e, until } : e)));
 		});
 	});
+	const onSetSelected = useEventCallback((rows: Row[], name: string, value: unknown): void => {
+		void workspace.history.joined(async () => {
+			for (const row of rows) {
+				onSetValue(row, name, value);
+			}
+		});
+	});
 	const onRename = useEventCallback(async (row: Row, title: TTypedTitle): Promise<void> => {
 		const write = tryOrTell("Couldn't rename the page", () =>
 			workspace.renameAsTyped(row.path, title)
@@ -172,21 +258,9 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		})
 	);
 
-	if (error != null) {
-		return (
-			<p role="alert" className="text-muted py-3 text-sm">
-				Couldn't show these pages: {error}
-			</p>
-		);
-	}
-	if (page == null || shown == null) {
-		// The first query of a big database reads every row into the index. The line shows after a moment, so a quick
-		// read shows nothing.
-		return (
-			<p role="status" aria-busy="true" className="text-subtle animate-delayed-in mt-6 text-sm">
-				Loading pages…
-			</p>
-		);
+	if (error != null || page == null || shown == null) {
+		// The first query of a big database reads every row into the index
+		return <ViewStatus error={error} />;
 	}
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
@@ -233,57 +307,80 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			style={layout.breaksOut ? breakOut : undefined}
 			data-break-out={layout.breaksOut && breakOut != null ? '' : undefined}
 			className={cn(
-				'group/content transition-opacity',
+				'group/content transition-opacity outline-none',
 				// A layout that fetches its groups' rows itself dims by its own queries
 				isStale && layout.rows !== 'groups' && 'opacity-70'
 			)}
 			onContextMenu={onContextMenu}
+			onPointerDown={marquee.onPointerDown}
+			onKeyDown={onKeyDown}
+			// Takes the keys after a rectangle selected rows, so Escape and Backspace act on them
+			tabIndex={-1}
 		>
 			{menu}
+			{ask}
+			{marquee.marquee}
+			{selected.size > 0 && !isReadOnly ? (
+				<SelectionBar
+					folder={folder}
+					rows={listed?.filter((row) => selected.has(row.path)) ?? rowsAt(page, selected)}
+					count={selected.size}
+					properties={properties}
+					onSet={onSetSelected}
+					onTrash={() => onTrash([...selected])}
+					onMore={(button) => {
+						const box = button.getBoundingClientRect();
+						rowMenu.openAt([...selected], box.left, box.bottom, button);
+					}}
+					onClear={() => setPicked(NO_ROWS)}
+				/>
+			) : null}
 			<ViewProblems messages={problems} />
-			<layout.View
-				folder={folder}
-				schema={schema}
-				schemas={schemas}
-				view={view}
-				query={shown.query}
-				properties={properties}
-				columns={columns}
-				page={page}
-				onLand={holdPage}
-				items={items}
-				revision={revision}
-				groupProperty={groupProperty}
-				groupName={groupName}
-				subGroupProperty={subGroupProperty}
-				subGroupName={subGroupName}
-				collapsed={collapsed}
-				thisPath={thisPath}
-				controls={controls}
-				views={views}
-				search={search}
-				isInPage={isInPage}
-				selected={selected}
-				onSelectRows={setPicked}
-				foot={foot}
-				reload={reload}
-				onListRows={onListRows}
-				onOpenRow={openRow}
-				onTrash={onTrash}
-				trashed={trashed}
-				onRowMenu={rowMenu.openAt}
-				onShowRows={showRows}
-				onToggleGroup={onToggleGroup}
-				edits={edits}
-				onSetValue={onSetValue}
-				onRename={onRename}
-				newRow={held.newRow}
-				isNewRowPlaced={held.isNewRowPlaced}
-				held={held.inPage}
-				onAddRow={addRow}
-				onAddRows={held.addRows}
-				onFocusRow={onFocusRow}
-			/>
+			<RowSelectionContext value={selection}>
+				<layout.View
+					folder={folder}
+					schema={schema}
+					schemas={schemas}
+					view={view}
+					query={shown.query}
+					properties={properties}
+					columns={columns}
+					page={page}
+					onLand={holdPage}
+					items={items}
+					revision={revision}
+					groupProperty={groupProperty}
+					groupName={groupName}
+					subGroupProperty={subGroupProperty}
+					subGroupName={subGroupName}
+					collapsed={collapsed}
+					thisPath={thisPath}
+					controls={controls}
+					search={search}
+					isInPage={isInPage}
+					selected={selected}
+					onSelectRows={setPicked}
+					foot={foot}
+					reload={reload}
+					onListRows={onListRows}
+					onOpenRow={openRow}
+					onTrash={onTrash}
+					trashed={trashed}
+					onRowMenu={rowMenu.openAt}
+					onShowRows={showRows}
+					onToggleGroup={onToggleGroup}
+					edits={edits}
+					onSetValue={onSetValue}
+					onRename={onRename}
+					newRow={held.newRow}
+					isNewRowPlaced={held.isNewRowPlaced}
+					held={held.inPage}
+					onAddRow={addRow}
+					onAddRows={held.addRows}
+					onFocusRow={onFocusRow}
+					onDeleteRows={onDeleteRows}
+				/>
+			</RowSelectionContext>
 		</div>
 	);
 };
@@ -296,13 +393,13 @@ interface TDatabaseContentProps {
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	/** What the view shows, as Rust works it out, `null` until it answers, see `useShownView` */
 	shown: TShownView | null;
+	/** Why working out what the view shows failed, which shows in the rows' place */
+	error?: string | null;
 	rows: ReturnType<typeof useViewRows>;
 	/** The page showing the view, which `contains: $this` means */
 	thisPath?: string | null;
-	/** Header menus that change views and properties, on the database's own page */
+	/** What changes the views and the database's properties, `null` while the view is read-only, see `useIsViewReadOnly` */
 	controls?: TDatabaseControls | null;
-	/** The views, for what a board changes in its view, such as hidden groups and a dragged order */
-	views?: TViews | null;
 	/** The words typed in the view's search, which a board queries its cards with too */
 	search?: string;
 	/** Empties the view's search, which a search that finds nothing offers */

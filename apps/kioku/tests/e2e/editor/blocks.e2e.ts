@@ -64,7 +64,7 @@ test.describe('blocks', () => {
 		const pillars = page.getByRole('region', { name: 'Pillars · Active' });
 		await expect(pillars.getByText('Health', { exact: true })).toBeVisible();
 		const week = page.getByRole('region', { name: 'Daily · This week' });
-		await expect(week.getByLabel('7 pages', { exact: true })).toBeVisible();
+		await expect(week.getByLabel(/^7 of \d+ pages$/)).toBeVisible();
 		await expect(page.getByRole('region', { name: 'Notes · Inbox' })).toContainText(
 			'Stretching routine'
 		);
@@ -694,7 +694,7 @@ test.describe('blocks', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Books' }).click();
 		const embed = page.getByRole('region', { name: 'Reading list · All books' });
-		await expect(embed.getByLabel('1 page', { exact: true })).toBeVisible();
+		await expect(embed.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
 		await expect(embed.getByRole('group', { name: 'Filters and sorts' })).toHaveCount(0);
 
 		await clickOnHover(embed, embed.getByRole('button', { name: 'Sort', exact: true }));

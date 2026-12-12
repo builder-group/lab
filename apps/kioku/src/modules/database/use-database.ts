@@ -1,4 +1,4 @@
-import { useCompute } from 'feature-react/state';
+import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { tryOrTell } from '@/components';
 import {
@@ -15,7 +15,8 @@ import { usePaneShown } from '@/hooks';
 import { errorMessage, isoDay, MATCH_KINDS, rankMatch, watchBusy } from '@/lib';
 import { baseName, joinPath, useWorkspace, type WorkspaceCx } from '../workspace';
 import type { TDatabaseSchema, TProperty } from './database';
-import { recall, recallSchema, remember, rememberSchema, type TKnownSchema } from './last-shown';
+import { databaseStore } from './DatabaseStore';
+import { recall, remember } from './last-shown';
 
 /**
  * The database at `folder` as Rust reads its database.yaml, `null` when the folder isn't a database. Read again
@@ -32,49 +33,26 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 		(path) => isDatabaseFile(path) || path === folder || folder.startsWith(`${path}/`),
 		false
 	);
-	// The schema read last time the database showed, so a view opened again shows its rows at once
-	const [loaded, setLoaded] = React.useState<TKnownSchema | null>(() =>
-		recallSchema(workspace, folder)
-	);
-	// Reads land in the order they were asked for, so an older read can't replace a newer one
-	const readRef = React.useRef(0);
-	const lastReadRef = React.useRef<Promise<void>>(Promise.resolve());
+	const store = databaseStore(workspace);
 
 	/**
 	 * Reads database.yaml again, resolving once the schema shows a read started no earlier than this call, so a
-	 * caller that wrote the file sees its write. A read that a newer one replaced waits for that one.
+	 * caller that wrote the file sees its write
 	 */
-	const reload = React.useCallback((): Promise<void> => {
-		const read = ++readRef.current;
-		const done = (async (): Promise<void> => {
-			const schema = await commands.readDatabase(workspace.root, folder).catch((error: unknown) => {
-				console.error(error);
-				return null;
-			});
-			if (read !== readRef.current) {
-				await lastReadRef.current;
-				return;
-			}
-			if (schema != null) {
-				// Keeps the same object while nothing changed, so views don't query again
-				const next = rememberSchema(workspace, folder, schema);
-				setLoaded((current) => (current?.key === next.key ? current : next));
-			}
-		})();
-		lastReadRef.current = done;
-		return done;
-	}, [workspace, folder]);
+	const reload = React.useCallback((): Promise<void> => store.read(folder), [store, folder]);
 
+	// Views of the same database told of the same change read it once
 	React.useEffect(() => {
 		if (exists) {
-			void reload();
+			void store.read(folder, changed);
 		}
-	}, [reload, exists, changed]);
+	}, [store, folder, exists, changed]);
 
-	// A schema read ahead, or by another view of the database, shows while this hook reads its own, also once its folder
-	// is named after it started, such as a view block's whose name was on its way
-	const known = loaded?.schema.folder === folder ? loaded : recallSchema(workspace, folder);
-	const schema = exists && known?.schema.folder === folder ? known.schema : null;
+	// As read last, by this view or another, or ahead of it, also once its folder is named after it started, such as a
+	// view block's whose name was on its way
+	const known = useCompute(store.$schemas, (schemas) => schemas.get(folder) ?? null, [folder]);
+	const schema = exists && known?.folder === folder ? known : null;
+	const error = useCompute(store.$errors, (errors) => errors.get(folder) ?? null, [folder]);
 
 	/** Sends an edit of database.yaml to Rust and reads the database again; a refused one throws */
 	const edit = React.useCallback(
@@ -103,11 +81,13 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 		[edit]
 	);
 
-	return { schema, edit, editSchema, reload };
+	return { schema, error, edit, editSchema, reload };
 }
 
 export interface TDatabaseSchemaState {
 	schema: TDatabaseSchema | null;
+	/** Why the last read failed, such as a file that can't be read */
+	error: string | null;
 	/** Changes database.yaml through Rust and reads it again, throwing a refusal */
 	edit: (edit: DatabaseEdit) => Promise<DatabaseEdited>;
 	/** `edit`, telling a refusal, which answers `null` */
@@ -122,6 +102,7 @@ export interface TDatabaseSchemaState {
  */
 export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 	const workspace = useWorkspace();
+	const store = databaseStore(workspace);
 	const paths = useCompute(
 		workspace.tree.$files,
 		(files) =>
@@ -132,46 +113,35 @@ export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 		[]
 	);
 	const { token: changed } = useChangesTo(isDatabaseFile, false);
-	const [schemas, setSchemas] = React.useState<{ key: string; map: Map<string, TDatabaseSchema> }>(
-		() => ({ key: '', map: new Map() })
-	);
-
+	// The views showing at once, such as a dashboard's view blocks, are told of a change together and read it once
 	React.useEffect(() => {
-		let isCurrent = true;
-		void readSchemas(workspace, { paths, changed }).then((list) => {
-			if (!isCurrent) {
-				return;
-			}
-			const key = JSON.stringify(list);
-			// Keeps the same map while nothing changed, so views don't query again
-			setSchemas((current) =>
-				current.key === key ? current : { key, map: new Map(list.map((d) => [d.folder, d])) }
-			);
-		});
-		return () => {
-			isCurrent = false;
-		};
-	}, [workspace, paths, changed]);
-
-	return schemas.map;
+		if (paths !== '') {
+			void store.readAll({ paths, changed });
+		}
+	}, [store, paths, changed]);
+	return useFeatureState(store.$all) ?? NO_DATABASES;
 }
+
+const NO_DATABASES: ReadonlyMap<string, TDatabaseSchema> = new Map();
 
 /**
  * The folders of the databases `names` name, as view blocks' `database:` name them, through Rust's one reading
  * (`commands.findDatabases`): a folder's path, or a folder's name only one database has, compared as names.
- * Each name maps to its folder or `null` for none; the map is `null` until the first answer. Read again when
- * `schemas`, `useDatabaseSchemas`' map, changes, since a title or a new database changes what a name names.
+ * Each name maps to its folder or `null` for none; the map is `null` until the first answer, and while asking failed,
+ * which `error` says why. Read again when `schemas`, `useDatabaseSchemas`' map, changes, since a title or a new
+ * database changes what a name names.
  */
 export function useDatabaseFolders(
 	names: readonly (string | null | undefined)[],
 	schemas: ReadonlyMap<string, TDatabaseSchema>
-): ReadonlyMap<string, string | null> | null {
+): { folders: ReadonlyMap<string, string | null> | null; error: string | null } {
 	const workspace = useWorkspace();
 	const key = JSON.stringify([...new Set(names.filter((name) => name != null))].sort());
 	const [found, setFound] = React.useState<{
 		key: string;
 		schemas: ReadonlyMap<string, TDatabaseSchema>;
-		folders: ReadonlyMap<string, string | null>;
+		folders: ReadonlyMap<string, string | null> | null;
+		error: string | null;
 	} | null>(null);
 
 	React.useEffect(() => {
@@ -179,14 +149,19 @@ export function useDatabaseFolders(
 		const asked = JSON.parse(key) as string[];
 		void commands
 			.findDatabases(workspace.root, asked)
-			.then((folders) => new Map(asked.map((name, i) => [name, folders[i] ?? null])))
-			.catch((error: unknown) => {
-				console.error(error);
-				return new Map<string, string | null>();
-			})
-			.then((folders) => {
+			.then(
+				(folders) => ({
+					folders: new Map(asked.map((name, i) => [name, folders[i] ?? null])),
+					error: null
+				}),
+				(error: unknown) => {
+					console.error(error);
+					return { folders: null, error: errorMessage(error) };
+				}
+			)
+			.then((answer) => {
 				if (isCurrent) {
-					setFound({ key, schemas, folders });
+					setFound({ key, schemas, ...answer });
 				}
 			});
 		return () => {
@@ -195,7 +170,7 @@ export function useDatabaseFolders(
 	}, [workspace, key, schemas]);
 
 	// An answer for other names is no answer; one from before the databases changed still is, until the next
-	return found?.key === key ? found.folders : null;
+	return found?.key === key ? found : { folders: null, error: null };
 }
 
 /**
@@ -281,37 +256,6 @@ function isAt(folder: string, path: string): boolean {
 /** Whether a change of `path` can change a database.yaml, `''` naming every file */
 function isDatabaseFile(path: string): boolean {
 	return path === '' || path === DATABASE_FILE || path.endsWith(`/${DATABASE_FILE}`);
-}
-
-// The last read of every database by workspace, shared by the views showing at once, such as a dashboard's
-// view blocks, so a change reads them once rather than once per view
-const schemaReads = new WeakMap<
-	WorkspaceCx,
-	{ cause: TSchemaReadCause; list: Promise<TDatabaseSchema[]> }
->();
-
-interface TSchemaReadCause {
-	paths: string;
-	/** The last change of a database.yaml, see `useChangesTo` */
-	changed: unknown;
-}
-
-function readSchemas(workspace: WorkspaceCx, cause: TSchemaReadCause): Promise<TDatabaseSchema[]> {
-	const last = schemaReads.get(workspace);
-	const isSame =
-		last != null && last.cause.paths === cause.paths && last.cause.changed === cause.changed;
-	if (isSame) {
-		return last.list;
-	}
-	const list =
-		cause.paths === ''
-			? Promise.resolve([])
-			: commands.readDatabases(workspace.root).catch((error: unknown) => {
-					console.error(error);
-					return [];
-				});
-	schemaReads.set(workspace, { cause, list });
-	return list;
 }
 
 /**
@@ -461,10 +405,6 @@ interface TDatabaseRowsState {
 // Rows a gallery shows at first, and "Load more" adds, on a database's page
 export const PAGE_SIZE = 100;
 
-// Rows a view in a page shows before "Load more" while the view has no `limit`, Notion's load limit, so a page with
-// several big views opens fast
-export const VIEW_BLOCK_ROWS = 10;
-
 // Search results shown at once; more narrow down by typing
 const SEARCH_RESULTS = 50;
 
@@ -476,7 +416,8 @@ const SEARCH_ROWS = 10_000;
  * `2026-11-30`, newest first: by the database's first date property, else when they were edited or made
  */
 export async function readFoundRows(workspace: WorkspaceCx, folder: string): Promise<TFoundRow[]> {
-	const schema = await commands.readDatabase(workspace.root, folder).catch(() => null);
+	const store = databaseStore(workspace);
+	const schema = store.schema(folder) ?? (await store.current(folder).catch(() => null));
 	const byType = (type: string): TProperty | undefined =>
 		schema?.properties.find((p) => p.type === type);
 	const newest = byType('date') ?? byType('edited') ?? byType('created');

@@ -438,7 +438,7 @@ test.describe('board', () => {
 			shipped.getByRole('link', { name: 'Race plan' }),
 			'top'
 		);
-		const question = page.getByRole('dialog', { name: 'Would you like to remove sorting?' });
+		const question = page.getByRole('alertdialog', { name: 'Would you like to remove sorting?' });
 		await question.getByRole('button', { name: 'Remove', exact: true }).click();
 		await expect(shipped.getByRole('link')).toHaveText([/Budget spreadsheet/, /Race plan/]);
 		// The sort goes, and the order keeps every card as the sort showed it, naming only those their titles wouldn't
@@ -486,7 +486,7 @@ test.describe('board', () => {
 			/Noodles/,
 			/Tortillas/
 		]);
-		await expect(page.getByRole('dialog')).toBeHidden();
+		await expect(page.getByRole('alertdialog')).toBeHidden();
 		await expect
 			.poll(() => playground.read('ingredients/database.yaml'))
 			.toMatch(/order:\n\s+- pasta\n(?!\s+- [\w-]+\n)/);

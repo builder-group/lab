@@ -5,7 +5,6 @@ import { cn } from '@/lib';
 import {
 	opensPage,
 	PageIcon,
-	useIsReadOnly,
 	useWorkspace,
 	type TOpenMode,
 	type TOpenPress,
@@ -13,6 +12,7 @@ import {
 } from '../../../workspace';
 import { isComputedType, TITLE, type TProperty } from '../../database';
 import { PropertyField } from '../../properties/PropertyField';
+import { useIsViewReadOnly } from '../../read-only';
 import { NewRow } from '../../rows/FootRow';
 import { NameEditor } from '../parts/NameEditor';
 import { RowName } from '../parts/RowName';
@@ -50,7 +50,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		onOpen
 	} = props;
 	const workspace = useWorkspace();
-	const isReadOnly = useIsReadOnly();
+	const isReadOnly = useIsViewReadOnly();
 	// The frozen columns, those near the visible part, and always the selected cell's, so a move or an edit finds it
 	const selected = (editing?.column ?? cursorColumn ?? 0) - 1;
 	const frozenEnd = Math.max(frozen - 1, 0);
@@ -315,7 +315,7 @@ export const EmptyRows: React.FC<{
 	onAdd: () => void;
 }> = (props) => {
 	const { columns, frozen, onAdd } = props;
-	const isReadOnly = useIsReadOnly();
+	const isReadOnly = useIsViewReadOnly();
 	const row = (name: React.ReactNode): React.ReactNode => {
 		const pinned = frozenCell(0, frozen);
 		return (

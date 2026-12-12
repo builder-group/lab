@@ -273,7 +273,7 @@ const AdvancedFooter: React.FC<{ onClick: () => void }> = (props) => (
 /**
  * A searchable list of the title and the properties with their type icons, like Notion's "Filter by…": in the
  * view's column order, as Notion lists them, the hidden ones after. Without `view`, the properties in their order and
- * without the title, as for Set property on selected rows.
+ * without the title, as for Edit property on selected rows.
  */
 export const PropertyPicker: React.FC<{
 	properties: TProperty[];

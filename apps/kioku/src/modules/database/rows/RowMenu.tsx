@@ -20,25 +20,26 @@ import { PLACE_ICONS } from '@/ui';
 import {
 	openTargetOf,
 	propertyChange,
-	useIsReadOnly,
 	useWorkspace,
 	type TOpenMode,
 	type TOpenPress
 } from '../../workspace';
+import { useIsViewReadOnly } from '../read-only';
 
 /**
  * A row's or a card's menu, opened by right-clicking it or a click on a table row's handle, as Notion's: open it as its
  * view does, with that place's icon as the row's Open shows it, in the side peek, or as a full page where its view
  * opens the side peek, or in a new tab, add it to Favorites, edit its icon, copy its link, duplicate it, move it to
  * another page or database, as the page menu's Move to… does, and move it to Trash. On a row among selected rows it
- * acts on all of them, offering what fits several. Notion's Edit property and Comment stay out: a row's values are
+ * acts on all of them, offering what fits several: Duplicate, Move to…, Copy links and Move to Trash, each one step
+ * for ⌘Z. Notion's Edit property and Comment stay out: a row's values are
  * edited in its cells, and one person has no comments. It is an `ActionMenu`, the page menu's, its search first, as
  * every handle's menu is.
  */
 export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 	const { target, onClose, onOpen, onTrash, openAs } = props;
 	const workspace = useWorkspace();
-	const isReadOnly = useIsReadOnly();
+	const isReadOnly = useIsViewReadOnly();
 	const paths = target?.paths ?? [];
 	const [first] = paths;
 	const isOne = paths.length === 1 && first != null;
@@ -106,23 +107,32 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 				label: 'Duplicate',
 				icon: CopyIcon,
 				run: () =>
-					void tryOrTell(`Couldn't duplicate ${isOne ? 'the page' : 'the pages'}`, async () => {
-						for (const path of paths) {
-							await workspace.pages.duplicate(path, false);
-						}
-					})
+					void tryOrTell(`Couldn't duplicate ${isOne ? 'the page' : 'the pages'}`, () =>
+						// One step for ⌘Z, however many
+						workspace.history.action(async () => {
+							for (const path of paths) {
+								await workspace.pages.duplicate(path, false);
+							}
+						})
+					)
 			},
 			// The page menu's Move to…, through the one request its dialog answers
+			{
+				id: 'move',
+				label: 'Move to…',
+				icon: CornerUpRightIcon,
+				run: () => workspace.$moving.set(paths)
+			},
 			...(isOne
-				? [
+				? []
+				: [
 						{
-							id: 'move',
-							label: 'Move to…',
-							icon: CornerUpRightIcon,
-							run: () => workspace.$movingPath.set(first)
+							id: 'links',
+							label: 'Copy links',
+							icon: LinkIcon,
+							run: () => workspace.copyLinks(paths)
 						}
-					]
-				: [])
+					])
 		],
 		[
 			{
@@ -153,7 +163,7 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 	);
 };
 
-// What is left while nothing can change, see `useIsReadOnly`
+// What is left while nothing can change, see `useIsViewReadOnly`
 const READS = new Set(['open', 'peek', 'new-tab', 'link']);
 
 // Longer than the menu's closing

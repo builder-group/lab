@@ -3,6 +3,7 @@ import React from 'react';
 import { tryOrTell } from '@/components';
 import { commands, type Template } from '@/environment';
 import { templateFolder, useWorkspace, type WorkspaceCx } from '../../workspace';
+import { databaseStore } from '../DatabaseStore';
 
 /*
  * What a database's New menu does with its templates, like Notion's: templates stay pages in the database's
@@ -76,7 +77,7 @@ export async function deleteTemplate(
 	const { name, title } = template;
 	await tryOrTell("Couldn't delete the template", async () => {
 		const step = await workspace.history.action(async () => {
-			const { defaultTemplate, repeats } = await commands.readDatabase(workspace.root, folder);
+			const { defaultTemplate, repeats } = await databaseStore(workspace).current(folder);
 			await workspace.pages.remove(template.path);
 			if (defaultTemplate === name) {
 				await workspace.databases.edit(folder, { kind: 'setDefaultTemplate', template: null });

@@ -49,7 +49,7 @@ import {
 } from '@/components';
 import type { GroupSort } from '@/environment';
 import { cn } from '@/lib';
-import { OPEN_MODES, useIsReadOnly, type TOpenPagesIn } from '../../workspace';
+import { OPEN_MODES, type TOpenPagesIn } from '../../workspace';
 import {
 	columnsOf,
 	DEFAULT_VIEW,
@@ -71,6 +71,7 @@ import { countFilters } from '../filters/filters';
 import { layoutKey, layoutOf, useLayouts, type TLayout } from '../layouts';
 import type { TLinkedViews, TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
+import { useIsViewReadOnly } from '../read-only';
 import { useToolbarAsk } from './toolbar-request';
 
 /**
@@ -99,7 +100,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		onSearch,
 		toolbarOf
 	} = props;
-	const isReadOnly = useIsReadOnly();
+	const isReadOnly = useIsViewReadOnly();
 	const barRef = React.useRef<HTMLDivElement>(null);
 	const width = useBoxWidth(barRef);
 	// A database's own bar has its whole page: it drops Filter, Sort and Search only in a narrow window, such as

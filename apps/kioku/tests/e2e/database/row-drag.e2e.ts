@@ -264,7 +264,7 @@ test.describe('row drag', () => {
 
 			// Don't remove leaves the rows and the sort
 			await dragRow(page, 'Balcony garden', 'Gym routine v2');
-			const question = page.getByRole('dialog', { name: 'Would you like to remove sorting?' });
+			const question = page.getByRole('alertdialog', { name: 'Would you like to remove sorting?' });
 			await question.getByRole('button', { name: "Don't remove" }).click();
 			await expect(question).toBeHidden();
 			expect(await rowTitles(page)).toEqual(sorted);
@@ -291,6 +291,37 @@ test.describe('row drag', () => {
 		});
 	}
 
+	test('should ask in a macOS alert, Remove focused, where Escape keeps the sort and Return removes it', async ({
+		page,
+		playground
+	}) => {
+		const kept = await showSorted(page, playground, 'page');
+		const question = page.getByRole('alertdialog', { name: 'Would you like to remove sorting?' });
+
+		// Escape cancels, as Don't remove does
+		await dragRow(page, 'Balcony garden', 'Gym routine v2');
+		const remove = question.getByRole('button', { name: 'Remove', exact: true });
+		await expect(remove).toBeFocused();
+		// Two short buttons side by side, Cancel first, as a Mac's alert
+		const [cancelBox, removeBox] = [
+			await box(question.getByRole('button', { name: "Don't remove" })),
+			await box(remove)
+		];
+		expect(Math.abs(cancelBox.y - removeBox.y)).toBeLessThan(1);
+		expect(cancelBox.x).toBeLessThan(removeBox.x);
+		await page.keyboard.press('Escape');
+		await expect(question).toBeHidden();
+		expect(await playground.read(kept)).toContain('direction: descending');
+
+		// Return presses the default, also with focus on Cancel
+		await dragRow(page, 'Balcony garden', 'Gym routine v2');
+		await page.keyboard.press('Shift+Tab');
+		await expect(question.getByRole('button', { name: "Don't remove" })).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(question).toBeHidden();
+		await expect.poll(() => playground.read(kept)).not.toContain('direction: descending');
+	});
+
 	// Rows a sort ties are in the order they were placed in, so a drop among them saves it without asking, as Notion
 	// does, and a drop among rows the sort orders differently still asks, the same wherever the view shows
 	for (const [place, where] of PLACES) {
@@ -308,7 +339,7 @@ test.describe('row drag', () => {
 			await expect
 				.poll(async () => grain(await rowTitles(page)))
 				.toEqual(['Flour', 'Oats', 'Noodles', 'Pasta', 'Tortillas']);
-			await expect(page.getByRole('dialog')).toBeHidden();
+			await expect(page.getByRole('alertdialog')).toBeHidden();
 			await expect
 				.poll(() => playground.read(kept))
 				.toMatch(/order:\n\s+- flour\n\s+- oats\n(?!\s+- [\w-]+\n)/);
@@ -317,7 +348,7 @@ test.describe('row drag', () => {
 			// Oats above Milk, a Dairy, would break the sort, so it asks; Don't remove leaves both
 			const written = await playground.read(kept);
 			await dragRow(page, 'Oats', 'Milk');
-			const question = page.getByRole('dialog', { name: 'Would you like to remove sorting?' });
+			const question = page.getByRole('alertdialog', { name: 'Would you like to remove sorting?' });
 			await question.getByRole('button', { name: "Don't remove" }).click();
 			await expect(question).toBeHidden();
 			expect(await playground.read(kept)).toBe(written);

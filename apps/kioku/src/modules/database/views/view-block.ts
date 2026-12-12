@@ -1,5 +1,6 @@
 import React from 'react';
 import { commands, type ViewBlock } from '@/environment';
+import { errorMessage } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import type { TView } from '../database';
 
@@ -20,6 +21,7 @@ export type TViewBlock =
 export function useViewBlock(source: string, databases: unknown): TViewBlockState {
 	const { root } = useWorkspace();
 	const [block, setBlock] = React.useState<TViewBlock | null>(null);
+	const [error, setError] = React.useState<string | null>(null);
 	// Only the newest read shows, and one it overtakes is done with it, so whoever waits for one finds the block shown
 	const newestRef = React.useRef<Promise<void>>(Promise.resolve());
 
@@ -30,6 +32,7 @@ export function useViewBlock(source: string, databases: unknown): TViewBlockStat
 					return newestRef.current;
 				}
 				const next = read as TViewBlock;
+				setError(null);
 				setBlock((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
 				return undefined;
 			});
@@ -40,13 +43,18 @@ export function useViewBlock(source: string, databases: unknown): TViewBlockStat
 	);
 
 	React.useEffect(() => {
-		show(source).catch((error: unknown) => console.error(error));
+		show(source).catch((reason: unknown) => {
+			console.error(reason);
+			setError(errorMessage(reason));
+		});
 	}, [show, source, databases]);
 
-	return { block, show };
+	return { block, error, show };
 }
 
 interface TViewBlockState {
 	block: TViewBlock | null;
+	/** Why the block's YAML couldn't be read, until a read of it does */
+	error: string | null;
 	show: (yaml: string) => Promise<void>;
 }

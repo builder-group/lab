@@ -16,7 +16,6 @@ import {
 	type TSearchListItem
 } from '@/components';
 import { commands, type ViewBlockEdit } from '@/environment';
-import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { PLACE_ICONS } from '@/ui';
 import type { TLineEditorHandle } from '../../editor';
@@ -38,23 +37,20 @@ import {
 	type TDatabaseSchema,
 	type TView
 } from '../database';
-import { DatabaseContent } from '../DatabaseContent';
-import { openFilterChip, openFilters, useChipBar } from '../filters/FilterBar';
-import type { TDatabaseControls, TLinkedViews, TViews } from '../properties/PropertyMenu';
+import type { TLinkedViews } from '../properties/PropertyMenu';
 import { databaseItem, isNamed, workspaceDatabases } from '../properties/RelatedTo';
-import { NewRowButton } from '../rows/NewRowButton';
-import { useViewRows } from '../rows/use-view-rows';
 import {
 	useDatabaseFolders,
 	useDatabaseSchema,
 	useDatabaseSchemas,
-	VIEW_BLOCK_ROWS,
 	type TDatabaseSchemaState
 } from '../use-database';
+import { PlacedView } from './PlacedView';
 import { useDatabaseViews, useLinkedViews, type TViewsState } from './use-views';
 import { useViewBlock, type TViewBlock } from './view-block';
-import { inLayout, useShownView, viewRequest } from './view-query';
-import { LayoutIcon, ViewBar } from './ViewBar';
+import type { TViewPlace } from './view-place';
+import { LayoutIcon } from './ViewBar';
+import { ViewStatus } from './ViewStatus';
 
 /**
  * A database inside a page, from a ` ```kioku.view ` block: the database's name as a heading, which renames it, then
@@ -91,12 +87,13 @@ interface TViewBlockViewProps {
 const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	const { source } = props;
 	const schemas = useDatabaseSchemas();
-	const { block, show } = useViewBlock(source, schemas);
+	const { block, error, show } = useViewBlock(source, schemas);
 	const edit = useBlockEdit(props, show);
 	// What was just done here, which the block's next state goes on from
 	const [started, setStarted] = React.useState<TStarted | null>(null);
+	// Reading the block's YAML is one quick call, so the block shows nothing until it answers, but why it failed
 	if (block == null) {
-		return null;
+		return error == null ? null : <ViewStatus error={error} />;
 	}
 	const of = { ...props, schemas, edit, started, onStarted: setStarted };
 	return block.kind === 'database' ? (
@@ -125,7 +122,7 @@ const InlineDatabase: React.FC<TBlockProps<Extract<TViewBlock, { kind: 'database
 	const { block, schemas, onStarted } = props;
 	const { database } = block;
 	const workspace = useWorkspace();
-	const { folder, schema, read, isLoading } = useBlockDatabase(database, schemas);
+	const { folder, schema, read, isLoading, error } = useBlockDatabase(database, schemas);
 	const state = useDatabaseViews(folder ?? '', schema?.views ?? null, read.edit);
 	const isShown = schema != null;
 	// One just made from Database - Inline takes the caret in its title as it shows
@@ -140,7 +137,7 @@ const InlineDatabase: React.FC<TBlockProps<Extract<TViewBlock, { kind: 'database
 		if (isLoading && workspace.maker.isNaming(database)) {
 			return null;
 		}
-		return <MissingDatabase {...props} database={database} isLoading={isLoading} />;
+		return <MissingDatabase {...props} database={database} isLoading={isLoading} error={error} />;
 	}
 	return (
 		<DatabaseBlock
@@ -164,7 +161,7 @@ const LinkedView: React.FC<TBlockProps<Extract<TViewBlock, { kind: 'views' }>>> 
 	const state = useLinkedViews(thisPath, block.views, edit);
 	const { view } = state;
 	const database = block.views.length === 0 ? null : (view.database ?? null);
-	const { folder, schema, read, isLoading } = useBlockDatabase(database, schemas);
+	const { folder, schema, read, isLoading, error } = useBlockDatabase(database, schemas);
 	const sectionRef = React.useRef<HTMLElement>(null);
 	const [isAddingOther, setIsAddingOther] = React.useState(false);
 	const anchor = (): Element | null =>
@@ -176,6 +173,7 @@ const LinkedView: React.FC<TBlockProps<Extract<TViewBlock, { kind: 'views' }>>> 
 				{...props}
 				database={database}
 				isLoading={isLoading}
+				error={error}
 				state={block.views.length === 0 ? undefined : state}
 			/>
 		);
@@ -245,26 +243,16 @@ const LinkedView: React.FC<TBlockProps<Extract<TViewBlock, { kind: 'views' }>>> 
 	);
 };
 
-/** A block's database, named over the shown view's toolbar and rows */
+/** A block's database, named over the shown view's toolbar and rows, see `PlacedView` */
 const DatabaseBlock: React.FC<TDatabaseBlockProps> = (props) => {
 	const { block, thisPath, readOnly, isSelected = false, actionsRef } = props;
-	const { folder, schema, schemas, database, state, linked, problems, sectionRef } = props;
+	const { folder, schema, database, state, linked, problems, sectionRef } = props;
 	const { edit, started, onStarted } = props;
 	const workspace = useWorkspace();
 	const { view } = state;
 	const { isTitleHidden } = block;
-	// Not saved in the view, as in Notion
-	const [search, setSearch] = React.useState('');
-	const request = React.useMemo(
-		() => viewRequest(folder, schema, { kind: 'shown', view }, thisPath, search),
-		[folder, schema, view, thisPath, search]
-	);
-	const shown = useShownView(request);
-	const rows = useViewRows(schema, shown, view.limit ?? VIEW_BLOCK_ROWS);
-	const chips = useChipBar(true);
+	const place = React.useMemo((): TViewPlace => ({ kind: 'block', thisPath }), [thisPath]);
 	const onNamed = React.useCallback(() => onStarted(null), [onStarted]);
-	// Its database is on screen while it shows, so ⌘Z here takes back changes made to it; not in a tab kept hidden
-	useWhileShown(() => workspace.places.showDatabase(folder), [workspace, folder]);
 	// The block menu's Open as page and Open in side peek open the database, as Notion's linked view's do
 	React.useEffect(() => {
 		if (actionsRef == null) {
@@ -287,35 +275,6 @@ const DatabaseBlock: React.FC<TDatabaseBlockProps> = (props) => {
 	}, [actionsRef, folder, workspace]);
 
 	const title = workspace.tree.pageTitle(folder);
-	const views: TViews = {
-		...state,
-		columns: shown?.columns ?? [],
-		inLayout: (next, layout) => inLayout(folder, schema, next, layout.type),
-		linked
-	};
-	const { page } = rows;
-	const total = page?.total ?? 0;
-	const matching = page?.matching ?? 0;
-	const count = page == null ? '' : matching === total ? String(total) : `${matching} of ${total}`;
-	const countLabel = `${matching} ${matching === 1 ? 'page' : 'pages'}`;
-	// The header's menus and widths change the shown view, and its properties change the database
-	const controls: TDatabaseControls | null = readOnly
-		? null
-		: {
-				views,
-				editSchema: database.editSchema,
-				reload: database.reload,
-				openFilter: (property) => openFilterChip(views, chips, property, rows.properties),
-				editFilters: () => openFilters(views, chips)
-			};
-	// One just made here shows once its rows are read, with its title taking the caret, rather than a loading line
-	// for a moment first
-	if (
-		(started?.kind === 'naming' || workspace.maker.isNaming(folder)) &&
-		(page == null || shown == null)
-	) {
-		return null;
-	}
 	const heading = isTitleHidden ? null : (
 		<ViewBlockTitle
 			folder={folder}
@@ -325,79 +284,38 @@ const DatabaseBlock: React.FC<TDatabaseBlockProps> = (props) => {
 			onNamed={onNamed}
 		/>
 	);
-
 	return (
 		<section
 			ref={sectionRef}
 			aria-label={`${title} · ${view.name}`}
 			className={cn('rounded transition-shadow', isSelected && 'ring-primary/40 ring-2')}
 		>
-			{/* The same toolbar as the database's page, compact, so a view reads the same wherever it shows */}
-			{readOnly ? (
-				<>
-					{heading}
-					<header
-						className={cn(
-							'flex h-(--h-view-bar-compact) items-center gap-1',
-							!state.layout.hasTopLine && 'border-separator border-b-[0.5px]'
-						)}
-					>
-						<span className="text-muted truncate text-xs">{view.name}</span>
-						<span className="flex-1" />
-						<span role="status" aria-label={countLabel} className="sr-only">
-							{count}
-						</span>
-					</header>
-				</>
-			) : (
-				<ViewBar
-					views={views}
-					properties={rows.properties}
-					count={count}
-					countLabel={countLabel}
-					chips={chips}
-					search={search}
-					onSearch={setSearch}
-					isCompact
-					title={heading ?? undefined}
-					titleSwitch={{
-						isShown: !isTitleHidden,
-						onChange: (isShown) =>
-							void tryOrTell("Couldn't change the view", () => edit({ kind: 'showTitle', isShown }))
-					}}
-					defaultLimit={VIEW_BLOCK_ROWS}
-					open={
-						<IconButton
-							label={`Open ${title}`}
-							{...opensPage((target) => workspace.tabs.open(folder, target))}
-						>
-							<PLACE_ICONS.full_page />
-						</IconButton>
-					}
-					trailing={(isNarrow) => (
-						// In a narrow column New is its "+"
-						<NewRowButton
-							folder={folder}
-							schema={schema}
-							variant={isNarrow ? 'icon' : 'split'}
-							onNew={(template) => rows.held.addRow({ template, isOpened: true })}
-						/>
-					)}
-				/>
-			)}
-			<DatabaseContent
+			<PlacedView
+				place={place}
 				folder={folder}
 				schema={schema}
-				schemas={schemas}
-				shown={shown}
-				rows={rows}
-				thisPath={thisPath}
-				search={search}
-				onClearSearch={() => setSearch('')}
+				database={database}
+				state={state}
+				linked={linked}
 				problems={problems}
-				isInPage
-				controls={controls}
-				views={readOnly ? null : views}
+				isLocked={readOnly}
+				// One just made here shows once its rows are read, with its title taking the caret, rather than a loading
+				// line for a moment first
+				isJustMade={started?.kind === 'naming' || workspace.maker.isNaming(folder)}
+				title={heading ?? undefined}
+				titleSwitch={{
+					isShown: !isTitleHidden,
+					onChange: (isShown) =>
+						void tryOrTell("Couldn't change the view", () => edit({ kind: 'showTitle', isShown }))
+				}}
+				open={
+					<IconButton
+						label={`Open ${title}`}
+						{...opensPage((target) => workspace.tabs.open(folder, target))}
+					>
+						<PLACE_ICONS.full_page />
+					</IconButton>
+				}
 			/>
 		</section>
 	);
@@ -511,9 +429,11 @@ function useBlockDatabase(
 	schema: TDatabaseSchema | null;
 	read: TDatabaseSchemaState;
 	isLoading: boolean;
+	/** Why finding or reading the database failed */
+	error: string | null;
 } {
 	const workspace = useWorkspace();
-	const named = useDatabaseFolders([database], schemas);
+	const { folders: named, error: findError } = useDatabaseFolders([database], schemas);
 	const answer = database == null ? null : (named?.get(database) ?? null);
 	// The database the block showed last, and where its folder is now while it is a database there
 	const [shown, setShown] = React.useState<{ folder: string; schema: TDatabaseSchema } | null>(
@@ -545,7 +465,8 @@ function useBlockDatabase(
 		folder,
 		schema: own ?? held,
 		read,
-		isLoading: named == null || (isAnswer && own == null)
+		isLoading: named == null || (isAnswer && own == null),
+		error: findError ?? read.error
 	};
 }
 
@@ -582,15 +503,7 @@ function useBlockEdit(
 const NEW_VIEW_NAME = 'Table';
 
 function viewFailed(message: string): React.ReactNode {
-	return (
-		<p
-			role="alert"
-			className="text-muted flex h-(--h-view-bar-compact) items-center gap-1.5 text-sm"
-		>
-			<DatabaseIcon className="text-faint size-icon-sm shrink-0" />
-			Couldn't show this view: {message}
-		</p>
-	);
+	return <ViewStatus error={message} />;
 }
 
 /**
@@ -725,7 +638,7 @@ interface TPickerPopoverProps {
  */
 const MissingDatabase: React.FC<TMissingDatabaseProps> = (props) => {
 	const { block, schemas, source, thisPath, readOnly, isSelected = false } = props;
-	const { database, isLoading, state, edit, onStarted, onRemove } = props;
+	const { database, isLoading, error, state, edit, onStarted, onRemove } = props;
 	const workspace = useWorkspace();
 	const missing = database ?? null;
 	const isLinking = block.kind === 'views' && state == null;
@@ -733,12 +646,16 @@ const MissingDatabase: React.FC<TMissingDatabaseProps> = (props) => {
 	const moved = missing == null ? null : workspace.paths.latestPathBelow(missing);
 	const isFollowing =
 		moved != null && moved !== missing && workspace.tree.entry(moved)?.kind === 'database';
-	if ((isLoading || isFollowing || !schemas.size) && missing != null) {
+	if ((isLoading || isFollowing || !schemas.size || error != null) && missing != null) {
+		// The name the block gives is known at once, and why its rows aren't there yet follows
 		return (
-			<p className="text-subtle flex h-(--h-view-bar-compact) animate-pulse items-center gap-1.5 text-sm">
-				<DatabaseIcon className="text-faint size-icon-sm shrink-0" />
-				{missing}
-			</p>
+			<>
+				<p className="text-subtle flex h-(--h-view-bar-compact) items-center gap-1.5 text-sm">
+					<DatabaseIcon className="text-faint size-icon-sm shrink-0" />
+					{missing}
+				</p>
+				<ViewStatus error={error} className="pt-0" />
+			</>
 		);
 	}
 	// The shown view's own after the block's
@@ -791,6 +708,8 @@ interface TMissingDatabaseProps extends TBlockProps<TViewBlock> {
 	/** What the block or its shown view names */
 	database: string | null;
 	isLoading: boolean;
+	/** Why finding or reading the database failed */
+	error: string | null;
 	/** A linked view's views, of which the one shown misses its database */
 	state?: TViewsState;
 }

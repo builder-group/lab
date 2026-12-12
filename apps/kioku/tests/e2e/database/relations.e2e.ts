@@ -95,7 +95,7 @@ test.describe('relations', () => {
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Shakshuka');
 		const view = page.getByRole('region', { name: 'Ingredients · Ingredients' });
 		// None of the 14 ingredients is in this recipe yet
-		await expect(view.getByLabel('0 pages', { exact: true })).toHaveText('0 of 14');
+		await expect(view.getByLabel('0 of 14 pages', { exact: true })).toHaveText('0 of 14');
 
 		// The filter hides every ingredient, so the view offers New, as Notion's, which adds a row in its place
 		await view.getByRole('button', { name: 'New', exact: true }).click();
@@ -103,7 +103,7 @@ test.describe('relations', () => {
 		await page.keyboard.press('Enter');
 		await expect.poll(() => playground.exists('ingredients/feta.md')).toBe(true);
 		await expect(view.getByRole('row').filter({ hasText: 'Feta' })).toBeVisible();
-		await expect(view.getByLabel('1 page', { exact: true })).toHaveText('1 of 15');
+		await expect(view.getByLabel('1 of 15 pages', { exact: true })).toHaveText('1 of 15');
 		// The recipe holds the link, as it stores the relation, and the ingredient none
 		await expect
 			.poll(() => playground.read(recipe))
@@ -118,7 +118,7 @@ test.describe('relations', () => {
 		await page.keyboard.press('Meta+z');
 		await expect.poll(() => playground.exists('ingredients/untitled.md')).toBe(false);
 		await expect.poll(() => playground.read(recipe)).not.toContain('Ingredients:');
-		await expect(view.getByLabel('0 pages', { exact: true })).toHaveText('0 of 14');
+		await expect(view.getByLabel('0 of 14 pages', { exact: true })).toHaveText('0 of 14');
 		await page.keyboard.press('Meta+Shift+z');
 		await expect.poll(() => playground.exists('ingredients/untitled.md')).toBe(true);
 		await page.keyboard.press('Meta+Shift+z');
