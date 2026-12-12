@@ -687,6 +687,8 @@ export const commands = {
 	 *  in Finder does. Only a full path counts.
 	 */
 	revealWorkspace: (folder: string) => typedError<null, KiokuError>(__TAURI_INVOKE("reveal_workspace", { folder })),
+	/**  Shows Kioku's log selected in a Finder window, for a person to attach to a report, see `environment::log` */
+	revealLogs: () => typedError<null, KiokuError>(__TAURI_INVOKE("reveal_logs")),
 	/**
 	 *  Opens a file of a workspace in its default app, as a click on a file block does, such as a PDF in Preview. A file
 	 *  that would run as a program when opened, such as a script or an app, is refused: a workspace's files may come from
@@ -701,6 +703,11 @@ export const commands = {
 	 */
 	setMenuState: (state: MenuState) => typedError<null, KiokuError>(__TAURI_INVOKE("set_menu_state", { state })),
 	windowSettings: () => typedError<WindowSettings, KiokuError>(__TAURI_INVOKE("window_settings")),
+	/**
+	 *  Notes an error of the window in Kioku's log, such as one a page's view threw while drawing, see
+	 *  `environment::log`
+	 */
+	logWindowError: (message: string) => typedError<null, KiokuError>(__TAURI_INVOKE("log_window_error", { message })),
 	/**
 	 *  The person's settings on this device. A new window has them before it paints, from `app/window.rs`; the window
 	 *  asks again after a reload, and the browser build asks before it starts.

@@ -1,6 +1,7 @@
 //! Whether FSEvents keeps up, see the watcher's "Keeping up", and whether someone may be watching
 
 use super::stamps::change_time;
+use crate::environment::log;
 use notify::Event;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -45,7 +46,7 @@ impl Probe {
     pub(super) fn touch(&mut self) {
         self.writes += 1;
         if let Err(error) = fs::write(&self.file, self.writes.to_string()) {
-            eprintln!("Can't write the watcher's probe: {error}");
+            log::note(format_args!("Can't write the watcher's probe: {error}"));
         }
     }
 

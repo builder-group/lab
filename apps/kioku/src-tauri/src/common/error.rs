@@ -60,7 +60,8 @@ impl KiokuError {
     /// What a call answers when Kioku panicked on it, a bug, so the caller hears back instead of waiting for good
     pub fn bug() -> KiokuError {
         return KiokuError::invalid(
-            "Kioku ran into a bug and stopped this action. Try again, and if it happens again, report it.",
+            "Kioku ran into a bug and stopped this action. Try again, and if it happens again, report it with the \
+             log from Help › Reveal Logs.",
         );
     }
 }

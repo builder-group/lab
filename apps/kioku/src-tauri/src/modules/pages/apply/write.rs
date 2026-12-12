@@ -5,6 +5,7 @@ use super::relocate::put_last;
 use super::{refused, resolve, Author, Base, Done, Merge, Step, Touched, Wrote};
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
+use crate::environment::log;
 use crate::modules::changes::agent_edits;
 use crate::modules::database::definition;
 use crate::modules::files;
@@ -341,7 +342,7 @@ pub(super) fn create(
     let touched = write(root, author, path.clone(), text, Base::New, Merge::Refuse)?.touched;
     // It is the index's, a cache, so a failure makes the page all the same, and the index looks the time up instead
     if let Err(e) = index::created::made_now(root, std::slice::from_ref(&path)) {
-        eprintln!("Couldn't record when the page was made: {e}");
+        log::note(format_args!("Couldn't record when the page was made: {e}"));
     }
     return Ok(Step {
         done: Done::Added(path),

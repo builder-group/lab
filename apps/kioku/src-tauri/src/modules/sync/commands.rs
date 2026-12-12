@@ -2,6 +2,7 @@
 
 use crate::common::KiokuError;
 use crate::environment::git::{self, FileState};
+use crate::environment::log;
 use crate::environment::workspace::{self, root};
 use crate::modules::changes::agent_edits;
 use crate::modules::files::{self, trust, version};
@@ -67,7 +68,7 @@ pub fn connect_backup(root_path: String, url: String) -> Result<SyncResult, Kiok
         Ok(_) => None,
         Err(e) => {
             // Git's own words are for whoever looks into it, not the person connecting
-            eprintln!("Connecting a backup failed: {}", e.message);
+            log::note(format_args!("Connecting a backup failed: {}", e.message));
             Some(format!(
                 "Couldn't back up to {host}. Nothing was kept; try connecting again."
             ))
@@ -172,7 +173,9 @@ fn after_git_changed_files(root: &Path) {
     let pruned =
         trust::prune_clean_locked(root).and_then(|()| agent_edits::prune_attribution_locked(root));
     if let Err(error) = pruned {
-        eprintln!("Kioku's records weren't pruned after a sync: {error}");
+        log::note(format_args!(
+            "Kioku's records weren't pruned after a sync: {error}"
+        ));
     }
 }
 

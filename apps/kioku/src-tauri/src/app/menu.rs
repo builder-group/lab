@@ -8,6 +8,7 @@
 
 use crate::common::KiokuError;
 use crate::environment::configs::app::APP_NAME;
+use crate::environment::log;
 use crate::environment::workspace;
 use crate::modules::files;
 use serde::{Deserialize, Serialize};
@@ -240,6 +241,7 @@ pub fn shortcuts() -> Vec<MenuShortcut> {
 
 const CLOSE_WINDOW: &str = "close_window";
 const QUIT: &str = "quit";
+const REVEAL_LOGS: &str = "reveal_logs";
 
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let item = |id: &str| -> tauri::Result<MenuItem<Wry>> {
@@ -338,6 +340,13 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     window_menu.set_as_windows_menu_for_nsapp()?;
     let help_menu = SubmenuBuilder::new(app, "Help")
         .item(&menu_only("show_shortcuts")?)
+        .item(&MenuItem::with_id(
+            app,
+            REVEAL_LOGS,
+            "Reveal Logs",
+            true,
+            None::<&str>,
+        )?)
         .build()?;
     // Lets macOS add its search of the menus to it
     #[cfg(target_os = "macos")]
@@ -369,6 +378,12 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
     let id = event.id().as_ref();
     if id == QUIT {
         crate::app::closing::quit(app);
+        return;
+    }
+    if id == REVEAL_LOGS {
+        if let Err(error) = reveal_logs() {
+            log::note(format_args!("Couldn't reveal the logs: {error}"));
+        }
         return;
     }
     if id == CLOSE_WINDOW {
@@ -408,6 +423,18 @@ pub fn reveal_in_finder(root_path: String, path: String) -> Result<(), KiokuErro
         files::resolve(&root, &path).map_err(KiokuError::invalid)?
     };
     return reveal(&path);
+}
+
+/// Shows Kioku's log selected in a Finder window, for a person to attach to a report, see `environment::log`
+#[tauri::command]
+#[specta::specta]
+pub fn reveal_logs() -> Result<(), KiokuError> {
+    let file = log::file();
+    // A log that has nothing in it yet starts now, so there is a file to show
+    if !file.exists() {
+        log::note(format_args!("Kioku {}", env!("CARGO_PKG_VERSION")));
+    }
+    return reveal(&file);
 }
 
 /// Shows the folder of a workspace this device remembers selected in a Finder window, open or not, as Home's Reveal

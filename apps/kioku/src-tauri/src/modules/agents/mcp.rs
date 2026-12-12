@@ -9,6 +9,7 @@
 use crate::common::clock;
 use crate::environment::configs::app;
 use crate::environment::git;
+use crate::environment::log;
 use crate::modules::agents::tools::{
     self, CreateFromTemplateArgs, CreatePageArgs, DeletePageArgs, EditPageArgs, ListPagesArgs,
     MovePageArgs, QueryDatabaseArgs, ReadPageArgs, RenamePageArgs, RenamePropertyArgs, SearchArgs,
@@ -178,7 +179,7 @@ impl KiokuServer {
         *repeated = Some(Instant::now());
         let now = chrono::Local::now().naive_local();
         if let Err(e) = repeats::run_repeats(root, now) {
-            eprintln!("Couldn't run the repeats: {e}");
+            log::note(format_args!("Couldn't run the repeats: {e}"));
         }
     }
 
@@ -192,7 +193,7 @@ impl KiokuServer {
         *is_noted = true;
         let now = clock::secs(SystemTime::now());
         if let Err(e) = seen::remember(&app::state_dir(), root, &agent.name, now) {
-            eprintln!("Couldn't note the agent: {e}");
+            log::note(format_args!("Couldn't note the agent: {e}"));
         }
     }
 

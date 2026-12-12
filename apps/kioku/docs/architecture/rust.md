@@ -36,7 +36,7 @@ A test, `layers.rs`, holds the code outside tests to these layers, and the modul
 - **`app`** is the Tauri shell: the builder, the command table, the dev bridge, the menu, the window, and closing and quitting.
 - **`cli`** is the commands `kioku` runs in a terminal: `kioku mcp`, `kioku serve` in debug builds and the Notion imports. `main.rs` hands the process's arguments to `cli::run`, which answers an exit code when they name a command, and opens the window otherwise. Each command parses its arguments and calls a module's plain function, never a Tauri wrapper, since it runs without a window.
 - **`modules`** holds one folder per feature, in the order below: `device_settings`, `files`, `index`, `database`, `changes`, `trash`, `pages` (with `apply`), `templates`, `history`, `link_previews` (bookmarks and embeds), `markdown`, `sync`, `agents` (the MCP server), `workspace` and `import` (Notion, around `kioku-interop`).
-- **`environment`** is what every module runs on and holds no feature's behavior: the app's identity in `configs/`, with its folder in Application Support (`app::state_dir`), the registry of open workspaces and its lock, where events go, running git, reading and writing Kioku's own records of a workspace, and the system's settings the window follows, such as the Mac's sidebar size.
+- **`environment`** is what every module runs on and holds no feature's behavior: the app's identity in `configs/`, with its folder in Application Support (`app::state_dir`), the registry of open workspaces and its lock, where events go, the log (`log`), running git, reading and writing Kioku's own records of a workspace, and the system's settings the window follows, such as the Mac's sidebar size.
 - **`common`** holds only what every layer shares without belonging to one: `KiokuError`, waiting for a program with a deadline, the words for `kioku-format`'s refusals (`format_words`), the debug builds' timing of a command's steps (`timing`, see [timing an action](../testing.md#timing-an-action)), the time and the day the window sends (`clock`), and work on many files spread over a few threads (`parallel`).
 
 Every other helper belongs to the module that uses it. The modules depend on each other in one order, each using only those before it:
@@ -128,6 +128,8 @@ Every command's error is a `KiokuError`: a `kind` and a `message` written for wh
 | `git`              | A git command failed                                                         |
 
 Module code below the commands mostly returns `Result<_, String>`, which becomes `io` at the command, and history's commands mark git's as `git`. A refusal the window or an agent can act on gets its kind where it is found, mostly in `pages::apply`. The window throws each error as a `CommandError` with its `kind`, and call sites branch with `isErrorKind(error, kind)`. `kioku mcp` answers an agent with the message alone. See [typed commands](../decisions/typed-commands.md).
+
+Diagnostics go to Kioku's log through `log::note`, never `eprintln!`: one file in `~/Library/Logs/<identifier>/`, or under `KIOKU_STATE_DIR`, that starts again past about 1 MB, keeping the file before. Panics and the window's errors, render errors and those no code caught, go there too, and Help › Reveal Logs and ⌘K's Reveal logs show it in Finder.
 
 ## Link previews
 

@@ -8,6 +8,7 @@
 //! so a page is made once however many processes run.
 
 use crate::common::{ErrorKind, KiokuError};
+use crate::environment::log;
 use crate::environment::{keep, workspace};
 use crate::modules::database::definition::Repeat;
 use crate::modules::database::schema::Schemas;
@@ -131,7 +132,7 @@ pub fn run_repeats(root: &Path, now: NaiveDateTime) -> Result<RepeatsRun, KiokuE
         match due.entry.make(root, &due.occurrence) {
             Ok(path) => made.extend(path),
             Err(e) => {
-                eprintln!("Couldn't make the page of {id}: {e}");
+                log::note(format_args!("Couldn't make the page of {id}: {e}"));
                 continue;
             }
         }

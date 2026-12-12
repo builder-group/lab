@@ -167,10 +167,12 @@ commands![
     closing::closing_flushed,
     menu::reveal_in_finder,
     menu::reveal_workspace,
+    menu::reveal_logs,
     menu::open_file,
     menu::open_url,
     menu::set_menu_state,
     window::window_settings,
+    window::log_window_error,
     device_settings::commands::device_settings,
     device_settings::commands::set_device_setting,
 ];

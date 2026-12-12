@@ -4,6 +4,7 @@
 use crate::common::timing::lap;
 use crate::common::{clock, KiokuError};
 use crate::environment::git;
+use crate::environment::log;
 use crate::environment::workspace::{self, root};
 use crate::modules::changes::agent_edits;
 use crate::modules::changes::renames;
@@ -281,7 +282,7 @@ pub fn close_version() {
     for workspace in watched {
         let root_path = workspace.root.to_string_lossy().to_string();
         if let Err(error) = make_version(root_path, None) {
-            eprintln!("Couldn't save a version on close: {error}");
+            log::note(format_args!("Couldn't save a version on close: {error}"));
         }
     }
 }
