@@ -162,6 +162,10 @@ fn lone_carriage_returns_end_lines() {
     ] {
         kept_untouched_and_written(text).unwrap_or_else(|error| panic!("{text:?}: {error}"));
     }
+    // Found by `cargo fuzz`: frontmatter closed after a lone `\r` line, and a to-do further down
+    for text in ["---\r---\n\n- [ ] ", "---\r---\r\n\n- [ ] x\n"] {
+        kept_untouched_and_written(text).unwrap_or_else(|error| panic!("{text:?}: {error}"));
+    }
     let document = parse(":::toggle A\rText\r:::\rAfter\r");
     assert!(matches!(
         &document.blocks[0].kind,

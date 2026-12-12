@@ -155,6 +155,7 @@ cargo clippy -p kioku-markdown --all-targets -- -D warnings
 - `tests/corpus/*.md` parse to their `*.ast.json`, and every node passes a span check: its bytes parse on their own to the same node. `KIOKU_UPDATE_CORPUS=1 cargo test --test corpus` rewrites them after a deliberate change; review the diff.
 - `tests/serialize.rs` saves every corpus page unchanged, with one character added and with a list moved; `tests/serialize_rules.rs` states the writing rules one by one.
 - `tests/fuzz.rs` makes random pages from the spec's constructs and arbitrary text with lone `\r`s and nestings thousands deep. `KIOKU_FUZZ_CASES` and `KIOKU_FUZZ_SEED` choose the pages, and a failure prints its seed.
+- `fuzz/` holds three [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz) targets on a nightly toolchain: `parse` (no panic, every span inside the page), `roundtrip` (kept output is the page, and written output passes the guard) and `serialize_edit` (random edits with random spans save or are refused, never panic). `fuzz/seed.sh` seeds them from the corpus, the specs and the playground and writes the dictionary from `tests/fuzz.rs`; then `cargo +nightly fuzz run -s none parse fuzz/corpus/parse -- -dict=fuzz/markdown.dict -max_total_time=180 -timeout=2`. Add what one finds to `tests/fuzz.rs`.
 - `tests/real_pages.rs` and `tests/real_pages_serialize.rs` run the same checks over every page of the playground workspace, `tests/playground/workspace`, or over a folder of real pages outside the repository named by `KIOKU_PAGES`.
 
 ## Rust version and license

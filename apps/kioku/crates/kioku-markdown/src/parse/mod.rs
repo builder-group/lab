@@ -101,12 +101,14 @@ pub fn frontmatter(text: &str) -> Option<Frontmatter> {
     None
 }
 
-/// `text` with every byte before `body` dropped but the line endings, so comrak reads lines blank there
+/// `text` with every line before `body` left blank, one `\n` each, so comrak reads as many lines there as Kioku
+/// does. A lone `\r` ending a line stays a line of its own, which kept beside the next line's `\n` would read as one
+/// `\r\n`.
 fn blanked(text: &str, body: usize) -> String {
-    let mut out: String = text[..body]
-        .chars()
-        .filter(|c| matches!(c, '\n' | '\r'))
-        .collect();
+    let lines = layout::lines_inclusive(&text[..body])
+        .filter(|line| layout::has_ending(line))
+        .count();
+    let mut out = "\n".repeat(lines);
     out.push_str(&text[body..]);
     out
 }
