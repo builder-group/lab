@@ -322,11 +322,8 @@ pub fn check_row_properties(
     if problems.is_empty() {
         return Ok(notes);
     }
-    let named = problems
-        .into_iter()
-        .take(NAMED_PROBLEMS)
-        .collect::<Vec<_>>();
-    return Err(format!("Nothing was written. {}", named.join(" ")));
+    // Every one, however many, so a single retry can fix them all
+    return Err(format!("Nothing was written. {}", problems.join(" ")));
 }
 
 /// Whether a row holds values of the property in its frontmatter, rather than Kioku working them out
@@ -634,8 +631,12 @@ mod tests {
         let formula = refusal(serde_json::json!({ "Score": 3 }));
         assert!(formula.contains("worked out by Kioku"), "{formula}");
         // Every problem at once, so one retry fixes them all
-        let both = refusal(serde_json::json!({ "Pages": "1", "Owned": 1 }));
-        assert!(both.contains("Pages") && both.contains("Owned"), "{both}");
+        let all = refusal(serde_json::json!({
+            "Author": "Ursula", "Owned": 1, "Pages": "1", "Read": "soon", "Score": 1, "Shelf": "Attic",
+        }));
+        for name in ["Author", "Owned", "Pages", "Read", "Score", "Shelf"] {
+            assert!(all.contains(name), "{name}: {all}");
+        }
     }
 
     #[test]
