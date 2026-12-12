@@ -267,7 +267,7 @@ mod tests {
         let widened = list_apps(root_path).unwrap();
         assert_eq!(widened[0].approval.why, Some(AskReason::Widened));
 
-        // The apps' folder is the one hidden place Kioku writes, and only a file's text
+        // The apps' folder is the one hidden place Kioku writes, a file's text, or a file or an app deleted
         for path in [
             ".kioku/other.txt",
             ".kioku/apps/example.weather/.hidden",
@@ -285,7 +285,7 @@ mod tests {
             "Try",
             None,
         );
-        assert!(deleted.is_err());
+        assert!(deleted.is_ok() && !root.join(folder).join("weather.html").exists());
     }
 
     #[test]

@@ -409,7 +409,7 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "An app's problems: its app.yaml's, and what its frame would refuse, such as a direct fetch or an origin app.yaml doesn't declare",
+        description = "An app's problems: its app.yaml's, a script that doesn't parse, and what its frame would refuse, such as a direct fetch or an origin app.yaml doesn't declare",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn check_app(

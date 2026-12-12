@@ -1,8 +1,9 @@
 //! The check an agent or `kioku app check` runs on an app: its manifest's problems, and a scan of its scripts and
 //! pages for what its frame refuses at run time, such as a direct `fetch`, so the agent learns it before the person
-//! opens a page. The scan reads text, so it can't see a call built at run time; the frame's policy still holds.
+//! opens a page, and whether each script parses, see `syntax`. The scan reads text, so it can't see a call built at run
+//! time; the frame's policy still holds.
 
-use super::AppInfo;
+use super::{syntax, AppInfo};
 use kioku_format::apps::{origin_allowed, origin_of, Access, Manifest, PermissionKind};
 use std::fs;
 use std::path::Path;
@@ -39,6 +40,9 @@ pub fn check(root: &Path, app: &AppInfo) -> Vec<Finding> {
             continue;
         };
         let mut messages = scan(&text, app.manifest.as_ref(), is_page);
+        if let Some(error) = is_script.then(|| syntax::module_error(&text)).flatten() {
+            messages.insert(0, format!("doesn't parse, {error}; the page's script stops there and its block stays empty"));
+        }
         messages.extend(missing_files(&folder, &rel, &text, is_page));
         for message in messages {
             findings.push(Finding {

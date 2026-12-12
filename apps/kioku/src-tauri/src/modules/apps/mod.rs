@@ -16,6 +16,7 @@ pub mod fetch;
 pub mod lint;
 pub mod logs;
 pub mod serve;
+pub mod syntax;
 pub mod templates;
 
 use crate::environment::events;

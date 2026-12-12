@@ -6,7 +6,7 @@ A Kioku app adds blocks to pages and views to databases. It is a folder of plain
 
 1. Pick an id, `owner.name` in lowercase letters, digits and dashes, such as `acme.reading-log`. Start from a template with `create_app`: `blank` (a block that keeps a line of text), `weather` (a block that asks a web API) or `habits` (a block and a view over a database's rows). Its answer holds the template's files; `read_app_file` reads one back later, or lists them without a path.
 2. Write `app.yaml` and the pages with `write_app_file`, one whole file per call, and remove what you don't use with `delete_app_file`, such as a template's other pages. `delete_app` removes a whole app, such as a scratch one. Writing through Kioku keeps the person's Allow, so the block in their window reloads with your change at once.
-3. Run `check_app` after each change. It lists the manifest's problems, entries that are missing, and what the page's policy will refuse, such as an inline script or a `fetch` of its own. Fix every line it names.
+3. Run `check_app` after each change. It lists the manifest's problems, entries that are missing, a script that doesn't parse, with its line, and what the page's policy will refuse, such as an inline script or a `fetch` of its own. Fix every line it names. It doesn't run the page, so an error while it runs shows only in `app_logs`, once the person opens it.
 4. Put the block on a page with `edit_page` or `create_page`, using one of the block's `examples` as a starting point, and ask the person to look. When you know which of their databases the block is for, write its folder as `database:`; without it, Kioku shows the databases that fit and the person picks one. The first time, the block shows a card asking them to allow the app on their device. Kioku draws both cards itself: your page runs only once the app is allowed and, for a block with a `database`, connected, so `kioku.context.database` is set there.
 5. Read `app_logs` to see what the page logged: `console` output, uncaught errors and policy refusals. A call that failed says why in its result too.
 
@@ -113,6 +113,7 @@ Kioku's stylesheet comes first in every page: plain buttons, inputs and selects 
 
 - colors: `--kioku-text`, `--kioku-text-muted`, `--kioku-text-faint`, `--kioku-bg`, `--kioku-bg-subtle`, `--kioku-line`, `--kioku-fill-hover`, `--kioku-fill-control`, `--kioku-accent`, `--kioku-accent-text`, `--kioku-success`, `--kioku-warning`, `--kioku-error`, `--kioku-link`
 - type and shape: `--kioku-font`, `--kioku-font-mono`, `--kioku-text-size`, `--kioku-small-size`, `--kioku-radius`, `--kioku-radius-box`, `--kioku-control-h`
+- icons: small inline SVGs with `stroke="currentColor"`, drawn in the text's color, as the Weather example's `icons.js`; an emoji looks different on each system and blurs when scaled
 - classes: `kioku-field` (a label over its input), `kioku-muted` (secondary text), `kioku-card` (a raised box), `kioku-primary` (a button that is the main action)
 
 A block's frame takes its page's height as it changes, so let the content set it; `height:` in the manifest is only the room it keeps while loading. A view fills its place. Keep blocks quiet like Notion's: no border around the whole block, no title that repeats the page's, text at the page's size.
