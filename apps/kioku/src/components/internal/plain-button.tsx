@@ -1,6 +1,7 @@
 import { Button as ButtonPrimitive } from '@base-ui/react/button';
 import { Toolbar as ToolbarPrimitive } from '@base-ui/react/toolbar';
 import React from 'react';
+import { ToolbarItemsContext } from './toolbar-root';
 
 /**
  * The library's buttons on Base UI: its button, or inside a `Toolbar` its toolbar's button, so every button a toolbar
@@ -16,17 +17,6 @@ export const PlainButton: React.FC<ButtonPrimitive.Props> = (props) => {
 		<ButtonPrimitive render={renderPlainButton} {...props} />
 	);
 };
-
-/** Whether a button is one of a toolbar's items, which `Toolbar` sets for what it holds and every popup unsets */
-export const ToolbarItemsContext = React.createContext(false);
-
-/**
- * A popup's own place, as it has its own size: what it holds is never an item of the toolbar that opened it, though
- * React's context reaches through its portal
- */
-export const PopupPlace: React.FC<{ children: React.ReactNode }> = (props) => (
-	<ToolbarItemsContext value={false}>{props.children}</ToolbarItemsContext>
-);
 
 /**
  * The `render` of a part on Base UI's button: a native `<button>` that a click leaves focus around, as a plain one.

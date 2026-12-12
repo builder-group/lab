@@ -545,7 +545,7 @@ test.describe('pages', () => {
 			.evaluate((viewport) => (viewport.scrollTop = viewport.scrollHeight));
 		await expect(category('Flags')).toHaveAttribute('aria-current', 'true');
 
-		// From the keyboard: Tab stops on the marked one, the arrows move along the bar and Enter jumps
+		// From the keyboard: the bar is one Tab stop, the arrows move along it and Enter jumps
 		await category('Flags').focus();
 		await page.keyboard.press('ArrowLeft');
 		await expect(category('Symbols')).toBeFocused();

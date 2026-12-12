@@ -20,7 +20,7 @@ import {
 	VolleyballIcon,
 	type TIcon
 } from '../display/icons';
-import { OVERLAY_LABEL } from '../internal';
+import { OVERLAY_LABEL, ToolbarRoot } from '../internal';
 import { Tab, TabTrack } from '../layout/Tabs';
 import { cn } from '../lib/cn';
 import { focusOnMount, wholeRowsHeight } from '../lib/popup-scroll';
@@ -299,14 +299,13 @@ const CATEGORIES: readonly { id: string; icon: TIcon; groups: readonly number[] 
 
 /**
  * Notion's bar of categories under the list: a click jumps the list to a category, and the category at the list's
- * top is marked as it scrolls. A toolbar, so Tab stops once on the marked one and ← and → move between them. Recent
- * has no button, since Kioku's recent emoji stay in view above the list.
+ * top is marked as it scrolls. A toolbar, `ToolbarRoot`, so Tab stops once on it, on the marked one as the picker opens,
+ * and ← and → move between them. Recent has no button, since Kioku's recent emoji stay in view above the list.
  */
 const CategoryBar: React.FC<{ viewportRef: React.RefObject<HTMLDivElement | null> }> = (props) => {
 	const { viewportRef } = props;
 	const { labels } = useLibrary();
 	const [current, setCurrent] = React.useState(0);
-	const buttonsRef = React.useRef<(HTMLButtonElement | null)[]>([]);
 
 	// The category whose part of the list holds the viewport's top line
 	React.useEffect(() => {
@@ -346,31 +345,15 @@ const CategoryBar: React.FC<{ viewportRef: React.RefObject<HTMLDivElement | null
 		setCurrent(index);
 	};
 
-	const onKeyDown = (event: React.KeyboardEvent): void => {
-		const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-		const focused = buttonsRef.current.findIndex((button) => button === document.activeElement);
-		if (step === 0 || focused < 0) {
-			return;
-		}
-		event.preventDefault();
-		buttonsRef.current[(focused + step + CATEGORIES.length) % CATEGORIES.length]?.focus();
-	};
-
 	return (
-		<div
-			role="toolbar"
+		<ToolbarRoot
 			aria-label={labels.emoji.categories}
-			onKeyDown={onKeyDown}
 			className="border-separator flex shrink-0 items-center justify-between border-t-[0.5px] px-1.5 py-1"
 		>
 			{CATEGORIES.map((category, index) => (
 				<IconButton
 					key={category.id}
-					ref={(button) => {
-						buttonsRef.current[index] = button;
-					}}
 					label={labels.emoji.groups[index] ?? category.id}
-					tabIndex={index === current ? 0 : -1}
 					aria-current={index === current ? 'true' : undefined}
 					isCurrent={index === current}
 					onClick={() => jump(index)}
@@ -378,7 +361,7 @@ const CategoryBar: React.FC<{ viewportRef: React.RefObject<HTMLDivElement | null
 					<category.icon />
 				</IconButton>
 			))}
-		</div>
+		</ToolbarRoot>
 	);
 };
 

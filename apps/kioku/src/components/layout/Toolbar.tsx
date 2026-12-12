@@ -1,9 +1,8 @@
 import { Separator as SeparatorPrimitive } from '@base-ui/react/separator';
-import { Toolbar as ToolbarPrimitive } from '@base-ui/react/toolbar';
 import React from 'react';
 import { ChevronDownIcon } from '../display/icons';
 import { Button, IconButton, type TButtonProps, type TIconButtonProps } from '../input/Button';
-import { ToolbarItemsContext } from '../internal';
+import { ToolbarRoot } from '../internal';
 import { cn } from '../lib';
 import { PopupSurface, type TPopupSurfaceProps } from '../overlay/PopupSurface';
 
@@ -23,9 +22,8 @@ import { PopupSurface, type TPopupSurfaceProps } from '../overlay/PopupSurface';
  * high, so it fits a line of either. `variant="bare"` draws a block's tools without the plate, in the
  * page's margin or on a row of their own, as a file row's, where nothing sits under them.
  *
- * It is Base UI's toolbar, one Tab stop: ← and → move among the buttons it holds, round from the last to the first,
- * passing over separators, and Tab leaves it from the one last focused. Every `Button` and `IconButton` inside is one of
- * its items with no prop, a popup's trigger too, see `PlainButton`; a disabled one stays focusable, as a toolbar's do.
+ * Its keys are Base UI's toolbar's, `ToolbarRoot`: one Tab stop, ← and → among its buttons, every `Button` and
+ * `IconButton` inside one of them with no prop, a popup's trigger too; a disabled one stays focusable, as a toolbar's do.
  */
 export const Toolbar: React.FC<TToolbarProps> = (props) => {
 	const {
@@ -35,14 +33,11 @@ export const Toolbar: React.FC<TToolbarProps> = (props) => {
 		origin,
 		isKeepingFocus,
 		className,
-		onKeyDown,
-		onFocus,
-		children,
 		...rest
 	} = props;
 	const isBare = variant === 'bare';
 	return (
-		<ToolbarPrimitive.Root
+		<ToolbarRoot
 			data-slot="toolbar"
 			data-variant={variant}
 			className={cn(
@@ -62,24 +57,8 @@ export const Toolbar: React.FC<TToolbarProps> = (props) => {
 							/>
 						)
 			}
-			// The arrows move among its items only from its items: not from a popup it opened, whose keys and focus reach it
-			// through React's portal, nor from text being edited in it
-			onKeyDown={(event) => {
-				onKeyDown?.(event);
-				if (isFromElsewhere(event)) {
-					event.preventBaseUIHandler();
-				}
-			}}
-			onFocus={(event) => {
-				onFocus?.(event);
-				if (isFromElsewhere(event)) {
-					event.preventBaseUIHandler();
-				}
-			}}
 			{...rest}
-		>
-			<ToolbarItemsContext value>{children}</ToolbarItemsContext>
-		</ToolbarPrimitive.Root>
+		/>
 	);
 };
 
@@ -168,12 +147,3 @@ export const ToolbarSeparator: React.FC = () => (
 		className="bg-separator mx-1 h-4 w-px shrink-0"
 	/>
 );
-
-/** Whether an event reached a toolbar from outside its items: from a popup in a portal, or from text being edited */
-function isFromElsewhere(event: React.SyntheticEvent<HTMLElement>): boolean {
-	const { target } = event;
-	return (
-		!(target instanceof Node && event.currentTarget.contains(target)) ||
-		(target instanceof HTMLElement && target.isContentEditable)
-	);
-}
