@@ -67,6 +67,7 @@ Kioku differs from Notion on purpose in a few places, each held by a test named 
 - **K9** Tab in a code block indents the line, and Shift+Tab takes a tab or up to four spaces from its start; Enter types a new line, and Shift+Enter leaves the block for a text line below it; Backspace at its start and Delete at its end do nothing, so code never joins another block: [typing on a page › should match Notion: Shift+Tab in code outdents the line [CD7]](../src/modules/editor/ops/typing.test.ts), [typing on a page › should match Notion: Shift+Enter in code leaves it for a line below [CD3]](../src/modules/editor/ops/typing.test.ts), [typing on a page › should match Notion: Backspace at the start of code does nothing [CD5]](../src/modules/editor/ops/typing.test.ts)
 - An edit inside a list item rewrites that item only, and every other block stays byte for byte: [built-in blocks › should keep every other block byte for byte, in the forms other apps write, when one line changes](../src/modules/editor/blocks/blocks.test.ts)
 - Typing into a list item keeps the caret where it is: [block chrome › should keep the caret in a list item typed into at once](../tests/e2e/editor/blocks.e2e.ts)
+- Each line, table cell and title reads in the direction of its first strong letter, so a Hebrew or Arabic one is right to left beside left-to-right ones; the page's frame, the gutter and quote bars stay on their sides: [block chrome › should lay out each right-to-left line, table cell and title right to left](../tests/e2e/editor/blocks.e2e.ts)
 
 ## Markdown shortcuts
 

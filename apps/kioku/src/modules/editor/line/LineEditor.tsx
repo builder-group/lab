@@ -166,9 +166,10 @@ export const LineEditor: React.FC<TLineEditorProps> = (props) => {
 			// A title that can't be edited, such as a locked page's, is the page's heading, named by its words
 			attributes: (): Record<string, string> =>
 				isReadOnlyRef.current
-					? { 'role': 'heading', 'aria-level': '1', 'data-placeholder': placeholder }
+					? { 'role': 'heading', 'aria-level': '1', 'data-placeholder': placeholder, 'dir': 'auto' }
 					: {
 							...WRITING_ATTRIBUTES,
+							'dir': 'auto',
 							'role': 'textbox',
 							'aria-label': label,
 							'data-placeholder': placeholder

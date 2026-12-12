@@ -1254,6 +1254,25 @@ test.describe('block chrome', () => {
 		await expect(palette).toBeHidden();
 	});
 
+	test('should lay out each right-to-left line, table cell and title right to left', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(
+			page,
+			workspace,
+			'שלום',
+			'Hello\n\nשלום עולם\n\n| a | b |\n| - | - |\n| עולם | x |\n'
+		);
+		const direction = (locator: Locator): Promise<string> =>
+			locator.evaluate((element) => getComputedStyle(element).direction);
+		expect(await direction(editor(page).locator('.kk-line', { hasText: 'שלום עולם' }))).toBe('rtl');
+		expect(await direction(editor(page).locator('.kk-line', { hasText: 'Hello' }))).toBe('ltr');
+		expect(await direction(editor(page).locator('td', { hasText: 'עולם' }))).toBe('rtl');
+		expect(await direction(editor(page).locator('td', { hasText: 'x' }))).toBe('ltr');
+		expect(await direction(page.getByRole('textbox', { name: 'Page title' }))).toBe('rtl');
+	});
+
 	test('should move a block by dragging its handle, as one undo step @smoke', async ({
 		page,
 		workspace
