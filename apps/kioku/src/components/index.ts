@@ -248,6 +248,7 @@ export {
 	type TRowProps
 } from './overlay/Row';
 export { type TSubmenuAim, useSubmenuAim } from './overlay/submenu-aim';
+export { HelpTip, type THelpTipProps } from './overlay/HelpTip';
 export { Tooltip, TooltipSide, type TTooltipProps, type TTooltipSide } from './overlay/Tooltip';
 
 // Layout

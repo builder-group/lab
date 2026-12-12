@@ -710,6 +710,12 @@ const Layout: React.FC = () => (
 			>
 				<Switch isDisabled aria-label="Back up after each version" />
 			</SettingRow>
+			<SettingRow
+				label="Help"
+				help="help puts what a row does behind a ? beside its name, where lines under the names would crowd the card"
+			>
+				<Switch aria-label="Help" />
+			</SettingRow>
 			<SettingRow label="Folder" description="/Users/ada/Notes" isPath>
 				<Button variant="outline" size="regular">
 					Reveal in Finder

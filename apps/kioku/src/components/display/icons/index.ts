@@ -38,6 +38,7 @@ export {
 	CircleCheckIcon,
 	CircleDashedIcon,
 	CircleDotIcon,
+	CircleHelpIcon,
 	CircleXIcon,
 	ClipboardCopyIcon,
 	ClockIcon,

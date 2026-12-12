@@ -4,6 +4,7 @@ import { ChevronRightIcon } from '../display/icons';
 import { PathText } from '../display/PathText';
 import { renderPlainButton } from '../internal';
 import { cn } from '../lib';
+import { HelpTip } from '../overlay/HelpTip';
 
 /**
  * A row of a `SettingsGroup`, a grouped form's on macOS 27, measured: 36px for a name alone, 40 with a regular
@@ -21,6 +22,7 @@ export const SettingRow: React.FC<TSettingRowProps> = (props) => {
 	const {
 		label,
 		description,
+		help,
 		isStacked = false,
 		isAligned = false,
 		isPath = false,
@@ -54,8 +56,14 @@ export const SettingRow: React.FC<TSettingRowProps> = (props) => {
 					isAligned && !isStacked && '@xl:w-(--w-setting-label) @xl:shrink-0'
 				)}
 			>
-				<span className={cn('text-sm', isDisabled ? 'text-disabled' : 'text-base-content')}>
+				<span
+					className={cn(
+						'flex items-center gap-1.5 text-sm',
+						isDisabled ? 'text-disabled' : 'text-base-content'
+					)}
+				>
 					{label}
+					{help != null ? <HelpTip>{help}</HelpTip> : null}
 				</span>
 				{description != null ? (
 					<span
@@ -96,6 +104,8 @@ export interface TSettingRowProps extends Omit<React.ComponentProps<'div'>, 'chi
 	label: string;
 	/** What it does or the rule it follows, in one line */
 	description?: React.ReactNode;
+	/** What it does, behind a `HelpTip` beside its name, where a line under it would crowd the rows */
+	help?: React.ReactNode;
 	/** The control goes below the text, for a field or examples that need the width */
 	isStacked?: boolean;
 	/** The text keeps a fixed column, inside a card that is a size container (`@container`) */

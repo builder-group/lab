@@ -12,6 +12,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 	EyeOffIcon,
+	HelpTip,
 	Input,
 	ListFilterIcon,
 	ListRow,
@@ -204,6 +205,23 @@ export const Floating: React.FC = () => (
 						<Button variant="ghost">Opens above</Button>
 					</Tooltip>
 				</TooltipSide>
+			</Row>
+			<Row
+				label="HelpTip"
+				rule="A ? beside a name whose tooltip says what it does, so its row stays one line; hover or Tab shows it, a press does nothing else"
+			>
+				<span className="text-base-content flex items-center gap-1.5 text-sm">
+					Feeds
+					<HelpTip>The feeds' addresses, separated by spaces.</HelpTip>
+				</span>
+				<PopoverControlRow
+					render={<div />}
+					control={<Switch defaultChecked aria-label="Show weekends" />}
+					className="w-56"
+				>
+					Show weekends
+					<HelpTip>Saturdays and Sundays get a column of their own.</HelpTip>
+				</PopoverControlRow>
 			</Row>
 			<Row
 				label="AnchoredTooltip"
