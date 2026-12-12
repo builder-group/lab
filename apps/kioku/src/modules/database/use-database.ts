@@ -15,6 +15,7 @@ import { usePaneShown } from '@/hooks';
 import { errorMessage, isoDay, MATCH_KINDS, rankMatch, watchBusy } from '@/lib';
 import { baseName, joinPath, useWorkspace, type WorkspaceCx } from '../workspace';
 import type { TDatabaseSchema, TProperty } from './database';
+import { recall, remember } from './last-shown';
 
 /**
  * The database at `folder` as Rust reads its database.yaml, `null` when the folder isn't a database. Read again
@@ -402,31 +403,6 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 		isStale: page?.key !== key,
 		reload
 	};
-}
-
-// What databases showed last, their schemas, views as Rust works them out, rows and boards' columns, by what was asked, so a view opened again
-// shows them while it reads them again. Bounded, the oldest forgotten first.
-const lastShown = new WeakMap<WorkspaceCx, Map<string, unknown>>();
-const LAST_SHOWN = 40;
-
-export function recall<T>(workspace: WorkspaceCx, key: string): T | null {
-	return (lastShown.get(workspace)?.get(key) as T | undefined) ?? null;
-}
-
-export function remember(workspace: WorkspaceCx, key: string, value: unknown): void {
-	let known = lastShown.get(workspace);
-	if (known == null) {
-		known = new Map();
-		lastShown.set(workspace, known);
-	}
-	known.delete(key);
-	known.set(key, value);
-	for (const oldest of known.keys()) {
-		if (known.size <= LAST_SHOWN) {
-			break;
-		}
-		known.delete(oldest);
-	}
 }
 
 // The values of the rows queried last, by path, so a row's page, such as in the peek, shows its computed values at

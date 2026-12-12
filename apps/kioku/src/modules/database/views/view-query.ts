@@ -3,7 +3,7 @@ import { commands, type RowQuery, type ViewRequest, type ViewSource } from '@/en
 import { isoDay } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import type { TDatabaseSchema, TView, TViewType } from '../database';
-import { recall, remember } from '../use-database';
+import { recall, remember } from '../last-shown';
 
 /**
  * What a view shows, as Rust works it out (`view_queries`, `database/view_query.rs`): the view as its layout shows
