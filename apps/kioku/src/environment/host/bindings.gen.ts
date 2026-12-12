@@ -629,6 +629,11 @@ export const commands = {
 	 *  connected to
 	 */
 	readAppBlock: (rootPath: string, identity: string, source: string) => typedError<AppBlockData, KiokuError>(__TAURI_INVOKE("read_app_block", { rootPath, identity, source })),
+	/**
+	 *  Where the app `id`'s blocks are used, the pages whose fences name one, and its layouts, the views of databases
+	 *  whose `type:` is one. A view block's own views on a page aren't counted.
+	 */
+	appUses: (rootPath: string, id: string) => typedError<AppUses, KiokuError>(__TAURI_INVOKE("app_uses", { rootPath, id })),
 	/**  An app block's YAML body with its databases and data, which the page then saves as any edit of the block */
 	withAppBlock: (rootPath: string, identity: string, source: string, databases: { [key in string]: string }, data: AppData) => typedError<string, KiokuError>(__TAURI_INVOKE("with_app_block", { rootPath, identity, source, databases, data })),
 	/**
@@ -655,6 +660,12 @@ export const commands = {
 	 *  calls it, and nothing ever reads a value back to the window
 	 */
 	setAppSecret: (rootPath: string, id: string, name: string, value: string | null) => typedError<AppInfo, KiokuError>(__TAURI_INVOKE("set_app_secret", { rootPath, id, name, value })),
+	/**
+	 *  Sets one of the app's shared settings on this device, `None` taking it back to its default: a database setting's
+	 *  value is a folder, which also allows the app that database as a block's pick does. A secret is set with
+	 *  `set_app_secret`, so its value never comes back.
+	 */
+	setAppSetting: (rootPath: string, id: string, key: string, value: unknown | null) => typedError<AppInfo, KiokuError>(__TAURI_INVOKE("set_app_setting", { rootPath, id, key, value })),
 	/**
 	 *  Sets up the app's job on this device: connects its database `key` to the folder `database`, which allows the app
 	 *  that database as a block's pick does, or sets its settings
@@ -943,7 +954,7 @@ export type AppBlockData = {
 	databases: { [key in string]: string },
 	/**  Its other keys, the block's own data as written, `{}` when the body doesn't read */
 	data: unknown,
-	/**  The data with each setting's default where it has none, which the app's page reads */
+	/**  The data with each setting's default where it has none, and the app's shared settings, which the app's page reads */
 	values: unknown,
 	/**  The keys of the required settings the block has no value for, which it waits for, saying "Set up" */
 	missing: string[],
@@ -983,8 +994,16 @@ export type AppInfo = {
 	jobs: JobInfo[],
 	/**  Its secrets, and whether each is set on this device */
 	secrets: SecretInfo[],
-	/**  The labels of its required secrets without a value here, which its blocks wait for as for a setting */
-	missingSecrets: string[],
+	/**
+	 *  The values of the settings its parts share on this device, each default where it has none, a database's by
+	 *  its folder, secrets left out
+	 */
+	settings: unknown,
+	/**
+	 *  The labels of its required shared settings without a value here, secrets among them, which its blocks and jobs
+	 *  wait for, saying so with a way to its page
+	 */
+	missingSettings: string[],
 };
 
 /**
@@ -1094,6 +1113,10 @@ export type AppSetting = {
 	database: string | null,
 	/**  Whether a property setting holds a list of properties */
 	multiple: boolean,
+	/**  The origin a secret setting is sent to, which a `network` permission declares */
+	origin: string | null,
+	/**  Where a person gets a secret, an `https` address */
+	help: string | null,
 };
 
 /**  What a setting holds */
@@ -1109,7 +1132,11 @@ export type AppSettingKind =
 /**  A day, `2026-12-12` */
 "date" | 
 /**  The name of a property of a connected database, or a list of names with `multiple` */
-"property";
+"property" | 
+/**  The database of the app's shape of the setting's key, by folder; the app's settings only */
+"database" | 
+/**  A value the app needs and never holds, such as a token, kept on the device; the app's settings only */
+"secret";
 
 /**  A choice of a select setting */
 export type AppSettingOption = {
@@ -1129,6 +1156,14 @@ number | null |
 string | 
 /**  A property setting's names with `multiple` */
 string[];
+
+/**  Where an app's blocks and layouts are used, for its page in Settings › Apps */
+export type AppUses = {
+	/**  The pages holding each block, by the block's name, sorted by path */
+	blocks: { [key in string]: string[] },
+	/**  The views showing each layout, by the layout's name */
+	layouts: { [key in string]: LayoutUse[] },
+};
 
 /**  A layout an app adds to a database's views, `type: <app id>.<name>` in `database.yaml` */
 export type AppView = {
@@ -1873,6 +1908,8 @@ export type JobDatabase = {
 	label: string,
 	/**  The folder it is connected to on this device */
 	folder: string | null,
+	/**  Whether it is the app's shared database, set on the app's page rather than for the job */
+	isShared: boolean,
 };
 
 /**  A job of an app as this device sees it, for the app's page */
@@ -1954,6 +1991,15 @@ export type LastRun = {
 	message: string,
 	/**  How many rows it changed or added */
 	writes: number,
+};
+
+/**  A database's view whose layout is an app's */
+export type LayoutUse = {
+	folder: string,
+	/**  The database's title */
+	title: string,
+	/**  The view's name */
+	view: string,
 };
 
 /**  Lines of a text, counted from 0, `end` not included */
@@ -2045,7 +2091,12 @@ export type Manifest = {
 	permissions: Permission[],
 	/**  Its background functions, which run without a page while Kioku is open */
 	jobs: AppJob[],
-	/**  The values a person gives it on their device, such as a token, which Kioku puts into its requests */
+	/**
+	 *  The settings its parts share, set once on the app's page on each device: its databases, its secrets and
+	 *  values every block and job reads, in the order written. A part's own settings are the part's.
+	 */
+	settings: AppSetting[],
+	/**  Its `secret` settings, which Kioku puts into its requests, read from `settings` */
 	secrets: AppSecret[],
 };
 

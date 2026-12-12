@@ -14,6 +14,11 @@ databases:
       Source: text
       Published: date
       Read: checkbox
+settings:
+  items:
+    type: database
+    label: Reading list
+    description: The database the feeds' items go to, which the block lists.
 jobs:
   - name: pull
     label: Pull feeds
@@ -38,7 +43,7 @@ blocks:
     database: items
     height: 200
     examples:
-      - "```example.feeds.latest@1\ndatabase: reading-list\n```\n"
+      - "```example.feeds.latest@1\n```\n"
     settings:
       count:
         type: number

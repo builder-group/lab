@@ -323,8 +323,10 @@ pub struct AppFile {
     views: Vec<AppViewEntry>,
     #[serde(default)]
     jobs: Vec<AppJobEntry>,
+    /// The settings its parts share, set once on the app's page on each device, by key: a `database` setting by the
+    /// key of one of `databases`, a `secret` by the name a request gives it, such as `API_TOKEN`
     #[serde(default)]
-    secrets: Vec<AppSecretEntry>,
+    settings: BTreeMap<String, AppSettingEntry>,
     /// What it may do, each with a reason the person reads before allowing it
     #[serde(default)]
     permissions: Vec<AppPermission>,
@@ -358,7 +360,7 @@ enum TemplateKind {
     Files,
 }
 
-/// A field of a block's or view's Settings, kept under its key in the block's data
+/// A setting of the app, or of a block, view or job, kept under its key: a part's in its data, the app's on the device
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct AppSettingEntry {
@@ -380,6 +382,10 @@ struct AppSettingEntry {
     database: Option<String>,
     /// A property setting that holds a list of property names
     multiple: Option<bool>,
+    /// The origin a secret is sent to, which a `network` permission declares
+    origin: Option<String>,
+    /// Where a person gets a secret, an `https:` address
+    help: Option<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -391,6 +397,10 @@ enum AppSettingKind {
     Toggle,
     Date,
     Property,
+    /// The app's settings only: the database of the shape of the setting's key
+    Database,
+    /// The app's settings only: a value it needs and never holds, kept on the device
+    Secret,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -477,23 +487,6 @@ struct AppJobEntry {
     manual: Option<bool>,
     /// Its settings, as a block's
     settings: Option<BTreeMap<String, AppSettingEntry>>,
-}
-
-/// A value the app needs but never holds, such as an API token, which Kioku puts into requests to its origin
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct AppSecretEntry {
-    /// How a request names it, `{{secret.<name>}}`
-    #[schemars(regex(pattern = r"^[A-Z][A-Z0-9_]*$"))]
-    name: String,
-    /// What a person calls it
-    label: String,
-    /// Where a person gets one, an `https:` address
-    help: Option<String>,
-    /// The origin it is sent to, which a `network` permission declares
-    origin: String,
-    /// Whether the app's blocks and jobs wait for it, `true` without it
-    required: Option<bool>,
 }
 
 /// A permission: a database's rows, or a web origin

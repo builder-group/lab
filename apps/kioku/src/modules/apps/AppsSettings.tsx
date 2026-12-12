@@ -18,13 +18,13 @@ import {
 	type TBadgeColor
 } from '@/components';
 import { commands, isNative, type AppInfo } from '@/environment';
-import { BlockIcon, isBlockIcon } from '../editor';
 import { useWorkspace } from '../workspace';
 import { PACKAGE_EXTENSION } from './AddAppSheet';
 import { AppMark } from './AppMark';
+import { AddsGroup, parsePart, partLabel, PartPage, type TAppPart } from './AppParts';
 import { useApp, useApps, useDatabases } from './AppsProvider';
-import { JobsGroup, SecretsGroup } from './JobsGroup';
 import { newPermissionLines, permissionLines, type TPermissionLine } from './permissions';
+import { SharedSettings } from './SharedSettings';
 
 /**
  * Settings › Apps, where a person manages the workspace's apps, as Shopify's and Obsidian's app settings: the list,
@@ -34,15 +34,45 @@ import { newPermissionLines, permissionLines, type TPermissionLine } from './per
  */
 export const AppsSettings: React.FC = () => {
 	const { tabs } = useWorkspace();
-	const part = useFeatureState(tabs.$settingsPart);
-	return part != null ? <AppPage id={part} /> : <AppList />;
+	const { id, part } = splitPart(useFeatureState(tabs.$settingsPart));
+	if (id == null) {
+		return <AppList />;
+	}
+	return part != null ? <PartOf id={id} part={part} /> : <AppPage id={id} />;
 };
 
-/** The title of Settings › Apps as it shows `part`: the app's name on its page, else Apps */
-export function useAppsTitle(part: string | null): string {
-	const app = useApp(part ?? '');
-	return part != null ? (app?.name ?? 'App') : 'Apps';
+/**
+ * The title of Settings › Apps as it shows `place`: a part's label on its page, the app's name on its own, else Apps
+ */
+export function useAppsTitle(place: string | null): string {
+	const { id, part } = splitPart(place);
+	const app = useApp(id ?? '');
+	if (id == null) {
+		return 'Apps';
+	}
+	return (part != null && app != null ? partLabel(app, part) : null) ?? app?.name ?? 'App';
 }
+
+/** The app and its part a place of Settings › Apps shows, `example.feeds/job:pull` */
+function splitPart(place: string | null): { id: string | null; part: TAppPart | null } {
+	const [id = null, part] = place?.split('/') ?? [];
+	return { id, part: parsePart(part) };
+}
+
+/** An app's part's page, inside its app's */
+const PartOf: React.FC<{ id: string; part: TAppPart }> = (props) => {
+	const app = useApp(props.id);
+	return app != null ? <PartPage app={app} part={props.part} /> : <Missing />;
+};
+
+const Missing: React.FC = () => (
+	<SettingsGroup>
+		<SettingRow
+			label="This app isn't in the workspace"
+			description="It was removed, or its folder renamed."
+		/>
+	</SettingsGroup>
+);
 
 /**
  * The workspace's apps as rows under Apps in the settings sidebar, each with its mark, the one whose page shows
@@ -53,12 +83,13 @@ export const AppsNavRows: React.FC<{ current: string | null }> = (props) => {
 	const apps = useApps();
 	const list = useFeatureState(apps.$apps);
 	const { tabs } = useWorkspace();
+	const shown = splitPart(current).id;
 	return list.map((app) => (
 		<SidebarRow
 			key={app.id}
 			type="button"
-			isCurrent={app.id === current}
-			aria-current={app.id === current ? 'page' : undefined}
+			isCurrent={app.id === shown}
+			aria-current={app.id === shown ? 'page' : undefined}
 			onClick={() => tabs.openSettings('apps', { part: app.id })}
 			className="pl-7"
 		>
@@ -166,14 +197,7 @@ const AppPage: React.FC<{ id: string }> = (props) => {
 	const { id } = props;
 	const app = useApp(id);
 	if (app == null) {
-		return (
-			<SettingsGroup>
-				<SettingRow
-					label="This app isn't in the workspace"
-					description="It was removed, or its folder renamed."
-				/>
-			</SettingsGroup>
-		);
+		return <Missing />;
 	}
 	const manifest = app.manifest;
 	const meta = [app.id, manifest != null ? `Version ${manifest.version}` : null, manifest?.author]
@@ -192,9 +216,8 @@ const AppPage: React.FC<{ id: string }> = (props) => {
 				</div>
 			</header>
 			<StateGroup app={app} />
+			<SharedSettings app={app} />
 			<AddsGroup app={app} />
-			<SecretsGroup app={app} />
-			<JobsGroup app={app} />
 			<CanGroup app={app} />
 			<FolderGroup app={app} />
 		</>
@@ -255,54 +278,6 @@ const StateGroup: React.FC<{ app: AppInfo }> = (props) => {
 					description={problem.message}
 				/>
 			))}
-		</SettingsGroup>
-	);
-};
-
-/** The blocks and views the app adds, each with the name the `/` menu or the view's layouts know it by */
-const AddsGroup: React.FC<{ app: AppInfo }> = (props) => {
-	const { app } = props;
-	const blocks = app.manifest?.blocks ?? [];
-	const views = app.manifest?.views ?? [];
-	if (blocks.length === 0 && views.length === 0) {
-		return null;
-	}
-	return (
-		<SettingsGroup title="Adds">
-			{blocks.map((block) => {
-				return (
-					<SettingRow
-						key={`block:${block.name}`}
-						label={block.label}
-						description={block.description}
-					>
-						<span className="text-muted flex items-center gap-1.5 text-sm">
-							<BlockIcon
-								name={isBlockIcon(block.icon) ? block.icon : 'shapes'}
-								className="size-icon-base"
-							/>
-							<span className="font-mono">/{block.label.toLowerCase()}</span>
-						</span>
-					</SettingRow>
-				);
-			})}
-			{views.map((view) => {
-				return (
-					<SettingRow
-						key={`view:${view.name}`}
-						label={view.label}
-						description={view.description ?? undefined}
-					>
-						<span className="text-muted flex items-center gap-1.5 text-sm">
-							<BlockIcon
-								name={isBlockIcon(view.icon) ? view.icon : 'layout-grid'}
-								className="size-icon-base"
-							/>
-							Database layout
-						</span>
-					</SettingRow>
-				);
-			})}
 		</SettingsGroup>
 	);
 };

@@ -21,7 +21,9 @@ use super::approvals::ApprovalState;
 use super::device::{self, JobRecord, LastRun};
 use super::AppInfo;
 use crate::common::KiokuError;
-use kioku_format::apps::{schedule_words, setting_values, AppJob, AppSetting, Manifest};
+use kioku_format::apps::{
+    schedule_words, setting_values, AppJob, AppSetting, AppSettingKind, Manifest,
+};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashMap};
@@ -84,6 +86,8 @@ pub struct JobDatabase {
     pub label: String,
     /// The folder it is connected to on this device
     pub folder: Option<String>,
+    /// Whether it is the app's shared database, set on the app's page rather than for the job
+    pub is_shared: bool,
 }
 
 /// A job to run now, and what ran it
@@ -153,13 +157,13 @@ pub fn infos(
         return Vec::new();
     }
     let state = device::read(root, id);
-    let secrets_missing = missing_secrets(manifest, &state.secrets);
+    let shared = super::shared_settings(root, manifest, &state);
     return manifest
         .jobs
         .iter()
         .map(|job| {
             let record = state.jobs.get(&job.name).cloned().unwrap_or_default();
-            info(root, manifest, job, &record, &secrets_missing, id)
+            info(root, manifest, job, &record, &shared, id)
         })
         .collect();
 }
@@ -179,9 +183,16 @@ fn info(
     manifest: &Manifest,
     job: &AppJob,
     record: &JobRecord,
-    secrets_missing: &[String],
+    shared: &(Value, Vec<String>),
     id: &str,
 ) -> JobInfo {
+    let (shared_values, shared_missing) = shared;
+    let is_shared = |key: &str| {
+        manifest
+            .settings
+            .iter()
+            .any(|s| s.kind == AppSettingKind::Database && s.key == key)
+    };
     let databases: Vec<JobDatabase> = job
         .databases
         .iter()
@@ -192,17 +203,33 @@ fn info(
                 .iter()
                 .find(|shape| &shape.key == key)
                 .map_or_else(|| key.clone(), |shape| shape.label.clone()),
-            folder: record
-                .databases
-                .get(key)
-                .filter(|folder| root.join(folder).join("database.yaml").is_file())
-                .cloned(),
+            // The app's shared database is set on its page, the job's own here
+            folder: if is_shared(key) {
+                shared_values
+                    .get(key)
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+            } else {
+                record
+                    .databases
+                    .get(key)
+                    .filter(|folder| root.join(folder).join("database.yaml").is_file())
+                    .cloned()
+            },
+            is_shared: is_shared(key),
         })
         .collect();
-    let (settings, unset) = settings_of(job, record, &databases);
+    let (own, unset) = settings_of(job, record, &databases);
+    // The job reads the app's shared settings and its own as one, its own over them
+    let mut settings = shared_values.as_object().cloned().unwrap_or_default();
+    settings.retain(|key, _| !is_shared(key));
+    for (key, value) in own.as_object().cloned().unwrap_or_default() {
+        settings.insert(key, value);
+    }
+    let settings = Value::Object(settings);
     let mut missing: Vec<String> = databases
         .iter()
-        .filter(|d| d.folder.is_none())
+        .filter(|d| d.folder.is_none() && !d.is_shared)
         .map(|d| d.label.clone())
         .collect();
     missing.extend(unset.iter().filter_map(|key| {
@@ -211,7 +238,7 @@ fn info(
             .find(|s| &s.key == key)
             .map(|s| s.label.clone())
     }));
-    missing.extend(secrets_missing.iter().cloned());
+    missing.extend(shared_missing.iter().cloned());
     let state = if record.off && record.failures >= FAILURES_TO_STOP {
         JobState::Stopped
     } else if record.off {

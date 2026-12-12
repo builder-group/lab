@@ -4,6 +4,7 @@
 //! which travels with a copy of the repository. The Keychain would keep a secret safer, but asks the person whenever
 //! a build it doesn't know reads it; see docs/decisions/apps.md.
 //!
+//! - **The app's settings**, those its parts share, by key: a database's folder, or a value.
 //! - **Secrets** by their manifest's name. Only Rust reads them, to put one into a request the app makes to the
 //!   secret's origin, see `fetch`; the window learns only whether each is set.
 //! - **Jobs** by name: the databases the person connected each to, by the manifest's key, its settings' values, and
@@ -28,6 +29,9 @@ const VERSION: u32 = 1;
 pub struct DeviceState {
     #[serde(default)]
     pub version: u32,
+    /// The values of the app's shared settings by key, a database's by its folder; secrets apart
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub settings: Map<String, Value>,
     /// The secrets' values by name
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub secrets: BTreeMap<String, String>,

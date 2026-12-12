@@ -32,13 +32,16 @@ export function parseSettingsPlace(place: string | null): TSettingsSection | nul
 	return isSettingsSection(section) ? section : null;
 }
 
-/** The part of its section a place of the Settings tab shows, `null` for a section's start or another place */
+/**
+ * The part of its section a place of the Settings tab shows, `null` for a section's start or another place: what follows
+ * the section, which may go deeper, such as an app's job, `example.feeds/job:pull`
+ */
 export function parseSettingsPart(place: string | null): string | null {
 	if (place == null || parseSettingsPlace(place) == null) {
 		return null;
 	}
-	const [, part] = place.slice(SETTINGS_PREFIX.length).split('/');
-	return part ?? null;
+	const [, ...part] = place.slice(SETTINGS_PREFIX.length).split('/');
+	return part.length > 0 ? part.join('/') : null;
 }
 
 /**

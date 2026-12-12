@@ -57,8 +57,13 @@ pub struct AppInfo {
     pub jobs: Vec<jobs::JobInfo>,
     /// Its secrets, and whether each is set on this device
     pub secrets: Vec<SecretInfo>,
-    /// The labels of its required secrets without a value here, which its blocks wait for as for a setting
-    pub missing_secrets: Vec<String>,
+    /// The values of the settings its parts share on this device, each default where it has none, a database's by
+    /// its folder, secrets left out
+    #[specta(type = specta_typescript::Unknown)]
+    pub settings: serde_json::Value,
+    /// The labels of its required shared settings without a value here, secrets among them, which its blocks and jobs
+    /// wait for, saying so with a way to its page
+    pub missing_settings: Vec<String>,
 }
 
 /// A secret an app asks for, as the window shows it: never its value
@@ -142,10 +147,15 @@ fn info_with(root: &Path, id: &str, record: Option<&approvals::Record>) -> AppIn
                 .collect()
         })
         .unwrap_or_default();
-    let missing_secrets = manifest
-        .as_ref()
-        .map(|m| jobs::missing_secrets(m, &device.secrets))
-        .unwrap_or_default();
+    let (settings, missing_settings) = manifest.as_ref().map_or_else(
+        || {
+            (
+                serde_json::Value::Object(serde_json::Map::new()),
+                Vec::new(),
+            )
+        },
+        |m| shared_settings(root, m, &device),
+    );
     return AppInfo {
         id: id.to_string(),
         folder: rel_folder(id),
@@ -161,8 +171,69 @@ fn info_with(root: &Path, id: &str, record: Option<&approvals::Record>) -> AppIn
         approval,
         jobs,
         secrets,
-        missing_secrets,
+        settings,
+        missing_settings,
     };
+}
+
+/// The app's shared settings on this device: their values with each default, a database's by its folder while the
+/// folder is a database, secrets left out; and the labels of the required ones without a value, secrets among them
+pub fn shared_settings(
+    root: &Path,
+    manifest: &Manifest,
+    device: &device::DeviceState,
+) -> (serde_json::Value, Vec<String>) {
+    let fields: Vec<format::AppSetting> = manifest
+        .settings
+        .iter()
+        .filter(|s| s.kind != format::AppSettingKind::Secret)
+        .cloned()
+        .collect();
+    let mut given = device.settings.clone();
+    given.retain(|key, value| {
+        fields.iter().find(|s| &s.key == key).is_some_and(|s| {
+            s.kind != format::AppSettingKind::Database
+                || value
+                    .as_str()
+                    .is_some_and(|folder| root.join(folder).join("database.yaml").is_file())
+        })
+    });
+    // A property setting holds a name the window picked from its database
+    let has = |_: &format::AppSetting, name: &str| !name.is_empty();
+    let (values, unset) = format::setting_values(&fields, &serde_json::Value::Object(given), &has);
+    let mut missing: Vec<String> = unset
+        .iter()
+        .filter_map(|key| {
+            fields
+                .iter()
+                .find(|s| &s.key == key)
+                .map(|s| s.label.clone())
+        })
+        .collect();
+    missing.extend(jobs::missing_secrets(manifest, &device.secrets));
+    return (values, missing);
+}
+
+/// The folder of the app's shared database setting `key` on this device, `None` for a key that is a part's own or isn't
+/// set
+pub fn shared_database(root: &Path, manifest: &Manifest, key: &str) -> Option<Option<String>> {
+    if !manifest
+        .settings
+        .iter()
+        .any(|s| s.kind == format::AppSettingKind::Database && s.key == key)
+    {
+        return None;
+    }
+    let id = &manifest.id;
+    let device = device::read(root, id);
+    return Some(
+        device
+            .settings
+            .get(key)
+            .and_then(|v| v.as_str())
+            .filter(|folder| root.join(folder).join("database.yaml").is_file())
+            .map(str::to_string),
+    );
 }
 
 /// The app's manifest as far as it reads, with its problems and the entries its folder doesn't hold
@@ -291,6 +362,13 @@ pub fn changed(root: &Path) {
     events::emit(&AppsChanged {
         root: root.to_string_lossy().trim_end_matches('/').to_string(),
     });
+}
+
+/// The app of the block an identity names, `example.habits.heatmap@1`
+pub fn block_app(root: &Path, identity: &str) -> Option<AppInfo> {
+    let bare = identity.split('@').next().unwrap_or(identity);
+    let (id, _) = bare.rsplit_once('.')?;
+    return info(root, id);
 }
 
 /// The block an identity names, ` example.habits.heatmap@1 `, in the app's manifest as it is now

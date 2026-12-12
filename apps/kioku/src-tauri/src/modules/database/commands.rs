@@ -878,7 +878,7 @@ pub struct AppBlockData {
     // Note: serde_json's `Value` sends the bindings' export into an endless loop, so it is `unknown` there
     #[specta(type = specta_typescript::Unknown)]
     pub data: Value,
-    /// The data with each setting's default where it has none, which the app's page reads
+    /// The data with each setting's default where it has none, and the app's shared settings, which the app's page reads
     #[specta(type = specta_typescript::Unknown)]
     pub values: Value,
     /// The keys of the required settings the block has no value for, which it waits for, saying "Set up"
@@ -915,8 +915,30 @@ pub fn read_app_block(
             });
         }
     };
-    let settings = block.map(|b| b.settings).unwrap_or_default();
-    let names = property_names(&root, &body.databases, &settings);
+    let mut databases = body.databases;
+    let mut settings = block.map(|b| b.settings).unwrap_or_default();
+    let mut shared = serde_json::Map::new();
+    // The app's shared settings, set once on its page, are the block's too: its databases by key, and values the
+    // block reads beside its own; the app's page says what of them is missing
+    if let Some(info) = apps::block_app(&root, &identity) {
+        if let Some(manifest) = &info.manifest {
+            for key in &keys {
+                match apps::shared_database(&root, manifest, key) {
+                    Some(Some(folder)) => {
+                        databases.insert(key.clone(), folder);
+                    }
+                    Some(None) => {
+                        databases.remove(key);
+                    }
+                    None => {}
+                }
+            }
+            shared = info.settings.as_object().cloned().unwrap_or_default();
+            shared.retain(|key, _| manifest.databases.iter().all(|shape| &shape.key != key));
+            settings.retain(|s| manifest.settings.iter().all(|app| app.key != s.key));
+        }
+    }
+    let names = property_names(&root, &databases, &settings);
     let has = |setting: &AppSetting, name: &str| {
         let key = setting
             .database
@@ -927,14 +949,98 @@ pub fn read_app_block(
             .get(&key)
             .is_some_and(|names| names.iter().any(|n| n == name));
     };
-    let (values, missing) = setting_values(&settings, &body.data, &has);
+    let (mut values, missing) = setting_values(&settings, &body.data, &has);
+    if let Value::Object(values) = &mut values {
+        for (key, value) in shared {
+            values.insert(key, value);
+        }
+    }
     return Ok(AppBlockData {
-        databases: body.databases,
+        databases,
         data: body.data,
         values,
         missing,
         problem: None,
     });
+}
+
+/// Where an app's blocks and layouts are used, for its page in Settings › Apps
+#[derive(Debug, Clone, Default, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AppUses {
+    /// The pages holding each block, by the block's name, sorted by path
+    pub blocks: BTreeMap<String, Vec<String>>,
+    /// The views showing each layout, by the layout's name
+    pub layouts: BTreeMap<String, Vec<LayoutUse>>,
+}
+
+/// A database's view whose layout is an app's
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LayoutUse {
+    pub folder: String,
+    /// The database's title
+    pub title: String,
+    /// The view's name
+    pub view: String,
+}
+
+/// Where the app `id`'s blocks are used, the pages whose fences name one, and its layouts, the views of databases
+/// whose `type:` is one. A view block's own views on a page aren't counted.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn app_uses(root_path: String, id: String) -> Result<AppUses, KiokuError> {
+    let root = root(&root_path)?;
+    let mut uses = AppUses::default();
+    let prefix = format!("{id}.");
+    for page in index::folders::pages(&root)? {
+        let Ok(text) = std::fs::read_to_string(root.join(&page)) else {
+            continue;
+        };
+        for line in text.lines() {
+            let info = line.trim_start().trim_start_matches(['`', '~']);
+            if info.len() == line.trim_start().len() {
+                continue;
+            }
+            let identity = info.split_whitespace().next().unwrap_or("");
+            let bare = identity.split('@').next().unwrap_or(identity);
+            if let Some(name) = bare.strip_prefix(&prefix).filter(|n| !n.contains('.')) {
+                let pages = uses.blocks.entry(name.to_string()).or_default();
+                if !pages.contains(&page) {
+                    pages.push(page.clone());
+                }
+            }
+        }
+    }
+    for pages in uses.blocks.values_mut() {
+        pages.sort();
+    }
+    let schemas = Schemas::load(&root)?;
+    let mut folders: Vec<&String> = schemas.databases.keys().collect();
+    folders.sort();
+    for folder in folders {
+        let Some(read) = schemas.definition(folder) else {
+            continue;
+        };
+        for view in &read.views {
+            let Some(name) = view
+                .other_type
+                .as_deref()
+                .and_then(|layout| layout.strip_prefix(&prefix))
+            else {
+                continue;
+            };
+            uses.layouts
+                .entry(name.to_string())
+                .or_default()
+                .push(LayoutUse {
+                    folder: folder.clone(),
+                    title: definition::database(folder, &read, &schemas).title,
+                    view: view.name.clone(),
+                });
+        }
+    }
+    return Ok(uses);
 }
 
 /// The property names of each connected database a property setting picks from, by key; none without such a setting

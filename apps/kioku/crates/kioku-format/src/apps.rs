@@ -64,7 +64,10 @@ pub struct Manifest {
     pub permissions: Vec<Permission>,
     /// Its background functions, which run without a page while Kioku is open
     pub jobs: Vec<AppJob>,
-    /// The values a person gives it on their device, such as a token, which Kioku puts into its requests
+    /// The settings its parts share, set once on the app's page on each device: its databases, its secrets and
+    /// values every block and job reads, in the order written. A part's own settings are the part's.
+    pub settings: Vec<AppSetting>,
+    /// Its `secret` settings, which Kioku puts into its requests, read from `settings`
     pub secrets: Vec<AppSecret>,
 }
 
@@ -265,6 +268,10 @@ pub struct AppSetting {
     pub database: Option<String>,
     /// Whether a property setting holds a list of properties
     pub multiple: bool,
+    /// The origin a secret setting is sent to, which a `network` permission declares
+    pub origin: Option<String>,
+    /// Where a person gets a secret, an `https` address
+    pub help: Option<String>,
 }
 
 /// What a setting holds
@@ -288,17 +295,29 @@ pub enum AppSettingKind {
     Date,
     /// The name of a property of a connected database, or a list of names with `multiple`
     Property,
+    /// The database of the app's shape of the setting's key, by folder; the app's settings only
+    Database,
+    /// A value the app needs and never holds, such as a token, kept on the device; the app's settings only
+    Secret,
 }
 
 impl AppSettingKind {
-    const ALL: [AppSettingKind; 6] = [
+    const ALL: [AppSettingKind; 8] = [
         AppSettingKind::Text,
         AppSettingKind::Number,
         AppSettingKind::Select,
         AppSettingKind::Toggle,
         AppSettingKind::Date,
         AppSettingKind::Property,
+        AppSettingKind::Database,
+        AppSettingKind::Secret,
     ];
+
+    /// Whether only the app's own settings hold it, as what its parts share
+    #[must_use]
+    pub fn is_app_only(self) -> bool {
+        matches!(self, AppSettingKind::Database | AppSettingKind::Secret)
+    }
 
     /// Its word in `type:`
     #[must_use]
@@ -310,6 +329,8 @@ impl AppSettingKind {
             AppSettingKind::Toggle => "toggle",
             AppSettingKind::Date => "date",
             AppSettingKind::Property => "property",
+            AppSettingKind::Database => "database",
+            AppSettingKind::Secret => "secret",
         }
     }
 
@@ -476,7 +497,7 @@ const TOP_KEYS: &[&str] = &[
     "views",
     "permissions",
     "jobs",
-    "secrets",
+    "settings",
 ];
 const JOB_KEYS: &[&str] = &[
     "name",
@@ -490,7 +511,6 @@ const JOB_KEYS: &[&str] = &[
     "manual",
     "settings",
 ];
-const SECRET_KEYS: &[&str] = &["name", "label", "help", "origin", "required"];
 const SHAPE_KEYS: &[&str] = &["label", "description", "properties"];
 const SETTING_KEYS: &[&str] = &[
     "type",
@@ -502,6 +522,8 @@ const SETTING_KEYS: &[&str] = &[
     "types",
     "database",
     "multiple",
+    "origin",
+    "help",
 ];
 const BLOCK_KEYS: &[&str] = &[
     "name",
@@ -744,6 +766,10 @@ impl Reader {
         let views = self.views(doc, &keys);
         let permissions = self.permissions(doc, &keys);
         let jobs = self.jobs(doc, &keys);
+        let node = self.yaml["settings"].clone();
+        let shared: Vec<String> = keys.iter().map(|k| (*k).to_string()).collect();
+        let settings = self.settings_at(doc, "", &node, &shared, true);
+        self.check_shared(&settings, &blocks, &views, &jobs);
 
         // Every database a block or view uses is read through a permission, as a person is asked for it
         let readable: Vec<&str> = permissions
@@ -794,9 +820,10 @@ impl Reader {
             views,
             permissions,
             jobs,
+            settings,
             secrets: Vec::new(),
         };
-        manifest.secrets = self.secrets(doc, &manifest);
+        manifest.secrets = self.secrets(&manifest);
         manifest
     }
 
@@ -926,7 +953,7 @@ impl Reader {
         out
     }
 
-    /// The settings of a block or view, `settings: { habit: { type: property, label: Habit } }`, whose property
+    /// The settings of a block, view or job, `settings: { habit: { type: property, label: Habit } }`, whose property
     /// settings name one of `databases`, the keys it connects to
     fn settings(
         &mut self,
@@ -934,6 +961,18 @@ impl Reader {
         at: &str,
         node: &Yaml,
         databases: &[String],
+    ) -> Vec<AppSetting> {
+        self.settings_at(map, at, node, databases, false)
+    }
+
+    /// The settings of a part, or with `is_app` the app's own, which alone may hold `database` and `secret` settings
+    fn settings_at(
+        &mut self,
+        map: &Map<String, Value>,
+        at: &str,
+        node: &Yaml,
+        databases: &[String],
+        is_app: bool,
     ) -> Vec<AppSetting> {
         let fields = match map.get("settings") {
             None | Some(Value::Null) => return Vec::new(),
@@ -948,8 +987,16 @@ impl Reader {
         };
         let mut out = Vec::new();
         for (key, field) in in_order(fields, node) {
-            let at = format!("{at}.settings.{key}");
-            if !is_name(key) || key == DATABASE_KEY || key == DATABASES_KEY {
+            let at = join(at, &format!("settings.{key}"));
+            let is_secret = field.get("type").and_then(Value::as_str) == Some("secret");
+            if is_secret {
+                if !is_secret_name(key) {
+                    self.problem(
+                        at.clone(),
+                        format!("`{key}` can't name a secret. Use capitals, digits and `_`, starting with a capital, such as `API_TOKEN`."),
+                    );
+                }
+            } else if !is_name(key) || key == DATABASE_KEY || key == DATABASES_KEY {
                 self.problem(
                     at.clone(),
                     format!("`{key}` can't be a setting's key. Start with a letter and use letters, digits and `-`; `database` and `databases` are the block's connections."),
@@ -977,12 +1024,36 @@ impl Reader {
                     AppSettingKind::Text
                 }
             };
+            if kind.is_app_only() && !is_app {
+                self.problem(
+                    join(&at, "type"),
+                    format!("A {} setting is the app's, set once on its page for every part. Move it to the app's top-level `settings:`.", kind.name()),
+                );
+            }
             let label = self.text(field, "label", &at, "Habit");
             let description = self.optional_text(field, "description", &at);
+            // A database waits for the person's pick, and a secret for its value unless it says otherwise
             let required = field
                 .get("required")
                 .and_then(Value::as_bool)
-                .unwrap_or(false);
+                .unwrap_or(matches!(
+                    kind,
+                    AppSettingKind::Database | AppSettingKind::Secret
+                ));
+            if kind == AppSettingKind::Database && !databases.iter().any(|k| k == key) {
+                self.problem(
+                    at.clone(),
+                    format!("A database setting is named by the key of one of the app's `databases`, and `{key}` isn't one. Use one of: {}.", databases.join(", ")),
+                );
+            }
+            let (origin, help) = if kind == AppSettingKind::Secret {
+                (
+                    Some(self.secret_origin(field, &at)),
+                    self.secret_help(field, &at),
+                )
+            } else {
+                (None, None)
+            };
             let multiple = field
                 .get("multiple")
                 .and_then(Value::as_bool)
@@ -992,6 +1063,8 @@ impl Reader {
                 ("types", kind == AppSettingKind::Property),
                 ("database", kind == AppSettingKind::Property),
                 ("multiple", kind == AppSettingKind::Property),
+                ("origin", kind == AppSettingKind::Secret),
+                ("help", kind == AppSettingKind::Secret),
             ] {
                 if field.contains_key(word) && !holds {
                     self.problem(
@@ -1105,6 +1178,8 @@ impl Reader {
                 types,
                 database,
                 multiple,
+                origin,
+                help,
             });
         }
         out
@@ -1399,78 +1474,102 @@ impl Reader {
         out
     }
 
-    fn secrets(&mut self, doc: &Map<String, Value>, manifest: &Manifest) -> Vec<AppSecret> {
-        let mut seen: Vec<String> = Vec::new();
+    /// A secret setting's `origin`, the one it is sent to
+    fn secret_origin(&mut self, field: &Map<String, Value>, at: &str) -> String {
+        let origin = self
+            .text(field, "origin", at, "https://api.example.com")
+            .trim_end_matches('/')
+            .to_string();
+        if !origin.is_empty() {
+            if let Some(message) = origin_problem(&origin) {
+                self.problem(join(at, "origin"), message);
+            } else if origin.contains('*') {
+                self.problem(
+                    join(at, "origin"),
+                    "A secret goes to one origin, without a wildcard, such as `https://api.github.com`.",
+                );
+            }
+        }
+        origin
+    }
+
+    /// A secret setting's `help`, the page where a person gets one
+    fn secret_help(&mut self, field: &Map<String, Value>, at: &str) -> Option<String> {
+        let help = self.optional_text(field, "help", at);
+        if help
+            .as_ref()
+            .is_some_and(|help| !help.starts_with("https://"))
+        {
+            self.problem(
+                join(at, "help"),
+                "`help` is the https address of the page where a person gets the value.",
+            );
+        }
+        help
+    }
+
+    /// The app's secrets, its `secret` settings, each sent only to an origin a permission lets it reach
+    fn secrets(&mut self, manifest: &Manifest) -> Vec<AppSecret> {
         let mut out = Vec::new();
-        for (i, item) in self.list(doc, "secrets", "").iter().enumerate() {
-            let at = format!("secrets[{i}]");
-            let Value::Object(map) = item else {
-                self.problem(
-                    at,
-                    "A secret must be a mapping with `name`, `label` and the `origin` it is sent to.",
-                );
+        for setting in &manifest.settings {
+            if setting.kind != AppSettingKind::Secret {
                 continue;
-            };
-            self.unknown_keys(map, SECRET_KEYS, &at);
-            let name = self.text(map, "name", &at, "API_TOKEN");
-            if !name.is_empty() && !is_secret_name(&name) {
+            }
+            let origin = setting.origin.clone().unwrap_or_default();
+            if !origin.is_empty()
+                && !origin.contains('*')
+                && origin_problem(&origin).is_none()
+                && !origin_allowed(manifest, &origin)
+            {
                 self.problem(
-                    join(&at, "name"),
-                    format!("`{name}` can't name a secret. Use capitals, digits and `_`, starting with a capital, such as `API_TOKEN`."),
-                );
-            } else if seen.contains(&name) {
-                self.problem(
-                    join(&at, "name"),
-                    format!("Two secrets have the name `{name}`. Give each its own."),
+                    format!("settings.{}.origin", setting.key),
+                    format!("The app may not reach `{origin}`, so its secret could never be sent. Add `- network: {origin}` with a reason to `permissions`."),
                 );
             }
-            seen.push(name.clone());
-            let label = self.text(map, "label", &at, "API token");
-            let help = self.optional_text(map, "help", &at);
-            if let Some(help) = &help {
-                if !help.starts_with("https://") {
-                    self.problem(
-                        join(&at, "help"),
-                        "`help` is the https address of the page where a person gets the value.",
-                    );
-                }
-            }
-            let origin = self
-                .text(map, "origin", &at, "https://api.example.com")
-                .trim_end_matches('/')
-                .to_string();
-            if !origin.is_empty() {
-                if let Some(message) = origin_problem(&origin) {
-                    self.problem(join(&at, "origin"), message);
-                } else if origin.contains('*') {
-                    self.problem(
-                        join(&at, "origin"),
-                        "A secret goes to one origin, without a wildcard, such as `https://api.github.com`.",
-                    );
-                } else if !origin_allowed(manifest, &origin) {
-                    self.problem(
-                        join(&at, "origin"),
-                        format!("The app may not reach `{origin}`, so its secret could never be sent. Add `- network: {origin}` with a reason to `permissions`."),
-                    );
-                }
-            }
-            let required = match map.get("required") {
-                None | Some(Value::Null) => true,
-                Some(Value::Bool(required)) => *required,
-                Some(_) => {
-                    self.problem(join(&at, "required"), "`required` is `true` or `false`.");
-                    true
-                }
-            };
             out.push(AppSecret {
-                name,
-                label,
-                help,
+                name: setting.key.clone(),
+                label: setting.label.clone(),
+                help: setting.help.clone(),
                 origin,
-                required,
+                required: setting.required,
             });
         }
         out
+    }
+
+    /// A part's own setting can't take a key the app's settings have, since the part reads both as one
+    fn check_shared(
+        &mut self,
+        settings: &[AppSetting],
+        blocks: &[AppBlock],
+        views: &[AppView],
+        jobs: &[AppJob],
+    ) {
+        let parts = blocks
+            .iter()
+            .enumerate()
+            .map(|(i, b)| (format!("blocks[{i}]"), &b.settings))
+            .chain(
+                views
+                    .iter()
+                    .enumerate()
+                    .map(|(i, v)| (format!("views[{i}]"), &v.settings)),
+            )
+            .chain(
+                jobs.iter()
+                    .enumerate()
+                    .map(|(i, j)| (format!("jobs[{i}]"), &j.settings)),
+            );
+        for (at, own) in parts {
+            for setting in own {
+                if settings.iter().any(|shared| shared.key == setting.key) {
+                    self.problem(
+                        format!("{at}.settings.{}", setting.key),
+                        format!("The app's settings have `{}` already, which every part reads. Remove it here, or give it another key.", setting.key),
+                    );
+                }
+            }
+        }
     }
 
     fn permissions(&mut self, doc: &Map<String, Value>, keys: &[&str]) -> Vec<Permission> {
@@ -2029,7 +2128,9 @@ fn is_set(
         (AppSettingKind::Toggle, Value::Bool(_)) | (AppSettingKind::Number, Value::Number(_)) => {
             true
         }
-        (AppSettingKind::Text, Value::String(text)) => !text.trim().is_empty(),
+        (AppSettingKind::Text | AppSettingKind::Database, Value::String(text)) => {
+            !text.trim().is_empty()
+        }
         (AppSettingKind::Date, Value::String(day)) => is_day(day),
         (AppSettingKind::Select, Value::String(word)) => {
             setting.options.iter().any(|o| &o.value == word)
@@ -2408,8 +2509,12 @@ jobs:
     label: Tidy
     entry: tidy.js
     change: reading
-secrets:
-  - name: FEED_TOKEN
+settings:
+  reading:
+    type: database
+    label: Reading list
+  FEED_TOKEN:
+    type: secret
     label: Token
     help: https://example.com/tokens
     origin: https://feeds.example.com
@@ -2422,7 +2527,7 @@ permissions:
 "#;
 
     #[test]
-    fn reads_jobs_and_secrets_and_holds_each_job_as_permissions() {
+    fn reads_jobs_and_the_apps_shared_settings_and_holds_each_job_as_permissions() {
         let (manifest, problems) = read(FEEDS, "example.feeds");
         assert!(problems.is_empty(), "{problems:#?}");
         let manifest = manifest.unwrap();
@@ -2434,6 +2539,10 @@ permissions:
         assert_eq!(sync.settings[0].key, "feeds");
         // A change trigger's database is one the job works with
         assert_eq!(manifest.jobs[1].databases, ["reading"]);
+        // The app's settings hold what its parts share: the database and the secret, each waiting for the person
+        assert_eq!(manifest.settings[0].kind, AppSettingKind::Database);
+        assert!(manifest.settings[0].required);
+        assert_eq!(manifest.secrets[0].name, "FEED_TOKEN");
         assert_eq!(manifest.secrets[0].origin, "https://feeds.example.com");
         assert!(manifest.secrets[0].required);
         let keys = permission_keys(&manifest);
@@ -2478,22 +2587,40 @@ permissions:
                 "module",
             ),
             (
-                "name: FEED_TOKEN",
-                "name: feed-token",
-                "secrets[0].name",
+                "  FEED_TOKEN:",
+                "  feed-token:",
+                "settings.feed-token",
                 "capitals",
             ),
             (
                 "origin: https://feeds.example.com",
                 "origin: https://other.example.com",
-                "secrets[0].origin",
+                "settings.FEED_TOKEN.origin",
                 "- network: https://other.example.com",
             ),
             (
                 "help: https://example.com/tokens",
                 "help: example.com",
-                "secrets[0].help",
+                "settings.FEED_TOKEN.help",
                 "https",
+            ),
+            (
+                "  reading:\n    type: database",
+                "  shelf:\n    type: database",
+                "settings.shelf",
+                "isn't one",
+            ),
+            (
+                "      feeds:\n        type: text",
+                "      reading:\n        type: text",
+                "jobs[0].settings.reading",
+                "already",
+            ),
+            (
+                "      feeds:\n        type: text",
+                "      feeds:\n        type: database",
+                "jobs[0].settings.feeds.type",
+                "the app's",
             ),
         ];
         for (from, to, field, says) in cases {

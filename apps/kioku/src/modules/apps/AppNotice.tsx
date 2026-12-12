@@ -169,13 +169,13 @@ interface TConnectDatabaseProps {
 
 /**
  * A block with a required setting the person hasn't set: one line saying what it waits for, with Set up, which opens
- * its Settings, rather than an error from its page
+ * its Settings ›, or the app's page for a setting the app's parts share, rather than an error from its page
  */
 export const SetUp: React.FC<TSetUpProps> = (props) => {
-	const { app, block, missing, secrets = [], onSetUp } = props;
+	const { app, block, missing, shared = [], onSetUp } = props;
 	const labels =
-		secrets.length > 0
-			? secrets.map((label) => label.toLowerCase())
+		shared.length > 0
+			? shared.map((label) => label.toLowerCase())
 			: missing.map(
 					(key) => block.settings.find((setting) => setting.key === key)?.label.toLowerCase() ?? key
 				);
@@ -189,8 +189,8 @@ export const SetUp: React.FC<TSetUpProps> = (props) => {
 			title={block.label}
 			label={`Set up ${block.label}`}
 			why={
-				secrets.length > 0
-					? `Give ${app.name} your ${list} on its page to show it.`
+				shared.length > 0
+					? `Set ${app.name}'s ${list} on its page to show it.`
 					: `Choose its ${list} to show it.`
 			}
 			isInline
@@ -209,8 +209,8 @@ interface TSetUpProps {
 	block: AppBlock;
 	/** The keys of the required settings without a value */
 	missing: readonly string[];
-	/** The labels of the app's required secrets without a value, which the app's page sets */
-	secrets?: readonly string[];
+	/** The labels of the required settings the app's parts share without a value, which the app's page sets */
+	shared?: readonly string[];
 	/** Opens its Settings, `null` where the page can't be changed */
 	onSetUp: (() => void) | null;
 }

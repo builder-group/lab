@@ -61,7 +61,7 @@ habits: [Workout, Read]
 
 ## Feeds
 
-The newest items of the reading list its Pull feeds job keeps, every hour while Kioku is open. Connect a database, or make one from the app's template, then set up the job on the app's page in Settings › Apps.
+The newest items of the reading list its Pull feeds job keeps, every hour while Kioku is open. Pick its reading list, or make one from the app's template, on the app's page in Settings › Apps, which the block and the job share.
 
 ```example.feeds.latest@1
 ```

@@ -4,7 +4,8 @@ import { expect, openPage, sidebarTab, test } from '../test';
 import { allowFromSettings, appFrame } from './support';
 
 /*
- * An app's secrets, such as an API token: set on the app's page, kept on this device outside the workspace, and put
+ * An app's secrets, such as an API token: settings the app's parts share, set on its page with a lock, kept on this
+ * device outside the workspace, and put
  * into the app's requests to the secret's own site by Kioku, so the app's page never holds the value. The web is the
  * stand-in of tests/e2e/support/web-stand-in.ts, which takes only this made-up token.
  */
@@ -27,14 +28,16 @@ test.describe('app secrets', () => {
 		await allowFromSettings(page, 'example.github');
 		const secret = page.locator('[data-secret="GITHUB_TOKEN"]');
 		await expect(secret).toContainText('Personal access token');
-		await expect(secret).toContainText('Sent only to api.github.com.');
+		// What happens to it is behind its ?
+		await secret.getByRole('button', { name: /Kept on this Mac only/ }).hover();
+		await expect(page.locator('[data-slot="tooltip"]')).toContainText(
+			'GitHub sends it to api.github.com'
+		);
 
 		// Without the token, the block says what it needs and leads to the app's page
 		await sidebarTab(page, 'Pages').click();
 		const setUp = page.getByRole('group', { name: 'Set up Pull requests' });
-		await expect(setUp).toContainText(
-			'Give GitHub your personal access token on its page to show it.'
-		);
+		await expect(setUp).toContainText("Set GitHub's personal access token on its page to show it.");
 		await setUp.getByRole('button', { name: 'Set up' }).click();
 
 		await secret.getByLabel('Personal access token').fill(TOKEN);

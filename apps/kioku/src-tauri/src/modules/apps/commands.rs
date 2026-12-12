@@ -11,7 +11,7 @@ use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use crate::modules::pages::app_writes::{self, RowWrite, RowWrote, Target};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op};
-use kioku_format::apps::{setting_values, write_block_body, AppSetting};
+use kioku_format::apps::{setting_values, write_block_body, AppSetting, AppSettingKind};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -159,6 +159,57 @@ pub fn set_app_secret(
             }
         }
     })?;
+    super::changed(&root);
+    return app(&root, &id);
+}
+
+/// Sets one of the app's shared settings on this device, `None` taking it back to its default: a database setting's
+/// value is a folder, which also allows the app that database as a block's pick does. A secret is set with
+/// `set_app_secret`, so its value never comes back.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn set_app_setting(
+    root_path: String,
+    id: String,
+    key: String,
+    value: Option<AppData>,
+) -> Result<AppInfo, KiokuError> {
+    let root = root(&root_path)?;
+    let info = app(&root, &id)?;
+    let setting = info
+        .manifest
+        .as_ref()
+        .and_then(|m| m.settings.iter().find(|s| s.key == key))
+        .filter(|s| s.kind != AppSettingKind::Secret)
+        .ok_or_else(|| KiokuError::invalid(format!("{} shares no setting {key}", info.name)))?;
+    let value = value.map(|v| v.0).filter(|v| !v.is_null());
+    let folder = match (&value, setting.kind) {
+        (Some(Value::String(folder)), AppSettingKind::Database) => {
+            let folder = folder.trim_matches('/').to_string();
+            if !root.join(&folder).join("database.yaml").is_file() {
+                return Err(KiokuError::not_found(format!("{folder} isn't a database")));
+            }
+            Some(folder)
+        }
+        (Some(_), AppSettingKind::Database) => {
+            return Err(KiokuError::invalid(
+                "A database setting's value is its folder",
+            ))
+        }
+        _ => None,
+    };
+    device::change(&root, &id, |state| match value {
+        Some(value) => {
+            let value = folder.clone().map_or(value, Value::String);
+            state.settings.insert(key.clone(), value);
+        }
+        None => {
+            state.settings.remove(&key);
+        }
+    })?;
+    if let Some(folder) = folder {
+        approvals::connect(&root, &id, &folder)?;
+    }
     super::changed(&root);
     return app(&root, &id);
 }
@@ -398,6 +449,12 @@ pub fn with_app_block(
     let keys = super::block(&root, &identity)
         .map(|b| b.databases)
         .unwrap_or_default();
+    // The app's shared databases are set on its page, never in a block's YAML
+    let manifest = super::block_app(&root, &identity).and_then(|info| info.manifest);
+    let mut databases = databases;
+    if let Some(manifest) = &manifest {
+        databases.retain(|key, _| super::shared_database(&root, manifest, key).is_none());
+    }
     return write_block_body(&source, &keys, &databases, &data.0).map_err(KiokuError::invalid);
 }
 
@@ -627,5 +684,62 @@ mod tests {
         )
         .unwrap();
         assert_eq!(written, "database: daily\nhabit: Workout\n");
+    }
+
+    #[test]
+    fn shares_the_apps_settings_with_its_blocks_and_jobs_never_writing_them_into_a_block() {
+        let dir = tempfile::tempdir().unwrap();
+        opened(dir.path());
+        let root_path = dir.path().to_string_lossy().to_string();
+        let feeds = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../tests/playground/workspace/.kioku/apps/example.feeds/app.yaml");
+        let folder = dir.path().join(".kioku/apps/example.feeds");
+        fs::create_dir_all(&folder).unwrap();
+        fs::copy(feeds, folder.join("app.yaml")).unwrap();
+        let id = "example.feeds".to_string();
+        let identity = "example.feeds.latest@1".to_string();
+
+        // The reading list is the app's, which its block and its job wait for
+        let waits = list_apps(root_path.clone()).unwrap();
+        assert_eq!(waits[0].missing_settings, ["Reading list"]);
+        assert_eq!(waits[0].jobs[0].missing, ["Reading list"]);
+
+        let made = create_app_database(root_path.clone(), id.clone(), "items".into()).unwrap();
+        let set = set_app_setting(
+            root_path.clone(),
+            id,
+            "items".into(),
+            Some(AppData(serde_json::json!(made))),
+        )
+        .unwrap();
+        assert!(set.missing_settings.is_empty());
+        assert_eq!(
+            set.jobs[0].databases[0].folder.as_deref(),
+            Some(made.as_str())
+        );
+        assert_eq!(
+            set.jobs[0].settings["feeds"]
+                .as_str()
+                .map(|f| f.contains("hnrss")),
+            Some(true)
+        );
+
+        let read = crate::modules::database::commands::read_app_block(
+            root_path.clone(),
+            identity.clone(),
+            String::new(),
+        )
+        .unwrap();
+        assert_eq!(read.databases["items"], made);
+        assert_eq!(read.values["count"], 8);
+        let written = with_app_block(
+            root_path,
+            identity,
+            String::new(),
+            read.databases,
+            AppData(serde_json::json!({ "count": 3 })),
+        )
+        .unwrap();
+        assert_eq!(written, "count: 3\n");
     }
 }

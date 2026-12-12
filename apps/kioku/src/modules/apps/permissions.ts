@@ -1,4 +1,4 @@
-import type { Access, AppInfo, Permission } from '@/environment';
+import type { Access, AppInfo, AppJob, Permission } from '@/environment';
 
 /*
  * What an app may do, in the person's words, for the card that asks them and Settings › Apps: one line per permission,
@@ -13,43 +13,57 @@ export interface TPermissionLine {
 	text: string;
 	subject: string;
 	reason: string;
-	kind: 'database' | 'network' | 'sends' | 'job';
+	kind: 'database' | 'network' | 'job';
+	/** A job's line's job, by name */
+	job?: string;
 }
 
-/** The lines of an app's permissions, the database named as `databaseName` gives it, else as the one connected */
+/**
+ * The lines of an app's permissions, the database named as `databaseName` gives it, else as the one connected: one per
+ * database and one per site. With `withJobs`, as the card that asks for them has them, a line per job with when it runs
+ * too; the app's page shows that with the job instead.
+ */
 export function permissionLines(
 	app: AppInfo,
-	databaseName: (key: string) => string | null
+	databaseName: (key: string) => string | null,
+	withJobs = false
 ): TPermissionLine[] {
 	const permissions = app.manifest?.permissions ?? [];
-	const lines: TPermissionLine[] = permissions.map((permission) => line(permission, databaseName));
-	for (const job of app.manifest?.jobs ?? []) {
+	const reads = permissions.some((p) => p.kind === 'database' && p.can.includes('read'));
+	const lines: TPermissionLine[] = permissions.map((permission) =>
+		line(permission, databaseName, reads)
+	);
+	for (const job of withJobs ? (app.manifest?.jobs ?? []) : []) {
 		const shown = app.jobs.find((entry) => entry.name === job.name);
 		lines.push({
-			keys: [
-				job.schedule != null ? `job:${job.name}:schedule:${job.schedule}` : null,
-				job.change != null ? `job:${job.name}:change:${job.change}` : null,
-				job.manual ? `job:${job.name}:manual` : null
-			].filter((key): key is string => key != null),
+			keys: jobKeys(job),
 			text: `${shown?.when ?? 'Runs in the background'}:`,
 			subject: job.description ?? job.label.toLowerCase(),
 			reason: '',
-			kind: 'job'
+			kind: 'job',
+			job: job.name
 		});
 	}
-	const reads = lines.find((l) => l.kind === 'database');
-	for (const network of lines.filter((l) => l.kind === 'network')) {
-		if (reads != null) {
-			lines.push({
-				keys: network.keys,
-				text: 'Can send what it reads to',
-				subject: network.subject,
-				reason: 'An app that reads your rows and reaches a site can pass them on.',
-				kind: 'sends'
-			});
-		}
-	}
 	return lines;
+}
+
+/** The jobs an update made run at times the person didn't allow yet, by name */
+export function newJobs(app: AppInfo): string[] {
+	if (app.approval.why !== 'widened') {
+		return [];
+	}
+	const pending = new Set(app.approval.newPermissions);
+	return (app.manifest?.jobs ?? [])
+		.filter((job) => jobKeys(job).some((key) => pending.has(key)))
+		.map((job) => job.name);
+}
+
+function jobKeys(job: AppJob): string[] {
+	return [
+		job.schedule != null ? `job:${job.name}:schedule:${job.schedule}` : null,
+		job.change != null ? `job:${job.name}:change:${job.change}` : null,
+		job.manual ? `job:${job.name}:manual` : null
+	].filter((key): key is string => key != null);
 }
 
 /** The lines of the permissions not allowed yet, by Rust's keys */
@@ -67,13 +81,15 @@ export function newPermissionLines(
 
 function line(
 	permission: Permission,
-	databaseName: (key: string) => string | null
+	databaseName: (key: string) => string | null,
+	reads: boolean
 ): TPermissionLine {
+	// One line per site: an app that reads rows and reaches a site can pass them on, which its line says
 	if (permission.kind === 'network') {
 		const origin = permission.network ?? '';
 		return {
 			keys: [`network:${origin}`],
-			text: 'Connects to',
+			text: reads ? 'Can send what it reads to' : 'Connects to',
 			subject: origin.replace(/^https?:\/\//, ''),
 			reason: permission.reason,
 			kind: 'network'

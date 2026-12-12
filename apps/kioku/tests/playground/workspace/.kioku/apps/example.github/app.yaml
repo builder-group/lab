@@ -5,8 +5,9 @@ description: Your open pull requests on GitHub in a block, with each one's repos
 icon: icon.svg
 author: Kioku
 api: 1
-secrets:
-  - name: GITHUB_TOKEN
+settings:
+  GITHUB_TOKEN:
+    type: secret
     label: Personal access token
     help: https://github.com/settings/personal-access-tokens
     origin: https://api.github.com

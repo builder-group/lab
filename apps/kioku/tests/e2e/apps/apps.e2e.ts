@@ -90,10 +90,14 @@ test.describe('apps', () => {
 		await expect(header).toContainText('Habits');
 		await expect(header).toContainText('example.habits · Version 1.0.0 · Kioku');
 		await expect(page.locator('[data-app-state="asks"]')).toContainText('Needs your OK');
+		// One list of what it adds, each part saying where it shows
 		const adds = page.getByRole('region', { name: 'Adds' });
-		await expect(adds).toContainText('Habit heatmap');
-		await expect(adds).toContainText('/habit heatmap');
-		await expect(adds).toContainText('Year');
+		await expect(adds.locator('[data-app-part="block:heatmap"]')).toContainText(
+			'Habit heatmapIn the / menu'
+		);
+		await expect(adds.locator('[data-app-part^="layout:"]').first()).toContainText(
+			'In a database’s Layout'
+		);
 		const can = page.getByRole('region', { name: 'Can' });
 		await expect(can).toContainText('Reads, changes and adds rows in Daily Tracking');
 		await expect(can).toContainText('Shows the days you checked a habit');

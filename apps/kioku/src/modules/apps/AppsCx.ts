@@ -172,6 +172,14 @@ export class AppsCx {
 		this.put(await commands.setAppSecret(this.root, id, name, value));
 	}
 
+	/**
+	 * Sets one of the settings the app's parts share on this device, `null` taking it back to its default; a database
+	 * setting's value is its folder, which allows the app that database
+	 */
+	async setSetting(id: string, key: string, value: unknown): Promise<void> {
+		this.put(await commands.setAppSetting(this.root, id, key, (value ?? null) as never));
+	}
+
 	/** Connects the job's database to `folder` on this device, which allows the app that database */
 	async connectJob(id: string, job: string, key: string, folder: string): Promise<void> {
 		this.put(await commands.setUpAppJob(this.root, id, job, { key, folder }, null));

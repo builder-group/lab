@@ -252,6 +252,18 @@ const ConnectedBlock: React.FC<
 				</AppNotice>
 			);
 		}
+		// What the app's parts share, its databases and secrets among them, is set once on its page
+		if (app.missingSettings.length > 0) {
+			return (
+				<SetUp
+					app={app}
+					block={block}
+					missing={[]}
+					shared={app.missingSettings}
+					onSetUp={() => apps.openPage(app.id)}
+				/>
+			);
+		}
 		if (unconnected != null) {
 			const folder = read.databases[unconnected.key];
 			return (
@@ -288,17 +300,6 @@ const ConnectedBlock: React.FC<
 						void tryOrTell(`Couldn't connect ${app.name}`, () => apps.connect(app.id, named.folder))
 					}
 					isReadOnly={readOnly}
-				/>
-			);
-		}
-		if (app.missingSecrets.length > 0) {
-			return (
-				<SetUp
-					app={app}
-					block={block}
-					missing={[]}
-					secrets={app.missingSecrets}
-					onSetUp={() => apps.openPage(app.id)}
 				/>
 			);
 		}

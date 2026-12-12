@@ -1,22 +1,29 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { changesList, expect, invoke, showChanges, test } from '../test';
-import { allowFromSettings, openAppPage } from './support';
+import { changesList, expect, invoke, openPage, showChanges, test } from '../test';
+import { allowFromSettings, appFrame, openAppPage } from './support';
 
 /*
  * Apps' jobs: code of an app that runs in the background while Kioku is open, on a schedule, after its database
- * changes or when the person runs it, each set up and watched on the app's page in Settings › Apps. Its writes are
- * the app's, waiting in Changes under its name. The web is the stand-in of tests/e2e/support/web-stand-in.ts.
+ * changes or when the person runs it, each set up and watched on its page, which its row under Adds on the app's page
+ * in Settings › Apps opens. Its writes are the app's, waiting in Changes under its name. The web is the stand-in of
+ * tests/e2e/support/web-stand-in.ts.
  */
 
 // The window's clock, which says when a schedule is due
 const NOW = new Date('2026-11-05T10:00:00');
 const MINUTE = 60 * 1000;
 
-/** The job's row on its app's page */
+/** The job's row on its own page, or its row under Adds on its app's */
 function jobRow(page: Page, name: string): Locator {
 	return page.locator(`[data-job="${name}"]`);
+}
+
+/** Opens the job's page from its row under Adds on its app's page */
+async function openJob(page: Page, name: string): Promise<void> {
+	await page.locator(`[data-app-part="job:${name}"]`).click();
+	await expect(page.locator(`[data-app-part-page="job:${name}"]`)).toBeVisible();
 }
 
 /** How the job's last run went, on its row */
@@ -24,7 +31,7 @@ function lastRun(page: Page, name: string): Locator {
 	return jobRow(page, name).locator('[data-job-last]');
 }
 
-/** Connects the job's database to a new one from the app's template, on the app's page */
+/** Connects the job's own database to a new one from the app's template, on the job's page */
 async function connectNewDatabase(page: Page, key: string): Promise<void> {
 	const row = page.locator(`[data-job-database="${key}"]`);
 	await row.getByRole('button', { name: 'New database' }).click();
@@ -66,16 +73,20 @@ test.describe('app jobs', () => {
 		await page.clock.install({ time: NOW });
 		await playground.open(page);
 		await allowFromSettings(page, 'example.feeds');
-		const row = jobRow(page, 'pull');
-		await expect(row).toContainText('Pull feeds');
-		await expect(row).toContainText('Runs every hour while Kioku is open and when you run it.');
-		await expect(row).toContainText('It waits for reading list.');
-		// The job is a line of what the app can do, which the person allowed
-		await expect(page.locator('[data-permission="job"]')).toContainText(
-			"Runs every hour while Kioku is open and when you run it: adds each feed's new items"
-		);
+		// The job is a part under Adds, saying when it runs, not a line of what the app can do
+		const part = page.locator('[data-app-part="job:pull"]');
+		await expect(part).toContainText('Pull feeds');
+		await expect(part).toContainText('Runs every hour while Kioku is open and when you run it');
+		await expect(page.locator('[data-permission="job"]')).toHaveCount(0);
 
-		await connectNewDatabase(page, 'items');
+		// The reading list the job and the block share is the app's setting
+		const list = page.locator('[data-setting-row="items"]');
+		await expect(list).toHaveAttribute('data-missing', '');
+		await list.getByRole('button', { name: 'New database' }).click();
+		await expect(list).not.toHaveAttribute('data-missing');
+
+		await openJob(page, 'pull');
+		const row = jobRow(page, 'pull');
 		await expect(row).toHaveAttribute('data-job-state', 'ready');
 		await expect(lastRun(page, 'pull')).toHaveText('It hasn’t run yet.');
 		await row.getByRole('button', { name: 'Run now' }).click();
@@ -92,8 +103,21 @@ test.describe('app jobs', () => {
 
 		// Run again, it finds each item by its link and adds none
 		await openAppPage(page, 'example.feeds');
+		await openJob(page, 'pull');
 		await jobRow(page, 'pull').getByRole('button', { name: 'Run now' }).click();
 		await expect(lastRun(page, 'pull')).toContainText('Added 0 new items.');
+
+		// The block reads the reading list the job wrote, set once on the app's page, its fence naming no database
+		await openPage(
+			page,
+			playground,
+			'Reading',
+			'---\ntitle: Reading\n---\n```example.feeds.latest@1\n```\n'
+		);
+		await expect(
+			appFrame(page, 'Feeds: Latest from feeds').getByText('Announcing Rust 9.0')
+		).toBeVisible();
+		expect(await playground.read('Reading.md')).not.toContain('database:');
 	});
 
 	test('should run a schedule missed while Kioku was closed once, as the workspace opens', async ({
@@ -108,12 +132,11 @@ test.describe('app jobs', () => {
 			id: 'example.feeds',
 			key: 'items'
 		});
-		await invoke('set_up_app_job', {
+		await invoke('set_app_setting', {
 			rootPath: root,
 			id: 'example.feeds',
-			job: 'pull',
-			database: { key: 'items', folder },
-			settings: null
+			key: 'items',
+			value: folder
 		});
 		const ticket = await invoke<{ run: string }>('start_app_job', {
 			rootPath: root,
@@ -134,6 +157,7 @@ test.describe('app jobs', () => {
 		await playground.open(page);
 		expect(await due).toEqual([expect.objectContaining({ job: 'pull', trigger: 'schedule' })]);
 		await openAppPage(page, 'example.feeds');
+		await openJob(page, 'pull');
 		await expect(lastRun(page, 'pull')).toContainText('Added 3 new items.');
 
 		// Half an hour on, the next look finds it not due: it ran once, as the workspace opened
@@ -148,6 +172,7 @@ test.describe('app jobs', () => {
 	}) => {
 		await playground.open(page);
 		await allowFromSettings(page, 'example.repeat');
+		await openJob(page, 'next');
 		const row = jobRow(page, 'next');
 		await expect(row).toContainText('Runs when Tasks changes.');
 		await expect(row.getByRole('button', { name: 'Run now' })).toHaveCount(0);

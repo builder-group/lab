@@ -64,10 +64,11 @@
         "$ref": "#/$defs/AppPermission"
       }
     },
-    "secrets": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/AppSecretEntry"
+    "settings": {
+      "description": "The settings its parts share, set once on the app's page on each device, by key: a `database` setting by the\nkey of one of `databases`, a `secret` by the name a request gives it, such as `API_TOKEN`",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/AppSettingEntry"
       }
     },
     "version": {
@@ -348,47 +349,8 @@
         }
       ]
     },
-    "AppSecretEntry": {
-      "description": "A value the app needs but never holds, such as an API token, which Kioku puts into requests to its origin",
-      "type": "object",
-      "properties": {
-        "help": {
-          "description": "Where a person gets one, an `https:` address",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "label": {
-          "description": "What a person calls it",
-          "type": "string"
-        },
-        "name": {
-          "description": "How a request names it, `{{secret.<name>}}`",
-          "type": "string",
-          "pattern": "^[A-Z][A-Z0-9_]*$"
-        },
-        "origin": {
-          "description": "The origin it is sent to, which a `network` permission declares",
-          "type": "string"
-        },
-        "required": {
-          "description": "Whether the app's blocks and jobs wait for it, `true` without it",
-          "type": [
-            "boolean",
-            "null"
-          ]
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "name",
-        "label",
-        "origin"
-      ]
-    },
     "AppSettingEntry": {
-      "description": "A field of a block's or view's Settings, kept under its key in the block's data",
+      "description": "A setting of the app, or of a block, view or job, kept under its key: a part's in its data, the app's on the device",
       "type": "object",
       "properties": {
         "database": {
@@ -403,6 +365,13 @@
         },
         "description": {
           "description": "A line under the field",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "help": {
+          "description": "Where a person gets a secret, an `https:` address",
           "type": [
             "string",
             "null"
@@ -428,6 +397,13 @@
           "items": {
             "$ref": "#/$defs/AppSettingOption"
           }
+        },
+        "origin": {
+          "description": "The origin a secret is sent to, which a `network` permission declares",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "required": {
           "description": "The block waits, saying \"Set up\", until it is set; a required setting has no default",
@@ -457,14 +433,28 @@
       ]
     },
     "AppSettingKind": {
-      "type": "string",
-      "enum": [
-        "text",
-        "number",
-        "select",
-        "toggle",
-        "date",
-        "property"
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "text",
+            "number",
+            "select",
+            "toggle",
+            "date",
+            "property"
+          ]
+        },
+        {
+          "description": "The app's settings only: the database of the shape of the setting's key",
+          "type": "string",
+          "const": "database"
+        },
+        {
+          "description": "The app's settings only: a value it needs and never holds, kept on the device",
+          "type": "string",
+          "const": "secret"
+        }
       ]
     },
     "AppSettingOption": {

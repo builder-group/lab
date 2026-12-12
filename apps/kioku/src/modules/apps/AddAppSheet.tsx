@@ -72,7 +72,7 @@ const PackageShown: React.FC<{ read: AppPackage }> = (props) => {
 	const { manifest, update } = read;
 	// The permission lines are worded for an app as it would be, with no database connected yet
 	const shown = asApp(read);
-	const lines = permissionLines(shown, () => null);
+	const lines = permissionLines(shown, () => null, true);
 	const fresh = new Set(update?.newPermissions ?? []);
 	const newParts = new Set(update?.newParts ?? []);
 	const adds = [
@@ -190,7 +190,8 @@ function asApp(read: AppPackage): AppInfo {
 			running: false
 		})),
 		secrets: [],
-		missingSecrets: []
+		settings: {},
+		missingSettings: []
 	};
 }
 

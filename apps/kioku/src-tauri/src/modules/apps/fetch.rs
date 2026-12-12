@@ -299,7 +299,8 @@ mod tests {
             },
             jobs: Vec::new(),
             secrets: Vec::new(),
-            missing_secrets: Vec::new(),
+            settings: serde_json::Value::Object(serde_json::Map::new()),
+            missing_settings: Vec::new(),
         };
     }
 
