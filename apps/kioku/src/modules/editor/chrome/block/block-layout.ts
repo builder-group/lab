@@ -38,7 +38,10 @@ export interface TBlockLayout {
 	firstLine: (block: TBlock, box: TRect) => { top: number; height: number };
 	/** The block's first line of text, `null` without one on screen */
 	textLine: (block: TBlock, box: TRect) => { top: number; height: number } | null;
-	/** The block in `block` whose first line its handle stands on, as a synced block's, see `TBlockView.handle` */
+	/**
+	 * The block in `block` whose first line its handle stands on, as a synced block's, see `TBlockView.handle`; `null`
+	 * when that block is drawn as a preview, such as a database view, which keeps its own handle
+	 */
 	handleBlock: (block: TBlock) => TBlock | null;
 	/** Where the block's text starts */
 	textLeft: (block: TBlock, box: TRect) => number;
@@ -150,9 +153,13 @@ export class ViewLayout implements TBlockLayout {
 
 	handleBlock(block: TBlock): TBlock | null {
 		const group = this.handle(block) === 'first-block' ? groupOf(block) : null;
-		return group?.node.firstChild != null
-			? { pos: group.pos + 1, node: group.node.firstChild }
-			: null;
+		const first = group?.node.firstChild;
+		if (group == null || first == null) {
+			return null;
+		}
+		// A block drawn as a preview, such as a database view, has no line of text to share and keeps its handle
+		const isPreview = this.registry.get(blockAttrs(first).kind)?.view?.preview != null;
+		return isPreview ? null : { pos: group.pos + 1, node: first };
 	}
 
 	handleHeight(): number {
