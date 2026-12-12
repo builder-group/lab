@@ -5,16 +5,10 @@
 //! images (`trips/lisbon.md` and `trips/lisbon/`), or a folder's page of the same name beside it. A database's
 //! templates are in its folder, so they move with it.
 //!
-//! What follows it:
-//!
-//! - every link that named a page that moved or was retitled and would no longer name it, and the moved pages' own
-//!   links that would name another page, rewritten by their full path (`keep_links`);
-//! - what the moved pages link by relative path, images and attachments, and an image `icon` or `cover`;
-//! - `database:` in `database.yaml` files and ` ```kioku.view ` blocks, for the databases that moved;
-//! - a renamed template's name in its database's `templates:`;
-//! - a renamed row's file name in the `order:` of its database's views and of view blocks (`database::row_rename`);
-//! - `favorites:` in `kioku.yaml`;
-//! - the `order:` of the parent it leaves or is renamed in (`pages::order`).
+//! What follows it is every kind of reference `pages::references` lists, each planned here with what the index
+//! knows: a link that named a page that moved or was retitled and would no longer name it, and the moved pages' own
+//! links that would name another page, are rewritten by their full path (`keep_links`), and the parent a page leaves
+//! drops it from its `order:`.
 //!
 //! `plan` works out every move and every new text from the files as they are, and refuses before anything changed.
 //! `carry_out` then moves and writes, so a refused rename leaves the workspace as it was, and undoes its steps in
@@ -27,6 +21,7 @@ use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::database::view_blocks;
 use crate::modules::files;
 use crate::modules::index;
+use crate::modules::pages::references::Reference;
 use crate::modules::pages::resolve::IndexPages;
 use crate::modules::pages::{images, links, order, settings};
 use kioku_format::layout::SETTINGS_FILE;
@@ -139,37 +134,56 @@ fn plan_as(
         .filter(|(file, _)| is_page(file))
         .cloned()
         .collect();
-    let linking = lap("plan: links");
-    keep_links(
-        root,
-        &mut texts,
-        &schemas,
-        &Change {
-            moves: &moves,
-            pages: &pages,
-            title: title.map(|title| (from.to_string(), title.text.to_string())),
-            aliases: None,
-            is_copy,
-        },
-    )?;
-    drop(linking);
     let exists = |path: &str| root.join(path).is_file();
-    for (before, after) in &pages {
-        texts.edit(before, |text| {
-            return images::follow(text, before, after, &moved_to, &exists).map_err(|refusal| {
-                KiokuError::invalid(format_words::refusal(refusal, stem_of(before)))
-            });
-        })?;
+    // Every kind of reference the registry knows, so a new kind is a rewrite here too
+    for reference in Reference::ALL {
+        match reference {
+            Reference::Link => {
+                let _linking = lap("plan: links");
+                keep_links(
+                    root,
+                    &mut texts,
+                    &schemas,
+                    &Change {
+                        moves: &moves,
+                        pages: &pages,
+                        title: title.map(|title| (from.to_string(), title.text.to_string())),
+                        aliases: None,
+                        is_copy,
+                    },
+                )?;
+            }
+            // Found and rewritten with the links, a relation's link naming a row of its database first
+            Reference::Relation => {}
+            Reference::RelativePath => {
+                for (before, after) in &pages {
+                    texts.edit(before, |text| {
+                        return images::follow(text, before, after, &moved_to, &exists).map_err(
+                            |refusal| {
+                                KiokuError::invalid(format_words::refusal(refusal, stem_of(before)))
+                            },
+                        );
+                    })?;
+                }
+            }
+            Reference::DatabaseName => {
+                let _naming = lap("plan: database names");
+                rewrite_database_names(root, &mut texts, &moves, &schemas, false)?;
+            }
+            Reference::ViewBlockDatabase => {
+                let _naming = lap("plan: view blocks' databases");
+                rewrite_database_names(root, &mut texts, &moves, &schemas, true)?;
+            }
+            Reference::RowOrder => {
+                if !is_copy {
+                    rewrite_row_orders(root, &mut texts, from, to, &schemas)?;
+                }
+            }
+            Reference::PageOrder => rewrite_orders(root, &mut texts, &moves)?,
+            Reference::Favorite => rewrite_favorites(&mut texts, &moves)?,
+            Reference::TemplateName => rewrite_template_settings(&mut texts, from, to)?,
+        }
     }
-    let naming = lap("plan: database names");
-    rewrite_database_names(root, &mut texts, &moves, &schemas)?;
-    drop(naming);
-    if !is_copy {
-        rewrite_row_orders(root, &mut texts, from, to, &schemas)?;
-    }
-    rewrite_template_settings(&mut texts, from, to)?;
-    rewrite_favorites(&mut texts, &moves)?;
-    rewrite_orders(root, &mut texts, &moves)?;
 
     let rewrites = texts
         .changed()
@@ -693,13 +707,15 @@ impl<P: Pages> Rows for RowsIn<'_, P> {
     }
 }
 
-/// Points `database:` in `database.yaml` files and ` ```kioku.view ` blocks at the databases that moved, by their
-/// folder's path, as writers name a database. A value that still names its database stays as written.
+/// Points `database:` at the databases that moved, by their folder's path, as writers name a database: in the
+/// `database.yaml` files, or with `in_view_blocks` in ` ```kioku.view ` blocks. A value that still names its database
+/// stays as written.
 fn rewrite_database_names(
     root: &Path,
     texts: &mut Texts,
     moves: &[(String, String)],
     schemas: &Schemas,
+    in_view_blocks: bool,
 ) -> Result<(), KiokuError> {
     let mut old: Vec<String> = schemas.folders();
     old.sort();
@@ -721,10 +737,13 @@ fn rewrite_database_names(
         }
         return Some(target.clone());
     };
-    for folder in &old {
-        texts.edit(&database_file(folder), |text| {
-            return Ok(links::rewrite_database_keys(text, &rename));
-        })?;
+    if !in_view_blocks {
+        for folder in &old {
+            texts.edit(&database_file(folder), |text| {
+                return Ok(links::rewrite_database_keys(text, &rename));
+            })?;
+        }
+        return Ok(());
     }
     // Only the pages whose views the index finds naming a moved database are read, not every page of the workspace
     let folders: Vec<String> = moved.keys().cloned().collect();

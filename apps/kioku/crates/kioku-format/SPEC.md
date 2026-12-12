@@ -23,7 +23,7 @@ This is the normative spec of a Kioku workspace: a folder of pages and databases
 - The root folder `.kioku/` is reserved for files a later version shares with the workspace, such as plugins and themes, never one person's state. Kioku creates nothing there yet.
 - **Subpages.** A page's subpages, databases and attachments live in the folder of its file name, `garden-plan/` beside `garden-plan.md`.
 - **A folder that is both.** A folder holding a `database.yaml` is a database. A page beside it with the same name is that database's page, shown with it, and has no subpages of its own.
-- **Moves.** Moving or renaming a page's file, or any folder, moves the folder of its name with it and rewrites every path that passes through it: page links and embeds (section 8), Markdown links, media and file blocks, `icon`, `cover` and paths in fenced blocks, views' `database`, the parent's `order` and `favorites` in `kioku.yaml`. It also rewrites the moved page's own relative paths that lead outside it.
+- **Moves.** Moving or renaming a page's file, or any folder, moves the folder of its name with it and rewrites every reference that names what moved (section 8). It also rewrites the moved page's own relative paths that lead outside it.
 
 ## 3. Names
 
@@ -451,6 +451,16 @@ templates:
 - **Writing a link.** A writer writes a page link's target as the page's path from the workspace's root without `.md`, `[[work/meeting]]`, and a database's as its folder path, wherever it writes a link: in text, a title and a text value, and in frontmatter as a quoted value, `"[[people/ana]]"`. The body spec's section 6.1 has the link's grammar.
 - **Reading a link.** A link names the page at its path from the root, compared as names (section 3), whatever any other page is titled. When no page is there, it names the database whose folder is there. COMPATIBILITY gives the whole order a reader resolves a link by, which also reads other tools' forms and says when a link is ambiguous.
 - **Keeping links true.** A writer that moves, renames or retitles a page or database, or changes a page's `aliases`, rewrites by its full path, keeping its heading and label, every link to it, in titles too, whose reading the change would alter or break, and every link of a moved page that would name another page. Every other link stays as written, also one that a new title or name makes ambiguous. Making a page rewrites no link.
+- **References.** These name a path, a file name or a database, and a writer that moves, renames or retitles keeps each true, by the rules of its section:
+  - page links and embeds, in text, titles and text values (this section)
+  - relations' links in rows' frontmatter (section 7.3)
+  - paths relative to a page: Markdown links, media and file blocks, paths in fenced blocks, an image `icon` or `cover` (this section)
+  - `database:` in `database.yaml`, a relation's and a view's (sections 7.3 and 7.5)
+  - `database:` in view blocks (body spec, section 10.4)
+  - a view's `order:` of rows by file name, in `database.yaml` and in view blocks (section 7.5)
+  - a page's and `kioku.yaml`'s `order:` of what is in its folder (sections 5 and 11)
+  - `favorites:` in `kioku.yaml` (section 11)
+  - a template's name in `templates:`, its `default` and a repeat's `template` (section 7.7)
 - **Links to blocks.** A link or an embed whose heading part is `^id`, `[[van/wiring#^fuses]]` or `![[van/wiring#^fuses]]`, names the block holding that anchor in the page its target names, the first in page order, comparing ids without case (body spec, section 8.4). An embed is a link, so the rules above keep it true, with its `#^id`.
   - A writer that moves an anchored block to another page moves its anchor with it, adding `-2` or more when that page has its id, and in the same change rewrites by that page's full path every link and embed naming the block.
   - A link naming an id that no block of its page holds names the page, and a reader says the block is missing. When one other page holds the id, a reader may offer to point the link there.
